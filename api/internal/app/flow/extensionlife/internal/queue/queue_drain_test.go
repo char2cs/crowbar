@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/entry"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -137,6 +138,19 @@ func TestDrainUninstallRequestRespectsTheRecord(t *testing.T) {
 			assert.Equal(t, tt.want, setup.journal.steps)
 		})
 	}
+}
+
+func TestDrainDiscardsARemovalThatLeftSecretsBehind(
+	t *testing.T,
+) {
+	setup := newQueueRig()
+	setup.records.held["alpha"] = &registry.Record{ID: "alpha", Desired: entry.DesiredDisabled, Current: releaseOne()}
+	setup.installer.uninstall = notice.SecretsRemain{Extension: "alpha", Entry: "entry.alpha"}
+	setup.files.entries = []entry.QueueEntry{uninstallEntry("u", "alpha", releaseOne())}
+
+	require.NoError(t, setup.queue().Drain(context.Background()))
+
+	assert.Equal(t, []string{"uninstall alpha", "discard u"}, setup.journal.steps)
 }
 
 func TestDrainUninstallFailureQuarantinesTheRequest(t *testing.T) {

@@ -17,7 +17,7 @@ func TestThreadDataImpl_NeverOverwritesAFileInTheThreadDirectory(t *testing.T) {
 	seedThreadData(t, h)
 	testutil.WriteFile(t, h, "threads/c1/relay/r1.json", "newer")
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c1/relay/r1.json"))
 	require.NoError(t, err)

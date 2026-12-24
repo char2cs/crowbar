@@ -16,10 +16,11 @@ func uninstall(
 ) {
 	return func(c *gin.Context) {
 		id := c.Param(idParam)
-		if err := installs.Uninstall(c.Request.Context(), id); err != nil {
+		told, err := installs.Uninstall(c.Request.Context(), id)
+		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteMutationOK(c, http.StatusOK, id)
+		response.WriteMutationNotice(c, http.StatusOK, id, told)
 	}
 }

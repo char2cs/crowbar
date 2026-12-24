@@ -102,7 +102,7 @@ func writeBeside(
 	if _, err := io.Copy(out, in); err != nil {
 		return errors.Join(err, out.Close(), os.Remove(partial))
 	}
-	if err := out.Close(); err != nil {
+	if err := errors.Join(out.Sync(), out.Close()); err != nil {
 		return errors.Join(err, os.Remove(partial))
 	}
 	return os.Rename(partial, to)

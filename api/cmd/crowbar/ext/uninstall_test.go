@@ -3,6 +3,7 @@ package ext
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/output"
@@ -18,7 +19,7 @@ const (
 {"id":"quill","desired":"disabled","state":"off","version":"1.2.0","digest":"q"}
 ]}}`
 	emptyEngine  = `{"success":true,"data":{"extensions":[]}}`
-	deletedReply = `{"success":true,"data":"quill"}`
+	deletedReply = `{"success":true,"data":{"id":"quill"}}`
 )
 
 func populatedRecords() []string {
@@ -87,6 +88,20 @@ func (c uninstallCase) checkRunning(t *testing.T) {
 		}
 	}
 	assert.Equal(t, wantDeletes, deletes)
+}
+
+func TestUninstallPrintsTheNoticeOfTheEngine(
+	t *testing.T,
+) {
+	noted := `{"success":true,"data":{"id":"quill","notice":"passwords may remain"}}`
+	r, _ := withEngine(t, map[string]string{"GET": populatedEngine, "DELETE": noted})
+	var warned strings.Builder
+	r.deps.warn = &warned
+
+	require.NoError(t, runUninstall(t.Context(), r.deps, "quill"))
+
+	assert.Equal(t, "passwords may remain\n", warned.String())
+	assert.Equal(t, "quill 1.2.0 uninstalled\n", r.out.String())
 }
 
 func TestUninstallFromAnEmptyEngine(t *testing.T) {

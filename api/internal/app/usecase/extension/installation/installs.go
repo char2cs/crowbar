@@ -38,5 +38,8 @@ type Installs interface {
 	Uninstall(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		notice string,
+		err error,
+	)
 }

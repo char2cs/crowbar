@@ -5,74 +5,92 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-func Impl() (
+func Impl(
+	flush func(root string) error,
+) (
 	impl apply.Routine,
 ) {
-	return apply.Routine{Apply: applyThreadData}
+	return apply.Routine{Apply: func(
+		ctx context.Context,
+		env migratestep.Env,
+		cp *savepoint.Checkpoints,
+	) (
+		migratetally.Counts,
+		error,
+	) {
+		return nil, applyThreadData(ctx, env, cp, flush)
+	}}
 }
 
 func applyThreadData(
 	ctx context.Context,
 	env migratestep.Env,
 	cp *savepoint.Checkpoints,
+	flush func(root string) error,
 ) (
-	counts migratetally.Counts,
 	err error,
 ) {
 	items, err := dataItems(env.Home)
 	if err != nil || len(items) == 0 {
-		return nil, err
-	}
-	transcripts, err := openTranscripts(env.Home)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, transcripts.close()) }()
-	for _, item := range items {
-		if err := moveItem(ctx, cp, transcripts, item); err != nil {
-			return nil, err
-		}
-	}
-	return nil, nil
-}
-
-func moveItem(
-	ctx context.Context,
-	cp *savepoint.Checkpoints,
-	transcripts transcripts,
-	item item,
-) (
-	err error,
-) {
-	if err := copyPending(ctx, cp, transcripts, item); err != nil {
 		return err
 	}
-	return item.removeOriginals()
+	copied, err := copyPending(ctx, env.Home, cp, items)
+	if err != nil {
+		return err
+	}
+	if err := flush(env.Home.Root()); err != nil {
+		return fmt.Errorf("%s: flush the copies: %w", dataScope, err)
+	}
+	return settle(cp, items, copied)
 }
 
 func copyPending(
 	ctx context.Context,
+	held home.Home,
 	cp *savepoint.Checkpoints,
-	transcripts transcripts,
-	item item,
+	items []item,
 ) (
+	copied map[string]migratetally.Counts,
 	err error,
 ) {
-	if cp.Done(item.key()) {
-		return nil
-	}
-	counts, err := item.copyAcross(ctx, transcripts)
+	transcripts, err := openTranscripts(held)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := cp.Mark(item.key(), counts); err != nil {
-		return fmt.Errorf("%s: checkpoint %s: %w", dataScope, item.key(), err)
+	defer func() { err = errors.Join(err, transcripts.close()) }()
+	copied = map[string]migratetally.Counts{}
+	for _, item := range items {
+		if cp.Done(item.key()) {
+			continue
+		}
+		if copied[item.key()], err = item.copyAcross(ctx, transcripts); err != nil {
+			return nil, err
+		}
+	}
+	return copied, nil
+}
+
+func settle(
+	cp *savepoint.Checkpoints,
+	items []item,
+	copied map[string]migratetally.Counts,
+) error {
+	for _, item := range items {
+		if counts, pending := copied[item.key()]; pending {
+			if err := cp.Mark(item.key(), counts); err != nil {
+				return fmt.Errorf("%s: checkpoint %s: %w", dataScope, item.key(), err)
+			}
+		}
+		if err := item.removeOriginals(); err != nil {
+			return err
+		}
 	}
 	return nil
 }
