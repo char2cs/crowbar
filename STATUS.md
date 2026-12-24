@@ -1,5 +1,5 @@
-QUESTION fault 6: after Detach, should the failed thread start by itself or only lose its failed mark? Going on with 8
-2026-12-24 18:39 UTC
+WORKING fault 6 (lead answer received)
+2026-12-24 18:40 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
