@@ -1,5 +1,5 @@
-WORKING quit cancels long work; terminals saved early; tool usage logged (lead 23:19, due 23:36)
-2026-12-24 23:41 UTC
+WORKING quit items 1-3 pushed; boot-pass restart test next
+2026-12-24 23:48 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -120,3 +120,8 @@ Done, pushed 15c6b9c1a: the store builds and names the draft for (space, folder)
 
 Done, pushed ff99a30f6. Cause confirmed: launch/start.go advance looked up folder "" and refused it; no folder now launches. Failed first, then pass: the launch table case, and through the public API a retry of a failed top-level thread (ends succeeded) and a first start at the top level. newthread/..., flowset, usecase/thread, repository/operation and extension/submit pass under -race; go vet, golangci-lint (new code), rabbyte go clean; no check-standards finding in newthread.
 Also read: noteSetup and conclude are harmless with an empty folder; Heard resumes only on a folder change, which a top-level thread never waits for; a retry after an engine restart goes through the same advance. Not run: a retry with claude actually missing in the app (no Mac here).
+
+## Quit (lead 23:19)
+
+Pushed: 0c319ca38 (submitted provisioning and retry work is cancelled in Close before the wait; Close stops waiting at the shutdown deadline), 71e35aa9a (a last "quit" step, closed first: cancel, stop agents, save terminals; agent shutdown is safe to call twice), and the tool usage log line. Race tests of what was touched, go vet, golangci-lint (new code) clean; check-standards has nothing in touched files (it does report api/internal/engine/workbench/terminal/internal/screen/vtscreen/vt_model.go:93,99,106 rule 33, not mine). No file shared with P1.
+NOT yet done: the proof that a quit in the middle of a thread creation is finished or marked failed by the next start.
