@@ -1,15 +1,25 @@
-QUESTION (b) fault 2: see 'Fault 2 design' below, which owner? (c) fault 5 Ctrl+B: on macOS the composer's page takes Cmd+B first and Plate bolds even with nothing selected, so macOS never hides the sidebar from the composer. Should a plain composer with no selection hide the sidebar (changes macOS too), or stay as macOS? Keybindings listing and Ctrl+N are being fixed meanwhile. (fault 4 answered, pushed)
-2026-12-24 20:40 UTC
+QUESTION (c) fault 5 Ctrl+B: on macOS the composer's page takes Cmd+B first and bolds even with nothing selected, so macOS never hides the sidebar from the composer. Should a plain composer with no selection hide the sidebar (changes macOS too), or stay as macOS? Fault 2 design written below; 1, 3, 4, 5, 6 continue.
+2026-12-24 20:41 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
 | 1 new-thread text lost | investigating | - | - | - | working |
-| 2 queued messages stop on tab close | the queue is JS memory of the chat page (chat-outbox); closing the tab destroys that page | - | - | - | QUESTION (design below) |
+| 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | design below, owner decides |
 | 3 browser new window / address bar | - | - | - | - | todo |
 | 4 divider position lost | chat_share was #[serde(skip)] | f39988056 | two tests in layout pane_group.rs | not yet | pushed; layout tests pass |
 | 5 Ctrl+B / Ctrl+N (Linux) | - | - | - | - | todo |
 | 6 UI font size | - | - | - | - | todo |
 
-## Fault 2 design
-- A (recommended): the engine owns the per-chat prompt queue. A prompt sent while a turn runs is stored by the daemon (client request id, text, provider/model/effort), sent when the turn ends, shown through the chat feed, taken back with the existing retract call; the web outbox only shows it. Changes api/ and app/panes; survives tab close and window close.
-- B: the shell keeps a closed chat page hosted and hidden until its queue drains, and reopening the chat must get that same pane back. Needs a new pane frame, panehost and shell layout changes (likely over 200 lines), and a "has a queue" flag that copies the outbox.
+## Fault 2 design (A, the engine owns the queue) - for the owner to decide, nothing built
+Today: app/panes chat-outbox holds the queue in the chat page's memory; the daemon only accepts a prompt it can deliver now (chat_busy otherwise). Unsent items are copied to prompt stashes, nothing sends them once the page is gone.
+- Stored: the thread's prompt ledger (the store that already keeps prompts by request id), a new status "queued" holding text, provider, model, effort, request id, order. No second store.
+- Accept: POST prompt while a turn runs records "queued" and answers accepted; same request id is a no-op (existing replay guard).
+- Drain: the engine sends the oldest queued entry when the turn ends (where the settler marks the turn done). Provider moments that accept a prompt mid-turn (acceptsDuring) move to the engine too. A thread waiting on its terminal holds the queue.
+- Edit: take back + send again, as the page does now; no in-place edit.
+- Retract: the existing retract call; a queued entry is removed and its text returned, without touching a provider.
+- Attachments: files are uploaded before queueing and stored as links inside the text (as now), so the entry carries them.
+- Failed turn: the queue stays and drains after the failed turn settles, except session lost / agent not started, where it pauses and each entry shows failed with retry.
+- Engine restart: queued entries survive (ledger). Recommended: keep them paused after a restart, so nothing is sent by surprise; retry sends them.
+- Second window: the queue travels on the chat feed, so every window shows the same list and can take back.
+- Chat or space deleted: queued entries go with the ledger.
+- Files: api domain/ledger/prompt, engine/agent/internal/prompt (guard, settler, a new queue package), app/usecase/thread/message, api/route run prompt, feed projection and wire docs; app/panes stores/outbox (becomes a view), feed fold, outbox tests. About 400-600 product lines and as many test lines; more than one evening's safe work.
