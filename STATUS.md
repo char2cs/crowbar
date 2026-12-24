@@ -1,12 +1,12 @@
-WORKING real-app checks, GUI tests, review
-2026-12-24T18:43Z
+QUESTION Fault 10b and UI Font Size need a decision (see table): may the store tell the sidebar which threads this window made (replaces the arrivals guess), and may every fixed px text size in the shell be moved to the scaled text size? Work goes on.
+2026-12-24T18:46Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
 | 1 | Uninstall RecordAction had no confirm | 7051ed07a | header.rs uninstall_asks_first_and_says_what_goes | committed | the confirmation dialog |
 | 2 | hold_then/hold_for_modal searched the active Space only | 00f6b685a | held.rs an_item_of_a_row_in_another_space_is_held_and_run | committed | Discard in Space library |
 | 3 | main returned an error before any window | c045f7b9d | home_refusal.rs, halt_reason.rs | committed | the window for a read-only home |
-| 4 | outbox lives in the chat tab's page; lead answer: compare with develop's desktop shell | - | - | checking develop's close path | - |
+| 4 | same as develop: its desktop shell also ends a closed chat tab's page (pane_host retire_removed); queued texts stay as stashed prompts | none | - | left as is | - |
 | 5 | binding listed, no ShellCommand | e70702166 | picking.rs the_pick_shortcut_picks_in_the_focused_browser_tab | committed | Cmd+Shift+E in a browser tab |
 | 6 | a failed root listing was stored as an empty one | 101c49cf9 | panel_loader.rs, files_panel.rs | committed | Files of a deleted folder |
 | 7 | row menu never listed the hover verbs | 001ed77cb | row_menu.rs CASES | committed | chat and folder row menus |
