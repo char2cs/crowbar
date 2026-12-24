@@ -1,5 +1,5 @@
-QUESTION fault 11: UF-GIT-17 and UF-GIT-21 expect the failed discard operation; may they change? Rerunning flows on 37208b26d
-2026-12-24 19:28 UTC
+FINISHED 37208b26d
+2026-12-24 19:35 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -16,24 +16,25 @@ QUESTION fault 11: UF-GIT-17 and UF-GIT-21 expect the failed discard operation; 
 | 11 | the held operation records the extension's question as a failure | reverted | UF-GIT-17 and UF-GIT-21 expect the failed operation | LEFT OUT: QUESTION may those two flows expect a cancelled operation instead, or should the panes unit hide the toast? |
 | 12 | refusals carried the whole error chain to the user | 3cd38310f | serve refusal_test, archive rejected_test | done |
 
-## Checks (on b96438764 unless noted)
+## Checks, all on 37208b26d unless noted
 | check | result |
 |---|---|
-| build and vet: noEmbed, noEmbed+testhooks, noEmbed+roundtrip | pass (on 7e8ab4532; after it only a one-line format change, noEmbed build rerun) |
-| go test -race, changed packages and dependents | pass (on 7e8ab4532) |
+| build and vet: noEmbed, noEmbed+testhooks, noEmbed+roundtrip | pass |
+| go test -race, changed packages and dependents | pass on 7e8ab4532; after it one format line and the fault 11 revert, reverted packages rerun with -race: pass |
 | golangci-lint --new-from-rev= on changed packages | 0 issues |
 | make deadcode | clean |
 | make wire-check | pass |
+| make flows-pr | passed, 4 of 4 shards (failed on b96438764: UF-GIT-17 and UF-GIT-21, because of the fault 11 change, now reverted) |
 | api/tests/flows/lint | pass |
 | rabbyte go, comments, folders, tree api | 0 findings |
-| panes tsc, eslint, prettier, knip, test:coverage, lint:doctor | pass |
-| make flows-pr | running |
+| panes tsc, eslint, prettier, knip, test:coverage, lint:doctor | pass (run before the last api-only commits; app/ unchanged since) |
 
 ## Review
 First pass: no serious fault; three minor. Fixed: retry trigger while a second folder of the thread is still failed; leaves-first forgetting on delete.
 Re-review: no new fault; one minor point stays open (first item below).
 
 ## Open
+- 11: LEFT OUT. UF-GIT-17 and UF-GIT-21 wait for a failed discard operation. Either allow those two flows to expect a cancelled one (the engine fix is commit 09bfe7d4a, reverted by 37208b26d), or the panes unit hides the toast for a work-at-risk failure.
 - 6: if a failed thread with sub-threads is deleted, its failed folder row can still stay (the two deletion events are handled concurrently).
 - 6: if the second still-failed folder is removed (not made ready), no automatic retry fires; Retry remains.
 - 6: Detach retry not run against the real git extension.
