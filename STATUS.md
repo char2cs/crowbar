@@ -1,5 +1,5 @@
-SHELL HALF NOT STARTED: it cannot be green by 21:35, plan without it. Restoring SH's ask-before-recreating-a-deleted-file (revert of 4c5a326e6) on claude/ext-d3 now.
-2026-12-24 21:01 UTC
+SHELL HALF NOT STARTED, plan without it. SH's ask-before-recreating-a-deleted-file is RESTORED at b9f2643c7 (seen in the app). Running the full checks on c822817ef.
+2026-12-24 21:05 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -12,6 +12,8 @@ SHELL HALF NOT STARTED: it cannot be green by 21:35, plan without it. Restoring 
 | 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 afcac65a1 | clipboard-picture.test.ts | Ctrl+V attaches the picture. Outside the Linux desktop view the clipboard is never read, so one paste cannot insert twice (unit tests, not run in a macOS or browser view) | done |
 | 8 conditional write | read and write were two calls | | | | NOT BUILT: daemon half is unit VW's, shell half not started |
 | 9 draft of a removed folder (lead) | the composer's params kept the folder id after the folder left the space's tree; origin/develop's shell does not handle it, so: moved to the space and says so (the removed record's parent is not known) | d440aec2f | new_thread.rs a_draft_in_a_removed_folder_moves... | removed a folder with a typed draft: notice shown | done |
+| save of a deleted file asks first (freeze) | SH's ask was withdrawn in favour of the conditional write | b9f2643c7 (revert of 4c5a326e6) | SH's tests, restored | Ctrl+S asks before creating it again | done |
+
 
 ## Notes
 - fmt was broken for a while by fd7ddd9ef (module with no file); fixed by a later join.
