@@ -1,6 +1,6 @@
 use gpui::{
-    AnyView, Context, Div, EventEmitter, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
+    AnyView, Context, Div, EventEmitter, FocusHandle, InteractiveElement as _, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
 };
 use ui::Theme;
 
@@ -12,6 +12,7 @@ use crate::view::motion::step_motion::StepMotion;
 use crate::view::screen::Screen;
 
 mod departure;
+mod keyboard;
 mod motion;
 mod page;
 mod screen;
@@ -27,6 +28,7 @@ pub struct View {
     requested: Option<ChosenFolder>,
     failure: Option<SharedString>,
     motion: StepMotion,
+    focus: Option<FocusHandle>,
 }
 
 impl std::fmt::Debug for View {
@@ -65,6 +67,7 @@ impl View {
             requested: None,
             failure: None,
             motion,
+            focus: None,
         }
     }
 
@@ -131,6 +134,7 @@ impl Render for View {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let focus = self.keyboard(window, cx);
         let now = self.tick(window, cx);
         let content = match self.screen {
             Screen::Welcome => self.welcome(now, window, cx).into_any_element(),
@@ -147,6 +151,8 @@ impl Render for View {
         div()
             .size_full()
             .relative()
+            .track_focus(&focus)
+            .on_key_down(cx.listener(Self::key_pressed))
             .font_family(theme.ui_family())
             .text_color(ink(appearance))
             .child(Self::drag_strip(cx))
@@ -223,6 +229,10 @@ mod tests {
         cx.executor().advance_clock(by);
         cx.update(Window::simulate_next_frame);
         cx.run_until_parked();
+    }
+
+    pub(super) fn settle(cx: &mut VisualTestContext) {
+        wait(cx, LONG_ENOUGH);
     }
 
     pub(super) fn press(

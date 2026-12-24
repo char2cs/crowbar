@@ -2,6 +2,7 @@ package reprovisioning
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -65,25 +66,55 @@ func (r *reprovision) Recovered(
 	recovered bool,
 	err error,
 ) {
-	if fact.Name != event.FolderChanged {
+	if fact.Name != event.FolderChanged && fact.Name != event.FolderDeleted {
 		return "", false, nil
 	}
 	snapshot, err := r.folders.Tree(ctx, fact.Space)
 	if err != nil {
 		return "", false, fmt.Errorf("newthread: recovered %s: %w", fact.Target, err)
 	}
-	held, found := snapshot.Tree.Folder(fact.Target)
-	if !found || !allReady(snapshot.Tree, held.ForThread()) {
+	subject, err = subjectOf(snapshot.Tree, fact)
+	if err != nil {
+		return "", false, fmt.Errorf("newthread: recovered %s: %w", fact.Target, err)
+	}
+	if !allReady(snapshot.Tree, subject) {
 		return "", false, nil
 	}
-	op, err := r.reader.Get(ctx, held.ForThread().String())
+	op, err := r.reader.Get(ctx, subject.String())
 	if err != nil {
 		return "", false, fmt.Errorf("newthread: recovered %s: %w", fact.Target, err)
 	}
 	if op == nil || !op.State.Retryable() {
 		return "", false, nil
 	}
-	return held.ForThread(), request.SetupFailed(*op), nil
+	return subject, request.SetupFailed(*op), nil
+}
+
+func subjectOf(
+	layout tree.Tree,
+	fact event.Fact,
+) (
+	subject thread.ID,
+	err error,
+) {
+	if fact.Name == event.FolderChanged {
+		held, _ := layout.Folder(fact.Target)
+		return held.ForThread(), nil
+	}
+	var removed struct {
+		ForThread thread.ID `json:"forThread"`
+	}
+	if err = json.Unmarshal(fact.Payload, &removed); err != nil {
+		return "", fmt.Errorf("removed folder: %w", err)
+	}
+	_, placed := layout.Placement(removed.ForThread)
+	holds := slices.ContainsFunc(layout.Folders(), func(held domainfolder.Folder) bool {
+		return held.ForThread() == removed.ForThread
+	})
+	if !placed || !holds {
+		return "", nil
+	}
+	return removed.ForThread, nil
 }
 
 func allReady(

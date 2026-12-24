@@ -86,7 +86,9 @@ function HostsSettingsView<H extends HostSummary>({
   return (
     <div className="space-y-4">
       <div className="mb-2 px-1 py-1.5">
-        <h3 className="font-heading text-[32px] text-foreground">Hosts</h3>
+        <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
+          Hosts
+        </h3>
         <p className="ui-font ui-text-sm text-muted-foreground">{description}</p>
       </div>
 

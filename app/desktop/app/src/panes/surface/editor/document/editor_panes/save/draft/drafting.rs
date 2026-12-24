@@ -27,6 +27,16 @@ impl EditorPanes {
         }
     }
 
+    pub(crate) fn keep_drafts(
+        &self,
+        panes: &[PaneId],
+        cx: &App,
+    ) {
+        for pane in panes {
+            self.keep_draft(pane, cx);
+        }
+    }
+
     pub(crate) fn write_draft(
         &self,
         draft: Draft,
@@ -61,7 +71,7 @@ impl EditorPanes {
         self.forget_drafts(uri);
     }
 
-    fn forget_drafts(
+    pub(super) fn forget_drafts(
         &self,
         uris: impl IntoIterator<Item = String>,
     ) {

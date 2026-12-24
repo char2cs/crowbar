@@ -111,7 +111,7 @@
   white-space: nowrap;
   color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: calc(0.72rem * var(--app-ui-scale));
 }
 .agent-chat .tools .kind {
   display: inline-flex;
@@ -214,7 +214,7 @@
   flex: none;
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--app-ui-scale));
 }
 .agent-chat .tool-call-state[data-outcome],
 .agent-chat .tool-call-note[data-outcome] {
@@ -225,7 +225,7 @@
   padding: 0 8px;
   border-radius: 9999px;
   font-family: var(--app-font-family, inherit);
-  font-size: 0.72rem;
+  font-size: calc(0.72rem * var(--app-ui-scale));
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;

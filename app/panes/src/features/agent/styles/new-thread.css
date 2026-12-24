@@ -57,7 +57,7 @@
 }
 .new-thread .blk {
   padding: 0 28px;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   line-height: 1.7;
   color: var(--foreground);
   outline: none;
@@ -65,9 +65,9 @@
 .new-thread .blk > .slate-h1:first-child,
 .new-thread .blk > .slate-p:first-child:has([data-slate-placeholder]) {
   font-family: var(--font-heading);
-  font-size: 34px;
+  font-size: calc(34px * var(--app-ui-scale));
   font-weight: 400;
-  line-height: 40px;
+  line-height: calc(40px * var(--app-ui-scale));
   letter-spacing: normal;
 }
 .new-thread .blk > .slate-h1:first-child:not(:last-child) {
@@ -95,7 +95,7 @@
   padding: 0 3px 0 11px;
   border: 1px solid var(--border);
   border-radius: 99px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 .new-thread .thread-files span {
   overflow: hidden;
@@ -133,7 +133,7 @@
   height: 30px;
   padding: 0 9px;
   border-radius: 99px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   color: var(--foreground);
   white-space: nowrap;
 }

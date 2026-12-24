@@ -8,6 +8,7 @@ pub(crate) struct ChatPanel {
     asking: Asking,
     pub(crate) listings: HashMap<String, Vec<FileEntry>>,
     version: u64,
+    root_unreadable: bool,
 }
 
 impl ChatPanel {
@@ -57,7 +58,23 @@ impl ChatPanel {
         entries: Vec<FileEntry>,
     ) {
         self.listings.insert(directory.to_owned(), entries);
+        self.root_unreadable &= !directory.is_empty();
         self.version += 1;
+    }
+
+    pub(crate) fn fail_root(&mut self) {
+        self.list("", Vec::new());
+        self.root_unreadable = true;
+    }
+
+    pub(crate) fn fail_if_empty(&mut self) {
+        if self.listings.get("").is_some_and(Vec::is_empty) {
+            self.fail_root();
+        }
+    }
+
+    pub(crate) fn root_unreadable(&self) -> bool {
+        self.root_unreadable
     }
 }
 
@@ -98,7 +115,14 @@ mod tests {
         assert!(panel.asked());
         assert!(!panel.ask(), "and only the first");
         assert!(panel.listing_root());
+        panel.fail_root();
+        assert!(!panel.listing_root() && panel.root_unreadable());
+        panel.list("src", Vec::new());
+        assert!(
+            panel.root_unreadable(),
+            "a folder below says nothing of the root"
+        );
         panel.list("", Vec::new());
-        assert!(!panel.listing_root());
+        assert!(!panel.listing_root() && !panel.root_unreadable());
     }
 }

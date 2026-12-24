@@ -1,5 +1,5 @@
 use gpui::Context;
-use sidebar::{Command, Row, RowId};
+use sidebar::{Command, RowId};
 
 use crate::sidebar::Sidebar;
 
@@ -10,9 +10,10 @@ impl Sidebar {
         run: &Command,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some((row, held)) = self.listed_row(id) else {
+        let Some((tree, row)) = self.listed_row_anywhere(id) else {
             return;
         };
+        let held = tree.subtree(id);
         self.tree.request_removal_run(&row, run, self.clock.now());
         self.schedule_removals(cx);
         cx.emit(crate::Event::Held(held));
@@ -24,7 +25,7 @@ impl Sidebar {
         id: &RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some((row, _)) = self.listed_row(id) else {
+        let Some((_, row)) = self.listed_row_anywhere(id) else {
             return;
         };
         self.tree.await_removal_modal(&row, self.clock.now());
@@ -56,16 +57,6 @@ impl Sidebar {
         self.tree.keep(id);
         cx.notify();
     }
-
-    fn listed_row(
-        &mut self,
-        id: &RowId,
-    ) -> Option<(Row, Vec<RowId>)> {
-        let space = self.active_listed()?;
-        let tree = space.tree()?;
-        let row = tree.rows.iter().find(|row| &row.id == id)?;
-        Some((row.clone(), tree.subtree(id)))
-    }
 }
 
 #[cfg(test)]
@@ -74,7 +65,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::Instant;
 
-    use sidebar::{Deadline, Intent, RemovalTray};
+    use sidebar::{Deadline, Intent, RemovalTray, Row, RowKind};
 
     use super::*;
     use crate::test_support::prelude::*;
@@ -111,6 +102,28 @@ mod tests {
         cx.executor().advance_clock(RemovalTray::DRAIN);
         cx.run_until_parked();
         assert_eq!(recorder.sent(), vec![run_item()], "its item, not a delete");
+    }
+
+    #[gpui::test]
+    fn an_item_of_a_row_in_another_space_is_held_and_run(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.fill("website", vec![Row::new("far", RowKind::Chat, 0, "Far")]);
+        let far = RowId::from("far");
+        sidebar.update(cx, |this, cx| {
+            this.data_changed(cx);
+            this.hold_then(&far, &run_item(), cx);
+        });
+        let held = sidebar.read_with(cx, |this, _| this.held_run(&far));
+        assert_eq!(held, Some(run_item()));
+        sidebar.update(cx, |this, cx| {
+            this.restore_held(&far, cx);
+            this.hold_for_modal(&far, cx);
+        });
+        let waiting = sidebar.read_with(cx, |this, _| {
+            let tray = this.tree.removals().tray();
+            tray.get(&far).map(|hold| hold.deadline)
+        });
+        assert_eq!(waiting, Some(Deadline::AwaitsConfirmation));
     }
 
     #[gpui::test]

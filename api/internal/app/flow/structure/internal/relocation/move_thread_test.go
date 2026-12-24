@@ -23,7 +23,8 @@ func threadWorld(
 	w := newMoveWorld(
 		[]domainfolder.Folder{
 			atPath(ownedBy("repo", "", gitOwner, "repo:/r"), "/r"),
-			ownedBy("wt", "repo", gitOwner, "wt:/w"),
+			user("wt", "repo"),
+			ownedBy("branch", "repo", gitOwner, "wt:/w"),
 			atPath(ownedBy("elsewhere", "", gitOwner, "e:/e"), "/e"),
 			user("u", ""),
 			user("failed-parent", ""),
@@ -134,6 +135,61 @@ func failedTarget(
 		folders = append(folders, stored)
 	}
 	return folders
+}
+
+func refusesAThread(
+	t *testing.T,
+	cwd string,
+	parent string,
+) {
+	t.Helper()
+	w := threadWorld(cwd)
+	w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), w.repo.tree.Placements())
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
+
+	require.Error(t, err)
+	assert.Equal(t, problem.Conflict, problem.CodeOf(err))
+	assert.Equal(t, "That branch hasn't been checked out yet — try again once it has", problem.Of(err).Message)
+	assert.Empty(t, w.repo.trace)
+	assert.Empty(t, w.threads.moves)
+}
+
+func TestMoveThread_ABranchThatIsNotCheckedOutTakesNoThread(
+	t *testing.T,
+) {
+	tests := [][2]string{{"/r", "branch"}, {"/r", "under"}, {"/e", "branch"}, {"/e", "under"}}
+	for _, tc := range tests {
+		t.Run(tc[0]+" "+tc[1], func(t *testing.T) {
+			refusesAThread(t, tc[0], tc[1])
+		})
+	}
+}
+
+func movesWithinAnUncheckedBranch(
+	t *testing.T,
+	from string,
+	to string,
+) {
+	t.Helper()
+	w := threadWorld("/r")
+	placements := w.repo.tree.Placements()
+	placements["t1"] = domainfolder.Placement{Folder: from}
+	w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), placements)
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: to, RequestID: "r1"})
+
+	require.NoError(t, err)
+}
+
+func TestMoveThread_AThreadMovesWithinItsOwnUncheckedBranch(
+	t *testing.T,
+) {
+	for from, to := range map[string]string{"branch": "under", "under": "branch"} {
+		t.Run(from+" to "+to, func(t *testing.T) {
+			movesWithinAnUncheckedBranch(t, from, to)
+		})
+	}
 }
 
 func TestMoveThread_ARequestedMoveNeedsItsRequestID(t *testing.T) {

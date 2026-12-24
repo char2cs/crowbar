@@ -12,6 +12,7 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/shown"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
@@ -222,14 +223,48 @@ func implyPlaces(
 	implyRepoParents(facts)
 	owned := ownedWorkspaces(facts, records)
 	homes, homeOf := homeSpaces(facts)
+	adoptHomeless(facts, homeOf, holders)
+	shown.Arrange(facts, records, owned)
 	for i := range facts.Chats {
-		chat := &facts.Chats[i]
-		if chat.Workspace == "" && chat.Placement.ParentID == "" {
-			chat.Workspace = homeOf[holders[chat.ID]]
-		}
-		placeChat(chat, owned, homes)
+		placeChat(&facts.Chats[i], owned, homes)
 	}
 	breakLoops(facts)
+}
+
+func adoptHomeless(
+	facts *snapshot.Home,
+	homeOf map[string]string,
+	holders map[string]string,
+) {
+	rows := rowsOf(facts)
+	for i := range facts.Chats {
+		chat := &facts.Chats[i]
+		if chat.Workspace == "" && !rows[chat.Placement.ParentID] {
+			chat.Placement.ParentID = ""
+			chat.Workspace = homeOf[holders[chat.ID]]
+		}
+	}
+}
+
+func rowsOf(
+	facts *snapshot.Home,
+) (
+	rows map[string]bool,
+) {
+	rows = map[string]bool{}
+	for _, c := range facts.Chats {
+		rows[c.ID] = true
+	}
+	for _, w := range facts.Workspaces {
+		rows[w.ID] = true
+	}
+	for _, r := range facts.Repos {
+		rows[r.ID] = true
+	}
+	for _, f := range facts.Folders {
+		rows[f.ID] = true
+	}
+	return rows
 }
 
 func breakLoops(
@@ -259,8 +294,12 @@ func parentsOf(
 	for _, n := range facts.Nodes {
 		parents[n.ID] = n.ParentID
 	}
+	rows := rowsOf(facts)
 	for _, c := range facts.Chats {
 		parents[c.ID] = c.Placement.ParentID
+		if !rows[c.Placement.ParentID] {
+			parents[c.ID] = c.Workspace
+		}
 	}
 	return parents
 }

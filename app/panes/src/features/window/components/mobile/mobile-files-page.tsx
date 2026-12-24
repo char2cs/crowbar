@@ -17,8 +17,12 @@ function NoWorkspace() {
         size={EMPTY_ICON_SIZE}
         className="text-muted-foreground"
       />
-      <p className="font-heading text-[19px] leading-6 tracking-tight">No workspace selected</p>
-      <p className="text-[15px] text-muted-foreground">Open a chat to browse its files.</p>
+      <p className="font-heading text-[length:calc(19px*var(--app-ui-scale))] leading-[calc(24px*var(--app-ui-scale))] tracking-tight">
+        No workspace selected
+      </p>
+      <p className="text-[length:calc(15px*var(--app-ui-scale))] text-muted-foreground">
+        Open a chat to browse its files.
+      </p>
     </div>
   )
 }

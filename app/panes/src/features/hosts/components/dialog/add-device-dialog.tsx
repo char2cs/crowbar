@@ -31,7 +31,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-const VALUE_BOX = 'break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[12px]'
+const VALUE_BOX =
+  'break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[length:calc(12px*var(--app-ui-scale))]'
 
 function OfferBody({ offer }: { offer: PairingOffer }) {
   return (
@@ -48,13 +49,13 @@ function OfferBody({ offer }: { offer: PairingOffer }) {
         >
           {groupCode(offer.code)}
         </div>
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-[length:calc(12px*var(--app-ui-scale))] text-muted-foreground">
           Works once, until {until(offer.expiresAt)}.
         </p>
       </Field>
       <Field label={offer.addresses.length > 1 ? 'Addresses' : 'Address'}>
         {offer.addresses.length === 0 ? (
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-[length:calc(12px*var(--app-ui-scale))] text-muted-foreground">
             This computer’s own address and the listening port.
           </p>
         ) : (

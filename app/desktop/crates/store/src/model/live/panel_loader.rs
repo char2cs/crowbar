@@ -14,7 +14,6 @@ use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
 
 const ROOT_QUERY: &str = ".";
-const LOAD_TREE: &str = "Load the file tree";
 const LOAD_FOLDER: &str = "Load the folder";
 
 pub(crate) fn tree_path(
@@ -47,6 +46,17 @@ pub(crate) async fn load_directory(
     let listed = list_into(hub, client, (chat, directory)).await;
     if let Err(error) = listed {
         tracing::warn!(chat, directory, %error, "a directory could not be listed");
+        fail_an_empty_root(hub, chat, directory);
+    }
+}
+
+fn fail_an_empty_root(
+    hub: &Hub,
+    chat: &str,
+    directory: &str,
+) {
+    if directory.is_empty() {
+        edit_chat(hub, chat, ChatPanel::fail_if_empty);
     }
 }
 
@@ -61,10 +71,10 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        edit_chat(hub, chat, |panel| panel.list(directory, Vec::new()));
+        return edit_chat(hub, chat, ChatPanel::fail_root);
     }
     outcome(Outcome::Refused {
-        title: load_action(directory).to_owned(),
+        title: LOAD_FOLDER.to_owned(),
         reason: error.to_string(),
     });
 }
@@ -75,13 +85,6 @@ fn edit_chat(
     edit: impl FnOnce(&mut ChatPanel),
 ) {
     hub.edit_view(|state| state.panels.chat_mut(chat).map(edit));
-}
-
-fn load_action(directory: &str) -> &'static str {
-    if directory.is_empty() {
-        return LOAD_TREE;
-    }
-    LOAD_FOLDER
 }
 
 #[cfg(test)]
@@ -116,6 +119,19 @@ mod tests {
         assert_eq!(hub.read(|state| main_panel(state).listings.len()), 1);
     }
 
+    #[tokio::test]
+    async fn an_empty_root_that_cannot_be_listed_again_reads_as_unreadable() {
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.ok("GET", "/v1/threads/bo/files/tree?path=.", "[]");
+        load_directory(&hub, &client, ("bo", "")).await;
+        let unreadable = || hub.read(|state| main_panel(state).root_unreadable());
+        assert!(!unreadable());
+        daemon.answer(("GET", "/v1/threads/bo/files/tree?path=."), 500, INJECTED);
+        load_directory(&hub, &client, ("bo", "")).await;
+        assert!(unreadable());
+    }
+
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;
 
     fn heard() -> (OutcomeSink, Heard) {
@@ -146,17 +162,19 @@ mod tests {
 
     const INJECTED: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 
-    const FAILED_LISTING_CASES: [(&str, &str, &str); 2] = [
-        ("", "/v1/threads/hc/files/tree?path=.", "Load the file tree"),
+    type ListingCase = (&'static str, &'static str, Option<&'static str>);
+
+    const FAILED_LISTING_CASES: [ListingCase; 2] = [
+        ("", "/v1/threads/hc/files/tree?path=.", None),
         (
             "src",
             "/v1/threads/hc/files/tree?path=src",
-            "Load the folder",
+            Some("Load the folder"),
         ),
     ];
 
     #[test]
-    fn a_listing_that_fails_is_toasted_and_an_unlisted_root_reads_as_an_empty_folder() {
+    fn only_a_folder_below_the_root_is_toasted_as_the_panel_says_the_root_is_unreadable() {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -166,12 +184,15 @@ mod tests {
         for (directory, route, title) in FAILED_LISTING_CASES {
             daemon.answer(("GET", route), 500, INJECTED);
             let heard = runtime.block_on(failed(&hub, &client, directory));
-            let said = (title.to_owned(), "rig fault: injected 500".to_owned());
-            assert_eq!(heard, [said], "{directory:?}");
+            let said = title
+                .into_iter()
+                .map(|title| (title.to_owned(), "rig fault: injected 500".to_owned()))
+                .collect::<Vec<_>>();
+            assert_eq!(heard, said, "{directory:?}");
         }
         let phase = hub
             .read(|state| crate::model::sidebar::reads::file::files::phase(state, Follower::MAIN));
-        assert_eq!(phase, sidebar::FolderPhase::Listed);
+        assert_eq!(phase, sidebar::FolderPhase::Unreadable);
     }
 
     #[tokio::test]

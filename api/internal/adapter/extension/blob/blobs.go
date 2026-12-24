@@ -298,23 +298,60 @@ func (b *blobs) collect(
 	if ref == "" {
 		return
 	}
-	err := b.gc.Collect(ref, b.referenced(ctx))
+	err := b.gc.Collect(ctx, ref)
 	if err != nil {
 		slog.WarnContext(ctx, "extension blobs: collect", "ref", ref, "err", err)
 	}
 }
 
-func (b *blobs) referenced(
+func HasTable(
 	ctx context.Context,
-) func(string) (bool, error) {
+	db *gorm.DB,
+	name string,
+) (
+	bool,
+	error,
+) {
+	var count int64
+	err := db.WithContext(ctx).Raw("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?", name).Scan(&count).Error
+	if err != nil {
+		return false, fmt.Errorf("extension blobs: find table %s: %w", name, err)
+	}
+	return count > 0, nil
+}
+
+func Holds(
+	db *gorm.DB,
+) func(
+	context.Context,
+	[]string,
+) (
+	map[string]bool,
+	error,
+) {
 	return func(
-		candidate string,
+		ctx context.Context,
+		refs []string,
 	) (
-		bool,
-		error,
+		held map[string]bool,
+		err error,
 	) {
-		var count int64
-		err := b.db.WithContext(ctx).Model(&Row{}).Where("ref = ?", candidate).Count(&count).Error
-		return count > 0, err
+		statement := &gorm.Statement{DB: db}
+		if err := statement.Parse(&Row{}); err != nil {
+			return nil, fmt.Errorf("extension blobs: holds: %w", err)
+		}
+		migrated, err := HasTable(ctx, db, statement.Table)
+		if err != nil || !migrated {
+			return nil, err
+		}
+		var named []string
+		if err := db.WithContext(ctx).Model(&Row{}).Where("ref IN ?", refs).Pluck("ref", &named).Error; err != nil {
+			return nil, fmt.Errorf("extension blobs: holds: %w", err)
+		}
+		held = make(map[string]bool, len(named))
+		for _, ref := range named {
+			held[ref] = true
+		}
+		return held, nil
 	}
 }

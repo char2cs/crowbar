@@ -84,21 +84,22 @@ impl ShellState {
     pub(crate) fn open_sent_composers(
         &mut self,
         started: &dyn Fn(&str) -> bool,
-    ) -> bool {
+    ) -> Vec<String> {
         let layout = self.history.layout();
         let sent = layout.composers().filter_map(|(_, composer)| {
             let thread = composer.params.get(THREAD_ID)?;
             let under_way = !awaits(composer) || started(thread);
             let chat = !DraftThread::is_draft(thread) && under_way;
-            chat.then_some((&composer.type_id, &composer.params))
+            chat.then_some((thread, (&composer.type_id, &composer.params)))
         });
-        let opening: Vec<Command> = sent
-            .filter_map(|chat| promote_composer(layout, chat, &self.serials).ok())
-            .flatten()
-            .collect();
-        let any = !opening.is_empty();
-        self.run(opening);
-        any
+        let (made, opening): (Vec<_>, Vec<_>) = sent
+            .filter_map(|(thread, chat)| {
+                let opening = promote_composer(layout, chat, &self.serials).ok()?;
+                Some((thread.to_owned(), opening))
+            })
+            .unzip();
+        self.run(opening.into_iter().flatten().collect());
+        made
     }
 }
 
@@ -153,7 +154,8 @@ mod tests {
             waiting("q", "c1"),
             waiting("r", "c2"),
         ]);
-        rig.shell.open_sent_composers(&|chat| chat == "c2");
+        let made = rig.shell.open_sent_composers(&|chat| chat == "c2");
+        assert_eq!(made, ["c9", "c2"], "the threads that left the composer");
         let layout = rig.shell.layout();
         let composing: Vec<&str> = layout
             .composers()

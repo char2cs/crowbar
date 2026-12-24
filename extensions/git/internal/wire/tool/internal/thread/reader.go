@@ -14,7 +14,7 @@ func (r reader) List(owner string) (
 	threads []toolthread.Thread,
 	err error,
 ) {
-	listed, err := r.Reviews.List(owner)
+	listed, err := r.Reviews.Placed(owner)
 	if err != nil {
 		return nil, err
 	}

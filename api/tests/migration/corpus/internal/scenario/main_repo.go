@@ -26,6 +26,11 @@ func addBranchShapes(
 	fork.NodeParent = plainWS.ID
 	space.AddBranch(b, fork)
 
+	kept := space.Provisioned(project, repo, "feature/kept-inside")
+	kept.ForkParent = plainWS.ID
+	kept.FiledUnder = space.AddRepoFolder(b, project, repo, "Kept inside", plainOwner.ID)
+	space.AddBranch(b, kept)
+
 	addLockShapes(b, project, repo)
 	addPlaceholderShapes(b, project, repo)
 	addTombstoneShapes(b, project, repo)

@@ -75,12 +75,13 @@ impl HostExtensions {
     pub async fn run(
         &self,
         command: Command,
-    ) -> Result<()> {
+    ) -> Result<Option<String>> {
         let undo = self.held().flip(&command);
         self.changed.hear(&self.entries());
         let call = command.call(&Uuid::random().to_string());
-        let Err(refusal) = self.client.send(call).await else {
-            return Ok(());
+        let refusal = match self.client.send(call).await {
+            Ok(answer) => return Ok(notice_of(&answer)),
+            Err(refusal) => refusal,
         };
         let error = Error::from(refusal);
         self.held().fail(&command, (undo, error.reason()));
@@ -115,6 +116,10 @@ impl HostExtensions {
     pub fn safe_mode_active(&self) -> bool {
         self.held().safe_mode_active()
     }
+}
+
+fn notice_of(answer: &Value) -> Option<String> {
+    answer.get("notice")?.as_str().map(str::to_owned)
 }
 
 #[cfg(test)]

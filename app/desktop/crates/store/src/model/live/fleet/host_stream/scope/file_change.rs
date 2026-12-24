@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 const STRUCTURAL: [&str; 3] = ["created", "deleted", "renamed"];
-const TEXTUAL: [&str; 2] = ["modified", "created"];
+const TEXTUAL: [&str; 4] = ["modified", "created", "deleted", "renamed"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,6 +43,15 @@ mod tests {
 
     fn change(json: &str) -> FileChange {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn a_file_that_is_edited_replaced_or_gone_is_worth_reading_again() {
+        for kind in ["modified", "created", "deleted", "renamed"] {
+            let found = change(&format!(r#"{{"type":"{kind}","path":"a.ts"}}"#));
+            assert!(found.changes_text(), "{kind}");
+        }
+        assert!(!change(r#"{"type":"deleted","path":""}"#).changes_text());
     }
 
     #[test]

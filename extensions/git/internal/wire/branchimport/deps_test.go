@@ -245,6 +245,7 @@ func newRig(t *testing.T) (r *rig) {
 	bare := t.TempDir()
 	repo.Git("clone", "--quiet", "--bare", repo.Dir(), bare)
 	repo.Git("remote", "add", "origin", bare)
+	repo.Git("config", "remote.origin.followRemoteHEAD", "never")
 	repo.Git("branch", remoteTip)
 	repo.Git("push", "--quiet", "origin", remoteTip)
 	repo.Git("fetch", "--quiet", "origin")

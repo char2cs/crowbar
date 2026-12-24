@@ -45,7 +45,7 @@ func openRepo(
 	clock TickerClock,
 ) *Repository {
 	t.Helper()
-	roles, err := operation.New(t.Context(), db, clock, func(error) {})
+	roles, err := operation.New(t.Context(), db, clock, noAnswers{}, func(error) {})
 	require.NoError(t, err)
 	return &Repository{
 		Reader:     roles.Reader,
@@ -107,4 +107,15 @@ func (c TickClock) After(
 	_ time.Duration,
 ) <-chan time.Time {
 	return c.Ticks
+}
+
+type noAnswers struct{}
+
+func (noAnswers) Expire(
+	context.Context,
+) (
+	int64,
+	error,
+) {
+	return 0, nil
 }

@@ -6,7 +6,7 @@ use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
-const NOT_FOUND: u16 = 404;
+pub(super) const NOT_FOUND: u16 = 404;
 
 pub(crate) type SharedSource = std::rc::Rc<dyn DocumentSource>;
 

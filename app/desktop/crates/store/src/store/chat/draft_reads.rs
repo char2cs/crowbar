@@ -27,6 +27,15 @@ impl Store {
     }
 
     #[must_use]
+    pub fn draft_outside_gone_folder(
+        &self,
+        draft: &DraftThread,
+    ) -> Option<DraftThread> {
+        self.hub
+            .read(|state| crate::model::sidebar::reads::owner_of::outside_gone_folder(state, draft))
+    }
+
+    #[must_use]
     pub fn drafts_new_threads(&self) -> bool {
         self.hub.read(landing::drafts_new_threads)
     }

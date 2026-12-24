@@ -16,6 +16,7 @@ import (
 )
 
 type fakeInstalls struct {
+	notice       string
 	views        []extensionview.View
 	installed    extensionview.View
 	err          error
@@ -59,9 +60,12 @@ func (f *fakeInstalls) Accept(
 func (f *fakeInstalls) Uninstall(
 	_ context.Context,
 	id string,
-) error {
+) (
+	string,
+	error,
+) {
 	f.uninstalled = append(f.uninstalled, id)
-	return f.err
+	return f.notice, f.err
 }
 
 type rig struct {

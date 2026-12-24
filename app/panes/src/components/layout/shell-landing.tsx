@@ -7,6 +7,7 @@ import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cach
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
+import { FirstSpace } from './first-space'
 import type { SelectState } from '@/core/entities/selection/select-state'
 
 const ADD_HOST_ROUTE = '/add-host'
@@ -16,12 +17,12 @@ type Landing =
   { to: typeof ADD_HOST_ROUTE } | { to: typeof SPACE_ROUTE; params: { spaceId: string } }
 
 export function landingFor(
-  { spaces, synced }: Pick<SelectState, 'spaces' | 'synced'>,
+  { spaces }: Pick<SelectState, 'spaces'>,
   activeId: string,
 ): Landing | null {
   const project = spaces.find((p) => p.id === activeId) ?? spaces[0]
   if (project) return { to: SPACE_ROUTE, params: { spaceId: project.id } }
-  if (hasLocalDaemon() && !synced) return null
+  if (hasLocalDaemon()) return null
   return useHostConfigStore.getState().hosts.length === 0 ? { to: ADD_HOST_ROUTE } : null
 }
 
@@ -33,9 +34,12 @@ export function ShellLanding() {
     Object.values(s.panes).some((p) => p.type === 'group' && p.chatId && isChatRecalled(p.chatId)),
   )
   const navigate = useNavigate()
-  const landing = landingFor({ spaces: projects, synced }, activeId)
+  const landing = landingFor({ spaces: projects }, activeId)
   if (landing) return <Navigate {...landing} replace />
   if (chatShown) return null
+  const hasNoHost = useHostConfigStore.getState().hosts.length === 0
+  const awaitsFirstSpace = hasLocalDaemon() && synced && hasNoHost
+  if (awaitsFirstSpace) return <FirstSpace />
   return (
     <HostProjectsPending
       onProject={(projectId) =>

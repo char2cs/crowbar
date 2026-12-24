@@ -12,8 +12,10 @@ import {
   TerminalWindow,
   TreeStructure,
 } from '@phosphor-icons/react'
-import { isTauri } from '@/lib/native/tauri-runtime'
+import { isDesktopApp, isTauri } from '@/lib/native/tauri-runtime'
 import type { SettingsTabItem } from '@/features/settings/components/nav/settings-tab-item'
+
+const BROWSER_TAB: SettingsTabItem = { id: 'browser', label: 'Browser', icon: Globe }
 
 const HOSTS_TAB: SettingsTabItem = { id: 'hosts', label: 'Hosts', icon: HardDrives }
 
@@ -24,7 +26,7 @@ const SHARED_TAB_ITEMS: SettingsTabItem[] = [
   { id: 'editor', label: 'Editor', icon: CodeBlock },
   { id: 'file-explorer', label: 'Files', icon: TreeStructure },
   { id: 'terminal', label: 'Terminal', icon: TerminalWindow },
-  { id: 'browser', label: 'Browser', icon: Globe },
+  ...(isDesktopApp() ? [BROWSER_TAB] : []),
   { id: 'providers', label: 'Agents', icon: Robot },
   { id: 'extensions', label: 'Extensions', icon: Books },
   { id: 'active-sessions', label: 'Active sessions', icon: Pulse },

@@ -3,6 +3,7 @@ use protocol::{DocumentPath, PaneState, PaneTypeId, Params};
 use serde_json::Value;
 
 use crate::panes::strip::ide::tab::tab_looks;
+use crate::panes::surface::editor::document::document_source::NOT_FOUND;
 use crate::panes::surface::editor::document::editor_panes::load::follow::arrival::Arrival;
 use crate::panes::surface::editor::document::editor_panes::view::show::pane_view::PaneView;
 use crate::panes::surface::kinds::core::core_panes::EDITOR;
@@ -67,6 +68,16 @@ impl EditorTarget {
             arrival,
             line,
             preview,
+        })
+    }
+
+    pub(crate) fn is_named_absent_by(
+        &self,
+        failure: &editor::OpenFailure,
+    ) -> bool {
+        self.file.as_ref().is_some_and(|file| {
+            let absent = editor::OpenFailure::of(file.as_str(), NOT_FOUND, None);
+            *failure == absent
         })
     }
 

@@ -5,7 +5,7 @@ import (
 )
 
 type Reviews interface {
-	List(owner string) (
+	Placed(owner string) (
 		threads []discussion.Thread,
 		err error,
 	)

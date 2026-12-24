@@ -9,14 +9,14 @@ import (
 
 func Start(
 	ctx context.Context,
-	keeper *Keeper,
+	expirer timer.Expirer,
 	ticker timer.Ticker,
 	report timer.Reporter,
 ) (
 	stop func(),
 	err error,
 ) {
-	expiry := timer.New(keeper, ticker, report)
+	expiry := timer.New(expirer, ticker, report)
 	if err := expiry.Start(ctx); err != nil {
 		return nil, fmt.Errorf("repository/operation: expiry: %w", err)
 	}

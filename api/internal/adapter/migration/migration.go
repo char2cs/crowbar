@@ -79,7 +79,7 @@ func ImplsOver(
 	)
 	impls[catalog.Threads] = thread.Impl(snapshots, chats, args.Threads)
 	impls[catalog.SplitViewDB] = chained(splitviewdb.Impl(), terminal.Impl(args.Terminals))
-	impls[catalog.ThreadData] = threaddata.Impl()
+	impls[catalog.ThreadData] = threaddata.Impl(migrateapply.Options{}.WithDefaults().Flush)
 	impls[catalog.HandOff] = handoffStep(legacy, args)
 	impls[catalog.Drop] = drop.Impl(legacy.Operations, args.Drop)
 	return impls

@@ -22,7 +22,7 @@ export function CalloutBody({
     <div className="flex w-full gap-2 rounded-md">
       {iconSlot ?? (
         <span
-          className="flex size-6 select-none items-center justify-center p-1 text-[18px]"
+          className="flex size-6 select-none items-center justify-center p-1 text-[length:calc(18px*var(--app-ui-scale))]"
           style={{ fontFamily: EMOJI_FONT_FAMILY }}
         >
           {icon || '💡'}

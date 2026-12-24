@@ -1,6 +1,7 @@
 package command_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -42,7 +43,7 @@ func openRepo(
 	clock TickerClock,
 ) *Repository {
 	t.Helper()
-	roles, err := operation.New(t.Context(), db, clock, func(error) {})
+	roles, err := operation.New(t.Context(), db, clock, noAnswers{}, func(error) {})
 	require.NoError(t, err)
 	return &Repository{
 		Reader:     roles.Reader,
@@ -119,3 +120,14 @@ const SecondID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d102"
 const Space = "space-1"
 
 const ThreadID = domainthread.ID("thread-1")
+
+type noAnswers struct{}
+
+func (noAnswers) Expire(
+	context.Context,
+) (
+	int64,
+	error,
+) {
+	return 0, nil
+}

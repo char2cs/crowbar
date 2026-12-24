@@ -103,6 +103,26 @@ impl ShellView {
         self.refresh(cx);
     }
 
+    pub(crate) fn show_main_window_beside(
+        &mut self,
+        tab: TabId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let space = self
+            .state
+            .layout()
+            .tab(tab)
+            .map(|tab| tab.space().to_owned());
+        let shown = self.data.active_project();
+        let elsewhere = space.filter(|space| !space.is_empty() && shown.as_ref() != Some(space));
+        if let Some(space) = elsewhere {
+            self.choose_space(&space);
+            self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
+        }
+        let main = self.window_of_seat(Seat::Main);
+        cx.defer(move |cx| raise(main, cx));
+    }
+
     pub(crate) fn reveal_floating(
         &mut self,
         cx: &mut Context<'_, Self>,

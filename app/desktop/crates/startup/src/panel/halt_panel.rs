@@ -12,7 +12,6 @@ use crate::host_contract::command::Command;
 use crate::host_contract::report::{HaltReason, HaltReport, MigrationStep};
 
 const TITLE: &str = "Crowbar could not start";
-const AFTERWARDS: &str = "Quit Crowbar, fix the cause, and open it again.";
 const WIDTH: Pixels = px(525.0);
 const CARD_TOP: Pixels = px(26.0);
 const CARD_PADDING: Pixels = px(14.0);
@@ -202,12 +201,18 @@ pub(crate) fn halt_panel(
         .w(WIDTH)
         .children(board)
         .child(card(report, reached, theme));
+    let reason = HaltReason::from_code(report.reason());
     let (log, quit) = (Command::OpenLog, Command::Quit);
-    StagePanel::new(TITLE)
-        .paragraph(HaltReason::from_code(report.reason()).explanation())
-        .paragraph(AFTERWARDS)
-        .body(body)
-        .action(StageAction::quiet(log.id(), log.label()).on_press(performs(log, actions)))
+    let open_log = reason
+        .has_log()
+        .then(|| StageAction::quiet(log.id(), log.label()).on_press(performs(log, actions)));
+    let panel = StagePanel::new(TITLE)
+        .paragraph(reason.explanation())
+        .paragraph(reason.afterwards())
+        .body(body);
+    open_log
+        .into_iter()
+        .fold(panel, StagePanel::action)
         .action(StageAction::primary(quit.id(), quit.label()).on_press(performs(quit, actions)))
 }
 

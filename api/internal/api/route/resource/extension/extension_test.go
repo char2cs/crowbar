@@ -61,9 +61,12 @@ func (f *fakeInstalls) Accept(
 func (f *fakeInstalls) Uninstall(
 	_ context.Context,
 	id string,
-) error {
+) (
+	string,
+	error,
+) {
 	f.uninstalled = append(f.uninstalled, id)
-	return f.err
+	return "", f.err
 }
 
 type fakePower struct {

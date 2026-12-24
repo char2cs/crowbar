@@ -26,6 +26,17 @@ func (f diskFiles) Stat(path string) (
 	return f(path)
 }
 
+func (diskFiles) Read(
+	path string,
+	_ uint64,
+	_ uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return os.ReadFile(path)
+}
+
 func (g execGit) Run(
 	dir string,
 	args ...string,

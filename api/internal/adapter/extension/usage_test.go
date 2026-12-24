@@ -36,7 +36,7 @@ func open(t *testing.T) rig {
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
 	require.NoError(t, err)
 	root := filepath.Join(t.TempDir(), "content")
-	store, err := contentblob.Open(root)
+	store, err := contentblob.Open(root, blob.Holds(db))
 	require.NoError(t, err)
 	blobs, err := blob.New(db, store, store)
 	require.NoError(t, err)

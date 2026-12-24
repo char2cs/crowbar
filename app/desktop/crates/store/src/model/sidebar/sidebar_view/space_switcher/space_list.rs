@@ -30,7 +30,7 @@ impl SpaceList for SidebarView {
         &self,
         leading: usize,
         named: &[ProjectId],
-    ) -> Vec<Project> {
+    ) -> (Vec<Project>, usize) {
         self.hub
             .read(|state| reads::projects_among(state, leading, named))
     }
@@ -122,9 +122,10 @@ mod tests {
         let all = view.projects();
         assert_eq!(all.len(), 501);
         let far = all[400].id.clone();
-        let asked = view.projects_among(3, std::slice::from_ref(&far));
+        let (asked, total) = view.projects_among(3, std::slice::from_ref(&far));
+        assert_eq!(total, 501);
         let ids: Vec<&ProjectId> = asked.iter().map(|project| &project.id).collect();
         assert_eq!(ids, [&all[0].id, &all[1].id, &all[2].id, &far]);
-        assert_eq!(view.projects_among(all.len(), &[]), all);
+        assert_eq!(view.projects_among(all.len(), &[]).0, all);
     }
 }

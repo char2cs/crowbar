@@ -92,7 +92,8 @@ impl Document {
         &self,
         cx: &App,
     ) -> bool {
-        self.text.read(cx).text() != &self.saved
+        let shown = self.text.read(cx).text();
+        shown != &self.saved && !self.format.writes_alike(shown, &self.saved)
     }
 
     pub fn rebind(
@@ -374,6 +375,58 @@ mod tests {
             false,
         );
         assert_eq!(shown_and_saved(&view, window), expected);
+    }
+
+    fn save_shown(
+        view: &Entity<crate::EditorView>,
+        window: &mut VisualTestContext,
+    ) {
+        let written = window.read(|cx| view.read(cx).text(cx));
+        mark_written(view, &written, window);
+    }
+
+    fn mark_written(
+        view: &Entity<crate::EditorView>,
+        written: &str,
+        window: &mut VisualTestContext,
+    ) {
+        let document = document_of(view, window);
+        document.update(window, |document, cx| document.mark_saved(written, cx));
+    }
+
+    fn paste_save_and_undo(
+        disk: &str,
+        cx: &mut TestAppContext,
+    ) {
+        let (view, window) = opened((disk, None), Access::Editable, cx);
+        window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+        window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
+        press("@input::Paste", window);
+        press("@input::Undo", window);
+        assert!(!shown_and_saved(&view, window).2, "{disk:?}: paste, undo");
+        press("@input::Redo", window);
+        save_shown(&view, window);
+        press("@input::Undo", window);
+        assert!(shown_and_saved(&view, window).2, "{disk:?}: save, undo");
+        press("@input::Redo", window);
+        assert!(!shown_and_saved(&view, window).2, "{disk:?}: and redo");
+        let written = window.read(|cx| view.read(cx).text(cx));
+        window.simulate_input("x");
+        mark_written(&view, &written, window);
+        press("@input::Backspace", window);
+        let (shown, saved, unsaved) = shown_and_saved(&view, window);
+        assert_eq!(shown, saved, "{disk:?}: the bytes on disk are right");
+        assert!(!unsaved, "{disk:?}: typed while a save landed");
+    }
+
+    #[gpui::test]
+    fn pasted_windows_breaks_leave_a_windows_file_clean(cx: &mut TestAppContext) {
+        paste_save_and_undo("one\r\n", cx);
+    }
+
+    #[gpui::test]
+    fn pasted_windows_breaks_leave_a_unix_file_clean(cx: &mut TestAppContext) {
+        paste_save_and_undo("one\n", cx);
     }
 
     #[gpui::test]
