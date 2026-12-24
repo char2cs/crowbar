@@ -86,6 +86,12 @@ func TestRemoveDeletesARealWorktree(t *testing.T) {
 	requireEqual(t, len(entries), 1)
 }
 
+func TestRemovingAWorktreeThatWasNeverMadeWarnsNothing(t *testing.T) {
+	r := newRig(t)
+	r.service.ForceRemove(r.repo.Dir(), r.path("never-made"))
+	requireEqual(t, r.log.messages, []string(nil))
+}
+
 func TestOnlyForceRemovesADirtyWorktree(t *testing.T) {
 	r := newRig(t)
 	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))

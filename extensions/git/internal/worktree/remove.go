@@ -1,10 +1,12 @@
 package worktree
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 const forceFlag = "--force"
@@ -34,6 +36,10 @@ func (s *Service) remove(
 	}
 	args := append([]string{"worktree", "remove"}, flags...)
 	_, err := s.require("worktree remove", repo, 0, append(args, path)...)
+	var gitErr *fault.GitError
+	if errors.As(err, &gitErr) && gitErr.IsNotWorktree() {
+		return
+	}
 	s.warn("worktree remove failed (continuing)", err)
 }
 

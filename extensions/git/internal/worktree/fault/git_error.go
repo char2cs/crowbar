@@ -12,6 +12,7 @@ const (
 	staleCheckedOut    = "is already checked out"
 	alreadyExists      = "already exists"
 	alreadyCheckedOut  = "already checked out"
+	notAWorktree       = "is not a working tree"
 )
 
 type GitError struct {
@@ -34,6 +35,10 @@ func (e *GitError) IsBranchTaken() bool {
 	return strings.Contains(message, alreadyExists) ||
 		strings.Contains(message, alreadyCheckedOut) ||
 		strings.Contains(message, staleUsedByMessage)
+}
+
+func (e *GitError) IsNotWorktree() bool {
+	return strings.Contains(e.Message, notAWorktree)
 }
 
 func RequireSuccess(

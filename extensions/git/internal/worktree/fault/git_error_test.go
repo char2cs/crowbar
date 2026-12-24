@@ -118,3 +118,11 @@ func failReply(
 func okReply(stdout string) port.Result {
 	return port.Result{Stdout: stdout}
 }
+
+func TestIsNotWorktreeReadsGitsRefusal(t *testing.T) {
+	missing := &fault.GitError{Message: "fatal: '/w' is not a working tree"}
+	dirty := &fault.GitError{Message: "fatal: '/w' contains modified or untracked files"}
+	if !missing.IsNotWorktree() || dirty.IsNotWorktree() {
+		t.Fatalf("missing = %v, dirty = %v", missing.IsNotWorktree(), dirty.IsNotWorktree())
+	}
+}
