@@ -1,5 +1,5 @@
-WORKING rebase check leaving out only the picked commits; then flows (not yet run)
-2026-12-24T21:35Z
+WORKING final checks on 8908ec3820 (verify, build, flows); all lead items are pushed, fault 6 handed off
+2026-12-24T21:38Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -14,8 +14,8 @@ Cost of the conflict check (10,000 files, 50 changed on each side, tmpfs): git m
 
 Seen while verifying, not changed: with the web shell on a separate dev server, the daemon answers 403 to the sandboxed extension frame's asset requests (Origin: null); it was bypassed in the test browser only.
 
-For tonight: a503a06ca is the branch head at the cut (faults 1 to 5). Not yet run on it: make verify, make build, wire-check, rabbyte, flows, fresh review.
-Lead points taken: fault 1 counts (find the per-commit-pair place, ask before building), fault 6 (build as described, pushed only when complete), after tonight: merge-tree check under rebase strategy, "Nothing was changed" when the abort failed.
+Head with all of the lead's items: 8908ec3820 (rebase check leaves out only picked commits, abort text, revert of the revert, empty squash, counts once per pair of tips, refused note does not fail the read).
 
+Does writing the note wake the folder watcher? It can, once: the ref file is under .git/refs, which is not in watch-ignore. The refresh that follows finds the stored answer and writes nothing, so it does not loop. A refused write changes no file. This is from the code and the manifest, not measured in the app.
 
-
+Known on the base, not mine: golangci-lint reports gosec G304 at extensions/git/tests/mergedisk/exec.go:37.
