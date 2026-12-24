@@ -32,3 +32,5 @@ Lead note (21:06 UTC), the freeze waits for this: the conditional write is wante
 - YOU build the SHELL half NOW against this contract: the document read answer has `version` (string, opaque); PUT takes an optional `baseVersion` (string); a successful PUT answers the new `version`; if the file on disk is not at baseVersion, or is gone, the answer is HTTP 409 with code `document_changed`; without baseVersion the write is unconditional as today. Use a fake backend in your tests until the engine half is joined.
 - Everything else as in the 20:3x note: version in Document beside the disk text, restored drafts keep theirs, Save As and an explicit overwrite name none, a rename during a save never brings the old file back, a manual Save of a deleted file asks first.
 Due 21:35 UTC. Your a56a347743 is joined. Line 1 of STATUS.md, at once: which step of the shell half you are at.
+
+Lead note (21:14 UTC), low, with your shell half: a56a347743 dropped a test step in editorview/src/document.rs (undo, save, redo: unsaved must equal shown != saved), so the steps after it start from another state. Put it back.
