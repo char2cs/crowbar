@@ -21,13 +21,16 @@ func (t Tree) MoveFolder(
 	if !found {
 		return Tree{}, row.Missing(operation)
 	}
-	if err = t.checkFolderMove(stored, parent, working, operation); err != nil {
+	parent = t.DrawnParent(parent)
+	drawn := stored
+	drawn.Parent = t.DrawnParent(stored.Parent)
+	if err = t.checkFolderMove(drawn, parent, working, operation); err != nil {
 		return Tree{}, err
 	}
 	stored.Parent = parent
 	moved = t.clone()
 	moved.folders[id] = stored
-	moved.arrange(row.Row{Kind: row.Folder, ID: id}, parent, index)
+	moved.arrange(row.Row{Kind: row.Folder, ID: id}, parent, t.storedIndex(id, parent, index))
 	return moved.revised(t), nil
 }
 
@@ -55,7 +58,7 @@ func (t Tree) MoveThread(
 		moved.add(moving, to.Parent(), index)
 		return moved.revised(t), nil
 	}
-	moved.arrange(moving, to.Parent(), index)
+	moved.arrange(moving, to.Parent(), t.storedIndex(moving.ID, to.Parent(), index))
 	return moved.revised(t), nil
 }
 

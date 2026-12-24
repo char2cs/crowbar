@@ -21,11 +21,12 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 			return
 		}
 		target := targetOf(body.ThreadID, body.SpaceID, body.Path)
-		ref, err := writer.Write(c.Request.Context(), target, body.Content, body.Encoding, documentview.TransportOf(c.Request.Context()))
+		change := documentview.Change{Content: body.Content, Encoding: body.Encoding, BaseVersion: body.BaseVersion}
+		written, err := writer.Write(c.Request.Context(), target, change, documentview.TransportOf(c.Request.Context()))
 		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, view.Of(ref))
+		response.WriteQueryOK(c, view.Written{Ref: view.Of(written.Ref), Version: written.Version})
 	}
 }

@@ -44,6 +44,7 @@ func TestCode_StatusTable(t *testing.T) {
 
 		problem.HostDocumentRequiresLocalTransport: http.StatusForbidden,
 		problem.DaemonStateDocument:                http.StatusForbidden,
+		problem.DocumentChanged:                    http.StatusConflict,
 
 		problem.IDConflict:          http.StatusConflict,
 		problem.OperationIDConflict: http.StatusConflict,

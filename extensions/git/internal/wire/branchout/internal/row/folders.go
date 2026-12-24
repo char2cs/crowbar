@@ -16,6 +16,11 @@ type Folders interface {
 		folder spec.Folder,
 		err error,
 	)
+	Relabel(
+		space string,
+		key string,
+		label string,
+	) error
 	Remove(
 		space string,
 		key string,

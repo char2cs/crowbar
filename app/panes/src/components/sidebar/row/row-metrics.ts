@@ -35,11 +35,15 @@ export function rowIndent(depth: number, metrics: RowMetrics | null): number {
   return depth * (metrics?.indent ?? ROW_INDENT_STEP)
 }
 
+export function scaledByUiFont(pixels: number): string {
+  return `calc(${pixels}px * var(--app-ui-scale, 1))`
+}
+
 export function rowBoxStyle(metrics: RowMetrics | null): CSSProperties | undefined {
   if (!metrics) return undefined
   return {
-    height: metrics.height,
-    fontSize: metrics.titleSize,
+    height: scaledByUiFont(metrics.height),
+    fontSize: scaledByUiFont(metrics.titleSize),
     gap: metrics.gap,
     paddingInline: metrics.padX,
   }

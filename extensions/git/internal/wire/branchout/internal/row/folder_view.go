@@ -34,6 +34,14 @@ func (v folderView) Upsert(
 	return err
 }
 
+func (v folderView) Relabel(
+	space string,
+	key string,
+	label string,
+) error {
+	return v.Folders.Relabel(space, key, label)
+}
+
 func (v folderView) Remove(
 	space string,
 	key string,

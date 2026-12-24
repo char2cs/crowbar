@@ -394,6 +394,14 @@ func TestRevisionsReapplyOnTheFreshRowAfterAConflict(t *testing.T) {
 			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), State: busy.State},
 		},
 		{
+			name:  "relabel keeps the new state",
+			rival: busy,
+			revise: func(reviser folder.Reviser) error {
+				return reviser.Relabel("s1", "wt:/b", "feat/new")
+			},
+			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", State: busy.State},
+		},
+		{
 			name:  "move to the top level clears the parent",
 			rival: moved,
 			revise: func(reviser folder.Reviser) error {
@@ -443,6 +451,9 @@ func TestRevisionsRefuse(t *testing.T) {
 		}},
 		{name: "move", revise: func(reviser folder.Reviser) error {
 			return reviser.Move("s1", "wt:/b", "repo:/a")
+		}},
+		{name: "relabel", revise: func(reviser folder.Reviser) error {
+			return reviser.Relabel("s1", "wt:/b", "feat/new")
 		}},
 	}
 	for _, tc := range cases {

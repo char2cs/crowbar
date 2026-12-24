@@ -13,3 +13,5 @@ var ErrNotAbsolute = fmt.Errorf("%w", problem.New(problem.InvalidArgument, "path
 var ErrDanglingSymlink = fmt.Errorf("%w", problem.New(problem.InvalidArgument, "symlink target does not exist"))
 
 var ErrFileTooLarge = fmt.Errorf("%w", problem.New(problem.TooLarge, "file too large"))
+
+var ErrDocumentChanged = fmt.Errorf("%w", problem.New(problem.DocumentChanged, "the document changed on disk"))

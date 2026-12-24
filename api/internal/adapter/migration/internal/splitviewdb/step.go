@@ -75,7 +75,7 @@ func copyOnce(
 	if cp.Done(c.Key()) {
 		return nil
 	}
-	rows, err := CopyTable(ctx, env.Home, c)
+	rows, err := CopyTable(ctx, env.Home, c, env.Report)
 	if err != nil {
 		return err
 	}

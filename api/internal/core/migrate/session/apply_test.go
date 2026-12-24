@@ -867,3 +867,29 @@ func TestRun_AStepThatCannotBeFlushedIsNotDone(t *testing.T) {
 	require.NoError(t, b.begin().RunPreOpen(ctx, tracing(&order, 1)))
 	assert.Equal(t, []int{1, 1}, order, "the next boot runs the step again")
 }
+
+func TestProgress_CarriesWhatAStepSaysAndNamesTheStretchAfterTheLast(t *testing.T) {
+	ctx := context.Background()
+	b := newBench(t, newStep(1, "a", step.PostOpen, 0, 0))
+	s := b.begin()
+	var told step.Progress
+	impls := healthy(1)
+	impls[1] = apply.Routine{Apply: func(
+		_ context.Context,
+		env step.Env,
+		_ *savepoint.Checkpoints,
+	) (
+		tally.Counts,
+		error,
+	) {
+		env.Report("copied 3 of 9 rows")
+		told = s.Progress()
+		return nil, nil
+	}}
+
+	require.NoError(t, s.RunPreOpen(ctx, impls))
+	require.NoError(t, s.RunPostOpen(ctx, impls))
+
+	assert.Equal(t, "a: copied 3 of 9 rows", told.Step.Name)
+	assert.Equal(t, step.Progress{Phase: step.PostOpen, Step: step.ID{Number: 1, Name: "opening your data"}, Index: 1, Total: 1}, s.Progress())
+}
