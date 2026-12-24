@@ -22,11 +22,19 @@ pub(crate) fn home_draft<'a>(
     state: &'a State,
     project: &ProjectId,
 ) -> Result<(&'a str, DraftThread), PlanError> {
+    draft_in(state, project, "")
+}
+
+pub(crate) fn draft_in<'a>(
+    state: &'a State,
+    project: &ProjectId,
+    folder: &str,
+) -> Result<(&'a str, DraftThread), PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let draft = DraftThread {
         id: String::new(),
         space: project.as_str().to_owned(),
-        folder: String::new(),
+        folder: folder.to_owned(),
         parent: String::new(),
         mode: Mode::New,
     }

@@ -74,15 +74,12 @@ impl ShellView {
             emit(&NewChatEvent::NeedsProject);
             return None;
         };
-        let home = self.data.home_draft(&project)?;
         let shown = self.state.showing_in(seat);
         let chat = shown.and_then(|shown| chat_of_tab(self.state.layout(), shown));
         let owned = chat.and_then(|chat| self.data.chat_owned_folder(&chat));
-        let folder = owned.filter(|owned| owned.space == home.space);
-        Some(DraftThread {
-            folder: folder.map_or_else(String::new, |owned| owned.folder),
-            ..home
-        })
+        let here = owned.filter(|owned| owned.space == project.as_str());
+        let folder = here.map_or_else(String::new, |owned| owned.folder);
+        self.data.draft_in(&project, &folder)
     }
 
     fn open_new_thread_in_main(

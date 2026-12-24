@@ -10,8 +10,17 @@ impl Store {
         &self,
         project: &ProjectId,
     ) -> Option<DraftThread> {
+        self.draft_in(project, "")
+    }
+
+    #[must_use]
+    pub fn draft_in(
+        &self,
+        project: &ProjectId,
+        folder: &str,
+    ) -> Option<DraftThread> {
         self.hub.read(|state| {
-            let drafted = draft::home_draft(state, project);
+            let drafted = draft::draft_in(state, project, folder);
             drafted.ok().map(|(_, thread)| thread)
         })
     }
@@ -73,6 +82,10 @@ mod tests {
         assert_eq!(data.home_draft(&project), None, "not loaded");
         hear(&data, PROJECT);
         let draft = data.home_draft(&project).unwrap();
+        let inside = data.draft_in(&project, "w").unwrap();
+        assert_eq!(inside.folder, "w");
+        assert_ne!(inside.id, draft.id, "each folder's box keeps its own text");
+        assert_eq!(data.draft_in(&project, ""), Some(draft.clone()));
         let restarted = local_store(2);
         hear(&restarted, PROJECT);
         let again = restarted.home_draft(&project).unwrap();
