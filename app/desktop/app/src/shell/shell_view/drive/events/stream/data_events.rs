@@ -75,6 +75,13 @@ impl ShellView {
             self.refresh(cx);
         }
         self.show_active_space(cx);
+        self.notify_dialogs(cx);
+    }
+
+    fn notify_dialogs(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
         if let Some(dialog) = &self.remote_folders {
             dialog.update(cx, |_, cx| cx.notify());
         }
