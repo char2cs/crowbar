@@ -1,5 +1,5 @@
-WORKING waiting for COMMIT from the lead; all fixes and notes pushed at e829ed6ae
-2026-12-24T22:23Z
+WORKING extension-git job: make extkit fails with missing owner key (lead note 22:24)
+2026-12-24T22:26Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
