@@ -315,10 +315,18 @@ mod tests {
             let plain = SpaceTheme::default();
             let drawn = color_of(gradient::Rgba::new([shade; 3], 1.0));
             assert_eq!(ground_of(&plain, opaque), drawn, "{scheme:?}");
-            for (theme, conditions) in [(plain, translucent), (preset_theme(0), opaque)] {
-                let solid = rgba_of(Tint::of(&theme, conditions).solid());
-                assert_eq!(ground_of(&theme, conditions), solid, "{conditions:?}");
-            }
+            let solid = |theme, conditions| rgba_of(Tint::of(theme, conditions).solid());
+            assert_eq!(
+                ground_of(&plain, translucent),
+                solid(&plain, translucent),
+                "{scheme:?}"
+            );
+            let coloured = preset_theme(0);
+            assert_eq!(
+                ground_of(&coloured, opaque),
+                solid(&coloured, opaque),
+                "{scheme:?}"
+            );
         }
     }
 

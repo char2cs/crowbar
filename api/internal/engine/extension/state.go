@@ -157,12 +157,17 @@ func (e *engine) declare(
 	if held == nil {
 		return fault.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
-	unpacked := unpack.Result{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
-	offer, _, _, err := e.reader.Read(unpacked)
+	offer, _, _, err := e.reader.Read(currentPackage(held))
 	if err != nil {
 		return err
 	}
 	return e.registry.Installing.Declare(ctx, offer)
+}
+
+func currentPackage(
+	held *registry.Record,
+) unpack.Result {
+	return unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
 }
 
 func (e *engine) approveListed(

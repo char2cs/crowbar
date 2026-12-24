@@ -272,12 +272,6 @@ func (e *engine) currentOffer(
 	return offer, err
 }
 
-func currentPackage(
-	held *registry.Record,
-) unpack.Result {
-	return unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
-}
-
 func retired(
 	current []registry.Setting,
 	next []registry.Setting,
