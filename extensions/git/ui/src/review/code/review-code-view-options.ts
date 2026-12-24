@@ -6,12 +6,18 @@ export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 
 const FILE_CARD_TITLE_MIN_WIDTH = '40%'
 
+const EXPAND_BUTTON_ROOM = '34px'
+
 const FILE_CARD_CSS = `[data-diffs-header] {
   background-color: color-mix(in srgb, var(--rv-surface) 94%, var(--rv-foreground));
   box-shadow: inset 0 -1px 0 var(--rv-border);
 }
 [data-diffs-header] [data-additions-count] {
   order: -1;
+}
+[data-separator-wrapper] [data-separator-content] {
+  min-width: 0;
+  width: calc(100cqi - ${EXPAND_BUTTON_ROOM});
 }
 [data-diffs-header] [data-header-content] {
   min-width: ${FILE_CARD_TITLE_MIN_WIDTH};
