@@ -15,18 +15,56 @@ impl EditorPanes {
         layout: &Layout,
         moved: &FileMove,
         cx: &App,
-    ) -> Vec<Command> {
+    ) -> (Vec<Command>, Vec<PaneId>) {
         let Some(workspace) = (self.chats.workspaces)(&moved.thread) else {
-            return Vec::new();
+            return Default::default();
         };
         let inside = self.moved_panes(&workspace, (&moved.from, &moved.to));
-        inside
-            .into_iter()
-            .filter_map(|(pane, path)| {
-                self.move_draft(&pane, (&workspace, &path), cx);
-                repointed(layout, pane, path)
-            })
-            .collect()
+        let followed = inside.into_iter().map(|(pane, path)| {
+            let took = self.follow_file(&pane, (&workspace, &path), cx);
+            let command = took.then(|| repointed(layout, pane.clone(), path));
+            (pane, command.flatten())
+        });
+        let (taken, kept): (Vec<_>, Vec<_>) = followed.partition(|(_, command)| command.is_some());
+        (
+            taken
+                .into_iter()
+                .filter_map(|(_, command)| command)
+                .collect(),
+            kept.into_iter().map(|(pane, _)| pane).collect(),
+        )
+    }
+
+    fn follow_file(
+        &self,
+        pane: &PaneId,
+        (workspace, path): (&str, &str),
+        cx: &App,
+    ) -> bool {
+        if self.held_by_another(pane, (workspace, path), cx) {
+            return false;
+        }
+        if let Err(error) = self.move_draft(pane, (workspace, path), cx) {
+            tracing::warn!(%error, %pane, "a draft did not follow its file");
+            return false;
+        }
+        true
+    }
+
+    fn held_by_another(
+        &self,
+        pane: &PaneId,
+        (workspace, path): (&str, &str),
+        cx: &App,
+    ) -> bool {
+        let uri = editor::workspace_uri(workspace, path);
+        let drafted = self.drafts.borrow().get(&uri).is_some();
+        let there = self.moved_panes(workspace, (path, path));
+        let panes = self.panes.borrow();
+        there.iter().any(|(other, _)| {
+            let holds = panes.get(other).and_then(|followed| followed.document(cx));
+            other != pane && (drafted || holds.is_some())
+        })
     }
 
     fn moved_panes(
@@ -54,32 +92,21 @@ impl EditorPanes {
         pane: &PaneId,
         (workspace, path): (&str, &str),
         cx: &App,
-    ) {
-        self.keep_draft(pane, cx);
-        let panes = self.panes.borrow();
-        let old = panes.get(pane).and_then(|followed| self.uri_at(followed));
-        let Some(old) = old else {
-            return;
-        };
-        let Some(draft) = self.drafts.borrow().get(&old).cloned() else {
-            return;
-        };
-        let moved = Draft {
-            uri: editor::workspace_uri(workspace, path),
-            ..draft
-        };
-        if let Err(error) = self.rekey(moved, &old) {
-            tracing::warn!(%error, %pane, "a draft did not follow its file");
-        }
-    }
-
-    fn rekey(
-        &self,
-        moved: Draft,
-        old: &str,
     ) -> std::io::Result<()> {
-        self.write_draft(moved)?;
-        self.drafts.borrow_mut().discard(old)
+        let panes = self.panes.borrow();
+        let Some(followed) = panes.get(pane) else {
+            return Ok(());
+        };
+        let old = self.uri_at(followed);
+        let typed = self.draft_of(followed, cx);
+        let stored = || self.drafts.borrow().get(old.as_deref()?).cloned();
+        let Some(draft) = typed.or_else(stored) else {
+            return Ok(());
+        };
+        let uri = editor::workspace_uri(workspace, path);
+        self.write_draft(Draft { uri, ..draft })?;
+        self.forget_drafts(old);
+        Ok(())
     }
 }
 
@@ -107,7 +134,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH as FILE, TEXT, layout_in, typed_and_kept,
+        PANE, PATH as FILE, TEXT, layout_in, typed_and_kept, with_pane,
     };
     use crate::system::test_support::{FakeDocuments, memory_drafts};
 
@@ -127,7 +154,7 @@ mod tests {
             from: from.into(),
             to: to.into(),
         };
-        let commands = cx.update(|cx| panes.retarget(&layout, &moved, cx));
+        let (commands, _) = cx.update(|cx| panes.retarget(&layout, &moved, cx));
         let [Command::SetPaneState { pane, state }] = commands.as_slice() else {
             panic!("one pane is repointed: {commands:?}");
         };
@@ -148,5 +175,62 @@ mod tests {
         let below = FILE.strip_prefix(folder).unwrap();
         check_move(cx, (FILE, "renamed.ts"), "renamed.ts");
         check_move(cx, (folder, "moved"), &format!("moved{below}"));
+    }
+
+    fn moving(to: &str) -> FileMove {
+        FileMove {
+            thread: "c1".into(),
+            from: FILE.into(),
+            to: to.into(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_file_renamed_onto_one_open_with_unsaved_text_stays_where_it_is(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        let other = editor::workspace_uri("w1", "b.ts");
+        let theirs = Draft {
+            uri: other.clone(),
+            text: "theirs".into(),
+            saved_text: String::new(),
+            detached: false,
+        };
+        panes.write_draft(theirs).unwrap();
+        let layout = with_pane(
+            layout_in("c1", json!({"path": FILE})),
+            ("f2", "c2"),
+            json!({"path": "b.ts"}),
+        );
+        panes.follow(&layout, None);
+        let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        assert!(commands.is_empty(), "{commands:?}");
+        assert_eq!(kept, [PaneId::new(PANE).unwrap()]);
+        let drafts = memory_drafts(&documents.drafts());
+        assert_eq!(
+            drafts.get(&other).map(|draft| draft.text.as_str()),
+            Some("theirs")
+        );
+        assert!(drafts.get(&editor::workspace_uri("w1", FILE)).is_some());
+    }
+
+    #[gpui::test]
+    fn a_tab_whose_text_cannot_be_written_under_the_new_path_stays(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        let layout = layout_in("c1", json!({"path": FILE}));
+        panes.follow(&layout, None);
+        documents.drafts().refuse_writes();
+        let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        assert!(commands.is_empty(), "{commands:?}");
+        assert_eq!(kept, [PaneId::new(PANE).unwrap()]);
     }
 }
