@@ -1,5 +1,5 @@
-WORKING Files panel and pop-out windows follow UI Font Size (lead 21:42)
-2026-12-24 21:42 UTC
+WORKING UI Font Size done and pushed; waiting for "COMMIT <hash>". Open: a subfolder that shuts keeps its old rows; CI shard 0 hang (unproven)
+2026-12-24 21:51 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -87,3 +87,7 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 - Item 1: the desktop now also lists a "modified" path again when it is a listed folder (the daemon reports chmod that way, the root as "."). For a subfolder the 403 is received but its rows stay: it needs a per-folder unreadable mark in ChatPanel and a row for it in the tree.
 - Also fixed on the way: clippy failures that came in with the join (panel_loader.rs test type, hosting.rs deprecated alias).
 - check-standards --changed origin/develop still reports lines in files other units own; none in files touched here.
+
+## UI Font Size (lead 21:42)
+
+Done and pushed: file rows and names grow with the size, popped-out windows take it too. Failing tests first; sidebarview 609 and app tests pass; clippy and check-standards clean on touched files. Seen in the app at 24 (main Files panel and a popped-out window). A live change is covered by the tests only: in the app it was set in settings.json and the app restarted.
