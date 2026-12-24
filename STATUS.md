@@ -1,5 +1,5 @@
 QUESTION UF-EXT-05 (api, cli) still fails on the current base when the keyring will not open: uninstall -> "purge secrets of workflow: secret: index: failed: the system keyring could not be opened". May Purge treat that like "no keychain" (warn that a secret may remain, finish the uninstall)? It changes the "every call refused" case of TestVaultPurgeReportsARefusingKeychain. Without an answer it stays open.
-2026-12-24T19:53:18Z
+2026-12-24T19:58:54Z
 
 Proof (session bus at /run/user/<uid>/bus, keyring with no default collection): daemon with the pre-edfaba914 probe: 16 of 21 cases fail with every listed symptom, REV-01 step 20 and EXT-08 tab:1 included. Current base: 20 of 23 pass; the 3 failures are the uninstall step of UF-EXT-05. Note: without that bus the daemon sees no keychain at all, so a run without it (my first full run, 98/98) is not CI conditions.
 
