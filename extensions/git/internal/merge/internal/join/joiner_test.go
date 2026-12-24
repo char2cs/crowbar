@@ -16,6 +16,7 @@ type mergeCase struct {
 	strategy plan.Strategy
 	setup    func(f mergedisk.Fixture)
 	pending  bool
+	empty    bool
 	WantErr  error
 	verify   func(
 		t *testing.T,
@@ -43,7 +44,11 @@ func (tc mergeCase) Run(t *testing.T) {
 	if outcome.ConflictsPending != tc.pending {
 		t.Fatalf("conflicts pending = %v, want %v", outcome.ConflictsPending, tc.pending)
 	}
-	if tc.WantErr == nil && !tc.pending {
+	landed := tc.WantErr == nil && !tc.pending
+	if tc.empty && outcome.ParentTip != "" {
+		t.Fatalf("parent tip = %q, want none", outcome.ParentTip)
+	}
+	if landed && !tc.empty {
 		requireParentTip(t, f, outcome)
 	}
 	if tc.verify != nil {
@@ -169,7 +174,7 @@ func requireSquashCommit(
 func TestMergeSquash(t *testing.T) {
 	cases := []mergeCase{
 		{Name: "clean squash", strategy: plan.StrategySquash, setup: mergedisk.ChildWork, verify: requireSquashCommit},
-		{Name: "nothing to squash", strategy: plan.StrategySquash, verify: requireParentClean},
+		{Name: "nothing to squash", strategy: plan.StrategySquash, empty: true, verify: requireParentClean},
 		{Name: "conflict is aborted", strategy: plan.StrategySquash, setup: diverge, pending: true, verify: requireParentClean},
 	}
 	for _, tc := range cases {

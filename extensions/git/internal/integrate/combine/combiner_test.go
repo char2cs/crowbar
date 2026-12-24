@@ -205,13 +205,18 @@ type markCase struct {
 	name     string
 	chosen   scope.Strategy
 	conflict bool
+	empty    bool
 	failure  error
 	want     []string
 }
 
 func (tc markCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ParentTip: "landed"})
+	tip := "landed"
+	if tc.empty {
+		tip = ""
+	}
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ParentTip: tip})
 	if tc.failure != nil {
 		w.Fail("update-ref", tc.failure)
 	}
@@ -234,6 +239,7 @@ func TestASquashMovesTheForkPoint(t *testing.T) {
 	cases := []markCase{
 		{name: "to the tip that was merged, not one committed meanwhile", chosen: scope.StrategySquash, want: both},
 		{name: "not after a merge commit", chosen: scope.StrategyMerge},
+		{name: "not when the squash committed nothing", chosen: scope.StrategySquash, empty: true},
 		{name: "not after a rebase", chosen: scope.StrategyRebase},
 		{name: "not while conflicts are pending", chosen: scope.StrategySquash, conflict: true},
 		{name: "reporting a refused write", chosen: scope.StrategySquash, failure: integration.ErrBoom, want: both[:1]},

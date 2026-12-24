@@ -157,7 +157,8 @@ func (s *combiner) markSquashed(
 	outcome plan.Outcome,
 ) error {
 	squashed := strategy == scope.StrategySquash
-	if !squashed || outcome.ConflictsPending {
+	landed := outcome.ParentTip != "" && !outcome.ConflictsPending
+	if !squashed || !landed {
 		return nil
 	}
 	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, landing); err != nil {
