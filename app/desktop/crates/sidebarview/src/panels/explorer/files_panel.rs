@@ -5,6 +5,7 @@ use gpui::{
     Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Expansion, FileKind, FolderPhase};
+use ui::Theme;
 use ui::stroke;
 use ui::{ClickTarget as _, ContextMenu, ScrollArea};
 
@@ -113,7 +114,7 @@ impl Sidebar {
             cut: self.cut_paths(),
             copied: self.copied.clone(),
             target: self.file_drag.target(),
-            look: TreeLook::of(list.view(), query),
+            look: TreeLook::of(list.view(), query).scaled(Theme::of(window, cx).ui_scale()),
         }
     }
 
@@ -129,7 +130,7 @@ impl Sidebar {
         if stuck.is_empty() {
             return None;
         }
-        let palette = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(ui::Surface::Chrome);
         let stack = div()
             .absolute()
             .top_0()
@@ -235,6 +236,18 @@ mod tests {
         let second = cx.debug_bounds("file-row-1").expect("the second file");
         assert_eq!(f32::from(second.top() - first.top()), HEIGHT);
         assert!(!built(MANY - 1, cx));
+    }
+
+    #[gpui::test]
+    fn the_file_rows_grow_with_the_ui_font_size(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = files_listed(cx, 3);
+        cx.update(|_, cx| ui::Theme::default().with_ui_font_size(24.0).install(cx));
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let first = cx.debug_bounds("file-row-0").expect("the first file");
+        let second = cx.debug_bounds("file-row-1").expect("the second file");
+        let pitch = f32::from(second.top() - first.top());
+        assert_eq!(pitch.round(), (HEIGHT * 1.6).round());
     }
 
     #[gpui::test]

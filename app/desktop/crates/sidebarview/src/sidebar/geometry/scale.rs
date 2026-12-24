@@ -9,9 +9,6 @@ pub(crate) const SPACE_LG: Pixels = px(12.0);
 pub(crate) const SPACE_XL: Pixels = px(24.0);
 
 pub(crate) const TEXT_MICRO: gpui::Rems = text_size::of(10.0);
-pub(crate) const TEXT_SMALL: Pixels = px(12.0);
-pub(crate) const TEXT_BODY: Pixels = px(13.0);
-pub(crate) const TEXT_LARGE: Pixels = px(14.0);
 pub(crate) const SCALED_SMALL: gpui::Rems = text_size::of(12.0);
 pub(crate) const SCALED_BODY: gpui::Rems = text_size::of(13.0);
 pub(crate) const SCALED_LARGE: gpui::Rems = text_size::of(14.0);
