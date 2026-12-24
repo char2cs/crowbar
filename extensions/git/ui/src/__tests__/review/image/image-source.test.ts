@@ -3,10 +3,11 @@ import { getImgSrc } from '@/review/image/image-source'
 
 describe('getImgSrc', () => {
   it.each([
-    ['AAAA', 'data:image/*;base64,AAAA'],
-    ['', undefined],
-    [undefined, undefined],
-  ])('turns %j into %j', (base64, src) => {
-    expect(getImgSrc(base64)).toBe(src)
+    ['AAAA', 'logo.png', 'data:image/*;base64,AAAA'],
+    ['AAAA', 'art/logo.SVG', 'data:image/svg+xml;base64,AAAA'],
+    ['', 'logo.png', undefined],
+    [undefined, 'logo.png', undefined],
+  ])('turns %j of %s into %j', (base64, path, src) => {
+    expect(getImgSrc(base64, path)).toBe(src)
   })
 })

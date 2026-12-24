@@ -1,17 +1,4 @@
-const IMAGE_EXTENSIONS: readonly string[] = [
-  'png',
-  'jpg',
-  'jpeg',
-  'gif',
-  'webp',
-  'avif',
-  'bmp',
-  'ico',
-  'svg',
-  'apng',
-  'tif',
-  'tiff',
-]
+const IMAGE_EXTENSIONS: readonly string[] = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp']
 
 export function isImagePath(path: string): boolean {
   const extension = path.split(/[?#]/)[0]?.split('.').pop()?.toLowerCase() ?? ''

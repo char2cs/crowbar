@@ -33,8 +33,14 @@ func (f fixedRefs) Base(invocation.Call) (
 	return f.ref, f.err
 }
 
+func encodedImage() *string {
+	value := "T0xE"
+	return &value
+}
+
 type fixedSides struct {
 	texts source.Texts
+	chunk source.ImageChunk
 	err   error
 	got   [3]string
 }
@@ -50,6 +56,24 @@ func (f *fixedSides) Read(
 ) {
 	f.got = [3]string{ref, path, oldPath}
 	return f.texts, f.err
+}
+
+func (f *fixedSides) Images(
+	_ string,
+	ref string,
+	path string,
+	oldPath string,
+	which string,
+	offset int,
+) (
+	chunk source.ImageChunk,
+	err error,
+) {
+	f.got = [3]string{ref, path, oldPath}
+	if which != "old" || offset != 3 {
+		return source.ImageChunk{}, f.err
+	}
+	return f.chunk, f.err
 }
 
 type actionCase struct {
@@ -159,6 +183,12 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 			values: `{"workspace":"ws-1","view":"sides","path":"a.ts","oldPath":"old.ts"}`,
 			sides:  &fixedSides{},
 			want:   `{"old":null,"new":null}`,
+		},
+		{
+			name: "images", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"images","path":"a.png","side":"old","offset":3}`,
+			sides:  &fixedSides{chunk: source.ImageChunk{Data: encodedImage(), Next: 6}},
+			want:   `{"data":"T0xE","next":6,"too_large":false}`,
 		},
 	}
 	for _, tc := range cases {

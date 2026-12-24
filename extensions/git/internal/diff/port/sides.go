@@ -14,4 +14,15 @@ type Sides interface {
 		texts source.Texts,
 		err error,
 	)
+	Images(
+		dir string,
+		ref string,
+		path string,
+		oldPath string,
+		which string,
+		offset int,
+	) (
+		chunk source.ImageChunk,
+		err error,
+	)
 }

@@ -50,6 +50,7 @@ type bench struct {
 	free        disk.FreeBytesFunc
 	implemented func(number int) bool
 	explain     func(error) (string, bool)
+	flush       func(root string) error
 }
 
 func newBench(
@@ -70,7 +71,7 @@ func newBench(
 func (b *bench) begin() *Session {
 	b.tb.Helper()
 	s, err := Begin(context.Background(), b.home, b.cat, apply.Options{
-		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, Explain: b.explain,
+		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, Explain: b.explain, Flush: b.flush,
 	})
 	require.NoError(b.tb, err)
 	b.tb.Cleanup(func() {
