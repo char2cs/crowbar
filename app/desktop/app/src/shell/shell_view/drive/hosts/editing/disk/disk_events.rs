@@ -58,7 +58,7 @@ impl ShellView {
 
     pub(crate) fn take_disk(
         &mut self,
-        read: (&PaneId, (&str, editorview::SaveMark)),
+        read: (&PaneId, (&store::DocumentText, editorview::SaveMark)),
         cx: &mut Context<'_, Self>,
     ) {
         let took = self.source.native().editors().take_disk(read, cx);

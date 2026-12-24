@@ -1,9 +1,11 @@
 use gpui::{App, Window};
 use protocol::PaneId;
+use store::DocumentText;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::document_source::{save_failed, saved_into};
+use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+use crate::panes::surface::editor::document::save_answers::saved_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
@@ -63,6 +65,9 @@ impl EditorPanes {
             return;
         }
         let mut panes = self.panes.borrow_mut();
+        if let Some(busy) = panes.get_mut(pane).filter(|f| f.writes.any()) {
+            return busy.writes.ask_another();
+        }
         let writable = panes.get_mut(pane).and_then(|followed| {
             let text = followed.view()?.read(cx).text(cx);
             let file = followed.target.file.clone()?;
@@ -74,7 +79,9 @@ impl EditorPanes {
         followed.writes.started(&text);
         let done = saved_into(self.requests.clone(), pane.clone(), text.clone());
         let target = (followed.target.chat.as_str(), &file);
-        if let Err(error) = self.documents.write(target, &text, done) {
+        let document = followed.document(cx);
+        let base = document.and_then(|held| held.read(cx).base_version().map(str::to_owned));
+        if let Err(error) = self.documents.write(target, (&text, base.as_deref()), done) {
             send(&self.requests, save_failed(pane.clone(), &error));
         }
     }
@@ -109,9 +116,15 @@ impl EditorPanes {
     pub(crate) fn write_ended(
         &self,
         pane: &PaneId,
+        cx: &App,
     ) {
-        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
-            followed.writes.ended();
+        let another = self
+            .panes
+            .borrow_mut()
+            .get_mut(pane)
+            .map(|followed| followed.writes.ended());
+        if another == Some(true) {
+            self.write(pane, cx);
         }
     }
 
@@ -141,15 +154,17 @@ impl EditorPanes {
     pub(crate) fn saved(
         &self,
         pane: &PaneId,
-        text: &str,
+        written: &DocumentText,
         cx: &mut App,
     ) {
+        let text = &written.text;
         let ours = self.panes.borrow().get(pane).map(|f| f.writes.holds(text));
         if ours != Some(true) {
             return;
         }
         if let Some(document) = self.document_of(pane, cx) {
-            document.update(cx, |document, cx| document.mark_saved(text, cx));
+            let saved = (text.as_str(), written.version.as_deref());
+            document.update(cx, |document, cx| document.mark_saved_at(saved, cx));
         }
         self.found(pane);
     }
@@ -206,10 +221,11 @@ mod tests {
         window.update(|window, cx| panes.content(&pane, window, cx));
         window.update(|window, cx| panes.save(&pane, window, cx));
         assert_eq!(documents.writes(), [(PATH.to_owned(), TEXT.to_owned())]);
-        let saved = ShellRequest::Document(DocumentRequest::Saved {
-            pane,
+        let text = DocumentText {
             text: TEXT.to_owned(),
-        });
+            version: Some(FakeDocuments::version_of(TEXT)),
+        };
+        let saved = ShellRequest::Document(DocumentRequest::Saved { pane, text });
         assert_eq!(heard.try_recv().unwrap(), saved);
     }
 
@@ -235,7 +251,7 @@ mod tests {
         let sent = format!("x{TEXT}");
         window.update(|_, cx| panes.keep_draft(&pane, cx));
         panes.follow(&layout_with(json!({"path": "b.ts"})), None);
-        panes.land(&pane, Ok(TEXT.to_owned()));
+        panes.land(&pane, Ok(TEXT.into()));
         window.update(|window, cx| {
             panes.content(&pane, window, cx);
             panes.document_of(&pane, cx).expect("the new tab");
@@ -243,9 +259,57 @@ mod tests {
         window.update(|_, cx| {
             let document = panes.document_of(&pane, cx).expect("the new tab");
             document.update(cx, |document, cx| document.mark_saved("older", cx));
-            panes.saved(&pane, &sent, cx);
+            panes.saved(&pane, &sent.as_str().into(), cx);
             assert_eq!(document.read(cx).saved_text(), "older", "not its write");
         });
+    }
+
+    fn typed_over_held_writes<'a>(
+        documents: &Rc<FakeDocuments>,
+        cx: &'a mut TestAppContext,
+    ) -> (
+        Rc<EditorPanes>,
+        async_channel::Receiver<ShellRequest>,
+        &'a mut gpui::VisualTestContext,
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        while heard.try_recv().is_ok() {}
+        (panes, heard, window)
+    }
+
+    #[gpui::test]
+    fn a_second_save_waits_and_names_the_version_the_first_answered(cx: &mut TestAppContext) {
+        let documents = Rc::new(FakeDocuments::default());
+        documents.hold_writes();
+        let (panes, heard, window) = typed_over_held_writes(&documents, cx);
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        window.simulate_input("y");
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes().len(), 1, "one at a time");
+        documents.finish_write(Ok(()));
+        let answered = std::iter::from_fn(|| heard.try_recv().ok()).find_map(|told| match told {
+            ShellRequest::Document(DocumentRequest::Saved { text, .. }) => Some(text),
+            _ => None,
+        });
+        let answered = answered.expect("the first answer");
+        window.update(|_, cx| {
+            panes.saved(&pane, &answered, cx);
+            panes.write_ended(&pane, cx);
+        });
+        let first = FakeDocuments::version_of(&format!("x{TEXT}"));
+        let read = FakeDocuments::version_of(TEXT);
+        assert_eq!(documents.bases(), [Some(read), Some(first)]);
+        assert_eq!(documents.writes()[1].1, format!("xy{TEXT}"));
     }
 
     #[gpui::test]

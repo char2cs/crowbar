@@ -23,9 +23,18 @@ impl ShellView {
         self.ask_natively(self.seat_of_pane(pane), request, reload);
     }
 
+    pub(crate) fn save_conflicted(
+        &self,
+        pane: &PaneId,
+        cx: &Context<'_, Self>,
+    ) {
+        self.source.native().editors().write_conflicted(pane, cx);
+        self.abandon_save(pane);
+    }
+
     pub(crate) fn take_reloaded(
         &mut self,
-        (pane, read): (&PaneId, (&str, editorview::SaveMark)),
+        (pane, read): (&PaneId, (&store::DocumentText, editorview::SaveMark)),
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();

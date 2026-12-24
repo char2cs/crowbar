@@ -82,7 +82,7 @@ function sendFromPane(chatId: string): void {
 
 describe('finishDraftThread', () => {
   it('sends the first prompt as it is, leaving the level to the create', async () => {
-    await finishDraftThread(draft, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
+    await finishDraftThread(draft, 'c1', { ...prompt, permissionLevel: 'trusted' })
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
@@ -92,7 +92,7 @@ describe('finishDraftThread', () => {
       throw new Error('broken')
     })
 
-    await expect(finishDraftThread(held, 'c1', prompt, () => '')).rejects.toThrow('broken')
+    await expect(finishDraftThread(held, 'c1', prompt)).rejects.toThrow('broken')
 
     expect(windowPaneStore.getState().panes[held.paneId]?.chatId).toBe('c1')
     expect(useDraftSendingStore.getState().c1).toBe(false)
@@ -111,7 +111,7 @@ describe('finishDraftThread', () => {
   })
 
   it('keeps the placement out of the first prompt', async () => {
-    await finishDraftThread(draft, 'c1', { ...prompt, placement: 'pip' }, () => '')
+    await finishDraftThread(draft, 'c1', { ...prompt, placement: 'pip' })
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
@@ -119,7 +119,8 @@ describe('finishDraftThread', () => {
     watchLeave()
     holdDraftFiles(held.draftId, files)
 
-    await finishDraftThread(held, 'c1', { ...prompt, files }, () => 'and more')
+    writeDraft('c1', 'and more')
+    await finishDraftThread(held, 'c1', { ...prompt, files })
 
     expect(uploadDraftFiles).toHaveBeenCalledWith('c1', 'c1', files)
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', {
@@ -139,7 +140,7 @@ describe('finishDraftThread', () => {
       () => new Promise<string[]>((resolve) => (uploaded = () => resolve(['[a.txt](ref)']))),
     )
 
-    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files })
 
     expect(readDraft('c1')).toBe('hello')
     uploaded()
@@ -166,7 +167,7 @@ describe('finishDraftThread', () => {
       stop()
     })
 
-    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files })
 
     expect(useDraftSendingStore.getState().c1).toBe(true)
     release()
@@ -178,7 +179,7 @@ describe('finishDraftThread', () => {
     const release = holdUpload()
     writeDraft('c1', 'typed first')
 
-    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files })
 
     expect(readDraft('c1')).toBe('hello\n\ntyped first')
     release()
@@ -202,7 +203,7 @@ describe('finishDraftThread', () => {
     const text = 'one\n\n\n\ntwo'
 
     let finished = Promise.resolve()
-    act(() => void (finished = finishDraftThread(held, 'c1', { ...prompt, text, files }, () => '')))
+    act(() => void (finished = finishDraftThread(held, 'c1', { ...prompt, text, files })))
 
     expect(box.current!.getMarkdown()).toContain('two')
     expect(box.current!.getMarkdown()).not.toBe(text)
@@ -260,7 +261,8 @@ describe('finishDraftThread', () => {
     arrange()
     const added = vi.spyOn(toastManager, 'add')
 
-    await finishDraftThread(from, 'c1', { ...first, files }, () => 'and more')
+    writeDraft('c1', 'and more')
+    await finishDraftThread(from, 'c1', { ...first, files })
 
     expect(readDraft('c1')).toBe(kept)
     expect(added.mock.calls.map(([shown]) => shown)).toEqual(
@@ -271,8 +273,8 @@ describe('finishDraftThread', () => {
   it('sends nothing when an upload fails or the chat opens on its terminal', async () => {
     uploadFails()
     watchLeave()
-    await finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
-    await finishDraftThread(draft, 'c2', { ...terminal, files }, () => '')
+    await finishDraftThread(held, 'c1', { ...prompt, files })
+    await finishDraftThread(draft, 'c2', { ...terminal, files })
 
     expect(sendPrompt).not.toHaveBeenCalled()
     expect(calls).toEqual(['leave'])
@@ -280,7 +282,7 @@ describe('finishDraftThread', () => {
 
   it('opens on the terminal without sending when the draft chose it', async () => {
     const terminal = { ...prompt, presentation: 'terminal' as const }
-    await finishDraftThread(draft, 'c1', terminal, () => '')
+    await finishDraftThread(draft, 'c1', terminal)
     expect(sendPrompt).not.toHaveBeenCalled()
     expect(draftLanding(terminal).presentation).toBe('terminal')
     expect(draftLanding(prompt).presentation).toBe('chat')
@@ -288,12 +290,29 @@ describe('finishDraftThread', () => {
 })
 
 describe('the draft a thread was started from', () => {
-  it('is empty once the thread has taken the text, so the next one there starts blank', async () => {
-    writeDraft(draft.draftId, 'typed')
-    const onTerminal = { ...prompt, text: '', presentation: 'terminal' as const }
-    await finishDraftThread(draft, 'c1', onTerminal, () => readDraft(draft.draftId))
+  it('gives its text to the new chat at once, so the next one there starts blank', () => {
+    writeDraft(held.draftId, 'typed')
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    showSentThread(held, 'c1', { text: '', presentation: 'terminal' })
     expect(readDraft('c1')).toBe('typed')
-    expect(readDraft(draft.draftId)).toBe('')
+    expect(readDraft(held.draftId)).toBe('')
+  })
+})
+
+describe('a second thread begun at the same place while the first is still uploading', () => {
+  it('keeps its own text, and the first thread gets only its own', async () => {
+    let release = () => {}
+    uploadDraftFiles.mockImplementation(
+      () => new Promise<string[]>((resolve) => (release = () => resolve([]))),
+    )
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    showSentThread(held, 'c1', { text: 'hello', presentation: 'chat' })
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files })
+    writeDraft(held.draftId, 'the second thread')
+    release()
+    await finished
+    expect(readDraft(held.draftId)).toBe('the second thread')
+    expect(readDraft('c1')).toBe('')
   })
 })
 
@@ -319,7 +338,7 @@ describe('draftOfPane', () => {
 
 describe('finishDraftThread with its text carried by the create', () => {
   it('sends nothing when only the create carried the prompt', async () => {
-    await finishDraftThread(draft, 'c1', { ...prompt, text: '' }, () => '')
+    await finishDraftThread(draft, 'c1', { ...prompt, text: '' })
     expect(sendPrompt).not.toHaveBeenCalled()
   })
 })

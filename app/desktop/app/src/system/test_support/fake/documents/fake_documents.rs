@@ -3,12 +3,20 @@ use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use protocol::DocumentPath;
-use store::{FileDone, FileError};
+use store::{DocumentText, FileDone, FileError};
 
 use crate::panes::surface::editor::document::document_source::DocumentSource;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 
 type Answer = Result<String, u16>;
+struct Held {
+    done: FileDone<Option<String>>,
+    version: Option<String>,
+    path: String,
+    before: Option<Answer>,
+}
+
+const CHANGED: u16 = 409;
 
 #[derive(Default)]
 pub(crate) struct FakeDocuments {
@@ -18,7 +26,8 @@ pub(crate) struct FakeDocuments {
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
     writes: RefCell<Vec<(String, String)>>,
-    held: RefCell<Option<VecDeque<FileDone<()>>>>,
+    held: RefCell<Option<VecDeque<Held>>>,
+    bases: RefCell<Vec<Option<String>>>,
     drafts: crate::system::test_support::MemoryDraftFile,
     servers: crate::system::test_support::FakeServers,
 }
@@ -85,6 +94,14 @@ impl FakeDocuments {
         self.writes.borrow().clone()
     }
 
+    pub(crate) fn bases(&self) -> Vec<Option<String>> {
+        self.bases.borrow().clone()
+    }
+
+    pub(crate) fn version_of(text: &str) -> String {
+        format!("v:{text}")
+    }
+
     pub(crate) fn hold_writes(&self) {
         self.held.borrow_mut().get_or_insert_default();
     }
@@ -98,7 +115,11 @@ impl FakeDocuments {
             .borrow_mut()
             .as_mut()
             .and_then(VecDeque::pop_front);
-        done.expect("a write is held")(status.map_err(refused));
+        let held = done.expect("a write is held");
+        if let (Err(_), Some(before)) = (status, held.before) {
+            self.files.borrow_mut().insert(held.path, before);
+        }
+        (held.done)(status.map(|()| held.version).map_err(refused));
     }
 
     pub(crate) fn drafts(&self) -> crate::system::test_support::MemoryDraftFile {
@@ -115,7 +136,7 @@ impl DocumentSource for FakeDocuments {
         &self,
         chat: &str,
         file: &DocumentPath,
-        done: FileDone<String>,
+        done: FileDone<DocumentText>,
     ) -> Result<(), store::Error> {
         if !self.chats.borrow().iter().any(|known| known == chat) {
             return Err(store::Error::Stream(format!("chat {chat} is not loaded")));
@@ -127,24 +148,46 @@ impl DocumentSource for FakeDocuments {
             .get(file.as_str())
             .cloned()
             .unwrap_or(Err(404));
-        done(answer.map_err(refused));
+        let read = answer.map(|text| DocumentText {
+            version: Some(Self::version_of(&text)),
+            text,
+        });
+        done(read.map_err(refused));
         Ok(())
     }
 
     fn write(
         &self,
         (_, file): (&str, &DocumentPath),
-        text: &str,
-        done: FileDone<()>,
+        (text, base): (&str, Option<&str>),
+        done: FileDone<Option<String>>,
     ) -> Result<(), store::Error> {
         let path = file.as_str().to_owned();
+        self.bases.borrow_mut().push(base.map(str::to_owned));
+        let on_disk = self.files.borrow().get(&path).cloned();
+        let on_disk = on_disk
+            .and_then(Result::ok)
+            .map(|disk| Self::version_of(&disk));
+        if base.is_some() && base != on_disk.as_deref() {
+            done(Err(refused(CHANGED)));
+            return Ok(());
+        }
         self.writes
             .borrow_mut()
             .push((path.clone(), text.to_owned()));
-        self.files.borrow_mut().insert(path, Ok(text.to_owned()));
+        let before = self
+            .files
+            .borrow_mut()
+            .insert(path.clone(), Ok(text.to_owned()));
+        let version = Some(Self::version_of(text));
         match self.held.borrow_mut().as_mut() {
-            Some(held) => held.push_back(done),
-            None => done(Ok(())),
+            Some(held) => held.push_back(Held {
+                done,
+                version,
+                path,
+                before,
+            }),
+            None => done(Ok(version)),
         }
         Ok(())
     }
@@ -154,7 +197,7 @@ fn refused(status: u16) -> FileError {
     FileError::Daemon(store::Error::Daemon(daemonapi::Error::Refused {
         path: "/v1/documents/content".into(),
         status,
-        code: None,
+        code: (status == CHANGED).then(|| "document_changed".into()),
         message: "refused".into(),
         data: Box::default(),
     }))

@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub(crate) struct DocumentBody {
     pub(crate) content: String,
     pub(crate) encoding: String,
+    pub(crate) version: Option<String>,
 }
 
 #[cfg(test)]

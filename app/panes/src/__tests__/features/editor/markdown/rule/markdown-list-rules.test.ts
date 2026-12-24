@@ -111,3 +111,47 @@ describe('the marker in front of what a list item holds', () => {
     expect(full(full(full(markdown)))).toBe(markdown)
   })
 })
+
+describe('what follows the first line of a list item', () => {
+  const full = (markdown: string) => plateValueToMarkdown(parseMarkdown(markdown).value).trim()
+  const cases = [
+    '- step\n\n  more',
+    '- step\n  ```js\n  a()\n\n    b()\n  ```',
+    '- step\n\n  ```\n  x\n  ```',
+    '- step\n\n  more\n\n  ```sh\n  ls\n  ```',
+    '- a\n  - step\n\n    more\n\n    ```\n    x\n    ```',
+    '1. step\n\n   more\n2. next',
+    '1. step\n   ```\n   x\n   ```\n2. next',
+    '- [ ] step\n\n  more',
+    '- step\n\n  **bold** and *it*',
+    '- step\n\n  \\# not a heading',
+    '- step\n\n  | a |\n  | - |',
+    '- # head\n\n  body',
+    '- a\n  - b\n\n  after',
+    '- a\n  <!-- c -->\n  b',
+    '1. [x] a\n\n   more',
+    '1. a\n2. [ ]',
+    '- [x]',
+    '1. [ ] a\n\n   ```\n   x\n   ```\n2. [ ]',
+  ]
+
+  it.each(cases)('stays in the item of %j', (markdown) => {
+    expect(full(markdown)).toBe(markdown)
+    expect(full(full(full(markdown)))).toBe(markdown)
+  })
+
+  it.each(cases)('is byte for byte beside typed text in %j', (markdown) => {
+    const { value, source } = parseMarkdown(`${markdown}\n`)
+    const typed = { type: 'p', children: [{ text: 'typed' }] }
+
+    expect(plateValueToMarkdown(value, source)).toBe(`${markdown}\n`)
+    expect(plateValueToMarkdown([...value, typed], source)).toContain(markdown)
+  })
+
+  it('keeps the words of both paragraphs editable', () => {
+    const [item] = parseMarkdown('- step\n\n  more').value
+    const written = (item.children as { text?: string }[]).map((leaf) => leaf.text).join('')
+
+    expect(written).toBe('step\n\nmore')
+  })
+})

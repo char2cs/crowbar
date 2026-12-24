@@ -66,7 +66,7 @@ describe('useLaunchDraft', () => {
 
     const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
     const paneId = windowPaneStore.getState().activePaneId
-    await expect(promoteDraftThread(paneId, prompt, () => '')).resolves.toBe(true)
+    await expect(promoteDraftThread(paneId, prompt)).resolves.toBe(true)
 
     const [url, init] = posted.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toContain('/v1/spaces/p1/threads')

@@ -58,13 +58,16 @@ impl Sidebar {
             .top_0()
             .left_0()
             .right_0()
-            .bottom(px(self.foot_height()));
+            .bottom(px(self.foot_height(ui::Theme::app(cx).ui_scale())));
         Some(above_foot.child(layer).into_any_element())
     }
 
-    fn foot_height(&self) -> f32 {
+    fn foot_height(
+        &self,
+        ui_scale: f32,
+    ) -> f32 {
         match self.readout_room {
-            ReadoutRoom::Reserved => FOOT_HEIGHT + READOUT_HEIGHT,
+            ReadoutRoom::Reserved => FOOT_HEIGHT + READOUT_HEIGHT * ui_scale,
             ReadoutRoom::Unused => FOOT_HEIGHT,
         }
     }

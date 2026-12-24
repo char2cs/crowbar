@@ -9,7 +9,7 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
-const promote = (sent: DraftPrompt = prompt) => promoteDraftThread('p1', sent, () => '')
+const promote = (sent: DraftPrompt = prompt) => promoteDraftThread('p1', sent)
 const draft = {
   paneId: 'p1',
   draftId: 'd1',

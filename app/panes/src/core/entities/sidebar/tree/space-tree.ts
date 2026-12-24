@@ -139,7 +139,7 @@ function comparePlaced(a: Placed, b: Placed): number {
 }
 
 function renumbered(placed: readonly Placed[]): TreeRow[] {
-  const spliced = new Set(placed.filter((p) => p.path.length > 1).map((p) => p.row.parentId))
+  const spliced = new Set(placed.flatMap((p) => (p.path.length > 1 ? [p.row.parentId] : [])))
   const seen = new Map<string | null, number>()
   return placed.map(({ row }) => {
     if (!spliced.has(row.parentId)) return row
@@ -157,7 +157,7 @@ export function spaceTree(
   const loose = new Map(pending.map((p) => [p.id, pendingNode(p)]))
   for (const thread of threads) loose.set(thread.thread, threadNode(thread))
   const filed = nodesOf(folders, loose)
-  const gone = new Map(folders.filter((f) => f.detached).map((f) => [f.id, f]))
+  const gone = new Map(folders.flatMap((f) => (f.detached ? [[f.id, f] as const] : [])))
   const placed = [...filed.nodes.values()].map((node) => placeOf(node, filed, gone))
   const parents = new Map(placed.map(({ row }) => [row.id, row.parentId]))
   for (const { row } of placed) if (closesCycle(row.id, parents)) row.parentId = null

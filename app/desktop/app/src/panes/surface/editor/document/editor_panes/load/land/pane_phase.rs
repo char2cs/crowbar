@@ -50,6 +50,7 @@ mod tests {
         let landed =
             crate::panes::surface::editor::document::editor_panes::load::land::landed::Landed {
                 disk: None,
+                version: None,
                 draft,
                 sealed: false,
             };
