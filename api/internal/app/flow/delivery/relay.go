@@ -12,6 +12,7 @@ func NewRelay(
 	spaces port.DeliverSpaces,
 	folders port.DeliverFolders,
 	threads port.DeliverThreads,
+	paths port.DeliverPaths,
 ) Follower {
-	return relay.New(bus, roster, extensions, spaces, folders, threads)
+	return relay.New(bus, roster, extensions, spaces, folders, threads, paths)
 }

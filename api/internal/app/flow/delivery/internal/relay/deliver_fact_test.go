@@ -331,3 +331,30 @@ func keyed(
 	call.FolderKey = "repo-key"
 	return call
 }
+
+func TestDeliverRelayDoesNotFailOverAFolderThatIsGone(t *testing.T) {
+	boom := errors.New("process: resolve working directory: not found")
+	signal := event.Fact{Name: event.FsChanged, Target: "repo", Space: testSpace}
+	tests := []struct {
+		name    string
+		spoil   func(rig deliverRig)
+		wantErr bool
+	}{
+		{name: "the folder of the signal is gone", spoil: func(rig deliverRig) { rig.paths.gone["/work/repo"] = true }},
+		{name: "the folder of the signal is there", spoil: func(deliverRig) {}, wantErr: true},
+		{name: "the folder cannot be looked for", spoil: func(rig deliverRig) { rig.paths.err = errors.New("io") }, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.extensions.err = boom
+			require.NoError(t, rig.relay.Start(t.Context()))
+			tc.spoil(rig)
+
+			err := rig.bus.subscriptions[gitName].handler(t.Context(), signal)
+
+			require.Equal(t, tc.wantErr, err != nil, "%v", err)
+			assert.Len(t, rig.extensions.sent, 1)
+		})
+	}
+}

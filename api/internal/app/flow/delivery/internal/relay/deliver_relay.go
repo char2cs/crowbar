@@ -24,6 +24,7 @@ type deliverRelay struct {
 	spaces     port.DeliverSpaces
 	folders    port.DeliverFolders
 	threads    port.DeliverThreads
+	paths      port.DeliverPaths
 
 	mu      sync.Mutex
 	running map[extension.ID]context.CancelFunc
@@ -36,6 +37,7 @@ func New(
 	spaces port.DeliverSpaces,
 	folders port.DeliverFolders,
 	threads port.DeliverThreads,
+	paths port.DeliverPaths,
 ) Relay {
 	return &deliverRelay{
 		bus:        bus,
@@ -44,6 +46,7 @@ func New(
 		spaces:     spaces,
 		folders:    folders,
 		threads:    threads,
+		paths:      paths,
 		running:    map[extension.ID]context.CancelFunc{},
 	}
 }

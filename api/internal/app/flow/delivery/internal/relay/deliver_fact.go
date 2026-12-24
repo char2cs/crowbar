@@ -3,7 +3,9 @@ package relay
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"slices"
 
@@ -70,8 +72,27 @@ func (r *deliverRelay) deliver(
 		return err
 	}
 	if err = r.send(ctx, id, fact, call); err != nil {
-		return fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err)
+		return r.undelivered(ctx, call, fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err))
 	}
+	return nil
+}
+
+func (r *deliverRelay) undelivered(
+	ctx context.Context,
+	call shape.CallContext,
+	cause error,
+) error {
+	if call.Cwd == "" {
+		return cause
+	}
+	present, err := r.paths.Exists(call.Cwd)
+	if err != nil {
+		return errors.Join(cause, fmt.Errorf("delivery: look for %s: %w", call.Cwd, err))
+	}
+	if present {
+		return cause
+	}
+	slog.DebugContext(ctx, "delivery: the folder of the fact is gone", "err", cause)
 	return nil
 }
 

@@ -63,6 +63,7 @@ func newExtension(
 		repos.Space.Reader,
 		repos.Folder,
 		in.Engines.Agents.ExtensionThreads,
+		in.Files,
 	)
 	flows.presence = delivery.NewPresence(events, host.Space)
 	flows.Slot = slot.New(repos.Folder, in.Registry.Footing, slots, events, host.Target, in.Clock)
