@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { discardTitle, dropBranchLabel, riskSummary } from '@/discard/discard-copy'
+import { discardSubject, dropBranchLabel, riskSummary } from '@/discard/discard-copy'
 import type { DiscardRisk } from '@/discard/risk/discard-risk'
 
 function risk(uncommittedFiles: number, unmergedCommits: number): DiscardRisk {
@@ -19,7 +19,7 @@ describe('riskSummary', () => {
 
 describe('discard copy', () => {
   it('titles the confirm with the workspace and names the branch on the box', () => {
-    expect(discardTitle('Fix')).toBe('Delete workspace “Fix” and lose work?')
+    expect(discardSubject('Fix')).toBe('Workspace “Fix”')
     expect(dropBranchLabel('feat/x')).toBe('Also delete branch feat/x')
   })
 })

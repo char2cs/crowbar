@@ -112,7 +112,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 			name:       "held by a checkout outside the Space",
 			cause:      errBoom,
 			holder:     checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
-			wantReason: "held outside this Space",
+			wantReason: "held outside this Space, at /home/u/other",
 			wantKind:   problem.KindFailed,
 		},
 		{

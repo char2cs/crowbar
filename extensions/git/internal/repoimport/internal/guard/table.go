@@ -69,7 +69,7 @@ func heldState(
 	case holder.Retryable():
 		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldManaged}
 	case !holder.Detachable(space.Root):
-		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldOutside}
+		return record.State{Phase: record.PhaseFailed, Detail: holder.OutsideReason()}
 	}
 	return record.State{Phase: record.PhaseReady}
 }

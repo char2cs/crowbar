@@ -41,9 +41,7 @@ describe('DiscardModal', () => {
     expect(await screen.findByText('2 uncommitted files · 1 unmerged commit')).toBeTruthy()
     expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', { dropBranch: false })
     await waitFor(() =>
-      expect(setTitleMock).toHaveBeenCalledWith(
-        'Delete workspace “Round prices to cents” and lose work?',
-      ),
+      expect(setTitleMock).toHaveBeenCalledWith('Delete workspace and lose work?'),
     )
   })
 

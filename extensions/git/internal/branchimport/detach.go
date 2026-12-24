@@ -64,7 +64,7 @@ func (s *importer) release(
 	case holder.Retryable():
 		return problem.Failed(checkout.ReasonHeldManaged)
 	case !holder.Detachable(call.SpaceRoot):
-		return problem.Failed(checkout.ReasonHeldOutside)
+		return problem.Failed(holder.OutsideReason())
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
 		return fmt.Errorf("branchimport: detach %s: %w", holder.Path, err)
@@ -177,7 +177,7 @@ func (s *importer) heldFailure(a plan.Attempt) (
 	case holder.Retryable():
 		return plan.Refusal(checkout.ReasonHeldManaged), true
 	case !holder.Detachable(a.SpaceRoot):
-		return plan.Refusal(checkout.ReasonHeldOutside), true
+		return plan.Refusal(holder.OutsideReason()), true
 	}
 	return plan.Refusal(fmt.Sprintf(checkout.ReasonHeldAt, a.Branch, holder.Path)), true
 }

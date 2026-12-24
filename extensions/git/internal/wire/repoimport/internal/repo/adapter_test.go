@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
 )
 
 var errBoom = errors.New("boom")
@@ -151,5 +152,14 @@ func TestHeadRef(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { checkHeadRef(t, tc) })
+	}
+}
+
+func TestBareIsWhatGitSaysItIs(t *testing.T) {
+	for output, want := range map[string]bool{"true\n": true, "false\n": false, "": false} {
+		adapter := repo.Adapter{Git: &runner{result: cli.Result{Stdout: output}}}
+		if got := adapter.Bare("/work/app"); got != want {
+			t.Fatalf("Bare with %q = %v, want %v", output, got, want)
+		}
 	}
 }
