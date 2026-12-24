@@ -154,7 +154,7 @@ func (r *Registry) apply(
 		return
 	}
 	procCtx, cancel := context.WithCancel(ctx)
-	h := &handle{spec: spec, cancel: cancel, proc: proc, started: make(chan struct{})}
+	h := &handle{spec: spec, cancel: cancel, proc: proc, previous: previous, started: make(chan struct{})}
 	if replacing {
 		h.waiters, previous.waiters = previous.waiters, nil
 	}
@@ -172,8 +172,20 @@ func (r *Registry) launch(
 		defer safego.Recover("workbench.file.watch.start")
 		r.start(ctx, h)
 		if previous != nil {
-			previous.halt()
+			previous.handOver()
+			r.forget(h)
 		}
+	})
+}
+
+func (r *Registry) forget(
+	h *handle,
+) {
+	r.post(func(
+		context.Context,
+		map[string]*handle,
+	) {
+		h.previous = nil
 	})
 }
 
@@ -259,6 +271,7 @@ func (r *Registry) expire(
 		}
 		h.answer(context.Canceled)
 		delete(handles, key)
+		h.drop()
 		r.live.Go(h.halt)
 	})
 }

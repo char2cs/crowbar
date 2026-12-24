@@ -129,6 +129,31 @@ func TestFsnotifyBackend_FileSpecWatchesOnlyTheParentDirectory(t *testing.T) {
 	assert.Equal(t, []string{dir}, watchList(t, be))
 }
 
+type drainer interface {
+	Drain()
+}
+
+func TestFsnotifyBackend_DrainHandsOnTheQueuedEventsAndCloses(t *testing.T) {
+	dir := t.TempDir()
+	be := newTestBackend(t, stream.Spec{Tree: dir, Skip: func(string) bool { return false }})
+	want := []string{filepath.Join(dir, "a"), filepath.Join(dir, "b"), filepath.Join(dir, "c")}
+	for _, path := range want {
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
+	}
+	d, ok := be.(drainer)
+	require.True(t, ok, "tree backends hand on what they hold")
+
+	d.Drain()
+
+	seen := map[string]bool{}
+	for evt := range be.Events() {
+		seen[evt.Name] = true
+	}
+	for _, path := range want {
+		assert.True(t, seen[path], path)
+	}
+}
+
 func TestFsnotifyBackend_AnExhaustedLimitRefusesATreeAsTheWatchLimit(t *testing.T) {
 	spec := stream.Spec{Tree: t.TempDir(), Skip: func(string) bool { return false }}
 	var held syscall.Rlimit

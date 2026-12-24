@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -47,6 +49,7 @@ type fakeProc struct {
 	started  chan struct{}
 	stopped  chan struct{}
 	stopOnce sync.Once
+	ctx      context.Context
 }
 
 func newFakeProc(
@@ -67,6 +70,7 @@ func (p *fakeProc) Start(
 	ctx context.Context,
 ) error {
 	p.journal.add("start:" + p.name)
+	p.ctx = ctx
 	close(p.started)
 	if p.gate == nil {
 		return p.startErr
@@ -77,6 +81,10 @@ func (p *fakeProc) Start(
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+func (p *fakeProc) Retire() {
+	p.journal.add("retire:" + p.name)
 }
 
 func (p *fakeProc) Stop() {
@@ -268,7 +276,7 @@ func TestRegistry_ReissueReplacesAfterNewStarted(t *testing.T) {
 			<-first.stopped
 
 			<-second.started
-			assert.Equal(t, []string{"start:k#1", "start:k#2", "stop:k#1"}, rig.journal.all())
+			assert.Equal(t, []string{"start:k#1", "start:k#2", "retire:k#1", "stop:k#1"}, rig.journal.all())
 		})
 	}
 }
@@ -290,6 +298,7 @@ func TestRegistry_UnwatchLingers(t *testing.T) {
 	}
 	timer.fire()
 	<-proc.stopped
+	assert.Equal(t, []string{"start:k#1", "stop:k#1"}, rig.journal.all(), "an expired watch drops what it holds")
 }
 
 func TestRegistry_WatchDuringLingerCancelsExpiry(t *testing.T) {
@@ -495,4 +504,108 @@ func TestRegistry_AFolderWatchDoesNotWaitForItsStart(t *testing.T) {
 	<-proc.started
 	close(rig.gates["k"])
 	<-proc.stopped
+}
+
+type startedProc struct {
+	registry.Proc
+
+	started chan struct{}
+}
+
+func (p startedProc) Start(
+	ctx context.Context,
+) error {
+	defer close(p.started)
+	return p.Proc.Start(ctx)
+}
+
+func newTreeRegistry(
+	t *testing.T,
+) (
+	r *registry.Registry,
+	rec *registry.Recorder,
+	started chan chan struct{},
+) {
+	t.Helper()
+	rec = registry.NewRecorder()
+	started = make(chan chan struct{}, 4)
+	trees := registry.NewTreeProcs(rec, func(
+		string,
+		[]string,
+	) registry.Matcher {
+		return registry.NamedMatcher{}
+	})
+	r = registry.NewRegistry(t.Context(), func(
+		spec registry.Spec,
+	) (
+		registry.Proc,
+		error,
+	) {
+		proc, err := trees(spec)
+		if err != nil {
+			return nil, err
+		}
+		observed := startedProc{Proc: proc, started: make(chan struct{})}
+		started <- observed.started
+		return observed, nil
+	}, registry.SystemTimer)
+	t.Cleanup(r.Close)
+	return r, rec, started
+}
+
+func TestRegistry_AReplacedTreeWatchReportsWhatItHeld(t *testing.T) {
+	tests := []struct {
+		name  string
+		watch func(r *registry.Registry, root string, patterns []string) error
+	}{
+		{name: "app watch", watch: func(r *registry.Registry, root string, patterns []string) error {
+			return r.Watch(root, "k", nil, patterns)
+		}},
+		{name: "folder watch", watch: func(r *registry.Registry, root string, patterns []string) error {
+			return r.WatchFolder(root, "k", nil, patterns)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			r, rec, started := newTreeRegistry(t)
+			require.NoError(t, tt.watch(r, root, []string{"a"}))
+			<-<-started
+
+			require.NoError(t, os.WriteFile(filepath.Join(root, "first.txt"), []byte("x"), 0o600))
+			require.NoError(t, tt.watch(r, root, []string{"b"}))
+
+			assert.True(t, rec.Await(registry.PathIs("first.txt"), time.After(10*time.Second)))
+		})
+	}
+}
+
+func TestRegistry_AReplacementThatCannotStartStillHandsTheOldWatcherOver(t *testing.T) {
+	rig := newRegistryRig(t)
+	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
+	first := rig.nextProc()
+	rig.failures["k"] = errStartFailed
+
+	require.ErrorIs(t, rig.registry.Watch("/p", "k", nil, []string{"b"}), errStartFailed)
+
+	<-first.stopped
+	assert.Contains(t, rig.journal.all(), "retire:k#1")
+}
+
+func TestRegistry_AnExpiredWatchAlsoDropsTheWatcherItWasReplacing(t *testing.T) {
+	rig := newRegistryRig(t)
+	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
+	first := rig.nextProc()
+	<-first.started
+	rig.gates["k"] = make(chan struct{})
+	replacing := watching(rig.registry, []string{"b"})
+	second := rig.nextProc()
+	<-second.started
+	rig.registry.Unwatch("k")
+
+	(<-rig.timers).fire()
+
+	require.ErrorIs(t, <-replacing, context.Canceled)
+	<-first.stopped
+	require.ErrorIs(t, first.ctx.Err(), context.Canceled)
 }

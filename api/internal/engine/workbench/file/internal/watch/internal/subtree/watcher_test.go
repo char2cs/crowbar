@@ -217,6 +217,32 @@ func TestTreeWatcher_StopEndsTheLoopAndSilencesEvents(t *testing.T) {
 	assert.False(t, seen)
 }
 
+func TestTreeWatcher_RetireHandsOnEverythingItHolds(t *testing.T) {
+	root := t.TempDir()
+	rec := subtree.NewRecorder()
+	w := newIdleTree(t, root, rec)
+	require.NoError(t, w.Start(t.Context()))
+	names := []string{"f0", "f1", "f2", "f3"}
+	for _, name := range names {
+		write(t, filepath.Join(root, name), "x")
+	}
+
+	w.Retire()
+
+	for _, name := range names {
+		_, seen := rec.Find(subtree.PathIs(name))
+		assert.True(t, seen, name)
+	}
+	assert.NotPanics(t, w.Retire)
+}
+
+func TestTreeWatcher_RetireBeforeStartRefusesTheStart(t *testing.T) {
+	w := newIdleTree(t, t.TempDir(), subtree.NewRecorder())
+	w.Retire()
+
+	require.ErrorIs(t, w.Start(t.Context()), context.Canceled)
+}
+
 func TestTreeWatcher_AppliesIgnoreGlobs(t *testing.T) {
 	tests := []struct {
 		name     string

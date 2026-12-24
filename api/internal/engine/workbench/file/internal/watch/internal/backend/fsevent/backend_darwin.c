@@ -72,6 +72,7 @@ FSEventStreamRef watchStreamStart(
 }
 
 void watchStreamStop(FSEventStreamRef stream, dispatch_queue_t queue) {
+	FSEventStreamFlushSync(stream);
 	FSEventStreamStop(stream);
 	FSEventStreamInvalidate(stream);
 	dispatch_sync_f(queue, NULL, watchNoop);

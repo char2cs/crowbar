@@ -10,6 +10,7 @@ type Proc interface {
 	Start(
 		ctx context.Context,
 	) error
+	Retire()
 	Stop()
 }
 
