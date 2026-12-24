@@ -6,7 +6,7 @@ WORKING fixing, second hunt round running
 | 1 | S2 | A new thread row is out of the visible part of the sidebar and stays there | nothing scrolled the list to a new row | fixed e945c0636 |
 | 2 | S2 | Theme picker is cut off where it lies over an open chat (seen under Xvfb) | the chat page keeps painting over the card although its window is shaped away | belongs to the web view crate |
 | 3 | S2 | A shortcut rebound to Shift plus a digit or symbol does nothing while a web page has focus | shell and page spell the chord differently | fixed 0296dfb75 |
-| 4 | S2 | "Pick element in browser tab" shortcut does nothing | no shell command behind the listed binding | open |
+| 4 | S2 | "Pick element in browser tab" shortcut does nothing | no shell command behind the listed binding; the dispatcher it needs (shell_commands.rs) is being changed by UI-1 | belongs to UI-1 |
 | 5 | S2 | A Space whose folder is missing is not explained (Files says the folder is empty) | load error not shown; engine error names the agent program | open |
 | 6 | S3 | Dark mode: selected segment of a switcher cannot be told apart | same colour as the track | fixed 735514db2 |
 | 7 | S3 | Settings "Tab list" value is truncated | control too narrow | fixed 610d4b35e |
