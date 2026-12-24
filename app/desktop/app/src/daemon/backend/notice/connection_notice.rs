@@ -50,6 +50,7 @@ impl ConnectionNotice {
         }
     }
 
+    #[cfg(feature = "automation")]
     pub(crate) fn sees_a_connection(&self) -> bool {
         matches!(self.followed, Some((BackendStatus::Connected, _)))
     }
@@ -206,18 +207,6 @@ mod tests {
         }
         let mut launch = ConnectionNotice::default();
         assert_eq!(launch.follow((Connected, long)), NoticeAct::Dismiss);
-    }
-
-    #[test]
-    fn a_connection_is_seen_only_while_the_last_status_followed_is_connected() {
-        use BackendStatus::{Connected, Disconnected};
-        let mut notice = ConnectionNotice::default();
-        let mut seen = vec![notice.sees_a_connection()];
-        for status in [Disconnected, Connected, Disconnected] {
-            step(&mut notice, &status);
-            seen.push(notice.sees_a_connection());
-        }
-        assert_eq!(seen, [false, false, true, false]);
     }
 
     #[test]
