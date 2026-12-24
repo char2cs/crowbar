@@ -41,3 +41,9 @@ Lead note (21:06 UTC, real clock; the times on my earlier notes ran ahead): the 
 - First push the restored "ask before a save creates a deleted file again" by itself, as a safety net.
 - Then in small pushes, each green: 1. version in Document and in the read, reload and saved answers; 2. baseVersion in the write, 409 document_changed becomes the question for a file changed on disk; 3. a gone file asks first (replaces the safety net); 4. a rename during a save; 5. restored drafts; 6. seen in the app.
 - If a step is unclear or bigger than thought: QUESTION in line 1 at once with the step number. Unit SH knows save/write best and can take one step off you: name the one.
+
+Lead note (21:14 UTC): the ENGINE HALF IS IN claude/ext-join 293f24e6bf (VW d363cab63c). Merge it and use it for real instead of the fake backend.
+READ data: {"authority":"workspace","workspaceId":"T","path":"p","content":"...","version":"<sha256 hex>"}
+PUT /v1/documents/content {"workspaceId":"T","path":"p","content":"...","encoding":"utf8","baseVersion":"<hex>"} answers {"success":true,"data":{...,"version":"<hex>"}}
+409: {"success":false,"code":"document_changed","error":"the document changed on disk"}: also when the file is gone or renamed, or a directory stands there. An unreadable file is its own error, not a conflict.
+Your line 1 must say which step (1 to 6) of the shell half you are at. End 22:05 UTC.
