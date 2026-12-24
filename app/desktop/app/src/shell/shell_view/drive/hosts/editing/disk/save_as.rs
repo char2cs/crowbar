@@ -54,32 +54,56 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some((pane, _)) = self.name_prompt.take() else {
+        let Some((pane, _)) = &self.name_prompt else {
             return;
         };
-        self.source.native().focus(&pane, window, cx);
+        let pane = pane.clone();
         cx.notify();
         let NameEvent::Confirmed(target) = event else {
-            return self.abandon_save(&pane);
+            return self.drop_save_as(&pane, window, cx);
         };
         if target.is_empty() {
-            return self.abandon_save(&pane);
+            return self.drop_save_as(&pane, window, cx);
         }
-        self.save_untitled_as(&pane, target, cx);
+        self.check_untitled_as(&pane, target, (window, cx));
     }
 
-    fn save_untitled_as(
+    fn drop_save_as(
+        &mut self,
+        pane: &PaneId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.close_save_as(pane, window, cx);
+        self.abandon_save(pane);
+    }
+
+    pub(super) fn close_save_as(
+        &mut self,
+        pane: &PaneId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.name_prompt = None;
+        self.source.native().focus(pane, window, cx);
+        cx.notify();
+    }
+
+    fn check_untitled_as(
         &mut self,
         pane: &PaneId,
         target: &str,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
         let Some(chat) = self.source.native().editors().untitled_chat(pane) else {
-            return self.abandon_save(pane);
+            return self.drop_save_as(pane, window, cx);
         };
         let path = match DocumentPath::new(target) {
             Ok(path) => path,
-            Err(error) => return self.refuse_save(pane, error.to_string(), cx),
+            Err(error) => {
+                self.close_save_as(pane, window, cx);
+                return self.refuse_save(pane, error.to_string(), cx);
+            },
         };
         let holders = self.source.native().editors().holders((&chat, &path));
         if holders
@@ -88,9 +112,9 @@ impl ShellView {
         {
             let said = ToastContent::new(ToastKind::Error, held_by(&path));
             self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
-            return self.abandon_save(pane);
+            return self.drop_save_as(pane, window, cx);
         }
-        self.source.native().editors().save_as(pane, &path, cx);
+        self.source.native().editors().check_name(pane, &path);
     }
 
     pub(crate) fn adopt_saved_as(
@@ -160,8 +184,11 @@ impl ShellView {
 }
 
 fn held_by(path: &DocumentPath) -> String {
-    let name = path.as_str().rsplit('/').next().unwrap_or(path.as_str());
-    format!("Save or discard changes in {name} first")
+    format!("Save or discard changes in {} first", name_of(path))
+}
+
+pub(super) fn name_of(path: &DocumentPath) -> &str {
+    path.as_str().rsplit('/').next().unwrap_or(path.as_str())
 }
 
 #[cfg(test)]

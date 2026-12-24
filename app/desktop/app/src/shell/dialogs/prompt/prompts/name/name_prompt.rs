@@ -38,6 +38,7 @@ pub(crate) const SAVE_AS: PromptWords = PromptWords {
 pub(crate) struct NamePrompt {
     words: PromptWords,
     field: Entity<TextInput>,
+    refusal: Option<String>,
     _watch: gpui::Subscription,
 }
 
@@ -71,15 +72,33 @@ impl NamePrompt {
         Self {
             words,
             field,
+            refusal: None,
             _watch: watch,
         }
+    }
+
+    pub(crate) fn typed(
+        &self,
+        cx: &gpui::App,
+    ) -> String {
+        self.field.read(cx).text().trim().to_owned()
+    }
+
+    pub(crate) fn refuse(
+        &mut self,
+        said: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.refusal = Some(said);
+        cx.notify();
     }
 
     fn confirm(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let name = self.field.read(cx).text().trim().to_owned();
+        self.refusal = None;
+        let name = self.typed(cx);
         cx.emit(NameEvent::Confirmed(name));
     }
 
@@ -101,12 +120,20 @@ impl NamePrompt {
                 .text_color(palette.foreground())
                 .child(self.words.label)
         });
+        let refusal = self.refusal.clone().map(|said| {
+            let palette = ui::Theme::of(window, cx).palette(Surface::Window);
+            div()
+                .text_size(ui::text_size::SM)
+                .text_color(palette.destructive())
+                .child(said)
+        });
         div()
             .flex()
             .flex_col()
             .gap(gpui::px(LABEL_GAP))
             .children(label)
             .child(self.field.clone())
+            .children(refusal)
     }
 }
 

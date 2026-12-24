@@ -18,6 +18,14 @@ pub(crate) enum DocumentRequest {
     SaveGone {
         pane: protocol::PaneId,
     },
+    SaveAsFree {
+        pane: protocol::PaneId,
+        path: protocol::DocumentPath,
+    },
+    SaveAsTaken {
+        pane: protocol::PaneId,
+        path: protocol::DocumentPath,
+    },
     StillGone {
         pane: protocol::PaneId,
     },

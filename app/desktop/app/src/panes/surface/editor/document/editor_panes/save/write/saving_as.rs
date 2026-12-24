@@ -6,7 +6,7 @@ use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::load::follow::arrival::Arrival;
 use crate::panes::surface::editor::document::editor_panes::view::show::view_events::listen;
 use crate::panes::surface::editor::document::editor_panes::{Adoption, EditorPanes, SaveAsPanes};
-use crate::panes::surface::editor::document::save_answers::saved_as_into;
+use crate::panes::surface::editor::document::save_answers::{checked_into, saved_as_into};
 use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::inbox::signal::request_queue::send;
 
@@ -19,6 +19,21 @@ impl EditorPanes {
         let followed = panes.get(pane)?;
         let untitled = followed.target.file.is_none();
         untitled.then(|| followed.target.chat.clone())
+    }
+
+    pub(crate) fn check_name(
+        &self,
+        pane: &PaneId,
+        path: &DocumentPath,
+    ) {
+        let panes = self.panes.borrow();
+        let Some(followed) = panes.get(pane) else {
+            return;
+        };
+        let done = checked_into(self.requests.clone(), pane.clone(), path.clone());
+        if let Err(error) = self.documents.read(&followed.target.chat, path, done) {
+            send(&self.requests, save_failed(pane.clone(), &error));
+        }
     }
 
     pub(crate) fn save_as(
