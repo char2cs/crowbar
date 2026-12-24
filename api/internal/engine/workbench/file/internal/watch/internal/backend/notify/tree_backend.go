@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"syscall"
 
 	"github.com/fsnotify/fsnotify"
@@ -19,8 +21,16 @@ import (
 )
 
 type treeBackend struct {
-	fsw  *fsnotify.Watcher
-	spec stream.Spec
+	fsw    *fsnotify.Watcher
+	spec   stream.Spec
+	out    chan stream.Event
+	drain  chan struct{}
+	done   chan struct{}
+	exited chan struct{}
+	end    func()
+	close  func() error
+
+	marking sync.WaitGroup
 }
 
 func NewTree(
@@ -34,10 +44,20 @@ func NewTree(
 	if err != nil {
 		return nil, watchLimit(fmt.Errorf("new fsnotify watcher: %w", err))
 	}
-	b := &treeBackend{fsw: fsw, spec: spec}
+	b := &treeBackend{
+		fsw:    fsw,
+		spec:   spec,
+		out:    make(chan stream.Event),
+		drain:  make(chan struct{}),
+		done:   make(chan struct{}),
+		exited: make(chan struct{}),
+	}
+	b.end = sync.OnceFunc(func() { close(b.drain) })
+	b.close = sync.OnceValue(b.shut)
 	if err = b.arm(ctx); err != nil {
 		return nil, errors.Join(watchLimit(err), fsw.Close())
 	}
+	go b.relay()
 	be = b
 	return be, nil
 }
@@ -55,11 +75,15 @@ func (b *treeBackend) arm(
 }
 
 func (b *treeBackend) Events() <-chan stream.Event {
-	return b.fsw.Events
+	return b.out
 }
 
 func (b *treeBackend) Errors() <-chan error {
-	return b.fsw.Errors
+	return nil
+}
+
+func (b *treeBackend) Drain() {
+	b.end()
 }
 
 func (b *treeBackend) Created(
@@ -108,7 +132,80 @@ func isGoneWatch(
 }
 
 func (b *treeBackend) Close() error {
-	return b.fsw.Close()
+	return b.close()
+}
+
+func (b *treeBackend) shut() error {
+	close(b.done)
+	err := b.fsw.Close()
+	<-b.exited
+	b.marking.Wait()
+	return err
+}
+
+func (b *treeBackend) relay() {
+	defer close(b.exited)
+	defer close(b.out)
+	drain := (<-chan struct{})(b.drain)
+	barriers := make(map[string]struct{})
+	for more := true; more; {
+		drain, more = b.step(drain, barriers)
+	}
+}
+
+func (b *treeBackend) step(
+	drain <-chan struct{},
+	barriers map[string]struct{},
+) (
+	undrained <-chan struct{},
+	more bool,
+) {
+	select {
+	case evt, ok := <-b.fsw.Events:
+		_, reached := barriers[evt.Name]
+		return drain, ok && !reached && b.send(evt)
+	case _, ok := <-b.fsw.Errors:
+		if ok && len(barriers) > 0 {
+			b.raise(barriers)
+		}
+		return drain, ok
+	case <-drain:
+		b.raise(barriers)
+		return nil, true
+	case <-b.done:
+		return drain, false
+	}
+}
+
+func (b *treeBackend) send(
+	evt fsnotify.Event,
+) bool {
+	select {
+	case b.out <- evt:
+		return true
+	case <-b.done:
+		return false
+	}
+}
+
+func (b *treeBackend) raise(
+	barriers map[string]struct{},
+) {
+	dir, err := os.MkdirTemp("", "crowbar-watch-barrier-*")
+	if err != nil {
+		slog.Warn("watch: drain barrier, the replaced watch keeps running", "root", b.spec.Tree, "err", err)
+		return
+	}
+	barriers[dir] = struct{}{}
+	b.marking.Go(func() { b.mark(dir) })
+}
+
+func (b *treeBackend) mark(
+	dir string,
+) {
+	if err := errors.Join(b.fsw.Add(dir), os.Remove(dir)); err != nil {
+		slog.Warn("watch: drain barrier, the replaced watch keeps running", "root", b.spec.Tree, "err", err)
+	}
 }
 
 func (b *treeBackend) addRecursive(

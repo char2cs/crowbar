@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -58,6 +59,7 @@ type backend struct {
 	done   chan struct{}
 	exited chan struct{}
 	once   sync.Once
+	stop   func() error
 
 	start time.Time
 
@@ -101,6 +103,7 @@ func New(
 		C.watchQueueRelease(b.queue)
 		return nil, errors.Join(errStreamStart, r.Close(), w.Close())
 	}
+	b.stop = sync.OnceValue(b.stopStream)
 	go b.read()
 	be = b
 	return be, nil
@@ -173,16 +176,28 @@ func (b *backend) Created(
 
 func (b *backend) Removed(string) {}
 
+func (b *backend) Drain() {
+	go func() {
+		if err := b.stop(); err != nil {
+			slog.Warn("watch: drain FSEvents stream", "root", b.spec.Tree, "err", err)
+		}
+	}()
+}
+
 func (b *backend) Close() (err error) {
 	b.once.Do(func() {
 		close(b.done)
-		C.watchStreamStop(b.stream, b.queue)
-		C.watchQueueRelease(b.queue)
-		wErr := b.w.Close()
+		wErr := b.stop()
 		<-b.exited
 		err = errors.Join(wErr, b.r.Close())
 	})
 	return err
+}
+
+func (b *backend) stopStream() error {
+	C.watchStreamStop(b.stream, b.queue)
+	C.watchQueueRelease(b.queue)
+	return b.w.Close()
 }
 
 func (b *backend) read() {

@@ -48,8 +48,27 @@ impl PanelState {
         Some(chat)
     }
 
+    pub(crate) fn wait_for_folder(&mut self) {
+        self.turn(Asking::NotYet, Asking::AwaitingFolder);
+    }
+
+    pub(crate) fn stop_waiting(&mut self) {
+        self.turn(Asking::AwaitingFolder, Asking::NotYet);
+    }
+
+    fn turn(
+        &mut self,
+        from: Asking,
+        to: Asking,
+    ) {
+        if self.asking == from {
+            self.asking = to;
+            self.version += 1;
+        }
+    }
+
     pub(crate) fn listing_root(&self) -> bool {
-        self.asking == Asking::Sent && !self.listings.contains_key("")
+        self.asking != Asking::NotYet && !self.listings.contains_key("")
     }
 
     pub(crate) fn list(
@@ -84,6 +103,8 @@ mod tests {
             true,
         ),
         ("asking", |panel| drop(panel.ask()), true),
+        ("waiting for the folder", PanelState::wait_for_folder, true),
+        ("waiting for nothing", PanelState::stop_waiting, false),
         (
             "listing the followed chat",
             |panel| panel.list("a", "", Vec::new()),

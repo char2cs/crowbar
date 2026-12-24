@@ -9,6 +9,8 @@ type handle struct {
 	timer  Timer
 	gen    uint64
 
+	previous *handle
+
 	started chan struct{}
 	waiters []chan<- error
 }
@@ -42,6 +44,30 @@ func (h *handle) answer(
 func (h *handle) halt() {
 	h.cancel()
 	h.proc.Stop()
+}
+
+func (h *handle) handOver() {
+	h.proc.Retire()
+	h.halt()
+}
+
+func (h *handle) replaced() (
+	held []*handle,
+) {
+	for p := h.previous; p != nil; p = p.previous {
+		held = append(held, p)
+	}
+	return held
+}
+
+func (h *handle) halter() func() {
+	held := h.replaced()
+	return func() {
+		h.halt()
+		for _, previous := range held {
+			previous.halt()
+		}
+	}
 }
 
 func (h *handle) stopTimer() {

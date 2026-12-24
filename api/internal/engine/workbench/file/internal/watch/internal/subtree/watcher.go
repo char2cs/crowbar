@@ -31,6 +31,8 @@ type Watcher struct {
 	started  bool
 	stopped  bool
 	loopDone chan struct{}
+	retiring chan struct{}
+	retire   func()
 }
 
 func New(
@@ -49,7 +51,10 @@ func New(
 			return nil, fmt.Errorf("watch: ignore glob %q: %w", glob, doublestar.ErrBadPattern)
 		}
 	}
+	retiring := make(chan struct{})
 	return &Watcher{
+		retiring:   retiring,
+		retire:     sync.OnceFunc(func() { close(retiring) }),
 		key:        key,
 		root:       root,
 		globs:      ignoreGlobs,
@@ -85,6 +90,18 @@ func (w *Watcher) Start(
 	return nil
 }
 
+func (w *Watcher) Retire() {
+	w.mu.Lock()
+	w.stopped = true
+	started := w.started
+	w.mu.Unlock()
+	if !started {
+		return
+	}
+	w.retire()
+	<-w.loopDone
+}
+
 func (w *Watcher) Stop() {
 	w.mu.Lock()
 	w.stopped = true
@@ -112,8 +129,9 @@ func (w *Watcher) loop(
 	pending := backend.NewBurst()
 	defer pending.Stop()
 	events, errs := be.Events(), be.Errors()
+	var retiring <-chan struct{} = w.retiring
 	for more := true; more; {
-		errs, more = w.step(ctx, be, pending, events, errs)
+		errs, retiring, more = w.step(ctx, be, pending, events, errs, retiring)
 	}
 }
 
@@ -123,28 +141,49 @@ func (w *Watcher) step(
 	pending *backend.Burst,
 	events <-chan stream.Event,
 	errs <-chan error,
+	retiring <-chan struct{},
 ) (
 	remaining <-chan error,
+	unretired <-chan struct{},
 	more bool,
 ) {
 	select {
 	case evt, ok := <-events:
 		if !ok {
-			return errs, false
+			w.flush(ctx, be, pending.Take())
+			return errs, retiring, false
 		}
 		pending.Add(evt.Name, evt.Op)
-		return errs, true
+		return errs, retiring, true
 	case _, ok := <-errs:
 		if !ok {
-			return nil, true
+			return nil, retiring, true
 		}
-		return errs, true
+		return errs, retiring, true
 	case <-pending.Ready():
 		w.flush(ctx, be, pending.Take())
-		return errs, true
+		return errs, retiring, true
+	case <-retiring:
+		return errs, nil, w.drain(ctx, be, pending)
 	case <-ctx.Done():
-		return errs, false
+		return errs, retiring, false
 	}
+}
+
+func (w *Watcher) drain(
+	ctx context.Context,
+	be stream.Backend,
+	pending *backend.Burst,
+) (
+	draining bool,
+) {
+	d, ok := be.(drainer)
+	if !ok {
+		w.flush(ctx, be, pending.Take())
+		return false
+	}
+	d.Drain()
+	return true
 }
 
 func (w *Watcher) flush(
@@ -153,6 +192,9 @@ func (w *Watcher) flush(
 	events []stream.Event,
 ) {
 	for _, evt := range events {
+		if ctx.Err() != nil {
+			return
+		}
 		w.handle(ctx, be, evt)
 	}
 }

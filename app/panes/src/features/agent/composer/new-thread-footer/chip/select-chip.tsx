@@ -129,7 +129,7 @@ function Trigger({
     <button
       ref={anchorRef}
       type="button"
-      className="chip inline-flex items-center gap-1"
+      className="chip inline-flex items-center gap-1 rounded-md outline-hidden ring-ring/24 focus-visible:ring-[3px] focus-visible:ring-inset"
       aria-label={props.field.label}
       aria-haspopup="menu"
       aria-expanded={open}

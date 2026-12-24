@@ -125,7 +125,7 @@ func (r *Registry) shutdown(
 	for _, h := range handles {
 		h.answer(owner.ErrClosed)
 		h.stopTimer()
-		h.halt()
+		h.halter()()
 	}
 	r.live.Wait()
 }
@@ -154,7 +154,7 @@ func (r *Registry) apply(
 		return
 	}
 	procCtx, cancel := context.WithCancel(ctx)
-	h := &handle{spec: spec, cancel: cancel, proc: proc, started: make(chan struct{})}
+	h := &handle{spec: spec, cancel: cancel, proc: proc, previous: previous, started: make(chan struct{})}
 	if replacing {
 		h.waiters, previous.waiters = previous.waiters, nil
 	}
@@ -170,16 +170,38 @@ func (r *Registry) launch(
 ) {
 	r.live.Go(func() {
 		defer safego.Recover("workbench.file.watch.start")
-		r.start(ctx, h)
-		if previous != nil {
-			previous.halt()
+		if r.start(ctx, h) && previous != nil {
+			r.takeOver(h)
 		}
+	})
+}
+
+func (r *Registry) takeOver(
+	h *handle,
+) {
+	var replaced []*handle
+	r.post(func(
+		context.Context,
+		map[string]*handle,
+	) {
+		replaced = h.replaced()
+	})
+	for _, held := range replaced {
+		held.handOver()
+	}
+	r.post(func(
+		context.Context,
+		map[string]*handle,
+	) {
+		h.previous = nil
 	})
 }
 
 func (r *Registry) start(
 	ctx context.Context,
 	h *handle,
+) (
+	settled bool,
 ) {
 	err := startSafely(ctx, h.proc)
 	if err != nil && !errors.Is(err, context.Canceled) {
@@ -192,8 +214,10 @@ func (r *Registry) start(
 		if closing.Err() != nil {
 			return
 		}
-		r.finish(handles, h, err)
+		retired := r.finish(handles, h, err)
+		settled = retired || err == nil
 	})
+	return settled
 }
 
 func startSafely(
@@ -212,14 +236,18 @@ func (r *Registry) finish(
 	handles map[string]*handle,
 	h *handle,
 	err error,
+) (
+	retired bool,
 ) {
 	if handles[h.spec.Key] != h {
-		return
+		return false
 	}
 	h.answer(err)
-	if err != nil {
-		r.retire(handles, h)
+	if err == nil {
+		return false
 	}
+	r.retire(handles, h)
+	return true
 }
 
 func (r *Registry) retire(
@@ -259,6 +287,6 @@ func (r *Registry) expire(
 		}
 		h.answer(context.Canceled)
 		delete(handles, key)
-		r.live.Go(h.halt)
+		r.live.Go(h.halter())
 	})
 }

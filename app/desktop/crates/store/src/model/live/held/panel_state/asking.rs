@@ -2,5 +2,6 @@
 pub(crate) enum Asking {
     #[default]
     NotYet,
+    AwaitingFolder,
     Sent,
 }
