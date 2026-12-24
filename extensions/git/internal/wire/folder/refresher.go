@@ -318,11 +318,15 @@ func find(
 
 func entriesOf(snap porcelain.Snapshot) (entries []mark.Entry) {
 	entries = make([]mark.Entry, 0, len(snap.Entries))
+	conflicted := make(map[string]bool, len(snap.Conflicts))
+	for _, path := range snap.Conflicts {
+		conflicted[path] = true
+	}
 	for _, entry := range snap.Entries {
 		entries = append(entries, mark.Entry{
 			Path:       entry.Path,
 			Kind:       mark.Kind(entry.Kind),
-			Conflicted: slices.Contains(snap.Conflicts, entry.Path),
+			Conflicted: conflicted[entry.Path],
 		})
 	}
 	return entries
