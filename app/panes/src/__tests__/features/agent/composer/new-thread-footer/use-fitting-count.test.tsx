@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
@@ -10,7 +10,9 @@ function Row({ widths, onCount }: { widths: number[]; onCount?: (count?: number)
     row,
     widths.map((_, at) => String(at)),
   )
-  onCount?.(counted)
+  useLayoutEffect(() => {
+    onCount?.(counted)
+  })
   return (
     <div ref={row} data-testid="row">
       {widths.map((width, at) => (
