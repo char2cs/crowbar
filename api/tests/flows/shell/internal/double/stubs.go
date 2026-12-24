@@ -16,8 +16,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/char2cs/crowbar/api/internal/testutil/process"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 )
 
 const (
@@ -37,7 +37,7 @@ func Dispatch() {
 	case StubBus:
 		runStubBus()
 	case StubHang:
-		process.Block()
+		testkit.Block()
 	case StubOwner:
 		RunBusOwner()
 	}
