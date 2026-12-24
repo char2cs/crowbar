@@ -152,7 +152,8 @@ fn operation_of(
             (OperationPhase::Running, busy_with(store, folder), detail)
         },
         FolderStateKind::Failed => {
-            let reason = folder.state.reason.clone();
+            let attempt = pending.and_then(|row| row.failure.clone());
+            let reason = attempt.unwrap_or_else(|| folder.state.reason.clone());
             (OperationPhase::Failed { reason }, None, None)
         },
         FolderStateKind::Ready => return pending.map(|row| operation_shown(store, row)),
@@ -224,6 +225,30 @@ mod tests {
             Some(("New thread".to_owned(), failed))
         );
         assert_eq!(phase(&folder("feat"), None), None);
+    }
+
+    #[test]
+    fn a_failed_folder_shows_the_reason_of_its_threads_latest_attempt() {
+        let pending = PendingRow {
+            id: "t".into(),
+            label: "New thread".into(),
+            project: "p".into(),
+            parent: String::new(),
+            failure: Some("branch exists".into()),
+            operation: Some("op".into()),
+        };
+        let mut failed = folder("feat");
+        failed.state.kind = FolderStateKind::Failed;
+        failed.state.reason = "no such base".into();
+        let shown = |pending: Option<&PendingRow>| {
+            operation_of(&Entities::default(), &failed, pending).map(|op| (op.label, op.phase))
+        };
+        let reason = |reason: &str| {
+            let reason = reason.to_owned();
+            Some(("feat".to_owned(), OperationPhase::Failed { reason }))
+        };
+        assert_eq!(shown(Some(&pending)), reason("branch exists"));
+        assert_eq!(shown(None), reason("no such base"));
     }
 
     #[test]
