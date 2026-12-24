@@ -9,7 +9,11 @@ addEventListener('message', (event) => {
   window.crowbar.post('newest shown');
   window.crowbar.post('done');
 });
-frame.onload = () => { loaded = true; show(); };
+frame.onload = () => {
+  if (loaded) return;
+  loaded = true;
+  show();
+};
 channel.port1.onmessage = () => {
   latest += 1;
   if (loaded) show();
