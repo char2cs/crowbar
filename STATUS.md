@@ -1,4 +1,4 @@
-WORKING point 3; point 1 (gone only when not found) and point 2 (row written at creation) are already pushed at a30515077
+FINISHED a30515077 (points 1 and 2 done; point 3: scenario run by script against the real engine, no UF flow in the repository)
 2026-12-24T23:33Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
@@ -67,3 +67,5 @@ Lead note 23:27, pushed about 23:33:
 - TestEngine_MaintenanceFlushesLiveScreens now expects no scrollback before the flush, instead of no row.
 - Real engine check of the crash case: create a Space terminal, kill -9 the engine at once, start again: listed under the same id (status suspended), log "restored=1". Attach and typing were not tried.
 - User flow still not written: UF-WRK-09/10 are shell and api flows, and the part that matters (typed text reaching the terminal, never a chat) is on the shell surface, which I cannot run here.
+
+Note 23:30, point 3: scripted against the real engine, a terminal in a plain thread and one in a thread inside a folder: both listed under their ids after kill -9 right after opening, and after a normal stop (log restored=2 each time). Directory, text and attach were not checked in that run; the engine's restore tests cover directory and scrollback. The UF-WRK flow is not written.
