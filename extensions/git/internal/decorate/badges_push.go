@@ -37,8 +37,9 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 		return err
 	}
 	slices.SortFunc(pushed, strings.Compare)
+	root := rootOf(current)
 	for i, rel := range pushed {
-		pushed[i] = absolute(current, rel)
+		pushed[i] = root + rel
 	}
 	if slices.Equal(previous, pushed) {
 		return nil
@@ -99,7 +100,7 @@ func recorded(
 	gone []string,
 ) {
 	had = make(map[string]bool, len(previous))
-	root := strings.TrimSuffix(filepath.Clean(current.Path), string(filepath.Separator)) + string(filepath.Separator)
+	root := rootOf(current)
 	for _, file := range previous {
 		rel, inside := strings.CutPrefix(file, root)
 		if !inside {
@@ -140,10 +141,11 @@ func released(
 			arriving++
 		}
 	}
+	root := rootOf(current)
 	var yielding []string
 	for _, rel := range slices.SortedFunc(maps.Keys(had), strings.Compare) {
 		if _, kept := badge(rel); !kept {
-			files = append(files, absolute(current, rel))
+			files = append(files, root+rel)
 			continue
 		}
 		if !conflicted[rel] {
@@ -151,7 +153,7 @@ func released(
 		}
 	}
 	for _, rel := range yielding[max(0, len(yielding)-arriving):] {
-		files = append(files, absolute(current, rel))
+		files = append(files, root+rel)
 	}
 	return files
 }
@@ -161,11 +163,9 @@ func (s *decorator) setting(key string) string {
 	return value
 }
 
-func absolute(
-	current checkout.Checkout,
-	rel string,
-) string {
-	return filepath.Join(current.Path, rel)
+func rootOf(current checkout.Checkout) string {
+	separator := string(filepath.Separator)
+	return strings.TrimSuffix(filepath.Clean(current.Path), separator) + separator
 }
 
 func (s *decorator) pushAll(
@@ -177,6 +177,7 @@ func (s *decorator) pushAll(
 	pushed []string,
 	err error,
 ) {
+	root := rootOf(current)
 	refused := false
 	for _, file := range files {
 		if refused && !had[file] {
@@ -184,7 +185,7 @@ func (s *decorator) pushAll(
 		}
 		drawn, _ := badge(file)
 		shown := []view.Decoration{{Badge: &drawn}}
-		err := s.set(fileTarget(current.Space, absolute(current, file)), target.SurfaceBadges, shown)
+		err := s.set(fileTarget(current.Space, root+file), target.SurfaceBadges, shown)
 		var full FullError
 		if errors.As(err, &full) {
 			refused = true

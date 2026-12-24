@@ -43,8 +43,6 @@ func (r *Reader) Read(
 	return snap, nil
 }
 
-const numstatMinFields = 2
-
 func (r *Reader) numstat(
 	dir string,
 	commit string,
@@ -72,12 +70,13 @@ func sumNumstat(output string) (
 	deleted int,
 ) {
 	for line := range strings.SplitSeq(output, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) < numstatMinFields {
+		insertions, rest, counted := strings.Cut(line, "\t")
+		if !counted {
 			continue
 		}
-		added += numstatCount(fields[0])
-		deleted += numstatCount(fields[1])
+		deletions, _, _ := strings.Cut(rest, "\t")
+		added += numstatCount(insertions)
+		deleted += numstatCount(deletions)
 	}
 	return added, deleted
 }
