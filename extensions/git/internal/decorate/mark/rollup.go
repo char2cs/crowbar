@@ -1,6 +1,9 @@
 package mark
 
-import "path"
+import (
+	"path"
+	"strings"
+)
 
 func Of(entries []Entry) (marks map[string]mark) {
 	marks = map[string]mark{}
@@ -30,7 +33,8 @@ func raise(
 	rel string,
 	own mark,
 ) {
-	for dir := path.Dir(rel); dir != "." && dir != "/"; dir = path.Dir(dir) {
+	for end := strings.LastIndexByte(rel, '/'); end > 0; end = strings.LastIndexByte(rel[:end], '/') {
+		dir := rel[:end]
 		if own.rank() >= rolled[dir].rank() {
 			rolled[dir] = own
 		}

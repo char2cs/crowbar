@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
@@ -26,15 +28,18 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 		return fmt.Errorf("decorate: badged %s: %w", current.Folder, err)
 	}
 	badges, conflicted := s.badgesOf(current)
-	had := setOf(previous)
-	if err := s.clearAll(current.Space, released(previous, had, badges, conflicted)); err != nil {
+	had, gone := recorded(current, previous)
+	if err := s.clearAll(current.Space, append(gone, released(current, had, badges, conflicted)...)); err != nil {
 		return err
 	}
-	pushed, err := s.pushAll(current.Space, badges, inPriority(badges, conflicted), had)
+	pushed, err := s.pushAll(current, badges, inPriority(badges, conflicted), had)
 	if err != nil {
 		return err
 	}
 	slices.Sort(pushed)
+	for i, rel := range pushed {
+		pushed[i] = absolute(current, rel)
+	}
 	if slices.Equal(previous, pushed) {
 		return nil
 	}
@@ -51,7 +56,7 @@ func (s *decorator) badgesOf(current checkout.Checkout) (
 	badges, conflicted = map[string]view.Badge{}, map[string]bool{}
 	for _, entry := range current.Entries {
 		if entry.Kind == decoratemark.KindIgnored {
-			badges[absolute(current, entry.Path)] = view.Badge{Tone: view.ToneMuted}
+			badges[path.Clean(entry.Path)] = view.Badge{Tone: view.ToneMuted}
 		}
 	}
 	if s.setting(settingFileTree) == settingOff {
@@ -61,21 +66,32 @@ func (s *decorator) badgesOf(current checkout.Checkout) (
 	for rel, status := range decoratemark.Of(current.Entries) {
 		badge := status.Badge()
 		badge.Compact = compact
-		file := absolute(current, rel)
-		badges[file] = badge
+		badges[rel] = badge
 		if status.Conflicted() {
-			conflicted[file] = true
+			conflicted[rel] = true
 		}
 	}
 	return badges, conflicted
 }
 
-func setOf(files []string) (set map[string]bool) {
-	set = make(map[string]bool, len(files))
-	for _, file := range files {
-		set[file] = true
+func recorded(
+	current checkout.Checkout,
+	previous []string,
+) (
+	had map[string]bool,
+	gone []string,
+) {
+	had = make(map[string]bool, len(previous))
+	root := strings.TrimSuffix(filepath.Clean(current.Path), string(filepath.Separator)) + string(filepath.Separator)
+	for _, file := range previous {
+		rel, inside := strings.CutPrefix(file, root)
+		if !inside {
+			gone = append(gone, file)
+			continue
+		}
+		had[rel] = true
 	}
-	return set
+	return had, gone
 }
 
 func inPriority(
@@ -95,29 +111,31 @@ func inPriority(
 }
 
 func released(
-	previous []string,
+	current checkout.Checkout,
 	had map[string]bool,
 	badges map[string]view.Badge,
 	conflicted map[string]bool,
 ) (files []string) {
 	arriving := 0
-	for file := range conflicted {
-		if !had[file] {
+	for rel := range conflicted {
+		if !had[rel] {
 			arriving++
 		}
 	}
 	var yielding []string
-	for _, file := range previous {
-		if _, kept := badges[file]; !kept {
-			files = append(files, file)
+	for _, rel := range slices.Sorted(maps.Keys(had)) {
+		if _, kept := badges[rel]; !kept {
+			files = append(files, absolute(current, rel))
 			continue
 		}
-		if !conflicted[file] {
-			yielding = append(yielding, file)
+		if !conflicted[rel] {
+			yielding = append(yielding, rel)
 		}
 	}
-	slices.Sort(yielding)
-	return append(files, yielding[max(0, len(yielding)-arriving):]...)
+	for _, rel := range yielding[max(0, len(yielding)-arriving):] {
+		files = append(files, absolute(current, rel))
+	}
+	return files
 }
 
 func (s *decorator) setting(key string) string {
@@ -133,7 +151,7 @@ func absolute(
 }
 
 func (s *decorator) pushAll(
-	space string,
+	current checkout.Checkout,
 	badges map[string]view.Badge,
 	files []string,
 	had map[string]bool,
@@ -147,7 +165,8 @@ func (s *decorator) pushAll(
 			continue
 		}
 		badge := badges[file]
-		err := s.set(fileTarget(space, file), target.SurfaceBadges, []view.Decoration{{Badge: &badge}})
+		shown := []view.Decoration{{Badge: &badge}}
+		err := s.set(fileTarget(current.Space, absolute(current, file)), target.SurfaceBadges, shown)
 		var full FullError
 		if errors.As(err, &full) {
 			refused = true
