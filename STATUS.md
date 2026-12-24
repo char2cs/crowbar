@@ -1,5 +1,5 @@
-WORKING two review fixes on the unreadable-folder row (lead 22:20, due 22:36)
-2026-12-24 22:25 UTC
+WORKING review fixes pushed; waiting for "COMMIT <hash>". Listed, not worked: CI shard 0 hang (unproven)
+2026-12-24 22:31 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -97,3 +97,5 @@ Build readout and the room the sidebar keeps for it now grow with the size (lead
 ## Subfolder that becomes unreadable (lead 21:59)
 
 Done, pushed 113638d18 (22:13): one row under the folder, "Crowbar cannot read this folder. / It may have been moved or deleted.", gone once it can be read. Store 622, sidebarview 610, app 1116 tests pass; clippy clean; check-standards clean on touched files. Seen in the app under Xvfb: chmod 000 then 755 on an open subfolder. The new tests could not be run red first for the view part (a new enum variant does not compile until every match handles it). The earlier "OPEN: a subfolder keeps its old rows" notes above are closed by this.
+
+Review of 113638d185 (lead 22:20), both fixed and pushed: a folder first opened while unreadable gets the same row; reading a folder again also reads the marked folders inside it, and unfolding a marked folder reads it. Tests first (the two loader tests failed before the fix; the unfold check is part of an existing test and was not run red on its own). Store 626 tests, clippy, check-standards on touched files clean. Not seen again in the app.
