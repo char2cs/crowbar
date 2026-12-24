@@ -1,0 +1,1 @@
+Lead note (16:20 UTC): do not edit extensions/git: unit HG1 has both halves now (rows whose folder is gone in reconciliation.go, the chip released on detach). Finish your engine and panes halves and list the two as "belongs to HG1". Code freeze today: be FINISHED, reviewed and checked, by 19:00 UTC.
