@@ -61,7 +61,7 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        edit_chat(hub, chat, |panel| panel.list(directory, Vec::new()));
+        edit_chat(hub, chat, ChatPanel::fail_root);
     }
     outcome(Outcome::Refused {
         title: load_action(directory).to_owned(),
@@ -156,7 +156,7 @@ mod tests {
     ];
 
     #[test]
-    fn a_listing_that_fails_is_toasted_and_an_unlisted_root_reads_as_an_empty_folder() {
+    fn a_listing_that_fails_is_toasted_and_an_unlisted_root_reads_as_unreadable() {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -171,7 +171,7 @@ mod tests {
         }
         let phase = hub
             .read(|state| crate::model::sidebar::reads::file::files::phase(state, Follower::MAIN));
-        assert_eq!(phase, sidebar::FolderPhase::Listed);
+        assert_eq!(phase, sidebar::FolderPhase::Unreadable);
     }
 
     #[tokio::test]
