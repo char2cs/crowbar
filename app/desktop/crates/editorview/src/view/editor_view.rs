@@ -147,7 +147,8 @@ impl EditorView {
         &self,
         cx: &App,
     ) -> String {
-        self.state.read(cx).value().to_string()
+        let held = self.state.read(cx).value();
+        self.document.read(cx).on_disk(&held)
     }
 
     #[must_use]

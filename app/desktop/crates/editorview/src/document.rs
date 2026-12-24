@@ -9,15 +9,18 @@ use crate::{DocumentEvent, DocumentOpening, LanguageServer, SaveMark};
 pub(crate) mod disk;
 pub(crate) mod document_event;
 pub(crate) mod document_opening;
+mod line_ending;
 mod quiet;
 mod shared_text;
 
+use line_ending::LineEnding;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
     text: Entity<SharedText>,
     path: String,
     saved: Rope,
+    ending: LineEnding,
     save_mark: SaveMark,
     disk_conflict: bool,
     reported_dirty: bool,
@@ -33,7 +36,9 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let DocumentOpening { text, path, saved } = opening;
-        let saved = Rope::from(saved.as_deref().unwrap_or(&text));
+        let ending = LineEnding::of(saved.as_deref().unwrap_or(&text));
+        let saved = Rope::from(ending.hold(saved.as_deref().unwrap_or(&text)));
+        let text = ending.hold(&text);
         let reported_dirty = saved != text.as_str();
         let shared = cx.new(|_| SharedText::new(&text));
         let edits = cx.subscribe(&shared, Self::on_edit);
@@ -49,6 +54,7 @@ impl Document {
             text: shared,
             path,
             saved,
+            ending,
             save_mark: SaveMark::default(),
             disk_conflict: false,
             reported_dirty,
@@ -76,7 +82,14 @@ impl Document {
         &self,
         cx: &App,
     ) -> String {
-        self.text.read(cx).text().to_string()
+        self.on_disk(&self.text.read(cx).text().to_string())
+    }
+
+    pub(crate) fn on_disk(
+        &self,
+        held: &str,
+    ) -> String {
+        self.ending.restore(held)
     }
 
     #[must_use]
@@ -104,7 +117,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        self.saved = Rope::from(text);
+        self.saved = Rope::from(self.ending.hold(text));
         self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);
@@ -176,7 +189,7 @@ mod tests {
     use gpui_kit::component::input::EditorState;
 
     use super::*;
-    use crate::view::editor_view::test_support::{listened, press, state_of};
+    use crate::view::editor_view::test_support::{document_of, listened, opened, press, state_of};
 
     const TEXT: &str = "one\ntwo\n";
 
@@ -330,6 +343,40 @@ mod tests {
             let b = cx.new(|cx| crate::EditorView::new(document, shown, window, cx));
             Views { a, b }
         })
+    }
+
+    const ENDING_CASES: [(&str, &str, &str); 4] = [
+        ("end", "one\r\ntwo\r\n", "onex\r\ntwo\r\n"),
+        ("end enter", "one\r\ntwo\r\n", "one\r\nx\r\ntwo\r\n"),
+        ("end enter", "one\ntwo\n", "one\nx\ntwo\n"),
+        ("end", "one\r\ntwo\n", "onex\r\ntwo\n"),
+    ];
+
+    #[gpui::test]
+    fn typing_keeps_a_files_line_endings(cx: &mut TestAppContext) {
+        for (keys, disk, expected) in ENDING_CASES {
+            let (view, window) = opened((disk, None), crate::Access::Editable, cx);
+            let document = document_of(&view, window);
+            let read = |window: &mut VisualTestContext| {
+                window.read(|cx| {
+                    let document = document.read(cx);
+                    (
+                        view.read(cx).text(cx),
+                        document.saved_text(),
+                        document.is_dirty(cx),
+                    )
+                })
+            };
+            assert_eq!(
+                read(window),
+                (disk.to_owned(), disk.to_owned(), false),
+                "{disk:?}"
+            );
+            window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+            press(keys, window);
+            window.simulate_input("x");
+            assert_eq!(read(window).0, expected, "{keys} on {disk:?}");
+        }
     }
 
     #[gpui::test]
