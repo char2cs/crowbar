@@ -40,7 +40,7 @@ export function RemoveRepoModal() {
         <button
           type="button"
           data-destructive
-          disabled={step === 'checking'}
+          disabled={label === undefined || step === 'checking'}
           onClick={atRisk ? deleteAnyway : confirm}
         >
           {atRisk ? CONFIRM_LABEL : DELETE_LABEL}

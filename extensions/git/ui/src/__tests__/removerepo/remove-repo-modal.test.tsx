@@ -40,16 +40,30 @@ describe('RemoveRepoModal', () => {
     const { container } = render(<RemoveRepoModal />)
 
     expect(await screen.findByText('Repository “billing”')).toBeTruthy()
-    expect(setTitleMock).toHaveBeenCalledWith('Delete repository?')
+    await waitFor(() => expect(setTitleMock).toHaveBeenCalledWith('Delete repository?'))
     expect(screen.getByText('All workspaces in this repository will be deleted.')).toBeTruthy()
     expect(screen.getByText('Delete repository')).toBeTruthy()
     expect(container.textContent?.toLowerCase()).not.toContain('folder')
+  })
+
+  it.each([
+    ['is still loading', () => new Promise<never>(() => {})],
+    ['failed to load', () => Promise.reject(new Error('denied'))],
+  ])('does not offer the delete while the repository name %s', async (_name, answer) => {
+    requestMock.mockImplementation(answer)
+
+    render(<RemoveRepoModal />)
+
+    await waitFor(() => expect(requestMock).toHaveBeenCalled())
+    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete repository' })
+    expect(confirm.disabled).toBe(true)
   })
 
   it('closes with a result and no consent when nothing is at risk', async () => {
     serve(risk())
     render(<RemoveRepoModal />)
 
+    await screen.findByText('Repository “billing”')
     fireEvent.click(screen.getByText('Delete repository'))
 
     await waitFor(() => expect(closeMock).toHaveBeenCalledWith({ value: {} }))
@@ -63,6 +77,7 @@ describe('RemoveRepoModal', () => {
       serve(risk(counts))
       render(<RemoveRepoModal />)
 
+      await screen.findByText('Repository “billing”')
       fireEvent.click(screen.getByText('Delete repository'))
 
       await screen.findByText('Delete anyway')
@@ -92,6 +107,7 @@ describe('RemoveRepoModal', () => {
     render(<RemoveRepoModal />)
     expect(screen.queryByRole('list')).toBeNull()
 
+    await screen.findByText('Repository “billing”')
     fireEvent.click(screen.getByText('Delete repository'))
 
     const items = await screen.findAllByRole('listitem')
@@ -108,6 +124,7 @@ describe('RemoveRepoModal', () => {
     serve(risk({ uncommittedFiles: 2, threads }))
     render(<RemoveRepoModal />)
 
+    await screen.findByText('Repository “billing”')
     fireEvent.click(screen.getByText('Delete repository'))
 
     expect(await screen.findByText(line)).toBeTruthy()
@@ -116,6 +133,7 @@ describe('RemoveRepoModal', () => {
   it('closes Delete anyway with discard consent and keep resume-consent', async () => {
     serve(risk({ uncommittedFiles: 2 }))
     render(<RemoveRepoModal />)
+    await screen.findByText('Repository “billing”')
     fireEvent.click(screen.getByText('Delete repository'))
 
     fireEvent.click(await screen.findByText('Delete anyway'))
@@ -140,6 +158,7 @@ describe('RemoveRepoModal', () => {
     serve(new Error('denied'))
     render(<RemoveRepoModal />)
 
+    await screen.findByText('Repository “billing”')
     fireEvent.click(screen.getByText('Delete repository'))
 
     await screen.findByRole('alert')
