@@ -1,6 +1,10 @@
 const DIM_NUMERATOR: u32 = 2;
 const DIM_DENOMINATOR: u32 = 3;
 const BYTE_BITS: u32 = 8;
+const RED_LUMA: u32 = 299;
+const GREEN_LUMA: u32 = 587;
+const BLUE_LUMA: u32 = 114;
+const HALF_LUMA: u32 = 127_500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rgb {
@@ -19,6 +23,14 @@ impl Rgb {
         (u32::from(self.red) << (2 * BYTE_BITS))
             | (u32::from(self.green) << BYTE_BITS)
             | u32::from(self.blue)
+    }
+
+    #[must_use]
+    pub fn is_light(self) -> bool {
+        let luma = u32::from(self.red) * RED_LUMA
+            + u32::from(self.green) * GREEN_LUMA
+            + u32::from(self.blue) * BLUE_LUMA;
+        luma > HALF_LUMA
     }
 
     #[must_use]
@@ -45,6 +57,12 @@ mod tests {
         for hex in [0x00_0000, 0xff_ffff, 0x12_34ab, 0x80_a36f] {
             assert_eq!(Rgb::from_hex(hex).to_hex(), hex, "hex {hex:06x}");
         }
+    }
+
+    #[test]
+    fn a_colour_is_light_above_half_brightness() {
+        assert!(Rgb::from_hex(0xfb_faf7).is_light());
+        assert!(!Rgb::from_hex(0x1c_1c1a).is_light());
     }
 
     #[test]
