@@ -133,15 +133,24 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn a_retry_dials_at_once_instead_of_waiting_out_the_backoff() {
+    async fn a_retry_and_a_ready_engine_dial_at_once_instead_of_waiting_out_the_backoff() {
+        let wakes: [(&str, fn(&Store)); 2] = [
+            ("retry", Store::retry_projects),
+            ("ready", Store::dial_local),
+        ];
+        for (name, wake) in wakes {
+            assert!(dials_at_once(wake).await, "{name}");
+        }
+    }
+
+    async fn dials_at_once(wake: fn(&Store)) -> bool {
         let daemon = FakeDaemon::shared();
         let data = local_store_over(std::sync::Arc::clone(&daemon));
         tokio::time::sleep(std::time::Duration::from_secs(100)).await;
         let dialled = daemon.seen().len();
-        let pressed = tokio::time::Instant::now();
-        data.retry_projects();
+        let woken = tokio::time::Instant::now();
+        wake(&data);
         yield_until_dialled(&daemon, dialled).await;
-        assert!(daemon.seen().len() > dialled, "dialled again");
-        assert_eq!(pressed.elapsed(), std::time::Duration::ZERO);
+        daemon.seen().len() > dialled && woken.elapsed().is_zero()
     }
 }

@@ -117,6 +117,9 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.track_daemon(&input, cx);
+        if input == startup::Input::Ready {
+            self.data.dial_local();
+        }
         self.startup.update(cx, |gate, cx| gate.apply(input, cx));
     }
 
@@ -253,13 +256,16 @@ async fn stepped<V: 'static, T>(
 
 #[cfg(test)]
 mod tests {
+    use daemonapi::FakeDaemon;
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext};
 
     use super::*;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, open_started_shell, own_keyboard_by_page,
+        Opened, SPACE, open_shell_to, open_started_shell, own_keyboard_by_page,
     };
     use crate::shell::shell_view::test_support::{listed, shown_and_focused, view_of};
+
+    const DIAL_TURNS: usize = 1000;
 
     #[derive(Default)]
     struct Collector {
@@ -334,6 +340,27 @@ mod tests {
                 .read_with(&opened.window, |shell, cx| shell.startup.read(cx).covers());
             assert!(!covered, "{input:?}");
         }
+    }
+
+    fn dials(
+        opened: &Opened,
+        daemon: &FakeDaemon,
+    ) -> usize {
+        opened.streams.block_on(async {
+            for _ in 0..DIAL_TURNS {
+                tokio::task::yield_now().await;
+            }
+        });
+        daemon.seen().len()
+    }
+
+    #[gpui::test]
+    fn an_engine_that_becomes_ready_is_dialled_at_once(cx: &mut TestAppContext) {
+        let daemon = FakeDaemon::shared();
+        let (mut opened, _) = open_shell_to(cx, &daemon);
+        let refused = dials(&opened, &daemon);
+        feed(&mut opened, startup::Input::Ready);
+        assert!(dials(&opened, &daemon) > refused);
     }
 
     #[gpui::test]

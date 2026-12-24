@@ -17,7 +17,7 @@ impl Fleet {
         host: &str,
     ) {
         if let Some(member) = self.held().get(host) {
-            member.redial.notify_waiters();
+            member.redial.notify_one();
         }
     }
 
@@ -29,6 +29,7 @@ impl Fleet {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::Duration;
 
     use tokio::sync::{Notify, mpsc, oneshot};
 
@@ -84,7 +85,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_redial_wakes_the_named_host_only_and_stopping_ends_every_stream() {
+    async fn a_redial_wakes_the_named_host_only_even_later_and_stopping_ends_every_stream() {
         let (fleet, _hub) = fleet();
         let lab = follow(&fleet, "lab");
         let box_host = follow(&fleet, "box");
@@ -94,6 +95,9 @@ mod tests {
         fleet.redial("lab");
         waiting.await.unwrap();
         fleet.stop_all();
+        tokio::time::timeout(Duration::ZERO, box_host.redial.notified())
+            .await
+            .expect("a wake sent while the host was being dialled is kept");
         assert!(box_host.stopped.await.is_err());
     }
 }

@@ -13,6 +13,15 @@ impl Store {
         self.hub.read(link_of)
     }
 
+    pub fn dial_local(&self) {
+        let local = self
+            .hub
+            .read(|state| local_slot(state).map(|slot| slot.spec.id.clone()));
+        if let Some(host) = local {
+            self.fleet.redial(&host);
+        }
+    }
+
     pub fn local_recovery(&self) -> Option<LinkRecovery> {
         self.hub.read(|state| local_slot(state)?.outage.last())
     }
