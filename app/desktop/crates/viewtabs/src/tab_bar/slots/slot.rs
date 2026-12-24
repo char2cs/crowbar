@@ -2,17 +2,16 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
-use layout::{Command, TabId};
+use layout::TabId;
 use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
 use crate::gesture::{DragSession, TabDrop};
-use crate::strip::event::Event;
 use crate::strip::span::Span;
 use crate::strip::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
-use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
+use crate::tab::{MemberPress, ShellLook, TabShell, TabView};
 use crate::tab_bar::motion::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
 use crate::tab_bar::{TabBar, position};
@@ -28,9 +27,10 @@ impl TabBar {
     pub(crate) fn slot(
         &self,
         index: usize,
-        (span, dx): (Span, f32),
-        cx: &mut Context<'_, Self>,
+        placed: (Span, f32),
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> AnyElement {
+        let (span, dx) = placed;
         let Some(tab) = self.tabs.get(index) else {
             return div().into_any_element();
         };
@@ -41,7 +41,7 @@ impl TabBar {
             .left(px(BODY_INSET))
             .top(px(BODY_TOP))
             .child(self.shell((index, tab), width, cx));
-        let separator = Self::separator(self.separators.value(id, 0.0, at), cx);
+        let separator = Self::separator(self.separators.value(id, 0.0, at), window, cx);
         let place = Span {
             x: span.x + dx,
             width,
@@ -57,8 +57,7 @@ impl TabBar {
             .h(px(ROW_HEIGHT))
             .opacity(self.holding(id).map_or(1.0, DragSession::source_opacity))
             .on_hover(Self::hover_action(id, cx))
-            .on_mouse_down(
-                MouseButton::Left,
+            .on_any_mouse_down(
                 cx.listener(move |this, event, _, cx| this.pressed((index, None), event, cx)),
             )
             .child(clipped(shown, width, [separator, body]))
@@ -115,9 +114,10 @@ impl TabBar {
 
     fn separator(
         shown: f32,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> gpui::Div {
-        let ink = Theme::of(cx).palette(Surface::Chrome).foreground();
+        let ink = Theme::of(window, cx).palette(Surface::Chrome).foreground();
         div()
             .absolute()
             .left(px(SEPARATOR_LEFT))
@@ -167,17 +167,6 @@ impl TabBar {
             .as_ref()
             .filter(|settle| settle.tab == tab)
             .map_or(0.0, |settle| settle.offset(now, motion))
-    }
-
-    fn close_action(
-        tab: TabId,
-        cx: &mut Context<'_, Self>,
-    ) -> CloseAction {
-        let view = cx.entity();
-        let close = vec![Command::CloseTab { tab }];
-        Rc::new(move |_, cx| {
-            view.update(cx, |_, cx| cx.emit(Event::Apply(close.clone())));
-        })
     }
 
     pub(crate) fn look_of(

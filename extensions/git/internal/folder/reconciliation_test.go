@@ -230,6 +230,24 @@ func TestReconcilePlaceholderLabelsFromKey(t *testing.T) {
 	requireText(t, w.folders[key].Spec.Style.Label, "main")
 }
 
+func TestReconcileTreatsABranchRowWithAPathAsAWorktree(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := owner.BranchKey(repoRoot, "old")
+	path := wtPath
+	w.present[path] = true
+	w.add(key, record.Spec{Path: &path, State: record.State{Phase: record.PhaseReady}})
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat/new"}}
+	requireNoError(t, w.service().Reconcile(space))
+	requireText(t, w.folders[key].Spec.Style.Label, "feat/new")
+	w.present[wtPath] = false
+	w.worktrees = nil
+	requireNoError(t, w.service().Reconcile(space))
+	if !slices.Equal(w.removed, []string{key}) {
+		t.Fatalf("removed = %v", w.removed)
+	}
+}
+
 func TestReconcileLeavesBusyFolderStyleAlone(t *testing.T) {
 	w := newWorld()
 	w.addRepo()

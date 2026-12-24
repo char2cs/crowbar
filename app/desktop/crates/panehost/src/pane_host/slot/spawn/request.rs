@@ -1,6 +1,4 @@
-use webview::{ParentWindow, Placement};
-
-use crate::catalog::Surface;
+use webview::{Color, ParentWindow, Placement};
 
 pub(crate) const BLANK_URL: &str = "about:blank";
 
@@ -9,5 +7,5 @@ pub(crate) struct Request {
     pub(crate) parent: ParentWindow,
     pub(crate) kind: webview::Kind,
     pub(crate) placement: Placement,
-    pub(crate) surface: Option<Surface>,
+    pub(crate) background: Option<Color>,
 }

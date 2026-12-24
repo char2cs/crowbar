@@ -41,6 +41,7 @@ function fakeHandle() {
     getItem: () => FAKE_ITEM,
     updateItem: vi.fn(),
     scrollTo: vi.fn(),
+    getSelectedLines: () => null,
   }
 }
 
@@ -61,7 +62,7 @@ function options(commit?: string, surfaceRef?: Ref<ReviewCodeViewHandle>) {
 
 beforeEach(() => {
   patchMock.mockReset()
-  patchMock.mockResolvedValue({ patch: PATCH, truncated: false })
+  patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole: false })
   onMock.mockReset()
   onMock.mockReturnValue(vi.fn())
 })
@@ -75,7 +76,12 @@ describe('useReviewPatchWindow', () => {
     act(() => result.current.runWindow())
 
     await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    expect(patchMock).toHaveBeenCalledWith({ wsId: 'ws-1', commit: undefined }, 'a.ts', undefined)
+    expect(patchMock).toHaveBeenCalledWith(
+      { wsId: 'ws-1', commit: undefined },
+      'a.ts',
+      20000,
+      undefined,
+    )
   })
 
   it('reloads finished patches when git announces a review change on the branch', async () => {

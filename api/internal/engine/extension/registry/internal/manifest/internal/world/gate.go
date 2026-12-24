@@ -9,8 +9,15 @@ import (
 )
 
 func Gate(data []byte) error {
+	var document yaml.Node
+	if err := yaml.Unmarshal(data, &document); err != nil {
+		return refuse.Classify(err)
+	}
+	if err := checkKeys(&document); err != nil {
+		return err
+	}
 	var found versionProbe
-	if err := yaml.Unmarshal(data, &found); err != nil {
+	if err := document.Decode(&found); err != nil {
 		return refuse.Classify(err)
 	}
 	if found.Manifest > SupportedManifest {

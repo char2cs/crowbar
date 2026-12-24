@@ -1,4 +1,4 @@
-use gpui::{Context, Div, InteractiveElement, ParentElement, Styled, div, px};
+use gpui::{Context, Div, InteractiveElement, ParentElement, Styled, Window, div, px};
 use ui::{Button, ButtonVariant, IconButton, IconName, Spinner, Surface, Theme};
 
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
@@ -11,9 +11,10 @@ const HEADER_GAP: f32 = 8.0;
 impl PaneModal {
     pub(super) fn header(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         div()
             .debug_selector(|| "pane-modal-header".into())
             .flex()
@@ -23,15 +24,16 @@ impl PaneModal {
             .px(px(HEADER_PAD))
             .border_b_1()
             .border_color(palette.border())
-            .child(self.heading(cx))
+            .child(self.heading(window, cx))
             .child(self.actions(cx))
     }
 
     fn heading(
         &self,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         div()
             .flex()
             .flex_1()

@@ -1,5 +1,5 @@
 use layout::Layout;
-use protocol::{Lifecycle, PaneId, PaneTypeId, Params, ShellFrame};
+use protocol::{Lifecycle, PaneId, PaneTypeId, Params};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -60,28 +60,6 @@ impl PaneHost {
         self.send(pane, &mount)?;
         self.send_context(pane)?;
         self.route_activation(layout)
-    }
-
-    fn send_context(
-        &self,
-        pane: &PaneId,
-    ) -> Result<()> {
-        if !self.keybindings.is_empty() {
-            let bindings = self.keybindings.clone();
-            self.send(pane, &ShellFrame::Keybindings { bindings })?;
-        }
-        if let Some(tokens) = self.theme.clone() {
-            self.send(pane, &ShellFrame::Theme { tokens })?;
-        }
-        [
-            self.breakpoints_context(),
-            self.chat_zoom_context(),
-            self.settings_context(),
-            self.paired_hosts_context(),
-        ]
-        .into_iter()
-        .flatten()
-        .try_for_each(|frame| self.send(pane, &frame))
     }
 }
 

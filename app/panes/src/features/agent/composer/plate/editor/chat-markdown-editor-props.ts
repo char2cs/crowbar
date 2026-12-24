@@ -17,7 +17,6 @@ export interface ChatMarkdownEditorProps {
     caret: CaretEdges,
     shape: ComposerShape,
   ): void
-  onHeightChange?(height: number): void
   autoFocus?: boolean
   locked?: boolean
   expanded?: boolean

@@ -1,7 +1,8 @@
-use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row};
+use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row, RowKind};
 
 use crate::chrome::MenuEntry;
 use crate::panels::chats::menu::extension_items;
+use crate::panels::chats::row_elements::owner_discards_failure;
 
 const RENAME: &str = "Rename";
 
@@ -11,6 +12,9 @@ pub(crate) fn row_menu(
 ) -> Vec<MenuEntry> {
     if let Some(operation) = row.cancellable_operation() {
         return vec![cancel_entry(operation)];
+    }
+    if row.kind == RowKind::Chat && owner_discards_failure(row) {
+        return extension_items::compose(vec![remove_entry(row)], row);
     }
     let core = rename_entry(row)
         .into_iter()
@@ -23,6 +27,10 @@ pub(crate) fn row_menu(
 fn cancel_entry(operation: OperationId) -> MenuEntry {
     let command = Command::CancelOperation(operation);
     MenuEntry::action("Cancel", Intent::Send(command))
+}
+
+fn remove_entry(row: &Row) -> MenuEntry {
+    MenuEntry::action("Remove", Intent::RequestRemoval(row.id.clone()))
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
@@ -111,7 +119,7 @@ fn kill_entries(
 mod tests {
     use super::*;
     use gpui::TestAppContext;
-    use sidebar::{DemoShell, RowId, RowKind};
+    use sidebar::{DemoShell, RowId};
     use slotview::{Action, ActionState};
     use slotview::{Badge, Tone};
     use ui::AlertRequest;
@@ -270,7 +278,30 @@ mod tests {
             .find(|entry| labels(std::slice::from_ref(entry)) == ["Lock"])
     }
 
+    fn failed_thread() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 1, "New thread");
+        let phase = sidebar::OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        row.operation = Some(sidebar::Operation {
+            label: "feature".into(),
+            phase,
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        let discard = r#"[{"id":"git.discard","placement":"hover","on":"always","label":"Discard","icon":"x"}]"#;
+        let declared = Action::read_all(discard).unwrap_or_default().into_iter();
+        row.actions = declared.map(|it| it.of_extension("git", "Git")).collect();
+        (row, MenuContext::default())
+    }
+
     const CASES: &[Case] = &[
+        (
+            "a failed thread its owner discards can still be removed",
+            failed_thread,
+            &["Remove"],
+        ),
         ("a busy folder offers only cancel", busy_folder, &["Cancel"]),
         (
             "extension items follow core after a separator",

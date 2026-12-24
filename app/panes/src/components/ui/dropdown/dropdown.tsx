@@ -20,9 +20,11 @@ type DismissTargets = {
   menuRef: RefObject<HTMLDivElement | null>
   anchorRef: RefObject<HTMLElement | null> | null
   onClose: VoidFunction
+  onEscape?: VoidFunction
 }
 
-function listenForDismiss({ anchorRef, menuRef, onClose }: DismissTargets) {
+function listenForDismiss({ anchorRef, menuRef, onClose, onEscape }: DismissTargets) {
+  const returnFocus = onEscape ?? (() => anchorRef?.current?.focus())
   const handleClickOutside = (e: MouseEvent) => {
     const target = e.target as Node
     if (menuRef.current?.contains(target)) return
@@ -35,7 +37,7 @@ function listenForDismiss({ anchorRef, menuRef, onClose }: DismissTargets) {
     e.stopPropagation()
     e.stopImmediatePropagation()
     onClose()
-    anchorRef?.current?.focus()
+    returnFocus()
   }
 
   document.addEventListener('mousedown', handleClickOutside)
@@ -49,12 +51,12 @@ function listenForDismiss({ anchorRef, menuRef, onClose }: DismissTargets) {
 
 function useDropdownDismiss(props: DropdownProps, targets: DismissTargets) {
   const { anchorRef, menuRef, onClose } = targets
-  const { isOpen } = props
+  const { isOpen, onEscape } = props
 
   useEffect(() => {
     if (!isOpen) return
-    return listenForDismiss({ anchorRef, menuRef, onClose })
-  }, [isOpen, onClose, anchorRef, menuRef])
+    return listenForDismiss({ anchorRef, menuRef, onClose, onEscape })
+  }, [isOpen, onClose, onEscape, anchorRef, menuRef])
 }
 
 function useDropdownSearch(props: DropdownProps) {

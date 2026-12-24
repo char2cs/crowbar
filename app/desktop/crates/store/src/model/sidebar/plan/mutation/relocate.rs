@@ -9,6 +9,7 @@ use sidebar::DropMode;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
+use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::placement::slot_for;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
@@ -29,7 +30,8 @@ pub(crate) fn drop_row(
         rows: &rows,
         row,
     };
-    place(state, &dropped, &slot)
+    let plan = place(state, &dropped, &slot)?;
+    Ok(plan.then(After::Reveal(row.to_owned())))
 }
 
 fn place(
@@ -60,7 +62,11 @@ mod tests {
     ) -> (String, Value) {
         let plan = drop_row(state, (row, target), mode).unwrap();
         let call = &plan.calls[0];
-        (call.path.clone(), call.body.clone().unwrap_or_default())
+        let mut body = call.body.clone().unwrap_or_default();
+        if let Some(sent) = body.as_object_mut() {
+            sent.remove("requestId");
+        }
+        (call.path.clone(), body)
     }
 
     fn a_thread_dropped_into_a_folder_of_another_workspace_moves_there() {
@@ -85,10 +91,17 @@ mod tests {
         assert_eq!(body, json!({"order": 1}));
     }
 
-    const CASES: [fn(); 3] = [
+    fn a_drop_shows_where_the_row_went_once_the_daemon_takes_it() {
+        let (state, _) = state();
+        let plan = drop_row(&state, ("t", "f"), DropMode::Into).unwrap();
+        assert_eq!(plan.after, After::Reveal("t".into()));
+    }
+
+    const CASES: [fn(); 4] = [
         a_thread_dropped_into_a_folder_of_another_workspace_moves_there,
         a_thread_dropped_beside_a_folder_is_filed_under_that_folders_parent,
         a_folder_reordered_where_it_is_sends_only_its_order,
+        a_drop_shows_where_the_row_went_once_the_daemon_takes_it,
     ];
 
     #[test]

@@ -224,7 +224,7 @@ mod tests {
     fn a_command_names_its_bound_chord() {
         const CASES: &[(ShellCommand, Option<&str>)] = &[
             (ShellCommand::NewTerminal, Some("mod+j")),
-            (ShellCommand::NewBrowser, None),
+            (ShellCommand::NewBrowser, Some("mod+shift+b")),
         ];
         let keymap = Keymap::defaults();
         for &(command, chord) in CASES {

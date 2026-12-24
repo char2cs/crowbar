@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -92,6 +93,25 @@ func (r *Rig) Seed(folderSpec spec.Spec) {
 	if err := r.Folders.Upsert(spaceID, folderSpec); err != nil {
 		r.t.Fatalf("seed %s: %v", folderSpec.Key, err)
 	}
+}
+
+func (r *Rig) PlacedBranch() (
+	key string,
+	path string,
+) {
+	r.t.Helper()
+	path = r.Path("placed.1")
+	r.Repo.Git("worktree", "add", "--quiet", "-b", FeatBranch, path)
+	key = r.RepoKey() + provisiongit.BranchMark + FeatBranch
+	parent := r.RepoKey()
+	r.Seed(spec.Spec{
+		Key:    key,
+		Parent: &parent,
+		Path:   &path,
+		Style:  style.Style{Font: style.FontText, Label: FeatBranch, TitleFrom: style.TitleFromThread},
+		State:  spec.State{Phase: spec.PhaseReady},
+	})
+	return key, path
 }
 
 func (r *Rig) Path(name string) string {

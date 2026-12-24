@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 )
 
@@ -50,6 +51,20 @@ func (m *session) Require(
 func (m *session) Exists(path string) bool {
 	_, err := m.files.Stat(path)
 	return err == nil
+}
+
+func (m *session) Found(path string) (
+	found bool,
+	err error,
+) {
+	_, err = m.files.Stat(path)
+	if err == nil {
+		return true, nil
+	}
+	if problem.IsMissing(err) {
+		return false, nil
+	}
+	return false, fmt.Errorf("merge: stat %s: %w", path, err)
 }
 
 func (m *session) GitDir(dir string) string {

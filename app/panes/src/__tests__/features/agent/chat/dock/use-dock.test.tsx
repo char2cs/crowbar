@@ -40,4 +40,28 @@ describe('useDock', () => {
     })
     expect(result.current.dockTop).toBe(120)
   })
+
+  it('has the new height committed by the time the observer returns, before a paint', () => {
+    let resized = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: () => void) {
+          resized = report
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    let height = 60
+    const node = document.createElement('div')
+    Object.defineProperty(node, 'offsetHeight', { get: () => height })
+    const { result } = renderHook(() => useDock())
+    act(() => result.current.dockRef(node))
+
+    height = 80
+    resized()
+
+    expect(result.current.dockHeight).toBe(80)
+  })
 })

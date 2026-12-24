@@ -1,6 +1,7 @@
-use gpui::Context;
+use gpui::{App, Context};
+use gpui_kit::base::input::Rope;
 
-use crate::document::Document;
+use crate::document::{DiskFormat, Document};
 use crate::{DiskTake, SaveMark};
 
 impl Document {
@@ -9,9 +10,28 @@ impl Document {
         self.save_mark
     }
 
+    pub(crate) fn on_disk(
+        &self,
+        held: &str,
+    ) -> String {
+        self.format.restore(held)
+    }
+
+    pub(crate) fn held_as(
+        &self,
+        written: &str,
+        cx: &App,
+    ) -> Rope {
+        let buffer = self.text.read(cx).text();
+        if self.on_disk(&buffer.to_string()) == written {
+            return buffer.clone();
+        }
+        Rope::from(self.format.hold(written))
+    }
+
     #[must_use]
     pub fn saved_text(&self) -> String {
-        self.saved.to_string()
+        self.on_disk(&self.saved.to_string())
     }
 
     pub fn take_disk_text(
@@ -25,7 +45,7 @@ impl Document {
         if !self.is_dirty(cx) {
             return self.take_clean(disk, cx);
         }
-        let moved = self.saved != disk && self.text.read(cx).text() != disk;
+        let moved = self.saved_text() != disk && self.text(cx) != disk;
         if !moved || self.disk_conflict {
             return DiskTake::Kept;
         }
@@ -49,7 +69,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let text = gpui_kit::base::input::Rope::from(text);
+        let text = Rope::from(self.format.hold(text));
         self.text.update(cx, |shared, cx| shared.set(text, cx));
     }
 
@@ -58,7 +78,7 @@ impl Document {
         disk: &str,
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        if self.saved == disk {
+        if self.saved_text() == disk {
             return DiskTake::Kept;
         }
         self.adopt(disk, cx)
@@ -69,10 +89,11 @@ impl Document {
         disk: &str,
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        self.saved = gpui_kit::base::input::Rope::from(disk);
+        self.format = DiskFormat::of(disk);
+        let disk = Rope::from(self.format.hold(disk));
+        self.saved = disk.clone();
         self.save_mark = next_mark(self.save_mark);
         self.disk_conflict = false;
-        let disk = gpui_kit::base::input::Rope::from(disk);
         self.text.update(cx, |shared, cx| shared.set(disk, cx));
         self.report_dirty(cx);
         DiskTake::Taken

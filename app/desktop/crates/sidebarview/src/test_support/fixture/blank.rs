@@ -1,4 +1,4 @@
-use gpui::{Context, Hsla, IntoElement, Render, Styled, Window, div};
+use gpui::{Context, Hsla, InteractiveElement as _, IntoElement, Render, Styled, Window, div};
 
 #[derive(Default)]
 pub(crate) struct Blank {
@@ -13,6 +13,9 @@ impl Render for Blank {
         _cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.renders += 1;
-        div().size_full().bg(self.background)
+        div()
+            .size_full()
+            .bg(self.background)
+            .debug_selector(|| "sidebar-content".into())
     }
 }

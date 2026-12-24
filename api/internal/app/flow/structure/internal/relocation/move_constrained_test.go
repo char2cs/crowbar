@@ -51,6 +51,7 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 			assert.Equal(t, reparentRule, call.action)
 			assert.Equal(t, event.UserOrigin(), call.origin)
 			assert.Equal(t, spaceID, call.call.SpaceID)
+			assert.Equal(t, spaceRoot, call.call.SpaceRoot, "the owner may only run git inside the Space")
 			assert.Equal(t, "wt", call.call.FolderID)
 			assert.Equal(t, shape.FolderKey("wt:/w"), call.call.FolderKey)
 			assert.Equal(t, tc.wantValues, mustJSON(t, call.values))

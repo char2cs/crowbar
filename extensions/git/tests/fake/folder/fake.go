@@ -66,6 +66,9 @@ func (f *Fake) Upsert(
 	if expectedRev != nil && *expectedRev != folder.Rev {
 		return Folder{}, fault.Conflict(folder.Rev)
 	}
+	if holdsAThread(folder.Spec) && movesPath(folder.Spec, spec) {
+		return Folder{}, fault.NewError(fault.KindFailed, pathHeld)
+	}
 	if folder.ID == "" {
 		f.issued++
 		folder.ID = fmt.Sprintf("%s%d", folderIDPrefix, f.issued)
@@ -187,6 +190,19 @@ func (f *Fake) inSpace(spaceID string) (listed []Folder) {
 		listed = append(listed, f.folders[slot])
 	}
 	return listed
+}
+
+const pathHeld = "a folder that holds threads keeps its path"
+
+func holdsAThread(stored Spec) bool {
+	return stored.Path != nil && stored.ForThread != nil
+}
+
+func movesPath(
+	stored Spec,
+	next Spec,
+) bool {
+	return next.Path == nil || *next.Path != *stored.Path
 }
 
 func folderRef(

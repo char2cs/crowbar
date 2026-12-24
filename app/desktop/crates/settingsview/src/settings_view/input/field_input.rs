@@ -1,4 +1,4 @@
-use gpui::{AppContext as _, Context, Entity, EventEmitter, Focusable, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window};
 use settings::{Control, Row};
 use ui::{TextArea, TextAreaSize, TextInput, TextInputEvent, TextInputStyle};
 
@@ -44,38 +44,58 @@ pub(crate) fn build<Owner: Runner>(
     fields: &mut Fields,
     content: (&Row, &str),
     (window, cx): (&mut Window, &mut Context<'_, Owner>),
-) {
+) -> bool {
     let (row, text) = content;
     let Some(field) = make(row.control(), cx) else {
-        return;
+        return false;
     };
     field.set_text(text, cx);
-    let subscriptions = match &field {
+    let typing = match &field {
         Field::Line(input) => wire(input, row, (window, cx)),
         Field::Area(area) => wire(area, row, (window, cx)),
     };
-    fields.add(row.key().clone(), field, subscriptions);
+    fields.add(row.key().clone(), field, vec![typing]);
+    true
 }
 
-fn wire<Owner: Runner, Editor: EventEmitter<TextInputEvent> + Focusable>(
+pub(crate) fn hear_leaving<Owner: Runner>(
+    fields: &Fields,
+    rows: &[Row],
+    (window, cx): (&mut Window, &mut Context<'_, Owner>),
+) -> Vec<Subscription> {
+    let placed = rows
+        .iter()
+        .filter_map(|row| Some((row, fields.get(row.key())?.focus_handle(cx))));
+    let placed: Vec<_> = placed.collect();
+    placed
+        .into_iter()
+        .map(|(row, focus)| commit_on_leaving(row.clone(), &focus, (window, cx)))
+        .collect()
+}
+
+fn commit_on_leaving<Owner: Runner>(
+    row: Row,
+    focus: &FocusHandle,
+    (window, cx): (&mut Window, &mut Context<'_, Owner>),
+) -> Subscription {
+    cx.on_blur(focus, window, move |view, window, cx| {
+        view.run(Intent::Commit(row.clone()), window, cx);
+    })
+}
+
+fn wire<Owner: Runner, Editor: EventEmitter<TextInputEvent>>(
     editor: &Entity<Editor>,
     row: &Row,
     (window, cx): (&mut Window, &mut Context<'_, Owner>),
-) -> Vec<Subscription> {
+) -> Subscription {
     let edited = row.clone();
-    let blurred = row.clone();
-    let typing = cx.subscribe_in(
+    cx.subscribe_in(
         editor,
         window,
         move |view, _, event: &TextInputEvent, window, cx| {
             view.run(Intent::Edit(edited.clone(), event.clone()), window, cx);
         },
-    );
-    let focus = editor.focus_handle(cx);
-    let leaving = cx.on_blur(&focus, window, move |view, window, cx| {
-        view.run(Intent::Commit(blurred.clone()), window, cx);
-    });
-    vec![typing, leaving]
+    )
 }
 
 #[cfg(test)]
@@ -152,6 +172,44 @@ mod tests {
         assert_eq!(
             harness.backend.get(&Key::new("browserHomepage")),
             Some(Value::Text("https://y.test".to_owned()))
+        );
+    }
+
+    struct Host(Option<gpui::Entity<crate::settings_view::SettingsView>>);
+
+    impl gpui::Render for Host {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<'_, Self>,
+        ) -> impl gpui::IntoElement {
+            use gpui::{ParentElement as _, Styled as _};
+            gpui::div().size_full().children(self.0.clone())
+        }
+    }
+
+    #[gpui::test]
+    fn leaving_a_field_commits_it_in_the_window_the_settings_moved_to(cx: &mut TestAppContext) {
+        let (harness, there) = open(cx, "browser");
+        there.run_until_parked();
+        let view = harness.view.clone();
+        let mut here = there.add_window_view(|_, _| Host(Some(view))).1.clone();
+        here.update(|window, _| window.activate_window());
+        here.update(|window, cx| window.draw(cx).clear(cx));
+        here.run_until_parked();
+        let input = inspect(&harness, &mut here, |view| {
+            view.fields.get(&Key::new("browserHomepage")).cloned()
+        });
+        let input = input.unwrap_or_else(|| unreachable!("the homepage has a field"));
+        here.update(|window, cx| input.select(window, cx));
+        here.simulate_input("https://z.test");
+        harness
+            .view
+            .update_in(&mut here, |view, window, cx| view.focus.focus(window, cx));
+        here.run_until_parked();
+        assert_eq!(
+            harness.backend.get(&Key::new("browserHomepage")),
+            Some(Value::Text("https://z.test".to_owned()))
         );
     }
 

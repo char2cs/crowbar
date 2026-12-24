@@ -25,10 +25,10 @@ use crate::screen::pages::records::settings_link::settings_link;
 pub(crate) fn record_view(
     frame: &Frame<'_>,
     entry: ListedRecord<'_>,
-    (_, cx): (&mut Window, &mut App),
+    (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
     let ListedRecord { source, record, .. } = entry;
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = &theme.palette(Surface::Window);
     let leading = leading_icon(record, palette);
     let artwork = record

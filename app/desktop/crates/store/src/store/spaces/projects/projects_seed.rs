@@ -150,7 +150,10 @@ mod tests {
         data.sync_projects();
         assert_eq!(data.active_project(), Some("b".to_owned()));
         let host = HostId::from("local");
-        assert_eq!(data.view().sync_on(&host), ScopeSync::Ready);
+        assert_eq!(
+            data.view(crate::model::live::Follower::MAIN).sync_on(&host),
+            ScopeSync::Ready
+        );
     }
 
     type Arrival = fn(&Store);

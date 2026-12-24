@@ -57,7 +57,7 @@ pub(super) fn mode_written(
     cx: &mut Context<'_, ShellView>,
 ) -> (Option<Value>, ThemeMode) {
     let stored = settings_of(shell, cx).get(&Key::new("themeMode"));
-    (stored, Theme::of(cx).mode())
+    (stored, Theme::app(cx).mode())
 }
 
 impl Rig {
@@ -153,7 +153,7 @@ impl Rig {
     pub(super) fn primary(&mut self) -> Hsla {
         self.opened
             .window
-            .update(|_, cx| Theme::of(cx).palette(Surface::Window).primary())
+            .update(|window, cx| Theme::of(window, cx).palette(Surface::Window).primary())
     }
 
     pub(super) fn select(
@@ -164,7 +164,9 @@ impl Rig {
         let commands = self
             .opened
             .shell
-            .read_with(&self.opened.window, |shell, _| shell.data.commands());
+            .read_with(&self.opened.window, |shell, _| {
+                shell.data.commands(store::Follower::MAIN)
+            });
         commands.dispatch(select).expect("selected");
         self.opened.window.run_until_parked();
     }

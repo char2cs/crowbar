@@ -109,7 +109,7 @@ impl Stage {
             parent: ParentWindow::X11(self.parent.1),
             kind: Kind::Core,
             placement: Placement::whole(bounds),
-            surface: None,
+            background: None,
         })?;
         let pane = PaneId::new(page)?;
         let generation = slot.owner.assign(pane.clone());

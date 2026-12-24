@@ -22,7 +22,7 @@ pub(super) fn rail_item(
     page: &Page,
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let active = frame
         .state
@@ -42,7 +42,7 @@ pub(super) fn rail_item(
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
         .children(rail_icon(page.icon()).map(|icon| Icon::new(icon).size(px(ICON))))
         .children(wide.then(|| label(page)))
-        .children(review_dot(frame, page, cx))
+        .children(review_dot(frame, page, window, cx))
         .click_target();
     if wide {
         return item.into_any_element();

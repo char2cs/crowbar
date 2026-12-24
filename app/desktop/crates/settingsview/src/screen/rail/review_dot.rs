@@ -1,4 +1,4 @@
-use gpui::{App, InteractiveElement as _, IntoElement, Styled as _, div, px};
+use gpui::{App, InteractiveElement as _, IntoElement, Styled as _, Window, div, px};
 use settings::Page;
 use ui::{Surface, Theme};
 
@@ -11,6 +11,7 @@ const INSET: f32 = 5.0;
 pub(super) fn review_dot(
     frame: &Frame<'_>,
     page: &Page,
+    window: &Window,
     cx: &App,
 ) -> Option<impl IntoElement + use<>> {
     let extension = extension_of(page.id().as_str())?;
@@ -23,7 +24,7 @@ pub(super) fn review_dot(
             .right(px(INSET))
             .size(px(SIZE))
             .rounded_full()
-            .bg(Theme::of(cx).palette(Surface::Window).info())
+            .bg(Theme::of(window, cx).palette(Surface::Window).info())
     })
 }
 

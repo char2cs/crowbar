@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import {
+  ArrowCounterClockwiseIcon,
   AtIcon,
   CameraIcon,
   ClipboardTextIcon,
@@ -42,6 +43,7 @@ interface ComposerPlusButtonProps {
   onFiles: (files: File[]) => void
   onMentionFile: () => void
   onStartCommand: () => void
+  onRestoreStash?: () => void
 }
 
 interface PlusItem {
@@ -122,6 +124,19 @@ function desktopItems(props: ComposerPlusButtonProps): PlusItem[] {
   ]
 }
 
+function stashItems({ onRestoreStash }: ComposerPlusButtonProps): PlusItem[] {
+  if (!onRestoreStash) return []
+  return [
+    {
+      id: 'restore-stash',
+      label: 'Restore stash…',
+      icon: <ArrowCounterClockwiseIcon size={ITEM_ICON_PX} />,
+      divider: true,
+      run: onRestoreStash,
+    },
+  ]
+}
+
 function extensionItems(actions: PlusItem[]): PlusItem[] {
   return actions.map((item, index) => ({ ...item, divider: index === 0 }))
 }
@@ -150,6 +165,7 @@ function plusItems(
       hint: '/',
       run: props.onStartCommand,
     },
+    ...stashItems(props),
     ...extensionItems(actions),
   ]
 }

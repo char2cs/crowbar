@@ -134,4 +134,7 @@ pub enum HostEvent {
         pane: PaneId,
         close: bool,
     },
+    WindowCloseAsked {
+        pane: PaneId,
+    },
 }

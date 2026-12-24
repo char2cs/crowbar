@@ -2,6 +2,7 @@ use sidebar::{Command, ProjectId};
 
 use crate::model::live::DraftThread;
 use crate::model::live::Files;
+use crate::model::live::Follower;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::live::Surface;
@@ -24,20 +25,23 @@ use crate::model::sidebar::reads::active_project;
 
 pub(crate) fn plan(
     (state, files): (&State, &dyn Files),
+    follower: Follower,
     command: &Command,
 ) -> Result<Plan, PlanError> {
     let id = daemonapi::Uuid::random().to_string();
     let failure = crate::model::sidebar::plan::failure_title(state, command);
+    let landed = |plan: Plan| plan.landing_on(landing::of(state, command));
     let plan = match command {
+        Command::NewChat(project) => {
+            plan_new_chat::plan((state, follower), project, &id).map(landed)
+        },
         Command::NewThread(_)
-        | Command::NewChat(_)
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_)
         | Command::CreateFolder(_)
         | Command::CreateSpace { .. }
-        | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id)
-            .map(|plan| plan.landing_on(landing::of(state, command))),
+        | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id).map(landed),
         other => edit((state, files), other),
     };
     plan.map(|plan| plan.failing_as(failure))
@@ -65,7 +69,6 @@ fn thread(
         Command::NewThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Default)
         },
-        Command::NewChat(project) => plan_new_chat::plan(state, project, id),
         Command::NewTerminalThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Terminal)
         },
@@ -99,7 +102,6 @@ fn creation(
 ) -> Result<Plan, PlanError> {
     match command {
         Command::NewThread(_)
-        | Command::NewChat(_)
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_) => thread((state, command), id),
@@ -171,7 +173,7 @@ mod tests {
 
     fn plan_of(command: &Command) -> Result<Plan, PlanError> {
         let (state, _) = state();
-        plan((&state, &FakeFiles::default()), command)
+        plan((&state, &FakeFiles::default()), Follower::MAIN, command)
     }
 
     #[test]
@@ -199,9 +201,10 @@ mod tests {
     #[test]
     fn the_new_chat_chord_makes_its_chat_in_the_focused_chats_workspace() {
         let (mut state, _) = state();
-        state.panels.follow(Some("bo".into()));
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
         let plan = plan(
             (&state, &FakeFiles::default()),
+            Follower::MAIN,
             &Command::NewChat(ProjectId::from("p")),
         )
         .unwrap();
@@ -222,6 +225,7 @@ mod tests {
         });
         let plan = plan(
             (&state, &FakeFiles::default()),
+            Follower::MAIN,
             &Command::NewThread(ProjectId::from("p")),
         )
         .unwrap();

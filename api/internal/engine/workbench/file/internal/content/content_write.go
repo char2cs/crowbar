@@ -67,8 +67,9 @@ func writeAtomic(
 	full string,
 	data []byte,
 ) (err error) {
-	if isSymlink(full) {
-		return writeThrough(full, data)
+	full, err = writeTarget(full)
+	if err != nil {
+		return err
 	}
 	perm, err := writeMode(full)
 	if err != nil {
@@ -94,6 +95,25 @@ func writeAtomic(
 		return err
 	}
 	return os.Rename(tmpName, full)
+}
+
+func writeTarget(
+	full string,
+) (
+	string,
+	error,
+) {
+	if !isSymlink(full) {
+		return full, nil
+	}
+	target, err := filepath.EvalSymlinks(full)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("%w: %s", safepath.ErrDanglingSymlink, full)
+	}
+	if err != nil {
+		return "", fmt.Errorf("eval symlinks: %w", err)
+	}
+	return target, nil
 }
 
 func isSymlink(
@@ -140,19 +160,4 @@ func requireWritable(
 		return err
 	}
 	return f.Close()
-}
-
-func writeThrough(
-	link string,
-	data []byte,
-) error {
-	f, err := os.OpenFile(filepath.Clean(link), os.O_WRONLY|os.O_TRUNC, 0)
-	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%w: %s", safepath.ErrDanglingSymlink, link)
-	}
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	return errors.Join(err, f.Close())
 }

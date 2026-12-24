@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
@@ -14,14 +14,15 @@ pub(crate) mod picture;
 pub(crate) mod press;
 
 use crate::error::Error;
+use crate::macos::corners::CORNERS;
 use crate::macos::page_clip::picture::clip_state::ClipState;
-use crate::macos::page_clip::press::page_keys::{hand_keys_up, keep_from_holder};
 use crate::macos::window::appkit_parent::AppkitParent;
-use crate::macos::window::clip_shape::CORNERS;
 pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use press::drop_points::{file_drag_target, web_page};
 pub use press::on_press::OnPress;
+#[cfg(feature = "appkit-probe")]
+pub use press::page_press::DragProbe;
 
 define_class!(
     #[unsafe(super(NSView))]
@@ -80,6 +81,7 @@ impl PageClip {
         let state = ClipState {
             shape: Cell::default(),
             on_press,
+            press: RefCell::default(),
         };
         let this = ClipView::alloc(main_thread).set_ivars(state);
         // SAFETY: `initWithFrame:` is NSView's designated initializer and takes a rectangle.
@@ -87,9 +89,9 @@ impl PageClip {
             unsafe { msg_send![super(this), initWithFrame: CGRect::ZERO] };
         view.setWantsLayer(true);
         view.setClipsToBounds(true);
-        parent.view().addSubview(&view);
-        keep_from_holder(parent.view());
-        Ok(Self(view))
+        let clip = Self(view);
+        clip.move_into(parent);
+        Ok(clip)
     }
 
     #[expect(unsafe_code, reason = "reads the superview")]
@@ -110,10 +112,6 @@ impl PageClip {
             self.0.setFrame(frame);
             self.mask();
         }
-    }
-
-    pub fn hand_keys_to_parent(&self) {
-        hand_keys_up(&self.0);
     }
 
     pub fn show(&self) {

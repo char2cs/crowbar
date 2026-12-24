@@ -32,12 +32,12 @@ use tokio::runtime::Handle;
 
 use crate::model::live::DiskFiles;
 use crate::model::live::Fleet;
+use crate::model::live::Follower;
 use crate::model::live::HostDesk;
 use crate::model::live::HostSpec;
 use crate::model::live::Hub;
 use crate::model::live::SettingsSlot;
 use crate::model::live::State;
-use crate::model::live::panel_loader;
 use crate::model::live::{Dialled, SlotWiring, relay_for, slot_for};
 use crate::model::sidebar::sidebar_commands::SidebarCommands;
 use crate::model::sidebar::sidebar_view::SidebarView;
@@ -109,6 +109,7 @@ impl Store {
             outcome,
             fleet: Arc::clone(&fleet),
             files: Arc::new(DiskFiles::default()),
+            follower: Follower::MAIN,
         };
         Self {
             hub,
@@ -119,31 +120,33 @@ impl Store {
         }
     }
 
-    pub fn view(&self) -> SidebarView {
-        SidebarView::new(Arc::clone(&self.hub), self.settings.clone())
+    pub fn view(
+        &self,
+        follower: Follower,
+    ) -> SidebarView {
+        SidebarView::new(Arc::clone(&self.hub), (self.settings.clone(), follower))
     }
 
-    pub fn workspace_root(&self) -> Option<std::path::PathBuf> {
-        self.hub.read(crate::model::live::workspace_root::of)
+    pub fn workspace_root(
+        &self,
+        follower: Follower,
+    ) -> Option<std::path::PathBuf> {
+        self.hub
+            .read(|state| crate::model::live::workspace_root::of(state, follower))
     }
 
-    pub fn commands(&self) -> SidebarCommands {
-        self.commands.clone()
+    pub fn commands(
+        &self,
+        follower: Follower,
+    ) -> SidebarCommands {
+        SidebarCommands {
+            follower,
+            ..self.commands.clone()
+        }
     }
 
     pub fn serves(command: &Command) -> bool {
         serving::serves(command)
-    }
-
-    pub fn focus_chat(
-        &self,
-        chat: Option<&str>,
-    ) {
-        self.hub
-            .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
-        self.fleet
-            .steer(None, crate::model::live::StreamControl::FollowScopes);
-        panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
     }
 
     pub fn watch_chats(
@@ -187,17 +190,18 @@ impl Drop for Store {
 
 #[cfg(test)]
 mod tests {
-    use daemonapi::Dial;
     use std::sync::{Arc, Mutex};
 
+    use daemonapi::{Connection, Dial, Opening};
     use protocol::DaemonTransport;
-    use sidebar::{
-        ActiveSpace as _, Command, HostId, HostSpaces as _, ProjectId, RowId, ScopeSync, Sink as _,
-    };
     use tokio::sync::{Notify, mpsc};
 
+    use sidebar::{
+        ActiveSpace as _, Command, CurrentChat as _, HostId, HostSpaces as _, ProjectId, RowId,
+        ScopeSync, Sink as _,
+    };
+
     use super::*;
-    use daemonapi::{Connection, Opening};
 
     use crate::model::live::Outcome;
     use crate::test_support::{FakeDaemon, frames};
@@ -335,7 +339,7 @@ mod tests {
         data: &Store,
         changed: &Notify,
     ) {
-        let view = data.view();
+        let view = data.view(Follower::MAIN);
         while view.sync_on(&HostId::from("local")) != ScopeSync::Ready {
             changed.notified().await;
         }
@@ -352,7 +356,7 @@ mod tests {
 
     async fn entities_from_the_stream_reach_the_sidebar() {
         let mut rig = start();
-        let view = rig.data.view();
+        let view = rig.data.view(Follower::MAIN);
         assert_eq!(
             view.sync_on(&HostId::from("local")),
             ScopeSync::Pending,
@@ -369,7 +373,7 @@ mod tests {
     async fn commands_reach_the_daemon_and_the_shells_own_are_refused() {
         let mut rig = start();
         rig.hear_the_space().await;
-        let commands = rig.data.commands();
+        let commands = rig.data.commands(Follower::MAIN);
         commands
             .dispatch(Command::NewChat(ProjectId::from("p")))
             .unwrap();
@@ -416,8 +420,12 @@ mod tests {
     const ROOT: &str = "/v1/threads/t/files/tree?path=.";
 
     fn root_names(state: &State) -> Vec<String> {
-        let root = state.panels.listings.get("").into_iter().flatten();
-        root.map(|entry| entry.name.clone()).collect()
+        let panel = state.panels.panel(Follower::MAIN);
+        let root = panel.and_then(|panel| panel.listings.get(""));
+        root.into_iter()
+            .flatten()
+            .map(|entry| entry.name.clone())
+            .collect()
     }
 
     const STUCK: std::time::Duration = std::time::Duration::from_secs(5);
@@ -436,7 +444,7 @@ mod tests {
         let tree = Some(r#"{"op":"sub","scope":"space:p"}"#.to_owned());
         assert_eq!(rig.next_request().await, tree);
         rig.daemon.ok("GET", ROOT, ONE_FILE);
-        rig.data.focus_chat(Some("t"));
+        rig.data.follow(Follower::MAIN, Some("t"));
         let held = Some(r#"{"op":"sub","scope":"files:t"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
@@ -452,7 +460,7 @@ mod tests {
             rig.until(|state| root_names(state) == ["a.txt"]).await,
             "a snapshot re-lists the root"
         );
-        rig.data.focus_chat(None);
+        rig.data.follow(Follower::MAIN, None);
         let released = Some(r#"{"op":"unsub","scope":"files:t"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
         rig.data.watch_chats(["bo".to_owned()].into());
@@ -462,6 +470,62 @@ mod tests {
             watched,
             "an open chat's thread is held unfocused"
         );
+    }
+
+    fn sub(
+        op: &str,
+        scope: &str,
+    ) -> String {
+        format!(r#"{{"op":"{op}","scope":"{scope}"}}"#)
+    }
+
+    async fn until_asked(
+        daemon: &FakeDaemon,
+        path: &str,
+    ) {
+        while !daemon.seen().iter().any(|call| call.path == path) {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    async fn each_follower_reads_and_commands_its_own_chat(
+        rig: &Rig,
+        pip: Follower,
+    ) {
+        let chats = [Follower::MAIN, pip].map(|follower| rig.data.view(follower).current_chat());
+        assert_eq!(chats, [Some(RowId::from("t")), Some(RowId::from("hc"))]);
+        let refresh = || Command::RefreshDirectory { path: "src".into() };
+        rig.data.commands(pip).dispatch(refresh()).unwrap();
+        until_asked(&rig.daemon, "/v1/threads/hc/files/tree?path=src").await;
+        rig.data
+            .commands(Follower::MAIN)
+            .dispatch(refresh())
+            .unwrap();
+        until_asked(&rig.daemon, "/v1/threads/t/files/tree?path=src").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_second_follower_holds_its_own_chats_scopes_and_commands_until_released() {
+        let mut rig = start();
+        rig.hear_the_space().await;
+        assert_eq!(rig.next_request().await, Some(sub("sub", "operations")));
+        assert_eq!(rig.next_request().await, Some(sub("sub", "space:p")));
+        rig.data.follow(Follower::MAIN, Some("t"));
+        assert_eq!(rig.next_request().await, Some(sub("sub", "files:t")));
+        let pip = rig.data.add_follower();
+        rig.data.follow(pip, Some("hc"));
+        assert_eq!(rig.next_request().await, Some(sub("sub", "files:hc")));
+        each_follower_reads_and_commands_its_own_chat(&rig, pip).await;
+        rig.data.release_follower(pip);
+        assert_eq!(rig.next_request().await, Some(sub("unsub", "files:hc")));
+        rig.data.follow(pip, Some("hc"));
+        rig.data.follow(Follower::MAIN, None);
+        assert_eq!(
+            rig.next_request().await,
+            Some(sub("unsub", "files:t")),
+            "a released follower follows nothing again"
+        );
+        assert_eq!(rig.data.view(pip).current_chat(), None);
     }
 
     #[tokio::test]

@@ -2,12 +2,16 @@ package failure
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
 	"testing"
 
 	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
@@ -277,4 +281,21 @@ func NewConns() registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]
 
 func NewFakeLedger() *FakeLedger {
 	return &FakeLedger{states: map[string]ledger.State{}}
+}
+
+func (l *FakeLedger) ExitDetail(
+	t *testing.T,
+) string {
+	t.Helper()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, row := range l.Rows {
+		if row.Kind != ledger.KindRunnerExited {
+			continue
+		}
+		var exited runner.Exited
+		require.NoError(t, json.Unmarshal(row.Body, &exited))
+		return exited.Detail
+	}
+	return ""
 }

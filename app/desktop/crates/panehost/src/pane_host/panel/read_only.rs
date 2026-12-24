@@ -16,8 +16,7 @@ impl PaneHost {
             self.panels.remove(&pane);
         }
         let named: Vec<PaneInstance> = snapshot
-            .visible
-            .iter()
+            .shown()
             .filter_map(|shown| told_instance(snapshot, &shown.pane))
             .collect::<Result<_>>()?;
         for held in named {

@@ -17,5 +17,5 @@ pub(crate) use row_cluster::cluster;
 pub(crate) use row_cluster::cluster_spec::ClusterSpec;
 pub(crate) use row_cluster::own_action_buttons;
 pub(crate) use row_cluster::row_report::report;
-pub(crate) use row_cluster::row_verb::off_tooltip;
+pub(crate) use row_cluster::row_verb::{off_tooltip, owner_discards_failure};
 pub(crate) use row_shell::{row_shell, row_wash, selected_look, washed_on_hover};

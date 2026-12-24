@@ -12,6 +12,7 @@ impl Sidebar {
     pub(crate) fn file_drop_area(
         &self,
         body: Div,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let handler = Self::row_handler(cx);
@@ -30,7 +31,7 @@ impl Sidebar {
         {
             return area;
         }
-        let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+        let palette = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
         area.border(ui::stroke::HAIRLINE)
             .border_dashed()
             .border_color(palette.pane_accent())
@@ -80,7 +81,7 @@ mod tests {
     fn a_row_released_away_from_every_row_moves_to_the_root(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
         cx.update(|_, cx| {
-            let dark = ui::Theme::of(cx).with_mode(ui::ThemeMode::Dark);
+            let dark = ui::Theme::app(cx).with_mode(ui::ThemeMode::Dark);
             dark.install(cx);
         });
         sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
@@ -104,7 +105,8 @@ mod tests {
         });
         assert!(root, "the panel is the target");
         let (mark, edged) = cx.update(|window, cx| {
-            let mark = ui::Theme::of(cx).palette(ui::Surface::Chrome).pane_accent();
+            let chrome = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
+            let mark = chrome.pane_accent();
             let quads = window.rendered_scene().quads.iter();
             (mark, quads.filter(|quad| quad.border_color == mark).count())
         });

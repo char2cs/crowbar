@@ -14,36 +14,55 @@ const (
 )
 
 func cutHunk(
-	hunk []string,
+	hunk string,
 	room int,
-) []string {
-	if len(hunk) == 0 || room < minCutRoom {
-		return nil
+) cutResult {
+	if room < minCutRoom {
+		return cutResult{}
 	}
-	if len(hunk) <= room {
-		return hunk
-	}
-	rest, isHeader := strings.CutPrefix(strings.TrimRight(hunk[0], lineEnding), scan.HunkPrefix)
-	shape, parsed := scan.ParseHunkShape(rest)
+	first, rest := headLines(hunk, 1)
+	header, isHeader := strings.CutPrefix(strings.TrimRight(first, lineEnding), scan.HunkPrefix)
+	shape, parsed := scan.ParseHunkShape(header)
 	if !isHeader || !parsed {
-		return nil
+		return cutResult{}
 	}
-	body := hunk[1:room]
+	body, _ := headLines(rest, room-1)
 	oldCount, newCount, changes := countCut(body)
 	if changes == 0 {
-		return nil
+		return cutResult{}
 	}
-	_, tail, _ := strings.Cut(rest, scan.HunkEndMarker)
-	header := fmt.Sprintf(cutHeaderFormat, shape.OldStart, oldCount, shape.NewStart, newCount, tail)
-	return append([]string{header}, body...)
+	_, tail, _ := strings.Cut(header, scan.HunkEndMarker)
+	return cutResult{
+		header: fmt.Sprintf(cutHeaderFormat, shape.OldStart, oldCount, shape.NewStart, newCount, tail),
+		body:   body,
+		lines:  room,
+	}
 }
 
-func countCut(body []string) (
+func headLines(
+	text string,
+	count int,
+) (
+	head string,
+	rest string,
+) {
+	end := 0
+	for line := range strings.SplitAfterSeq(text, scan.LineFeed) {
+		if count == 0 {
+			break
+		}
+		end += len(line)
+		count--
+	}
+	return text[:end], text[end:]
+}
+
+func countCut(body string) (
 	oldCount int,
 	newCount int,
 	changes int,
 ) {
-	for _, line := range body {
+	for line := range strings.SplitSeq(strings.TrimSuffix(body, scan.LineFeed), scan.LineFeed) {
 		oldLines, newLines, changed := lineWeight(line)
 		oldCount += oldLines
 		newCount += newLines

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::error::Result;
-use crate::panes::strip::tracking::focus::focused_chat::chat_pane;
+use crate::panes::strip::tracking::focus::tab_context::host_pane;
 use crate::panes::surface::kinds::core::core_panes::{BROWSER, CONSOLE, TERMINAL, THREAD_ID};
 use crate::panes::surface::kinds::core::serials::Serials;
 use crate::panes::surface::kinds::host::pane_opener::into_chat;
@@ -19,13 +19,12 @@ pub(crate) struct PaneSpec {
 }
 
 impl PaneSpec {
-    pub(crate) fn open_in_chat(
+    pub(crate) fn open_beside_host(
         self,
         layout: &Layout,
         serials: &Serials,
     ) -> Result<Vec<Command>> {
-        let chat = self.params.get(THREAD_ID);
-        let Some(host) = chat.and_then(|chat| chat_pane(layout, chat)) else {
+        let Some(host) = host_pane(layout, &self.params) else {
             return Ok(Vec::new());
         };
         let state = opened_state(&self.type_id, &self.state, layout);
@@ -142,7 +141,7 @@ mod tests {
         spec: &PaneSpec,
         serials: &Serials,
     ) {
-        for command in spec.clone().open_in_chat(layout, serials).unwrap() {
+        for command in spec.clone().open_beside_host(layout, serials).unwrap() {
             layout.apply(command).unwrap();
         }
     }
@@ -157,7 +156,7 @@ mod tests {
             assert_eq!(opened.state, spec.state, "{path}");
         }
         let again = PaneSpec::editor("c1", "a.rs").unwrap();
-        let again = again.open_in_chat(&layout, &serials).unwrap();
+        let again = again.open_beside_host(&layout, &serials).unwrap();
         assert!(
             again
                 .iter()
@@ -170,7 +169,7 @@ mod tests {
     fn a_pane_whose_chat_is_not_open_has_nowhere_to_go() {
         let (layout, serials) = with_a_chat();
         let spec = PaneSpec::editor("c2", "a.rs").unwrap();
-        let commands = spec.open_in_chat(&layout, &serials).unwrap();
+        let commands = spec.open_beside_host(&layout, &serials).unwrap();
         assert!(commands.is_empty(), "{commands:?}");
     }
 

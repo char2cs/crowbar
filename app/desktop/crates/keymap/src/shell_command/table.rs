@@ -26,7 +26,7 @@ const TABLE: &[CommandEntry] = &[
         "mod+shift+t",
     ),
     entry(ShellCommand::NewTerminal, "tabs.newTerminal", "mod+j"),
-    entry(ShellCommand::NewBrowser, "tabs.newBrowser", ""),
+    entry(ShellCommand::NewBrowser, "tabs.newBrowser", "mod+shift+b"),
     entry(ShellCommand::NewFile, "tabs.newFile", "mod+shift+n"),
     entry(ShellCommand::OpenFile, "tabs.openFile", "mod+o"),
     entry(

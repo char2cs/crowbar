@@ -12,6 +12,7 @@ const WITHIN_THE_WINDOW: [NotifyDetail; 4] = [
 pub enum FocusChange {
     Gained(u32),
     Lost(u32),
+    Closed(u32),
 }
 
 impl FocusChange {
@@ -19,6 +20,7 @@ impl FocusChange {
         let (focus, change) = match event {
             Event::FocusIn(focus) => (focus, Self::Gained(focus.event)),
             Event::FocusOut(focus) => (focus, Self::Lost(focus.event)),
+            Event::DestroyNotify(gone) => return Some(Self::Closed(gone.window)),
             _ => return None,
         };
         let stays = WITHIN_THE_WINDOW.contains(&focus.detail);
@@ -29,7 +31,7 @@ impl FocusChange {
 
 #[cfg(test)]
 mod tests {
-    use x11rb::protocol::xproto::{FocusInEvent, MapNotifyEvent};
+    use x11rb::protocol::xproto::{DestroyNotifyEvent, FocusInEvent, MapNotifyEvent};
 
     use super::*;
 
@@ -45,6 +47,14 @@ mod tests {
             mode,
             ..FocusInEvent::default()
         }
+    }
+
+    fn destroyed() -> Event {
+        let gone = DestroyNotifyEvent {
+            window: WINDOW,
+            ..DestroyNotifyEvent::default()
+        };
+        Event::DestroyNotify(gone)
     }
 
     #[test]
@@ -70,6 +80,11 @@ mod tests {
                 "a grab",
                 Event::FocusOut(focus_in(NotifyDetail::NONLINEAR, NotifyMode::GRAB)),
                 None,
+            ),
+            (
+                "the window went",
+                destroyed(),
+                Some(FocusChange::Closed(WINDOW)),
             ),
             (
                 "not focus",

@@ -179,10 +179,10 @@ impl Toast {
 impl RenderOnce for Toast {
     fn render(
         self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let closable = self.on_close.is_some();
         let body = div()
             .flex()

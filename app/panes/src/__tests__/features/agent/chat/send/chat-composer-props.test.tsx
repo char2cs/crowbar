@@ -26,7 +26,7 @@ const state = {
     telemetry: undefined,
   },
   draft: {
-    composer: { editorRef: { current: null }, noteShape: vi.fn() },
+    composer: { editorRef: { current: null }, noteShape: vi.fn(), stashes: [] },
     prompts: { sending: false, unsupported: false },
   },
   view: { shownModel: 'opus', providerLabel: 'Claude', effectiveProvider: undefined },
@@ -67,6 +67,14 @@ describe('composerProps', () => {
     },
   ])('terminal wait while $name', ({ over, wait }) => {
     expect(composerProps({ ...props, ...over }, state, input).terminalWait).toEqual(wait)
+  })
+
+  it('offers the stashed prompts only while there are some', () => {
+    const openStashes = vi.fn()
+    const composer = { ...state.draft.composer, stashes: [{}], openStashes }
+    const held = { ...state, draft: { ...state.draft, composer } } as unknown as ChatState
+    expect(composerProps(props, state, input).onRestoreStash).toBeUndefined()
+    expect(composerProps(props, held, input).onRestoreStash).toBe(openStashes)
   })
 
   it('send runs the input send with no override text', () => {

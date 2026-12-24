@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
@@ -14,6 +15,7 @@ import (
 const (
 	reasonOutsideSpace  = "Not inside this Space"
 	reasonNotRepository = "not a git repository"
+	reasonNoFolder      = "No folder at that path"
 )
 
 func (s *adopter) Add(req locale.Request) (
@@ -57,7 +59,7 @@ func (s *adopter) topLevel(
 	}
 	top, found, err := s.repos.TopLevel(path)
 	if err != nil {
-		return "", fmt.Errorf("repoimport: top level %s: %w", path, err)
+		return "", s.unreadable(path, err)
 	}
 	if !found {
 		return "", reject.RefusedError{Reason: reasonNotRepository}
@@ -68,12 +70,26 @@ func (s *adopter) topLevel(
 	return top, nil
 }
 
+func (s *adopter) unreadable(
+	path string,
+	cause error,
+) error {
+	kind := problem.AsError(cause).Kind
+	unopenable := kind == problem.KindNotFound || kind == problem.KindFailed
+	if !unopenable {
+		return problem.Error{Kind: kind, Message: problem.Readable(cause)}
+	}
+	s.logger.Warn(fmt.Sprintf("repoimport: top level %s: %v", path, cause))
+	return reject.RefusedError{Reason: reasonNoFolder}
+}
+
 type adopter struct {
 	spaces   locale.Spaces
 	repos    store.Repos
 	lookup   setup.Lookup
 	creator  mint.Creator
 	finisher Finisher
+	logger   store.Logger
 }
 
 func New(
@@ -82,6 +98,7 @@ func New(
 	lookup setup.Lookup,
 	creator mint.Creator,
 	finisher Finisher,
+	logger store.Logger,
 ) Adder {
-	return &adopter{spaces: spaces, repos: repos, lookup: lookup, creator: creator, finisher: finisher}
+	return &adopter{spaces: spaces, repos: repos, lookup: lookup, creator: creator, finisher: finisher, logger: logger}
 }

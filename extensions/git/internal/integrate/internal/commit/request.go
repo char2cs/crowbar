@@ -4,7 +4,7 @@ type Request struct {
 	Space   string
 	Key     string
 	Chosen  []string
-	Staged  []string
+	Skipped []string
 	Subject string
 	Body    string
 }

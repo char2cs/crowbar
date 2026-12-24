@@ -25,11 +25,11 @@ const tree = (id: string, over: Partial<TreeRow> = {}): TreeRow => ({
   ...over,
 })
 
-const listed = () => {
+const listed = (moved: Partial<TreeRow> = {}) => {
   const { byKind } = entityStore.getState()
   const rows = [
     tree('f', { kind: 'folder' }),
-    tree('a', { parentId: 'f' }),
+    tree('a', { parentId: 'f', ...moved }),
     tree('t', { order: 1 }),
   ]
   return spaceRows({
@@ -74,6 +74,18 @@ describe('moveRow', () => {
     expect(path).toBe('/v1/spaces/s1/folders/f')
     expect(JSON.parse(init.body as string)).toEqual({ order: 0, parentId: 't' })
     expect(daemon.placed).not.toHaveBeenCalled()
+  })
+
+  it('leaves a working thread where the server holds it until the move lands', async () => {
+    await moveRow(space, listed({ working: true }), {
+      subjectId: 'a',
+      targetId: 't',
+      mode: 'into',
+    })
+
+    expect(daemon.placed).toHaveBeenCalledWith('s1', 'a', expect.anything())
+    expect(thread('a')).toMatchObject({ folderId: 'f' })
+    expect(thread('a').parentThreadId).toBeUndefined()
   })
 
   it('puts every shifted row back when the move is refused', async () => {

@@ -1,7 +1,6 @@
 import { parseChatAttachmentRef } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
-import { IS_MAC } from '@/lib/shell/platform'
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 
@@ -205,21 +204,5 @@ export function stashPrompt(
     wsId,
     chatId,
     addPromptStash(loadPromptStashes(wsId, chatId), item),
-  )
-}
-
-interface StashShortcutEvent {
-  key: string
-  metaKey: boolean
-  ctrlKey: boolean
-  shiftKey: boolean
-  altKey: boolean
-  repeat: boolean
-}
-
-export function matchesPromptStashShortcut(event: StashShortcutEvent, macOS = IS_MAC): boolean {
-  const modifier = macOS ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
-  return (
-    modifier && !event.shiftKey && !event.altKey && !event.repeat && event.key.toLowerCase() === 's'
   )
 }

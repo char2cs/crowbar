@@ -66,8 +66,8 @@ mod tests {
 
     #[gpui::test]
     fn the_host_icon_is_as_large_as_asked(cx: &mut TestAppContext) {
-        let bounds = measure(cx, |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let bounds = measure(cx, |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             host_icon(&host(HostState::Up), BUTTON_GLYPH, palette)
         });
         assert_eq!(f32::from(bounds.size.height), 16.0);
@@ -75,12 +75,12 @@ mod tests {
 
     #[gpui::test]
     fn connecting_is_orange(cx: &mut TestAppContext) {
-        let cx = mount(cx, |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let cx = mount(cx, |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             host_icon(&host(HostState::Probing), BUTTON_GLYPH, palette)
         });
         let orange = cx.update(|window, cx| {
-            let wanted = Theme::of(cx).palette(Surface::Chrome).warning();
+            let wanted = Theme::of(window, cx).palette(Surface::Chrome).warning();
             let quads = window.painted_quads();
             let mut fills = quads.iter().filter_map(|quad| quad.background.as_solid());
             fills.any(|fill| fill == wanted)

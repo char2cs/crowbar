@@ -10,7 +10,8 @@ pub(crate) use design::scale::ControlScale;
 pub use design::scale::{Breakpoint, app_window_width};
 pub(crate) use design::theme::mix;
 pub use design::theme::{
-    Appearance, Palette, ScaledText, SpaceTint, Surface, Theme, ThemeMode, Vibrancy, focus_ring,
+    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
+    Vibrancy, focus_ring,
 };
 pub use design::tokens::shadow;
 pub use design::tokens::space::{layer, radius, spacing, stroke};
@@ -31,6 +32,7 @@ pub(crate) use interaction::direction::Direction;
 pub use interaction::focus::modality::Modality;
 pub use interaction::focus::modality::hearing::hear;
 pub use interaction::focus::window_activity::WindowActivity;
+pub use interaction::focus::window_bound::WindowBound;
 pub(crate) use motion::Keyframes;
 pub use motion::{
     CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,

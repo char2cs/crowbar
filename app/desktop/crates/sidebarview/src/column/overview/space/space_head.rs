@@ -13,6 +13,7 @@ use gpui::{
 use sidebar::Project;
 use ui::{
     ClickTarget as _, CubicBezier, Glide, Icon, IconName, Motion, Popover, Pose, Surface, Theme,
+    Tooltip,
 };
 
 use crate::column::mark::{SPACE_TILE, mark_view};
@@ -47,7 +48,7 @@ impl Sidebar {
     ) -> AnyElement {
         let wrapper = keyed("space", project);
         let hover = row_hover(&wrapper, window, cx);
-        let row = self.space_line(project, cx);
+        let row = self.space_line(project, window, cx);
         let dots = self.space_dots(project, (window, cx));
         let shell = div()
             .id(wrapper)
@@ -62,9 +63,10 @@ impl Sidebar {
     fn space_line(
         &self,
         project: &Project,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(Surface::Chrome);
         let selector = format!("space-row-{}", project.id.as_str());
         let shell = washed_on_hover(row_shell(keyed("space-row", project), 0, palette), palette)
@@ -89,10 +91,10 @@ impl Sidebar {
         &self,
         project: &Project,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
-    ) -> Stateful<Div> {
+    ) -> Div {
         let hover = row_hover(&keyed("space", project), window, cx);
         let hovered = *hover.read(cx);
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let id = keyed("space-dots", project);
         let focus = row_focus(&id, window, cx);
         let rung = Pose::from(ui::Modality::rings(&focus, window, cx));
@@ -103,11 +105,8 @@ impl Sidebar {
         let opacity = self.faded((&id, target), window, cx);
         let soft = palette.sidebar_element_hover();
         let (selector, target) = (id.to_string(), project.id.clone());
-        let button = div().id(id).debug_selector(move || selector);
-        ringed(button, &focus, palette, rung)
-            .absolute()
-            .right(px(DOTS_RIGHT))
-            .top(px(DOTS_TOP))
+        let button = div().id(id.clone()).debug_selector(move || selector);
+        let button = ringed(button, &focus, palette, rung)
             .flex()
             .items_center()
             .justify_center()
@@ -126,7 +125,8 @@ impl Sidebar {
                     .size(ICON_LARGE)
                     .color(palette.foreground()),
             )
-            .click_target()
+            .click_target();
+        placed_dots((id, &project.name), button)
     }
 
     fn faded(
@@ -172,16 +172,37 @@ impl Sidebar {
     }
 }
 
+fn placed_dots(
+    (id, space): (ElementId, &str),
+    button: Stateful<Div>,
+) -> Div {
+    let tipped = Tooltip::new(id, format!("More actions for {space}"), button);
+    div()
+        .absolute()
+        .right(px(DOTS_RIGHT))
+        .top(px(DOTS_TOP))
+        .child(tipped)
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::VisualTestContext;
     use ui::Motion;
 
     use crate::test_support::prelude::*;
-    use crate::test_support::press;
+    use crate::test_support::{hover, press};
 
     fn still(cx: &mut VisualTestContext) {
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
+    }
+
+    #[gpui::test]
+    fn the_dots_of_a_space_row_say_what_they_open(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        press(cx, "space-button");
+        hover(cx, "space-dots-website");
+        assert!(cx.debug_bounds("tooltip-space-dots-website").is_some());
     }
 
     #[gpui::test]

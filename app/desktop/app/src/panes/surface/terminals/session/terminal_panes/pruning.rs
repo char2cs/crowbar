@@ -150,7 +150,7 @@ mod tests {
         let (heard, requests) = async_channel::unbounded();
         let (panes, runtime) = hosted_terminals(ids.clone(), (heard, hosts));
         let pane = PaneId::new("s1").unwrap();
-        cx.update(|window, cx| (seen == Seen::Shown).then(|| panes.view(&pane, window, cx)));
+        cx.update(|_, cx| (seen == Seen::Shown).then(|| panes.view(&pane, cx)));
         ids.follow(&Layout::default());
         cx.update(|_, _| {
             panes.release();

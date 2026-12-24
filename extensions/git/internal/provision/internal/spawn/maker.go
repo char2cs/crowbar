@@ -40,7 +40,10 @@ func (s *maker) inWorktree(call invocation.Call) (
 	result answer.ActionResult,
 	err error,
 ) {
-	owner, found := setup.OwnerOf(s.keys, call.FolderKey)
+	owner, found, err := s.rows.OwnerAt(call.SpaceID, call.FolderKey)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return answer.ActionResult{}, problem.Invalid("this row has no worktree")
 	}
@@ -65,17 +68,17 @@ func (s *maker) onImport(
 }
 
 type maker struct {
-	keys     lineage.Keys
+	rows     setup.Rows
 	importer intake.Importer
 	retrier  retry.Retrier
 	brancher Brancher
 }
 
 func New(
-	keys lineage.Keys,
+	rows setup.Rows,
 	importer intake.Importer,
 	retrier retry.Retrier,
 	brancher Brancher,
 ) Creator {
-	return &maker{keys: keys, importer: importer, retrier: retrier, brancher: brancher}
+	return &maker{rows: rows, importer: importer, retrier: retrier, brancher: brancher}
 }

@@ -14,7 +14,7 @@ pub enum Mode {
 }
 
 impl Mode {
-    pub fn is_available(
+    pub(crate) fn is_available(
         &self,
         (focus, panels): (Focus, &[PanelEntry]),
     ) -> bool {
@@ -25,18 +25,7 @@ impl Mode {
         }
     }
 
-    #[must_use]
-    pub fn shown(
-        &self,
-        (focus, panels): (Focus, &[PanelEntry]),
-    ) -> Self {
-        if self.is_available((focus, panels)) {
-            return self.clone();
-        }
-        Self::Chats
-    }
-
-    pub fn listed(panels: &[PanelEntry]) -> Vec<Self> {
+    pub(crate) fn listed(panels: &[PanelEntry]) -> Vec<Self> {
         let extensions = panels
             .iter()
             .map(|entry| Self::Extension(entry.panel.clone()));
@@ -87,17 +76,6 @@ mod tests {
         assert!(
             !changes().is_available((Focus::Workspace, &[])),
             "extension off"
-        );
-    }
-
-    #[test]
-    fn a_panel_that_went_away_falls_back_to_chats_without_being_forgotten() {
-        let chosen = changes();
-        assert_eq!(chosen.shown((Focus::Workspace, &[])), Mode::Chats, "off");
-        assert_eq!(
-            chosen.shown((Focus::Workspace, &[entry("git", "changes")])),
-            chosen,
-            "back when enabled"
         );
     }
 

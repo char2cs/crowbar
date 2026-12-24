@@ -3,10 +3,13 @@ package craft
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
+
+const noStartReason = "%s has no commit to branch from. Commit there first, then try again."
 
 func (s *crafter) Build(
 	operation port.Operation,
@@ -40,7 +43,7 @@ func (s *crafter) create(
 		return err
 	}
 	if sha == "" {
-		return fmt.Errorf("provision: start point %q does not resolve", start)
+		return problem.Failed(fmt.Sprintf(noStartReason, start))
 	}
 	if err = save(operation, trial.RetryState{Kind: trial.RetryKind, Branch: attempt.Branch, Sha: sha}); err != nil {
 		return err

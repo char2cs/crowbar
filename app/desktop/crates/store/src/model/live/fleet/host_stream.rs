@@ -207,9 +207,10 @@ mod tests {
     use daemonapi::Opening;
 
     use super::*;
+    use crate::model::live::Follower;
     use crate::model::live::state::State;
-    use crate::test_support::FakeDaemon;
     use crate::test_support::rigs::stream_rig::*;
+    use crate::test_support::{FakeDaemon, main_panel};
 
     #[tokio::test(start_paused = true)]
     async fn ready_subscribes_and_the_snapshot_syncs_the_host() {
@@ -344,12 +345,13 @@ mod tests {
         daemon.ok("GET", "/v1/threads/c/files/tree?path=.", "[]");
         let (connection, mut peer) = pair();
         let rig = start_on(vec![connection], daemon);
-        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
+        rig.hub
+            .edit(|state| state.panels.follow(Follower::MAIN, Some("c".into())));
         peer.frames.send(READY.into()).await.unwrap();
         peer.requests.recv().await.unwrap();
         peer.frames.send(THREAD.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
-        let listed = rig.until(|state| state.panels.listings.contains_key(""));
+        let listed = rig.until(|state| main_panel(state).listings.contains_key(""));
         tokio::time::timeout(LISTING_DEADLINE, listed)
             .await
             .expect("the root is listed");

@@ -28,6 +28,25 @@ func Resolve(
 	return full, nil
 }
 
+func ResolveEntry(
+	root string,
+	rel string,
+) (
+	string,
+	error,
+) {
+	clean := filepath.Clean(rel)
+	namesEntry := filepath.IsLocal(clean) && clean != "."
+	if rel == "" || !namesEntry {
+		return "", fmt.Errorf("%w: %q names no entry under the root", ErrPathEscapesWorkspace, rel)
+	}
+	parent, err := Resolve(root, filepath.Dir(clean))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(parent, filepath.Base(clean)), nil
+}
+
 func checkSymlinkContainment(
 	root string,
 	full string,

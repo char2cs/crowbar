@@ -94,7 +94,7 @@ impl RenderOnce for IconButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let glyph = self.glyph.unwrap_or_else(|| {
             let icon = Icon::new(self.icon).size(px(ICON));
             icon.color(palette.muted_foreground()).into_any_element()

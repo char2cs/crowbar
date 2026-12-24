@@ -27,9 +27,14 @@ pub enum Command {
     },
     RestoreTab {
         tab: Box<Tab>,
-        index: usize,
     },
     ActivateTab {
+        tab: TabId,
+    },
+    FloatTab {
+        tab: TabId,
+    },
+    DockTab {
         tab: TabId,
     },
     MoveTab {
@@ -59,6 +64,9 @@ pub enum Command {
     OpenPaneBehind {
         instance: PaneInstance,
         onto: PaneId,
+    },
+    SurfacePane {
+        pane: PaneId,
     },
     ReorderPane {
         pane: PaneId,
@@ -158,6 +166,7 @@ pub enum Command {
     OpenComposed {
         pane: PaneId,
         tab: TabId,
+        floating: bool,
     },
 }
 
@@ -167,6 +176,8 @@ impl Command {
         !matches!(
             self,
             Self::ActivateTab { .. }
+                | Self::FloatTab { .. }
+                | Self::DockTab { .. }
                 | Self::FocusPane { .. }
                 | Self::PreviewPane { .. }
                 | Self::KeepPane { .. }
@@ -208,11 +219,11 @@ mod tests {
             Command::CloseTab { tab },
             Command::RestoreTab {
                 tab: Box::new(Tab::new(tab, String::new(), SpaceId::default())),
-                index: 0,
             },
             Command::OpenComposed {
                 pane: PaneId::new("a").unwrap(),
                 tab,
+                floating: false,
             },
             Command::MoveTab { tab, to_index: 0 },
             Command::PinTab { tab },
@@ -287,6 +298,7 @@ mod tests {
                 view: EditorView::Open,
             },
             Command::ShowIdeMenu { pane: pane.clone() },
+            Command::SurfacePane { pane: pane.clone() },
             Command::PlaceIde {
                 pane: pane.clone(),
                 edge: Edge::Top,
@@ -295,11 +307,13 @@ mod tests {
         ]
     }
 
-    fn view_only() -> [Command; 8] {
+    fn view_only() -> [Command; 10] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
             Command::ActivateTab { tab },
+            Command::FloatTab { tab },
+            Command::DockTab { tab },
             Command::FocusPane { pane: pane.clone() },
             Command::ResizeSplit {
                 tab,

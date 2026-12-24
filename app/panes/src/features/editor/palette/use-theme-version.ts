@@ -22,7 +22,7 @@ class ThemeVersionStore {
     this.observer = new MutationObserver(() => this.bump())
     this.observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'style'],
     })
   }
 

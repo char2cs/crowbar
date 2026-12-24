@@ -14,6 +14,7 @@ use viewtabs::TabBar;
 pub(crate) mod compose;
 mod drive;
 pub(crate) mod panel;
+pub(crate) mod pips;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -28,6 +29,7 @@ use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::compose::assembly::part::watches::Watches;
 use crate::shell::shell_view::compose::assembly::wiring::pane_area::PaneArea;
 use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_inputs::TabInputs;
@@ -49,7 +51,7 @@ pub(crate) struct ShellView {
     startup: Entity<startup::View>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
-    file_prompt: Option<Entity<file_prompt::FilePrompt>>,
+    file_prompt: Option<(Seat, Entity<file_prompt::FilePrompt>)>,
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pane_modal: Option<(Entity<PaneModal>, Subscription)>,

@@ -79,6 +79,8 @@ func assemble(
 	r flow.RecordFlows,
 	q flow.QueryFlows,
 	tools toolcheck.Checker,
+	warn func(string),
+	replay func(string) error,
 ) (
 	routes guest.Routes,
 	err error,
@@ -114,12 +116,14 @@ func assemble(
 		folderEvents[name] = checked(folderEvents[name], tools)
 	}
 	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], r.Schedule.SpaceOpened)
+	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], replay)
+	folderEvents[eventExtensionActive] = opened(folderEvents[eventExtensionActive], replay)
 	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {
 		return guest.Routes{}, err
 	}
 	return guest.Routes{
-		Actions:    appsession.Entering(calls, actions, appsession.EnteringAction),
+		Actions:    appsession.Entering(calls, appsession.Explaining(warn, actions), appsession.EnteringAction),
 		Tools:      appsession.Entering(calls, q.Tool.Tools(), appsession.EnteringTool),
 		Events:     appsession.Entering(calls, events, appsession.EnteringEvent),
 		Slots:      appsession.Entering(calls, w.Provision.Slots(), appsession.EnteringSlot),

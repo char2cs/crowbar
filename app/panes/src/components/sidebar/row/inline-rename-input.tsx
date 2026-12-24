@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 import { cn } from '@/lib/styling/class-names'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 interface InlineRenameInputProps {
   defaultValue: string
@@ -79,8 +80,10 @@ export function InlineRenameInput({
 
   return (
     <input
+      {...LITERAL_TEXT}
       ref={ref}
       type="text"
+      data-blur-on-shell-press
       defaultValue={defaultValue}
       placeholder={placeholder}
       onKeyDown={handleKeyDown}

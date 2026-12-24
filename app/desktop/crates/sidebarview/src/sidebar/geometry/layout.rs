@@ -26,7 +26,7 @@ impl Render for Sidebar {
         self.step_overview(window, cx);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
-        let ground = Theme::of(cx).palette(Surface::Chrome).chrome_bg();
+        let ground = Theme::of(window, cx).palette(Surface::Chrome).chrome_bg();
         let column = geometry
             .is_docked()
             .then(|| self.body((geometry.width, ground), window, cx));
@@ -58,7 +58,7 @@ impl Render for Sidebar {
             .child(Self::release_listener(cx))
             .child(Self::grip_listener(cx))
             .children(layers);
-        self.beside_rail(row, docked, cx)
+        self.beside_rail(row, docked, (window, cx))
     }
 }
 
@@ -76,18 +76,23 @@ impl Sidebar {
         &self,
         row: Div,
         docked: Option<DockSide>,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> Div {
         let shift = docked.map_or(0.0, |side| self.shell_shift(side));
-        let rail = docked.and_then(|side| self.rail(side, cx));
-        let row = row.relative().left(px(shift));
+        let rail = docked.and_then(|side| self.rail(side, window, cx));
+        let row = row.pl(px(shift.max(0.0))).pr(px((-shift).max(0.0)));
         div().relative().size_full().child(row).children(rail)
     }
 
     fn content_box(&self) -> Div {
         let filling = StyleRefinement::default().size_full();
         let content = self.content.clone().cached(filling);
-        div().flex_1().min_w_0().h_full().child(content)
+        div()
+            .debug_selector(|| "sidebar-content".into())
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .child(content)
     }
 
     fn float_kind(
@@ -124,7 +129,7 @@ impl Sidebar {
             .relative()
             .size_full()
             .children(self.floating(geometry, window, cx))
-            .children(self.file_dialog_layer(cx))
+            .children(self.file_dialog_layer(window, cx))
             .children(self.drop_line_layer(window, cx))
     }
 
@@ -134,7 +139,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let line = || {
             div()
                 .absolute()
@@ -164,7 +169,7 @@ impl Sidebar {
             .relative()
             .flex_none()
             .h_full()
-            .w(px(1.0))
+            .w(px(f32::from(u8::from(geometry.is_docked()))))
             .child(hit)
     }
 
@@ -185,6 +190,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::VisualTestContext;
     use sidebar::Visibility;
 
     use crate::test_support::prelude::*;
@@ -218,6 +224,26 @@ mod tests {
             sidebar.read_with(cx, |this, _| this.preferences().side),
             DockSide::Right
         );
+    }
+
+    fn width_then_toggle(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> f32 {
+        cx.run_until_parked();
+        let content = cx.debug_bounds("sidebar-content").expect("content");
+        sidebar.update_in(cx, Sidebar::toggle);
+        f32::from(content.size.width)
+    }
+
+    #[gpui::test]
+    fn only_a_docked_sidebar_takes_a_separator_line_out_of_the_content(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        for side in [DockSide::Left, DockSide::Right] {
+            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+            let widths = [(); 2].map(|()| width_then_toggle(&sidebar, cx));
+            assert_eq!(widths, [1200.0 - 294.0 - 1.0, 1200.0], "{side:?}");
+        }
     }
 
     #[gpui::test]

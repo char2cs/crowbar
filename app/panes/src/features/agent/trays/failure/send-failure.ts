@@ -6,7 +6,16 @@ interface SendFailureText {
   final: boolean
 }
 
-export function describeSendFailure(item: Pick<OutboxItem, 'code'>): SendFailureText {
+const NOT_SENT = 'Your message was not sent'
+const CHECK_CONNECTION = 'Check the connection and try again.'
+
+const neverStarted = (said: string | undefined): SendFailureText => ({
+  headline: NOT_SENT,
+  hint: said ?? CHECK_CONNECTION,
+  final: false,
+})
+
+export function describeSendFailure(item: Pick<OutboxItem, 'code' | 'error'>): SendFailureText {
   switch (item.code) {
     case 'session_lost':
       return {
@@ -26,11 +35,10 @@ export function describeSendFailure(item: Pick<OutboxItem, 'code'>): SendFailure
         hint: 'Shorten it and try again.',
         final: true,
       }
+    case 'agent_not_started':
+    case 'failed_dependency':
+      return neverStarted(item.error)
     default:
-      return {
-        headline: 'Your message was not sent',
-        hint: 'Check the connection and try again.',
-        final: false,
-      }
+      return { headline: NOT_SENT, hint: CHECK_CONNECTION, final: false }
   }
 }

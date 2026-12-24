@@ -85,9 +85,6 @@ impl PaneGroup {
         if position < self.pinned {
             self.pinned -= 1;
         }
-        if self.tabs.is_empty() {
-            self.editor_open = false;
-        }
         if self.active.as_ref() == Some(pane) {
             self.active = self
                 .tabs

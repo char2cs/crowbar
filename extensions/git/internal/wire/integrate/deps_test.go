@@ -1,9 +1,11 @@
 package integrate_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -26,6 +28,8 @@ import (
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -331,7 +335,7 @@ func newRig(t *testing.T) (r *rig) {
 	}
 	r.ports = wire.Ports{
 		Folders:    hostFolders{host: host},
-		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }, fake.OwnedWorktrees()),
+		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{}),
 		Operations: hostOperations{host: host},
 		Merging:    merge.New(git, diskFiles{}, log),
 		Git:        git,
@@ -445,4 +449,161 @@ func TestReparentThroughTheWiredDepsReplaysTheChildOntoTheNewParent(t *testing.T
 	moved, _ := r.host.Folders.Find(spaceID, childKey)
 	requireEqual(t, *moved.Spec.Parent, parentKey)
 	requireEqual(t, r.repo.Git("-C", childPath, "rev-parse", "HEAD~1"), r.repo.Git("rev-parse", "base"))
+}
+
+type selectionCase struct {
+	name    string
+	setup   func(*fake.Repo)
+	chosen  []string
+	skipped []string
+	refusal string
+	want    []string
+}
+
+func (tc selectionCase) run(t *testing.T) {
+	r := newRig(t)
+	r.setup()
+	r.repo.Write("b.txt", "1\n2\n3\n4\n5\n")
+	r.repo.Git("add", "b.txt")
+	r.repo.Git("commit", "--quiet", "-m", "b")
+	tc.setup(r.repo)
+	err := r.commit(r.repoKey(), tc.chosen, tc.skipped)
+	if tc.refusal != "" {
+		requireRefusal(t, err, tc.refusal)
+		return
+	}
+	if err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	listed := r.repo.Git("show", "--no-renames", "--name-status", "--format=", "HEAD")
+	got := strings.Split(strings.ReplaceAll(listed, "\t", " "), "\n")
+	slices.Sort(got)
+	if !slices.Equal(got, tc.want) {
+		t.Fatalf("committed %q, want %q", got, tc.want)
+	}
+}
+
+func (r *rig) commit(
+	key string,
+	chosen []string,
+	skipped []string,
+) error {
+	r.t.Helper()
+	values, err := json.Marshal(map[string]any{"message": "chosen", "paths": chosen, "skipped": skipped})
+	if err != nil {
+		r.t.Fatalf("encode the commit: %v", err)
+	}
+	actions, _ := integrate.New(r.deps()).Actions()
+	_, err = actions["git.commit"](invocation.Call{SpaceID: spaceID, OwnedFolder: key}, string(values))
+	return err
+}
+
+func requireRefusal(
+	t *testing.T,
+	err error,
+	reason string,
+) {
+	t.Helper()
+	var refused problem.Error
+	if !errors.As(err, &refused) || refused.Message != reason {
+		t.Fatalf("err = %v, want refusal %q", err, reason)
+	}
+}
+
+func mergeInProgress(r *fake.Repo) {
+	r.Git("checkout", "--quiet", "-b", "other")
+	r.Write("b.txt", "from other\n")
+	r.Git("commit", "--quiet", "-am", "other")
+	r.Git("checkout", "--quiet", "main")
+	r.Git("merge", "--quiet", "--no-ff", "--no-commit", "other")
+	r.Write("mine.txt", "mine\n")
+}
+
+func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
+	edit := func(r *fake.Repo) { r.Write("a.txt", "edited\n") }
+	cases := []selectionCase{
+		{
+			name:    "a staged file that was not chosen stays out",
+			setup:   func(r *fake.Repo) { edit(r); r.Write("c.txt", "c\n"); r.Git("add", "c.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"c.txt"},
+			want:    []string{"M a.txt"},
+		},
+		{
+			name:   "a staged deletion",
+			setup:  func(r *fake.Repo) { r.Git("rm", "--quiet", "b.txt") },
+			chosen: []string{"b.txt"},
+			want:   []string{"D b.txt"},
+		},
+		{
+			name:    "a staged deletion that was not chosen stays out",
+			setup:   func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"b.txt"},
+			want:    []string{"M a.txt"},
+		},
+		{
+			name:   "a file written again after its staged deletion",
+			setup:  func(r *fake.Repo) { r.Git("rm", "--quiet", "b.txt"); r.Write("b.txt", "again\n") },
+			chosen: []string{"b.txt"},
+			want:   []string{"M b.txt"},
+		},
+		{
+			name:   "a chosen rename takes its old name along",
+			setup:  func(r *fake.Repo) { r.Git("mv", "b.txt", "moved.txt") },
+			chosen: []string{"moved.txt"},
+			want:   []string{"A moved.txt", "D b.txt"},
+		},
+		{
+			name:    "a rename that was not chosen stays out whole",
+			setup:   func(r *fake.Repo) { edit(r); r.Git("mv", "b.txt", "moved.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"moved.txt"},
+			want:    []string{"M a.txt"},
+		},
+		{
+			name:   "a staged change nobody was offered stays staged",
+			setup:  func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
+			chosen: []string{"a.txt"},
+			want:   []string{"D b.txt", "M a.txt"},
+		},
+		{
+			name: "names that look like patterns are taken literally",
+			setup: func(r *fake.Repo) {
+				r.Write("[id].txt", "pattern\n")
+				r.Write("d.txt", "plain\n")
+				r.Git("add", ".")
+			},
+			chosen:  []string{"d.txt"},
+			skipped: []string{"[id].txt"},
+			want:    []string{"A d.txt"},
+		},
+		{
+			name: "the other way round",
+			setup: func(r *fake.Repo) {
+				r.Write("[id].txt", "pattern\n")
+				r.Write("d.txt", "plain\n")
+				r.Git("add", ".")
+			},
+			chosen:  []string{"[id].txt"},
+			skipped: []string{"d.txt"},
+			want:    []string{"A [id].txt"},
+		},
+		{
+			name:    "a merge in progress is not committed in part",
+			setup:   mergeInProgress,
+			chosen:  []string{"mine.txt"},
+			skipped: []string{"b.txt"},
+			refusal: "A merge is in progress — commit all of its files together.",
+		},
+		{
+			name:   "a merge in progress is committed whole",
+			setup:  mergeInProgress,
+			chosen: []string{"b.txt", "mine.txt"},
+			want:   []string{"AA mine.txt"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

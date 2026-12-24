@@ -30,7 +30,7 @@ impl Render for TextInput {
         if self.focus_handle.is_focused(window) {
             claim_typing(cx.entity_id(), window, cx);
         }
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(self.surface);
         let frame = chrome(
             palette,

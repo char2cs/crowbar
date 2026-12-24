@@ -1,5 +1,6 @@
 use gpui::{
-    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, div,
+    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, Window,
+    div,
 };
 use settings::{BannerBlock, Records};
 use ui::{ScaledText, Surface, Theme};
@@ -10,13 +11,14 @@ use crate::frame::spacing;
 pub(crate) fn banner_block(
     frame: &Frame<'_>,
     banner: &BannerBlock,
+    window: &Window,
     cx: &App,
 ) -> Option<impl IntoElement + use<>> {
     let Records::Ready(notices) = frame.records.records(banner.source()) else {
         return None;
     };
     let notice = notices.into_iter().next()?;
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let selector = format!("banner-{}", banner.source());
     let lines = notice
@@ -34,7 +36,7 @@ pub(crate) fn banner_block(
             .border_1()
             .border_color(palette.warning())
             .font_family(theme.ui_family())
-            .text_size(ScaledText::Sm.size(theme))
+            .text_size(ScaledText::Sm.size(&theme))
             .text_color(palette.foreground())
             .child(
                 div()

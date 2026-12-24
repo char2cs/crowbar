@@ -1,5 +1,5 @@
 use gpui::prelude::FluentBuilder;
-use gpui::{App, Div, ParentElement, Stateful, Styled, canvas, div, px};
+use gpui::{App, Div, ParentElement, Stateful, Styled, Window, canvas, div, px};
 use sidebar::{DropMode, RowId};
 use ui::{Palette, Theme, ThemeMode, radius, shadow};
 
@@ -25,9 +25,10 @@ impl RowDrag {
 
     pub(crate) fn theme(
         self,
+        window: &Window,
         cx: &App,
     ) -> Theme {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         match self.ghost {
             Some(_) => theme.with_mode(ThemeMode::Light),
             None => theme,
@@ -91,18 +92,23 @@ mod tests {
 
     fn mode_of(
         drag: RowDrag,
-        cx: &mut App,
+        window: &mut gpui::VisualTestContext,
     ) -> ThemeMode {
-        drag.theme(cx).mode()
+        window.update(|window, cx| drag.theme(window, cx).mode())
     }
 
     #[gpui::test]
     fn the_ghost_is_painted_from_the_light_theme_in_every_mode(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui installs");
-            Theme::of(cx).with_mode(ThemeMode::Dark).install(cx);
-            assert_eq!(mode_of(RowDrag::lifted(1.0), cx), ThemeMode::Light, "ghost");
-            assert_eq!(mode_of(RowDrag::default(), cx), ThemeMode::Dark, "row");
+            Theme::app(cx).with_mode(ThemeMode::Dark).install(cx);
         });
+        let window = cx.add_empty_window();
+        assert_eq!(
+            mode_of(RowDrag::lifted(1.0), window),
+            ThemeMode::Light,
+            "ghost"
+        );
+        assert_eq!(mode_of(RowDrag::default(), window), ThemeMode::Dark, "row");
     }
 }

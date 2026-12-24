@@ -9,8 +9,9 @@ use crate::model::live::fleet::host_stream::scope::decorations;
 use crate::model::live::fleet::host_stream::scope::extension_reads;
 use crate::model::live::fleet::host_stream::scope::file_change::FileChange;
 use crate::model::live::fleet::host_stream::scope::scope_wire::{
-    followed_scope, is_files, listed_of, load_all, resubscribe, send, wanted_scopes,
+    is_files, is_followed, listed_of, resubscribe, send, wanted_scopes,
 };
+use crate::model::live::load_all;
 use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
 
@@ -86,8 +87,8 @@ impl ScopeHold {
         &self,
         scope: &str,
     ) -> bool {
-        let followed = self.hub.read(|state| followed_scope(state, &self.host));
-        followed.as_deref() == Some(scope)
+        self.hub
+            .read(|state| is_followed(state, (&self.host, scope)))
     }
 
     pub(crate) fn sync(
@@ -114,7 +115,7 @@ impl ScopeHold {
             return;
         }
         if self.followed(scope) {
-            self.relist(vec![ROOT.to_owned()]);
+            self.relist(scope, &[ROOT.to_owned()]);
         }
         let thread = thread_of(scope);
         (self.outcome)(Outcome::FilesSynced { thread });
@@ -154,14 +155,17 @@ impl ScopeHold {
         if !self.followed(scope) {
             return;
         }
-        self.relist(change.folders());
+        self.relist(scope, &change.folders());
     }
 
     fn relist(
         &self,
-        folders: Vec<String>,
+        scope: &str,
+        folders: &[String],
     ) {
-        let targets = self.hub.read(|state| listed_of(state, folders));
+        let targets = self
+            .hub
+            .read(|state| listed_of(state, (&self.host, scope), folders));
         let hub = Arc::clone(&self.hub);
         tokio::spawn(async move { load_all(&hub, targets).await });
     }
@@ -175,6 +179,7 @@ fn thread_of(scope: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::Follower;
     use crate::model::live::Outcome;
     use crate::test_support::state;
 
@@ -219,7 +224,7 @@ mod tests {
         files: &mut Option<ScopeHold>,
         (chat, outgoing): (Option<&str>, &mpsc::UnboundedSender<String>),
     ) {
-        hub.edit(|state| state.panels.follow(chat.map(str::to_owned)));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, chat.map(str::to_owned)));
         ScopeHold::sync_held(files, outgoing);
     }
 
@@ -241,7 +246,7 @@ mod tests {
         let outcome: OutcomeSink = Arc::new(move |outcome| log.lock().unwrap().push(outcome));
         let (outgoing, _sent) = mpsc::unbounded_channel();
         let mut files = Some(ScopeHold::new(&hub, "local", outcome));
-        hub.edit(|state| state.panels.follow(Some("hc".into())));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, Some("hc".into())));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);
         let frames = [
@@ -277,11 +282,11 @@ mod tests {
         let hub = quiet_hub();
         let (outgoing, sent) = mpsc::unbounded_channel();
         let mut files = Some(ScopeHold::new(&hub, "local", Arc::new(unheard)));
-        hub.edit(|state| state.panels.follow(Some("hc".into())));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, Some("hc".into())));
         ScopeHold::sync_held(&mut files, &outgoing);
         ScopeHold::sync_held(&mut files, &outgoing);
         let held = files.as_ref().map(|files| heard(files, &outgoing));
-        hub.edit(|state| state.panels.follow(None));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, None));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);
         hub.edit(|state| state.watched_chats.clear());

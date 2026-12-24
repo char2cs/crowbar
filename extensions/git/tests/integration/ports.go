@@ -1,7 +1,10 @@
 package integration
 
 import (
+	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -31,10 +34,23 @@ func (w *World) Run(
 		return cli.Result{}, err
 	}
 	scripted, found := w.scripts[dir+" "+strings.Join(args, " ")]
+	if !found && args[0] == "symbolic-ref" {
+		return w.headOf(dir), nil
+	}
 	if !found {
 		return cli.Result{ExitCode: 1, Stderr: "unscripted"}, nil
 	}
 	return scripted, nil
+}
+
+func (w *World) headOf(dir string) cli.Result {
+	index := slices.IndexFunc(w.folders, func(folder kind.Folder) bool {
+		return folder.Path == dir && folder.Branch != ""
+	})
+	if index < 0 {
+		return cli.Result{ExitCode: 1}
+	}
+	return cli.Result{Stdout: w.folders[index].Branch + "\n"}
 }
 
 func (w *World) Merge(req plan.Request) (

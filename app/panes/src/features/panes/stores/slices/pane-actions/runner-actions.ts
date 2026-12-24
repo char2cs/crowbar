@@ -3,6 +3,7 @@ import type { DraftTarget } from '@/entries/document/draft-target'
 import { insertPane, keepUnsavedTabs, removePane } from '@/features/panes/lib/view/view-ops'
 import { makePane } from '@/features/panes/lib/view/view-state'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
 import type { PaneSet } from '@/features/panes/types/pane/pane-set'
 import type { ViewState } from '@/features/panes/types/view/view-state'
@@ -18,6 +19,12 @@ type RunnerActions = Pick<
   | 'adoptBackgroundChat'
 >
 
+interface Retarget {
+  chatId: string
+  runnerId: string | null
+  placement?: ChatPlacement
+}
+
 function setPaneRunner(state: ViewState, paneId: string, runnerId: string | null): void {
   const pane = state.panes[paneId]
   if (pane && pane.runnerId !== runnerId) pane.runnerId = runnerId
@@ -31,8 +38,7 @@ function holdDraftTarget(state: ViewState, chatId: string, target: DraftTarget):
 function retargetPane(
   state: ViewState,
   paneId: string,
-  chatId: string,
-  runnerId: string | null,
+  { chatId, runnerId, placement }: Retarget,
 ): void {
   if (!state.panes[paneId]?.chatId) return
   for (const other of Object.values(state.panes)) {
@@ -43,6 +49,7 @@ function retargetPane(
   taker.chatId = chatId
   delete taker.draft
   taker.runnerId = runnerId
+  taker.placement = placement
 }
 
 function forgetChat(state: ViewState, chatId: string): void {
@@ -86,8 +93,8 @@ export function createRunnerActions(set: PaneSet): RunnerActions {
   return {
     setPaneRunner: (paneId, runnerId) => set((state) => setPaneRunner(state, paneId, runnerId)),
     holdDraftTarget: (chatId, target) => set((state) => holdDraftTarget(state, chatId, target)),
-    retargetPane: (paneId, chatId, runnerId) =>
-      set((state) => retargetPane(state, paneId, chatId, runnerId)),
+    retargetPane: (paneId, chatId, runnerId, placement) =>
+      set((state) => retargetPane(state, paneId, { chatId, runnerId, placement })),
     forgetChat: (chatId) => set((state) => forgetChat(state, chatId)),
     placeRestoredMembers: (placed, gone) =>
       set((state) => placeRestoredMembers(state, placed, gone)),

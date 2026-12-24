@@ -8,7 +8,7 @@ use store::Outcome as DataOutcome;
 use ui::ToastKind;
 
 use crate::panes::strip::frozen::page_painted::PagePainted;
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+use crate::panes::surface::kinds::core::core_panes::chat_type;
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::ports::file::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
@@ -55,6 +55,7 @@ impl ShellView {
             self.state.set_agents_revision(backend.agents_revision());
         }
         self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
+        self.pane_area.pips.data_changed(cx);
         self.backend.workspace.update(cx, |_, cx| cx.notify());
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();
@@ -93,12 +94,9 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
-            DataOutcome::OpenChat { chat, project } => self.following_focus(cx, |this, cx| {
-                this.open_chat(chat_params(&chat), Some(&project), cx);
-            }),
-            DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => {
-                self.following_focus(cx, |this, cx| this.open_new_thread(&d, window, cx));
-            },
+            opened @ (DataOutcome::OpenChat { .. }
+            | DataOutcome::OpenDraft(_)
+            | DataOutcome::ComposeChat(_)) => self.open_told(opened, window, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),
@@ -118,7 +116,8 @@ impl ShellView {
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
-            | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
+            | DataOutcome::RevealFolder(_)
+            | DataOutcome::AskedFrom { .. }) => self.run_follow_up(followed, window, cx),
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)
@@ -142,7 +141,7 @@ impl ShellView {
         self.show_frozen(cx);
     }
 
-    pub(super) fn on_page_painted(
+    pub(crate) fn on_page_painted(
         &mut self,
         painted: &PagePainted,
         cx: &mut Context<'_, Self>,
@@ -156,9 +155,13 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let pages = self.state.frozen_pages();
+        let main = self.pane_area.placement.map(|(parent, _)| parent);
+        let own = pages.iter().filter(|page| Some(page.window) == main);
+        let own: Vec<panehost::FrozenPage> = own.cloned().collect();
         self.pane_area
             .frozen
-            .update(cx, |layer, cx| layer.show(pages, cx));
+            .update(cx, |layer, cx| layer.show(own, cx));
+        self.show_floating_frozen(&pages, cx);
     }
 
     fn tell_also_removed(

@@ -49,6 +49,10 @@ pub enum Call {
         id: Id,
         url: String,
     },
+    Zoom {
+        id: Id,
+        factor: f64,
+    },
     Ask {
         id: Id,
         script: String,
@@ -57,6 +61,9 @@ pub enum Call {
         id: Id,
     },
     FocusParent {
+        id: Id,
+    },
+    MoveWindow {
         id: Id,
     },
     Capture {
@@ -83,6 +90,10 @@ pub enum Call {
     AskAlert {
         parent: ParentWindow,
         request: AlertRequest,
+    },
+    Reparent {
+        id: Id,
+        parent: ParentWindow,
     },
     Destroy {
         id: Id,

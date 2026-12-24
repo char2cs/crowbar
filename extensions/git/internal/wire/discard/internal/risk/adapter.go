@@ -13,14 +13,9 @@ func (r Adapter) Assess(query domainrisk.Query) (
 	risk domainrisk.Risk,
 	err error,
 ) {
-	removal := audit.RemovalPlain
-	if query.Forced {
-		removal = audit.RemovalForced
-	}
 	found, err := r.Merge.WorkAtRisk(audit.RiskRequest{
 		Repo:       query.Repo,
 		Worktree:   query.Worktree,
-		Removal:    removal,
 		DropBranch: query.DropBranch,
 	})
 	if err != nil {

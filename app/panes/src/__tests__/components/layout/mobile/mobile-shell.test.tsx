@@ -8,6 +8,8 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { extensionStore } from '@/core/entities/extension/extension-store'
+import { holdRowRemoval } from '@/lib/store/local-operations'
+import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import { git } from '@/__tests__/__fixtures__/entities/git-extension'
 
@@ -44,6 +46,7 @@ beforeEach(() => {
   useMobileScreenStore.setState({ screen: 'chat', chatListOpen: false })
   useUIState.setState({ isSettingsOpen: false })
   resetEntities()
+  resetOperations()
   seedProjects([project])
 })
 
@@ -137,6 +140,38 @@ describe('MobileShell', () => {
     useMobileScreenStore.setState({ chatListOpen: true })
     const { rerender } = render(<MobileShell />)
     router.pathname = '/ide/p1/r1/ws-2'
+    act(() => rerender(<MobileShell />))
+    expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+  })
+
+  const openThread = (chatId: string) => {
+    resetWindowPaneStoreForTests()
+    windowPaneStore
+      .getState()
+      .paneActions.openChat(chatId, { projectId: 'p1', workspaceId: 'ws-1' })
+    useMobileScreenStore.setState({ chatListOpen: true })
+  }
+
+  it.each([
+    { title: 'the open thread is removed', removed: 'c1' },
+    { title: 'a parent takes the open thread with it', removed: 'parent' },
+  ])('keeps the chat list up when $title', ({ removed }) => {
+    openThread('c1')
+    render(<MobileShell />)
+
+    act(() => {
+      holdRowRemoval({ kind: 'thread.remove', spaceId: 'p1', threadId: removed })
+      windowPaneStore.getState().paneActions.forgetChat('c1')
+    })
+
+    expect(useMobileScreenStore.getState().chatListOpen).toBe(true)
+  })
+
+  it('puts the chat list away when something else is shown over a thread being removed', () => {
+    openThread('c1')
+    const { rerender } = render(<MobileShell />)
+    holdRowRemoval({ kind: 'thread.remove', spaceId: 'p1', threadId: 'c1' })
+    router.pathname = '/ide/p2'
     act(() => rerender(<MobileShell />))
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })

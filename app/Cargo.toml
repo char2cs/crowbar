@@ -72,7 +72,7 @@ gpui-kit = { version = "=0.11.0", default-features = false, features = [
     "tree-sitter-yaml",
 ] }
 gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.14" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", default-features = false, features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
 gtk = "0.18"
 image = { version = "0.25", default-features = false }
 lsp-types = "0.97"

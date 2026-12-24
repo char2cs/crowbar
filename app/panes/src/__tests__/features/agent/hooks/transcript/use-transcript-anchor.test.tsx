@@ -255,6 +255,63 @@ describe('useTranscriptAnchor', () => {
     expect(scroller.scrollTop).toBe(260)
   })
 
+  function boxAt(scroller: HTMLElement, box: HTMLElement, start: () => number, height = 200) {
+    vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => {
+      const top = start() - scroller.scrollTop
+      return { top, bottom: top + height } as DOMRect
+    })
+    return box
+  }
+
+  function rowAt(scroller: HTMLElement, index: number, start: () => number, height = 200) {
+    const row = scroller.appendChild(document.createElement('div'))
+    row.dataset.index = String(index)
+    return boxAt(scroller, row, start, height)
+  }
+
+  it('keeps the row being read in place when a narrower pane rewraps the rows', () => {
+    const { scroller, grow, commit } = mount()
+    let start = 200
+    rowAt(scroller, 0, () => 0)
+    rowAt(scroller, 1, () => start)
+    readerScrollsTo(scroller, 250)
+
+    act(() => anchor.notifyReflow())
+    start = 320
+    grow(1400)
+    expect(scroller.scrollTop).toBe(370)
+
+    start = 200
+    act(() => anchor.notifyReflow())
+    commit()
+    expect(scroller.scrollTop).toBe(250)
+  })
+
+  it('keeps the paragraph being read in place when earlier ones in its row rewrap', () => {
+    const { scroller, grow } = mount()
+    let second = 200
+    const row = rowAt(scroller, 0, () => 0, 900)
+    for (const start of [() => 0, () => second]) {
+      boxAt(scroller, row.appendChild(document.createElement('p')), start)
+    }
+    readerScrollsTo(scroller, 250)
+
+    act(() => anchor.notifyReflow())
+    second = 280
+    grow(1400)
+    expect(scroller.scrollTop).toBe(330)
+  })
+
+  it('leaves a reader’s own scroll alone when a commit beats its scroll event', () => {
+    const { scroller, commit } = mount()
+    rowAt(scroller, 0, () => 200)
+    readerScrollsTo(scroller, 250)
+
+    scroller.scrollTop = 180
+    commit()
+    expect(scroller.scrollTop).toBe(180)
+  })
+
   it('does not read a virtualizer write as the reader leaving the bottom', () => {
     const { scroller, grow } = mount()
     grow(1300)

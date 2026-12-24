@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use protocol::HostId;
 
+use crate::model::live::ChatPanel;
 use crate::model::live::Entities;
+use crate::model::live::Follower;
 use crate::model::live::HostSlot;
 use crate::model::live::HostSpec;
 use crate::model::live::State;
@@ -128,4 +130,45 @@ pub(crate) fn state_on(spec: HostSpec) -> (State, Arc<FakeDaemon>) {
 
 pub(crate) fn local() -> HostId {
     HostId::new("local").unwrap_or_else(|error| panic!("local is a valid host id: {error}"))
+}
+
+pub(crate) fn main_panel(state: &State) -> ChatPanel {
+    let panel = state.panels.panel(Follower::MAIN);
+    panel.cloned().unwrap_or_default()
+}
+
+pub(crate) fn ask(
+    state: &mut State,
+    chat: &str,
+) {
+    edit_chat(state, chat, |panel| {
+        panel.ask();
+    });
+}
+
+pub(crate) fn edit_chat(
+    state: &mut State,
+    chat: &str,
+    edit: impl FnOnce(&mut ChatPanel),
+) {
+    if let Some(panel) = state.panels.chat_mut(chat) {
+        edit(panel);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_followed_chats_panel_is_edited_and_read_back() {
+        let (mut state, _) = state();
+        edit_chat(&mut state, "hc", |panel| panel.list("", Vec::new()));
+        assert!(main_panel(&state).listings.is_empty(), "not followed");
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
+        ask(&mut state, "hc");
+        edit_chat(&mut state, "hc", |panel| panel.list("", Vec::new()));
+        assert!(main_panel(&state).asked());
+        assert_eq!(main_panel(&state).listings.len(), 1);
+    }
 }

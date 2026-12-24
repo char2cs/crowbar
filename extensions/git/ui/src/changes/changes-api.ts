@@ -16,6 +16,7 @@ const ACTION = {
 interface CommitDraft {
   message: string
   paths: readonly string[]
+  skipped: readonly string[]
 }
 
 export async function getChanges(folderId: string): Promise<ChangesStatus> {

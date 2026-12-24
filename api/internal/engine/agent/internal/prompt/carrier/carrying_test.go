@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -14,12 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const (
@@ -151,13 +152,14 @@ func TestCarrierCommit_AReplacementOverAPIIsDelivered(t *testing.T) {
 }
 
 func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *testing.T) {
+	neverStarted := flow.NewNotStarted(problem.AgentNotStarted, "gone", assert.AnError)
 	cases := []struct {
 		name string
 		err  error
 		want error
 	}{
 		{"the provider refuses the session", supplier.ErrSessionRefused, submission.ErrSessionLost},
-		{"the command is missing", terminal.ErrCommandNotFound, terminal.ErrCommandNotFound},
+		{"the agent never started", neverStarted, neverStarted},
 		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
 	}
 	for _, tc := range cases {

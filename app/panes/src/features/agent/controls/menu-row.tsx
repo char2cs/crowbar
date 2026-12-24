@@ -1,10 +1,11 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
 import { cn } from '@/lib/styling/class-names'
 
 type MenuRowProps = Omit<ComponentProps<'button'>, 'type' | 'className'> & {
   ticked: boolean
   highlighted: boolean
+  glyph?: ReactNode
 }
 
 type RowState = Pick<MenuRowProps, 'highlighted' | 'disabled'>
@@ -15,7 +16,7 @@ function rowBackground({ highlighted, disabled }: RowState): string {
 }
 
 export function MenuRow(row: MenuRowProps) {
-  const { ticked, highlighted, children, ...props } = row
+  const { ticked, highlighted, glyph, children, ...props } = row
   return (
     <button
       {...props}
@@ -26,7 +27,7 @@ export function MenuRow(row: MenuRowProps) {
         rowBackground({ highlighted, disabled: props.disabled }),
       )}
     >
-      <MenuTick shown={ticked} />
+      {glyph ?? <MenuTick shown={ticked} />}
       <span className={cn('min-w-0 flex-1', props.disabled ? 'break-words' : 'truncate')}>
         {children}
       </span>

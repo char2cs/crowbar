@@ -11,21 +11,24 @@ pub use page::picture::{FrozenPage, PageNotice, Ticket};
 pub use panel::modal_page::ModalPage;
 pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
-    Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
+    Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, PaneWindow, SyncReport,
+    VisiblePane, WindowLook,
 };
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use protocol::{
-    DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, ThemeTokens, encode,
+    DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, encode,
 };
+use webview::ParentWindow;
 
 use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::page::picture::pictures::Pictures;
+use crate::pane_host::reconcile::pane_window::looks::Looks;
 use crate::pane_host::reconcile::report::failures::Failures;
 use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
@@ -47,8 +50,8 @@ pub struct PaneHost {
     pub(crate) panels: BTreeMap<PaneId, layout::PaneInstance>,
     pub(crate) read_only: BTreeSet<PaneId>,
     pub(crate) keybindings: Vec<KeyBinding>,
-    pub(crate) theme: Option<ThemeTokens>,
-    pub(crate) breakpoints: Option<Vec<protocol::Breakpoint>>,
+    pub(crate) looks: Looks,
+    pub(crate) key: Option<ParentWindow>,
     pub(crate) chat_zoom: Option<u16>,
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
@@ -105,8 +108,8 @@ impl PaneHost {
             panels: BTreeMap::new(),
             read_only: BTreeSet::new(),
             keybindings: Vec::new(),
-            theme: None,
-            breakpoints: None,
+            looks: Looks::default(),
+            key: None,
             chat_zoom: None,
             settings: None,
             paired_hosts: None,
@@ -177,33 +180,22 @@ impl PaneHost {
         let mut failures = Failures::default();
         failures.note(self.host_ide_tabs());
         failures.note(self.host_views());
-        failures.note(self.host_panels(&snapshot.visible));
+        failures.note(self.host_panels(snapshot));
         failures.note(self.host_read_only(snapshot));
-        failures.note(self.host_modals(&snapshot.visible));
+        failures.note(self.host_modals(snapshot.shown()));
         self.retire_removed(snapshot, &mut failures);
         let tracked: Vec<PaneId> = snapshot
             .pane_ids()
             .chain(self.panels.keys().cloned())
             .collect();
         for id in tracked {
-            self.track(snapshot, &id);
+            self.track((snapshot.layout, snapshot.kinds), &id);
         }
         self.hide_unlisted(snapshot, &mut events, &mut failures);
-        for visible in &snapshot.visible {
-            let seen = (snapshot.layout, &snapshot.overlays);
-            failures.note(self.show(snapshot.parent, visible, seen));
-        }
+        self.show_windows(snapshot, &mut failures);
         failures.note(self.trim_warm_pool(snapshot.layout));
         self.focused.clone_from(&snapshot.focused);
-        let keyboard = match snapshot.overlays.covered {
-            _ if snapshot.overlays.typing => Keyboard::Shell,
-            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => {
-                snapshot.keyboard.in_dialog()
-            },
-            Covered::Nothing => snapshot.keyboard.clone(),
-            Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
-        };
-        let held_by = std::mem::replace(&mut self.keyboard, keyboard);
+        let held_by = std::mem::replace(&mut self.keyboard, snapshot.wanted_keyboard());
         failures.note(self.route_activation(snapshot.layout));
         failures.note(self.settle_keyboard(&held_by));
         SyncReport {
@@ -464,6 +456,46 @@ mod tests {
         assert!(navigated);
     }
 
+    fn zooms(f: &Fixture) -> Vec<f64> {
+        let calls = f.mock.calls().into_iter();
+        let factors = calls.filter_map(|call| match call {
+            Call::Zoom { factor, .. } => Some(factor),
+            _ => None,
+        });
+        factors.collect()
+    }
+
+    fn store_zoom(
+        f: &mut Fixture,
+        percent: Option<f64>,
+    ) {
+        let values = SettingValues::default();
+        let values = match percent {
+            Some(percent) => values.with("browserZoom", serde_json::json!(percent)),
+            None => Ok(values),
+        };
+        f.host.set_settings(values.unwrap()).unwrap();
+    }
+
+    fn a_browser_pane_opens_at_the_page_zoom_setting() {
+        let cases = [(None, vec![]), (Some(150.0), vec![1.5])];
+        for (percent, expected) in cases {
+            let mut f = fixture();
+            f.host
+                .registry_mut()
+                .register(pane_type("core.browser", PaneLifecycle::Parkable))
+                .unwrap();
+            store_zoom(&mut f, percent);
+            f.sync(
+                &[browser_at("b1", "https://example.com/")],
+                &["b1"],
+                Some("b1"),
+            );
+            let zoomed = zooms(&f);
+            assert_eq!(zoomed, expected, "{percent:?}");
+        }
+    }
+
     const CASES: &[fn()] = &[
         a_visible_pane_gets_a_hidden_then_shown_web_view_at_its_entry_url,
         register_mounts_with_params_and_state_then_activates_the_focused_pane,
@@ -477,6 +509,7 @@ mod tests {
         send_to_a_pane_without_a_web_view_is_a_typed_error,
         a_browser_pane_gets_no_origin_so_the_relay_never_authorises_it,
         only_a_browser_pane_with_a_web_view_can_be_browsed,
+        a_browser_pane_opens_at_the_page_zoom_setting,
     ];
 
     #[test]

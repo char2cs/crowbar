@@ -103,6 +103,16 @@ describe('PaneClient', () => {
       { kind: 'pane.setState', state: { scroll: 4 } },
     ],
     [
+      'asks to move its window',
+      (client: PaneClient) => client.moveWindow(),
+      { kind: 'window.move' },
+    ],
+    [
+      'asks to close its window',
+      (client: PaneClient) => client.closeWindow(),
+      { kind: 'window.close' },
+    ],
+    [
       'asks for a height',
       (client: PaneClient) => client.setHeight(420),
       { kind: 'pane.setHeight', height: 420 },
@@ -400,12 +410,43 @@ describe('PaneClient', () => {
     expect(heard.mock.calls).toEqual([[{ wordWrap: true }]])
   })
 
+  it('commits a field that asks to be left when the shell is pressed outside the page', () => {
+    new PaneClient(pane.channel, 'core.chat')
+    const field = document.body.appendChild(document.createElement('input'))
+    const composer = document.body.appendChild(document.createElement('input'))
+    field.dataset.blurOnShellPress = ''
+    const left = vi.fn()
+    field.addEventListener('blur', left)
+    composer.addEventListener('blur', left)
+
+    composer.focus()
+    pane.deliver({ sdk: 1, kind: 'shell.pressed' })
+    expect(document.activeElement).toBe(composer)
+    expect(left).not.toHaveBeenCalled()
+
+    field.focus()
+    left.mockClear()
+    pane.deliver({ sdk: 1, kind: 'shell.pressed' })
+    expect(left).toHaveBeenCalledOnce()
+
+    field.remove()
+    composer.remove()
+  })
+
   it('hears the window’s chat zoom', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()
     client.onChatZoom(heard)
     pane.deliver({ sdk: 1, kind: 'chat.zoom', percent: 120 })
     expect(heard.mock.calls).toEqual([[120]])
+  })
+
+  it('hears the room its window leaves its header', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    client.onWindowHeader(heard)
+    pane.deliver({ sdk: 1, kind: 'window.header', inset: 38, height: 42, close: false })
+    expect(heard.mock.calls).toEqual([[{ inset: 38, height: 42, close: false }]])
   })
 
   it('hears that the shell changed the agents', () => {

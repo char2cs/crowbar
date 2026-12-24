@@ -33,8 +33,8 @@ interface ImageDiffViewerProps {
 
 function panelsOf(diff: GitDiff, fileName: string): Panel[] {
   const status = getFileStatus(diff)
-  const oldSrc = getImgSrc(diff.old_blob_base64)
-  const newSrc = getImgSrc(diff.new_blob_base64)
+  const oldSrc = getImgSrc(diff.old_blob_base64, diff.old_path ?? diff.file_path)
+  const newSrc = getImgSrc(diff.new_blob_base64, diff.file_path)
   if (status === ADDED) return [{ label: 'New Image', tone: ADDED, src: newSrc, alt: fileName }]
   if (status === 'deleted') {
     return [{ label: 'Removed Image', tone: REMOVED, src: oldSrc, alt: fileName }]

@@ -12,7 +12,9 @@ function ReviewCodeViewSurface(props: ReviewCodeViewProps) {
   const { annotations, patchWindow } = surface
   return (
     <div className="rv-code-view">
-      {binaries.length > 0 && <ReviewBinaryFiles entries={binaries} />}
+      {binaries.length > 0 && (
+        <ReviewBinaryFiles entries={binaries} scope={{ wsId: props.wsId, commit: props.commit }} />
+      )}
       <DiffCodeView<ReviewThread>
         viewKey={surface.signature}
         ref={patchWindow.handleRef}

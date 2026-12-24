@@ -38,7 +38,8 @@ impl InputFocus {
         &self,
         window: u32,
     ) -> Result<(), Error> {
-        let events = ChangeWindowAttributesAux::new().event_mask(EventMask::FOCUS_CHANGE);
+        let mask = EventMask::FOCUS_CHANGE | EventMask::STRUCTURE_NOTIFY;
+        let events = ChangeWindowAttributesAux::new().event_mask(mask);
         self.connection
             .change_window_attributes(window, &events)
             .map_err(ReplyError::from)

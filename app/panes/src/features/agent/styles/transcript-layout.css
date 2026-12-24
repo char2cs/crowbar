@@ -10,7 +10,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-gutter: stable both-edges;
+  scrollbar-gutter: stable;
+  padding-left: var(--agent-scrollbar-w, 0px);
   display: flex;
   flex-direction: column;
   overflow-anchor: none;

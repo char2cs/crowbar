@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import * as drafts from '@/components/layout/draft/draft-thread'
@@ -16,9 +16,23 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import { chatValueToMarkdown } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
-import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
+import {
+  box,
+  boxText,
+  choose,
+  grabbed,
+  listed,
+  notes,
+  pane,
+  pasteEvent,
+  pipKeys,
+  png,
+  pressSend,
+  start,
+  type,
+} from '@/__tests__/__fixtures__/composer/draft-chat-pane'
 
 const agent = provider('agent-a', 'Agent A', {
   ...{ modelSelect: true, effortSelect: true, hotswap: false, terminalStartHere: true },
@@ -28,7 +42,8 @@ const agent = provider('agent-a', 'Agent A', {
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
-vi.mock('@/lib/shell/platform', () => ({
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   get IS_MOBILE() {
     return platform.mobile
   },
@@ -36,69 +51,6 @@ vi.mock('@/lib/shell/platform', () => ({
 vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
-
-const grabbed: { editor?: PlateEditor } = {}
-function GrabEditor() {
-  grabbed.editor = useEditorRef()
-  return null
-}
-const boxText = () => chatValueToMarkdown(grabbed.editor!.children as never).trim()
-const type = (text: string) => act(async () => grabbed.editor!.tf.insertText(text))
-const pressSend = () =>
-  act(async () => {
-    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
-    fireEvent.keyDown(box(), { key: 'Enter', metaKey: true })
-  })
-
-const { DraftChatPane } = await import('@/features/agent/pane/draft-chat-pane')
-
-interface Drawn {
-  isActive?: boolean
-  isVisible?: boolean
-  surface?: ComposerSurface
-  onDismiss?: () => void
-  onHeight?: (height: number) => void
-}
-
-function pane({
-  isActive = true,
-  isVisible = true,
-  surface = 'pane',
-  onDismiss,
-  onHeight,
-}: Drawn = {}) {
-  return (
-    <PlateController>
-      <DraftChatPane
-        paneId="p1"
-        chatId="draft-1"
-        wsId="w1"
-        hostId="local"
-        isActive={isActive}
-        isVisible={isVisible}
-        surface={surface}
-        belowOverlayHeader={false}
-        onDismiss={onDismiss}
-        onHeight={onHeight}
-      />
-      <GrabEditor />
-    </PlateController>
-  )
-}
-
-const box = () => screen.getByRole('textbox', { name: 'New thread' })
-const start = () => screen.getByRole('button', { name: 'Start thread' })
-const choose = (...files: File[]) =>
-  fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
-const notes = () => new File(['x'], 'a.txt')
-const pasteEvent = (image?: File, text = '') =>
-  act(async () => {
-    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
-    const items = image ? [{ type: image.type, getAsFile: () => image }] : []
-    fireEvent.paste(box(), { clipboardData: { items, files: [], getData: () => text } })
-  })
-const png = () => new File(['x'], 'image.png', { type: 'image/png' })
-const listed = (name: string) => screen.queryAllByRole('button', { name: `Remove ${name}` })
 
 function holdCreate() {
   const draft = {
@@ -148,7 +100,6 @@ describe('DraftChatPane', () => {
       required: false,
     }
     useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
     render(pane())
 
     const chip = screen.getByRole('textbox', { name: 'Branch name' })
@@ -156,6 +107,24 @@ describe('DraftChatPane', () => {
       Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
     expect(follows(start())).toBe(true)
+    useFooterFeed.setState({ footers: [] })
+  })
+
+  it('hands the keyboard to the message box after a footer choice', async () => {
+    const value = [{ value: 'tree', label: 'this worktree', enabled: true }]
+    const field = {
+      id: 'where',
+      label: 'Where',
+      kind: { kind: 'select' as const, value: { kind: 'fixed' as const, value } },
+      required: false,
+    }
+    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
+    render(pane())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Where' }))
+    await userEvent.click(screen.getByRole('option', { name: 'this worktree' }))
+
+    expect(screen.getByRole('textbox', { name: 'New thread' })).toHaveFocus()
     useFooterFeed.setState({ footers: [] })
   })
 
@@ -176,6 +145,16 @@ describe('DraftChatPane', () => {
       vi.unstubAllGlobals()
     },
   )
+
+  it('names the chord that starts the thread, since Enter alone adds a line here', async () => {
+    render(pane())
+    await type('hello')
+
+    await userEvent.hover(start())
+
+    expect(await screen.findByText(`Send — ${formatChord('mod+enter')}`)).toBeInTheDocument()
+    expect(screen.queryByText('Send — Enter')).toBeNull()
+  })
 
   it('draws the model chip inside the scope the chat pane styles it under', () => {
     render(pane())
@@ -263,6 +242,18 @@ describe('DraftChatPane', () => {
     await act(async () => fireEvent.click(start()))
 
     expect(promoted.mock.calls[0]![1]).toMatchObject({ text })
+  })
+
+  it.each([
+    ['modal', pipKeys, 'pip'],
+    ['pane', { ctrlKey: true, shiftKey: true }, 'pip'],
+    ['welcome', { metaKey: true }, undefined],
+  ] as const)('sends from the %s composer on %o placed %s', async (surface, keys, placement) => {
+    const promoted = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    render(pane({ surface }))
+    await type('fix the bug')
+    await pressSend(keys)
+    expect(promoted.mock.calls[0]![1].placement).toBe(placement)
   })
 
   it('dismisses on Escape only when nothing inside took the key', async () => {
@@ -474,6 +465,7 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     await type('and again')
     await pressSend()
+    expect(await pressSend(pipKeys)).toBe(false)
     expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
     expect(boxText()).toBe('# and again')

@@ -34,7 +34,7 @@ impl ShellView {
         create: Command,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Err(error) = self.data.commands().dispatch(create) {
+        if let Err(error) = self.data.commands(store::Follower::MAIN).dispatch(create) {
             let notice = (ToastKind::Error, error.to_string());
             self.show_notice(NoticeKey::Command, notice, cx);
         }
@@ -58,15 +58,17 @@ impl ShellView {
         area: webview::Bounds,
         cx: &Context<'_, Self>,
     ) -> Vec<VisiblePane> {
-        let holes = self.layout.read(cx).holes(local_of(area));
-        let mut shown = visible_panes(holes, area);
+        let view = self.layout.read(cx);
+        let mut shown = visible_panes(view.holes(local_of(area)), area, |at| view.header_room(at));
         shown.extend(self.sidebar_panel_pane(cx));
+        let layout = self.state.layout();
+        let docked = layout.showing(&self.state.space());
         shown.extend(
             self.source
                 .native()
                 .settings()
                 .webviews
-                .visible_in(self.state.layout(), &self.state.space()),
+                .visible_in(layout, docked),
         );
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));
         shown.extend(modal.map(|modal| modal.visible_card(self.pane_area.viewport)));
@@ -122,7 +124,7 @@ mod tests {
         shell: &ShellView,
         space: &str,
     ) -> usize {
-        let view = shell.data.view();
+        let view = shell.data.view(store::Follower::MAIN);
         let tree = ::sidebar::ActiveSpace::tree(&view, &ProjectId::from(space));
         tree.rows
             .iter()

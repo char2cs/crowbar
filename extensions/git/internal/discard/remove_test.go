@@ -1,6 +1,7 @@
 package discard_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	discardtree "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func (tc repoCase) runSpace(t *testing.T) {
@@ -22,7 +24,7 @@ func (tc repoCase) runSpace(t *testing.T) {
 }
 
 func spaceRisks() []risk.Query {
-	return append(repoRisks(), risk.Query{Repo: "/q", Worktree: "/crowbar/q1", Forced: true})
+	return append(repoRisks(), risk.Query{Repo: "/q", Worktree: "/crowbar/q1"})
 }
 
 func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
@@ -152,28 +154,28 @@ func failingRepo(call string) func(*world) {
 
 func repoRisks() []risk.Query {
 	return []risk.Query{
-		{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-		{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
+		{Repo: "/r", Worktree: "/crowbar/b"},
+		{Repo: "/r", Worktree: "/crowbar/c"},
 		{Repo: "/r", Worktree: "/crowbar/l"},
-		{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
-		{Repo: "/r", Worktree: "/crowbar/d", Forced: true},
+		{Repo: "/r", Worktree: "/crowbar/a"},
+		{Repo: "/r", Worktree: "/crowbar/d"},
 	}
 }
 
 func repoRemoval() []string {
 	return []string{
-		"thread.delete t-b",
 		"worktree.force /crowbar/b",
+		"thread.delete t-b",
 		"folder.remove wt:b",
-		"thread.delete t-c",
 		"worktree.force /crowbar/c",
+		"thread.delete t-c",
 		"folder.remove wt:c",
-		"worktree.remove /crowbar/l",
+		"worktree.force /crowbar/l",
 		"folder.remove wt:l",
 		"thread.delete t-p",
 		"folder.remove ph:p",
-		"thread.delete t-a",
 		"worktree.force /crowbar/a",
+		"thread.delete t-a",
 		"folder.remove wt:a",
 		"worktree.force /crowbar/d",
 		"reattach /r main",
@@ -186,7 +188,7 @@ func repoRemoval() []string {
 func TestRemoveDoneRemovesEveryWorktreeAndTheRepoRow(t *testing.T) {
 	cases := []repoCase{
 		{
-			name:      "every worktree goes, locked ones without force, then the repo row",
+			name:      "every worktree goes, locked ones too, then the repo row",
 			setup:     seedRepo,
 			request:   repoRequest(repoKey, discardrequest.ConsentKeep),
 			wantCalls: repoRemoval(),
@@ -265,6 +267,18 @@ func TestRemoveDoneStopsWhenTheRepoRowCannotBeCleared(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestRemoveDoneKeepsWhatCouldNotBeRemovedAndSaysWhy(t *testing.T) {
+	w := newWorld()
+	seedRepo(w)
+	w.edit(lockedKey, func(folder *discardtree.Folder) { folder.Label = "release" })
+	w.failures["worktree.force /crowbar/l"] = errors.New("worktree remove: exit 128: fatal: it is locked")
+	err := w.service().RemoveDone(repoRequest(repoKey, discardrequest.ConsentDiscard))
+	if got := problem.AsError(err).Message; got != "Could not remove release: Git could not finish this. Crowbar's log says why." {
+		t.Fatalf("shown = %q", got)
+	}
+	requireCalls(t, w.calls, repoRemoval()[:7])
 }
 
 func TestRemoveDoneRefusesRowsThatAreNotRepositories(t *testing.T) {

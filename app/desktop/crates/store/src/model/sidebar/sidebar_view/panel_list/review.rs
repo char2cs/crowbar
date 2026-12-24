@@ -18,6 +18,7 @@ fn awaiting(state: &State) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::Arc;
 
     use daemonapi::FakeDaemon;
@@ -51,7 +52,7 @@ mod tests {
         extensions.connect().await.unwrap();
         SidebarView::new(
             Hub::new(State::new(vec![slot]), Arc::new(|| {})),
-            crate::model::live::SettingsSlot::default(),
+            (crate::model::live::SettingsSlot::default(), Follower::MAIN),
         )
     }
 

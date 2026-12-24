@@ -8,6 +8,7 @@ type Checkout struct {
 	Space   string
 	Folder  string
 	Path    string
+	Title   string
 	Place   Place
 	Added   int
 	Deleted int

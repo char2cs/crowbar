@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, canvas, div, px,
+    Styled as _, Window, canvas, div, px,
 };
 use settings::WebviewSection;
 use ui::{ScaledText, Surface, Theme};
@@ -15,17 +15,18 @@ const SLOT_HEIGHT: f32 = 240.0;
 pub(crate) fn webview_block(
     frame: &Frame<'_>,
     section: &WebviewSection,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement + use<> {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let name = section.name().to_owned();
     let title = div()
         .font_family(theme.ui_family())
-        .text_size(ScaledText::Sm.size(theme))
+        .text_size(ScaledText::Sm.size(&theme))
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.palette(Surface::Window).foreground())
         .child(name);
-    let body = body(frame, section, cx);
+    let body = body(frame, section, window, cx);
     div()
         .flex()
         .flex_col()
@@ -37,6 +38,7 @@ pub(crate) fn webview_block(
 fn body(
     frame: &Frame<'_>,
     section: &WebviewSection,
+    window: &Window,
     cx: &App,
 ) -> AnyElement {
     if is_on(frame.records, section.extension()) {
@@ -45,7 +47,7 @@ fn body(
     let selector = format!("webview-off-{}", section.extension());
     div()
         .debug_selector(move || selector)
-        .child(note_text(&format!("{} is off", section.name()), cx))
+        .child(note_text(&format!("{} is off", section.name()), window, cx))
         .into_any_element()
 }
 

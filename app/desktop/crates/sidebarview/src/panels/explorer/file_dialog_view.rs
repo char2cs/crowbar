@@ -60,13 +60,14 @@ fn delete_request(dialog: &FileDialog) -> AlertRequest {
 impl Sidebar {
     pub(crate) fn file_dialog_layer(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let dialog = self.tree.files().dialog()?;
         let FileDialog::Properties(properties) = dialog else {
             return None;
         };
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let sidebar = cx.entity();
         let frame = Dialog::new("file-dialog")
             .title(dialog.title())

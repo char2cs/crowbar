@@ -16,22 +16,30 @@
     post: (text) => window.ipc.postMessage(token + '.' + generation + ':' + text),
     onmessage: null,
   };
-  const chord = (event) => {
+  const held = (event) => {
     const mac = navigator.platform.toLowerCase().includes('mac');
     const parts = [];
     if (mac ? event.metaKey : event.ctrlKey) parts.push('mod');
     if (event.shiftKey) parts.push('shift');
     if (event.altKey) parts.push('alt');
+    return parts;
+  };
+  const chord = (event) => {
     const digit = /^Digit([0-9])$/.exec(event.code);
     const letter = !/^[ -~]$/.test(event.key) && /^Key([A-Z])$/.exec(event.code);
     const named = digit || letter;
-    parts.push((named ? named[1] : event.key).toLowerCase());
-    return parts.join('+');
+    return [...held(event), (named ? named[1] : event.key).toLowerCase()].join('+');
   };
+  const asTyped = (event) => {
+    const { key } = event;
+    const symbol = key.length === 1 && key !== ' ' && key.toLowerCase() === key.toUpperCase();
+    if (!event.shiftKey || !symbol) return '';
+    return [...held(event).filter((part) => part !== 'shift'), key].join('+');
+  };
+  const bound = (pressed) => bindings.find((binding) => binding.keys === pressed);
   const forward = (event) => {
     if (event.defaultPrevented) return;
-    const pressed = chord(event);
-    const hit = bindings.find((binding) => binding.keys === pressed);
+    const hit = bound(asTyped(event)) || bound(chord(event));
     if (!hit) return;
     event.preventDefault();
     crowbar.post(JSON.stringify({ sdk: 1, kind: 'command.run', command: hit.command }));

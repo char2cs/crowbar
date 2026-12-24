@@ -2,13 +2,19 @@ import { modal } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
 import { CANCEL_LABEL, CONFIRM_LABEL, DISCARD_LEAD, FAILED_LABEL } from '@/discard/discard-copy'
 import { BranchRisks } from './branch-risks'
-import { CASCADE_LEAD, DELETE_LABEL, removeAtRiskTitle, removeTitle } from './remove-repo-copy'
+import {
+  CASCADE_LEAD,
+  DELETE_LABEL,
+  removeAtRiskTitle,
+  removeTitle,
+  threadsLine,
+} from './remove-repo-copy'
 import { useRemoveRepo } from './use-remove-repo'
 import { useDialogPage } from '@/discard/use-dialog-page'
 import '@/discard/confirm.css'
 
 export function RemoveRepoModal() {
-  const { label, step, branches, confirm, deleteAnyway } = useRemoveRepo()
+  const { label, step, branches, threads, confirm, deleteAnyway } = useRemoveRepo()
   const atRisk = step === 'risk'
   const fitted = useDialogPage()
 
@@ -24,6 +30,7 @@ export function RemoveRepoModal() {
         <p key={line}>{line}</p>
       ))}
       {atRisk && <BranchRisks branches={branches} />}
+      {atRisk && threads > 0 && <p>{threadsLine(threads)}</p>}
       <footer>
         <button type="button" onClick={() => modal.close()}>
           {CANCEL_LABEL}

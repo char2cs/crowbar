@@ -133,7 +133,7 @@ describe('MarkerRow', () => {
     )
   })
 
-  it("says why a spawn failed when the daemon recorded the provider's reason", () => {
+  it('leaves the reason a spawn failed to the failure card', () => {
     const feed = seed([
       ledger().row('runner_exited', {
         runnerId: 'r3',
@@ -143,8 +143,9 @@ describe('MarkerRow', () => {
       }),
     ])
     draw(markerOf(feed)!)
-    expect(screen.getByTestId('agent-exit-divider')).toHaveTextContent('message too long')
-    expect(screen.queryByText(/CLI is installed/)).toBeNull()
+    expect(screen.getByTestId('agent-exit-divider')).toHaveTextContent(
+      /^Stopped · The agent could not start$/,
+    )
   })
 
   it('reads a switch of provider, model and effort as one divider', () => {

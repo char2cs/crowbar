@@ -18,6 +18,15 @@ impl ReloadTarget {
     }
 }
 
+pub(crate) async fn load_all(
+    hub: &Hub,
+    targets: Vec<ReloadTarget>,
+) {
+    for target in targets {
+        target.load(hub).await;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -34,7 +43,7 @@ mod tests {
             chat: "hc".into(),
             directory: "src".into(),
         };
-        target.load(&hub).await;
-        assert!(hub.read(|state| state.panels.listings.is_empty()));
+        load_all(&hub, vec![target]).await;
+        assert!(hub.read(|state| crate::test_support::main_panel(state).listings.is_empty()));
     }
 }

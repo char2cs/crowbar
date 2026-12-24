@@ -15,4 +15,5 @@ const (
 	PromptWithProvider      = problem.PromptWithProvider
 	RequestIDConflict       = problem.RequestIDConflict
 	RequestOutcomeUncertain = problem.RequestOutcomeUncertain
+	AgentNotStarted         = problem.AgentNotStarted
 )

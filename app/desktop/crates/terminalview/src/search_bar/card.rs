@@ -1,4 +1,4 @@
-use gpui::{App, Context, Div, KeyDownEvent, ParentElement, SharedString, Styled, div, px};
+use gpui::{App, Context, Div, KeyDownEvent, ParentElement, SharedString, Styled, Window, div, px};
 use ui::{Button, ButtonSize, ButtonVariant, IconName, Surface, Theme, Tooltip};
 
 use crate::search_bar::toggle_spec::ToggleSpec;
@@ -73,9 +73,12 @@ impl SearchBar {
 
     pub(super) fn search_row(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let muted = Theme::of(cx).palette(Surface::Window).muted_foreground();
+        let muted = Theme::of(window, cx)
+            .palette(Surface::Window)
+            .muted_foreground();
         let counter = self.counter(cx).map(|count| {
             div()
                 .flex_none()

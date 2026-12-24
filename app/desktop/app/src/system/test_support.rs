@@ -17,6 +17,7 @@ pub(crate) use fake::storage::fixed_clock::FixedClock;
 pub(crate) use fake::storage::memory_files::{LAYOUT_PATH, MemoryFiles};
 pub(crate) use fake::storage::memory_preferences::MemoryPreferences;
 pub(crate) use idle::idle_settings::idle_settings;
+pub(crate) use idle::idle_source::idle_source;
 pub(crate) use idle::idle_terminals::{
     heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into, telling_sessions,
 };

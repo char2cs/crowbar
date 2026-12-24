@@ -51,9 +51,9 @@ func NewCore(
 	return Core{
 		runner:    runner,
 		removable: removable,
-		removals:  worktree.New(checkouts, p.Logger, removable, owned),
+		removals:  worktree.New(checkouts, p.Logger, removable, owned, files),
 		Git:       git,
-		Worktrees: worktree.New(checkouts, p.Logger, roots, owned),
+		Worktrees: worktree.New(checkouts, p.Logger, roots, owned, files),
 		merge:     merge.New(git, files, p.Logger),
 		forge:     wireforge.New(wireforge.Deps{Exec: runner, Clock: p.Clock, Debug: p.Logger, Fetcher: p.Fetcher}),
 		Status:    status.New(git),

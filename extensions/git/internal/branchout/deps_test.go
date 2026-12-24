@@ -9,12 +9,17 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	folderrecord "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type execGit struct {
@@ -59,14 +64,34 @@ func (w *gitWorktrees) AddBranch(
 	if w.failure != nil {
 		return "", w.failure
 	}
-	resolved, err := w.git.Run(repo, "rev-parse", start)
-	if err != nil {
-		return "", err
-	}
-	if err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(resolved.Stdout), nil
+	added, err := w.real().AddBranch(repo, path, branch, start)
+	return added.StartSha, err
+}
+
+func (w *gitWorktrees) CaseTwin(
+	repo string,
+	branch string,
+) (
+	twin string,
+	err error,
+) {
+	return w.real().CaseTwin(repo, branch)
+}
+
+func (w *gitWorktrees) real() *worktree.Service {
+	return worktree.New(runner{git: w.git}, &recorder{}, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{})
+}
+
+type runner struct {
+	git *execGit
+}
+
+func (r runner) Run(req port.Request) (
+	result port.Result,
+	err error,
+) {
+	ran, err := r.git.Run(req.Cwd, req.Args...)
+	return port.Result{Stdout: ran.Stdout, Stderr: ran.Stderr, ExitCode: ran.ExitCode}, err
 }
 
 func (w *gitWorktrees) Remove(
@@ -105,6 +130,19 @@ func (testKeys) Parse(key string) (
 		return branchoutowner.Owner{Kind: branchoutowner.KindPlaceholder, Root: root}, true
 	}
 	return branchoutowner.Owner{Kind: branchoutowner.KindRepo, Root: rest}, true
+}
+
+func (k testKeys) Placed(
+	key string,
+	path *string,
+) (
+	owner branchoutowner.Owner,
+	found bool,
+) {
+	owner, found = k.Parse(key)
+	placed, _ := folderowner.ParsePlaced(key, folderrecord.PathText(path))
+	owner.Kind, owner.Path = branchoutowner.Kind(placed.Kind), placed.Path
+	return owner, found
 }
 
 func (testKeys) Worktree(
@@ -168,6 +206,10 @@ func (n hostNotices) Set(
 		stored.Params = append(stored.Params, view.Pair{Key: param.Key, Value: param.Value})
 	}
 	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []decoration.Decoration{{Notice: &stored}})
+}
+
+func (n hostNotices) Replay(string) error {
+	return nil
 }
 
 func (n hostNotices) Get(thread string) (

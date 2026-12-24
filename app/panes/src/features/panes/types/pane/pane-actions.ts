@@ -4,6 +4,7 @@ import type { PaneGroup } from './pane-group'
 import type { SplitDirection } from '../split-direction'
 import type { SplitPlacement } from '../split-placement'
 import type { PaneDropZone } from '../pane-drop-zone'
+import type { ChatPlacement } from '../chat-placement'
 
 interface OpenChatOptions {
   projectId?: string
@@ -32,7 +33,12 @@ export interface PaneActions {
   pinView(viewId: string): void
   unpinView(viewId: string): void
   forgetChat(chatId: string): void
-  retargetPane(paneId: string, chatId: string, runnerId: string | null): void
+  retargetPane(
+    paneId: string,
+    chatId: string,
+    runnerId: string | null,
+    placement?: ChatPlacement,
+  ): void
   setPaneRunner(paneId: string, runnerId: string | null): void
   holdDraftTarget(chatId: string, target: DraftTarget): void
   placeRestoredMembers(placed: ReadonlyMap<string, string>, gone: ReadonlySet<string>): void

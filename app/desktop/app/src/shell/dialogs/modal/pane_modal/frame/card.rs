@@ -13,7 +13,7 @@ impl Render for PaneModal {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let at = self.card_bounds(window.viewport_size());
         let dismiss = cx.listener(|this, _, _, cx| this.backdrop(cx));
         let card = div()
@@ -27,7 +27,7 @@ impl Render for PaneModal {
             .bg(palette.background())
             .shadow(shadows(palette.border()))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(self.header(cx));
+            .child(self.header(window, cx));
         div()
             .occlude()
             .size_full()

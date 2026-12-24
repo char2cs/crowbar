@@ -175,3 +175,22 @@ func TestDetachReportsInfrastructureErrors(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestDetachFollowsTheBranchARenamedRowIsOnNow(t *testing.T) {
+	own := pathOf(feature) + ".own"
+	w := newWorld()
+	key := "repo:/work/app/branch:feat/old"
+	w.hold(key, record.State{Phase: record.PhaseFailed, Detail: "held"})
+	stored := w.folders[key]
+	stored.Spec.Path = &own
+	w.folders[key] = stored
+	w.holders["feat/old"] = checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/old-holder"}
+	w.holders[feature] = checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne}
+
+	if _, err := w.service().Detach(call(key), ""); err != nil {
+		t.Fatalf("detach: %v", err)
+	}
+
+	expectDeep(t, "detached", w.detached, []string{heldInOne})
+	expectDeep(t, "added", w.existing, []created{{repo: repoPath, path: own, branch: feature}})
+}

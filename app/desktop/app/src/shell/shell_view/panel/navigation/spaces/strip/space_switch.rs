@@ -15,7 +15,7 @@ impl ShellView {
     ) {
         self.follow_focused_space(cx);
         self.apply_space_theme(cx);
-        let shown = self.state.showing().map(Tab::id);
+        let shown = self.state.docked_showing().map(Tab::id);
         if shown == self.layout.read(cx).shown_tab() {
             self.push_tabs(cx);
             return;

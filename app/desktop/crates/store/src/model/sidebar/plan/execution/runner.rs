@@ -134,6 +134,7 @@ fn finish(
         After::OpenChat { chat, project } => outcome(Outcome::OpenChat { chat, project }),
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
+        After::Reveal(row) => outcome(Outcome::RevealFolder(row)),
         After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
         After::NameFolder { id, name } => outcome(Outcome::NameRow {
             row: RowId::from(id.as_str()),
@@ -198,6 +199,7 @@ fn fail(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::{Arc, Mutex};
 
     use serde_json::json;
@@ -414,7 +416,7 @@ mod tests {
         daemon.ok("GET", "/v1/providers", able);
         daemon.ok("POST", "/v1/spaces/p/threads", "{}");
         let compose = sidebar::Command::ComposeThread("p".into());
-        let plan = plan((&state, &FakeFiles::default()), &compose).unwrap();
+        let plan = plan((&state, &FakeFiles::default()), Follower::MAIN, &compose).unwrap();
         let (outcome, seen) = sink();
         run(&Hub::new(state, Arc::new(|| {})), plan, &outcome).await;
         let calls = daemon.seen();

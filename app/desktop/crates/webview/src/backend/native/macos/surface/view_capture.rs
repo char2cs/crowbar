@@ -3,6 +3,8 @@ use platform::PagePixels;
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::backend::view_driver::view_capture::{Captured, Revealed, ViewCapture};
 use crate::backend::view_driver::view_layout::ViewLayout as _;
+use crate::backend::view_driver::view_probe::ViewProbe;
+use crate::backend::view_driver::view_window::ViewWindow;
 use crate::error::Result;
 use crate::hosted_page::view::Id;
 use crate::hosted_page::view::Snapshot;
@@ -32,6 +34,28 @@ impl ViewCapture for AppkitPlatform {
         self.set_visibility(id, Visibility::Shown)?;
         done();
         Ok(())
+    }
+}
+
+impl ViewWindow for AppkitPlatform {
+    fn move_window(
+        &self,
+        id: Id,
+    ) -> Result<()> {
+        self.page(id)?.clip.move_window();
+        Ok(())
+    }
+}
+
+impl ViewProbe for AppkitPlatform {
+    fn ask(
+        &self,
+        id: Id,
+        script: &str,
+        reply: Box<dyn Fn(String) + Send>,
+    ) -> Result<()> {
+        let page = self.page(id)?;
+        Ok(page.view.evaluate_script_with_callback(script, reply)?)
     }
 }
 

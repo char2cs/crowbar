@@ -142,7 +142,7 @@ mod tests {
 
     fn closed_kinds(item: &ClosedItem) -> Vec<String> {
         match item {
-            ClosedItem::File(spec) => vec![spec.type_id.as_str().to_owned()],
+            ClosedItem::Pane(spec) => vec![spec.type_id.as_str().to_owned()],
             ClosedItem::View(closed) => kinds(&closed.tab),
         }
     }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { selectSpaces, useSelect } from '@/core/entities/selection/select'
+import { useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from './workspace/use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
@@ -53,6 +54,12 @@ export function useShellRouteState() {
   useEffect(() => {
     if (activeProjectId) syncActiveProject(activeProjectId)
   }, [activeProjectId])
+
+  const activeHostId = allProjects.find((p) => p.id === activeProjectId)?.hostId
+  useEffect(() => {
+    if (!activeProjectId || !activeHostId) return
+    useSidebarUiStore.getState().rememberHostProject(activeHostId, activeProjectId)
+  }, [activeHostId, activeProjectId])
 
   useRedirectIfProjectMissing(activeProjectId, navigate)
 

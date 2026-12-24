@@ -4,8 +4,9 @@ use std::path::Path;
 use sidebar::{Expansion, FileKind, FileRow};
 use slotview::{Ancestor, Badge};
 
+use crate::model::live::ChatPanel;
+use crate::model::live::Expansions;
 use crate::model::live::FileEntry;
-use crate::model::live::PanelState;
 use crate::model::sidebar::reads::file::files::FollowedDecorations;
 use crate::slots::{Decoration, DecorationKind, OwnerOrder, SlotStore, Target, TargetKind};
 
@@ -14,14 +15,14 @@ const BADGES: &str = "row.badges";
 type Decorations<'a> = Option<FollowedDecorations<'a>>;
 type Held = (String, Vec<Badge>);
 type Owned = (String, Held);
+type Shown<'a> = (&'a ChatPanel, &'a Expansions, &'a str);
 
 pub(crate) fn of(
-    panel: &PanelState,
-    workspace: &str,
+    shown: Shown<'_>,
     decorations: Decorations<'_>,
 ) -> Vec<FileRow> {
-    let ancestors = ancestors_of(panel, decorations);
-    level((panel, workspace), "", 0)
+    let ancestors = ancestors_of(shown.0, decorations);
+    level(shown, "", 0)
         .into_iter()
         .map(|row| FileRow {
             badges: badges_of(&ancestors, &row.path),
@@ -42,7 +43,7 @@ fn badges_of(
 }
 
 fn ancestors_of(
-    panel: &PanelState,
+    panel: &ChatPanel,
     decorations: Decorations<'_>,
 ) -> Vec<Ancestor> {
     let Some((store, space, root, order)) = decorations else {
@@ -102,39 +103,39 @@ fn badge_of(decoration: &Decoration) -> Option<Badge> {
 }
 
 fn level(
-    (panel, workspace): (&PanelState, &str),
+    shown: Shown<'_>,
     directory: &str,
     depth: u8,
 ) -> Vec<FileRow> {
-    let entries = panel.listings.get(directory).map_or_default(Vec::as_slice);
+    let entries = shown
+        .0
+        .listings
+        .get(directory)
+        .map_or_default(Vec::as_slice);
     entries
         .iter()
-        .flat_map(|entry| entry_rows((panel, workspace), entry, depth))
+        .flat_map(|entry| entry_rows(shown, entry, depth))
         .collect()
 }
 
 fn entry_rows(
-    (panel, workspace): (&PanelState, &str),
+    shown: Shown<'_>,
     entry: &FileEntry,
     depth: u8,
 ) -> Vec<FileRow> {
-    let expansion = expansion_of((panel, workspace), entry);
+    let expansion = expansion_of(shown, entry);
     let mut rows = vec![row(entry, (expansion, depth))];
     if entry.is_directory() && expansion == Expansion::Expanded {
-        rows.extend(level(
-            (panel, workspace),
-            &entry.path,
-            depth.saturating_add(1),
-        ));
+        rows.extend(level(shown, &entry.path, depth.saturating_add(1)));
     }
     rows
 }
 
 fn expansion_of(
-    (panel, workspace): (&PanelState, &str),
+    (_, open, workspace): Shown<'_>,
     entry: &FileEntry,
 ) -> Expansion {
-    if panel.expansions.contains(workspace, &entry.path) {
+    if open.contains(workspace, &entry.path) {
         return Expansion::Expanded;
     }
     Expansion::Collapsed
@@ -189,20 +190,31 @@ mod tests {
         }
     }
 
-    fn panel() -> PanelState {
-        let mut panel = PanelState::default();
-        panel.follow(Some("c".into()));
-        panel.listings.insert(
-            String::new(),
+    #[derive(Default)]
+    struct Held {
+        data: ChatPanel,
+        open: Expansions,
+    }
+
+    impl Held {
+        fn shown(&self) -> Shown<'_> {
+            (&self.data, &self.open, W)
+        }
+    }
+
+    fn panel() -> Held {
+        let mut panel = Held::default();
+        panel.data.list(
+            "",
             vec![
                 entry("src", "src", "directory"),
                 entry("a.txt", "a.txt", "file"),
             ],
         );
         panel
-            .listings
-            .insert("src".into(), vec![entry("m.rs", "src/m.rs", "file")]);
-        panel.expansions.toggle(W, "src");
+            .data
+            .list("src", vec![entry("m.rs", "src/m.rs", "file")]);
+        panel.open.toggle(W, "src");
         panel
     }
 
@@ -245,12 +257,11 @@ mod tests {
     }
 
     fn counts(
-        panel: &PanelState,
+        panel: &Held,
         store: &SlotStore,
     ) -> Vec<usize> {
         of(
-            panel,
-            W,
+            panel.shown(),
             Some(marked_in((store, SPACE), OwnerOrder::default())),
         )
         .iter()
@@ -266,7 +277,7 @@ mod tests {
             ("zz", "a.txt", marked("z")),
         ]);
         let order = OwnerOrder::of(["git", "zz", "aa"]);
-        let rows = of(&panel(), W, Some(marked_in((&store, SPACE), order)));
+        let rows = of(panel().shown(), Some(marked_in((&store, SPACE), order)));
         let drawn: Vec<Option<&str>> = rows[2]
             .badges
             .iter()
@@ -278,10 +289,10 @@ mod tests {
     #[test]
     fn a_folded_directory_hides_its_children_and_an_unfolded_one_shows_them_deeper() {
         let mut panel = panel();
-        panel.expansions.toggle(W, "src");
-        assert_eq!(of(&panel, W, None).len(), 2);
-        panel.expansions.toggle(W, "src");
-        let rows = of(&panel, W, None);
+        panel.open.toggle(W, "src");
+        assert_eq!(of(panel.shown(), None).len(), 2);
+        panel.open.toggle(W, "src");
+        let rows = of(panel.shown(), None);
         assert_eq!(
             rows.iter()
                 .map(|row| (row.path.as_str(), row.depth))
@@ -328,8 +339,7 @@ mod tests {
     fn a_row_inherits_the_ignored_badge_and_keeps_it_text_less() {
         let store = slots(&[("git", "src", dimmed())]);
         let rows = of(
-            &panel(),
-            W,
+            panel().shown(),
             Some(marked_in((&store, SPACE), OwnerOrder::default())),
         );
         let inherited = &rows[1].badges;
@@ -349,11 +359,10 @@ mod tests {
         ]);
         let drawn = counts(&panel(), &store);
         assert_eq!(drawn, [2, 2, 1]);
-        let none = of(&panel(), W, None);
+        let none = of(panel().shown(), None);
         assert!(none.iter().all(|row| row.badges.is_empty()));
         let other_space = of(
-            &panel(),
-            W,
+            panel().shown(),
             Some(marked_in((&store, "elsewhere"), OwnerOrder::default())),
         );
         assert!(other_space.iter().all(|row| row.badges.is_empty()));

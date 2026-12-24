@@ -38,9 +38,9 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: aKey},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 1},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
+				{Repo: "/r", Worktree: "/crowbar/a"},
 			},
 		},
 		{
@@ -49,9 +49,9 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: aKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 4},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true, DropBranch: "feat/a"},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
+				{Repo: "/r", Worktree: "/crowbar/a", DropBranch: "feat/a"},
 			},
 		},
 		{
@@ -60,11 +60,11 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: repoKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 10, UnmergedCommits: 6},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
 				{Repo: "/r", Worktree: "/crowbar/l"},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/d", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/a"},
+				{Repo: "/r", Worktree: "/crowbar/d"},
 			},
 		},
 		{
@@ -89,7 +89,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:     failing("risks"),
 			request:   discardrequest.CountRequest{Space: space, Key: bKey},
 			wantErr:   requireIs(errBoom),
-			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b"}},
 		},
 		{
 			name:    "a failing listing",
@@ -146,7 +146,7 @@ func TestWorkAtRiskAnswersWithTheShapeThePageReads(t *testing.T) {
 	}
 	want := `{"label":"","branch":"feat/a","defaultBranch":false,"uncommittedFiles":2,"unmergedCommits":1,"branches":[` +
 		`{"branch":"feat/b","risk":{"uncommittedFiles":2,"unmergedCommits":0}},` +
-		`{"branch":"feat/a","risk":{"uncommittedFiles":0,"unmergedCommits":1}}]}`
+		`{"branch":"feat/a","risk":{"uncommittedFiles":0,"unmergedCommits":1}}],"threads":0}`
 	if got.Value != want {
 		t.Fatalf("value = %s, want %s", got.Value, want)
 	}
@@ -246,6 +246,21 @@ func TestAnswerCarriesTheFolderAndItsCounts(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: repoKey},
 			want: risk.Answer{
 				Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6,
+				Branches: []risk.BranchRisk{
+					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
+					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},
+					{Branch: "protected", Risk: risk.Risk{UncommittedFiles: 7}},
+					{Branch: "feat/a", Risk: risk.Risk{UnmergedCommits: 1}},
+					{Branch: "main", Risk: risk.Risk{UnmergedCommits: 5}},
+				},
+			},
+		},
+		{
+			name:    "a repo counts the threads that go with its rows",
+			setup:   func(w *world) { labelled(repoKey, "crowbar")(w); seedRepo(w) },
+			request: discardrequest.CountRequest{Space: space, Key: repoKey},
+			want: risk.Answer{
+				Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6, Threads: 5,
 				Branches: []risk.BranchRisk{
 					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
 					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},

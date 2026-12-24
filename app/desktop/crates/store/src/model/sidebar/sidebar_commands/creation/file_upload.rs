@@ -71,7 +71,7 @@ impl SidebarCommands {
         done: FileDone<Vec<String>>,
     ) -> Result<(), Error> {
         let upload = FileUpload {
-            session: FileSession::of(&self.hub).map_err(Error::from)?,
+            session: FileSession::of(&self.hub, self.follower).map_err(Error::from)?,
             hub: Arc::clone(&self.hub),
             files: Arc::clone(&self.files),
             directory: directory.to_owned(),

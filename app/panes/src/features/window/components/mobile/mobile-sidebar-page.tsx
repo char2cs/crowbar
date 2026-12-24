@@ -25,6 +25,8 @@ const selectRow = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'sele
 const toggleFold = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'toggleFold', id })
 const selectProject = (id: string) =>
   postToShell<PageIntent>(CHANNEL, { type: 'selectProject', id })
+const renameProject = (id: string, name: string) =>
+  postToShell<PageIntent>(CHANNEL, { type: 'renameProject', id, name })
 const openSettings = () => postToShell<PageIntent>(CHANNEL, { type: 'openSettings' })
 
 function showRowMenu(rowId: string, node: HTMLElement, actions: NativeSidebar['actions']) {
@@ -88,6 +90,7 @@ function SnapshotBody({ snapshot }: { snapshot: NativeSidebar }) {
           projects={snapshot.projects}
           activeProjectId={snapshot.activeProjectId ?? undefined}
           onSelectProject={selectProject}
+          onRenameProject={renameProject}
           onOpenHostSettings={openSettings}
         />
         <RowDragScope

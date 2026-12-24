@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { bufferSession } from '@/entries/buffer/buffer-session'
 import { documentSession } from '@/entries/buffer/document-session'
 import { ShellRichEditor } from '@/entries/buffer/shell-rich-editor'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { IS_MAC } from '@/lib/shell/platform'
 import { SHELL_BOOTSTRAP_SOURCE } from '@/__tests__/__fixtures__/sdk/shell-bootstrap'
 
@@ -56,12 +58,75 @@ describe('ShellRichEditor', () => {
   })
 })
 
+describe('ShellRichEditor on a locked branch', () => {
+  const REASON = 'Read-only: this branch is locked'
+  const notice = () => vi.spyOn(toast, 'show')
+
+  afterEach(() => {
+    bufferSession.setState({ readOnlyReason: null })
+    vi.restoreAllMocks()
+  })
+
+  async function locked() {
+    bufferSession.setState({ readOnlyReason: REASON })
+    const show = notice()
+    await shown('# Hello\n')
+    return show
+  }
+
+  it.each([
+    ['a letter', () => fireEvent.keyDown(document.body, { key: 'a' })],
+    ['a deletion', () => fireEvent.keyDown(document.body, { key: 'Backspace' })],
+    ['a paste', () => fireEvent.paste(document.body)],
+  ])('says why when %s changes nothing', async (_name, type) => {
+    const show = await locked()
+
+    type()
+
+    expect(show).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: REASON, key: 'read-only' }),
+    )
+  })
+
+  it.each([
+    ['a shortcut', () => fireEvent.keyDown(document.body, { key: 'c', ...MOD })],
+    ['a caret key', () => fireEvent.keyDown(document.body, { key: 'ArrowDown' })],
+    ['a page with the space bar', () => fireEvent.keyDown(document.body, { key: ' ' })],
+    [
+      'a press on the view switch',
+      () =>
+        fireEvent.keyDown(screen.getByRole('button', { name: 'View markdown source' }), {
+          key: 'Enter',
+        }),
+    ],
+  ])('stays quiet for %s', async (_name, press) => {
+    const show = await locked()
+
+    press()
+
+    expect(show).not.toHaveBeenCalled()
+  })
+
+  it('stays quiet while the file can be edited', async () => {
+    const show = notice()
+    await shown('# Hello\n')
+
+    fireEvent.keyDown(document.body, { key: 'a' })
+
+    expect(show).not.toHaveBeenCalled()
+  })
+})
+
 const ran: string[] = []
 const bindings = [
   { keys: 'mod+b', command: 'navigation.toggleSidebar' },
   { keys: 'mod+/', command: 'panes.toggleEditor' },
   { keys: 'mod+s', command: 'a.command.on.the.save.chord' },
   { keys: 'mod+alt+n', command: 'agent.newChatTerminal' },
+  { keys: 'mod+t', command: 'tabs.new' },
+  { keys: 'mod+shift+1', command: 'navigation.selectProject.1' },
+  { keys: 'mod+!', command: 'bound.to.a.shifted.digit' },
+  { keys: 'mod+}', command: 'bound.to.a.shifted.bracket' },
 ]
 
 class NotFoundRequest {
@@ -171,6 +236,19 @@ describe('ShellRichEditor in a page the shell bootstrapped', () => {
 
     expect(client.saveDocument).toHaveBeenCalledTimes(1)
     expect(ran).toEqual([])
+  })
+
+  it.each([
+    ['!', 'Digit1', ['bound.to.a.shifted.digit']],
+    ['}', 'BracketRight', ['bound.to.a.shifted.bracket']],
+    ['/', 'Digit7', ['panes.toggleEditor']],
+    ['T', 'KeyT', []],
+  ])('runs what the shell recorded for shift typing %s', async (key, code, commands) => {
+    await shown('# Hello\n')
+
+    fireEvent.keyDown(document.body, { key, code, shiftKey: true, ...MOD })
+
+    expect(ran).toEqual(commands)
   })
 
   it.each(['˜', 'Dead'])('names a chord by its key position when it composes %s', async (key) => {

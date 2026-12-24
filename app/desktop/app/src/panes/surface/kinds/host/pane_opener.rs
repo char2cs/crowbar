@@ -3,7 +3,9 @@ use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
 use crate::panes::strip::tracking::focus::open_chats::composers_showing;
-use crate::panes::surface::kinds::core::core_panes::{THREAD_ID, chat_params};
+use crate::panes::surface::kinds::core::core_panes::{
+    PICTURE_IN_PICTURE, PLACEMENT, THREAD_ID, chat_params,
+};
 use crate::panes::surface::kinds::core::serials::Serials;
 
 pub(crate) fn open_view_commands(
@@ -45,6 +47,7 @@ pub(crate) fn promote_composer(
     let open = Command::OpenComposed {
         pane: pane.clone(),
         tab: serials.next_tab(),
+        floating: params.get(PLACEMENT) == Some(PICTURE_IN_PICTURE),
     };
     let params = chat_params(chat)?;
     Ok(vec![open, Command::SetPaneParams { pane, params }])
@@ -103,7 +106,7 @@ pub(crate) fn extension_tab_commands(
     onto: &PaneId,
     (instance, context): (PaneInstance, (&str, &str)),
 ) -> Vec<Command> {
-    match held_tab(layout, &instance, context) {
+    match held_tab(layout, &instance.type_id, context) {
         Some(held) => reopened(layout, held, instance),
         None => vec![Command::OpenPaneInGroup {
             instance,
@@ -113,14 +116,14 @@ pub(crate) fn extension_tab_commands(
     }
 }
 
-fn held_tab<'a>(
+pub(crate) fn held_tab<'a>(
     layout: &'a Layout,
-    instance: &PaneInstance,
+    type_id: &PaneTypeId,
     (key, value): (&str, &str),
 ) -> Option<&'a PaneInstance> {
     let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
     let mut found = panes.filter_map(|pane| layout.pane(&pane));
-    found.find(|held| held.type_id == instance.type_id && held.params.get(key) == Some(value))
+    found.find(|held| held.type_id == *type_id && held.params.get(key) == Some(value))
 }
 
 fn reopened(

@@ -211,6 +211,7 @@ mod tests {
     const CHROME: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Left,
         side: layout::SidebarSide::Left,
+        corner: None,
     };
 
     fn rect_and_top_corners(hole: &PaneHole) -> (Rect, [f32; 2]) {
@@ -287,7 +288,7 @@ mod tests {
         crate::test_support::open_tab(&mut split, "t1");
         assert_eq!(
             radii(&split, &plain),
-            [corners(16.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 16.0, 16.0)],
+            [corners(16.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 8.0, 8.0)],
             "the chat keeps the left corner, the editor rounds the foot of its card"
         );
     }
@@ -417,6 +418,7 @@ mod tests {
         let chrome = ChromeContext {
             sidebar: SidebarEdge::Closed,
             side: layout::SidebarSide::Right,
+            corner: None,
         };
         let holes = resting_holes(tab, (CONTENT, chrome), &FakeSource::starting_at_first_tab());
         assert!(

@@ -2,12 +2,13 @@
 
 pub(crate) mod drive;
 pub(crate) mod fixture;
+pub(crate) mod gripped;
 mod native;
 pub(crate) mod prelude;
 mod recorder;
 
-pub(crate) use drive::open::{Floating, open, open_floating, open_over};
-pub(crate) use drive::{context_press, press};
+pub(crate) use drive::open::{Floating, open, open_chat, open_floating, open_over};
+pub(crate) use drive::{context_press, hover, press};
 pub(crate) use drive::{measure, mount};
 pub(crate) use fixture::{changes_mode, with_changes_panel};
 pub(crate) use fixture::{chat, recording_handler};

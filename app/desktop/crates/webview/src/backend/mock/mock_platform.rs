@@ -18,6 +18,7 @@ pub struct MockPlatform {
     pub(crate) live: RefCell<HashMap<Id, IpcHandler>>,
     pub(crate) pages: RefCell<HashMap<Id, PageHandler>>,
     pub(crate) fail_next_create: Cell<bool>,
+    pub(crate) fail_next_reparent: Cell<bool>,
     pub(crate) chosen: RefCell<Vec<PathBuf>>,
     pub(crate) picked: RefCell<Option<Vec<usize>>>,
     pub(crate) pressed: Cell<Option<usize>>,

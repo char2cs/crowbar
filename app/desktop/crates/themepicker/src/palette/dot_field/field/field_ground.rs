@@ -76,7 +76,7 @@ mod tests {
     }
 
     fn ground(editor: &mut Opened<'_>) -> Arc<RenderImage> {
-        let look = editor.window.update(|_, cx| Look::of(cx));
+        let look = editor.window.update(|window, cx| Look::of(window, cx));
         editor
             .window
             .update(|window, cx| FieldGround::image(&look, (window, cx)))

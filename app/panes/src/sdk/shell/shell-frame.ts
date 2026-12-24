@@ -13,6 +13,7 @@ import type { SlotFooter } from '../slot/footer/slot-footer.js'
 import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
 import type { SlotNotice } from '../slot/footer/slot-notice.js'
 import type { ThemeTokens } from '../theme/theme-tokens.js'
+import type { WindowHeader } from '../layout/window-header.js'
 
 export type ShellFrame =
   | ({ kind: 'lifecycle' } & LifecycleMessage)
@@ -26,6 +27,7 @@ export type ShellFrame =
     }
   | { kind: 'protocol.error'; message: string }
   | { kind: 'pane.save' }
+  | { kind: 'shell.pressed' }
   | { kind: 'theme'; tokens: ThemeTokens }
   | { kind: 'breakpoints'; cleared: Breakpoint[] }
   | { kind: 'chat.zoom'; percent: number }
@@ -34,6 +36,7 @@ export type ShellFrame =
   | { kind: 'agents.changed' }
   | { kind: 'document.text'; text: string }
   | ({ kind: 'files.dropped' } & FileDrop)
+  | ({ kind: 'window.header' } & WindowHeader)
   | { kind: 'modal.dismissRequest' }
   | ({ kind: 'panel.context' } & PanelContext)
   | ({ kind: 'panel.contextChange' } & PanelContext)

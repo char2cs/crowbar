@@ -1,8 +1,8 @@
 use crate::column::overview::host::host_action::HostAction;
 
 use gpui::{
-    App, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled,
-    div, px,
+    Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled, div,
+    px,
 };
 use sidebar::{Host, HostState, HostTone};
 use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
@@ -31,9 +31,9 @@ pub(in crate::column::overview) fn note(
 
 pub(in crate::column::overview) fn action_row(
     (selector, icon, label): (&'static str, IconName, &'static str),
-    cx: &App,
+    theme: &Theme,
 ) -> Stateful<Div> {
-    let palette = &Theme::of(cx).palette(Surface::Chrome);
+    let palette = &theme.palette(Surface::Chrome);
     let label = div()
         .text_size(TEXT_BODY)
         .font_weight(FontWeight::MEDIUM)

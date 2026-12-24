@@ -244,7 +244,22 @@ type deliverRig struct {
 	spaces     *deliverSpaces
 	folders    *deliverFolders
 	threads    *deliverThreads
+	paths      *deliverPaths
 	relay      relay.Relay
+}
+
+type deliverPaths struct {
+	gone map[string]bool
+	err  error
+}
+
+func (p *deliverPaths) Exists(
+	path string,
+) (
+	bool,
+	error,
+) {
+	return !p.gone[path], p.err
 }
 
 func newDeliverRig() (
@@ -263,8 +278,9 @@ func newDeliverRig() (
 		spaces:     &deliverSpaces{},
 		folders:    &deliverFolders{},
 		threads:    &deliverThreads{held: map[thread.ID]threadview.Info{}},
+		paths:      &deliverPaths{gone: map[string]bool{}},
 	}
-	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders, rig.threads)
+	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders, rig.threads, rig.paths.Exists)
 	return rig
 }
 

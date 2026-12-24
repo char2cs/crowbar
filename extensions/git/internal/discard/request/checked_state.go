@@ -7,6 +7,7 @@ import (
 const (
 	RetryKind   = "discard"
 	CheckedJSON = `{"kind":"discard","checked":true}`
+	RecheckJSON = `{"kind":"discard","checked":false}`
 )
 
 type checkedState struct {

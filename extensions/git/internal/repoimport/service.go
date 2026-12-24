@@ -34,7 +34,7 @@ func New(deps setup.Deps) Service {
 	)
 	finisher := adopt.NewFinisher(creator, marker, protector, deps.Reconciler)
 	return &importService{
-		adder:   adopt.New(deps.Spaces, deps.Repos, lookup, creator, finisher),
+		adder:   adopt.New(deps.Spaces, deps.Repos, lookup, creator, finisher, deps.Logger),
 		renamer: rename.New(locator, creator),
 		changer: swap.New(deps.Avatars, deps.Icons, locator, creator),
 	}

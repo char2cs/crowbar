@@ -105,7 +105,7 @@ fn window_bounds(placement: &Placement) -> WindowBounds {
     WindowBounds::Windowed(bounds)
 }
 
-const fn background() -> WindowBackgroundAppearance {
+pub(crate) const fn background() -> WindowBackgroundAppearance {
     if cfg!(target_os = "macos") {
         return WindowBackgroundAppearance::Transparent;
     }
@@ -113,7 +113,7 @@ const fn background() -> WindowBackgroundAppearance {
 }
 
 const MAC_OVERLAY: bool = cfg!(target_os = "macos");
-fn titlebar() -> TitlebarOptions {
+pub(crate) fn titlebar() -> TitlebarOptions {
     TitlebarOptions {
         title: Some(SharedString::from(WINDOW_TITLE)),
         appears_transparent: MAC_OVERLAY,

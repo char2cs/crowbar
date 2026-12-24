@@ -22,7 +22,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, Context, Entity, EventEmitter, FocusHandle, Subscription, Window};
-use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe};
+use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, Scope, SpaceSwipe};
 use ui::ToastQueue;
 
 use crate::chrome::Peek;
@@ -40,12 +40,19 @@ use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
 
 type Reopenable = Rc<dyn Fn(&App) -> bool>;
-type Setup<'a, 'b> = (Preferences, Rc<dyn Clock>, &'a mut Context<'b, Sidebar>);
+type Setup<'a, 'b> = (
+    Scope,
+    Preferences,
+    Rc<dyn Clock>,
+    &'a mut Context<'b, Sidebar>,
+);
+pub type Wiring = (Rc<dyn sidebar::Source>, Rc<dyn sidebar::Sink>, AnyView);
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
     pub(crate) sink: Rc<dyn sidebar::Sink>,
     pub(crate) content: AnyView,
+    pub(crate) scope: Scope,
     pub(crate) panel: Panel,
     pub(crate) resizing: Option<Resizing>,
     pub(crate) grip: WindowGrip,
@@ -83,16 +90,15 @@ impl EventEmitter<Event> for Sidebar {}
 
 impl Sidebar {
     pub fn new(
-        data: Rc<dyn sidebar::Source>,
-        sink: Rc<dyn sidebar::Sink>,
-        content: AnyView,
+        wiring: Wiring,
         setup: Setup<'_, '_>,
     ) -> Self {
-        let (preferences, clock, cx) = setup;
+        let (scope, preferences, clock, cx) = setup;
         Self {
-            data,
-            sink,
-            content,
+            data: wiring.0,
+            sink: wiring.1,
+            content: wiring.2,
+            scope,
             panel: preferences.panel(),
             tree: preferences.tree(),
             mode: preferences.mode.clone(),
@@ -153,7 +159,8 @@ impl Sidebar {
         &self,
         mode: &Mode,
     ) -> bool {
-        mode.is_available((self.data.focus(), &self.data.extension_panels()))
+        let panels = self.data.extension_panels();
+        self.scope.is_available(mode, (self.data.focus(), &panels))
     }
 
     pub fn set_mode(
@@ -213,7 +220,9 @@ impl Sidebar {
         let placement = Self::toast_placement(self.panel);
         self.toasts
             .update(cx, |queue, cx| queue.set_placement(placement, cx));
-        cx.emit(Event::PreferencesChanged);
+        if self.scope.is_window_wide() {
+            cx.emit(Event::PreferencesChanged);
+        }
         cx.notify();
     }
 }
@@ -226,6 +235,7 @@ impl std::fmt::Debug for Sidebar {
         formatter
             .debug_struct("Sidebar")
             .field("panel", &self.panel)
+            .field("scope", &self.scope)
             .field("mode", &self.mode)
             .finish_non_exhaustive()
     }
@@ -234,12 +244,24 @@ impl std::fmt::Debug for Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::DockSide;
+    use sidebar::{DockSide, Visibility};
 
     use crate::test_support::prelude::*;
 
     fn bump(counter: &Rc<std::cell::Cell<u32>>) {
         counter.set(counter.get() + 1);
+    }
+
+    fn count_saves(
+        sidebar: &Entity<Sidebar>,
+        counter: &Rc<std::cell::Cell<u32>>,
+        cx: &mut App,
+    ) -> Subscription {
+        let seen = Rc::clone(counter);
+        cx.subscribe(sidebar, move |_, event: &Event, _| {
+            let saves = u32::from(matches!(event, Event::PreferencesChanged));
+            seen.set(seen.get() + saves);
+        })
     }
 
     #[gpui::test]
@@ -255,6 +277,33 @@ mod tests {
             sidebar.read_with(cx, |this, _| this.preferences().side),
             DockSide::Right
         );
+    }
+
+    #[gpui::test]
+    #[gpui::test]
+    fn a_chat_sidebar_starts_closed_on_files_and_keeps_its_preferences_to_itself(
+        cx: &mut TestAppContext
+    ) {
+        let (_, sidebar, cx) = open_chat(cx, with_changes_panel(DemoShell::reference()));
+        let events = Rc::new(std::cell::Cell::new(0));
+        let _subscription = cx.update(|_, cx| count_saves(&sidebar, &events, cx));
+        let first = sidebar.read_with(cx, |this, _| this.preferences());
+        assert_eq!(
+            (first.visibility, first.mode),
+            (Visibility::Closed, Mode::Files)
+        );
+        sidebar.update_in(cx, |this, window, cx| {
+            this.toggle(window, cx);
+            this.set_mode(Mode::Chats, cx);
+            this.set_mode(changes_mode(), cx);
+            this.dock_to(DockSide::Right, cx);
+        });
+        let now = sidebar.read_with(cx, |this, _| this.preferences());
+        assert_eq!(
+            (now.visibility, now.mode),
+            (Visibility::Open, changes_mode())
+        );
+        assert_eq!(events.get(), 0, "nothing for the shell to save");
     }
 
     #[gpui::test]

@@ -34,6 +34,9 @@ impl ShellView {
             }),
             enabled_by(close_others, others.first().map(drop)),
             enabled_by(reopen, self.state.reopenable().then_some(())),
+            entry("Picture-in-Picture", cx, move |this, _, cx| {
+                this.float_tab(tab, cx);
+            }),
         ]
         .map(MenuItem::Action)
         .into();
@@ -57,7 +60,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let others = self.closable_beside(kept, cx);
-        let shown = self.state.showing().map(Tab::id);
+        let shown = self.state.docked_showing().map(Tab::id);
         let follow = shown.filter(|shown| others.contains(shown));
         let mut commands: Vec<Command> = others
             .into_iter()
@@ -117,6 +120,7 @@ mod tests {
             "Close",
             "Close Others (off)",
             "Reopen Closed Tab (off)",
+            "Picture-in-Picture",
         ];
         assert_eq!(offered(&menus), alone);
         open_chats(&mut opened, &["t2"]);

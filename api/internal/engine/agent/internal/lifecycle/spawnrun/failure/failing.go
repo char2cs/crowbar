@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -59,6 +60,7 @@ func (f *failing) Record(
 		return
 	}
 	reason, detail := model.AgentExitSpawnFailed, Detail(spawnErr)
+	refused := promptRefusal(spawnErr)
 	if errors.Is(spawnErr, protocol.ErrApidriverSessionLost) {
 		reason, detail = model.AgentExitResumeFailed, ""
 	}
@@ -69,11 +71,22 @@ func (f *failing) Record(
 		[]ledger.Row,
 		error,
 	) {
-		return runner.Exit(st, exited, prompt.ReasonDeliveryFailed)
+		return runner.Exit(st, exited, refused)
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "lifecycle: record a failed spawn", "thread_id", threadID, "runner_id", runnerID, "err", err)
 	}
-	slog.InfoContext(ctx, "lifecycle: runner ended", "component", "runner", "thread", threadID, "reason", reason)
+	slog.WarnContext(ctx, "lifecycle: runner did not start",
+		"component", "runner", "thread", threadID, "reason", reason, "err", spawnErr)
 	f.touch.Touch(ctx, threadID)
+}
+
+func promptRefusal(
+	spawnErr error,
+) string {
+	var neverStarted *flow.NotStarted
+	if errors.As(spawnErr, &neverStarted) {
+		return prompt.ReasonNotStarted
+	}
+	return prompt.ReasonDeliveryFailed
 }

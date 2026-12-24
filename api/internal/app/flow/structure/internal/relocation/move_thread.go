@@ -121,6 +121,9 @@ func (m *treeMover) requestMove(
 	if err := m.checkRequested(layout, req, at); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
+	if req.RequestID == "" {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, refusal.ErrRequestIDRequired)
+	}
 	order := req.Index
 	ready, err := m.threads.Move(ctx, req.ID, ledgermove.Move{
 		RequestID: req.RequestID,

@@ -1,10 +1,13 @@
-use objc2::ffi;
 use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
 
+use crate::macos::page_clip::PageClip;
+use crate::macos::runtime::replace;
+use crate::macos::window::appkit_parent::AppkitParent;
+
 #[expect(unsafe_code, reason = "reads the superview")]
-pub(crate) fn hand_keys_up(view: &NSView) {
+fn hand_keys_up(view: &NSView) {
     // SAFETY: the superview is read on the main thread, which owns the tree.
     let parent = unsafe { view.superview() };
     if let Some(window) = view.window() {
@@ -12,7 +15,21 @@ pub(crate) fn hand_keys_up(view: &NSView) {
     }
 }
 
-pub(crate) fn keep_from_holder(holder: &NSView) {
+impl PageClip {
+    pub fn hand_keys_to_parent(&self) {
+        hand_keys_up(&self.0);
+    }
+
+    pub fn move_into(
+        &self,
+        holder: &AppkitParent,
+    ) {
+        holder.view().addSubview(&self.0);
+        keep_from_holder(holder.view());
+    }
+}
+
+fn keep_from_holder(holder: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.
     #[expect(unsafe_code, reason = "asks a view its class")]
     let class: &AnyClass = unsafe { msg_send![holder, class] };
@@ -35,26 +52,6 @@ pub(crate) fn keep_from_holder(holder: &NSView) {
 fn untyped(method: *const ()) -> Imp {
     // SAFETY: both are function pointers; the runtime calls it with its method's signature.
     unsafe { std::mem::transmute::<*const (), Imp>(method) }
-}
-
-#[expect(unsafe_code, reason = "adds and replaces methods of a live class")]
-fn replace(
-    class: &AnyClass,
-    (name, kept): (Sel, Sel),
-    with: Imp,
-) {
-    let Some(original) = class.instance_method(name) else {
-        return;
-    };
-    let class = std::ptr::from_ref(class).cast_mut();
-    // SAFETY: a live method has a type encoding that lives as long as it.
-    let types = unsafe { ffi::method_getTypeEncoding(original) };
-    // SAFETY: the implementation and encoding are the original method's own.
-    let added = unsafe { ffi::class_addMethod(class, kept, original.implementation(), types) };
-    if added.as_bool() {
-        // SAFETY: the replacement has the method's signature and type encoding.
-        unsafe { ffi::class_replaceMethod(class, name, with, types) };
-    }
 }
 
 fn page_holds_keys(holder: &NSView) -> bool {

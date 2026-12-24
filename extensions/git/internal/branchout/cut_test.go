@@ -1,7 +1,9 @@
 package branchout_test
 
 import (
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
@@ -38,6 +40,7 @@ type breakage struct {
 func TestCutFailureLeavesNothingBehind(t *testing.T) {
 	tests := []breakage{
 		{name: "branch already exists", setup: takeBranch, want: problem.KindFailed},
+		{name: "branch exists in another case", setup: takeBranchInAnotherCase, want: problem.KindFailed},
 		{name: "notice cannot be set", fault: fault.CallDecorationsSet, want: problem.KindFailed},
 		{name: "folder cannot be upserted", fault: fault.CallFoldersUpsert, want: problem.KindFailed},
 		{name: "the grant is not approved", setup: denyProcess, want: problem.KindNeedsApproval},
@@ -51,6 +54,18 @@ func TestCutFailureLeavesNothingBehind(t *testing.T) {
 
 func takeBranch(r *rig) {
 	r.repo.Git("branch", cutBranch)
+}
+
+func takeBranchInAnotherCase(r *rig) {
+	r.repo.Git("branch", strings.ToUpper(cutBranch))
+}
+
+func TestCutSaysInPlainWordsThatTheNameIsTaken(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	takeBranchInAnotherCase(r)
+	_, err := r.service.Cut(r.call(), cutValues)
+	requireEqual(t, err.Error(), problem.Failed(fmt.Sprintf("a branch named %q already exists", cutBranch)).Error())
 }
 
 func denyProcess(r *rig) {

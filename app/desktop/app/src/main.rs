@@ -27,6 +27,7 @@ use crate::shell::shell_state::session::active_space;
 use crate::shell::shell_state::session::persistence::disk::layout_store::LayoutStore;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
+use crate::shell::window::frame::window_corners;
 use crate::shell::window::frame::window_vibrancy;
 use crate::shell::window::lifecycle::app_menu;
 use crate::shell::window::lifecycle::desktop_follower;
@@ -113,7 +114,6 @@ fn start(
     system::native::float::install(cx);
     #[cfg(target_os = "linux")]
     system::adapters::storage::key_places::install(cx);
-    quitting::quit_with_last_window(cx, |cx| cx.quit());
     let memory = WindowMemory::new(&options.state_dir().join("window.json"));
     let window_options = memory.options(cx);
     let opened = cx.open_window(window_options, |window, cx| {
@@ -128,7 +128,10 @@ fn start(
         view
     });
     match opened {
-        Ok(window) => app_menu::install(cx, window),
+        Ok(window) => {
+            quitting::quit_with_window(cx, window.window_id(), |cx| cx.quit());
+            app_menu::install(cx, window);
+        },
         Err(error) => return quit_after(cx, &error, "could not open the window"),
     }
     cx.activate(true);
@@ -186,6 +189,7 @@ fn shell_parts(
 fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     platform::force_x11();
+    window_corners::draw_continuous();
     let options = AppOptions::from_env(|key| std::env::var(key).ok());
     supervisor::private_dir(&options.home)?;
     diagnostics::start(

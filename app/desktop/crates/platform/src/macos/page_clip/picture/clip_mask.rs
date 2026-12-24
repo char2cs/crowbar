@@ -3,8 +3,8 @@ use objc2::rc::Retained;
 use objc2_core_foundation::CGSize;
 use objc2_quartz_core::{CAShapeLayer, kCAFillRuleEvenOdd};
 
+use crate::macos::corners::ClipShape;
 use crate::macos::page_clip::PageClip;
-use crate::macos::window::clip_shape::ClipShape;
 
 impl PageClip {
     pub fn set_shape(

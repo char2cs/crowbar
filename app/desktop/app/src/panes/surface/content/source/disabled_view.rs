@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, IntoElement, ParentElement, SharedString, Styled, div};
+use gpui::{AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window, div};
 use layout::{Layout, Tab};
 use protocol::PaneId;
 use settings::PageId;
@@ -72,10 +72,11 @@ impl DisabledView {
     pub(super) fn view(
         &self,
         pane: &PaneId,
+        window: &Window,
         cx: &App,
     ) -> Option<AnyElement> {
         let (extension, standing) = self.off(pane)?;
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let requests = self.requests.clone();
         let id = SharedString::from(format!("disabled-view-{pane}"));
         let open = Button::new(id, "Open settings")
@@ -93,7 +94,7 @@ impl DisabledView {
             .items_center()
             .justify_center()
             .gap(spacing::STEP_3)
-            .font_family(Theme::of(cx).ui_family());
+            .font_family(Theme::of(window, cx).ui_family());
         Some(page.child(line).child(open).into_any_element())
     }
 
@@ -142,7 +143,7 @@ ui::opaque_debug!(DisabledView);
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, VisualTestContext};
     use layout::{Command, PaneInstance, SpaceId, TabId};
     use panehost::{ExtensionView, ViewScope};
     use protocol::{PaneState, PaneTypeId, Params};
@@ -262,7 +263,11 @@ mod tests {
         cx.update(|cx| ui::init(cx).unwrap());
         let views = views(Some(&off()));
         let (a, b) = (PaneId::new("a").unwrap(), PaneId::new("b").unwrap());
-        let drawn = cx.update(|cx| (views.view(&a, cx).is_some(), views.view(&b, cx).is_some()));
+        let window = cx.add_empty_window();
+        let drawn = window.update(|window, cx| {
+            let drawn = |pane| views.view(pane, window, cx).is_some();
+            (drawn(&a), drawn(&b))
+        });
         assert_eq!(drawn, (true, false));
         let (sender, receiver) = async_channel::unbounded();
         ask_settings(&sender, "dw");
@@ -270,11 +275,7 @@ mod tests {
         assert_eq!(asked, ShellRequest::ExtensionSettings("dw".into()));
     }
 
-    #[gpui::test]
-    fn the_extkit_sample_s_folder_and_thread_views_are_disabled_with_their_owner(
-        cx: &mut TestAppContext
-    ) {
-        cx.update(|cx| ui::init(cx).unwrap());
+    fn sample_views() -> Layout {
         let sample = |id: &str, scope| ExtensionView {
             extension: protocol::ExtensionId::new("workflow").unwrap(),
             id: id.to_owned(),
@@ -292,6 +293,15 @@ mod tests {
         layout.apply(add).unwrap();
         place(&mut layout, instance("board", "core.folder", board));
         place(&mut layout, instance("task", "core.chat", task));
+        layout
+    }
+
+    #[gpui::test]
+    fn the_extkit_sample_s_folder_and_thread_views_are_disabled_with_their_owner(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let layout = sample_views();
         let standing = |on| Standing {
             name: "Workflow".into(),
             on,
@@ -304,14 +314,15 @@ mod tests {
         let views = DisabledView::new(standings, async_channel::unbounded().0);
         views.follow(&layout);
         let ids = ["board", "task"].map(|id| PaneId::new(id).unwrap());
-        let drawn = |views: &DisabledView, cx: &mut TestAppContext| {
+        let window = cx.add_empty_window();
+        let drawn = |views: &DisabledView, cx: &mut VisualTestContext| {
             ids.iter()
-                .map(|pane| cx.update(|cx| views.view(pane, cx).is_some()))
+                .map(|pane| cx.update(|window, cx| views.view(pane, window, cx).is_some()))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(drawn(&views, cx), [true, true], "owner off");
+        assert_eq!(drawn(&views, window), [true, true], "owner off");
         *state.borrow_mut() = standing(true);
-        assert_eq!(drawn(&views, cx), [false, false], "owner on again");
+        assert_eq!(drawn(&views, window), [false, false], "owner on again");
     }
 
     #[test]

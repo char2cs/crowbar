@@ -9,4 +9,5 @@ type Decorations interface {
 		checkout checkout.Checkout,
 		threads []string,
 	) error
+	Release(thread string) error
 }

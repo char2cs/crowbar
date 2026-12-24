@@ -94,7 +94,7 @@ fn take(
     (bounds, targets): (Bounds<Pixels>, Vec<String>),
     cx: &App,
 ) -> Snapshot {
-    let view = sources.data.view();
+    let view = sources.data.view(store::Follower::MAIN);
     let space = sources.state.space();
     let layout = sources.state.layout();
     let preferences = sources.sidebar.read(cx).preferences();
@@ -111,7 +111,7 @@ fn take(
         files: FileEntry::listed(&preferences.mode, || view.files()),
         sidebar: SidebarEntry::of(preferences.visibility),
         targets,
-        theme: appearance_name(Theme::of(cx).appearance()),
+        theme: appearance_name(Theme::app(cx).appearance()),
         toasts: ToastEntry::listed(sources.notices.read(cx).shown()),
         modal: sources.modal,
         popover: None,

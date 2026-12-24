@@ -4,6 +4,7 @@ use crate::foundation::design::theme::scheme::appearance::Appearance;
 use crate::foundation::design::theme::tint::color_mix::mix;
 
 mod dark;
+pub(crate) mod focus_ring;
 pub(crate) mod hex;
 mod light;
 

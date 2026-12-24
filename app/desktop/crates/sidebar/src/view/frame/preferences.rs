@@ -51,6 +51,14 @@ fn unreadable(
 }
 
 impl Preferences {
+    pub fn for_chat() -> Self {
+        Self {
+            visibility: Visibility::Closed,
+            mode: Mode::Files,
+            ..Self::default()
+        }
+    }
+
     pub fn load(path: &Path) -> Result<Self, Error> {
         Self::load_from(&DiskStorage::at(path))
     }

@@ -28,4 +28,5 @@ pub(crate) struct Outcome {
     pub(crate) modal: Vec<HostEvent>,
     pub(crate) asked: Vec<HostEvent>,
     pub(crate) slots: SlotRequests,
+    pub(crate) closes: Vec<PaneId>,
 }

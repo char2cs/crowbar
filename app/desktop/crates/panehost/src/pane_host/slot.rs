@@ -18,6 +18,7 @@ use crate::pane_host::slot::holder::owner::Owner;
 pub(crate) struct Slot {
     pub(crate) id: Id,
     pub(crate) kind: webview::Kind,
+    pub(crate) parent: webview::ParentWindow,
     pub(crate) handle: webview::Handle,
     pub(crate) owner: Owner,
 }

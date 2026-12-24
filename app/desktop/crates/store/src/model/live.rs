@@ -9,18 +9,21 @@ pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, Pair
 pub(crate) use fleet::{
     Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, relay_for, slot_for,
 };
-pub use held::HostSpec;
 #[cfg(feature = "fake")]
 pub(crate) use held::SPACES_SCOPE;
-pub(crate) use held::{DiskFiles, Files, read_text};
 pub(crate) use held::{
-    Entities, FileEntry, FolderRecord, FolderStateKind, HostSlot, IconCache, LinkState,
-    OPERATIONS_SCOPE, OperationRecord, OperationState, PanelState, PendingRow, SettingScope,
-    SettingsSlot, SpaceRecord, ThreadRecord,
+    ChatPanel, Entities, Expansions, FileEntry, FolderRecord, FolderStateKind, Following, HostSlot,
+    IconCache, LinkState, OPERATIONS_SCOPE, OperationRecord, OperationState, PendingRow,
+    SettingScope, SettingsSlot, SpaceRecord, ThreadRecord,
 };
+pub(crate) use held::{DiskFiles, Files, read_text};
+pub use held::{Follower, HostSpec};
 pub(crate) use intents::{HeldAction, Intent, Placing};
-pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
+pub(crate) use panel_loader::{
+    DocumentBody, FileTarget, ReloadTarget, load_all, load_directory, tree_path,
+};
 pub use results::draft_thread::DraftThread;
+pub use results::origin::Origin;
 pub use results::outcome::{Outcome, OutcomeSink};
 pub(crate) use results::plan_error::PlanError;
 pub use state::ChangeSignal;

@@ -79,6 +79,30 @@ pub(crate) fn nearest<'a>(
     above.take(MAX_DEPTH).find(|at| is_owned(at))
 }
 
+pub(crate) fn folder_of<'a>(
+    store: &'a Entities,
+    row: &str,
+) -> Option<&'a FolderRecord> {
+    store.folders.get(row).or_else(|| {
+        store
+            .folders
+            .values()
+            .find(|folder| !folder.detached && folder.for_thread == row)
+    })
+}
+
+pub(crate) fn lacks_checkout(
+    store: &Entities,
+    row: &str,
+) -> bool {
+    let thread = store.threads.get(row);
+    let folder = thread.map_or(row, |thread| thread.folder_id.as_str());
+    nearest(store, folder).is_some_and(|owned| {
+        let is_branch = !owned.parent_id.is_empty();
+        is_branch && owned.path.is_empty()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

@@ -68,7 +68,7 @@ impl TerminalPanes {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some(view) = self.view(pane, window, cx) {
+        if let Some(view) = self.view(pane, cx) {
             window.focus(&view.focus_handle(cx), cx);
         }
     }
@@ -92,7 +92,6 @@ impl TerminalPanes {
     pub(crate) fn view(
         &self,
         pane: &PaneId,
-        window: &mut Window,
         cx: &mut App,
     ) -> Option<Entity<TerminalView>> {
         if !self.ids.contains(pane) {
@@ -100,17 +99,16 @@ impl TerminalPanes {
         }
         let owner = self.ids.owner_of(pane);
         let existing = self.views.borrow().get(pane).cloned();
-        Some(existing.unwrap_or_else(|| self.create((pane, owner.as_ref()), window, cx)))
+        Some(existing.unwrap_or_else(|| self.create((pane, owner.as_ref()), cx)))
     }
 
     fn create(
         &self,
         (pane, owner): (&PaneId, Option<&TerminalOwner>),
-        window: &mut Window,
         cx: &mut App,
     ) -> Entity<TerminalView> {
         let (link, peer) = terminalview::Link::open();
-        let view = cx.new(|cx| TerminalView::new(link, self.settings.borrow().clone(), window, cx));
+        let view = cx.new(|cx| TerminalView::new(link, self.settings.borrow().clone(), cx));
         let (requests, source) = (self.requests.clone(), pane.clone());
         cx.subscribe(&view, move |_, event: &terminalview::Event, _| {
             Self::forward(&requests, &source, event);
@@ -150,8 +148,8 @@ mod tests {
         let panes = panes_for(&terminal_layout(Some("c1")));
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();
-        let first = cx.update(|window, cx| panes.view(&pane, window, cx));
-        let second = cx.update(|window, cx| panes.view(&pane, window, cx));
+        let first = cx.update(|_, cx| panes.view(&pane, cx));
+        let second = cx.update(|_, cx| panes.view(&pane, cx));
         assert_eq!(
             first.map(|view| view.entity_id()),
             second.map(|view| view.entity_id())
@@ -167,9 +165,7 @@ mod tests {
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();
         cx.update(|window, cx| panes.focus(&pane, window, cx));
-        let terminal = cx
-            .update(|window, cx| panes.view(&pane, window, cx))
-            .unwrap();
+        let terminal = cx.update(|_, cx| panes.view(&pane, cx)).unwrap();
         let focused = cx.update(|window, cx| terminal.focus_handle(cx).is_focused(window));
         assert!(focused, "the terminal holds the keyboard");
     }
@@ -183,7 +179,7 @@ mod tests {
         let (panes, sessions) = heard_terminals(ids, heard);
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();
-        cx.update(|window, cx| panes.view(&pane, window, cx));
+        cx.update(|_, cx| panes.view(&pane, cx));
         let first = sessions.block_on(requests.recv()).unwrap();
         let created = ptysession::SessionPaths::chat("c1").unwrap();
         assert_eq!(
@@ -198,10 +194,7 @@ mod tests {
         let panes = panes_for(&terminal_layout(None));
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let other = PaneId::new("p9").unwrap();
-        assert!(
-            cx.update(|window, cx| panes.view(&other, window, cx))
-                .is_none()
-        );
+        assert!(cx.update(|_, cx| panes.view(&other, cx)).is_none());
     }
 
     struct Shown(gpui::AnyView);
@@ -221,8 +214,7 @@ mod tests {
         cx.update(|cx| ui::init(cx).unwrap());
         let panes = panes_for(&terminal_layout(Some("c1")));
         let pane = PaneId::new("t1").unwrap();
-        let (shown, cx) =
-            cx.add_window_view(|window, cx| Shown(panes.view(&pane, window, cx).unwrap().into()));
+        let (shown, cx) = cx.add_window_view(|_, cx| Shown(panes.view(&pane, cx).unwrap().into()));
         cx.run_until_parked();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let terminal = cx.read_entity(&shown, |shown, _| {

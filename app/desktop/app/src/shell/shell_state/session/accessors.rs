@@ -4,7 +4,7 @@ use crate::panes::surface::browser::browser_ids::BrowserIds;
 use crate::panes::surface::kinds::core::serials::Serials;
 use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
 use crate::shell::shell_state::ShellState;
-use layout::{Layout, Tab};
+use layout::Layout;
 use panehost::PaneHost;
 
 impl ShellState {
@@ -18,10 +18,6 @@ impl ShellState {
 
     pub(crate) fn space(&self) -> String {
         self.space.active()
-    }
-
-    pub(crate) fn showing(&self) -> Option<&Tab> {
-        self.history.layout().showing(&self.space.active())
     }
 
     pub(crate) fn titles(&self) -> Titles {

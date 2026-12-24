@@ -18,4 +18,16 @@ describe('describeSendFailure', () => {
     expect(text.final).toBe(final)
     expect(text.hint).not.toBe('')
   })
+
+  it.each(['agent_not_started', 'failed_dependency'] as const)(
+    'says why the agent never started for %s, before its row arrives',
+    (code) => {
+      const text = describeSendFailure({ code, error: 'This thread’s folder no longer exists: /x' })
+      expect(text).toEqual({
+        headline: 'Your message was not sent',
+        hint: 'This thread’s folder no longer exists: /x',
+        final: false,
+      })
+    },
+  )
 })

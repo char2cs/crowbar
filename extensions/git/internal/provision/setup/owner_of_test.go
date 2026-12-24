@@ -17,6 +17,16 @@ func (stubKeys) Parse(key string) (
 	return provisiongit.NewKeys().Parse(key)
 }
 
+func (stubKeys) Placed(
+	key string,
+	path *string,
+) (
+	owner lineage.Owner,
+	found bool,
+) {
+	return provisiongit.NewKeys().Placed(key, path)
+}
+
 func (stubKeys) Worktree(
 	root string,
 	path string,

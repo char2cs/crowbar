@@ -22,6 +22,7 @@ use crate::control::payload::PaneState;
 use crate::control::payload::PanelContext;
 use crate::control::payload::Params;
 use crate::control::payload::SlotItems;
+use crate::control::payload::WindowHeader;
 use crate::identity::ExtensionId;
 use crate::identity::PaneId;
 use crate::identity::SpaceId;
@@ -41,6 +42,8 @@ pub enum ShellFrame {
     },
     #[serde(rename = "pane.save")]
     Save,
+    #[serde(rename = "shell.pressed")]
+    ShellPressed,
     Response(RpcResponse),
     #[serde(rename = "extension.event")]
     ExtensionEvent {
@@ -125,6 +128,8 @@ pub enum ShellFrame {
         type_id: DisplayText,
         blob_key: DisplayText,
     },
+    #[serde(rename = "window.header")]
+    WindowHeader(WindowHeader),
 }
 
 #[cfg(test)]

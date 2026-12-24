@@ -7,6 +7,7 @@ import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
+import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 
 vi.mock('@/features/editor/documents/open/open-document', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -94,5 +95,33 @@ describe('Breadcrumb of a host document', () => {
       workspaceId: '',
       source: { authority: 'host', path: '/tmp/notes/a.md' },
     })
+  })
+})
+
+describe('Breadcrumb toolbar of a markdown source view', () => {
+  function renderSourceView() {
+    const bufferId = windowPaneStore.getState().bufferActions.openContent({
+      type: 'editor',
+      doc: workspaceRef('ws-a', 'docs/README.md'),
+      name: 'README.md',
+    })
+    useMarkdownViewStore.getState().setView(bufferId, 'source')
+    render(<Breadcrumb bufferId={bufferId} onFind={() => {}} showPath={false} />)
+  }
+  const glyphOf = (name: string) =>
+    screen.getByRole('button', { name }).querySelector('svg')?.innerHTML
+
+  it('names every icon button', () => {
+    renderSourceView()
+
+    for (const name of ['Preview', 'Find in file', 'View rich editor', 'Editor preferences']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('draws the preview and the rich editor with different glyphs', () => {
+    renderSourceView()
+
+    expect(glyphOf('Preview')).not.toBe(glyphOf('View rich editor'))
   })
 })

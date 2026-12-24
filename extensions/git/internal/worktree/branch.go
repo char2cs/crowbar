@@ -1,6 +1,7 @@
 package worktree
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -51,6 +52,62 @@ func (s *Service) OnRemote(
 		return false, err
 	}
 	return tracking || s.HasRemoteBranch(repo, branch), nil
+}
+
+func (s *Service) CaseTwin(
+	repo string,
+	branch string,
+) (
+	twin string,
+	err error,
+) {
+	for _, prefix := range []string{localRefPrefix, trackingRefPrefix} {
+		names, err := s.branchNames(repo, prefix)
+		if err != nil {
+			return "", err
+		}
+		if slices.Contains(names, branch) {
+			return "", nil
+		}
+		index := slices.IndexFunc(names, func(name string) bool { return strings.EqualFold(name, branch) })
+		if index >= 0 {
+			return names[index], nil
+		}
+	}
+	return "", nil
+}
+
+func (s *Service) branchNames(
+	repo string,
+	prefix string,
+) (
+	names []string,
+	err error,
+) {
+	result, err := s.require("list branch names", repo, 0, "for-each-ref", "--format=%(refname)", prefix)
+	if err != nil {
+		return nil, err
+	}
+	for line := range strings.SplitSeq(result.Stdout, "\n") {
+		if name, found := strings.CutPrefix(strings.TrimSpace(line), prefix); found {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+func (s *Service) requireDistinct(
+	repo string,
+	branch string,
+) error {
+	twin, err := s.CaseTwin(repo, branch)
+	if err != nil {
+		return fmt.Errorf("worktree: branch names: %w", err)
+	}
+	if twin == "" {
+		return nil
+	}
+	return &fault.BranchExistsError{Branch: branch, Cause: fmt.Errorf("%q differs only in case", twin)}
 }
 
 func (s *Service) refExists(

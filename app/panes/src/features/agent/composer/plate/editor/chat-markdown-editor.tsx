@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { layoutHeight } from '@/lib/styling/layout-size'
 import type { DragEvent, KeyboardEvent, RefObject } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
@@ -382,30 +381,6 @@ function useDraftBox(actions: Actions, persistAs: string | undefined) {
   }, [actions, editor, keepRewrite, load, persistAs])
 }
 
-function observeHeight(node: HTMLDivElement, onHeightChange: (height: number) => void) {
-  const report = () => {
-    const height = layoutHeight(node)
-    if (height > 0) onHeightChange(height)
-  }
-  report()
-  const observer = new ResizeObserver(report)
-  observer.observe(node)
-  return observer
-}
-
-function useHeightReporter(onHeightChange: ChatMarkdownEditorProps['onHeightChange']) {
-  const observerRef = useRef<ResizeObserver | null>(null)
-  return useCallback(
-    (node: HTMLDivElement | null) => {
-      observerRef.current?.disconnect()
-      observerRef.current = null
-      if (!node || !onHeightChange) return
-      observerRef.current = observeHeight(node, onHeightChange)
-    },
-    [onHeightChange],
-  )
-}
-
 export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
   const { locked = false, persistAs, ref } = props
   const documentRef = useRef(!!props.document)
@@ -420,12 +395,10 @@ export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
     return locked ? { ...handle, ...LOCKED_WRITES } : handle
   }, [actions, locked])
   useDraftBox(actions, persistAs)
-  const reportHeightFrom = useHeightReporter(props.onHeightChange)
 
   return (
     <Plate editor={editor} onChange={actions.handleChange} readOnly={locked}>
       <PlateContent
-        ref={reportHeightFrom}
         autoFocus={props.autoFocus && !IS_MOBILE}
         placeholder={props.placeholder}
         spellCheck={false}

@@ -1,10 +1,18 @@
 package problem
 
 import (
+	"cmp"
 	"errors"
+	"io/fs"
+	"strings"
 )
 
-const WorkAtRiskReason = "work-at-risk"
+const (
+	WorkAtRiskReason = "work-at-risk"
+	chainSeparator   = ": "
+	timedOut         = "Git took too long to answer."
+	unexplained      = "Git could not finish this. Crowbar's log says why."
+)
 
 type Error struct {
 	Kind     ErrorKind
@@ -37,6 +45,59 @@ func WorkAtRisk(counts string) Error {
 		return Refused(WorkAtRiskReason)
 	}
 	return Refused(WorkAtRiskReason + " " + counts)
+}
+
+func IsMissing(err error) bool {
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	return AsError(err).Kind == KindNotFound
+}
+
+func Readable(err error) string {
+	var explained interface {
+		error
+		Explain() string
+	}
+	if errors.As(err, &explained) {
+		return explained.Explain()
+	}
+	var guestErr Error
+	if errors.As(err, &guestErr) {
+		return said(guestErr)
+	}
+	if chain := err.Error(); !strings.Contains(chain, chainSeparator) {
+		return chain
+	}
+	return unexplained
+}
+
+func said(failure Error) string {
+	if failure.Kind == KindTimeout {
+		return timedOut
+	}
+	return cmp.Or(failure.Message, unexplained)
+}
+
+func GitSentence(output string) string {
+	for line := range strings.SplitSeq(output, "\n") {
+		if said, found := gitSaid(strings.TrimSpace(line)); found {
+			return said
+		}
+	}
+	first, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
+	return cmp.Or(first, unexplained)
+}
+
+func gitSaid(line string) (
+	said string,
+	found bool,
+) {
+	said, found = strings.CutPrefix(line, "fatal: ")
+	if found {
+		return said, true
+	}
+	return strings.CutPrefix(line, "error: ")
 }
 
 func AsError(err error) Error {

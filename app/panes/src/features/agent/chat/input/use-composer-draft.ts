@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import {
-  addPromptStash,
-  createPromptStash,
   loadPromptStashes,
   promptStashesSnapshot,
   savePromptStashes,
@@ -15,21 +13,12 @@ import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { useFileMention } from '@/features/agent/hooks/prompt-assist/use-file-mention'
 
-const MSG_STASH_FIRST = 'Stash or clear the current draft before restoring another one.'
+const MSG_STASH_FIRST = 'Clear the current draft before restoring a stashed one.'
 const MSG_RESTORE_SAVE = 'Could not update saved prompt stashes. The current draft was not changed.'
-const MSG_TOO_LARGE = 'This draft is too large to stash.'
-const MSG_STASH_SAVE = 'Could not save this prompt stash. The current draft was not changed.'
 
 function dropSavedStash(wsId: string, chatId: string, item: PromptStash): string | null {
   const remaining = loadPromptStashes(wsId, chatId).filter((candidate) => candidate.id !== item.id)
   return savePromptStashes(promptStashRegistry, wsId, chatId, remaining) ? null : MSG_RESTORE_SAVE
-}
-
-function saveDraftAsStash(wsId: string, chatId: string, markdown: string): string | null {
-  const item = createPromptStash(markdown)
-  if (!item) return MSG_TOO_LARGE
-  const next = addPromptStash(loadPromptStashes(wsId, chatId), item)
-  return savePromptStashes(promptStashRegistry, wsId, chatId, next) ? null : MSG_STASH_SAVE
 }
 
 interface EditorAccess {
@@ -67,7 +56,6 @@ interface StashFlowDeps {
   wsId: string
   chatId: string
   editor: EditorAccess
-  resetSlash: () => void
   resetHistory: () => void
 }
 
@@ -89,7 +77,7 @@ function usePromptStashes(wsId: string, chatId: string): PromptStash[] {
   )
 }
 
-function useStashFlow({ wsId, chatId, editor, resetSlash, resetHistory }: StashFlowDeps) {
+function useStashFlow({ wsId, chatId, editor, resetHistory }: StashFlowDeps) {
   const stashes = usePromptStashes(wsId, chatId)
   const { setPickerOpen, setError, ...notice } = useStashNotice()
 
@@ -104,25 +92,13 @@ function useStashFlow({ wsId, chatId, editor, resetSlash, resetHistory }: StashF
     resetHistory()
   }
 
-  const stashDraft = (markdown: string) => {
-    const failure = saveDraftAsStash(wsId, chatId, markdown)
-    if (failure) return setError(failure)
-    setPickerOpen(false)
-    setError('')
-    editor.clear()
-    resetSlash()
-    resetHistory()
-  }
-
-  const stashOrRestore = (markdown: string) => {
-    if (markdown.trim()) return stashDraft(markdown)
+  const openStashes = () => {
     if (stashes.length === 1) return restoreStash(stashes[0])
-    if (stashes.length === 0) return
     setError('')
     setPickerOpen(true)
   }
 
-  return { ...notice, setError, stashes, restoreStash, stashOrRestore }
+  return { ...notice, setError, stashes, restoreStash, openStashes }
 }
 
 interface DraftDeps {
@@ -141,7 +117,6 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     wsId,
     chatId,
     editor,
-    resetSlash: slash.reset,
     resetHistory: history.reset,
   })
 

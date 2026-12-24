@@ -30,6 +30,7 @@ function draw(
     selection?: 'single' | 'multiple'
     value?: FieldValue
     claimOpen?: () => false | { typed: boolean }
+    onDone?: (value: FieldValue) => void
   } = {},
 ) {
   const onChange = vi.fn()
@@ -43,6 +44,7 @@ function draw(
       target={target}
       onChange={onChange}
       claimOpen={over.claimOpen}
+      onDone={over.onDone ?? (() => {})}
     />,
   )
   return onChange
@@ -134,29 +136,33 @@ describe('SelectChip', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(expected)
   })
 
-  it('closes on Escape and hands the keyboard back to the chip, as the model picker does', async () => {
-    draw()
+  it('closes on Escape and hands on the value it still has', async () => {
+    const onDone = vi.fn()
+    draw({ value: 'a', onDone })
     await open()
     await waitFor(() => expect(document.activeElement).toBe(listbox()))
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    expect(document.activeElement).toBe(trigger())
+    expect(onDone).toHaveBeenCalledExactlyOnceWith('a', 'dismissed')
   })
 
-  it('closes after picking one of a single choice and keeps the keyboard on the chip', async () => {
-    draw()
+  it('closes after picking one of a single choice and hands on what was picked', async () => {
+    const onDone = vi.fn()
+    draw({ onDone })
     await open()
     await userEvent.click(screen.getByRole('option', { name: 'Beta' }))
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    expect(document.activeElement).toBe(trigger())
+    expect(onDone).toHaveBeenCalledExactlyOnceWith('b', 'picked')
   })
 
-  it('keeps the keyboard on the chip when a pick beats the list’s own focus', async () => {
-    draw()
+  it('keeps the keyboard where it was handed when a pick beats the list’s own focus', async () => {
+    render(<textarea aria-label="Message" />)
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    draw({ onDone: () => message.focus() })
     fireEvent.click(trigger())
     fireEvent.click(screen.getByRole('option', { name: 'Beta' }))
     await act(() => new Promise((frame) => window.requestAnimationFrame(frame)))
-    expect(document.activeElement).toBe(trigger())
+    expect(document.activeElement).toBe(message)
   })
 
   it('leaves the keyboard with what is being typed when an asked list arrives late', async () => {

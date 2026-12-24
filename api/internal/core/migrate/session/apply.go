@@ -193,6 +193,9 @@ func (s *Session) complete(
 	cp *savepoint.Checkpoints,
 	counts tally.Counts,
 ) error {
+	if err := s.opts.Flush(s.home.Root()); err != nil {
+		return s.fail(halt.StepFailed, current, fmt.Errorf("make the step durable: %w", err))
+	}
 	if current.Bumps() {
 		if err := durable.WriteLayout(s.home, current.To); err != nil {
 			return s.fail(halt.StepFailed, current, err)

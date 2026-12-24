@@ -76,6 +76,7 @@ windowstate.workspace = true
 [dev-dependencies]
 daemonapi = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
 settings = { workspace = true, features = ["fake"] }
 store = { workspace = true, features = ["fake"] }
 transport = { workspace = true, features = ["loopback"] }

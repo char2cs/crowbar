@@ -32,6 +32,7 @@ impl Sidebar {
         if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+        self.follow_arrival(project, time, cx);
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let mut regions: Vec<Region> = self
@@ -195,6 +196,174 @@ mod tests {
 
     fn thread_ids() -> impl Iterator<Item = String> {
         (0..MANY).map(|n| format!("t{n}"))
+    }
+
+    fn made(
+        recorder: &crate::test_support::Recorder,
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        rows: Vec<Row>,
+    ) {
+        recorder.make_current("new");
+        listed_in(recorder, sidebar, cx, rows);
+    }
+
+    fn met_at_start(
+        recorder: &crate::test_support::Recorder,
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) {
+        listed_in(recorder, sidebar, cx, threads(100));
+        sidebar.update(cx, |this, _| {
+            this.lists.arrivals = crate::panels::BySpace::default();
+        });
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        scroll_to(sidebar, cx, 0.0);
+    }
+
+    fn with_new(at: usize) -> Vec<Row> {
+        let mut rows = threads(100);
+        rows.insert(at, Row::new("new", RowKind::Chat, 1, "New"));
+        rows
+    }
+
+    fn in_view(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        id: &str,
+    ) -> bool {
+        sidebar.update(cx, |this, _| {
+            let project = this.data.active_project().expect("a space");
+            let view = this.scrolls.of_space(&project).bounds();
+            let row = this.row_bounds.of(&RowId::from(id));
+            row.is_some_and(|row| row.top() >= view.top() && row.bottom() <= view.bottom())
+        })
+    }
+
+    fn drawn(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        id: &str,
+    ) -> bool {
+        !built_among(sidebar, cx, std::iter::once(id.to_owned())).is_empty()
+    }
+
+    #[gpui::test]
+    fn a_thread_made_below_the_view_is_scrolled_into_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        made(&recorder, &sidebar, cx, with_new(100));
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
+        assert!(
+            drawn(&sidebar, cx, "t99"),
+            "it sits at the foot of the view"
+        );
+    }
+
+    #[gpui::test]
+    fn a_thread_made_above_the_view_is_scrolled_into_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        scroll_to(&sidebar, cx, 2000.0);
+        made(&recorder, &sidebar, cx, with_new(0));
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
+    }
+
+    #[gpui::test]
+    fn choosing_a_thread_that_was_already_listed_leaves_the_view(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        recorder.make_current("t90");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert!(drawn(&sidebar, cx, "t0"), "the view has not moved");
+        assert!(!drawn(&sidebar, cx, "t90"), "an old row is not chased");
+    }
+
+    #[gpui::test]
+    fn a_new_thread_is_followed_once_and_the_view_is_then_left(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        made(&recorder, &sidebar, cx, with_new(100));
+        scroll_to(&sidebar, cx, 0.0);
+        assert!(!drawn(&sidebar, cx, "new"), "the user's scroll holds");
+    }
+
+    #[gpui::test]
+    fn a_folder_made_below_the_view_is_scrolled_into_it_to_be_named(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        listed_in(&recorder, &sidebar, cx, with_new(100));
+        sidebar.update_in(cx, |this, window, cx| {
+            this.name_new_row((RowId::from("new"), "New folder"), window, cx);
+        });
+        cx.run_until_parked();
+        assert!(drawn(&sidebar, cx, "t99"), "the view is at the foot");
+        assert!(!drawn(&sidebar, cx, "t0"), "it moved to the new row");
+    }
+
+    #[gpui::test]
+    fn a_thread_made_in_a_folded_folder_unfolds_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        listed_in(
+            &recorder,
+            &sidebar,
+            cx,
+            vec![nested("box", RowKind::Folder, 0)],
+        );
+        sidebar.update(cx, |this, cx| {
+            this.lists.arrivals = crate::panels::BySpace::default();
+            this.toggle_fold(&RowId::from("box"), cx);
+        });
+        cx.run_until_parked();
+        let filled = vec![
+            nested("box", RowKind::Folder, 0),
+            Row::new("new", RowKind::Chat, 1, "New"),
+        ];
+        made(&recorder, &sidebar, cx, filled);
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
+    }
+
+    #[gpui::test]
+    fn a_row_listed_earlier_is_not_chased_when_it_is_chosen(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        listed_in(&recorder, &sidebar, cx, with_new(100));
+        let mut rows = with_new(100);
+        rows.push(Row::new("later", RowKind::Chat, 1, "Later"));
+        listed_in(&recorder, &sidebar, cx, rows.clone());
+        recorder.make_current("new");
+        listed_in(&recorder, &sidebar, cx, rows);
+        assert!(drawn(&sidebar, cx, "t0"), "the view has not moved");
+    }
+
+    #[gpui::test]
+    fn a_thread_made_far_down_in_a_folded_folder_ends_in_view(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let mut rows = threads(100);
+        rows.push(nested("box", RowKind::Folder, 1));
+        rows.extend((0..20).map(|n| Row::new(format!("k{n}"), RowKind::Chat, 2, "Kid")));
+        listed_in(&recorder, &sidebar, cx, rows.clone());
+        scroll_to(&sidebar, cx, 100.0 * 40.0);
+        let start = Instant::now();
+        let time = Rc::new(Cell::new(start));
+        let read = Rc::clone(&time);
+        sidebar.update(cx, |this, cx| {
+            this.clock = Rc::new(move || read.get());
+            this.lists.arrivals = crate::panels::BySpace::default();
+            this.toggle_fold(&RowId::from("box"), cx);
+        });
+        cx.run_until_parked();
+        time.set(start + Duration::from_secs(1));
+        cx.update(Window::simulate_next_frame);
+        cx.run_until_parked();
+        rows.push(Row::new("new", RowKind::Chat, 2, "New"));
+        made(&recorder, &sidebar, cx, rows);
+        time.set(start + Duration::from_secs(2));
+        cx.update(Window::simulate_next_frame);
+        cx.run_until_parked();
+        assert!(in_view(&sidebar, cx, "new"), "the row just made is in view");
     }
 
     #[gpui::test]

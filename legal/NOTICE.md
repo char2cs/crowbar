@@ -93,3 +93,14 @@ Licensed under the MIT License. `reflow.go` ports the resize reflow of `@xterm/x
 (`src/common/buffer/Buffer.ts`, `BufferReflow.ts`) to Go. `terminal-links.ts` ports the URL
 regex and URL check of `@xterm/addon-web-links` 0.12.0.
 Full license text: [`licenses/xtermjs-MIT.txt`](licenses/xtermjs-MIT.txt)
+
+## Rust source
+
+### gpui Metal shaders — `app/desktop/crates/platform/src/macos/corners`
+
+Copyright (c) the Zed Industries authors (https://github.com/zed-industries/zed)
+
+Licensed under the Apache License, Version 2.0. `continuous_corners.patch` quotes lines of
+`shaders.metal` from `gpui-pre-apple` 0.3.14 and is applied to them at launch, so corners are
+continuous (superellipse) instead of circular arcs.
+Full license text: [`licenses/gpui-Apache-2.0.txt`](licenses/gpui-Apache-2.0.txt)

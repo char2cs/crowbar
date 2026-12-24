@@ -72,6 +72,14 @@ describe('MergeCard', () => {
     expect(await screen.findByText('Conflicts with main — resolve them first.')).toBeTruthy()
   })
 
+  it('offers no merge into a parent that is on no branch and says so', () => {
+    mount({ parent: '', uncommitted: ['a.ts'] })
+    expect(screen.getByText('Merge')).toBeTruthy()
+    expect(screen.getByText('The parent checkout is not on a branch.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Create merge commit' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Commit 1 change' })).toBeTruthy()
+  })
+
   it('a merged branch shows only its title', () => {
     mount({ merged: true })
     expect(screen.getByText('Merged into main')).toBeTruthy()

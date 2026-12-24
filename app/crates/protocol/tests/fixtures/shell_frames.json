@@ -1,6 +1,7 @@
 [
   "{\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\"]}",
   "{\"kind\":\"chat.zoom\",\"percent\":120}",
+  "{\"kind\":\"shell.pressed\"}",
   "{\"kind\":\"agents.changed\"}",
   "{\"kind\":\"hosts\",\"hosts\":[{\"id\":\"h1\",\"name\":\"rigremote\",\"endpoint\":\"127.0.0.1:4747\"}]}",
   "{\"kind\":\"document.text\",\"text\":\"Title\\n\"}",
@@ -15,5 +16,6 @@
   "{\"kind\":\"slot.composer.actions\",\"items\":[{\"extensionId\":\"draw\",\"id\":\"draw.new\",\"label\":\"New drawing\",\"icon\":\"pencil\",\"enabled\":true,\"checked\":false,\"params\":{\"kind\":\"sketch\"}}]}",
   "{\"kind\":\"slot.attachment-types\",\"items\":[{\"extensionId\":\"draw\",\"id\":\"drawing\",\"title\":\"Drawing\",\"icon\":\"pencil\",\"mime\":[\"image/svg+xml\"],\"open\":\"draw.open\"}]}",
   "{\"kind\":\"slot.block-renderers\",\"items\":[{\"extensionId\":\"draw\",\"lang\":\"drawing\",\"entry\":\"ui/block.html\"}]}",
-  "{\"kind\":\"slot.composer.attach\",\"typeId\":\"drawing\",\"blobKey\":\"blob-1\"}"
+  "{\"kind\":\"slot.composer.attach\",\"typeId\":\"drawing\",\"blobKey\":\"blob-1\"}",
+  "{\"kind\":\"window.header\",\"inset\":38.5,\"height\":42.5,\"close\":false}"
 ]

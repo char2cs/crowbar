@@ -18,6 +18,8 @@ use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
 use crate::shell::shell_state::bridge::host::event::slot_requests::SlotRequests;
 
 type Hovers = Vec<(PaneId, bool)>;
+type Picks = Vec<(PaneId, browser::PageUpdate)>;
+type Addresses = Vec<(PaneId, String)>;
 
 const EXTENSION_SETTINGS: &str = "settings.extensions.";
 
@@ -65,7 +67,8 @@ impl ShellView {
             .into_iter()
             .filter_map(|(pane, hovered)| Some((PAGE_HOVER.get(usize::from(hovered))?, pane)));
         for (report, pane) in reports {
-            self.layout.update(cx, |view, cx| report(view, &pane, cx));
+            let view = self.layout_holding(&pane).clone();
+            view.update(cx, |view, cx| report(view, &pane, cx));
         }
     }
 
@@ -91,18 +94,18 @@ impl ShellView {
             dropped,
             slots,
             asked,
+            closes,
             ..
         } = outcome;
         self.serve_mounted(&mounted, (slots, documents), cx);
         self.store_pane_settings(settings);
-        self.finish_picks(picks, cx);
-        self.show_addresses(pages, cx);
-        self.report_hover(hover, cx);
+        self.serve_reports((picks, pages, hover), cx);
         self.follow_pages((focused, opens), cx);
         self.fit_modals(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
         self.post_page_calls(asked);
+        self.close_pips_of(&closes, cx);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
@@ -112,6 +115,16 @@ impl ShellView {
         }
         self.state.publish_tabs();
         self.run_deferred_agents(&loaded, cx);
+    }
+
+    fn serve_reports(
+        &mut self,
+        (picks, pages, hover): (Picks, Addresses, Hovers),
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.finish_picks(picks, cx);
+        self.show_addresses(pages, cx);
+        self.report_hover(hover, cx);
     }
 
     fn open_dropped(
@@ -168,18 +181,20 @@ impl ShellView {
         id: &CommandId,
         cx: &mut Context<'_, Self>,
     ) {
+        let seat = self.seat_of_pane(&sender);
+        self.state.take_seat(seat);
         if self.run_named_from(&sender, (id.as_str(), Params::default()), cx) {
             return;
         }
         self.focus_pages(vec![sender], cx);
         if let Some(command) = ShellCommand::parse(id.as_str()) {
-            send(&self.requests, ShellRequest::Command(command));
+            send(&self.requests, ShellRequest::Command(seat, command));
         }
         if let Some(slot) = keymap::project_slot_of_command(id.as_str()) {
             send(&self.requests, ShellRequest::SelectProject(slot));
         }
         if let Some(command) = keymap::ContextualCommand::parse(id.as_str()) {
-            send(&self.requests, ShellRequest::Contextual(command));
+            send(&self.requests, ShellRequest::Contextual(seat, command));
         }
         if let Some(extension) = settings_target(id.as_str()) {
             let request = ShellRequest::ExtensionSettings(extension.into());

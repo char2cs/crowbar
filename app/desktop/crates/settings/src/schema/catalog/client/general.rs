@@ -27,7 +27,7 @@ fn layout() -> Section {
             "Which tabs the strip lists: those of the current space, or every tab open on this client across all spaces and hosts",
             Control::select(
                 &[("project", "Current space"), ("all", "Everything on this client")],
-                ControlWidth::Compact,
+                ControlWidth::Default,
             ),
             "project",
         ))
@@ -70,6 +70,11 @@ mod tests {
             follows.and_then(|row| row.default.clone()),
             Some(Value::Bool(true))
         );
+        let list = page.rows().find(|row| row.key().as_str() == "tabListScope");
+        let Some(Control::Select { width, .. }) = list.map(Row::control) else {
+            panic!("the tab list is a select");
+        };
+        assert_eq!(*width, ControlWidth::Default, "its longest label fits");
         assert!(!layout().show_header);
         assert!(matches!(
             page.rows().next().map(Row::control),

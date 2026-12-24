@@ -68,7 +68,7 @@ impl EditorPanes {
     pub(crate) fn follow(
         &self,
         layout: &Layout,
-        space: &str,
+        focused: Option<&PaneId>,
     ) {
         let open: BTreeMap<PaneId, EditorTarget> = layout
             .tabs()
@@ -76,7 +76,6 @@ impl EditorPanes {
             .flat_map(Tab::pane_ids)
             .filter_map(|pane| Some((pane.clone(), EditorTarget::of(layout.pane(&pane)?)?)))
             .collect();
-        let focused = layout.showing(space).and_then(Tab::focused);
         let mut panes = self.panes.borrow_mut();
         let gone: Vec<String> = panes
             .iter()
@@ -341,7 +340,7 @@ mod tests {
                 Err(status) => documents.refusing(PATH, status),
             }
             let (panes, heard) = panes_over(&documents);
-            panes.follow(&layout_with(json!({"path": PATH, "fresh": fresh})), "");
+            panes.follow(&layout_with(json!({"path": PATH, "fresh": fresh})), None);
             assert_eq!(
                 landed(&panes, &heard),
                 expected,
@@ -357,7 +356,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         assert!(documents.reads().is_empty(), "no daemon to read from yet");
         documents.loading("c1");
         cx.update(|cx| panes.data_changed(cx));
@@ -377,7 +376,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         assert_eq!(landed(&panes, &heard), Landing::Quiet, "the tab stays");
         let pane = PaneId::new(PANE).unwrap();
         documents.holding(PATH, TEXT);
@@ -413,7 +412,7 @@ mod tests {
         cx: &'cx mut TestAppContext,
     ) -> Opened<'cx> {
         let (panes, heard) = panes_over(documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         landed(&panes, &heard);
         let (view, window) = shown_in(&panes, cx);
         window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
@@ -474,7 +473,7 @@ mod tests {
             &documents,
             Rc::new(|chat| (chat == "c1").then(|| "locked".to_owned())),
         );
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         assert_eq!(landed(&panes, &heard), Landing::Shown);
         let (view, window) = shown_in(&panes, cx);
         let has_keys = window.update(|window, cx| view.focus_handle(cx).is_focused(window));

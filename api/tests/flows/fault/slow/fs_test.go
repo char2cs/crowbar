@@ -29,7 +29,7 @@ func mountSlow(
 	pause := func(context.Context) { paused.Add(1) }
 	mounted, err := slow.NewFS(backing, pause).Mount(context.Background(), dir)
 	if errors.Is(err, slow.ErrFuseUnavailable) {
-		t.Skip("FUSE mounting is not available in this environment")
+		t.Skipf("FUSE mounting is not available in this environment: %v", err)
 	}
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, mounted.Unmount()) })

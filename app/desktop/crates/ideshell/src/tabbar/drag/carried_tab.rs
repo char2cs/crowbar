@@ -63,7 +63,7 @@ impl CarriedTab {
 impl RenderOnce for CarriedTab {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
         let Self { tab, seat } = self;
@@ -73,7 +73,7 @@ impl RenderOnce for CarriedTab {
         let key = SharedString::from(format!("strip-slide-{}", seat.pane.as_str()));
         let select = Rc::clone(&tab.actions.select);
         let element = tab
-            .element(cx, move |frame| wire(frame, seat, select))
+            .element(window, cx, move |frame| wire(frame, seat, select))
             .when(lifted, |tab| tab.opacity(LIFTED_OPACITY));
         match slide {
             Some((seat, offset)) => sliding(element, ((key, seat).into(), offset), cx),

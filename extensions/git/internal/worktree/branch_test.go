@@ -91,7 +91,7 @@ func TestBranchExistsPropagatesGitFailures(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply("fatal: broken")
 	}}
-	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{})
 	_, localErr := service.HasLocalBranch("/repo", "x")
 	_, onRemoteErr := service.OnRemote("/repo", "x")
 	requireKind[*fault.GitError](t, localErr)
@@ -135,7 +135,7 @@ func (c listCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.reply
 	}}
-	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{})
 	got, err := service.List("/repo")
 	if c.wantIs != "" {
 		requireErrorContains(t, err, c.wantIs)
@@ -223,7 +223,7 @@ func (c remoteBranchesCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	got, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).RemoteBranches("/repo", c.protected, c.imported)
+	got, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).RemoteBranches("/repo", c.protected, c.imported)
 	requireEqual(t, log.mentions("could not refresh origin"), c.wantWarn)
 	requireEqual(t, runner.subcommands()[:2], []string{
 		"fetch --prune origin",

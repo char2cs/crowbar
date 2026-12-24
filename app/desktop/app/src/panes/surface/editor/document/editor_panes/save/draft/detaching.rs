@@ -113,7 +113,7 @@ mod tests {
     ) {
         let (panes, _heard) = panes_over(documents);
         panes.spare_drafts(lost);
-        panes.follow(&layout::Layout::default(), "");
+        panes.follow(&layout::Layout::default(), None);
     }
 
     #[gpui::test]
@@ -158,7 +158,7 @@ mod tests {
         drop(typed_and_kept(&documents, cx));
         let (panes, _heard) = panes_over(&documents);
         panes.spare_every_draft();
-        panes.follow(&layout::Layout::default(), "");
+        panes.follow(&layout::Layout::default(), None);
         assert!(kept(&documents), "the start that could not read the layout");
         started_without_tabs(&documents, &[]);
         assert!(kept(&documents), "and a later one");
@@ -215,7 +215,7 @@ mod tests {
         if matches!(way, Departing::RestoredAndNotYetDrawn) {
             drop(typed_and_kept(documents, cx));
             let (panes, heard) = panes_over(documents);
-            panes.follow(&layout_in("c1", json!({"path": PATH})), "");
+            panes.follow(&layout_in("c1", json!({"path": PATH})), None);
             landed(&panes, &heard);
             return (panes, pane);
         }
@@ -233,7 +233,7 @@ mod tests {
         cx: &'cx mut TestAppContext,
     ) -> (Rc<EditorPanes>, &'cx mut VisualTestContext) {
         let (panes, _heard) = panes_over(documents);
-        panes.follow(&layout_with(json!({"untitled": true})), "");
+        panes.follow(&layout_with(json!({"untitled": true})), None);
         let (view, window) = shown_in(&panes, cx);
         window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
         window.simulate_input("hi");
@@ -261,7 +261,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> bool {
         if matches!(way, Departing::Discarded) {
-            panes.follow(&layout::Layout::default(), "");
+            panes.follow(&layout::Layout::default(), None);
             return false;
         }
         let leaving = std::slice::from_ref(pane);
@@ -270,7 +270,7 @@ mod tests {
             return false;
         }
         panes.let_go(leaving);
-        panes.follow(&layout::Layout::default(), "");
+        panes.follow(&layout::Layout::default(), None);
         true
     }
 

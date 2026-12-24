@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 vi.mock('@/features/hosts/lib/pairing/pairing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hosts/lib/pairing/pairing')>()),
@@ -78,6 +79,7 @@ describe('AddHostDialog', () => {
     ).toBeVisible()
     const address = screen.getByPlaceholderText('homelab.example.com or 1.2.3.4')
     expect(address).toHaveAccessibleDescription('Uses port 3737 unless you add one, like :4000.')
+    expectLiteralText(screen.getByPlaceholderText('homelab'))
   })
 
   it('stops the name at 64 characters instead of letting a longer one fail at the host', async () => {

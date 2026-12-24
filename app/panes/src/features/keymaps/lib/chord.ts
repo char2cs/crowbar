@@ -20,6 +20,7 @@ const KEY_LABELS: Record<string, string> = {
   arrowup: '↑',
   arrowdown: '↓',
   '\\': '\\',
+  enter: 'Enter',
 }
 
 function applyPart(result: ParsedChord, part: string): void {

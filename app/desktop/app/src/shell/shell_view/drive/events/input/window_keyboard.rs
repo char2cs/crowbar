@@ -10,6 +10,9 @@ impl ShellView {
         _: &mut Context<'_, Self>,
     ) {
         self.state.keyboard.press();
+        if let Err(error) = self.state.host().tell_pressed_outside() {
+            tracing::warn!(%error, "a page was not told of a press outside it");
+        }
     }
 
     pub(crate) fn on_shell_released(
@@ -28,7 +31,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.focus.is_focused(window) {
+        if self.root_focus(window).is_focused(window) {
             return self.state.keyboard.undo_press();
         }
         self.state.keyboard.release();
@@ -46,7 +49,17 @@ impl ShellView {
         self.on_window_activation(window, cx);
     }
 
-    pub(crate) fn on_window_activation(
+    pub(crate) fn on_reported_activation(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if ui::WindowActivity::has_just_changed(window, cx) {
+            self.on_window_activation(window, cx);
+        }
+    }
+
+    fn on_window_activation(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -58,6 +71,7 @@ impl ShellView {
         }
         self.notices
             .update(cx, |notices, cx| notices.follow_window(window, cx));
+        self.take_main_seat(window, cx);
         self.return_keyboard(window, cx);
     }
 
@@ -85,6 +99,21 @@ mod tests {
     use crate::shell::shell_view::test_support::{
         Opened, open_started_shell, own_keyboard_by_page, page_focuses, register_chat,
     };
+
+    fn told_of_presses(opened: &Opened) -> usize {
+        let calls = opened.mock.calls();
+        let told = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("shell.pressed"));
+        calls.iter().filter(told).count()
+    }
+
+    #[gpui::test]
+    fn a_press_outside_the_page_tells_it_so_without_taking_the_keyboard(cx: &mut TestAppContext) {
+        let mut opened = with_a_page_typing(cx);
+        let before = told_of_presses(&opened);
+        click_on(&mut opened, "sidebar-footer");
+        assert!(told_of_presses(&opened) > before, "told");
+        assert!(page_holds_keys(&mut opened), "still typing there");
+    }
 
     #[gpui::test]
     fn gpui_s_own_deactivation_leaves_the_keyboard_where_the_platform_reports_it(

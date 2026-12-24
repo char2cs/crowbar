@@ -15,6 +15,7 @@ import type { ThemeTokens } from '../theme/theme-tokens.js'
 import type { Breakpoint } from '../layout/breakpoint.js'
 import type { FileDrop } from '../payload/file-drop.js'
 import type { PairedHost } from '../payload/paired-host.js'
+import type { WindowHeader } from '../layout/window-header.js'
 import {
   MAX_STATE_BYTES,
   REQUEST_TIMEOUT_MS,
@@ -65,6 +66,11 @@ function settling(timer: ReturnType<typeof setTimeout>, pending: Pending): Pendi
 
 const encoder = new TextEncoder()
 
+function leaveFieldPressedOutside(): void {
+  const field = document.activeElement
+  if (field instanceof HTMLElement && field.dataset.blurOnShellPress !== undefined) field.blur()
+}
+
 const NO_PANEL_CONTEXT: PanelContext = Object.freeze({})
 
 const NO_SETTINGS: SettingValues = Object.freeze({})
@@ -83,6 +89,7 @@ export class PaneClient {
   private readonly events = new Map<string, EventSubscription>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
+  private readonly windowHeaders = new Set<Listener<WindowHeader>>()
   private readonly panelContexts = new StateFeed<PanelContext>()
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
@@ -229,6 +236,18 @@ export class PaneClient {
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
     return this.listen(this.fileDrops, listener)
+  }
+
+  onWindowHeader(listener: Listener<WindowHeader>): () => void {
+    return this.listen(this.windowHeaders, listener)
+  }
+
+  moveWindow(): void {
+    this.send({ kind: 'window.move' })
+  }
+
+  closeWindow(): void {
+    this.send({ kind: 'window.close' })
   }
 
   params(): PaneParams {
@@ -401,6 +420,7 @@ export class PaneClient {
     if (frame.kind === 'protocol.error')
       console.error('crowbar: the shell refused a frame', frame.message)
     if (frame.kind === 'pane.save') this.saves.forEach((listener) => listener())
+    if (frame.kind === 'shell.pressed') leaveFieldPressedOutside()
     if (frame.kind === 'theme') this.themes.set(frame.tokens)
     if (frame.kind === 'breakpoints') this.breakpoints.set(frame.cleared)
     if (frame.kind === 'chat.zoom') this.chatZooms.set(frame.percent)
@@ -413,6 +433,10 @@ export class PaneClient {
     if (frame.kind === 'panel.context' || frame.kind === 'panel.contextChange') {
       const { threadId, folderId } = frame
       this.panelContexts.set({ threadId, folderId })
+    }
+    if (frame.kind === 'window.header') {
+      const { inset, height, close } = frame
+      this.windowHeaders.forEach((listener) => listener({ inset, height, close }))
     }
     this.dispatchSlot(frame)
     if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)

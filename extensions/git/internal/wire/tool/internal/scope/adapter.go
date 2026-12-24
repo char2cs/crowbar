@@ -14,22 +14,27 @@ import (
 )
 
 const (
-	notCheckout = "review scope: %s is not a checkout"
-	baseFailed  = "review scope: base: %w"
-	filesFailed = "review scope: files: %w"
-	outlineFail = "review scope: outline: %w"
+	notCheckout   = "review scope: %s is not a checkout"
+	foldersFailed = "review scope: folders: %w"
+	baseFailed    = "review scope: base: %w"
+	filesFailed   = "review scope: files: %w"
+	outlineFail   = "review scope: outline: %w"
 )
 
 type Adapter struct {
-	Diff Diff
-	Refs arg.Refs
+	Diff    Diff
+	Refs    arg.Refs
+	Folders Folders
 }
 
-func (s Adapter) Scope(owner string) (
+func (s Adapter) Scope(
+	space string,
+	owner string,
+) (
 	scope filescope.Scope,
 	err error,
 ) {
-	dir, err := checkoutOf(owner)
+	dir, err := s.checkoutOf(space, owner)
 	if err != nil {
 		return filescope.Scope{}, err
 	}
@@ -48,11 +53,18 @@ func (s Adapter) Scope(owner string) (
 	return filescope.Scope{Base: base, Files: scopeFiles(files), Outline: scopeOutline(outline)}, nil
 }
 
-func checkoutOf(owner string) (
+func (s Adapter) checkoutOf(
+	space string,
+	owner string,
+) (
 	dir string,
 	err error,
 ) {
-	parsed, found := domainowner.ParseKey(owner)
+	path, err := s.pathOf(space, owner)
+	if err != nil {
+		return "", err
+	}
+	parsed, found := domainowner.ParsePlaced(owner, path)
 	switch {
 	case found && parsed.Kind == domainowner.KindWorktree:
 		return parsed.Path, nil
@@ -60,6 +72,25 @@ func checkoutOf(owner string) (
 		return parsed.Root, nil
 	}
 	return "", problem.Invalid(fmt.Sprintf(notCheckout, owner))
+}
+
+func (s Adapter) pathOf(
+	space string,
+	owner string,
+) (
+	path string,
+	err error,
+) {
+	listed, err := s.Folders.List(space)
+	if err != nil {
+		return "", fmt.Errorf(foldersFailed, err)
+	}
+	for _, folder := range listed {
+		if folder.Spec.Key == owner && folder.Spec.Path != nil {
+			return *folder.Spec.Path, nil
+		}
+	}
+	return "", nil
 }
 
 func scopeFiles(files []summary.Summary) (

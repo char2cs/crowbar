@@ -36,10 +36,10 @@ impl Layout {
                 tab_commands::add(self, id, title, space).map(none_removed)
             },
             Command::CloseTab { tab } => tab_commands::close(self, tab),
-            Command::RestoreTab { tab, index } => {
-                tab_commands::restore(self, *tab, index).map(none_removed)
-            },
+            Command::RestoreTab { tab } => tab_commands::restore(self, *tab).map(none_removed),
             Command::ActivateTab { tab } => tab_commands::activate(self, tab).map(none_removed),
+            Command::FloatTab { tab } => self.float(tab).map(none_removed),
+            Command::DockTab { tab } => self.dock(tab).map(none_removed),
             Command::MoveTab { tab, to_index } => {
                 tab_commands::move_to(self, tab, to_index).map(none_removed)
             },
@@ -52,9 +52,6 @@ impl Layout {
             sizing @ (Command::ResizeSplit { .. } | Command::ResetSplit { .. }) => {
                 tab_commands::size(self, sizing).map(none_removed)
             },
-            marking @ (Command::PreviewPane { .. } | Command::KeepPane { .. }) => {
-                preview_commands::execute(self, marking).map(none_removed)
-            },
             Command::AdoptSpace { tab, space } => {
                 tab_commands::adopt(self, tab, space).map(none_removed)
             },
@@ -63,7 +60,8 @@ impl Layout {
             | Command::PeekIde { .. }
             | Command::UnpeekIde { .. }
             | Command::ResizeChat { .. }
-            | Command::ShowIdeMenu { .. }) => {
+            | Command::ShowIdeMenu { .. }
+            | Command::SurfacePane { .. }) => {
                 view_commands::execute(self, viewing).map(none_removed)
             },
             pane_command => self.execute_pane(pane_command),
@@ -106,6 +104,9 @@ impl Layout {
             Command::SwapPanes { a, b } => pane_commands::swap(self, &a, &b).map(none_removed),
             content @ (Command::SetPaneState { .. } | Command::SetPaneParams { .. }) => {
                 pane_commands::set_content(self, content).map(none_removed)
+            },
+            marking @ (Command::PreviewPane { .. } | Command::KeepPane { .. }) => {
+                preview_commands::execute(self, marking).map(none_removed)
             },
             composing => composer_commands::execute(self, composing).map(none_removed),
         }

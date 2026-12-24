@@ -91,10 +91,10 @@ fn shimmer(
 impl RenderOnce for Skeleton {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let alpha = match theme.appearance() {
             Appearance::Light => LIGHT_HIGHLIGHT,
             Appearance::Dark => DARK_HIGHLIGHT,

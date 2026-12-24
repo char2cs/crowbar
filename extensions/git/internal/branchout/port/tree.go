@@ -14,4 +14,11 @@ type Tree interface {
 		repo string,
 		path string,
 	)
+	CaseTwin(
+		repo string,
+		branch string,
+	) (
+		twin string,
+		err error,
+	)
 }

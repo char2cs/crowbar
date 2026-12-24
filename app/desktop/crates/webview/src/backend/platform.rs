@@ -9,15 +9,19 @@ use crate::backend::view_driver::view_cutout::ViewCutout;
 use crate::backend::view_driver::view_focus::ViewFocus;
 use crate::backend::view_driver::view_layout::ViewLayout;
 use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
+use crate::backend::view_driver::view_parent::ViewParent;
 use crate::backend::view_driver::view_probe::ViewProbe;
+use crate::backend::view_driver::view_window::ViewWindow;
 
 pub trait Platform:
     ViewLifecycle
+    + ViewParent
     + ViewLayout
     + ViewCutout
     + PageControl
     + ViewProbe
     + ViewFocus
+    + ViewWindow
     + ViewCapture
     + BrowsingData
     + DesktopSettings

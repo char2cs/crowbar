@@ -37,7 +37,7 @@ export function ActionChip({
   const label = chip.tooltip ?? chipText(chip)
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       className="chip review"
       aria-label={label}
       tooltip={chip.tooltip}

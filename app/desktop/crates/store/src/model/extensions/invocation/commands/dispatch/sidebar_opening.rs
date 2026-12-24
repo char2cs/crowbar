@@ -25,6 +25,7 @@ impl SidebarCommands {
 
 #[cfg(all(test, feature = "fake"))]
 mod tests {
+    use crate::model::live::Follower;
     use sidebar::RowId;
 
     use crate::extensions::RowOpening;
@@ -45,7 +46,7 @@ mod tests {
         let data = local_store(1);
         data.list_projects(&["p"]);
         data.list_extension_folder(("p", "f"), (CONTRIBUTIONS, &records(state)));
-        let commands = data.commands();
+        let commands = data.commands(Follower::MAIN);
         let opening = commands.row_opening((&RowId::from("f"), "git", "git.m"));
         (
             matches!(opening, Ok(RowOpening::Modal(_))),

@@ -4,9 +4,11 @@ use keymap::ShellCommand;
 use layout::Command;
 use sidebar::{Mode, Sink as _, SpaceList as _};
 
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 mod dialogs;
+mod main_seat;
 mod new_chat_event;
 mod new_chats;
 use crate::panes::strip::tracking::focus::group_focus;
@@ -51,34 +53,36 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.behind_gate(command, cx) || self.take_for_new_thread(command, window, cx) {
+        let held = self.sent_to_main(command, window) || self.behind_gate(command, cx);
+        if held || self.take_for_new_thread(command, window, cx) {
             return;
         }
+        let seat = self.seat_of_window(window);
         match command {
-            ShellCommand::ToggleEditor => self.toggle_editor(cx),
+            ShellCommand::ToggleEditor => self.toggle_editor(seat, cx),
             ShellCommand::ToggleSidebar => {
-                self.sidebar
+                self.sidebar_of(seat)
                     .update(cx, |sidebar, cx| sidebar.toggle(window, cx));
             },
-            ShellCommand::SidebarChats => self.set_sidebar_mode(Mode::Chats, cx),
-            ShellCommand::SidebarFiles => self.set_sidebar_mode(Mode::Files, cx),
-            ShellCommand::CloseTab => self.close_focused(cx),
+            ShellCommand::SidebarChats => self.set_sidebar_mode((seat, Mode::Chats), cx),
+            ShellCommand::SidebarFiles => self.set_sidebar_mode((seat, Mode::Files), cx),
+            ShellCommand::CloseTab => self.close_focused(seat, cx),
             ShellCommand::ReopenClosedTab => self.reopen_closed_tab(cx),
             ShellCommand::NewTerminal => self.new_terminal(window, cx),
-            ShellCommand::NewBrowser => self.new_browser(cx),
-            ShellCommand::NewFile => self.new_file(cx),
+            ShellCommand::NewBrowser => self.new_browser(seat, cx),
+            ShellCommand::NewFile => self.new_file(seat, cx),
             ShellCommand::OpenFile => self.open_file_from_disk(window, cx),
-            ShellCommand::ToggleConsole => self.toggle_console(cx),
+            ShellCommand::ToggleConsole => self.toggle_console(seat, cx),
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
             ShellCommand::NewTab => self.new_tab(window, cx),
             ShellCommand::DismissNewThread => self.dismiss_modal(window, cx),
-            ShellCommand::NewChat => self.new_chat(window, cx),
-            ShellCommand::NewChatTerminal => self.new_terminal_chat(window, cx),
-            ShellCommand::FocusPaneLeft => self.focus_towards(Direction::Left, cx),
-            ShellCommand::FocusPaneRight => self.focus_towards(Direction::Right, cx),
-            ShellCommand::FocusPaneUp => self.focus_towards(Direction::Up, cx),
-            ShellCommand::FocusPaneDown => self.focus_towards(Direction::Down, cx),
+            ShellCommand::NewChat => self.new_chat((seat, window), cx),
+            ShellCommand::NewChatTerminal => self.new_terminal_chat((seat, window), cx),
+            ShellCommand::FocusPaneLeft => self.focus_towards((seat, Direction::Left), cx),
+            ShellCommand::FocusPaneRight => self.focus_towards((seat, Direction::Right), cx),
+            ShellCommand::FocusPaneUp => self.focus_towards((seat, Direction::Up), cx),
+            ShellCommand::FocusPaneDown => self.focus_towards((seat, Direction::Down), cx),
             ShellCommand::SaveAll => self.request_saves(&self.state.dirty().all()),
             ShellCommand::ZoomChatIn | ShellCommand::ZoomChatOut | ShellCommand::ZoomChatReset => {
                 self.state.zoom_chat(command);
@@ -106,14 +110,14 @@ impl ShellView {
         if self.gated(cx) {
             return;
         }
-        let view = self.data.view();
+        let view = self.data.view(store::Follower::MAIN);
         let projects = view.projects();
         let Some(project) = project_at(&projects, slot) else {
             return;
         };
         if let Err(error) = self
             .data
-            .commands()
+            .commands(store::Follower::MAIN)
             .dispatch(sidebar::Command::SelectProject(project.id.clone()))
         {
             tracing::warn!(%error, "the project switch was refused");
@@ -122,10 +126,10 @@ impl ShellView {
 
     fn focus_towards(
         &mut self,
-        direction: Direction,
+        (seat, direction): (Seat, Direction),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(tab) = self.state.showing() else {
+        let Some(tab) = self.state.showing_in(seat) else {
             return;
         };
         let Some(from) = tab.focused() else {
@@ -140,21 +144,22 @@ impl ShellView {
 
     fn set_sidebar_mode(
         &mut self,
-        mode: Mode,
+        (seat, mode): (Seat, Mode),
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar
+        self.sidebar_of(seat)
             .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
     }
 
     fn close_focused(
         &mut self,
+        seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        let view = self.layout.read(cx);
+        let view = self.layout_of(seat).read(cx);
         let closing = self
             .state
-            .showing()
+            .showing_in(seat)
             .and_then(|tab| group_focus::close_command(tab, |pane| view.ide_shown(pane)));
         if let Some(command) = closing {
             self.apply_guarded(vec![command], cx);
@@ -259,7 +264,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_pane_stage_moves_by_the_rail_without_resizing(cx: &mut TestAppContext) {
+    fn the_pane_stage_gives_the_rail_its_width_and_stays_in_the_window(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
         opened.window.run_until_parked();
         opened
@@ -275,8 +280,9 @@ mod tests {
         opened.window.simulate_click(button.center(), nowhere);
         opened.window.run_until_parked();
         let after = stage(&mut opened);
-        assert_eq!(after.size, before.size, "never resized");
         assert_eq!(after.origin.x - before.origin.x, gpui::px(110.0));
+        assert_eq!(after.right(), before.right(), "nothing leaves the window");
+        assert_eq!(after.size.height, before.size.height);
         assert_eq!(after.origin.y, before.origin.y);
     }
 

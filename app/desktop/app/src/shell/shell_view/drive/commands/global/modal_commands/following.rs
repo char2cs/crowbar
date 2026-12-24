@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
 use serde_json::Value;
 
-use crate::panes::strip::tracking::focus::focused_chat::focused_chat_pane;
+use crate::panes::strip::tracking::focus::focused_chat::{chat_pane, focused_chat};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -14,11 +14,18 @@ impl ShellView {
         let Some(then) = then else {
             return;
         };
-        let pane = focused_chat_pane(self.state.layout(), &self.state.space());
+        let layout = self.state.layout();
+        let chat = focused_chat(layout, &self.state.space());
+        let pane = chat.as_ref().and_then(|chat| chat_pane(layout, chat));
         let pane = pane.as_ref().map(protocol::PaneId::as_str);
-        if let Some(outcome) = self.data.follow_dialog(asked, pane, &then) {
-            self.on_data_outcome(outcome, window, cx);
-        }
+        let Some(outcome) = self.data.follow_dialog(asked, pane, &then) else {
+            return;
+        };
+        let origin = store::Origin {
+            window: store::Follower::MAIN,
+            thread: chat,
+        };
+        self.run_asked_from(&origin, outcome, (window, cx));
     }
 }
 
@@ -35,7 +42,10 @@ mod tests {
         click_item, in_a_chat, open, open_pane, page, page_says, records, seeded, sidebar_mode,
         toasts,
     };
-    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, panes_of, register_chat};
+    use crate::shell::shell_view::pips::test_support::float;
+    use crate::shell::shell_view::test_support::{
+        Opened, SPACE, listed, panes_of, register_chat, tab_of,
+    };
     use crate::system::test_support::{DW_BOARD, GIT_REVIEW};
 
     fn close_with(
@@ -187,6 +197,30 @@ mod tests {
             assert_eq!(toasts(&opened), before, "{then}");
             assert_eq!(open_pane(&opened), None, "{then}");
         }
+    }
+
+    #[gpui::test]
+    fn a_dialog_s_follow_up_stays_in_the_main_window_after_the_user_moved_on(
+        cx: &mut TestAppContext
+    ) {
+        let (then, happened) = CASES[1];
+        let mut opened = offering(cx, then);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            crate::system::test_support::open_chat(&mut shell.state, "t2");
+            shell.refresh(cx);
+        });
+        let tab = tab_of(&mut opened, "t2");
+        let mut pip = float(&mut opened, tab);
+        seeded(&mut opened, &records("enabled", "running"));
+        click_item(&mut opened, "git.discard");
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        let result = ModalResult {
+            then: Some(serde_json::from_str(then).unwrap()),
+            ..ModalResult::default()
+        };
+        page_says(&mut opened, (&page(), Some(result)));
+        assert!(happened(&opened), "{then}");
     }
 
     #[gpui::test]

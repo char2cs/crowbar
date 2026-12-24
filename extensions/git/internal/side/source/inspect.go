@@ -15,6 +15,7 @@ const (
 	rawFlag         = "--raw"
 	fullHashFlag    = "--no-abbrev"
 	TextFlag        = "--text"
+	NoTextconvFlag  = "--no-textconv"
 	NoPrefixFlag    = "--no-prefix"
 	FullContext     = "-U2000000"
 	PathsFollow     = "--"

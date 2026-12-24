@@ -8,7 +8,8 @@ mod test_support;
 pub use backend::{
     AlertAsking, BrowsingData, CaretBlink, CaretReport, ChosenButton, ChosenEntry, ChosenFiles,
     ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, MotionReport, PageControl,
-    Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewProbe,
+    Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewParent, ViewProbe,
+    ViewWindow,
 };
 pub use dialog::alert::{AlertButton, AlertRequest, AlertRole};
 pub use dialog::chooser::{ChoiceKind, FileChoice, FileFilter};

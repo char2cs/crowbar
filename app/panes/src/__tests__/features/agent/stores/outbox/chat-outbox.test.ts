@@ -365,6 +365,21 @@ describe('chat outbox', () => {
     expect(stashed()).toEqual([])
   })
 
+  it.each([
+    ['its folder is gone', 422, 'agent_not_started' as const],
+    ['its program is missing', 424, 'failed_dependency' as const],
+  ])('leaves a start that failed because %s to the transcript', async (_, status, code) => {
+    seedFeed('c1', [])
+    submit.mockRejectedValueOnce(new ApiError('said by the transcript', status, code))
+    send('one')
+    await flush()
+    expect(reported).not.toHaveBeenCalled()
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt(sentId(0), 'one'), l.settle(sentId(0), false, 'not_started')])
+    expect(outbox()).toEqual([])
+    expect(reported).not.toHaveBeenCalled()
+  })
+
   it('sends the prompts queued behind one the daemon refused', async () => {
     busy()
     submit.mockRejectedValueOnce(new ApiError('no provider: unprocessable entity', 422))

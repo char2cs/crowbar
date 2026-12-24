@@ -66,8 +66,12 @@ mod tests {
         cx: &mut TestAppContext,
         (icon, fallback): (SpaceIcon, Mark),
     ) -> f32 {
-        let bounds = measure(cx, move |_, cx| {
-            preview(&icon, &fallback, &Theme::of(cx).palette(Surface::Window))
+        let bounds = measure(cx, move |window, cx| {
+            preview(
+                &icon,
+                &fallback,
+                &Theme::of(window, cx).palette(Surface::Window),
+            )
         });
         f32::from(bounds.size.height)
     }
@@ -78,8 +82,8 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../gradient/assets/sand-bg.png"
         );
-        let cx = mount(cx, |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Window);
+        let cx = mount(cx, |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Window);
             preview(&SpaceIcon::Image(LOGO.into()), &Mark::Fallback, palette)
         });
         cx.simulate_scale_factor_change(1.0);

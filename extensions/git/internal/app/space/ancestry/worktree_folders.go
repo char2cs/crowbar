@@ -73,49 +73,51 @@ func (f worktreeFolders) viewOf(
 	index := slices.IndexFunc(listed, func(candidate spec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
-	owner, owned := folderowner.ParseKey(key)
-	if index < 0 || !owned {
+	if index < 0 {
 		return changefolder.Folder{}, false, nil
 	}
 	item := listed[index].Spec
-	view = changefolder.Folder{
-		Key:     key,
-		Kind:    changefolder.Kind(owner.Kind),
-		Merging: item.State.Phase == spec.PhaseBusy,
-	}
+	view = changefolder.Folder{Key: key, Merging: item.State.Phase == spec.PhaseBusy}
 	if item.Path != nil {
 		view.Path = *item.Path
 	}
-	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
+	owner, owned := folderowner.ParsePlaced(key, view.Path)
+	if !owned {
+		return changefolder.Folder{}, false, nil
+	}
+	view.Kind = changefolder.Kind(owner.Kind)
+	at, err := f.checkoutOf(owner, view.Path)
+	if err != nil {
 		return changefolder.Folder{}, false, err
 	}
+	view.Branch, view.Head = at.Branch, at.Head
 	if view.Locked, err = f.locks.Locked(key); err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: lock of %s: %w", key, err)
 	}
 	return view, true, nil
 }
 
-func (f worktreeFolders) branchOf(
+func (f worktreeFolders) checkoutOf(
 	owner folderowner.Owner,
 	path string,
 ) (
-	branch string,
+	found checkout.Entry,
 	err error,
 ) {
 	if owner.Kind == folderowner.KindPlaceholder {
-		return owner.Branch, nil
+		return checkout.Entry{Branch: owner.Branch}, nil
 	}
 	entries, err := f.worktrees.List(owner.Root)
 	if err != nil {
-		return "", fmt.Errorf("app: list worktrees of %s: %w", owner.Root, err)
+		return checkout.Entry{}, fmt.Errorf("app: list worktrees of %s: %w", owner.Root, err)
 	}
 	at := slices.IndexFunc(entries, func(entry checkout.Entry) bool {
 		return entry.Path == path
 	})
 	if at < 0 {
-		return "", nil
+		return checkout.Entry{}, nil
 	}
-	return entries[at].Branch, nil
+	return entries[at], nil
 }
 
 func ancestorsOf(

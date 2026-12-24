@@ -3,6 +3,8 @@ import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import { MenuRow } from '@/features/agent/controls/menu-row'
+import { slotGlyphOf } from '@/features/agent/composer/slot/slot-icon'
+import { cn } from '@/lib/styling/class-names'
 
 function matching(choices: SlotChoice[], query: string): SlotChoice[] {
   const needle = query.trim().toLowerCase()
@@ -12,6 +14,14 @@ function matching(choices: SlotChoice[], query: string): SlotChoice[] {
 function reveal(list: Element, at: number) {
   const row = list.querySelectorAll('[role="option"]:enabled')[at]
   row?.scrollIntoView?.({ block: 'nearest' })
+}
+
+const GLYPH_PX = 12
+
+function glyphOf(name: string | undefined) {
+  if (!name) return undefined
+  const { Icon, tint } = slotGlyphOf(name)
+  return <Icon size={GLYPH_PX} className={cn('shrink-0', tint)} />
 }
 
 function useHighlight(shown: SlotChoice[], pick: (choice: SlotChoice) => void) {
@@ -56,6 +66,7 @@ function Choice({
         aria-selected={ticked}
         disabled={!choice.enabled}
         ticked={ticked}
+        glyph={glyphOf(choice.icon)}
         highlighted={choice === highlight.current}
         onMouseEnter={() => highlight.point(choice)}
         onFocus={() => highlight.point(choice)}

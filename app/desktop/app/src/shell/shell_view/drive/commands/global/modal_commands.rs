@@ -26,7 +26,10 @@ impl ShellView {
         else {
             return;
         };
-        let opening = self.data.commands().row_opening((row, extension, action));
+        let opening = self
+            .data
+            .commands(store::Follower::MAIN)
+            .row_opening((row, extension, action));
         match opening {
             Err(error) => {
                 self.show_refusal(format!("Failed to run {action}"), error.to_string(), cx);
@@ -35,11 +38,11 @@ impl ShellView {
             Ok(RowOpening::Modal(opening)) => self.open_declared_modal(row, &opening, (window, cx)),
             Ok(RowOpening::NewThread(draft)) => self.open_new_thread(&draft, window, cx),
             Ok(RowOpening::IdeTab(tab)) => {
-                self.run_follow_up(followed_tab(extension, tab), cx);
+                self.run_follow_up(followed_tab(extension, tab), window, cx);
             },
             Ok(RowOpening::Sidebar(panel)) => {
                 let panel = sidebar::ExtensionPanel::new(extension.clone(), panel);
-                self.run_follow_up(store::Outcome::ShowPanel(panel), cx);
+                self.run_follow_up(store::Outcome::ShowPanel(panel), window, cx);
             },
             Ok(RowOpening::Held) => self.hold_row_item((row, extension, action), cx),
         }
@@ -50,7 +53,11 @@ impl ShellView {
         command: &Command,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Err(error) = self.data.commands().dispatch(command.clone()) {
+        if let Err(error) = self
+            .data
+            .commands(store::Follower::MAIN)
+            .dispatch(command.clone())
+        {
             self.show_refusal("Failed to run the item".to_owned(), error.to_string(), cx);
         }
     }

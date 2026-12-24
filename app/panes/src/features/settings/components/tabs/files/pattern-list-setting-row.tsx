@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { getDefaultSetting, useSettingsStore } from '@/features/settings/stores/settings-store'
 import { cn } from '@/lib/styling/class-names'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 type PatternSetting = 'hiddenFilePatterns' | 'hiddenDirectoryPatterns'
 
@@ -43,6 +44,7 @@ export function PatternListSettingRow({ setting, label, placeholder }: PatternLi
       canReset={patterns.join(',') !== defaults.join(',')}
     >
       <textarea
+        {...LITERAL_TEXT}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onBlur={commit}

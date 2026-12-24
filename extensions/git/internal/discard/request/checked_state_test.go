@@ -11,3 +11,9 @@ func TestCheckedJSONMarksARetryAsChecked(t *testing.T) {
 		t.Fatal("CheckedJSON retry is not unchecked")
 	}
 }
+
+func TestARetryAfterAFailedRemovalIsCheckedAgain(t *testing.T) {
+	if (request.Request{RetryState: request.RecheckJSON}).Unchecked() {
+		t.Fatal("RecheckJSON retry skips the check")
+	}
+}

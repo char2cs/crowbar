@@ -113,6 +113,27 @@ describe('startDraftThread', () => {
     expect(pane()?.chatId).toBe(id)
   })
 
+  it('places the pane where the prompt asked as the new thread takes it', async () => {
+    await start({ placement: 'pip' })
+
+    expect(pane()).toMatchObject({ chatId: sentId(), placement: 'pip' })
+  })
+
+  it('leaves a pane bound for picture-in-picture on its draft until the thread exists', async () => {
+    const answer = deferred<unknown>()
+    calls.apiFetch.mockReturnValue(answer.promise)
+    const started = start({ placement: 'pip' })
+
+    await vi.waitFor(() => expect(calls.apiFetch).toHaveBeenCalled())
+    expect(pane()?.chatId).toBe('draft-1')
+    expect(pane()?.placement).toBeUndefined()
+
+    answer.reject(new Error('refused'))
+    await started
+    expect(pane()?.chatId).toBe('draft-1')
+    expect(pane()?.placement).toBeUndefined()
+  })
+
   it('takes the pane back to its draft when the create is refused', async () => {
     calls.apiFetch.mockRejectedValue(new Error('refused'))
 

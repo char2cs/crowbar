@@ -41,3 +41,16 @@ func TestKeysWorktreeBuildsTheOwnerKey(t *testing.T) {
 		t.Fatalf("key = %q", got)
 	}
 }
+
+func TestKeysPlacedCountsABranchRowWithAPathAsAWorktree(t *testing.T) {
+	keys := wire.NewDeps(wire.Ports{}).Keys
+	path, empty := "/work/wt", ""
+	got, _ := keys.Placed("repo:/work/app/branch:dev", &path)
+	if want := (lineage.Owner{Kind: lineage.KindWorktree, Root: "/work/app", Path: path, Branch: "dev"}); got != want {
+		t.Fatalf("placed = %+v, want %+v", got, want)
+	}
+	got, _ = keys.Placed("repo:/work/app/branch:dev", &empty)
+	if got.Kind != lineage.KindPlaceholder {
+		t.Fatalf("placed with an empty path = %+v", got)
+	}
+}

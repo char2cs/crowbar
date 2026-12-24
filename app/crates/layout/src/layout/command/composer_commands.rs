@@ -14,7 +14,14 @@ pub(crate) fn execute(
     match command {
         Command::Compose { space, instance } => compose(layout, space, instance),
         Command::Discard { pane } => take(layout, &pane).map(drop),
-        Command::OpenComposed { pane, tab } => open(layout, &pane, tab),
+        Command::OpenComposed {
+            pane,
+            tab,
+            floating,
+        } => {
+            layout.floating.extend(floating.then_some(tab));
+            open(layout, &pane, tab)
+        },
         _ => Ok(()),
     }
 }
@@ -155,6 +162,7 @@ mod tests {
         let into = |tab| Command::OpenComposed {
             pane: id("n"),
             tab: TabId(tab),
+            floating: false,
         };
         assert_eq!(layout.apply(into(2)), Err(Error::DuplicateTab(TabId(2))));
         assert_eq!(current(&layout, "p1"), Some(id("n")), "refused: kept");
@@ -167,6 +175,33 @@ mod tests {
         assert_eq!(layout.pane(&id("n")).map(|p| &p.params), Some(&sent));
         assert_eq!(current(&layout, "p1"), None, "no longer a composer");
         assert_eq!(layout.apply(into(8)), Err(Error::PaneNotFound(id("n"))));
+    }
+
+    fn floated(tab: u64) -> Command {
+        Command::OpenComposed {
+            pane: id("n"),
+            tab: TabId(tab),
+            floating: true,
+        }
+    }
+
+    #[test]
+    fn a_composer_sent_into_a_floating_tab_leaves_the_window_as_it_was() {
+        let cases = [("", Some(TabId(2))), ("p1", None)];
+        for (space, expected) in cases {
+            let mut layout = sample();
+            layout.apply(compose(space, chat("n", "draft-1"))).unwrap();
+            let before = layout.clone();
+            let taken = Err(Error::DuplicateTab(TabId(2)));
+            assert_eq!(layout.apply(floated(2)), taken);
+            assert_eq!(layout, before, "{space:?}: refused");
+            layout.apply(floated(7)).unwrap();
+            layout.validate().unwrap();
+            assert!(layout.is_floating(TabId(7)), "{space:?}: floating");
+            assert_eq!(layout.tab_of(&id("n")).map(Tab::id), Some(TabId(7)));
+            let showing = layout.showing(space).map(Tab::id);
+            assert_eq!(showing, expected, "{space:?}: window untouched");
+        }
     }
 
     #[test]

@@ -1,12 +1,12 @@
 use std::path::Path;
 
 use browser::PageUrl;
-use panehost::{HostEvent, Inbound, LayoutSnapshot, Overlays, PaneKinds, VisiblePane};
+use panehost::{HostEvent, Inbound, LayoutSnapshot, PaneKinds, PaneWindow};
 use protocol::PaneId;
-use webview::ParentWindow;
 
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::page::page_document::page_document;
+use crate::shell::shell_state::seat::FloatingWindows;
 use layout::Command;
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
@@ -16,18 +16,23 @@ use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
 impl ShellState {
     pub(crate) fn sync(
         &mut self,
-        parent: ParentWindow,
-        (visible, kinds): (Vec<VisiblePane>, &dyn PaneKinds),
-        overlays: Overlays,
+        (main, floating): (PaneWindow, FloatingWindows),
+        kinds: &dyn PaneKinds,
     ) -> Outcome {
-        self.keyboard.leave_unshown_panel(&visible);
-        let spared = overlays.spared.as_ref();
+        let (key, others) = self.key_window(main.with_look(self.look.clone()), floating);
+        let windows = std::iter::once(&key).chain(&others);
+        self.keyboard
+            .leave_unshown_panel(windows.flat_map(|window| window.visible.iter()));
+        let spared = key.overlays.spared.as_ref();
         let focus = spared.or_else(|| self.showing().and_then(layout::Tab::focused));
         let focus = focus.cloned();
-        let snapshot = LayoutSnapshot::from_layout(self.history.layout(), parent, visible)
+        let snapshot = others.into_iter().fold(
+            LayoutSnapshot::from_layout(self.history.layout(), key),
+            LayoutSnapshot::with_window,
+        );
+        let snapshot = snapshot
             .with_focus(focus)
             .with_keyboard(self.keyboard.held())
-            .with_overlays(overlays)
             .with_kinds(kinds);
         let report = self.host.sync(&snapshot);
         if let Some(error) = report.failure {
@@ -104,6 +109,7 @@ impl ShellState {
             HostEvent::BrowserPage { pane, update } => self.note_page(pane, update, outcome),
             HostEvent::PointerMoved { pane, x, y } => outcome.pointer = Some((pane, x, y)),
             HostEvent::FilesDropped { pane, paths } => outcome.dropped.push((pane, paths)),
+            HostEvent::WindowCloseAsked { pane } => outcome.closes.push(pane),
             report => note_report(report, outcome),
         }
     }
@@ -223,7 +229,7 @@ mod tests {
     use panehost::IpcMessage;
     use protocol::{PaneFrame, PaneState, PaneTitle, encode};
     use serde_json::json;
-    use webview::Call;
+    use webview::{Call, ParentWindow};
 
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::chat_type;

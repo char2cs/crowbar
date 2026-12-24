@@ -59,6 +59,7 @@ export function composerProps(props: AgentChatViewProps, state: ChatState, input
     slashOpen: input.picker.highlighted !== undefined,
     onShapeChange: composer.noteShape,
     onKeyDown: input.handleKeyDown,
+    onRestoreStash: composer.stashes.length > 0 ? composer.openStashes : undefined,
     onSend: () => input.send(),
     onStop: input.stop,
     onOpenTerminal: props.onOpenTerminal,

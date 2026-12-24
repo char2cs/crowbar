@@ -5,6 +5,7 @@ use crate::model::live::{Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::reads::owner_of::lacks_checkout;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 pub(super) fn plan(
@@ -13,27 +14,121 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
-    let body = json!({"parentId": slot.parent, "index": slot.index});
+    let body = json!({
+        "parentId": slot.parent,
+        "index": slot.index,
+        "requestId": daemonapi::Uuid::random().to_string(),
+    });
     let thread = moved.chat()?;
+    let enters = slot.parent != slot.from;
+    if enters && lacks_checkout(&state.intents.view(held), &slot.parent) {
+        return Err(PlanError::ForkNotCheckedOut);
+    }
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
+    let intent = placed(thread, slot);
+    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
+}
+
+fn placed(
+    thread: &str,
+    slot: &Slot,
+) -> Intent {
     let placing = Placing {
         row: thread.to_owned(),
         under: slot.parent.clone(),
         parent: slot.parent.clone(),
         index: slot.index,
     };
-    let intent = Intent::ThreadPlaced {
+    Intent::ThreadPlaced {
         thread: thread.to_owned(),
         placing,
-    };
-    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use daemonapi::Frame;
+
     use super::*;
     use crate::model::sidebar::rows::spaces::target::resolve;
     use crate::test_support::state;
+
+    fn record(
+        state: &mut State,
+        (kind, id, data): (&str, &str, serde_json::Value),
+    ) {
+        state.apply(
+            "local",
+            Frame::Entity {
+                scope: "space:p".into(),
+                kind: kind.into(),
+                id: id.into(),
+                v: 1,
+                data: Some(data),
+                gone: false,
+            },
+        );
+    }
+
+    fn with_branches(state: &mut State) {
+        let branches = [
+            (
+                "folder",
+                "repo",
+                json!({"id": "repo", "spaceId": "p", "owner": "git", "path": "/r"}),
+            ),
+            (
+                "folder",
+                "held",
+                json!({"id": "held", "spaceId": "p", "parentId": "repo", "owner": "git", "forThread": "draft"}),
+            ),
+            (
+                "folder",
+                "under",
+                json!({"id": "under", "spaceId": "p", "parentId": "held", "owner": "user"}),
+            ),
+            (
+                "folder",
+                "open",
+                json!({"id": "open", "spaceId": "p", "parentId": "repo", "owner": "git", "path": "/w"}),
+            ),
+            (
+                "thread",
+                "draft",
+                json!({"thread": "draft", "spaceId": "p", "folderId": "held"}),
+            ),
+        ];
+        for branch in branches {
+            record(state, branch);
+        }
+    }
+
+    fn entered(
+        (state, moved): (&State, &Target),
+        parent: &str,
+    ) -> Result<Plan, String> {
+        let slot = Slot {
+            parent: parent.into(),
+            from: "bo".into(),
+            index: 0,
+        };
+        plan(state, moved, &slot).map_err(|error| error.to_string())
+    }
+
+    #[test]
+    fn a_thread_is_not_moved_into_a_branch_that_is_not_checked_out() {
+        let (mut state, _) = state();
+        with_branches(&mut state);
+        let moved = resolve(&state, "t").unwrap();
+        let into = |parent: &str| entered((&state, &moved), parent);
+        let refused = "That branch hasn't been checked out yet — try again once it has";
+        for parent in ["draft", "held", "under"] {
+            assert_eq!(into(parent).err().as_deref(), Some(refused), "{parent}");
+        }
+        for parent in ["open", "repo", ""] {
+            assert!(into(parent).is_ok(), "{parent}");
+        }
+    }
 
     #[test]
     fn a_thread_drop_patches_its_placement_in_its_space() {
@@ -47,6 +142,11 @@ mod tests {
         let plan = plan(&state, &moved, &slot).unwrap();
         let call = &plan.calls[0];
         assert_eq!(call.path, "/v1/spaces/p/threads/t/placement");
-        assert_eq!(call.body, Some(json!({"parentId": "f", "index": 2})));
+        let body = call.body.clone().unwrap();
+        assert_eq!(
+            (&body["parentId"], &body["index"]),
+            (&json!("f"), &json!(2))
+        );
+        assert!(body["requestId"].as_str().is_some_and(|id| !id.is_empty()));
     }
 }

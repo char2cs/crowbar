@@ -7,6 +7,7 @@ import {
   showExtensions,
 } from '@/__tests__/__fixtures__/settings/shown-extensions'
 import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 type Setting = NativeExtensionsSettings['extensions'][number]['settings'][number]
 
@@ -114,4 +115,9 @@ describe('ExtensionDetail', () => {
 
     expect(screen.queryByRole('button', { name: 'Review' })).toBeNull()
   })
+})
+
+it('takes an extension’s text setting literally', () => {
+  openPage({ type: 'string', title: 'Branch prefix', value: '' })
+  expectLiteralText(screen.getByRole('textbox', { name: 'Branch prefix' }))
 })

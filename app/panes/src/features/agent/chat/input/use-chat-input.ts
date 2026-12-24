@@ -59,7 +59,6 @@ function keyHandler(props: AgentChatViewProps, state: ChatState, parts: InputPar
     canStop: state.feed.facts.working && props.live,
     stop: parts.stop,
     retract: parts.retract,
-    stashOrRestore: composer.stashOrRestore,
     selectSlashItem: parts.selectSlashItem,
     send: parts.send,
     enterSends: !state.blank.blank,

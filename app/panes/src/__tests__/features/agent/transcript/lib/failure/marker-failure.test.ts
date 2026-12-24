@@ -51,7 +51,7 @@ describe('markerFailure', () => {
         way: 'none',
         headline: 'Provider a could not start',
         hint: 'no such file',
-        tag: 'Stopped · Provider a could not start: no such file',
+        tag: 'Stopped · Provider a could not start',
       },
     ],
     [

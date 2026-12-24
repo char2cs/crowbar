@@ -14,7 +14,6 @@ use crate::backend::view_driver::page_control::PageControl;
 use crate::backend::view_driver::view_cutout::ViewCutout;
 use crate::backend::view_driver::view_focus::ViewFocus;
 use crate::backend::view_driver::view_layout::ViewLayout;
-use crate::backend::view_driver::view_probe::ViewProbe;
 use crate::error::{Error, Result};
 use crate::hosted_page::scheme::ProtocolHandler;
 use crate::hosted_page::view::Bounds;
@@ -109,17 +108,13 @@ impl PageControl for AppkitPlatform {
     ) -> Result<()> {
         Ok(self.page(id)?.view.load_url(url)?)
     }
-}
 
-impl ViewProbe for AppkitPlatform {
-    fn ask(
+    fn zoom(
         &self,
         id: Id,
-        script: &str,
-        reply: Box<dyn Fn(String) + Send>,
+        factor: f64,
     ) -> Result<()> {
-        let page = self.page(id)?;
-        Ok(page.view.evaluate_script_with_callback(script, reply)?)
+        Ok(self.page(id)?.view.zoom(factor)?)
     }
 }
 

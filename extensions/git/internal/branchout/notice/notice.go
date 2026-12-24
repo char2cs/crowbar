@@ -6,4 +6,5 @@ type Notice struct {
 	Action string
 	TurnID string
 	Params []Param
+	Space  string
 }

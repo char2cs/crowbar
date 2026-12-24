@@ -3,11 +3,13 @@ mod adapters;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 mod file_chooser;
-mod page;
+pub(crate) mod page;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 mod remembered_place;
+#[cfg(test)]
+mod test_support;
 mod view;
 
 use std::cell::Cell;
@@ -18,7 +20,7 @@ use std::sync::Arc;
 use gtk::glib::prelude::ObjectExt as _;
 use gtk::glib::{self, Cast as _, Propagation};
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
-use platform::{FocusChange, InputFocus, PageShape, XlibParent};
+use platform::{FocusChange, InputFocus, PageParent, PageShape, XlibParent};
 use protocol::{ExtensionId, HostId};
 use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtUnix, WebViewExtUnix};
 
@@ -99,13 +101,14 @@ pub(crate) struct GtkState {
     extension_contexts: HashMap<(HostId, ExtensionId, String), WebContext>,
     keyboard: InputFocus,
     shape: PageShape,
+    pages: PageParent,
     pub(crate) views: HashMap<Id, LiveView>,
 }
 
 impl GtkState {
     pub(crate) fn new(
         config: HostConfig,
-        (keyboard, shape): (InputFocus, PageShape),
+        (keyboard, shape, pages): (InputFocus, PageShape, PageParent),
     ) -> Self {
         let core_dir = config.data_dir.as_ref().map(|dir| dir.join("core"));
         let browser_dir = config.data_dir.as_ref().map(|dir| dir.join(BROWSER_DIR));
@@ -118,6 +121,7 @@ impl GtkState {
             extension_contexts: HashMap::new(),
             keyboard,
             shape,
+            pages,
             views: HashMap::new(),
         }
     }
@@ -140,7 +144,7 @@ impl GtkState {
             view::view_ops::paint_background(&view, color);
         }
         view::view_ops::write_console_when_asked(&view);
-        file_chooser::choose_over(&view.webview(), window);
+        let parent = file_chooser::choose_over(&view.webview(), window);
         let wanted = to_rect(config.bounds);
         let window_of_page = view
             .webview()
@@ -157,7 +161,7 @@ impl GtkState {
             kind,
             place: RememberedPlace::new(wanted),
             page_window,
-            parent: window,
+            parent,
             shown: Cell::new(config.visibility),
             opacity: Cell::new(1.0),
             hole: Cell::new(None),
@@ -191,7 +195,9 @@ impl GtkState {
 
     pub(crate) fn follow_focus(&self) {
         for change in self.keyboard.changes() {
-            let (FocusChange::Gained(window) | FocusChange::Lost(window)) = change;
+            let (FocusChange::Gained(window)
+            | FocusChange::Lost(window)
+            | FocusChange::Closed(window)) = change;
             self.views
                 .values()
                 .filter(|live| live.page_window == window)
@@ -275,34 +281,16 @@ mod tests {
 
     use super::*;
     use crate::backend::native::linux::gtk_platform::outlive_webkit;
+    use crate::backend::native::linux::gtk_state::test_support::{
+        PAGE_WAIT, Recording, config_at, pump_until_save, rect, state_serving, x11_parent,
+    };
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
-    use crate::hosted_page::scheme::ProtocolRequest;
-    use crate::hosted_page::scheme::ProtocolResponse;
-    use crate::hosted_page::scheme::{ProtocolHandler, ProtocolResponder};
-    use crate::hosted_page::view::Bounds;
+    use crate::hosted_page::scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
     use crate::hosted_page::view::Color;
-    use crate::hosted_page::view::Visibility;
     use crate::test_support::real_infra::x11_windows::{transient_for, xid};
     use crate::test_support::request_bodies::every_kind_of_body_arrives_byte_for_byte;
 
-    const SAVE_PAGE: &str =
-        "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";
-    const PAGE_WAIT: Duration = Duration::from_secs(30);
     const CASES_WAIT: Duration = Duration::from_secs(300);
-
-    fn rect(
-        x: f64,
-        y: f64,
-        width: f64,
-        height: f64,
-    ) -> Bounds {
-        Bounds {
-            x,
-            y,
-            width,
-            height,
-        }
-    }
 
     struct Silent;
 
@@ -313,75 +301,6 @@ mod tests {
             _respond: ProtocolResponder,
         ) {
         }
-    }
-
-    struct Recording(mpsc::Sender<ProtocolRequest>);
-
-    impl ProtocolHandler for Recording {
-        fn handle(
-            &self,
-            request: ProtocolRequest,
-            respond: ProtocolResponder,
-        ) {
-            let body = [SAVE_PAGE, "{}"][usize::from(!request.uri.ends_with("/page"))];
-            self.0.send(request).unwrap();
-            respond(ProtocolResponse {
-                status: 200,
-                headers: vec![("content-type".into(), "text/html".into())],
-                body: body.as_bytes().to_vec(),
-            });
-        }
-    }
-
-    fn state_serving(protocol: Arc<dyn ProtocolHandler>) -> GtkState {
-        let config = HostConfig {
-            scheme: "crowbar".into(),
-            protocol,
-            data_dir: None,
-        };
-        let x = (
-            InputFocus::connect().unwrap(),
-            PageShape::connect().unwrap(),
-        );
-        GtkState::new(config, x)
-    }
-
-    fn config_at(
-        url: &str,
-        bounds: Bounds,
-    ) -> Config {
-        Config {
-            url: url.into(),
-            bounds,
-            kind: Kind::Core,
-            visibility: Visibility::Shown,
-            background: None,
-            initialization_script: None,
-            on_ipc: Arc::new(|_| {}),
-            on_page: None,
-        }
-    }
-
-    fn pump_once(
-        requests: &mpsc::Receiver<ProtocolRequest>,
-        deadline: Instant,
-    ) -> Option<ProtocolRequest> {
-        gtk::main_iteration_do(true);
-        let saved = requests.try_iter().find(|request| request.method == "PUT");
-        assert!(
-            saved.is_some() || Instant::now() < deadline,
-            "the page's PUT never reached the protocol handler"
-        );
-        saved
-    }
-
-    fn pump_until_save(requests: &mpsc::Receiver<ProtocolRequest>) -> ProtocolRequest {
-        glib::timeout_add_local_once(PAGE_WAIT, || {});
-        let deadline = Instant::now() + PAGE_WAIT;
-        std::iter::repeat_with(|| pump_once(requests, deadline))
-            .flatten()
-            .next()
-            .unwrap()
     }
 
     fn a_parent_that_is_not_an_x11_window_is_refused() {
@@ -449,17 +368,6 @@ mod tests {
         blue: 252,
         alpha: 255,
     };
-
-    fn x11_parent() -> (gtk::Window, u32) {
-        let window = gtk::Window::new(gtk::WindowType::Toplevel);
-        window.show_all();
-        let xid = window
-            .window()
-            .and_then(|window| window.downcast::<gdkx11::X11Window>().ok())
-            .and_then(|window| u32::try_from(window.xid()).ok())
-            .unwrap();
-        (window, xid)
-    }
 
     fn shows(
         state: &GtkState,
@@ -549,6 +457,10 @@ mod tests {
         (
             "layout on focus inside a view",
             only_focus_inside_the_view_lays_it_out,
+        ),
+        (
+            "a header drag",
+            test_support::a_header_drag_asks_for_a_move_at_the_pointer_only_while_the_button_is_down,
         ),
         (
             "the parent of the file chooser",

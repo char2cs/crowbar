@@ -95,6 +95,7 @@ pub(crate) fn values(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::Follower;
     use sidebar::Command;
 
     use crate::test_support::FakeFiles;
@@ -180,8 +181,12 @@ mod tests {
             project: ProjectId::from("p"),
             icon: SpaceIcon::Default,
         };
-        let plan =
-            crate::model::sidebar::plan::execution::planner::plan((&state, &files), &command).ok();
+        let plan = crate::model::sidebar::plan::execution::planner::plan(
+            (&state, &files),
+            Follower::MAIN,
+            &command,
+        )
+        .ok();
         let marked = plan.and_then(|plan| plan.marking);
         assert_eq!(marked, Some(IconTarget::Space(ProjectId::from("p"))));
     }

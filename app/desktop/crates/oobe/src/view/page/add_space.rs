@@ -85,7 +85,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement + use<> {
         let me = cx.entity();
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let base = div()
             .flex()
             .items_center()
@@ -112,9 +112,10 @@ impl View {
     fn chosen_space(
         folder: &ChosenFolder,
         me: gpui::Entity<Self>,
+        window: &Window,
         cx: &App,
     ) -> impl IntoElement + use<> {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         let change = StageAction::quiet("oobe-change-folder", CHANGE_LABEL)
             .compact()
@@ -152,7 +153,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> StagePanel {
         let body = match &self.folder {
-            Some(folder) => Self::chosen_space(folder, cx.entity(), cx).into_any_element(),
+            Some(folder) => Self::chosen_space(folder, cx.entity(), window, cx).into_any_element(),
             None => Self::empty_space(window, cx).into_any_element(),
         };
         let me = cx.entity();

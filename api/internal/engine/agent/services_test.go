@@ -128,6 +128,22 @@ func TestThreadEditorDelete_ReleasesTheLedgersHoldOnEveryDeletedThread(t *testin
 	assert.Contains(t, w.ledger.released, "t19")
 }
 
+func TestThreadEditorDelete_RemovesTheThreadsTranscriptAndFiles(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	upload := filepath.Join(paths.AttachmentsDir(w.home, "t1"), "shot.png")
+	require.NoError(t, os.MkdirAll(filepath.Dir(upload), 0o750))
+	require.NoError(t, os.WriteFile(upload, []byte("png"), 0o600))
+
+	_, err := w.agent.ThreadEditor.Delete(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.NoDirExists(t, paths.ThreadDir(w.home, "t1"))
+	w.ledger.mu.Lock()
+	defer w.ledger.mu.Unlock()
+	assert.Contains(t, w.ledger.forgotten, "t1")
+}
+
 func TestThreadEditorDelete_KeepsNoTelemetryReportOfADeletedThread(t *testing.T) {
 	w, ports := newPorts(t, fakeBin{})
 	for i := range 20 {
@@ -269,7 +285,7 @@ type replacement struct {
 func TestRunsSend_AfterAKillStartsANewRunner(t *testing.T) {
 	cases := []replacement{
 		{name: "the replacement starts"},
-		{name: "the replacement cannot be spawned", broken: assert.AnError, want: problem.RequestOutcomeUncertain},
+		{name: "the replacement cannot be spawned", broken: assert.AnError, want: problem.AgentNotStarted},
 		{
 			name:   "the replacement exits before its launch is recorded",
 			output: func(string) string { return "panic: out of memory" },
@@ -557,7 +573,7 @@ func TestImporterMintOwner_StartsAReadyThreadInTheFolderAndIsIdempotent(t *testi
 	found, err := w.agent.ThreadReader.Get(t.Context(), "owner-w1")
 	require.NoError(t, err)
 	assert.Equal(t, "ready", found.State)
-	assert.Equal(t, folderDir, found.Cwd)
+	assert.Equal(t, w.folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: "owner-w1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -659,7 +675,7 @@ func TestRecoverRun_AppliesAMoveThatWasLeftPending(t *testing.T) {
 
 	require.Eventually(t, func() bool {
 		got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
-		return err == nil && got.Cwd == targetDir
+		return err == nil && got.Cwd == w.targetDir
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
@@ -734,7 +750,7 @@ func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnd
 
 	require.Eventually(t, func() bool {
 		got, getErr := w.agent.ThreadReader.Get(t.Context(), "t1")
-		return getErr == nil && got.Cwd == targetDir
+		return getErr == nil && got.Cwd == w.targetDir
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
@@ -767,7 +783,7 @@ func TestThreadsCreate_StoresAPendingThreadWhereItsFolderIs(t *testing.T) {
 	found := w.create(t, "t1")
 
 	assert.Equal(t, "pending", found.State)
-	assert.Equal(t, folderDir, found.Cwd)
+	assert.Equal(t, w.folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: "t1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -911,7 +927,7 @@ func TestThreadsApplyMove_PlacesTheThreadAndSetsItsCwd(t *testing.T) {
 
 	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
-	assert.Equal(t, targetDir, got.Cwd)
+	assert.Equal(t, w.targetDir, got.Cwd)
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, open := state.PendingMove()
@@ -922,7 +938,7 @@ func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.
 	w := newWorld(t)
 	w.create(t, "t1")
 	order := 0
-	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: targetDir}
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: targetKey, Order: &order, ToDir: w.targetDir}
 	_, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", move)
 	require.NoError(t, err)
 
@@ -940,7 +956,7 @@ func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T
 
 	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
-	assert.Equal(t, folderDir, got.Cwd)
+	assert.Equal(t, w.folderDir, got.Cwd)
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, open := state.PendingMove()
@@ -1043,7 +1059,7 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	order := 3
-	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir}
+	move := runner.Move{Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: w.targetDir}
 
 	quiet, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", move)
 	require.NoError(t, err)
@@ -1159,7 +1175,7 @@ func TestThreadsCwd_IsTheDirectoryTheThreadWorksIn(t *testing.T) {
 	_, missing := w.agent.ThreadReader.Cwd(t.Context(), "nope")
 
 	require.NoError(t, err)
-	assert.Equal(t, folderDir, cwd)
+	assert.Equal(t, w.folderDir, cwd)
 	require.Error(t, missing)
 }
 
@@ -1244,7 +1260,7 @@ func TestExtensionThreadsCreate_StartsAReadyThreadInTheOwnedFolder(t *testing.T)
 	require.NoError(t, err)
 	assert.Equal(t, "ready", found.State)
 	assert.Equal(t, claude, found.ProviderID)
-	assert.Equal(t, folderDir, found.Cwd)
+	assert.Equal(t, w.folderDir, found.Cwd)
 	assert.Equal(t, []placed{{thread: id, placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
@@ -1382,7 +1398,7 @@ func TestExtensionThreadsMove_TheMoveAppliesWhenTheThreadIsQuiet(t *testing.T) {
 	require.NoError(t, err)
 	found, err := w.agent.ThreadReader.Get(t.Context(), "t1")
 	require.NoError(t, err)
-	assert.Equal(t, targetDir, found.Cwd)
+	assert.Equal(t, w.targetDir, found.Cwd)
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, pending := state.PendingMove()

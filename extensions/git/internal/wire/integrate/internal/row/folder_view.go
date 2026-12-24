@@ -73,7 +73,7 @@ func (v folderView) viewOf(
 	if item.Path != nil {
 		view.Path = *item.Path
 	}
-	owner, owned := domainowner.ParseKey(item.Key)
+	owner, owned := domainowner.ParsePlaced(item.Key, view.Path)
 	if !owned {
 		return view, nil
 	}
@@ -109,7 +109,7 @@ func (v folderView) branchOf(
 		}
 		branches[owner.Root] = entries
 	}
-	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.Path == path })
+	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.At(path) })
 	if at < 0 {
 		return "", nil
 	}

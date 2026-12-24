@@ -79,7 +79,12 @@ fn holds(
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+    use layout::{Edge, EditorView, IdeStop, SwipePart};
+
     use super::*;
+    use crate::layout_view::swipe::test_support::*;
+    use crate::test_support::{FakeSource, pane_id, settings_layout};
 
     #[test]
     fn a_rect_holds_its_near_edges_and_not_its_far_ones() {
@@ -99,5 +104,47 @@ mod tests {
         for (at, inside) in cases {
             assert_eq!(holds(rect, at), inside, "{at:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_point_names_the_part_of_the_shell_under_it(cx: &mut TestAppContext) {
+        let mut stage = stage(cx, EditorView::Open);
+        let content = stage.content();
+        let chat = stage.hole("a").expect("chat").rect;
+        let editor = stage.hole("t1").expect("editor").rect;
+        let cases = [
+            ((chat.x + 10.0, chat.y + 20.0), SwipePart::Chat, Some("a")),
+            (
+                (editor.x + 10.0, editor.y + 20.0),
+                SwipePart::Content,
+                Some("t1"),
+            ),
+            ((editor.x + 10.0, editor.y - 20.0), SwipePart::TabBar, None),
+        ];
+        for ((x, y), part, pane) in cases {
+            let target = stage.target((x, y)).expect("a target");
+            assert_eq!((target.part, target.pane), (part, pane.map(pane_id)));
+            assert_eq!(target.group, pane_id("a"));
+            let rest = stage.rest_of();
+            assert_eq!(rest.from, IdeStop::Dock(Edge::Right));
+            assert_eq!(
+                (rest.area.width, rest.area.height),
+                (content.width, content.height)
+            );
+        }
+        let local = stage
+            .target((editor.x + 10.0, editor.y + 20.0))
+            .expect("it")
+            .local;
+        assert_eq!(local, (10.0, 20.0), "from the page's own corner");
+        assert_eq!(stage.target((content.width + 5.0, 5.0)), None, "outside");
+    }
+
+    #[gpui::test]
+    fn a_pane_without_a_chat_takes_no_swipe(cx: &mut TestAppContext) {
+        let mut stage = staged(cx, settings_layout(), FakeSource::starting_at_first_tab());
+        let tab = stage.layout.showing("").cloned();
+        assert!(tab.is_some());
+        assert_eq!(stage.target((40.0, 200.0)).map(|target| target.part), None);
     }
 }

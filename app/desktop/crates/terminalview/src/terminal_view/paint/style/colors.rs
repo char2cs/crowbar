@@ -1,4 +1,4 @@
-use gpui::{App, Hsla, Rgba, hsla};
+use gpui::{App, Hsla, Rgba, Window, hsla};
 use ui::{Surface, Theme};
 
 const SELECTION_ALPHA: f32 = 0.25;
@@ -21,8 +21,11 @@ pub(crate) struct Colors {
 }
 
 impl Colors {
-    pub(crate) fn of(cx: &App) -> Self {
-        let tokens = Theme::of(cx).palette(Surface::Window);
+    pub(crate) fn of(
+        window: &Window,
+        cx: &App,
+    ) -> Self {
+        let tokens = Theme::of(window, cx).palette(Surface::Window);
         let thumb = hsla(0.0, 0.0, THUMB_LIGHTNESS, 1.0);
         Self {
             pane: tokens.pane_background(),
@@ -60,7 +63,9 @@ mod tests {
     #[gpui::test]
     fn highlights_are_translucent_versions_of_theme_colours(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
-        let colors = cx.update(|cx| Colors::of(cx));
+        let colors = cx
+            .add_empty_window()
+            .update(|window, cx| Colors::of(window, cx));
         assert_eq!(colors.current_match.a, CURRENT_MATCH_ALPHA);
         assert_ne!(colors.pane, colors.foreground);
     }
@@ -70,7 +75,9 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
-        let colors = cx.update(|cx| Colors::of(cx));
+        let colors = cx
+            .add_empty_window()
+            .update(|window, cx| Colors::of(window, cx));
         let (wash, ink) = (colors.selection.to_rgb(), colors.foreground.to_rgb());
         let scaled = [ink.r, ink.g, ink.b].map(|channel| channel * SELECTION_ALPHA);
         let drawn = [wash.r, wash.g, wash.b];

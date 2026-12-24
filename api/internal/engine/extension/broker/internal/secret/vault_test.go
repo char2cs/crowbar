@@ -135,7 +135,7 @@ func TestVaultBackendFailures(t *testing.T) {
 		check   func(t *testing.T, failures ...error)
 	}{
 		{name: "no keychain", failure: keychain.ErrNoKeychain, check: requireUnavailable},
-		{name: "other failure", failure: errors.New("locked"), check: requireOpaque},
+		{name: "a locked keyring", failure: errors.New("locked"), check: requireLocked},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -163,13 +163,16 @@ func requireNoSecretLeak(
 	}
 }
 
-func requireOpaque(
+func requireLocked(
 	t *testing.T,
 	failures ...error,
 ) {
 	t.Helper()
 	for _, err := range failures {
 		require.NotErrorIs(t, err, fault.ErrUnavailable)
+		var reason fault.Failed
+		require.ErrorAs(t, err, &reason)
+		require.Equal(t, "the system keyring could not be opened; unlock it and try again", reason.Reason)
 	}
 }
 
@@ -298,17 +301,15 @@ func quiet() *slog.Logger {
 }
 
 func TestAvailable(t *testing.T) {
-	refused := errors.New("the keychain is locked")
 	tests := []struct {
 		name    string
 		backend *fakeBackend
 		want    bool
-		wantErr error
 	}{
 		{name: "a keychain without the probe item", backend: newFakeBackend(), want: true},
 		{name: "a keychain that holds it", backend: &fakeBackend{items: map[string]string{"crowbar.probe": "x"}}, want: true},
 		{name: "no keychain", backend: &fakeBackend{fail: keychain.ErrNoKeychain}},
-		{name: "a keychain that refuses", backend: &fakeBackend{fail: refused}, wantErr: refused},
+		{name: "a locked keyring is still a keychain", backend: &fakeBackend{fail: errors.New("the keychain is locked")}, want: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -316,7 +317,7 @@ func TestAvailable(t *testing.T) {
 
 			available, err := vault.Available()
 
-			require.ErrorIs(t, err, tt.wantErr)
+			require.NoError(t, err)
 			require.Equal(t, tt.want, available)
 		})
 	}

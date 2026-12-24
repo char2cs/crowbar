@@ -13,6 +13,7 @@ const (
 	RenameFlag      = "-M"
 	NulFlag         = "-z"
 	ContextFlag     = "-U3"
+	WiderFlag       = "-U4"
 	NameStatusFlag  = "--name-status"
 	NumstatFlag     = "--numstat"
 	PathsFollow     = "--"

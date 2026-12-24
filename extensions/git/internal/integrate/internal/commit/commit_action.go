@@ -22,6 +22,7 @@ func (s *committer) CommitAction(
 		Space:   call.SpaceID,
 		Key:     input.OwnedKey(call),
 		Chosen:  values.Paths,
+		Skipped: values.Skipped,
 		Subject: values.Message,
 	})
 	if err != nil {

@@ -39,6 +39,10 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	r := newRig(t)
 	key, path := r.addBranch(r.repoKey())
 	r.seed("user:1", key, "/somewhere", "")
+	placed := owner.BranchKey(r.repo.Dir(), "moved")
+	own := filepath.Join(t.TempDir(), "moved")
+	r.repo.Git("worktree", "add", "--quiet", own, "-b", "moved")
+	r.seed(placed, r.repoKey(), own, "moved")
 	stored, _ := r.host.Folders.Find(spaceID, key)
 	stored.Spec.State = domainfolder.State{Phase: domainfolder.PhaseBusy}
 	if _, err := r.host.Folders.Upsert(stored.Spec, nil); err != nil {
@@ -58,6 +62,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 		r.repoKey(): {Key: r.repoKey(), Kind: row.KindRepo, Root: r.repo.Dir(), Path: r.repo.Dir(), Branch: mainBranch},
 		key:         {Key: key, Parent: r.repoKey(), Kind: row.KindWorktree, Root: r.repo.Dir(), Path: path, Branch: featBranch, Locked: true, Busy: true},
 		"user:1":    {Key: "user:1", Parent: key, Path: "/somewhere"},
+		placed:      {Key: placed, Parent: r.repoKey(), Kind: row.KindWorktree, Root: r.repo.Dir(), Path: own, Branch: "moved"},
 	}
 	requireEqual(t, len(byKey), len(want))
 	for name, expected := range want {
@@ -154,7 +159,7 @@ func newRig(t *testing.T) (r *rig) {
 	service := decorate.New(decorate.Deps{Decorations: hostScreen{host: h}, Settings: setting.NewSettings(), Marked: r.marked})
 	r.ports = wire.Ports{
 		Folders:     hostFolders{host: h},
-		Lister:      worktree.New(worktreeRunner{git: git}, r.log, func() []string { return nil }, fake.OwnedWorktrees()),
+		Lister:      worktree.New(worktreeRunner{git: git}, r.log, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{}),
 		Threads:     hostThreads{host: h},
 		Forge:       r.forge,
 		Runner:      cliRunner{git: git},

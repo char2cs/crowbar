@@ -1,10 +1,12 @@
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::Requests;
+use crate::shell::shell_state::seat::Seat;
 
 #[derive(Debug, Clone)]
 pub(crate) struct SidebarRequests {
     pub(crate) requests: Requests,
     pub(crate) data: store::SidebarCommands,
+    pub(crate) seat: Seat,
 }
 
 impl sidebar::Sink for SidebarRequests {
@@ -20,7 +22,7 @@ impl sidebar::Sink for SidebarRequests {
             return self.data.dispatch(command);
         }
         self.requests
-            .try_send(ShellRequest::Sidebar(command))
+            .try_send(ShellRequest::Sidebar(self.seat, command))
             .map_err(|error| sidebar::Error::Refused {
                 reason: format!("the shell is closing: {error}"),
             })
@@ -90,19 +92,20 @@ mod tests {
         let (sender, receiver) = async_channel::unbounded();
         let sink = SidebarRequests {
             requests: sender,
-            data: data.commands(),
+            data: data.commands(store::Follower::MAIN),
+            seat: Seat::Main,
         };
         sink.dispatch(Command::OpenSettings).unwrap();
         assert_eq!(
             receiver.try_recv().unwrap(),
-            ShellRequest::Sidebar(Command::OpenSettings),
+            ShellRequest::Sidebar(Seat::Main, Command::OpenSettings),
             "the shell's own command"
         );
         let new = Command::NewThread(ProjectId::from("p"));
         sink.dispatch(new.clone()).unwrap();
         assert_eq!(
             receiver.try_recv().unwrap(),
-            ShellRequest::Sidebar(new),
+            ShellRequest::Sidebar(Seat::Main, new),
             "the shell composes a new thread itself"
         );
         let refused = sink.dispatch(Command::NewChat(ProjectId::from("p")));

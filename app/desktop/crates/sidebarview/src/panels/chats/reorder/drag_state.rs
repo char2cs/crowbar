@@ -44,6 +44,7 @@ mod tests {
     fn ending_a_drag_forgets_everything() {
         let row = RowId::from("r");
         let hint = DropHint {
+            over: row.clone(),
             row: row.clone(),
             mode: DropMode::Into,
         };

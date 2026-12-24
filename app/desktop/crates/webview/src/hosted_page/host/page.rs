@@ -35,6 +35,13 @@ impl Handle {
         self.platform.navigate(self.id, url)
     }
 
+    pub fn zoom(
+        &self,
+        factor: f64,
+    ) -> Result<()> {
+        self.platform.zoom(self.id, factor)
+    }
+
     pub fn capture(
         &self,
         done: impl FnOnce(Option<Snapshot>) + Send + 'static,

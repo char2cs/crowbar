@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChangedTree } from '@/changes/tree/changed-tree'
 import type { ChangesStatus } from '@/changes/feed/changes-status'
+import { revealParams } from '@/review/session/reveal-params'
 
 vi.mock('@crowbar/pane-sdk', () => ({ open: vi.fn(), request: vi.fn() }))
 
@@ -39,7 +40,7 @@ describe('ChangedTree', () => {
   it('clicking a file opens the review at its path and calls no action', () => {
     mount()
     fireEvent.click(screen.getByText('README.md'))
-    expect(open).toHaveBeenCalledWith('review', { path: 'README.md' })
+    expect(open).toHaveBeenCalledWith('review', revealParams('README.md'))
     expect(request).not.toHaveBeenCalled()
   })
 

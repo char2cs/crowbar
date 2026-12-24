@@ -39,6 +39,7 @@ pub(crate) struct Recorder {
     awaited: RefCell<Vec<ProjectId>>,
     pushed: RefCell<Vec<(String, ActionState)>>,
     locked: Cell<bool>,
+    current: RefCell<Option<RowId>>,
 }
 
 impl Recorder {
@@ -64,7 +65,15 @@ impl Recorder {
             awaited: RefCell::new(Vec::new()),
             pushed: RefCell::new(Vec::new()),
             locked: Cell::new(false),
+            current: RefCell::new(None),
         }
+    }
+
+    pub(crate) fn make_current(
+        &self,
+        row: &str,
+    ) {
+        *self.current.borrow_mut() = Some(RowId::from(row));
     }
 
     pub(crate) fn lock_files(&self) {
@@ -137,7 +146,9 @@ impl Recorder {
         rows: Vec<Row>,
     ) {
         let space = ProjectId::from(space);
-        self.filled.borrow_mut().push((space, rows));
+        let mut filled = self.filled.borrow_mut();
+        filled.retain(|(held, _)| held != &space);
+        filled.push((space, rows));
     }
 
     pub(crate) fn lend(
@@ -339,7 +350,11 @@ impl sidebar::Requests for Recorder {
     }
 }
 
-impl CurrentChat for Recorder {}
+impl CurrentChat for Recorder {
+    fn current_chat(&self) -> Option<RowId> {
+        self.current.borrow().clone()
+    }
+}
 
 impl ExtensionPanels for Recorder {
     fn extension_panels(&self) -> Vec<PanelEntry> {

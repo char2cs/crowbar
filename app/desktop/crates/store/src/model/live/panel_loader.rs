@@ -1,3 +1,4 @@
+mod asked;
 mod document_body;
 pub(crate) mod file_target;
 pub(crate) mod followed_ask;
@@ -5,8 +6,9 @@ mod reload_target;
 
 pub(crate) use document_body::DocumentBody;
 pub(crate) use file_target::FileTarget;
-pub(crate) use reload_target::ReloadTarget;
+pub(crate) use reload_target::{ReloadTarget, load_all};
 
+use crate::model::live::ChatPanel;
 use crate::model::live::held::FileEntry;
 use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
@@ -33,7 +35,7 @@ async fn list_into(
     let entries = client
         .read::<Vec<FileEntry>>(tree_path(chat, directory))
         .await?;
-    hub.edit_view(|state| state.panels.list(chat, directory, entries));
+    edit_chat(hub, chat, |panel| panel.list(directory, entries));
     Ok(())
 }
 
@@ -59,12 +61,20 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        hub.edit_view(|state| state.panels.list(chat, directory, Vec::new()));
+        edit_chat(hub, chat, |panel| panel.list(directory, Vec::new()));
     }
     outcome(Outcome::Refused {
         title: load_action(directory).to_owned(),
         reason: error.to_string(),
     });
+}
+
+fn edit_chat(
+    hub: &Hub,
+    chat: &str,
+    edit: impl FnOnce(&mut ChatPanel),
+) {
+    hub.edit_view(|state| state.panels.chat_mut(chat).map(edit));
 }
 
 fn load_action(directory: &str) -> &'static str {
@@ -79,11 +89,12 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::test_support::{FakeDaemon, state};
+    use crate::model::live::Follower;
+    use crate::test_support::{FakeDaemon, main_panel, state};
 
     fn rig() -> (Arc<Hub>, daemonapi::Client, Arc<FakeDaemon>) {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let client = state.hosts[0].client.clone();
         (Hub::new(state, Arc::new(|| {})), client, daemon)
     }
@@ -93,16 +104,16 @@ mod tests {
     #[tokio::test]
     async fn the_listing_fills_from_the_daemon_and_ignores_other_chats_and_refusals() {
         let (hub, client, daemon) = rig();
-        hub.edit_view(|state| state.panels.follow(Some("bo".into())));
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
         load_directory(&hub, &client, ("bo", "")).await;
         assert!(
-            hub.read(|state| state.panels.listings.is_empty()),
+            hub.read(|state| main_panel(state).listings.is_empty()),
             "a refused read changes nothing"
         );
         daemon.ok("GET", "/v1/threads/bo/files/tree?path=.", TREE);
         load_directory(&hub, &client, ("other", "")).await;
         load_directory(&hub, &client, ("bo", "")).await;
-        assert_eq!(hub.read(|state| state.panels.listings.len()), 1);
+        assert_eq!(hub.read(|state| main_panel(state).listings.len()), 1);
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;
@@ -151,14 +162,15 @@ mod tests {
             .build()
             .unwrap();
         let (hub, client, daemon) = rig();
-        hub.edit(|state| state.panels.ask());
+        hub.edit(|state| crate::test_support::ask(state, "hc"));
         for (directory, route, title) in FAILED_LISTING_CASES {
             daemon.answer(("GET", route), 500, INJECTED);
             let heard = runtime.block_on(failed(&hub, &client, directory));
             let said = (title.to_owned(), "rig fault: injected 500".to_owned());
             assert_eq!(heard, [said], "{directory:?}");
         }
-        let phase = hub.read(crate::model::sidebar::reads::file::files::phase);
+        let phase = hub
+            .read(|state| crate::model::sidebar::reads::file::files::phase(state, Follower::MAIN));
         assert_eq!(phase, sidebar::FolderPhase::Listed);
     }
 

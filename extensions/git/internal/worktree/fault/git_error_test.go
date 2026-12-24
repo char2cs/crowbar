@@ -21,7 +21,7 @@ func (c gitErrorCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.result
 	}}
-	err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).Prune("/repo")
+	err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).Prune("/repo")
 	gitErr := requireAs[*fault.GitError](t, err)
 	requireEqual(t, gitErr.ExitCode, c.result.ExitCode)
 	requireEqual(t, err.Error(), c.want)
@@ -45,12 +45,15 @@ type takenCase struct {
 
 func (c takenCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
-		if req.Args[0] == "rev-parse" {
+		switch req.Args[0] {
+		case "rev-parse":
 			return okReply("abc\n")
+		case "for-each-ref":
+			return okReply("")
 		}
 		return failReply(128, c.stderr)
 	}}
-	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).AddBranch("/repo", "/wt", "x", "HEAD")
+	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).AddBranch("/repo", "/wt", "x", "HEAD")
 	var exists *fault.BranchExistsError
 	requireEqual(t, errors.As(err, &exists), c.wantTaken)
 }
@@ -117,4 +120,12 @@ func failReply(
 
 func okReply(stdout string) port.Result {
 	return port.Result{Stdout: stdout}
+}
+
+func TestIsNotWorktreeReadsGitsRefusal(t *testing.T) {
+	missing := &fault.GitError{Message: "fatal: '/w' is not a working tree"}
+	dirty := &fault.GitError{Message: "fatal: '/w' contains modified or untracked files"}
+	if !missing.IsNotWorktree() || dirty.IsNotWorktree() {
+		t.Fatalf("missing = %v, dirty = %v", missing.IsNotWorktree(), dirty.IsNotWorktree())
+	}
 }

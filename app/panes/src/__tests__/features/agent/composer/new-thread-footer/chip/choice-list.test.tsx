@@ -1,3 +1,4 @@
+import { CheckIcon, LockIcon } from '@phosphor-icons/react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ChoiceList } from '@/features/agent/composer/new-thread-footer/chip/choice-list'
@@ -28,5 +29,27 @@ describe('ChoiceList', () => {
 
     expect(screen.getAllByRole('option')).toHaveLength(1)
     expect(onPick).toHaveBeenCalledExactlyOnceWith(choices[1])
+  })
+
+  it.each([
+    ['check', CheckIcon],
+    ['lock', LockIcon],
+  ])('draws the %s glyph a choice names', (icon, Glyph) => {
+    render(
+      <ChoiceList
+        label="Branch"
+        choices={[{ value: 'main', label: 'main', icon, enabled: false }]}
+        held={new Set()}
+        multiple={false}
+        searched={false}
+        onPick={() => {}}
+        focusOnShow={() => {}}
+      />,
+    )
+    const expected = render(<Glyph />).container.querySelector('svg')!
+
+    const drawn = screen.getByRole('option', { name: 'main' }).querySelector('svg')
+
+    expect(drawn?.innerHTML).toBe(expected.innerHTML)
   })
 })

@@ -96,7 +96,7 @@ func newRig(t *testing.T) (
 	log := &recorder{}
 	root := t.TempDir()
 	r = &rig{t: t, repo: repo, root: root, log: log}
-	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), r.ownedWorktrees)
+	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), r.ownedWorktrees, fake.DiskPaths{})
 	return r
 }
 
@@ -214,7 +214,7 @@ func failReply(stderr string) port.Result {
 func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {
 	boom := errors.New("host down")
 	runner := &scriptedRunner{failure: boom}
-	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees())
+	service := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{})
 	err := service.Prune("/repo")
 	requireEqual(t, errors.Is(err, boom), true)
 	requireErrorContains(t, err, "worktree: worktree prune")
@@ -258,7 +258,7 @@ func (c rootsCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return okReply("")
 	}}
-	worktree.New(runner, &recorder{}, rootsOf(c.roots...), fake.OwnedWorktrees()).Remove("/repo", c.path)
+	worktree.New(runner, &recorder{}, rootsOf(c.roots...), fake.OwnedWorktrees(), fake.DiskPaths{}).Remove("/repo", c.path)
 	requireEqual(t, len(runner.requests) == 1, c.wantOwned)
 }
 

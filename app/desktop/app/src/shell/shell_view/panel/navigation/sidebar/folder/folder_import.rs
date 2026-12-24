@@ -29,7 +29,7 @@ impl ShellView {
         if self.folder_import.is_some() {
             return;
         }
-        let view = self.data.view();
+        let view = self.data.view(store::Follower::MAIN);
         let adding: folderimport::Adding = Rc::new(move |folder| view.adding(folder));
         let dialog = cx.new(|cx| {
             folderimport::View::new(
@@ -80,7 +80,7 @@ impl ShellView {
             action: ask.action.clone(),
             values: Box::new(sidebar::OwnerValues::Given(values)),
         };
-        let sent = self.data.commands().dispatch(command);
+        let sent = self.data.commands(store::Follower::MAIN).dispatch(command);
         self.report_unadded(sent, cx);
     }
 

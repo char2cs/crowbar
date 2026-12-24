@@ -82,7 +82,7 @@ mod tests {
     ) -> usize {
         let mut opened = open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_workspace_file(PATH, cx);
+            shell.open_workspace_file((crate::shell::shell_state::seat::Seat::Main, PATH), cx);
             let pane = shell
                 .state
                 .showing()

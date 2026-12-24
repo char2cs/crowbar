@@ -28,12 +28,16 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let family = Theme::of(cx).ui_family();
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
+        let family = Theme::of(window, cx).ui_family();
         let header = self.header(window, cx);
         let middle = self.tree_view((width, ground), window, cx);
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
-        let footer = self.footer(cx);
+        let footer = self.footer(window, cx);
+        let swipe = self
+            .scope
+            .is_window_wide()
+            .then(|| self.swipe_input(cx).into_any_element());
         let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
             this.open_sidebar_menu(*at, window, cx);
         });
@@ -51,7 +55,7 @@ impl Sidebar {
             .child(middle)
             .children(room)
             .child(footer)
-            .child(self.swipe_input(cx))
+            .children(swipe)
             .children(self.toast_layer(cx));
         let column = self.keyed_to_overview(column, cx);
         let column = Self::window_ground(column, cx);
@@ -77,18 +81,18 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let creating = self.create_space_panel(ground, cx);
+        let creating = self.create_space_panel(ground, window, cx);
         let creating = creating.filter(|_| !self.is_overview_open());
         if creating.is_none() && self.overview.is_some() {
             return self.overview_view((width, ground), window, cx);
         }
         let shown = self.shown_mode();
         match (creating, shown) {
-            (Some(creating), _) => self.under_modes(creating, width, cx),
+            (Some(creating), _) => self.under_modes(creating, width, (window, cx)),
             (None, Mode::Chats) => self.chats_view(width, window, cx),
             (None, mode) => {
                 let panel = self.mode_panel((mode, ground), window, cx);
-                self.under_modes(panel, width, cx)
+                self.under_modes(panel, width, (window, cx))
             },
         }
     }
@@ -109,14 +113,14 @@ impl Sidebar {
         &mut self,
         panel: AnyElement,
         width: f32,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> AnyElement {
         div()
             .flex()
             .flex_col()
             .flex_1()
             .min_h_0()
-            .child(self.mode_slot(width, cx))
+            .child(self.mode_slot(width, window, cx))
             .child(div().flex_1().min_h_0().child(panel))
             .into_any_element()
     }
@@ -124,6 +128,7 @@ impl Sidebar {
     pub(crate) fn mode_slot(
         &mut self,
         width: f32,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let bar = self.mode_bar(width, cx);
@@ -139,7 +144,7 @@ impl Sidebar {
             .right(SPACE_MD)
             .opacity(shares.find_alpha())
             .occlude()
-            .child(Self::search_field(&query, cx));
+            .child(Self::search_field(&query, window, cx));
         div()
             .relative()
             .flex_none()

@@ -44,10 +44,10 @@ impl ReadoutView {
 impl Render for ReadoutView {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Chrome);
         let mut color = palette.muted_foreground();
         if self.lines.warns {

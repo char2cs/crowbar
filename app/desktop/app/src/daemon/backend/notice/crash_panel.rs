@@ -121,16 +121,17 @@ impl CrashPanel {
 
     fn sheet(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let actions = self.actions(cx);
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         let failure = self.failure.as_deref();
         card(&palette)
-            .child(heading(theme))
+            .child(heading(&theme))
             .child(explanation())
-            .child(report_box(&self.report, theme))
+            .child(report_box(&self.report, &theme))
             .children(failure.map(|reason| failure_line(reason, &palette)))
             .child(actions)
     }
@@ -161,12 +162,12 @@ async fn hear_restart(
 impl Render for CrashPanel {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let motion = Motion::of(cx);
-        let sheet = rising(self.sheet(cx), motion);
-        let theme = Theme::of(cx);
+        let sheet = rising(self.sheet(window, cx), motion);
+        let theme = Theme::of(window, cx);
         let dim = div()
             .id("daemon-crash-dim")
             .debug_selector(|| "daemon-crash-dim".into())

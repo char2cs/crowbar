@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { PatternListSettingRow } from '@/features/settings/components/tabs/files/pattern-list-setting-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const patterns = () => useSettingsStore.getState().settings.hiddenFilePatterns
 
@@ -42,4 +43,9 @@ describe('PatternListSettingRow', () => {
 
     expect(patterns()).toEqual(['x', 'y'])
   })
+})
+
+it('takes path patterns literally', () => {
+  renderRow()
+  expectLiteralText(screen.getByLabelText('Hidden files'))
 })

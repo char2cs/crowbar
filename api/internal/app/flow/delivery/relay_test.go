@@ -48,7 +48,7 @@ func (emptyRoster) Subscribes(
 func TestNewRelay(t *testing.T) {
 	followed := &fakeBus{}
 
-	require.NoError(t, delivery.NewRelay(followed, emptyRoster{}, nil, nil, nil, nil).Start(t.Context()))
+	require.NoError(t, delivery.NewRelay(followed, emptyRoster{}, nil, nil, nil, nil, nil).Start(t.Context()))
 
 	assert.NotNil(t, followed.handler)
 }
@@ -222,7 +222,7 @@ func changed(
 func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
 	live := openBus(t)
 	ext := stuckExtension{calls: make(chan lookAgain, burstChanges+1), release: make(chan struct{})}
-	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, noThreads{})
+	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, noThreads{}, anyPath)
 	require.NoError(t, relayed.Start(t.Context()))
 
 	changed(live, ownedFolderID, 1)
@@ -240,4 +240,13 @@ func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
 		calls++
 	}
 	assert.LessOrEqual(t, calls, 3)
+}
+
+func anyPath(
+	string,
+) (
+	bool,
+	error,
+) {
+	return true, nil
 }

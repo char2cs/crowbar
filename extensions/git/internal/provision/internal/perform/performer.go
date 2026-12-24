@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 const (
@@ -42,6 +43,7 @@ func (s *performer) abandon(
 	cause error,
 ) error {
 	reason, returned := failure(cause)
+	s.warn(cause)
 	s.warn(s.upserts.Upsert(attempt.Space, attempt.WithState(spec.PhaseFailed, reason)))
 	s.warn(operation.Fail(reason))
 	return returned
@@ -62,11 +64,16 @@ func failure(cause error) (
 	if errors.As(cause, &exists) {
 		return exists.Error(), problem.Failed(exists.Error())
 	}
+	var taken *fault.BranchExistsError
+	if errors.As(cause, &taken) {
+		reason = (&trial.BranchExistsError{Branch: taken.Branch}).Error()
+		return reason, problem.Failed(reason)
+	}
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return needsApprovalReason, denied
 	}
-	return cause.Error(), problem.Failed(cause.Error())
+	return problem.Readable(cause), problem.Failed(problem.Readable(cause))
 }
 
 type performer struct {

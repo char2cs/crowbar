@@ -22,7 +22,8 @@ pub(crate) fn file_ghost(
     (window, cx): (&Window, &mut App),
 ) -> Entity<RowGhost> {
     let width = card_width(&name, window, cx);
-    let build: GhostBuild = Rc::new(move |cx| card((name.clone(), width), grabbed, cx));
+    let build: GhostBuild =
+        Rc::new(move |window, cx| card((name.clone(), width), grabbed, &Theme::of(window, cx)));
     cx.new(|_| RowGhost::new(build, radius::SM))
 }
 
@@ -33,7 +34,7 @@ fn card_width(
 ) -> Pixels {
     let run = TextRun {
         len: name.len(),
-        font: gpui::font(Theme::of(cx).ui_family()),
+        font: gpui::font(Theme::of(window, cx).ui_family()),
         color: hsla(0.0, 0.0, 0.0, 1.0),
         background_color: None,
         underline: None,
@@ -48,9 +49,8 @@ fn card_width(
 fn card(
     (name, width): (SharedString, Pixels),
     grabbed: Point<Pixels>,
-    cx: &App,
+    theme: &Theme,
 ) -> AnyElement {
-    let theme = *Theme::of(cx);
     let palette = theme.palette(Surface::Window);
     let at = grabbed + BESIDE_POINTER;
     let shadow = BoxShadow {

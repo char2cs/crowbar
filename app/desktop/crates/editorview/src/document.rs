@@ -7,17 +7,20 @@ use crate::lsp::lsp_link::LspLink;
 use crate::{DocumentEvent, DocumentOpening, LanguageServer, SaveMark};
 
 pub(crate) mod disk;
+mod disk_format;
 pub(crate) mod document_event;
 pub(crate) mod document_opening;
 mod quiet;
 mod shared_text;
 
+use disk_format::DiskFormat;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
     text: Entity<SharedText>,
     path: String,
     saved: Rope,
+    format: DiskFormat,
     save_mark: SaveMark,
     disk_conflict: bool,
     reported_dirty: bool,
@@ -33,7 +36,9 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let DocumentOpening { text, path, saved } = opening;
-        let saved = Rope::from(saved.as_deref().unwrap_or(&text));
+        let format = DiskFormat::of(saved.as_deref().unwrap_or(&text));
+        let saved = Rope::from(format.hold(saved.as_deref().unwrap_or(&text)));
+        let text = format.hold(&text);
         let reported_dirty = saved != text.as_str();
         let shared = cx.new(|_| SharedText::new(&text));
         let edits = cx.subscribe(&shared, Self::on_edit);
@@ -49,6 +54,7 @@ impl Document {
             text: shared,
             path,
             saved,
+            format,
             save_mark: SaveMark::default(),
             disk_conflict: false,
             reported_dirty,
@@ -76,7 +82,7 @@ impl Document {
         &self,
         cx: &App,
     ) -> String {
-        self.text.read(cx).text().to_string()
+        self.on_disk(&self.text.read(cx).text().to_string())
     }
 
     #[must_use]
@@ -104,7 +110,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        self.saved = Rope::from(text);
+        self.saved = self.held_as(text, cx);
         self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);
@@ -176,7 +182,7 @@ mod tests {
     use gpui_kit::component::input::EditorState;
 
     use super::*;
-    use crate::view::editor_view::test_support::{listened, press, state_of};
+    use crate::view::editor_view::test_support::{document_of, listened, opened, press, state_of};
 
     const TEXT: &str = "one\ntwo\n";
 
@@ -330,6 +336,60 @@ mod tests {
             let b = cx.new(|cx| crate::EditorView::new(document, shown, window, cx));
             Views { a, b }
         })
+    }
+
+    const FORMAT_CASES: [(&str, &str, &str); 5] = [
+        ("end", "one\r\ntwo\r\n", "onex\r\ntwo\r\n"),
+        ("end enter", "one\r\ntwo\r\n", "one\r\nx\r\ntwo\r\n"),
+        ("end enter", "one\ntwo\n", "one\nx\ntwo\n"),
+        ("end", "one\r\ntwo\n", "onex\r\ntwo\n"),
+        ("home", "\u{feff}one\n", "\u{feff}xone\n"),
+    ];
+
+    fn shown_and_saved(
+        view: &Entity<crate::EditorView>,
+        window: &mut VisualTestContext,
+    ) -> (String, String, bool) {
+        let document = document_of(view, window);
+        window.read(|cx| {
+            let document = document.read(cx);
+            let shown = view.read(cx).text(cx);
+            (shown, document.saved_text(), document.is_dirty(cx))
+        })
+    }
+
+    #[gpui::test]
+    fn a_save_after_pasting_windows_breaks_leaves_the_document_clean(cx: &mut TestAppContext) {
+        let (view, window) = opened(("one\r\n", None), crate::Access::Editable, cx);
+        let document = document_of(&view, window);
+        window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+        window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
+        press("@input::Paste", window);
+        let written = window.read(|cx| view.read(cx).text(cx));
+        document.update(window, |document, cx| document.mark_saved(&written, cx));
+        let expected = (
+            "a\r\nbone\r\n".to_owned(),
+            "a\r\nbone\r\n".to_owned(),
+            false,
+        );
+        assert_eq!(shown_and_saved(&view, window), expected);
+    }
+
+    #[gpui::test]
+    fn typing_keeps_a_files_byte_order_mark_and_line_endings(cx: &mut TestAppContext) {
+        for (keys, disk, expected) in FORMAT_CASES {
+            let (view, window) = opened((disk, None), crate::Access::Editable, cx);
+            let read = |window: &mut VisualTestContext| shown_and_saved(&view, window);
+            assert_eq!(
+                read(window),
+                (disk.to_owned(), disk.to_owned(), false),
+                "{disk:?}"
+            );
+            window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+            press(keys, window);
+            window.simulate_input("x");
+            assert_eq!(read(window).0, expected, "{keys} on {disk:?}");
+        }
     }
 
     #[gpui::test]

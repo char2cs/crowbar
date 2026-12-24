@@ -159,7 +159,7 @@ func (s *branchOut) request(
 	if err = s.deps.Threads.Move(call.ThreadID, target, notice.CutAction, values); err != nil {
 		return fmt.Errorf("branchout: queue move: %w", err)
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn).In(call.SpaceID)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil
@@ -169,8 +169,11 @@ func (s *branchOut) repository(call invocation.Call) (
 	owner branchoutowner.Owner,
 	err error,
 ) {
-	owner, found := s.deps.Keys.Parse(ownedKey(call))
-	if !found || owner.Kind == branchoutowner.KindPlaceholder {
+	owner, _, err = s.ownerAt(call)
+	if err != nil {
+		return branchoutowner.Owner{}, err
+	}
+	if owner.Kind == branchoutowner.KindPlaceholder {
 		return branchoutowner.Owner{}, problem.Refused(notInRepository)
 	}
 	return owner, nil
@@ -188,6 +191,29 @@ func (s *branchOut) requireNoBranch(call invocation.Call) error {
 		return problem.Refused(ownsBranch)
 	}
 	return nil
+}
+
+func (s *branchOut) ownerAt(call invocation.Call) (
+	owner branchoutowner.Owner,
+	listed []record.Spec,
+	err error,
+) {
+	key := ownedKey(call)
+	owner, found := s.deps.Keys.Parse(key)
+	if !found {
+		return branchoutowner.Owner{}, nil, problem.Refused(notInRepository)
+	}
+	listed, err = s.deps.Folders.List(call.SpaceID)
+	if err != nil {
+		return branchoutowner.Owner{}, nil, fmt.Errorf("branchout: list folders: %w", err)
+	}
+	index := slices.IndexFunc(listed, func(spec record.Spec) bool {
+		return spec.Key == key
+	})
+	if index >= 0 {
+		owner, _ = s.deps.Keys.Placed(key, listed[index].Path)
+	}
+	return owner, listed, nil
 }
 
 func ownedKey(call invocation.Call) string {

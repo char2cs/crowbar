@@ -42,7 +42,7 @@ impl SidebarCommands {
         directory: &str,
         done: FileDone<Vec<String>>,
     ) -> Result<(), Error> {
-        let session = FileSession::of(&self.hub).map_err(Error::from)?;
+        let session = FileSession::of(&self.hub, self.follower).map_err(Error::from)?;
         let directory = directory.to_owned();
         self.handle
             .spawn(async move { done(walk(&session, &directory).await) });
@@ -52,6 +52,7 @@ impl SidebarCommands {
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::{Arc, mpsc};
 
     use serde_json::json;
@@ -94,7 +95,9 @@ mod tests {
     #[tokio::test]
     async fn without_an_open_workspace_nothing_is_listed() {
         let (commands, _) = commands();
-        commands.hub.edit(|state| state.panels.follow(None));
+        commands
+            .hub
+            .edit(|state| state.panels.follow(Follower::MAIN, None));
         assert!(commands.list_files("", Box::new(drop)).is_err());
     }
 }

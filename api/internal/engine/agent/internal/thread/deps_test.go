@@ -160,6 +160,7 @@ func newThreads(
 	return thread.New(thread.Deps{
 		Records:     openStore(t),
 		Running:     running{},
+		Stopper:     idleStopper{},
 		Placement:   placement{},
 		Owners:      placement{},
 		Footers:     declared,
@@ -202,4 +203,13 @@ func TestDepsCreate_RefusesAProviderThatIsNotEnabled(t *testing.T) {
 	_, err := newThreads(t, false, disabled).Create(t.Context(), spec())
 
 	require.ErrorIs(t, err, disabled)
+}
+
+type idleStopper struct{}
+
+func (idleStopper) Stop(
+	context.Context,
+	string,
+) error {
+	return nil
 }

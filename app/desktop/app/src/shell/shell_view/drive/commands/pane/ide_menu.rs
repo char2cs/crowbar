@@ -3,14 +3,16 @@ use layout::Command;
 use protocol::PaneId;
 
 use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAction;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
     pub(crate) fn show_ide_menu(
         &mut self,
+        seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        let focused = self.state.showing().and_then(layout::Tab::focused);
+        let focused = self.state.showing_in(seat).and_then(layout::Tab::focused);
         if let Some(pane) = focused.cloned() {
             self.apply_guarded(vec![Command::ShowIdeMenu { pane }], cx);
         }
@@ -25,7 +27,7 @@ impl ShellView {
         let focus = Command::FocusPane { pane: chat.clone() };
         self.apply_guarded(vec![focus], cx);
         if action == IdeMenuAction::ReopenClosed {
-            return self.following_focus(cx, Self::reopen_closed_file);
+            return self.following_focus(cx, Self::reopen_closed_pane);
         }
         self.run_shell_command(action.command(), window, cx);
     }
@@ -161,7 +163,7 @@ mod tests {
         mode: ui::ThemeMode,
     ) {
         opened.window.update(|window, cx| {
-            ui::Theme::of(cx).with_mode(mode).install(cx);
+            ui::Theme::app(cx).with_mode(mode).install(cx);
             window.refresh();
         });
         opened.window.run_until_parked();

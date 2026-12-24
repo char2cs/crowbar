@@ -25,6 +25,13 @@ func TestCollectReadsGitignoreAndExclude(t *testing.T) {
 			Files:    map[string]string{ignorefile.TreeRoot + "/.gitignore": "a\n", ignorefile.TreeRoot + "/.git": "gitdir: /x", ignorefile.TreeRoot + "/.git/info/exclude": "secret\n"},
 			Want:     []string{"a", "!/.git/", "!/.git/**"},
 		},
+		{
+			Name:     "a repo whose git directory is elsewhere reads the exclude there",
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.git": "gitdir: /x", "/main/.git/info/exclude": "secret\n"},
+			GitPath:  "/main/.git/info/exclude",
+			Want:     []string{"secret", "!/.git/", "!/.git/**"},
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.Name, func(t *testing.T) { test.Run(t) })

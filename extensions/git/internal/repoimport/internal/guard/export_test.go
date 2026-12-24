@@ -11,7 +11,7 @@ import (
 )
 
 func newAdder(w *importworld.World) adopt.Adder {
-	return adopt.New(w.SpaceSource(), w, w.Lookup(), newCreator(w), newFinisher(w))
+	return adopt.New(w.SpaceSource(), w, w.Lookup(), newCreator(w), newFinisher(w), w)
 }
 
 func newCreator(w *importworld.World) mint.Creator {

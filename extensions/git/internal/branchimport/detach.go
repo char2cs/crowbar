@@ -41,6 +41,7 @@ func (s *importer) Detach(
 	if !found {
 		return answer.ActionResult{}, problem.Error{Kind: problem.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
 	}
+	held, _ = owner.ParsePlaced(call.FolderKey, record.PathText(stored.Spec.Path))
 	branch := plan.BranchOf(held, stored.Spec)
 	if err = s.release(call, held.Root, branch); err != nil {
 		return answer.ActionResult{}, err
@@ -82,7 +83,8 @@ func (s *importer) rehome(
 		return fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	if err = s.readd(call, repo, branch, stored); err != nil {
-		s.warn(started.Fail(err.Error()))
+		s.warn(err)
+		s.warn(started.Fail(problem.Readable(err)))
 		return err
 	}
 	s.warn(started.Succeed())

@@ -16,7 +16,7 @@ import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { Button } from '@/components/ui/button/button'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
-import { isSendKey } from '@/features/agent/chat/keyboard/send-key'
+import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
@@ -34,6 +34,7 @@ import {
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
@@ -46,6 +47,7 @@ import { SelectionCluster } from '@/features/agent/controls/provider/selection-c
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
+import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import { PlusIcon } from '@/features/agent/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
@@ -75,6 +77,8 @@ const BELOW_OVERLAY_HEADER = {
 const NO_FILES: DraftFile[] = []
 const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
+
+const SEND_DOCUMENT_CHORD = 'mod+enter'
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
@@ -122,7 +126,7 @@ function useDraftPromotion(
     writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
 
-  const send = (raw: string) => {
+  const send = (raw: string, placement?: ChatPlacement) => {
     const prompt = raw.trim()
     const nothingToSend = !prompt && files.length === 0
     if (nothingToSend || sending) return
@@ -130,7 +134,8 @@ function useDraftPromotion(
     setError(refused ?? '')
     if (refused) return
     editorRef.current?.clear()
-    const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
+    const message = { ...pick, files, placement, text: prompt }
+    const promoted = promoteDraftThread(paneId, message, typedSince)
     void promoted.then(
       (accepted) => !accepted && restore(prompt),
       () => restore(prompt),
@@ -169,8 +174,15 @@ function useDraftSurface(props: DraftChatPaneProps) {
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
-function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps) {
-  return <NewThreadFooter paneId={paneId} draftId={chatId} visible={isVisible} />
+function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: EditorRef) {
+  return (
+    <NewThreadFooter
+      paneId={paneId}
+      draftId={chatId}
+      visible={isVisible}
+      onSettled={() => editorRef.current?.focus()}
+    />
+  )
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
@@ -200,7 +212,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={footerOf(props)}
+          footer={footerOf(props, editorRef)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
@@ -233,9 +245,10 @@ function DraftDocument({
 }) {
   const sheetRef = useDraftFit(onHeight)
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
-    if (!isSendKey(event)) return
+    const pip = isPipSendKey(event)
+    if (!pip && !isSendKey(event)) return
     event.preventDefault()
-    draft.send(readMarkdown())
+    draft.send(readMarkdown(), pip ? 'pip' : undefined)
   }
   const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
     const area = event.currentTarget
@@ -297,15 +310,18 @@ function DraftBar({
           onOpenTerminal={draft.openTerminal}
         />
         {footer}
-        <AttachButton disabled={draft.sending} onChoose={draft.attach} />
-        <ComposerActionButton
-          idleLabel="Start thread"
-          hasText={(hasText || draft.files.length > 0) && !draft.sending}
-          working={false}
-          canStop={false}
-          sending={draft.sending}
-          onSend={onSend}
-        />
+        <span className="thread-actions">
+          <AttachButton disabled={draft.sending} onChoose={draft.attach} />
+          <ComposerActionButton
+            idleLabel="Start thread"
+            sendKeys={formatChord(SEND_DOCUMENT_CHORD)}
+            hasText={(hasText || draft.files.length > 0) && !draft.sending}
+            working={false}
+            canStop={false}
+            sending={draft.sending}
+            onSend={onSend}
+          />
+        </span>
       </div>
     </>
   )

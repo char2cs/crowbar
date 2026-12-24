@@ -29,7 +29,9 @@ fn inverse_ink(
     colors: &ColorSource<'_>,
     ink: Rgb,
 ) -> Rgb {
-    if ink == colors.palette.background {
+    let background = colors.palette.background;
+    let black_reads_as_clear = ink == background && !background.is_light();
+    if black_reads_as_clear {
         return XTERM_CLEAR_AS_INK;
     }
     ink
@@ -40,11 +42,18 @@ mod tests {
     use super::*;
     use crate::readout::snapshot::Palette;
 
-    #[test]
-    fn inverse_text_on_the_default_background_is_black_as_xterm_draws_it() {
+    const INVERSE_CASES: [(u32, u32, u32); 2] = [
+        (0xf2_f0ea, 0x1c_1c1a, 0x00_0000),
+        (0x1c_1c1a, 0xfb_faf7, 0xfb_faf7),
+    ];
+
+    fn inverse_cell_colors(
+        foreground: u32,
+        background: u32,
+    ) -> (Rgb, Rgb) {
         let palette = Palette {
-            foreground: Rgb::from_hex(0xf2_f0ea),
-            background: Rgb::from_hex(0x1c_1c1a),
+            foreground: Rgb::from_hex(foreground),
+            background: Rgb::from_hex(background),
             cursor: Rgb::from_hex(3),
             ansi: [Rgb::from_hex(4); 16],
         };
@@ -56,9 +65,15 @@ mod tests {
             flags: Flags::INVERSE,
             ..Cell::default()
         };
-        assert_eq!(
-            cell_colors(&colors, &cell),
-            (XTERM_CLEAR_AS_INK, palette.foreground)
-        );
+        cell_colors(&colors, &cell)
+    }
+
+    #[test]
+    fn inverse_text_is_black_as_xterm_draws_it_on_dark_and_stays_readable_on_light() {
+        for (foreground, background, ink) in INVERSE_CASES {
+            let expected = (Rgb::from_hex(ink), Rgb::from_hex(foreground));
+            let drawn = inverse_cell_colors(foreground, background);
+            assert_eq!(drawn, expected, "background {background:06x}");
+        }
     }
 }

@@ -28,4 +28,6 @@ pub use view_driver::view_cutout::ViewCutout;
 pub use view_driver::view_focus::ViewFocus;
 pub use view_driver::view_layout::ViewLayout;
 pub use view_driver::view_lifecycle::ViewLifecycle;
+pub use view_driver::view_parent::ViewParent;
 pub use view_driver::view_probe::ViewProbe;
+pub use view_driver::view_window::ViewWindow;

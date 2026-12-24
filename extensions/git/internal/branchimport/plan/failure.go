@@ -33,5 +33,5 @@ func ReasonOf(
 	if errors.As(cause, &exists) {
 		return fmt.Sprintf(reasonExists, branch)
 	}
-	return cause.Error()
+	return problem.Readable(cause)
 }

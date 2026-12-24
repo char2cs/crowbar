@@ -2,11 +2,12 @@ use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
 use sidebar::Row;
 
-use crate::model::live::{Entities, FolderRecord, Intent, Placing, PlanError, State};
+use crate::model::live::{Entities, Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::reads::owner_of::folder_of;
 
 pub(super) fn plan(
     state: &State,
@@ -38,18 +39,6 @@ pub(super) fn plan(
     Some(Ok(Plan::of(&held.spec.id, vec![call]).intending(intent)))
 }
 
-fn folder_of<'a>(
-    store: &'a Entities,
-    row: &str,
-) -> Option<&'a FolderRecord> {
-    store.folders.get(row).or_else(|| {
-        store
-            .folders
-            .values()
-            .find(|folder| !folder.detached && folder.for_thread == row)
-    })
-}
-
 fn parent_id(
     store: &Entities,
     rows: &[Row],
@@ -63,6 +52,7 @@ fn parent_id(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use daemonapi::Frame;
     use serde_json::json;
     use sidebar::DropMode;
@@ -214,7 +204,7 @@ mod tests {
             target: RowId::from("notes"),
             mode: DropMode::Into,
         };
-        let plan = plan((&state, &FakeFiles::default()), &drop).unwrap();
+        let plan = plan((&state, &FakeFiles::default()), Follower::MAIN, &drop).unwrap();
         let hub = Hub::new(state, quiet());
         let heard = Arc::new(Mutex::new(Vec::new()));
         let keep = Arc::clone(&heard);

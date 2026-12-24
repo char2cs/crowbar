@@ -38,6 +38,7 @@ fn forward(
     changes: &async_channel::Sender<FocusChange>,
 ) -> Result<(), async_channel::SendError<FocusChange>> {
     std::iter::from_fn(|| focus.next_change().ok())
+        .take_while(|change| !matches!(change, FocusChange::Closed(_)))
         .try_for_each(|change| changes.send_blocking(change))
 }
 
@@ -59,6 +60,7 @@ fn apply(
     match change {
         FocusChange::Gained(_) => ui::WindowActivity::gained(window, cx),
         FocusChange::Lost(_) => ui::WindowActivity::lost(window, cx),
+        FocusChange::Closed(_) => {},
     }
 }
 

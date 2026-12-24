@@ -57,7 +57,7 @@ func (s *branchOut) rename(
 	if err != nil || current == name {
 		return err
 	}
-	if err = s.requireFree(target.Root, name); err != nil {
+	if err = s.requireFree(target.Root, current, name); err != nil {
 		return err
 	}
 	if err = s.moveBranch(target.Root, current, name); err != nil {
@@ -79,9 +79,9 @@ func (s *branchOut) locate(call invocation.Call) (
 	err error,
 ) {
 	key := ownedKey(call)
-	owner, found := s.deps.Keys.Parse(key)
-	if !found {
-		return rename.Renaming{}, problem.Refused(notInRepository)
+	owner, specs, err := s.ownerAt(call)
+	if err != nil {
+		return rename.Renaming{}, err
 	}
 	if err = requireWorktree(owner); err != nil {
 		return rename.Renaming{}, err
@@ -92,10 +92,6 @@ func (s *branchOut) locate(call invocation.Call) (
 	}
 	if locked {
 		return rename.Renaming{}, problem.Refused(lockedReason)
-	}
-	specs, err := s.deps.Folders.List(call.SpaceID)
-	if err != nil {
-		return rename.Renaming{}, fmt.Errorf("branchout: list folders: %w", err)
 	}
 	index := slices.IndexFunc(specs, func(spec record.Spec) bool {
 		return spec.Key == key
@@ -136,6 +132,7 @@ func (s *branchOut) currentBranch(path string) (
 
 func (s *branchOut) requireFree(
 	root string,
+	current string,
 	name string,
 ) error {
 	result, err := s.deps.Git.Run(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
@@ -147,6 +144,13 @@ func (s *branchOut) requireFree(
 	}
 	if result.ExitCode != missingExit {
 		return fmt.Errorf("branchout: resolve %s: %w", name, cli.RequireSuccess("rev-parse", result))
+	}
+	twin, err := s.deps.Worktrees.CaseTwin(root, name)
+	if err != nil {
+		return fmt.Errorf("branchout: resolve %s: %w", name, err)
+	}
+	if twin != "" && twin != current {
+		return problem.Refused(fmt.Sprintf(takenReason, name))
 	}
 	return nil
 }

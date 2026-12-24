@@ -28,11 +28,13 @@ func (s *provisionService) Retry(
 }
 
 func New(deps setup.Deps) Service {
+	rows := setup.NewRows(deps.Keys, deps.Listing)
 	builder := craft.New(deps.Git, deps.Worktrees, deps.ParentStarts)
 	executor := perform.New(deps.Operations, deps.Upserts, deps.Logger, builder)
-	retrier := retry.New(deps.Keys, deps.Allocator, deps.Listing, executor, builder, deps.Worktrees)
+	retrier := retry.New(deps.Keys, rows, deps.Allocator, deps.Listing, executor, builder, deps.Worktrees)
 	brancher := spawn.NewBrancher(
 		deps.Keys,
+		rows,
 		setup.NewNamer(deps.Git, deps.Names),
 		deps.Allocator,
 		deps.Listing,
@@ -40,8 +42,8 @@ func New(deps setup.Deps) Service {
 		builder,
 	)
 	return &provisionService{
-		creator: spawn.New(deps.Keys, deps.Importer, retrier, brancher),
+		creator: spawn.New(rows, deps.Importer, retrier, brancher),
 		retrier: retrier,
-		slotter: preview.New(deps.Keys, deps.Logger, builder),
+		slotter: preview.New(rows, deps.Logger, builder),
 	}
 }

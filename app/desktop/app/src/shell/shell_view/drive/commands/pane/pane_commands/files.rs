@@ -7,6 +7,7 @@ use ui::ToastKind;
 use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::inbox::signal::logged::emit;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::drive::commands::pane::pane_commands::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -25,9 +26,9 @@ const OPEN_FILES: ui::FileChoice = ui::FileChoice {
 impl ShellView {
     pub(crate) fn reveal_workspace_path(
         &self,
-        relative: &str,
+        (seat, relative): (Seat, &str),
     ) {
-        let Some(root) = self.data.workspace_root() else {
+        let Some(root) = self.data.workspace_root(self.follower_of(seat)) else {
             return emit(&RevealEvent::NeedsWorkspace);
         };
         let Some(target) = reveal_target::reveal_target(&root, relative) else {
@@ -40,22 +41,23 @@ impl ShellView {
 
     pub(crate) fn act_on_path(
         &mut self,
-        action: PathAction,
-        relative: &str,
+        (action, relative): (PathAction, &str),
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         if PathAction::is_virtual(relative) {
             return Self::act_on_virtual_path(action, relative, cx);
         }
+        let seat = self.seat_of_window(window);
         match action {
             PathAction::CopyRelativePath => {
                 cx.write_to_clipboard(ClipboardItem::new_string(relative.to_owned()));
             },
-            PathAction::CopyPath => self.copy_absolute(relative, cx),
-            PathAction::Reveal => self.reveal_workspace_path(relative),
+            PathAction::CopyPath => self.copy_absolute((seat, relative), cx),
+            PathAction::Reveal => self.reveal_workspace_path((seat, relative)),
             PathAction::OpenInTerminal => {
                 let folder = relative.rsplit_once('/').map_or("", |(folder, _)| folder);
-                self.open_terminal_at(folder, cx);
+                self.open_terminal_at((seat, folder), cx);
             },
             _ => {},
         }
@@ -74,10 +76,10 @@ impl ShellView {
 
     fn copy_absolute(
         &self,
-        relative: &str,
+        (seat, relative): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(root) = self.data.workspace_root() else {
+        let Some(root) = self.data.workspace_root(self.follower_of(seat)) else {
             tracing::info!("copying a full path needs a workspace on this computer");
             return;
         };
@@ -87,10 +89,10 @@ impl ShellView {
 
     pub(crate) fn open_workspace_file(
         &mut self,
-        path: &str,
+        (seat, path): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(A_FILE) else {
+        let Some(chat) = self.chat_for(seat, A_FILE) else {
             return;
         };
         self.open_spec(PaneSpec::editor(&chat, path), cx);
@@ -142,10 +144,10 @@ impl ShellView {
 
     pub(crate) fn preview_workspace_file(
         &mut self,
-        path: &str,
+        (seat, path): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(A_FILE) else {
+        let Some(chat) = self.chat_for(seat, A_FILE) else {
             return;
         };
         match PaneSpec::editor(&chat, path) {
@@ -160,7 +162,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(A_FILE) else {
+        let Some(chat) = self.chat_for(self.seat_of_window(window), A_FILE) else {
             return;
         };
         let picked = ui::FileChooser::choose(OPEN_FILES, window, cx);

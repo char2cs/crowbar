@@ -12,3 +12,8 @@ export function removeTitle(label: string): string {
 export function removeAtRiskTitle(label: string): string {
   return `Delete repository “${label}” and lose work?`
 }
+
+export function threadsLine(count: number): string {
+  if (count === 1) return '1 thread is deleted with this repository.'
+  return `${count} threads are deleted with this repository.`
+}

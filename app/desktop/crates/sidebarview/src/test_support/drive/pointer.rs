@@ -9,6 +9,19 @@ pub(crate) fn press(
     cx.run_until_parked();
 }
 
+pub(crate) fn hover(
+    cx: &mut VisualTestContext,
+    selector: &'static str,
+) {
+    cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    let at = cx.debug_bounds(selector).expect(selector).center();
+    for nudge in [0.0, 1.0] {
+        let to = gpui::point(at.x + gpui::px(nudge), at.y);
+        cx.simulate_mouse_move(to, None, Modifiers::none());
+        cx.run_until_parked();
+    }
+}
+
 pub(crate) fn context_press(
     cx: &mut VisualTestContext,
     selector: &'static str,

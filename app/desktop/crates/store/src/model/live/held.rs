@@ -20,5 +20,6 @@ pub use host::host_spec::HostSpec;
 pub(crate) use host::left_behind::LeftBehind;
 pub(crate) use host::link_state::LinkState;
 pub(crate) use icon_cache::IconCache;
-pub(crate) use panel_state::{FileEntry, PanelState};
+pub use panel_state::Follower;
+pub(crate) use panel_state::{ChatPanel, Expansions, FileEntry, Following, PanelState};
 pub(crate) use pending_row::PendingRow;

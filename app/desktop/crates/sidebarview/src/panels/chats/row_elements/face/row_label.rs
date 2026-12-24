@@ -132,12 +132,12 @@ mod tests {
         cx: &mut TestAppContext,
         row: Row,
     ) -> f32 {
-        let bounds = measure(cx, move |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let bounds = measure(cx, move |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             label(
                 &row,
                 None,
-                &Look::new(Theme::of(cx).mono_family(), palette, None),
+                &Look::new(Theme::of(window, cx).mono_family(), palette, None),
             )
         });
         f32::from(bounds.size.height)

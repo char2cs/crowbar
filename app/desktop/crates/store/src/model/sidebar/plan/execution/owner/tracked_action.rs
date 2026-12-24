@@ -52,11 +52,16 @@ fn label_of(
         .filter(|entry| entry.id == extension)
         .flat_map(|entry| &entry.actions)
         .find(|decl| decl.id == action && !decl.label.is_empty());
-    declared.map_or_else(|| action.to_owned(), |decl| decl.label.clone())
+    declared.map_or_else(|| action.to_owned(), |decl| titled(&decl.label))
+}
+
+fn titled(label: &str) -> String {
+    label.trim_end_matches(['…', '.']).to_owned()
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::{Arc, Mutex};
 
     use daemonapi::Frame;
@@ -78,7 +83,7 @@ mod tests {
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":[{"id":"git","name":"Git","actions":["#,
         r#"{"id":"git.sync","surface":"row","placement":"menu","label":"Sync"},"#,
-        r#"{"id":"git.import","surface":"space","placement":"menu","label":"Import a Repo"}"#,
+        r#"{"id":"git.import","surface":"space","placement":"menu","label":"Import a Repo…"}"#,
         r#"]}]}"#,
     );
     const RECORDS: &str = concat!(
@@ -159,7 +164,7 @@ mod tests {
         ) -> tokio::task::JoinHandle<()> {
             let plan = self
                 .hub
-                .read(|state| plan((state, &FakeFiles::default()), command))
+                .read(|state| plan((state, &FakeFiles::default()), Follower::MAIN, command))
                 .unwrap();
             let sink = listening(&self.heard);
             let running = tokio::spawn(run_on(Arc::clone(&self.hub), plan, sink));
@@ -192,7 +197,7 @@ mod tests {
         ) {
             let plan = self
                 .hub
-                .read(|state| plan((state, &FakeFiles::default()), command))
+                .read(|state| plan((state, &FakeFiles::default()), Follower::MAIN, command))
                 .unwrap();
             run(&self.hub, plan, &listening(&self.heard)).await;
         }

@@ -1,11 +1,9 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use webview::{Bounds, IpcHandler, Visibility};
+use webview::{Bounds, Color, IpcHandler, Visibility};
 
-use crate::catalog::Surface;
 use crate::error::Result;
-use crate::pane_host::context::chrome::page_grounds::PageGrounds;
 use crate::pane_host::slot::Slot;
 use crate::pane_host::slot::holder::id::Id;
 use crate::pane_host::slot::holder::owner::Owner;
@@ -26,7 +24,6 @@ pub(crate) struct Factory {
     gate: Arc<Gate>,
     dropped: DroppedFiles,
     next: Cell<u64>,
-    grounds: Cell<PageGrounds>,
 }
 
 impl Factory {
@@ -42,19 +39,7 @@ impl Factory {
             gate,
             dropped,
             next: Cell::new(0),
-            grounds: Cell::default(),
         }
-    }
-
-    pub(crate) fn grounds(&self) -> PageGrounds {
-        self.grounds.get()
-    }
-
-    pub(crate) fn set_grounds(
-        &self,
-        grounds: PageGrounds,
-    ) -> PageGrounds {
-        self.grounds.replace(grounds)
     }
 
     pub(crate) fn clear_browsing_data(&self) -> webview::Result<()> {
@@ -77,16 +62,17 @@ impl Factory {
             parent,
             kind,
             placement,
-            surface,
+            background,
         } = request;
         let id = Id(self.next.get());
         self.next.set(id.0 + 1);
         let owner = Owner::new(Token::random()?);
-        let config = self.config_for(&kind, (placement.clip, surface), &owner);
+        let config = self.config_for((&kind, background), placement.clip, &owner);
         let handle = self.webviews.create_in(parent, config)?;
         Ok(Slot {
             id,
             kind,
+            parent,
             handle,
             owner,
         })
@@ -94,14 +80,14 @@ impl Factory {
 
     fn config_for(
         &self,
-        kind: &webview::Kind,
-        (bounds, surface): (Bounds, Option<Surface>),
+        (kind, background): (&webview::Kind, Option<Color>),
+        bounds: Bounds,
         owner: &Owner,
     ) -> webview::Config {
         if *kind == webview::Kind::Browser {
             return self.browser_config(bounds, owner);
         }
-        self.pane_config((kind.clone(), bounds, surface), owner)
+        self.pane_config((kind.clone(), bounds, background), owner)
     }
 
     fn browser_config(
@@ -131,7 +117,7 @@ impl Factory {
 
     fn pane_config(
         &self,
-        (kind, bounds, surface): (webview::Kind, Bounds, Option<Surface>),
+        (kind, bounds, background): (webview::Kind, Bounds, Option<Color>),
         owner: &Owner,
     ) -> webview::Config {
         webview::Config {
@@ -139,7 +125,7 @@ impl Factory {
             bounds,
             kind,
             visibility: Visibility::Hidden,
-            background: self.grounds.get().behind(surface),
+            background,
             initialization_script: Some(bootstrap_script(
                 &self.config.scheme,
                 &self.config.host,
@@ -231,7 +217,7 @@ mod tests {
             parent: ParentWindow::X11(3),
             kind: webview::Kind::Core,
             placement: Placement::whole(square()),
-            surface: None,
+            background: None,
         }
     }
 
@@ -274,13 +260,15 @@ mod tests {
     fn a_pane_view_is_born_in_the_surface_colour_and_a_browser_view_keeps_the_engine_default() {
         let mock = Rc::new(MockPlatform::default());
         let (factory, _inbox) = factory(&mock);
-        factory.set_grounds(PageGrounds {
-            pane: Some(SURFACE),
-            sidebar: None,
-        });
-        factory.create(request()).unwrap();
-        let mut browser = request();
-        browser.kind = webview::Kind::Browser;
+        let surface = Request {
+            background: Some(SURFACE),
+            ..request()
+        };
+        factory.create(surface.clone()).unwrap();
+        let browser = Request {
+            kind: webview::Kind::Browser,
+            ..surface
+        };
         factory.create(browser).unwrap();
         assert_eq!(
             created_backgrounds(&mock),

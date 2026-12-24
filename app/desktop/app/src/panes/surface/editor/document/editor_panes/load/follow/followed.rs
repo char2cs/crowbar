@@ -171,13 +171,14 @@ impl Followed {
             ShellRequest::Document(DocumentRequest::Retry { pane: pane.clone() }),
         );
         let on_retry = move |_: &mut App| send(&requests, retry.clone());
+        let palette = ui::Theme::of(window, cx).palette(ui::Surface::Window);
         match &self.phase {
             PanePhase::Shown(view) => view.clone().into_any_element(),
             PanePhase::Unavailable(failure) => {
-                unavailable_panel::panel((failure, Retry::Idle), on_retry, cx)
+                unavailable_panel::panel((failure, Retry::Idle), on_retry, &palette)
             },
             PanePhase::Retrying(failure) => {
-                unavailable_panel::panel((failure, Retry::Running), on_retry, cx)
+                unavailable_panel::panel((failure, Retry::Running), on_retry, &palette)
             },
             PanePhase::Waiting | PanePhase::Joining | PanePhase::Reading | PanePhase::Read(_) => {
                 gpui::div().into_any_element()

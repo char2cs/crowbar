@@ -1,15 +1,11 @@
 use crate::shell::shell_view::ShellView;
 use gpui::App;
-use gpui::Context;
 use gpui::Div;
 use gpui::Entity;
-use gpui::IntoElement;
 use gpui::ParentElement;
 use gpui::Render;
 use gpui::Styled;
 use gpui::div;
-use ui::Portal;
-use ui::layer;
 
 impl ShellView {
     pub(crate) fn modal_open(
@@ -18,43 +14,6 @@ impl ShellView {
     ) -> bool {
         self.new_thread.is_some() || self.pane_modal.is_some() || self.other_modal_open(cx)
     }
-
-    pub(crate) fn floating(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Portal> {
-        let modal = self.modal_open(cx);
-        let shown = modal || self.readout.view.is_some() || self.floats_toasts(cx);
-        if !shown {
-            return None;
-        }
-        let shell = cx.entity();
-        let portal = Portal::cover("shell-layers", move |_, cx| shell.read(cx).layers(cx));
-        let portal = portal.priority(layer::MODAL);
-        if !modal {
-            return Some(portal);
-        }
-        Some(portal.float(ui::Float::Modal))
-    }
-
-    fn layers(
-        &self,
-        cx: &App,
-    ) -> Div {
-        let gate = Some(&self.startup).filter(|gate| gate.read(cx).covers());
-        div()
-            .relative()
-            .size_full()
-            .children(gate.is_none().then(|| self.dialog_layers()))
-            .children(layer(gate))
-            .children(self.readout.view.clone().map(solid))
-            .children(layer(self.backend.crash.as_ref().map(|(panel, _)| panel)))
-            .children(self.floats_toasts(cx).then(|| self.notices.clone()))
-    }
-}
-
-fn solid(content: impl IntoElement) -> ui::Shaped {
-    ui::Shaped::solid(content, gpui::px(0.0))
 }
 
 pub(crate) fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
@@ -63,7 +22,7 @@ pub(crate) fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, TestAppContext, Window};
+    use gpui::{AppContext as _, Context, IntoElement, TestAppContext, Window};
 
     use super::*;
 

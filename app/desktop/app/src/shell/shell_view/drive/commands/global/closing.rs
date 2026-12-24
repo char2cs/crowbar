@@ -2,38 +2,20 @@ use gpui::Context;
 use layout::Command;
 use protocol::PaneId;
 
-use crate::panes::strip::ide::tab::tab_looks::tab_look;
 use crate::panes::strip::tracking::dirty::close_guard::dirty_among;
-use crate::panes::strip::tracking::dirty::titles::Titles;
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::dialog::unsaved_dialog;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::drive::commands::global::closing::naming::names_of;
 
 mod answering;
+mod naming;
 mod saving;
 #[cfg(test)]
 mod test_support;
-
-fn names_of(
-    panes: &[PaneId],
-    known: (&layout::Layout, &Titles),
-) -> Vec<String> {
-    panes.iter().map(|pane| name_of(pane, known)).collect()
-}
-
-fn name_of(
-    pane: &PaneId,
-    (layout, titles): (&layout::Layout, &Titles),
-) -> String {
-    let title = titles.get(pane).map(|title| title.to_string());
-    let Some(instance) = layout.pane(pane) else {
-        return title.unwrap_or_else(|| pane.to_string());
-    };
-    tab_look(instance, title.as_deref()).label.to_string()
-}
 
 impl ShellView {
     pub(crate) fn apply_guarded(
@@ -73,11 +55,24 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> bool {
         if self.unsaved_in(&Closing::Window).is_empty() {
-            self.state.close_web_views();
+            self.close_web_views(cx);
             return true;
         }
         self.enqueue(Closing::Window.into(), cx);
         false
+    }
+
+    fn close_web_views(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let floating = self.state.layout().floating();
+        let docked: Vec<Command> = floating.map(|tab| Command::DockTab { tab }).collect();
+        if !docked.is_empty() {
+            self.state.apply_from_strip(docked);
+            self.refresh(cx);
+        }
+        self.state.close_web_views();
     }
 
     pub(crate) fn request_quit(
@@ -152,19 +147,20 @@ impl ShellView {
         cx.notify();
         let request = unsaved_dialog::native_request(&names);
         let choice = |pressed| Some(ShellRequest::Closing(unsaved_dialog::choice_of(pressed)));
-        self.ask_natively(request, choice);
+        self.ask_natively(self.closing_seat(), request, choice);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use protocol::PaneTitle;
 
     use super::*;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
         FILE, alerts_asked, answer, open, unsaved_file, untitled_typed,
+    };
+    use crate::shell::shell_view::pips::test_support::{
+        float, floating_count, tabs, with_two_tabs,
     };
     use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
     use crate::shell::window::lifecycle::app_menu;
@@ -188,31 +184,6 @@ mod tests {
             0,
             "gone while their parent window still exists"
         );
-    }
-
-    #[test]
-    fn a_pane_is_named_as_its_tab_is_and_by_its_id_when_it_has_no_tab() {
-        let mut layout = layout::Layout::default();
-        let serials = crate::panes::surface::kinds::core::serials::Serials::above(&layout);
-        let params = crate::panes::surface::kinds::core::core_panes::chat_params("c1").unwrap();
-        let chat = (
-            crate::panes::surface::kinds::core::core_panes::chat_type().unwrap(),
-            params,
-        );
-        let opened = crate::panes::surface::kinds::host::pane_opener::open_view_commands;
-        for command in opened(&layout, "", chat, &serials).unwrap() {
-            layout.apply(command).unwrap();
-        }
-        let file = PaneSpec::editor("c1", "src/pricing.ts").unwrap();
-        for command in file.open_in_chat(&layout, &serials).unwrap() {
-            layout.apply(command).unwrap();
-        }
-        let editor = layout.tabs()[0].pane_ids()[1].clone();
-        let titles = Titles::default();
-        let (titled, gone) = (PaneId::new("p7").unwrap(), PaneId::new("p8").unwrap());
-        titles.set(titled.clone(), PaneTitle::new("a.rs").unwrap());
-        let names = names_of(&[editor, titled, gone], (&layout, &titles));
-        assert_eq!(names, ["pricing.ts", "a.rs", "p8"]);
     }
 
     #[gpui::test]
@@ -385,5 +356,34 @@ mod tests {
             guard_departed(shell, (close, vec![left]), cx);
         });
         assert_eq!(space_of(&mut opened, &chat).as_deref(), Some("p2"));
+    }
+
+    fn pages_created(opened: &Opened) -> usize {
+        let created = |call: &&webview::Call| matches!(call, webview::Call::Create { .. });
+        opened.mock.calls().iter().filter(created).count()
+    }
+
+    #[gpui::test]
+    fn closing_the_window_docks_a_floating_tab_so_no_page_opens_once_the_pages_closed(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        let closed = opened
+            .shell
+            .update(&mut opened.window, ShellView::allow_window_close);
+        assert!(closed, "nothing unsaved holds the window");
+        let created = pages_created(&opened);
+        opened.window.update(|window, _| window.activate_window());
+        opened.window.run_until_parked();
+        assert_eq!(
+            pages_created(&opened),
+            created,
+            "the main window's activation opened no page"
+        );
+        assert_eq!(floating_count(&opened), 0, "docked before the pages closed");
     }
 }

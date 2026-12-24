@@ -68,6 +68,7 @@ interface SidebarProjectSwitcherProps {
   onSelectProject: (id: string) => void
   onAddProject?: () => void
   onOpenHostSettings?: () => void
+  onRenameProject?: (id: string, name: string) => void
 }
 
 const openHostSettings = () => useUIState.getState().openSettingsDialog('hosts')
@@ -140,15 +141,17 @@ function RemoteProjectMark({
 function ActiveProject({
   project,
   onOpenHostSettings,
+  onRenameProject,
 }: {
   project: HostedSpace
   onOpenHostSettings: () => void
+  onRenameProject: (id: string, name: string) => void
 }) {
   const [renaming, setRenaming] = useState(false)
   const scale = useHeaderScale()
   const confirmRename = (name: string) => {
     setRenaming(false)
-    if (name !== project.name) void performRenameProject(project.id, name)
+    if (name !== project.name) onRenameProject(project.id, name)
   }
   return (
     <>
@@ -228,6 +231,7 @@ export const SidebarProjectSwitcher = memo(function SidebarProjectSwitcher({
   onSelectProject,
   onAddProject,
   onOpenHostSettings = openHostSettings,
+  onRenameProject = performRenameProject,
 }: SidebarProjectSwitcherProps) {
   const scale = useHeaderScale()
   if (projects.length === 0 && !onAddProject) return null
@@ -245,7 +249,13 @@ export const SidebarProjectSwitcher = memo(function SidebarProjectSwitcher({
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-1">
-        {active && <ActiveProject project={active} onOpenHostSettings={onOpenHostSettings} />}
+        {active && (
+          <ActiveProject
+            project={active}
+            onOpenHostSettings={onOpenHostSettings}
+            onRenameProject={onRenameProject}
+          />
+        )}
       </div>
       {onAddProject && (
         <AddProjectButton onAdd={onAddProject} revealOnHover={projects.length > 1} />

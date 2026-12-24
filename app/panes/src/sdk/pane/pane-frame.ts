@@ -37,3 +37,5 @@ export type PaneFrame =
       params: Record<string, string>
     }
   | { kind: 'slot.new-thread.footer.retry' }
+  | { kind: 'window.move' }
+  | { kind: 'window.close' }
