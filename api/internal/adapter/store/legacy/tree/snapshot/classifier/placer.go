@@ -11,6 +11,7 @@ import (
 
 type placer struct {
 	wsProject   map[string]string
+	wsRepo      map[string]string
 	repoProject map[string]string
 	chatWS      map[string]string
 	homeOf      map[string]string
@@ -27,6 +28,7 @@ func newPlacer(
 ) {
 	pl = &placer{
 		wsProject:   map[string]string{},
+		wsRepo:      map[string]string{},
 		repoProject: map[string]string{},
 		chatWS:      map[string]string{},
 		homeOf:      map[string]string{},
@@ -48,6 +50,7 @@ func (pl *placer) indexRecords(
 ) {
 	for _, w := range h.Workspaces {
 		pl.wsProject[w.ID] = w.ProjectID
+		pl.wsRepo[w.ID] = w.RepositoryID
 		pl.known[w.ID] = true
 		if w.Kind == legacy.KindHome {
 			pl.homeOf[w.ProjectID] = w.ID

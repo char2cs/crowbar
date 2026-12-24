@@ -20,6 +20,7 @@ func TestClassify_TreesReproduceTheLegacyPlacementResult(t *testing.T) {
 		{ID: "f-home", Name: "A", HomeID: "home2"},
 		{ID: "f-loose", Name: "B"},
 		{ID: "f-dead", Name: "C", RepositoryID: "r-gone"},
+		{ID: "f-lost", Name: "D", RepositoryID: "r1"},
 	}
 	h.Chats = []tree.Chat{
 		{ID: "c1", Workspace: "home1", Placement: tree.Placement{ParentID: "gone", Order: 1}},
@@ -29,6 +30,7 @@ func TestClassify_TreesReproduceTheLegacyPlacementResult(t *testing.T) {
 		tree.Node{ID: "f-home", Kind: tree.KindFolder},
 		tree.Node{ID: "f-loose", Kind: tree.KindFolder},
 		tree.Node{ID: "f-dead", Kind: tree.KindFolder},
+		tree.Node{ID: "f-lost", Kind: tree.KindFolder, ParentID: "gone"},
 		tree.Node{ID: "ws-gone", Kind: tree.KindWorkspace, ParentID: "f-dead"},
 	)
 
@@ -38,10 +40,11 @@ func TestClassify_TreesReproduceTheLegacyPlacementResult(t *testing.T) {
 	for _, tr := range got.Trees {
 		byProject[tr.ProjectID] = tr
 	}
-	assert.Equal(t, tree.Placement{Order: 1}, byProject["p1"].Chats["c1"], "a dangling parent hangs at the root")
+	assert.Equal(t, tree.Placement{ParentID: "home1", Order: 1}, byProject["p1"].Chats["c1"], "a thread whose parent is gone returns to its workspace")
+	assert.Equal(t, "r1", byProject["p1"].Nodes["f-lost"].ParentID, "a folder whose parent is gone returns to its repo")
 	assert.Contains(t, byProject["p2"].Folders, "f-home")
 	assert.Equal(t, "home1", byProject["p1"].Folders["f-loose"].HomeID, "a loose folder goes to the oldest project's home")
 	assert.NotContains(t, byProject[tree.Unplaced].Folders, "f-dead")
-	assert.Equal(t, 1, got.Tally["p1"][snapshot.FateRehungToRoot])
+	assert.Equal(t, 2, got.Tally["p1"][snapshot.FateRehungToRoot])
 	assert.Equal(t, 3, got.Tally[tree.Unplaced][snapshot.FateDroppedOrphan], "a dead folder counts under its node and its table row, a dead workspace once")
 }
