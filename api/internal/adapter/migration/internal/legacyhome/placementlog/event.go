@@ -30,6 +30,7 @@ func NewEvent(
 	Nodes(ctx context.Context) ([]tree.Node, error)
 	Folders(ctx context.Context) ([]tree.Folder, error)
 	Places(ctx context.Context) (map[string]tree.Placement, error)
+	Holders(ctx context.Context) (map[string]string, error)
 } {
 	return &event{
 		chats: Log[Doc]{Path: chatLogPath, Upcast: KeepChatPlacement},
@@ -99,6 +100,28 @@ func (p *event) Places(
 		placeByNodes(places, t.Nodes)
 	}
 	return places, nil
+}
+
+func (p *event) Holders(
+	ctx context.Context,
+) (
+	holders map[string]string,
+	err error,
+) {
+	trees, err := p.trees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	holders = map[string]string{}
+	for _, t := range trees {
+		if t.ProjectID == tree.Unplaced {
+			continue
+		}
+		for id := range t.Chats {
+			holders[id] = t.ProjectID
+		}
+	}
+	return holders, nil
 }
 
 func placeByNodes(

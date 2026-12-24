@@ -234,7 +234,7 @@ func TestImplyPlaces_GivesDevelopRowsTheParentTheirIDsImply(t *testing.T) {
 		},
 	}
 
-	implyPlaces(&facts)
+	implyPlaces(&facts, nil, nil)
 
 	assert.ElementsMatch(t, []tree.Node{
 		{ID: "main", Kind: tree.KindWorkspace, ParentID: "r1"},
@@ -286,4 +286,37 @@ func writeEvent(
 	require.NoError(t, db.Exec("CREATE TABLE events (aggregate_id text, version integer, data blob NOT NULL, PRIMARY KEY (aggregate_id, version))").Error)
 	require.NoError(t, db.Exec("INSERT INTO events VALUES (?, 1, ?)", "events:"+aggregate, []byte(event)).Error)
 	require.NoError(t, location.Close(db))
+}
+
+func TestImplyPlaces_AWorktreeOwnerSitsInItsFolderAndAForkStaysUnderItsSource(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "source", RepositoryID: "r1"},
+			{ID: "fork", RepositoryID: "r1", ParentID: "source"},
+		},
+		Nodes: []tree.Node{},
+		Chats: []tree.Chat{
+			{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "source", Order: 1}},
+		},
+	}
+	records := []legacy.ChatRecord{{ID: "owner", WorkspaceRef: "fork", IsWorkspaceOwner: true}}
+
+	implyPlaces(&facts, records, nil)
+
+	assert.ElementsMatch(t, []tree.Node{
+		{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"},
+		{ID: "fork", Kind: tree.KindWorkspace, ParentID: "source"},
+	}, facts.Nodes)
+	assert.Equal(t, []tree.Chat{{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "fork", Order: 1}}}, facts.Chats)
+}
+
+func TestImplyPlaces_AChatWithNoWorkspaceAtTheTopStaysInItsProject(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home1", ProjectID: "p1", Kind: legacy.KindHome}},
+		Chats:      []tree.Chat{{ID: "loose"}},
+	}
+
+	implyPlaces(&facts, nil, map[string]string{"loose": "p1"})
+
+	assert.Equal(t, []tree.Chat{{ID: "loose", Workspace: "home1"}}, facts.Chats)
 }

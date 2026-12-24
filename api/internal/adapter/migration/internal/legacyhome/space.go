@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
@@ -93,14 +94,43 @@ func classify(
 	if err != nil {
 		return snapshot.Snapshot{}, err
 	}
-	if err = readOlderPlacements(ctx, h, records, &read); err != nil {
+	if err = completeHome(ctx, h, records, events, &read); err != nil {
 		return snapshot.Snapshot{}, err
 	}
-	if err = rescueUnread(ctx, h, events, &read); err != nil {
-		return snapshot.Snapshot{}, err
-	}
-	implyPlaces(&read)
 	return classifier.Classify(read), nil
+}
+
+func completeHome(
+	ctx context.Context,
+	h home.Home,
+	older interface {
+		OlderFolders(ctx context.Context) ([]tree.Folder, error)
+	},
+	events interface {
+		Places(ctx context.Context) (map[string]tree.Placement, error)
+		Holders(ctx context.Context) (map[string]string, error)
+	},
+	facts *snapshot.Home,
+) error {
+	if err := readOlderPlacements(ctx, h, older, facts); err != nil {
+		return err
+	}
+	chats, err := readLegacyChats(ctx, h)
+	if err != nil {
+		return err
+	}
+	places, err := events.Places(ctx)
+	if err != nil {
+		return fmt.Errorf("migration: legacy places: %w", err)
+	}
+	holders, err := events.Holders(ctx)
+	if err != nil {
+		return fmt.Errorf("migration: legacy holders: %w", err)
+	}
+	keepUnread(chats, places, facts)
+	placeChatsByNodes(facts)
+	implyPlaces(facts, chats, holders)
+	return nil
 }
 
 func withLegacyDBs(
@@ -166,29 +196,6 @@ func readHome(
 	return legacyFacts, nil
 }
 
-func rescueUnread(
-	ctx context.Context,
-	h home.Home,
-	events interface {
-		Places(ctx context.Context) (map[string]tree.Placement, error)
-	},
-	facts *snapshot.Home,
-) error {
-	if len(facts.UnreadChats) == 0 {
-		return nil
-	}
-	records, err := readLegacyChats(ctx, h)
-	if err != nil {
-		return err
-	}
-	places, err := events.Places(ctx)
-	if err != nil {
-		return fmt.Errorf("migration: legacy places: %w", err)
-	}
-	keepUnread(records, places, facts)
-	return nil
-}
-
 func keepUnread(
 	records []legacy.ChatRecord,
 	places map[string]tree.Placement,
@@ -209,18 +216,72 @@ func keepUnread(
 
 func implyPlaces(
 	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+	holders map[string]string,
 ) {
 	implyRepoParents(facts)
-	homes := map[string]bool{}
-	for _, w := range facts.Workspaces {
-		homes[w.ID] = w.Kind == legacy.KindHome
-	}
+	owned := ownedWorkspaces(facts, records)
+	homes, homeOf := homeSpaces(facts)
 	for i := range facts.Chats {
 		chat := &facts.Chats[i]
-		if chat.Placement.ParentID == "" && !homes[chat.Workspace] {
-			chat.Placement.ParentID = chat.Workspace
+		if chat.Workspace == "" && chat.Placement.ParentID == "" {
+			chat.Workspace = homeOf[holders[chat.ID]]
+		}
+		placeChat(chat, owned, homes)
+	}
+}
+
+func placeChat(
+	chat *tree.Chat,
+	owned map[string]string,
+	homes map[string]string,
+) {
+	if workspace, owns := owned[chat.ID]; owns {
+		chat.Placement.ParentID = workspace
+		return
+	}
+	_, atHome := homes[chat.Workspace]
+	if chat.Placement.ParentID != "" || atHome {
+		return
+	}
+	chat.Placement.ParentID = chat.Workspace
+}
+
+func homeSpaces(
+	facts *snapshot.Home,
+) (
+	homes map[string]string,
+	of map[string]string,
+) {
+	homes, of = map[string]string{}, map[string]string{}
+	for _, w := range facts.Workspaces {
+		if w.Kind != legacy.KindHome {
+			continue
+		}
+		homes[w.ID] = w.ProjectID
+		of[w.ProjectID] = w.ID
+	}
+	return homes, of
+}
+
+func ownedWorkspaces(
+	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+) (
+	owned map[string]string,
+) {
+	threads := ownership.NewFolderThreads(records)
+	owned = map[string]string{}
+	for _, w := range facts.Workspaces {
+		if w.Kind == legacy.KindHome || w.Status == legacy.StatusDeleted {
+			continue
+		}
+		owner, minted := threads.Of(w)
+		if minted == "" {
+			owned[owner.String()] = w.ID
 		}
 	}
+	return owned
 }
 
 func implyRepoParents(
@@ -247,9 +308,15 @@ func repoRows(
 ) (
 	rows []tree.Node,
 ) {
+	sources := map[string]string{}
+	for _, w := range facts.Workspaces {
+		if forkable(w) {
+			sources[w.ID] = w.RepositoryID
+		}
+	}
 	for _, w := range facts.Workspaces {
 		if w.Kind != legacy.KindHome && w.RepositoryID != "" {
-			rows = append(rows, tree.Node{ID: w.ID, Kind: tree.KindWorkspace, ParentID: w.RepositoryID})
+			rows = append(rows, tree.Node{ID: w.ID, Kind: tree.KindWorkspace, ParentID: rowParent(w, sources)})
 		}
 	}
 	for _, f := range facts.Folders {
@@ -258,6 +325,27 @@ func repoRows(
 		}
 	}
 	return rows
+}
+
+func forkable(
+	w legacy.Workspace,
+) bool {
+	switch {
+	case w.Kind == legacy.KindHome, w.IsDefault:
+		return false
+	default:
+		return w.Status != legacy.StatusDeleted
+	}
+}
+
+func rowParent(
+	w legacy.Workspace,
+	sources map[string]string,
+) string {
+	if sources[w.ParentID] == w.RepositoryID {
+		return w.ParentID
+	}
+	return w.RepositoryID
 }
 
 func readOlderPlacements(
@@ -271,8 +359,11 @@ func readOlderPlacements(
 	err error,
 ) {
 	_, err = os.Stat(filepath.Join(h.Events(), treeEventsFile))
+	if err == nil {
+		return nil
+	}
 	if !errors.Is(err, fs.ErrNotExist) {
-		return err
+		return fmt.Errorf("migration: legacy tree: %w", err)
 	}
 	if facts.Nodes, err = placementlog.ReadNodes(ctx, filepath.Join(h.Events(), nodeEventsFile)); err != nil {
 		return fmt.Errorf("migration: legacy nodes: %w", err)
@@ -280,7 +371,6 @@ func readOlderPlacements(
 	if facts.Folders, err = folders.OlderFolders(ctx); err != nil {
 		return fmt.Errorf("migration: legacy folders: %w", err)
 	}
-	placeChatsByNodes(facts)
 	return nil
 }
 
