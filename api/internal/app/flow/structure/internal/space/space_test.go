@@ -86,6 +86,17 @@ func (o spaceOperations) Finish(
 	return domainoperation.Operation{}, o.world.finishErr
 }
 
+func (o spaceOperations) Cancel(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	o.world.log = append(o.world.log, "cancel")
+	return domainoperation.Operation{ID: id}, nil
+}
+
 func (o spaceOperations) Fail(
 	_ context.Context,
 	_ string,

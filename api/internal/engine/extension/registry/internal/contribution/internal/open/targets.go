@@ -3,16 +3,17 @@ package open
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 )
 
 const (
 	modeNew             = "new"
 	modeImport          = "import"
-	whenWorkAtRisk      = "work-at-risk"
 	reasonOneTarget     = "must open exactly one of modal, new-thread, ide-tab or sidebar"
 	reasonModalOnly     = "on-close and when belong to a modal"
-	reasonModalWhenOnly = "must be " + whenWorkAtRisk
+	reasonModalWhenOnly = "must be " + consent.WorkAtRiskReason
 )
 
 type Targets struct {
@@ -33,7 +34,7 @@ func Check(
 	if opens.Modal == "" && modalFields {
 		return check.Reject(key, reasonModalOnly)
 	}
-	if opens.When != "" && opens.When != whenWorkAtRisk {
+	if opens.When != "" && opens.When != consent.WorkAtRiskReason {
 		return check.Reject(check.Member(key, "when"), reasonModalWhenOnly)
 	}
 	return resolveTarget(targets, key, opens)

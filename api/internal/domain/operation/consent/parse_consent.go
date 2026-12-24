@@ -9,6 +9,7 @@ import (
 const (
 	KeepConsentName    = "keep-work-at-risk"
 	DiscardConsentName = "discard-work-at-risk"
+	WorkAtRiskReason   = "work-at-risk"
 )
 
 func ParseDeleteConsent(

@@ -72,6 +72,7 @@ type storedFake struct {
 	deleted     []string
 	runs        []domainowned.Task
 	finished    []string
+	cancelled   []string
 	failed      map[string]error
 	attemptKeys int
 	startErr    error
@@ -125,6 +126,17 @@ func (f *storedFake) Fail(
 	}
 	f.failed[id] = cause
 	return domainoperation.Operation{ID: id}, f.failErr
+}
+
+func (f *storedFake) Cancel(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.cancelled = append(f.cancelled, id)
+	return domainoperation.Operation{ID: id}, nil
 }
 
 func (f *storedFake) Tree(
@@ -523,6 +535,17 @@ func (c holdCase) check(t *testing.T) {
 		return
 	}
 	require.NoError(t, err)
+}
+
+func TestStoredRemovalsHoldDoesNotRecordAQuestionAsAFailure(t *testing.T) {
+	asked := problem.New(problem.Conflict, "work-at-risk 2 files")
+	fake := &storedFake{tree: treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())), runErr: asked}
+
+	err := fake.removals().Hold(t.Context(), holdRequest())
+
+	require.ErrorIs(t, err, asked)
+	assert.Equal(t, []string{"rm"}, fake.cancelled)
+	assert.Empty(t, fake.failed)
 }
 
 func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
