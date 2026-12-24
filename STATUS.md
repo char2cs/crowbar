@@ -1,5 +1,5 @@
 FINISHED bd9e91c3a
-2026-12-24T18:59:45Z
+2026-12-24T18:59:55Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -13,11 +13,11 @@ FINISHED bd9e91c3a
 | 8 | S3 | ERROR lines after a worktree is removed outside the app (lead note) | rows refreshed by running git in a gone folder | fixed 86e00c1da |
 | 9 | S3 | header branch chip stays after Detach (lead note) | chip kept for rows whose folder is gone; a detached checkout already redraws it | fixed (gone folder), checked in the app |
 | 10 | S2 | after a failed new branch, its row cannot be discarded and Delete Repo says it could not read the work at risk | the engine refuses, not "missing", a file check in a folder never created (engine, broker/internal/fs) | fixed 892e6ed8d |
-| 11 | S2 | a symlinked Crowbar home or a submodule repo would show rows as gone; merge refused as not on a branch (found in review of this work) | paths compared as text | fixed, see git log |
+| 11 | S2 | a symlinked Crowbar home or a submodule repo would show rows as gone; merge refused as not on a branch (found in review of this work) | paths compared as text | fixed 00e9f0275 |
 | 12 | S1 | Retry after a failed removal could remove new work unchecked; leftover files could block removal for good (review) | saved "checked" state outlived the failure | fixed 26cbaae3c |
 | 13 | S2 | branch notices redrawn into every open space, never forgotten (review) | notices kept without their space | fixed 355f5b26f |
-| 14 | S2 | importing a linked worktree or submodule shows a raw error and leaves the repo half added | .git is a file | fixed, see git log |
-| 15 | S2 | new branch in a repo with no commit fails with no reason | untyped error | fixed, see git log |
+| 14 | S2 | importing a linked worktree or submodule shows a raw error and leaves the repo half added | .git is a file | fixed 7c40a0f3b |
+| 15 | S2 | new branch in a repo with no commit fails with no reason | untyped error | fixed 7a6ef7647 |
 | 16 | S2 | after Detach the thread still says it failed until Retry | the failed state is the new-thread flow state | open, belongs to api/internal (new-thread flow) |
 | 17 | S2 | deleting a failed thread leaves its failed row (its x removes it) | nothing tells the extension a thread was deleted | open, engine new-thread flow |
 | 18 | S3 | branch name goes stale after a switch in a linked-worktree or submodule repo until a file changes | git dir outside the watched folder | open, engine watcher |
