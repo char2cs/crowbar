@@ -1,8 +1,9 @@
-QUESTION push the 3-line test-rig fix for fake/codex/wire? (confirmed, not pushed because of the 19:35 rule); meanwhile: timing chatledger/read per test, alone
-2026-12-24 20:10 UTC
+WORKING waiting for "COMMIT <hash>" in LEAD.md; own list done (slow-disk hang NOT reproduced)
+2026-12-24 20:15 UTC
 FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
+FIXED fc674871c: the cleanup now waits on a closed channel for Serve to return. 20 of 20 pass under -race with 8 busy loops; fake/codex/... passes. This is NOT what kept go-tests (0) running: the test is in shard 2 by line number, fails in milliseconds and leaves no process.
 
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
@@ -34,5 +35,30 @@ Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved 
 | folder rule flags gradient/themepicker | external crates not in that rule's list | one side (base) | 2ee5667b3 | fixed (lead 18:42) |
 | check-standards nogit: legacyhome/records.go RepoID | field name | one side (HX) | d2eb77b78 | fixed |
 | folders: platform/tests checked alone | one test file in tests/ | one side (base) | 4acf65dba | fixed; MUST be compiled and run on a Mac |
-| TestCallsRouteEachAnswerToItsRequest (tests/flows/fake/codex/wire, shard 2): TempDir not empty | testkit/rig.go:79 cleanup cancels the server but does not wait for Serve to return, so a play can still write a session file while TempDir is removed (confirmed, see top) | one side (test fixture) | | OPEN, fix ready, not pushed |
+| TestCallsRouteEachAnswerToItsRequest (tests/flows/fake/codex/wire, shard 2): TempDir not empty | testkit/rig.go:79 cleanup cancels the server but does not wait for Serve to return, so a play can still write a session file while TempDir is removed (confirmed, see top) | one side (test fixture) | fc674871c | fixed |
 | Go CI shard 0 running >50 min | not reproduced. Under load ~24 without -coverpkg: chatledger/read 418s (shard 0), chatledger 153s (0), extension/runtime 122s (0); tests/extkit 564s (shard 1) is near the 10 min limit | | | OPEN |
+
+## tests/flows/fault/slow hang (lead 20:11): NOT reproduced, no change made
+
+- Tried: test binary built with -race and the -coverpkg line of ci.yml, /dev/fuse opened to all (restored after). 20 runs of TestSlowFSNeverStallsAnEngineStart on 4 CPUs, 20 on 2; whole package 40 runs on 2 CPUs with 4 busy loops, 20 on 1 CPU. 100 clean, no mount left behind.
+- My earlier `go test -race` run did NOT cover these tests: /dev/fuse here is root only, so they were skipped (package "ok 1.071s").
+- Hypothesis, unproven: engine/process.go:234 starts the engine with vfork while the test process serves the mount and the engine log (on the mount) is the child's stderr. If forkAndExecInChild's fd shuffle dup3s over a descriptor that is open on the mount, the child sends a synchronous FUSE_FLUSH before exec; a GC stop-the-world (the test sets GC percent 1) then waits for the vfork thread while the FUSE server is stopped. That would also explain that the 10 minute limit cannot end the process. Plain close-on-exec does not do this (the kernel releases the vfork parent first).
+- Candidate fix for the owner of the mount, untested: return fuse.FOPEN_NOFLUSH from delayedNode.Open and Create (delayed_node.go), so no close waits on the server.
+- The flows with a slow disk (variant/volume/slow_mounter.go, storm/internal/disrupt/faults.go) use the same Mount and start engines from the serving process, so they share any cause found here.
+- A mount CAN stay behind: mount.go only unmounts when asked, so a killed test process leaves a dead mount, and a failed Unmount (busy) is returned without a forced or lazy unmount.
+
+## Why chatledger/read is slow (alone, -race: 83s)
+
+TestReadLegacy_NoSingleDamagedCellPanicsOrReachesAnotherChat takes 80.74s; every other test is under 0.3s. It reads the whole legacy home once per table, column and damaged value (read_test.go:206). Slow, not hung.
+
+Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, extension/runtime/internal/instance 524s, loader 459s, internal/wasi 456s, chatledger/read 418s. Go's default limit is 600s.
+
+## check-standards findings left under app/panes (rule 17, git names outside extensions/git), file: lines
+
+- app/panes/src/__tests__/features/agent/composer/new-thread-footer/new-thread-footer.test.tsx: 254 268 276 285 293 301 317
+- app/panes/src/__tests__/features/extension-page/dialog/extension-dialog.test.tsx: 120 133
+- app/panes/src/__tests__/features/window/lib/thread-branch.test.ts: 5 21
+- app/panes/src/components/sidebar/row/sidebar-row.tsx: 5 7 69 71
+- app/panes/src/features/tabs/components/chip/action-chip.tsx: 2 4 14 16
+- app/panes/src/features/window/hooks/use-native-files.ts: 5 69
+- app/panes/src/features/window/lib/thread-branch.ts: 51
