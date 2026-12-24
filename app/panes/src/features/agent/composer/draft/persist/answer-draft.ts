@@ -26,7 +26,8 @@ export function readAnswerDraft({ chatId, choiceId }: AnswerKey): AnswerDraft {
 
 function answered(patch: AnswerDraft): AnswerDraft {
   const { byQuestion, step, values } = patch
-  return JSON.parse(JSON.stringify({ byQuestion, step, values })) as AnswerDraft
+  const given = Object.entries({ byQuestion, step, values }).filter(([, v]) => v !== undefined)
+  return Object.fromEntries(given) as AnswerDraft
 }
 
 export function keepAnswerDraft({ chatId, choiceId }: AnswerKey, patch: AnswerDraft): void {
