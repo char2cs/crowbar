@@ -410,6 +410,11 @@ mod tests {
         assert!(shown_and_saved(&view, window).2, "{disk:?}: save, undo");
         press("@input::Redo", window);
         assert!(!shown_and_saved(&view, window).2, "{disk:?}: and redo");
+        press("@input::Undo", window);
+        save_shown(&view, window);
+        press("@input::Redo", window);
+        let (shown, saved, unsaved) = shown_and_saved(&view, window);
+        assert_eq!(unsaved, shown != saved, "{disk:?}: {shown:?} {saved:?}");
         let written = window.read(|cx| view.read(cx).text(cx));
         window.simulate_input("x");
         mark_written(&view, &written, window);
