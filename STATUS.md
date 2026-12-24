@@ -1,5 +1,5 @@
-QUESTION product fault (UF-TRE-15): a branch dragged onto another can stay on "Moving" for good. The write that sets the folder back to ready loses a revision conflict and is only logged (extensions/git/internal/integrate/run/run.go release(), "ready folders ... conflict (continuing)"; host/folder/port.go SetState is list-then-write). Seen 1 of 20 on ba5b2867b1. A fix needs an owner decision: a host call that sets only the state, or a retry on conflict (which the rules forbid). Who takes it?
-2026-12-24T20:45:03Z
+WORKING TRE-15 product fault handed to unit MV; now the four "# hello" flows
+2026-12-24T20:48:42Z
 On ba5b2867b1: UF-EXT-05 passes 3/3 alone with the closed keyring (E3 fix). UF-REV-01 and UF-EXT-08: cause proven earlier (old secret probe, edfaba914, already in the base).
 
 | flow | surface | result | cause | wrong | fix |
@@ -15,3 +15,15 @@ On ba5b2867b1: UF-EXT-05 passes 3/3 alone with the closed keyring (E3 fix). UF-R
 | UF-EXT-05 | api, cli, shell | pass, both keyrings | uninstall purged secrets through an unopenable keyring | product | E3 c12e959050 (in join) |
 | UF-TRE-15 | shell | 2 faults; flow fixed, product OPEN | (1) flow posted the move the drag was already making: 403 busy. (2) product: folder left busy after the move, see line 1 | flow + product | 1d825eec2 (flow only) |
 | UF-CMP-03 stash restore | shell, pane | OPEN | a send the daemon refuses is recorded with Retry/Edit, not stashed; engine-error faults only the hooks socket (hook/internal/proxy/proxy.go:57), so app sends cannot be failed by a flow. Restore from + stays covered by unit tests only | flow/harness | not done |
+
+## UF-TRE-15 stuck row, failing run (times 20:40:44.x, from engine.log)
+Row writes are not logged, so the last writer is inferred from timing, not proven.
+- .160-.238 trace d4cf15b2: a status refresh walks repo, feature-a (.180-.204), feature-b (.208-.231), ends with `worktree list` at .238
+- .209 trace 4HLQ7JAR (the move, the drag's request) starts: `worktree list`
+- .218-.233 move: tip of feature-b, merge-base, unmerged check in feature-a
+- .238 move: `rebase --onto` in feature-a, exit 0
+- .244 move: "ready folders: write feature-a.1: conflict", row stays busy
+- between .238 and .244 the move itself also writes the row (Move to the new parent, reparenter.go:152), then release reads and writes it again
+- likely other writer: d4cf15b2 publishing its refreshed rows as it ends (.238)
+- .345 onward: later refreshes see feature-a under feature/b; none clears busy
+- stream.jsonl carries no git.reparent operation and no folder row events
