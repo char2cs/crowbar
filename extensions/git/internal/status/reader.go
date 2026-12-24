@@ -11,6 +11,7 @@ import (
 type Reader struct {
 	git    Git
 	logger Logger
+	old    *bool
 }
 
 func New(
