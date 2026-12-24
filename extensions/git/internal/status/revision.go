@@ -82,7 +82,7 @@ func (r *Reader) ForkPoint(
 			return porcelain.ForkPoint{}, err
 		}
 		if commit != "" {
-			return porcelain.ForkPoint{Commit: commit, HasCommits: c.ahead > 0}, nil
+			return r.advanced(dir, base, porcelain.ForkPoint{Commit: commit, HasCommits: c.ahead > 0})
 		}
 	}
 	return r.unforked(dir)

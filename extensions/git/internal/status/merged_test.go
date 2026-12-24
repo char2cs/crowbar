@@ -1,0 +1,92 @@
+package status_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+)
+
+type mergedCase struct {
+	name        string
+	after       func(repo *fake.Repo)
+	want        string
+	wantCommits bool
+}
+
+func commitFile(
+	repo *fake.Repo,
+	name string,
+) {
+	repo.Write(name, name+"\n")
+	repo.Git("add", name)
+	repo.Git("commit", "--quiet", "-m", name)
+}
+
+func squashedIntoMain(repo *fake.Repo) {
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("merge", "--squash", "feature")
+	repo.Git("commit", "--quiet", "-m", "squash")
+	repo.Git("switch", "--quiet", "feature")
+}
+
+func (tc mergedCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	names := map[string]string{"fork": repo.Git("rev-parse", "HEAD")}
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	names["merged"] = repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	names["parent"] = repo.Git("rev-parse", "main")
+	reader := status.New(status.NewExecGit(repo))
+	if err := reader.MarkMerged(repo.Dir(), "main"); err != nil {
+		t.Fatal(err)
+	}
+	tc.after(repo)
+	got, err := reader.ForkPoint(repo.Dir(), "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Commit != names[tc.want] || got.HasCommits != tc.wantCommits {
+		t.Fatalf("fork point = %+v, want %s %s commits %v", got, tc.want, names[tc.want], tc.wantCommits)
+	}
+}
+
+func TestForkPointAfterASquashMerge(t *testing.T) {
+	cases := []mergedCase{
+		{name: "moves to what was merged", after: func(*fake.Repo) {}, want: "merged"},
+		{
+			name:        "stays there under new commits",
+			after:       func(repo *fake.Repo) { commitFile(repo, "two") },
+			want:        "merged",
+			wantCommits: true,
+		},
+		{
+			name:        "is ignored once the branch is rewritten",
+			after:       func(repo *fake.Repo) { repo.Git("commit", "--quiet", "--amend", "-m", "rewritten") },
+			want:        "fork",
+			wantCommits: true,
+		},
+		{
+			name:        "gives way to a later parent merged into the branch",
+			after:       func(repo *fake.Repo) { repo.Git("merge", "--quiet", "--no-edit", "main") },
+			want:        "parent",
+			wantCommits: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestMarkMergedReportsFailures(t *testing.T) {
+	failure := errors.New("spawn failed")
+	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main")
+	if !errors.Is(err, failure) {
+		t.Fatalf("err = %v", err)
+	}
+	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main"); err == nil {
+		t.Fatal("a refused update-ref must fail")
+	}
+}

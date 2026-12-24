@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 type combiner struct {
@@ -68,11 +69,28 @@ func (s *combiner) runMerge(
 		return MergeResult{}, err
 	}
 	outcome, err := s.session.Deps().Merging.Merge(mergeRequest(strategy, child, parent))
+	if err == nil {
+		err = s.markMerged(outcome, child, parent)
+	}
 	err = s.session.Finish(space, j, operation, lifecycle.NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
 	if err != nil {
 		return MergeResult{}, err
 	}
 	return MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}, nil
+}
+
+func (s *combiner) markMerged(
+	outcome plan.Outcome,
+	child kind.Folder,
+	parent kind.Folder,
+) error {
+	if outcome.ConflictsPending {
+		return nil
+	}
+	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch); err != nil {
+		return fmt.Errorf("integrate: fork point of %s: %w", child.Key, err)
+	}
+	return nil
 }
 
 func mergePair(

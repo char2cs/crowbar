@@ -30,6 +30,10 @@ func (w *World) Run(
 	if err = w.faults["git"]; err != nil {
 		return cli.Result{}, err
 	}
+	if args[0] == "update-ref" {
+		w.marks = append(w.marks, dir+" "+args[1])
+		return cli.Result{}, w.faults["update-ref"]
+	}
 	scripted, found := w.scripts[dir+" "+strings.Join(args, " ")]
 	if !found {
 		return cli.Result{ExitCode: 1, Stderr: "unscripted"}, nil

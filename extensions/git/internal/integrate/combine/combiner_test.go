@@ -194,6 +194,40 @@ func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
 	}
 }
 
+type markCase struct {
+	name     string
+	conflict bool
+	failure  error
+	want     []string
+}
+
+func (tc markCase) run(t *testing.T) {
+	w := integration.NewWorld()
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict})
+	if tc.failure != nil {
+		w.Fail("update-ref", tc.failure)
+	}
+	_, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: integration.AKey})
+	if !errors.Is(err, tc.failure) {
+		t.Fatalf("err = %v, want %v", err, tc.failure)
+	}
+	if !slices.Equal(w.Marks(), tc.want) {
+		t.Fatalf("marks = %v, want %v", w.Marks(), tc.want)
+	}
+}
+
+func TestMergeMovesTheForkPoint(t *testing.T) {
+	ref := "/w/a refs/worktree/crowbar/merged/main/tip"
+	cases := []markCase{
+		{name: "after a merge", want: []string{ref}},
+		{name: "not while conflicts are pending", conflict: true},
+		{name: "reporting a refused write", failure: integration.ErrBoom, want: []string{ref}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
 func TestMergeReleasesBothFoldersWhenItFails(t *testing.T) {
 	w := integration.NewWorld()
 	w.Fail("merge", integration.ErrBoom)
