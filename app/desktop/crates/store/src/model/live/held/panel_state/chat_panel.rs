@@ -67,6 +67,12 @@ impl ChatPanel {
         self.root_unreadable = true;
     }
 
+    pub(crate) fn fail_if_empty(&mut self) {
+        if self.listings.get("").is_some_and(Vec::is_empty) {
+            self.fail_root();
+        }
+    }
+
     pub(crate) fn root_unreadable(&self) -> bool {
         self.root_unreadable
     }

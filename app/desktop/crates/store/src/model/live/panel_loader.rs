@@ -47,6 +47,17 @@ pub(crate) async fn load_directory(
     let listed = list_into(hub, client, (chat, directory)).await;
     if let Err(error) = listed {
         tracing::warn!(chat, directory, %error, "a directory could not be listed");
+        fail_an_empty_root(hub, chat, directory);
+    }
+}
+
+fn fail_an_empty_root(
+    hub: &Hub,
+    chat: &str,
+    directory: &str,
+) {
+    if directory.is_empty() {
+        edit_chat(hub, chat, ChatPanel::fail_if_empty);
     }
 }
 
@@ -114,6 +125,19 @@ mod tests {
         load_directory(&hub, &client, ("other", "")).await;
         load_directory(&hub, &client, ("bo", "")).await;
         assert_eq!(hub.read(|state| main_panel(state).listings.len()), 1);
+    }
+
+    #[tokio::test]
+    async fn an_empty_root_that_cannot_be_listed_again_reads_as_unreadable() {
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.ok("GET", "/v1/threads/bo/files/tree?path=.", "[]");
+        load_directory(&hub, &client, ("bo", "")).await;
+        let unreadable = || hub.read(|state| main_panel(state).root_unreadable());
+        assert!(!unreadable());
+        daemon.answer(("GET", "/v1/threads/bo/files/tree?path=."), 500, INJECTED);
+        load_directory(&hub, &client, ("bo", "")).await;
+        assert!(unreadable());
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;
