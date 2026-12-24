@@ -5,6 +5,7 @@ import { useProjectStore } from '@/core/entities/selection/active-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const router = vi.hoisted(() => ({ pathname: '', navigate: vi.fn() }))
@@ -37,6 +38,14 @@ describe('useShellRouteState', () => {
 
     expect(result.current.activeProjectId).toBe(activeProjectId)
     expect(result.current.allProjects).toHaveLength(1)
+  })
+
+  it('remembers the routed project as its host’s last one', () => {
+    router.pathname = '/ide/p1'
+
+    renderHook(() => useShellRouteState())
+
+    expect(useSidebarUiStore.getState().lastProjectByHost).toEqual({ h1: 'p1' })
   })
 
   it('makes the routed project the active one', () => {

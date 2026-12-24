@@ -14,6 +14,7 @@ import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state
 import { type Host } from '@/features/hosts/types/host'
 import { runRowIntent } from '@/features/window/row-commands/row-intents'
 import { useSpaceList } from '@/features/window/space-rows/use-space-list'
+import { useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
@@ -61,17 +62,6 @@ function useHostStatusVersion(hostIds: readonly string[]): number {
     return () => stops.forEach((stop) => stop())
   }, [hostKey])
   return version
-}
-
-function useFolds() {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
-  const toggle = (id: string) =>
-    setCollapsed((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  return { collapsed, toggle }
 }
 
 type Navigate = ReturnType<typeof useNavigate>
@@ -210,7 +200,6 @@ interface Listening {
   projectId: string | null
   hostId: string
   list: SpaceList
-  toggle: (id: string) => void
   selectHost: (id: string) => void
   onSelectProject: (projectId: string) => void
 }
@@ -227,7 +216,7 @@ function rowContext(spaceId: string, { hostId, list }: Listening, navigate: Navi
 function useSidebarIntents(listening: Listening): void {
   const navigate = useNavigate()
   const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
-    const { projectId, list, toggle, selectHost, onSelectProject } = listening
+    const { projectId, list, selectHost, onSelectProject } = listening
     switch (intent.type) {
       case 'rowAction':
       case 'moveRow':
@@ -247,7 +236,7 @@ function useSidebarIntents(listening: Listening): void {
       case 'selectHost':
         return selectHost(intent.id)
       case 'toggleFold':
-        return toggle(intent.id)
+        return useSidebarUiStore.getState().toggleFold(intent.id)
       case 'openHostPicker':
         return openHostPicker()
       case 'addHost':
@@ -268,7 +257,7 @@ export function useNativeSidebar({
   const hostId = projects.find((p) => p.id === projectId)?.hostId ?? LOCAL_HOST_ID
   const filter = useSidebarHostFilter(projects, activeProjectId, onSelectProject)
   const list = useSpaceList(projectId, hostId, projects)
-  const { collapsed, toggle } = useFolds()
+  const collapsed = useSidebarUiStore((s) => s.collapsed)
   const runningIds = useMemo(() => new Set(list.running.keys()), [list.running])
   const { hostVersion, ...host } = useHostInputs()
   const { hostIds, shown, shownProjects, selectHost } = filter
@@ -277,7 +266,7 @@ export function useNativeSidebar({
 
   useEffect(() => () => setNativeSidebar(EMPTY), [])
 
-  useSidebarIntents({ projectId, hostId, list, toggle, selectHost, onSelectProject })
+  useSidebarIntents({ projectId, hostId, list, selectHost, onSelectProject })
 
   return { shownHost: shown ?? null }
 }

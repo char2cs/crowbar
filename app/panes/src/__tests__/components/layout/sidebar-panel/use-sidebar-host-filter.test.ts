@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
+import { useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 import {
   loadProjects,
   pairRemoteHost,
@@ -33,6 +34,7 @@ function setup(activeProjectId: string | undefined, projects = PROJECTS) {
 
 beforeEach(() => {
   resetHostWorld()
+  useSidebarUiStore.setState(useSidebarUiStore.getInitialState(), true)
 })
 
 describe('useSidebarHostFilter', () => {
@@ -79,6 +81,13 @@ describe('useSidebarHostFilter', () => {
       const { result, onSelectProject } = setup('a')
       act(() => result.current.selectHost('h1'))
       expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-old')
+    })
+
+    it('choosing a host returns to the project last open there', () => {
+      useSidebarUiStore.getState().rememberHostProject('h1', 'b-new')
+      const { result, onSelectProject } = setup('a')
+      act(() => result.current.selectHost('h1'))
+      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-new')
     })
 
     it('keeps the active project when it is already on the chosen host', () => {
