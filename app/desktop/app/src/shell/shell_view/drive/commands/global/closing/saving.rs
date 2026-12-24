@@ -166,7 +166,7 @@ mod tests {
             Refusal::PromptDismissed => opened.window.simulate_keystrokes("escape"),
             Refusal::NoName => opened.window.simulate_keystrokes("backspace enter"),
             Refusal::NameRefused => {
-                opened.window.simulate_input("/etc/x");
+                opened.window.simulate_input("../x");
                 opened.window.simulate_keystrokes("enter");
             },
             Refusal::TypedDuringTheWrite => {
@@ -545,6 +545,25 @@ mod tests {
         opened.window.run_until_parked();
         assert!(!closing(&opened), "cancelled");
         assert_eq!(opened.quits.get(), 0);
+    }
+
+    #[gpui::test]
+    fn a_quit_stays_pending_when_the_name_cannot_be_looked_at(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        let pane = untitled_typed(&mut opened);
+        documents.refusing("new.rs", 503);
+        quit_saving(&mut opened);
+        opened.window.simulate_input("new.rs");
+        opened.window.simulate_keystrokes("enter");
+        opened.window.run_until_parked();
+        assert!(closing(&opened), "the box stays, so the quit does");
+        assert!(being_named(&opened).is_some());
+        assert_eq!(documents.writes(), []);
+        documents.refusing("new.rs", 404);
+        opened.window.simulate_keystrokes("enter");
+        opened.window.run_until_parked();
+        assert_eq!(documents.writes().len(), 1, "{pane}: the daemon is back");
+        assert_eq!(opened.quits.get(), 1, "and the quit went on");
     }
 
     #[gpui::test]

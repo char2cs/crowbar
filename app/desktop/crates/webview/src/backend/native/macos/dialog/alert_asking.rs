@@ -1,9 +1,14 @@
 use std::cell::Cell;
+use std::ptr::NonNull;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalResponse};
-use objc2_foundation::{MainThreadMarker, NSString};
+use objc2::runtime::{NSObjectProtocol, ProtocolObject};
+use objc2_app_kit::{
+    NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalPanelWindowLevel, NSModalResponse,
+    NSModalResponseCancel, NSWindow, NSWindowWillCloseNotification,
+};
+use objc2_foundation::{MainThreadMarker, NSNotification, NSNotificationCenter, NSString};
 use platform::AppkitParent;
 
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
@@ -28,13 +33,58 @@ impl AlertAsking for AppkitPlatform {
             .and_then(|view| view.window())
             .ok_or(Error::UnsupportedParent("no open window shows that NSView"))?;
         let (alert, order) = alert_for(&request, self.main_thread);
+        let sheet = alert.window();
+        let watch = cancel_on_close(&window, sheet.clone());
         let answer = Cell::new(Some(answer));
         let handler = RcBlock::new(move |response: NSModalResponse| {
+            unwatch(&watch);
             deliver(&answer, pressed(response, &order));
         });
-        alert.beginSheetModalForWindow_completionHandler(&window, Some(&handler));
+        alert.beginSheetModalForWindow_completionHandler(&topmost(window), Some(&handler));
+        sheet.setLevel(NSModalPanelWindowLevel);
+        sheet.makeKeyWindow();
         Ok(())
     }
+}
+
+type Watch = Retained<ProtocolObject<dyn NSObjectProtocol>>;
+
+#[expect(
+    unsafe_code,
+    reason = "observes a window through the notification centre"
+)]
+fn cancel_on_close(
+    window: &NSWindow,
+    sheet: Retained<NSWindow>,
+) -> Watch {
+    let cancel = RcBlock::new(move |_: NonNull<NSNotification>| {
+        if let Some(below) = sheet.sheetParent() {
+            below.endSheet_returnCode(&sheet, NSModalResponseCancel);
+        }
+    });
+    // SAFETY: a window posts on the main thread and, with no queue, the block runs there.
+    unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(NSWindowWillCloseNotification),
+            Some(window),
+            None,
+            &cancel,
+        )
+    }
+}
+
+#[expect(unsafe_code, reason = "removes the observer by its token")]
+fn unwatch(watch: &Watch) {
+    // SAFETY: the token is the one the notification centre returned for this observer.
+    unsafe { NSNotificationCenter::defaultCenter().removeObserver((**watch).as_ref()) };
+}
+
+fn topmost(window: Retained<NSWindow>) -> Retained<NSWindow> {
+    let mut top = window;
+    while let Some(sheet) = top.attachedSheet() {
+        top = sheet;
+    }
+    top
 }
 
 fn alert_for(

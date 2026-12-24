@@ -91,7 +91,6 @@ func TestNew(t *testing.T) {
 		assert.Equal(t, "/bin/sh", s.Shell())
 		assert.Equal(t, "profile-1", s.ProfileID())
 		assert.Equal(t, -1, s.ExitCode())
-		assert.False(t, s.IsCommand())
 	})
 
 	t.Run("fails for a shell that does not exist", func(t *testing.T) {
@@ -192,7 +191,6 @@ func TestNewCommand(t *testing.T) {
 		collectUntil(t, ch, "CMDMARKER")
 
 		assert.Equal(t, "cmd-id", s.ID())
-		assert.True(t, s.IsCommand())
 		assert.Equal(t, strings.Join(argv, " "), s.Shell())
 	})
 

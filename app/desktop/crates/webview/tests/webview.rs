@@ -10,6 +10,10 @@ fn main() -> Result<(), String> {
 fn main() {}
 
 #[cfg(target_os = "macos")]
+#[path = "dialogs/alert_level.rs"]
+mod alert_level;
+
+#[cfg(target_os = "macos")]
 mod appkit {
     use std::sync::{Arc, mpsc};
 
@@ -72,7 +76,7 @@ mod appkit {
         loaded: mpsc::Receiver<String>,
     }
 
-    fn until<T>(mut ready: impl FnMut() -> Option<T>) -> Result<T, String> {
+    pub(crate) fn until<T>(mut ready: impl FnMut() -> Option<T>) -> Result<T, String> {
         let deadline = NSDate::dateWithTimeIntervalSinceNow(PATIENCE);
         while NSDate::now().compare(&deadline) == NSComparisonResult::Ascending {
             match ready() {
@@ -439,6 +443,8 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
             data_dir: None,
         })
         .map_err(|error| error.to_string())?;
+        crate::alert_level::a_question_opens_above_a_floating_window(&host, main_thread)?;
+        crate::alert_level::a_closed_window_cancels_its_questions(&host, main_thread)?;
         a_page_gets_the_answer_a_worker_thread_gives(&host, &window)?;
         a_request_nobody_answers_fails_instead_of_hanging(&host, &window)?;
         a_see_through_page_is_pictured_whole_with_its_clear_ground(&host, &window)?;

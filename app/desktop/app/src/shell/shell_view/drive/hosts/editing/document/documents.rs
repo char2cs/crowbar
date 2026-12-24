@@ -10,7 +10,7 @@ use crate::panes::surface::editor::document::editor_panes::{Landing, PaneView};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
-const SAVE_FAILED: &str = "Failed to save file";
+pub(crate) const SAVE_FAILED: &str = "Failed to save file";
 
 impl ShellView {
     pub(crate) fn on_document(
@@ -76,6 +76,9 @@ impl ShellView {
             DocumentRequest::DefinitionOutside { path, .. } => self.definition_outside(path, cx),
             DocumentRequest::SaveAsFree { pane, path } => {
                 self.write_untitled_as((&pane, &path), window, cx);
+            },
+            DocumentRequest::SaveAsFailed { pane, reason } => {
+                self.say_name_unchecked(&pane, reason, cx);
             },
             DocumentRequest::SaveAsTaken { pane, path } => {
                 self.refuse_taken_name((&pane, &path), cx);

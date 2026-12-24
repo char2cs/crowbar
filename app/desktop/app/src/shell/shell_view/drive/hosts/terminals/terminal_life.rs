@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{Context, Window};
 use layout::Command;
 use protocol::{PaneId, PaneState};
 use ptysession::Report;
@@ -39,6 +39,28 @@ impl ShellView {
     ) {
         self.state.close_pane(pane.clone());
         self.refresh(cx);
+    }
+
+    pub(crate) fn on_keyboard_lost(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        window.focus(&self.focus, cx);
+        self.hand_keyboard_to_heir(window, cx);
+    }
+
+    pub(crate) fn hand_keyboard_to_heir(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let seat = self.seat_of_window(window);
+        let showing = self.state.showing_in(seat);
+        let heir = showing.and_then(layout::Tab::focused).cloned();
+        if let Some(heir) = heir.filter(|_| !self.covered(cx)) {
+            self.source.native().focus(&heir, window, cx);
+        }
     }
 
     fn remember_session(
@@ -82,7 +104,10 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::TERMINAL;
-    use crate::shell::shell_view::test_support::{panes_of, with_terminal};
+    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use crate::shell::shell_view::test_support::{
+        Opened, open_shell_over, panes_of, with_terminal,
+    };
 
     #[gpui::test]
     fn a_shell_that_exits_closes_its_tab(cx: &mut TestAppContext) {
@@ -134,5 +159,86 @@ mod tests {
             instance.and_then(|i| i.state.as_value().get(SESSION_KEY).cloned())
         });
         assert_eq!(saved, Some(serde_json::json!("s9")));
+    }
+
+    fn keyboard(opened: &mut Opened) -> Option<gpui::FocusHandle> {
+        opened.window.run_until_parked();
+        opened.window.update(|window, cx| window.focused(cx))
+    }
+
+    fn second_terminal(opened: &mut Opened) -> PaneId {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_terminal(window, cx);
+            panes_of(shell, TERMINAL).remove(1)
+        })
+    }
+
+    fn exit(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_terminal((pane, terminalview::Event::Exited(0)), window, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn the_terminal_left_behind_by_the_focused_one_takes_the_keyboard(cx: &mut TestAppContext) {
+        let (mut opened, _first) = with_terminal(cx);
+        let firsts = keyboard(&mut opened);
+        let second = second_terminal(&mut opened);
+        let seconds = keyboard(&mut opened);
+        assert!(firsts.is_some() && firsts != seconds, "typing goes there");
+        exit(&mut opened, &second);
+        assert_eq!(keyboard(&mut opened), firsts, "and then here");
+    }
+
+    #[gpui::test]
+    fn a_terminal_ending_in_the_background_moves_no_keyboard(cx: &mut TestAppContext) {
+        let (mut opened, first) = with_terminal(cx);
+        second_terminal(&mut opened);
+        opened.window.run_until_parked();
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            window.focus(&shell.focus, cx);
+        });
+        let held = keyboard(&mut opened);
+        exit(&mut opened, &first);
+        assert_eq!(keyboard(&mut opened), held, "not taken");
+    }
+
+    #[gpui::test]
+    fn an_editor_left_behind_by_the_focused_terminal_takes_the_keyboard(cx: &mut TestAppContext) {
+        const FILE: &str = "/etc/a.rs";
+        let documents = std::rc::Rc::new(crate::system::test_support::FakeDocuments::default());
+        documents.loading("t1");
+        documents.holding(FILE, "text");
+        let mut opened = open_shell_over(cx, &documents);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let mut spec = PaneSpec::editor("t1", FILE).unwrap();
+            let state = serde_json::json!({"path": FILE, "absolute": true});
+            spec.state = PaneState::new(state).unwrap();
+            shell.open_spec(Ok(spec), cx);
+        });
+        let shell = opened.shell.clone();
+        opened.window.run_until_parked();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let pane = shell
+                .state
+                .showing()
+                .and_then(layout::Tab::focused)
+                .cloned();
+            shell.source.native().focus(&pane.unwrap(), window, cx);
+        });
+        let editors = keyboard(&mut opened);
+        let terminal = shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_terminal(window, cx);
+            panes_of(shell, TERMINAL).remove(0)
+        });
+        assert_ne!(keyboard(&mut opened), editors, "typing left the file");
+        exit(&mut opened, &terminal);
+        assert_eq!(keyboard(&mut opened), editors, "and returns");
     }
 }
