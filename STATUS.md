@@ -1,5 +1,5 @@
-WORKING UI Font Size done and pushed; waiting for "COMMIT <hash>". Open: a subfolder that shuts keeps its old rows; CI shard 0 hang (unproven)
-2026-12-24 21:55 UTC
+WORKING font size items done and pushed (claude/ext-jc); waiting for "COMMIT <hash>". Open: a subfolder that shuts keeps its old rows; CI shard 0 hang (unproven)
+2026-12-24 21:56 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -91,3 +91,5 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 ## UI Font Size (lead 21:42)
 
 Done and pushed: file rows and names grow with the size, popped-out windows take it too. Failing tests first; sidebarview 609 and app tests pass; clippy and check-standards clean on touched files. Seen in the app at 24 (main Files panel and a popped-out window). A live change is covered by the tests only: in the app it was set in settings.json and the app restarted.
+
+Build readout and the room the sidebar keeps for it now grow with the size (lead 21:47): tests only, not seen in the app.
