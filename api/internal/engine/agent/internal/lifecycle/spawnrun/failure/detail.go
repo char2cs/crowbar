@@ -14,6 +14,10 @@ func Detail(
 	if reason, ok := protocol.APIFailureReason(err); ok {
 		return reason
 	}
+	var neverStarted *flow.NotStarted
+	if errors.As(err, &neverStarted) {
+		return neverStarted.Detail()
+	}
 	var failure *flow.ApiserveFailure
 	if errors.As(err, &failure) {
 		return failure.Cause.Error()

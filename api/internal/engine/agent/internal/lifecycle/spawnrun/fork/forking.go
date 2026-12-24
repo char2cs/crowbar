@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
@@ -79,10 +80,19 @@ func (f *forking) forkCLI(
 		return sessionID, nil
 	}
 	f.abandon(ctx, req.RunnerID, req.Site)
-	if errors.Is(err, terminalport.ErrCommandNotFound) {
-		return "", fmt.Errorf("%w: %s", terminalport.ErrCommandNotFound, req.ProviderID)
+	return "", notStarted(req.ProviderID, req.Argv[0], fmt.Errorf("lifecycle: spawn runner: create command: %w", err))
+}
+
+func notStarted(
+	providerID string,
+	program string,
+	cause error,
+) error {
+	if refused, ok := flow.ProgramRefused(providerID, program, cause); ok {
+		return refused
 	}
-	return "", fmt.Errorf("lifecycle: spawn runner: create command: %w", err)
+	message := "Crowbar couldn’t start " + providerID + ". The log has the details."
+	return flow.NewNotStarted(problem.AgentNotStarted, message, cause)
 }
 
 func (f *forking) adopt(

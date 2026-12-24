@@ -24,6 +24,7 @@ const (
 	StatusSettled         = ledgerprompt.StatusSettled
 	ReasonDaemonRestart   = ledgerprompt.ReasonDaemonRestart
 	ReasonDeliveryFailed  = ledgerprompt.ReasonDeliveryFailed
+	ReasonNotStarted      = ledgerprompt.ReasonNotStarted
 	ReasonProviderBuiltin = ledgerprompt.ReasonProviderBuiltin
 	ReasonRetracted       = ledgerprompt.ReasonRetracted
 	ReasonRunnerExited    = ledgerprompt.ReasonRunnerExited

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { windowHeader } from '@/entries/window/follow-window-header'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
@@ -76,6 +78,7 @@ function renderHeader({ chips, onChip, onToggleIde, wsId = 'ws-1' }: Wiring = {}
 }
 
 beforeEach(() => {
+  resetEntities()
   windowHeader.setState(windowHeader.getInitialState(), true)
   header.model = projectModel()
   rename.mockReset()
@@ -92,6 +95,19 @@ describe('ChatPaneHeader', () => {
     renderHeader({ chips: [ROUTE, REVIEW], onChip: vi.fn() })
     expect(screen.getByTestId('chat-thread-header-route')).toHaveTextContent('shop/main')
     expect(screen.queryByText('Rabbyte')).not.toBeInTheDocument()
+  })
+
+  it('names the project, as the sidebar draws the thread, once its folder has gone', () => {
+    putEntities('folder', [folderRecord({ id: 'f1', spaceId: 'p1' })])
+    putEntities('thread', [threadRecord({ thread: 'chat-1', spaceId: 'p1', folderId: 'f1' })])
+    renderHeader({ chips: [ROUTE, REVIEW], onChip: vi.fn() })
+    expect(screen.getByTestId('chat-thread-header-route')).toHaveTextContent('shop/main')
+
+    act(() => putEntities('folder', [folderRecord({ id: 'f1', spaceId: 'p1', detached: true })]))
+
+    expect(screen.queryByTestId('chat-thread-header-route')).toBeNull()
+    expect(screen.getByText('Rabbyte')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review changes' })).toBeInTheDocument()
   })
 
   it('draws an action chip with its tones, and runs its action', async () => {

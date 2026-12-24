@@ -72,9 +72,7 @@ const (
 	spaceID   = "s1"
 	rootDir   = "/space"
 	folderKey = "f1"
-	folderDir = "/space/wt"
 	targetKey = "f2"
-	targetDir = "/space/wt2"
 	requestID = "req-1"
 	offsetSeq = 7
 	claude    = "claude"
@@ -410,6 +408,8 @@ func (d *fakeDefaults) Delete(
 }
 
 type world struct {
+	folderDir   string
+	targetDir   string
 	db          *sql.DB
 	agent       *agent.Agent
 	placement   *fakePlacement
@@ -473,7 +473,10 @@ func newPorts(
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
 	home := t.TempDir()
+	folderDir, targetDir := t.TempDir(), t.TempDir()
 	w = world{
+		folderDir:   folderDir,
+		targetDir:   targetDir,
 		db:          db,
 		home:        home,
 		blobs:       &fakeBlobs{},
@@ -597,7 +600,7 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 
 	found := w.create(t, "t1")
 
-	assert.Equal(t, folderDir, found.Cwd)
+	assert.Equal(t, w.folderDir, found.Cwd)
 	assert.Equal(t, setting.PermissionLevels()[2], found.PermissionLevel)
 }
 
@@ -1502,7 +1505,7 @@ func (w world) bindAPIRunner(
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
 	conn := link.NewConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
-	conn.Agent, conn.Template = d, template.Values{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()}
+	conn.Agent, conn.Template = d, template.Values{Cwd: w.folderDir, ChatID: threadID, Tmp: t.TempDir()}
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")
 	stages.Live.Conns.Set("r1", conn)
@@ -1701,7 +1704,7 @@ func (w world) requestMove(
 	t.Helper()
 	order := 3
 	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
-		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: w.targetDir,
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", row)

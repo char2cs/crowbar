@@ -62,6 +62,10 @@ func (t *transporting) ForSurface(
 	if err == nil || errors.Is(err, protocol.ErrApidriverSessionLost) {
 		return attachArgv, err
 	}
+	var neverStarted *flow.NotStarted
+	if errors.As(err, &neverStarted) {
+		return nil, err
+	}
 	if step.APIIsOnlyChannel(d, storedSurface) {
 		return nil, &flow.ApiserveFailure{Cause: err}
 	}

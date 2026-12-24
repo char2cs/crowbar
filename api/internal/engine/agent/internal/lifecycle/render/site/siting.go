@@ -1,13 +1,18 @@
 package site
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
+	"syscall"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -41,6 +46,9 @@ func (s *siting) Resolve(
 			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, problem.ErrUnprocessable,
 		)
 	}
+	if err = requireFolder(record.Cwd); err != nil {
+		return environment.Paths{}, err
+	}
 	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)
 	if err = s.dirs.Create(tmpDir); err != nil {
 		return environment.Paths{}, fmt.Errorf("lifecycle: spawn runner: mkdir tmp: %w", err)
@@ -56,4 +64,26 @@ func CanonicalDir(
 		return dir
 	}
 	return resolved
+}
+
+func requireFolder(
+	dir string,
+) error {
+	_, err := os.Stat(dir + string(filepath.Separator) + ".")
+	if err == nil {
+		return nil
+	}
+	return flow.NewNotStarted(problem.AgentNotStarted, folderRefusal(err)+dir, err)
+}
+
+func folderRefusal(
+	err error,
+) string {
+	if errors.Is(err, fs.ErrPermission) {
+		return "Crowbar doesn’t have permission to open this thread’s folder: "
+	}
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		return "This thread’s folder no longer exists: "
+	}
+	return "Crowbar couldn’t open this thread’s folder: "
 }

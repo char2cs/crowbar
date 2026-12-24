@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/stretchr/testify/assert"
@@ -21,6 +23,11 @@ func TestSettlerFail_RecordsTheReasonTheCauseImplies(t *testing.T) {
 	}{
 		{"session lost", fmt.Errorf("x: %w", submission.ErrSessionLost), prompt.ReasonSessionLost},
 		{"stopped", record.ErrStopped, prompt.ReasonStopped},
+		{
+			"the agent never started",
+			fmt.Errorf("x: %w", flow.NewNotStarted(problem.AgentNotStarted, "gone", errors.New("boom"))),
+			prompt.ReasonNotStarted,
+		},
 		{"anything else", errors.New("boom"), prompt.ReasonDeliveryFailed},
 	}
 	for _, tc := range tests {

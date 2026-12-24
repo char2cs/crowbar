@@ -34,6 +34,7 @@ import {
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
@@ -76,6 +77,8 @@ const BELOW_OVERLAY_HEADER = {
 const NO_FILES: DraftFile[] = []
 const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
+
+const SEND_DOCUMENT_CHORD = 'mod+enter'
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
@@ -311,6 +314,7 @@ function DraftBar({
           <AttachButton disabled={draft.sending} onChoose={draft.attach} />
           <ComposerActionButton
             idleLabel="Start thread"
+            sendKeys={formatChord(SEND_DOCUMENT_CHORD)}
             hasText={(hasText || draft.files.length > 0) && !draft.sending}
             working={false}
             canStop={false}
