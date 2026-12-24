@@ -10,6 +10,9 @@ const FILE_CARD_CSS = `[data-diffs-header] {
   background-color: color-mix(in srgb, var(--rv-surface) 94%, var(--rv-foreground));
   box-shadow: inset 0 -1px 0 var(--rv-border);
 }
+[data-diffs-header] [data-additions-count] {
+  order: -1;
+}
 [data-diffs-header] [data-header-content] {
   min-width: ${FILE_CARD_TITLE_MIN_WIDTH};
 }
