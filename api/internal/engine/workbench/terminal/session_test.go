@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -1222,4 +1223,24 @@ func TestEngine_ASessionIsStoredAsSoonAsItIsCreated(t *testing.T) {
 	row := r.row(t, id)
 	require.NotNil(t, row)
 	assert.False(t, row.LastActiveAt.IsZero())
+}
+
+func TestEngine_AShellThatEndsAtOnceLeavesNoStoredSession(t *testing.T) {
+	r := newRig(t)
+	t.Setenv("SHELL", "/bin/true")
+	var listedAtFirstWrite []string
+	var once sync.Once
+	r.rows.saving = func() {
+		once.Do(func() { listedAtFirstWrite = r.engine.ListSessions() })
+	}
+
+	id, err := r.engine.Create(context.Background(), threadOwner(), t.TempDir(), "")
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool {
+		return !r.engine.SessionExists(context.Background(), id)
+	}, awaitTimeout, pollInterval)
+	r.engine.Shutdown(context.Background())
+	assert.Empty(t, listedAtFirstWrite, "written after its reaper could already discard it")
+	assert.Nil(t, r.row(t, id))
 }
