@@ -1,5 +1,5 @@
-WORKING conditional write: steps 1-5 and review 1-6 pushed; now step 6 seen in the app (about 22:45)
-2026-12-24T22:27Z
+WORKING 7 and 8 pushed (f93bb915a, merged on the newest join); now 3 rule findings, then the look in the app (about 23:00)
+2026-12-24T22:37Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
