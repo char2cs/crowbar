@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 const (
@@ -106,6 +107,10 @@ func (s *branchOut) build(c branchoutcutting.Cutting) (
 	err error,
 ) {
 	sha, err = s.deps.Worktrees.AddBranch(c.Cwd, c.Path, c.Branch, headRev)
+	var taken *fault.BranchExistsError
+	if errors.As(err, &taken) {
+		return "", fmt.Errorf(takenReason, c.Branch)
+	}
 	if err != nil {
 		return "", fmt.Errorf("branchout: add worktree: %w", err)
 	}

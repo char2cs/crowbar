@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 const (
@@ -61,6 +62,11 @@ func failure(cause error) (
 	var exists *trial.BranchExistsError
 	if errors.As(cause, &exists) {
 		return exists.Error(), problem.Failed(exists.Error())
+	}
+	var taken *fault.BranchExistsError
+	if errors.As(cause, &taken) {
+		reason = (&trial.BranchExistsError{Branch: taken.Branch}).Error()
+		return reason, problem.Failed(reason)
 	}
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {

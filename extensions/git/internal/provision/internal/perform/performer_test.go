@@ -1,6 +1,7 @@
 package perform_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	worktreefault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -164,6 +166,15 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name:       "an existing branch fails the folder",
 			prepare:    func(r *provisionrig.Rig) { r.Repo.Git("branch", provisionrig.FeatBranch) },
+			wantKind:   problem.KindFailed,
+			wantReason: "branch feat/x already exists",
+		},
+		{
+			name: "a taken name the worktrees report fails the folder",
+			prepare: func(r *provisionrig.Rig) {
+				taken := &worktreefault.BranchExistsError{Branch: provisionrig.FeatBranch, Cause: errors.New("case")}
+				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: taken}
+			},
 			wantKind:   problem.KindFailed,
 			wantReason: "branch feat/x already exists",
 		},

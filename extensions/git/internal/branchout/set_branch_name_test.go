@@ -1,6 +1,7 @@
 package branchout_test
 
 import (
+	"cmp"
 	"strings"
 	"testing"
 
@@ -57,6 +58,7 @@ type renameRefusal struct {
 	where func(s sandbox) string
 	want  problem.ErrorKind
 	text  string
+	as    string
 }
 
 func TestSetBranchNameRefusals(t *testing.T) {
@@ -66,6 +68,7 @@ func TestSetBranchNameRefusals(t *testing.T) {
 		{name: "a branch with no worktree yet", where: unborn, want: problem.KindRefused, text: "no worktree yet"},
 		{name: "a locked worktree", where: locked, want: problem.KindRefused, text: "locked"},
 		{name: "a name another branch holds", where: taken, want: problem.KindRefused, text: `"taken" already exists`},
+		{name: "a name another branch holds in another case", where: taken, as: "Taken", want: problem.KindRefused, text: `"Taken" already exists`},
 		{name: "a worktree with no folder", where: unlisted, want: problem.KindNotFound, text: "no folder"},
 		{name: "a detached worktree", where: detached, want: problem.KindRefused, text: "not on a branch"},
 	}
@@ -83,7 +86,7 @@ func requireRenameRefused(
 	t.Helper()
 	r := newRig(t)
 	key, _ := r.worktree()
-	_, err := r.service.SetBranchName(r.callAt(tt.where(sandbox{r: r, key: key})), `{"name":"taken"}`)
+	_, err := r.service.SetBranchName(r.callAt(tt.where(sandbox{r: r, key: key})), `{"name":"`+cmp.Or(tt.as, "taken")+`"}`)
 	requireKind(t, err, tt.want)
 	if !strings.Contains(err.Error(), tt.text) {
 		t.Fatalf("err = %v, want %q", err, tt.text)

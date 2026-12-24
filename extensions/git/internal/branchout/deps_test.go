@@ -17,6 +17,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type execGit struct {
@@ -61,14 +64,34 @@ func (w *gitWorktrees) AddBranch(
 	if w.failure != nil {
 		return "", w.failure
 	}
-	resolved, err := w.git.Run(repo, "rev-parse", start)
-	if err != nil {
-		return "", err
-	}
-	if err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(resolved.Stdout), nil
+	added, err := w.real().AddBranch(repo, path, branch, start)
+	return added.StartSha, err
+}
+
+func (w *gitWorktrees) CaseTwin(
+	repo string,
+	branch string,
+) (
+	twin string,
+	err error,
+) {
+	return w.real().CaseTwin(repo, branch)
+}
+
+func (w *gitWorktrees) real() *worktree.Service {
+	return worktree.New(runner{git: w.git}, &recorder{}, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{})
+}
+
+type runner struct {
+	git *execGit
+}
+
+func (r runner) Run(req port.Request) (
+	result port.Result,
+	err error,
+) {
+	ran, err := r.git.Run(req.Cwd, req.Args...)
+	return port.Result{Stdout: ran.Stdout, Stderr: ran.Stderr, ExitCode: ran.ExitCode}, err
 }
 
 func (w *gitWorktrees) Remove(

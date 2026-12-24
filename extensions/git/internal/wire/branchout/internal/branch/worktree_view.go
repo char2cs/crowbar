@@ -31,6 +31,16 @@ func (v worktreeView) Remove(
 	v.Worktrees.Remove(repo, path)
 }
 
+func (v worktreeView) CaseTwin(
+	repo string,
+	branch string,
+) (
+	twin string,
+	err error,
+) {
+	return v.Worktrees.CaseTwin(repo, branch)
+}
+
 func New(
 	worktrees Worktrees,
 ) port.Tree {
