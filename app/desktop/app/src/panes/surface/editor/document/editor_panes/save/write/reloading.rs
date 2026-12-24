@@ -3,14 +3,22 @@ use gpui::App;
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::document_source::{NOT_FOUND, save_failed};
+use crate::panes::surface::editor::document::document_source::NOT_FOUND;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
-use crate::panes::surface::editor::document::save_answers::reread_into;
+use crate::panes::surface::editor::document::save_answers::{reread_failed, reread_into};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use store::{DocumentText, FileDone};
 
 impl EditorPanes {
+    pub(crate) fn is_writing(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let writes = self.writes.borrow();
+        writes.contains_key(pane) || writes.values().any(|write| write.waits(pane))
+    }
+
     pub(super) fn waits_for_a_write(
         &self,
         pane: &PaneId,
@@ -106,7 +114,7 @@ impl EditorPanes {
         let gone = gone(pane.clone(), file.as_str(), since);
         let done = reread_into(self.requests.clone(), pane.clone(), (since, gone));
         if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
-            send(&self.requests, save_failed(pane.clone(), &error));
+            send(&self.requests, reread_failed(pane.clone(), &error));
         }
     }
 
