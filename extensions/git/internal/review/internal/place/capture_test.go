@@ -47,15 +47,14 @@ func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
 	cases := []struct {
 		name  string
 		after string
-		found bool
 		line  int
 	}{
-		{name: "a row inserted above", after: longRows("a", "new", "b", "c", "d"), found: true, line: 4},
-		{name: "the row itself changed", after: longRows("a", "b", "changed", "d"), found: false},
+		{name: "a row inserted above", after: longRows("a", "new", "b", "c", "d"), line: 4},
+		{name: "the row itself changed", after: longRows("a", "b", "changed", "d")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireFound(t, longRows("a", "b", "c", "d"), tc.after, tc.line, tc.found)
+			requireFound(t, longRows("a", "b", "c", "d"), tc.after, tc.line)
 		})
 	}
 }
@@ -65,14 +64,14 @@ func requireFound(
 	before string,
 	after string,
 	line int,
-	found bool,
 ) {
 	t.Helper()
 	anchor := place.Capture(place.Lines(before), 3, 3)
 
 	got, ok := place.Find(place.NewIndex(after), *anchor, 3)
 
-	if ok != found || got != line {
-		t.Fatalf("got %d %v, want %d %v", got, ok, line, found)
+	unexpected := got != line || ok != (line != 0)
+	if unexpected {
+		t.Fatalf("got %d %v, want %d", got, ok, line)
 	}
 }
