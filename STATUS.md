@@ -1,5 +1,5 @@
-WORKING counts after a revert, once per pair of commit ids
-2026-12-24T21:17Z
+WORKING rebase check leaving out only the picked commits; then flows (not yet run)
+2026-12-24T21:29Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
