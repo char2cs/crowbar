@@ -35,6 +35,7 @@ func (c *Container) buildSteps() []stack.Step {
 		{Name: "wasm", Open: engine.OpenWasm},
 		{Name: "extension", Open: extension.Open},
 		{Name: "migrate", Open: stepmigrate.Open},
+		{Name: "terminals", Open: engine.RestoreTerminals},
 		{Name: "app", Open: openApp},
 		{Name: "reconcile", Open: runReconcile},
 		{Name: "hub", Open: c.openHub},

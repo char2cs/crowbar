@@ -230,7 +230,7 @@ func TestEngine_FolderSurvivesRestart(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), everyOwner))
 
 	assert.Equal(t, []domainterminal.FolderSession{{ID: id, ThreadID: "thread-1"}}, second.engine.SessionsOfFolder("folder-1"))
 }
@@ -668,7 +668,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), everyOwner))
 
 	state, ok := second.engine.StateOf(id)
 	assert.True(t, ok)
@@ -746,7 +746,7 @@ func TestEngine_RestorePersistedRows(t *testing.T) {
 			r := newRigLimited(t, limits)
 			seedRows(t, r, tt.rows)
 
-			require.NoError(t, r.engine.RestorePersisted(context.Background()))
+			require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwner))
 
 			assertRestored(t, r, tt.wantRestored)
 			assertEvicted(t, r, tt.wantGone)
@@ -766,7 +766,7 @@ func TestEngine_RestoredSessionFallsBackWhenItsDirectoryIsGone(t *testing.T) {
 		State:        "suspended",
 		LastActiveAt: r.clock.Now(),
 	}, "")
-	require.NoError(t, r.engine.RestorePersisted(context.Background()))
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwner))
 
 	conn, attached := attachTo(t, r.engine, "vanished")
 
@@ -779,7 +779,7 @@ func TestEngine_RestorePersistedReportsListFailure(t *testing.T) {
 	r := newRig(t)
 	r.rows.fail()
 
-	require.ErrorIs(t, r.engine.RestorePersisted(context.Background()), errStoreDown)
+	require.ErrorIs(t, r.engine.RestorePersisted(context.Background(), everyOwner), errStoreDown)
 }
 
 func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
@@ -1253,4 +1253,27 @@ func TestEngine_StoreFailuresDoNotStopSessions(t *testing.T) {
 	assert.True(t, r.engine.SessionLive(context.Background(), id))
 	require.NoError(t, r.engine.Kill(context.Background(), id))
 	assert.False(t, r.engine.SessionExists(context.Background(), id))
+}
+
+func everyOwner(
+	context.Context,
+	domainterminal.Owner,
+) bool {
+	return true
+}
+
+func TestEngine_RestorePersistedDropsASessionWhoseOwnerIsGone(t *testing.T) {
+	r := newRig(t)
+	seedRow(t, r, sessionrow.Row{ID: "orphan", ThreadID: "gone", SpaceID: spaceFixtureID}, "")
+
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwner))
+
+	assertEvicted(t, r, []string{"orphan"})
+}
+
+func noOwner(
+	context.Context,
+	domainterminal.Owner,
+) bool {
+	return false
 }

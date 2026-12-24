@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -389,7 +390,7 @@ func TestBirth_RestorePersisted(t *testing.T) {
 			r.seed(tt.rows)
 			r.store.listErr = tt.listErr
 
-			err := r.birth.RestorePersisted(context.Background())
+			err := r.birth.RestorePersisted(context.Background(), everyOwner)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.ElementsMatch(t, tt.wantIDs, r.reg.IDs())
@@ -467,4 +468,11 @@ func TestBirth_Restore(t *testing.T) {
 			assert.Equal(t, tt.wantRowState, r.store.rows["e"].State)
 		})
 	}
+}
+
+func everyOwner(
+	context.Context,
+	terminal.Owner,
+) bool {
+	return true
 }
