@@ -151,10 +151,8 @@ impl RenderOnce for StageAction {
         let id = ElementId::from(self.id);
         let state = hover::track(&id, Pose::Off, window, cx);
         let fill = hover::color(&state, rest..over, window, cx);
-        let selector = self.id;
-        let turning = self
-            .loading
-            .then(|| stage_spinner(self.id, (self.size.text(), ink)));
+        let spinner = (self.size.text().to_pixels(window.rem_size()), ink);
+        let turning = self.loading.then(|| stage_spinner(self.id, spinner));
         let label_ink = turning.as_ref().map_or(ink, |_| ink.opacity(0.0));
         let pill = div()
             .id(id)
@@ -174,7 +172,7 @@ impl RenderOnce for StageAction {
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
             .on_hover(hover::listener(&state))
-            .debug_selector(move || selector.into())
+            .debug_selector(move || self.id.into())
             .child(self.label)
             .children(turning);
         let Some(press) = self.on_press.filter(|_| !(self.blocked || self.loading)) else {

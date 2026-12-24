@@ -3,6 +3,7 @@ use gpui::{
     px,
 };
 use settings::PageGroup;
+use ui::text_size;
 use ui::{Surface, Theme, TrackedText};
 
 use crate::frame::PaneWidth;
@@ -10,8 +11,8 @@ use crate::frame::PaneWidth;
 const HEIGHT: Pixels = px(26.0);
 const TOP: Pixels = px(12.0);
 const INSET: Pixels = px(8.0);
-const TEXT: Pixels = px(11.0);
-const LINE: Pixels = px(14.0);
+const TEXT: gpui::Rems = text_size::of(11.0);
+const LINE: gpui::Rems = text_size::of(14.0);
 const TRACKING: f32 = 0.06;
 const CHIP_GAP: Pixels = px(6.0);
 const DIVIDER: Pixels = px(9.0);

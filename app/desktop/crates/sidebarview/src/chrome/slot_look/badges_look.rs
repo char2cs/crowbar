@@ -1,12 +1,13 @@
 use gpui::{Div, IntoElement, ParentElement, Pixels, Styled, div, px};
 use slotview::Badges;
 use ui::Palette;
+use ui::text_size;
 
 use super::tone_color;
 
 const TIGHT_GAP: Pixels = px(2.0);
 const LOOSE_GAP: Pixels = px(4.0);
-const BADGE_TEXT_SIZE: Pixels = px(11.0);
+const BADGE_TEXT_SIZE: gpui::Rems = text_size::of(11.0);
 
 fn gap(badges: &Badges<'_>) -> Pixels {
     if badges.is_compact() {

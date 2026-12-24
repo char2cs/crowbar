@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
+    MouseButton, ParentElement, Pixels, Rems, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window, div,
 };
 
@@ -125,7 +125,7 @@ impl Button {
         &self,
         colors: &Colors,
         background: Hsla,
-        (height, text): (Pixels, Pixels),
+        (height, text): (Pixels, Rems),
     ) -> Div {
         let size = self.size;
         let frame = div()

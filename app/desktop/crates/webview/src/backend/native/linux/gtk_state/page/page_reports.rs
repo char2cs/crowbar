@@ -1,0 +1,76 @@
+use std::sync::Arc;
+
+use gtk::glib::Propagation;
+use gtk::prelude::WidgetExt as _;
+use webkit2gtk::WebViewExt as _;
+use wry::{WebView, WebViewExtUnix as _};
+
+use crate::hosted_page::view::{PageEvent, PageHandler};
+
+pub(in super::super) fn report_page(
+    view: &WebView,
+    on_page: Option<&PageHandler>,
+) {
+    let Some(on_page) = on_page else {
+        return;
+    };
+    report_pointer(view, Arc::clone(on_page));
+    follow_address(view, Arc::clone(on_page));
+}
+
+fn report_pointer(
+    view: &WebView,
+    on_page: PageHandler,
+) {
+    let pressed = Arc::clone(&on_page);
+    view.webview().connect_button_press_event(move |_, _| {
+        pressed(PageEvent::Pressed);
+        Propagation::Proceed
+    });
+    view.webview().connect_motion_notify_event(move |_, event| {
+        let (x, y) = event.position();
+        on_page(PageEvent::PointerMoved { x, y });
+        Propagation::Proceed
+    });
+}
+
+fn follow_address(
+    view: &WebView,
+    on_page: PageHandler,
+) {
+    view.webview().connect_uri_notify(move |page| {
+        report_move(&on_page, page.uri().map(String::from));
+    });
+}
+
+fn report_move(
+    on_page: &PageHandler,
+    uri: Option<String>,
+) {
+    if let Some(url) = uri {
+        on_page(PageEvent::Moved(url));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use super::*;
+
+    #[test]
+    fn a_new_address_is_reported_and_a_page_without_one_says_nothing() {
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&heard);
+        let on_page: PageHandler =
+            Arc::new(move |event| kept.lock().map(|mut heard| heard.push(event)).is_ok());
+        report_move(&on_page, None);
+        report_move(&on_page, Some("https://a.test/next".into()));
+        let reported = heard.lock().unwrap().clone();
+        assert_eq!(
+            reported,
+            [PageEvent::Moved("https://a.test/next".into())],
+            "only the address"
+        );
+    }
+}

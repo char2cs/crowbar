@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
@@ -29,7 +30,7 @@ func (s *List) Handle(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	threads, err := s.deps.Reader.List(invoke.OwnerOf(call))
+	threads, err := s.readerFor(in).List(invoke.OwnerOf(call))
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(listFailed, err)
 	}
@@ -74,4 +75,12 @@ func singleThread(
 	}
 	item := threads[index]
 	return invoke.Done(fmt.Sprintf(oneThread, item.ID, len(item.Messages)) + render.Thread(item)), nil
+}
+
+func (s *List) readerFor(in listArgs) port.ThreadReader {
+	asksForResolved := in.IncludeResolved || in.ThreadID != ""
+	if asksForResolved {
+		return s.deps.History
+	}
+	return s.deps.Reader
 }

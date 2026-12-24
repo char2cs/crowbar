@@ -31,9 +31,12 @@ func (r *Reader) MergeBase(
 }
 
 const (
-	conflictExit = 1
-	cherryOp     = "cherry"
-	droppedMark  = "- "
+	conflictExit  = 1
+	cherryOp      = "cherry"
+	droppedMark   = "- "
+	keptMark      = "+ "
+	commitTreeOp  = "commit-tree"
+	mergeBaseFlag = "--merge-base="
 )
 
 func (r *Reader) Conflicts(
@@ -61,28 +64,81 @@ func (r *Reader) RebaseConflicts(
 	if err != nil || !clashes {
 		return false, err
 	}
-	picked, err := r.alreadyPicked(dir, base)
+	kept, picked, err := r.unpicked(dir, base)
 	if err != nil {
 		return false, fmt.Errorf("status: commits %s already has: %w", base, err)
 	}
-	return !picked, nil
+	if !picked {
+		return true, nil
+	}
+	return r.replayClashes(dir, base, kept)
 }
 
-func (r *Reader) alreadyPicked(
+func (r *Reader) unpicked(
 	dir string,
 	base string,
 ) (
+	kept []string,
 	picked bool,
 	err error,
 ) {
 	out, err := r.git.Run(dir, cherryOp, base, "HEAD")
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	if err := cli.RequireSuccess(cherryOp, out); err != nil {
-		return false, err
+		return nil, false, err
 	}
-	return strings.HasPrefix(out.Stdout, droppedMark) || strings.Contains(out.Stdout, "\n"+droppedMark), nil
+	for line := range strings.SplitSeq(out.Stdout, "\n") {
+		if commit, found := strings.CutPrefix(line, keptMark); found {
+			kept = append(kept, commit)
+		}
+		picked = picked || strings.HasPrefix(line, droppedMark)
+	}
+	return kept, picked, nil
+}
+
+func (r *Reader) replayClashes(
+	dir string,
+	onto string,
+	commits []string,
+) (
+	clashes bool,
+	err error,
+) {
+	for _, commit := range commits {
+		out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, mergeBaseFlag+commit+"^", onto, commit)
+		if err != nil {
+			return false, fmt.Errorf("status: replay %s: %w", commit, err)
+		}
+		if out.ExitCode != 0 {
+			return out.ExitCode == conflictExit && out.Stdout != "", nil
+		}
+		tree, _, _ := strings.Cut(out.Stdout, "\n")
+		onto, err = r.replayed(dir, tree, onto)
+		if err != nil {
+			return false, fmt.Errorf("status: replay %s: %w", commit, err)
+		}
+	}
+	return false, nil
+}
+
+func (r *Reader) replayed(
+	dir string,
+	tree string,
+	onto string,
+) (
+	commit string,
+	err error,
+) {
+	out, err := r.git.Run(dir, commitTreeOp, tree, "-p", onto, "-m", commitTreeOp)
+	if err != nil {
+		return "", err
+	}
+	if err := cli.RequireSuccess(commitTreeOp, out); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out.Stdout), nil
 }
 
 const revParseOp = "rev-parse"

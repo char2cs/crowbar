@@ -20,10 +20,11 @@ pub(crate) fn of(
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
     let folded = forest::fold_owners(forest::build(&items), &owners);
-    let built = forest::spliced(folded, &gone_folders(store, space));
-    let trees = placings.iter().fold(built, |trees, placing| {
-        forest::placed(trees, &owners, placing)
+    let gone = gone_folders(store, space);
+    let moved = placings.iter().fold(folded, |trees, placing| {
+        forest::placed(trees, (&owners, &gone), placing)
     });
+    let trees = forest::spliced(moved, &gone);
     let emitter = Emitter {
         store,
         pending,
@@ -406,32 +407,60 @@ mod tests {
     type Gone<'a> = &'a [(&'a str, i64, &'a str)];
     type Placed<'a> = &'a [(&'a str, i64, &'a str)];
 
+    fn detached_folder((id, order, parent): &(&str, i64, &str)) -> Frame {
+        let data = json!({"id": id, "spaceId": "p", "parentId": parent, "order": order,
+            "detached": true, "style": {"label": id}});
+        tree_row("folder", id, data)
+    }
+
     fn under_repo(
         gone: Gone<'_>,
         placed: Placed<'_>,
+    ) -> Vec<String> {
+        under_repo_placing(gone, placed, &[])
+    }
+
+    fn under_repo_placing(
+        gone: Gone<'_>,
+        placed: Placed<'_>,
+        placings: &[&Placing],
     ) -> Vec<String> {
         let repo = tree_row(
             "folder",
             "repo",
             json!({"id": "repo", "spaceId": "p", "style": {"label": "repo"}}),
         );
-        let folders = gone.iter().map(|(id, order, parent)| {
-            tree_row(
-                "folder",
-                id,
-                json!({"id": id, "spaceId": "p", "parentId": parent, "order": order,
-                    "detached": true, "style": {"label": id}}),
-            )
-        });
+        let folders = gone.iter().map(detached_folder);
         let threads = placed.iter().map(|(id, order, folder)| {
             thread_row(json!({"thread": id, "folderId": folder, "order": order}))
         });
         let frames = [repo].into_iter().chain(folders).chain(threads);
-        drawn(&held(frames.collect()), "p", &[])
+        let slots = SlotStore::default();
+        let icons = IconCache::default();
+        let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
+        of(&held(frames.collect()), (&[], placings), &decor)
             .iter()
             .filter(|row| row.depth == 1)
             .map(|row| row.id.as_str().to_owned())
             .collect()
+    }
+
+    #[test]
+    fn keeps_the_rows_of_a_gone_folder_together_when_a_row_is_dropped_between_them() {
+        let placing = Placing {
+            row: "t".into(),
+            under: "repo".into(),
+            parent: "repo".into(),
+            index: 1,
+        };
+
+        let rows = under_repo_placing(
+            &[("g", 0, "repo")],
+            &[("g1", 0, "g"), ("g2", 1, "g"), ("t", 1, "repo")],
+            &[&placing],
+        );
+
+        assert_eq!(rows, ["g1", "g2", "t"]);
     }
 
     #[test]

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use sidebar::VisibleRow;
 
 use crate::column::overview::host::HostAction;
-use crate::sidebar::ROW_PITCH;
+use crate::sidebar::row_pitch;
 
 const GAP: f32 = 6.0;
 const NOTE: f32 = 32.0;
@@ -30,7 +30,10 @@ impl TailLine {
         }
     }
 
-    pub(super) fn height(&self) -> f32 {
+    pub(super) fn height(
+        &self,
+        ui_scale: f32,
+    ) -> f32 {
         match self {
             Self::Gap => GAP,
             Self::HostNote(_) => NOTE,
@@ -38,7 +41,7 @@ impl TailLine {
             | Self::Notice { .. }
             | Self::Operation { .. }
             | Self::Row { .. }
-            | Self::HostAction(_) => ROW_PITCH,
+            | Self::HostAction(_) => row_pitch(ui_scale),
         }
     }
 }
@@ -55,8 +58,10 @@ mod tests {
             TailLine::Operation { nth: 0 },
         ];
         for line in rows {
-            assert_eq!(line.height(), 40.0, "{line:?}");
+            assert_eq!(line.height(1.0), 40.0, "{line:?}");
         }
-        assert_eq!(TailLine::Gap.height(), 6.0);
+        let grown = TailLine::Space { nth: 0 }.height(1.6);
+        assert!((grown - 61.6).abs() < 1e-3, "{grown}");
+        assert_eq!(TailLine::Gap.height(1.0), 6.0);
     }
 }

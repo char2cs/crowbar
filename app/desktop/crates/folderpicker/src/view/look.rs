@@ -1,11 +1,12 @@
 use gpui::{Pixels, px};
+use ui::text_size;
 
 pub(crate) const TREE_HEIGHT: Pixels = px(240.0);
 pub(crate) const ROW_HEIGHT: Pixels = px(28.0);
 pub(crate) const INDENT: Pixels = px(14.0);
 pub(crate) const GAP: Pixels = px(6.0);
 pub(crate) const ICON: Pixels = px(14.0);
-pub(crate) const TEXT: Pixels = px(13.0);
+pub(crate) const TEXT: gpui::Rems = text_size::of(13.0);
 pub(crate) const INERT_OPACITY: f32 = 0.4;
 pub(crate) const BANNER_TINT: f32 = 0.1;
 

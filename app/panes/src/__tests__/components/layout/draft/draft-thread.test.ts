@@ -287,6 +287,16 @@ describe('finishDraftThread', () => {
   })
 })
 
+describe('the draft a thread was started from', () => {
+  it('is empty once the thread has taken the text, so the next one there starts blank', async () => {
+    writeDraft(draft.draftId, 'typed')
+    const onTerminal = { ...prompt, text: '', presentation: 'terminal' as const }
+    await finishDraftThread(draft, 'c1', onTerminal, () => readDraft(draft.draftId))
+    expect(readDraft('c1')).toBe('typed')
+    expect(readDraft(draft.draftId)).toBe('')
+  })
+})
+
 describe('draftOfPane', () => {
   const target = { spaceId: 's1', folderId: 'f1', parentThreadId: 't1', mode: 'import' } as const
 

@@ -4,6 +4,8 @@ use gpui::{
 };
 use ui::{ClickTarget as _, Palette, radius};
 
+use ui::text_size;
+
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, claim_press};
 
 const GAP: f32 = 6.0;
@@ -33,7 +35,8 @@ pub(crate) fn row_shell(
         .flex()
         .items_center()
         .gap(px(GAP))
-        .h(px(ROW_HEIGHT))
+        .h(text_size::of(ROW_HEIGHT))
+        .min_h(px(ROW_HEIGHT))
         .ml(px(ROW_MARGIN_X + f32::from(depth) * INDENT_STEP))
         .mr(px(ROW_MARGIN_X))
         .my(px(ROW_MARGIN_Y))

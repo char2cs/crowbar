@@ -151,7 +151,7 @@ func (s sidebar) drawnUnder(
 	return ""
 }
 
-func (s sidebar) nearestWorktreeAbove(
+func (s sidebar) nearestCheckoutAbove(
 	repo string,
 	id string,
 ) (

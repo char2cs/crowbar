@@ -7,8 +7,9 @@ mod travel;
 
 pub(crate) use opener::Opener;
 
-use gpui::{Context, Focusable as _, KeyDownEvent, Window};
+use gpui::{App, Context, Focusable as _, KeyDownEvent, Window};
 use sidebar::{Editing, Visibility};
+use ui::Theme;
 
 use crate::column::overview::space::opening::borrowed::Borrowed;
 use crate::column::overview::space::opening::heading::Heading;
@@ -97,19 +98,22 @@ impl Sidebar {
     ) {
         self.commit_space_rename(cx);
         self.forget_looking(cx);
-        self.start_leaving();
+        self.start_leaving(cx);
         if let Some(overview) = self.overview.as_mut() {
             overview.want_keyboard_again(cx);
         }
         self.release_overview((SHUT, velocity), cx);
     }
 
-    pub(in crate::column::overview) fn start_leaving(&mut self) {
+    pub(in crate::column::overview) fn start_leaving(
+        &mut self,
+        cx: &App,
+    ) {
         let leaving = |view: &Overview| matches!(view.heading, Heading::Leaving(_));
         if self.overview.as_ref().is_none_or(leaving) {
             return;
         }
-        let settle = self.scroll_settle();
+        let settle = self.scroll_settle(Theme::app(cx).ui_scale());
         if let Some(overview) = self.overview.as_mut() {
             overview.heading = Heading::Leaving(overview.progress());
             overview.settle = settle;

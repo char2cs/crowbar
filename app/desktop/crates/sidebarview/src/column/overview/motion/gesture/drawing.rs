@@ -44,7 +44,7 @@ impl Sidebar {
         if let Some(overview) = self.overview.as_mut() {
             overview.take_by_hand();
         }
-        self.start_leaving();
+        self.start_leaving(cx);
         self.hold_overview((progress, 0.0), cx);
     }
 
@@ -390,7 +390,7 @@ mod tests {
         fingers.land();
         fingers.drag(0.0, 50.0);
         let read = fingers.recorder.trees_read();
-        let flat = fingers.sidebar.update(fingers.cx, |this, _| this.tail());
+        let flat = fingers.sidebar.update(fingers.cx, |this, _| this.tail(1.0));
         (0..15).for_each(|_| fingers.drag(0.0, 5.0));
         fingers.lift();
         fingers.frames(FRAMES);
@@ -400,7 +400,7 @@ mod tests {
         fingers.lift();
         assert!(fingers.top("overview-head") < rested, "it scrolled");
         assert_eq!(fingers.recorder.trees_read(), read, "no tree read");
-        let kept = fingers.sidebar.update(fingers.cx, |this, _| this.tail());
+        let kept = fingers.sidebar.update(fingers.cx, |this, _| this.tail(1.0));
         assert!(Rc::ptr_eq(&flat, &kept), "flattened once");
     }
 }

@@ -10,9 +10,8 @@ impl Store {
         &self,
         project: &ProjectId,
     ) -> Option<DraftThread> {
-        let id = daemonapi::Uuid::random().to_string();
         self.hub.read(|state| {
-            let drafted = draft::home_draft(state, project, &id);
+            let drafted = draft::home_draft(state, project);
             drafted.ok().map(|(_, thread)| thread)
         })
     }
@@ -74,6 +73,10 @@ mod tests {
         assert_eq!(data.home_draft(&project), None, "not loaded");
         hear(&data, PROJECT);
         let draft = data.home_draft(&project).unwrap();
+        let restarted = local_store(2);
+        hear(&restarted, PROJECT);
+        let again = restarted.home_draft(&project).unwrap();
+        assert_eq!(again.id, draft.id, "the text typed there is found again");
         assert!(crate::DraftThread::is_draft(&draft.id), "{}", draft.id);
         assert_eq!(
             (draft.space, draft.folder, draft.parent),

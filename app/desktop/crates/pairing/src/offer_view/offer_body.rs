@@ -1,6 +1,7 @@
 use gpui::{AnyElement, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
 use store::{Offer, OfferState};
 use ui::Palette;
+use ui::text_size;
 
 use crate::look::{FINGERPRINT_PAD, FINGERPRINT_TINT, LABEL_GAP, TEXT};
 use crate::stage::stage_widgets::muted;
@@ -9,7 +10,7 @@ const LEAD: &str = "In Crowbar on the device, add a host with the address, check
 const MINTING: &str = "Making a code…";
 const FAILED: &str = "Couldn’t make a code. Check that device connections are on, then try again.";
 const NO_ADDRESS: &str = "This computer’s own address and the listening port.";
-const CODE_TEXT: gpui::Pixels = px(24.0);
+const CODE_TEXT: gpui::Rems = text_size::of(24.0);
 const SECTION_GAP: gpui::Pixels = px(16.0);
 
 fn value_box(

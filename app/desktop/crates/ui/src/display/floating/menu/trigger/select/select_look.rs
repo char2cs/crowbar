@@ -1,4 +1,5 @@
-use gpui::{BoxShadow, Hsla, Pixels, px};
+use crate::foundation::design::tokens::text::text_size;
+use gpui::{BoxShadow, Hsla, Pixels, Rems, px};
 
 use crate::foundation::Appearance;
 use crate::foundation::ControlScale;
@@ -58,10 +59,10 @@ impl SelectLook {
     pub(super) fn text(
         self,
         scale: ControlScale,
-    ) -> Pixels {
+    ) -> Rems {
         match self {
             Self::Field => scale.text(),
-            Self::Slim => px(SLIM_TEXT),
+            Self::Slim => text_size::of(SLIM_TEXT),
         }
     }
 

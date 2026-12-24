@@ -1,8 +1,9 @@
 use gpui::{
-    Div, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div, px,
+    Div, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div,
 };
 use sidebar::{Editing, Project, ProjectId};
 use ui::Palette;
+use ui::text_size;
 
 use crate::panels::{RowInput, Trailing, input_view};
 use crate::sidebar::Sidebar;
@@ -20,7 +21,7 @@ impl Sidebar {
         }
         let name = div()
             .truncate()
-            .text_size(px(NAME_SIZE))
+            .text_size(text_size::of(NAME_SIZE))
             .font_weight(FontWeight::SEMIBOLD)
             .child(project.name.clone());
         column().child(name)

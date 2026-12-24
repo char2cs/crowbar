@@ -3,6 +3,7 @@ use gpui::{
     Window, div, px,
 };
 use settings::EngineHost;
+use ui::text_size;
 use ui::{DropdownMenu, Icon, IconName, MenuAction, MenuItem, Surface, Theme, Tooltip};
 
 use crate::frame::Frame;
@@ -13,7 +14,7 @@ const HEIGHT: Pixels = px(22.0);
 const INSET: Pixels = px(6.0);
 const GAP: Pixels = px(3.0);
 const RADIUS: Pixels = px(7.0);
-const TEXT: Pixels = px(12.0);
+const TEXT: gpui::Rems = text_size::of(12.0);
 const CARET: Pixels = px(12.0);
 const NAME_ROOM: Pixels = px(110.0);
 const TIP: &str = "Choose the host these settings apply to";

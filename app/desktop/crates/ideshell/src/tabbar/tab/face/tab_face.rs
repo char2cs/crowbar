@@ -3,6 +3,7 @@ use gpui::{
     Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     Stateful, Styled, div, px,
 };
+use ui::text_size;
 use ui::{Palette, Surface, Theme};
 
 use crate::tabbar::look::tab_keep::TabKeep;
@@ -76,7 +77,7 @@ fn frame(
         .border_color(gpui::transparent_black())
         .bg(state.fill(palette))
         .text_color(state.ink(palette))
-        .text_size(px(LABEL_SIZE))
+        .text_size(text_size::of(LABEL_SIZE))
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap()
 }

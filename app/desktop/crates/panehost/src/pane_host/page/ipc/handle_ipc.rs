@@ -1,5 +1,6 @@
+use browser::BROWSER_PANE_TYPE;
 use layout::Layout;
-use protocol::{PaneId, decode_pane_frame};
+use protocol::{ExternalUrl, OpenMode, PaneId, PaneOpen, PaneTypeId, Params, decode_pane_frame};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -68,10 +69,33 @@ impl PaneHost {
                 Ok(vec![HostEvent::BrowserPage { pane, update }])
             },
             HostReport::Browser(_) => Ok(Vec::new()),
+            HostReport::NewWindow(url) => Ok(self.open_beside(pane, url)),
             HostReport::Failed(reason) => self.fail(&pane, reason).map(|()| Vec::new()),
             HostReport::Oversized(bytes) => self.report_oversized(&pane, bytes),
             HostReport::Coalesced => self.report_coalesced(&pane),
         }
+    }
+
+    fn open_beside(
+        &self,
+        pane: PaneId,
+        url: String,
+    ) -> Vec<HostEvent> {
+        if !self.is_browser_pane(&pane) {
+            return Vec::new();
+        }
+        let (Ok(type_id), Ok(url)) = (PaneTypeId::new(BROWSER_PANE_TYPE), ExternalUrl::new(url))
+        else {
+            return Vec::new();
+        };
+        let open = PaneOpen {
+            type_id,
+            params: Params::default(),
+            file: None,
+            url: Some(url),
+            mode: OpenMode::Kept,
+        };
+        vec![HostEvent::OpenRequested { from: pane, open }]
     }
 
     pub(crate) fn is_browser_pane(

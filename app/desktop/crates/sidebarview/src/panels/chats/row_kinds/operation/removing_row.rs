@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::time::Instant;
+use ui::text_size;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
@@ -16,7 +17,7 @@ use crate::panels::chats::row_elements::RowGlyph;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, SCALED_BODY, SCALED_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const BAR_INSET: f32 = 8.0;
@@ -107,10 +108,10 @@ fn title(
     if row.draws_as_operation() {
         return name
             .font_family(mono)
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground());
     }
-    name.text_size(TEXT_BODY)
+    name.text_size(SCALED_BODY)
         .when(row.titling == Titling::Provisional, Styled::italic)
 }
 
@@ -165,7 +166,7 @@ fn figure(
     div()
         .debug_selector(|| "removing-seconds".into())
         .flex_none()
-        .text_size(px(FIGURE))
+        .text_size(text_size::of(FIGURE))
         .font(tabular)
         .text_color(palette.muted_foreground())
         .child(text)

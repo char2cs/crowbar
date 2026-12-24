@@ -10,6 +10,8 @@ import type { SpaceRows } from '@/features/window/space-rows/space-rows'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import { report } from '@/lib/errors/report'
 
+const FOLDER = 'folder'
+
 type Slot = NonNullable<ReturnType<typeof dropSlot>>
 type Facts = SpaceRows['facts']
 type SpaceRef = Pick<HostedSpace, 'id' | 'hostId'>
@@ -38,7 +40,7 @@ function patchRow(
   [id, order]: [string, number],
 ): void {
   const held = facts.get(id)
-  const folderId = held?.folder?.id ?? entityOf(entityStore.getState(), 'folder', hostId, id)?.id
+  const folderId = held?.folder?.id ?? entityOf(entityStore.getState(), FOLDER, hostId, id)?.id
   const moved = id === movedId
   const container = parentId ? facts.get(parentId) : undefined
   if (folderId) {
@@ -56,7 +58,7 @@ function holderOf(hostId: string, id: string, held: RowFacts | undefined): strin
   let parent = held?.folder?.parentId ?? (thread?.parentThreadId ? undefined : thread?.folderId)
   let holder = id
   while (parent) {
-    const folder = entityOf(s, 'folder', hostId, parent)
+    const folder = entityOf(s, FOLDER, hostId, parent)
     if (!folder?.detached) break
     holder = folder.id
     parent = folder.parentId
@@ -70,7 +72,7 @@ function shownAtOnce({ hostId }: SpaceRef, moved: Moved): () => void {
     id === moved.movedId ? id : holderOf(hostId, id, moved.facts.get(id)),
   )
   ;[...new Set(held)].forEach((id, order) => patchRow(patches, hostId, moved, [id, order]))
-  const undo = [patchEntities('folder', patches.folders), patchEntities('thread', patches.threads)]
+  const undo = [patchEntities(FOLDER, patches.folders), patchEntities('thread', patches.threads)]
   return () => undo.forEach((restore) => restore())
 }
 
