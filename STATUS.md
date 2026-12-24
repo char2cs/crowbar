@@ -1,5 +1,5 @@
-FINISHED 1890339f51a8f8b9e3eca6b5d5fe7e2fa51f3d46 freeze check of a92fb053ff: all pass (tsc, eslint 0 warnings, prettier, knip, doctor, budget 567800, panes 1315 files 10698 tests, git ui tsc eslint prettier knip 157 files 843 tests); only finding was markdown-list-rules.ts:87 magic-string, fixed and pushed
-2026-12-24T22:40:08Z
+FINISHED 505a097cf13e6b25983e3dbf0c59b9dfbe829f7c restore-from-plus double send fixed (22:48 note), on join 63e3de8b3f: tsc, eslint on changed, prettier, knip, ts rules, agent chat+stores+trays 63 files 590 tests pass; full run and bundle not rerun; waiting for COMMIT
+2026-12-24T22:57:19Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
