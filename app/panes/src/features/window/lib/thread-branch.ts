@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from 'zustand'
-import { entityStore } from '@/core/entities/entity/entity-store'
+import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { spaceOfKey } from '@/core/entities/operation/list/space-of-key'
 import type { SpaceDecorations } from '@/core/entities/extension/space-decorations'
@@ -22,6 +22,14 @@ export function useThreadPlace(threadId: string): { hostId: string; spaceId: str
   const spaceId = useStore(entityStore, () => spaceOfKey(threadId) ?? '')
   const hostId = useResolvedHost({ projectId: spaceId }) ?? ''
   return { hostId, spaceId }
+}
+
+export function useFolderGone(threadId: string): boolean {
+  const { hostId } = useThreadPlace(threadId)
+  return useStore(entityStore, (s) => {
+    const folderId = entityOf(s, 'thread', hostId, threadId)?.folderId
+    return !!folderId && !!entityOf(s, 'folder', hostId, folderId)?.detached
+  })
 }
 
 function segmentsOf(decorations: readonly Decoration[]): Segment[] {
@@ -52,5 +60,9 @@ export function useThreadBranch(threadId: string): ChatHeaderModel['branch'] {
   const folder = useStore(extensionStore, (s) =>
     folderId ? s.hosts[hostId]?.spaces[spaceId]?.folder?.[folderId] : undefined,
   )
-  return useMemo(() => branchOf(segmentsOf([...(folder ?? []), ...(own ?? [])])), [folder, own])
+  const gone = useFolderGone(threadId)
+  return useMemo(
+    () => (gone ? undefined : branchOf(segmentsOf([...(folder ?? []), ...(own ?? [])]))),
+    [gone, folder, own],
+  )
 }

@@ -9,6 +9,7 @@ import { ChipRoute } from '@/features/tabs/components/chip/chip-route'
 import { ActionChip } from '@/features/tabs/components/chip/action-chip'
 import { isActionChip } from '@/features/tabs/components/chip/is-action-chip'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
+import { useFolderGone } from '@/features/window/lib/thread-branch'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import type { SlotChip } from '@/sdk/slot/slot-chip'
 import { cn } from '@/lib/styling/class-names'
@@ -49,7 +50,8 @@ export function ChatPaneHeader({
   controls,
 }: ChatPaneHeaderProps) {
   const { title, route } = useChatThreadHeaderModel(chatId)
-  const routes = chips.filter((chip) => !isActionChip(chip))
+  const gone = useFolderGone(chatId)
+  const routes = gone ? [] : chips.filter((chip) => !isActionChip(chip))
   const actions = chips.filter(isActionChip)
   const room = useWindowRoom()
   const held = controls && room.height > 0 ? controls : undefined

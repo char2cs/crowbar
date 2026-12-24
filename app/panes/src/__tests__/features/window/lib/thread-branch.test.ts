@@ -8,7 +8,7 @@ import {
   resetEntities,
   threadAt,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 const subtitle = (...segments: [text: string, tone: string][]) => ({
   owner: 'git',
@@ -50,5 +50,24 @@ describe('useThreadBranch', () => {
     const branch = mount()
     decorate({ folder: { f1: [subtitle(['main', 'muted'])] } })
     expect(branch.current).toEqual({ name: 'main' })
+  })
+
+  it('names no branch once the folder the thread worked in has gone', () => {
+    putEntities('folder', [folderRecord({ id: 'f1', spaceId: 'p1', forThread: 't1' })])
+    putEntities('thread', [threadRecord({ thread: 't1', spaceId: 'p1', folderId: 'f1' })])
+    const branch = mount()
+    decorate({
+      folder: { f1: [subtitle(['main', 'muted'])] },
+      thread: { t1: [subtitle(['main', 'muted'])] },
+    })
+    expect(branch.current).toEqual({ name: 'main' })
+
+    act(() =>
+      putEntities('folder', [
+        folderRecord({ id: 'f1', spaceId: 'p1', forThread: 't1', detached: true }),
+      ]),
+    )
+
+    expect(branch.current).toBeUndefined()
   })
 })
