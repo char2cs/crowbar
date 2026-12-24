@@ -1,4 +1,4 @@
-FINISHED 7ed188c7e (waiting for COMMIT)
+WORKING 23:15 note: cursor back in the composer after a refused start, expected 23:25
 2026-12-24 23:15 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
