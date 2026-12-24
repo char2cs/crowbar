@@ -25,6 +25,14 @@ import {
   UNWORDED,
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
+import {
+  deferredUpload,
+  UPLOADED_PASTED_IMAGE,
+  imageClipboard,
+  imageItem,
+  pasteEvent,
+  type PasteEventStub,
+} from '@/__tests__/__fixtures__/composer/paste-events'
 
 const INLINE_ATTACHMENT_MAX_BYTES = 32 * 1024
 const PNG = { type: 'image/png' }
@@ -64,15 +72,6 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-type ClipboardItemStub = { type: string; kind: string; getAsFile: () => File | null }
-type PasteEventStub = {
-  clipboardData: {
-    getData: (type: string) => string
-    items: ClipboardItemStub[]
-    files: File[]
-  } | null
-  preventDefault: () => void
-}
 type KeyEventStub = { key: string }
 type PastePluginHandlers = {
   onKeyDown: (ctx: { event: KeyEventStub }) => void
@@ -93,43 +92,39 @@ function editorWith(markdown: string): PlateEditor {
   return createPlateEditor({ plugins: chatComposerPlugins, value: chatMarkdownToValue(markdown) })
 }
 
-function pasteEvent(text: string, items: ClipboardItemStub[] = [], files: File[] = []) {
-  const preventDefault = vi.fn()
-  const event: PasteEventStub = {
-    clipboardData: { getData: () => text, items, files },
-    preventDefault,
-  }
-  return { event, preventDefault }
-}
-
-function imageItem(file: File | null): ClipboardItemStub {
-  return { type: 'image/png', kind: 'file', getAsFile: () => file }
-}
-
-const UPLOADED_PASTED_IMAGE = {
-  ref: 'chats/c1/attachments/x-pasted-image.png',
-  filename: 'pasted-image.png',
-  size: 10,
-  contentType: 'image/png',
-}
-
-function deferredUpload() {
-  let resolve!: (value: typeof UPLOADED_PASTED_IMAGE) => void
-  const promise = new Promise<typeof UPLOADED_PASTED_IMAGE>((done) => {
-    resolve = done
-  })
-  return { promise, resolve }
-}
-
-function imageClipboard(file: File) {
-  return {
-    items: [{ type: 'image/png', kind: 'file', getAsFile: () => file }],
-    files: [] as File[],
-    getData: () => '',
-  }
-}
-
 describe('createChatPastePlugin', () => {
+  it('reads the clipboard for a picture the paste event does not carry', async () => {
+    const picture = new Blob(['png'], PNG)
+    const read = vi.fn().mockResolvedValue([{ types: [PNG.type], getType: async () => picture }])
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } })
+    uploadChatAttachmentMock.mockResolvedValue(UPLOADED_PASTED_IMAGE)
+    const { onPaste } = pastePluginHandlers()
+    const editor = editorWith('')
+    const { event, preventDefault } = pasteEvent('')
+
+    onPaste({ editor, event })
+
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(chatValueToMarkdown(editor.children)).toContain('x-pasted-image'))
+    vi.unstubAllGlobals()
+  })
+
+  it('never reads the clipboard when the event carries the text or the picture', () => {
+    const read = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } })
+    uploadChatAttachmentMock.mockResolvedValue(UPLOADED_PASTED_IMAGE)
+    const { onPaste } = pastePluginHandlers()
+    const editor = editorWith('')
+    const picture = imageItem(new File(['png'], 'shot.png', PNG))
+
+    onPaste({ editor, event: pasteEvent('', [picture]).event })
+    onPaste({ editor, event: pasteEvent('short').event })
+
+    expect(uploadChatAttachmentMock).toHaveBeenCalledTimes(1)
+    expect(read).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   it('wraps an over-threshold plain-text paste as a text-attachment fence', () => {
     const { onPaste } = pastePluginHandlers()
     const editor = editorWith('')
