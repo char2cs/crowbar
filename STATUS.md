@@ -1,5 +1,5 @@
-WORKING 7 and 8 pushed (f93bb915a, merged on the newest join); now 3 rule findings, then the look in the app (about 23:00)
-2026-12-24T22:37Z
+WORKING faults 9 and 10 pushed (all review faults 1-10 closed); now the look in the app (about 23:05)
+2026-12-24T22:48Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
