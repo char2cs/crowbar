@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use gpui::{Div, InteractiveElement, ParentElement, Pixels, Styled, div};
+use gpui::{Div, InteractiveElement, ParentElement, Rems, Styled, div, rems};
 use slotview::{Segment, Subtitle};
 use ui::{Motion, Palette};
 
@@ -10,7 +10,7 @@ use crate::sidebar::SPACE_XS;
 pub(crate) fn subtitle_view(
     subtitle: &Subtitle,
     timing: (Rotation, Instant, Motion),
-    look: (&Palette, &'static str, Pixels),
+    look: (&Palette, &'static str, Rems),
 ) -> Div {
     let (rotation, now, motion) = timing;
     let (palette, mono, height) = look;
@@ -21,17 +21,17 @@ pub(crate) fn subtitle_view(
     let frame = div().relative().overflow_hidden().h(height).w_full();
     let arriving = subtitle
         .line(current)
-        .map(|segments| slid(segments, (palette, mono), height * (1.0 - progress)));
+        .map(|segments| slid(segments, (palette, mono), rems(height.0 * (1.0 - progress))));
     let departing = leaving
         .and_then(|index| subtitle.line(index))
-        .map(|segments| slid(segments, (palette, mono), -height * progress));
+        .map(|segments| slid(segments, (palette, mono), rems(-height.0 * progress)));
     frame.children(departing).children(arriving)
 }
 
 fn slid(
     segments: &[Segment],
     (palette, mono): (&Palette, &'static str),
-    offset: Pixels,
+    offset: Rems,
 ) -> Div {
     let texts = segments
         .iter()
@@ -64,9 +64,9 @@ fn text_of(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::TestAppContext;
     use slotview::{Item, Tone};
-    use ui::{Surface, Theme};
+    use ui::{Surface, Theme, text_size};
 
     use super::*;
     use crate::test_support::{measure, mount};
@@ -98,7 +98,7 @@ mod tests {
                 Instant::now(),
                 Motion::of(cx),
             );
-            subtitle_view(&subtitle, timing, (&palette, "mono", px(14.0)))
+            subtitle_view(&subtitle, timing, (&palette, "mono", text_size::of(14.0)))
         });
         f32::from(bounds.size.height)
     }
@@ -119,7 +119,7 @@ mod tests {
             let palette = Theme::of(window, cx).palette(Surface::Chrome);
             let now = Instant::now();
             let timing = (Rotation::new(now), now, Motion::of(cx));
-            subtitle_view(&subtitle, timing, (&palette, "mono", px(14.0)))
+            subtitle_view(&subtitle, timing, (&palette, "mono", text_size::of(14.0)))
         });
         let first = cx.debug_bounds("subtitle-segment-chat").unwrap();
         let next = cx.debug_bounds("subtitle-segment-+3").unwrap();
