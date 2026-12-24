@@ -74,7 +74,7 @@
 .ch-pill-branch {
   min-width: 0;
   overflow: hidden;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -253,7 +253,7 @@
 
 .ch-letter {
   flex: none;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
   font-size: 10px;
   opacity: 0.8;
 }
@@ -268,7 +268,7 @@
   flex: none;
   gap: 4px;
   margin-left: auto;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
   font-size: 11px;
 }
 
