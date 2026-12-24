@@ -347,11 +347,9 @@ describe('chat outbox', () => {
     const sent = deferred<typeof accepted>()
     submit.mockReturnValueOnce(sent.promise)
     send('late answer')
-
     seedFeed('c1', [l.start('turn-x'), l.end('turn-x')])
     sent.reject(new ApiError('busy: conflict', 409, 'chat_busy'))
     await flush()
-
     expect(submit).toHaveBeenCalledTimes(2)
     expect(sentId(1)).toBe(sentId(0))
   })
