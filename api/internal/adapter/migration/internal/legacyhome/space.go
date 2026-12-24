@@ -229,6 +229,54 @@ func implyPlaces(
 		}
 		placeChat(chat, owned, homes)
 	}
+	breakLoops(facts)
+}
+
+func breakLoops(
+	facts *snapshot.Home,
+) {
+	repos := map[string]string{}
+	for _, w := range facts.Workspaces {
+		repos[w.ID] = w.RepositoryID
+	}
+	parents := parentsOf(facts)
+	for i := range facts.Nodes {
+		row := &facts.Nodes[i]
+		repo, worktree := repos[row.ID]
+		if !worktree || !insideItself(row.ID, parents) {
+			continue
+		}
+		row.ParentID, parents[row.ID] = repo, repo
+	}
+}
+
+func parentsOf(
+	facts *snapshot.Home,
+) (
+	parents map[string]string,
+) {
+	parents = map[string]string{}
+	for _, n := range facts.Nodes {
+		parents[n.ID] = n.ParentID
+	}
+	for _, c := range facts.Chats {
+		parents[c.ID] = c.Placement.ParentID
+	}
+	return parents
+}
+
+func insideItself(
+	id string,
+	parents map[string]string,
+) bool {
+	seen := map[string]bool{}
+	for at := parents[id]; at != "" && !seen[at]; at = parents[at] {
+		if at == id {
+			return true
+		}
+		seen[at] = true
+	}
+	return false
 }
 
 func placeChat(

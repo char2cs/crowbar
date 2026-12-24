@@ -320,3 +320,36 @@ func TestImplyPlaces_AChatWithNoWorkspaceAtTheTopStaysInItsProject(t *testing.T)
 
 	assert.Equal(t, []tree.Chat{{ID: "loose", Workspace: "home1"}}, facts.Chats)
 }
+
+func TestImplyPlaces_AWorktreeNeverEndsUpInsideItself(t *testing.T) {
+	tests := []struct {
+		name  string
+		under string
+	}{
+		{"filed under the owner of its own fork", "fork-owner"},
+		{"filed under its own owner", "source-owner"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			facts := snapshot.Home{
+				Workspaces: []legacy.Workspace{
+					{ID: "source", RepositoryID: "r1"},
+					{ID: "fork", RepositoryID: "r1", ParentID: "source"},
+				},
+				Nodes: []tree.Node{{ID: "source", Kind: tree.KindWorkspace, ParentID: tt.under}},
+				Chats: []tree.Chat{{ID: "source-owner", Workspace: "source"}, {ID: "fork-owner", Workspace: "fork"}},
+			}
+			records := []legacy.ChatRecord{
+				{ID: "source-owner", WorkspaceRef: "source", IsWorkspaceOwner: true},
+				{ID: "fork-owner", WorkspaceRef: "fork", IsWorkspaceOwner: true},
+			}
+
+			implyPlaces(&facts, records, nil)
+
+			assert.ElementsMatch(t, []tree.Node{
+				{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"},
+				{ID: "fork", Kind: tree.KindWorkspace, ParentID: "source"},
+			}, facts.Nodes)
+		})
+	}
+}
