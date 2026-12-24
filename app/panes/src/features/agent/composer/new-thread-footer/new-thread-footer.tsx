@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { useStore } from 'zustand'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
@@ -57,6 +58,10 @@ function useChips(draftId: string): Placed[] {
   )
 }
 
+function claimed(draftId: string) {
+  return claimAutoOpen(draftId) && { typed: readDraft(draftId).trim() !== '' }
+}
+
 function asksFirst({ field }: Placed): boolean {
   const { kind } = field
   if (kind.kind !== 'select' && kind.kind !== 'multiselect') return false
@@ -89,7 +94,7 @@ function ChipOf({ placed, paneId, draftId, opens }: ChipProps) {
       value={resolvedValue(field, held)}
       target={target}
       onChange={(value) => setFooterValue(draftId, footer.extensionId, field.id, value)}
-      claimOpen={opens ? () => claimAutoOpen(draftId) : undefined}
+      claimOpen={opens ? () => claimed(draftId) : undefined}
     />
   )
 }
@@ -98,11 +103,11 @@ type DraftIds = Omit<FooterDraft, 'visible'>
 
 function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?: string }) {
   const unopened = useAutoOpened((state) => !state[draft.draftId])
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<'closed' | 'asked' | 'itself'>('closed')
   const wanted = unopened && hidden.some((placed) => keyOf(placed) === opens)
-  if (wanted && !open) setOpen(true)
+  if (wanted && open === 'closed') setOpen('itself')
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open !== 'closed'} onOpenChange={(next) => setOpen(next ? 'asked' : 'closed')}>
       <PopoverTrigger
         data-footer-more
         className="chip inline-flex items-center"
@@ -110,7 +115,7 @@ function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?
       >
         +{hidden.length}
       </PopoverTrigger>
-      <PopoverContent side="top" align="end">
+      <PopoverContent side="top" align="end" initialFocus={open !== 'itself'}>
         <div className="flex flex-col items-start gap-2 whitespace-nowrap">
           {hidden.map((placed) => (
             <ChipOf
@@ -129,9 +134,9 @@ function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?
 function Chips({ chips, visible, ...draft }: FooterDraft & { chips: Placed[] }) {
   const row = useRef<HTMLDivElement>(null)
   const counted = useFittingCount(row, chips.map(keyOf))
-  const fit = counted ?? chips.length
+  const fit = counted.fit ?? chips.length
   const waiting = useWaitingList({ ...draft, visible }, chips)
-  const opens = counted === undefined ? undefined : waiting
+  const opens = counted.current ? waiting : undefined
   return (
     <div ref={row} className="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
       {chips.map((placed, at) => (

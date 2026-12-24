@@ -11,6 +11,7 @@ import {
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
+import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
@@ -85,6 +86,7 @@ function sizeRow(available: number, chip: number) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   loads.loadChoices.mockReset()
   loads.loadChoices.mockResolvedValue([{ value: 'main', label: 'main', enabled: true }])
   drafting('new')
@@ -180,7 +182,9 @@ describe('NewThreadFooter', () => {
     render(<NewThreadFooter {...SHOWN} />)
     feed([importing])
 
-    await userEvent.click(await screen.findByRole('option', { name: 'main' }))
+    const search = await screen.findByRole('textbox', { name: 'Search remote' })
+    await waitFor(() => expect(search).toHaveFocus())
+    await userEvent.click(screen.getByRole('option', { name: 'main' }))
 
     expect(document.querySelector('[data-slot="popover-popup"]')).not.toBeNull()
     expect(loads.loadChoices).toHaveBeenCalledOnce()
@@ -210,6 +214,52 @@ describe('NewThreadFooter', () => {
 
     expect(await screen.findByRole('option', { name: 'main' })).toBeTruthy()
     expect(loads.loadChoices).toHaveBeenCalledOnce()
+  })
+
+  it('keeps +N open while a switch in it reveals another field', async () => {
+    sizeRow(20, 60)
+    const lock: SlotField = {
+      id: 'lock',
+      label: 'Lock',
+      kind: { kind: 'toggle', value: false },
+      required: false,
+    }
+    const reason: SlotField = { ...text('reason', 'Reason'), showIf: ['lock', 'true'] }
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([{ ...git, fields: [lock, reason] }])
+    await userEvent.click(screen.getByRole('button', { name: '1 more' }))
+
+    await userEvent.click(await screen.findByRole('switch', { name: 'Lock' }))
+
+    expect(screen.getByRole('button', { name: '2 more' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    )
+    expect(document.body).not.toHaveFocus()
+  })
+
+  it.each([
+    ['being typed as the list loads', () => {}, true],
+    ['typed before the list opened', () => writeDraft('draft-1', 'fix it'), false],
+  ])('leaves the keyboard in a message %s under +N', async (_name, prepare, typesNow) => {
+    let answer: (list: unknown[]) => void = () => {}
+    loads.loadChoices.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    sizeRow(20, 60)
+    drafting('import')
+    prepare()
+    render(<textarea aria-label="Message" />)
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    message.focus()
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+    const frame = () => act(() => new Promise((done) => window.requestAnimationFrame(done)))
+    await frame()
+    if (typesNow) fireEvent(message, new InputEvent('beforeinput', { bubbles: true }))
+
+    await act(async () => answer([{ value: 'main', label: 'main', enabled: true }]))
+    await frame()
+
+    expect(screen.getByRole('option', { name: 'main' })).toBeTruthy()
+    expect(message).toHaveFocus()
   })
 
   it('moves the keyboard to +N when what was picked no longer fits', async () => {

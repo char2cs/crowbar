@@ -6,7 +6,7 @@ import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use
 
 function Row({ widths, onCount }: { widths: number[]; onCount?: (count?: number) => void }) {
   const row = useRef<HTMLDivElement>(null)
-  const counted = useFittingCount(
+  const { fit: counted } = useFittingCount(
     row,
     widths.map((_, at) => String(at)),
   )

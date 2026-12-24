@@ -29,7 +29,7 @@ function draw(
     source?: SlotOptionsSource
     selection?: 'single' | 'multiple'
     value?: FieldValue
-    claimOpen?: () => boolean
+    claimOpen?: () => false | { typed: boolean }
   } = {},
 ) {
   const onChange = vi.fn()
@@ -163,7 +163,10 @@ describe('SelectChip', () => {
     let answer: (list: SlotChoice[]) => void = () => {}
     loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>((resolve) => (answer = resolve)))
     render(<textarea aria-label="Message" />)
-    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' }, claimOpen: () => true })
+    draw({
+      source: { kind: 'fromAction', value: 'git.remote-branches' },
+      claimOpen: () => ({ typed: false }),
+    })
     const message = screen.getByRole('textbox', { name: 'Message' })
     message.focus()
     fireEvent(message, new InputEvent('beforeinput', { bubbles: true }))

@@ -23,7 +23,7 @@ export function keepInReach(node: Element | null): void {
 export function useFittingCount(
   row: RefObject<HTMLElement | null>,
   keys: readonly string[],
-): number | undefined {
+): { fit: number | undefined; current: boolean } {
   const total = keys.length
   const shown = keys.join('|')
   const [counted, setCounted] = useState<{ shown: string; fit: number }>()
@@ -41,8 +41,9 @@ export function useFittingCount(
     chipsOf(element).forEach((chip) => observer.observe(chip))
     return () => observer.disconnect()
   }, [row, measure])
-  const fit = counted?.shown === shown ? Math.min(counted.fit, total) : undefined
-  const overflowing = fit !== undefined && fit < total
+  const current = counted?.shown === shown
+  const fit = counted && (counted.shown || !total) ? Math.min(counted.fit, total) : undefined
+  const overflowing = current && fit !== undefined && fit < total
   useLayoutEffect(() => {
     if (overflowing) measure()
   }, [overflowing, measure])
@@ -50,5 +51,5 @@ export function useFittingCount(
     const held = document.activeElement
     if (row.current?.contains(held)) keepInReach(held)
   }, [row, counted])
-  return fit
+  return { fit, current }
 }

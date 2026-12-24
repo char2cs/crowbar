@@ -23,6 +23,8 @@ import { keepInReach } from '@/features/agent/composer/new-thread-footer/use-fit
 type Loaded = SlotChoice[] | 'loading' | 'failed'
 type FocusRef = ReturnType<typeof useFocusOnShow>['show']
 
+export type ClaimOpen = () => false | { typed: boolean }
+
 interface SelectChipProps {
   extensionId: string
   field: SlotField
@@ -31,7 +33,7 @@ interface SelectChipProps {
   value: FieldValue
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
-  claimOpen?: () => boolean
+  claimOpen?: ClaimOpen
 }
 
 const LOADING = 'loading'
@@ -90,10 +92,11 @@ function useChoices({ source, extensionId, target }: SelectChipProps) {
   return { loaded, refresh }
 }
 
-function useOpensItself(claimOpen: (() => boolean) | undefined, openNow: () => void) {
+function useOpensItself(claimOpen: ClaimOpen | undefined, openNow: (typed: boolean) => void) {
   const asked = claimOpen !== undefined
   const openOnce = useEffectEvent(() => {
-    if (claimOpen?.()) openNow()
+    const claim = claimOpen?.()
+    if (claim) openNow(claim.typed)
   })
   useEffect(() => {
     if (asked) openOnce()
@@ -112,9 +115,13 @@ function useFocusOnShow() {
     typed.current = false
     document.removeEventListener('beforeinput', noteTyping, true)
   }, [cancelFrame, noteTyping])
-  const yieldToTyping = useCallback(() => {
-    document.addEventListener('beforeinput', noteTyping, true)
-  }, [noteTyping])
+  const yieldToTyping = useCallback(
+    (already: boolean) => {
+      typed.current = already
+      document.addEventListener('beforeinput', noteTyping, true)
+    },
+    [noteTyping],
+  )
   const show = useCallback(
     (node: HTMLElement | null) => {
       if (!node || typed.current) return
@@ -279,8 +286,8 @@ export function SelectChip(props: SelectChipProps) {
     refresh()
     setOpen(true)
   }
-  useOpensItself(props.claimOpen, () => {
-    yieldToTyping()
+  useOpensItself(props.claimOpen, (typed) => {
+    yieldToTyping(typed)
     openNow()
   })
   const pick = (choice: SlotChoice) => {
