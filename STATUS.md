@@ -1,5 +1,5 @@
-WORKING 0a0827b700: UF-WRK-09 all variants pass (shell 3, api 2); shell flows of WRK WIN EDI DOC CMP THR 36/36; no red. Now the by-hand terminal check.
-2026-12-24T23:46:41Z
+FINISHED 0a0827b700: UF-WRK-09 passes (shell 3 variants, api 2); WRK WIN EDI DOC CMP THR shell flows 36/36; by-hand terminals: text after the engine kill went to a terminal, never to the chat, two points NOT confirmed (below). Waiting for COMMIT.
+2026-12-24T23:52:40Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
@@ -89,3 +89,11 @@ permission.approve is not logged with a time; it is between the first failure (.
 23:28:20.578 "[worktree list --porcelain]" cwd=…/repo exit=0
 ```
 Rate on 055932fa30: full run 1 failure; then 10 runs of UF-GIT-03 alone, 0 failures (1 of 11).
+
+
+## By hand, 0a0827b700, shell (temporary scenario, not committed)
+Two threads (alpha, beta), a terminal in each, each typed command appends a word to a file. Then engine kill and restart, then type again.
+- Ran: two-beta (before), after-alpha and after-beta (after the restart). The chat box stayed empty and the chat got no new message.
+- NOT confirmed 1: "both tabs are there". After the restart, clicking the beta row did not switch from alpha (the same click worked before the kill), so after-beta ran in alpha's terminal and beta's terminal was never seen again. The app is "offline" after a restart in this harness (see the CMP-03 note), so I cannot tell harness from product.
+- NOT confirmed 2: one-alpha, typed just after alpha's terminal opened, never ran; most likely typed before its prompt was up, not proven. In earlier runs the same pattern lost or cut the first command once or twice too.
+- A person on a real build should check both (two threads with a terminal each, quit the engine, look at both, type in a new terminal at once).
