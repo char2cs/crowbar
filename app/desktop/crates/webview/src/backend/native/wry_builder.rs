@@ -117,9 +117,6 @@ fn ask_for_new_windows<'a>(
     builder: WebViewBuilder<'a>,
     handler: &PageHandler,
 ) -> WebViewBuilder<'a> {
-    if cfg!(target_os = "macos") {
-        return builder;
-    }
     let on_window = Arc::clone(handler);
     builder.with_new_window_req_handler(move |url, _| {
         on_window(PageEvent::NewWindow(url));

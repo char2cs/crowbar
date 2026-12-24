@@ -75,6 +75,9 @@ fn on_page(
     sink: &async_channel::Sender<Inbound>,
     event: PageEvent,
 ) -> bool {
+    if let PageEvent::Loading(_) = event {
+        pressed.store(false, Ordering::Relaxed);
+    }
     let update = match event {
         PageEvent::Navigating(url) => return PageUrl::is_loadable(&url),
         PageEvent::Loading(url) if PageUrl::is_loadable(&url) => PageUpdate::Loading { url },
@@ -163,6 +166,23 @@ mod tests {
         ask();
         let opened = std::iter::from_fn(|| inbox.try_recv().ok()).count();
         assert_eq!(opened, 1, "one window for one press");
+    }
+
+    #[test]
+    fn a_press_does_not_outlive_the_page_it_was_made_on() {
+        let (sink, inbox) = async_channel::bounded(8);
+        let owner = Owner::default();
+        owner.assign(PaneId::new("p1").unwrap());
+        let handler = page_handler(owner, sink);
+        let asked = HostReport::NewWindow("https://a.test/".into());
+        let window = Inbound::host(PaneId::new("p1").unwrap(), asked);
+        handler(PageEvent::Pressed);
+        handler(PageEvent::Loading("https://b.test/".into()));
+        handler(PageEvent::NewWindow("https://a.test/".into()));
+        let opened = std::iter::from_fn(|| inbox.try_recv().ok())
+            .filter(|heard| *heard == window)
+            .count();
+        assert_eq!(opened, 0);
     }
 
     #[test]
