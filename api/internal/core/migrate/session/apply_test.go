@@ -819,3 +819,51 @@ func requireKilledRunInterrupted(
 	assert.Equal(t, []int{1}, order, "the next boot runs the step again")
 	assert.Len(t, ofKind(after, ledger.KindBackup), 2, "one backup for the first run, one for the attempt that was killed")
 }
+
+type flushSeen struct {
+	written bool
+	done    int
+	layout  int
+}
+
+func TestRun_AStepIsFlushedBeforeItIsDeclaredDone(t *testing.T) {
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1), newStep(2, "b", step.PreOpen, 1, 1))
+	written := filepath.Join(b.home.Root(), "projects", "moved")
+	var seen []flushSeen
+	b.flush = func(root string) error {
+		_, err := os.Stat(written)
+		assert.Equal(t, b.home.Root(), root)
+		seen = append(seen, flushSeen{written: err == nil, done: len(ofKind(b.records(), ledger.KindStepDone)), layout: b.layout()})
+		return nil
+	}
+	impls := healthy(1, 2)
+	impls[1] = implOf(func(*savepoint.Checkpoints) (
+		tally.Counts,
+		error,
+	) {
+		return nil, os.WriteFile(written, []byte("x"), 0o600)
+	})
+
+	require.NoError(t, b.begin().RunPreOpen(context.Background(), impls))
+
+	assert.Equal(t, []flushSeen{{written: true}, {written: true, done: 1, layout: 1}}, seen)
+}
+
+func TestRun_AStepThatCannotBeFlushedIsNotDone(t *testing.T) {
+	ctx := context.Background()
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 1))
+	broken := errors.New("disk is gone")
+	b.flush = func(string) error { return broken }
+	var order []int
+	first := b.begin()
+
+	err := first.RunPreOpen(ctx, tracing(&order, 1))
+
+	assert.Equal(t, halt.StepFailed, halted(t, err).Reason)
+	assert.Empty(t, ofKind(b.records(), ledger.KindStepDone))
+	assert.Equal(t, 0, b.layout())
+	require.NoError(t, first.Close())
+	b.flush = nil
+	require.NoError(t, b.begin().RunPreOpen(ctx, tracing(&order, 1)))
+	assert.Equal(t, []int{1, 1}, order, "the next boot runs the step again")
+}
