@@ -1,4 +1,6 @@
+import { FIELD_FOCUS_CLASS } from '@/components/ui/input/input'
 import { Switch } from '@/components/ui/toggle/switch'
+import { cn } from '@/lib/styling/class-names'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
@@ -24,7 +26,10 @@ function TextChip({ field, value, onChange }: FieldChipProps) {
   const text = String(value)
   return (
     <label
-      className="chip inline-flex items-center gap-1"
+      className={cn(
+        'chip inline-flex items-center gap-1 rounded-md has-focus-visible:ring-inset',
+        FIELD_FOCUS_CLASS,
+      )}
       data-invalid={!matches(field.pattern, text) || undefined}
     >
       <span className="text-muted-foreground">{field.label}</span>

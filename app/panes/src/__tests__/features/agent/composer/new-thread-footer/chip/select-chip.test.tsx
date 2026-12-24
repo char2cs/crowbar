@@ -41,7 +41,15 @@ function draw(
   )
   return onChange
 }
-const open = () => userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+const many: SlotChoice[] = Array.from({ length: 8 }, (_, at) => ({
+  value: `v${at}`,
+  label: at === 1 ? 'Beta' : `Choice ${at}`,
+  enabled: true,
+}))
+const trigger = () => screen.getByRole('button', { name: 'Branch' })
+const open = () => userEvent.click(trigger())
+const search = () => screen.queryByRole('textbox', { name: 'Search Branch' })
+const listbox = () => screen.getByRole('listbox', { name: 'Options' })
 
 beforeEach(() => {
   loads.loadChoices.mockReset()
@@ -59,7 +67,7 @@ describe('SelectChip', () => {
     expect(screen.getByRole('button', { name: 'Branch' }).textContent).toBe('Beta')
   })
 
-  it('filters the options locally as it is typed in and lists disabled ones disabled', async () => {
+  it('lists the choices, a disabled one disabled', async () => {
     draw()
     await open()
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -68,11 +76,80 @@ describe('SelectChip', () => {
       'Gamma',
     ])
     expect((screen.getByRole('option', { name: 'Gamma' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search Branch' }), {
-      target: { value: 'be' },
-    })
+    expect(loads.loadChoices).not.toHaveBeenCalled()
+  })
+
+  it('carries the same caret its neighbours do', () => {
+    draw()
+    expect(trigger().querySelector('svg')).toBeTruthy()
+  })
+
+  it('offers no search for a few fixed choices', async () => {
+    draw()
+    await open()
+    expect(search()).toBeNull()
+  })
+
+  it('filters a long list locally as it is typed in', async () => {
+    draw({ source: { kind: 'fixed', value: many } })
+    await open()
+    expect((search() as HTMLInputElement).placeholder).toBe('Search')
+    await waitFor(() => expect(document.activeElement).toBe(search()))
+    fireEvent.change(search()!, { target: { value: 'be' } })
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Beta'])
     expect(loads.loadChoices).not.toHaveBeenCalled()
+  })
+
+  it('offers a search for a list an action answered, however short', async () => {
+    loads.loadChoices.mockResolvedValue(choices)
+    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' } })
+    await open()
+    await waitFor(() => expect(search()).toBeTruthy())
+    await waitFor(() => expect(document.activeElement).toBe(search()))
+  })
+
+  it('marks the chosen option with the picker’s tick', async () => {
+    draw({ value: 'b' })
+    await open()
+    expect(screen.getByRole('option', { name: 'Beta' }).querySelector('svg')).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Alpha' }).querySelector('svg')).toBeNull()
+  })
+
+  it.each([
+    ['a few choices', choices, '{ArrowDown}{Enter}', 'b'],
+    ['a disabled one passed over', choices, '{ArrowDown}{ArrowDown}{ArrowDown}{Enter}', 'b'],
+    ['back up again', choices, '{ArrowDown}{ArrowUp}{Enter}', 'a'],
+    ['a long list', many, '{ArrowDown}{ArrowDown}{Enter}', 'v2'],
+  ])('moves by the arrows and picks by Enter: %s', async (_name, list, keys, expected) => {
+    const onChange = draw({ source: { kind: 'fixed', value: list } })
+    await open()
+    await waitFor(() => expect(document.activeElement).toBe(search() ?? listbox()))
+    await userEvent.keyboard(keys)
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(expected)
+  })
+
+  it('closes on Escape and hands the keyboard back to the chip, as the model picker does', async () => {
+    draw()
+    await open()
+    await waitFor(() => expect(document.activeElement).toBe(listbox()))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    expect(document.activeElement).toBe(trigger())
+  })
+
+  it('closes after picking one of a single choice and keeps the keyboard on the chip', async () => {
+    draw()
+    await open()
+    await userEvent.click(screen.getByRole('option', { name: 'Beta' }))
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    expect(document.activeElement).toBe(trigger())
+  })
+
+  it('stays open while several are picked', async () => {
+    draw({ selection: 'multiple', value: [] })
+    await open()
+    await userEvent.click(screen.getByRole('option', { name: 'Beta' }))
+    expect(listbox()).toBeTruthy()
   })
 
   it.each([
