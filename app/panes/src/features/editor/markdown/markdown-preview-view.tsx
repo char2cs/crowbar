@@ -5,7 +5,11 @@ import { exists } from '@/features/file-system/directory/platform'
 import { HOST_AUTHORITY, siblingRef } from '@/features/editor/documents/document-ref'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { LinkWorkspaceContext } from '@/lib/markdown/markdown-link'
+import {
+  isExternalUrl,
+  LinkWorkspaceContext,
+  reportLinkFailure,
+} from '@/lib/markdown/markdown-link'
 import { openWorkspaceLink } from '@/lib/workspace/workspace-link'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { logger } from '../lib/logger'
@@ -13,7 +17,6 @@ import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message
 import { splitFrontmatter } from './source/markdown-frontmatter'
 
 const LOG_SCOPE = 'MarkdownPreview'
-const EXTERNAL_PREFIXES = ['http://', 'https://', 'mailto:', 'tel:', '//']
 
 async function openLinkedDocument(source: DocumentRef, href: string): Promise<void> {
   const target = siblingRef(source, href)
@@ -51,18 +54,6 @@ function scrollToAnchor(root: HTMLElement | null, id: string): void {
   findAnchorTarget(root, id)?.scrollIntoView(SMOOTH_SCROLL)
 }
 
-function isExternalLink(href: string): boolean {
-  return EXTERNAL_PREFIXES.some((prefix) => href.startsWith(prefix))
-}
-
-async function openExternal(href: string, workspaceId: string | null): Promise<void> {
-  try {
-    await openWorkspaceLink(href, workspaceId)
-  } catch (error) {
-    logger.error(LOG_SCOPE, 'Failed to open external link:', error)
-  }
-}
-
 async function openRelative(sourceDoc: DocumentRef, href: string): Promise<void> {
   try {
     await openLinkedDocument(sourceDoc, href)
@@ -88,7 +79,7 @@ async function followLink(event: MouseEvent<HTMLDivElement>, ctx: LinkContext): 
   event.stopPropagation()
 
   if (href.startsWith('#')) return scrollToAnchor(ctx.container.current, href.substring(1))
-  if (isExternalLink(href)) return openExternal(href, ctx.workspaceId)
+  if (isExternalUrl(href)) return reportLinkFailure(openWorkspaceLink(href, ctx.workspaceId))
   if (ctx.sourceDoc) await openRelative(ctx.sourceDoc, href)
 }
 
