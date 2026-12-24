@@ -3,6 +3,10 @@ package row_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	wirerow "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -46,6 +50,23 @@ func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
 	r.seed(owner.WorktreeKey("/missing", "/w"), "", "/w", "")
 	if _, err := r.deps().Folders.List(spaceID); err == nil {
 		t.Fatal("List ignored a worktree listing failure")
+	}
+}
+
+type vanishedLister struct{}
+
+func (vanishedLister) List(string) (
+	entries []checkout.Entry,
+	err error,
+) {
+	return nil, problem.Error{Kind: problem.KindNotFound, Message: "no such file"}
+}
+
+func TestLookupOfARepositoryThatIsGoneFindsNoBranch(t *testing.T) {
+	lookup := wirerow.Lookup{Lister: vanishedLister{}}
+	branch, err := lookup.BranchOf(owner.Owner{Kind: owner.KindWorktree, Root: "/missing"}, "/w", map[string][]checkout.Entry{})
+	if err != nil || branch != "" {
+		t.Fatalf("branch = %q, err = %v", branch, err)
 	}
 }
 

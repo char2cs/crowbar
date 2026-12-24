@@ -69,6 +69,7 @@ func TestGitVerifyClassifiesTheOutcome(t *testing.T) {
 		{"not a repository", &runner{result: cli.Result{ExitCode: 128}}, domainfailure.NotRepositoryError{Dir: "/r"}},
 		{"process denied", &runner{failure: denied(problem.KindNeedsApproval)}, domainfailure.DeniedError{Op: "process"}},
 		{"other failure", &runner{failure: boom}, boom},
+		{"folder gone", &runner{failure: problem.Error{Kind: problem.KindNotFound}}, domainfailure.NotRepositoryError{Dir: "/r"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
