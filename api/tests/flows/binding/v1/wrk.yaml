@@ -11,3 +11,5 @@ home.file.tree: {method: GET, path: "/v1/spaces/{projectId}/files/tree"}
 home.terminal.create: {method: POST, path: "/v1/spaces/{projectId}/terminals"}
 home.terminal.delete: {method: DELETE, path: "/v1/spaces/{projectId}/terminals/{sessionId}"}
 home.terminal.list: {method: GET, path: "/v1/spaces/{projectId}/terminals"}
+thread.terminal.create: {method: POST, path: "/v1/threads/{id}/terminals"}
+thread.terminal.list: {method: GET, path: "/v1/threads/{id}/terminals"}

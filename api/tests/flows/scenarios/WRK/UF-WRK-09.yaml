@@ -2,8 +2,40 @@ id: UF-WRK-09
 surfaces: [shell, api]
 variants: [steady, shell-restart, engine-kill9-deleted]
 given:
+  - provider: claude-echo
   - space: main
 when:
+  - id: folder
+    post:
+      action: home.folder.create
+      args: {projectId: "${space.main.id}", name: Ideas}
+      expect: {status: 201}
+    capture: {folder: /id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000901
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000902
+        folder: "${folder}"
+        provider: claude
+      expect: {status: 201}
+  - capture: {plainSession: /sessionId}
+    post:
+      action: thread.terminal.create
+      args: {id: 7a120000-0000-4000-8000-000000000901}
+      expect: {status: 201}
+  - capture: {folderSession: /sessionId}
+    post:
+      action: thread.terminal.create
+      args: {id: 7a120000-0000-4000-8000-000000000902}
+      expect: {status: 201}
   - key: mod+j
   - id: created
     capture: {session: /sessionId}
@@ -25,3 +57,11 @@ then:
       action: home.terminal.list
       args: {projectId: "${space.main.id}"}
       expect: {status: 200}
+  - get:
+      action: thread.terminal.list
+      args: {id: 7a120000-0000-4000-8000-000000000901}
+      expect: {status: 200, /0/id: "${plainSession}"}
+  - get:
+      action: thread.terminal.list
+      args: {id: 7a120000-0000-4000-8000-000000000902}
+      expect: {status: 200, /0/id: "${folderSession}"}
