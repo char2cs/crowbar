@@ -39,8 +39,12 @@ const (
 	standInCommit = "tree %s\n%sauthor %s\ncommitter %s\n\nreplay\n"
 	standInLine   = "parent %s\n"
 	standInAuthor = "crowbar <crowbar@localhost> 0 +0000"
-	unrelatedFlag = "--allow-unrelated-histories"
-	parentSuffix  = "^"
+
+	writeTreeMajor = 2
+	writeTreeMinor = 38
+	unrelatedFlag  = "--allow-unrelated-histories"
+	versionOp      = "version"
+	versionPrefix  = "git version "
 )
 
 func (r *Reader) Conflicts(
@@ -114,8 +118,12 @@ func (r *Reader) replayClashes(
 	if err != nil {
 		return false, fmt.Errorf("status: tree of %s: %w", onto, err)
 	}
+	parents, err := r.parentsSince(dir, onto)
+	if err != nil {
+		return false, fmt.Errorf("status: parents since %s: %w", onto, err)
+	}
 	for _, commit := range commits {
-		out, err := r.replay(dir, tree, commit)
+		out, err := r.replay(dir, tree, parents[commit], commit)
 		if err != nil {
 			return false, fmt.Errorf("status: replay %s: %w", commit, err)
 		}
@@ -127,20 +135,39 @@ func (r *Reader) replayClashes(
 	return false, nil
 }
 
+func (r *Reader) parentsSince(
+	dir string,
+	onto string,
+) (
+	parents map[string]string,
+	err error,
+) {
+	out, err := r.git.Run(dir, revListOp, "--parents", onto+"..HEAD")
+	if err != nil {
+		return nil, err
+	}
+	if err := cli.RequireSuccess(revListOp, out); err != nil {
+		return nil, err
+	}
+	parents = map[string]string{}
+	for line := range strings.SplitSeq(out.Stdout, "\n") {
+		commit, rest, _ := strings.Cut(line, " ")
+		parents[commit], _, _ = strings.Cut(rest, " ")
+	}
+	return parents, nil
+}
+
 func (r *Reader) replay(
 	dir string,
 	tree string,
+	parent string,
 	commit string,
 ) (
 	out cli.Result,
 	err error,
 ) {
-	parent, err := r.RevParse(dir, commit+parentSuffix)
-	if errors.Is(err, ErrRevisionNotFound) {
+	if parent == "" {
 		return r.replayOnto(dir, standIn(tree, ""), []string{unrelatedFlag}, commit)
-	}
-	if err != nil {
-		return cli.Result{}, err
 	}
 	return r.replayOnto(dir, standIn(tree, fmt.Sprintf(standInLine, parent)), nil, commit)
 }
@@ -183,7 +210,53 @@ func (r *Reader) mergeTree(
 	if err != nil || answered {
 		return out, err
 	}
-	return out, cli.RequireSuccess(mergeTreeOp, out)
+	failed := cli.RequireSuccess(mergeTreeOp, out)
+	if failed == nil {
+		return out, nil
+	}
+	old, err := r.cannotWriteTrees(dir)
+	if err != nil {
+		return out, errors.Join(failed, err)
+	}
+	if old {
+		return out, nil
+	}
+	return out, failed
+}
+
+func (r *Reader) cannotWriteTrees(dir string) (
+	old bool,
+	err error,
+) {
+	if r.old != nil {
+		return *r.old, nil
+	}
+	out, err := r.git.Run(dir, versionOp)
+	if err != nil {
+		return false, fmt.Errorf("status: git version: %w", err)
+	}
+	major, minor, known := versionOf(out.Stdout)
+	if !known {
+		return false, nil
+	}
+	old = major < writeTreeMajor || major == writeTreeMajor && minor < writeTreeMinor
+	r.old = &old
+	return old, nil
+}
+
+func versionOf(text string) (
+	major int,
+	minor int,
+	known bool,
+) {
+	number, found := strings.CutPrefix(text, versionPrefix)
+	parts := strings.SplitN(number, ".", 3)
+	if !found || len(parts) < 2 {
+		return 0, 0, false
+	}
+	major, majorErr := strconv.Atoi(parts[0])
+	minor, minorErr := strconv.Atoi(strings.TrimSpace(parts[1]))
+	return major, minor, errors.Join(majorErr, minorErr) == nil
 }
 
 const revParseOp = "rev-parse"

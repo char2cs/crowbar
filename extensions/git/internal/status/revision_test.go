@@ -279,7 +279,7 @@ func TestAMergeTreeThatCannotAnswerIsAnError(t *testing.T) {
 			merging:                                  {ExitCode: 1, Stdout: "tree\n"},
 			"cherry main HEAD":                       {Stdout: "- picked\n+ kept\n"},
 			"rev-parse --verify --quiet main^{tree}": {Stdout: "onto\n"},
-			"rev-parse --verify --quiet kept^":       {Stdout: "parent\n"},
+			"rev-list --parents main..HEAD":          {Stdout: "kept parent\n"},
 			"hash-object -t commit -w --stdin":       {Stdout: "standin\n"},
 			"merge-tree --write-tree standin kept":   usage,
 		}},
@@ -420,5 +420,81 @@ func TestARebaseIsReadWithoutAConfiguredIdentity(t *testing.T) {
 
 	if err != nil || !got {
 		t.Fatalf("conflicts = %v, %v; want the second commit to clash", got, err)
+	}
+}
+
+type oldGit struct {
+	git      *status.ExecGit
+	refusal  cli.Result
+	versions *int
+}
+
+func (g oldGit) Run(
+	dir string,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	if args[0] == "version" {
+		*g.versions++
+		return cli.Result{Stdout: "git version 2.34.1\n"}, nil
+	}
+	if args[0] == "merge-tree" {
+		return g.refusal, nil
+	}
+	return g.git.Run(dir, args...)
+}
+
+func (g oldGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return g.git.Feed(dir, input, args...)
+}
+
+type oldGitCase struct {
+	name    string
+	refusal cli.Result
+}
+
+func (tc oldGitCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	tip := repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	versions := 0
+	reader := status.New(oldGit{git: status.NewExecGit(repo), refusal: tc.refusal, versions: &versions}, &status.Notes{})
+	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
+	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+
+	merging, mergeErr := reader.Conflicts(repo.Dir(), "main")
+	rebasing, rebaseErr := reader.RebaseConflicts(repo.Dir(), "main")
+	point, pointErr := reader.ForkPoint(repo.Dir(), "main")
+
+	failed := errors.Join(mergeErr, rebaseErr, pointErr)
+	clashed := merging || rebasing
+	if failed != nil || clashed {
+		t.Fatalf("conflicts = %v %v, error %v; want none", merging, rebasing, failed)
+	}
+	if point.Commit != tip || versions != 1 {
+		t.Fatalf("fork point = %+v after %d version reads, want %s after 1", point, versions, tip)
+	}
+}
+
+func TestAGitTooOldToWriteTreesAnswersAsBefore(t *testing.T) {
+	cases := []oldGitCase{
+		{name: "the option read as a tree", refusal: cli.Result{ExitCode: 128, Stderr: "fatal: unknown rev --write-tree"}},
+		{name: "usage", refusal: cli.Result{ExitCode: 129, Stderr: "usage: git merge-tree"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }
