@@ -1,3 +1,5 @@
+use protocol::PaneId;
+
 use crate::panes::surface::editor::document::editor_panes::load::follow::document_key::DocumentKey;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget};
@@ -38,6 +40,24 @@ impl EditorPanes {
             uri: editor::workspace_uri(&workspace, file.as_str()),
             workspace: Some(workspace),
         })
+    }
+
+    pub(crate) fn file_name(
+        &self,
+        pane: &PaneId,
+    ) -> Option<String> {
+        let panes = self.panes.borrow();
+        let file = panes.get(pane)?.target.file.as_ref()?.as_str();
+        Some(file.rsplit('/').next().unwrap_or(file).to_owned())
+    }
+
+    pub(crate) fn found(
+        &self,
+        pane: &PaneId,
+    ) {
+        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
+            followed.told_gone = false;
+        }
     }
 }
 
