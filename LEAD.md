@@ -6,3 +6,5 @@ Also: 4b63e5eafd puts time.Sleep into api/internal/api/middleware/logging_test.g
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
 
 Lead answer (19:31 UTC), fault 11: the revert stays. The two flows do not change: a discard with work at risk is refused with its reason and its operation ends as failed, as designed. The extra toast is the shell's to leave out (unit SH). Finish flows-pr and the re-review, then FINISHED.
+
+Lead note (19:35 UTC): the time plan is shorter. Push every fix that is done and green now. New faults you find from here on: only fix one that loses a user's work or breaks a daily action, list the rest. FINISHED by 19:55 UTC with an honest table: what is not done stays out whole and is listed as open. The rules and the tests do not get weaker for this. KEEP YOUR MACHINE AND ITS BUILD after FINISHED: do not end; wait with a background loop that fetches LEAD.md every 60 seconds until 22:00 UTC, because the final checks on the joined commit will be shared out over the warm machines.
