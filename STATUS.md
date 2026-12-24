@@ -1,5 +1,5 @@
-WORKING rehearsal on 1c704fd291 (flows-pr one round + extkit)
-2026-12-24T23:31:38Z
+READY rehearsal on 1c704fd291 green (flows-pr + extkit); waiting for COMMIT
+2026-12-24T23:40:54Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -223,3 +223,9 @@ index 7853c857b9..46e7e4c169 100644
        "id": "git.lock",
        "folderId": "{footer.folder}"
 ```
+
+## Rehearsal on 1c704fd291 (LEAD 23:31)
+| check | passed | failed | skipped | duration |
+|---|---|---|---|---|
+| flows-pr, 1 round, 4 shards | 151 | 0 | 5 (shell variants) | 251 s |
+| extkit | all | 0 | 2 (OffOn, KillWrite) | 238 s |
