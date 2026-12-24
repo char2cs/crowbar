@@ -15,6 +15,7 @@ const (
 	mergeTreeOp     = "merge-tree"
 	writeTreeFlag   = "--write-tree"
 	treeSuffix      = "^{tree}"
+	revertOfFormat  = "--grep=This reverts commit %s"
 )
 
 func (r *Reader) MarkMerged(
@@ -77,6 +78,25 @@ func (r *Reader) stillLanded(
 	return r.descends(dir, landed, parent)
 }
 
+func (r *Reader) reverted(
+	dir string,
+	parent string,
+) (
+	found bool,
+	err error,
+) {
+	landed, err := r.resolved(dir, fmt.Sprintf(landedRefFormat, parent))
+	if err != nil {
+		return false, err
+	}
+	out, err := r.git.Run(dir, revListOp, "--count", fmt.Sprintf(revertOfFormat, landed), landed+".."+parent)
+	if err != nil {
+		return false, err
+	}
+	count, ok := parseCount(out)
+	return ok && count > 0, nil
+}
+
 func (r *Reader) addsNothing(
 	dir string,
 	parent string,
@@ -90,7 +110,8 @@ func (r *Reader) addsNothing(
 		return false, err
 	}
 	if out.ExitCode != 0 {
-		return true, nil
+		reverted, err := r.reverted(dir, parent)
+		return !reverted, err
 	}
 	tree, err := r.resolved(dir, parent+treeSuffix)
 	if err != nil {
