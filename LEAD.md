@@ -7,3 +7,5 @@ Lead note (20:00 UTC), on (c), 143cb7d45. The principle is right (remove it, say
 Push by 20:25 UTC if you can: then it still goes into tonight's build; if not, it goes in right after. Then go on with (d).
 
 Lead note (20:10 UTC), answer on (c): yes, your proposal as written: DELETE /v1/extensions/{id} answers 200 with {id, notice}, notice absent when there is nothing to say; `ext uninstall` prints it to stderr and exits 0; the app shows it as information. Every reader of that answer goes with it (OpenAPI or wire testdata, desktop, web, phone, CLI, `make wire-check`). A removal that waits in the queue at start only logs it. Push by 20:25 UTC if you can.
+
+Lead note (20:19 UTC): the owner wants every finished fix in TONIGHT's build. Your branch is joined up to f837718c3c. By 20:27 UTC, in this order: 1. api/internal/app/repository/operation/internal/command/timer has 7 source files after your last push; at most 6: split by concept or merge the piece into its owner. 2. (c): the answer {id, notice} as approved in LEAD.md. Run `/tmp/rabbyte folders` and `comments` before each push. What is not finished by then goes in right after.
