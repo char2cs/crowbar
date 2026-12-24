@@ -26,6 +26,34 @@ function isSaveChord(event: KeyboardEvent): boolean {
   return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's'
 }
 
+const READ_ONLY_KEY = 'read-only'
+const EDIT_KEYS = ['Backspace', 'Delete', 'Enter']
+
+function isEdit({ key, metaKey, ctrlKey }: KeyboardEvent): boolean {
+  if (metaKey || ctrlKey) return false
+  return key.length === 1 || EDIT_KEYS.includes(key)
+}
+
+function onControl({ target }: Event): boolean {
+  return target instanceof Element && target.closest('button, a, input, textarea') !== null
+}
+
+function useReadOnlyNotice(reason: string | null) {
+  useEffect(() => {
+    if (reason === null) return
+    const tell = () => toast.show({ message: reason, type: 'info', key: READ_ONLY_KEY })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isEdit(event) && !onControl(event)) tell()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('paste', tell)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('paste', tell)
+    }
+  }, [reason])
+}
+
 type Pending = RefObject<(() => void) | null>
 
 function release(pending: Pending, flush: () => void) {
@@ -60,7 +88,8 @@ function useSaveChord(save: () => void) {
 
 export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
   const content = useStore(documentSession, (s) => s.text)
-  const readOnly = useReadOnlyReason() !== null
+  const reason = useReadOnlyReason()
+  useReadOnlyNotice(reason)
   const { hold, flush } = usePendingEdit()
   const write = useCallback((text: string) => client.editDocument(text), [client])
   const asset = useMemo<MarkdownAssetInfo>(() => ({ doc }), [doc])
@@ -91,7 +120,7 @@ export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
           holdPending={hold}
           asset={asset}
           linkWorkspace={doc.authority === 'host' ? null : wsId}
-          readOnly={readOnly}
+          readOnly={reason !== null}
         />
       </ErrorBoundary>
     </div>
