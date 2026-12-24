@@ -60,6 +60,13 @@ func (w *World) headOf(dir string) cli.Result {
 	return cli.Result{Stdout: w.folders[index].Branch + "\n"}
 }
 
+func (w *World) Clash(
+	dir string,
+	base string,
+) {
+	w.scripts[dir+" merge-tree --write-tree "+base+" HEAD"] = cli.Result{Stdout: "tree\n", ExitCode: 1}
+}
+
 func (w *World) Merge(req plan.Request) (
 	outcome plan.Outcome,
 	err error,

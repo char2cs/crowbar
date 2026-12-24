@@ -10,4 +10,5 @@ type Facts struct {
 	Snap      porcelain.Snapshot
 	Summaries []summary.Summary
 	Threads   []discussion.Thread
+	Clashes   bool
 }

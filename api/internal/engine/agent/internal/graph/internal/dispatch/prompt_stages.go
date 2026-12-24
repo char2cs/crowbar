@@ -92,13 +92,13 @@ func NewPromptStages(
 ) PromptStages {
 	plans := newDescriptorPlans()
 	sending := prompt.New(prompt.Deps{
-		RequireFolder: site.RequireFolder,
 		Holds:         holds,
 		Parks:         parks,
 		Ledger:        history,
 		Sweep:         sweep,
 		Terminal:      terminal,
 		Records:       following,
+		RequireFolder: site.RequireFolder,
 		Runners:       live,
 		Settling:      live,
 		Order:         live,

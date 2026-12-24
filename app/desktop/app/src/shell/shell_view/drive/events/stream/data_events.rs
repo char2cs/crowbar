@@ -69,7 +69,8 @@ impl ShellView {
         self.follow_thread_slots();
         self.state.adopt_unowned();
         let separated = self.separate_per_space();
-        if self.open_started_composers() || separated {
+        let moved = self.move_drafts_out_of_gone_folders(cx);
+        if self.open_started_composers(cx) || separated || moved {
             self.refresh(cx);
         }
         self.show_active_space(cx);
@@ -109,6 +110,7 @@ impl ShellView {
             },
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
+            DataOutcome::FileMoved(moved) => self.file_moved(&moved, cx),
             disk @ (DataOutcome::FileChanged { .. } | DataOutcome::FilesSynced { .. }) => {
                 self.disk_changed(disk, cx);
             },

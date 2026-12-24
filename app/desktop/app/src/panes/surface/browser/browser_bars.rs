@@ -65,6 +65,13 @@ impl BrowserBars {
         }
     }
 
+    pub(crate) fn is_browser(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        self.ids.contains(pane)
+    }
+
     pub(crate) fn toggle_pick(
         &self,
         pane: &PaneId,

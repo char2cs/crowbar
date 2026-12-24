@@ -88,12 +88,12 @@ pub(crate) fn phase(
     if host_of_followed(state, follower).is_none() {
         return FolderPhase::NoFolder;
     }
-    if state
-        .panels
-        .panel(follower)
-        .is_some_and(ChatPanel::listing_root)
-    {
+    let panel = state.panels.panel(follower);
+    if panel.is_some_and(ChatPanel::listing_root) {
         return FolderPhase::Loading;
+    }
+    if panel.is_some_and(ChatPanel::root_unreadable) {
+        return FolderPhase::Unreadable;
     }
     FolderPhase::Listed
 }

@@ -8,7 +8,6 @@ function failureText(error: unknown): string {
 
 export function useMergeRun(refresh: () => void): MergeRun {
   const [running, setRunning] = useState<MergeWork | null>(null)
-  const [conflicts, setConflicts] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const fail = (error: unknown) => setFailure(failureText(error))
 
@@ -22,10 +21,7 @@ export function useMergeRun(refresh: () => void): MergeRun {
 
   return {
     running,
-    conflicts,
     failure,
-    noteConflicts: () => setConflicts(true),
-    clearConflicts: () => setConflicts(false),
     fail,
     run,
   }

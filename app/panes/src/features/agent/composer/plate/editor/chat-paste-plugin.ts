@@ -19,6 +19,7 @@ import {
   holdDraftPicture,
   settleDraftPicture,
 } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { readPictureFromClipboard } from '@/features/agent/composer/plate/editor/clipboard-picture'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const PASTED = { image: 'image', file: 'file', text: 'text' } as const
@@ -123,6 +124,8 @@ function pasteText(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSi
 function pasteInto(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
   if (editor.api.above({ match: isRealCodeBlock })) return
   if (pasteFiles(editor, event, sink) || pasteText(editor, event, sink)) return true
+  const attach = (files: File[]) => sink(editor, files, PASTED.image)
+  if (readPictureFromClipboard(event, attach)) return true
 }
 
 function pressShift(shift: ShiftState, event: KeyboardEvent) {

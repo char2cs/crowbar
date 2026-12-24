@@ -1,6 +1,6 @@
 use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
-use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
+use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSStandardKeyBindingResponding as _, NSView};
 
 use crate::macos::page_clip::PageClip;
 use crate::macos::runtime::replace;
@@ -45,6 +45,14 @@ fn keep_from_holder(holder: &NSView) {
         class,
         (sel!(keyDown:), sel!(crowbarKeyDown:)),
         untyped(press_unless_page as *const ()),
+    );
+    replace(
+        class,
+        (
+            sel!(doCommandBySelector:),
+            sel!(crowbarDoCommandBySelector:),
+        ),
+        untyped(command_unless_page as *const ()),
     );
 }
 
@@ -91,6 +99,24 @@ extern "C-unwind" fn press_unless_page(
     if is_chord(event.modifierFlags()) {
         // SAFETY: the kept method is the original, with the same signature.
         let _: Bool = unsafe { msg_send![holder, crowbarPerformKeyEquivalent: event] };
+    }
+}
+
+#[expect(unsafe_code, reason = "calls the method this one replaced")]
+extern "C-unwind" fn command_unless_page(
+    holder: &NSView,
+    _selector: Sel,
+    command: Sel,
+) {
+    if !page_holds_keys(holder) {
+        // SAFETY: the kept method is the original, with the same signature.
+        let (): () = unsafe { msg_send![holder, crowbarDoCommandBySelector: command] };
+        return;
+    }
+    // SAFETY: the next responder is read on the main thread, which owns the chain.
+    if let Some(next) = unsafe { holder.nextResponder() } {
+        // SAFETY: every responder takes a command by its selector.
+        unsafe { next.doCommandBySelector(command) };
     }
 }
 

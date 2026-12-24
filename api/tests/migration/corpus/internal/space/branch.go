@@ -1,6 +1,8 @@
 package space
 
 import (
+	"cmp"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
@@ -17,7 +19,7 @@ func AddBranch(
 	ws = addWorkspace(b, spec)
 	owner = history.AddChat(b, history.ChatSpec{
 		Workspace:     ws,
-		ParentID:      ws.ID,
+		ParentID:      cmp.Or(spec.FiledUnder, ws.ID),
 		Type:          thread.ChatTypeBranch,
 		OwnsWorkspace: true,
 	})

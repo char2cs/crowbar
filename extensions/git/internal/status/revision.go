@@ -30,6 +30,22 @@ func (r *Reader) MergeBase(
 	return strings.TrimSpace(out.Stdout), nil
 }
 
+const conflictExit = 1
+
+func (r *Reader) Conflicts(
+	dir string,
+	base string,
+) (
+	clashes bool,
+	err error,
+) {
+	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, base, "HEAD")
+	if err != nil {
+		return false, fmt.Errorf("status: merge against %s: %w", base, err)
+	}
+	return out.ExitCode == conflictExit && out.Stdout != "", nil
+}
+
 const revParseOp = "rev-parse"
 
 var ErrRevisionNotFound = errors.New("revision not found")
@@ -69,6 +85,59 @@ func (r *Reader) ForkPoint(
 	point porcelain.ForkPoint,
 	err error,
 ) {
+	shared, err := r.sharedPoint(dir, base)
+	if err != nil {
+		return porcelain.ForkPoint{}, err
+	}
+	point, err = r.landedPoint(dir, base, shared)
+	if err != nil || point.Commit == shared.Commit {
+		return point, err
+	}
+	held, err := r.addsNothing(dir, base, point.Commit)
+	if err != nil {
+		return porcelain.ForkPoint{}, fmt.Errorf("status: what %s holds: %w", base, err)
+	}
+	if !held {
+		return shared, nil
+	}
+	return point, nil
+}
+
+func (r *Reader) recordedForkPoint(
+	dir string,
+	base string,
+) (
+	point porcelain.ForkPoint,
+	err error,
+) {
+	shared, err := r.sharedPoint(dir, base)
+	if err != nil {
+		return porcelain.ForkPoint{}, err
+	}
+	return r.landedPoint(dir, base, shared)
+}
+
+func (r *Reader) landedPoint(
+	dir string,
+	base string,
+	shared porcelain.ForkPoint,
+) (
+	porcelain.ForkPoint,
+	error,
+) {
+	if shared.Commit == "" {
+		return shared, nil
+	}
+	return r.advanced(dir, base, shared)
+}
+
+func (r *Reader) sharedPoint(
+	dir string,
+	base string,
+) (
+	point porcelain.ForkPoint,
+	err error,
+) {
 	if base == "" {
 		return r.unforked(dir)
 	}
@@ -82,7 +151,7 @@ func (r *Reader) ForkPoint(
 			return porcelain.ForkPoint{}, err
 		}
 		if commit != "" {
-			return r.advanced(dir, base, porcelain.ForkPoint{Commit: commit, HasCommits: c.ahead > 0})
+			return porcelain.ForkPoint{Commit: commit, HasCommits: c.ahead > 0}, nil
 		}
 	}
 	return r.unforked(dir)

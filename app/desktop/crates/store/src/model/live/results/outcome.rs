@@ -33,6 +33,7 @@ pub enum Outcome {
         thread: String,
         path: String,
     },
+    FileMoved(crate::model::live::FileMove),
     FilesSynced {
         thread: String,
     },

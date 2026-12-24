@@ -8,6 +8,7 @@ type WorkspaceSpec struct {
 	Project       legacy.Project
 	Repo          legacy.Repository
 	NodeParent    string
+	FiledUnder    string
 	ForkParent    string
 	Branch        string
 	Status        string

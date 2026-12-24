@@ -11,7 +11,7 @@
 }
 .agent-chat .pill.halted .msg {
   flex: 1 1 auto;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   line-height: var(--pill-line);
   color: var(--warn-text);
   min-width: 0;

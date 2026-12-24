@@ -34,6 +34,7 @@ func TestServiceMerge(t *testing.T) {
 func (tc mergeCase) run(t *testing.T) {
 	w := integration.NewWorld()
 	w.SetOutcome(tc.outcome)
+	w.Clash("/w/a", "main")
 	result, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: tc.key})
 	if (err != nil) != tc.failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.failed)

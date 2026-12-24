@@ -22,16 +22,16 @@ import (
 )
 
 type Deps struct {
-	RequireFolder func(dir string) error
-	Holds         lease.Holds
-	Parks         exclusion.Parks
-	Ledger        ledger.Ledger
-	Sweep         ledger.Sweep
-	Terminal      terminalport.Host
-	Records       interface {
+	Holds    lease.Holds
+	Parks    exclusion.Parks
+	Ledger   ledger.Ledger
+	Sweep    ledger.Sweep
+	Terminal terminalport.Host
+	Records  interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 	}
-	Runners interface {
+	RequireFolder func(dir string) error
+	Runners       interface {
 		ByThread(threadID string) (runner model.Runner, ok bool)
 		ByRunner(runnerID string) (runner model.Runner, ok bool)
 		Unending(runnerID string) (runner model.Runner, ok bool)

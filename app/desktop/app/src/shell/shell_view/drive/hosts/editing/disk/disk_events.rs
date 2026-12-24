@@ -25,6 +25,37 @@ impl ShellView {
         }
     }
 
+    pub(crate) fn file_moved(
+        &mut self,
+        moved: &store::FileMove,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let editors = self.source.native().editors();
+        let (commands, kept) = editors.retarget(self.state.layout(), moved, cx);
+        for (pane, why) in &kept {
+            self.tell_kept(pane, why, cx);
+        }
+        if commands.is_empty() {
+            return;
+        }
+        self.state.apply(commands);
+        self.refresh(cx);
+    }
+
+    fn tell_kept(
+        &mut self,
+        pane: &PaneId,
+        why: &'static str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let name = self.source.native().editors().file_name(pane);
+        let Some(name) = name else {
+            return;
+        };
+        let said = ToastContent::new(ToastKind::Error, why).titled(format!("{name} was renamed"));
+        self.show_keyed(&format!("kept:{pane}"), (said, ToastLifetime::Auto), cx);
+    }
+
     pub(crate) fn take_disk(
         &mut self,
         read: (&PaneId, (&str, editorview::SaveMark)),
@@ -39,9 +70,28 @@ impl ShellView {
         missing: (&PaneId, editor::OpenFailure, editorview::SaveMark),
         cx: &mut Context<'_, Self>,
     ) {
+        let pane = missing.0;
         if self.source.native().editors().disk_missing(missing, cx) {
+            self.tell_gone(pane, cx);
             self.refresh(cx);
         }
+    }
+
+    fn tell_gone(
+        &mut self,
+        pane: &PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let editors = self.source.native().editors();
+        let name = editors
+            .file_name(pane)
+            .filter(|_| editors.is_dirty(pane, cx));
+        let Some(name) = name else {
+            return;
+        };
+        let said = ToastContent::new(ToastKind::Error, "Saving will create it again.")
+            .titled(format!("{name} is gone from disk"));
+        self.show_keyed(&format!("gone:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
     pub(super) fn disk_taken(

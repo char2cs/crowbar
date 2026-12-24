@@ -132,19 +132,12 @@ fn saving(section: Section) -> Section {
 }
 
 fn assist(section: Section) -> Section {
-    section
-        .row(row(
-            ("autoCompletion", "Auto Completion"),
-            "Show completion suggestions while typing",
-            Control::switch(),
-            Value::Bool(true),
-        ))
-        .row(row(
-            ("parameterHints", "Parameter Hints"),
-            "Show function parameter hints",
-            Control::switch(),
-            Value::Bool(true),
-        ))
+    section.row(row(
+        ("autoCompletion", "Auto Completion"),
+        "Show completion suggestions while typing",
+        Control::switch(),
+        Value::Bool(true),
+    ))
 }
 
 fn markdown() -> Section {
@@ -165,7 +158,7 @@ mod tests {
         let page = page();
         assert_eq!(
             page.rows().count(),
-            16,
+            15,
             "develop's rows without the minimap (plan D4) or inline blame"
         );
         assert!(

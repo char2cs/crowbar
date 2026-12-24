@@ -2,8 +2,10 @@ package status_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
@@ -28,6 +30,24 @@ func squashedIntoMain(repo *fake.Repo) {
 	repo.Git("switch", "--quiet", "main")
 	repo.Git("merge", "--squash", "feature")
 	repo.Git("commit", "--quiet", "-m", "squash")
+	repo.Git("switch", "--quiet", "feature")
+}
+
+func revertedInMain(repo *fake.Repo) {
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("revert", "--no-edit", "HEAD")
+	repo.Git("switch", "--quiet", "feature")
+}
+
+func committedInMain(
+	repo *fake.Repo,
+	name string,
+	content ...string,
+) {
+	repo.Git("switch", "--quiet", "main")
+	repo.Write(name, strings.Join(append(content, name), "\n")+"\n")
+	repo.Git("add", name)
+	repo.Git("commit", "--quiet", "-m", "parent "+name)
 	repo.Git("switch", "--quiet", "feature")
 }
 
@@ -63,6 +83,39 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 			wantCommits: true,
 		},
 		{
+			name:        "goes back once the parent reverts the merge",
+			after:       revertedInMain,
+			want:        "fork",
+			wantCommits: true,
+		},
+		{
+			name: "stays back once the parent writes over the reverted lines",
+			after: func(repo *fake.Repo) {
+				revertedInMain(repo)
+				committedInMain(repo, "one", "rewritten")
+			},
+			want:        "fork",
+			wantCommits: true,
+		},
+		{
+			name: "moves there again once the revert is reverted",
+			after: func(repo *fake.Repo) {
+				revertedInMain(repo)
+				revertedInMain(repo)
+			},
+			want: "merged",
+		},
+		{
+			name:  "stays there under parent work elsewhere",
+			after: func(repo *fake.Repo) { committedInMain(repo, "other") },
+			want:  "merged",
+		},
+		{
+			name:  "stays there under parent work over the merged lines",
+			after: func(repo *fake.Repo) { committedInMain(repo, "one", "rewritten") },
+			want:  "merged",
+		},
+		{
 			name:        "stays there under new commits",
 			after:       func(repo *fake.Repo) { commitFile(repo, "two") },
 			want:        "merged",
@@ -94,5 +147,41 @@ func TestMarkMergedReportsFailures(t *testing.T) {
 	}
 	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
 		t.Fatal("a refused update-ref must fail")
+	}
+}
+
+type refusingMergeTree struct {
+	git *status.ExecGit
+}
+
+func (g refusingMergeTree) Run(
+	dir string,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	if args[0] == "merge-tree" {
+		return cli.Result{}, errors.New("merge-tree on a folder refresh")
+	}
+	return g.git.Run(dir, args...)
+}
+
+func TestReadingAFolderComparesNoContent(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	tip := repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	reader := status.New(refusingMergeTree{git: status.NewExecGit(repo)})
+	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
+	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := reader.Read(repo.Dir(), "main")
+
+	if err != nil || snap.HasCommits {
+		t.Fatalf("snapshot = %+v, %v; want nothing left to land", snap, err)
 	}
 }

@@ -71,13 +71,16 @@ func StartPlan(
 		Decision: "accept",
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		r.done <- errors.Join(server.Serve(ctx, inReader, outWriter), outWriter.Close())
 	}()
 	go r.read(outReader)
 	t.Cleanup(func() {
 		cancel()
 		require.NoError(t, inWriter.Close())
+		<-stopped
 	})
 	return r
 }

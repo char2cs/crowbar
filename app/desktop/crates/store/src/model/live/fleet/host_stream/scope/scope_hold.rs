@@ -239,7 +239,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_edit_or_new_file_on_disk_and_each_resync_reach_the_shell() {
+    async fn an_edit_a_new_or_a_removed_file_and_each_resync_reach_the_shell() {
         let hub = quiet_hub();
         let heard = Arc::new(std::sync::Mutex::new(Vec::new()));
         let log = Arc::clone(&heard);
@@ -270,6 +270,7 @@ mod tests {
             [
                 changed(("hc", "src/a.ts")),
                 changed(("hc", "b.ts")),
+                changed(("hc", "c.ts")),
                 synced,
                 unfocused
             ],

@@ -17,7 +17,6 @@ import {
 import type { FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
 import {
-  dropAnswerDraft,
   keepAnswerDraft,
   readAnswerDraft,
 } from '@/features/agent/composer/draft/persist/answer-draft'
@@ -112,7 +111,6 @@ async function submitAnswer(scope: AnswerScope, optionIds: string[], content?: u
   update({ error: '', sending: true })
   try {
     await answerChoice(wsId, chatId, choiceId, content ? { optionIds, content } : { optionIds })
-    dropAnswerDraft(scope)
     update({ sent: true, sending: false })
   } catch (failure) {
     update(failurePatch(failure))

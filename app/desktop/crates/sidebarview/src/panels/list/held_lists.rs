@@ -1,14 +1,16 @@
 use std::rc::Rc;
 
+use sidebar::RowId;
+
 use crate::chrome::Rotation;
 
-use crate::panels::{BySpace, FileList, Folds, ShownCache};
+use crate::panels::{FileList, Folds, ShownCache};
 
 pub(crate) struct HeldLists {
     pub(crate) rotation: Rotation,
     pub(crate) files: Option<Rc<FileList>>,
     pub(crate) folds: Folds,
-    pub(crate) arrivals: BySpace,
+    pub(crate) revealing: Option<RowId>,
     pub(crate) shown: ShownCache,
 }
 
@@ -18,7 +20,7 @@ impl HeldLists {
             rotation,
             files: None,
             folds: Folds::default(),
-            arrivals: BySpace::default(),
+            revealing: None,
             shown: ShownCache::default(),
         }
     }

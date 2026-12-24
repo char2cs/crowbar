@@ -30,8 +30,8 @@
   display: flex;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 13px;
+  font-size: calc(10.5px * var(--app-ui-scale));
+  line-height: calc(13px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .chat-header .route > * {
@@ -44,7 +44,7 @@
   height: 26px;
   padding: 0 9px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   font-weight: 400;
   border-color: var(--input);
   background: var(--muted);

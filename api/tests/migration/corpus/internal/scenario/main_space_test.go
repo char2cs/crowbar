@@ -19,7 +19,7 @@ func TestMainSpaceHoldsRepoShapes(t *testing.T) {
 		{"repo outside its project", counts.OutsidePathRepos, 1},
 		{"repos with an icon", counts.IconedRepos, 2},
 		{"deleting repo", counts.DeletingRepos, 1},
-		{"user folders", counts.UserFolders, 3},
+		{"user folders", counts.UserFolders, 4},
 		{"repos", counts.Repos, 7},
 		{"default checkouts", counts.DefaultCheckouts, counts.Repos},
 	}

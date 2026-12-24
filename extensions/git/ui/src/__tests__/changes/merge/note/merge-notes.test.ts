@@ -15,23 +15,17 @@ const BOX: MergeBox = {
 
 describe('mergeNotes', () => {
   it.each([
-    ['nothing to say', {}, { conflicts: false, failure: null }, []],
+    ['nothing to say', {}, { failure: null }, []],
     [
       'the reasons in order, muted before errors',
       { blocked: 'parent is locked', working: 'agent is working', error: 'broke' },
-      { conflicts: false, failure: 'refused' },
+      { failure: 'refused' },
       [
         { text: 'parent is locked', tone: 'muted' },
         { text: 'agent is working', tone: 'muted' },
         { text: 'broke', tone: 'negative' },
         { text: 'refused', tone: 'negative' },
       ],
-    ],
-    [
-      'a conflict after the merge',
-      {},
-      { conflicts: true, failure: null },
-      [{ text: 'Conflicts with main — resolve them first.', tone: 'muted' }],
     ],
   ])('%s', (_name, overrides, local, expected) => {
     expect(mergeNotes({ ...BOX, ...overrides }, local)).toEqual(expected)

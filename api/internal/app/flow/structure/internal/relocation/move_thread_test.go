@@ -137,24 +137,32 @@ func failedTarget(
 	return folders
 }
 
+func refusesAThread(
+	t *testing.T,
+	cwd string,
+	parent string,
+) {
+	t.Helper()
+	w := threadWorld(cwd)
+	w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), w.repo.tree.Placements())
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
+
+	require.Error(t, err)
+	assert.Equal(t, problem.Conflict, problem.CodeOf(err))
+	assert.Equal(t, "That branch hasn't been checked out yet — try again once it has", problem.Of(err).Message)
+	assert.Empty(t, w.repo.trace)
+	assert.Empty(t, w.threads.moves)
+}
+
 func TestMoveThread_ABranchThatIsNotCheckedOutTakesNoThread(
 	t *testing.T,
 ) {
-	for _, cwd := range []string{"/r", "/e"} {
-		for _, parent := range []string{"branch", "under"} {
-			t.Run(cwd+" "+parent, func(t *testing.T) {
-				w := threadWorld(cwd)
-				w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), w.repo.tree.Placements())
-
-				err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
-
-				require.Error(t, err)
-				assert.Equal(t, problem.Conflict, problem.CodeOf(err))
-				assert.Equal(t, "That branch hasn't been checked out yet — try again once it has", problem.Of(err).Message)
-				assert.Empty(t, w.repo.trace)
-				assert.Empty(t, w.threads.moves)
-			})
-		}
+	tests := [][2]string{{"/r", "branch"}, {"/r", "under"}, {"/e", "branch"}, {"/e", "under"}}
+	for _, tc := range tests {
+		t.Run(tc[0]+" "+tc[1], func(t *testing.T) {
+			refusesAThread(t, tc[0], tc[1])
+		})
 	}
 }
 

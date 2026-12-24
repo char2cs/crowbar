@@ -24,7 +24,11 @@ interface ProvidersSettingsViewProps {
 function ProvidersIntro() {
   return (
     <div className={cn('mb-2', IS_MOBILE ? 'px-4' : 'px-1 py-1.5')}>
-      {!IS_MOBILE && <h3 className="font-heading text-[32px] text-foreground">Agents</h3>}
+      {!IS_MOBILE && (
+        <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
+          Agents
+        </h3>
+      )}
       <p className="ui-font ui-text-sm text-muted-foreground">
         Agents are the coding CLIs Crowbar runs your chats on — Claude Code, Codex, and any others
         you add. Crowbar starts one for you when you open a chat, and each keeps its own session and

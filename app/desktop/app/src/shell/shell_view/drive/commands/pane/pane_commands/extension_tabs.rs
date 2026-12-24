@@ -93,7 +93,10 @@ impl ShellView {
         (seat, folder): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar_of(seat).update(cx, |sidebar, cx| {
+        if let Seat::Pinned(tab) = seat {
+            self.show_main_window_beside(tab, cx);
+        }
+        self.sidebar.update(cx, |sidebar, cx| {
             sidebar.reveal_folder(&sidebar::RowId::from(folder), cx);
         });
     }
@@ -151,6 +154,7 @@ mod tests {
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::pips::test_support::{Popped, popped};
+    use crate::shell::shell_view::pips::test_support::{act_in, float, tabs};
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, listed, open_shell, panes_of, review_command, run_extension,
     };
@@ -303,6 +307,43 @@ mod tests {
         show_panel(&mut opened, &panel);
         outcome_in(&mut opened, store::Outcome::RevealFolder("f1".into()));
         assert_eq!(sidebar_mode(&opened), sidebar::Mode::Chats);
+    }
+
+    #[gpui::test]
+    fn revealing_a_folder_from_a_floating_window_shows_it_in_the_main_one(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.sync_projects();
+            crate::system::test_support::open_chat(&mut shell.state, "t1");
+            crate::system::test_support::open_chat(&mut shell.state, "t2");
+            shell.refresh(cx);
+            shell
+                .data
+                .list_extension_folder((SPACE, "f"), (PANELS, RECORDS));
+        });
+        opened.window.run_until_parked();
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        show_panel(&mut opened, &panel);
+        assert_eq!(sidebar_mode(&opened), sidebar::Mode::Extension(panel));
+        let floated = tabs(&opened)[0];
+        let mut pip = float(&mut opened, floated);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        act_in(&shell, &mut pip, |shell, window, cx| {
+            shell.state.take_seat(Seat::Pinned(floated));
+            shell.run_follow_up(store::Outcome::RevealFolder("f".into()), window, cx);
+        });
+        pip.run_until_parked();
+        opened.window.run_until_parked();
+        assert_eq!(
+            sidebar_mode(&opened),
+            sidebar::Mode::Chats,
+            "in the main window"
+        );
+        let brought_up = opened.window.update(|window, _| window.is_window_active());
+        assert!(brought_up, "brought up");
     }
 
     const ACTION: &str = "/v1/ext/git/action";

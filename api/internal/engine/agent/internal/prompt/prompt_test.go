@@ -2,7 +2,6 @@ package prompt_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 	"sync"
 	"testing"
 	"time"
@@ -504,7 +503,7 @@ func newPrompt(
 	s := &stub{records: records}
 	parks := exclusion.NewParks()
 	return prompt.New(prompt.Deps{
-		RequireFolder: site.RequireFolder,
+		RequireFolder: func(string) error { return nil },
 		Holds:         lease.NewHolds(exclusion.NewLocks(), parks),
 		Ledger:        newLedger(),
 		Sweep:         emptySweep{},
