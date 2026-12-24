@@ -39,6 +39,7 @@ impl FileEntry {
 fn kind_name(kind: FileKind) -> &'static str {
     match kind {
         FileKind::File => "file",
+        FileKind::Unreadable => "unreadable",
         FileKind::Directory(Expansion::Expanded) => "open-folder",
         FileKind::Directory(Expansion::Collapsed) => "folder",
     }

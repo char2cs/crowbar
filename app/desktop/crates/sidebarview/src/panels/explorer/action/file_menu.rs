@@ -152,7 +152,7 @@ pub(crate) fn file_items(
     let mut lines = MenuLines::default();
     match entry.kind {
         FileKind::Directory(_) => directory_items(&mut lines, (entry, scope)),
-        FileKind::File => leaf_items(&mut lines, (entry, scope)),
+        FileKind::File | FileKind::Unreadable => leaf_items(&mut lines, (entry, scope)),
     }
     shared_items(&mut lines, (entry, scope));
     let writable_entry = !entry.path.is_empty() && scope.writes == FolderWrites::Allowed;

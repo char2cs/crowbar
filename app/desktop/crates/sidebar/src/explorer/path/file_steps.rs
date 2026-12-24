@@ -30,7 +30,7 @@ fn right(
     match row.kind {
         FileKind::Directory(Expansion::Collapsed) => Some(toggle(row)),
         FileKind::Directory(Expansion::Expanded) => at(rows, index + 1),
-        FileKind::File => None,
+        FileKind::File | FileKind::Unreadable => None,
     }
 }
 
@@ -52,14 +52,14 @@ fn left(
 fn enter(row: &FileRow) -> Intent {
     match row.kind {
         FileKind::Directory(_) => toggle(row),
-        FileKind::File => Intent::Send(Command::OpenFile(row.path.clone())),
+        FileKind::File | FileKind::Unreadable => Intent::Send(Command::OpenFile(row.path.clone())),
     }
 }
 
 fn paste_target(row: &FileRow) -> Option<Intent> {
     let dir = match row.kind {
         FileKind::Directory(_) => row.path.as_str(),
-        FileKind::File => PathText::new(&row.path).parent(),
+        FileKind::File | FileKind::Unreadable => PathText::new(&row.path).parent(),
     };
     if dir.is_empty() {
         return None;
@@ -73,6 +73,9 @@ fn act_on(
     row: &FileRow,
     key: FileKey,
 ) -> Option<Intent> {
+    if row.kind == FileKind::Unreadable {
+        return None;
+    }
     let path = row.path.clone();
     match key {
         FileKey::Enter => Some(enter(row)),

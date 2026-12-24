@@ -4,4 +4,5 @@ use crate::session::chats::Expansion;
 pub enum FileKind {
     File,
     Directory(Expansion),
+    Unreadable,
 }

@@ -21,7 +21,7 @@ pub(crate) fn pictured<T>(
 fn unnamed(entry: &FileTreeEntry) -> FileTreeEntry {
     let (name, kind) = match entry.kind {
         FileKind::Directory(_) => ("folder", FileKind::Directory(Expansion::Collapsed)),
-        FileKind::File => ("file", FileKind::File),
+        FileKind::File | FileKind::Unreadable => ("file", FileKind::File),
     };
     FileTreeEntry {
         name: name.to_owned(),
