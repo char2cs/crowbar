@@ -84,3 +84,10 @@ func TestAgentStartup_LogsDescriptorFindingsBehindTheStartAndShutdownWaits(t *te
 	require.NoError(t, <-done)
 	assert.True(t, gate.finished.Load())
 }
+
+func TestShutdown_ASecondCallAnswersWhatTheFirstDid(t *testing.T) {
+	w := newWorld(t)
+
+	require.NoError(t, w.agent.Lifecycle.Shutdown(t.Context()))
+	require.NoError(t, w.agent.Lifecycle.Shutdown(t.Context()))
+}

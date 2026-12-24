@@ -39,6 +39,7 @@ func (c *Container) buildSteps() []stack.Step {
 		{Name: "reconcile", Open: runReconcile},
 		{Name: "hub", Open: c.openHub},
 		{Name: "api", Open: stack.Plain(c.openAPI)},
+		{Name: "quit", Open: openQuit},
 	}
 }
 
@@ -167,4 +168,22 @@ func runReconcile(
 		return stack.Layers{}, nil, err
 	}
 	return in, nil, nil
+}
+
+func openQuit(
+	_ context.Context,
+	_ stack.Env,
+	in stack.Layers,
+) (
+	out stack.Layers,
+	shut stack.Closer,
+	err error,
+) {
+	layers := in
+	return in, func(ctx context.Context) error {
+		layers.App.Cancel()
+		stopped := layers.Agent.Lifecycle.Shutdown(ctx)
+		layers.Bench.Terminal.Shutdown(ctx)
+		return stopped
+	}, nil
 }
