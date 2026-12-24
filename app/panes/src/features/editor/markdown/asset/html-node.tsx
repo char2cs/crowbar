@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type Ref } from 'react'
 import DOMPurify from 'dompurify'
 import { createPlatePlugin, PlateElement, type PlateElementProps } from 'platejs/react'
 import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown/markdown-link'
@@ -36,7 +36,8 @@ function routeAnchorClicks(el: HTMLElement, linkWorkspace: string | null): () =>
 }
 
 function HtmlElement(props: PlateElementProps) {
-  const raw = (props.element as unknown as { html?: string }).html ?? ''
+  const { html: raw = '', inline } = props.element as unknown as { html?: string; inline?: boolean }
+  const Box = inline ? 'span' : 'div'
   const clean = DOMPurify.sanitize(raw, HTML_BLOCK_POLICY)
 
   const asset = useMarkdownAsset()
@@ -54,9 +55,9 @@ function HtmlElement(props: PlateElementProps) {
   }, [linkWorkspace])
 
   return (
-    <PlateElement {...props}>
-      <div
-        ref={ref}
+    <PlateElement {...props} as={Box}>
+      <Box
+        ref={ref as Ref<HTMLDivElement>}
         className="markdown-html-block"
         contentEditable={false}
         dangerouslySetInnerHTML={{ __html: clean }}
@@ -74,5 +75,9 @@ export const HtmlKit = [
       isVoid: true,
       component: HtmlElement,
     },
-  }),
+  }).overrideEditor(({ api: { isInline } }) => ({
+    api: {
+      isInline: (element) => (element.type === 'html' && !!element.inline) || isInline(element),
+    },
+  })),
 ]
