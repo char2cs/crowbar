@@ -6,7 +6,7 @@ use ui::{SpaceLook, Theme};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::{
-    beside, ground_of, solved,
+    beside, ground_of, mixed, solved,
 };
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 
@@ -38,16 +38,22 @@ impl ShellView {
         let mut worn =
             |space: &SpaceTheme| tints.of((space, conditions), || solved(space, conditions));
         let space = source.theme(active.as_deref());
+        let other = source.other(active.as_deref());
         let look = SpaceLook::new(worn(&space));
-        let look = match source.other(active.as_deref()) {
-            Some((other, come)) => look.crossfading_from(worn(&other), come),
+        let look = match &other {
+            Some((other, come)) => look.crossfading_from(worn(other), *come),
             None => look,
         };
         let themed = current.wearing(look);
         if themed != current {
             Theme::wear(self.pane_area.window.window_id(), look, cx);
         }
-        self.state.set_sidebar_ground(ground_of(&space, conditions));
+        let ground = ground_of(&space, conditions);
+        let ground = match &other {
+            Some((other, come)) => mixed(ground_of(other, conditions), ground, *come),
+            None => ground,
+        };
+        self.state.set_sidebar_ground(ground);
         if !source.is_held() {
             self.sync(cx);
         }
@@ -120,7 +126,7 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::test_support::{
-        Opened, open_shell, open_started_shell, register_chat, view_of, with_changes_panel,
+        Opened, SPACE, open_shell, open_started_shell, register_chat, view_of, with_changes_panel,
     };
 
     pub(super) fn preset_theme(index: usize) -> SpaceTheme {
@@ -196,6 +202,56 @@ mod tests {
             });
         let drawn = painted.next_back().expect("a painted view");
         assert_eq!((drawn.red, drawn.green, drawn.blue), (233, 233, 233));
+    }
+
+    fn ground_shown(
+        opened: &Opened,
+        view: webview::Id,
+    ) -> (u8, u8, u8) {
+        let mut painted = opened
+            .mock
+            .calls()
+            .into_iter()
+            .filter_map(|call| match call {
+                webview::Call::SetBackground { id, color } if id == view => Some(color),
+                _ => None,
+            });
+        let last = painted.next_back().expect("a painted view");
+        (last.red, last.green, last.blue)
+    }
+
+    #[gpui::test]
+    fn a_sidebar_panel_s_page_blends_its_colour_in_step_with_a_space_switch(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, pane) = with_changes_panel(cx);
+        let view = view_of(&mut opened, &pane);
+        save(&mut opened, SPACE, &preset_theme(0));
+        save(&mut opened, "b", &preset_theme(3));
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE, "b"]);
+        });
+        opened.window.run_until_parked();
+        pass(&mut opened, SLIDE);
+        let from = ground_shown(&opened, view);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let select = Command::SelectProject(ProjectId::from("b"));
+            shell
+                .data
+                .commands(store::Follower::MAIN)
+                .dispatch(select)
+                .expect("selected");
+        });
+        opened.window.run_until_parked();
+        pass(&mut opened, SLIDE / 8);
+        let between = ground_shown(&opened, view);
+        pass(&mut opened, SLIDE);
+        let landed = ground_shown(&opened, view);
+        assert_ne!(from, landed, "two grounds");
+        assert!(
+            ![from, landed].contains(&between),
+            "{from:?} {between:?} {landed:?}"
+        );
     }
 
     #[gpui::test]
