@@ -31,18 +31,24 @@ func (s *reviewService) Actions() map[string]route.ActionFunc {
 	}
 }
 
-func (s *reviewService) list(values input.Target) (
+func (s *reviewService) list(
+	owner string,
+	_ struct{},
+) (
 	reply any,
 	err error,
 ) {
-	return s.List(values.Workspace)
+	return s.List(owner)
 }
 
-func (s *reviewService) post(values input.PostValues) (
+func (s *reviewService) post(
+	owner string,
+	values input.PostValues,
+) (
 	reply any,
 	err error,
 ) {
-	return s.Post(values.Workspace, discussion.PostInput{
+	return s.Post(owner, discussion.PostInput{
 		Comment:    discussion.Comment{Author: values.Author, IsAgent: values.IsAgent, Body: values.Body},
 		FilePath:   values.FilePath,
 		LineNumber: values.LineNumber,
@@ -52,44 +58,59 @@ func (s *reviewService) post(values input.PostValues) (
 	})
 }
 
-func (s *reviewService) reply(values input.ReplyValues) (
+func (s *reviewService) reply(
+	owner string,
+	values input.ReplyValues,
+) (
 	reply any,
 	err error,
 ) {
-	return s.Reply(values.Workspace, values.Thread, discussion.Comment{
+	return s.Reply(owner, values.Thread, discussion.Comment{
 		Author:  values.Author,
 		IsAgent: values.IsAgent,
 		Body:    values.Body,
 	})
 }
 
-func (s *reviewService) resolve(values input.ResolveValues) (
+func (s *reviewService) resolve(
+	owner string,
+	values input.ResolveValues,
+) (
 	reply any,
 	err error,
 ) {
 	if values.Resolved {
-		return s.Resolve(values.Workspace, values.Thread)
+		return s.Resolve(owner, values.Thread)
 	}
-	return s.Unresolve(values.Workspace, values.Thread)
+	return s.Unresolve(owner, values.Thread)
 }
 
-func (s *reviewService) deleteThread(values input.ThreadValues) (
+func (s *reviewService) deleteThread(
+	owner string,
+	values input.ThreadValues,
+) (
 	reply any,
 	err error,
 ) {
-	return nil, s.DeleteThread(values.Workspace, values.Thread)
+	return nil, s.DeleteThread(owner, values.Thread)
 }
 
-func (s *reviewService) deleteMessage(values draft.MessageValues) (
+func (s *reviewService) deleteMessage(
+	owner string,
+	values draft.MessageValues,
+) (
 	reply any,
 	err error,
 ) {
-	return s.DeleteMessage(values.Workspace, values.Thread, values.Message)
+	return s.DeleteMessage(owner, values.Thread, values.Message)
 }
 
-func (s *reviewService) editMessage(values draft.EditValues) (
+func (s *reviewService) editMessage(
+	owner string,
+	values draft.EditValues,
+) (
 	reply any,
 	err error,
 ) {
-	return s.EditMessage(values.Workspace, values.Thread, values.Message, values.Body)
+	return s.EditMessage(owner, values.Thread, values.Message, values.Body)
 }
