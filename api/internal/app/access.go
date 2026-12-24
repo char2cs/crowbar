@@ -72,12 +72,13 @@ func newAccess(
 ) (
 	access Access,
 	starts []func(ctx context.Context) error,
+	report func(ctx context.Context),
 ) {
 	files := access.addFiles(in)
 	access.addWorkbench(in)
-	notices := access.addRunner(in)
+	notices, report := access.addRunner(in)
 	access.addExtensions(in, flows)
-	return access, append([]func(ctx context.Context) error{notices}, files...)
+	return access, append([]func(ctx context.Context) error{notices}, files...), report
 }
 
 func (a *Access) addFiles(
@@ -126,6 +127,7 @@ func (a *Access) addRunner(
 	in Inputs,
 ) (
 	start func(ctx context.Context) error,
+	report func(ctx context.Context),
 ) {
 	agents := in.Engines.Agents
 	repos := in.Repositories
@@ -135,7 +137,7 @@ func (a *Access) addRunner(
 	a.RunnerMCP, a.Relay = dispatch, dispatch
 	hooks := hookaccess.New(agents.Runners, agents.Runners)
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
-	return dispatch.Start
+	return dispatch.Start, core.LogUsage
 }
 
 func (a *Access) addExtensions(

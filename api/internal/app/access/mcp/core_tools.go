@@ -17,6 +17,7 @@ import (
 type coreTools struct {
 	browser port.Core
 	core    port.Core
+	metrics *usage.Metrics
 }
 
 func NewCoreTools(
@@ -25,8 +26,20 @@ func NewCoreTools(
 	threads chat.Threads,
 	logs chat.Logs,
 	folders caller.Folders,
-) port.Core {
-	return &coreTools{browser: browser.New(tabs), core: core.New(titles, threads, logs, folders, usage.New())}
+) interface {
+	port.Core
+	LogUsage(
+		ctx context.Context,
+	)
+} {
+	metrics := usage.New()
+	return &coreTools{browser: browser.New(tabs), core: core.New(titles, threads, logs, folders, metrics), metrics: metrics}
+}
+
+func (t *coreTools) LogUsage(
+	ctx context.Context,
+) {
+	t.metrics.Log(ctx)
 }
 
 func (t *coreTools) Call(

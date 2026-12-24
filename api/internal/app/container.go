@@ -16,6 +16,7 @@ type Container struct {
 	Usecases     Usecases
 	Access       Access
 	starts       []func(ctx context.Context) error
+	report       func(ctx context.Context)
 }
 
 func New(
@@ -29,8 +30,8 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	access, starts := newAccess(in, flows)
-	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: access, starts: starts}, nil
+	access, starts, report := newAccess(in, flows)
+	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: access, starts: starts, report: report}, nil
 }
 
 func (c *Container) Boot(
@@ -61,6 +62,7 @@ func (c *Container) Close(
 	ctx context.Context,
 ) {
 	c.Flows.Lifecycle.Close(ctx)
+	c.report(ctx)
 }
 
 func NewRepositories(
