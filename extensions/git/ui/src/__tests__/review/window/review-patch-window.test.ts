@@ -138,6 +138,23 @@ describe('ReviewPatchWindow', () => {
     ])
   })
 
+  it('names a diff after the file, not after the quoted name git writes in the patch', async () => {
+    patchMock.mockResolvedValue({
+      patch: PATCH.replaceAll('a/a.ts', '"a/caf\\303\\251"').replaceAll(
+        'b/a.ts',
+        '"b/caf\\303\\251"',
+      ),
+      truncated: false,
+      whole: false,
+    })
+    const { patchWindow, handle } = setup()
+
+    patchWindow.runWindow()
+
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
+    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({ fileDiff: { name: 'a.ts' } })
+  })
+
   it.each([
     { name: 'a patch holding the whole file leaves nothing to reveal', whole: true },
     { name: 'a patch holding part of the file can reveal more', whole: false },

@@ -191,8 +191,17 @@ export class ReviewPatchWindow {
       return this.setState(path, truncatedState ?? FAILED)
     }
     this.held.set(path, { token, state: READY })
-    this.publish(path, { ...fileDiff, isPartial: !whole })
+    this.publish(path, {
+      ...fileDiff,
+      name: path,
+      prevName: this.previousName(path),
+      isPartial: !whole,
+    })
     this.setState(path, truncatedState)
+  }
+
+  private previousName(path: string): string | undefined {
+    return this.inputs.placeholders.get(path)?.prevName
   }
 
   private async reveal(path: string, target: ScrollTarget): Promise<void> {
