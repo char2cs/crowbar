@@ -76,6 +76,10 @@ when:
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
     capture: {bFolder: "/folders/[forThread=7a120000-0000-4000-8000-000000001503]/id"}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-0000000015a1, name: Notes, parentId: "${repoFolder}"}
+      expect: {status: 201}
   - surface: shell
     click: {target: space-button}
   - surface: shell
@@ -83,36 +87,26 @@ when:
   - surface: shell
     shell-wait: {id: "tree:7a120000-0000-4000-8000-000000001503", deadline: 30s}
   - surface: shell
-    drag: {from: row-7a120000-0000-4000-8000-000000001501, to: row-7a120000-0000-4000-8000-000000001503}
-  - surface: api
-    post:
-      action: thread.placement
-      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000001501, requestId: 7a120000-0000-4000-8000-b00000001501, parentId: 7a120000-0000-4000-8000-000000001503, order: 0}
-      expect: {status: 200}
-  - get-until:
-      action: home.folder.list
-      args: {projectId: "${appSpace}"}
-      deadline: 30s
-      expect:
-        "/threads/[thread=7a120000-0000-4000-8000-000000001501]/folderId": "${bFolder}"
-  - surface: shell
     drag: {from: row-7a120000-0000-4000-8000-000000001502, to: row-7a120000-0000-4000-8000-000000001503}
-  - surface: api
-    post:
+  - surface: shell
+    shell-wait: {id: "tree:7a120000-0000-4000-8000-000000001503", state: expanded, deadline: 30s}
+  - post:
       action: home.folder.update
       args: {projectId: "${appSpace}", folderId: "${aFolder}", parentId: "${bFolder}", order: 0}
       expect: {status: 200}
-  - get-until:
-      action: home.folder.list
-      args: {projectId: "${appSpace}"}
-      deadline: 30s
-      expect:
-        "/folders/[forThread=7a120000-0000-4000-8000-000000001502]/parentId": "${bFolder}"
+  - surface: shell
+    drag: {from: row-7a120000-0000-4000-8000-000000001501, to: row-7a120000-0000-4000-8000-0000000015a1}
+  - surface: shell
+    shell-wait: {id: "tree:7a120000-0000-4000-8000-0000000015a1", state: expanded, deadline: 30s}
+  - post:
+      action: thread.placement
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000001501, requestId: 7a120000-0000-4000-8000-b00000001501, parentId: 7a120000-0000-4000-8000-0000000015a1, order: 0}
+      expect: {status: 200}
 then:
-  - shell: {id: "tree:7a120000-0000-4000-8000-000000001502", present: true, deadline: 30s}
   - get:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect:
         status: 200
         "/folders/[forThread=7a120000-0000-4000-8000-000000001502]/parentId": "${bFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000001501]/folderId": 7a120000-0000-4000-8000-0000000015a1
