@@ -22,29 +22,13 @@ const CHORD_NAMES: [(Modifier, &str); 3] = [
 impl Keystroke {
     #[must_use]
     pub fn chord(&self) -> Option<String> {
-        let (modifiers, typed) = self.spelled();
-        let key = dom_key(typed)?;
+        let key = dom_key(&self.key)?;
         let held = CHORD_NAMES
             .iter()
-            .filter(|(modifier, _)| modifiers.contains(*modifier))
+            .filter(|(modifier, _)| self.modifiers.contains(*modifier))
             .map(|&(_, name)| name);
         let parts: Vec<&str> = held.chain(std::iter::once(key.as_str())).collect();
         Some(parts.join("+"))
-    }
-
-    fn spelled(&self) -> (Modifiers, &str) {
-        let shifted = self.physical.as_ref().filter(|at| {
-            let primary = self.modifiers.contains(Modifier::Primary);
-            primary && at.modifiers.contains(Modifier::Shift)
-        });
-        let Some(at) = shifted else {
-            return (self.modifiers, &self.key);
-        };
-        let digit = at.code.bytes().all(|byte| byte.is_ascii_digit());
-        if !digit {
-            return (at.modifiers, &self.key);
-        }
-        (at.modifiers, &at.code)
     }
 }
 
@@ -94,38 +78,6 @@ mod tests {
                 .collect(),
             key: key.to_owned(),
             physical: None,
-        }
-    }
-
-    fn on_key(
-        typed: (&str, &str),
-        place: (&str, &str),
-    ) -> Keystroke {
-        let at = stroke(place.0, place.1);
-        let physical = PhysicalKey {
-            code: at.key,
-            modifiers: at.modifiers,
-        };
-        Keystroke {
-            physical: Some(physical),
-            ..stroke(typed.0, typed.1)
-        }
-    }
-
-    #[test]
-    fn a_shifted_key_is_spelled_as_a_web_page_spells_it() {
-        let cases = [
-            (on_key(("mod", "!"), ("mod shift", "1")), "mod+shift+1"),
-            (on_key(("mod", "}"), ("mod shift", "]")), "mod+shift+}"),
-            (
-                on_key(("mod shift", "t"), ("mod shift", "t")),
-                "mod+shift+t",
-            ),
-            (on_key(("mod", "]"), ("mod", "]")), "mod+]"),
-            (on_key(("", "?"), ("shift", "/")), "?"),
-        ];
-        for (input, expected) in cases {
-            assert_eq!(input.chord().as_deref(), Some(expected), "{input:?}");
         }
     }
 

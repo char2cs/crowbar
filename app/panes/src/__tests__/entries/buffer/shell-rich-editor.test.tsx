@@ -62,6 +62,9 @@ const bindings = [
   { keys: 'mod+/', command: 'panes.toggleEditor' },
   { keys: 'mod+s', command: 'a.command.on.the.save.chord' },
   { keys: 'mod+alt+n', command: 'agent.newChatTerminal' },
+  { keys: 'mod+t', command: 'tabs.new' },
+  { keys: 'mod+!', command: 'bound.to.a.shifted.digit' },
+  { keys: 'mod+}', command: 'bound.to.a.shifted.bracket' },
 ]
 
 class NotFoundRequest {
@@ -171,6 +174,19 @@ describe('ShellRichEditor in a page the shell bootstrapped', () => {
 
     expect(client.saveDocument).toHaveBeenCalledTimes(1)
     expect(ran).toEqual([])
+  })
+
+  it.each([
+    ['!', 'Digit1', ['bound.to.a.shifted.digit']],
+    ['}', 'BracketRight', ['bound.to.a.shifted.bracket']],
+    ['/', 'Digit7', ['panes.toggleEditor']],
+    ['T', 'KeyT', []],
+  ])('runs what the shell recorded for shift typing %s', async (key, code, commands) => {
+    await shown('# Hello\n')
+
+    fireEvent.keyDown(document.body, { key, code, shiftKey: true, ...MOD })
+
+    expect(ran).toEqual(commands)
   })
 
   it.each(['˜', 'Dead'])('names a chord by its key position when it composes %s', async (key) => {
