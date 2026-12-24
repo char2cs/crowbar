@@ -1,5 +1,5 @@
 WORKING all static/unit checks green on fd34b8b05; rerunning flows and GUI table, writing report
-2026-12-24T17:05:39Z
+2026-12-24T17:10:25Z
 
 QUESTION (fault 6, app/desktop/crates/webview/src/backend/native/linux/dialog/menu_popping.rs:20): the Move to... menu is a native popup, so it scrolls within the screen, not inside the window. Scrolling inside the window needs a menu drawn by the shell (a redesign). The list is now filtered to real places; do you want the drawn menu?
 
