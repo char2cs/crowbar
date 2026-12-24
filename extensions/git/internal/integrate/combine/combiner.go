@@ -26,6 +26,7 @@ const (
 	MergeKind     = "git.merge"
 	mergeLabel    = "Merge into parent"
 	mergeBusy     = "Merging"
+	mergeStranded = "The branch was merged, but its row could not be updated"
 	squashSubject = "Squash merge %s"
 	detachedExit  = 1
 
@@ -228,7 +229,13 @@ func mergeJob(
 	child kind.Folder,
 	parent kind.Folder,
 ) lifecycle.Job {
-	return lifecycle.Job{Kind: MergeKind, Label: mergeLabel, Busy: mergeBusy, Keys: []string{child.Key, parent.Key}}
+	return lifecycle.Job{
+		Kind:     MergeKind,
+		Label:    mergeLabel,
+		Busy:     mergeBusy,
+		Stranded: mergeStranded,
+		Keys:     []string{child.Key, parent.Key},
+	}
 }
 
 func mergeRequest(
