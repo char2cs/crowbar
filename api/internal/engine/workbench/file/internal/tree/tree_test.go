@@ -173,3 +173,40 @@ func TestList_MissingDirectoryFails(t *testing.T) {
 	_, err := tree.List(t.TempDir(), "missing")
 	require.Error(t, err)
 }
+
+func TestList_ALinkIsAFolderOnlyWhenItLeadsToOneInsideTheRoot(t *testing.T) {
+	outside := t.TempDir()
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "real", "deep"), 0o700))
+	writeFile(t, filepath.Join(root, fileName))
+	links := map[string]string{
+		"inside":        "real",
+		"outside":       outside,
+		"to-file":       fileName,
+		"dangling":      "nowhere",
+		"real/deep/up":  "../..",
+		"real/deep/own": ".",
+	}
+	for link, target := range links {
+		require.NoError(t, os.Symlink(target, filepath.Join(root, link)))
+	}
+	cases := []struct {
+		dir  string
+		name string
+		want model.FileNodeType
+	}{
+		{dir: "", name: "inside", want: model.FileNodeTypeDirectory},
+		{dir: "", name: "outside", want: model.FileNodeTypeFile},
+		{dir: "", name: "to-file", want: model.FileNodeTypeFile},
+		{dir: "", name: "dangling", want: model.FileNodeTypeFile},
+		{dir: "real/deep", name: "up", want: model.FileNodeTypeFile},
+		{dir: "real/deep", name: "own", want: model.FileNodeTypeFile},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			nodes, err := tree.List(root, tc.dir)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, findNode(t, nodes, tc.name).Type)
+		})
+	}
+}

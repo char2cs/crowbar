@@ -31,26 +31,64 @@ func List(
 		if ignore.IsExcluded(entry.Name()) {
 			continue
 		}
-		nodes = append(nodes, newNode(dir, entry))
+		nodes = append(nodes, newNode(root, dir, entry))
 	}
 	slices.SortFunc(nodes, compareNodes)
 	return nodes, nil
 }
 
 func newNode(
+	root string,
 	dir string,
 	entry os.DirEntry,
 ) model.FileNode {
+	path := filepath.Join(dir, entry.Name())
 	return model.FileNode{
 		Name: entry.Name(),
-		Path: filepath.Join(dir, entry.Name()),
-		Type: nodeTypeOf(entry),
+		Path: path,
+		Type: nodeTypeOf(root, path, entry),
 	}
 }
 
-func nodeTypeOf(entry os.DirEntry) model.FileNodeType {
+func nodeTypeOf(
+	root string,
+	path string,
+	entry os.DirEntry,
+) model.FileNodeType {
 	if entry.IsDir() {
 		return model.FileNodeTypeDirectory
 	}
+	isLink := entry.Type()&os.ModeSymlink != 0
+	if isLink && leadsToAFolder(root, path) {
+		return model.FileNodeTypeDirectory
+	}
 	return model.FileNodeTypeFile
+}
+
+func leadsToAFolder(
+	root string,
+	path string,
+) bool {
+	full, err := safepath.Resolve(root, path)
+	if err != nil {
+		return false
+	}
+	target, targetErr := filepath.EvalSymlinks(full)
+	parent, parentErr := filepath.EvalSymlinks(filepath.Dir(full))
+	if targetErr != nil || parentErr != nil {
+		return false
+	}
+	info, err := os.Stat(target)
+	if err != nil || !info.IsDir() {
+		return false
+	}
+	return !holds(target, parent)
+}
+
+func holds(
+	folder string,
+	path string,
+) bool {
+	rel, err := filepath.Rel(folder, path)
+	return err == nil && filepath.IsLocal(rel)
 }
