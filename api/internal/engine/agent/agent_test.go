@@ -167,10 +167,12 @@ func (p *fakePlacement) Owner(
 }
 
 type fakeLedger struct {
-	mu     sync.Mutex
-	states map[string]modelledger.State
-	rows   map[string][]modelledger.Row
-	seq    int64
+	payloads  map[string][]string
+	forgotten []string
+	mu        sync.Mutex
+	states    map[string]modelledger.State
+	rows      map[string][]modelledger.Row
+	seq       int64
 
 	subscribers []func(string, []modelledger.Row, modelledger.State)
 	beforeState func()
@@ -866,8 +868,27 @@ func (fakeServers) Names(
 }
 
 type fakeBlobs struct {
-	mu    sync.Mutex
-	items [][]byte
+	mu        sync.Mutex
+	items     [][]byte
+	collected []string
+}
+
+func (b *fakeBlobs) Naming() func() {
+	return func() {}
+}
+
+func (b *fakeBlobs) Collect(
+	ref string,
+	inUse func(string) (bool, error),
+) error {
+	used, err := inUse(ref)
+	if err != nil || used {
+		return err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.collected = append(b.collected, ref)
+	return nil
 }
 
 func (b *fakeBlobs) Put(
@@ -1131,11 +1152,47 @@ func (fakeLedgerSweep) CompactingChats(
 	return nil, nil
 }
 
-func (fakeLedgerSweep) Forget(
-	context.Context,
-	string,
+func (s fakeLedgerSweep) Forget(
+	_ context.Context,
+	id string,
 ) error {
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	s.ledger.forgotten = append(s.ledger.forgotten, id)
 	return nil
+}
+
+func (s fakeLedgerSweep) BlobRefs(
+	_ context.Context,
+	id string,
+) (
+	[]string,
+	error,
+) {
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	return s.ledger.payloads[id], nil
+}
+
+func (s fakeLedgerSweep) RefsInUse(
+	_ context.Context,
+	refs []string,
+) (
+	map[string]bool,
+	error,
+) {
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	used := map[string]bool{}
+	for id, held := range s.ledger.payloads {
+		if slices.Contains(s.ledger.forgotten, id) {
+			continue
+		}
+		for _, ref := range held {
+			used[ref] = slices.Contains(refs, ref)
+		}
+	}
+	return used, nil
 }
 
 func (s fakeLedgerSweep) Release(

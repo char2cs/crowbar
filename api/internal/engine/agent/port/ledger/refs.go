@@ -3,6 +3,7 @@ package ledger
 import "context"
 
 type Refs interface {
+	Sweep
 	BlobRefs(
 		ctx context.Context,
 		chatID string,
