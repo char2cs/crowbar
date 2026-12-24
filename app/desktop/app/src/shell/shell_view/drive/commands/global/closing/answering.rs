@@ -97,12 +97,12 @@ impl ShellView {
     }
 
     fn forget_discarded(
-        &self,
+        &mut self,
         discarded: &[PaneId],
     ) {
-        let editors = self.source.native().editors();
         for pane in discarded {
-            editors.discard_draft(pane);
+            self.source.native().editors().discard_draft(pane);
+            self.state.clear_dirty(pane);
         }
     }
 
@@ -334,6 +334,8 @@ mod tests {
             leave(&mut opened);
             opened.window.run_until_parked();
             assert!(!draft_kept(&opened), "{case}: discarded");
+            by_termination(&mut opened);
+            assert!(!draft_kept(&opened), "{case}: and it stays discarded");
         }
     }
 

@@ -31,12 +31,29 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();
-        let commands = editors.retarget(self.state.layout(), moved, cx);
+        let (commands, kept) = editors.retarget(self.state.layout(), moved, cx);
+        for (pane, why) in &kept {
+            self.tell_kept(pane, why, cx);
+        }
         if commands.is_empty() {
             return;
         }
         self.state.apply(commands);
         self.refresh(cx);
+    }
+
+    fn tell_kept(
+        &mut self,
+        pane: &PaneId,
+        why: &'static str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let name = self.source.native().editors().file_name(pane);
+        let Some(name) = name else {
+            return;
+        };
+        let said = ToastContent::new(ToastKind::Error, why).titled(format!("{name} was renamed"));
+        self.show_keyed(&format!("kept:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
     pub(crate) fn take_disk(

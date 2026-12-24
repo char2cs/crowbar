@@ -71,7 +71,7 @@ impl EditorPanes {
         self.forget_drafts(uri);
     }
 
-    fn forget_drafts(
+    pub(super) fn forget_drafts(
         &self,
         uris: impl IntoIterator<Item = String>,
     ) {
