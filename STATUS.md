@@ -1,5 +1,5 @@
-FINISHED 61d0a6c33 (waiting for COMMIT)
-2026-12-24 23:56 UTC
+WORKING web full round on d594068fa3 (fresh checkout: coverage, tsc, eslint, prettier, knip, doctor, build, budget, git ui)
+2026-12-24 23:57 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
