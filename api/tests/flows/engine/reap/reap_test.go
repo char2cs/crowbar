@@ -7,14 +7,14 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/testutil/process"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(process.HelperMain(m))
+	os.Exit(testkit.BlockedMain(m))
 }
 
 func sleeperWith(
@@ -23,7 +23,7 @@ func sleeperWith(
 ) *exec.Cmd {
 	t.Helper()
 	cmd := exec.CommandContext(context.Background(), os.Args[0])
-	cmd.Env = append(env, process.HelperMode+"=block")
+	cmd.Env = append(env, testkit.BlockedEnv()...)
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() { _ = cmd.Process.Kill() })
 	return cmd

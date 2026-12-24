@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/testutil/process"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
@@ -22,18 +22,18 @@ func TestMain(m *testing.M) {
 	if os.Getenv(starterEnv) != "" {
 		startOwned()
 	}
-	os.Exit(process.HelperMain(m))
+	os.Exit(testkit.BlockedMain(m))
 }
 
 func startOwned() {
 	owned := exec.CommandContext(context.Background(), os.Args[0])
-	owned.Env = append(process.HelperEnv("block", ""), starterEnv+"=")
+	owned.Env = append(append(os.Environ(), testkit.BlockedEnv()...), starterEnv+"=")
 	owned.SysProcAttr = Group()
 	if err := owned.Start(); err != nil {
 		os.Exit(1)
 	}
 	fmt.Println(owned.Process.Pid)
-	process.Block()
+	testkit.Block()
 }
 
 func processGone(
