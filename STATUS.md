@@ -1,5 +1,5 @@
-WORKING fault 8
-2026-12-24 18:43 UTC
+WORKING fault 9
+2026-12-24 18:45 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ WORKING fault 8
 | 5 | row retry refused what the thread flow owns; a path-less owner write was refused on a folder holding threads | e6e574274 f85575fc2  | resumer_test, upsert_test | done; chat-retry path symptom not reproduced with the real git extension |
 | 6 | nothing told the thread flow that its folder setup recovered; delete only cancelled open operations | 1c561b07e | reprovision, fail, tracking thread tests | done as the lead answered; not run against the real git extension yet |
 | 7 | an exit before the turn began only settled the prompt, leaving nothing on screen | 796869987 | ledger command_test | done |
-| 8 | | | | open |
+| 8 | a live runner took the prompt although the folder was gone; a delivered prompt whose carrier died was refused on replay | f4f73c9d7 | courier_test, replay_test | done |
 | 9 | | | | open |
 | 10 | access log had no notion of the held-open hook route | 4b63e5eaf | middleware logging_test | done |
 | 11 | the held operation recorded the extension's question as a failure | 09bfe7d4a | stored_removals_test | done |
