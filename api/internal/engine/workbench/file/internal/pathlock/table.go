@@ -1,6 +1,9 @@
 package pathlock
 
-import "sync"
+import (
+	"strings"
+	"sync"
+)
 
 type Table struct {
 	mu      sync.Mutex
@@ -16,11 +19,12 @@ func (t *Table) Lock(
 ) (
 	unlock func(),
 ) {
-	held := t.join(path)
+	key := strings.ToLower(path)
+	held := t.join(key)
 	held.mu.Lock()
 	return func() {
 		held.mu.Unlock()
-		t.leave(path, held)
+		t.leave(key, held)
 	}
 }
 

@@ -39,6 +39,28 @@ func TestTable_SamePathWaitsItsTurn(
 	assert.Zero(t, table.Size())
 }
 
+func TestTable_SpellingsOfOneNameShareALock(
+	t *testing.T,
+) {
+	table := pathlock.New()
+	unlock := table.Lock("/dir/File.md")
+	entered := make(chan struct{})
+	go func() {
+		defer close(entered)
+		table.Lock("/dir/file.md")()
+	}()
+	require.Eventually(t, func() bool { return table.Users("/dir/FILE.md") == 2 }, deadline, time.Millisecond)
+
+	unlock()
+
+	select {
+	case <-entered:
+	case <-time.After(deadline):
+		require.Fail(t, "the waiter was never let in")
+	}
+	assert.Zero(t, table.Size())
+}
+
 func TestTable_DifferentPathsDoNotWait(
 	t *testing.T,
 ) {

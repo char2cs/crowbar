@@ -1,5 +1,7 @@
 package pathlock
 
+import "strings"
+
 func (t *Table) Size() int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -11,7 +13,7 @@ func (t *Table) Users(
 ) int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	held, ok := t.entries[path]
+	held, ok := t.entries[strings.ToLower(path)]
 	if !ok {
 		return 0
 	}
