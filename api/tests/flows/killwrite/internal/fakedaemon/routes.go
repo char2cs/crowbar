@@ -3,6 +3,8 @@ package fakedaemon
 import (
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
+
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/handler"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
@@ -12,6 +14,8 @@ const (
 	routeHealth     = "GET /v1/health"
 	routeExit       = "POST /testhooks/exit"
 	routeOperations = "GET /v1/operations"
+	createKind      = "thread.create"
+	createState     = "succeeded"
 	healthOK        = "ok"
 )
 
@@ -35,12 +39,26 @@ func routes(
 		w http.ResponseWriter,
 		_ *http.Request,
 	) error {
-		return wire.Reply(w, []any{})
+		return wire.Reply(w, created(&d.Store.State))
 	}))
 	handler.RegisterSpace(mux, d)
 	handler.RegisterThread(mux, d)
 	handler.RegisterExtension(mux, d)
 	return mux
+}
+
+func created(
+	state *model.State,
+) (
+	listed []map[string]string,
+) {
+	listed = []map[string]string{}
+	for _, held := range state.Spaces {
+		for _, record := range held.Records {
+			listed = append(listed, map[string]string{"id": record.ID, "kind": createKind, "state": createState, "threadId": record.ID})
+		}
+	}
+	return listed
 }
 
 func arm(

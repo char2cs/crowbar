@@ -37,6 +37,9 @@ func branchOut() world.Point {
 			if err = w.CreateThread(ctx, scenario.Space, scenario.Thread, scenario.Repo); err != nil {
 				return world.Scenario{}, err
 			}
+			if err = w.Provisioned(ctx, scenario); err != nil {
+				return world.Scenario{}, err
+			}
 			return w.Remember(ctx, scenario)
 		},
 		Fire: func(

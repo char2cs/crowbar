@@ -235,6 +235,50 @@ func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
 	assert.Len(t, backend.facts, before)
 }
 
+type unchangedCase struct {
+	name   string
+	mutate func(*record.Entry) error
+	writes bool
+}
+
+func TestRepository_ChangeThatLeavesTheEntryAsItWasWritesNothing(t *testing.T) {
+	tests := []unchangedCase{
+		{name: "nothing touched", mutate: func(*record.Entry) error { return nil }},
+		{name: "a field set to what it was", mutate: func(held *record.Entry) error {
+			same := *held.Staged
+			held.Staged = &same
+			return nil
+		}},
+		{name: "a changed field", mutate: func(held *record.Entry) error {
+			held.Reason = "why"
+			return nil
+		}, writes: true},
+		{name: "a changed value behind a pointer", mutate: func(held *record.Entry) error {
+			held.Staged.Digest = "d3"
+			return nil
+		}, writes: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt unchangedCase) run(
+	t *testing.T,
+) {
+	staged := record.Release{Version: "2.0.0", Digest: "d2"}
+	backend := newBackend()
+	repo := record.NewRepository(backend, backend, backend, func() string { return "install" })
+	offered := staged
+	require.NoError(t, repo.Put(t.Context(), record.Entry{ID: "git", Current: record.Release{Version: "1.0.0"}, Staged: &offered}))
+	writes, facts := backend.writes, len(backend.facts)
+
+	require.NoError(t, repo.Change(t.Context(), "git", tt.mutate))
+
+	require.Equal(t, tt.writes, backend.writes > writes)
+	require.Equal(t, tt.writes, len(backend.facts) > facts)
+}
+
 func TestRepository_RemoveDeletesAndAnnounces(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)

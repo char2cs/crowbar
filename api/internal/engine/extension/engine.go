@@ -215,7 +215,7 @@ func New(
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
-	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
+	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll, ports.Logger)
 	impl.startup = startup.New(startup.Ports{
 		Home:      ports.Home,
 		Logger:    ports.Logger,

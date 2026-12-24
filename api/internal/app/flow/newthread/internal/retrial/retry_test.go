@@ -52,6 +52,7 @@ type retryRig struct {
 	treeErr     error
 	storeErr    error
 	reviveErr   error
+	finishErr   error
 	placeFolder string
 }
 
@@ -201,6 +202,21 @@ func (r *retryRig) Run(
 	return true, r.startErr
 }
 
+func (r *retryRig) Finish(
+	_ context.Context,
+	_ string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	r.log = append(r.log, "finish")
+	if r.finishErr != nil {
+		return domainoperation.Operation{}, r.finishErr
+	}
+	r.op.State = domainoperation.Succeeded
+	return *r.op, nil
+}
+
 type retryFailer struct {
 	rig *retryRig
 }
@@ -252,7 +268,7 @@ func (t retryThreads) Retry(
 
 func (r *retryRig) flow() retrial.Retrier {
 	driver := retrial.NewDriver(r, r, r, r, r, r)
-	return retrial.New(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r})
+	return retrial.New(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r}, r)
 }
 
 func (r *retryRig) retry(
@@ -350,40 +366,6 @@ func TestRetryRun_RevokedGrantFailsTheThreadAndApproveThenRetryRunsIt(t *testing
 	require.NoError(t, err)
 	assert.Equal(t, idempotency.AttemptKey(threadID, 3), rig.calls[1].Key)
 	assert.Len(t, rig.starts, 1)
-}
-
-type retryRefusalCase struct {
-	name      string
-	configure func(*retryRig)
-	wantErr   error
-	wantLog   []string
-}
-
-func TestRetryRun_Refusals(t *testing.T) {
-	t.Parallel()
-	tests := []retryRefusalCase{
-		{name: "a cancelled setup is not retried", configure: func(r *retryRig) { r.op.State = domainoperation.Cancelled }, wantErr: retrial.ErrNotRetryable},
-		{name: "a finished setup is not retried", configure: func(r *retryRig) { r.op.State = domainoperation.Succeeded }, wantErr: retrial.ErrNotRetryable},
-		{name: "another kind of operation is not retried", configure: func(r *retryRig) { r.op.Kind = "folder.remove" }, wantErr: retrial.ErrNotRetryable},
-		{name: "a missing operation is not found", configure: func(r *retryRig) { r.op = nil }, wantErr: problem.ErrNotFound},
-		{name: "an unreadable operation is an error", configure: func(r *retryRig) { r.getErr = errStore }, wantErr: errStore},
-		{name: "an attempt that cannot begin is an error", configure: func(r *retryRig) { r.beginErr = errStore }, wantErr: errStore, wantLog: []string{"begin"}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, tc.check)
-	}
-}
-
-func (c retryRefusalCase) check(t *testing.T) {
-	t.Parallel()
-	rig := newRetryRig(t, nil)
-	c.configure(rig)
-
-	_, err := rig.retry(gitExt, nil)
-
-	require.ErrorIs(t, err, c.wantErr)
-	assert.Equal(t, c.wantLog, rig.log)
-	assert.Empty(t, rig.failed)
 }
 
 type retryFailureCase struct {

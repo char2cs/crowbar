@@ -51,5 +51,8 @@ type Threads interface {
 	Delete(
 		ctx context.Context,
 		id domainthread.ID,
-	) error
+	) (
+		taken []string,
+		err error,
+	)
 }

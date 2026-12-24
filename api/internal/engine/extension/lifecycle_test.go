@@ -841,6 +841,74 @@ func TestBoot_ALeftoverItCannotRemoveDoesNotFailTheBoot(t *testing.T) {
 	require.DirExists(t, filepath.Join(r.home, string(gitID), "1.0.0"))
 }
 
+type diskFull struct{}
+
+func (diskFull) Error() string { return "database or disk is full (13)" }
+
+func (diskFull) Code() int { return 13 }
+
+func (r *rig) refuseEveryWrite(
+	t *testing.T,
+) {
+	t.Helper()
+	records, ok := r.records.(*memory[registry.Record, domainextension.ID])
+	require.True(t, ok)
+	books, ok := r.books.(*memory[registry.Book, domainextension.ID])
+	require.True(t, ok)
+	records.refuse, books.refuse, r.rules.refuse, r.emits.refuse = diskFull{}, diskFull{}, diskFull{}, diskFull{}
+	keys, ok := r.ports.Stores.Idempotency.(*memory[record.Idempotency, string])
+	require.True(t, ok)
+	moves, ok := r.ports.Stores.Migration.(*memory[record.Migration, string])
+	require.True(t, ok)
+	keys.refuse, moves.refuse = diskFull{}, diskFull{}
+	require.NoError(t, r.db.Exec("PRAGMA query_only = ON").Error)
+	for _, dir := range []string{r.home, filepath.Join(r.home, string(gitID)), r.state.Name()} {
+		require.NoError(t, os.Chmod(dir, 0o500))
+		t.Cleanup(func() { require.NoError(t, os.Chmod(dir, 0o700)) })
+	}
+}
+
+type refusedStart struct {
+	name  string
+	exits string
+}
+
+func TestBoot_StartsWithGitOnWhenEveryWriteIsRefused(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	exits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 1)
+	tests := []refusedStart{
+		{name: "after a clean run"},
+		{name: "after a run that did not end cleanly", exits: exits},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt refusedStart) run(
+	t *testing.T,
+) {
+	r := newRig(t)
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.restart(t, pkg)
+	_, err := r.ext.Process.Boot(context.Background())
+	require.NoError(t, err)
+	r.recordExits(t, tt.exits)
+	require.NoError(t, r.ext.Process.Shutdown(context.Background()))
+	if tt.exits != "" {
+		require.NoError(t, inflight.WriteMarker(r.state, inflight.Marker{}))
+	}
+	r.restart(t, pkg)
+	r.refuseEveryWrite(t)
+
+	_, err = r.ext.Process.Boot(context.Background())
+
+	require.NoError(t, err)
+	entries := r.reg.Cataloguing.Contributions().Entries
+	require.Len(t, entries, 1)
+	require.Equal(t, gitID.String(), entries[0].ID)
+}
+
 func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
 	r := newRig(t)
 	pkg := gitPackage(t, "1.0.0", identity)

@@ -121,10 +121,11 @@ schedule:
 )
 
 type memory[T any, K comparable] struct {
-	mu    sync.Mutex
-	items map[K]T
-	key   func(T) K
-	found func()
+	mu     sync.Mutex
+	items  map[K]T
+	key    func(T) K
+	found  func()
+	refuse error
 }
 
 func newMemory[T any, K comparable](
@@ -169,6 +170,9 @@ func (m *memory[T, K]) Save(
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.refuse != nil {
+		return m.refuse
+	}
 	m.items[m.key(item)] = item
 	return nil
 }
@@ -179,6 +183,9 @@ func (m *memory[T, K]) Delete(
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.refuse != nil {
+		return m.refuse
+	}
 	delete(m.items, id)
 	return nil
 }
@@ -638,6 +645,7 @@ type rig struct {
 	records portstore.Backend[registry.Record, domainextension.ID]
 	books   portstore.Backend[registry.Book, domainextension.ID]
 	rules   *memory[record.Constraint, string]
+	db      *gorm.DB
 	home    string
 	emits   *txEmitter
 	signals *signaler
@@ -726,7 +734,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
+	r = &rig{db: db, grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
 	r.restart(t, nil)
 	return r
 }
@@ -1686,8 +1694,9 @@ func (emitter) Emit(
 }
 
 type txEmitter struct {
-	mu  sync.Mutex
-	txs []any
+	mu     sync.Mutex
+	refuse error
+	txs    []any
 }
 
 func (e *txEmitter) Emit(
@@ -1697,6 +1706,9 @@ func (e *txEmitter) Emit(
 ) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if e.refuse != nil {
+		return e.refuse
+	}
 	e.txs = append(e.txs, tx)
 	return nil
 }

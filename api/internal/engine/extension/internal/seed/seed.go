@@ -19,7 +19,7 @@ func Seed(
 		return fmt.Errorf("bundled: install: %w", err)
 	}
 	if err = enroller.Enroll(ctx, unpacked); err != nil {
-		return fmt.Errorf("bundled: enroll %s: %w", unpacked.ID, err)
+		return fmt.Errorf("%w %s: %w", ErrEnroll, unpacked.ID, err)
 	}
 	return nil
 }

@@ -73,7 +73,7 @@ func (e *engineThreads) Start(
 	error,
 ) {
 	if e.record.State == "ready" {
-		return e.record, nil
+		return e.record, fmt.Errorf("thread: start %s: %w", id, agent.ErrThreadStarted)
 	}
 	if e.record.State != "pending" {
 		return agent.Thread{}, errNotPending
@@ -261,7 +261,7 @@ func newDelivery(
 		operations: operations,
 		create:     creation.New(threads, threads, operations, operations, folders, extensions, fail),
 		start:      start,
-		retry:      retrial.New(operations, operations, threads, threads, driver, start, fail),
+		retry:      retrial.New(operations, operations, threads, threads, driver, start, fail, operations),
 		folders:    folders,
 		provision:  provisioning.New(noContributors{}, keptFolder{}, start, fail),
 	}

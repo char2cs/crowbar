@@ -1452,8 +1452,8 @@ func TestExtensionThreadsDelete_RemovesAnIdleThreadAndRefusesAWorkingOne(t *test
 	w.create(t, "working")
 	w.busy(t, "working")
 
-	idleErr := w.agent.ExtensionThreads.Delete(t.Context(), "idle")
-	workingErr := w.agent.ExtensionThreads.Delete(t.Context(), "working")
+	_, idleErr := w.agent.ExtensionThreads.Delete(t.Context(), "idle")
+	_, workingErr := w.agent.ExtensionThreads.Delete(t.Context(), "working")
 
 	require.NoError(t, idleErr)
 	require.Error(t, workingErr)

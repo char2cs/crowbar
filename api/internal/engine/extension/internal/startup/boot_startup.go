@@ -8,9 +8,11 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -44,13 +46,60 @@ func (s *bootStartup) Sweep(
 func (s *bootStartup) SeedBundled(
 	ctx context.Context,
 ) error {
-	err := seed.Seed(ctx, s.ports.Installer, s.ports.Enroller, s.ports.Bundled)
+	err := seed.Seed(ctx, s.ports.Installer, s, s.ports.Bundled)
 	if err == nil {
 		return nil
 	}
 	s.ports.Logger.ErrorContext(ctx, "bundled git not installed", "error", err)
 	marked := s.ports.Failing.Fail(ctx, bundle.GitID, err.Error())
-	return errors.Join(fmt.Errorf("boot: %w", err), marked)
+	if !s.mayStartWithout(ctx, err) {
+		return errors.Join(fmt.Errorf("boot: %w", err), marked)
+	}
+	if marked != nil {
+		s.ports.Logger.ErrorContext(ctx, "bundled git failure not recorded", "error", marked)
+	}
+	return nil
+}
+
+func (s *bootStartup) Enroll(
+	ctx context.Context,
+	unpacked unpack.Result,
+) error {
+	records, err := s.ports.Records.List(ctx)
+	if err != nil {
+		return fmt.Errorf("boot: list installed: %w", err)
+	}
+	recorded := slices.ContainsFunc(records, func(held *registry.Record) bool {
+		current := held.Current
+		return held.ID == unpacked.ID && string(current.Version) == unpacked.Version && current.Digest == unpacked.Digest
+	})
+	if recorded {
+		return nil
+	}
+	return s.ports.Enroller.Enroll(ctx, unpacked)
+}
+
+func (s *bootStartup) mayStartWithout(
+	ctx context.Context,
+	failure error,
+) bool {
+	if !archive.WriteFailed(failure) {
+		return false
+	}
+	return !errors.Is(failure, seed.ErrEnroll) || !s.gitInstalled(ctx)
+}
+
+func (s *bootStartup) gitInstalled(
+	ctx context.Context,
+) bool {
+	records, err := s.ports.Records.List(ctx)
+	if err != nil {
+		s.ports.Logger.ErrorContext(ctx, "bundled git record not read", "error", err)
+		return true
+	}
+	return slices.ContainsFunc(records, func(held *registry.Record) bool {
+		return held.ID == bundle.GitID && held.Current.Version != ""
+	})
 }
 
 func (s *bootStartup) Revive(

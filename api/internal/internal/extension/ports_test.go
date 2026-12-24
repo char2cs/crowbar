@@ -10,6 +10,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
@@ -77,4 +86,84 @@ func TestExtensionPorts_RemovingAnExtensionNamedAfterACoreFolderLeavesItAlone(t 
 	require.NoError(t, built.Extension.Package.Remove(t.Context(), installed.ID))
 
 	assert.FileExists(t, kept)
+}
+
+const (
+	doomedSpace = "space-1"
+	ownerID     = extension.ID("git")
+	wtKey       = folder.Key("wt")
+)
+
+type doomed struct {
+	built    stack.Layers
+	ports    wire.Ports
+	worktree string
+}
+
+func seedDoomed(
+	t *testing.T,
+	path string,
+) (
+	seeded doomed,
+) {
+	t.Helper()
+	env := testEnv(t)
+	built := openExtension(t, env).Layers
+	ports, _, err := extensionPorts(env, built)
+	require.NoError(t, err)
+	require.NoError(t, built.Repos.Space.Importer.Import(t.Context(), space.Space{ID: doomedSpace, Name: "s", Root: t.TempDir()}))
+	held, err := ports.Folders.Writer.Upsert(t.Context(), ownerID, owned.Spec{
+		SpaceID: doomedSpace,
+		Key:     wtKey,
+		Path:    path,
+		State:   folder.State{Kind: folder.StateReady},
+	}, 0)
+	require.NoError(t, err)
+	for _, spec := range []agent.ThreadSpec{
+		{ID: "top", SpaceID: doomedSpace, Folder: held.ID, ProviderID: "claude"},
+		{ID: "sub", SpaceID: doomedSpace, Folder: held.ID, ParentThread: "top", ProviderID: "claude"},
+	} {
+		_, err = built.Agent.ThreadEditor.Create(t.Context(), spec)
+		require.NoError(t, err)
+	}
+	seeded = doomed{built: built, ports: ports, worktree: held.ID}
+	require.Len(t, seeded.tree(t).Placements(), 2)
+	return seeded
+}
+
+func (d doomed) tree(
+	t *testing.T,
+) (
+	layout tree.Tree,
+) {
+	t.Helper()
+	held, err := d.built.Repos.Folder.Tree(t.Context(), doomedSpace)
+	require.NoError(t, err)
+	return held.Tree
+}
+
+func TestExtensionPorts_DeletingAThreadTakesItsRowsBeforeItReturns(t *testing.T) {
+	d := seedDoomed(t, filepath.Join(t.TempDir(), "gone"))
+
+	require.NoError(t, d.ports.Threads.Deleter.Delete(t.Context(), "top"))
+
+	assert.Empty(t, d.tree(t).Placements())
+	require.NoError(t, d.ports.Folders.Writer.Remove(t.Context(), ownerID, doomedSpace, wtKey))
+	_, held := d.tree(t).Folder(d.worktree)
+	assert.False(t, held, "the owner's folder is removed, not detached")
+}
+
+func TestExtensionPorts_RemovingAFolderAfterItsThreadsLiftsAUserFolder(t *testing.T) {
+	d := seedDoomed(t, t.TempDir())
+	_, err := d.built.Repos.Folder.Create(t.Context(), doomedSpace, "users", d.worktree, "mine", 0)
+	require.NoError(t, err)
+
+	require.NoError(t, d.ports.Threads.Deleter.Delete(t.Context(), "top"))
+	require.NoError(t, d.ports.Folders.Writer.Remove(t.Context(), ownerID, doomedSpace, wtKey))
+
+	_, held := d.tree(t).Folder(d.worktree)
+	assert.False(t, held)
+	moved, found := d.tree(t).Folder("users")
+	require.True(t, found)
+	assert.Empty(t, moved.Parent)
 }

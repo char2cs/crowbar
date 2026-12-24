@@ -43,4 +43,5 @@ type (
 	SpaceSettler     = operation.SpaceSettler
 	SpaceStarter     = operation.SpaceStarter
 	SpaceThreads     = spaceport.SpaceThreads
+	ThreadDeleter    = removalport.ThreadDeleter
 )

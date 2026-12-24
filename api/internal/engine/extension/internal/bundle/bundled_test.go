@@ -4,9 +4,14 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 
 	"github.com/stretchr/testify/require"
 
@@ -164,4 +169,30 @@ func TestBundledInstall_AnIntactInstallStillRefusesABadPackage(t *testing.T) {
 			require.ErrorIs(t, err, archive.ErrRejected)
 		})
 	}
+}
+
+func TestInstall_AComponentThatCannotBeCachedIsNotABadPackage(t *testing.T) {
+	full := &os.PathError{Op: "write", Path: "cache", Err: syscall.ENOSPC}
+	unpacker, home := newBundledUnpacker(t, &fakeCompiler{err: fmt.Errorf("compile: %w", full)})
+
+	_, err := unpacker.Install(t.Context(), bundledPackage(t, "git", "1.0.0"))
+
+	require.ErrorIs(t, err, syscall.ENOSPC)
+	require.NotErrorIs(t, err, archive.ErrRejected)
+	require.Equal(t, problem.Unavailable, problem.CodeOf(err))
+	require.NoDirExists(t, filepath.Join(home, "git", "1.0.0"))
+}
+
+func TestInstall_AHomeThatCannotBeWrittenIsNotABadPackage(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	unpacker, home := newUnpacker(t, &fakeCompiler{})
+	require.NoError(t, os.Chmod(home, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(home, 0o700)) })
+
+	_, err := unpacker.Install(t.Context(), good("1.0.0").build(t))
+
+	require.ErrorIs(t, err, os.ErrPermission)
+	require.NotErrorIs(t, err, archive.ErrRejected)
+	require.ErrorIs(t, err, archive.ErrUnwritten)
+	require.Equal(t, problem.Forbidden, problem.CodeOf(err))
 }
