@@ -27,6 +27,7 @@ interface Mdast {
 const HTML = 'html'
 const PARAGRAPH = 'paragraph'
 const LIST = 'list'
+const TEXT = 'text'
 const IN_LINE = { inline: true }
 const AS_BLOCK = { inline: false }
 
@@ -84,7 +85,7 @@ const fitsItem = (node: Mdast, index: number): boolean => {
 
 function followingLines(next: Mdast, text: string): Mdast[] {
   const [first] = next.children ?? []
-  const opens = first?.type === 'text' && OPENS_A_BLOCK.test(first.value ?? '')
+  const opens = first?.type === TEXT && OPENS_A_BLOCK.test(first.value ?? '')
   const asText = next.type === PARAGRAPH && !opens
   if (asText) return next.children ?? []
   const data = { inline: true, ownLine: true, preview: previewOf(next) }
@@ -96,7 +97,7 @@ function joinToLead(blocks: Mdast[], next: Mdast, text: string): Mdast[] {
   const joins = lead?.type === PARAGRAPH && others.length === 0 && next.type !== LIST
   if (!joins) return [...blocks, next]
   const gap = '\n'.repeat((next.position?.start.line ?? 0) - (lead.position?.end.line ?? 0))
-  const children = [...(lead.children ?? []), { type: 'text', value: gap }]
+  const children = [...(lead.children ?? []), { type: TEXT, value: gap }]
   const position = lead.position &&
     next.position && { start: lead.position.start, end: next.position.end }
   return [{ ...lead, position, children: [...children, ...followingLines(next, text)] }]
@@ -106,7 +107,7 @@ function numberedTask(item: Mdast): Mdast {
   const [lead, ...rest] = item.children ?? []
   if (typeof item.checked !== 'boolean' || lead?.type !== PARAGRAPH) return item
   const box = { type: HTML, value: item.checked ? '[x]' : '[ ]', data: IN_LINE }
-  const children = [box, { type: 'text', value: ' ' }, ...(lead.children ?? [])]
+  const children = [box, { type: TEXT, value: ' ' }, ...(lead.children ?? [])]
   return { ...item, checked: null, children: [{ ...lead, children }, ...rest] }
 }
 
