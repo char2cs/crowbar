@@ -14,7 +14,7 @@ pub(crate) use row_elements::{
 };
 pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
 pub(crate) use row_kinds::{OperationRow, TreeRow, removing_element};
-pub(crate) use tree::Folds;
+pub(crate) use tree::{BySpace, Folds};
 pub(crate) use visible::ShownCache;
 pub(crate) use visible::{Listed, Listing};
 

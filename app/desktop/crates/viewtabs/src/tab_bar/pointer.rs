@@ -37,6 +37,9 @@ impl TabBar {
         event: &MouseDownEvent,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.button == MouseButton::Middle {
+            return self.close_unpinned(index, cx);
+        }
         if event.button != MouseButton::Left {
             return;
         }
