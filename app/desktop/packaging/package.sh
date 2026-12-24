@@ -29,7 +29,11 @@ build_panes() {
 
 build_daemon() {
   local goos=$1 goarch=$2 cgo=$3 output=$4
-  (cd "$repo/api" && make bundle-git && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed,gitBundle -o "$output" ./cmd/crowbar && go version -m "$output" | grep -E -- '-tags=.*gitBundle')
+  (cd "$repo/api" && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed,gitBundle -o "$output" ./cmd/crowbar && go version -m "$output" | grep -E -- '-tags=.*gitBundle')
+}
+
+bundle_git() {
+  make -C "$repo/api" bundle-git
 }
 
 build_shell() {
@@ -66,6 +70,7 @@ package_linux() {
   esac
   build_shell
   cp "$app/target/release/crowbar" "$stage/bin/crowbar"
+  bundle_git
   build_daemon linux "$goarch" 0 "$stage/bin/crowbar-api"
   deb_depends >"$stage/depends.txt"
   write_config "$version" '.formats = ["deb", "appimage"]'
@@ -74,19 +79,29 @@ package_linux() {
   cp "$out/crowbar_${version}_${machine}.AppImage" "$dist/Crowbar_${version}_${label}.AppImage"
 }
 
+build_slice() {
+  local target=$1
+  rustup target add "$target"
+  build_shell --target "$target"
+}
+
 lipo_shell() {
   local target slices=()
-  rustup target add "${mac_targets[@]}"
   for target in "${mac_targets[@]}"; do
-    build_shell --target "$target"
     slices+=("$app/target/$target/release/crowbar")
   done
   lipo -create "${slices[@]}" -output "$stage/bin/crowbar"
 }
 
 lipo_daemon() {
-  build_daemon darwin arm64 1 "$work/crowbar-api-arm64"
-  build_daemon darwin amd64 1 "$work/crowbar-api-amd64"
+  local arm amd
+  bundle_git
+  build_daemon darwin arm64 1 "$work/crowbar-api-arm64" &
+  arm=$!
+  build_daemon darwin amd64 1 "$work/crowbar-api-amd64" &
+  amd=$!
+  wait "$arm"
+  wait "$amd"
   lipo -create "$work/crowbar-api-arm64" "$work/crowbar-api-amd64" -output "$stage/bin/crowbar-api"
 }
 
@@ -115,14 +130,37 @@ package_macos() {
   cp "$out/Crowbar_${version}_universal.dmg" "$dist/"
 }
 
+macos_slices_built() {
+  local target
+  for target in "${mac_targets[@]}"; do
+    [[ -f $app/target/$target/release/crowbar ]] || return 1
+  done
+}
+
 main() {
-  local version
+  local version command=${1:-all} target
+  case $command in
+    shell)
+      target=${2:?usage: package.sh shell <target>}
+      [[ " ${mac_targets[*]} " == *" $target "* ]] || { echo "unsupported target: $target" >&2 && return 1; }
+      build_slice "$target"
+      return
+      ;;
+    all | package-macos) ;;
+    *) echo "usage: package.sh [all | shell <target> | package-macos]" >&2 && return 1 ;;
+  esac
   version=$(workspace_version)
   fresh_stage
   build_panes
   case $(uname -s) in
     Linux) package_linux "$version" ;;
-    Darwin) package_macos "$version" ;;
+    Darwin)
+      if [[ $command == all ]]; then
+        for target in "${mac_targets[@]}"; do build_slice "$target"; done
+      fi
+      macos_slices_built || { echo "missing macOS shell slices; run: package.sh shell <target>" >&2 && return 1; }
+      package_macos "$version"
+      ;;
     *) echo "unsupported system: $(uname -s)" >&2 && return 1 ;;
   esac
   ls -l "$dist"

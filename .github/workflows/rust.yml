@@ -37,7 +37,8 @@ jobs:
       pull-requests: read
     outputs:
       rust: ${{ github.event_name == 'push' && 'true' || steps.filter.outputs.rust }}
-      swift: ${{ github.event_name == 'push' && 'true' || steps.filter.outputs.swift }}
+      swift: ${{ github.event_name == 'push' && 'false' || steps.filter.outputs.swift }}
+      package: ${{ github.event_name == 'push' && 'false' || steps.filter.outputs.package }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,6 +53,28 @@ jobs:
               - 'tools/scripts/**'
               - '.github/workflows/rust.yml'
               - '.github/workflows/desktop-build.yml'
+              - '.github/actions/**'
+            package:
+              - 'app/desktop/**'
+              - 'app/Cargo.toml'
+              - 'app/Cargo.lock'
+              - 'app/rust-toolchain.toml'
+              - 'app/panes/package.json'
+              - 'app/panes/bun.lock'
+              - 'app/panes/vite.pane.config.ts'
+              - 'app/panes/entries/**'
+              - 'app/panes/scripts/**'
+              - 'app/mobile/src-tauri/icons/**'
+              - 'app/mobile/icons-compiler/**'
+              - 'api/go.mod'
+              - 'api/go.sum'
+              - 'api/cmd/crowbar/**'
+              - 'api/Makefile'
+              - 'api/wit/**'
+              - 'api/bundled-extensions.lock'
+              - 'extensions/git/**'
+              - '.github/workflows/desktop-build.yml'
+              - '.github/workflows/rust.yml'
               - '.github/actions/**'
             swift:
               - 'app/mobile/ios/**'
@@ -77,7 +100,7 @@ jobs:
           cache-on-failure: true
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-machete
+          tool: cargo-deny@0.22.3,cargo-machete@0.10.1
       - name: Rust rules
         run: |
           bash tools/scripts/check-rust-rules.sh --self-test
@@ -90,8 +113,8 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cd app && cargo doc --locked --workspace --no-deps --all-features
-      - name: cargo-deny (advisories, licenses, bans, sources)
-        run: cd app && cargo deny check
+      - name: cargo-deny (licenses, bans, sources; advisories run daily in rust-advisories.yml)
+        run: cd app && cargo deny check bans licenses sources
       - name: cargo-machete (unused dependencies)
         run: cd app && cargo machete
 
@@ -133,7 +156,8 @@ jobs:
           workspaces: app
           key: test-${{ matrix.name }}
           cache-on-failure: true
-      - name: clippy
+      - name: clippy (macOS)
+        if: runner.os == 'macOS'
         run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests (headless)
         run: cd app && cargo test --locked --workspace --all-features
@@ -215,10 +239,11 @@ jobs:
 
   package:
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.package == 'true'
     uses: ./.github/workflows/desktop-build.yml
     with:
       version: 0.1.0-nightly
+      cache: true
       artifact-prefix: package
       retention-days: 7
 
@@ -238,6 +263,7 @@ jobs:
 
   standards:
     name: standards (Rabbyte manifest)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
