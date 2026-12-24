@@ -41,7 +41,7 @@ type Set struct {
 	FooterDeclarer      env.Footer
 	Ledger              ledger.Ledger
 	LedgerReader        ledger.Reader
-	LedgerSweep         ledger.Refs
+	LedgerSweep         ledger.Sweep
 	LedgerOwners        ledger.Owners
 	LedgerWindow        window.Trimmer
 	LedgerDeadLetters   deadletter.Store
@@ -54,7 +54,7 @@ type Set struct {
 	BinPath             env.BinPath
 	HookURL             hook.URL
 	Servers             env.Servers
-	Blobs               blob.Collector
+	Blobs               blob.Store
 	BlobNaming          blob.Naming
 	PromptTexts         prompt.Texts
 	HandoffTexts        prompt.Handoff

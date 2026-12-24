@@ -1,7 +1,6 @@
 package blob
 
 type Collector interface {
-	Store
 	Naming() func()
 	Collect(
 		ref string,

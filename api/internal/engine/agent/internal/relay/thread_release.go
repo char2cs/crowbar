@@ -8,29 +8,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	blobport "github.com/char2cs/crowbar/api/internal/engine/agent/port/blob"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type threadRelease struct {
-	sweep        ledgerport.Refs
+	sweep        ledgerport.Sweep
 	reader       ledgerport.Reader
 	owners       ledgerport.Owners
 	forgetReport func(ctx context.Context, threadID string)
 	forgetChat   func(chatID string)
 	injector     mcpinject.Injector
-	blobs        blobport.Collector
 	threadDir    func(threadID string) string
 }
 
 func NewThreadRelease(
-	sweep ledgerport.Refs,
+	sweep ledgerport.Sweep,
 	reader ledgerport.Reader,
 	owners ledgerport.Owners,
 	forgetReport func(ctx context.Context, threadID string),
 	forgetChat func(chatID string),
 	injector mcpinject.Injector,
-	blobs blobport.Collector,
 	threadDir func(threadID string) string,
 ) func(context.Context, modelrecord.Change) {
 	release := &threadRelease{
@@ -40,7 +37,6 @@ func NewThreadRelease(
 		forgetReport: forgetReport,
 		forgetChat:   forgetChat,
 		injector:     injector,
-		blobs:        blobs,
 		threadDir:    threadDir,
 	}
 	return release.changed
@@ -57,40 +53,16 @@ func (r *threadRelease) changed(
 	r.forgetChat(change.ThreadID)
 	r.forgetReport(ctx, change.ThreadID)
 	r.sweep.Release(change.ThreadID)
-	r.purgeLedger(context.WithoutCancel(ctx), change.ThreadID)
+	r.forgetTranscript(context.WithoutCancel(ctx), change.ThreadID)
 	r.removeFiles(ctx, change.ThreadID)
 }
 
-func (r *threadRelease) purgeLedger(
+func (r *threadRelease) forgetTranscript(
 	ctx context.Context,
 	threadID string,
 ) {
-	refs, err := r.sweep.BlobRefs(ctx, threadID)
-	if err != nil {
-		slog.WarnContext(ctx, "agent: list a deleted thread's payloads", "thread_id", threadID, "err", err)
-	}
 	if err := r.sweep.Forget(ctx, threadID); err != nil {
 		slog.WarnContext(ctx, "agent: forget a deleted thread's transcript", "thread_id", threadID, "err", err)
-		return
-	}
-	r.collect(ctx, threadID, refs)
-}
-
-func (r *threadRelease) collect(
-	ctx context.Context,
-	threadID string,
-	refs []string,
-) {
-	used, err := r.sweep.RefsInUse(ctx, refs)
-	if err != nil {
-		slog.WarnContext(ctx, "agent: find payloads still in use", "thread_id", threadID, "err", err)
-		return
-	}
-	inUse := func(ref string) (bool, error) { return used[ref], nil }
-	for _, ref := range refs {
-		if err := r.blobs.Collect(ref, inUse); err != nil {
-			slog.WarnContext(ctx, "agent: delete a payload", "thread_id", threadID, "err", err)
-		}
 	}
 }
 

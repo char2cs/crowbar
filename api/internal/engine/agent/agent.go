@@ -77,7 +77,6 @@ func New(
 		stage.Feeds.Telemetry.Forget,
 		stage.Ingest.Committing.ForgetChat,
 		stage.Spawn.Injector,
-		ports.Blobs,
 		func(threadID string) string { return paths.ThreadDir(ports.Home, threadID) },
 	))
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))

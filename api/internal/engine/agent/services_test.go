@@ -128,12 +128,9 @@ func TestThreadEditorDelete_ReleasesTheLedgersHoldOnEveryDeletedThread(t *testin
 	assert.Contains(t, w.ledger.released, "t19")
 }
 
-func TestThreadEditorDelete_RemovesTheThreadsTranscriptPayloadsAndFiles(t *testing.T) {
+func TestThreadEditorDelete_RemovesTheThreadsTranscriptAndFiles(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	w.ledger.mu.Lock()
-	w.ledger.payloads = map[string][]string{"t1": {"blob-1", "blob-2"}, "t2": {"blob-2"}}
-	w.ledger.mu.Unlock()
 	upload := filepath.Join(paths.AttachmentsDir(w.home, "t1"), "shot.png")
 	require.NoError(t, os.MkdirAll(filepath.Dir(upload), 0o750))
 	require.NoError(t, os.WriteFile(upload, []byte("png"), 0o600))
@@ -145,7 +142,6 @@ func TestThreadEditorDelete_RemovesTheThreadsTranscriptPayloadsAndFiles(t *testi
 	w.ledger.mu.Lock()
 	defer w.ledger.mu.Unlock()
 	assert.Contains(t, w.ledger.forgotten, "t1")
-	assert.Equal(t, []string{"blob-1"}, w.blobs.collected)
 }
 
 func TestThreadEditorDelete_KeepsNoTelemetryReportOfADeletedThread(t *testing.T) {
