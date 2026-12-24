@@ -105,14 +105,19 @@ pub(crate) fn spliced(
 ) -> Vec<Tree> {
     level
         .into_iter()
-        .flat_map(|node| {
-            let children = spliced(node.children, gone);
-            if gone.contains(&node.id) {
-                return children;
-            }
-            vec![Tree { children, ..node }]
-        })
+        .flat_map(|node| replaced(node, gone))
         .collect()
+}
+
+fn replaced(
+    node: Tree,
+    gone: &HashSet<String>,
+) -> Vec<Tree> {
+    let children = spliced(node.children, gone);
+    if gone.contains(&node.id) {
+        return children;
+    }
+    vec![Tree { children, ..node }]
 }
 
 fn strip(

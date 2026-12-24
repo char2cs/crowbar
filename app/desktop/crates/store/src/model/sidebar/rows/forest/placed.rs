@@ -31,13 +31,12 @@ fn position(
     drawn: usize,
 ) -> usize {
     let mut before = 0;
-    for (index, node) in level.iter().enumerate() {
-        if drawn <= before {
-            return index;
-        }
+    let follows = |node: &Tree| {
+        let reached = drawn <= before;
         before += width(node, gone);
-    }
-    level.len()
+        reached
+    };
+    level.iter().position(follows).unwrap_or(level.len())
 }
 
 fn width(
