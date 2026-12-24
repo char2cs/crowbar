@@ -139,6 +139,9 @@ impl View {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.is_held {
+            return;
+        }
         match event.keystroke.key.as_str() {
             "enter" => self.confirm(cx),
             "escape" if self.screen == Screen::PickColors => self.back(cx),

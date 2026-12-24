@@ -70,7 +70,7 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{KeyDownEvent, Keystroke, TestAppContext};
 
     use crate::event::Event;
     use crate::view::screen::Screen;
@@ -92,6 +92,18 @@ mod tests {
         cx.simulate_keystrokes("escape");
         settle(cx);
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
+    }
+
+    #[gpui::test]
+    fn a_held_key_does_not_ask_again(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, Screen::AddSpace);
+        let seen = events(&view, cx);
+        cx.simulate_event(KeyDownEvent {
+            keystroke: Keystroke::parse("enter").expect("a key"),
+            is_held: true,
+            prefer_character_input: false,
+        });
+        assert_eq!(seen.borrow().as_slice(), []);
     }
 
     #[gpui::test]
