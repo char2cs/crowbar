@@ -1,8 +1,9 @@
-use gpui::Context;
+use gpui::{Context, Window};
 use panehost::IdeTab;
 use protocol::{ExtensionId, PaneId, Params};
 
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::drive::commands::pane::pane_commands::ShellView;
 
 impl ShellView {
@@ -24,6 +25,39 @@ impl ShellView {
     pub(crate) fn run_follow_up(
         &mut self,
         outcome: store::Outcome,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let store::Outcome::AskedFrom { origin, then } = outcome {
+            return self.run_asked_from(&origin, *then, (window, cx));
+        }
+        let seat = self.state.seat();
+        let shown = self.state.showing();
+        let from = shown.and_then(|tab| tab.focused().cloned());
+        self.run_follow_up_at((seat, from), outcome, cx);
+    }
+
+    pub(crate) fn run_asked_from(
+        &mut self,
+        origin: &store::Origin,
+        outcome: store::Outcome,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) {
+        match outcome {
+            store::Outcome::OpenIdeTab { .. }
+            | store::Outcome::ShowPanel(_)
+            | store::Outcome::RevealFolder(_) => {
+                let place = self.place_of(origin);
+                self.run_follow_up_at(place, outcome, cx);
+            },
+            other => self.on_data_outcome(other, window, cx),
+        }
+    }
+
+    fn run_follow_up_at(
+        &mut self,
+        (seat, from): (Seat, Option<PaneId>),
+        outcome: store::Outcome,
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
@@ -31,54 +65,62 @@ impl ShellView {
                 extension,
                 tab,
                 params,
-            } => self.open_followed_tab((&extension, &tab), params, cx),
-            store::Outcome::ShowPanel(panel) => self.show_followed_panel(panel, cx),
+            } => {
+                let found = self.followed_tab((&extension, &tab), params);
+                self.open_followed_tab(from, found, cx);
+            },
+            store::Outcome::ShowPanel(panel) => self.show_followed_panel((seat, panel), cx),
             store::Outcome::EnterFolder(folder) => self.enter_folder(&folder, cx),
-            store::Outcome::RevealFolder(folder) => self.reveal_followed_folder(&folder, cx),
+            store::Outcome::RevealFolder(folder) => {
+                self.reveal_followed_folder((seat, &folder), cx);
+            },
             _ => {},
         }
     }
 
     fn show_followed_panel(
         &mut self,
-        panel: sidebar::ExtensionPanel,
+        (seat, panel): (Seat, sidebar::ExtensionPanel),
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar_of(self.state.seat())
-            .update(cx, |sidebar, cx| {
-                sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
-            });
+        self.sidebar_of(seat).update(cx, |sidebar, cx| {
+            sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+        });
     }
 
     fn reveal_followed_folder(
         &mut self,
-        folder: &str,
+        (seat, folder): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar_of(self.state.seat())
-            .update(cx, |sidebar, cx| {
-                sidebar.reveal_folder(&sidebar::RowId::from(folder), cx);
-            });
+        self.sidebar_of(seat).update(cx, |sidebar, cx| {
+            sidebar.reveal_folder(&sidebar::RowId::from(folder), cx);
+        });
+    }
+
+    fn followed_tab(
+        &self,
+        (extension, tab): (&str, &str),
+        params: Vec<(String, String)>,
+    ) -> Option<(IdeTab, Params)> {
+        let id = ExtensionId::new(extension).ok()?;
+        let found = self.state.host().ide_tab(&id, tab)?;
+        let mut params = params.into_iter();
+        let extra = params.try_fold(Params::default(), |all, (key, value)| all.with(key, value));
+        Some((found, extra.ok()?))
     }
 
     fn open_followed_tab(
         &mut self,
-        (extension, tab): (&str, &str),
-        params: Vec<(String, String)>,
+        from: Option<PaneId>,
+        found: Option<(IdeTab, Params)>,
         cx: &mut Context<'_, Self>,
     ) {
-        let found = ExtensionId::new(extension)
-            .ok()
-            .and_then(|id| self.state.host().ide_tab(&id, tab));
-        let extra = params
-            .into_iter()
-            .try_fold(Params::default(), |all, (key, value)| all.with(key, value));
-        let from = self.state.showing().and_then(|tab| tab.focused().cloned());
-        let (Some(from), Some(found), Ok(extra)) = (from, found, extra) else {
-            tracing::info!(extension, tab, "the follow-up tab cannot be opened");
+        let (Some(from), Some((tab, extra))) = (from, found) else {
+            tracing::info!("the follow-up tab cannot be opened");
             return;
         };
-        self.state.follow_extension_tab(&from, (&found, extra));
+        self.state.follow_extension_tab(&from, (&tab, extra));
         self.refresh(cx);
     }
 
@@ -106,7 +148,9 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::ShellView;
+    use crate::shell::shell_view::pips::test_support::{Popped, popped};
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, listed, open_shell, panes_of, review_command, run_extension,
     };
@@ -259,5 +303,69 @@ mod tests {
         show_panel(&mut opened, &panel);
         outcome_in(&mut opened, store::Outcome::RevealFolder("f1".into()));
         assert_eq!(sidebar_mode(&opened), sidebar::Mode::Chats);
+    }
+
+    const ACTION: &str = "/v1/ext/git/action";
+    const SYNCING: &str = concat!(
+        r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":"thread","keybinding":"mod+9"}],"#,
+        r#""sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
+    );
+    const REVIEW: &str = r#"{"value":"{}","then":{"kind":"open-ide-tab","tab":"review"}}"#;
+    const CHANGES: &str = r#"{"value":"{}","then":{"kind":"show-panel","panel":"changes"}}"#;
+
+    #[derive(Clone, Copy, Debug)]
+    enum Meanwhile {
+        MovedToTheMainWindow,
+        ClosedTheWindow,
+    }
+
+    const LATE: [Meanwhile; 2] = [Meanwhile::MovedToTheMainWindow, Meanwhile::ClosedTheWindow];
+
+    fn answered_late(
+        cx: &mut TestAppContext,
+        (answer, meanwhile): (&str, Meanwhile),
+    ) -> Popped {
+        let mut popped = popped(cx, SYNCING);
+        popped.daemon.ok("POST", ACTION, answer);
+        popped.use_window();
+        popped.pip.simulate_keystrokes("secondary-9");
+        popped.use_main_window();
+        if matches!(meanwhile, Meanwhile::ClosedTheWindow) {
+            popped.close_window();
+        }
+        popped.drive();
+        popped
+    }
+
+    #[gpui::test]
+    fn a_late_tab_opens_beside_the_thread_of_the_window_that_asked(cx: &mut TestAppContext) {
+        for meanwhile in LATE {
+            let popped = answered_late(cx, (REVIEW, meanwhile));
+            assert_eq!(
+                popped.tabs_holding(GIT_REVIEW),
+                [popped.floated],
+                "{meanwhile:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn a_late_panel_shows_in_the_window_that_asked_or_the_one_its_tab_returned_to(
+        cx: &mut TestAppContext
+    ) {
+        let changes = sidebar::Mode::Extension(sidebar::ExtensionPanel::new("git", "changes"));
+        for meanwhile in LATE {
+            let popped = answered_late(cx, (CHANGES, meanwhile));
+            let seat = match meanwhile {
+                Meanwhile::MovedToTheMainWindow => Seat::Pinned(popped.floated),
+                Meanwhile::ClosedTheWindow => Seat::Main,
+            };
+            assert_eq!(popped.mode_of(seat), changes, "{meanwhile:?}");
+            let others = match meanwhile {
+                Meanwhile::MovedToTheMainWindow => popped.mode_of(Seat::Main),
+                Meanwhile::ClosedTheWindow => sidebar::Mode::Chats,
+            };
+            assert_ne!(others, changes, "{meanwhile:?}");
+        }
     }
 }

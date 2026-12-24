@@ -1,7 +1,6 @@
-use std::collections::HashMap;
-
 use layout::Layout;
 use protocol::{Lifecycle, PaneId};
+use webview::ParentWindow;
 
 use crate::catalog::{PaneLifecycle, Surface};
 use crate::error::Result;
@@ -9,6 +8,8 @@ use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 
 const WARM_PER_SURFACE: usize = 2;
+
+type Shelf = (Surface, Option<ParentWindow>);
 
 impl PaneHost {
     pub(crate) fn stamp_shown(&mut self) -> u64 {
@@ -27,26 +28,39 @@ impl PaneHost {
         &mut self,
         layout: &Layout,
     ) -> Result<()> {
-        let mut warm: Vec<(Surface, u64, PaneId)> = self
+        let mut outcome = Ok(());
+        for pane in self.crowded_out() {
+            let sent = self.send_lifecycle(&pane, Lifecycle::Destroy, layout);
+            outcome = outcome.and(sent).and(self.release_slot(&pane));
+        }
+        outcome
+    }
+
+    fn crowded_out(&self) -> Vec<PaneId> {
+        let warm: Vec<(Shelf, u64, &PaneId)> = self
             .panes
             .iter()
             .filter(|(_, runtime)| self.is_hidden_warm(runtime))
-            .filter_map(|(id, runtime)| Some((runtime.surface?, runtime.last_shown, id.clone())))
+            .filter_map(|(id, runtime)| Some((self.shelf_of(runtime)?, runtime.last_shown, id)))
             .collect();
-        warm.sort();
-        let mut kept: HashMap<Surface, usize> = HashMap::new();
-        let mut outcome = Ok(());
-        for (surface, _, pane) in warm.into_iter().rev() {
-            let count = kept.entry(surface).or_default();
-            *count += 1;
-            let over = *count > WARM_PER_SURFACE;
-            let sent = over.then(|| self.send_lifecycle(&pane, Lifecycle::Destroy, layout));
-            let released = over.then(|| self.release_slot(&pane));
-            outcome = outcome
-                .and(sent.unwrap_or(Ok(())))
-                .and(released.unwrap_or(Ok(())));
-        }
-        outcome
+        let newer = |shelf: &Shelf, shown: u64| {
+            let shared = warm.iter().filter(|(other, _, _)| other == shelf);
+            shared.filter(|(_, later, _)| *later > shown).count()
+        };
+        warm.iter()
+            .filter(|(shelf, shown, _)| newer(shelf, *shown) >= WARM_PER_SURFACE)
+            .map(|(_, _, id)| (*id).clone())
+            .collect()
+    }
+
+    fn shelf_of(
+        &self,
+        runtime: &PaneRuntime,
+    ) -> Option<Shelf> {
+        let surface = runtime.surface?;
+        let slot = runtime.slot.and_then(|slot| self.pool.get(slot));
+        let column = slot.filter(|_| surface == Surface::SidebarColumn);
+        Some((surface, column.map(|slot| slot.parent)))
     }
 
     fn is_hidden_warm(

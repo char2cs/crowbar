@@ -50,8 +50,9 @@ impl ShellView {
         }
         self.state
             .set_sidebar_ground(crossfaded_ground(&space, other.as_ref(), conditions));
-        if !source.is_held() {
-            self.sync(cx);
+        match self.pane_area.placement {
+            Some((window, _)) if source.is_held() => self.state.paint_sidebar_ground(window),
+            _ => self.sync(cx),
         }
         let blend = source.blend();
         self.theme_memory.applied = Some((source, themed, conditions));

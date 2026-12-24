@@ -8,7 +8,7 @@ use store::Outcome as DataOutcome;
 use ui::ToastKind;
 
 use crate::panes::strip::frozen::page_painted::PagePainted;
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+use crate::panes::surface::kinds::core::core_panes::chat_type;
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::ports::file::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
@@ -94,12 +94,9 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
-            DataOutcome::OpenChat { chat, project } => self.following_focus(cx, |this, cx| {
-                this.open_chat(chat_params(&chat), Some(&project), cx);
-            }),
-            DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => {
-                self.following_focus(cx, |this, cx| this.open_new_thread(&d, window, cx));
-            },
+            opened @ (DataOutcome::OpenChat { .. }
+            | DataOutcome::OpenDraft(_)
+            | DataOutcome::ComposeChat(_)) => self.open_told(opened, window, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),
@@ -119,7 +116,8 @@ impl ShellView {
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
-            | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
+            | DataOutcome::RevealFolder(_)
+            | DataOutcome::AskedFrom { .. }) => self.run_follow_up(followed, window, cx),
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)

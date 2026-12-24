@@ -25,6 +25,20 @@ pub(crate) enum After {
 }
 
 impl After {
+    pub(crate) fn asked_from(
+        self,
+        origin: crate::model::live::Origin,
+    ) -> Self {
+        match self {
+            Self::FollowUp(followed) => Self::FollowUp(followed.asked_from(origin)),
+            Self::Open { followed, opens } => Self::Open {
+                followed: followed.asked_from(origin),
+                opens,
+            },
+            other => other,
+        }
+    }
+
     pub(crate) fn open_chat(
         chat: &str,
         project: &str,

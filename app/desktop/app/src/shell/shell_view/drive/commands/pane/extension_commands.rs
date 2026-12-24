@@ -75,7 +75,7 @@ impl ShellView {
             self.data.chat_owned_folder(chat).map(|owned| owned.folder)
         });
         let target = ActionTarget {
-            space: Some(self.state.space()),
+            space: Some(self.space_of_seat(self.state.seat())),
             thread: followed,
             folder,
         };
@@ -92,7 +92,8 @@ impl ShellView {
         &self,
         command: &ExtensionCommand,
     ) -> String {
-        let Some(host) = self.host_of_space("") else {
+        let space = self.space_of_seat(self.state.seat());
+        let Some(host) = self.host_of_space(&space) else {
             return String::new();
         };
         let entries = self.ports.extensions.on(&host).entries();
@@ -119,9 +120,11 @@ impl ShellView {
         &self,
         command: &ExtensionCommand,
     ) {
+        let seat = self.state.seat();
+        let window = (self.follower_of(seat), &*self.space_of_seat(seat));
         if self
             .data
-            .run_extension_command(&command.extension, &command.id)
+            .run_extension_command(&command.extension, &command.id, window)
         {
             return;
         }
@@ -139,6 +142,7 @@ mod tests {
     use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::panes::surface::kinds::core::core_panes::{FOLDER_ID, folder_type};
+    use crate::shell::shell_view::pips::test_support::popped;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell, open_shell_to, panes_of, review_command, run_extension,
     };
@@ -242,5 +246,26 @@ mod tests {
             run_extension(&mut opened, &review_command());
             assert_eq!(count(&opened, GIT_REVIEW), reviews, "{when}");
         }
+    }
+
+    const ACTION: &str = "/v1/ext/git/action";
+    const SHORTCUT: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":"thread","keybinding":"mod+9"}]}]}"#;
+
+    #[gpui::test]
+    fn a_shortcut_runs_against_the_thread_of_the_window_it_was_pressed_in(cx: &mut TestAppContext) {
+        let mut popped = popped(cx, SHORTCUT);
+        popped.daemon.ok("POST", ACTION, r#"{"value":"{}"}"#);
+        popped.use_window();
+        popped.pip.simulate_keystrokes("secondary-9");
+        popped.drive();
+        popped.use_main_window();
+        popped.opened.window.simulate_keystrokes("secondary-9");
+        popped.drive();
+        let posted = popped.posted();
+        let threads: Vec<&str> = posted
+            .iter()
+            .filter_map(|body| body["threadId"].as_str())
+            .collect();
+        assert_eq!(threads, ["t2", "t1"]);
     }
 }

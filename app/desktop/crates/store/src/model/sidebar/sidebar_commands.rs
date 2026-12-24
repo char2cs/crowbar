@@ -18,6 +18,7 @@ use crate::model::live::Files;
 use crate::model::live::Fleet;
 use crate::model::live::Follower;
 use crate::model::live::Hub;
+use crate::model::live::Origin;
 use crate::model::live::OutcomeSink;
 use crate::model::live::PlanError;
 use crate::model::live::State;
@@ -110,7 +111,8 @@ impl SidebarCommands {
         &self,
         plan: Result<Plan, PlanError>,
     ) -> Result<(), Error> {
-        let plan = plan.map_err(Error::from)?;
+        let origin = self.hub.read(|state| Origin::of(state, self.follower));
+        let plan = plan.map_err(Error::from)?.asked_from(origin);
         let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.outcome));
         self.handle
             .spawn(async move { runner::run(&hub, plan, &outcome).await });

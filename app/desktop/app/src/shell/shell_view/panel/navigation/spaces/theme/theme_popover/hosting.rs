@@ -172,6 +172,7 @@ mod tests {
     use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::test_support::{
         Rig, mode_written, rig, spaces,
     };
+    use crate::shell::shell_view::test_support::{view_of, with_changes_panel};
 
     const ZEN_FLOOR: f64 = 0.3;
 
@@ -379,6 +380,42 @@ mod tests {
         rig.let_go(to);
         assert_ne!(rig.saved("a"), placed, "saved on release");
         assert!(rig.theme_pushes() > sent, "web panes follow");
+    }
+
+    fn background_of(
+        rig: &Rig,
+        view: webview::Id,
+    ) -> Option<webview::Color> {
+        let calls = rig.opened.mock.calls().into_iter().rev();
+        let mut painted = calls.filter_map(|call| match call {
+            webview::Call::Create { id, background, .. } if id == view => background,
+            webview::Call::SetBackground { id, color } if id == view => Some(color),
+            _ => None,
+        });
+        painted.next()
+    }
+
+    #[gpui::test]
+    fn a_sidebar_panel_s_page_takes_the_dragged_ground_before_the_release(cx: &mut TestAppContext) {
+        let (opened, panel) = with_changes_panel(cx);
+        let mut rig = Rig {
+            opened,
+            haptics: std::rc::Rc::default(),
+        };
+        let view = view_of(&mut rig.opened, &panel);
+        rig.edit_theme();
+        rig.place_a_dot();
+        let (placed, sent) = (background_of(&rig, view), rig.theme_pushes());
+        let (from, to) = (
+            rig.bounds("theme-primary").center(),
+            rig.in_field(60.0, 171.0),
+        );
+        rig.drag(from, to);
+        let dragged = background_of(&rig, view);
+        assert_ne!(dragged, placed, "the page follows the drag");
+        assert_eq!(rig.theme_pushes(), sent, "its tokens wait for the release");
+        rig.let_go(to);
+        assert_eq!(background_of(&rig, view), dragged, "and nothing jumps");
     }
 
     #[gpui::test]

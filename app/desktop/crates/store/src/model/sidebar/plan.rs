@@ -11,6 +11,7 @@ use daemonapi::Call;
 use sidebar::RowId;
 
 use crate::model::live::Intent;
+use crate::model::live::Origin;
 use crate::model::live::PendingRow;
 use crate::model::live::Surface;
 use crate::model::sidebar::plan::execution::outcome::after::After;
@@ -78,6 +79,15 @@ impl Plan {
         after: After,
     ) -> Self {
         self.after = after;
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn asked_from(
+        mut self,
+        origin: Origin,
+    ) -> Self {
+        self.after = self.after.asked_from(origin);
         self
     }
 

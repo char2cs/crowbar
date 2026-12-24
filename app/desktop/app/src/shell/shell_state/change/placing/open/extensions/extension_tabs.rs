@@ -60,7 +60,9 @@ impl ShellState {
         from: &PaneId,
         tab: &IdeTab,
     ) -> Option<TabContext> {
-        let context = tab_context(self.history.layout(), self.showing(), from);
+        let layout = self.history.layout();
+        let holding = layout.tab_of(from).or_else(|| self.showing());
+        let context = tab_context(layout, holding, from);
         let offered = context.filter(|context| tab.offer.admits(context.offer));
         if offered.is_none() {
             tracing::info!(tab = %tab.id, "the extension tab is not offered here");

@@ -19,17 +19,18 @@ impl Store {
         &self,
         follower: Follower,
         chat: Option<&str>,
-    ) {
+    ) -> bool {
         let chat = chat.map(str::to_owned);
         if !self
             .hub
             .edit_view(|state| state.panels.follow(follower, chat))
         {
-            return;
+            return false;
         }
         self.fleet.steer(None, StreamControl::FollowScopes);
         let wiring = (&self.commands.handle, &self.commands.outcome);
         panel_loader::followed_ask::ask_for(&self.hub, follower, wiring);
+        true
     }
 }
 

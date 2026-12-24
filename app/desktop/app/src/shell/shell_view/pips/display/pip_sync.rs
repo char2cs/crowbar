@@ -51,12 +51,16 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let layout = self.state.layout();
+        let mut turned = false;
         for (tab, pip) in &self.pane_area.pips.0 {
             let shown = layout.tab(*tab);
             let chat = shown.and_then(|shown| chat_of_tab(layout, shown));
-            self.data.follow(pip.follower, chat.as_deref());
+            turned |= self.data.follow(pip.follower, chat.as_deref());
             let active = shown.and_then(|shown| active_file_of(layout, shown));
             pip.show((shown.cloned(), active), cx);
+        }
+        if turned {
+            self.follow_panel_status();
         }
     }
 
@@ -79,7 +83,7 @@ impl ShellView {
         let view = pip.layout.read(cx);
         let mut visible =
             visible_panes(view.holes(local_of(area)), area, |at| view.header_room(at));
-        visible.extend(panel_pane(&pip.sidebar, cx));
+        visible.extend(panel_pane(&pip.sidebar, Some(tab.0), cx));
         let layout = self.state.layout();
         let webviews = &self.source.native().settings().webviews;
         visible.extend(webviews.visible_in(layout, layout.tab(tab)));
@@ -143,7 +147,7 @@ mod tests {
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::pips::test_support::{
-        FLOATING, MAIN, float, tabs, with_two_tabs,
+        FLOATING, MAIN, Popped, float, panel_of, popped, tabs, with_two_tabs,
     };
     use crate::shell::shell_view::test_support::{Opened, tab_of, view_of, with_changes_panel};
     use crate::system::test_support::{GIT_REVIEW, open_chat};
@@ -213,7 +217,9 @@ mod tests {
             open_changes_in((shell, tab), window, cx);
         });
         pip.run_until_parked();
-        assert_eq!(parent_of_view(&opened, view), Some(FLOATING));
+        let own = view_of(&mut opened, &panel_of(&panel, tab));
+        assert_eq!(parent_of_view(&opened, own), Some(FLOATING));
+        assert_ne!(own, view, "a page of its own");
     }
 
     fn page_says(
@@ -252,7 +258,7 @@ mod tests {
             open_changes_in((shell, tab), window, cx);
         });
         pip.run_until_parked();
-        (opened, panel, tab)
+        (opened, panel_of(&panel, tab), tab)
     }
 
     fn review_of_tab(
@@ -288,5 +294,49 @@ mod tests {
         });
         page_says(&mut opened, (&panel, protocol::encode(&open).unwrap()));
         assert_eq!(review_of_tab(&opened, tab).as_deref(), Some("t1"));
+    }
+
+    const CHANGES: &str = r#"{"extensions":[{"id":"git","name":"Git","sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#;
+
+    fn both_showing_changes(cx: &mut TestAppContext) -> Popped {
+        let mut popped = popped(cx, CHANGES);
+        popped.use_window();
+        popped
+            .pip
+            .simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+        popped.choose_changes(Seat::Pinned(popped.floated));
+        popped.use_main_window();
+        popped.choose_changes(Seat::Main);
+        popped
+    }
+
+    fn parents(popped: &Popped) -> Vec<webview::ParentWindow> {
+        popped
+            .panel_pages()
+            .into_iter()
+            .map(|(_, parent)| parent)
+            .collect()
+    }
+
+    #[gpui::test]
+    fn each_window_keeps_its_own_page_of_a_panel_while_both_show_it(cx: &mut TestAppContext) {
+        let mut popped = both_showing_changes(cx);
+        assert_eq!(parents(&popped), [MAIN, FLOATING]);
+        let shown = popped.panel_pages();
+        popped.use_window();
+        popped.use_main_window();
+        assert_eq!(
+            popped.panel_pages(),
+            shown,
+            "nothing reloads as the keyboard moves"
+        );
+    }
+
+    #[gpui::test]
+    fn a_window_that_closes_takes_its_page_and_leaves_the_main_window_s(cx: &mut TestAppContext) {
+        let mut popped = both_showing_changes(cx);
+        let main = popped.panel_pages()[0];
+        popped.close_window();
+        assert_eq!(popped.panel_pages(), [main]);
     }
 }

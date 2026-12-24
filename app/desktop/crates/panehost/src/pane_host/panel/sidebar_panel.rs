@@ -2,11 +2,12 @@ use std::collections::BTreeMap;
 
 use layout::{Layout, PaneInstance};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
+use webview::ParentWindow;
 
 use crate::catalog::{Multiplicity, PaneKind, PaneLifecycle, PaneType, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::reconcile::VisiblePane;
+use crate::pane_host::reconcile::LayoutSnapshot;
 
 pub(crate) const THREAD_ID: &str = "threadId";
 pub(crate) const FOLDER_ID: &str = "folderId";
@@ -18,14 +19,17 @@ pub struct SidebarPanel {
     pub entry: String,
     pub thread_id: Option<String>,
     pub folder_id: Option<String>,
+    pub window: Option<u64>,
 }
 
 impl SidebarPanel {
     pub(crate) fn pane_id(&self) -> Result<PaneId> {
-        Ok(PaneId::new(format!(
-            "sidebar:{}.{}",
-            self.extension, self.panel
-        ))?)
+        let page = format!("sidebar:{}.{}", self.extension, self.panel);
+        let owned = self
+            .window
+            .map(|window| format!("{page}:{window}"))
+            .unwrap_or(page);
+        Ok(PaneId::new(owned)?)
     }
 
     fn pane_type(&self) -> Result<PaneType> {
@@ -80,14 +84,23 @@ impl PaneHost {
         self.panels.contains_key(pane)
     }
 
-    pub(crate) fn host_panels<'a>(
+    pub fn panel_ids(&self) -> impl Iterator<Item = &PaneId> {
+        self.panels.keys()
+    }
+
+    pub(crate) fn host_panels(
         &mut self,
-        visible: impl Iterator<Item = &'a VisiblePane>,
+        snapshot: &LayoutSnapshot<'_>,
     ) -> Result<()> {
-        let panes = &self.panes;
-        self.panels
-            .retain(|id, _| panes.get(id).is_some_and(|runtime| runtime.slot.is_some()));
-        visible
+        let open: Vec<ParentWindow> = snapshot.windows().map(|window| window.parent).collect();
+        let (panes, pool) = (&self.panes, &self.pool);
+        self.panels.retain(|id, _| {
+            let held = panes.get(id).and_then(|runtime| runtime.slot);
+            let slot = held.and_then(|slot| pool.get(slot));
+            slot.is_some_and(|slot| open.contains(&slot.parent))
+        });
+        snapshot
+            .shown()
             .filter_map(|shown| shown.panel.as_ref())
             .try_for_each(|panel| self.host_panel(panel))
     }
@@ -113,8 +126,10 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use crate::pane_host::reconcile::PaneDisplay;
-    use crate::test_support::{fixture, last_lifecycle, lifecycle_events, register};
+    use crate::pane_host::reconcile::{Keyboard, PaneDisplay, PaneWindow, VisiblePane};
+    use crate::test_support::{
+        Fixture, WINDOW, bounds, fixture, last_lifecycle, lifecycle_events, register,
+    };
 
     const PANE: &str = "sidebar:git.changes";
     const TYPE: &str = "ext.git.changes";
@@ -136,6 +151,7 @@ mod tests {
             entry: "ui/changes.html".into(),
             thread_id: thread.map(Into::into),
             folder_id: folder.map(Into::into),
+            window: None,
         }
     }
 
@@ -215,7 +231,7 @@ mod tests {
     }
 
     fn sync_hosted(
-        f: &mut crate::test_support::Fixture,
+        f: &mut Fixture,
         seen: &mut Vec<String>,
         panel: Option<SidebarPanel>,
     ) {
@@ -232,7 +248,7 @@ mod tests {
         seen.push(name);
     }
 
-    fn play(syncs: Vec<Option<SidebarPanel>>) -> crate::test_support::Fixture {
+    fn play(syncs: Vec<Option<SidebarPanel>>) -> Fixture {
         let mut f = fixture();
         let mut seen = Vec::new();
         for panel in syncs {
@@ -275,5 +291,56 @@ mod tests {
             f.host.display(&PaneId::new(PANE).unwrap()),
             PaneDisplay::Web
         );
+    }
+
+    const POPPED: ParentWindow = ParentWindow::X11(2);
+
+    fn column(
+        parent: ParentWindow,
+        panel: Option<SidebarPanel>,
+    ) -> PaneWindow {
+        let shown = panel.map(|panel| {
+            VisiblePane::sidebar(panel, bounds(), webview::Corners::default()).unwrap()
+        });
+        PaneWindow::new(parent, shown.into_iter().collect())
+    }
+
+    fn popped(panel: &str) -> SidebarPanel {
+        SidebarPanel {
+            window: Some(7),
+            ..named(panel)
+        }
+    }
+
+    fn show_both(
+        f: &mut Fixture,
+        (main, pip): (&str, &str),
+    ) {
+        let windows = vec![
+            column(WINDOW, Some(named(main))),
+            column(POPPED, Some(popped(pip))),
+        ];
+        f.sync_windows(&[], windows, (None, Keyboard::Pane));
+        for (panel, suffix) in [(main, ""), (pip, ":7")] {
+            register(
+                f,
+                &format!("sidebar:git.{panel}{suffix}"),
+                &format!("ext.git.{panel}"),
+            );
+        }
+    }
+
+    const SHOWN: [(&str, &str); 3] = [("a", "a"), ("b", "b"), ("c", "b")];
+
+    #[test]
+    fn each_window_keeps_its_own_hidden_pages_and_loses_them_all_when_it_closes() {
+        let mut f = fixture();
+        for panels in SHOWN {
+            show_both(&mut f, panels);
+        }
+        assert_eq!(f.host.web_view_count(), 5, "three in main, two popped out");
+        let main = column(WINDOW, Some(named("c")));
+        f.sync_windows(&[], vec![main], (None, Keyboard::Pane));
+        assert_eq!(f.host.web_view_count(), 3, "the closed window's are gone");
     }
 }

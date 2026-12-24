@@ -23,6 +23,7 @@ pub(crate) use panel_loader::{
     DocumentBody, FileTarget, ReloadTarget, load_all, load_directory, tree_path,
 };
 pub use results::draft_thread::DraftThread;
+pub use results::origin::Origin;
 pub use results::outcome::{Outcome, OutcomeSink};
 pub(crate) use results::plan_error::PlanError;
 pub use state::ChangeSignal;

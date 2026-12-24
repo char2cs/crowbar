@@ -1,8 +1,5 @@
-use std::collections::BTreeSet;
-
 use layout::{Command, Layout, Tab, TabId};
 use panehost::PaneWindow;
-use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
 
@@ -109,29 +106,9 @@ impl ShellState {
     }
 }
 
-pub(crate) fn one_window_per_panel(
-    key: &PaneWindow,
-    others: &mut [PaneWindow],
-) {
-    let mut taken: BTreeSet<PaneId> = panels_of(key).collect();
-    for window in others {
-        window
-            .visible
-            .retain(|shown| shown.panel.is_none() || !taken.contains(&shown.pane));
-        taken.extend(panels_of(window));
-    }
-}
-
-fn panels_of(window: &PaneWindow) -> impl Iterator<Item = PaneId> + '_ {
-    let panels = window.visible.iter().filter(|shown| shown.panel.is_some());
-    panels.map(|shown| shown.pane.clone())
-}
-
 #[cfg(test)]
 mod tests {
     use layout::{Command, Tab};
-
-    use panehost::VisiblePane;
 
     use super::*;
     use crate::system::test_support::{ShellRig, open_chat, shell_rig};
@@ -222,30 +199,5 @@ mod tests {
             assert!(rig.shell.take_revealed().is_empty(), "{}: once", case.name);
             assert_eq!(rig.shell.seat(), seat_of(case.seat), "{}", case.name);
         }
-    }
-
-    fn showing_a_panel() -> PaneWindow {
-        let slot = panehost::SidebarPanel {
-            extension: "git".into(),
-            panel: "changes".into(),
-            entry: "ui/changes.html".into(),
-            thread_id: None,
-            folder_id: None,
-        };
-        let bounds = webview::Bounds {
-            x: 0.0,
-            y: 0.0,
-            width: 1.0,
-            height: 1.0,
-        };
-        let shown = VisiblePane::sidebar(slot, bounds, webview::Corners::default()).unwrap();
-        PaneWindow::new(webview::ParentWindow::X11(1), vec![shown])
-    }
-
-    #[test]
-    fn a_panel_two_windows_list_is_shown_by_the_one_with_the_keyboard_only() {
-        let mut others = [showing_a_panel()];
-        one_window_per_panel(&showing_a_panel(), &mut others);
-        assert_eq!(others[0].visible, []);
     }
 }

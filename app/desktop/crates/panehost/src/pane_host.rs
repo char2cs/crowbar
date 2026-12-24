@@ -180,7 +180,7 @@ impl PaneHost {
         let mut failures = Failures::default();
         failures.note(self.host_ide_tabs());
         failures.note(self.host_views());
-        failures.note(self.host_panels(snapshot.shown()));
+        failures.note(self.host_panels(snapshot));
         failures.note(self.host_read_only(snapshot));
         failures.note(self.host_modals(snapshot.shown()));
         self.retire_removed(snapshot, &mut failures);

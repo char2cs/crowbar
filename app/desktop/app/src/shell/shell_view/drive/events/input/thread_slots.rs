@@ -160,7 +160,11 @@ impl ShellView {
         action: &SlotAction,
     ) -> bool {
         let thread = panes.iter().find(|(shown, _)| shown == pane);
-        thread.is_some_and(|(_, thread)| self.data.run_slot_action((pane.as_str(), thread), action))
+        let window = self.follower_of(self.seat_of_pane(pane));
+        thread.is_some_and(|(_, thread)| {
+            let asked = (pane.as_str(), thread.as_str(), window);
+            self.data.run_slot_action(asked, action)
+        })
     }
 }
 
