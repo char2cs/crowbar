@@ -179,6 +179,13 @@ func (idle) ReconcileRepo(
 	return nil
 }
 
+func (idle) Refresh(
+	space string,
+	key string,
+) error {
+	return nil
+}
+
 func (idle) Warn(message string) {}
 
 func newWorld() *world {

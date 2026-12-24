@@ -1,6 +1,6 @@
-package actionview
+package prompt
 
-type DirectoryInput struct {
+type Directory struct {
 	Title  string `json:"title"`
 	Submit string `json:"submit"`
 }

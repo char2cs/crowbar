@@ -2,6 +2,7 @@ package contribution
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model/actionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/actionview/prompt"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -85,8 +86,8 @@ func actionViewOf(
 		Hold: action.Hold, Retry: action.Retry, Opens: opensViewOf(action.Opens),
 	}
 	if action.Input != nil {
-		directory := actionview.DirectoryInput(*action.Input)
-		view.Input = &actionview.Input{Directory: &directory}
+		directory := prompt.Directory(*action.Input)
+		view.Input = &prompt.Input{Directory: &directory}
 	}
 	if action.Confirm != nil {
 		confirm := actionview.Confirm(*action.Confirm)

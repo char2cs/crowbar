@@ -4,9 +4,10 @@ use crate::extensions::SidebarPanelView;
 use crate::model::live::State;
 use crate::model::live::thread_folder::owned_folder;
 use crate::model::sidebar::reads::file::files;
+use crate::model::sidebar::reads::shown;
 
 pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
-    let Some(slot) = files::host_of_followed(state) else {
+    let Some(slot) = files::host_of_followed(state).or_else(|| shown(state)) else {
         return Vec::new();
     };
     let listed = SidebarPanelView::listed(&slot.extensions.rows(), &slot.extensions.entries());
@@ -40,11 +41,17 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    #[test]
-    fn nothing_followed_means_no_ids_and_no_extension_means_no_panel() {
-        let (state, _) = state();
-        assert_eq!(panel_context(&state), PanelContext::default());
-        assert_eq!(panels(&state), []);
+    fn titles(state: &State) -> Vec<String> {
+        assert_eq!(panel_context(state), PanelContext::default());
+        panels(state).into_iter().map(|entry| entry.title).collect()
+    }
+
+    #[tokio::test]
+    async fn the_shown_host_lists_its_panels_before_any_thread_is_open() {
+        let (with_git, extensions) = crate::test_support::git_owned_state();
+        extensions.connect().await.unwrap();
+        assert_eq!(titles(&with_git), ["Changes"]);
+        assert_eq!(titles(&state().0), [""; 0]);
     }
 
     #[test]
