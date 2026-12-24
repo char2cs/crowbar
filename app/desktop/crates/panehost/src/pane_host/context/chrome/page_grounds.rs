@@ -2,17 +2,17 @@ use webview::Color;
 
 use crate::catalog::Surface;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PageGrounds {
-    pub pane: Color,
-    pub sidebar: Color,
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PageGrounds {
+    pub(crate) pane: Option<Color>,
+    pub(crate) sidebar: Option<Color>,
 }
 
 impl PageGrounds {
     pub(crate) fn behind(
         self,
         surface: Option<Surface>,
-    ) -> Color {
+    ) -> Option<Color> {
         match surface {
             Some(Surface::SidebarColumn) => self.sidebar,
             Some(Surface::IdeTab | Surface::View) | None => self.pane,
@@ -48,11 +48,11 @@ mod tests {
     #[test]
     fn only_a_page_of_the_sidebar_column_stands_on_the_sidebar_s_ground() {
         let grounds = PageGrounds {
-            pane: PANE,
-            sidebar: SIDEBAR,
+            pane: Some(PANE),
+            sidebar: Some(SIDEBAR),
         };
         for (surface, color) in CASES {
-            assert_eq!(grounds.behind(surface), color, "{surface:?}");
+            assert_eq!(grounds.behind(surface), Some(color), "{surface:?}");
         }
     }
 }

@@ -26,7 +26,7 @@ pub(crate) struct Factory {
     gate: Arc<Gate>,
     dropped: DroppedFiles,
     next: Cell<u64>,
-    grounds: Cell<Option<PageGrounds>>,
+    grounds: Cell<PageGrounds>,
 }
 
 impl Factory {
@@ -42,15 +42,19 @@ impl Factory {
             gate,
             dropped,
             next: Cell::new(0),
-            grounds: Cell::new(None),
+            grounds: Cell::default(),
         }
     }
 
-    pub(crate) fn set_background(
+    pub(crate) fn grounds(&self) -> PageGrounds {
+        self.grounds.get()
+    }
+
+    pub(crate) fn set_grounds(
         &self,
         grounds: PageGrounds,
-    ) -> bool {
-        self.grounds.replace(Some(grounds)) != Some(grounds)
+    ) -> PageGrounds {
+        self.grounds.replace(grounds)
     }
 
     pub(crate) fn clear_browsing_data(&self) -> webview::Result<()> {
@@ -135,7 +139,7 @@ impl Factory {
             bounds,
             kind,
             visibility: Visibility::Hidden,
-            background: self.grounds.get().map(|grounds| grounds.behind(surface)),
+            background: self.grounds.get().behind(surface),
             initialization_script: Some(bootstrap_script(
                 &self.config.scheme,
                 &self.config.host,
@@ -270,9 +274,9 @@ mod tests {
     fn a_pane_view_is_born_in_the_surface_colour_and_a_browser_view_keeps_the_engine_default() {
         let mock = Rc::new(MockPlatform::default());
         let (factory, _inbox) = factory(&mock);
-        factory.set_background(PageGrounds {
-            pane: SURFACE,
-            sidebar: SURFACE,
+        factory.set_grounds(PageGrounds {
+            pane: Some(SURFACE),
+            sidebar: None,
         });
         factory.create(request()).unwrap();
         let mut browser = request();

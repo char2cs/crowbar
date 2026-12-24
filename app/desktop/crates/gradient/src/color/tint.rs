@@ -7,6 +7,7 @@ use crate::paint::backdrop::{Conditions, Scheme, Strength};
 use crate::theme::space_theme::SpaceTheme;
 use ground::Ground;
 use painted::Painted;
+pub use painted::behind_sidebar;
 
 const MOSS: Rgb = Rgb::new(96, 108, 56);
 const LIGHT_SOLID: Rgb = Rgb::new(240, 240, 244);

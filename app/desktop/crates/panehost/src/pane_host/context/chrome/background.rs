@@ -1,3 +1,5 @@
+use webview::Color;
+
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::chrome::page_grounds::PageGrounds;
@@ -5,23 +7,47 @@ use crate::pane_host::context::chrome::page_grounds::PageGrounds;
 impl PaneHost {
     pub fn set_background(
         &mut self,
+        color: Color,
+    ) -> Result<()> {
+        let grounds = PageGrounds {
+            pane: Some(color),
+            ..self.factory.grounds()
+        };
+        self.paint(grounds)
+    }
+
+    pub fn set_sidebar_background(
+        &mut self,
+        color: Color,
+    ) -> Result<()> {
+        let grounds = PageGrounds {
+            sidebar: Some(color),
+            ..self.factory.grounds()
+        };
+        self.paint(grounds)
+    }
+
+    fn paint(
+        &mut self,
         grounds: PageGrounds,
     ) -> Result<()> {
-        if !self.factory.set_background(grounds) {
-            return Ok(());
-        }
-        self.panes
-            .values()
-            .filter_map(|runtime| Some((self.pool.get(runtime.slot?)?, runtime.surface)))
+        let held = self.factory.set_grounds(grounds);
+        let views = self.panes.values().filter_map(|runtime| {
+            let slot = self.pool.get(runtime.slot?)?;
+            Some((slot, runtime.surface))
+        });
+        views
             .filter(|(slot, _)| slot.kind != webview::Kind::Browser)
-            .try_for_each(|(slot, surface)| slot.handle.set_background(grounds.behind(surface)))?;
+            .filter(|(_, surface)| grounds.behind(*surface) != held.behind(*surface))
+            .filter_map(|(slot, surface)| Some((slot, grounds.behind(surface)?)))
+            .try_for_each(|(slot, color)| slot.handle.set_background(color))?;
         Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use webview::{Call, Color};
+    use webview::Call;
 
     use super::*;
     use crate::pane_host::panel::sidebar_panel::SidebarPanel;
@@ -39,11 +65,6 @@ mod tests {
         green: 20,
         blue: 20,
         alpha: 255,
-    };
-
-    const GROUNDS: PageGrounds = PageGrounds {
-        pane: SURFACE,
-        sidebar: COLUMN,
     };
 
     fn panel() -> SidebarPanel {
@@ -70,16 +91,18 @@ mod tests {
     #[test]
     fn a_sidebar_panel_s_view_is_born_in_the_colour_of_the_column() {
         let mut f = fixture();
-        f.host.set_background(GROUNDS).unwrap();
+        f.host.set_background(SURFACE).unwrap();
+        f.host.set_sidebar_background(COLUMN).unwrap();
         f.sync_panel(Some(panel()));
         assert_eq!(born(&f), vec![Some(COLUMN)]);
     }
 
     #[test]
-    fn a_theme_change_paints_a_live_sidebar_panel_in_the_colour_of_the_column() {
+    fn a_live_sidebar_panel_is_repainted_only_by_the_column_s_colour() {
         let mut f = fixture();
         f.sync_panel(Some(panel()));
-        f.host.set_background(GROUNDS).unwrap();
+        f.host.set_background(SURFACE).unwrap();
+        f.host.set_sidebar_background(COLUMN).unwrap();
         assert_eq!(backgrounds(&f), vec![COLUMN]);
     }
 
@@ -98,15 +121,15 @@ mod tests {
     fn a_theme_change_recolours_the_views_that_already_exist() {
         let mut f = fixture();
         f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        f.host.set_background(GROUNDS).unwrap();
-        f.host.set_background(GROUNDS).unwrap();
+        f.host.set_background(SURFACE).unwrap();
+        f.host.set_background(SURFACE).unwrap();
         assert_eq!(backgrounds(&f), vec![SURFACE], "the one live view, once");
     }
 
     #[test]
     fn a_view_created_after_the_theme_is_known_is_born_in_its_colour() {
         let mut f = fixture();
-        f.host.set_background(GROUNDS).unwrap();
+        f.host.set_background(SURFACE).unwrap();
         f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
         assert!(
             matches!(

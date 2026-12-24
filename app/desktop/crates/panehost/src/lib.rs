@@ -14,8 +14,8 @@ pub use error::{Error, Result};
 pub use pane_host::slot::{Config, HostEvent, Inbound, IpcMessage};
 pub use pane_host::{
     BrowseAction, Covered, ExtensionEvent, FrozenPage, Keyboard, LayoutSnapshot, ModalPage,
-    Overlays, PageGrounds, PageNotice, PaneDisplay, PaneHost, PaneKinds, SidebarPanel, SyncReport,
-    Ticket, VisiblePane,
+    Overlays, PageNotice, PaneDisplay, PaneHost, PaneKinds, SidebarPanel, SyncReport, Ticket,
+    VisiblePane,
 };
 pub use protocol::PaneOrigin;
 pub use scheme::{
