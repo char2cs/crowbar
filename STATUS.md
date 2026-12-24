@@ -1,5 +1,5 @@
 WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnect
-2026-12-24T16:46:15Z
+2026-12-24T16:50:29Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -9,5 +9,6 @@ WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnec
 | 4 | S2 | A plain browser has no chat list, settings or thread switching; "Choose a chat" does nothing. Same on develop | the web client is the phone shell, whose drawer is native only | open, owner decision (would be a redesign) |
 | 5 | S3 | Discarding a worktree with uncommitted work shows an error toast "git.discard failed / work-at-risk …" beside the confirm dialog | the engine records the expected refusal as a failed operation | belongs to engine |
 | 6 | S3 | Phone IDE offers "New Browser" on web/phone where no browser can load. Same on develop | features/panes new-tab view | belongs to panes |
+| 7 | S2 | Phone app relaunch forgets folded rows, the chosen host and each host's last space | their persistence was deleted with the old web sidebar | fixed 9bce9b990 |
 
 Phone app emulation: chromium with a fake native bridge. WebKit is not installed here and was not run.
