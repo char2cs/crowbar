@@ -1,2 +1,2 @@
-WORKING independent review and end-to-end flows
-2026-12-24T15:57:08Z
+WORKING review finding: desktop caps page replies at 256 KiB, paging the image reads
+2026-12-24T16:02:44Z
