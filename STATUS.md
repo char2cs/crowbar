@@ -1,5 +1,5 @@
-WORKING full checks on 0cda0d2ee and independent review
-2026-12-24T17:00:09Z
+WORKING full checks on 007207225 and re-review
+2026-12-24T17:06:03Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ WORKING full checks on 0cda0d2ee and independent review
 | 7 | S2 | Phone app relaunch forgets folded rows, the chosen host and each host's last space | their persistence was deleted with the old web sidebar | fixed 9bce9b990 |
 | 8 | S3 | Long right-to-left names in the phone drawer lose their first words instead of their last | row label has no text direction (components/sidebar/row) | belongs to sidebar components |
 | 9 | S3 | A new branch thread logs a failed request (409 slash-catalog) | asked before the worktree is ready | belongs to chat/engine |
-| 10 | S2 | Tapping a link in a chat on the phone app does nothing. Same on develop | the panes threw instead of navigating; the app's guard hands navigations to the system | fixed eab8472c2 (not tried on a device) |
+| 10 | S2 | Tapping a link in a chat on the phone app does nothing. Same on develop | the panes cannot open it, and the app's navigation guard uses an opener call that does not work on iOS (app/mobile src-tauri/src/app/navigation.rs) | now shows why (fb83fd8ed); opening belongs to app/mobile |
 | 11 | S1 | Text typed for a new thread is gone after switching chats or reload. Same on develop | every New thread mints a new draft id | open, owner decision: keep one draft per target? |
 | 12 | S2 | Sent attachments in replies show delete and reorder buttons on touch, and delete works. Same code on develop | attachment controls not gated on read-only (features/agent/composer/plate) | belongs to chat |
 | 13 | S3 | A half-answered question is lost when switching chats | card state is local (features/agent/composer/choice) | belongs to chat |
