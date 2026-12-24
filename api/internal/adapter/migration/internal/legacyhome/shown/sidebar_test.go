@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/shown"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -372,4 +373,40 @@ func TestArrange_RanksALooseFolderInItsHome(t *testing.T) {
 	_, orders := placedAt(facts)
 
 	assert.Equal(t, []int{0, 1}, []int{orders["loose"], orders["thread"]})
+}
+
+func TestArrange_KeepsAChatWithNoCheckoutInItsRepository(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true}},
+		Repos:      []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Chats: []tree.Chat{
+			{ID: "mainowner", Workspace: "main"},
+			{ID: "underowner", Placement: tree.Placement{ParentID: "mainowner"}},
+			{ID: "onrepo", Placement: tree.Placement{ParentID: "repo"}},
+		},
+	}, map[string]string{"mainowner": "main"})
+
+	for _, c := range facts.Chats[1:] {
+		assert.Equal(t, []string{"main", ""}, []string{c.Workspace, c.Placement.ParentID}, c.ID)
+	}
+}
+
+func TestArrange_AdoptsALooseFolderIntoTheSameHomeEveryTime(t *testing.T) {
+	t.Parallel()
+	for range 64 {
+		facts := arrange(snapshot.Home{
+			Workspaces: []legacy.Workspace{
+				{ID: "second", ProjectID: "b", Kind: legacy.KindHome},
+				{ID: "first", ProjectID: "a", Kind: legacy.KindHome},
+			},
+			Folders: []tree.Folder{{ID: "loose"}},
+			Nodes:   []tree.Node{{ID: "loose"}},
+			Chats:   []tree.Chat{{ID: "thread", Workspace: "first"}},
+		}, nil)
+
+		_, orders := placedAt(facts)
+
+		require.Equal(t, []int{0, 1}, []int{orders["loose"], orders["thread"]})
+	}
 }

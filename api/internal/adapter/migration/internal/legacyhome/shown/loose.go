@@ -1,6 +1,7 @@
 package shown
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -77,9 +78,17 @@ func (s sidebar) oldestHome() (
 ) {
 	var oldest legacy.Workspace
 	for _, w := range s.workspaces {
-		if w.Kind == legacy.KindHome && (oldest.ID == "" || w.CreatedAt.Before(oldest.CreatedAt)) {
+		if w.Kind == legacy.KindHome && (oldest.ID == "" || older(w, oldest)) {
 			oldest = w
 		}
 	}
 	return oldest.ID
+}
+
+func older(
+	candidate legacy.Workspace,
+	current legacy.Workspace,
+) bool {
+	age := candidate.CreatedAt.Compare(current.CreatedAt)
+	return cmp.Or(age, cmp.Compare(candidate.ProjectID, current.ProjectID)) < 0
 }
