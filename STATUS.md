@@ -1,5 +1,5 @@
 WORKING final checks
-2026-12-24T17:10:05Z
+2026-12-24T17:25:37Z
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
 | 1 | S2 | Queued follow-ups are not sent after their chat tab is closed (texts are kept as stashed prompts) | the chat page owns the queue; closing the tab destroys the page | open; needs app/desktop or a daemon-side queue |
