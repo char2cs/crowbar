@@ -13,6 +13,7 @@ vi.mock('@/review/pane/branch-review-pane', () => ({
 
 interface SentFrame {
   kind: string
+  id?: number
   method?: string
   params?: unknown
   state?: unknown
@@ -36,6 +37,12 @@ function mountFrame(params: Record<string, string>, state?: unknown) {
   )
 }
 
+function answer(method: string, result: unknown) {
+  for (const frame of sent.filter((asked) => asked.method === method)) {
+    channel.onmessage?.(JSON.stringify({ sdk: 1, kind: 'response', id: frame.id, result }))
+  }
+}
+
 const open = (hash: string) => render(<StrictMode>{pageFromHash(hash)}</StrictMode>)
 const ofKind = (kind: string) => sent.filter((frame) => frame.kind === kind)
 
@@ -57,13 +64,17 @@ describe('a git page', () => {
   it.each([
     ['#discard', { dropBranch: false }],
     ['#remove-repo', {}],
-  ])('asks nothing on %s until the shell has mounted it', (hash, params) => {
+  ])('asks nothing on %s until the shell has mounted it', async (hash, params) => {
     open(hash)
     expect(ofKind('request')).toEqual([])
     expect(screen.queryByRole('button')).toBeNull()
 
     act(() => mountFrame({ folder: 'f-1' }))
-    if (hash === '#remove-repo') act(() => screen.getByText('Delete repository').click())
+    if (hash === '#remove-repo') {
+      act(() => answer('git.folder-label', 'billing'))
+      await screen.findByText('Repository “billing”')
+      act(() => screen.getByText('Delete repository').click())
+    }
 
     expect(ofKind('request')).toContainEqual(
       expect.objectContaining({ method: 'git.work-at-risk', params }),
