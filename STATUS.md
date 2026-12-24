@@ -1,5 +1,5 @@
 QUESTION (c) how to return the removal notice (see below); working on (d) proof and (k)
-2026-12-24 20:03 UTC
+2026-12-24 20:06 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ QUESTION (c) how to return the removal notice (see below); working on (d) proof 
 | c | a failed keyring purge blocked the removal | 143cb7d45, c12e95905 | vault_test.go, install_test.go, approval_book_test.go | removal succeeds; notice only logged until the QUESTION below is answered |
 | d | sibling deletions handled concurrently; a removed folder never re-checked the thread | 92cc8ce78 | thread_test.go, reprovision_test.go | fixed; real-git proof running |
 | e | start failure detail and the not-connected notice printed the error chain | e2a57c9fb | detail_test.go, transporting_test.go | done |
-| k | | | | open (from lead note) |
+| k | Expire had no production caller; the operation expiry timer now runs it | f837718c3 | repository_test.go | done |
 | f | | | | open |
 | g | | | | open |
 | h | | | | open |
