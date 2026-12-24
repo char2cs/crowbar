@@ -5,6 +5,11 @@ import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import {
+  createPromptStash,
+  savePromptStashes,
+} from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
+import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import * as reads from '@/features/agent/api/chat/agent-chat-reads'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
@@ -405,6 +410,79 @@ describe('AgentChatView typing with nothing focused', () => {
     act(() => (document.activeElement as HTMLElement | null)?.blur())
     fireEvent.keyDown(document.body, { key: 'h' })
     expect(markdown()).toBe('')
+  })
+})
+
+describe('AgentChatView mod+s while a turn runs', () => {
+  const held = (...words: string[]) =>
+    savePromptStashes(
+      promptStashRegistry,
+      'w1',
+      'c1',
+      words.map((word) => createPromptStash(word, { id: word })!),
+    )
+  const running = async (...words: string[]) => {
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])
+    held(...words)
+    draw('c1')
+    await focusBox()
+  }
+  const stashChord = async () => {
+    const chat = await focusBox()
+    await act(async () => void fireEvent.keyDown(chat, { key: 's', ctrlKey: true }))
+  }
+  const picker = () => screen.queryByRole('menu', { name: 'Stashed prompts' })
+  const entry = (name: RegExp) => screen.getByRole('menuitem', { name })
+
+  it('restores the only stash into the message, which keeps the keyboard', async () => {
+    await running('one')
+
+    await stashChord()
+
+    expect(picker()).toBeNull()
+    expect(markdown()).toBe('one')
+    expect(box()).toHaveFocus()
+  })
+
+  it('hands the keyboard back to the message when Escape closes the picker', async () => {
+    await running('one', 'two')
+    await stashChord()
+    expect(entry(/one/)).toHaveFocus()
+
+    await act(async () => void fireEvent.keyDown(entry(/one/), { key: 'Escape' }))
+
+    expect(picker()).toBeNull()
+    expect(box()).toHaveFocus()
+  })
+
+  it('keeps the keyboard in the picker when the entry holding it is delivered', async () => {
+    await running('queued', 'mine')
+    await stashChord()
+
+    await act(async () => void held('mine'))
+
+    expect(entry(/mine/)).toHaveFocus()
+  })
+
+  it('closes on the message once every entry has left', async () => {
+    await running('queued', 'mine')
+    await stashChord()
+
+    await act(async () => void held())
+
+    expect(picker()).toBeNull()
+    expect(box()).toHaveFocus()
+  })
+
+  it('hands the keyboard back when the draft changing closes the picker', async () => {
+    await running('one', 'two')
+    await stashChord()
+
+    await act(async () => grabbed.editor!.tf.insertText('typed'))
+
+    expect(picker()).toBeNull()
+    expect(box()).toHaveFocus()
   })
 })
 

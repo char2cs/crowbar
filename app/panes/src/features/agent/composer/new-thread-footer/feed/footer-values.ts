@@ -14,6 +14,14 @@ interface FooterEntry {
 
 export const useFooterValues = create<Record<string, Held | undefined>>()(() => ({}))
 
+export const useAutoOpened = create<Record<string, true | undefined>>()(() => ({}))
+
+export function claimAutoOpen(draftId: string): boolean {
+  if (useAutoOpened.getState()[draftId]) return false
+  useAutoOpened.setState({ [draftId]: true })
+  return true
+}
+
 export function setFooterValue(
   draftId: string,
   extensionId: string,
@@ -29,6 +37,7 @@ export function setFooterValue(
 
 export function forgetFooterValues(draftId: string): void {
   useFooterValues.setState({ [draftId]: undefined })
+  useAutoOpened.setState({ [draftId]: undefined })
 }
 
 export function resolvedValue(field: SlotField, chosen: FieldValue | undefined): FieldValue {

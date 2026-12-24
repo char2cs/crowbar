@@ -6,6 +6,7 @@ import {
   type Dispatch,
   type DragEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   type SetStateAction,
@@ -51,6 +52,7 @@ import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
+import { pressOnEmptySpace } from '@/features/agent/pane/state/use-pane-actions'
 
 interface DraftChatPaneProps {
   paneId: string
@@ -167,6 +169,10 @@ function useDraftSurface(props: DraftChatPaneProps) {
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
+function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps) {
+  return <NewThreadFooter paneId={paneId} draftId={chatId} visible={isVisible} />
+}
+
 export function DraftChatPane(props: DraftChatPaneProps) {
   const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
     useDraftSurface(props)
@@ -194,7 +200,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={<NewThreadFooter paneId={props.paneId} draftId={props.chatId} />}
+          footer={footerOf(props)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
@@ -231,8 +237,15 @@ function DraftDocument({
     event.preventDefault()
     draft.send(readMarkdown())
   }
+  const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
+    const area = event.currentTarget
+    const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.clientWidth
+    if (onScrollbar) return
+    const empty = [area, area.firstElementChild, area.querySelector('.thread-files')]
+    pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
+  }
   return (
-    <div className="thread-doc">
+    <div role="presentation" className="thread-doc" onMouseDown={focusFromEmptySpace}>
       <div ref={sheetRef} className="thread-sheet">
         <DndScope>
           <ChatMarkdownEditor

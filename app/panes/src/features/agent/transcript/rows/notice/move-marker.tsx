@@ -6,7 +6,7 @@ import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { report } from '@/lib/errors/report'
 
 export function moveLabel(move: MoveBody | undefined): string {
-  const where = move?.label || 'another workspace'
+  const where = move?.label || 'another folder'
   switch (move?.phase) {
     case 'done':
       return move.toDir ? `Moved to ${where} — now working in ${move.toDir}` : `Moved to ${where}`

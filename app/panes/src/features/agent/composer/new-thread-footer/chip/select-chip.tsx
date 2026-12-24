@@ -1,51 +1,58 @@
-import { useState } from 'react'
-import { Popover, PopoverContent } from '@/components/ui/popover/popover'
-import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
+import { useCallback, useRef, useState, type RefObject } from 'react'
+import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
+import { UpDownIcon } from '@/features/agent/agent-icons'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
+import { ChoiceList } from '@/features/agent/composer/new-thread-footer/chip/choice-list'
+import {
+  useFocusOnShow,
+  useOpensItself,
+} from '@/features/agent/composer/new-thread-footer/chip/use-list-focus'
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
+import { keepInReach } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
+type FocusRef = ReturnType<typeof useFocusOnShow>['show']
 
 interface SelectChipProps {
   extensionId: string
   field: SlotField
   source: SlotOptionsSource
-  selection: 'single' | 'multiple'
+  selection: typeof SINGLE | typeof MULTIPLE
   value: FieldValue
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
+  claimOpen?: ClaimOpen
 }
 
-interface OptionsProps {
-  choices: SlotChoice[]
-  chosen: string[]
-  query: string
-  onPick: (choice: SlotChoice) => void
-}
-
+const SINGLE = 'single'
+const MULTIPLE = 'multiple'
 const LOADING = 'loading'
 const FAILED = 'failed'
 const LOADING_TEXT = 'Loading…'
 const FAILED_TEXT = 'Could not load options'
+const UNSEARCHED_CHOICES = 7
+const MENU_WIDTH_PX = 280
+const CARET_PX = 12
 
 function chosenOf(value: FieldValue): string[] {
   if (Array.isArray(value)) return value
   return value === '' || typeof value === 'boolean' ? [] : [value]
 }
 
-function summary(chosen: string[], choices: SlotChoice[], field: SlotField): string {
-  if (chosen.length === 0) return field.placeholder ?? field.label
-  const names = chosen.map((value) => choices.find((c) => c.value === value)?.label ?? value)
-  return names.join(', ')
+function unchosen({ field, source }: SelectChipProps): string {
+  return source.kind === 'fixed' ? (field.placeholder ?? field.label) : field.label
 }
 
-function matching(choices: SlotChoice[], query: string): SlotChoice[] {
-  const needle = query.trim().toLowerCase()
-  return choices.filter((choice) => choice.label.toLowerCase().includes(needle))
+function summary(props: SelectChipProps, choices: SlotChoice[]): string {
+  const chosen = chosenOf(props.value)
+  if (chosen.length === 0) return unchosen(props)
+  const names = chosen.map((value) => choices.find((c) => c.value === value)?.label ?? value)
+  return names.join(', ')
 }
 
 function toggled(chosen: string[], value: string): string[] {
@@ -53,7 +60,7 @@ function toggled(chosen: string[], value: string): string[] {
 }
 
 function picked(props: SelectChipProps, choice: SlotChoice): FieldValue {
-  if (props.selection === 'single') return choice.value
+  if (props.selection === SINGLE) return choice.value
   return toggled(chosenOf(props.value), choice.value)
 }
 
@@ -75,62 +82,115 @@ function useChoices({ source, extensionId, target }: SelectChipProps) {
   return { loaded, refresh }
 }
 
-function Options({ choices, chosen, query, onPick }: OptionsProps) {
-  const held = new Set(chosen)
+function Notice({ children }: { children: string }) {
+  return <p className="ui-font ui-text-sm px-3.5 py-2.5 text-foreground">{children}</p>
+}
+
+function Panel({
+  props,
+  loaded,
+  onPick,
+  focusOnShow,
+}: {
+  props: SelectChipProps
+  loaded: Loaded
+  onPick: (choice: SlotChoice) => void
+  focusOnShow: FocusRef
+}) {
+  if (loaded === LOADING) return <Notice>{props.field.placeholder ?? LOADING_TEXT}</Notice>
+  if (loaded === FAILED) return <Notice>{FAILED_TEXT}</Notice>
   return (
-    <ul role="listbox" aria-label="Options" className="max-h-60 overflow-y-auto">
-      {matching(choices, query).map((choice) => (
-        <li key={choice.value} role="presentation">
-          <button
-            type="button"
-            role="option"
-            aria-selected={held.has(choice.value)}
-            disabled={!choice.enabled}
-            className="w-full rounded px-2 py-1 text-left hover:bg-muted disabled:opacity-50"
-            onClick={() => onPick(choice)}
-          >
-            {choice.label}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <ChoiceList
+      label={props.field.label}
+      choices={loaded}
+      held={new Set(chosenOf(props.value))}
+      multiple={props.selection === MULTIPLE}
+      searched={props.source.kind === 'fromAction' || loaded.length > UNSEARCHED_CHOICES}
+      onPick={onPick}
+      focusOnShow={focusOnShow}
+    />
   )
 }
 
-function Panel({ props, loaded }: { props: SelectChipProps; loaded: Loaded }) {
-  const [query, setQuery] = useState('')
-  if (loaded === LOADING)
-    return <p className="px-2 py-1">{props.field.placeholder ?? LOADING_TEXT}</p>
-  if (loaded === FAILED) return <p className="px-2 py-1">{FAILED_TEXT}</p>
+function Trigger({
+  anchorRef,
+  props,
+  open,
+  known,
+  onToggle,
+}: {
+  anchorRef: RefObject<HTMLButtonElement | null>
+  props: SelectChipProps
+  open: boolean
+  known: SlotChoice[]
+  onToggle: () => void
+}) {
   return (
-    <div className="flex w-56 flex-col gap-1">
-      <input
-        aria-label={`Search ${props.field.label}`}
-        className="rounded border px-2 py-1"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <Options
-        choices={loaded}
-        chosen={chosenOf(props.value)}
-        query={query}
-        onPick={(choice) => props.onChange(picked(props, choice))}
-      />
-    </div>
+    <button
+      ref={anchorRef}
+      type="button"
+      className="chip inline-flex items-center gap-1"
+      aria-label={props.field.label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      {summary(props, known)}
+      <UpDownIcon size={CARET_PX} className="shrink-0 opacity-55" />
+    </button>
   )
+}
+
+function useListOpen(anchorRef: RefObject<HTMLButtonElement | null>, props: SelectChipProps) {
+  const { loaded, refresh } = useChoices(props)
+  const [open, setOpen] = useState(false)
+  const { show, cancel, listenForTyping, noteTyping } = useFocusOnShow()
+  const close = useCallback(() => {
+    cancel()
+    keepInReach(anchorRef.current)
+    setOpen(false)
+  }, [anchorRef, cancel])
+  const openNow = () => {
+    refresh()
+    setOpen(true)
+  }
+  useOpensItself(props.claimOpen, (claim) => {
+    listenForTyping()
+    if (claim.typed) noteTyping()
+    openNow()
+  })
+  return { loaded, open, show, close, openNow }
 }
 
 export function SelectChip(props: SelectChipProps) {
-  const { loaded, refresh } = useChoices(props)
-  const known = Array.isArray(loaded) ? loaded : []
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  const { loaded, open, show, close, openNow } = useListOpen(anchorRef, props)
+  const pick = (choice: SlotChoice) => {
+    props.onChange(picked(props, choice))
+    if (props.selection !== SINGLE) return
+    close()
+    anchorRef.current?.focus()
+  }
   return (
-    <Popover onOpenChange={(open) => open && refresh()}>
-      <PopoverTrigger className="chip inline-flex items-center" aria-label={props.field.label}>
-        {summary(chosenOf(props.value), known, props.field)}
-      </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="p-2">
-        <Panel props={props} loaded={loaded} />
-      </PopoverContent>
-    </Popover>
+    <>
+      <Trigger
+        anchorRef={anchorRef}
+        props={props}
+        open={open}
+        known={Array.isArray(loaded) ? loaded : []}
+        onToggle={open ? close : openNow}
+      />
+      <Dropdown
+        isOpen={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        anchorSide="top"
+        anchorAlign="start"
+        className="chat-menu"
+        style={{ width: MENU_WIDTH_PX }}
+      >
+        <Panel props={props} loaded={loaded} onPick={pick} focusOnShow={show} />
+      </Dropdown>
+    </>
   )
 }
