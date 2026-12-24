@@ -36,7 +36,7 @@ func (s FS) Mount(
 	if err := ctx.Err(); err != nil {
 		return Mount{}, fmt.Errorf("mount slow fs %s: %w", dir, err)
 	}
-	if _, err := os.Stat(fuseDevice); err != nil {
+	if err := openFuse(); err != nil {
 		return Mount{}, fmt.Errorf("mount slow fs %s: %w: %w", dir, ErrFuseUnavailable, err)
 	}
 	root, err := fs.NewLoopbackRoot(s.backing)
@@ -52,6 +52,14 @@ func (s FS) Mount(
 		return Mount{}, fmt.Errorf("mount slow fs %s: %w", dir, classifyFuse(err))
 	}
 	return Mount{server: server}, nil
+}
+
+func openFuse() error {
+	device, err := os.OpenFile(fuseDevice, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	return device.Close()
 }
 
 func classifyFuse(
