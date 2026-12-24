@@ -23,3 +23,11 @@ Lead note (21:58 UTC): e021d87e2f is joined (df258a46f2) and reviewed: no blocke
 Merge the newest claude/ext-join first.
 
 Lead note (22:10 UTC): 0afee21722 is joined, thank you. STOP the full gates (they run on the frozen commit later). The note of 21:58 is still open and must be in tonight's build, due 22:24 UTC: (1) the first draft's files, agent and footer choices are released in the same step as its text, not after the upload, so that a second New thread in the same place starts empty and keeps what is set in it; (2) with "open terminal" the typed text moves only when the chat is accepted, or comes back on failure and on the next start. Tests first, small checks only, push, line 1 says so.
+
+Lead note (22:28 UTC): de694aed6e is joined (c3f9e8d8cb) and in review, thank you. Answers:
+1. Terminal text, app closed before the create is answered: NO pending record, no second copy. Change the order instead: the stored draft text is only removed when the create is ACCEPTED. Until then it stays where it is, in the one draft store; the page may show it as being sent. Failure: nothing to bring back, it never left. App closed in between: the draft is there on the next start; if the thread was in fact created, the text is there once too often, which is acceptable (never lost, never sent twice by itself). If the same rule makes the files, agent pick and footer choices of de694aed6e simpler, use it there too, otherwise leave them.
+   Test first: create unanswered, store reloaded, text still there; accepted, text gone; text typed after the press is kept.
+2. New windows on macOS: done by another unit (claude/ext-mf, seen on the Mac now). Nothing for you.
+3. Queued messages (table row 2): the owner decided: NOT in this PR, it is issue #311. Mark the row "issue #311".
+4. Files panel and pop-outs following the font size: done by JC, mark the row.
+Due 22:42 UTC: merge the newest claude/ext-join, fix 1, tests, tsc, eslint, knip, push, honest time in line 1. Then wait for "COMMIT".
