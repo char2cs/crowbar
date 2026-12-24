@@ -91,6 +91,22 @@ func TestResolve_AllowsSymlinkInsideRoot(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "alias", "file.txt"), got)
 }
 
+func requireEntry(
+	t *testing.T,
+	root string,
+	rel string,
+	want error,
+) {
+	t.Helper()
+	full, err := safepath.ResolveEntry(root, rel)
+	if want != nil {
+		require.ErrorIs(t, err, want)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(root, rel), full)
+}
+
 func TestResolveEntry_NamesALinkWithoutFollowingIt(t *testing.T) {
 	t.Parallel()
 	outside := t.TempDir()
@@ -111,13 +127,7 @@ func TestResolveEntry_NamesALinkWithoutFollowingIt(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			full, err := safepath.ResolveEntry(root, tc.rel)
-			if tc.want != nil {
-				require.ErrorIs(t, err, tc.want)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, filepath.Join(root, tc.rel), full)
+			requireEntry(t, root, tc.rel, tc.want)
 		})
 	}
 }
