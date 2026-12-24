@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/mutate"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/pathlock"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/sink"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
@@ -15,6 +16,7 @@ import (
 type Engine struct {
 	registry *registry.Registry
 	host     *watch.Host
+	writes   *pathlock.Table
 }
 
 func New(
@@ -25,6 +27,7 @@ func New(
 	return &Engine{
 		registry: registry.NewRegistry(ctx, registry.NewTreeProcs(dispatcher, ignoreSkip), registry.SystemTimer),
 		host:     watch.NewHost(ctx, dispatcher, follow.NewFile),
+		writes:   pathlock.New(),
 	}
 }
 
@@ -51,10 +54,12 @@ func (e *Engine) ReadContent(
 func (e *Engine) WriteContent(
 	root string,
 	path string,
-	text string,
-	encoding string,
-) error {
-	return content.Write(root, path, text, encoding)
+	change Replacement,
+) (
+	version string,
+	err error,
+) {
+	return content.Write(e.writes, root, path, change)
 }
 
 func (e *Engine) ReadHostContent(
@@ -68,10 +73,12 @@ func (e *Engine) ReadHostContent(
 
 func (e *Engine) WriteHostContent(
 	absPath string,
-	text string,
-	encoding string,
-) error {
-	return content.WriteAbs(absPath, text, encoding)
+	change Replacement,
+) (
+	version string,
+	err error,
+) {
+	return content.WriteAbs(e.writes, absPath, change)
 }
 
 func (e *Engine) CreateFile(

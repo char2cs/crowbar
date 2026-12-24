@@ -1,11 +1,15 @@
 package content
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
@@ -60,7 +64,51 @@ func readFile(
 	if err != nil {
 		return model.FileContent{}, err
 	}
-	return encodeFile(data), nil
+	fc := encodeFile(data)
+	fc.Version = versionOf(data)
+	return fc, nil
+}
+
+func versionOf(
+	data []byte,
+) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func diskVersion(
+	full string,
+) (
+	string,
+	error,
+) {
+	info, err := os.Stat(full)
+	if err != nil {
+		return "", vanished(err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", safepath.ErrDocumentChanged
+	}
+	f, err := os.Open(filepath.Clean(full))
+	if err != nil {
+		return "", vanished(err)
+	}
+	sum := sha256.New()
+	_, err = io.Copy(sum, f)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(sum.Sum(nil)), nil
+}
+
+func vanished(
+	err error,
+) error {
+	isGone := errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
+	if isGone {
+		return safepath.ErrDocumentChanged
+	}
+	return err
 }
 
 func checkSize(
