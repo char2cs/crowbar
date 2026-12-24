@@ -85,8 +85,8 @@ func actionViewOf(
 		Hold: action.Hold, Retry: action.Retry, Opens: opensViewOf(action.Opens),
 	}
 	if action.Input != nil {
-		input := actionview.DirectoryInput(*action.Input)
-		view.Input = &input
+		directory := actionview.DirectoryInput(*action.Input)
+		view.Input = &actionview.Input{Directory: &directory}
 	}
 	if action.Confirm != nil {
 		confirm := actionview.Confirm(*action.Confirm)
