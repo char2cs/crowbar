@@ -277,7 +277,12 @@ mod tests {
         assert_eq!(offered(state, "f"), named(&[]), "feat has no checkout");
         let checked_out = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"b","v":2,"data":{"id":"b","spaceId":"p","parentId":"r","owner":"git","path":"/w","forThread":"bo","style":{"titleFrom":"thread","label":"feat"}}}"#;
         state.apply("local", daemonapi::Frame::decode(checked_out).unwrap());
-        assert_eq!(offered(state, "f"), named(&[("bo", "crowbar / feat")]));
+        let branch = ("bo", "crowbar / feat");
+        assert_eq!(offered(state, "t"), named(&[repo, stuff]));
+        assert_eq!(offered(state, "f"), named(&[]), "a user folder stays");
+        let home = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"here","v":1,"data":{"thread":"here","spaceId":"p","folderId":"r"}}"#;
+        state.apply("local", daemonapi::Frame::decode(home).unwrap());
+        assert_eq!(offered(state, "here"), named(&[stuff, branch]));
         assert_eq!(offered(state, "hc"), named(&[]), "another home");
     }
 

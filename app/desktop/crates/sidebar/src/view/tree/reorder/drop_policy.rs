@@ -1,4 +1,5 @@
 use crate::session::Row;
+use crate::session::RowKind;
 use crate::view::tree::reorder::drop_modes::DropModes;
 
 impl DropModes {
@@ -18,11 +19,16 @@ impl DropModes {
         let from = holder_index(rows, subject);
         let home = home_of(rows, from);
         let held_by = holder_index(rows, target);
+        let keeps_branch = rows.get(subject).is_some_and(is_user_folder);
+        let reaches = |into: Option<usize>| {
+            let leaves_branch = keeps_branch && branch_of(rows, into) != branch_of(rows, from);
+            home_of(rows, into) == home && !leaves_branch
+        };
         let mut modes = DropModes::NONE;
-        if home_of(rows, Some(target)) == home {
+        if reaches(Some(target)) {
             modes = modes_while_on(Some(over), DropModes::INTO);
         }
-        if home_of(rows, held_by) != home {
+        if !reaches(held_by) {
             return modes;
         }
         let holder = held_by.and_then(|index| rows.get(index));
@@ -62,10 +68,26 @@ fn home_of(
     rows: &[Row],
     index: Option<usize>,
 ) -> Option<usize> {
-    let chain = std::iter::successors(index, |at| holder_index(rows, *at));
-    chain
-        .into_iter()
-        .find(|at| rows.get(*at).is_some_and(|row| row.owned_root))
+    let roots = chain_of(rows, index).filter(|at| rows.get(*at).is_some_and(|row| row.owned_root));
+    roots.last()
+}
+
+fn branch_of(
+    rows: &[Row],
+    index: Option<usize>,
+) -> Option<usize> {
+    chain_of(rows, index).find(|at| rows.get(*at).is_some_and(|row| row.owner.is_some()))
+}
+
+fn chain_of(
+    rows: &[Row],
+    index: Option<usize>,
+) -> impl Iterator<Item = usize> {
+    std::iter::successors(index, |at| holder_index(rows, *at))
+}
+
+fn is_user_folder(row: &Row) -> bool {
+    row.kind == RowKind::Folder && row.owner.is_none()
 }
 
 fn is_busy(row: &Row) -> bool {
@@ -93,7 +115,6 @@ mod tests {
     use super::*;
     use crate::session::Operation;
     use crate::session::OperationPhase;
-    use crate::session::RowKind;
 
     fn tree() -> Vec<Row> {
         vec![
@@ -134,8 +155,21 @@ mod tests {
     }
 
     fn two_repos(rows: &mut [Row]) {
-        rows[0].owned_root = true;
-        rows[3].owned_root = true;
+        for at in [0, 3] {
+            rows[at].owner = Some("git".into());
+            rows[at].owned_root = true;
+        }
+    }
+
+    fn branch_in_a_user_folder_of_a_repo(rows: &mut [Row]) {
+        two_repos(rows);
+        rows[1].owner = Some("git".into());
+        rows[1].owned_root = true;
+        rows[2].depth = 1;
+    }
+
+    fn user_folder_beside_a_branch(rows: &mut [Row]) {
+        rows[2].owner = Some("git".into());
     }
 
     fn user_folder_in_off(rows: &mut [Row]) {
@@ -183,6 +217,18 @@ mod tests {
             DropModes::BESIDE,
         ),
         ("a repo into a repo", two_repos, (0, 3), DropModes::BESIDE),
+        (
+            "a branch in a user folder is in the folder's home",
+            branch_in_a_user_folder_of_a_repo,
+            (2, 1),
+            DropModes::ALL,
+        ),
+        (
+            "a user folder cannot enter a branch",
+            user_folder_beside_a_branch,
+            (3, 2),
+            DropModes::BESIDE,
+        ),
         (
             "a user folder stays in it",
             user_folder_in_off,
