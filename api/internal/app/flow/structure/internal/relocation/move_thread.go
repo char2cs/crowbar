@@ -176,7 +176,8 @@ func (m *treeMover) checkDestination(
 		return nil
 	}
 	branch, found := layout.NearestOwned(at.Folder)
-	if !found || branch.Parent == "" || branch.Path != "" {
+	checkedOut := !found || branch.Parent == "" || branch.Path != ""
+	if checkedOut {
 		return nil
 	}
 	if from, _ := layout.NearestOwned(held.Folder); from.ID != branch.ID {

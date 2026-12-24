@@ -495,3 +495,17 @@ func typed[T ~string](
 ) T {
 	return T(raw)
 }
+
+func (e *engine) NeverHeldSecrets(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	never bool,
+	err error,
+) {
+	never, err = e.registry.Approvals.NeverAskedSecrets(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf(removeFailure, id, err)
+	}
+	return never, nil
+}

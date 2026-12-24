@@ -48,7 +48,7 @@ func New(
 		return nil, fmt.Errorf("repository/operation: %w", err)
 	}
 	leases := lease.New(rows, ticker)
-	stop, err := lease.Start(ctx, timer.Joined{leases, timer.Answered{Answers: answers}}, ticker, report)
+	stop, err := lease.Start(ctx, timer.Joined(leases, timer.Answered(answers)), ticker, report)
 	if err != nil {
 		return nil, err
 	}

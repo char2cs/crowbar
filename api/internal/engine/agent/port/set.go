@@ -56,6 +56,8 @@ type Set struct {
 	Servers             env.Servers
 	Blobs               blob.Store
 	BlobNaming          blob.Naming
+	BlobCollector       blob.Collector
+	LedgerRefs          ledger.Refs
 	PromptTexts         prompt.Texts
 	HandoffTexts        prompt.Handoff
 	HTTP                *http.Client
