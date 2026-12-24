@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LifecycleMessage } from '@/review/session/lifecycle-message'
 import type { ReviewClient } from '@/review/review-client'
 import { useReviewSession } from '@/review/session/use-review-session'
+import { revealParams } from '@/review/session/reveal-params'
 
 function fakeClient() {
   const listeners: ((message: LifecycleMessage) => void)[] = []
@@ -33,7 +34,7 @@ describe('useReviewSession', () => {
     const { client, send } = fakeClient()
     const { result } = renderHook(() => useReviewSession(client))
 
-    send({ params: { threadId: 'ws-1', path: 'a.ts' } })
+    send({ params: { threadId: 'ws-1', ...revealParams('a.ts') } })
     events.forEach((event) => send({ event }))
 
     expect(result.current.session).toMatchObject({ wsId: 'ws-1', view: 'files', active })

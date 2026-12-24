@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LifecycleMessage } from '@/review/session/lifecycle-message'
 import { INITIAL_SESSION, reduceSession } from '@/review/session/reduce-session'
 import type { ReviewSession } from '@/review/session/review-session'
+import { revealParams } from '@/review/session/reveal-params'
 
 function message(overrides: Partial<LifecycleMessage>): LifecycleMessage {
   return { paneId: 'p1', event: 'mount', params: {}, state: undefined, ...overrides }
@@ -46,7 +47,7 @@ describe('reduceSession', () => {
     },
     {
       name: 'opens the files view on the path of the params',
-      message: message({ params: { threadId: 'ws-9', path: 'src/a.ts' } }),
+      message: message({ params: { threadId: 'ws-9', ...revealParams('src/a.ts') } }),
       expected: {
         ...INITIAL_SESSION,
         wsId: 'ws-9',
@@ -59,8 +60,14 @@ describe('reduceSession', () => {
   })
 
   it('reveals the path of an activation again each time, even for the same path', () => {
-    const once = reduceSession(OPEN, message({ event: 'activate', params: { path: 'a.ts' } }))
-    const twice = reduceSession(once, message({ event: 'activate', params: { path: 'a.ts' } }))
+    const once = reduceSession(
+      OPEN,
+      message({ event: 'activate', params: { ...revealParams('a.ts') } }),
+    )
+    const twice = reduceSession(
+      once,
+      message({ event: 'activate', params: { ...revealParams('a.ts') } }),
+    )
 
     expect(once.reveal).toEqual({ path: 'a.ts', nonce: 2 })
     expect(twice.reveal).toEqual({ path: 'a.ts', nonce: 3 })
