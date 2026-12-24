@@ -1,11 +1,11 @@
-WORKING fault (d) proof with real git, then (e), (k)
-2026-12-24 19:56 UTC
+QUESTION (c) how to return the removal notice (see below); working on (d) proof, (e), (k)
+2026-12-24 19:59 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
 | a | a top-level move records no target and the pane required one | 3db0e25de | move-marker.test.tsx | done |
 | b | engine had no rule; only the desktop checked | 76a76980c | move_thread_test.go | done |
-| c | a failed keyring purge blocked the removal | 143cb7d45 | vault_test.go, install_test.go, queue_drain_test.go | done |
+| c | a failed keyring purge blocked the removal | 143cb7d45, c12e95905 | vault_test.go, install_test.go, approval_book_test.go | removal succeeds; notice only logged until the QUESTION below is answered |
 | d | sibling deletions handled concurrently; a removed folder never re-checked the thread | 92cc8ce78 | thread_test.go, reprovision_test.go | fixed; real-git proof running |
 | e | | | | open |
 | k | | | | open (from lead note) |
@@ -14,3 +14,7 @@ WORKING fault (d) proof with real git, then (e), (k)
 | h | | | | open |
 | i | | | | open |
 | j | | | | open |
+
+## (c) notes
+- Owner of "could never save a secret": the approval book of the extension (it now remembers whether any accepted version asked for `secret`; older installs and missing books count as "may have saved").
+- QUESTION (c): the engine has no success-with-notice answer (mutation answers carry only the id). Smallest proposal: DELETE /v1/extensions/{id} answers 200 with data {id, notice}; `ext uninstall` prints the notice to stderr and exits 0; the app shows data.notice as information. Text ready: "<name> was removed. Passwords or keys it saved may still be in the system keyring, because it could not be opened. Unlock it and delete the entries starting crowbar.ext.<name>". Until then the removal succeeds and the text is in the log.
