@@ -15,9 +15,27 @@ impl DropModes {
         if blocked || stays {
             return DropModes::NONE;
         }
-        let into = modes_while_on(Some(over), DropModes::INTO);
-        let beside = modes_while_on(holder_of(rows, target), DropModes::BESIDE);
-        into.with(beside)
+        let from = holder_index(rows, subject);
+        let home = home_of(rows, from);
+        let held_by = holder_index(rows, target);
+        let mut modes = DropModes::NONE;
+        if home_of(rows, Some(target)) == home {
+            modes = modes_while_on(Some(over), DropModes::INTO);
+        }
+        if home_of(rows, held_by) != home {
+            return modes;
+        }
+        let holder = held_by.and_then(|index| rows.get(index));
+        modes.with(modes_while_on(holder, DropModes::BESIDE))
+    }
+
+    #[must_use]
+    pub fn leaves_home(
+        rows: &[Row],
+        subject: usize,
+        target: usize,
+    ) -> bool {
+        home_of(rows, holder_index(rows, subject)) != home_of(rows, Some(target))
     }
 }
 
@@ -31,13 +49,23 @@ fn modes_while_on(
     modes
 }
 
-fn holder_of(
+fn holder_index(
     rows: &[Row],
     index: usize,
-) -> Option<&Row> {
+) -> Option<usize> {
     let depth = rows.get(index)?.depth;
-    let above = rows.get(..index)?.iter().rev();
-    above.into_iter().find(|row| row.depth < depth)
+    let above = rows.get(..index)?;
+    above.iter().rposition(|row| row.depth < depth)
+}
+
+fn home_of(
+    rows: &[Row],
+    index: Option<usize>,
+) -> Option<usize> {
+    let chain = std::iter::successors(index, |at| holder_index(rows, *at));
+    chain
+        .into_iter()
+        .find(|at| rows.get(*at).is_some_and(|row| row.owned_root))
 }
 
 fn is_busy(row: &Row) -> bool {
@@ -105,6 +133,11 @@ mod tests {
         rows[2].owner_off = Some("Git".into());
     }
 
+    fn two_repos(rows: &mut [Row]) {
+        rows[0].owned_root = true;
+        rows[3].owned_root = true;
+    }
+
     fn user_folder_in_off(rows: &mut [Row]) {
         rows[3].owner_off = Some("Git".into());
     }
@@ -141,6 +174,15 @@ mod tests {
             DropModes::NONE,
         ),
         ("into an off thread", off_thread, (1, 2), DropModes::BESIDE),
+        ("into another repo", two_repos, (1, 3), DropModes::NONE),
+        ("out of its repo", two_repos, (1, 2), DropModes::NONE),
+        (
+            "into a repo from home",
+            two_repos,
+            (2, 0),
+            DropModes::BESIDE,
+        ),
+        ("a repo into a repo", two_repos, (0, 3), DropModes::BESIDE),
         (
             "a user folder stays in it",
             user_folder_in_off,
