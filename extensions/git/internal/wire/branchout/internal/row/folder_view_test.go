@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/row"
@@ -101,6 +102,19 @@ func (h hostFolders) Upsert(
 	upserted, err := h.host.Folders.Upsert(fakeSpecOf(item), expectedRev)
 	return hostFolderOf(upserted), err
 }
+
+func (h hostFolders) Relabel(
+	space string,
+	key string,
+	label string,
+) error {
+	_, _, reviser := hostfolder.New(folder.Table(h.host.Folders), unobserved{})
+	return reviser.Relabel(space, key, label)
+}
+
+type unobserved struct{}
+
+func (unobserved) Written(spec.Folder) {}
 
 func (h hostFolders) Remove(
 	space string,

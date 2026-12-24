@@ -13,6 +13,11 @@ type Folders interface {
 		space string,
 		spec record.Spec,
 	) error
+	Relabel(
+		space string,
+		key string,
+		label string,
+	) error
 	Remove(
 		space string,
 		key string,
