@@ -1,5 +1,5 @@
-WORKING full rehearsal on 3a43f7e47d: flows green, coverage running (715 packages ok, 0 failed so far)
-2026-12-24T21:56:54Z
+WORKING full rehearsal on 3a43f7e47d: flows and coverage done, Go jobs and extension-git running
+2026-12-24T22:06:14Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -156,3 +156,7 @@ index 05108f0ae4..810e7ec889 100644
 |---|---|---|---|---|
 | flows-pr, 4 shards, nothing beside it | 151 | 0 | 5 (shell variants, no desktop shell here) | 288 s |
 - 21:39: coverage restarted in CI form (whole shards); my batched variant was too slow (tests/extkit alone 532 s under -race). /dev/shm peaked at 653 MB, so the earlier guess that build files caused the container restart was WRONG; cause unknown.
+| Race-detected unit tests (3 shards in sequence) + merged coverage | 1205 packages | 1 package (tests/flows/killwrite: 3 tests) | 200 packages without tests | 1712 s |
+
+- Coverage on 3a43f7e47d: 92.60 % (60883/65745 statements), floor 92 %.
+- LEAD item 3: the only failing test under -race in this run is tests/flows/killwrite (TestRunBootMigration_SurvivesAKillAtEveryStep, _FlagsAKillThatLosesAStep, _SurvivesAKillAfterTheEngineIsReady): the corpus-count fault, fixed by the killwrite patch above. TEST. No data race reported. If unit JC means another test, it did not fail here.
