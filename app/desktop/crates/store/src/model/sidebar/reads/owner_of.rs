@@ -39,10 +39,26 @@ fn in_slot(
     Some(OwnerOf::new(&thread.space_id, &owned.id))
 }
 
+pub(crate) fn outside_gone_folder(
+    state: &State,
+    draft: &DraftThread,
+) -> Option<DraftThread> {
+    let slot = crate::model::sidebar::reads::project::selection::host_of(state, &draft.space)?;
+    let listed = slot.store.tree_landed(&draft.space);
+    let held = slot.store.folders.get(&draft.folder).is_some();
+    let gone = listed && !held && !draft.folder.is_empty();
+    gone.then(|| DraftThread {
+        folder: String::new(),
+        parent: String::new(),
+        ..draft.clone()
+    })
+}
+
 pub(crate) fn settled(
     state: &State,
     draft: DraftThread,
 ) -> DraftThread {
+    let draft = outside_gone_folder(state, &draft).unwrap_or(draft);
     let Some(slot) = crate::model::sidebar::reads::project::selection::host_of(state, &draft.space)
     else {
         return draft;

@@ -1,5 +1,6 @@
 use daemonapi::Frame;
 
+use crate::model::live::FolderRecord;
 use crate::model::live::HostSlot;
 use crate::model::live::HostSpec;
 use crate::model::live::LinkState;
@@ -39,6 +40,18 @@ impl Store {
             ..thread((project, chat))
         };
         self.hub.edit(|state| put_thread(state, record.clone()));
+    }
+
+    pub fn list_folder(
+        &self,
+        (space, folder): (&str, &str),
+    ) {
+        let record = FolderRecord {
+            id: folder.to_owned(),
+            space_id: space.to_owned(),
+            ..FolderRecord::default()
+        };
+        self.hub.edit(|state| put_folder(state, (folder, record)));
     }
 
     pub fn list_repo_chat(
@@ -109,6 +122,16 @@ fn put_thread(
         return;
     };
     host.store.threads.put(&record.thread.clone(), 1, record);
+}
+
+fn put_folder(
+    state: &mut State,
+    (id, record): (&str, FolderRecord),
+) {
+    let Some(host) = state.hosts.first_mut() else {
+        return;
+    };
+    host.store.folders.put(id, 1, record);
 }
 
 fn list(
