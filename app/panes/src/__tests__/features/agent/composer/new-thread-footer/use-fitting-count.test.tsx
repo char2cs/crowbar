@@ -4,19 +4,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
-function Row({ widths }: { widths: number[] }) {
+function Row({ widths, onCount }: { widths: number[]; onCount?: (count?: number) => void }) {
   const row = useRef<HTMLDivElement>(null)
-  const fit = useFittingCount(
+  const counted = useFittingCount(
     row,
     widths.map((_, at) => String(at)),
   )
+  onCount?.(counted)
   return (
     <div ref={row} data-testid="row">
       {widths.map((width, at) => (
         <span key={at} data-footer-chip data-width={width} />
       ))}
       <span data-footer-more data-width={10} />
-      <output>{fit}</output>
+      <output>{counted}</output>
     </div>
   )
 }
@@ -41,6 +42,16 @@ describe('useFittingCount', () => {
     sizeBy(available)
     render(<Row widths={widths} />)
     expect(screen.getByRole('status').textContent).toBe(String(expected))
+  })
+
+  it('counts nothing for chips it has not measured yet', () => {
+    const counts: (number | undefined)[] = []
+    sizeBy(200)
+    const view = render(<Row widths={[]} />)
+
+    view.rerender(<Row widths={[40, 40]} onCount={(count) => counts.push(count)} />)
+
+    expect(counts).toEqual([undefined, 2])
   })
 
   it('brings a chip back once it has narrowed enough to fit', () => {

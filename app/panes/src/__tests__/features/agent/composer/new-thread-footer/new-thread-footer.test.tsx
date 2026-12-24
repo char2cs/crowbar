@@ -10,6 +10,7 @@ import {
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
@@ -184,6 +185,45 @@ describe('NewThreadFooter', () => {
     expect(document.querySelector('[data-slot="popover-popup"]')).not.toBeNull()
     expect(loads.loadChoices).toHaveBeenCalledOnce()
     expect(footerEntries(SHOWN.draftId)[0]?.values.remote).toBe('main')
+  })
+
+  it('opens no +N when the list to open fits and only later chips overflow', async () => {
+    sizeRow(130, 60)
+    drafting('import')
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([{ ...importing, fields: [...importing.fields, text('t1'), text('t2')] }])
+
+    await screen.findByRole('option', { name: 'main' })
+
+    const more = screen.getByRole('button', { name: /more$/ })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('opens the list under +N once a card out of sight is shown', async () => {
+    sizeRow(20, 60)
+    drafting('import')
+    const view = render(<NewThreadFooter {...SHOWN} visible={false} />)
+    feed([importing])
+    expect(listed()).toBeNull()
+
+    view.rerender(<NewThreadFooter {...SHOWN} />)
+
+    expect(await screen.findByRole('option', { name: 'main' })).toBeTruthy()
+    expect(loads.loadChoices).toHaveBeenCalledOnce()
+  })
+
+  it('moves the keyboard to +N when what was picked no longer fits', async () => {
+    const observed = observeResizes()
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([git])
+    const chip = screen.getByRole('button', { name: 'Where' })
+    chip.focus()
+
+    sizeRow(20, 60)
+    act(() => observed.get(chip.closest('[data-footer-chip]')!)!([], {} as ResizeObserver))
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /more$/ }))
+    vi.unstubAllGlobals()
   })
 
   it.each([

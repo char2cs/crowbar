@@ -50,6 +50,24 @@ describe('ComposerStashPicker', () => {
     expect(screen.getAllByRole('menuitem')[0]).toHaveFocus()
   })
 
+  it('leaves a keyboard the reader moved away when only the composer redraws', () => {
+    const items = [stash({})]
+    const picker = () => (
+      <ComposerStashPicker
+        items={items}
+        onSelect={() => {}}
+        onClose={() => {}}
+        onFocusLost={() => {}}
+      />
+    )
+    const view = render(picker())
+    screen.getByRole('menuitem').blur()
+
+    view.rerender(picker())
+
+    expect(document.body).toHaveFocus()
+  })
+
   it('selects the clicked entry', async () => {
     const second = stash({ id: 'b', markdown: 'two' })
     const { onSelect } = draw([stash({ id: 'a', markdown: 'one' }), second])

@@ -18,6 +18,7 @@ import { UpDownIcon } from '@/features/agent/agent-icons'
 import { MenuRow } from '@/features/agent/controls/menu-tick'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
+import { keepInReach } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
 type FocusRef = ReturnType<typeof useFocusOnShow>['show']
@@ -101,34 +102,55 @@ function useOpensItself(claimOpen: (() => boolean) | undefined, openNow: () => v
 
 function useFocusOnShow() {
   const frame = useRef(0)
-  const cancel = useCallback(() => window.cancelAnimationFrame(frame.current), [])
+  const typed = useRef(false)
+  const noteTyping = useCallback(() => {
+    typed.current = true
+  }, [])
+  const cancelFrame = useCallback(() => window.cancelAnimationFrame(frame.current), [])
+  const cancel = useCallback(() => {
+    cancelFrame()
+    typed.current = false
+    document.removeEventListener('beforeinput', noteTyping, true)
+  }, [cancelFrame, noteTyping])
+  const yieldToTyping = useCallback(() => {
+    document.addEventListener('beforeinput', noteTyping, true)
+  }, [noteTyping])
   const show = useCallback(
     (node: HTMLElement | null) => {
-      if (!node) return
+      if (!node || typed.current) return
       frame.current = window.requestAnimationFrame(() => node.focus())
-      return cancel
+      return cancelFrame
     },
-    [cancel],
+    [cancelFrame],
   )
-  return { show, cancel }
+  useEffect(() => cancel, [cancel])
+  return { show, cancel, yieldToTyping }
+}
+
+function reveal(list: Element, at: number) {
+  const row = list.querySelectorAll('[role="option"]:enabled')[at]
+  row?.scrollIntoView?.({ block: 'nearest' })
 }
 
 function useHighlight(shown: SlotChoice[], pick: (choice: SlotChoice) => void) {
   const [highlight, setHighlight] = useState(0)
   const pickable = shown.filter((choice) => choice.enabled)
   const current = pickable[Math.min(highlight, pickable.length - 1)]
-  const move = (step: number) =>
-    setHighlight(Math.max(0, Math.min(highlight + step, pickable.length - 1)))
-  const actions = new Map<string, () => void>([
-    ['ArrowDown', () => move(1)],
-    ['ArrowUp', () => move(-1)],
+  const move = (step: number, list: Element) => {
+    const next = Math.max(0, Math.min(highlight + step, pickable.length - 1))
+    setHighlight(next)
+    reveal(list, next)
+  }
+  const actions = new Map<string, (list: Element) => void>([
+    ['ArrowDown', (list) => move(1, list)],
+    ['ArrowUp', (list) => move(-1, list)],
     ['Enter', () => current && pick(current)],
   ])
   const onKeyDown = (event: KeyboardEvent) => {
     const action = isImeKey(event.nativeEvent) ? undefined : actions.get(event.key)
     if (!action) return
     event.preventDefault()
-    action()
+    action(event.currentTarget)
   }
   const point = (choice: SlotChoice) => setHighlight(pickable.indexOf(choice))
   return { current, point, restart: () => setHighlight(0), onKeyDown }
@@ -247,16 +269,20 @@ export function SelectChip(props: SelectChipProps) {
   const { loaded, refresh } = useChoices(props)
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const { show, cancel } = useFocusOnShow()
+  const { show, cancel, yieldToTyping } = useFocusOnShow()
   const close = useCallback(() => {
     cancel()
+    keepInReach(anchorRef.current)
     setOpen(false)
   }, [cancel])
   const openNow = () => {
     refresh()
     setOpen(true)
   }
-  useOpensItself(props.claimOpen, openNow)
+  useOpensItself(props.claimOpen, () => {
+    yieldToTyping()
+    openNow()
+  })
   const pick = (choice: SlotChoice) => {
     props.onChange(picked(props, choice))
     if (props.selection !== 'single') return

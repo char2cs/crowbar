@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
@@ -97,12 +97,12 @@ function ChipOf({ placed, paneId, draftId, opens }: ChipProps) {
 type DraftIds = Omit<FooterDraft, 'visible'>
 
 function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?: string }) {
-  const [startsOpen] = useState(
-    () =>
-      !useAutoOpened.getState()[draft.draftId] && hidden.some((placed) => keyOf(placed) === opens),
-  )
+  const unopened = useAutoOpened((state) => !state[draft.draftId])
+  const [open, setOpen] = useState(false)
+  const wanted = unopened && hidden.some((placed) => keyOf(placed) === opens)
+  if (wanted && !open) setOpen(true)
   return (
-    <Popover defaultOpen={startsOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         data-footer-more
         className="chip inline-flex items-center"
@@ -126,18 +126,12 @@ function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?
   )
 }
 
-function useMounted(): boolean {
-  const [mounted, setMounted] = useState(false)
-  useLayoutEffect(() => setMounted(true), [])
-  return mounted
-}
-
 function Chips({ chips, visible, ...draft }: FooterDraft & { chips: Placed[] }) {
   const row = useRef<HTMLDivElement>(null)
-  const fit = useFittingCount(row, chips.map(keyOf))
-  const measured = useMounted()
+  const counted = useFittingCount(row, chips.map(keyOf))
+  const fit = counted ?? chips.length
   const waiting = useWaitingList({ ...draft, visible }, chips)
-  const opens = measured ? waiting : undefined
+  const opens = counted === undefined ? undefined : waiting
   return (
     <div ref={row} className="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
       {chips.map((placed, at) => (

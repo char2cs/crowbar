@@ -25,7 +25,12 @@ const field: SlotField = {
 const target = { spaceId: 's1', folderId: 'f1' }
 
 function draw(
-  over: { source?: SlotOptionsSource; selection?: 'single' | 'multiple'; value?: FieldValue } = {},
+  over: {
+    source?: SlotOptionsSource
+    selection?: 'single' | 'multiple'
+    value?: FieldValue
+    claimOpen?: () => boolean
+  } = {},
 ) {
   const onChange = vi.fn()
   render(
@@ -37,6 +42,7 @@ function draw(
       value={over.value ?? ''}
       target={target}
       onChange={onChange}
+      claimOpen={over.claimOpen}
     />,
   )
   return onChange
@@ -151,6 +157,34 @@ describe('SelectChip', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Beta' }))
     await act(() => new Promise((frame) => window.requestAnimationFrame(frame)))
     expect(document.activeElement).toBe(trigger())
+  })
+
+  it('leaves the keyboard with what is being typed when an asked list arrives late', async () => {
+    let answer: (list: SlotChoice[]) => void = () => {}
+    loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>((resolve) => (answer = resolve)))
+    render(<textarea aria-label="Message" />)
+    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' }, claimOpen: () => true })
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    message.focus()
+    fireEvent(message, new InputEvent('beforeinput', { bubbles: true }))
+
+    await act(async () => answer(choices))
+    await act(() => new Promise((frame) => window.requestAnimationFrame(frame)))
+
+    expect(listbox()).toBeTruthy()
+    expect(document.activeElement).toBe(message)
+  })
+
+  it('brings the row the arrows reach into view', async () => {
+    const reveal = vi.fn()
+    HTMLElement.prototype.scrollIntoView = reveal
+    draw({ source: { kind: 'fixed', value: many } })
+    await open()
+    await waitFor(() => expect(document.activeElement).toBe(search()))
+
+    await userEvent.keyboard('{ArrowDown}')
+
+    expect(reveal.mock.contexts.at(-1)).toBe(screen.getByRole('option', { name: 'Beta' }))
   })
 
   it('stays open while several are picked', async () => {
