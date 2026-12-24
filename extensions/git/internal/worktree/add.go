@@ -50,8 +50,7 @@ func (s *Service) AddExisting(
 	err error,
 ) {
 	onOrigin, err := s.HasTrackingBranch(repo, branch)
-	followsOrigin := err == nil && onOrigin
-	if followsOrigin && !s.hasOwnCommits(repo, branch) {
+	if err == nil && onOrigin {
 		return s.AddTracking(repo, path, branch)
 	}
 	if err = s.addRetrying("worktree add", repo, branch, "worktree", "add", path, branch); err != nil {
@@ -60,18 +59,6 @@ func (s *Service) AddExisting(
 	tip, err := s.revParse(repo, localRefPrefix+branch)
 	s.warn("could not resolve the branch tip; the fork point stays empty", err)
 	return checkout.Added{StartSha: tip}, nil
-}
-
-func (s *Service) hasOwnCommits(
-	repo string,
-	branch string,
-) bool {
-	tip, err := s.localTip(repo, branch)
-	if err == nil && tip == "" {
-		return false
-	}
-	result, err := s.require("rev-list", repo, 0, "rev-list", "--count", originPrefix+branch+".."+localRefPrefix+branch)
-	return err != nil || strings.TrimSpace(result.Stdout) != "0"
 }
 
 func (s *Service) AddTracking(
@@ -94,6 +81,9 @@ func (s *Service) AddTracking(
 	if err != nil {
 		return checkout.Added{}, fmt.Errorf("worktree: add tracking: resolve origin: %w", err)
 	}
+	if s.hasOwnCommits(repo, branch, localTip) {
+		return s.addKeeping(repo, path, branch, localTip)
+	}
 	err = s.addRetrying(
 		"worktree add tracking", repo, branch,
 		"worktree", "add", "--track", "-B", branch, path, remoteRef,
@@ -101,8 +91,36 @@ func (s *Service) AddTracking(
 	if err != nil {
 		return checkout.Added{}, err
 	}
-	s.warnDiscardedTip(repo, branch, localTip, forkPoint)
 	return checkout.Added{StartSha: forkPoint, CreatedBranch: localTip == ""}, nil
+}
+
+func (s *Service) hasOwnCommits(
+	repo string,
+	branch string,
+	localTip string,
+) bool {
+	if localTip == "" {
+		return false
+	}
+	result, err := s.require("rev-list", repo, 0, "rev-list", "--count", originPrefix+branch+".."+localRefPrefix+branch)
+	return err != nil || strings.TrimSpace(result.Stdout) != "0"
+}
+
+func (s *Service) addKeeping(
+	repo string,
+	path string,
+	branch string,
+	localTip string,
+) (
+	added checkout.Added,
+	err error,
+) {
+	if err = s.addRetrying("worktree add", repo, branch, "worktree", "add", path, branch); err != nil {
+		return checkout.Added{}, err
+	}
+	_, err = s.require("set upstream", repo, 0, "branch", "--set-upstream-to="+originPrefix+branch, branch)
+	s.warn("could not set the upstream of the kept branch", err)
+	return checkout.Added{StartSha: localTip}, nil
 }
 
 func (s *Service) fetchBranch(
@@ -163,25 +181,6 @@ func (s *Service) addRetrying(
 		return nil
 	}
 	return classifyTaken(branch, err)
-}
-
-func (s *Service) warnDiscardedTip(
-	repo string,
-	branch string,
-	localTip string,
-	originTip string,
-) {
-	if localTip == "" || localTip == originTip {
-		return
-	}
-	result, err := s.require("merge-base", repo, 0, "merge-base", localTip, originTip)
-	if err == nil && strings.TrimSpace(result.Stdout) == localTip {
-		return
-	}
-	s.logger.Warn(
-		"worktree: local branch " + branch + " had diverged from origin and was reset to origin's tip; old tip " +
-			localTip + " is recoverable via reflog",
-	)
 }
 
 func (s *Service) Create(
