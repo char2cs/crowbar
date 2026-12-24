@@ -134,10 +134,17 @@ describe('useWorkspaceEffects across a workspace switch', () => {
       folderRecord({ id: 'f-new', spaceId: 'p1', forThread: 'ws-new', state: { kind } }),
     ])
 
+  const aboveIs = (kind: 'busy' | 'ready') => {
+    const above = { id: 'f-up', spaceId: 'p1', owner: 'git', state: { kind } }
+    putEntities('folder', [folderRecord(above)])
+    putEntities('thread', [threadRecord({ thread: 'ws-new', spaceId: 'p1', folderId: 'f-up' })])
+  }
+
   it.each([
     ['whose thread is still being set up', () => threadIs('pending')],
     ['whose setup failed', () => threadIs('failed')],
     ['whose folder is still being made', () => folderIs('busy')],
+    ['under a folder that is still being made', () => aboveIs('busy')],
   ])('loads nothing of a workspace %s until the folder is there', async (_name, notYet) => {
     onTestFinished(resetEntities)
     const setting = createWorkspaceStore('ws-new')
@@ -150,6 +157,7 @@ describe('useWorkspaceEffects across a workspace switch', () => {
     expect(setting.getState().fileTreeStatus).toBe('idle')
 
     act(() => {
+      aboveIs('ready')
       threadIs('ready')
       folderIs('ready')
     })

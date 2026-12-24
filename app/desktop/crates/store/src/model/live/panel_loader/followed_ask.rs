@@ -109,7 +109,6 @@ mod tests {
         ),
     ];
 
-    #[test]
     fn a_thread_without_its_folder_is_not_asked_for_and_is_once_it_has_one() {
         for (name, setting, loading) in NOT_THERE {
             let (mut state, _) = state();
@@ -124,7 +123,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn a_setup_that_fails_stops_the_wait_for_the_folder() {
         let (mut state, _) = state();
         state.panels.follow(Some("hc".into()));
@@ -137,7 +135,6 @@ mod tests {
         assert_ne!(state.panels.version(), waiting);
     }
 
-    #[test]
     fn a_followed_chat_is_asked_for_once_its_host_knows_it_and_only_once() {
         let (mut state, _) = state();
         state.panels.follow(Some("unknown".into()));
@@ -146,5 +143,18 @@ mod tests {
         let asked = begin(&mut state).map(|(chat, ..)| chat);
         assert_eq!(asked.as_deref(), Some("hc"));
         assert!(begin(&mut state).is_none(), "asked already");
+    }
+
+    const CASES: [fn(); 3] = [
+        a_followed_chat_is_asked_for_once_its_host_knows_it_and_only_once,
+        a_thread_without_its_folder_is_not_asked_for_and_is_once_it_has_one,
+        a_setup_that_fails_stops_the_wait_for_the_folder,
+    ];
+
+    #[test]
+    fn the_tree_is_asked_for_once_the_followed_thread_has_its_folder() {
+        for case in CASES {
+            case();
+        }
     }
 }
