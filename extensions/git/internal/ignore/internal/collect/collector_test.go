@@ -206,6 +206,19 @@ func TestCollectReadsEachListedFileOnce(t *testing.T) {
 	}
 }
 
+func TestCollectReadsAnIgnoredIgnoreFileBeforeTheOnesBelowIt(t *testing.T) {
+	w := ignorefile.New()
+	w.Files = rooted(map[string]string{"x/.gitignore": "*.log\n", "x/y/.gitignore": "!keep.log\n"})
+	checkout := ignorefile.Repo()
+	checkout.IgnoredEntries = []string{"x/.gitignore"}
+	patterns, err := collect.Collect(w, listed("x/y/.gitignore\x00"), checkout)
+	assertion.RequireNoError(t, err)
+	want := []string{"/x/**/*.log", "!/x/y/**/keep.log", "!/.git/", "!/.git/**"}
+	if !slices.Equal(patterns, want) {
+		t.Fatalf("patterns = %q, want %q", patterns, want)
+	}
+}
+
 func TestCollectCheckoutFailsWhenTheRootCannotBeListed(t *testing.T) {
 	boom := errors.New("boom")
 	w := ignorefile.New()
