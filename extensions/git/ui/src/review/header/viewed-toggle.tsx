@@ -1,4 +1,4 @@
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 import type { FileViewedChange } from './file-viewed-change'
 
 interface ViewedToggleProps {

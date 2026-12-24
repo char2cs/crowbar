@@ -1,4 +1,4 @@
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 import { useMemo, type ReactNode } from 'react'
 import type { InlineNode } from './inline-node'
 import type { MarkdownBlock } from './markdown-block'

@@ -103,7 +103,10 @@ func countEntries(
 func TestPackageShipsThePageFontsWithTheirLicenses(t *testing.T) {
 	_, entries, _ := loadPackage(t)
 	for _, family := range []string{"CalSansUI-", "geist-mono-latin-wght-normal-"} {
-		fonts := countEntries(entries, func(name string, _ []byte) bool {
+		fonts := countEntries(entries, func(
+			name string,
+			_ []byte,
+		) bool {
 			return strings.HasPrefix(name, "ui/assets/"+family) && strings.HasSuffix(name, ".woff2")
 		})
 		if fonts != 1 {
@@ -111,7 +114,10 @@ func TestPackageShipsThePageFontsWithTheirLicenses(t *testing.T) {
 		}
 	}
 	licenses := []string{"ui/licenses/CalSans-OFL-1.1.txt", "ui/licenses/Geist-OFL-1.1.txt"}
-	shipped := countEntries(entries, func(name string, data []byte) bool {
+	shipped := countEntries(entries, func(
+		name string,
+		data []byte,
+	) bool {
 		return slices.Contains(licenses, name) && strings.Contains(string(data), "SIL OPEN FONT LICENSE")
 	})
 	if shipped != len(licenses) {

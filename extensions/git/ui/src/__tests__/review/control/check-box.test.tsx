@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 
 describe('CheckBox', () => {
   it.each([

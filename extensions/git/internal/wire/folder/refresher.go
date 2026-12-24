@@ -66,7 +66,8 @@ func (r Refresher) protectUnplaced(
 	var failures []error
 	for _, entry := range stored {
 		owner, owned := domainowner.ParseKey(entry.Spec.Key)
-		if !owned || owner.Kind != domainowner.KindPlaceholder || pathOf(entry) != "" {
+		branchRow := owned && owner.Kind == domainowner.KindPlaceholder
+		if !branchRow || pathOf(entry) != "" {
 			continue
 		}
 		at := refresh.Target{Space: space, Stored: entry, Owner: owner}

@@ -20,7 +20,7 @@ import (
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	fakethread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	fakeview "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type serveCase struct {
@@ -389,7 +389,7 @@ type adopted struct {
 
 func shownOn(
 	w *world.World,
-	target view.Target,
+	target fakeview.Target,
 ) adopted {
 	return adopted{
 		Badges:  w.Host.Decorations.Get(target, "row.badges"),
@@ -401,7 +401,7 @@ func shownOn(
 func branchRow(
 	t *testing.T,
 	w *world.World,
-) view.Target {
+) fakeview.Target {
 	t.Helper()
 	listed, err := w.Host.Folders.List(world.Space)
 	at := slices.IndexFunc(listed, func(folder fakefolder.Folder) bool {
@@ -410,13 +410,13 @@ func branchRow(
 	if err != nil || at < 0 {
 		t.Fatalf("no branch row without a worktree in %v, %v", listed, err)
 	}
-	return view.Target{Kind: view.TargetFolder, ID: listed[at].ID}
+	return fakeview.Target{Kind: fakeview.TargetFolder, ID: listed[at].ID}
 }
 
 func switchOff(
 	t *testing.T,
 	w *world.World,
-	target view.Target,
+	target fakeview.Target,
 ) {
 	t.Helper()
 	err := errors.Join(
@@ -440,7 +440,8 @@ func (tc reopenedCase) run(t *testing.T) {
 	}
 	target := branchRow(t, w)
 	before := shownOn(w, target)
-	if len(before.Badges) == 0 || len(before.Actions) == 0 || len(before.Rules) == 0 {
+	decorated := len(before.Badges) > 0 && len(before.Actions) > 0
+	if !decorated || len(before.Rules) == 0 {
 		t.Fatalf("adoption showed %+v", before)
 	}
 	switchOff(t, w, target)

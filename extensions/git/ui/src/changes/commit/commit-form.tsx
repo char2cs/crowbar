@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 import { canCommit, commitLabel } from '@/changes/merge/note/merge-facts'
 import type { MergeCardState } from '@/changes/merge/card/merge-card-state'
 

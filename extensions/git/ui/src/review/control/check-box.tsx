@@ -1,6 +1,6 @@
 import { Check, Minus } from '@phosphor-icons/react'
 import { useCallback, type InputHTMLAttributes } from 'react'
-import '@/control/check-box.css'
+import '@/review/control/check-box.css'
 
 const MARK_PX = 12
 

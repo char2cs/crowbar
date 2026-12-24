@@ -1,6 +1,6 @@
 import { modal } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 import {
   CANCEL_LABEL,
   CONFIRM_LABEL,

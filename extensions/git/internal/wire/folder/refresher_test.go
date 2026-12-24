@@ -319,7 +319,8 @@ func TestRefresherLocksABranchRowWithoutAWorktreeAndReadsNothing(t *testing.T) {
 		t.Fatalf("refresh: %v", err)
 	}
 	want := site.Folder{ID: "f3", Owner: key, Kind: scope.KindPlaceholder}
-	if !reflect.DeepEqual(run.calls, []string{"protect"}) || run.locked != want || source.lists != 0 {
+	lockedOnly := run.locked == want && source.lists == 0
+	if !reflect.DeepEqual(run.calls, []string{"protect"}) || !lockedOnly {
 		t.Fatalf("calls = %v locked = %+v lists = %d", run.calls, run.locked, source.lists)
 	}
 }

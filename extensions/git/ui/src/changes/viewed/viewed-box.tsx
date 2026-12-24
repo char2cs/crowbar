@@ -1,4 +1,4 @@
-import { CheckBox } from '@/control/check-box'
+import { CheckBox } from '@/review/control/check-box'
 import { rowMarks, rowPath, viewedPose } from './viewed-selection'
 import type { ChangeRow } from '@/changes/tree/node/change-row'
 import type { ViewedToggle } from './viewed-toggle'
