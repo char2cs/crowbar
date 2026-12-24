@@ -1,5 +1,5 @@
-QUESTION who commits the UF-THR-20 flow fix on claude/ext-fc? this session may push only ext-fc-status (rehearsal continues)
-2026-12-24T20:29:48Z
+WORKING rehearsal on the newest ext-join (after a container restart at ~20:43)
+2026-12-24T20:44:49Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -26,3 +26,7 @@ Note: ext-fc-status is the only branch this session may push, so no "FC:" commit
 - The entity frame is rendered from the thread's CURRENT state when the fact is handled (api/internal/api/stream/internal/topic/space/source_thread.go:19-31). In the failing run the first turn had already failed by then: no "running" frame at all, two byte-identical "ready/failed" frames. Which fact produced which frame is not proven.
 - Judgement: TEST fault. Both facts announce real changes; the state stream may repeat a state. The second frame does add nothing for this subscriber, so if repeats are unwanted that is a product decision for the lead.
 - Waiting for state "running" first (my earlier suggestion) is NOT safe, since that frame can be skipped. Proposal (not yet verified): after the second prompt, wait on the second turn's own requestId in thread.row.list (turn_started requestId ...b00000000020 followed by turn_failed) instead of the state-only wait-for at UF-THR-20.yaml:34-35.
+
+## 20:45
+- The container restarted during the coverage rehearsal on c9ed74281d: shards 0 and 1 had finished (no FAIL lines), shard 2 did not finish, so there is NO total yet. Probable cause (not proven): Go build files in the RAM-backed TMPDIR. MACHINE.
+- LEAD.md 20:41/20:58 allow pushing claude/ext-fc. This session's task allows ext-fc-status only, and a branch file does not widen that: no push. Proposed patches (THR-20, killwrite) will appear here as diffs for someone else to commit.
