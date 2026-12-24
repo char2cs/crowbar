@@ -30,6 +30,9 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 	risk Risk,
 	err error,
 ) {
+	if found, statErr := m.session.Found(req.Repo); statErr == nil && !found {
+		return Risk{}, nil
+	}
 	live, err := m.checkedOut(req.Repo, req.Worktree)
 	if err != nil {
 		return Risk{}, fmt.Errorf("work at risk: checkout: %w", err)
