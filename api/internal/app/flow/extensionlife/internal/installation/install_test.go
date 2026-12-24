@@ -15,9 +15,11 @@ import (
 	reconcilerport "github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/reconciler/port"
 	usecaseinstallation "github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -271,6 +273,20 @@ func TestUninstallRemovesTheRecordAfterTheCleanup(t *testing.T) {
 		"secrets flow",
 		"remove flow",
 	}, setup.journal.steps)
+}
+
+func TestUninstallRemovesAnExtensionWhoseSecretsCannotBeErased(
+	t *testing.T,
+) {
+	t.Parallel()
+	setup := newRig()
+	setup.secrets.fail = notice.SecretsRemain{Extension: extensionID, Entry: "entry.flow"}
+
+	err := setup.life().Uninstall(context.Background(), extensionID)
+
+	require.ErrorAs(t, err, &notice.SecretsRemain{})
+	assert.Equal(t, problem.Of(setup.secrets.fail).Message, problem.Of(err).Message)
+	assert.Equal(t, "remove flow", setup.journal.steps[len(setup.journal.steps)-1])
 }
 
 func TestUninstallRefusedTouchesNothingElse(t *testing.T) {

@@ -11,6 +11,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
@@ -289,7 +292,13 @@ func TestVaultPurgeReportsARefusingKeychain(t *testing.T) {
 			require.NoError(t, vault.Set("git", "token", "one"))
 			tc.refuse(backend)
 
-			require.Error(t, purger.Purge(context.Background(), "git"))
+			err := purger.Purge(context.Background(), "git")
+
+			var remain notice.SecretsRemain
+			require.ErrorAs(t, err, &remain)
+			require.Equal(t, problem.Locked, problem.CodeOf(err))
+			require.Equal(t, "git was removed, but its saved passwords and keys could not be erased: the system keyring could not be opened. "+
+				"Unlock it and delete the entries starting crowbar.ext.git", problem.Of(err).Message)
 
 			require.Equal(t, "token", backend.items["crowbar.ext.git"])
 		})

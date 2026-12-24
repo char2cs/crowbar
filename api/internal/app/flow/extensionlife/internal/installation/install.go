@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/apply"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/record"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -72,12 +73,13 @@ func (l *install) Uninstall(
 		wrapUninstall(id, l.detachFolders(ctx, id)),
 		wrapUninstall(id, l.deleteSettings(ctx, id)),
 		wrapUninstall(id, l.storage.Purge(ctx, id)),
-		wrapUninstall(id, l.secrets.Purge(ctx, id)),
 	)
-	if cleaned != nil {
-		return cleaned
+	kept := l.secrets.Purge(ctx, id)
+	blocked := kept != nil && !errors.As(kept, &notice.SecretsRemain{})
+	if cleaned != nil || blocked {
+		return errors.Join(cleaned, wrapUninstall(id, kept))
 	}
-	return wrapUninstall(id, l.packages.Remove(ctx, id))
+	return wrapUninstall(id, errors.Join(l.packages.Remove(ctx, id), kept))
 }
 
 func wrapUninstall(
