@@ -1,5 +1,5 @@
 WORKING proving the UF-TRE-15 fix (20 alone, 5 with neighbours)
-2026-12-24T20:39:43Z
+2026-12-24T20:44:38Z
 On ba5b2867b1: UF-EXT-05 passes 3/3 alone with the closed keyring (E3 fix). UF-REV-01 and UF-EXT-08: cause proven earlier (old secret probe, edfaba914, already in the base).
 
 | flow | surface | result | cause | wrong | fix |
