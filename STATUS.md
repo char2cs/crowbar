@@ -1,5 +1,5 @@
-WORKING fixing hunt findings
-16:49 UTC
+WORKING fixing, second hunt round running
+16:51 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -16,3 +16,4 @@ WORKING fixing hunt findings
 | 11 | S3 | Welcome screen ignores the keyboard | to be found | open |
 | 12 | S3 | Parameter Hints switch has no effect (not verified) | nothing reads the setting | open |
 | 13 | S2 | A new folder is created with its name field out of view | the list was not scrolled to it | fixed 1e0359759 |
+| 14 | S2 | A thread made in a folded folder stays hidden | the folder was not unfolded for it | fixed ed0db040e |
