@@ -41,10 +41,10 @@ impl Keystroke {
             return (self.modifiers, &self.key);
         };
         let digit = at.code.bytes().all(|byte| byte.is_ascii_digit());
-        match digit {
-            true => (at.modifiers, &at.code),
-            false => (at.modifiers, &self.key),
+        if !digit {
+            return (at.modifiers, &self.key);
         }
+        (at.modifiers, &at.code)
     }
 }
 
