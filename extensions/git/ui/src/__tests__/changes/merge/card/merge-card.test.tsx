@@ -75,7 +75,9 @@ describe('MergeCard', () => {
   it('offers no merge into a parent that is on no branch and says so', () => {
     mount({ parent: '', uncommitted: ['a.ts'] })
     expect(screen.getByText('Merge')).toBeTruthy()
-    expect(screen.getByText('The parent checkout is not on a branch.')).toBeTruthy()
+    expect(
+      screen.getByText('The parent is not on a branch. Check one out there, then merge again.'),
+    ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Create merge commit' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Commit 1 change' })).toBeTruthy()
   })
