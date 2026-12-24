@@ -1,5 +1,5 @@
-WORKING user flow UF-WRK: terminals survive an engine kill (note 23:34)
-2026-12-24T23:36Z
+FINISHED bb5b3bfab (UF-WRK-09 now covers thread terminals across an engine kill)
+2026-12-24T23:39Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -69,3 +69,5 @@ Lead note 23:27, pushed about 23:33:
 - User flow still not written: UF-WRK-09/10 are shell and api flows, and the part that matters (typed text reaching the terminal, never a chat) is on the shell surface, which I cannot run here.
 
 Note 23:30, point 3: scripted against the real engine, a terminal in a plain thread and one in a thread inside a folder: both listed under their ids after kill -9 right after opening, and after a normal stop (log restored=2 each time). Directory, text and attach were not checked in that run; the engine's restore tests cover directory and scrollback. The UF-WRK flow is not written.
+
+Note 23:34, user flow: UF-WRK-09 opens a terminal in a plain thread and in a thread inside a folder before its delete step, and both must still be listed at the end; its existing engine-kill9-deleted variant kills the engine after that step. api/steady and api/engine-kill9-deleted pass; with the "terminals" step removed, api/engine-kill9-deleted fails with an empty list. Two limits of the harness, no new mechanism built: the terminal list answers no directory, so it is not asserted; there is no normal-stop step for the api surface. The shell entries of the flow were not run here.
