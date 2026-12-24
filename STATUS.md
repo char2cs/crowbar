@@ -55,4 +55,5 @@ Also open:
 | F2 a, b leftovers | a stored draft with no tab was overwritten; a clean tab was told its text could not move | ef850ebce | retargeting.rs a_stored_draft_with_no_tab... (seen failing); ..._live_document added (already held) | done |
 | non-UTF-8 on disk (lead) | an edited file turning non-text was silent until the next autosave | 7ef3dad34 | disk.rs an_edited_file_that_is_no_longer_text_is_reported (seen failing) | done; told_gone stays: a dirty pane keeps its live view, so no existing state says it has already been told |
 | 8 flaky panehost test | tracing cached a warn callsite as never enabled when another thread met it first | dd6057ca0 | refusals.rs a_refused_frame... failed 2 of 60 before, 0 of 360 after | done |
+| rename during a save | the late answer marked the renamed tab saved | eae539054 | saving.rs an_answer_to_a_write_made_before_a_rename... | done for the tab; if the daemon applies the write after the rename the old file is still recreated: needs a conditional write (unit D3) |
 | 2 to 7 | - | - | - | open for now |
