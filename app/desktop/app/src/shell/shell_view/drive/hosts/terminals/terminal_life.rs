@@ -1,4 +1,6 @@
-use gpui::{Context, Window};
+use std::rc::Rc;
+
+use gpui::{Context, FocusHandle, Focusable, Subscription, Window};
 use layout::Command;
 use protocol::{PaneId, PaneState};
 use ptysession::Report;
@@ -41,16 +43,68 @@ impl ShellView {
         self.refresh(cx);
     }
 
+    pub(crate) fn watch_pane_keyboards(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let terminals = self.watch_keyboard::<terminalview::TerminalView>(cx);
+        let editors = self.watch_keyboard::<editorview::EditorView>(cx);
+        self.subscriptions.extend([terminals, editors]);
+    }
+
+    fn watch_keyboard<V: Focusable>(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) -> Subscription {
+        let panes = Rc::clone(&self.watches.pane_keyboards);
+        cx.observe_new::<V>(move |view, _, cx| {
+            let mut panes = panes.borrow_mut();
+            panes.retain(|held| held.upgrade().is_some());
+            panes.push(view.focus_handle(cx).downgrade());
+        })
+    }
+
     pub(crate) fn on_keyboard_lost(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        window.focus(&self.focus, cx);
-        self.hand_keyboard_to_heir(window, cx);
+        let root = self.focus.clone();
+        self.keyboard_back_to(&root, window, cx);
     }
 
-    pub(crate) fn hand_keyboard_to_heir(
+    pub(crate) fn keyboard_lost_in(
+        root: FocusHandle
+    ) -> impl FnOnce(&mut Self, &mut Window, &mut Context<'_, Self>) {
+        move |shell, window, cx| shell.keyboard_back_to(&root, window, cx)
+    }
+
+    fn keyboard_back_to(
+        &mut self,
+        root: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let lost = window.focused(cx);
+        window.focus(root, cx);
+        self.hand_keyboard_on(lost, window, cx);
+    }
+
+    fn hand_keyboard_on(
+        &mut self,
+        lost: Option<FocusHandle>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let panes = self.watches.pane_keyboards.borrow();
+        let was_a_pane = lost.is_some_and(|lost| panes.iter().any(|held| *held == lost));
+        drop(panes);
+        if was_a_pane {
+            self.hand_keyboard_to_heir(window, cx);
+        }
+    }
+
+    fn hand_keyboard_to_heir(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -161,7 +215,7 @@ mod tests {
         assert_eq!(saved, Some(serde_json::json!("s9")));
     }
 
-    fn keyboard(opened: &mut Opened) -> Option<gpui::FocusHandle> {
+    fn keyboard(opened: &mut Opened) -> Option<FocusHandle> {
         opened.window.run_until_parked();
         opened.window.update(|window, cx| window.focused(cx))
     }
@@ -212,7 +266,7 @@ mod tests {
     #[gpui::test]
     fn an_editor_left_behind_by_the_focused_terminal_takes_the_keyboard(cx: &mut TestAppContext) {
         const FILE: &str = "/etc/a.rs";
-        let documents = std::rc::Rc::new(crate::system::test_support::FakeDocuments::default());
+        let documents = Rc::new(crate::system::test_support::FakeDocuments::default());
         documents.loading("t1");
         documents.holding(FILE, "text");
         let mut opened = open_shell_over(cx, &documents);
@@ -240,5 +294,20 @@ mod tests {
         assert_ne!(keyboard(&mut opened), editors, "typing left the file");
         exit(&mut opened, &terminal);
         assert_eq!(keyboard(&mut opened), editors, "and returns");
+    }
+
+    #[gpui::test]
+    fn a_box_that_closes_hands_no_keyboard_to_a_terminal(cx: &mut TestAppContext) {
+        let (mut opened, _terminal) = with_terminal(cx);
+        let terminals = keyboard(&mut opened);
+        let boxed = opened.window.update(|window, cx| {
+            let boxed = cx.focus_handle();
+            window.focus(&boxed, cx);
+            boxed
+        });
+        opened.window.run_until_parked();
+        drop(boxed);
+        opened.shell.update(&mut opened.window, |_, cx| cx.notify());
+        assert_ne!(keyboard(&mut opened), terminals, "nobody chose it");
     }
 }

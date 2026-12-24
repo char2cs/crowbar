@@ -93,8 +93,7 @@ impl PipWindow {
                 this.activated((tab, ShellView::on_pip_reported_activation), window, cx);
             }),
             cx.on_focus_lost(window, |this, window, cx| {
-                window.focus(&this.focus, cx);
-                this.tell(window, cx, ShellView::hand_keyboard_to_heir);
+                this.tell(window, cx, ShellView::keyboard_lost_in(this.focus.clone()));
             }),
         ]
     }
