@@ -105,18 +105,11 @@ type worktreesFake struct {
 	world *world
 }
 
-func (t worktreesFake) Remove(
-	repo string,
-	path string,
-) {
-	t.world.calls = append(t.world.calls, "worktree.remove "+path)
-}
-
 func (t worktreesFake) ForceRemove(
 	repo string,
 	path string,
-) {
-	t.world.calls = append(t.world.calls, "worktree.force "+path)
+) error {
+	return t.world.record("worktree.force " + path)
 }
 
 func (t worktreesFake) ReattachMain(

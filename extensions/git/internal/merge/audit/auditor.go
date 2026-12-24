@@ -31,7 +31,7 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 	if err != nil {
 		return Risk{}, fmt.Errorf("work at risk: checkout: %w", err)
 	}
-	if live && req.Removal == RemovalForced {
+	if live {
 		risk.UncommittedFiles, err = m.uncommittedFiles(req.Worktree)
 		if err != nil {
 			return Risk{}, fmt.Errorf("work at risk: uncommitted: %w", err)

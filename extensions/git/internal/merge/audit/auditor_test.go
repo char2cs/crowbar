@@ -17,7 +17,6 @@ type riskCase struct {
 	Name     string
 	setup    func(f mergedisk.Fixture)
 	worktree func(f mergedisk.Fixture) string
-	removal  audit.Removal
 	drop     string
 	want     audit.Risk
 }
@@ -28,7 +27,6 @@ func (tc riskCase) Run(t *testing.T) {
 	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{
 		Repo:       f.Parent(),
 		Worktree:   tc.worktree(f),
-		Removal:    tc.removal,
 		DropBranch: tc.drop,
 	})
 	if err != nil {
@@ -69,36 +67,26 @@ func taggedChildWork(f mergedisk.Fixture) {
 func TestWorkAtRisk(t *testing.T) {
 	cases := []riskCase{
 		{
-			Name:     "forced removal counts uncommitted files",
+			Name:     "a checkout being removed counts uncommitted files",
 			setup:    dirtyChild,
 			worktree: childPath,
-			removal:  audit.RemovalForced,
 			want:     audit.Risk{UncommittedFiles: 2},
-		},
-		{
-			Name:     "plain removal ignores uncommitted files",
-			setup:    dirtyChild,
-			worktree: childPath,
-			removal:  audit.RemovalPlain,
 		},
 		{
 			Name:     "keep-branch counts head commits no ref holds",
 			setup:    detachedCommit,
 			worktree: childPath,
-			removal:  audit.RemovalForced,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 		{
 			Name:     "keep-branch counts nothing for a commit a branch holds",
 			setup:    mergedisk.ChildWork,
 			worktree: childPath,
-			removal:  audit.RemovalForced,
 		},
 		{
 			Name:     "drop-branch counts commits only the branch holds",
 			setup:    mergedisk.ChildWork,
 			worktree: childPath,
-			removal:  audit.RemovalForced,
 			drop:     mergescript.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
@@ -106,14 +94,12 @@ func TestWorkAtRisk(t *testing.T) {
 			Name:     "drop-branch counts nothing once another ref holds the commits",
 			setup:    taggedChildWork,
 			worktree: childPath,
-			removal:  audit.RemovalForced,
 			drop:     mergescript.FeatBranch,
 		},
 		{
 			Name:     "a path without a checkout counts the branch tip in the repo",
 			setup:    mergedisk.ChildWork,
 			worktree: emptyDirectory,
-			removal:  audit.RemovalForced,
 			drop:     mergescript.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
@@ -121,19 +107,16 @@ func TestWorkAtRisk(t *testing.T) {
 			Name:     "a path without a checkout and no branch to drop counts nothing",
 			setup:    detachedCommit,
 			worktree: emptyDirectory,
-			removal:  audit.RemovalForced,
 		},
 		{
 			Name:     "a checkout left in place counts nothing",
 			setup:    dirtyChild,
 			worktree: noWorktree,
-			removal:  audit.RemovalForced,
 		},
 		{
 			Name:     "a checkout left in place still counts a dropped tip",
 			setup:    mergedisk.ChildWork,
 			worktree: noWorktree,
-			removal:  audit.RemovalPlain,
 			drop:     mergescript.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
@@ -147,7 +130,6 @@ func TestWorkAtRiskFailsOutsideARepository(t *testing.T) {
 	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	_, err := f.Service().WorkAtRisk(audit.RiskRequest{
 		Repo:       f.TempDir(),
-		Removal:    audit.RemovalPlain,
 		DropBranch: mergescript.FeatBranch,
 	})
 	if err == nil {
@@ -170,7 +152,7 @@ func TestWorkAtRiskFailsWhenTheCheckoutCannotBeRead(t *testing.T) {
 	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	dirtyChild(f)
 	auditor := audit.New(runner.New(f.Git(), unreadableFiles{}))
-	_, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child(), Removal: audit.RemovalForced})
+	_, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
 	if !errors.Is(err, errUnreadable) {
 		t.Fatalf("err = %v, want %v", err, errUnreadable)
 	}

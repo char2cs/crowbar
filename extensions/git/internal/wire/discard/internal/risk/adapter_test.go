@@ -53,18 +53,18 @@ func checkRisk(
 func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 	cases := []riskCase{
 		{
-			"forced removal",
-			risk.Query{Repo: "/r", Worktree: "/w", Forced: true, DropBranch: "feat"},
+			"a worktree with work",
+			risk.Query{Repo: "/r", Worktree: "/w", DropBranch: "feat"},
 			riskMerge{risk: audit.Risk{UncommittedFiles: 2, UnmergedCommits: 3}},
-			audit.RiskRequest{Repo: "/r", Worktree: "/w", Removal: audit.RemovalForced, DropBranch: "feat"},
+			audit.RiskRequest{Repo: "/r", Worktree: "/w", DropBranch: "feat"},
 			risk.Risk{UncommittedFiles: 2, UnmergedCommits: 3},
 			nil,
 		},
 		{
-			"plain removal",
+			"a clean worktree",
 			risk.Query{Repo: "/r", Worktree: "/w"},
 			riskMerge{},
-			audit.RiskRequest{Repo: "/r", Worktree: "/w", Removal: audit.RemovalPlain},
+			audit.RiskRequest{Repo: "/r", Worktree: "/w"},
 			risk.Risk{},
 			nil,
 		},
@@ -72,7 +72,7 @@ func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 			"merge failure",
 			risk.Query{Repo: "/r"},
 			riskMerge{err: errBoom},
-			audit.RiskRequest{Repo: "/r", Removal: audit.RemovalPlain},
+			audit.RiskRequest{Repo: "/r"},
 			risk.Risk{},
 			errBoom,
 		},

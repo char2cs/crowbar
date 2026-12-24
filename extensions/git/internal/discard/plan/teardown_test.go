@@ -21,7 +21,7 @@ func (tc hasCheckCase) run(t *testing.T) {
 func TestHasCheck(t *testing.T) {
 	tests := []hasCheckCase{
 		{name: "none", want: false},
-		{name: "plain teardowns", in: []plan.Teardown{{Forced: true}}, want: false},
+		{name: "plain teardowns", in: []plan.Teardown{{Reattach: "main"}}, want: false},
 		{name: "owned", in: []plan.Teardown{{}, {Owned: "k"}}, want: true},
 		{name: "drop", in: []plan.Teardown{{Drop: "k"}}, want: true},
 	}

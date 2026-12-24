@@ -18,6 +18,7 @@ import (
 const (
 	operationKind  = "git.discard"
 	operationLabel = "Discard worktree"
+	keptReason     = "Could not remove %s: %s"
 )
 
 func (s *discarding) Discard(req request.Request) error {
@@ -93,7 +94,7 @@ func (s *discarding) teardownOf(
 		return td, nil
 	}
 	if s.deps.Ownership.Owns(folder.Path) {
-		td.Owned, td.Forced = folder.Path, !folder.Locked
+		td.Owned = folder.Path
 	}
 	if folder.Branch == "" {
 		return td, nil
@@ -228,10 +229,12 @@ func (s *discarding) tearDown(
 	space string,
 	td discardplan.Teardown,
 ) error {
+	if err := s.removeCheckout(td); err != nil {
+		return err
+	}
 	if err := s.deleteThreads(td.Folder.Key); err != nil {
 		return err
 	}
-	s.removeCheckout(td)
 	if err := s.deps.Folders.Remove(space, td.Folder.Key); err != nil {
 		return fmt.Errorf("discard: remove %s: %w", td.Folder.Key, err)
 	}
@@ -251,18 +254,39 @@ func (s *discarding) deleteThreads(folder string) error {
 	return nil
 }
 
-func (s *discarding) removeCheckout(td discardplan.Teardown) {
+func (s *discarding) removeCheckout(td discardplan.Teardown) error {
 	root, path := td.Folder.Root, td.Folder.Path
 	if path == "" {
-		return
+		return nil
 	}
-	s.removeWorktree(td, root, path)
+	if err := s.removeOwned(td); err != nil {
+		return err
+	}
 	if td.Reattach != "" {
 		s.deps.Worktrees.ReattachMain(root, td.Reattach)
 	}
 	if td.Drop != "" {
 		s.dropBranch(root, td.Drop)
 	}
+	return nil
+}
+
+func (s *discarding) removeOwned(td discardplan.Teardown) error {
+	if td.Owned == "" {
+		return nil
+	}
+	if err := s.deps.Worktrees.ForceRemove(td.Folder.Root, td.Owned); err != nil {
+		return s.kept(td.Folder, err)
+	}
+	return nil
+}
+
+func (s *discarding) kept(
+	folder tree.Folder,
+	cause error,
+) error {
+	s.deps.Logger.Warn("discard: remove the worktree of " + folder.Key + ": " + cause.Error())
+	return problem.Failed(fmt.Sprintf(keptReason, folder.Label, problem.Readable(cause)))
 }
 
 func (s *discarding) dropBranch(
@@ -276,18 +300,6 @@ func (s *discarding) dropBranch(
 	if err != nil {
 		s.deps.Logger.Warn("discard: branch delete failed (continuing): " + err.Error())
 	}
-}
-
-func (s *discarding) removeWorktree(
-	td discardplan.Teardown,
-	root string,
-	path string,
-) {
-	if td.Forced {
-		s.deps.Worktrees.ForceRemove(root, path)
-		return
-	}
-	s.deps.Worktrees.Remove(root, path)
 }
 
 func (s *discarding) listAll(space string) (

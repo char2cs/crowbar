@@ -38,9 +38,9 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: aKey},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 1},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
+				{Repo: "/r", Worktree: "/crowbar/a"},
 			},
 		},
 		{
@@ -49,9 +49,9 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: aKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 3, UnmergedCommits: 4},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true, DropBranch: "feat/a"},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
+				{Repo: "/r", Worktree: "/crowbar/a", DropBranch: "feat/a"},
 			},
 		},
 		{
@@ -60,11 +60,11 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: repoKey, DropBranch: true},
 			want:    risk.Risk{UncommittedFiles: 10, UnmergedCommits: 6},
 			wantRisks: []risk.Query{
-				{Repo: "/r", Worktree: "/crowbar/b", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/b"},
+				{Repo: "/r", Worktree: "/crowbar/c"},
 				{Repo: "/r", Worktree: "/crowbar/l"},
-				{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
-				{Repo: "/r", Worktree: "/crowbar/d", Forced: true},
+				{Repo: "/r", Worktree: "/crowbar/a"},
+				{Repo: "/r", Worktree: "/crowbar/d"},
 			},
 		},
 		{
@@ -89,7 +89,7 @@ func TestWorkAtRiskCountsEachVariant(t *testing.T) {
 			setup:     failing("risks"),
 			request:   discardrequest.CountRequest{Space: space, Key: bKey},
 			wantErr:   requireIs(errBoom),
-			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b"}},
 		},
 		{
 			name:    "a failing listing",

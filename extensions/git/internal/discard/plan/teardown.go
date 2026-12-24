@@ -9,7 +9,6 @@ import (
 type Teardown struct {
 	Folder   tree.Folder
 	Owned    string
-	Forced   bool
 	Reattach string
 	Drop     string
 }

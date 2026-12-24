@@ -120,14 +120,14 @@ func requireOutcome(
 }
 
 func bQuery() risk.Query {
-	return risk.Query{Repo: "/r", Worktree: "/crowbar/b", Forced: true}
+	return risk.Query{Repo: "/r", Worktree: "/crowbar/b"}
 }
 
 func subtreeQueries() []risk.Query {
 	return []risk.Query{
 		bQuery(),
-		{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
-		{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
+		{Repo: "/r", Worktree: "/crowbar/c"},
+		{Repo: "/r", Worktree: "/crowbar/a"},
 	}
 }
 
@@ -184,6 +184,7 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 				"operation.start git.discard wt:a",
 				"operation.save " + checkedJSON,
 				"folder.reparent wt:l repo:/r",
+				"worktree.force /crowbar/b",
 				"thread.delete t-b",
 				"operation.finish failed",
 			},
@@ -393,8 +394,8 @@ func TestDiscardStopsAtTheFirstFailedTearDownStep(t *testing.T) {
 			wantErr: requireIs(errBoom),
 			wantCalls: []string{
 				"folder.reparent wt:l repo:/r",
-				"thread.delete t-b",
 				"worktree.force /crowbar/b",
+				"thread.delete t-b",
 				"folder.remove wt:b",
 			},
 		},
@@ -618,7 +619,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"folder.remove wt:b",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", DropBranch: "feat/b"}},
 		},
 		{
 			name:    "a default-branch worktree re-attaches the main checkout and never drops",
@@ -632,7 +633,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"folder.remove wt:d",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/d", Forced: true}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/d"}},
 		},
 		{
 			name:    "a placeholder with no path is records only",
@@ -650,7 +651,6 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 			},
 			request: request(bKey),
 			wantCalls: []string{
-				"worktree.remove /home/me/own",
 				"folder.remove wt:b",
 			},
 		},
@@ -666,7 +666,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"folder.remove wt:b",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", DropBranch: "feat/b"}},
 			wantWarn:  true,
 		},
 		{
@@ -691,16 +691,16 @@ func TestDiscardWalksTheSubtreeDepthFirstKeepingLockedDescendants(t *testing.T) 
 				"operation.start git.discard wt:a",
 				"operation.save " + checkedJSON,
 				"folder.reparent wt:l repo:/r",
-				"thread.delete t-b",
 				"worktree.force /crowbar/b",
+				"thread.delete t-b",
 				"folder.remove wt:b",
-				"thread.delete t-c",
 				"worktree.force /crowbar/c",
+				"thread.delete t-c",
 				"folder.remove wt:c",
 				"thread.delete t-p",
 				"folder.remove ph:p",
-				"thread.delete t-a",
 				"worktree.force /crowbar/a",
+				"thread.delete t-a",
 				"folder.remove wt:a",
 				"operation.finish ok",
 			},

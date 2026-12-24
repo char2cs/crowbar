@@ -138,7 +138,6 @@ func (s *discarding) assessOne(td discardplan.Teardown) (
 	risk, err = s.deps.Risks.Assess(discardrisk.Query{
 		Repo:       td.Folder.Root,
 		Worktree:   td.Owned,
-		Forced:     td.Forced,
 		DropBranch: td.Drop,
 	})
 	if err != nil {
