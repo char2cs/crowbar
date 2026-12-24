@@ -60,7 +60,7 @@ impl EditorPanes {
         panes.get(pane).is_some_and(|followed| followed.told_gone)
     }
 
-    pub(crate) fn recreate(
+    pub(crate) fn write_new(
         &self,
         pane: &PaneId,
         cx: &mut App,

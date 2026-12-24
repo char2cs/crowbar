@@ -35,6 +35,9 @@ impl ShellView {
             DocumentRequest::Paused { pane } => self.edits_paused(&pane, cx),
             DocumentRequest::Saved { pane, text } => self.save_landed((&pane, &text), cx),
             DocumentRequest::SaveConflicted { pane } => self.save_conflicted(&pane, cx),
+            DocumentRequest::StillGone { pane } => {
+                self.source.native().editors().write_new(&pane, cx);
+            },
             DocumentRequest::SaveFailed { pane, reason } => self.save_refused(&pane, reason, cx),
             DocumentRequest::DiskRead { pane, text, since } => {
                 self.take_disk((&pane, (&text, since)), cx);
