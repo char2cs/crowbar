@@ -1,11 +1,12 @@
 use gpui::Context;
 use keymap::{ExtensionCommand, Opens};
 use layout::Command;
+use panehost::Offer;
 use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
-use store::OwnerOf;
 
 use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
+use crate::panes::strip::tracking::focus::tab_context::tab_context;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -66,11 +67,18 @@ impl ShellView {
     ) -> bool {
         let focused = focused_chat(self.state.layout(), &self.state.space());
         let followed = focused.filter(|chat| self.data.chat_project(chat).is_some());
-        let owned = followed
-            .as_deref()
-            .and_then(|chat| self.data.chat_owned_folder(chat));
+        let folder = self.viewed_folder().or_else(|| {
+            let chat = followed.as_deref()?;
+            self.data.chat_owned_folder(chat).map(|owned| owned.folder)
+        });
         let when = self.declared_when(command);
-        holds(&when, followed.as_deref(), owned.as_ref())
+        holds(&when, followed.as_deref(), folder.as_deref())
+    }
+
+    fn viewed_folder(&self) -> Option<String> {
+        let from = self.state.showing()?.focused()?;
+        let context = tab_context(self.state.layout(), &self.state.space(), from)?;
+        (context.offer == Offer::Folder).then_some(context.value)
     }
 
     fn declared_when(
@@ -117,11 +125,11 @@ impl ShellView {
 fn holds(
     when: &str,
     followed: Option<&str>,
-    owned: Option<&OwnerOf>,
+    folder: Option<&str>,
 ) -> bool {
     match when {
         "thread" => followed.is_some(),
-        "folder" => owned.is_some(),
+        "folder" => folder.is_some(),
         _ => true,
     }
 }
@@ -131,11 +139,12 @@ mod tests {
     use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
     use keymap::ExtensionCommand;
-    use store::OwnerOf;
+    use protocol::Params;
 
     use super::holds;
     use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
+    use crate::panes::surface::kinds::core::core_panes::{FOLDER_ID, folder_type};
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell, open_shell_to, panes_of, review_command, run_extension,
     };
@@ -162,14 +171,14 @@ mod tests {
 
     #[test]
     fn a_when_holds_as_it_does_for_a_command_that_posts() {
-        let owner = OwnerOf {
-            space: "p".to_owned(),
-            folder: "f".to_owned(),
-        };
         for (when, followed, owns, offered) in RULES {
             let followed = followed.then_some("c");
-            let owned = owns.then_some(&owner);
-            assert_eq!(holds(when, followed, owned), offered, "{when} {followed:?}");
+            let folder = owns.then_some("f");
+            assert_eq!(
+                holds(when, followed, folder),
+                offered,
+                "{when} {followed:?}"
+            );
         }
     }
 
@@ -232,6 +241,28 @@ mod tests {
             let chat = focused_chat(shell.state.layout(), &shell.state.space()).unwrap();
             shell.data.list_chat((SPACE, &chat), "a chat");
         });
+    }
+
+    fn view_a_folder(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let params = Params::default()
+                .with(FOLDER_ID, "f1")
+                .and_then(|params| params.with("extension", "git"))
+                .and_then(|params| params.with("view", "board"))
+                .unwrap();
+            shell.state.open_view(folder_type().unwrap(), params);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_folder_view_is_a_folder_for_a_command_that_opens_something(cx: &mut TestAppContext) {
+        let mut opened = declaring(cx, "folder");
+        view_a_folder(&mut opened);
+        let offered = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.offered_here(&review_command())
+        });
+        assert!(offered);
     }
 
     #[gpui::test]
