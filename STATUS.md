@@ -1,6 +1,12 @@
-WORKING rehearsal jobs finishing on 3a43f7e47d; waiting for COMMIT (patches are being committed on the lead side)
-2026-12-24T22:16:55Z
+WORKING final checks on d6b9d9982a: flows-pr run 1 of 3
+2026-12-24T22:22:47Z
 
+
+## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
+| stage | check | commit | passed | failed | skipped | duration |
+|---|---|---|---|---|---|---|
+
+## Earlier (rehearsals and findings)
 
 
 | stage | check | commit | passed | failed | skipped | duration |
