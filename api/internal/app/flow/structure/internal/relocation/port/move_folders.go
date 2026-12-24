@@ -39,7 +39,7 @@ type MoveFolders interface {
 		tree.Tree,
 		error,
 	)
-	Place(
+	Put(
 		ctx context.Context,
 		space string,
 		thread thread.ID,

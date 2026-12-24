@@ -1,10 +1,13 @@
 package archive_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 )
@@ -22,6 +25,8 @@ func TestRejected(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			require.ErrorIs(t, tt.reject, archive.ErrRejected)
 			assert.Contains(t, tt.reject.Error(), tt.want)
+			said := problem.Of(fmt.Errorf("extension: install: %w", tt.reject)).Message
+			assert.Equal(t, "This is a bad package and was not installed. "+tt.want+".", said)
 		})
 	}
 }

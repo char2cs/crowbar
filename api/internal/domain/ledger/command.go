@@ -3,6 +3,7 @@ package ledger
 import (
 	"cmp"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
@@ -13,6 +14,8 @@ import (
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
+
+const unansweredDetail = "The agent exited before it answered."
 
 func EndTurn(
 	st State,
@@ -140,7 +143,36 @@ func Exit(
 	if err != nil {
 		return nil, err
 	}
-	return append(append(rows, row), settled...), nil
+	failed, err := unanswered(st, e)
+	if err != nil {
+		return nil, err
+	}
+	return append(append(append(rows, row), settled...), failed...), nil
+}
+
+func unanswered(
+	st State,
+	e runner.Exited,
+) (
+	rows []ledgerrow.Row,
+	err error,
+) {
+	if e.Reason != agent.ExitExited {
+		return nil, nil
+	}
+	for _, p := range st.PendingPrompts() {
+		if p.RunnerID != e.RunnerID || p.TurnID == "" {
+			continue
+		}
+		r, err := ledgerrow.NewRow(ledgerrow.KindTurnFailed, p.TurnID, "", turn.Failed{
+			Reason: prompt.ReasonRunnerExited, Detail: unansweredDetail,
+		})
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, r)
+	}
+	return rows, nil
 }
 
 func proceedAsksOf(

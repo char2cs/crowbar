@@ -28,6 +28,7 @@ var errEngine = errors.New("engine failed")
 type fakeThreads struct {
 	created   map[string]threadview.View
 	creates   int
+	request   creation.CreateRequest
 	records   map[string]threadview.View
 	snapshots map[string]threadview.View
 	moved     structure.MoveRequest
@@ -63,6 +64,7 @@ func (f *fakeThreads) Create(
 		return existing, nil
 	}
 	f.creates++
+	f.request = req
 	view = threadview.View{ID: req.ID, Space: req.Space, Surface: req.Surface}
 	f.created[req.ID] = view
 	return view, nil

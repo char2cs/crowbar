@@ -76,6 +76,8 @@ type Deps struct {
 	Intents          lookup.StoredIntents
 	Runner           step.StoredRunner
 	Retrier          retrialport.RetryRunner
+	RetryThreads     retrialport.RetryThreads
+	FailedRows       deleted.ThreadRows
 	Extensions       func(ctx context.Context) error
 	Outbox           func(ctx context.Context) error
 }

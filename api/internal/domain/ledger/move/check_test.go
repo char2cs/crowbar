@@ -19,8 +19,8 @@ func TestCheck(t *testing.T) {
 		{"a requested move with its target", move.Move{Phase: move.Requested, RequestID: "m1", To: "c2"}, true},
 		{"an applying move with its target", move.Move{Phase: move.Applying, RequestID: "m1", To: "c2"}, true},
 		{"a done move without a target", move.Move{Phase: move.Done, RequestID: "m1"}, true},
-		{"a requested move without a target", move.Move{Phase: move.Requested, RequestID: "m1"}, false},
-		{"an applying move without a target", move.Move{Phase: move.Applying, RequestID: "m1"}, false},
+		{"a requested move to the space root", move.Move{Phase: move.Requested, RequestID: "m1"}, true},
+		{"an applying move to the space root", move.Move{Phase: move.Applying, RequestID: "m1"}, true},
 		{"an unknown phase", move.Move{Phase: "wander", RequestID: "m1", To: "c2"}, false},
 		{"a move without its request", move.Move{Phase: move.Done}, false},
 	}

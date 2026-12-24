@@ -101,7 +101,7 @@ func newEngine(
 	router.MaxMultipartMemory = maxMultipartMemory
 	router.Use(
 		middleware.PreAuthReadDeadline(options.PreAuthReadTimeout),
-		middleware.Logger(),
+		middleware.Logger(v1Prefix+runner.HookPath, middleware.SlowRequest),
 		timing.Middleware(options.Perf),
 		middleware.Recovery(),
 		middleware.CORS(),

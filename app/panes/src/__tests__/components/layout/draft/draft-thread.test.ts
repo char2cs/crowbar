@@ -14,9 +14,8 @@ import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/e
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastManager } from '@/lib/interaction/toast-manager'
 
-const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() => ({
+const { sendPrompt, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),
-  setChatPermissionLevel: vi.fn(),
   uploadDraftFiles: vi.fn(),
 }))
 vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({
@@ -24,7 +23,6 @@ vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({
   recordCarriedPrompt: vi.fn(),
   dropCarriedPrompt: vi.fn(),
 }))
-vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/attach/upload-draft-files', () => ({ uploadDraftFiles }))
 
 import {
@@ -61,7 +59,6 @@ beforeEach(() => {
     calls.push('send')
     return { ok: true }
   })
-  setChatPermissionLevel.mockReset().mockImplementation(async () => void calls.push('level'))
   uploadDraftFiles.mockReset().mockImplementation(async (_ws, _chat, chosen: File[]) => {
     if (chosen.length === 0) return []
     calls.push('upload')
@@ -84,27 +81,8 @@ function sendFromPane(chatId: string): void {
 }
 
 describe('finishDraftThread', () => {
-  it('sends the first prompt as it is when the draft staged no level', async () => {
-    await finishDraftThread(draft, 'c1', prompt, () => '')
-    expect(setChatPermissionLevel).not.toHaveBeenCalled()
-    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
-  })
-
-  it('writes the staged level to the new chat before the first prompt can start the agent', async () => {
-    let landed = () => {}
-    setChatPermissionLevel.mockReturnValue(new Promise<void>((resolve) => (landed = resolve)))
-    const finished = finishDraftThread(
-      draft,
-      'c1',
-      { ...prompt, permissionLevel: 'trusted' },
-      () => '',
-    )
-    await vi.waitFor(() =>
-      expect(setChatPermissionLevel).toHaveBeenCalledWith('c1', 'c1', 'trusted'),
-    )
-    expect(sendPrompt).not.toHaveBeenCalled()
-    landed()
-    await finished
+  it('sends the first prompt as it is, leaving the level to the create', async () => {
+    await finishDraftThread(draft, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
@@ -135,12 +113,6 @@ describe('finishDraftThread', () => {
   it('keeps the placement out of the first prompt', async () => {
     await finishDraftThread(draft, 'c1', { ...prompt, placement: 'pip' }, () => '')
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
-  })
-
-  it('queues the prompt behind the permission write before leaving the draft', async () => {
-    watchLeave()
-    await finishDraftThread(held, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
-    expect(calls).toEqual(['level', 'send', 'leave'])
   })
 
   it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {

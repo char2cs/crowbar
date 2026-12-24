@@ -314,13 +314,16 @@ func threadSpecOf(
 		return agent.ThreadSpec{}, fmt.Errorf("decode intent: %w", err)
 	}
 	return agent.ThreadSpec{
-		ID:           op.Thread.String(),
-		SpaceID:      op.Space,
-		Folder:       intent.Folder,
-		ParentThread: intent.ParentThread,
-		Prompt:       intent.Prompt,
-		ProviderID:   intent.Provider,
-		Surface:      intent.Surface,
+		ID:              op.Thread.String(),
+		SpaceID:         op.Space,
+		Folder:          intent.Folder,
+		ParentThread:    intent.ParentThread,
+		Prompt:          intent.Prompt,
+		ProviderID:      intent.Provider,
+		Model:           intent.Model,
+		Effort:          intent.Effort,
+		PermissionLevel: intent.PermissionLevel,
+		Surface:         intent.Surface,
 	}, nil
 }
 

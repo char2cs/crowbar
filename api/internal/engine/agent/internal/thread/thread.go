@@ -44,6 +44,7 @@ func New(
 		RequireProvider: deps.requireProvider,
 		SpaceRoot:       deps.spaceRoot,
 		DefaultLevel:    deps.defaultLevel,
+		Levels:          deps.levels,
 		Now:             deps.Now,
 	})
 	failing := failer.New(failer.Deps{Records: deps.Records})
@@ -54,6 +55,8 @@ func New(
 			deps.Running,
 			deps.Stopper,
 			deps.Subtree,
+			deps.Parks,
+			deps.Dormancy,
 		),
 		failing: failing,
 		importing: importer.New(importer.Deps{

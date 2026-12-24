@@ -96,7 +96,7 @@ func (r *treeRepo) Reorder(
 	return moved, nil
 }
 
-func (r *treeRepo) Place(
+func (r *treeRepo) Put(
 	_ context.Context,
 	_ string,
 	id thread.ID,

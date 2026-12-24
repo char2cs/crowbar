@@ -37,6 +37,8 @@ type flow struct {
 	awaitErr   error
 	resolved   int
 	launched   []submission.Request[*mapping.AliasDescriptor]
+	cwd        string
+	folderErr  error
 }
 
 var errNo = errors.New("no")
@@ -68,9 +70,10 @@ func (f *flow) sender() sender.Sender {
 			record.Record,
 			error,
 		) {
-			return record.Record{ID: id, State: f.state}, f.recordErr
+			return record.Record{ID: id, State: f.state, Cwd: f.cwd}, f.recordErr
 		},
-		View: f.view,
+		View:          f.view,
+		RequireFolder: func(string) error { return f.folderErr },
 		AwaitDormant: func(
 			context.Context,
 			string,
@@ -405,4 +408,17 @@ func TestSenderSend_GivesUpOnAnExitingRunnerWhenItsContextEnds(t *testing.T) {
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Empty(t, f.launched)
+}
+
+func TestSend_RefusesAThreadWhoseFolderIsGoneBeforeAnythingIsRecorded(t *testing.T) {
+	gone := errors.New("This thread’s folder no longer exists")
+	f := newFlow()
+	f.cwd, f.folderErr = "/gone", gone
+
+	_, err := send(t, f, "hello")
+
+	require.ErrorIs(t, err, gone)
+	f.folderErr = nil
+	_, err = send(t, f, "hello")
+	require.NoError(t, err)
 }

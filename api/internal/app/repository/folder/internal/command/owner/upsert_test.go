@@ -177,6 +177,21 @@ func TestOwnerUpsert_AFolderWithNoPathMayReceiveItsFirstOneWhileHoldingThreads(t
 	assert.Equal(t, "/src/crowbar", stored.Path)
 }
 
+func TestOwnerUpsert_AWriteWithoutAPathKeepsThePathOfAFolderHoldingThreads(t *testing.T) {
+	first := Settle(t, UpsertOf(t, func(*commandowner.Upsert) {}), nil)
+	held := withThreadIn(t, first)
+
+	got := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) {
+		c.Spec.Path = ""
+		c.Spec.State = folder.Failed("gone")
+	}), &held)
+
+	stored, found := TreeOf(t, got).Folder(WorktreeID)
+	require.True(t, found)
+	assert.Equal(t, "/src/crowbar", stored.Path)
+	assert.Equal(t, folder.Failed("gone"), stored.State)
+}
+
 func TestOwnerUpsert_ForThreadIsKeptWhenALaterWriteOmitsIt(t *testing.T) {
 	first := Settle(t, UpsertOf(t, func(c *commandowner.Upsert) { c.Spec.ForThread = "t1" }), nil)
 

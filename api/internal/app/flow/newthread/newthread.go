@@ -16,7 +16,7 @@ import (
 func New(
 	deps Deps,
 ) Flows {
-	fail := failure.New(deps.Editor, deps.Settler)
+	fail := failure.New(deps.Editor, deps.Settler, deps.Folders, deps.Progress)
 	start := launch.New(deps.Folders, deps.Operations, deps.Progress, deps.Settler, deps.Editor, fail)
 	pull := retrieval.New(deps.Footers)
 	place := placement.New(deps.Folders, deps.Relocator)
@@ -29,6 +29,6 @@ func New(
 		Start:       start,
 		Fail:        fail,
 		Provision:   provisioning.New(lookup, submit, start, fail),
-		Reprovision: reprovisioning.New(deps.Operations, lookup, retrier),
+		Reprovision: reprovisioning.New(deps.Operations, lookup, retrier, deps.Folders),
 	}
 }
