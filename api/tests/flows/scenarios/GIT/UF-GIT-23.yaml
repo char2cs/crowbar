@@ -1,0 +1,96 @@
+id: UF-GIT-23
+surfaces: [shell, api, pane]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-002300000001
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-002300000002
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-002300000001
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/changes}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-002300000002, /data/state: succeeded}}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-002300000002, path: alpha.txt, content: "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nline 80\n"}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-002300000002, path: beta.txt, content: "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nline 80\n"}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-002300000002]/id"}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-002300000002
+        values: {message: add-files, paths: [alpha.txt, beta.txt]}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-002300000002, path: alpha.txt, content: "changed 1\nchanged 2\nchanged 3\nchanged 4\nchanged 5\nchanged 6\nchanged 7\nchanged 8\nchanged 9\nchanged 10\nchanged 11\nchanged 12\nchanged 13\nchanged 14\nchanged 15\nchanged 16\nchanged 17\nchanged 18\nchanged 19\nchanged 20\nchanged 21\nchanged 22\nchanged 23\nchanged 24\nchanged 25\nchanged 26\nchanged 27\nchanged 28\nchanged 29\nchanged 30\nchanged 31\nchanged 32\nchanged 33\nchanged 34\nchanged 35\nchanged 36\nchanged 37\nchanged 38\nchanged 39\nchanged 40\nchanged 41\nchanged 42\nchanged 43\nchanged 44\nchanged 45\nchanged 46\nchanged 47\nchanged 48\nchanged 49\nchanged 50\nchanged 51\nchanged 52\nchanged 53\nchanged 54\nchanged 55\nchanged 56\nchanged 57\nchanged 58\nchanged 59\nchanged 60\nchanged 61\nchanged 62\nchanged 63\nchanged 64\nchanged 65\nchanged 66\nchanged 67\nchanged 68\nchanged 69\nchanged 70\nchanged 71\nchanged 72\nchanged 73\nchanged 74\nchanged 75\nchanged 76\nchanged 77\nchanged 78\nchanged 79\nchanged 80\n"}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-002300000002, path: beta.txt, content: "changed 1\nchanged 2\nchanged 3\nchanged 4\nchanged 5\nchanged 6\nchanged 7\nchanged 8\nchanged 9\nchanged 10\nchanged 11\nchanged 12\nchanged 13\nchanged 14\nchanged 15\nchanged 16\nchanged 17\nchanged 18\nchanged 19\nchanged 20\nchanged 21\nchanged 22\nchanged 23\nchanged 24\nchanged 25\nchanged 26\nchanged 27\nchanged 28\nchanged 29\nchanged 30\nchanged 31\nchanged 32\nchanged 33\nchanged 34\nchanged 35\nchanged 36\nchanged 37\nchanged 38\nchanged 39\nchanged 40\nchanged 41\nchanged 42\nchanged 43\nchanged 44\nchanged 45\nchanged 46\nchanged 47\nchanged 48\nchanged 49\nchanged 50\nchanged 51\nchanged 52\nchanged 53\nchanged 54\nchanged 55\nchanged 56\nchanged 57\nchanged 58\nchanged 59\nchanged 60\nchanged 61\nchanged 62\nchanged 63\nchanged 64\nchanged 65\nchanged 66\nchanged 67\nchanged 68\nchanged 69\nchanged 70\nchanged 71\nchanged 72\nchanged 73\nchanged 74\nchanged 75\nchanged 76\nchanged 77\nchanged 78\nchanged 79\nchanged 80\n"}
+      expect: {status: 200}
+  - click: {target: space-button}
+  - click: {target: "space-quick-${appSpace}"}
+  - shell-wait: {id: "tree:7a130000-0000-4000-8000-002300000002", deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-002300000002}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - key: mod+3
+  - shell-wait: {id: "focus:section", text: ext.git.changes, deadline: 30s}
+  - shell-wait: {id: "target:page:alpha.txt", deadline: 30s}
+  - click: {target: "page:alpha.txt"}
+  - shell-wait: {id: "pane-kind:p2", text: ext.git.review, deadline: 30s}
+  - pane.check: {label: "Review view", script: "(() => { const view = document.querySelector('[data-review-code-view-scroller]'); const top = view?.getBoundingClientRect().top ?? 0; const shown = [...(view?.querySelectorAll('diffs-container') ?? [])].find((file) => file.getBoundingClientRect().bottom > top + 60); const named = shown?.querySelector('[aria-label^=Comment]'); return { first: named?.getAttribute('aria-label').slice(21) ?? '' }; })()", expect: {/first: alpha.txt}, deadline: 30s}
+  - click: {target: "page:beta.txt"}
+  - pane.check: {label: "Review view", script: "(() => { const view = document.querySelector('[data-review-code-view-scroller]'); const top = view?.getBoundingClientRect().top ?? 0; const shown = [...(view?.querySelectorAll('diffs-container') ?? [])].find((file) => file.getBoundingClientRect().bottom > top + 60); const named = shown?.querySelector('[aria-label^=Comment]'); return { first: named?.getAttribute('aria-label').slice(21) ?? '' }; })()", expect: {/first: beta.txt}, deadline: 30s}
+then:
+  - shell: {id: "pane-kind:p2", text: ext.git.review, deadline: 10s}
+  - shell: {id: "pane-kind:p3", present: false, deadline: 10s}
