@@ -112,9 +112,11 @@ function itemsOf(chatId: string): OutboxItem[] {
   return chatStore.getState().outbox[chatId] ?? NO_ITEMS
 }
 
+const stashIdOf = (item: OutboxItem) => `unsent:${item.requestId}`
+
 function unsentById(items: OutboxItem[]) {
   const unsent = items.filter((item) => item.state === FAILED || item.state === QUEUED)
-  return new Map(unsent.map((item) => [`unsent:${item.requestId}`, item]))
+  return new Map(unsent.map((item) => [stashIdOf(item), item]))
 }
 
 function stashUnsent(chatId: string, before: OutboxItem[], next: OutboxItem[]) {
@@ -406,6 +408,14 @@ export function discardPrompt(chatId: string, requestId: string) {
   update(chatId, (items) =>
     items.filter((item) => item.requestId !== requestId || item.state === SENDING),
   )
+}
+
+export function takeUnsent(chatId: string, stashId: string): string | null | undefined {
+  const item = itemsOf(chatId).find((candidate) => stashIdOf(candidate) === stashId)
+  if (!item) return undefined
+  if (item.state === SENDING) return null
+  discardPrompt(chatId, item.requestId)
+  return item.text
 }
 
 export function discardUnsent(chatId: string) {
