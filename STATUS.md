@@ -1,5 +1,5 @@
-WORKING final checks on bd9e91c3a (flows, gates, app journeys)
-2026-12-24T18:26:15Z
+FINISHED bd9e91c3a
+2026-12-24T18:59:45Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -29,3 +29,34 @@ WORKING final checks on bd9e91c3a (flows, gates, app journeys)
 | HX12 | S2 | after an upgrade, never-locked branches get lock entries | a lock record is written only by Lock, Unlock, a strategy change or a protected (badged) row; what every unlocked row does get is the move rule in the constraints API, by design | not changed: need the exact call HX saw |
 | HX15 | S3 | a moved or deleted repository logs an error and a warning every minute | git was run in the missing folder; and (from fault 1) its worktrees could not be removed any more | fixed b0549ffa9, seen quiet in the app |
 | 24 | S3 | a failed merge or commit shows the raw internal chain on its operation | integrate/run passes the whole error | open, extensions/git/internal/integrate (run.go) |
+
+Last commit: bd9e91c3a on claude/ext-hg1 (pushed, base c5d9c1dc3b).
+
+## Checked in the app (Xvfb, xfwm4, fake provider)
+Import a Repo (normal, missing path), new branch "Rel" next to "rel", new branch and locked worktree, Delete Repo with a dirty locked worktree (listed, thread count, disk and stores empty after), Detach, chips after terminal switch and detach, worktree removed in a terminal, branch_out notice across git off and on, repository folder moved away (log stays quiet). A second agent hunted imports, discard, detach, terminal changes and restarts.
+Some of these were on earlier commits of the branch; the lead-list changes of the last hour (19, 20, 21) were checked by tests only.
+
+## Checks on bd9e91c3a
+| check | result |
+|---|---|
+| make -C extensions/git verify | FAILS at test-lists (internal/diff/untracked in no list; base, not touched) |
+| its other steps: go vet, go test -race, wasm-test | pass |
+| make -C extensions/git build | pass |
+| golangci-lint, api config, all issues | 0 (run with ui/node_modules moved aside) |
+| rabbyte go, comments, folders | 0 findings |
+| make wire-check | pass |
+| api/tests/flows/lint | pass |
+| ui: typecheck, eslint, prettier, knip, test (802) | pass |
+| flows PR suite, 2 shards | one failure, UF-THR-20 (fake failing provider, no git); passed on rerun alone and in earlier full runs |
+| flows app journeys | UF-CMP-03 fails, same on the base commit; UF-VER-01/02 failed for a missing keyring service and pass alone with it installed; the rest pass |
+
+## Review
+A separate agent found: rows treated as gone behind a symlinked home or in submodule repos; Retry removing work unchecked; leftover files blocking removal; notices redrawn into every space; empty timeout text. All fixed. Its one re-review found one more data-loss edge (leftover check matching paths as text), fixed in a49cff057. NOT reviewed by it: a49cff057 and everything after (subtitle rule, gone repository folder, 19, 20, 21).
+
+## Worth knowing
+- Branch notices are now kept in extension storage, the decoration being drawn from it: the engine drops decorations on disable.
+- Worktree paths are matched on their last three elements where git may spell them through a symlink. wire/schedule lookup still matches the whole text (older).
+- Fault 4: an existing flow expected the old subtitle; updated as the lead answered.
+- Some early app runs started the real claude CLI in an empty sandbox home with no credentials, before the launch script pinned the fake one.
+- The periodic status loop hit its 2 h background limit; status was updated by hand after that.
+- 22 goes to HG2; 16, 17 to another unit, as the lead said.
