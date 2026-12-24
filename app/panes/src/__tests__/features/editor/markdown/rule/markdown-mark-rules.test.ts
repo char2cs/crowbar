@@ -37,9 +37,15 @@ describe('markMarkdownRules', () => {
   it.each([
     [{ highlight: true, underline: true }, '<mark><u>x</u></mark>'],
     [{ kbd: true, code: true }, '<kbd>`x`</kbd>'],
-    [{ underline: true, bold: true }, '**<u>x</u>**'],
+    [{ underline: true, bold: true }, '<u>**x**</u>'],
   ])('keeps every mark of %o', (marks, expected) => {
     expect(written([{ text: 'x', ...marks }])).toBe(expected)
+  })
+
+  it('writes the tag outside emphasis, so the letters around it stay as typed', () => {
+    const children = [{ text: 'a' }, { text: 'b', underline: true, bold: true }, { text: 'c' }]
+
+    expect(written(children)).toBe('a<u>**b**</u>c')
   })
 
   it('keeps an inner mark that starts after the outer one', () => {
@@ -86,6 +92,7 @@ describe('markMarkdownRules', () => {
     ['superscript', 'see<sup><a href="#f1">1</a></sup> here'],
     ['superscript', 'see<sup>[1](http://x)</sup> here'],
     ['subscript', 'x<sub>a<br>b</sub> y'],
+    ['highlight', '<mark>![i](u)</mark>'],
   ])('leaves tags that do not wrap plain text as they are: %s in %s', (mark, markdown) => {
     expect(read(markdown)).not.toContainEqual(expect.objectContaining({ [mark]: true }))
   })
