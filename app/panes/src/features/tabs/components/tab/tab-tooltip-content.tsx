@@ -3,15 +3,15 @@ import { isEditorContent, type PaneContent } from '@/features/panes/types/conten
 interface TabTooltipContentProps {
   buffer: PaneContent
   displayName: string
-  readOnly: boolean
+  readOnlyReason: string | null
 }
 
-export function TabTooltipContent({ buffer, displayName, readOnly }: TabTooltipContentProps) {
+export function TabTooltipContent({ buffer, displayName, readOnlyReason }: TabTooltipContentProps) {
   return (
     <>
       <div>{displayName}</div>
       {isEditorContent(buffer) && <div className="text-muted-foreground">{buffer.path}</div>}
-      {readOnly && <div className="text-muted-foreground">Read-only: this branch is locked</div>}
+      {readOnlyReason && <div className="text-muted-foreground">{readOnlyReason}</div>}
     </>
   )
 }

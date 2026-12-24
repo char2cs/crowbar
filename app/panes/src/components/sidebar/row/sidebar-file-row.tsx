@@ -56,9 +56,15 @@ type RowTailProps = Pick<
 function RowTail({ label, labelClassName, badge, detail, trailing }: RowTailProps) {
   return (
     <>
-      <span className={cn('min-w-0 truncate', labelClassName)}>{label}</span>
+      <span dir="auto" className={cn('min-w-0 truncate', labelClassName)}>
+        {label}
+      </span>
       {badge}
-      {Boolean(detail) && <span className="min-w-0 truncate text-muted-foreground">{detail}</span>}
+      {Boolean(detail) && (
+        <span dir="auto" className="min-w-0 truncate text-muted-foreground">
+          {detail}
+        </span>
+      )}
       {Boolean(trailing) && (
         <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">{trailing}</span>
       )}

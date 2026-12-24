@@ -117,4 +117,13 @@ describe('SidebarRow', () => {
     render(<SidebarRow row={row} onOpen={vi.fn()} />)
     expect(screen.getByText('no disk')).toBeInTheDocument()
   })
+
+  it.each([
+    ['on one line', {}],
+    ['above a second line', { subtitle: branch.subtitle }],
+  ])('lets a long name %s take its own direction', (_, over) => {
+    const label = 'שלום לכולם וברוכים הבאים'
+    render(<SidebarRow row={{ ...baseRow, ...over, label }} onOpen={vi.fn()} />)
+    expect(screen.getByText(label)).toHaveAttribute('dir', 'auto')
+  })
 })

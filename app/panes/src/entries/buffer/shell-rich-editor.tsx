@@ -94,7 +94,7 @@ function useSaveChord(save: () => void) {
 
 export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
   const content = useStore(documentSession, (s) => s.text)
-  const reason = useReadOnlyReason()
+  const reason = useReadOnlyReason(wsId)
   useReadOnlyNotice(reason)
   const { hold, flush } = usePendingEdit()
   const write = useCallback((text: string) => client.editDocument(text), [client])

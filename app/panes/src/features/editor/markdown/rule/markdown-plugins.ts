@@ -21,7 +21,7 @@ import { calloutMarkdownRules } from './markdown-callout-rules'
 import { htmlMarkdownRules } from './markdown-html-rules'
 import { softBreakMarkdownRules } from './markdown-softbreak-rules'
 import { MarkdownImageKit } from '../asset/markdown-image-node'
-import { underlineMarkdownRules } from './markdown-underline-rules'
+import { markMarkdownRules } from './markdown-mark-rules'
 
 function remarkGfmCompactTables(this: ThisParameterType<typeof remarkGfm>) {
   remarkGfm.call(this, { tablePipeAlign: false })
@@ -49,7 +49,7 @@ export const markdownPlugins = [
       rules: {
         ...calloutMarkdownRules,
         ...htmlMarkdownRules,
-        ...underlineMarkdownRules,
+        ...markMarkdownRules,
         ...softBreakMarkdownRules,
       },
     },

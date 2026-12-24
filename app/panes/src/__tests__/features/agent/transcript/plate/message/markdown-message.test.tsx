@@ -58,6 +58,18 @@ describe('MarkdownMessage', () => {
   })
 })
 
+describe('MarkdownMessage attachments', () => {
+  it.each([
+    ['a pasted text', '```text-attachment:AbC123xy\nsome long pasted text\n```'],
+    ['a picture', '![shot](shot.png)'],
+  ])('offers no way to reorder or delete %s in a reply', (_, markdown) => {
+    render(<MarkdownMessage>{markdown}</MarkdownMessage>)
+
+    expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /remove this attachment/i })).toBeNull()
+  })
+})
+
 describe('MarkdownMessage streaming growth', () => {
   it('does not recreate the editor element across a streaming update', () => {
     const { rerender } = render(<MarkdownMessage>Building a</MarkdownMessage>)

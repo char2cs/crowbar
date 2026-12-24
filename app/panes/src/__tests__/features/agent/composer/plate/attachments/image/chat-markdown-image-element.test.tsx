@@ -1,7 +1,7 @@
+import { ComposedMarkdown } from '@/__tests__/__fixtures__/plate/composed-markdown'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
-import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 
 afterEach(cleanup)
 
@@ -10,7 +10,7 @@ const PHOTO = '![a photo](https://example.com/photo.png)'
 function renderWithDnd() {
   return render(
     <DndScope>
-      <MarkdownMessage>{PHOTO}</MarkdownMessage>
+      <ComposedMarkdown>{PHOTO}</ComposedMarkdown>
     </DndScope>,
   )
 }

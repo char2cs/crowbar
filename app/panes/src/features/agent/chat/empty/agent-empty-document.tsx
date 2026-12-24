@@ -7,6 +7,8 @@ import {
   useRef,
 } from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
+import { SEND_DOCUMENT_CHORD } from '@/features/agent/chat/keyboard/send-key'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
@@ -99,6 +101,7 @@ function DocumentControls({
       <span className="side">
         {attach}
         <ComposerActionButton
+          sendKeys={formatChord(SEND_DOCUMENT_CHORD)}
           hasText={hasText && !locked}
           working={working}
           canStop={canStop}

@@ -42,4 +42,15 @@ describe('PathBreadcrumb', () => {
     unmount()
     expect(setSegmentRef.mock.calls.filter(([, el]) => el === null)).toHaveLength(3)
   })
+
+  it.each([
+    ['static', false],
+    ['interactive', true],
+  ])('keeps the file name out of the part of a %s path that scrolls away', (_, interactive) => {
+    render(<PathBreadcrumb segments={SEGMENTS} interactive={interactive} />)
+    const directories = screen.getByRole('group', { name: 'Folders' })
+    expect(directories).toContainElement(screen.getByText('src'))
+    expect(directories).toContainElement(screen.getByText('lib'))
+    expect(directories).not.toContainElement(screen.getByText('a.ts'))
+  })
 })

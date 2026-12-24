@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import { themeRegistry } from '@/extensions/theme-registry'
+import { useThemeVersion } from '@/features/editor/palette/use-theme-version'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 import { defineMonacoTheme } from '@/features/editor/monaco/theme/define-theme'
@@ -16,47 +17,7 @@ const MIN_PHONE_FONT_SIZE = 16
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
 
-const UNDEFINED = 'undefined'
 const OFF = 'off'
-const SERVER_ROOT_COLOR_VERSION = 0
-
-class RootColorStore {
-  private version = 0
-  private readonly listeners = new Set<() => void>()
-  private observer: MutationObserver | null = null
-
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.observeRoot()
-    this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
-  }
-
-  readonly getVersion = (): number => this.version
-
-  private observeRoot(): void {
-    if (this.observer || typeof MutationObserver === UNDEFINED) return
-    this.observer = new MutationObserver(() => this.bump())
-    this.observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'style'],
-    })
-  }
-
-  private bump(): void {
-    this.version++
-    this.listeners.forEach((l) => l())
-  }
-}
-
-const rootColors = new RootColorStore()
-
-function useRootColorVersion(): number {
-  return useSyncExternalStore(
-    rootColors.subscribe,
-    rootColors.getVersion,
-    () => SERVER_ROOT_COLOR_VERSION,
-  )
-}
 
 function followThemeChanges(apply: () => void): () => void {
   const offRegistry = themeRegistry.onRegistryChange(apply)
@@ -69,7 +30,7 @@ function followThemeChanges(apply: () => void): () => void {
 
 export function useEditorTheme(editor: StandaloneEditor | null): void {
   const theme = useSettingsStore((s) => s.settings.theme)
-  const rootColors = useRootColorVersion()
+  const rootColors = useThemeVersion()
   useEffect(() => {
     if (!editor) return
     const apply = () => monacoEditor.setTheme(defineMonacoTheme(theme || 'crowbar-dark'))

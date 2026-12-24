@@ -1,17 +1,9 @@
 import type { AttachSummary } from '@/features/agent/composer/attach/staged/attach-summary'
+import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/attachment-size'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import type { NativeAttachSheet } from '@/features/window/native-chrome/sheet/native-attach-sheet'
 
 export const LIMIT_MB = 25
-
-const BYTES_PER_KB = 1024
-const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
-
-function sizeLabel(bytes: number | null): string {
-  if (bytes === null) return ''
-  if (bytes < BYTES_PER_MB) return `${Math.max(1, Math.round(bytes / BYTES_PER_KB))} KB`
-  return `${(bytes / BYTES_PER_MB).toFixed(1).replace(/\.0$/, '')} MB`
-}
 
 function statusNote(item: Staged): string | undefined {
   if (item.status === UPLOAD_STATUS.done) return 'Uploaded'
@@ -19,10 +11,10 @@ function statusNote(item: Staged): string | undefined {
 }
 
 export function rowNote(item: Staged): string {
-  const size = sizeLabel(item.bytes)
+  const size = formatAttachmentSize(item.bytes)
   const midUpload =
     item.status === UPLOAD_STATUS.uploading && item.bytes && item.loaded !== undefined
-  if (midUpload) return `${sizeLabel(item.loaded ?? null)} of ${size} · Uploading…`
+  if (midUpload) return `${formatAttachmentSize(item.loaded ?? null)} of ${size} · Uploading…`
   return [size, statusNote(item)].filter(Boolean).join(' · ')
 }
 
