@@ -476,6 +476,135 @@ func TestADetachedBranchRowShowsWhereEachCheckoutStands(t *testing.T) {
 	d.requireActions(t, "git.unlock")
 }
 
+type refused struct {
+	w    *world.World
+	key  string
+	path string
+	call invocation.Call
+}
+
+func refusedNewBranch(t *testing.T) (r refused) {
+	t.Helper()
+	w := world.New(t)
+	w.SeedRepo(t)
+	w.Repo.Git("branch", "local/taken")
+	call := invocation.Call{
+		SpaceID:         world.Space,
+		SpaceRoot:       filepath.Dir(w.Repo.Dir()),
+		FolderKey:       w.RepoKey(),
+		PendingThreadID: "thread-1",
+	}
+	if _, err := w.Router.Action("git.new-thread", call, `{"where":"new-branch","name":"local/taken"}`); err == nil {
+		t.Fatal("a taken branch name was accepted")
+	}
+	operation := w.Host.Operations.Started()[0]
+	state, _ := operation.SavedState()
+	folder, found := w.Host.Folders.Find(world.Space, *operation.Folder())
+	if !found || folder.Spec.Path == nil {
+		t.Fatalf("no failed folder: %+v", folder)
+	}
+	call.RetryOf, call.RetryState, call.PendingThreadID = folder.Spec.Key, state, ""
+	w.Repo.Git("branch", "-D", "local/taken")
+	return refused{w: w, key: folder.Spec.Key, path: *folder.Spec.Path, call: call}
+}
+
+func (r refused) retry(t *testing.T) error {
+	t.Helper()
+	result, err := r.w.Router.Action("git.retry", r.call, "")
+	if err == nil && !strings.Contains(result.Value, r.key) {
+		t.Fatalf("retry answered %s", result.Value)
+	}
+	return err
+}
+
+func (r refused) requireFolder(
+	t *testing.T,
+	phase string,
+) {
+	t.Helper()
+	folder, _ := r.w.Host.Folders.Find(world.Space, r.key)
+	if *folder.Spec.Path != r.path || folder.Spec.State.Phase != phase {
+		t.Fatalf("folder = %s %+v, want %s %s", *folder.Spec.Path, folder.Spec.State, r.path, phase)
+	}
+}
+
+func (r refused) requireWorktree(t *testing.T) {
+	t.Helper()
+	if err := r.retry(t); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	r.requireFolder(t, "ready")
+	if branch := r.w.Repo.Git("-C", r.path, "symbolic-ref", "--short", "HEAD"); branch != "local/taken" {
+		t.Fatalf("branch = %s", branch)
+	}
+}
+
+type leftoverCase struct {
+	name  string
+	leave func(t *testing.T, path string)
+}
+
+func (tc leftoverCase) run(t *testing.T) {
+	r := refusedNewBranch(t)
+	tc.leave(t, r.path)
+	r.requireWorktree(t)
+}
+
+func nothingLeft(
+	*testing.T,
+	string,
+) {
+}
+
+func emptyDirectory(
+	t *testing.T,
+	path string,
+) {
+	t.Helper()
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+}
+
+func TestRetryAfterATakenBranchNameKeepsTheFoldersPath(t *testing.T) {
+	cases := []leftoverCase{
+		{"the path was never made", nothingLeft},
+		{"an empty directory is left there", emptyDirectory},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestAFailedRowWithoutAWorktreeIsRefreshedWithoutErrors(t *testing.T) {
+	r := refusedNewBranch(t)
+	for _, key := range []string{r.w.RepoKey(), r.key} {
+		call := r.call
+		call.FolderKey = key
+		if err := r.w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+			t.Fatalf("fs.changed on %s: %v", key, err)
+		}
+	}
+}
+
+func TestRetryOnAnOccupiedPathFailsUntilItIsFreed(t *testing.T) {
+	r := refusedNewBranch(t)
+	emptyDirectory(t, r.path)
+	kept := filepath.Join(r.path, "mine.txt")
+	if err := os.WriteFile(kept, []byte("mine"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	err := r.retry(t)
+	if err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("retry over someone's files = %v", err)
+	}
+	r.requireFolder(t, "failed")
+	if err = os.Remove(kept); err != nil {
+		t.Fatalf("free the path: %v", err)
+	}
+	r.requireWorktree(t)
+}
+
 type toolsCase struct {
 	event string
 }

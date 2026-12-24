@@ -63,13 +63,17 @@ func (s *repeater) pathFor(
 	if err != nil {
 		return "", fmt.Errorf("provision: resolve holder of %s: %w", attempt.Branch, err)
 	}
-	if stored := attempt.Spec.Path; stored != nil && sameDir(holder, *stored) {
+	stored := attempt.Spec.Path
+	if stored != nil && sameDir(holder, *stored) {
 		return *stored, nil
 	}
 	if attempt.State == (trial.RetryState{}) {
 		if err = refuseHeld(call.SpaceRoot, attempt.Branch, holder); err != nil {
 			return "", err
 		}
+	}
+	if stored != nil {
+		return *stored, nil
 	}
 	path, err = s.allocator.AllocatePath(call.SpaceID, setup.HintOf(attempt.Branch))
 	if err != nil {

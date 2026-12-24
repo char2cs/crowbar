@@ -3,6 +3,7 @@ package folder
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -15,6 +16,7 @@ import (
 	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
@@ -51,6 +53,10 @@ func (r Refresher) Refresh(
 	worktrees := r.worktreesOnce()
 	flags := r.ignoredFlagsOnce()
 	for _, at := range targets {
+		if vacant(at, worktrees) {
+			failures = append(failures, r.present(at, pull.State{}))
+			continue
+		}
 		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
 		if listErr == nil {
 			polled, snap, decorateErr = r.decorate(at, listed, worktrees, flags)
@@ -92,6 +98,20 @@ func placedTargets(
 		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: path})
 	}
 	return targets
+}
+
+func vacant(
+	at refresh.Target,
+	worktrees func(root string) []worktreecheckout.Entry,
+) bool {
+	phase := at.Stored.Spec.State.Phase
+	unfinished := phase == record.PhaseFailed || phase == record.PhaseBusy
+	if !unfinished {
+		return false
+	}
+	return !slices.ContainsFunc(worktrees(at.Owner.Root), func(listed worktreecheckout.Entry) bool {
+		return filepath.Clean(listed.Path) == filepath.Clean(at.Path)
+	})
 }
 
 func pathOf(entry store.Entry) string {

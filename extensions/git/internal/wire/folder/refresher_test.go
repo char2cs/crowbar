@@ -362,6 +362,19 @@ func TestRefresherLocksABranchRowWithoutAWorktreeAndReadsNothing(t *testing.T) {
 	}
 }
 
+func TestRefresherReadsNothingFromAnUnfinishedRowWithoutAWorktree(t *testing.T) {
+	for _, phase := range []record.Phase{record.PhaseFailed, record.PhaseBusy} {
+		run := &recorder{}
+		stored := store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Path: pointerTo(treePath), State: record.State{Phase: phase}}}
+		if err := run.refresher(&folders{}, nil).Refresh(spaceID, stored); err != nil {
+			t.Fatalf("refresh %s: %v", phase, err)
+		}
+		if !reflect.DeepEqual(run.calls, []string{"lock"}) {
+			t.Fatalf("%s: calls = %v", phase, run.calls)
+		}
+	}
+}
+
 type failureCase struct {
 	name     string
 	source   *folders
