@@ -1,5 +1,5 @@
-WORKING final checks on 8908ec3820 (verify, build, flows); all lead items are pushed, fault 6 handed off
-2026-12-24T21:53Z
+WORKING flows on 8908ec3820 (all other final checks done, results below)
+2026-12-24T21:56Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -19,3 +19,6 @@ Head with all of the lead's items: 8908ec3820 (rebase check leaves out only pick
 Does writing the note wake the folder watcher? It can, once: the ref file is under .git/refs, which is not in watch-ignore. The refresh that follows finds the stored answer and writes nothing, so it does not loop. A refused write changes no file. This is from the code and the manifest, not measured in the app.
 
 Known on the base, not mine: golangci-lint reports gosec G304 at extensions/git/tests/mergedisk/exec.go:37.
+
+Final checks on 8908ec3820: make verify, make build, ui typecheck, eslint, prettier, knip, test (843), make wire-check: pass. golangci-lint 2.14.0: one finding, gosec G304 at tests/mergedisk/exec.go:37, a file already on the base. rabbyte comments and go: pass; folders: internal/status holds 7 files (accepted by the lead). Flows: running.
+The git 2.38/2.39 conflict check (lead 21:41) is with somebody else (lead 21:55); not in this head.
