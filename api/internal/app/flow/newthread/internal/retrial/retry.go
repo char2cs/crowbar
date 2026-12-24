@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sync"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial/lookup"
@@ -119,7 +121,7 @@ func (r *retry) attempt(
 	if err != nil {
 		return r.fail(ctx, in.Thread, fmt.Errorf("newthread: retry %s: read thread: %w", in.Thread, err))
 	}
-	if request.Started(held.State) {
+	if domainthread.Started(held.State) {
 		return r.conclude(ctx, in.Thread)
 	}
 	if err := r.resume(ctx, in, held.State); err != nil {
@@ -178,7 +180,7 @@ func (r *retry) revive(
 	id string,
 	state string,
 ) error {
-	if state != request.FailedThread {
+	if state != domainthread.FailedState {
 		return nil
 	}
 	if _, err := r.retrier.Retry(ctx, id); err != nil {

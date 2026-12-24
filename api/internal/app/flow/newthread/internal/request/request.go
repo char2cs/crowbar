@@ -8,11 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-const (
-	PendingThread = "pending"
-	FailedThread  = "failed"
-)
-
 var (
 	ErrNoIntent      = problem.New(problem.Conflict, "newthread: the operation stores no intent to retry")
 	ErrNotPlaced     = problem.New(problem.Conflict, "newthread: the owner neither placed the thread nor returned a folder")
@@ -28,12 +23,6 @@ type Request struct {
 	Provider     string   `json:"provider,omitempty"`
 	Surface      string   `json:"surface"`
 	Footer       []Footer `json:"footer,omitempty"`
-}
-
-func Started(
-	state string,
-) bool {
-	return state != PendingThread && state != FailedThread
 }
 
 func Of(

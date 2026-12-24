@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"sync"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/stored/lookup"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/stored/step"
@@ -218,7 +220,7 @@ func (s *storedRemovals) cancelSetup(
 	if err != nil {
 		return fmt.Errorf("reconcile: stored: read thread %s: %w", id, err)
 	}
-	if waiting.State != scope.PendingState {
+	if waiting.State != domainthread.PendingState {
 		return nil
 	}
 	_, err = s.remover.Delete(ctx, id)
