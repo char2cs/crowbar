@@ -10,7 +10,8 @@ import (
 )
 
 func TestResolveRoot(t *testing.T) {
-	base := t.TempDir()
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
 	real := filepath.Join(base, "real")
 	require.NoError(t, os.Mkdir(real, 0o700))
 	link := filepath.Join(base, "link")

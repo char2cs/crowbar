@@ -63,10 +63,30 @@ func runUninstall(
 	if err != nil {
 		return err
 	}
-	if _, err = transport.Call[any](ctx, deps.transport, http.MethodDelete, extensionsPath+"/"+url.PathEscape(id), nil); err != nil {
+	if err = remove(ctx, deps, id); err != nil {
 		return err
 	}
 	return deps.report(id, found.Version, stateUninstalled)
+}
+
+func remove(
+	ctx context.Context,
+	deps session,
+	id string,
+) error {
+	removed, err := transport.Call[struct {
+		Notice string `json:"notice"`
+	}](ctx, deps.transport, http.MethodDelete, extensionsPath+"/"+url.PathEscape(id), nil)
+	if err != nil {
+		return err
+	}
+	if removed.Notice == "" {
+		return nil
+	}
+	if _, err = fmt.Fprintln(deps.warn, removed.Notice); err != nil {
+		return fmt.Errorf("ext: print the notice of %s: %w", id, err)
+	}
+	return nil
 }
 
 func queueUninstall(

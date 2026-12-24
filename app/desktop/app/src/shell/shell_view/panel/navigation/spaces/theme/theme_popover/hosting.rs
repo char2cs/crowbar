@@ -161,7 +161,7 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
 
-    use gpui::{FocusHandle, TestAppContext, point, px};
+    use gpui::{FocusHandle, ScrollDelta, ScrollWheelEvent, TestAppContext, point, px, size};
     use gradient::SpaceTheme;
     use settings::Value;
     use sidebar::DockSide;
@@ -184,6 +184,41 @@ mod tests {
         assert!(rig.card().is_some(), "opened");
         rig.edit_theme();
         assert_eq!(rig.card(), None, "closed again");
+    }
+
+    fn wheel(
+        rig: &mut Rig,
+        dy: f32,
+    ) {
+        let height = rig
+            .opened
+            .window
+            .update(|window, _| window.viewport_size().height);
+        let left = rig.card().expect("opened").left();
+        rig.opened.window.simulate_event(ScrollWheelEvent {
+            position: point(left + px(4.0), height - px(60.0)),
+            delta: ScrollDelta::Pixels(point(px(0.0), px(dy))),
+            ..ScrollWheelEvent::default()
+        });
+        rig.opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_short_window_scrolls_to_every_part_of_the_editor(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        rig.opened
+            .window
+            .simulate_resize(size(px(443.0), px(360.0)));
+        rig.edit_theme();
+        wheel(&mut rig, 2000.0);
+        let top = rig.card().expect("opened").top();
+        assert!(top >= px(10.0), "the top is reachable: {top:?}");
+        wheel(&mut rig, -2000.0);
+        let bottom = rig.card().expect("opened").bottom();
+        assert!(
+            bottom <= px(360.0 - 52.0),
+            "the end is reachable: {bottom:?}"
+        );
     }
 
     #[gpui::test]

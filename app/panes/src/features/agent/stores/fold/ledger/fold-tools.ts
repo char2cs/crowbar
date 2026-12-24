@@ -1,5 +1,6 @@
 import { mapChoice } from '@/features/agent/api/usage/agent-chat-activity'
 import { askNote } from '@/features/agent/composer/choice/ask/ask-labels'
+import { dropAnswerDraft } from '@/features/agent/composer/draft/persist/answer-draft'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import type { RowKind } from '@/features/agent/api/row/row-kind'
 import type { FeedFold } from '@/features/agent/stores/fold/feed-fold'
@@ -159,6 +160,7 @@ export const applyAskResolved: Apply<'ask_resolved'> = (fold, row) => {
   const id = askItemId(row.body.askId)
   const known = fold.item<AskItem>(id)
   if (known) resolveAsk(fold, row, known)
+  dropAnswerDraft({ chatId: row.chatId, choiceId: row.body.askId })
   const openAsks = fold.facts.openAsks.filter((other) => other !== id)
   if (openAsks.length !== fold.facts.openAsks.length) fold.set('openAsks', openAsks)
 }

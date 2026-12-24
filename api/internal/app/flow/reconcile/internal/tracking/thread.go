@@ -28,7 +28,7 @@ func (r *follower) settleDeletedThread(
 		r.dropDecorations(ctx, fact.Space, threadKind, fact.Target),
 		r.liftPlacement(ctx, fact.Space, fact.Target),
 		r.retireCreate(ctx, fact.Target),
-		r.removeFailedFolders(ctx, fact.Space, thread.ID(fact.Target)),
+		r.removeFailedFolders(ctx, fact.Space),
 	)
 }
 
@@ -55,15 +55,14 @@ func (r *follower) retireCreate(
 func (r *follower) removeFailedFolders(
 	ctx context.Context,
 	spaceID string,
-	member thread.ID,
 ) error {
 	snapshot, err := r.deletion.Tree(ctx, spaceID)
 	if err != nil {
-		return fmt.Errorf("reconcile: member %s: read tree: %w", member, err)
+		return fmt.Errorf("reconcile: failed folders of %s: read tree: %w", spaceID, err)
 	}
 	var failures []error
 	for _, held := range snapshot.Tree.Folders() {
-		if !leftBehind(snapshot.Tree, held, member) {
+		if !leftBehind(snapshot.Tree, held) {
 			continue
 		}
 		failures = append(failures, r.removeEmpty(ctx, held))
@@ -74,9 +73,11 @@ func (r *follower) removeFailedFolders(
 func leftBehind(
 	layout tree.Tree,
 	held domainfolder.Folder,
-	member thread.ID,
 ) bool {
-	if held.Owner().IsUser() || held.ForThread() != member {
+	if held.Owner().IsUser() || held.ForThread() == "" {
+		return false
+	}
+	if _, placed := layout.Placement(held.ForThread()); placed {
 		return false
 	}
 	if held.State.Kind != domainfolder.StateFailed {

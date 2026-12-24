@@ -124,7 +124,7 @@ func TestThreadDataImpl_MovesEachThreadsDataIntoItsThreadDirectory(t *testing.T)
 	h := testutil.FixtureHome(t)
 	seedThreadData(t, h)
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	moved := map[string]string{
 		"threads/c1/relay/r1.json":            "relay",
@@ -158,7 +158,7 @@ func TestThreadDataImpl_RewritesStoredAttachmentRefsInTheTranscripts(t *testing.
 		`{"text":"see chats/c1/attachments/a1.png and chats/c1/attachments/a1.png"}`,
 		`{"text":"see chats/c1/attachments/a1.png"}`).Error)
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	assert.JSONEq(t, `{"text":"see threads/c1/attachments/a1.png and threads/c1/attachments/a1.png"}`, ledgerBody(t, db, "c1"))
 	assert.JSONEq(t, `{"text":"see chats/c1/attachments/a1.png"}`, ledgerBody(t, db, "c2"), "another thread's body is not touched")
@@ -168,7 +168,7 @@ func TestThreadDataImpl_RewritesStoredAttachmentRefsInTheTranscripts(t *testing.
 func TestThreadDataImpl_AHomeWithoutThreadDataMovesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	assert.NoDirExists(t, filepath.Join(h.Root(), "threads"))
 }
@@ -177,10 +177,16 @@ func TestThreadDataImpl_MovesTheTerminalBufferOfAHomeWorkspace(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "projects/p1/workspaces/c3/storages/term/home.log", "home buffer")
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c3/terminal/term/home.log"))
 	require.NoError(t, err)
 	assert.Equal(t, "home buffer", string(got))
 	assert.NoDirExists(t, filepath.Join(h.Root(), "projects/p1/workspaces/c3/storages"))
+}
+
+func onDisk(
+	string,
+) error {
+	return nil
 }

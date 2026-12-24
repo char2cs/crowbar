@@ -39,6 +39,7 @@ type reprovisionRig struct {
 	folder    domainfolder.Folder
 	folderErr error
 	other     domainfolder.Folder
+	unplaced  bool
 }
 
 func (r *reprovisionRig) Tree(
@@ -52,7 +53,11 @@ func (r *reprovisionRig) Tree(
 	if r.other.ID != "" {
 		held = append(held, r.other)
 	}
-	return folder.Snapshot{Tree: tree.Load(spaceID, held, nil)}, r.folderErr
+	placements := map[thread.ID]domainfolder.Placement{threadID: {}}
+	if r.unplaced {
+		placements = nil
+	}
+	return folder.Snapshot{Tree: tree.Load(spaceID, held, placements)}, r.folderErr
 }
 
 func (r *reprovisionRig) Get(
@@ -186,6 +191,34 @@ func TestReprovisionRecovered(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, recovered)
 			assert.Equal(t, tc.want, subject == thread.ID(threadID) && recovered)
+		})
+	}
+}
+
+func TestReprovisionRecoveredAfterAFolderIsRemoved(
+	t *testing.T,
+) {
+	setup := request.SetupItem(domainoperation.Failed)
+	failed := threadOp(domainoperation.Failed, setup)
+	removed := event.Fact{Name: event.FolderDeleted, Space: spaceID, Target: "old", Payload: json.RawMessage(`{"forThread":"` + threadID + `"}`)}
+	tests := []struct {
+		name string
+		rig  reprovisionRig
+		want bool
+	}{
+		{"the last failed folder beside a ready one", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: failed}, true},
+		{"another folder still failed", reprovisionRig{folder: ownedFolder(domainfolder.Failed("held")), op: failed}, false},
+		{"no folder left for the thread", reprovisionRig{folder: domainfolder.Folder{ID: "wt"}, op: failed}, false},
+		{"the thread is deleted", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: failed, unplaced: true}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := tc.rig
+
+			_, recovered, err := reprovisioning.New(&rig, &rig, &rig, &rig).Recovered(t.Context(), removed)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, recovered)
 		})
 	}
 }

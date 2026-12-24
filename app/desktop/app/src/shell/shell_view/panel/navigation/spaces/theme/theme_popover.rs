@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, BoxShadow, Div, Entity, FocusHandle,
-    InteractiveElement as _, ParentElement as _, Pixels, Styled as _, Subscription, Window,
-    deferred, div, point, px, rgba,
+    InteractiveElement as _, ParentElement as _, Pixels, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, deferred, div, point, px, rgba,
 };
 use sidebar::DockSide;
 use themepicker::ThemePicker;
@@ -81,13 +81,15 @@ fn card(
     cx: &App,
 ) -> Div {
     let card = div()
+        .id("theme-popover-card")
         .flex()
         .flex_col()
         .min_h_0()
+        .overflow_y_scroll()
         .occlude()
         .rounded(radius::XXL)
         .shadow(vec![drop_shadow()])
-        .child(picker.clone())
+        .child(div().flex_none().child(picker.clone()))
         .with_animation("theme-popover-enter", entrance(cx), |card, shown| {
             card.opacity(shown)
         });

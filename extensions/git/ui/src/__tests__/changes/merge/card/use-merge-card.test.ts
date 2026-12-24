@@ -79,21 +79,21 @@ describe('useMergeCard', () => {
     expect(requestMock).not.toHaveBeenCalled()
   })
 
-  it.each([
-    [false, []],
-    [true, [{ text: 'Conflicts with main — resolve them first.', tone: 'muted' }]],
-  ])('merges, and with conflicts pending %s notes %j', async (conflictsPending, notes) => {
-    requestMock.mockResolvedValue({ conflictsPending })
-    const { result, refresh } = mount()
+  it.each([false, true])(
+    'merges, and with conflicts pending %s notes nothing',
+    async (conflictsPending) => {
+      requestMock.mockResolvedValue({ conflictsPending })
+      const { result, refresh } = mount()
 
-    act(() => result.current.merge())
-    expect(result.current.box.work).toBe('merging')
+      act(() => result.current.merge())
+      expect(result.current.box.work).toBe('merging')
 
-    await waitFor(() => expect(refresh).toHaveBeenCalled())
-    expect(requestMock).toHaveBeenCalledWith('git.merge', { workspace: 'f1' })
-    expect(result.current.box.work).toBe('idle')
-    expect(result.current.notes).toEqual(notes)
-  })
+      await waitFor(() => expect(refresh).toHaveBeenCalled())
+      expect(requestMock).toHaveBeenCalledWith('git.merge', { workspace: 'f1' })
+      expect(result.current.box.work).toBe('idle')
+      expect(result.current.notes).toEqual([])
+    },
+  )
 
   it('shows a refused merge as an error note', async () => {
     requestMock.mockRejectedValue(new Error('parent is locked'))

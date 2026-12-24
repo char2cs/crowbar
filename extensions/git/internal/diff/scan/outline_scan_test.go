@@ -39,6 +39,11 @@ func TestOutline(t *testing.T) {
 			want: []scan.FileOutline{{Path: "new", OldPath: "old", Hunks: []scan.HunkShape{}}},
 		},
 		{
+			name: "mode change alone",
+			text: "diff --git a/run.sh b/run.sh\nold mode 100644\nnew mode 100755\n",
+			want: []scan.FileOutline{{Path: "run.sh", OldMode: "100644", NewMode: "100755", Hunks: []scan.HunkShape{}}},
+		},
+		{
 			name: "binary",
 			text: "diff --git a/i.png b/i.png\nBinary files a/i.png and b/i.png differ\n",
 			want: []scan.FileOutline{{Path: "i.png", IsBinary: true, Hunks: []scan.HunkShape{}}},
@@ -63,7 +68,7 @@ func sameOutline(
 	a scan.FileOutline,
 	b scan.FileOutline,
 ) bool {
-	failed := a.Path != b.Path || a.OldPath != b.OldPath || a.IsBinary != b.IsBinary || a.IsPartial != b.IsPartial || len(a.Hunks) != len(b.Hunks)
+	failed := a.Path != b.Path || a.OldPath != b.OldPath || a.IsBinary != b.IsBinary || a.OldMode != b.OldMode || a.NewMode != b.NewMode || a.IsPartial != b.IsPartial || len(a.Hunks) != len(b.Hunks)
 	if failed {
 		return false
 	}

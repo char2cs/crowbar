@@ -12,6 +12,8 @@ const (
 	renameToPrefix   = "rename to "
 	newSidePrefix    = "+++ "
 	binaryPrefix     = "Binary files "
+	oldModePrefix    = "old mode "
+	newModePrefix    = "new mode "
 	HunkPrefix       = "@@ "
 	devNull          = "/dev/null"
 )
@@ -91,6 +93,10 @@ func (s *outlineScan) fileHeader(line string) {
 		s.newSidePath(strings.TrimPrefix(line, newSidePrefix))
 	case strings.HasPrefix(line, binaryPrefix):
 		s.current.IsBinary = true
+	case strings.HasPrefix(line, oldModePrefix):
+		s.current.OldMode = strings.TrimPrefix(line, oldModePrefix)
+	case strings.HasPrefix(line, newModePrefix):
+		s.current.NewMode = strings.TrimPrefix(line, newModePrefix)
 	}
 }
 

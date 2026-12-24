@@ -22,6 +22,14 @@ type Approvals interface {
 		decision Decision,
 	) error
 
+	NeverAskedSecrets(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		never bool,
+		err error,
+	)
+
 	Remove(
 		ctx context.Context,
 		owner extension.ID,

@@ -34,8 +34,10 @@ beforeEach(() => {
   portalTargets = []
 })
 afterEach(() => {
-  clearEditorPortalEntry(ROOT_PANE_ID)
-  for (const node of portalTargets) node.remove()
+  for (const node of portalTargets) {
+    clearEditorPortalEntry(ROOT_PANE_ID, node as HTMLDivElement)
+    node.remove()
+  }
 })
 
 function editorBuffer(id: string) {
@@ -73,6 +75,7 @@ function publishEntry(node: HTMLDivElement) {
     node,
     activeEditorBufferId: 'tab-a',
     isActiveSurface: true,
+    showing: true,
   })
 }
 
@@ -88,7 +91,7 @@ describe('EditorHostRegistry / EditorHostSlot', () => {
     const before = await screen.findByTestId('editor-marker-tab-a')
     expect(editorMountCount.current).toBe(1)
 
-    act(() => clearEditorPortalEntry(ROOT_PANE_ID))
+    act(() => clearEditorPortalEntry(ROOT_PANE_ID, node))
     act(() => publishEntry(node))
 
     expect(screen.getByTestId('editor-marker-tab-a')).toBe(before)

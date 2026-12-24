@@ -37,6 +37,7 @@ func New(
 	ctx context.Context,
 	db *gorm.DB,
 	ticker timer.Ticker,
+	answers timer.Answers,
 	report timer.Reporter,
 ) (
 	*Repository,
@@ -47,7 +48,7 @@ func New(
 		return nil, fmt.Errorf("repository/operation: %w", err)
 	}
 	leases := lease.New(rows, ticker)
-	stop, err := lease.Start(ctx, leases, ticker, report)
+	stop, err := lease.Start(ctx, timer.Joined{leases, timer.Answered{Answers: answers}}, ticker, report)
 	if err != nil {
 		return nil, err
 	}

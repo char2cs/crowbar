@@ -63,7 +63,7 @@ func (c *converter) nodes(
 			continue
 		}
 		if n.ParentID != "" && !c.pl.known[n.ParentID] {
-			n.ParentID = ""
+			n.ParentID = c.pl.repoOf(n.ID)
 			c.count(t.ProjectID, snapshot.FateRehungToRoot)
 		}
 		t.Nodes[n.ID] = n
@@ -91,11 +91,30 @@ func (c *converter) chats(
 		t := c.into(chat.ID)
 		placement := chat.Placement
 		if placement.ParentID != "" && !c.pl.known[placement.ParentID] {
-			placement.ParentID = ""
+			placement.ParentID = c.pl.groundOf(chat.Workspace)
 			c.count(t.ProjectID, snapshot.FateRehungToRoot)
 		}
 		t.Chats[chat.ID] = placement
 	}
+}
+
+func (pl *placer) repoOf(
+	id string,
+) (
+	repo string,
+) {
+	return cmp.Or(pl.folders[id].RepositoryID, pl.wsRepo[id])
+}
+
+func (pl *placer) groundOf(
+	workspace string,
+) (
+	ground string,
+) {
+	if pl.known[workspace] {
+		return workspace
+	}
+	return ""
 }
 
 func byProject(

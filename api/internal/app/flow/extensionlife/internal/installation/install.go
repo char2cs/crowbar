@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/apply"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/record"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -72,12 +73,30 @@ func (l *install) Uninstall(
 		wrapUninstall(id, l.detachFolders(ctx, id)),
 		wrapUninstall(id, l.deleteSettings(ctx, id)),
 		wrapUninstall(id, l.storage.Purge(ctx, id)),
-		wrapUninstall(id, l.secrets.Purge(ctx, id)),
 	)
+	kept := l.purgeSecrets(ctx, id)
+	var remain notice.SecretsRemain
+	if !errors.As(kept, &remain) {
+		cleaned = errors.Join(cleaned, wrapUninstall(id, kept))
+	}
 	if cleaned != nil {
 		return cleaned
 	}
-	return wrapUninstall(id, l.packages.Remove(ctx, id))
+	if err := l.packages.Remove(ctx, id); err != nil {
+		return wrapUninstall(id, err)
+	}
+	return wrapUninstall(id, kept)
+}
+
+func (l *install) purgeSecrets(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	never, err := l.packages.NeverHeldSecrets(ctx, id)
+	if err != nil || never {
+		return err
+	}
+	return l.secrets.Purge(ctx, id)
 }
 
 func wrapUninstall(

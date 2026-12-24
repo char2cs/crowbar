@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault/proxy"
 
 	"github.com/stretchr/testify/require"
@@ -53,7 +55,7 @@ func startUnixEcho(
 	t *testing.T,
 ) string {
 	t.Helper()
-	socket := filepath.Join(t.TempDir(), "echo.sock")
+	socket := filepath.Join(testkit.ShortDir(t), "echo.sock")
 	var config net.ListenConfig
 	listener, err := config.Listen(context.Background(), "unix", socket)
 	require.NoError(t, err)

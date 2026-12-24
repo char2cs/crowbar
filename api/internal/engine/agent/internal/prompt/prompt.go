@@ -1,7 +1,6 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/entry"
@@ -107,7 +106,7 @@ func New(
 		AwaitDormant:     deps.Settling.AwaitDormant,
 		ByThread:         deps.Runners.ByThread,
 		Target:           deps.Agents.Resolve,
-		RequireFolder:    site.RequireFolder,
+		RequireFolder:    deps.RequireFolder,
 		Replay:           pending.Replay,
 		RequireIdle:      pending.RequireIdle,
 		RequireNoPending: pending.RequireNoPending,

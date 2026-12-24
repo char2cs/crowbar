@@ -23,7 +23,8 @@ func threadWorld(
 	w := newMoveWorld(
 		[]domainfolder.Folder{
 			atPath(ownedBy("repo", "", gitOwner, "repo:/r"), "/r"),
-			ownedBy("wt", "repo", gitOwner, "wt:/w"),
+			user("wt", "repo"),
+			ownedBy("branch", "repo", gitOwner, "wt:/w"),
 			atPath(ownedBy("elsewhere", "", gitOwner, "e:/e"), "/e"),
 			user("u", ""),
 			user("failed-parent", ""),
@@ -134,6 +135,45 @@ func failedTarget(
 		folders = append(folders, stored)
 	}
 	return folders
+}
+
+func TestMoveThread_ABranchThatIsNotCheckedOutTakesNoThread(
+	t *testing.T,
+) {
+	for _, cwd := range []string{"/r", "/e"} {
+		for _, parent := range []string{"branch", "under"} {
+			t.Run(cwd+" "+parent, func(t *testing.T) {
+				w := threadWorld(cwd)
+				w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), w.repo.tree.Placements())
+
+				err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
+
+				require.Error(t, err)
+				assert.Equal(t, problem.Conflict, problem.CodeOf(err))
+				assert.Equal(t, "That branch hasn't been checked out yet — try again once it has", problem.Of(err).Message)
+				assert.Empty(t, w.repo.trace)
+				assert.Empty(t, w.threads.moves)
+			})
+		}
+	}
+}
+
+func TestMoveThread_AThreadMovesWithinItsOwnUncheckedBranch(
+	t *testing.T,
+) {
+	for _, parent := range []string{"under", "branch"} {
+		t.Run(parent, func(t *testing.T) {
+			w := threadWorld("/r")
+			placements := w.repo.tree.Placements()
+			from := map[string]string{"under": "branch", "branch": "under"}[parent]
+			placements["t1"] = domainfolder.Placement{Folder: from}
+			w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), placements)
+
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
+
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestMoveThread_ARequestedMoveNeedsItsRequestID(t *testing.T) {
