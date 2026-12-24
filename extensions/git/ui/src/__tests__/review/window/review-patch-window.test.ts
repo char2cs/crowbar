@@ -202,6 +202,22 @@ describe('ReviewPatchWindow', () => {
     expect(lastState(states)).toEqual({})
   })
 
+  it('never shows a diff of the previous review again after a reset', async () => {
+    const { patchWindow, handle, inputs } = setup()
+    patchWindow.runWindow()
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
+    patchWindow.reset()
+    inputs.placeholders = new Map([['a.ts', placeholder(3)]])
+    patchMock.mockReturnValue(new Promise(() => {}))
+    handle.updateItem.mockClear()
+
+    patchWindow.retry('a.ts')
+
+    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({
+      fileDiff: { unifiedLineCount: 3 },
+    })
+  })
+
   it('collapses the files that became viewed and expands the ones that no longer are', () => {
     const { patchWindow, handle, inputs } = setup({ viewedPaths: new Set(['a.ts']) })
     patchWindow.syncCollapsed()

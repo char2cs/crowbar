@@ -77,6 +77,7 @@ export class ReviewPatchWindow {
 
   reset(): void {
     this.held.clear()
+    this.published.clear()
     if (this.states.size === 0) return
     this.states.clear()
     this.onStates({})
