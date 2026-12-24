@@ -168,7 +168,7 @@ func (r Refresher) decorate(
 	if err != nil {
 		return polled, snap, fmt.Errorf("folder: status setting %s: %w", at.Owner.Root, err)
 	}
-	snap, err = r.refreshing.Statuses.ReadWith(at.Path, place.Parent, flag)
+	snap, err = r.refreshing.Statuses.ReadWith(at.Path, place.Base, flag)
 	if err != nil {
 		return polled, snap, fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
@@ -343,16 +343,17 @@ func placeOf(
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
 	if at.Stored.Spec.Parent != nil {
-		place.Parent = branchOf(listed, *at.Stored.Spec.Parent, worktrees)
+		parent := checkoutOf(listed, *at.Stored.Spec.Parent, worktrees)
+		place.Parent, place.Base = parent.Branch, parent.Ref()
 	}
 	return place
 }
 
-func branchOf(
+func checkoutOf(
 	listed []spec.Folder,
 	key string,
 	worktrees func(root string) []worktreecheckout.Entry,
-) string {
+) worktreecheckout.Entry {
 	parent, found := find(listed, key)
 	path := ""
 	if found && parent.Spec.Path != nil {
@@ -360,17 +361,17 @@ func branchOf(
 	}
 	owner, owned := domainowner.ParsePlaced(key, path)
 	if !found || !owned {
-		return ""
+		return worktreecheckout.Entry{}
 	}
 	if owner.Kind == domainowner.KindPlaceholder {
-		return owner.Branch
+		return worktreecheckout.Entry{Branch: owner.Branch}
 	}
 	for _, entry := range worktrees(owner.Root) {
 		if entry.Path == path {
-			return entry.Branch
+			return entry
 		}
 	}
-	return ""
+	return worktreecheckout.Entry{}
 }
 
 func find(

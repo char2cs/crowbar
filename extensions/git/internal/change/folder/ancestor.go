@@ -16,5 +16,5 @@ func (a Ancestor) Base() string {
 	if !a.Found {
 		return ""
 	}
-	return a.Folder.Branch
+	return a.Folder.Ref()
 }

@@ -1,7 +1,9 @@
 package app_test
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -874,5 +876,116 @@ func TestRetryingAChildOfARowThatWasNeverCheckedOutWorks(t *testing.T) {
 	call := invocation.Call{SpaceID: world.Space, SpaceRoot: r.call.SpaceRoot, FolderKey: key, RetryOf: key}
 	if _, err := r.w.Router.Action("git.retry", call, ""); err != nil {
 		t.Fatalf("retry: %v", err)
+	}
+}
+
+func dirty(
+	t *testing.T,
+	dir string,
+) {
+	t.Helper()
+	err := errors.Join(
+		os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed\n"), 0o600),
+		os.WriteFile(filepath.Join(dir, "untracked.txt"), []byte("new\n"), 0o600),
+	)
+	if err != nil {
+		t.Fatalf("dirty %s: %v", dir, err)
+	}
+}
+
+func TestTheChangesOfADetachedRowCanBeRead(t *testing.T) {
+	d := detach(t)
+	folder, _ := d.w.Host.Folders.Find(world.Space, d.key)
+	path := *folder.Spec.Path
+	d.w.Repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", "ahead")
+	dirty(t, path)
+	got := d.act(t, "git.status", "")
+	for _, want := range []string{`"branch":"main"`, "a.txt", "untracked.txt"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("status = %s, want %s", got, want)
+		}
+	}
+	if strings.Contains(got, `"error":"`) {
+		t.Fatalf("status = %s", got)
+	}
+	d.act(t, "git.viewed", "")
+}
+
+type sibling struct {
+	w      *world.World
+	key    string
+	call   invocation.Call
+	thread fakeview.Target
+}
+
+func siblingOfAHeldRow(t *testing.T) (s sibling) {
+	t.Helper()
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	key, id := w.SeedWorktree(t, "feat-clean")
+	path := world.WorktreePath(key)
+	dirty(t, path)
+	w.Repo.Git("-C", path, "add", "a.txt")
+	w.Repo.Git("-C", path, "commit", "--quiet", "-m", "work")
+	w.Host.Threads.Seed(fakethread.Info{ID: "s1", SpaceID: world.Space, State: "idle"}, key)
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir()), FolderKey: key, FolderID: id}
+	return sibling{w: w, key: key, call: call, thread: fakeview.Target{Kind: fakeview.TargetThread, ID: "s1"}}
+}
+
+type standing struct {
+	route    string
+	review   string
+	subtitle string
+	status   string
+}
+
+func (s sibling) standing(t *testing.T) (got standing) {
+	t.Helper()
+	if err := s.w.Router.Event(s.call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	chips := s.w.Host.Decorations.Get(s.thread, "thread-header.chips")
+	folder := fakeview.Target{Kind: fakeview.TargetFolder, ID: s.call.FolderID}
+	subtitle := s.w.Host.Decorations.Get(folder, "row.subtitle")
+	status, err := s.w.Router.Action("git.status", s.call, "")
+	if err != nil {
+		t.Fatalf("status: %v", err)
+	}
+	if len(chips) != 2 || len(subtitle) != 1 {
+		t.Fatalf("chips = %+v, subtitle = %+v", chips, subtitle)
+	}
+	var payload struct {
+		Files json.RawMessage `json:"files"`
+	}
+	if err = json.Unmarshal([]byte(status.Value), &payload); err != nil {
+		t.Fatalf("status %s: %v", status.Value, err)
+	}
+	return standing{
+		route:    chips[0].Chip.Segments[0].Text,
+		review:   fmt.Sprint(chips[1].Chip.Segments),
+		subtitle: fmt.Sprint(subtitle[0].Subtitle.Segments),
+		status:   string(payload.Files),
+	}
+}
+
+func TestDetachingTheMainCheckoutKeepsASiblingsCounts(t *testing.T) {
+	s := siblingOfAHeldRow(t)
+	before := s.standing(t)
+	main := s.w.RepoKey() + "/branch:main"
+	folder, _ := s.w.Host.Folders.Find(world.Space, main)
+	held := invocation.Call{SpaceID: world.Space, SpaceRoot: s.call.SpaceRoot, FolderKey: main, FolderID: folder.ID}
+	if _, err := s.w.Router.Action("git.detach", held, ""); err != nil {
+		t.Fatalf("detach: %v", err)
+	}
+	after := s.standing(t)
+	repo := filepath.Base(s.w.Repo.Dir())
+	if before.route != repo+"/main/feat-clean" || after.route != repo+"/feat-clean" {
+		t.Fatalf("route = %s then %s", before.route, after.route)
+	}
+	after.route, before.route = "", ""
+	if after != before {
+		t.Fatalf("after detach = %+v, want %+v", after, before)
 	}
 }

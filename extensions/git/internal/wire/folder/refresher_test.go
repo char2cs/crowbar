@@ -187,7 +187,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 		Space:   spaceID,
 		Folder:  "f2",
 		Path:    treePath,
-		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
+		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Base: "main", Branch: "feat"},
 		Added:   3,
 		Deleted: 1,
 		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}, {Path: "b.go", Kind: mark.KindModified, Conflicted: true}},
