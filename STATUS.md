@@ -1,5 +1,5 @@
-WORKING full coverage run; all fixes and the lead notes up to 21:41 are pushed at 85b5901c4
-2026-12-24T22:16Z
+WORKING phone list seen on the merge; then waiting for COMMIT
+2026-12-24T22:23Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -21,3 +21,9 @@ Left after the hunt (390x844):
 
 Lead note 21:41: points 2 and 3 are in 42a878485 (cap 200 bytes per stored line, so an anchor stays near 9 KB; each file read once per listing; resolved threads only when asked: the page shows them, the agent tools need include_resolved or a thread id).
 Boot bundle: P1 had pushed it over budget (580535 vs 570000); fixed in 27f19ebcf, now 567347. The join tip at 21:43 measured 584276, so it needs that commit.
+
+Lead notes 21:56 (pushed at e829ed6ae, about 22:22, after the 22:14 due time):
+- Cut lines now keep 160 bytes plus a hash of the whole line.
+- wire/review test uses a fixed root; internal/review and wire/review pass under TinyGo, errno 52 gone.
+- The page's list action places resolved threads because the page shows them, at their line, dimmed: they are asked for.
+- Took claude/ext-join's mobile-shell.tsx and test; BrowserChatList dropped.
