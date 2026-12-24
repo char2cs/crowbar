@@ -1,6 +1,7 @@
 package slow_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -119,6 +120,7 @@ func detach(
 const (
 	stalledMount    = "CROWBAR_SLOW_STALLED_MOUNT"
 	stallBound      = time.Minute
+	stallDrain      = 5 * time.Second
 	childDescriptor = 200
 	movingStarts    = 200
 	mountFields     = 5
@@ -141,10 +143,27 @@ func TestSlowFSNeverStallsAStartThatMovesADescriptor(
 	child.Cancel = func() error {
 		return errors.Join(abortMount(dir), child.Process.Kill())
 	}
+	child.WaitDelay = stallDrain
 
-	output, err := child.CombinedOutput()
+	requireEnded(t, child, dir)
+}
 
-	require.NoError(t, err, "a start stalled over the mount:\n%s", output)
+func requireEnded(
+	t *testing.T,
+	child *exec.Cmd,
+	dir string,
+) {
+	t.Helper()
+	var output bytes.Buffer
+	child.Stdout, child.Stderr = &output, &output
+	ended := make(chan error, 1)
+	go func() { ended <- child.Run() }()
+	select {
+	case err := <-ended:
+		require.NoError(t, err, "a start stalled over the mount:\n%s", &output)
+	case <-time.After(stallBound + stallDrain):
+		t.Fatalf("a start stalled over the mount and could not be ended: detach: %v", detach(dir))
+	}
 }
 
 func startOverTheMount(
