@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 type combiner struct {
@@ -33,6 +34,7 @@ const (
 	parentLockedRefusal  = "parent is locked"
 	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
+	headRevision         = "HEAD"
 )
 
 func (s *combiner) Merge(req MergeRequest) (
@@ -69,17 +71,42 @@ func (s *combiner) runMerge(
 	result MergeResult,
 	err error,
 ) {
+	forks := status.New(s.session.Deps().Git)
+	tip, err := forks.RevParse(child.Path, headRevision)
+	if err != nil {
+		return MergeResult{}, fmt.Errorf("integrate: tip of %s: %w", child.Key, err)
+	}
 	j := mergeJob(child, parent)
 	operation, err := s.session.Open(space, j)
 	if err != nil {
 		return MergeResult{}, err
 	}
 	outcome, err := s.session.Deps().Merging.Merge(mergeRequest(strategy, child, parent))
+	if err == nil {
+		err = s.markSquashed(strategy, child, parent, status.Landing{Tip: tip, Parent: outcome.ParentTip}, outcome)
+	}
 	err = s.session.Finish(space, j, operation, lifecycle.NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
 	if err != nil {
 		return MergeResult{}, err
 	}
 	return MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}, nil
+}
+
+func (s *combiner) markSquashed(
+	strategy scope.Strategy,
+	child kind.Folder,
+	parent kind.Folder,
+	landing status.Landing,
+	outcome plan.Outcome,
+) error {
+	squashed := strategy == scope.StrategySquash
+	if !squashed || outcome.ConflictsPending {
+		return nil
+	}
+	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, landing); err != nil {
+		return fmt.Errorf("integrate: fork point of %s: %w", child.Key, err)
+	}
+	return nil
 }
 
 func mergePair(

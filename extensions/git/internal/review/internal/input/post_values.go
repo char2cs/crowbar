@@ -5,7 +5,6 @@ import (
 )
 
 type PostValues struct {
-	Target
 	FilePath   string          `json:"filePath"`
 	LineNumber int             `json:"lineNumber"`
 	StartLine  int             `json:"startLine"`

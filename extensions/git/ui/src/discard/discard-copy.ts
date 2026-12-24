@@ -11,8 +11,10 @@ export const FAILED_LABEL = 'Could not read the work at risk'
 
 const SUMMARY_SEPARATOR = ' · '
 
-export function discardTitle(label: string): string {
-  return `Delete workspace “${label}” and lose work?`
+export const DISCARD_TITLE = 'Delete workspace and lose work?'
+
+export function discardSubject(label: string): string {
+  return `Workspace “${label}”`
 }
 
 export function dropBranchLabel(branch: string): string {

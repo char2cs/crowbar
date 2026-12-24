@@ -3,6 +3,7 @@ package review_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
@@ -78,11 +79,13 @@ func TestViewedDispatchesByTheRequest(t *testing.T) {
 		{"mark", `{"workspace":"o1","mark":[{"path":"a.ts","signature":"M||1|0"},{"path":"b.ts","signature":"A||2|0"}]}`, `{"a.ts":"M||1|0","b.ts":"A||2|0"}`},
 		{"read", `{"workspace":"o1"}`, `{"a.ts":"M||1|0","b.ts":"A||2|0"}`},
 		{"clear", `{"workspace":"o1","clear":["a.ts"]}`, `{"b.ts":"A||2|0"}`},
-		{"other owner", `{"workspace":"o2"}`, `{}`},
 	}
 	for _, step := range steps {
 		requireEqual(t, r.actValue(review.ActionViewed, step.values), step.want)
 	}
+	other, err := r.actAs(invocation.Call{OwnedFolder: ownerTwo}, review.ActionViewed, "")
+	requireNoError(t, err)
+	requireEqual(t, other.Value, `{}`)
 }
 
 func TestViewedRefusesMarkAndClearTogether(t *testing.T) {

@@ -27,6 +27,9 @@ func NewGit(
 
 func (g Git) Verify(dir string) error {
 	result, err := g.runner.Run(dir, "rev-parse", "--git-dir")
+	if problem.IsMissing(err) {
+		return folderfailure.NotRepositoryError{Dir: dir}
+	}
 	if err != nil {
 		return Denial(err, opProcess)
 	}

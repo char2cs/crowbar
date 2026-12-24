@@ -3,9 +3,12 @@ package run_test
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 )
 
@@ -43,8 +46,8 @@ func TestOperationLifecycle(t *testing.T) {
 			name:   "folders that cannot be held are released and the operation fails",
 			fault:  "state:busy",
 			failed: true,
-			warned: true,
 			op:     true,
+			warned: true,
 			states: []string{"wt:a=ready:", "repo:/r=ready:"},
 		},
 		{
@@ -61,6 +64,41 @@ func TestOperationLifecycle(t *testing.T) {
 			op:     true,
 			states: []string{"wt:a=busy:Merging", "repo:/r=busy:Merging", "wt:a=ready:", "repo:/r=ready:"},
 		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type reasonCase struct {
+	name  string
+	cause error
+	want  string
+}
+
+func (tc reasonCase) run(t *testing.T) {
+	w := integration.NewWorld()
+	w.Fail("merge", tc.cause)
+	_, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: integration.AKey})
+	if !errors.Is(err, tc.cause) {
+		t.Fatalf("err = %v, want %v", err, tc.cause)
+	}
+	if got := w.Operation().Reason(); got != tc.want {
+		t.Fatalf("reason = %q, want %q", got, tc.want)
+	}
+	if !slices.ContainsFunc(w.Warns(), func(line string) bool { return strings.Contains(line, err.Error()) }) {
+		t.Fatalf("warns = %v, want the whole chain %q", w.Warns(), err)
+	}
+}
+
+func TestAFailedOperationSaysTheSentenceAndLogsTheChain(t *testing.T) {
+	cases := []reasonCase{
+		{
+			name:  "git's own words",
+			cause: &cli.GitError{Op: "merge", ExitCode: 1, Message: "hook says no\nhint: try again"},
+			want:  "hook says no",
+		},
+		{name: "a refusal", cause: refuse.LockedError{Reason: "parent is locked"}, want: "parent is locked"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

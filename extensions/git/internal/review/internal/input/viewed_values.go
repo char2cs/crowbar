@@ -5,7 +5,6 @@ import (
 )
 
 type ViewedValues struct {
-	Target
 	Mark  []change.ViewedMark `json:"mark"`
 	Clear []string            `json:"clear"`
 }

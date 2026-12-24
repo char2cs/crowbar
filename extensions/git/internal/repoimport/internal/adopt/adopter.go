@@ -16,6 +16,7 @@ const (
 	reasonOutsideSpace  = "Not inside this Space"
 	reasonNotRepository = "not a git repository"
 	reasonNoFolder      = "No folder at that path"
+	reasonBare          = "A bare repository has no files to work in. Import a clone of it."
 )
 
 func (s *adopter) Add(req locale.Request) (
@@ -62,12 +63,19 @@ func (s *adopter) topLevel(
 		return "", s.unreadable(path, err)
 	}
 	if !found {
-		return "", reject.RefusedError{Reason: reasonNotRepository}
+		return "", reject.RefusedError{Reason: s.refusalOf(path)}
 	}
 	if !owner.Inside(space.Root, top) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
 	return top, nil
+}
+
+func (s *adopter) refusalOf(path string) string {
+	if s.repos.Bare(path) {
+		return reasonBare
+	}
+	return reasonNotRepository
 }
 
 func (s *adopter) unreadable(

@@ -1056,3 +1056,38 @@ func TestARowSwitchedToAnotherBranchTakesAMergeAndIsDiscarded(t *testing.T) {
 	}
 	d.w.Repo.Git("rev-parse", "--verify", "renamed")
 }
+
+func TestASquashMergedBranchHasNothingLeftToMerge(t *testing.T) {
+	d := switched(t)
+	child := d.branchFrom(t, d.invoke, "kid")
+	d.commit(t, child, "kid.txt")
+	folder, _ := d.w.Host.Folders.Find(world.Space, child)
+	d.invoke = invocation.Call{SpaceID: world.Space, FolderKey: child, FolderID: folder.ID}
+	d.act(t, "git.merge", `{"strategy":"squash"}`)
+	d.requireChangedFiles(t)
+	d.commit(t, child, "more.txt")
+	d.requireChangedFiles(t, "more.txt")
+}
+
+func (d detached) requireChangedFiles(
+	t *testing.T,
+	want ...string,
+) {
+	t.Helper()
+	var view struct {
+		Files []struct {
+			Path string `json:"path"`
+		} `json:"files"`
+	}
+	answered := d.act(t, "git.status", "")
+	if err := codec.DecodeJSON([]byte(answered), &view); err != nil {
+		t.Fatalf("changes %s: %v", answered, err)
+	}
+	var got []string
+	for _, file := range view.Files {
+		got = append(got, file.Path)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("changed files = %v, want %v", got, want)
+	}
+}

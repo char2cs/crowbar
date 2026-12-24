@@ -22,9 +22,7 @@ func subtitleOf(current checkout.Checkout) (items []view.Decoration) {
 }
 
 func subtitleSegments(current checkout.Checkout) (segments []view.Segment) {
-	counted := current.Added > 0 || current.Deleted > 0
-	repeated := current.Place.Branch == current.Title && !counted
-	if current.Place.Branch != "" && !repeated {
+	if current.Place.Branch != "" && current.Place.Branch != current.Title {
 		segments = append(segments, view.Segment{Text: current.Place.Branch, Tone: view.ToneMuted, Mono: true})
 	}
 	if current.Added > 0 {

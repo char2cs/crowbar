@@ -42,6 +42,10 @@ func (s *Service) remove(
 		s.reportLeftBehind(path)
 		return nil
 	}
+	if problem.IsMissing(err) {
+		s.warn("the repository is gone; its worktree stays on disk: "+path, err)
+		return nil
+	}
 	return err
 }
 

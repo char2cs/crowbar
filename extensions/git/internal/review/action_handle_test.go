@@ -3,6 +3,7 @@ package review_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
@@ -26,8 +27,8 @@ func TestActionsRejectValuesThatAreNotJSON(t *testing.T) {
 	}
 }
 
-func TestActionsTreatEmptyValuesAsNoOwner(t *testing.T) {
+func TestACallWithoutAFolderHasNoReview(t *testing.T) {
 	r := newRig(t)
-	_, err := r.act(review.ActionList, "")
+	_, err := r.actAs(invocation.Call{}, review.ActionList, "")
 	requireEqual(t, problem.AsError(err).Kind, problem.KindInvalid)
 }

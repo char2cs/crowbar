@@ -5,6 +5,8 @@ import XCTest
 
 @available(iOS 26.0, *)
 extension ChromeOverlays {
+  private static let hiddenJumpBottom = 40.0
+
   fileprivate func showJump(
     owner: String,
     bottom: Double
@@ -13,7 +15,14 @@ extension ChromeOverlays {
   }
 
   fileprivate func hideJump(owner: String) {
-    applyJumpToLatest(JumpToLatestState(owner: owner, visible: false, bottom: 40, label: "Jump"))
+    applyJumpToLatest(
+      JumpToLatestState(
+        owner: owner,
+        visible: false,
+        bottom: Self.hiddenJumpBottom,
+        label: "Jump"
+      )
+    )
   }
 }
 

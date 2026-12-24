@@ -52,7 +52,21 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/id", wsKey: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/ownerKey"}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/id"}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-000000000006, path: notes.txt, content: "alpha\n"}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {message: add-notes, paths: [notes.txt]}
+      expect: {status: 200}
   - post:
       action: thread.prompt
       args:
@@ -71,9 +85,18 @@ when:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000000000006
-        values: {workspace: "${wsKey}", filePath: README.md, lineNumber: 1, side: right, author: reviewer, body: please explain this line}
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, filePath: README.md, lineNumber: 1, side: right, author: reviewer, body: please explain this line}
       expect: {status: 200, /value/@json/status: open}
     capture: {threadId: /value/@json/id}
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+      expect: {status: 200, /value/@json/merge/blocked: "1 open thread must be resolved before merging."}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000006, /data/state: ready}}
   - only-in: [engine-kill9-thread]
     post:
@@ -105,7 +128,7 @@ when:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000000000006
-        values: {workspace: "${wsKey}", thread: "${threadId}", author: reviewer, body: explained}
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, thread: "${threadId}", author: reviewer, body: explained}
       expect: {status: 200}
   - post:
       action: git.action
@@ -115,9 +138,18 @@ when:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000000000006
-        values: {workspace: "${wsKey}", thread: "${threadId}", resolved: true}
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, thread: "${threadId}", resolved: true}
       expect: {status: 200}
 then:
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+      expect: {status: 200, /value/@json/merge/blocked: null}
   - get:
       action: git.action
       args:
@@ -126,7 +158,7 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000000000006
-        values: {workspace: "${wsKey}"}
+        values: {workspace: 7a130000-0000-4000-8000-000000000006}
       expect: {status: 200, /value/@json/0/id: "${threadId}", /value/@json/0/status: resolved}
   - get:
       action: thread.row.list

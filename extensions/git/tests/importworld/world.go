@@ -48,6 +48,7 @@ type World struct {
 	ListErr        error
 	ThreadListErr  error
 	TopErr         error
+	BarePath       string
 }
 
 func NewWorld() *World {

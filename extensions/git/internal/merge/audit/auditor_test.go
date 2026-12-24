@@ -210,3 +210,15 @@ func TestWorkAtRiskStillBlocksWhenOnlySomethingInsideIsBroken(t *testing.T) {
 		t.Fatal("a worktree git still reads was taken for leftover files")
 	}
 }
+
+func TestWorkAtRiskOfARepositoryThatIsGoneDoesNotBlockRemoval(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	dirtyChild(f)
+	if err := os.Rename(f.Parent(), filepath.Join(f.TempDir(), "moved")); err != nil {
+		t.Fatal(err)
+	}
+	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child(), DropBranch: mergescript.FeatBranch})
+	if err != nil || risk != (audit.Risk{}) {
+		t.Fatalf("risk = %+v, err = %v; the files stay on disk, nothing is lost", risk, err)
+	}
+}
