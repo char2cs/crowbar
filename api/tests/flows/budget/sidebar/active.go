@@ -18,7 +18,8 @@ const (
 	gitStatusPath = "/v1/ext/git/status"
 	oneLine       = "+1"
 	pushTimeout   = 2 * time.Minute
-	activeDetail  = "larger of instance memory %s and engine RSS growth %s; %d live instances, %d subtitles pushed"
+	restTimeout   = 5 * time.Minute
+	activeDetail  = "larger of instance memory %s and engine RSS growth %s since git was idle beside its worktrees; %d live instances, %d subtitles pushed"
 )
 
 var errNotActive = errors.New("budget: git has no live instance, or one failed")
@@ -49,6 +50,23 @@ func readStatus(
 		return status, fmt.Errorf("git status: %w", err)
 	}
 	return status, nil
+}
+
+func gitAtRest(
+	ctx context.Context,
+	held sidebar,
+) error {
+	ctx, cancel := context.WithTimeout(ctx, restTimeout)
+	defer cancel()
+	return session.Until(ctx, "git to have no live instance", func(
+		ctx context.Context,
+	) (
+		bool,
+		error,
+	) {
+		status, err := readStatus(ctx, held.open)
+		return status.Instances == 0, err
+	})
 }
 
 func gitActive(

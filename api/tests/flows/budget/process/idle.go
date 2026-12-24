@@ -25,7 +25,7 @@ const (
 	extensionsPath     = "/v1/extensions"
 	disableGitPath     = "/v1/extensions/git/disable"
 	extensionStatusFmt = "/v1/ext/%s/status"
-	detailFmt          = "%d extensions, engine %s running and %s restarted with them, %s clean with git off, restarts are medians of %d"
+	detailFmt          = "%d extensions, engine %s running and %s restarted with them, clean with git off %s running and %s restarted, restarts are medians of %d"
 	unloadDeadline     = 5 * time.Minute
 	enabledState       = "enabled"
 )
@@ -46,7 +46,7 @@ func (p *probe) idle(
 	err error,
 ) {
 	verdict = limit.Verdict{Row: limit.IdleExtensions()}
-	_, clean, err := p.resident(ctx, cleanDir, unloadGit)
+	clean, err := p.resident(ctx, cleanDir, unloadGit)
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: clean engine: %w", err)
 	}
@@ -54,13 +54,21 @@ func (p *probe) idle(
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: %w", err)
 	}
-	running, restarted, err := p.resident(ctx, loadedDir, install(copies))
+	loaded, err := p.resident(ctx, loadedDir, install(copies))
 	if err != nil {
 		return verdict, fmt.Errorf("idle extensions: loaded engine: %w", err)
 	}
 	row := limit.IdleExtensions()
-	detail := fmt.Sprintf(detailFmt, installed, row.Format(running), row.Format(restarted), row.Format(clean), idleBoots)
-	return limit.Sized(row, max(running, restarted)-clean, detail), nil
+	detail := fmt.Sprintf(
+		detailFmt,
+		installed,
+		row.Format(loaded.running),
+		row.Format(loaded.restarted),
+		row.Format(clean.running),
+		row.Format(clean.restarted),
+		idleBoots,
+	)
+	return limit.Sized(row, loaded.over(clean), detail), nil
 }
 
 func (p *probe) resident(
@@ -68,26 +76,26 @@ func (p *probe) resident(
 	dir string,
 	arrange func(context.Context, session.Session) error,
 ) (
-	running int64,
-	restarted int64,
+	size footprint,
 	err error,
 ) {
 	spec, _, err := session.NewSpec(ctx, p.config.Binary, p.config.Fakes, filepath.Join(p.root, dir))
 	if err != nil {
-		return 0, 0, err
+		return footprint{}, err
 	}
-	if running, err = idleSize(ctx, spec, arrange); err != nil {
-		return 0, 0, err
+	running, err := idleSize(ctx, spec, arrange)
+	if err != nil {
+		return footprint{}, err
 	}
 	sizes := make([]int64, 0, idleBoots)
 	for range idleBoots {
-		size, sizeErr := idleSize(ctx, spec, asItIs)
+		restarted, sizeErr := idleSize(ctx, spec, asItIs)
 		if sizeErr != nil {
-			return 0, 0, sizeErr
+			return footprint{}, sizeErr
 		}
-		sizes = append(sizes, size)
+		sizes = append(sizes, restarted)
 	}
-	return running, median(sizes), nil
+	return footprint{running: running, restarted: median(sizes)}, nil
 }
 
 func median(
