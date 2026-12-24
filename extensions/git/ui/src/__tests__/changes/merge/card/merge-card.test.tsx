@@ -63,13 +63,14 @@ describe('MergeCard', () => {
     expect(screen.getByText(reason)).toBeTruthy()
   })
 
-  it('shows the conflict a merge ran into and keeps the merge available', async () => {
+  it('keeps no conflict note of its own after a merge that ran into one', async () => {
     requestMock.mockResolvedValue({ conflictsPending: true })
-    mount()
+    const refresh = mount()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create merge commit' }))
 
-    expect(await screen.findByText('Conflicts with main — resolve them first.')).toBeTruthy()
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(screen.queryByText(/Conflicts with/)).toBeNull()
   })
 
   it('offers no merge into a parent that is on no branch and says so', () => {

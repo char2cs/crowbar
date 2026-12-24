@@ -1,16 +1,80 @@
-import type { MdRules } from '@platejs/markdown'
+import {
+  convertChildrenDeserialize,
+  type MdRules,
+  type SerializeMdOptions,
+} from '@platejs/markdown'
 
-const htmlWriter = (tag: string) => (node: { text?: string }) => ({
-  type: 'html',
-  value: `<${tag}>${node.text ?? ''}</${tag}>`,
-})
+type Options = NonNullable<SerializeMdOptions['remarkStringifyOptions']>
+type RemarkPlugin = NonNullable<SerializeMdOptions['remarkPlugins']>[number]
 
-const htmlMark = (tag: string) => ({ mark: true, serialize: htmlWriter(tag) })
+const HTML_MARKS = {
+  highlight: 'mark',
+  kbd: 'kbd',
+  subscript: 'sub',
+  superscript: 'sup',
+  underline: 'u',
+}
 
-export const markMarkdownRules = {
-  highlight: htmlMark('mark'),
-  kbd: htmlMark('kbd'),
-  subscript: htmlMark('sub'),
-  superscript: htmlMark('sup'),
-  underline: htmlMark('u'),
-} as unknown as MdRules
+const nodeType = (tag: string) => `${tag}TextMark`
+const FLOW_PARENT = /^(root|blockquote|listItem|footnoteDefinition)$/
+const CLOSING_TAG = new RegExp(`^</(${Object.values(HTML_MARKS).join('|')})>$`)
+
+interface Mdast {
+  type: string
+  value?: string
+  children?: Mdast[]
+}
+
+function closeMark(before: Mdast[], node: Mdast): Mdast[] {
+  const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
+  const at = before.map((sibling) => sibling.value).lastIndexOf(`<${tag}>`)
+  if (!tag || at < 0) return [...before, node]
+  return [...before.slice(0, at), { type: nodeType(tag), children: before.slice(at + 1) }]
+}
+
+function foldHtmlMarks(node: Mdast): Mdast {
+  if (!node.children) return node
+  const children = node.children.map(foldHtmlMarks)
+  if (FLOW_PARENT.test(node.type)) return { ...node, children }
+  return { ...node, children: children.reduce(closeMark, []) }
+}
+
+type Handler = NonNullable<NonNullable<Options['handlers']>['strong']>
+
+function htmlHandler(tag: string): Handler {
+  const handler: Handler = (node, _, state, info) => {
+    const inner = state.containerPhrasing(node, { ...info, before: '>', after: '<' })
+    return `<${tag}>${inner}</${tag}>`
+  }
+  return Object.assign(handler, { peek: () => '<' })
+}
+
+const handlers = Object.fromEntries(
+  Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)]),
+)
+
+export function remarkHtmlMarks(this: ThisParameterType<RemarkPlugin>) {
+  const data = this.data() as { toMarkdownExtensions?: Options[] }
+  data.toMarkdownExtensions = [...(data.toMarkdownExtensions ?? []), { handlers }]
+  const reader = this as unknown as { parser?: (...args: unknown[]) => Mdast }
+  const parse = reader.parser
+  if (parse) reader.parser = (...args) => foldHtmlMarks(parse(...args))
+}
+
+type Children = Parameters<typeof convertChildrenDeserialize>
+
+function htmlMarkRules(key: string, tag: string) {
+  const writer = { mark: true, serialize: () => ({ type: nodeType(tag) }) }
+  const reader = {
+    deserialize: (node: { children: Children[0] }, deco: Children[1], options: Children[2]) =>
+      convertChildrenDeserialize(node.children, { [key]: true, ...deco }, options),
+  }
+  return [
+    [key, writer],
+    [nodeType(tag), reader],
+  ]
+}
+
+export const markMarkdownRules = Object.fromEntries(
+  Object.entries(HTML_MARKS).flatMap(([key, tag]) => htmlMarkRules(key, tag)),
+) as unknown as MdRules

@@ -14,6 +14,7 @@ func TestUninstallAnswers(t *testing.T) {
 	tests := []struct {
 		name       string
 		err        error
+		notice     string
 		wantStatus int
 		wantBody   string
 	}{
@@ -21,6 +22,12 @@ func TestUninstallAnswers(t *testing.T) {
 			name:       "off extension is removed",
 			wantStatus: http.StatusOK,
 			wantBody:   `"id":"quiver"`,
+		},
+		{
+			name:       "removal with something to say carries it",
+			notice:     "quiver was removed",
+			wantStatus: http.StatusOK,
+			wantBody:   `"notice":"quiver was removed"`,
 		},
 		{
 			name:       "extension that is on is refused as conflict",
@@ -38,7 +45,7 @@ func TestUninstallAnswers(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
-			r.installs.err = tt.err
+			r.installs.err, r.installs.notice = tt.err, tt.notice
 
 			rec := r.serve(t, http.MethodDelete, "/extensions/quiver", "")
 

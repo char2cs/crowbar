@@ -62,7 +62,7 @@ func (c importCase) check(t *testing.T) {
 	failed := carriedFailure()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	roles, err := operation.New(ctx, db, fixedClock(failed.CreatedAt), func(error) {})
+	roles, err := operation.New(ctx, db, fixedClock(failed.CreatedAt), noAnswers{}, func(error) {})
 	require.NoError(t, err)
 	importer, reader := roles.Importer, roles.Reader
 

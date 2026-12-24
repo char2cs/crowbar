@@ -32,7 +32,8 @@ async function sendAgain(
   }
 }
 
-function placement(move: MoveBody, parentId: string) {
+function placement(move: MoveBody) {
+  const parentId = move.parentId || move.to || ''
   return { parentId, index: move.order ?? 0, requestId: crypto.randomUUID() }
 }
 
@@ -40,12 +41,11 @@ export function MoveMarker({ chatId, move }: { chatId: string; move: MoveBody })
   const [sent, setSent] = useState(false)
   const runsIn = useChatField(chatId, (c) => c?.workspaceId || null)
   const waiting = useChatField(chatId, (c) => !!c?.pendingMove)
-  const to = move.parentId || move.to
-  const retryable = move.phase === 'failed' && !!to && !!runsIn && !waiting
+  const retryable = move.phase === 'failed' && !!runsIn && !waiting
   if (!retryable) return null
   const retry = () => {
     setSent(true)
-    sendAgain(runsIn, chatId, placement(move, to)).catch(() => setSent(false))
+    sendAgain(runsIn, chatId, placement(move)).catch(() => setSent(false))
   }
   return (
     <div className="marker-actions">

@@ -2,31 +2,40 @@ import { create } from 'zustand'
 import type { EditorPortalEntry } from '../../types/editor/editor-portal-entry'
 
 type Listener = (entry: EditorPortalEntry | undefined) => void
+type Claims = ReadonlyMap<string, readonly EditorPortalEntry[]>
 
-const useEditorPortalStore = create<{ entries: ReadonlyMap<string, EditorPortalEntry> }>(() => ({
-  entries: new Map(),
-}))
+const useEditorPortalStore = create<{ claims: Claims }>(() => ({ claims: new Map() }))
 
-export function setEditorPortalEntry(paneId: string, entry: EditorPortalEntry): void {
-  useEditorPortalStore.setState((state) => ({ entries: new Map(state.entries).set(paneId, entry) }))
+function shownOf(claims: Claims, paneId: string): EditorPortalEntry | undefined {
+  const ofPane = claims.get(paneId) ?? []
+  return [...ofPane].reverse().find((claim) => claim.showing) ?? ofPane.at(-1)
 }
 
-export function clearEditorPortalEntry(paneId: string): void {
-  const { entries } = useEditorPortalStore.getState()
-  if (!entries.has(paneId)) return
-  const next = new Map(entries)
-  next.delete(paneId)
-  useEditorPortalStore.setState({ entries: next })
+function othersOf(claims: Claims, paneId: string, node: HTMLDivElement): EditorPortalEntry[] {
+  return (claims.get(paneId) ?? []).filter((claim) => claim.node !== node)
+}
+
+export function setEditorPortalEntry(paneId: string, entry: EditorPortalEntry): void {
+  useEditorPortalStore.setState(({ claims }) => ({
+    claims: new Map(claims).set(paneId, [...othersOf(claims, paneId, entry.node), entry]),
+  }))
+}
+
+export function clearEditorPortalEntry(paneId: string, node: HTMLDivElement): void {
+  const { claims } = useEditorPortalStore.getState()
+  if (!claims.has(paneId)) return
+  const next = new Map(claims).set(paneId, othersOf(claims, paneId, node))
+  useEditorPortalStore.setState({ claims: next })
 }
 
 export function getEditorPortalEntry(paneId: string): EditorPortalEntry | undefined {
-  return useEditorPortalStore.getState().entries.get(paneId)
+  return shownOf(useEditorPortalStore.getState().claims, paneId)
 }
 
 export function subscribeEditorPortalEntry(paneId: string, cb: Listener): () => void {
   cb(getEditorPortalEntry(paneId))
   return useEditorPortalStore.subscribe((state, previous) => {
-    const entry = state.entries.get(paneId)
-    if (entry !== previous.entries.get(paneId)) cb(entry)
+    const entry = shownOf(state.claims, paneId)
+    if (entry !== shownOf(previous.claims, paneId)) cb(entry)
   })
 }

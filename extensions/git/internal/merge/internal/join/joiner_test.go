@@ -175,3 +175,24 @@ func TestMergeSquash(t *testing.T) {
 		t.Run(tc.Name, tc.Run)
 	}
 }
+
+func TestARebaseConflictingCommitByCommitCountsItsFiles(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	f.Commit(f.Child(), "a.txt", "child edit\n")
+	f.Commit(f.Child(), "a.txt", "a\n")
+	f.Commit(f.Parent(), "a.txt", "parent edit\n")
+	f.In(f.Parent(), "merge-tree", "--write-tree", mergescript.MainBranch, mergescript.FeatBranch)
+
+	outcome, err := f.Service().Merge(plan.Request{
+		Strategy:     plan.StrategyRebase,
+		ParentPath:   f.Parent(),
+		ParentBranch: mergescript.MainBranch,
+		ChildPath:    f.Child(),
+		ChildBranch:  mergescript.FeatBranch,
+	})
+
+	if err != nil || !outcome.ConflictsPending || outcome.ConflictFiles != 1 {
+		t.Fatalf("outcome = %+v, %v; want one conflicting file", outcome, err)
+	}
+	f.RequireClean(f.Child())
+}

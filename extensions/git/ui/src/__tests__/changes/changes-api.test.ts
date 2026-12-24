@@ -72,9 +72,9 @@ describe('changes api', () => {
     expect(requestMock).toHaveBeenCalledWith(action, values)
   })
 
-  it('merges through git.merge and returns the outcome', async () => {
+  it('merges through git.merge', async () => {
     requestMock.mockResolvedValueOnce({ conflictsPending: true })
-    await expect(mergeIntoParent('f1')).resolves.toEqual({ conflictsPending: true })
+    await expect(mergeIntoParent('f1')).resolves.toBeUndefined()
     expect(requestMock).toHaveBeenCalledWith('git.merge', { workspace: 'f1' })
   })
 })

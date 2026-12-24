@@ -7,9 +7,10 @@ import (
 )
 
 type Book struct {
-	Extension extension.ID
-	Ask       Ask
-	Grants    []Grant
+	Extension    extension.ID
+	Ask          Ask
+	Grants       []Grant
+	NeverSecrets bool
 }
 
 func (b *Book) index(capability Capability) int {
@@ -54,6 +55,7 @@ func (b *Book) accept(
 		b.approve(len(b.Grants)-1, decision, BasisReview)
 	}
 	b.Ask = next
+	b.NeverSecrets = b.NeverSecrets && !slices.Contains(next.Capabilities, Secret)
 	b.retain(next)
 }
 
@@ -68,7 +70,7 @@ func newBook(
 	owner extension.ID,
 	ask Ask,
 ) (book Book) {
-	book = Book{Extension: owner, Ask: ask}
+	book = Book{Extension: owner, Ask: ask, NeverSecrets: !slices.Contains(ask.Capabilities, Secret)}
 	for _, capability := range ask.Wanted() {
 		book.Grants = append(book.Grants, Grant{
 			Extension:  owner,

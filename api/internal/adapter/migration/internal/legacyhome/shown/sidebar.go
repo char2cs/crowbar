@@ -24,10 +24,27 @@ func Arrange(
 	records []legacy.ChatRecord,
 	owned map[string]string,
 ) {
+	placeRepos(facts)
 	s := index(facts, records, owned)
+	s.settle()
 	s.placeBranches()
 	s.foldFolders()
+	s.liftThreads()
 	s.rank()
+}
+
+func placeRepos(
+	facts *snapshot.Home,
+) {
+	placed := map[string]bool{}
+	for _, n := range facts.Nodes {
+		placed[n.ID] = true
+	}
+	for _, r := range facts.Repos {
+		if !placed[r.ID] {
+			facts.Nodes = append(facts.Nodes, tree.Node{ID: r.ID, Kind: tree.KindRepo})
+		}
+	}
 }
 
 func index(
@@ -102,12 +119,13 @@ func (s sidebar) above(
 }
 
 func (s sidebar) anchor(
+	repo string,
 	id string,
 ) (
 	branch string,
 ) {
 	seen := []string{}
-	for id != "" && !slices.Contains(seen, id) {
+	for s.holds(repo, id) && !slices.Contains(seen, id) {
 		if s.branch(id) {
 			return id
 		}
@@ -134,14 +152,4 @@ func (s sidebar) container(
 		id = s.above(id)
 	}
 	return ""
-}
-
-func (s sidebar) holds(
-	id string,
-) bool {
-	_, folder := s.folders[id]
-	_, workspace := s.workspaces[id]
-	_, repo := s.repos[id]
-	_, chat := s.chats[id]
-	return folder || workspace || repo || chat
 }

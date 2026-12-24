@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { CASCADE_LEAD, removeAtRiskTitle, removeTitle } from '@/removerepo/remove-repo-copy'
+import {
+  CASCADE_LEAD,
+  REMOVE_AT_RISK_TITLE,
+  REMOVE_TITLE,
+  repoSubject,
+} from '@/removerepo/remove-repo-copy'
 
 describe('remove repo copy', () => {
-  it.each([
-    ['the confirm', removeTitle, 'Delete repository “billing”?'],
-    ['the at-risk step', removeAtRiskTitle, 'Delete repository “billing” and lose work?'],
-  ])('titles %s with the repository label', (_name, title, expected) => {
-    expect(title('billing')).toBe(expected)
+  it('keeps the repository name out of the titles and says it in the body', () => {
+    expect([REMOVE_TITLE, REMOVE_AT_RISK_TITLE, repoSubject('billing')]).toEqual([
+      'Delete repository?',
+      'Delete repository and lose work?',
+      'Repository “billing”',
+    ])
   })
 
   it('never says folder in the cascade lead', () => {

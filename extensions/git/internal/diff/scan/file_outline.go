@@ -6,4 +6,6 @@ type FileOutline struct {
 	Hunks     []HunkShape `json:"hunks"`
 	IsPartial bool        `json:"isPartial"`
 	IsBinary  bool        `json:"isBinary"`
+	OldMode   string      `json:"oldMode,omitempty"`
+	NewMode   string      `json:"newMode,omitempty"`
 }

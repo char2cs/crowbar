@@ -3,7 +3,6 @@ package apiserve
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -69,10 +68,20 @@ func (t *transporting) ForSurface(
 	if step.APIIsOnlyChannel(d, storedSurface) {
 		return nil, &flow.ApiserveFailure{Cause: err}
 	}
-	t.divide(ctx, tctx.ChatID, modelsession.MarkerWarning, fmt.Sprintf(
-		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err,
-	))
+	slog.WarnContext(ctx, "lifecycle: api transport: not connected", "err", err, "runner_id", runnerID)
+	t.divide(ctx, tctx.ChatID, modelsession.MarkerWarning, notConnected(d.DisplayName, err))
 	return nil, nil
+}
+
+func notConnected(
+	provider string,
+	err error,
+) string {
+	said := "Crowbar could not connect to " + provider
+	if reason, ok := protocol.APIFailureReason(err); ok {
+		said += " (" + reason + ")"
+	}
+	return said + ". Stop the chat and send again to retry."
 }
 
 func (t *transporting) apply(

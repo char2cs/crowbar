@@ -15,6 +15,11 @@ type Model = ReturnType<typeof useReviewSurfaceModel>
 type Annotations = ReturnType<typeof useReviewAnnotations>
 type PatchWindow = ReturnType<typeof useReviewPatchWindow>
 
+function modesOf(item: CodeViewItem<ReviewThread>) {
+  if (item.type !== 'diff') return {}
+  return { prevMode: item.fileDiff.prevMode, mode: item.fileDiff.mode }
+}
+
 function useHeaderRenderer(model: Model, annotations: Annotations, patchWindow: PatchWindow) {
   const { viewedPaths, toggleViewed } = model
   const { threadCounts, threadsFor } = annotations
@@ -29,6 +34,7 @@ function useHeaderRenderer(model: Model, annotations: Annotations, patchWindow: 
   return useCallback(
     (item: CodeViewItem<ReviewThread>) => (
       <FileHeaderMeta
+        {...modesOf(item)}
         path={item.id}
         viewed={viewedPaths.has(item.id)}
         threadCount={threadCounts[item.id] ?? 0}

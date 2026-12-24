@@ -21,6 +21,9 @@ func TestIngestTitle_IsThePromptsFirstLine(
 		"a line past the bound":     {long, "a very long first line that runs well past the sixty charact…"},
 		"a line within the bound":   {"short", "short"},
 		"a multi-byte line is kept": {"héllo wörld", "héllo wörld"},
+		"a heading loses its mark":  {"# md tools\n\nbody", "md tools"},
+		"a deeper heading too":      {"### deep", "deep"},
+		"a number sign stays":       {"#123 is broken", "#123 is broken"},
 	} {
 		t.Run(name, func(
 			t *testing.T,

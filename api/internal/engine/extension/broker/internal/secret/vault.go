@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 )
@@ -25,6 +26,7 @@ const (
 	lockedDebug       = "secret: the keychain answers but would not open"
 	invalidNameReason = "secret name must be 1 to 128 characters of letters, digits, - and _"
 	uncheckedWarning  = "secret: keychain could not be checked, a secret of the extension may remain"
+	keptWarning       = "secret: the secrets of a removed extension could not be erased"
 )
 
 type vault struct {
@@ -153,7 +155,8 @@ func (k *vault) Purge(
 		return err
 	}
 	if err := k.purge(ctx, id.String()); err != nil {
-		return fmt.Errorf("broker: purge secrets of %s: %w", id, err)
+		k.log.WarnContext(ctx, keptWarning, slog.String("extension", id.String()), slog.String("error", err.Error()))
+		return notice.SecretsRemain{Extension: id, Entry: indexKey(id.String())}
 	}
 	return nil
 }

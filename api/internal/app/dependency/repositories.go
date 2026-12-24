@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/app/repository/client"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
@@ -21,6 +22,7 @@ type Repositories struct {
 	SettingValues *setting.Values
 	SettingExt    *setting.ExtensionSettings
 	Operation     *operation.Repository
+	Answers       idempotency.Store
 }
 
 func NewRepositories(
@@ -104,8 +106,12 @@ func (r *Repositories) openOperations(
 ) (
 	err error,
 ) {
-	r.Operation, err = operation.New(ctx, adapters.Store(adapter.Operation), clock, func(failure error) {
-		slog.Warn("app: operation lease expiry", "err", failure)
+	r.Answers, err = idempotency.New(adapters.Store(adapter.Client), clock.Now)
+	if err != nil {
+		return fmt.Errorf("app: answer repository: %w", err)
+	}
+	r.Operation, err = operation.New(ctx, adapters.Store(adapter.Operation), clock, r.Answers, func(failure error) {
+		slog.Warn("app: expiry", "err", failure)
 	})
 	if err != nil {
 		return fmt.Errorf("app: operation repository: %w", err)

@@ -233,6 +233,7 @@ type world struct {
 	threads   []discussion.Thread
 	strategy  scope.Strategy
 	pull      *pull.PRInfo
+	clashes   bool
 	faults    map[string]error
 	diffRefs  []string
 	bases     []string
@@ -311,6 +312,16 @@ func (w *world) ForkPoint(
 	err error,
 ) {
 	return w.point, w.faults["fork"]
+}
+
+func (w *world) Conflicts(
+	_ string,
+	_ string,
+) (
+	clashes bool,
+	err error,
+) {
+	return w.clashes, w.faults["conflicts"]
 }
 
 func (w *world) Files(
@@ -444,6 +455,7 @@ type blockedCase struct {
 	summaries []diffsummary.Summary
 	threads   []discussion.Thread
 	conflict  bool
+	clashes   bool
 	locked    bool
 	orphan    bool
 	want      string
@@ -462,6 +474,7 @@ func TestBlockedReasonFollowsDevelopsPriority(t *testing.T) {
 		{name: "uncommitted", summaries: dirty, want: "2 uncommitted changes — commit them first."},
 		{name: "no parent", summaries: changed, orphan: true, want: "This branch has no parent to merge into."},
 		{name: "conflicts", summaries: changed, conflict: true, want: "Conflicts with main — resolve them first."},
+		{name: "conflicts with what the parent holds now", summaries: changed, clashes: true, want: "Conflicts with main — resolve them first."},
 		{name: "protected", summaries: changed, locked: true, want: "main is protected — open a pull request instead."},
 		{name: "open thread", summaries: changed, threads: open, want: "1 open thread must be resolved before merging."},
 		{name: "changes first", summaries: dirty, threads: open, locked: true, want: "2 uncommitted changes — commit them first."},
@@ -480,6 +493,7 @@ func requireBlocked(
 	w := newWorld()
 	w.summaries = c.summaries
 	w.threads = c.threads
+	w.clashes = c.clashes
 	if c.conflict {
 		w.snap = porcelain.Snapshot{Branch: childName, Conflicts: []string{"a"}}
 	}

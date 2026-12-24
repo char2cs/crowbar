@@ -410,3 +410,40 @@ func TestEngine_AReplacedWatchReportsWhatItHeld(t *testing.T) {
 
 	awaitPath(t, sink, "first.txt")
 }
+
+type gitlinkCase struct {
+	name    string
+	written func(
+		root string,
+		gitDir string,
+	) string
+}
+
+func (tc gitlinkCase) run(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "tree")
+	gitDir := filepath.Join(base, "store")
+	require.NoError(t, os.Mkdir(root, 0o700))
+	require.NoError(t, os.Mkdir(gitDir, 0o700))
+	writeFile(t, root, ".git", "gitdir: "+tc.written(root, gitDir)+"\n")
+	writeFile(t, gitDir, "HEAD", "ref: refs/heads/main\n")
+	engine, sink := newEngine(t)
+	require.NoError(t, engine.WatchFolder(root, "folder-1", nil, nil))
+
+	sig := awaitTarget(t, sink, "folder-1", func() {
+		writeFile(t, gitDir, "HEAD.lock", "ref: refs/heads/topic\n")
+		require.NoError(t, os.Rename(filepath.Join(gitDir, "HEAD.lock"), filepath.Join(gitDir, "HEAD")))
+	})
+
+	assert.Equal(t, event.FsChanged, sig.Name)
+}
+
+func TestEngine_WatchFolderHearsTheHeadOfAGitDirElsewhere(t *testing.T) {
+	cases := []gitlinkCase{
+		{name: "linked worktree", written: func(_, gitDir string) string { return gitDir }},
+		{name: "submodule", written: func(_, _ string) string { return "../store" }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

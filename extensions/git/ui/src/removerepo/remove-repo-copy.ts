@@ -5,12 +5,11 @@ export const CASCADE_LEAD = [
 
 export const DELETE_LABEL = 'Delete repository'
 
-export function removeTitle(label: string): string {
-  return `Delete repository “${label}”?`
-}
+export const REMOVE_TITLE = 'Delete repository?'
+export const REMOVE_AT_RISK_TITLE = 'Delete repository and lose work?'
 
-export function removeAtRiskTitle(label: string): string {
-  return `Delete repository “${label}” and lose work?`
+export function repoSubject(label: string): string {
+  return `Repository “${label}”`
 }
 
 export function threadsLine(count: number): string {

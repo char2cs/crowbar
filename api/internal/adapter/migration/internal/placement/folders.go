@@ -38,7 +38,7 @@ func FolderItems(
 	if err != nil {
 		return nil, err
 	}
-	return append(plan.skipped, orderedFolderItems(plan.rooted)...), nil
+	return append(plan.skipped, orderedFolderItems(plan.Rooted)...), nil
 }
 
 func UserFolders(
@@ -79,7 +79,7 @@ func UserFolders(
 		}
 		built = append(built, made)
 	}
-	plan.rooted, plan.Beneath = splitBeneathOwned(built)
+	plan.Rooted, plan.Beneath = splitBeneathOwned(built)
 	return plan, nil
 }
 

@@ -8,6 +8,7 @@ import (
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 const (
@@ -108,7 +109,29 @@ func (s *reader) gather(
 	if err != nil {
 		return blocker.Facts{}, fmt.Errorf("changes: threads %s: %w", folder.Key, err)
 	}
+	read.Clashes, err = s.clashes(folder, parent, point)
+	if err != nil {
+		return blocker.Facts{}, err
+	}
 	return read, nil
+}
+
+func (s *reader) clashes(
+	folder changefolder.Folder,
+	parent changefolder.Ancestor,
+	point porcelain.ForkPoint,
+) (
+	clashes bool,
+	err error,
+) {
+	if !parent.Found || !point.HasCommits {
+		return false, nil
+	}
+	clashes, err = s.deps.Status.Conflicts(folder.Path, parent.Base())
+	if err != nil {
+		return false, fmt.Errorf("changes: conflicts %s: %w", folder.Key, err)
+	}
+	return clashes, nil
 }
 
 func (s *reader) mergeBox(
@@ -129,7 +152,7 @@ func (s *reader) mergeBox(
 		Files:       len(read.Summaries),
 		Uncommitted: len(uncommitted),
 		OpenThreads: open.Total,
-		Conflicted:  len(read.Snap.Conflicts) > 0,
+		Conflicted:  read.Clashes || len(read.Snap.Conflicts) > 0,
 		Parent:      parent,
 	}
 	return changepayload.MergeBox{
