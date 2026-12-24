@@ -1,5 +1,5 @@
-WORKING focus when the focused terminal ends (about 23:35)
-2026-12-24T23:21Z
+FINISHED e1ffacc54
+2026-12-24T23:32Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -107,4 +107,6 @@ Checks on f1a8b655c:
 Save As (lead 22:58), tests: save_answers.rs what a read says about a name; closing/saving.rs taken name keeps the prompt, free name writes, a quit waits at a taken name and Escape cancels it. A file open in another tab with unsaved text is refused as before; one without is caught because it exists. Checks on this tip: fmt, clippy, 5261 tests passed, 0 failed, 102 ignored; source rules: folder counts only. GUI step 102 passed, 0 failed, and machete pass on this tip too. Not seen in the app.
 
 Lead 23:12, both done: a look that fails (daemon gone, refused, server error) is a failed save with its own words, the box and a pending close stay; "already exists" only for a file, not-text or too-large. A directory answers the read with a plain 500 from the engine, so it also reads as a failed save (nothing written). Fmt, clippy, 5264 tests passed, 0 failed, 102 ignored. Source rules: two findings in files of the join that this commit does not touch (shell_commands.rs 13 functions, keymap_settings.rs:337 else).
+
+Lead 23:20 (keyboard after the focused terminal ends), done: when the element with the keyboard goes away, the focused pane of that window takes it (main and pop-out); a chat heir is unchanged and nothing moves while something else holds the keyboard. Tests in terminal_life.rs (focused exit, background exit, editor heir); the floating-window test now expects the remaining terminal to take it. This also applies when a box or menu goes away without handing the keyboard back. On Linux a focused terminal keeps Ctrl+W for its shell, now in a pop-out too, as in the main window. Fmt, clippy, 5267 tests passed, 0 failed, 102 ignored; not seen in the app. Source rules: two findings left in files of the join not touched here.
 
