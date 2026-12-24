@@ -203,7 +203,7 @@ func (s *service) write(
 	err error,
 ) {
 	if ref.Authority == documentview.AuthorityHost {
-		return s.host.WriteHostContent(ref.Path, change)
+		return s.host.WriteHostContent(ctx, ref.Path, change)
 	}
 	if ref.SpaceID != "" {
 		return s.writeSpace(ctx, ref, change)
@@ -215,7 +215,7 @@ func (s *service) write(
 	if err := s.checkWritable(ctx, place); err != nil {
 		return "", err
 	}
-	return s.contents.WriteContent(place.Root, ref.Path, change)
+	return s.contents.WriteContent(ctx, place.Root, ref.Path, change)
 }
 
 func (s *service) readSpace(
@@ -244,7 +244,7 @@ func (s *service) writeSpace(
 	if err != nil {
 		return "", err
 	}
-	return s.contents.WriteContent(root, ref.Path, change)
+	return s.contents.WriteContent(ctx, root, ref.Path, change)
 }
 
 func (s *service) checkWritable(

@@ -1,6 +1,7 @@
 package pathlock_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -12,65 +13,78 @@ import (
 
 const deadline = 10 * time.Second
 
-func TestTable_SamePathWaitsItsTurn(
-	t *testing.T,
+func queue(
+	ctx context.Context,
+	lock func(context.Context, ...string) (func(), error),
+	paths ...string,
+) (
+	granted <-chan func(),
+	failed <-chan error,
 ) {
-	table := pathlock.New()
-	unlock := table.Lock("/a")
-	entered := make(chan struct{})
+	releases := make(chan func(), 1)
+	errs := make(chan error, 1)
 	go func() {
-		defer close(entered)
-		table.Lock("/a")()
+		release, err := lock(ctx, paths...)
+		if err != nil {
+			errs <- err
+			return
+		}
+		releases <- release
 	}()
-	require.Eventually(t, func() bool { return table.Users("/a") == 2 }, deadline, time.Millisecond)
-	select {
-	case <-entered:
-		require.Fail(t, "a held path was entered twice")
-	default:
-	}
-
-	unlock()
-
-	select {
-	case <-entered:
-	case <-time.After(deadline):
-		require.Fail(t, "the waiter was never let in")
-	}
-	assert.Zero(t, table.Size())
+	granted, failed = releases, errs
+	return granted, failed
 }
 
-func TestTable_SpellingsOfOneNameShareALock(
+func receive[T any](
 	t *testing.T,
+	from <-chan T,
+) (
+	got T,
 ) {
-	table := pathlock.New()
-	unlock := table.Lock("/dir/File.md")
-	entered := make(chan struct{})
-	go func() {
-		defer close(entered)
-		table.Lock("/dir/file.md")()
-	}()
-	require.Eventually(t, func() bool { return table.Users("/dir/FILE.md") == 2 }, deadline, time.Millisecond)
-
-	unlock()
-
+	t.Helper()
 	select {
-	case <-entered:
+	case got = <-from:
 	case <-time.After(deadline):
-		require.Fail(t, "the waiter was never let in")
+		require.FailNow(t, "nothing arrived")
 	}
-	assert.Zero(t, table.Size())
+	return got
 }
 
-func TestTable_DifferentPathsDoNotWait(
+func TestTable_WaitersAreServedInTurnAndNothingIsKept(
 	t *testing.T,
 ) {
 	table := pathlock.New()
-	first := table.Lock("/a")
-	second := table.Lock("/b")
-	assert.Equal(t, 2, table.Size())
+	first, err := table.File(context.Background(), "/r/dir/f")
+	require.NoError(t, err)
+	change, _ := queue(context.Background(), table.Tree, "/r/dir", "/r/probe")
+	require.Eventually(t, func() bool { return isTaken(table.File, "/r/probe") }, deadline, time.Millisecond)
+	save, _ := queue(context.Background(), table.File, "/r/dir/g")
 
-	second()
+	assert.Empty(t, change)
+	assert.Empty(t, save)
 	first()
+	done := receive(t, change)
+	assert.Empty(t, save)
+	done()
+	receive(t, save)()
 
-	assert.Zero(t, table.Size())
+	assert.False(t, isTaken(table.Tree, "/"))
+}
+
+func TestTable_ACancelledWaiterLeavesTheQueue(
+	t *testing.T,
+) {
+	table := pathlock.New()
+	held, err := table.File(context.Background(), "/r/f")
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(context.Background())
+	_, failed := queue(ctx, table.File, "/r/f", "/r/probe")
+	require.Eventually(t, func() bool { return isTaken(table.File, "/r/probe") }, deadline, time.Millisecond)
+
+	cancel()
+
+	require.ErrorIs(t, receive(t, failed), context.Canceled)
+	assert.False(t, isTaken(table.File, "/r/probe"))
+	held()
+	assert.False(t, isTaken(table.Tree, "/"))
 }

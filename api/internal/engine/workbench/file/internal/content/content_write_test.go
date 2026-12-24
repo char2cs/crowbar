@@ -1,6 +1,7 @@
 package content_test
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"io"
@@ -25,7 +26,7 @@ func write(
 	text string,
 	encoding string,
 ) error {
-	_, err := content.Write(pathlock.New(), root, path, model.Replacement{Content: text, Encoding: encoding})
+	_, err := content.Write(context.Background(), pathlock.New(), root, path, model.Replacement{Content: text, Encoding: encoding})
 	return err
 }
 
@@ -34,7 +35,7 @@ func writeAbs(
 	text string,
 	encoding string,
 ) error {
-	_, err := content.WriteAbs(pathlock.New(), abs, model.Replacement{Content: text, Encoding: encoding})
+	_, err := content.WriteAbs(context.Background(), pathlock.New(), abs, model.Replacement{Content: text, Encoding: encoding})
 	return err
 }
 
@@ -244,7 +245,7 @@ func replaceAt(
 	string,
 	error,
 ) {
-	return content.Write(pathlock.New(), dir, path, model.Replacement{Content: text, BaseVersion: base})
+	return content.Write(context.Background(), pathlock.New(), dir, path, model.Replacement{Content: text, BaseVersion: base})
 }
 
 func readVersion(
