@@ -171,8 +171,15 @@ function useDraftSurface(props: DraftChatPaneProps) {
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
-function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps) {
-  return <NewThreadFooter paneId={paneId} draftId={chatId} visible={isVisible} />
+function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: EditorRef) {
+  return (
+    <NewThreadFooter
+      paneId={paneId}
+      draftId={chatId}
+      visible={isVisible}
+      onSettled={() => editorRef.current?.focus()}
+    />
+  )
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
@@ -202,7 +209,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={footerOf(props)}
+          footer={footerOf(props, editorRef)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}

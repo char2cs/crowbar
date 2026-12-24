@@ -47,7 +47,7 @@ const flow: SlotFooter = {
 }
 const SETTLED: SlotFooterState = { waiting: [], didNotAnswer: [] }
 const retry = vi.fn()
-const SHOWN = { paneId: 'p1', draftId: 'draft-1', visible: true }
+const SHOWN = { paneId: 'p1', draftId: 'draft-1', visible: true, onSettled: vi.fn() }
 
 const asked = (id: string): SlotField => ({
   id,
@@ -81,6 +81,7 @@ beforeEach(() => {
   loads.loadChoices.mockResolvedValue([{ value: 'main', label: 'main', enabled: true }])
   drafting('new')
   retry.mockReset()
+  useFooterFeed.setState({ footers: [], state: SETTLED })
   useFooterValues.setState({}, true)
   useAutoOpened.setState({}, true)
 })
@@ -224,5 +225,87 @@ describe('NewThreadFooter', () => {
     expect(screen.getByRole('button', { name: 'Where' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Checklist' })).toBeTruthy()
+  })
+
+  const branching: SlotFooter = {
+    extensionId: 'git',
+    fields: [
+      {
+        ...where,
+        label: 'Branch',
+        kind: {
+          kind: 'select',
+          value: {
+            kind: 'fixed',
+            value: [
+              { value: 'tree', label: 'this worktree', enabled: true },
+              { value: 'new', label: 'New branch', enabled: true },
+              { value: 'import', label: 'Import branch', enabled: true },
+            ],
+          },
+        },
+      },
+      { ...text('name', 'Branch name'), showIf: ['where', 'new'] },
+      { ...asked('remote'), label: 'Remote branch', showIf: ['where', 'import'] },
+    ],
+    submit: 'git.create',
+  }
+
+  function drawBranching(chosen = 'tree') {
+    useFooterValues.setState({ [SHOWN.draftId]: { git: { where: chosen } } })
+    render(<textarea aria-label="Message" />)
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    render(<NewThreadFooter {...SHOWN} onSettled={() => message.focus()} />)
+    feed([branching])
+    return message
+  }
+  const choose = async (label: string) => {
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+    await userEvent.click(screen.getByRole('option', { name: label }))
+  }
+
+  it('puts the keyboard in the field a choice opens', async () => {
+    drawBranching()
+
+    await choose('New branch')
+
+    expect(screen.getByRole('textbox', { name: 'Branch name' })).toHaveFocus()
+  })
+
+  it('opens the list a choice reveals, ready to be searched', async () => {
+    drawBranching()
+
+    await choose('Import branch')
+
+    const search = await screen.findByRole('textbox', { name: 'Search Remote branch' })
+    await waitFor(() => expect(search).toHaveFocus())
+  })
+
+  it('gives the keyboard back to the message after a choice that opens nothing', async () => {
+    const message = drawBranching('new')
+
+    await choose('this worktree')
+
+    expect(message).toHaveFocus()
+  })
+
+  it('treats the option already chosen like a fresh choice', async () => {
+    drawBranching('new')
+
+    await choose('New branch')
+
+    expect(screen.getByRole('textbox', { name: 'Branch name' })).toHaveFocus()
+  })
+
+  it.each([
+    ['the message when nothing is open', 'tree', 'Message'],
+    ['the field the choice had opened', 'new', 'Branch name'],
+  ])('hands the keyboard on Escape to %s', async (_name, chosen, target) => {
+    drawBranching(chosen)
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.getByRole('textbox', { name: target })).toHaveFocus()
   })
 })

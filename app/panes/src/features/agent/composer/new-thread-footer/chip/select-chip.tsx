@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
@@ -26,6 +27,7 @@ interface SelectChipProps {
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
   claimOpen?: ClaimOpen
+  onDone: (value: FieldValue) => void
 }
 
 const SINGLE = 'single'
@@ -164,10 +166,13 @@ export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const { loaded, open, show, close, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
-    props.onChange(picked(props, choice))
-    if (props.selection !== SINGLE) return
-    close()
-    anchorRef.current?.focus()
+    const value = picked(props, choice)
+    if (props.selection !== SINGLE) return props.onChange(value)
+    flushSync(() => {
+      props.onChange(value)
+      close()
+    })
+    props.onDone(value)
   }
   return (
     <>
@@ -181,6 +186,7 @@ export function SelectChip(props: SelectChipProps) {
       <Dropdown
         isOpen={open}
         onClose={close}
+        onEscape={() => props.onDone(props.value)}
         anchorRef={anchorRef}
         anchorSide="top"
         anchorAlign="start"

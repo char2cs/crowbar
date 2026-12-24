@@ -21,6 +21,7 @@ function draw(subject: SlotField, value: FieldValue) {
       value={value}
       target={target}
       onChange={onChange}
+      onDone={() => {}}
     />,
   )
   return onChange
