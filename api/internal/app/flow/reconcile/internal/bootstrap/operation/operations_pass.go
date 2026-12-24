@@ -267,9 +267,9 @@ func (o *operationsPass) restoreThread(
 	ctx context.Context,
 	op domainoperation.Operation,
 ) error {
-	_, err := o.threads.Get(ctx, op.Thread.String())
+	held, err := o.threads.Get(ctx, op.Thread.String())
 	if err == nil {
-		return nil
+		return o.finishStarted(ctx, op, held)
 	}
 	if problem.CodeOf(err) != problem.NotFound {
 		return fmt.Errorf("reconcile: operations %s: read thread %s: %w", op.ID, op.Thread, err)
@@ -285,6 +285,18 @@ func (o *operationsPass) restoreThread(
 		return fmt.Errorf("reconcile: operations %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil
+}
+
+func (o *operationsPass) finishStarted(
+	ctx context.Context,
+	op domainoperation.Operation,
+	held agent.Thread,
+) error {
+	started := held.State != scope.PendingState && held.State != scope.FailedState
+	if !started || op.State == domainoperation.Failed {
+		return nil
+	}
+	return o.finish(ctx, op.ID)
 }
 
 func threadSpecOf(

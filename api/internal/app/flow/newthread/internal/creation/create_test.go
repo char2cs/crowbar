@@ -258,4 +258,16 @@ func TestCreate_AnOperationSettledByARacingStartIsNotAFailure(t *testing.T) {
 	assert.Empty(t, r.failer.causes)
 }
 
+func TestCreate_AThreadStartedByAnotherCallerIsLeftToIt(t *testing.T) {
+	r := newRig(t)
+	r.threads.failOn = "started"
+
+	got, err := r.flow.Create(t.Context(), createRequest(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", got.State)
+	assert.Empty(t, r.operations.finished)
+	assert.Empty(t, r.failer.causes)
+}
+
 var errNeedsApproval = problem.New(problem.Conflict, "needs approval")
