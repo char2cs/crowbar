@@ -1,4 +1,4 @@
-WORKING fault 4
+WORKING fault 5 and app build
 2026-12-24T20:05Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
@@ -6,7 +6,7 @@ WORKING fault 4
 | 1 merge card after revert | landed commit stays an ancestor after a revert | 51d470b6d | status/merged_test.go TestForkPointAfterASquashMerge | not yet | fixed, pushed; ad9e02d4c keeps the content check off folder refresh; a parent rewrite of the merged lines still counts as held |
 | 2 stale conflict note | the page kept the outcome of an aborted merge | 6e9c90d5a | change/reader_test.go, status/revision_test.go, merge-card.test.tsx | not yet | fixed, pushed; plus 7e0f00adf: an attempt that conflicts where git names no standing conflict answers with an error (LEAD answer) |
 | 3 stale branch name (.git file) | the file watcher saw only the folder tree; HEAD lives in the linked git dir | 2c02e547f | workbench/file/engine_test.go TestEngine_WatchFolderHearsTheHeadOfAGitDirElsewhere | not yet | fixed, pushed |
-| 4 mode change in Review | | | | | todo |
+| 4 mode change in Review | outline dropped old/new mode; the diff library parses but never draws them | 1a0554d1c | diff/scan/outline_scan_test.go, file-header-meta.test.tsx, review-placeholder.test.ts | not yet | fixed, pushed |
 | 5 Delete Repo title cut | | | | | todo |
 | 6 thread slot when folder goes | | | | | todo |
 
