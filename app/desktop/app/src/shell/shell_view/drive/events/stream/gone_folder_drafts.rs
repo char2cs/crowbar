@@ -37,8 +37,16 @@ impl ShellView {
         }
         self.state
             .apply(checked.into_iter().map(|(_, command)| command).collect());
-        self.show_notice(NoticeKey::Command, (ToastKind::Info, MOVED.to_owned()), cx);
+        self.show_note(MOVED.to_owned(), cx);
         true
+    }
+
+    pub(super) fn show_note(
+        &mut self,
+        text: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
     }
 
     fn outside_gone_folder(

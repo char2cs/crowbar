@@ -14,6 +14,7 @@ use crate::pane_host::panel::sidebar_panel::{FOLDER_ID, THREAD_ID, instance_of};
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::slot::HostEvent;
 
+const BYTES_PER_KIBIBYTE: usize = 1024;
 const MODAL_FOLDER: &str = "folder";
 const MODAL_THREAD: &str = "thread";
 
@@ -38,7 +39,7 @@ fn too_large(
     id: RequestId,
     limit: usize,
 ) -> Result<ShellFrame> {
-    let kibibytes = limit / 1024;
+    let kibibytes = limit / BYTES_PER_KIBIBYTE;
     let said = DisplayText::new(format!(
         "This answer is too large to show here (the limit is {kibibytes} KiB)."
     ))?;

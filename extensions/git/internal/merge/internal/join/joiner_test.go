@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
@@ -191,8 +192,28 @@ func TestARebaseConflictingCommitByCommitCountsItsFiles(t *testing.T) {
 		ChildBranch:  mergescript.FeatBranch,
 	})
 
-	if err != nil || !outcome.ConflictsPending || outcome.ConflictFiles != 1 {
+	counted := outcome.ConflictsPending && outcome.ConflictFiles == 1
+	if err != nil || !counted {
 		t.Fatalf("outcome = %+v, %v; want one conflicting file", outcome, err)
 	}
 	f.RequireClean(f.Child())
+}
+
+func TestAConflictThatCannotBeUndoneSaysSo(t *testing.T) {
+	git := mergescript.NewScript(mergescript.Script{
+		Merge:    mergescript.Boom(),
+		Marker:   "MERGE_HEAD",
+		Unmerged: true,
+		Abort:    mergescript.CannotAbort(),
+	})
+
+	outcome, err := merge.New(git, git, mergescript.NewRecorder()).Merge(plan.Request{
+		Strategy:    plan.StrategyMerge,
+		ParentPath:  mergescript.Dir,
+		ChildBranch: mergescript.FeatBranch,
+	})
+
+	if err != nil || !outcome.Stuck {
+		t.Fatalf("outcome = %+v, %v; want it stuck", outcome, err)
+	}
 }

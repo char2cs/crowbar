@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 )
@@ -63,7 +64,7 @@ func (s *reviewService) Post(
 	if err != nil {
 		return discussion.Thread{}, err
 	}
-	opened := s.anchored(s.opened(placed, in))
+	opened := placement.Anchored(s.files, s.opened(placed, in))
 	thread, err = record.Modify(s.records, record.ThreadKey(owner, opened.ID), func(
 		current *discussion.Thread,
 	) (

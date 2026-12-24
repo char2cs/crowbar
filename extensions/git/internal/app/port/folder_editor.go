@@ -7,4 +7,5 @@ import (
 type FolderEditor struct {
 	folder.Reader
 	folder.Writer
+	folder.Reviser
 }

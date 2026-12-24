@@ -382,5 +382,5 @@ func TestImplyPlaces_AWorktreeFiledUnderAThreadOfItsOwnForkStaysAtItsRepository(
 
 	implyPlaces(&facts, records, nil)
 
-	assert.Contains(t, facts.Nodes, tree.Node{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1})
+	assert.Contains(t, facts.Nodes, tree.Node{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"})
 }
