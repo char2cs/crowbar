@@ -9,6 +9,12 @@
   gap: 12px;
   padding: 11px 12px 11px 14px;
 }
+.agent-chat .tray-top:has(> .failure-notice:last-child) {
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--tray-radius);
+}
 .agent-chat .tray-top:has(> .failure-notice[data-tone='warn']) {
   border-color: color-mix(in oklch, var(--warning) 50%, var(--border));
   background: color-mix(in oklch, var(--warning) 9%, var(--background));
