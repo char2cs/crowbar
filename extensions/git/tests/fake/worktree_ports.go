@@ -6,6 +6,18 @@ import (
 	"os"
 )
 
+func OwnedWorktrees(paths ...string) func() (
+	owned []string,
+	err error,
+) {
+	return func() (
+		owned []string,
+		err error,
+	) {
+		return paths, nil
+	}
+}
+
 type DiskPaths struct{}
 
 func (DiskPaths) Exists(path string) (

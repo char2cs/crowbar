@@ -83,14 +83,14 @@ func TestAddExistingNeverDropsCommitsOriginLacks(t *testing.T) {
 	cases := []existingCase{
 		{
 			name:    "a branch ahead of origin stays where it is",
-			prepare: func(r *rig) { r.commitOn(featBranch, "unpushed") },
+			prepare: func(r *rig) { r.commitOnFeature("unpushed") },
 			wantTip: "refs/heads/" + featBranch,
 		},
 		{
 			name: "a diverged branch stays where it is",
 			prepare: func(r *rig) {
 				r.git("branch", "--quiet", "-f", featBranch, mainBranch)
-				r.commitOn(featBranch, "local only")
+				r.commitOnFeature("local only")
 			},
 			wantTip: "refs/heads/" + featBranch,
 		},
@@ -105,11 +105,8 @@ func TestAddExistingNeverDropsCommitsOriginLacks(t *testing.T) {
 	}
 }
 
-func (r *rig) commitOn(
-	branch string,
-	message string,
-) {
-	r.git("checkout", "--quiet", branch)
+func (r *rig) commitOnFeature(message string) {
+	r.git("checkout", "--quiet", featBranch)
 	r.commit(message)
 	r.git("checkout", "--quiet", mainBranch)
 }
@@ -196,7 +193,7 @@ func TestAddTrackingNeverDropsCommitsOriginLacks(t *testing.T) {
 			name: "a local branch ahead of origin stays where it is",
 			prepare: func(r *rig) {
 				r.git("branch", "--quiet", featBranch, remote)
-				r.commitOn(featBranch, "unpushed")
+				r.commitOnFeature("unpushed")
 			},
 			wantTip: local,
 		},
@@ -394,7 +391,7 @@ func TestAddTrackingReportsAKeptBranchThatIsAlsoBehindOrigin(t *testing.T) {
 	r := newRigWithOrigin(t)
 	r.pushFeature()
 	r.git("branch", "--quiet", "-f", featBranch, mainBranch)
-	r.commitOn(featBranch, "local only")
+	r.commitOnFeature("local only")
 	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
 	requireNoError(t, err)
 	requireEqual(t, r.log.messages, []string{"worktree: keeping feat as it is: 1 commit(s) origin lacks, 1 commit(s) of origin it lacks"})
@@ -403,7 +400,7 @@ func TestAddTrackingReportsAKeptBranchThatIsAlsoBehindOrigin(t *testing.T) {
 func TestAddTrackingKeepsABranchThatIsOnlyAheadQuietly(t *testing.T) {
 	r := newRigWithOrigin(t)
 	r.pushFeature()
-	r.commitOn(featBranch, "unpushed")
+	r.commitOnFeature("unpushed")
 	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
 	requireNoError(t, err)
 	requireEqual(t, r.log.messages, []string(nil))
