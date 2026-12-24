@@ -1,5 +1,5 @@
 id: UF-EXT-07
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, ext-off]
 given:
   - space: main
@@ -51,3 +51,8 @@ then:
     shell: {id: "pane:p3", state: selected, deadline: 10s}
   - only-in: [ext-off]
     shell: {id: "pane-kind:p4", present: false}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${folderId}"}]}

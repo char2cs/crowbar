@@ -1,5 +1,5 @@
 id: UF-TRE-10
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, shell-restart]
 given:
   - provider: claude-echo
@@ -31,3 +31,8 @@ when:
     key: mod+b
 then:
   - shell: {id: "tree:${repoFolder}", present: false}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${repoFolder}", owner: git}]}

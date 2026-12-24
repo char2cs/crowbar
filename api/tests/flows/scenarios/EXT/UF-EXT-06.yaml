@@ -1,5 +1,5 @@
 id: UF-EXT-06
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, ext-off, ext-crash]
 given:
   - space: main
@@ -19,3 +19,7 @@ when:
   - key: mod+enter
 then:
   - shell: {id: modal, present: false, deadline: 20s}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a130000-0000-4000-8000-003600000006]/thread": 7a130000-0000-4000-8000-003600000006}
