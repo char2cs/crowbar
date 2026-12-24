@@ -764,6 +764,12 @@
   font-family: var(--font, system-ui, sans-serif);
 }
 
+.rv-code-scroll diffs-container {
+  overflow: clip;
+  border-radius: calc(var(--rv-radius) + 4px);
+  box-shadow: 0 0 0 1px var(--rv-border);
+}
+
 .rv-viewed-toggle {
   display: flex;
   align-items: center;
