@@ -1,4 +1,5 @@
-import type { MdRules } from '@platejs/markdown'
+import { MarkdownPlugin, type MdRules } from '@platejs/markdown'
+import type { SlateEditor } from 'platejs'
 
 const HTML = 'html'
 const ENDS_A_PARAGRAPH =
@@ -31,3 +32,10 @@ export const htmlMarkdownRules: MdRules = {
     },
   },
 }
+
+export const pasteAsWritten = ({ editor }: { editor: SlateEditor }) => ({
+  parser: {
+    deserialize: ({ data }: { data: string }) =>
+      editor.getApi(MarkdownPlugin).markdown.deserialize(data, { withoutMdx: true }),
+  },
+})

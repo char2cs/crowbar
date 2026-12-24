@@ -2,6 +2,10 @@ import { createPlateEditor } from 'platejs/react'
 import { MarkdownPlugin } from '@platejs/markdown'
 import { describe, expect, it } from 'vitest'
 import { markdownPlugins } from '@/features/editor/markdown/rule/markdown-plugins'
+import {
+  parseMarkdown,
+  plateValueToMarkdown,
+} from '@/features/editor/markdown/source/markdown-serialization'
 
 function saved(markdown: string) {
   const editor = createPlateEditor({ plugins: markdownPlugins })
@@ -44,5 +48,36 @@ describe('remarkListItemBlocks', () => {
   ])('keeps the source of what the editor cannot show: %j', (markdown) => {
     expect(saved(markdown)).toBe(markdown)
     expect(saved(saved(markdown))).toBe(markdown)
+  })
+})
+
+describe('what an edit or a paste writes', () => {
+  const full = (markdown: string) => plateValueToMarkdown(parseMarkdown(markdown).value).trim()
+
+  it.each(['- [ ] ![a](x.png)', '- [x] ![a](x.png)', '- [ ] **![a](x.png)** c'])(
+    'keeps one checkbox in %j',
+    (markdown) => {
+      expect(full(markdown)).toBe(markdown)
+      expect(full(full(full(markdown)))).toBe(markdown)
+    },
+  )
+
+  it.each([
+    '<!-- c -->',
+    'a <!-- c --> b',
+    '- a <!-- c -->',
+    '| <!-- c --> |\n| - |',
+    '<!--\nc\n-->\n\n# T',
+    '{/* c */}',
+    'a {/* c */} b',
+  ])('keeps the comment of pasted %j', (markdown) => {
+    const editor = createPlateEditor({ plugins: markdownPlugins })
+    editor.tf.select({ path: [0, 0], offset: 0 })
+    const data = { getData: (type: string) => (type === 'text/plain' ? markdown : ''), files: [] }
+    editor.tf.insertData(data as unknown as DataTransfer)
+    const written = plateValueToMarkdown(editor.children).trim().replace('\u200b\n\n', '')
+
+    expect(written).toBe(markdown)
+    expect(full(full(written))).toBe(markdown)
   })
 })

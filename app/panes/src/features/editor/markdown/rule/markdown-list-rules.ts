@@ -17,16 +17,16 @@ interface Mdast {
   position?: { start: { offset: number; column: number }; end: { offset: number } }
 }
 
-function sourceOf(node: Mdast, text: string): string {
-  if (!node.position) return ''
+function sourceOf(node: Mdast, text: string, from = node.position): string {
+  if (!node.position || !from) return ''
   const { start, end } = node.position
   const indent = new RegExp(`\\n[ \\t>]{0,${start.column - 1}}`, 'g')
-  return text.slice(start.offset, end.offset).replace(indent, '\n')
+  return text.slice(from.start.offset, end.offset).replace(indent, '\n')
 }
 
-const asSource = (node: Mdast, text: string, inline: boolean): Mdast => ({
+const asSource = (node: Mdast, text: string, inline: boolean, from = node.position): Mdast => ({
   type: 'html',
-  value: sourceOf(node, text),
+  value: sourceOf(node, text, from),
   data: { inline },
 })
 
@@ -58,13 +58,16 @@ function previewOf(node: Mdast): string {
   return node.children?.map(previewOf).join('') ?? escaped(node.value ?? '')
 }
 
+const holdsImage = (node: Mdast): boolean =>
+  node.type === 'image' || (node.children ?? []).some(holdsImage)
+
 function keepItemImages(node: Mdast, text: string): Mdast {
   if (!node.children) return node
   const children = node.children.map((child) => keepItemImages(child, text))
   const [lead, ...rest] = children
-  const pictured = node.type === 'listItem' && lead?.children?.some((c) => c.type === 'image')
+  const pictured = node.type === 'listItem' && !!lead && holdsImage(lead)
   if (!lead || !pictured) return { ...node, children }
-  const kept = asSource(lead, text, true)
+  const kept = asSource(lead, text, true, lead.children?.[0]?.position)
   const shown = { ...kept, data: { inline: true, preview: previewOf(lead) } }
   return { ...node, children: [asItemText(shown), ...rest] }
 }
