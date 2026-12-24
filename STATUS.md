@@ -1,5 +1,5 @@
 WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnect
-2026-12-24T16:50:29Z
+2026-12-24T16:50:55Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -10,5 +10,7 @@ WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnec
 | 5 | S3 | Discarding a worktree with uncommitted work shows an error toast "git.discard failed / work-at-risk …" beside the confirm dialog | the engine records the expected refusal as a failed operation | belongs to engine |
 | 6 | S3 | Phone IDE offers "New Browser" on web/phone where no browser can load. Same on develop | features/panes new-tab view | belongs to panes |
 | 7 | S2 | Phone app relaunch forgets folded rows, the chosen host and each host's last space | their persistence was deleted with the old web sidebar | fixed 9bce9b990 |
+| 8 | S3 | Long right-to-left names in the phone drawer lose their first words instead of their last | row label has no text direction (components/sidebar/row) | belongs to sidebar components |
+| 9 | S3 | A new branch thread logs a failed request (409 slash-catalog) | asked before the worktree is ready | belongs to chat/engine |
 
 Phone app emulation: chromium with a fake native bridge. WebKit is not installed here and was not run.
