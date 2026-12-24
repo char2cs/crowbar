@@ -32,6 +32,9 @@ static void watchStreamCallback(
 	int fd = (int)(intptr_t)info;
 	char **ps = paths;
 	for (size_t i = 0; i < n; i++) {
+		if (flags[i] & kFSEventStreamEventFlagHistoryDone) {
+			continue;
+		}
 		uint32_t hdr[2] = {flags[i], (uint32_t)strlen(ps[i])};
 		writeAll(fd, hdr, sizeof hdr);
 		writeAll(fd, ps[i], hdr[1]);
@@ -57,7 +60,7 @@ FSEventStreamRef watchStreamStart(
 	fcntl(fd, F_SETNOSIGPIPE, 1);
 	FSEventStreamContext ctx = {0, (void *)(intptr_t)fd, NULL, NULL, NULL};
 	FSEventStreamRef stream = FSEventStreamCreate(
-		NULL, watchStreamCallback, &ctx, paths, kFSEventStreamEventIdSinceNow, latency,
+		NULL, watchStreamCallback, &ctx, paths, FSEventsGetCurrentEventId(), latency,
 		kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer);
 	if (stream == NULL) {
 		return NULL;
