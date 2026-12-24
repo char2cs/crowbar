@@ -6,7 +6,6 @@ runs:
     - name: Build and pin the git extension
       shell: bash
       run: |
-        (cd app/panes && bun install --frozen-lockfile)
         make -C api wit-package
         make -C app pane-sdk
         make -C extensions/git pack

@@ -19,5 +19,6 @@ lint:
 	bun run lint
 
 pane-sdk:
+	bun install --frozen-lockfile
 	bash sdk-package/build.sh
 	bash sdk-package/verify.sh
