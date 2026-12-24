@@ -4,7 +4,6 @@ use gpui::{Bounds, Context, Pixels, ScrollHandle, point, px};
 use sidebar::{Mode, ProjectId, Row, RowId, ScopeSync};
 use ui::Motion;
 
-use crate::panels::chats::tree::arrivals::Arrivals;
 use crate::sidebar::{ROW_PITCH, Sidebar};
 
 fn shallower(
@@ -58,7 +57,7 @@ pub(super) fn bring_into_view(
 }
 
 impl Sidebar {
-    pub(super) fn follow_arrival(
+    pub(super) fn take_revealed(
         &mut self,
         project: &ProjectId,
         time: (Instant, Motion),
@@ -67,27 +66,26 @@ impl Sidebar {
         if self.lists.folds.is_moving(time) {
             return None;
         }
-        let revealed = self.lists.revealing.take_if(|(of, _)| of == project);
-        let named = self.inline.as_ref().map(|field| field.row.clone());
-        let wanted = named.or_else(|| self.data.current_chat());
+        let wanted = self.lists.revealing.clone()?;
         let listed = self.listed();
         let (_, space) = listed.iter().find(|(listed, _)| &listed.id == project)?;
         if space.sync != ScopeSync::Ready {
             return None;
         }
-        let rows = &space.rows;
-        let at = (&listed, &rows[..]);
-        let spaces = &mut self.lists.arrivals;
-        let arrived = Arrivals::arrived(spaces, project, at, wanted.as_ref());
-        let Some(id) = arrived else {
-            return revealed.map(|(_, row)| row);
-        };
-        let at = rows.iter().position(|row| row.id == id)?;
-        if self.unfold_above(rows, at, cx) {
-            Arrivals::wait(&mut self.lists.arrivals, project, id);
+        let at = space.rows.iter().position(|row| row.id == wanted)?;
+        if self.unfold_above(&space.rows, at, cx) {
             return None;
         }
-        Some(id)
+        self.lists.revealing.take()
+    }
+
+    pub fn reveal_row(
+        &mut self,
+        row: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.lists.revealing = Some(row.clone());
+        cx.notify();
     }
 
     fn unfold_above(
@@ -112,9 +110,6 @@ impl Sidebar {
         folder: &RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(project) = self.data.active_project() else {
-            return;
-        };
         let Some(space) = self.active_listed() else {
             return;
         };
@@ -124,7 +119,7 @@ impl Sidebar {
         };
         self.tree.unfold(&ancestors_of(rows, at));
         self.choose_mode(Mode::Chats, cx);
-        self.lists.revealing = Some((project, folder.clone()));
+        self.lists.revealing = Some(folder.clone());
         self.changed(cx);
     }
 }
@@ -168,37 +163,6 @@ mod tests {
             this.reveal_folder(&RowId::from("ghost"), cx);
         });
         assert!(folded(&sidebar, cx, "folder"));
-    }
-
-    fn at_rest(cx: &gpui::App) -> (Instant, Motion) {
-        (Instant::now(), Motion::of(cx))
-    }
-
-    #[gpui::test]
-    fn a_tree_still_landing_is_not_taken_as_the_first_listing(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        let project = sidebar.read_with(cx, |this, _| this.data.active_project());
-        let project = project.expect("a space");
-        recorder.fill(project.as_str(), Vec::new());
-        recorder.await_tree(project.clone());
-        sidebar.update(cx, |this, cx| {
-            this.lists.arrivals = crate::panels::BySpace::default();
-            this.data_changed(cx);
-            this.follow_arrival(&project, at_rest(cx), cx);
-        });
-        recorder.land_trees();
-        let rows = vec![
-            Row::new("folder", sidebar::RowKind::Folder, 0, "folder"),
-            Row::new("child", sidebar::RowKind::Chat, 1, "child"),
-        ];
-        recorder.fill(project.as_str(), rows);
-        recorder.make_current("child");
-        sidebar.update(cx, |this, cx| {
-            this.tree.toggle_fold(&RowId::from("folder"));
-            this.data_changed(cx);
-            this.follow_arrival(&project, at_rest(cx), cx);
-        });
-        assert!(folded(&sidebar, cx, "folder"), "nothing here was just made");
     }
 
     #[test]

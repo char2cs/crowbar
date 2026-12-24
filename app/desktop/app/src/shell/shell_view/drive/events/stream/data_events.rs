@@ -69,7 +69,7 @@ impl ShellView {
         self.follow_thread_slots();
         self.state.adopt_unowned();
         let separated = self.separate_per_space();
-        if self.open_started_composers() || separated {
+        if self.open_started_composers(cx) || separated {
             self.refresh(cx);
         }
         self.show_active_space(cx);

@@ -35,7 +35,7 @@ impl Sidebar {
         if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
-        let wanted = self.follow_arrival(project, time, cx);
+        let wanted = self.take_revealed(project, time, cx);
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let regions = self.regions(&shown, time);
@@ -250,6 +250,7 @@ mod tests {
         rows: Vec<Row>,
     ) {
         recorder.make_current("new");
+        sidebar.update(cx, |this, cx| this.reveal_row(&RowId::from("new"), cx));
         listed_in(recorder, sidebar, cx, rows);
     }
 
@@ -259,11 +260,6 @@ mod tests {
         cx: &mut gpui::VisualTestContext,
     ) {
         listed_in(recorder, sidebar, cx, threads(100));
-        sidebar.update(cx, |this, _| {
-            this.lists.arrivals = crate::panels::BySpace::default();
-        });
-        sidebar.update(cx, Sidebar::data_changed);
-        cx.run_until_parked();
         scroll_to(sidebar, cx, 0.0);
     }
 
@@ -375,7 +371,6 @@ mod tests {
             vec![nested("box", RowKind::Folder, 0)],
         );
         sidebar.update(cx, |this, cx| {
-            this.lists.arrivals = crate::panels::BySpace::default();
             this.toggle_fold(&RowId::from("box"), cx);
         });
         cx.run_until_parked();
@@ -388,16 +383,15 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_row_listed_earlier_is_not_chased_when_it_is_chosen(cx: &mut TestAppContext) {
+    fn a_thread_made_elsewhere_is_left_alone_when_first_selected(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         met_at_start(&recorder, &sidebar, cx);
         listed_in(&recorder, &sidebar, cx, with_new(100));
-        let mut rows = with_new(100);
-        rows.push(Row::new("later", RowKind::Chat, 1, "Later"));
-        listed_in(&recorder, &sidebar, cx, rows.clone());
         recorder.make_current("new");
-        listed_in(&recorder, &sidebar, cx, rows);
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
         assert!(drawn(&sidebar, cx, "t0"), "the view has not moved");
+        assert!(!drawn(&sidebar, cx, "new"));
     }
 
     #[gpui::test]
@@ -413,7 +407,6 @@ mod tests {
         let read = Rc::clone(&time);
         sidebar.update(cx, |this, cx| {
             this.clock = Rc::new(move || read.get());
-            this.lists.arrivals = crate::panels::BySpace::default();
             this.toggle_fold(&RowId::from("box"), cx);
         });
         cx.run_until_parked();

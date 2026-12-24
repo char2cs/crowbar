@@ -29,6 +29,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.tree.start_naming(&row);
+        self.reveal_row(&row, cx);
         self.open_field((row, name, ""), window, cx);
         self.select_field(cx);
     }
