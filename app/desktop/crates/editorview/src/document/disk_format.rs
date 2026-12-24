@@ -10,10 +10,8 @@ pub(crate) struct DiskFormat {
 
 impl DiskFormat {
     pub(crate) fn of(text: &str) -> Self {
-        let marked = text.starts_with(BYTE_ORDER_MARK);
-        let mark = if marked { BYTE_ORDER_MARK } else { "" };
         Self {
-            mark,
+            mark: mark_of(text),
             newline: newline_of(text),
         }
     }
@@ -33,6 +31,13 @@ impl DiskFormat {
         let lines = held.replace(self.newline, LF).replace(LF, self.newline);
         format!("{}{lines}", self.mark)
     }
+}
+
+fn mark_of(text: &str) -> &'static str {
+    if text.starts_with(BYTE_ORDER_MARK) {
+        return BYTE_ORDER_MARK;
+    }
+    ""
 }
 
 fn newline_of(text: &str) -> &'static str {

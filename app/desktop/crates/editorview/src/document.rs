@@ -85,13 +85,6 @@ impl Document {
         self.on_disk(&self.text.read(cx).text().to_string())
     }
 
-    pub(crate) fn on_disk(
-        &self,
-        held: &str,
-    ) -> String {
-        self.format.restore(held)
-    }
-
     #[must_use]
     pub fn is_dirty(
         &self,
@@ -117,7 +110,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        self.saved = Rope::from(self.format.hold(text));
+        self.saved = self.held_as(text, cx);
         self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);
@@ -353,21 +346,40 @@ mod tests {
         ("home", "\u{feff}one\n", "\u{feff}xone\n"),
     ];
 
+    fn shown_and_saved(
+        view: &Entity<crate::EditorView>,
+        window: &mut VisualTestContext,
+    ) -> (String, String, bool) {
+        let document = document_of(view, window);
+        window.read(|cx| {
+            let document = document.read(cx);
+            let shown = view.read(cx).text(cx);
+            (shown, document.saved_text(), document.is_dirty(cx))
+        })
+    }
+
+    #[gpui::test]
+    fn a_save_after_pasting_windows_breaks_leaves_the_document_clean(cx: &mut TestAppContext) {
+        let (view, window) = opened(("one\r\n", None), crate::Access::Editable, cx);
+        let document = document_of(&view, window);
+        window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+        window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
+        press("@input::Paste", window);
+        let written = window.read(|cx| view.read(cx).text(cx));
+        document.update(window, |document, cx| document.mark_saved(&written, cx));
+        let expected = (
+            "a\r\nbone\r\n".to_owned(),
+            "a\r\nbone\r\n".to_owned(),
+            false,
+        );
+        assert_eq!(shown_and_saved(&view, window), expected);
+    }
+
     #[gpui::test]
     fn typing_keeps_a_files_byte_order_mark_and_line_endings(cx: &mut TestAppContext) {
         for (keys, disk, expected) in FORMAT_CASES {
             let (view, window) = opened((disk, None), crate::Access::Editable, cx);
-            let document = document_of(&view, window);
-            let read = |window: &mut VisualTestContext| {
-                window.read(|cx| {
-                    let document = document.read(cx);
-                    (
-                        view.read(cx).text(cx),
-                        document.saved_text(),
-                        document.is_dirty(cx),
-                    )
-                })
-            };
+            let read = |window: &mut VisualTestContext| shown_and_saved(&view, window);
             assert_eq!(
                 read(window),
                 (disk.to_owned(), disk.to_owned(), false),

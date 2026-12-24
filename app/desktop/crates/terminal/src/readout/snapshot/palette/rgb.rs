@@ -59,10 +59,18 @@ mod tests {
         }
     }
 
+    const BRIGHTNESS_CASES: [(u32, bool); 4] = [
+        (0xfb_faf7, true),
+        (0x1c_1c1a, false),
+        (0x80_8080, true),
+        (0x7f_7f7f, false),
+    ];
+
     #[test]
     fn a_colour_is_light_above_half_brightness() {
-        assert!(Rgb::from_hex(0xfb_faf7).is_light());
-        assert!(!Rgb::from_hex(0x1c_1c1a).is_light());
+        for (hex, light) in BRIGHTNESS_CASES {
+            assert_eq!(Rgb::from_hex(hex).is_light(), light, "hex {hex:06x}");
+        }
     }
 
     #[test]

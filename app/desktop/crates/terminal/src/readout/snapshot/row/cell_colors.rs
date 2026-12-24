@@ -47,28 +47,33 @@ mod tests {
         (0x1c_1c1a, 0xfb_faf7, 0xfb_faf7),
     ];
 
+    fn inverse_cell_colors(
+        foreground: u32,
+        background: u32,
+    ) -> (Rgb, Rgb) {
+        let palette = Palette {
+            foreground: Rgb::from_hex(foreground),
+            background: Rgb::from_hex(background),
+            cursor: Rgb::from_hex(3),
+            ansi: [Rgb::from_hex(4); 16],
+        };
+        let colors = ColorSource {
+            palette: &palette,
+            overrides: &alacritty_terminal::term::color::Colors::default(),
+        };
+        let cell = Cell {
+            flags: Flags::INVERSE,
+            ..Cell::default()
+        };
+        cell_colors(&colors, &cell)
+    }
+
     #[test]
     fn inverse_text_is_black_as_xterm_draws_it_on_dark_and_stays_readable_on_light() {
         for (foreground, background, ink) in INVERSE_CASES {
-            let palette = Palette {
-                foreground: Rgb::from_hex(foreground),
-                background: Rgb::from_hex(background),
-                cursor: Rgb::from_hex(3),
-                ansi: [Rgb::from_hex(4); 16],
-            };
-            let colors = ColorSource {
-                palette: &palette,
-                overrides: &alacritty_terminal::term::color::Colors::default(),
-            };
-            let cell = Cell {
-                flags: Flags::INVERSE,
-                ..Cell::default()
-            };
-            assert_eq!(
-                cell_colors(&colors, &cell),
-                (Rgb::from_hex(ink), palette.foreground),
-                "background {background:06x}"
-            );
+            let expected = (Rgb::from_hex(ink), Rgb::from_hex(foreground));
+            let drawn = inverse_cell_colors(foreground, background);
+            assert_eq!(drawn, expected, "background {background:06x}");
         }
     }
 }

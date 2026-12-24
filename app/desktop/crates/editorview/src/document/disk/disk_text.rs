@@ -1,4 +1,5 @@
-use gpui::Context;
+use gpui::{App, Context};
+use gpui_kit::base::input::Rope;
 
 use crate::document::{DiskFormat, Document};
 use crate::{DiskTake, SaveMark};
@@ -7,6 +8,25 @@ impl Document {
     #[must_use]
     pub const fn save_mark(&self) -> SaveMark {
         self.save_mark
+    }
+
+    pub(crate) fn on_disk(
+        &self,
+        held: &str,
+    ) -> String {
+        self.format.restore(held)
+    }
+
+    pub(crate) fn held_as(
+        &self,
+        written: &str,
+        cx: &App,
+    ) -> Rope {
+        let buffer = self.text.read(cx).text();
+        if self.on_disk(&buffer.to_string()) == written {
+            return buffer.clone();
+        }
+        Rope::from(self.format.hold(written))
     }
 
     #[must_use]
@@ -49,7 +69,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let text = gpui_kit::base::input::Rope::from(self.format.hold(text));
+        let text = Rope::from(self.format.hold(text));
         self.text.update(cx, |shared, cx| shared.set(text, cx));
     }
 
@@ -70,7 +90,7 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
         self.format = DiskFormat::of(disk);
-        let disk = gpui_kit::base::input::Rope::from(self.format.hold(disk));
+        let disk = Rope::from(self.format.hold(disk));
         self.saved = disk.clone();
         self.save_mark = next_mark(self.save_mark);
         self.disk_conflict = false;
