@@ -1,5 +1,10 @@
-FINISHED 9cc5c42ae0
-2026-12-24T22:53:14Z
+WORKING ext-mf 26a3566785 (one clippy fix); CMP-03 after kill9: HARNESS set-up, no message lost, see below
+2026-12-24T23:04:50Z
+CMP-03 kill9 run, answer: nothing was sent and nothing was stashed. The daemon came back (engine.log pid 21278, 22:45:49). The composer refused Enter with "You are offline. Your draft is kept; reconnect to send it." and the draft stayed in the box; my restore check passed only because the text had never left it (my mistake, the earlier "it nearly works" reading is wrong).
+- A second run waited for the offline notice to go (condition, 60 s): it never went, shell and pane.
+- Why I call it the harness: the harness owns the daemon, so the app's own supervisor cannot, and had already given up 4 s after launch (shell.log: "daemon reports pid 20586 but the process we started is 21049", GaveUp). A real install supervises its own daemon.
+- NOT proven: that a real install leaves "offline" after its daemon returns. Proving it needs a run where the shell owns the daemon; the harness has no such mode. The person gets a clear message and loses nothing either way.
+
 ext-mf a5ff8cd03e merged and pushed, nothing had to be changed: fmt, clippy -D warnings and tests of crowbar and panehost pass (1133 and 229); panehost display tests under Xvfb + openbox 4/4, the new X11 case included; both new tests fail without their fix. The shell has no ignored GUI test that presses keys (its 5 ignored ones are about files and signals), its key tests run headless. Nothing ran on a Mac.
 UF-CMP-03 stash restore, not possible today: the app stashes a message only when its own send fails while it still believes it is online (daemon down: the composer refuses to send and keeps the draft; daemon refuses: recorded with Retry/Edit, not stashed), and the harness can fail calls only on its own client and hooks sockets, not on the socket the app dials, so it needs a new proxy on that socket, which I did not build. Seen reading code, not run: a message still QUEUED is also stashed (chat-outbox.ts stashUnsent), and restoring it from + leaves the queued one in the outbox, so it would be sent twice. Waiting for COMMIT.
 
