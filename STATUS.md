@@ -20,6 +20,8 @@ QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/
 | 16 | S3 | Some engine messages are chains of internal words (second engine, unwritable home, bad package) | wrapped errors reach the CLI as they are | open |
 | 17 | S3 | The thread's folder gone: 'prior prompt delivery outcome is uncertain'; after a crash the same request id is refused with 'no live runner' | reported by the hunting agent | open, belongs to engine/agent |
 | 18 | S3 | A second copy of the app on the same home starts its own engine four times and logs errors before giving up | by design of the supervisor (an existing test expects it); the window stays usable | open |
+| 19 | S2 | After the upgrade the thread that owns a worktree can sit outside that worktree's folder, and forked worktrees lose their nesting (found in review) | the tree placement of the owning thread was kept, and every worktree was put directly under its repository | fixed 514aeebb2 |
+| 20 | S3 | A thread with no workspace at the top of a project was not imported | its project was forgotten on read | fixed 514aeebb2 |
 
 Fault 4 comparison (home made by a daemon built from origin/develop, upgraded by the fixed build):
 
