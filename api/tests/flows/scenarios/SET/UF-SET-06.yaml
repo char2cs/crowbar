@@ -3,7 +3,6 @@ surfaces: [shell]
 variants: [steady, ext-off, ext-crash]
 given:
   - space: main
-  - engine: {owner: app}
 when:
   - click: {target: sidebar-settings}
   - only-in: [steady, ext-crash]

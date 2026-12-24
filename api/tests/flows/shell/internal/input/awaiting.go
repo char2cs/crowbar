@@ -21,17 +21,30 @@ func awaiting(
 	defer cancel()
 	ticker := time.NewTicker(limit.Poll)
 	defer ticker.Stop()
+	var refused error
 	for {
 		err := call(ctx)
 		if !retry(err) {
-			return err
+			return overdue(ctx, refused, err)
 		}
+		refused = err
 		select {
 		case <-ctx.Done():
 			return errors.Join(err, context.Cause(ctx))
 		case <-ticker.C:
 		}
 	}
+}
+
+func overdue(
+	ctx context.Context,
+	refused error,
+	err error,
+) error {
+	if err == nil || ctx.Err() == nil {
+		return err
+	}
+	return errors.Join(refused, err)
 }
 
 func awaitsTarget(

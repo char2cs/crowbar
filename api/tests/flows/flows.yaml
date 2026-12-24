@@ -27,6 +27,9 @@ flows:
   - id: UF-ONB-09
     area: ONB
     destination: "Engine"
+  - id: UF-ONB-10
+    area: ONB
+    destination: "shell"
   - id: UF-SPC-01
     area: SPC
     destination: "Engine"

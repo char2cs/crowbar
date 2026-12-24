@@ -2,6 +2,7 @@ package input_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -79,4 +80,32 @@ func TestPointerStepsDoNotRetryOtherRefusals(t *testing.T) {
 	driver := &targetComingUp{refusals: 1 << 30, message: "window closed"}
 	require.Error(t, clickOn(driver, time.Second))
 	require.Equal(t, 1, driver.sent)
+}
+
+func TestPointerStepsNameTheMissingTargetWhenTheDriverStalls(t *testing.T) {
+	driver := &stallingDriver{stalled: errors.New("i/o timeout")}
+	err := input.NewClicks(driver, time.Millisecond, 20*time.Millisecond).Click(t.Context(), "gear", "", 0)
+	require.ErrorIs(t, err, driver.stalled)
+	require.ErrorContains(t, err, "is not rendered")
+}
+
+type stallingDriver struct {
+	refused bool
+	stalled error
+}
+
+func (d *stallingDriver) Call(
+	ctx context.Context,
+	_ string,
+	_ map[string]any,
+) (
+	wire.Reply,
+	error,
+) {
+	if !d.refused {
+		d.refused = true
+		return wire.Reply{}, &wire.RefusedError{Op: "click", Message: `"gear" is not rendered`}
+	}
+	<-ctx.Done()
+	return wire.Reply{}, d.stalled
 }
