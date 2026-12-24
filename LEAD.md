@@ -47,3 +47,5 @@ Lead note (20:14 UTC): F1 to F3 reviewed and joined (4675f27e87): closed on ever
 a. held_by_another needs a pane at the destination. A stored draft there with NO open tab (a rescued one) is still overwritten by the renamed tab's draft: that text is lost. Treat a stored draft at the destination as held, open tab or not.
 b. A clean tab renamed onto a held path is told "Its unsaved text could not move ...", which is not true. Say what is: another file with unsaved text has that name, so this tab keeps the old one.
 Also add the reviewer's missing case: a destination tab with a live document and no stored draft. Then F4, then the toast and the rest of round 2.
+
+Lead note (20:19 UTC): change of plan by the owner: every finished fix goes into TONIGHT's build. Push each fix as soon as its own tests pass; what is on your branch at 20:27 UTC goes in. Nothing half done on the branch at that moment. Then stay awake for "COMMIT <hash>".
