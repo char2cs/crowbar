@@ -1,5 +1,5 @@
-WORKING full coverage run on 179452912 (all fixes pushed)
-2026-12-24T21:46Z
+WORKING full coverage run; all fixes and the lead notes up to 21:41 are pushed at 85b5901c4
+2026-12-24T21:56Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -18,3 +18,6 @@ Left after the hunt (390x844):
 5. Markdown preview: tapping a link only offers "Edit link" (markdown editor area).
 6. Keybindings stay in phone settings: they work with a hardware keyboard.
 7. The web app has no way to add a space, so the empty screen only says there are none.
+
+Lead note 21:41: points 2 and 3 are in 42a878485 (cap 200 bytes per stored line, so an anchor stays near 9 KB; each file read once per listing; resolved threads only when asked: the page shows them, the agent tools need include_resolved or a thread id).
+Boot bundle: P1 had pushed it over budget (580535 vs 570000); fixed in 27f19ebcf, now 567347. The join tip at 21:43 measured 584276, so it needs that commit.
