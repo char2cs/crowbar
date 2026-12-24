@@ -26,6 +26,10 @@ pub(crate) enum DocumentRequest {
         pane: protocol::PaneId,
         path: protocol::DocumentPath,
     },
+    SaveAsFailed {
+        pane: protocol::PaneId,
+        reason: String,
+    },
     StillGone {
         pane: protocol::PaneId,
     },

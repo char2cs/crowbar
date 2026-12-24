@@ -28,11 +28,19 @@ fn checked_request(
     if status == NOT_FOUND {
         return ShellRequest::Document(DocumentRequest::SaveAsFree { pane, path });
     }
-    let unanswered = status == 0 && Documents::text_of_non_utf8(&error).is_none();
-    if unanswered {
-        return save_failed(pane, &error);
+    let found = status == TOO_LARGE || Documents::text_of_non_utf8(&error).is_some();
+    if found {
+        return taken(pane, path);
     }
-    taken(pane, path)
+    name_unchecked(pane, &error)
+}
+
+pub(super) fn name_unchecked(
+    pane: PaneId,
+    error: &dyn std::fmt::Display,
+) -> ShellRequest {
+    let reason = error.to_string();
+    ShellRequest::Document(DocumentRequest::SaveAsFailed { pane, reason })
 }
 
 pub(super) fn reread_into(
@@ -91,6 +99,7 @@ pub(super) fn reread_failed(
 }
 
 const DOCUMENT_CHANGED: &str = "document_changed";
+const TOO_LARGE: u16 = 413;
 
 pub(super) fn saved_into(
     requests: async_channel::Sender<ShellRequest>,
@@ -188,7 +197,9 @@ mod tests {
         let cases = [
             (Ok("theirs".into()), "taken"),
             (Err(refused(404, None)), "free"),
-            (Err(refused(400, None)), "taken"),
+            (Err(refused(400, None)), "failed"),
+            (Err(refused(403, None)), "failed"),
+            (Err(refused(500, None)), "failed"),
             (Err(refused(413, None)), "taken"),
             (Err(refused(0, None)), "failed"),
         ];
@@ -196,7 +207,7 @@ mod tests {
             let said = match checked_request(pane.clone(), path.clone(), read) {
                 ShellRequest::Document(DocumentRequest::SaveAsTaken { .. }) => "taken",
                 ShellRequest::Document(DocumentRequest::SaveAsFree { .. }) => "free",
-                ShellRequest::Document(DocumentRequest::SaveFailed { .. }) => "failed",
+                ShellRequest::Document(DocumentRequest::SaveAsFailed { .. }) => "failed",
                 _ => "other",
             };
             assert_eq!(said, expected);
