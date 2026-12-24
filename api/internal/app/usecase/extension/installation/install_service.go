@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -61,8 +62,7 @@ func (s *installService) listed(
 	if err != nil {
 		return listed, err
 	}
-	entry, _ := s.records.Entry(record.ID)
-	listed = view.Of(record, entry)
+	listed = s.described(record)
 	activity.Status = s.reads.StatusLines(record.ID)
 	activity.HermesLeftOut = left
 	activity.Health = s.reads.Health(record.ID)
@@ -81,6 +81,21 @@ func (s *installService) listed(
 	return listed, nil
 }
 
+func (s *installService) described(
+	record *registry.Record,
+) (
+	described extensionview.View,
+) {
+	entry, declared := s.records.Entry(record.ID)
+	described = view.Of(record, entry)
+	if !declared {
+		return described
+	}
+	settings := contributioncatalog.SettingsDeclarationOf(entry.Contributions.Settings, entry.Contributions.SettingsPage)
+	described.SettingsDeclaration = &settings
+	return described
+}
+
 func (s *installService) Install(
 	ctx context.Context,
 	path string,
@@ -95,8 +110,7 @@ func (s *installService) Install(
 	if err != nil {
 		return described, err
 	}
-	entry, _ := s.records.Entry(installed.ID)
-	described = view.Of(installed, entry)
+	described = s.described(installed)
 	described.Outcome = string(result)
 	return described, nil
 }
@@ -123,8 +137,7 @@ func (s *installService) Accept(
 	if err != nil {
 		return described, fmt.Errorf("extension: accept %s: %w", parsed, err)
 	}
-	entry, _ := s.records.Entry(parsed)
-	return view.Of(accepted, entry), nil
+	return s.described(accepted), nil
 }
 
 func (s *installService) Uninstall(
