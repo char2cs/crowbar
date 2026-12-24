@@ -25,14 +25,16 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	if err != nil {
 		return fmt.Errorf("decorate: badged %s: %w", current.Folder, err)
 	}
-	badges := s.badgesOf(current)
-	if err := s.clearStale(current.Space, previous, badges); err != nil {
+	badges, conflicted := s.badgesOf(current)
+	had := setOf(previous)
+	if err := s.clearAll(current.Space, released(previous, had, badges, conflicted)); err != nil {
 		return err
 	}
-	pushed, err := s.pushAll(current.Space, badges, previous)
+	pushed, err := s.pushAll(current.Space, badges, inPriority(badges, conflicted), had)
 	if err != nil {
 		return err
 	}
+	slices.Sort(pushed)
 	if slices.Equal(previous, pushed) {
 		return nil
 	}
@@ -42,23 +44,80 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	return nil
 }
 
-func (s *decorator) badgesOf(current checkout.Checkout) (badges map[string]view.Badge) {
-	badges = map[string]view.Badge{}
+func (s *decorator) badgesOf(current checkout.Checkout) (
+	badges map[string]view.Badge,
+	conflicted map[string]bool,
+) {
+	badges, conflicted = map[string]view.Badge{}, map[string]bool{}
 	for _, entry := range current.Entries {
 		if entry.Kind == decoratemark.KindIgnored {
 			badges[absolute(current, entry.Path)] = view.Badge{Tone: view.ToneMuted}
 		}
 	}
 	if s.setting(settingFileTree) == settingOff {
-		return badges
+		return badges, conflicted
 	}
 	compact := s.setting(settingCompact) == settingOn
 	for rel, status := range decoratemark.Of(current.Entries) {
 		badge := status.Badge()
 		badge.Compact = compact
-		badges[absolute(current, rel)] = badge
+		file := absolute(current, rel)
+		badges[file] = badge
+		if status.Conflicted() {
+			conflicted[file] = true
+		}
 	}
-	return badges
+	return badges, conflicted
+}
+
+func setOf(files []string) (set map[string]bool) {
+	set = make(map[string]bool, len(files))
+	for _, file := range files {
+		set[file] = true
+	}
+	return set
+}
+
+func inPriority(
+	badges map[string]view.Badge,
+	conflicted map[string]bool,
+) (files []string) {
+	files = make([]string, 0, len(badges))
+	var rest []string
+	for _, file := range slices.Sorted(maps.Keys(badges)) {
+		if conflicted[file] {
+			files = append(files, file)
+			continue
+		}
+		rest = append(rest, file)
+	}
+	return append(files, rest...)
+}
+
+func released(
+	previous []string,
+	had map[string]bool,
+	badges map[string]view.Badge,
+	conflicted map[string]bool,
+) (files []string) {
+	arriving := 0
+	for file := range conflicted {
+		if !had[file] {
+			arriving++
+		}
+	}
+	var yielding []string
+	for _, file := range previous {
+		if _, kept := badges[file]; !kept {
+			files = append(files, file)
+			continue
+		}
+		if !conflicted[file] {
+			yielding = append(yielding, file)
+		}
+	}
+	slices.Sort(yielding)
+	return append(files, yielding[max(0, len(yielding)-arriving):]...)
 }
 
 func (s *decorator) setting(key string) string {
@@ -76,17 +135,14 @@ func absolute(
 func (s *decorator) pushAll(
 	space string,
 	badges map[string]view.Badge,
-	previous []string,
+	files []string,
+	had map[string]bool,
 ) (
 	pushed []string,
 	err error,
 ) {
-	had := make(map[string]bool, len(previous))
-	for _, file := range previous {
-		had[file] = true
-	}
 	refused := false
-	for _, file := range slices.Sorted(maps.Keys(badges)) {
+	for _, file := range files {
 		if refused && !had[file] {
 			continue
 		}
@@ -105,15 +161,11 @@ func (s *decorator) pushAll(
 	return pushed, nil
 }
 
-func (s *decorator) clearStale(
+func (s *decorator) clearAll(
 	space string,
-	previous []string,
-	badges map[string]view.Badge,
+	files []string,
 ) error {
-	for _, file := range previous {
-		if _, kept := badges[file]; kept {
-			continue
-		}
+	for _, file := range files {
 		if err := s.clear(fileTarget(space, file), target.SurfaceBadges); err != nil {
 			return err
 		}

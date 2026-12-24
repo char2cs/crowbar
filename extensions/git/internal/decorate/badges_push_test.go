@@ -161,3 +161,59 @@ func TestRefreshSetsOnlyBadgedFilesOnceTheStoreIsFull(t *testing.T) {
 	requireEqual(t, r.badge("d"), letter("M", "warning"))
 	requireEqual(t, len(r.badge("a")), 0)
 }
+
+func conflicted(paths ...string) (entries []mark.Entry) {
+	for _, entry := range modified(paths...) {
+		entry.Conflicted = true
+		entries = append(entries, entry)
+	}
+	return entries
+}
+
+type conflictCase struct {
+	name     string
+	before   []mark.Entry
+	after    []mark.Entry
+	badged   []string
+	unbadged []string
+}
+
+func (tc conflictCase) run(t *testing.T) {
+	r, _ := newCappedRig(t, 2)
+	requireNoError(t, r.service.Refresh(checkout(tc.before...), nil))
+	requireNoError(t, r.service.Refresh(checkout(tc.after...), nil))
+	for _, file := range tc.badged {
+		requireEqual(t, len(r.badge(file)), 1)
+	}
+	for _, file := range tc.unbadged {
+		requireEqual(t, len(r.badge(file)), 0)
+	}
+}
+
+func TestRefreshBadgesConflictedFilesBeforeTheOthers(t *testing.T) {
+	cases := []conflictCase{
+		{
+			name:     "on an empty store",
+			after:    append(modified("a", "b"), conflicted("z")...),
+			badged:   []string{"z", "a"},
+			unbadged: []string{"b"},
+		},
+		{
+			name:     "a new conflict takes the room of the last path",
+			before:   modified("a", "b"),
+			after:    append(modified("a", "b"), conflicted("z")...),
+			badged:   []string{"z", "a"},
+			unbadged: []string{"b"},
+		},
+		{
+			name:     "an unchanged file that now conflicts",
+			before:   modified("a", "b", "z"),
+			after:    append(modified("a", "b"), conflicted("z")...),
+			badged:   []string{"z", "a"},
+			unbadged: []string{"b"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

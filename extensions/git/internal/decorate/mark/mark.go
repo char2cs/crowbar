@@ -60,6 +60,10 @@ func (m mark) modifiedTone() view.Tone {
 	return view.ToneWarning
 }
 
+func (m mark) Conflicted() bool {
+	return m.conflicted
+}
+
 func (m mark) Badge() view.Badge {
 	letter := string(m.kind)
 	return view.Badge{Text: &letter, Tone: m.tone()}
