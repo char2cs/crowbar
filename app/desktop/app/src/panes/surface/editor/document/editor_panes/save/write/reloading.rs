@@ -47,6 +47,17 @@ impl EditorPanes {
         }
     }
 
+    pub(crate) fn take_up_disk(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        let told = self.document_of(pane, cx);
+        if told.is_some_and(|document| document.read(cx).has_disk_conflict()) {
+            self.reload(pane, cx);
+        }
+    }
+
     pub(crate) fn take_reloaded(
         &self,
         (pane, (disk, since)): (&PaneId, (&DocumentText, editorview::SaveMark)),
@@ -141,5 +152,35 @@ mod tests {
         let shown = view.read_with(window, editorview::EditorView::text);
         assert_eq!(shown, "changed\n");
         assert!(!window.update(|_, cx| panes.is_dirty(&pane, cx)), "clean");
+    }
+
+    #[gpui::test]
+    fn a_told_tab_undone_to_its_saved_text_takes_the_disk_text(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        let pane = PaneId::new(PANE).unwrap();
+        let document = window.update(|_, cx| panes.document_of(&pane, cx));
+        let document = document.expect("shown");
+        document.update(window, |document, cx| {
+            let since = document.save_mark();
+            document.take_disk_text(("changed\n", since), cx);
+        });
+        window.simulate_keystrokes("backspace");
+        while heard.try_recv().is_ok() {}
+        documents.holding(PATH, "changed\n");
+        window.update(|_, cx| panes.take_up_disk(&pane, cx));
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::Reloaded { .. }))
+        ));
     }
 }
