@@ -38,27 +38,24 @@ func TestLinesCapsWhatAnAnchorStoresOfALongLine(t *testing.T) {
 	}
 }
 
-func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
+func longRows(names ...string) string {
 	head := strings.Repeat("x", 250)
-	rows := func(names ...string) string {
-		text := ""
-		for _, name := range names {
-			text += head + name + "\n"
-		}
-		return text
-	}
+	return head + strings.Join(names, "\n"+head) + "\n"
+}
+
+func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
 	cases := []struct {
 		name  string
 		after string
 		found bool
 		line  int
 	}{
-		{name: "a row inserted above", after: rows("a", "new", "b", "c", "d"), found: true, line: 4},
-		{name: "the row itself changed", after: rows("a", "b", "changed", "d"), found: false},
+		{name: "a row inserted above", after: longRows("a", "new", "b", "c", "d"), found: true, line: 4},
+		{name: "the row itself changed", after: longRows("a", "b", "changed", "d"), found: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			anchor := place.Capture(place.Lines(rows("a", "b", "c", "d")), 3, 3)
+			anchor := place.Capture(place.Lines(longRows("a", "b", "c", "d")), 3, 3)
 
 			got, ok := place.Find(place.NewIndex(tc.after), *anchor, 3)
 
