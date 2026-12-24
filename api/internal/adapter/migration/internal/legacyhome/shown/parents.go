@@ -29,10 +29,10 @@ func (s sidebar) branchPlace(
 	if owned, owns := s.owned[folder]; owns {
 		folder = owned
 	}
-	if fork == "" && folder != "" && !s.holds(folder) {
+	if fork == "" && folder != "" && !s.known(folder) {
 		return place
 	}
-	if s.holds(folder) && folder != id && folder != w.RepositoryID && (fork == "" || s.anchor(place.ParentID) == fork) {
+	if folder != id && s.holds(w.RepositoryID, folder) && (fork == "" || s.anchor(w.RepositoryID, place.ParentID) == fork) {
 		place.ParentID = folder
 		return place
 	}
@@ -94,5 +94,13 @@ func (s sidebar) foldFolders() {
 	}
 	for id, parent := range held {
 		s.nodes[id].ParentID = parent
+	}
+}
+
+func (s sidebar) liftThreads() {
+	for _, c := range s.chats {
+		if workspace, owns := s.owned[c.Placement.ParentID]; owns {
+			c.Placement.ParentID = workspace
+		}
 	}
 }
