@@ -1,5 +1,5 @@
 WORKING faults 6, 9, then 8 as LEAD.md answers it
-2026-12-24 20:17 UTC
+2026-12-24 20:19 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ WORKING faults 6, 9, then 8 as LEAD.md answers it
 | 4 Move to list | not reproduced on X11 + xfwm4: with 70 folders the GTK submenu has scroll arrows, the wheel works and target 70 is reachable | none | - | screenshots | no change |
 | 5 pop-out theme preview / reveal | dress_pip read only the stored theme; reveal acted on the pop-out's own sidebar | 7fe9ba6ac | pip_theme.rs a_floating_window_previews..., extension_tabs.rs revealing_a_folder_from... | preview seen mid-drag; reveal NOT seen in the app (no extension view in this build) | done |
 | 6 CRLF shown as changed | tried uniform, mixed, BOM, no final newline, .md, .ts, .csv: no tab turned dirty, git status clean; looking further | | | not reproduced so far | open |
-| 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 | chat-paste-plugin.test.tsx | Ctrl+V adds pasted-image.png on WebKitGTK; a paste that carries the picture or text never reads the clipboard (unit test with a stubbed event, not run in a real macOS or browser view) | done |
+| 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 afcac65a1 | clipboard-picture.test.ts | Ctrl+V attaches the picture. Outside the Linux desktop view the clipboard is never read, so one paste cannot insert twice (unit tests, not run in a macOS or browser view) | done |
 | 8 autosave overwrites a disk change | read and write are two calls; the write is unconditional | none (design only) | - | - | QUESTION |
 | 9 draft of a removed worktree (lead) | | | | | open |
 
