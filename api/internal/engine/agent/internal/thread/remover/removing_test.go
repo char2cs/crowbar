@@ -37,8 +37,10 @@ func (r running) Is(
 }
 
 type stopper struct {
-	running running
-	stopped []string
+	running        running
+	records        *memory
+	stopped        []string
+	forgottenFirst []int
 }
 
 func (s *stopper) Stop(
@@ -46,6 +48,7 @@ func (s *stopper) Stop(
 	id string,
 ) error {
 	s.stopped = append(s.stopped, id)
+	s.forgottenFirst = append(s.forgottenFirst, len(s.records.forgotten))
 	delete(s.running, id)
 	return nil
 }
@@ -81,7 +84,7 @@ func newWorld(
 	for _, id := range ids {
 		w.records.rows[id] = true
 	}
-	w.stopper = &stopper{running: w.running}
+	w.stopper = &stopper{running: w.running, records: w.records}
 	w.removing = remover.New(
 		w.records,
 		w.running,
@@ -102,6 +105,16 @@ func TestRemoverDelete_RemovesTheThreadAndItsSubThreads(t *testing.T) {
 	assert.True(t, w.records.rows["other"])
 }
 
+func TestRemoverDelete_EndsEveryIdleAgentBeforeForgettingItsThread(t *testing.T) {
+	w := newWorld("root", "child", "other")
+
+	_, err := w.removing.Delete(t.Context(), "root")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"root", "child"}, w.stopper.stopped)
+	assert.Equal(t, []int{0, 0}, w.stopper.forgottenFirst)
+}
+
 func TestRemoverDelete_RefusesWhileAnyThreadInTheSubtreeIsWorking(t *testing.T) {
 	w := newWorld("root", "child")
 	w.running["child"] = true
@@ -114,7 +127,7 @@ func TestRemoverDelete_RefusesWhileAnyThreadInTheSubtreeIsWorking(t *testing.T) 
 	assert.Empty(t, w.stopper.stopped)
 }
 
-func TestRemoverDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
+func TestRemoverDeleteStopping_StopsEveryThreadThenDeletes(t *testing.T) {
 	w := newWorld("root", "child")
 	w.running["child"] = true
 
@@ -122,7 +135,7 @@ func TestRemoverDeleteStopping_StopsEachWorkingThreadThenDeletes(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"root", "child"}, ids)
-	assert.Equal(t, []string{"child"}, w.stopper.stopped)
+	assert.Equal(t, []string{"root", "child"}, w.stopper.stopped)
 	assert.Empty(t, w.records.rows)
 }
 

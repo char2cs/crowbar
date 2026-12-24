@@ -39,6 +39,9 @@ func (o *removing) Delete(
 	if slices.ContainsFunc(ids, o.running.Is) {
 		return nil, fmt.Errorf("thread: delete %s: %w", id, record.ErrSubtreeWorking)
 	}
+	if err := o.stopAll(ctx, ids); err != nil {
+		return nil, err
+	}
 	return o.forgetAll(ctx, ids)
 }
 
@@ -53,23 +56,20 @@ func (o *removing) DeleteStopping(
 	if err != nil {
 		return nil, fmt.Errorf("thread: delete %s: subtree: %w", id, err)
 	}
-	for _, member := range ids {
-		if err := o.stopIfWorking(ctx, member); err != nil {
-			return nil, err
-		}
+	if err := o.stopAll(ctx, ids); err != nil {
+		return nil, err
 	}
 	return o.forgetAll(ctx, ids)
 }
 
-func (o *removing) stopIfWorking(
+func (o *removing) stopAll(
 	ctx context.Context,
-	id string,
+	ids []string,
 ) error {
-	if !o.running.Is(id) {
-		return nil
-	}
-	if err := o.stopper.Stop(ctx, id); err != nil {
-		return fmt.Errorf("thread: delete: stop %s: %w", id, err)
+	for _, id := range ids {
+		if err := o.stopper.Stop(ctx, id); err != nil {
+			return fmt.Errorf("thread: delete: stop %s: %w", id, err)
+		}
 	}
 	return nil
 }
