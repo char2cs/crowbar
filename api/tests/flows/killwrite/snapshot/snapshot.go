@@ -111,6 +111,7 @@ func (s Snapshot) Open() (
 	open bool,
 ) {
 	return slices.ContainsFunc(s.Operations, s.inFlight) ||
+		slices.ContainsFunc(s.Records, Record.Moving) ||
 		slices.ContainsFunc(s.Folders, func(folder Folder) bool { return folder.State.Kind == BusyKind })
 }
 

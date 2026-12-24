@@ -1,6 +1,7 @@
 package snapshot_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
@@ -92,4 +93,24 @@ func TestSnapshot_Lookups(t *testing.T) {
 	require.False(t, snap.HasSpace("other"))
 	require.Equal(t, 1, snap.OwnedFolders("git"))
 	require.True(t, snap.Open())
+}
+
+func TestSnapshot_OpenWaitsForAPendingMove(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{name: "a settled thread", body: `[{"id":"t","phase":"running"}]`},
+		{name: "a thread with a move to apply", body: `[{"id":"t","phase":"running","pendingMove":{"to":"f"}}]`, want: true},
+		{name: "a new thread with one", body: `[{"id":"t","pendingMove":{"to":"f"}}]`, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var snap snapshot.Snapshot
+			require.NoError(t, json.Unmarshal([]byte(tc.body), &snap.Records))
+
+			require.Equal(t, tc.want, snap.Open())
+		})
+	}
 }

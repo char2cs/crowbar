@@ -14,7 +14,7 @@ func TestStarted(t *testing.T) {
 		state string
 		want  bool
 	}{
-		{name: "ready", state: "", want: true},
+		{name: "ready", state: "ready", want: true},
 		{name: "working", state: "running", want: true},
 		{name: "pending", state: thread.PendingState},
 		{name: "failed", state: thread.FailedState},
