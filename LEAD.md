@@ -56,3 +56,5 @@ Lead note (21:44 UTC): e31cac4946 is joined, very good. More for you, base claud
 3. tools/scripts/check-ts-rules.sh over app/panes/src and extensions/git/ui/src: clear every finding, also those of others (mobile-shell.tsx function length, components/layout/draft), except features/editor/markdown/rule (unit MD does those).
 4. "Possible blank phone IDE screen" from your review: reproduce it at phone size; fix it if real, else say why not.
 Due 22:05 UTC, small pushes. Then the COMMIT note.
+
+Lead note (21:57 UTC), FIRST: GitHub's frontend-checks on 04f6d9978e: the bundle budget passes now (well done), but "bun run lint:doctor" fails with 2 Performance warnings; its output names no files. Run "bunx react-doctor . --verbose" in app/panes on the newest claude/ext-join (it already has 24ff51f107), fix both at the cause (no suppression), and run bun run lint:doctor, knip and the bundle size again on that join. Then the rest of round 3 (Review heading size, rule findings).
