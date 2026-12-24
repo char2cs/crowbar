@@ -1,5 +1,5 @@
-FINISHED 4538ea39b6a5c64d0e457892e97db8a3f431e5ba boot bundle 568166 of 570000 (fixed on join 0a0827b70); older run on 18947af2cb: only the budget failed (897903), coverage 10714 and all other gates passed
-2026-12-24T23:57:41Z
+WORKING gates on COMMIT aede9ee622 (coverage running)
+2026-12-24T23:58:02Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
