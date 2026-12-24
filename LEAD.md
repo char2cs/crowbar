@@ -104,3 +104,5 @@ P1 is adding the restore at start in the same area (terminal.New / OpenWorkbench
 3. Small, same place: the one log line of tool calls and failures per run (develop logAgentToolUsage; ours collects and only tests read it): log it at shutdown.
 Not needed: a close frame for open streams.
 Failing tests first. No timer, no flag, no comments. race tests of what you touch and the host tests of start and stop, golangci-lint new code, rabbyte go and layers. Merge the newest claude/ext-join first. Line 1 to WORKING now; push 1 as soon as it is done.
+
+Lead note (23:20 UTC): the 23:19 note above (quit: cancel long work, save terminal screens first, tool log line; due 23:36) is your job now, not COMMIT. Line 1 to WORKING with it, please.
