@@ -1,8 +1,10 @@
 package record
 
-import "github.com/char2cs/crowbar/api/internal/adapter/blob"
+import (
+	"strings"
 
-import "strings"
+	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+)
 
 const (
 	IconsTable  = blob.IconsTable

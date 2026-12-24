@@ -89,6 +89,13 @@ describe('Settings dialog — Agents tab registration', () => {
   })
 })
 
+describe('Settings dialog — outside the desktop app', () => {
+  it('offers no Browser settings, since there is no browser pane to apply them to', () => {
+    render(<SettingsDialog isOpen onClose={() => {}} />)
+    expect(screen.queryByRole('tab', { name: 'Browser' })).toBeNull()
+  })
+})
+
 describe('Settings dialog — Extensions', () => {
   let daemon: ExtensionDaemon
 

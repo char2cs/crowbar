@@ -152,8 +152,9 @@ async fn run_and_report(
         _ => None,
     };
     match extensions.run(command).await {
-        Ok(Some(notice)) => (core.outcome)(Outcome::Told(notice)),
-        Ok(None) => {},
+        Ok(notice) => notice
+            .into_iter()
+            .for_each(|text| (core.outcome)(Outcome::Noted(text))),
         Err(error) => core.refuse(&error),
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
@@ -171,9 +172,10 @@ mod tests {
     use serde_json::json;
     use settings::{Change, Key, Value};
 
+    use std::sync::Arc;
+
     use super::spec::spec_of;
-    use crate::extensions::invocation::commands::dispatch::command::Command;
-    use crate::model::live::Outcome;
+    use super::{Command, Outcome, run_and_report};
     use crate::test_support::SettingsRig;
 
     pub(super) const DENSE: &str = "git.dense";
@@ -216,6 +218,19 @@ mod tests {
         let extensions = rig.core.host_extensions().unwrap();
         extensions.connect().await.unwrap();
         rig
+    }
+
+    #[tokio::test]
+    async fn a_removal_that_leaves_something_behind_tells_the_engines_notice() {
+        const NOTICE: &str = "Saved passwords may remain in your keychain.";
+        let rig = rig_with_settings().await;
+        let answer = json!({"id": "git", "notice": NOTICE}).to_string();
+        rig.extensions.ok("DELETE", "/v1/extensions/git", &answer);
+        let extensions = rig.core.host_extensions().unwrap();
+        let removal = Command::Uninstall("git".to_owned());
+        run_and_report(Arc::clone(&rig.core), extensions, removal).await;
+        let told = rig.told.lock().unwrap().clone();
+        assert_eq!(told, [Outcome::Noted(NOTICE.to_owned())]);
     }
 
     #[tokio::test]
@@ -326,28 +341,6 @@ mod tests {
         let body = json!({"value": false});
         assert_eq!(written(&rig), [(WIDE_PATH.to_owned(), Some(body))]);
         assert_eq!(rig.core.get(&wide), Some(Value::Bool(false)));
-    }
-
-    async fn something_told(rig: &SettingsRig) {
-        while rig.told.lock().unwrap().is_empty() {
-            tokio::task::yield_now().await;
-        }
-    }
-
-    const NOTED: &str = r#"{"id":"dw","notice":"dw was removed. Its passwords may remain."}"#;
-
-    #[tokio::test]
-    async fn a_removal_the_engine_has_something_to_say_about_is_told() {
-        let rig = rig_with_settings().await;
-        rig.extensions.ok("DELETE", "/v1/extensions/dw", NOTED);
-        let extensions = rig.core.host_extensions().unwrap();
-        rig.core
-            .run_extension_command(extensions, Command::Uninstall("dw".to_owned()));
-        let deadline = std::time::Duration::from_secs(5);
-        let waited = tokio::time::timeout(deadline, something_told(&rig)).await;
-        assert!(waited.is_ok());
-        let said = "dw was removed. Its passwords may remain.".to_owned();
-        assert_eq!(*rig.told.lock().unwrap(), [Outcome::Told(said)]);
     }
 
     pub(super) fn choose(

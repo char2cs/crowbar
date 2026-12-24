@@ -10,6 +10,7 @@ import type { RemoveRepoStep } from './remove-repo-step'
 import { isRepoRisk, type RepoRisk } from './repo-risk'
 
 const KEEP_CONSENT = 'keep-work-at-risk'
+const FAILED: RemoveRepoStep = 'failed'
 
 interface RemoveRepo {
   label: string | undefined
@@ -17,6 +18,7 @@ interface RemoveRepo {
   branches: BranchRisk[]
   threads: number
   confirm: () => Promise<void>
+  retryLabel: () => void
   deleteAnyway: () => void
 }
 
@@ -25,13 +27,23 @@ export function useRemoveRepo(): RemoveRepo {
   const [risk, setRisk] = useState<RepoRisk>()
   const [label, setLabel] = useState<string>()
 
-  useEffect(() => watchLabel(setLabel, () => setStep('failed')), [])
+  useEffect(() => watchLabel(setLabel, () => setStep(FAILED)), [])
 
   async function confirm() {
     setStep('checking')
     const read = await readRisk()
     setRisk(read)
     settle(read, setStep)
+  }
+
+  function keepRetried(read: string) {
+    setLabel(read)
+    setStep('confirm')
+  }
+
+  function retryLabel() {
+    setStep('checking')
+    watchLabel(keepRetried, () => setStep(FAILED))
   }
 
   function deleteAnyway() {
@@ -44,13 +56,14 @@ export function useRemoveRepo(): RemoveRepo {
     branches: risk?.branches ?? [],
     threads: risk?.threads ?? 0,
     confirm,
+    retryLabel,
     deleteAnyway,
   }
 }
 
 function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => void): void {
   if (risk === undefined) {
-    setStep('failed')
+    setStep(FAILED)
     return
   }
   if (risk.uncommittedFiles + risk.unmergedCommits === 0) {

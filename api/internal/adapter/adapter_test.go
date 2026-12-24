@@ -2,14 +2,15 @@ package adapter
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	extblob "github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+	extblob "github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

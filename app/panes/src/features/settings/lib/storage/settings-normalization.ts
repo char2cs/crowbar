@@ -120,7 +120,6 @@ const NORMALIZERS = {
   chatSplitPresentationEnabled: normalizeBooleanSetting(() =>
     getDefaultSetting('chatSplitPresentationEnabled'),
   ),
-  sidebarFollowsFocus: normalizeBooleanSetting(() => getDefaultSetting('sidebarFollowsFocus')),
   tabListScope: normalizeTabListScope,
 } satisfies Partial<Record<keyof Settings, (value: unknown) => unknown>>
 

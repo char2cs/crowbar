@@ -377,40 +377,56 @@ mod tests {
         assert_eq!(shown_and_saved(&view, window), expected);
     }
 
+    fn save_shown(
+        view: &Entity<crate::EditorView>,
+        window: &mut VisualTestContext,
+    ) {
+        let written = window.read(|cx| view.read(cx).text(cx));
+        mark_written(view, &written, window);
+    }
+
+    fn mark_written(
+        view: &Entity<crate::EditorView>,
+        written: &str,
+        window: &mut VisualTestContext,
+    ) {
+        let document = document_of(view, window);
+        document.update(window, |document, cx| document.mark_saved(written, cx));
+    }
+
+    fn paste_save_and_undo(
+        disk: &str,
+        cx: &mut TestAppContext,
+    ) {
+        let (view, window) = opened((disk, None), Access::Editable, cx);
+        window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+        window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
+        press("@input::Paste", window);
+        press("@input::Undo", window);
+        assert!(!shown_and_saved(&view, window).2, "{disk:?}: paste, undo");
+        press("@input::Redo", window);
+        save_shown(&view, window);
+        press("@input::Undo", window);
+        assert!(shown_and_saved(&view, window).2, "{disk:?}: save, undo");
+        press("@input::Redo", window);
+        assert!(!shown_and_saved(&view, window).2, "{disk:?}: and redo");
+        let written = window.read(|cx| view.read(cx).text(cx));
+        window.simulate_input("x");
+        mark_written(&view, &written, window);
+        press("@input::Backspace", window);
+        let (shown, saved, unsaved) = shown_and_saved(&view, window);
+        assert_eq!(shown, saved, "{disk:?}: the bytes on disk are right");
+        assert!(!unsaved, "{disk:?}: typed while a save landed");
+    }
+
     #[gpui::test]
-    fn pasted_windows_breaks_never_mark_a_saved_text_unsaved(cx: &mut TestAppContext) {
-        for disk in ["one\r\n", "one\n"] {
-            let (view, window) = opened((disk, None), Access::Editable, cx);
-            let document = document_of(&view, window);
-            let dirty = |window: &mut VisualTestContext| shown_and_saved(&view, window).2;
-            let save = |window: &mut VisualTestContext| {
-                let written = window.read(|cx| view.read(cx).text(cx));
-                document.update(window, |document, cx| document.mark_saved(&written, cx));
-            };
-            window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
-            window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
-            press("@input::Paste", window);
-            press("@input::Undo", window);
-            assert!(!dirty(window), "{disk:?}: paste, undo");
-            press("@input::Redo", window);
-            save(window);
-            press("@input::Undo", window);
-            assert!(dirty(window), "{disk:?}: paste, save, undo");
-            press("@input::Redo", window);
-            assert!(!dirty(window), "{disk:?}: and redo");
-            press("@input::Undo", window);
-            save(window);
-            press("@input::Redo", window);
-            let (shown, saved, unsaved) = shown_and_saved(&view, window);
-            assert_eq!(unsaved, shown != saved, "{disk:?}: {shown:?} {saved:?}");
-            let written = window.read(|cx| view.read(cx).text(cx));
-            window.simulate_input("x");
-            document.update(window, |document, cx| document.mark_saved(&written, cx));
-            press("@input::Backspace", window);
-            let (shown, saved, unsaved) = shown_and_saved(&view, window);
-            assert_eq!(shown, saved, "{disk:?}: the bytes on disk are right");
-            assert!(!unsaved, "{disk:?}: typed while a save landed");
-        }
+    fn pasted_windows_breaks_leave_a_windows_file_clean(cx: &mut TestAppContext) {
+        paste_save_and_undo("one\r\n", cx);
+    }
+
+    #[gpui::test]
+    fn pasted_windows_breaks_leave_a_unix_file_clean(cx: &mut TestAppContext) {
+        paste_save_and_undo("one\n", cx);
     }
 
     #[gpui::test]

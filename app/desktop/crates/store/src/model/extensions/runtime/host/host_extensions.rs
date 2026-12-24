@@ -119,8 +119,7 @@ impl HostExtensions {
 }
 
 fn notice_of(answer: &Value) -> Option<String> {
-    let said = answer.get("notice").and_then(Value::as_str)?;
-    Some(said.to_owned())
+    answer.get("notice")?.as_str().map(str::to_owned)
 }
 
 #[cfg(test)]

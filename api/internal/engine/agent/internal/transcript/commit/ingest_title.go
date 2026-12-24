@@ -1,19 +1,17 @@
 package commit
 
-import (
-	"regexp"
-	"strings"
+import "strings"
+
+const (
+	maxDerivedTitle  = 60
+	maxHeadingLevels = 6
 )
-
-const maxDerivedTitle = 60
-
-var headingMark = regexp.MustCompile(`^#{1,6}\s+`)
 
 func DeriveTitle(
 	prompt string,
 ) string {
 	for _, line := range strings.Split(prompt, "\n") {
-		line = headingMark.ReplaceAllString(strings.TrimSpace(line), "")
+		line = dropHeadingMark(strings.TrimSpace(line))
 		if line == "" {
 			continue
 		}
@@ -23,4 +21,17 @@ func DeriveTitle(
 		return line
 	}
 	return ""
+}
+
+func dropHeadingMark(
+	line string,
+) string {
+	rest := strings.TrimLeft(line, "#")
+	title := strings.TrimLeft(rest, " \t")
+	marks := len(line) - len(rest)
+	isHeading := marks > 0 && marks <= maxHeadingLevels && len(title) < len(rest)
+	if !isHeading {
+		return line
+	}
+	return title
 }
