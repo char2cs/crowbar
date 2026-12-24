@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
@@ -86,7 +88,8 @@ func (s *openedSession) conclude(
 	cause error,
 ) error {
 	if cause != nil {
-		s.warn(operation.Fail(cause.Error()))
+		s.deps.Logger.Warn("integrate: operation failed: " + cause.Error())
+		s.warn(operation.Fail(problem.Readable(refuse.ActionError(cause))))
 		return cause
 	}
 	s.warn(operation.Succeed(note))
