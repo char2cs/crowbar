@@ -133,6 +133,11 @@ func (a *approvalBook) store(
 	book Book,
 ) error {
 	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
+		kept, err := tx.FindByKey(ctx, book.Extension)
+		if err != nil {
+			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
+		}
+		book.NeverSecrets = book.NeverSecrets && (kept == nil || kept.NeverSecrets)
 		if err := tx.Save(ctx, book); err != nil {
 			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
 		}
