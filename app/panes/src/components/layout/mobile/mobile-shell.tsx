@@ -128,16 +128,29 @@ function useNewThreadScreens(
   useCloseChatListOnNavigation()
 }
 
+interface Shown {
+  pathname: string
+  chatId: string | null
+}
+
+function leftByRemoval(last: Shown, now: Shown): boolean {
+  const left = last.chatId
+  if (!left) return false
+  const panes = Object.values(windowPaneStore.getState().panes)
+  if (panes.some((pane) => pane.chatId === left)) return false
+  const nothingInstead = !now.chatId && now.pathname === last.pathname
+  return nothingInstead || isRemovingThread(left)
+}
+
 function useCloseChatListOnNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const chatId = useStore(windowPaneStore, (s) => s.panes[s.activePaneId]?.chatId ?? null)
-  const shown = `${pathname}\n${chatId}`
-  const lastShown = useRef({ shown, chatId })
+  const lastShown = useRef<Shown>({ pathname, chatId })
   useEffect(() => {
     const last = lastShown.current
-    if (last.shown === shown) return
-    lastShown.current = { shown, chatId }
-    if (last.chatId && isRemovingThread(last.chatId)) return
+    if (last.pathname === pathname && last.chatId === chatId) return
+    lastShown.current = { pathname, chatId }
+    if (leftByRemoval(last, { pathname, chatId })) return
     useMobileScreenStore.getState().setChatListOpen(false)
-  }, [shown, chatId])
+  }, [pathname, chatId])
 }
