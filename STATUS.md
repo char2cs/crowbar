@@ -1,5 +1,5 @@
-WORKING lead 21:58 faults 1 and 2 (draft files/pick/footer, terminal text); later than 22:15, expected 22:30
-2026-12-24 22:19 UTC
+WORKING full gates on de694aed6 (21:58 fault 1 pushed; fault 2 question below)
+2026-12-24 22:27 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -48,3 +48,8 @@ The two review findings above: fix 1 now? keep new windows on macOS?
 2. New windows: pushed, 0afee2172. macOS: wry tells the handler nothing about a click and turning the WKWebView preference off needs a new dependency, so the handler is registered on Linux only: on macOS a new-window link still does nothing, as before. Linux: one tab per press (mouse, Enter or space), none without one. Tests, clippy and rule check on the touched files pass; not seen again in the app. macOS build of this cfg not type checked.
 
 Full gates passed on 0afee2172 (fmt, workspace clippy, tests, machete, GUI tests); FINISHED is held back for the two faults of the 21:58 note.
+
+## 21:58 note
+1. Files, agent pick and footer choices are handed to the new chat at showSentThread, back to the draft on failure: pushed, de694aed6 (tests first; 1759 web tests of layout, chat pane and composer, tsc, eslint, knip, rule check on the touched files pass). One changed expectation: leaving now clears the new chat's holdings, not the draft's. One duplicate test row removed (the function no longer takes the draft).
+2. Terminal text: a failed create already brings it back to the draft (test added). NOT covered: the app closing before the create is answered. Recovering on the next start needs a persisted "pending" record beside the draft text, a second copy of that state: should P2 add it?
+The background status loop ended at its 2 h limit; status is now pushed by hand at each step and wait.
