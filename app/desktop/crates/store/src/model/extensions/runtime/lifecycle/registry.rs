@@ -1,10 +1,8 @@
-pub(crate) mod installed;
-mod retired;
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::entry_view::EntryView;
 use crate::extensions::declaration::views::row::Row;
@@ -14,7 +12,6 @@ use crate::extensions::runtime::follow::change_feed::change::Change;
 use crate::extensions::runtime::follow::handshake::reception::Reception;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
 use crate::extensions::runtime::lifecycle::held_settings::HeldSettings;
-use crate::extensions::runtime::lifecycle::registry::retired::Retired;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::stage::Stage;
 use crate::slots::OwnerOrder;
@@ -23,7 +20,6 @@ use crate::slots::OwnerOrder;
 pub(crate) struct Registry {
     pub(in crate::model::extensions) stage: Stage,
     pub(in crate::model::extensions) entries: Vec<EntryView>,
-    pub(in crate::model::extensions) retired: Retired,
     pub(in crate::model::extensions) records: Vec<RecordView>,
     pub(in crate::model::extensions) grants: Vec<GrantView>,
     pub(in crate::model::extensions) settings: HeldSettings,
@@ -50,10 +46,8 @@ impl Registry {
             Stage::Unread(held) | Stage::Reading(held) => held,
             Stage::Live => Vec::new(),
         };
-        let before = std::mem::replace(&mut self.entries, snapshot.contributions.extensions);
+        self.entries = snapshot.contributions.extensions;
         self.records = snapshot.records;
-        self.retired.keep(before, &self.entries);
-        self.retired.drop_uninstalled(&self.records);
         self.safe_mode = snapshot.safe_mode;
         self.grants = snapshot.grants;
         self.settings = HeldSettings::of(&snapshot.settings);
@@ -103,7 +97,6 @@ impl Registry {
     ) {
         let Some(record) = record else {
             self.records.retain(|held| held.id != id);
-            self.retired.forget(id);
             return;
         };
         match self.records.iter_mut().find(|held| held.id == id) {
@@ -118,8 +111,8 @@ impl Registry {
         entry: Option<EntryView>,
     ) {
         let Some(entry) = entry else {
-            let gone = self.entries.extract_if(.., |held| held.id == id).collect();
-            return self.retired.keep(gone, &self.entries);
+            self.entries.retain(|held| held.id != id);
+            return;
         };
         match self.entries.iter_mut().find(|held| held.id == id) {
             Some(slot) => *slot = entry,
@@ -131,10 +124,20 @@ impl Registry {
         self.entries.clone()
     }
 
-    pub(crate) fn rows(&self) -> Vec<Row> {
+    fn listed(&self) -> impl Iterator<Item = &RecordView> {
         self.records
             .iter()
             .filter(|record| record.desired != Desired::Uninstalling)
+    }
+
+    pub(crate) fn declared_settings(&self) -> Vec<SettingDecl> {
+        self.listed()
+            .flat_map(|record| record.settings.iter().cloned())
+            .collect()
+    }
+
+    pub(crate) fn rows(&self) -> Vec<Row> {
+        self.listed()
             .map(|record| {
                 let name = self
                     .entries

@@ -20,9 +20,8 @@ impl SettingsCore {
             return Vec::new();
         };
         extensions
-            .entries()
+            .declared_settings()
             .iter()
-            .flat_map(|entry| entry.settings.iter())
             .filter_map(|decl| {
                 let space = decl.space_of(scope.space.as_deref());
                 let held = extensions.setting(&decl.key, space.as_deref())?;
@@ -39,11 +38,8 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return false;
         };
-        let entries = extensions.entries();
-        let declared = entries
-            .iter()
-            .flat_map(|entry| entry.settings.iter())
-            .find(|decl| decl.key == key.as_str());
+        let settings = extensions.declared_settings();
+        let declared = settings.iter().find(|decl| decl.key == key.as_str());
         let Some((json, decl)) = json_value(value).zip(declared) else {
             return false;
         };

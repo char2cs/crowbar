@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::permissions::add_view::AddView;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
@@ -37,6 +38,10 @@ pub(crate) struct RecordView {
     pub hermes_left_out: bool,
     #[serde(default)]
     pub staged: Option<StagedView>,
+    #[serde(default)]
+    pub settings: Vec<SettingDecl>,
+    #[serde(default)]
+    pub settings_page: String,
 }
 
 #[cfg(test)]
@@ -98,10 +103,25 @@ mod tests {
         assert_eq!(tools, [("run", "Run one"), ("stop", "")]);
     }
 
-    const CASES: [fn(); 3] = [
+    fn a_record_carries_its_declared_settings_and_settings_page() {
+        let listed: RecordView = serde_json::from_str(
+            r#"{"id":"dw","desired":"disabled","state":"off","settingsPage":"ui/index.html#settings","settings":[{"key":"dw.fast","section":"Runs","title":"Fast","description":"d","type":"boolean","default":false,"scope":"space"}]}"#,
+        )
+        .unwrap();
+        let declared: Vec<(&str, &str, bool)> = listed
+            .settings
+            .iter()
+            .map(|decl| (decl.key.as_str(), decl.kind.as_str(), decl.space_scoped()))
+            .collect();
+        assert_eq!(declared, [("dw.fast", "boolean", true)]);
+        assert_eq!(listed.settings_page, "ui/index.html#settings");
+    }
+
+    const CASES: [fn(); 4] = [
         a_record_decodes_with_its_optional_fields_missing,
         a_record_carries_its_status_lines_hermes_note_and_waiting_update,
         a_record_carries_what_the_manifest_adds_and_its_tools,
+        a_record_carries_its_declared_settings_and_settings_page,
     ];
 
     #[test]

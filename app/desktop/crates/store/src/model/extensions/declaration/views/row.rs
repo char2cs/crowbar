@@ -1,3 +1,4 @@
+use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::keychain::Keychain;
@@ -22,6 +23,8 @@ pub struct Row {
     pub keychain: Keychain,
     pub status: Vec<StatusLineView>,
     pub hermes_left_out: bool,
+    pub settings: Vec<SettingDecl>,
+    pub settings_page: String,
 }
 
 impl Row {
@@ -54,6 +57,8 @@ impl Row {
             keychain: Keychain::of(record),
             status: record.status.clone(),
             hermes_left_out: record.hermes_left_out,
+            settings: record.settings.clone(),
+            settings_page: record.settings_page.clone(),
         }
     }
 

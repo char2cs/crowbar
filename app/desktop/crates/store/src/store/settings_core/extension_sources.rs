@@ -45,10 +45,11 @@ impl SettingsCore {
             return Vec::new();
         };
         let active = self.active_space();
+        let entries = extensions.entries();
         extensions
-            .installed()
-            .into_iter()
-            .map(|installed| spec_on(&extensions, &installed, active.as_deref()))
+            .rows()
+            .iter()
+            .map(|row| spec_on(&extensions, (row, &entries), active.as_deref()))
             .collect()
     }
 
@@ -175,8 +176,8 @@ mod tests {
     pub(super) const WIDE: &str = "git.wide";
     pub(super) const DENSE_PATH: &str = "/v1/settings/git.dense";
     pub(super) const WIDE_PATH: &str = "/v1/settings/git.wide";
-    const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]}]}"#;
-    const RECORDS: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
+    const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
+    const RECORDS: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]}],"safeMode":{"active":false,"blamed":[]}}"#;
     const HELD: &str =
         r#"[{"key":"git.dense","space":"p","value":"true"},{"key":"git.wide","value":"true"}]"#;
     const CREATED_AT: u64 = 9;
@@ -220,10 +221,13 @@ mod tests {
         rig.changes_until(|all| all.contains(&Change::Setting(wide.clone(), Value::Bool(false))))
             .await;
         let extensions = rig.core.host_extensions().unwrap();
-        let entry = extensions.entries().remove(0);
-        let titled = spec_of(&entry, |decl| decl.key == WIDE);
+        let row = extensions.rows().remove(0);
+        let titled = spec_of((&row, &[]), |decl| decl.key == WIDE);
         assert_eq!(rig.core.extension_specs(), [titled]);
-        assert_ne!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
+        assert_ne!(
+            rig.core.extension_specs(),
+            [spec_of((&row, &[]), |_| false)]
+        );
     }
 
     const STARTING: &str =
@@ -241,12 +245,15 @@ mod tests {
         extensions.connect().await.unwrap();
         rig.changes_until(|all| all.contains(&Change::Extensions))
             .await;
-        let entry = extensions.entries().remove(0);
-        assert_eq!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
+        let row = extensions.rows().remove(0);
+        assert_eq!(
+            rig.core.extension_specs(),
+            [spec_of((&row, &[]), |_| false)]
+        );
     }
 
-    const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
-    const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
+    const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
+    const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
 
     const CASES: [(&str, &str, &str); 2] = [
         ("one on, one off", RUNNING, CONTRIBUTIONS),
@@ -297,6 +304,24 @@ mod tests {
             runtime.block_on(standing(&rig, (records, contributions)));
             assert_eq!(listed(&rig), wanted, "{name}");
         }
+    }
+
+    const OFF_AT_START: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off","settings":[{"key":"git.wide","type":"boolean","default":false,"scope":"global"}],"settingsPage":"ui/index.html#settings"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+    #[tokio::test]
+    async fn an_extension_that_was_off_at_start_shows_its_rows_and_takes_a_change() {
+        let rig = SettingsRig::open(&[]);
+        serve(&rig, HELD);
+        standing(&rig, (OFF_AT_START, r#"{"extensions":[]}"#)).await;
+        rig.extensions.ok("PUT", WIDE_PATH, "{}");
+        let wide = Key::new(WIDE);
+        assert_eq!(listed(&rig), [page_of("extension-git", "Git", 1)]);
+        assert_eq!(rig.core.get(&wide), Some(Value::Bool(true)));
+        rig.core.set(&wide, Value::Bool(false));
+        rig.called(WIDE_PATH).await;
+        let body = json!({"value": false});
+        assert_eq!(written(&rig), [(WIDE_PATH.to_owned(), Some(body))]);
+        assert_eq!(rig.core.get(&wide), Some(Value::Bool(false)));
     }
 
     pub(super) fn choose(

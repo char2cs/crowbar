@@ -26,6 +26,8 @@ pub(super) fn row(
         keychain: Keychain::Unneeded,
         status: Vec::new(),
         hermes_left_out: false,
+        settings: Vec::new(),
+        settings_page: String::new(),
     }
 }
 
