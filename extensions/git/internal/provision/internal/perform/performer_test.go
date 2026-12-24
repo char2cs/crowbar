@@ -178,6 +178,12 @@ func TestNewThreadFailures(t *testing.T) {
 			wantReason: "branch feat/x already exists",
 		},
 		{
+			name:       "a branch with no commits says so",
+			prepare:    func(r *provisionrig.Rig) { r.Repo.Git("checkout", "--quiet", "--orphan", "empty") },
+			wantKind:   problem.KindFailed,
+			wantReason: "empty has no commit to branch from. Commit there first, then try again.",
+		},
+		{
 			name: "a revoked grant is denied and fails the folder",
 			prepare: func(r *provisionrig.Rig) {
 				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}}
