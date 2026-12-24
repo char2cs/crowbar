@@ -1,5 +1,5 @@
-WORKING shard 0 hang PROVEN and fixed in the test disk (claude/ext-jc 6d40e0fb6); waiting for "COMMIT <hash>"
-2026-12-24 22:55 UTC
+WORKING guard bounded and pushed (claude/ext-jc 659c18309); waiting for "COMMIT <hash>"
+2026-12-24 23:00 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -109,3 +109,5 @@ PROVEN, fixed, pushed 6d40e0fb6. Test code only.
 - Fix (a): delayedNode.Open and Create return FOPEN_NOFLUSH, so closing needs no answer from the mount. No test measures flushing. The mountSlow cleanup lazy-unmounts when Unmount says busy, and still fails.
 - What is and is not shown: this is a certain way for that package to hang, and fault/slow is in shard 0. It does not show which descriptor layout CI hit; the lead's 20:11 finding was slow.test as the only test program still alive, which fits.
 - Not covered: a killed test process still leaves a dead mount (nothing runs its cleanup). The flows with a slow disk use the same mount, so they get the same fix; they were not rerun.
+
+Lead 22:53, done, 659c18309: the guard sets WaitDelay and also has its own bound. WaitDelay alone did not do it: with the fix removed and the abort disabled, the killed child cannot be reaped, so the run lasted until the go test limit. Now the test itself fails after 65s (lazy unmount first); checked once that way. With the fix: 3 of 3 pass, lint clean. That disabled-abort run leaves stuck processes behind until the connection is aborted.
