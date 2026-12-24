@@ -31,10 +31,6 @@ func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {
 		{name: "a deletion that runs before it succeeds", bug: model.SlowDeleteBug, window: fake.CaseWindow},
 		{name: "a deletion reported as gone", bug: model.GoneDeleteBug, window: fake.CaseWindow},
 		{
-			name: "a deletion that never settles", bug: model.StuckDeleteBug,
-			window: fake.StuckWindow, wantErr: stream.ErrEventNotSeen,
-		},
-		{
 			name: "a deletion that fails", bug: model.FailDeleteBug,
 			window: fake.CaseWindow, wantMessage: "ended failed",
 		},
@@ -80,6 +76,16 @@ func TestRetiring(t *testing.T) {
 			require.Equal(t, []string{kept}, held)
 		})
 	}
+}
+
+func TestRetiringADeletionThatNeverSettles(t *testing.T) {
+	ctx, sess, _ := fake.Subject(t, model.StuckDeleteBug)
+	window, cancel := context.WithTimeout(ctx, fake.StuckWindow)
+	defer cancel()
+
+	err := retire.Retiring(window, sess, opening(ctx, sess, nil))
+
+	require.ErrorIs(t, err, stream.ErrEventNotSeen)
 }
 
 func opening(

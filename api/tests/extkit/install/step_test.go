@@ -22,7 +22,7 @@ func TestSteps(t *testing.T) {
 	}{
 		{name: "ensured", step: install.Ensured},
 		{name: "removed", step: install.Removed},
-		{name: "installed", step: install.Installed},
+		{name: "added", step: install.Added},
 		{name: "disabled", step: install.Disabled},
 		{name: "uninstalled", step: install.Uninstalled},
 		{name: "updated installs the update package", step: install.Updated},

@@ -2,7 +2,9 @@ package manifest_test
 
 import (
 	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -53,6 +55,36 @@ func requireRejections(
 			assert.Equal(t, tc.key, bad.Key)
 		})
 	}
+}
+
+func TestParse_TheSampleExtensionsOfTheTestKit(t *testing.T) {
+	samples := filepath.Join("..", "..", "..", "..", "..", "..", "tests", "extkit", "testdata")
+	for _, name := range []string{"consumer", "panel", "provider", "workflow"} {
+		t.Run(name, func(t *testing.T) {
+			_, err := manifest.Parse(packedManifest(t, filepath.Join(samples, name)))
+			require.NoError(t, err)
+		})
+	}
+}
+
+func packedManifest(
+	t *testing.T,
+	dir string,
+) []byte {
+	t.Helper()
+	packed, err := os.ReadFile(filepath.Join(dir, "crowbar.extension.yaml"))
+	require.NoError(t, err)
+	files := []string{"extension.wasm"}
+	for _, pattern := range []string{"events/*", "interfaces/*", "tools/*", "ui/*"} {
+		found, err := fs.Glob(os.DirFS(dir), pattern)
+		require.NoError(t, err)
+		files = append(files, found...)
+	}
+	packed = append(packed, "files:\n"...)
+	for _, file := range files {
+		packed = append(packed, "  "+file+": "+strings.Repeat("0", 64)+"\n"...)
+	}
+	return packed
 }
 
 func TestParse_GitManifest(t *testing.T) {
