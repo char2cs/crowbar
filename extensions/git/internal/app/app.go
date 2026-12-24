@@ -30,7 +30,7 @@ func Build(host port.Imports) (
 	p = p.Observe(rows)
 	s := flow.NewState(p, c, locks, rows)
 	w := flow.NewWorktreeFlows(p, c, s)
-	r := flow.NewRecordFlows(p, c, s)
+	r := flow.NewRecordFlows(p, c, s, calls)
 	q := flow.NewQueryFlows(p, c, s, calls, w, r)
 	return assemble(calls, c, s, w, r, q, c.ToolCheck(p.ToolStatus), p.Logger.Warn, p.BranchNotices.Replay)
 }

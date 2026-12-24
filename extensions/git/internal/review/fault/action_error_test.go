@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/sides"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -55,6 +57,7 @@ func newRig(t *testing.T) *rig {
 		Avatars: avatars,
 		Clock:   host.Clock,
 		Minter:  &sequentialMinter{},
+		Files:   sides.None{},
 	})
 	return &rig{t: t, host: host, avatars: avatars, service: service}
 }
