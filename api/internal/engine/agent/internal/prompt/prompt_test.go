@@ -2,6 +2,7 @@ package prompt_test
 
 import (
 	"context"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 	"sync"
 	"testing"
 	"time"
@@ -503,37 +504,38 @@ func newPrompt(
 	s := &stub{records: records}
 	parks := exclusion.NewParks()
 	return prompt.New(prompt.Deps{
-		Holds:        lease.NewHolds(exclusion.NewLocks(), parks),
-		Ledger:       newLedger(),
-		Sweep:        emptySweep{},
-		Parks:        parks,
-		Records:      s,
-		Runners:      s,
-		Settling:     s,
-		Order:        s,
-		Launches:     s,
-		Agents:       s,
-		Homes:        s,
-		PromptPlans:  s,
-		SessionArgs:  s,
-		RestartPlans: s,
-		Paths:        s,
-		Spawner:      s,
-		Displacer:    s,
-		API:          s,
-		Losses:       s,
-		Screens:      s,
-		Attached:     s,
-		Sigils:       s,
-		Offers:       s,
-		Handoffs:     s,
-		Selections:   s,
-		Providers:    s,
-		Phases:       s,
-		Replacements: s,
-		Interrupts:   s,
-		Endings:      s,
-		Injections:   s,
+		RequireFolder: site.RequireFolder,
+		Holds:         lease.NewHolds(exclusion.NewLocks(), parks),
+		Ledger:        newLedger(),
+		Sweep:         emptySweep{},
+		Parks:         parks,
+		Records:       s,
+		Runners:       s,
+		Settling:      s,
+		Order:         s,
+		Launches:      s,
+		Agents:        s,
+		Homes:         s,
+		PromptPlans:   s,
+		SessionArgs:   s,
+		RestartPlans:  s,
+		Paths:         s,
+		Spawner:       s,
+		Displacer:     s,
+		API:           s,
+		Losses:        s,
+		Screens:       s,
+		Attached:      s,
+		Sigils:        s,
+		Offers:        s,
+		Handoffs:      s,
+		Selections:    s,
+		Providers:     s,
+		Phases:        s,
+		Replacements:  s,
+		Interrupts:    s,
+		Endings:       s,
+		Injections:    s,
 	})
 }
 
