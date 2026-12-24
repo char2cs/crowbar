@@ -16,7 +16,7 @@ func TestThreadDataImpl_ALedgerStoreWithoutTheTableRewritesNothing(t *testing.T)
 	seedThreadData(t, h)
 	testutil.WriteFile(t, h, "state/store/agents.db", "")
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	assert.Equal(t, migratetally.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
 }
