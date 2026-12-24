@@ -1,10 +1,10 @@
 WORKING fixing, second hunt round running
-16:51 UTC
+16:52 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
 | 1 | S2 | A new thread row is out of the visible part of the sidebar and stays there | nothing scrolled the list to a new row | fixed e945c0636 |
-| 2 | S2 | Theme picker (and dimming of modals) is cut off where it lies over an open chat, seen under Xvfb | cause not established: frozen page picture or web view over the overlay | open |
+| 2 | S2 | Theme picker is cut off where it lies over an open chat (seen under Xvfb) | the chat page keeps painting over the card although its window is shaped away | belongs to the web view crate |
 | 3 | S2 | A shortcut rebound to Shift plus a digit or symbol does nothing while a web page has focus | shell and page spell the chord differently | fixed 0296dfb75 |
 | 4 | S2 | "Pick element in browser tab" shortcut does nothing | no shell command behind the listed binding | open |
 | 5 | S2 | A Space whose folder is missing is not explained (Files says the folder is empty) | load error not shown; engine error names the agent program | open |
