@@ -337,3 +337,24 @@ func TestReplyAnswersTheThreadWhereItsLinesAreNow(t *testing.T) {
 	requireNoError(t, err)
 	requireEqual(t, replied.LineNumber, 3)
 }
+
+func TestReplyWakesAWaitingAgentWithTheLinesAsTheyAreNow(t *testing.T) {
+	r := newRig(t)
+	r.files.current = map[string]string{"a.go": "one\ntwo\nthree\n"}
+	posted := r.post(t, discussion.PostInput{
+		Comment:    discussion.Comment{Author: "bot", IsAgent: true, Body: "note"},
+		FilePath:   "a.go",
+		LineNumber: 2,
+		Side:       discussion.SideRight,
+	})
+	r.files.current["a.go"] = "new\none\ntwo\nthree\n"
+	r.openWaits(ownerOne, 1)
+
+	_, err := r.service.Reply(ownerOne, posted.ID, discussion.Comment{Author: "ada", Body: "again"})
+
+	requireNoError(t, err)
+	text := r.host.Calls.Completions()[0].Result.Text
+	if !strings.Contains(text, "a.go:3-3") {
+		t.Fatalf("woken with %q", text)
+	}
+}

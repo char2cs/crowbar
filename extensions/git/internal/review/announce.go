@@ -64,7 +64,7 @@ func (s *reviewService) wake(owner string) error {
 	if len(pending) == 0 {
 		return nil
 	}
-	result := render.ToolResult{Text: render.Pending(pending)}
+	result := render.ToolResult{Text: render.Pending(placement.Threads(s.files, pending))}
 	var failures []error
 	for _, waitID := range s.calls.List(owner) {
 		failures = append(failures, s.complete(waitID, result))
