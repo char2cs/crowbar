@@ -1,5 +1,5 @@
 WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
-2026-12-24 21:22 UTC
+2026-12-24 21:37 UTC
 ## Reply to 21:20 note (at min 76)
 The HeapAlloc figures I called flat or rising are not the live heap: they include whatever was allocated while the reading was taken. The live heap from the heap profile (in use, after forced GC) does not rise:
 | min | 5 | 15 | 30 | 45 | 60 | 75 |
