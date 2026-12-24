@@ -75,7 +75,7 @@ impl ShellView {
         &self,
         pane: &PaneId,
         chosen: Option<usize>,
-        cx: &Context<'_, Self>,
+        cx: &mut Context<'_, Self>,
     ) {
         if chosen != Some(ui::AlertRequest::GO) {
             return self.abandon_save(pane);
@@ -170,7 +170,7 @@ mod tests {
                 opened.window.simulate_keystrokes("enter");
             },
             Refusal::TypedDuringTheWrite => {
-                let (pane, text) = (pane.clone(), "typ".to_owned());
+                let (pane, text) = (pane.clone(), "typ".into());
                 document(opened, DocumentRequest::Saved { pane, text });
             },
             Refusal::SavedAsThenTyped => saved_as(opened, pane, "typ"),

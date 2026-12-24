@@ -1,27 +1,35 @@
 #[derive(Debug, Default)]
-pub(crate) struct PendingWrites(std::collections::VecDeque<String>);
+pub(crate) struct PendingWrites {
+    sent: Option<String>,
+    another: bool,
+}
 
 impl PendingWrites {
     pub(super) fn started(
         &mut self,
         text: &str,
     ) {
-        self.0.push_back(text.to_owned());
+        self.sent = Some(text.to_owned());
     }
 
-    pub(super) fn ended(&mut self) {
-        self.0.pop_front();
+    pub(super) fn ask_another(&mut self) {
+        self.another = true;
+    }
+
+    pub(super) fn ended(&mut self) -> bool {
+        self.sent = None;
+        std::mem::take(&mut self.another)
     }
 
     pub(super) fn any(&self) -> bool {
-        !self.0.is_empty()
+        self.sent.is_some()
     }
 
     pub(super) fn holds(
         &self,
         disk: &str,
     ) -> bool {
-        self.0.iter().any(|written| written == disk)
+        self.sent.as_deref() == Some(disk)
     }
 }
 
@@ -30,15 +38,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn writes_stay_pending_until_as_many_end_and_a_stray_end_counts_nothing() {
+    fn a_save_asked_while_one_is_on_its_way_is_told_once_when_that_one_ends() {
         let mut writes = PendingWrites::default();
-        writes.ended();
+        assert!(!writes.ended(), "a stray end");
         writes.started("a");
-        writes.started("b");
-        writes.ended();
-        assert!(writes.any() && writes.holds("b"), "one is left");
-        assert!(!writes.holds("a"), "the first landed");
-        writes.ended();
-        assert!(!writes.any(), "none is");
+        writes.ask_another();
+        assert!(writes.any() && writes.holds("a"));
+        assert!(writes.ended());
+        assert!(!writes.any(), "none is on its way");
+        assert!(!writes.ended(), "once");
     }
 }

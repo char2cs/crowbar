@@ -34,6 +34,7 @@ impl ShellView {
             DocumentRequest::SaveGone { pane } => self.ask_to_recreate(&pane, window, cx),
             DocumentRequest::Paused { pane } => self.edits_paused(&pane, cx),
             DocumentRequest::Saved { pane, text } => self.save_landed((&pane, &text), cx),
+            DocumentRequest::SaveConflicted { pane } => self.save_conflicted(&pane, cx),
             DocumentRequest::SaveFailed { pane, reason } => self.save_refused(&pane, reason, cx),
             DocumentRequest::DiskRead { pane, text, since } => {
                 self.take_disk((&pane, (&text, since)), cx);
@@ -75,7 +76,7 @@ impl ShellView {
 
     fn land_read(
         &mut self,
-        (pane, read): (&PaneId, Result<String, editor::OpenFailure>),
+        (pane, read): (&PaneId, Result<store::DocumentText, editor::OpenFailure>),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
@@ -89,12 +90,12 @@ impl ShellView {
 
     fn save_landed(
         &self,
-        (pane, text): (&PaneId, &str),
+        (pane, text): (&PaneId, &store::DocumentText),
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();
         editors.saved(pane, text, cx);
-        editors.write_ended(pane);
+        editors.write_ended(pane, cx);
         if editors.is_writing(pane) {
             return;
         }
@@ -113,7 +114,7 @@ impl ShellView {
         reason: String,
         cx: &mut Context<'_, Self>,
     ) {
-        self.source.native().editors().write_ended(pane);
+        self.source.native().editors().write_ended(pane, cx);
         self.refuse_save(pane, reason, cx);
     }
 
@@ -145,7 +146,7 @@ impl ShellView {
 
     pub(crate) fn land_document(
         &mut self,
-        (pane, read): (&PaneId, Result<String, editor::OpenFailure>),
+        (pane, read): (&PaneId, Result<store::DocumentText, editor::OpenFailure>),
         cx: &mut Context<'_, Self>,
     ) {
         match self.source.native().editors().land(pane, read) {
@@ -248,7 +249,7 @@ mod tests {
     fn land(
         opened: &mut Opened,
         pane: &PaneId,
-        read: Result<String, editor::OpenFailure>,
+        read: Result<store::DocumentText, editor::OpenFailure>,
     ) {
         let reading = (pane, read);
         opened.shell.update(&mut opened.window, |shell, cx| {
@@ -262,7 +263,7 @@ mod tests {
     ) {
         let refused = editor::OpenFailure::of(PATH, 413, None);
         let kept = serde_json::json!({"path": PATH});
-        let cases = [(Ok("a".to_owned()), Some(kept), 0), (Err(refused), None, 1)];
+        let cases = [(Ok("a".into()), Some(kept), 0), (Err(refused), None, 1)];
         for (read, expected, said) in cases {
             let mut opened = open_started_shell(cx);
             let pane = opened_file(&mut opened);
@@ -314,7 +315,7 @@ mod tests {
             shell.retry_document(&pane, cx);
         });
         let before = shown_pages(&opened);
-        land(&mut opened, &pane, Ok("# Title\n".to_owned()));
+        land(&mut opened, &pane, Ok("# Title\n".into()));
         assert!(shown_pages(&opened) > before, "the rich page is shown");
     }
 }

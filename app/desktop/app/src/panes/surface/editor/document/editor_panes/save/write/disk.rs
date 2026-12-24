@@ -1,6 +1,7 @@
 use editorview::{DiskTake, SaveMark};
 use gpui::App;
 use protocol::{DocumentPath, PaneId};
+use store::DocumentText;
 
 use crate::panes::surface::editor::document::document_source::disk_into;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
@@ -121,7 +122,7 @@ impl EditorPanes {
         }
     }
 
-    fn read_again(
+    pub(super) fn read_again(
         &self,
         (pane, chat, file, since): (PaneId, String, DocumentPath, SaveMark),
     ) {
@@ -134,7 +135,7 @@ impl EditorPanes {
 
     pub(crate) fn take_disk(
         &self,
-        (pane, read): (&PaneId, (&str, SaveMark)),
+        (pane, read): (&PaneId, (&DocumentText, SaveMark)),
         cx: &mut App,
     ) -> DiskTake {
         self.found(pane);
@@ -146,14 +147,18 @@ impl EditorPanes {
         if since.asks_autosave() && self.autosaved_over((pane, disk), since, cx) {
             return DiskTake::Kept;
         }
-        document.update(cx, |document, cx| document.take_disk_text(read, cx))
+        document.update(cx, |document, cx| {
+            let took = document.take_disk_text((&disk.text, since), cx);
+            document.note_version((&disk.text, disk.version.as_deref()));
+            took
+        })
     }
 
     fn autosaved_over(
         &self,
-        (pane, disk): (&PaneId, &str),
+        (pane, disk): (&PaneId, &DocumentText),
         since: SaveMark,
-        cx: &App,
+        cx: &mut App,
     ) -> bool {
         let Some(document) = self.document_of(pane, cx) else {
             return false;
@@ -163,9 +168,14 @@ impl EditorPanes {
             self.autosave(pane, cx);
             return true;
         }
-        let ours = held.saved_text() == disk || held.text(cx) == disk;
-        let untouched = ours || self.is_writing_text((pane, disk), cx);
-        if untouched && held.is_dirty(cx) {
+        let ours = held.saved_text() == disk.text || held.text(cx) == disk.text;
+        let writing = self.is_writing_text((pane, &disk.text), cx);
+        let dirty = held.is_dirty(cx);
+        if ours && !writing {
+            document.update(cx, |document, _| document.rebase(disk.version.as_deref()));
+        }
+        let untouched = ours || writing;
+        if untouched && dirty {
             self.write(pane, cx);
         }
         untouched
@@ -174,12 +184,13 @@ impl EditorPanes {
     fn keep_for_draw(
         &self,
         pane: &PaneId,
-        disk: &str,
+        disk: &DocumentText,
     ) {
         let mut panes = self.panes.borrow_mut();
         let phase = panes.get_mut(pane).map(|followed| &mut followed.phase);
         if let Some(PanePhase::Read(landed)) = phase {
-            landed.disk = Some(disk.to_owned());
+            landed.disk = Some(disk.text.clone());
+            landed.version.clone_from(&disk.version);
         }
     }
 
@@ -333,6 +344,88 @@ mod tests {
         ));
         window.update(|_, cx| panes.recreate(&pane, cx));
         assert_eq!(documents.writes().len(), 1, "once agreed to");
+    }
+
+    fn save_refused_as_changed(
+        documents: &FakeDocuments,
+        (panes, heard): (&EditorPanes, &async_channel::Receiver<ShellRequest>),
+        window: &mut gpui::VisualTestContext,
+    ) -> ShellRequest {
+        let pane = PaneId::new(PANE).unwrap();
+        while heard.try_recv().is_ok() {}
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes(), [], "nothing overwritten");
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(
+                DocumentRequest::SaveConflicted { .. }
+            ))
+        ));
+        window.update(|_, cx| panes.write_conflicted(&pane, cx));
+        heard.try_recv().expect("the file is read again")
+    }
+
+    #[gpui::test]
+    fn a_save_over_a_file_changed_unheard_is_refused_then_overwrites_once_told(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        documents.holding(PATH, "theirs\n");
+        let told = save_refused_as_changed(&documents, (&panes, &heard), window);
+        let ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since }) = told else {
+            panic!("its new text: {told:?}");
+        };
+        let took = window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx));
+        assert_eq!(took, DiskTake::Conflicted, "the question already asked");
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes().len(), 1, "asked for again");
+        assert_eq!(documents.bases().last(), Some(&None));
+    }
+
+    #[gpui::test]
+    fn a_file_gone_between_the_read_and_the_save_is_not_made_again_unasked(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        documents.refusing(PATH, 404);
+        let told = save_refused_as_changed(&documents, (&panes, &heard), window);
+        let ShellRequest::Document(DocumentRequest::DiskMissing {
+            pane,
+            failure,
+            since,
+        }) = told
+        else {
+            panic!("it is gone: {told:?}");
+        };
+        assert!(window.update(|_, cx| panes.disk_missing((&pane, failure, since), cx)));
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes(), []);
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::SaveGone { .. }))
+        ));
     }
 
     #[gpui::test]

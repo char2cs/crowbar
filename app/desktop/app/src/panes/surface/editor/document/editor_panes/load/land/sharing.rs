@@ -296,7 +296,7 @@ mod tests {
         );
         let second = PaneId::new(SECOND).unwrap();
         window.update(|window, cx| panes.save(&second, window, cx));
-        window.update(|_, cx| panes.saved(&second, &typed, cx));
+        window.update(|_, cx| panes.saved(&second, &typed.as_str().into(), cx));
         window.run_until_parked();
         let cleaned = [(PANE.to_owned(), false), (SECOND.to_owned(), false)];
         assert_eq!(dirty_told(&heard), cleaned);
@@ -372,7 +372,7 @@ mod tests {
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
         let [first, second] = [PANE, SECOND].map(|pane| PaneId::new(pane).unwrap());
         window.update(|window, cx| panes.save(&first, window, cx));
-        window.update(|_, cx| panes.saved(&first, "typed", cx));
+        window.update(|_, cx| panes.saved(&first, &"typed".into(), cx));
         window.run_until_parked();
         dirty_told(&heard);
         window.update(|window, cx| panes.content(&second, window, cx));
