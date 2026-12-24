@@ -10,7 +10,7 @@ mod picture;
 mod pixels;
 #[path = "support/placement.rs"]
 mod placement;
-#[path = "support/script_dialog.rs"]
+#[path = "dialogs/script_dialog.rs"]
 mod script_dialog;
 
 use std::sync::{Arc, mpsc};

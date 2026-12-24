@@ -9,5 +9,5 @@ import (
 func TestLifecycle_CloseBeforeStartIsSafe(t *testing.T) {
 	flows := newFlows(t)
 
-	assert.NotPanics(t, flows.Lifecycle.Close)
+	assert.NotPanics(t, func() { flows.Lifecycle.Close(t.Context()) })
 }

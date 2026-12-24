@@ -263,45 +263,6 @@ func TestLifecycle_TerminateGraceful(t *testing.T) {
 	}
 }
 
-func TestLifecycle_KillThread(t *testing.T) {
-	tests := []struct {
-		name      string
-		thread    string
-		wantEnded []string
-		wantKept  []string
-	}{
-		{name: "ends only that thread's sessions", thread: "t1", wantEnded: []string{"a", "b"}, wantKept: []string{"c"}},
-		{name: "an unknown thread ends nothing", thread: "t9", wantKept: []string{"a", "b", "c"}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			ents := map[string]*entry.Entry{
-				"a": r.suspended("a", terminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
-				"b": r.suspended("b", terminal.Owner{SpaceID: "sp", ThreadID: "t1"}),
-				"c": r.suspended("c", terminal.Owner{SpaceID: "sp", ThreadID: "t2"}),
-			}
-
-			r.life.KillThread(context.Background(), tt.thread)
-
-			assertAll(t, ents, tt.wantEnded, entry.Removed)
-			assertAll(t, ents, tt.wantKept, entry.Suspended)
-		})
-	}
-}
-
-func assertAll(
-	t *testing.T,
-	ents map[string]*entry.Entry,
-	ids []string,
-	want entry.State,
-) {
-	t.Helper()
-	for _, id := range ids {
-		assert.Equal(t, want, stateOf(ents[id]), id)
-	}
-}
-
 func TestLifecycle_Evict(t *testing.T) {
 	tests := []struct {
 		name      string

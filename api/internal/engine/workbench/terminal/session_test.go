@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -138,60 +139,6 @@ func TestEngine_Screen(t *testing.T) {
 	assert.False(t, changed)
 }
 
-func threadFixture(
-	t *testing.T,
-) (
-	r *rig,
-	owned []string,
-	kept []string,
-) {
-	t.Helper()
-	r = newRig(t)
-	other := domainterminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-2"}
-	owned = []string{
-		readyShell(t, r, threadOwner(), t.TempDir()),
-		readyShell(t, r, threadOwner(), t.TempDir()),
-	}
-	touch(t, r, owned[0])
-	kept = []string{
-		readyShell(t, r, other, t.TempDir()),
-		readyShell(t, r, spaceOwner(), t.TempDir()),
-	}
-	return r, owned, kept
-}
-
-func TestEngine_KillForThreadEndsItsSessionsAndPersistedState(t *testing.T) {
-	r, owned, kept := threadFixture(t)
-
-	r.engine.KillForThread(context.Background(), threadOwner().ThreadID)
-
-	assert.Empty(t, r.engine.ListSessionsForThread(threadOwner().ThreadID))
-	assert.False(t, r.hasScrollback(threadOwner(), owned[0]))
-	assert.Nil(t, r.row(t, owned[0]))
-	assert.ElementsMatch(t, kept, r.engine.ListSessions())
-}
-
-func TestEngine_KillForThreadSparesEveryoneElse(t *testing.T) {
-	tests := []struct {
-		name     string
-		threadID string
-	}{
-		{name: "an unrelated thread id", threadID: "thread-9"},
-		{name: "a Space id", threadID: spaceFixtureID},
-		{name: "an empty id"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r, owned, kept := threadFixture(t)
-
-			r.engine.KillForThread(context.Background(), tt.threadID)
-
-			assert.ElementsMatch(t, append(owned, kept...), r.engine.ListSessions())
-			assert.True(t, r.hasScrollback(threadOwner(), owned[0]))
-		})
-	}
-}
-
 func TestEngine_SessionsOfFolder(t *testing.T) {
 	r := newRig(t)
 	inFolder := domainterminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-1", FolderID: "folder-1"}
@@ -230,7 +177,7 @@ func TestEngine_FolderSurvivesRestart(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	assert.Equal(t, []domainterminal.FolderSession{{ID: id, ThreadID: "thread-1"}}, second.engine.SessionsOfFolder("folder-1"))
 }
@@ -668,7 +615,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	state, ok := second.engine.StateOf(id)
 	assert.True(t, ok)
@@ -746,7 +693,7 @@ func TestEngine_RestorePersistedRows(t *testing.T) {
 			r := newRigLimited(t, limits)
 			seedRows(t, r, tt.rows)
 
-			require.NoError(t, r.engine.RestorePersisted(context.Background()))
+			require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 			assertRestored(t, r, tt.wantRestored)
 			assertEvicted(t, r, tt.wantGone)
@@ -766,7 +713,7 @@ func TestEngine_RestoredSessionFallsBackWhenItsDirectoryIsGone(t *testing.T) {
 		State:        "suspended",
 		LastActiveAt: r.clock.Now(),
 	}, "")
-	require.NoError(t, r.engine.RestorePersisted(context.Background()))
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	conn, attached := attachTo(t, r.engine, "vanished")
 
@@ -779,7 +726,7 @@ func TestEngine_RestorePersistedReportsListFailure(t *testing.T) {
 	r := newRig(t)
 	r.rows.fail()
 
-	require.ErrorIs(t, r.engine.RestorePersisted(context.Background()), errStoreDown)
+	require.ErrorIs(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent), errStoreDown)
 }
 
 func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
@@ -1004,7 +951,7 @@ func stateOfSession(
 func TestEngine_MaintenanceFlushesLiveScreens(t *testing.T) {
 	r := newRig(t)
 	id := readyShell(t, r, threadOwner(), t.TempDir())
-	require.Nil(t, r.row(t, id))
+	require.False(t, r.hasScrollback(threadOwner(), id))
 
 	r.maintain()
 
@@ -1209,15 +1156,6 @@ func endByShellExit(
 	}, awaitTimeout, pollInterval)
 }
 
-func endByKillForThread(
-	t *testing.T,
-	r *rig,
-	_ string,
-) {
-	t.Helper()
-	r.engine.KillForThread(context.Background(), threadOwner().ThreadID)
-}
-
 func TestEngine_EndedSessionsDiscardTheirPersistedState(t *testing.T) {
 	tests := []struct {
 		name string
@@ -1225,7 +1163,6 @@ func TestEngine_EndedSessionsDiscardTheirPersistedState(t *testing.T) {
 	}{
 		{name: "kill", end: endByKill},
 		{name: "shell exit", end: endByShellExit},
-		{name: "kill for thread", end: endByKillForThread},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1253,4 +1190,57 @@ func TestEngine_StoreFailuresDoNotStopSessions(t *testing.T) {
 	assert.True(t, r.engine.SessionLive(context.Background(), id))
 	require.NoError(t, r.engine.Kill(context.Background(), id))
 	assert.False(t, r.engine.SessionExists(context.Background(), id))
+}
+
+func noOwnerAbsent(
+	context.Context,
+	domainterminal.Owner,
+) bool {
+	return false
+}
+
+func TestEngine_RestorePersistedDropsASessionWhoseOwnerIsGone(t *testing.T) {
+	r := newRig(t)
+	seedRow(t, r, sessionrow.Row{ID: "orphan", ThreadID: "gone", SpaceID: spaceFixtureID}, "")
+
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwnerAbsent))
+
+	assertEvicted(t, r, []string{"orphan"})
+}
+
+func everyOwnerAbsent(
+	context.Context,
+	domainterminal.Owner,
+) bool {
+	return true
+}
+
+func TestEngine_ASessionIsStoredAsSoonAsItIsCreated(t *testing.T) {
+	r := newRig(t)
+
+	id := readyShell(t, r, threadOwner(), t.TempDir())
+
+	row := r.row(t, id)
+	require.NotNil(t, row)
+	assert.False(t, row.LastActiveAt.IsZero())
+}
+
+func TestEngine_AShellThatEndsAtOnceLeavesNoStoredSession(t *testing.T) {
+	r := newRig(t)
+	t.Setenv("SHELL", "/bin/true")
+	var listedAtFirstWrite []string
+	var once sync.Once
+	r.rows.saving = func() {
+		once.Do(func() { listedAtFirstWrite = r.engine.ListSessions() })
+	}
+
+	id, err := r.engine.Create(context.Background(), threadOwner(), t.TempDir(), "")
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool {
+		return !r.engine.SessionExists(context.Background(), id)
+	}, awaitTimeout, pollInterval)
+	r.engine.Shutdown(context.Background())
+	assert.Empty(t, listedAtFirstWrite, "written after its reaper could already discard it")
+	assert.Nil(t, r.row(t, id))
 }

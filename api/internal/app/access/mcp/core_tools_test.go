@@ -1,9 +1,11 @@
 package mcp_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -52,4 +54,22 @@ func TestCoreTools_Call_RoutesBetweenBrowserAndCoreTools(t *testing.T) {
 			require.Equal(t, tc.want, text)
 		})
 	}
+}
+
+func TestCoreTools_LogUsageSaysWhatWasCalledAndWhatFailed(t *testing.T) {
+	written := &bytes.Buffer{}
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(written, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	tools := mcp.NewCoreTools(coreTabs{}, nil, nil, nil, nil)
+
+	tools.LogUsage(t.Context())
+	require.Empty(t, written.String())
+
+	_, _, err := tools.Call(t.Context(), caller.Caller{ThreadID: "t1"}, "nonsense", nil)
+	require.Error(t, err)
+	tools.LogUsage(t.Context())
+
+	require.Contains(t, written.String(), "agent tool usage this boot (tool=calls/failures)")
+	require.Contains(t, written.String(), "=1/1")
 }
