@@ -295,6 +295,32 @@ func TestExit_EndsTheTurnItsRunnerWasOn(t *testing.T) {
 	require.Len(t, rows, 1, "a late exit closes no turn")
 }
 
+func TestExit_FailsTheTurnOfAPromptItsRunnerNeverAnswered(t *testing.T) {
+	tests := []struct {
+		reason string
+		failed []string
+	}{
+		{"exited", []string{"T1"}},
+		{"stopped", nil},
+		{"moved", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.reason, func(t *testing.T) {
+			rows, err := ledger.Exit(carriedPrompts(t), runner.Exited{RunnerID: "run-1", Reason: tc.reason}, prompt.ReasonRunnerExited)
+			require.NoError(t, err)
+
+			var failed []string
+			for _, r := range rows {
+				if r.Kind == ledgerrow.KindTurnFailed {
+					require.NoError(t, ledger.Check(r))
+					failed = append(failed, r.TurnID)
+				}
+			}
+			assert.Equal(t, tc.failed, failed)
+		})
+	}
+}
+
 func TestExit_ClosesTheHeldAsksOfItsRunnerAsProceeded(t *testing.T) {
 	st := ledger.Fold("c1", sequenced(t,
 		started(t, "r1"), turnStarted(t, "T1", "r1"), ask(t, ledgerask.Ask{AskID: "a1", Answerable: true}),
