@@ -11,7 +11,7 @@ const PLACE: [&str; 2] = ["folderId", "parentThreadId"];
 const MOVED: &str = "That folder is gone. The new thread now starts in the space.";
 
 impl ShellView {
-    pub(super) fn rearrange_loaded(
+    pub(crate) fn rearrange_loaded(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
@@ -41,7 +41,7 @@ impl ShellView {
         true
     }
 
-    pub(super) fn show_note(
+    pub(crate) fn show_note(
         &mut self,
         text: String,
         cx: &mut Context<'_, Self>,

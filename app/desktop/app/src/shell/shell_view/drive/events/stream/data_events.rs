@@ -170,15 +170,6 @@ impl ShellView {
         self.show_floating_frozen(&pages, cx);
     }
 
-    fn tell_also_removed(
-        &self,
-        titles: &[String],
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.sidebar
-            .update(cx, |sidebar, cx| sidebar.also_removed(titles, cx));
-    }
-
     fn name_new_row(
         &mut self,
         (row, name): (sidebar::RowId, &str),
