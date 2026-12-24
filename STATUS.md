@@ -1,4 +1,4 @@
-FINISHED 3b0215ee3 (waiting for COMMIT)
+WORKING font size, 2 points (rotating row line and other clips; app-ui-scale for desktop pages), expected 23:55
 2026-12-24 23:39 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
