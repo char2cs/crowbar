@@ -1,5 +1,5 @@
-WORKING conditional write, step 1
-2026-12-24T21:35Z
+WORKING conditional write: steps 1-4 pushed (bbd829761, merged with the join); now the retargeting a-c of 21:47
+2026-12-24T21:59Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
