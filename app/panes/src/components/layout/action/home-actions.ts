@@ -3,18 +3,30 @@ import { draftModeOf, type DraftTarget } from '@/entries/document/draft-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { NavigateFn } from './navigate-fn'
-import { newDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { newDraftChatId, placedDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import { releaseAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import { startThread, startingProvider } from './thread-create'
+
+function draftIdFor(target: DraftTarget): string {
+  const placed = placedDraftChatId(target)
+  const shown = Object.values(windowPaneStore.getState().panes).some(
+    (pane) => pane.chatId === placed,
+  )
+  const sending = useDraftSendingStore.getState()[placed]
+  return shown || sending ? newDraftChatId() : placed
+}
 
 async function openDraft(
   target: DraftTarget,
   homeWorkspaceId: string,
   navigate: NavigateFn,
 ): Promise<void> {
-  const draftId = newDraftChatId()
+  const draftId = draftIdFor(target)
+  releaseAutoOpen(draftId)
   await openHomeChat(target.spaceId, homeWorkspaceId, draftId, navigate)
   windowPaneStore.getState().paneActions.holdDraftTarget(draftId, target)
 }

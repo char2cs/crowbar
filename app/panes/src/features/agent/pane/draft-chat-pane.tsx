@@ -255,6 +255,7 @@ function DraftDocument({
             placeholder={greeting}
             ariaLabel="New thread"
             persistAs={chatId}
+            locked={draft.sending}
             onAttachFiles={draft.attach}
             autoFocus={focused}
             document

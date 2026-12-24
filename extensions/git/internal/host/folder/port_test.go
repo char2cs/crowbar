@@ -332,7 +332,6 @@ type contention struct {
 	rival   domainfolder.Spec
 	wins    int
 	tries   int
-	failure error
 }
 
 func (c *contention) reviser(t *testing.T) folder.Reviser {

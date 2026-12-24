@@ -73,7 +73,6 @@ function handHoldings(from: string, to: string): void {
 
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
   handHoldings(draft.draftId, chatId)
-  useDraftSendingStore.setState({ [draft.draftId]: false })
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
   windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, sent.placement)

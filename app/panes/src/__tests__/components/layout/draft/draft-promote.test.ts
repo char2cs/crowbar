@@ -91,6 +91,21 @@ describe('promoteDraftThread', () => {
     expect(finish.mock.calls[0]?.[1].text).toBe(carried ? '' : handed)
   })
 
+  it.each([
+    ['accepts', (start: Parameters<typeof starts.startDraftThread>[0]) => start.onCreated('c1')],
+    ['refuses', async () => {}],
+  ])('says the draft is being sent until the daemon %s it', async (_name, answer) => {
+    vi.spyOn(drafts, 'finishDraftThread').mockResolvedValue()
+    vi.spyOn(starts, 'startDraftThread').mockImplementation(async (start) => {
+      expect(useDraftSendingStore.getState().d1).toBe(true)
+      await answer(start)
+    })
+
+    await promote()
+
+    expect(useDraftSendingStore.getState().d1).toBe(false)
+  })
+
   it('hands the chosen model, effort and level to the create', async () => {
     const start = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
 

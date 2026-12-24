@@ -22,6 +22,10 @@ export function claimAutoOpen(draftId: string): boolean {
   return true
 }
 
+export function releaseAutoOpen(draftId: string): void {
+  useAutoOpened.setState({ [draftId]: undefined })
+}
+
 export function setFooterValue(
   draftId: string,
   extensionId: string,
@@ -37,7 +41,7 @@ export function setFooterValue(
 
 export function forgetFooterValues(draftId: string): void {
   useFooterValues.setState({ [draftId]: undefined })
-  useAutoOpened.setState({ [draftId]: undefined })
+  releaseAutoOpen(draftId)
 }
 
 export function moveFooterValues(from: string, to: string): void {
