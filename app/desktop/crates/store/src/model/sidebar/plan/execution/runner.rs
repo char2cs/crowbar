@@ -134,6 +134,7 @@ fn finish(
         After::OpenChat { chat, project } => outcome(Outcome::OpenChat { chat, project }),
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
+        After::Reveal(row) => outcome(Outcome::RevealFolder(row)),
         After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
         After::NameFolder { id, name } => outcome(Outcome::NameRow {
             row: RowId::from(id.as_str()),

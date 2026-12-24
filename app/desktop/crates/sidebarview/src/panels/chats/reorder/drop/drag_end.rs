@@ -203,6 +203,28 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_release_below_an_open_row_lands_as_its_first_child(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let row =
+            |name: &str| sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(name)));
+        let from = row("chat").expect("the dragged row").center();
+        let parent = row("folder").expect("the open row");
+        let low = point(parent.center().x, parent.bottom() - px(2.0));
+        let none = gpui::Modifiers::none();
+        cx.simulate_mouse_down(from, gpui::MouseButton::Left, none);
+        for _ in 0..2 {
+            cx.simulate_mouse_move(low, gpui::MouseButton::Left, none);
+        }
+        cx.simulate_mouse_up(low, gpui::MouseButton::Left, none);
+        let dropped = Command::Drop {
+            row: RowId::from("chat"),
+            target: RowId::from("child"),
+            mode: DropMode::Before,
+        };
+        assert_eq!(recorder.sent(), vec![dropped]);
+    }
+
+    #[gpui::test]
     fn losing_window_focus_ends_the_drag(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         lifted(&sidebar, cx);
