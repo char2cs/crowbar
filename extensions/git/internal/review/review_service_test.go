@@ -320,3 +320,20 @@ func TestDeleteThread(t *testing.T) {
 	requireEqual(t, listed, []discussion.Thread{second})
 	requireKind[fault.NotFoundError](t, r.service.DeleteThread(ownerOne, first.ID))
 }
+
+func TestReplyAnswersTheThreadWhereItsLinesAreNow(t *testing.T) {
+	r := newRig(t)
+	r.files.current = map[string]string{"a.go": "one\ntwo\nthree\n"}
+	posted := r.post(t, discussion.PostInput{
+		Comment:    discussion.Comment{Author: "ada", Body: "note"},
+		FilePath:   "a.go",
+		LineNumber: 2,
+		Side:       discussion.SideRight,
+	})
+	r.files.current["a.go"] = "new\none\ntwo\nthree\n"
+
+	replied, err := r.service.Reply(ownerOne, posted.ID, discussion.Comment{Author: "ada", Body: "again"})
+
+	requireNoError(t, err)
+	requireEqual(t, replied.LineNumber, 3)
+}
