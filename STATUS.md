@@ -1,5 +1,5 @@
-QUESTION fault 13: may I add a stored fork point (as develop keeps after a merge)? It needs changes in extensions/git/internal/{change,status,decorate,app}, outside my folders. Without an answer it stays open; other work goes on.
-updated 2026-12-24T17:06Z
+QUESTION S1 fault 17 (review comments never reach the agent): fix is in extensions/git/internal/review (not my folder). May I change it, or who takes it? Also fault 13 (stored fork point, needs change/status/decorate/app). Without an answer both stay open; other work goes on.
+updated 2026-12-24T17:24Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
@@ -21,3 +21,6 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 14 | S3 | Commit errors show internal paths and are clipped | full wrapped error sent to the page; note did not wrap | fixed cb2f3f1be |
 | 15 | S3 | "Conflicts with <parent>" note stays until the next merge | page keeps the outcome of the last merge | open |
 | 16 | S3 | A file mode change is not indicated in Review | diff library shows no mode; same on develop not verified | open |
+| 17 | S1 | Comments written on the Review page are invisible to the agent tools, do not count on the panel and do not block a merge; panel "Viewed" ticks do not show in Review | page sends the thread id and panel the folder id as `workspace`; internal/review/actions.go and viewed.go use it as the storage key, tools and merge card use the folder owner key (ownedKey(call), as status/merge/commit do) | open, not my folder |
+| 18 | S1 | Posting a comment on a line range can blank the Review page | under investigation (ui) | open |
+| 19 | S3 | Line comments do not follow their line after lines are inserted; drag over line numbers selects one line; own comments not editable without a gh login | same code as develop | open |
