@@ -149,12 +149,15 @@ describe('describeResolvedChoice', () => {
   })
 
   it.each([
-    ['proceeded', 'Bash · answered at the terminal'],
+    ['proceeded', 'Bash · not answered here'],
     ['refused', 'Bash · refused, no answer in time'],
     ['abandoned', 'Bash · left unanswered'],
-  ])('tells a terminal answer, a refusal and no answer at all apart: %s', (resolution, line) => {
-    expect(describeResolvedChoice(choice({ pending: false, resolution }))).toBe(line)
-  })
+  ])(
+    'tells an ask settled elsewhere, a refusal and no answer at all apart: %s',
+    (resolution, line) => {
+      expect(describeResolvedChoice(choice({ pending: false, resolution }))).toBe(line)
+    },
+  )
 
   it('falls back to the prompt’s own headline when there is no gated tool', () => {
     const asked = choice({
@@ -166,7 +169,7 @@ describe('describeResolvedChoice', () => {
       resolution: 'proceeded',
     })
 
-    expect(describeResolvedChoice(asked)).toBe('Which do you want? · answered at the terminal')
+    expect(describeResolvedChoice(asked)).toBe('Which do you want? · not answered here')
   })
 
   it('resolves the picks against a QUESTION’s own options too', () => {
@@ -205,6 +208,10 @@ describe('choiceDetail', () => {
 })
 
 describe('askNote', () => {
+  it('claims no answer for an ask that was settled outside the chat', () => {
+    expect(askNote(choice({ pending: false, resolution: 'proceeded' }))).toBe('Not answered here')
+  })
+
   it('says an allow once, not again in the option’s own word', () => {
     expect(askNote(choice({ pending: false, answeredOptionIds: ['allow'] }))).toBe('Allowed')
   })

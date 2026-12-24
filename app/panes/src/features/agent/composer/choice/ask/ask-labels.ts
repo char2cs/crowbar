@@ -78,7 +78,7 @@ function pickedOptionLabels(choice: AgentChoice): string[] {
 export function describeResolvedChoice(choice: AgentChoice): string {
   const subject = choice.toolName || describeChoice(choice)
   if (choice.pending) return `${subject} · waiting for answer`
-  if (choice.resolution === 'proceeded') return `${subject} · answered at the terminal`
+  if (choice.resolution === 'proceeded') return `${subject} · not answered here`
   if (choice.resolution === 'refused') return `${subject} · refused, no answer in time`
   if (choice.resolution === 'abandoned') return `${subject} · left unanswered`
   const picked = pickedOptionLabels(choice)
@@ -87,7 +87,7 @@ export function describeResolvedChoice(choice: AgentChoice): string {
 }
 
 export function askNote(choice: AgentChoice): string {
-  if (choice.resolution === 'proceeded') return 'Allowed in terminal'
+  if (choice.resolution === 'proceeded') return 'Not answered here'
   if (choice.resolution === 'refused') return 'Timed out'
   if (choice.resolution === 'abandoned') return 'Not answered'
   const ids = new Set(choice.answeredOptionIds)

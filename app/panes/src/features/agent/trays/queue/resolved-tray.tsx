@@ -14,7 +14,7 @@ interface Verdict {
 }
 
 const BY_RESOLUTION: Record<string, Verdict> = {
-  proceeded: { outcome: ALLOWED, words: 'Allowed in terminal' },
+  proceeded: { outcome: 'not answered', words: 'Not answered here' },
   refused: { outcome: 'timed out', words: 'Timed out' },
   abandoned: { outcome: 'not answered', words: 'Not answered' },
 }
