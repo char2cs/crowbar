@@ -34,7 +34,9 @@ export function MenuRow({ ticked, highlighted, children, ...props }: MenuRowProp
       )}
     >
       <MenuTick shown={ticked} />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className={cn('min-w-0 flex-1', props.disabled ? 'break-words' : 'truncate')}>
+        {children}
+      </span>
     </button>
   )
 }

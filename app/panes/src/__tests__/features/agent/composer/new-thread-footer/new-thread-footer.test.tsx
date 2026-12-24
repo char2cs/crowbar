@@ -1,15 +1,22 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
   footerEntries,
+  useAutoOpened,
   useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
+
+const loads = vi.hoisted(() => ({ loadChoices: vi.fn() }))
+vi.mock('@/features/agent/composer/new-thread-footer/feed/load-choices', () => loads)
 
 const text = (id: string, label = id): SlotField => ({
   id,
@@ -39,7 +46,29 @@ const flow: SlotFooter = {
 }
 const SETTLED: SlotFooterState = { waiting: [], didNotAnswer: [] }
 const retry = vi.fn()
-const SHOWN = { paneId: 'p1', draftId: 'draft-1' }
+const SHOWN = { paneId: 'p1', draftId: 'draft-1', visible: true }
+
+const asked = (id: string): SlotField => ({
+  id,
+  label: id,
+  kind: { kind: 'select', value: { kind: 'fromAction', value: `git.${id}` } },
+  required: true,
+})
+const importing: SlotFooter = {
+  extensionId: 'git',
+  fields: [asked('remote'), asked('base')],
+  submit: 'git.create',
+}
+
+function drafting(mode: 'new' | 'import') {
+  resetWindowPaneStoreForTests()
+  seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
+  windowPaneStore.setState((state) => {
+    state.panes.p1!.draft = { spaceId: 's1', folderId: 'f1', parentThreadId: '', mode }
+    return state
+  })
+}
+const listed = () => screen.queryByRole('listbox')
 
 function feed(footers: SlotFooter[], state = SETTLED) {
   act(() => useFooterFeed.setState({ footers, state, retry }))
@@ -55,9 +84,13 @@ function sizeRow(available: number, chip: number) {
 }
 
 beforeEach(() => {
+  loads.loadChoices.mockReset()
+  loads.loadChoices.mockResolvedValue([{ value: 'main', label: 'main', enabled: true }])
+  drafting('new')
   retry.mockReset()
   sizeRow(500, 60)
   useFooterValues.setState({}, true)
+  useAutoOpened.setState({}, true)
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -94,6 +127,63 @@ describe('NewThreadFooter', () => {
     expect(screen.getByRole('status').textContent).toContain('Git didn’t answer')
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(retry).toHaveBeenCalledOnce()
+  })
+
+  it('opens the first required asked list of an import by itself, asking once', async () => {
+    drafting('import')
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+
+    expect(await screen.findByRole('option', { name: 'main' })).toBeTruthy()
+    expect(loads.loadChoices).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: 'git.remote' }),
+    )
+  })
+
+  it.each([
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+    ['a press outside', () => userEvent.click(document.body)],
+  ])('stays closed once %s closed it, on this card and after', async (_name, dismiss) => {
+    drafting('import')
+    const first = render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+    await screen.findByRole('option', { name: 'main' })
+
+    await dismiss()
+    await waitFor(() => expect(listed()).toBeNull())
+    first.unmount()
+    render(<NewThreadFooter {...SHOWN} />)
+
+    expect(screen.getByRole('button', { name: 'remote' })).toBeTruthy()
+    expect(listed()).toBeNull()
+    expect(loads.loadChoices).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['a new thread', 'new', {}, true],
+    ['a card out of sight', 'import', {}, false],
+    ['a list that already has a value', 'import', { remote: 'main', base: 'main' }, true],
+  ] as const)('opens nothing by itself for %s', (_name, mode, values, visible) => {
+    drafting(mode)
+    useFooterValues.setState({ [SHOWN.draftId]: { git: values } })
+    render(<NewThreadFooter {...SHOWN} visible={visible} />)
+    feed([importing])
+
+    expect(listed()).toBeNull()
+    expect(loads.loadChoices).not.toHaveBeenCalled()
+  })
+
+  it('opens +N as well when the list to open is under it, and keeps it while picking', async () => {
+    sizeRow(20, 60)
+    drafting('import')
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+
+    await userEvent.click(await screen.findByRole('option', { name: 'main' }))
+
+    expect(document.querySelector('[data-slot="popover-popup"]')).not.toBeNull()
+    expect(loads.loadChoices).toHaveBeenCalledOnce()
+    expect(footerEntries(SHOWN.draftId)[0]?.values.remote).toBe('main')
   })
 
   it.each([

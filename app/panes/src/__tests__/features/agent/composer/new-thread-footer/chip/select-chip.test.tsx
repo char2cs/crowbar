@@ -171,6 +171,19 @@ describe('SelectChip', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(expected)
   })
 
+  it('names an asked list’s field while closed, its placeholder only while it loads', async () => {
+    let answer: (list: SlotChoice[]) => void = () => {}
+    loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>((resolve) => (answer = resolve)))
+    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' } })
+    expect(trigger().textContent).toBe('Branch')
+
+    await open()
+    expect(screen.getByText('Pick a branch', { selector: 'p' })).toBeTruthy()
+    await act(async () => answer(choices))
+
+    expect(trigger().textContent).toBe('Branch')
+  })
+
   it('asks the action once per opening, showing the placeholder until it answers', async () => {
     let answer: (list: SlotChoice[]) => void = () => {}
     loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>((resolve) => (answer = resolve)))

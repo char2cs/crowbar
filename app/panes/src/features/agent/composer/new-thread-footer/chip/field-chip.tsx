@@ -11,6 +11,7 @@ interface FieldChipProps {
   value: FieldValue
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
+  claimOpen?: () => boolean
 }
 
 function matches(pattern: string | undefined, text: string): boolean {

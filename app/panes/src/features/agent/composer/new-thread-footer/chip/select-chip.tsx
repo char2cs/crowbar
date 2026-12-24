@@ -1,4 +1,12 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { report, UNREACHED } from '@/lib/errors/report'
@@ -22,6 +30,7 @@ interface SelectChipProps {
   value: FieldValue
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
+  claimOpen?: () => boolean
 }
 
 const LOADING = 'loading'
@@ -37,8 +46,13 @@ function chosenOf(value: FieldValue): string[] {
   return value === '' || typeof value === 'boolean' ? [] : [value]
 }
 
-function summary(chosen: string[], choices: SlotChoice[], field: SlotField): string {
-  if (chosen.length === 0) return field.placeholder ?? field.label
+function unchosen({ field, source }: SelectChipProps): string {
+  return source.kind === 'fixed' ? (field.placeholder ?? field.label) : field.label
+}
+
+function summary(props: SelectChipProps, choices: SlotChoice[]): string {
+  const chosen = chosenOf(props.value)
+  if (chosen.length === 0) return unchosen(props)
   const names = chosen.map((value) => choices.find((c) => c.value === value)?.label ?? value)
   return names.join(', ')
 }
@@ -73,6 +87,16 @@ function useChoices({ source, extensionId, target }: SelectChipProps) {
     asked.then(setLoaded, failedWith(setLoaded))
   }
   return { loaded, refresh }
+}
+
+function useOpensItself(claimOpen: (() => boolean) | undefined, openNow: () => void) {
+  const asked = claimOpen !== undefined
+  const openOnce = useEffectEvent(() => {
+    if (claimOpen?.()) openNow()
+  })
+  useEffect(() => {
+    if (asked) openOnce()
+  }, [asked])
 }
 
 function useFocusOnShow() {
@@ -170,6 +194,10 @@ function Choices({
   )
 }
 
+function Notice({ children }: { children: string }) {
+  return <p className="ui-font ui-text-sm px-3.5 py-2.5 text-foreground">{children}</p>
+}
+
 function Panel({
   props,
   loaded,
@@ -181,9 +209,8 @@ function Panel({
   onPick: (choice: SlotChoice) => void
   focusOnShow: FocusRef
 }) {
-  if (loaded === LOADING)
-    return <p className="px-2 py-1">{props.field.placeholder ?? LOADING_TEXT}</p>
-  if (loaded === FAILED) return <p className="px-2 py-1">{FAILED_TEXT}</p>
+  if (loaded === LOADING) return <Notice>{props.field.placeholder ?? LOADING_TEXT}</Notice>
+  if (loaded === FAILED) return <Notice>{FAILED_TEXT}</Notice>
   return <Choices props={props} choices={loaded} onPick={onPick} focusOnShow={focusOnShow} />
 }
 
@@ -210,7 +237,7 @@ function Trigger({
       aria-expanded={open}
       onClick={onToggle}
     >
-      {summary(chosenOf(props.value), known, props.field)}
+      {summary(props, known)}
       <UpDownIcon size={CARET_PX} className="shrink-0 opacity-55" />
     </button>
   )
@@ -225,11 +252,11 @@ export function SelectChip(props: SelectChipProps) {
     cancel()
     setOpen(false)
   }, [cancel])
-  const toggle = () => {
-    if (open) return close()
+  const openNow = () => {
     refresh()
     setOpen(true)
   }
+  useOpensItself(props.claimOpen, openNow)
   const pick = (choice: SlotChoice) => {
     props.onChange(picked(props, choice))
     if (props.selection !== 'single') return
@@ -243,7 +270,7 @@ export function SelectChip(props: SelectChipProps) {
         props={props}
         open={open}
         known={Array.isArray(loaded) ? loaded : []}
-        onToggle={toggle}
+        onToggle={open ? close : openNow}
       />
       <Dropdown
         isOpen={open}

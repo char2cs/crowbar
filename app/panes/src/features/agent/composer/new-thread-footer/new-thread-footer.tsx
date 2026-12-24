@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
@@ -9,10 +9,13 @@ import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotUnanswered } from '@/sdk/slot/slot-unanswered'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
+import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
+  claimAutoOpen,
   resolvedValue,
   setFooterValue,
+  useAutoOpened,
   useFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
@@ -21,12 +24,19 @@ import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use
 interface FooterDraft {
   paneId: string
   draftId: string
+  visible: boolean
 }
+
+type ChipProps = Omit<FooterDraft, 'visible'> & { placed: Placed; opens: boolean }
 
 interface Placed {
   footer: SlotFooter
   field: SlotField
 }
+
+const IMPORT_MODE = 'import'
+
+const keyOf = ({ footer, field }: Placed) => `${footer.extensionId}/${field.id}`
 
 function Unanswered({ name, onRetry }: { name: SlotUnanswered['name']; onRetry: () => void }) {
   return (
@@ -47,7 +57,28 @@ function useChips(draftId: string): Placed[] {
   )
 }
 
-function ChipOf({ placed, paneId, draftId }: FooterDraft & { placed: Placed }) {
+function asksFirst({ field }: Placed): boolean {
+  const { kind } = field
+  if (kind.kind !== 'select' && kind.kind !== 'multiselect') return false
+  return field.required && kind.value.kind === 'fromAction'
+}
+
+function nothingIn(value: FieldValue): boolean {
+  return value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+function useWaitingList({ paneId, draftId, visible }: FooterDraft, chips: Placed[]) {
+  const mode = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft?.mode)
+  const held = useFooterValues((state) => state[draftId])
+  if (mode !== IMPORT_MODE || !visible) return undefined
+  const waiting = chips.find((placed) => {
+    const chosen = held?.[placed.footer.extensionId]?.[placed.field.id]
+    return asksFirst(placed) && nothingIn(resolvedValue(placed.field, chosen))
+  })
+  return waiting && keyOf(waiting)
+}
+
+function ChipOf({ placed, paneId, draftId, opens }: ChipProps) {
   const target = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft ?? NO_DRAFT)
   const { footer, field } = placed
   const held = useFooterValues((state) => state[draftId]?.[footer.extensionId]?.[field.id])
@@ -58,13 +89,20 @@ function ChipOf({ placed, paneId, draftId }: FooterDraft & { placed: Placed }) {
       value={resolvedValue(field, held)}
       target={target}
       onChange={(value) => setFooterValue(draftId, footer.extensionId, field.id, value)}
+      claimOpen={opens ? () => claimAutoOpen(draftId) : undefined}
     />
   )
 }
 
-function More({ hidden, ...draft }: FooterDraft & { hidden: Placed[] }) {
+type DraftIds = Omit<FooterDraft, 'visible'>
+
+function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?: string }) {
+  const [startsOpen] = useState(
+    () =>
+      !useAutoOpened.getState()[draft.draftId] && hidden.some((placed) => keyOf(placed) === opens),
+  )
   return (
-    <Popover>
+    <Popover defaultOpen={startsOpen}>
       <PopoverTrigger
         data-footer-more
         className="chip inline-flex items-center"
@@ -72,41 +110,53 @@ function More({ hidden, ...draft }: FooterDraft & { hidden: Placed[] }) {
       >
         +{hidden.length}
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="flex flex-col gap-1 p-2">
-        {hidden.map((placed) => (
-          <ChipOf
-            key={`${placed.footer.extensionId}/${placed.field.id}`}
-            placed={placed}
-            {...draft}
-          />
-        ))}
+      <PopoverContent side="top" align="end">
+        <div className="flex flex-col items-start gap-2 whitespace-nowrap">
+          {hidden.map((placed) => (
+            <ChipOf
+              key={keyOf(placed)}
+              placed={placed}
+              opens={keyOf(placed) === opens}
+              {...draft}
+            />
+          ))}
+        </div>
       </PopoverContent>
     </Popover>
   )
 }
 
-function Chips({ chips, ...draft }: FooterDraft & { chips: Placed[] }) {
+function useMounted(): boolean {
+  const [mounted, setMounted] = useState(false)
+  useLayoutEffect(() => setMounted(true), [])
+  return mounted
+}
+
+function Chips({ chips, visible, ...draft }: FooterDraft & { chips: Placed[] }) {
   const row = useRef<HTMLDivElement>(null)
-  const fit = useFittingCount(row, chips.length)
+  const fit = useFittingCount(row, chips.map(keyOf))
+  const measured = useMounted()
+  const waiting = useWaitingList({ ...draft, visible }, chips)
+  const opens = measured ? waiting : undefined
   return (
     <div ref={row} className="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
       {chips.map((placed, at) => (
         <div
-          key={`${placed.footer.extensionId}/${placed.field.id}`}
+          key={keyOf(placed)}
           data-footer-chip
           aria-hidden={at >= fit || undefined}
           inert={at >= fit}
           className={at >= fit ? 'pointer-events-none invisible absolute' : undefined}
         >
-          <ChipOf placed={placed} {...draft} />
+          <ChipOf placed={placed} opens={at < fit && keyOf(placed) === opens} {...draft} />
         </div>
       ))}
-      {fit < chips.length && <More hidden={chips.slice(fit)} {...draft} />}
+      {fit < chips.length && <More hidden={chips.slice(fit)} opens={opens} {...draft} />}
     </div>
   )
 }
 
-export function NewThreadFooter({ paneId, draftId }: FooterDraft) {
+export function NewThreadFooter({ paneId, draftId, visible }: FooterDraft) {
   const state = useFooterFeed((feed) => feed.state)
   const retry = useFooterFeed((feed) => feed.retry)
   const chips = useChips(draftId)
@@ -118,7 +168,7 @@ export function NewThreadFooter({ paneId, draftId }: FooterDraft) {
       {state.didNotAnswer.map((missing) => (
         <Unanswered key={missing.extensionId} name={missing.name} onRetry={retry} />
       ))}
-      <Chips chips={chips} paneId={paneId} draftId={draftId} />
+      <Chips chips={chips} paneId={paneId} draftId={draftId} visible={visible} />
     </div>
   )
 }

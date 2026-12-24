@@ -196,7 +196,13 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={<NewThreadFooter paneId={props.paneId} draftId={props.chatId} />}
+          footer={
+            <NewThreadFooter
+              paneId={props.paneId}
+              draftId={props.chatId}
+              visible={props.isVisible}
+            />
+          }
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}

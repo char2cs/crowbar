@@ -1,11 +1,15 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 function Row({ widths }: { widths: number[] }) {
   const row = useRef<HTMLDivElement>(null)
-  const fit = useFittingCount(row, widths.length)
+  const fit = useFittingCount(
+    row,
+    widths.map((_, at) => String(at)),
+  )
   return (
     <div ref={row} data-testid="row">
       {widths.map((width, at) => (
@@ -37,5 +41,19 @@ describe('useFittingCount', () => {
     sizeBy(available)
     render(<Row widths={widths} />)
     expect(screen.getByRole('status').textContent).toBe(String(expected))
+  })
+
+  it('brings a chip back once it has narrowed enough to fit', () => {
+    const observed = observeResizes()
+    sizeBy(100)
+    render(<Row widths={[40, 80]} />)
+    expect(screen.getByRole('status').textContent).toBe('1')
+    const wide = document.querySelectorAll<HTMLElement>('[data-footer-chip]')[1]!
+
+    wide.dataset.width = '30'
+    act(() => observed.get(wide)!([], {} as ResizeObserver))
+
+    expect(screen.getByRole('status').textContent).toBe('2')
+    vi.unstubAllGlobals()
   })
 })
