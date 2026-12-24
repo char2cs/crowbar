@@ -1,13 +1,13 @@
-QUESTION (c) fault 5 Ctrl+B: on macOS the composer's page takes Cmd+B first and bolds even with nothing selected, so macOS never hides the sidebar from the composer. Should a plain composer with no selection hide the sidebar (changes macOS too), or stay as macOS? Fault 2 design written below; 1, 3, 4, 5, 6 continue.
-2026-12-24 20:41 UTC
+WORKING faults 3 (new windows, address) and 5 (Ctrl+N, Keybindings): testing; then merge ext-join and fault 1
+2026-12-24 20:53 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
 | 1 new-thread text lost | investigating | - | - | - | working |
 | 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | design below, owner decides |
-| 3 browser new window / address bar | - | - | - | - | todo |
+| 3 browser new window / address bar | no new-window handler; address only from page loads | - | browsing.rs tests | - | written, testing (Linux; macOS address needs unsafe, see note) |
 | 4 divider position lost | chat_share was #[serde(skip)] | f39988056 | two tests in layout pane_group.rs | not yet | pushed; layout tests pass |
-| 5 Ctrl+B / Ctrl+N (Linux) | - | - | - | - | todo |
+| 5 Ctrl+B / Ctrl+N | Ctrl+B: stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopens a menu already open | - | keybindings.rs, ide_menu.rs | - | testing |
 | 6 UI font size | - | - | - | - | todo |
 
 ## Fault 2 design (A, the engine owns the queue) - for the owner to decide, nothing built
