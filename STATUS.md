@@ -1,4 +1,4 @@
-WORKING fault 5
+WORKING faults 5-9 analysis, 11
 2026-12-24 18:27 UTC
 
 | fault | cause | fix commit | failing test | state |
@@ -12,6 +12,6 @@ WORKING fault 5
 | 7 | | | | open |
 | 8 | | | | open |
 | 9 | | | | open |
-| 10 | | | | open |
+| 10 | access log had no notion of the held-open hook route | 4b63e5eaf | middleware logging_test | done |
 | 11 | | | | open |
 | 12 | | | | open |
