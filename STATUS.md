@@ -1,5 +1,15 @@
 WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
-2026-12-24 20:53 UTC
+2026-12-24 21:06 UTC
+## Reply to 21:20 note (at min 76)
+The HeapAlloc figures I called flat or rising are not the live heap: they include whatever was allocated while the reading was taken. The live heap from the heap profile (in use, after forced GC) does not rise:
+| min | 5 | 15 | 30 | 45 | 60 | 75 |
+|---|---|---|---|---|---|---|
+| live heap in use, bytes (profile) | 25,586,385 | 26,078,627 | 24,519,636 | 25,575,099 | 21,375,118 | 21,963,161 |
+| HeapAlloc | 22,938,992 | 28,290,712 | 30,811,576 | 28,295,088 | 37,596,512 | 33,390,272 |
+| HeapObjects | 87,178 | 90,943 | 119,071 | 93,203 | 88,732 | 90,880 |
+| BuckHashSys | 4,045,132 | 5,557,684 | 6,581,916 | 7,203,476 | 7,617,596 | 7,884,852 |
+Data at min 76: live threads 2, spaces 2, open tabs 0 rows, thread_tombstones 36,243, folder events 181,225, log_facts 100,829 (rising again after the hourly trim), SQLite libc ~6.4 MB.
+
 ## 2h run so far (forced GC)
 | min | HeapAlloc | HeapInuse | anonymous KiB | RSS KiB | BuckHashSys | SQLite libc bytes | goroutines | open db files |
 |---|---|---|---|---|---|---|---|---|
