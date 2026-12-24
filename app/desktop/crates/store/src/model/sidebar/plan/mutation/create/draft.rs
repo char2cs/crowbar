@@ -13,41 +13,40 @@ use crate::model::sidebar::rows::spaces::target::resolve;
 pub(crate) fn home(
     state: &State,
     project: &ProjectId,
-    id: &str,
 ) -> Result<Plan, PlanError> {
-    let (host, draft) = home_draft(state, project, id)?;
+    let (host, draft) = home_draft(state, project)?;
     Ok(Plan::of(host, Vec::new()).then(After::OpenDraft(draft)))
 }
 
 pub(crate) fn home_draft<'a>(
     state: &'a State,
     project: &ProjectId,
-    id: &str,
 ) -> Result<(&'a str, DraftThread), PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let draft = DraftThread {
-        id: DraftThread::minted(id),
+        id: String::new(),
         space: project.as_str().to_owned(),
         folder: String::new(),
         parent: String::new(),
         mode: Mode::New,
-    };
+    }
+    .placed();
     Ok((&slot.spec.id, draft))
 }
 
 pub(crate) fn or_thread(
     state: &State,
     row: &str,
-    id: &str,
 ) -> Result<Plan, PlanError> {
     let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
     let draft = DraftThread {
-        id: DraftThread::minted(id),
+        id: String::new(),
         space: target.project.clone(),
         folder: target.folder.clone(),
         parent: parent_thread(&target),
         mode: Mode::New,
-    };
+    }
+    .placed();
     Ok(Plan::of(&host_id(state, &target)?, Vec::new()).then(After::OpenDraft(draft)))
 }
 
@@ -67,14 +66,14 @@ mod tests {
         let After::OpenDraft(draft) = plan.after.clone() else {
             panic!("a draft opens: {:?}", plan.after);
         };
-        assert_eq!(draft.id, "draft-u1");
+        assert!(DraftThread::is_draft(&draft.id), "{}", draft.id);
         draft
     }
 
     #[test]
     fn a_home_draft_is_at_the_space_level_with_no_parent_thread() {
         let (state, _) = state();
-        let draft = drafted(&home(&state, &ProjectId::from("p"), "u1").unwrap());
+        let draft = drafted(&home(&state, &ProjectId::from("p")).unwrap());
         assert_eq!(
             (draft.space, draft.folder, draft.parent, draft.mode),
             ("p".into(), String::new(), String::new(), Mode::New)
@@ -86,7 +85,7 @@ mod tests {
         let (state, _) = state();
         let cases = [("bo", "b", "bo"), ("t", "b", "t"), ("f", "f", "")];
         for (row, folder, parent) in cases {
-            let draft = drafted(&or_thread(&state, row, "u1").unwrap());
+            let draft = drafted(&or_thread(&state, row).unwrap());
             assert_eq!(
                 (draft.space, draft.folder, draft.parent),
                 ("p".into(), folder.into(), parent.into()),

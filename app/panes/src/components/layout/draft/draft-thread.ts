@@ -65,7 +65,9 @@ export async function finishDraftThread(
   typedSince: () => string,
 ): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
-  await handOverPrompt(chatId, prompt, typedSince).finally(() => leaveDraft(draft, chatId))
+  await handOverPrompt(chatId, prompt, typedSince)
+    .then(() => writeDraft(draft.draftId, ''))
+    .finally(() => leaveDraft(draft, chatId))
 }
 
 function leaveDraft({ draftId }: DraftSpec, chatId: string): void {
