@@ -1217,7 +1217,7 @@ func newDurableRig(
 	t.Helper()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
 	require.NoError(t, err)
-	content, err := contentblob.Open(filepath.Join(t.TempDir(), "content"))
+	content, err := contentblob.Open(filepath.Join(t.TempDir(), "content"), blob.Holds(db))
 	require.NoError(t, err)
 	d = &durable{rig: newRig(t)}
 	d.entries, err = entrystore.New(db)

@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -24,8 +25,8 @@ type Store interface {
 	)
 	Naming() func()
 	Collect(
+		ctx context.Context,
 		ref string,
-		inUse func(string) (bool, error),
 	) error
 }
 
@@ -35,17 +36,16 @@ func (s *blob) Naming() func() {
 }
 
 func (s *blob) Collect(
+	ctx context.Context,
 	ref string,
-	inUse func(string) (bool, error),
 ) error {
 	s.refs.Lock()
 	defer s.refs.Unlock()
-	used, err := inUse(ref)
-	if err != nil {
-		return err
-	}
-	if used {
-		return nil
+	for _, holds := range s.holders {
+		used, err := holds(ctx, ref)
+		if err != nil || used {
+			return err
+		}
 	}
 	return s.remove(ref)
 }

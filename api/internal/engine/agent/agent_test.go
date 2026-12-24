@@ -514,6 +514,8 @@ func newPorts(
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
 		LedgerSweep:         fakeLedgerSweep{ledger: w.ledger},
+		LedgerRefs:          fakeToolOutput{},
+		BlobCollector:       fakeToolOutput{},
 		LedgerOwners:        fakeLedgerOwners{},
 		LedgerWindow:        fakeLedgerWindow{},
 		LedgerDeadLetters:   w.letters,
@@ -1225,6 +1227,35 @@ func (o *fakeOperations) setOpen(
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.open = ids
+}
+
+type fakeToolOutput struct{}
+
+func (fakeToolOutput) BlobRefs(
+	context.Context,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func (fakeToolOutput) RefsInUse(
+	context.Context,
+	[]string,
+) (
+	map[string]bool,
+	error,
+) {
+	return nil, nil
+}
+
+func (fakeToolOutput) Collect(
+	context.Context,
+	string,
+) error {
+	return nil
 }
 
 type fakeBlobNaming struct{}

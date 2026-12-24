@@ -298,23 +298,36 @@ func (b *blobs) collect(
 	if ref == "" {
 		return
 	}
-	err := b.gc.Collect(ref, b.referenced(ctx))
+	err := b.gc.Collect(ctx, ref)
 	if err != nil {
 		slog.WarnContext(ctx, "extension blobs: collect", "ref", ref, "err", err)
 	}
 }
 
-func (b *blobs) referenced(
-	ctx context.Context,
-) func(string) (bool, error) {
+func Holds(
+	db *gorm.DB,
+) func(
+	context.Context,
+	string,
+) (
+	bool,
+	error,
+) {
 	return func(
-		candidate string,
+		ctx context.Context,
+		ref string,
 	) (
 		bool,
 		error,
 	) {
+		held := db.WithContext(ctx)
+		if !held.Migrator().HasTable(&Row{}) {
+			return false, nil
+		}
 		var count int64
-		err := b.db.WithContext(ctx).Model(&Row{}).Where("ref = ?", candidate).Count(&count).Error
-		return count > 0, err
+		if err := held.Model(&Row{}).Where("ref = ?", ref).Count(&count).Error; err != nil {
+			return false, fmt.Errorf("extension blobs: holds %s: %w", ref, err)
+		}
+		return count > 0, nil
 	}
 }
