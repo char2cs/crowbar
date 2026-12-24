@@ -1,5 +1,5 @@
-WORKING full checks on 007207225 and re-review
-2026-12-24T17:30:14Z
+FINISHED 72e599cd4
+2026-12-24T17:35:37Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -23,4 +23,29 @@ WORKING full checks on 007207225 and re-review
 | 18 | S2 | Removing the open thread from the phone drawer slams the drawer shut (develop keeps it) | the shell closes the list on any change of the shown chat | fixed 0cda0d2ee |
 | 19 | S3 | An external link in a markdown file preview that fails to open shows nothing | features/editor/markdown/markdown-preview-view.tsx logs it itself | belongs to editor |
 
-Phone app emulation: chromium with a fake native bridge. WebKit is not installed here and was not run.
+## Checks on 72e599cd4
+| Check | Result |
+|---|---|
+| tsc --noEmit | passed |
+| eslint --max-warnings 0 | passed |
+| prettier --check | passed |
+| knip | passed |
+| test:coverage | passed (lines 94.94, branches 86.96) |
+| lint:doctor | passed, 100/100 |
+| build and bundle budget | passed (boot 565293 B of 570000) |
+| check-ts-rules.sh | passed |
+| rabbyte comments, folders | passed |
+
+## Checked
+Chromium at phone size, tablet and desktop width, plus a phone-app emulation (fake native bridge) for the drawer, files page and settings page; side by side with an origin/develop build where noted.
+Drawer rows: new thread, rename, new folder, remove, move and cancel, lock and unlock, detach, discard up to its dialog, import branches, kill agent, new branch from a repo, long and right-to-left names, landscape, engine stop and start, space switch, relaunch, space removed elsewhere. Space rename. Files page. IDE: files, markdown file, terminal. Chat: send, stop, permission, question, queue, drafts, reload, two browsers, connection lost and back. Settings: agents, git extension, themes, font size.
+
+Not checked: WebKit (not installed), a real device, pairing a second device over TLS, on-screen keyboard and safe areas, extension pages inside their frames on the phone app (the emulation cannot load them), hosts settings, very long chat history, browser zoom.
+
+## Review (separate Sonnet reviewer)
+First pass: (1) HIGH the link navigation could not open anything on iOS and would have failed silently: reverted, the error is now shown. (2) the drawer fix also swallowed the user's own navigation, (3) it missed removal of a parent thread: both fixed 007207225. Other areas: no fault.
+Second pass: no fault in the drawer change; one gap in features/editor (row 19). The later 72e599cd4 (store layout and tests for the TypeScript rules) was not reviewed; all checks ran on it.
+
+## Still open
+Owner decisions: rows 4, 11, 15. Needs a device: 16. Other units: 3, 5, 6, 8, 9, 10 (opening), 12, 13, 14, 19. Not traced: 17.
+Note: 630d2949e is a plain git revert, so its subject and trailer do not follow the unit's commit format (history not rewritten).
