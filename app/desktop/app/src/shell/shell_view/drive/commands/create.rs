@@ -1,3 +1,4 @@
+mod gone_folder_drafts;
 mod keys;
 mod new_thread;
 mod new_thread_card;
