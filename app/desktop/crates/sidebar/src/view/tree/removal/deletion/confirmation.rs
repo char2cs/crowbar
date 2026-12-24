@@ -2,7 +2,9 @@ use crate::session::Command;
 use crate::session::ProjectId;
 use crate::view::tree::removal::deletion::removal_kind::RemovalKind;
 
-const SPACE_LEAD: &str = "Everything inside it will be deleted.";
+const SPACE_LEAD: &str = "Everything inside it will be deleted. Every worktree Crowbar \
+     created for its repositories is removed from disk. Repositories you imported are \
+     unregistered — the folders you originally pointed Crowbar at are left where they are.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Confirmation {
@@ -46,7 +48,11 @@ mod tests {
         let confirmation = space();
         assert_eq!(confirmation.title(), "Delete space “demo”?");
         assert_eq!(confirmation.confirm_label(), "Delete space");
-        assert_eq!(confirmation.lead(), "Everything inside it will be deleted.");
+        assert!(
+            confirmation.lead().ends_with(
+                "the folders you originally pointed Crowbar at are left where they are."
+            )
+        );
         assert_eq!(
             confirmation.command(),
             Command::DeleteProject(ProjectId::from("p"))
