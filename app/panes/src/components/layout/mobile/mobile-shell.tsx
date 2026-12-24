@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ComponentProps } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
@@ -8,7 +8,6 @@ import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dial
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
-import { MobileChatList } from '@/features/window/components/mobile/tree/mobile-chat-list'
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -26,6 +25,12 @@ import { useShellRouteState } from '../use-shell-route-state'
 import { MobileIdeScreen } from './mobile-ide-screen'
 import { MobileTopBar } from './mobile-top-bar'
 import { useLaunchDraft } from './use-launch-draft'
+
+const MobileChatList = lazy(() =>
+  import('@/features/window/components/mobile/tree/mobile-chat-list').then((m) => ({
+    default: m.MobileChatList,
+  })),
+)
 
 const IDE = {
   label: 'Open IDE',
@@ -77,6 +82,16 @@ function ShellChrome() {
   )
 }
 
+function BrowserChatList(list: ComponentProps<typeof MobileChatList>) {
+  const open = useMobileScreenStore((s) => s.chatListOpen)
+  if (!open || hasNativeChrome()) return null
+  return (
+    <Suspense fallback={null}>
+      <MobileChatList {...list} />
+    </Suspense>
+  )
+}
+
 export function MobileShell() {
   const route = useShellRouteState()
   const navigate = useNavigate()
@@ -85,7 +100,6 @@ export function MobileShell() {
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
   useNewThreadScreens(route, navigate)
-  const chatListOpen = useMobileScreenStore((s) => s.chatListOpen)
   const { shownHost, snapshot, send } = useNativeSidebar({
     activeProjectId: route.activeProjectId,
     projects: route.allProjects,
@@ -107,7 +121,7 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      {chatListOpen && !hasNativeChrome() && <MobileChatList snapshot={snapshot} send={send} />}
+      <BrowserChatList snapshot={snapshot} send={send} />
       <NativeSettingsFeeds
         spaceId={route.activeProjectId}
         agentsHostId={agentsHostId}
