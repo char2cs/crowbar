@@ -22,3 +22,14 @@ Lead note (19:35 UTC): the time plan is shorter. Push every fix that is done and
 Lead note (19:38 UTC): origin/claude/ext-join is now 7553e56653 (final en, wb, jc and ed's fixes so far). Your dcd858aad0 conflicts with ed's saving work in save/write/disk.rs and save/write/saving.rs (app/desktop/app/src/panes/surface/editor/document/editor_panes). You have the warm build: merge claude/ext-join into claude/ext-sh now and resolve it, keeping BOTH behaviours (ed: autosave looks at the disk before it writes, a locked workspace refuses plainly, a missing file is found again; yours: a renamed file is followed, a gone one is not recreated silently). One owner decides whether a save may write. Run the editor and store tests of both units, then push and FINISH by 20:00 UTC.
 
 Lead note (19:43 UTC): "keep your machine" means: do NOT end your turn after FINISHED, or the machine falls asleep and cannot be woken (that happened to two units). Wait in the FOREGROUND with commands of up to 9 minutes that fetch your -lead branch every 30 seconds and return when it changes, until 22:30 UTC. The final commit comes at about 20:20 UTC as "COMMIT <hash>" with your share of the checks.
+
+Lead note (19:49 UTC): a908195087 is in claude/ext-join 46443f8725. Round 2 on claude/ext-sh (merge claude/ext-join; line 1 back to WORKING; a table "round 2"; one commit per fix, pushed at once):
+1. FIRST, for tonight's build, by 20:15 UTC: the header must not build a mark for every Space on every frame. 6d33a4266 removed the tests "a crowded header builds only the marks that fit one row" (500 Spaces), "only whole marks show ..." and "the current name stays whole and the other marks give way". Keep the scrolling, build only what is visible (GPUI's own horizontal list or a window over the scroll offset), and bring those three properties back as tests that hold for the scrolled header. No test about a property that still matters may go.
+2. The extra error toast behind git's discard question (my 19:31 note).
+3. A non-empty folder that stops being readable keeps showing its old files: say it cannot be read.
+4. Pop-out windows' sidebars scroll to a thread made there, as the main one does.
+5. The first run loses keyboard focus when the startup gate covers the welcome screen.
+6. After a rename the tab loses its undo history.
+7. The red checks you left out: faults 3, 7, 11b and 12: show that each test fails without its fix.
+8. The flaky panehost test (2 of 8): find its cause; not from this branch is no reason to leave it.
+An independent reviewer reads A, B, the store part and the merge now; its findings come here. FINISHED by 21:30 UTC; stay awake as told at 19:43.
