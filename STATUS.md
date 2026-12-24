@@ -1,14 +1,14 @@
-WORKING lead 22:28/22:30: text leaves the draft only when the create is accepted; expected 22:58
-2026-12-24 22:35 UTC
+WORKING full gates on 04109ff30 (lead 22:28/22:30 fix pushed)
+2026-12-24 22:46 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
 | 1 new-thread text lost | composers are not saved and each got a random draft id, so stored text was orphaned | 5d94977ab | draft_reads.rs, draft-thread.test.ts | yes: kept after closing the composer and after a restart | pushed |
-| 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | design below, owner decides |
+| 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | issue #311 |
 | 3 browser new window / address bar | no new-window handler; address only from page loads | pushed | browsing.rs, page_reports.rs | yes: new tab beside, pushState followed | pushed; macOS pushState open (note) |
 | 4 divider position lost | chat_share was #[serde(skip)] | pushed | pane_group.rs | yes: kept after restart | pushed |
 | 5 Ctrl+B / Ctrl+N | Ctrl+B stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopened the menu already open | pushed | keybindings.rs, ide_menu.rs | yes: listed; Ctrl+N opens the composer | pushed |
-| 6 UI font size | fixed pixel sizes in the native shell | 873d3ab6e | appearance_settings.rs (written with the fix, not seen failing first) | yes, at 24: settings and sidebar | pushed; files panel and pop-out windows keep fixed sizes |
+| 6 UI font size | fixed pixel sizes in the native shell | 873d3ab6e | appearance_settings.rs (written with the fix, not seen failing first) | yes, at 24: settings and sidebar | pushed; files panel and pop-out windows: done by JC |
 
 ## Fault 2 design (A, the engine owns the queue) - for the owner to decide, nothing built
 Today: app/panes chat-outbox holds the queue in the chat page's memory; the daemon only accepts a prompt it can deliver now (chat_busy otherwise). Unsent items are copied to prompt stashes, nothing sends them once the page is gone.
@@ -54,3 +54,6 @@ Full gates passed on 0afee2172 (fmt, workspace clippy, tests, machete, GUI tests
 2. Terminal text: a failed create already brings it back to the draft (test added). NOT covered: the app closing before the create is answered. Recovering on the next start needs a persisted "pending" record beside the draft text, a second copy of that state: should P2 add it?
 The background status loop ended at its 2 h limit; status is now pushed by hand at each step and wait.
 Full gates passed on de694aed6 (fmt, workspace clippy -D warnings, workspace tests, machete, GUI tests).
+
+## 22:28 and 22:30 notes
+Pushed, 04109ff30. The stored draft text is removed only when the create is accepted; no pending record. Failing tests first in draft-start.test.ts (unanswered: still stored; accepted: gone, later typing kept; refused with the pane pointed elsewhere: still under the draft id, newer first). The composer now keeps showing the text while it sends (it no longer empties on Send), and four pane tests were updated to that rule. Typing in a composer still open at acceptance (picture-in-picture) goes to its new thread. Files, pick and footer left as in de694aed6e: they live in page memory, so after a refusal with the page gone they are lost as any unsent files are.
