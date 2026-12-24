@@ -1,5 +1,5 @@
 WORKING fixes green in tests; clippy, review, real-app checks next, then commits
-2026-12-24T19:02Z
+2026-12-24T19:07Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
