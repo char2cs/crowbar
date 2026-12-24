@@ -107,6 +107,7 @@ func (f *fakeStore) ReadContent(
 }
 
 func (f *fakeStore) WriteContent(
+	_ context.Context,
 	root string,
 	path string,
 	change workbench.Replacement,
@@ -129,6 +130,7 @@ func (f *fakeStore) ReadHostContent(
 }
 
 func (f *fakeStore) WriteHostContent(
+	_ context.Context,
 	absPath string,
 	change workbench.Replacement,
 ) (

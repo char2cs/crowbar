@@ -1,6 +1,7 @@
 package file_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -102,9 +103,11 @@ func treeChanges() []treeChange {
 }
 
 type savedFile struct {
-	engine *file.Engine
-	root   string
-	base   string
+	engine  *file.Engine
+	root    string
+	spelled string
+	onDisk  string
+	base    string
 }
 
 func newSavedFile(
@@ -112,17 +115,46 @@ func newSavedFile(
 ) savedFile {
 	t.Helper()
 	engine, _ := newEngine(t)
-	root := t.TempDir()
+	real := t.TempDir()
+	root := filepath.Join(t.TempDir(), "root")
+	require.NoError(t, os.Symlink(real, root))
 	require.NoError(t, os.Mkdir(filepath.Join(root, "dir"), 0o700))
 	writeFile(t, root, "dir/f", "read")
 	read, err := engine.ReadContent(root, "dir/f")
 	require.NoError(t, err)
-	return savedFile{engine: engine, root: root, base: read.Version}
+	spelled := filepath.Join(root, "dir", "f")
+	return savedFile{engine: engine, root: root, spelled: spelled, onDisk: file.Canonical(spelled), base: read.Version}
 }
 
-func (s savedFile) save() <-chan error {
+func (s savedFile) hold(
+	t *testing.T,
+) (
+	release func(),
+) {
+	t.Helper()
+	release, err := s.engine.Claims().File(t.Context(), s.onDisk)
+	require.NoError(t, err)
+	return release
+}
+
+func (s savedFile) isQueued() bool {
+	now, cancel := context.WithCancel(context.Background())
+	cancel()
+	release, err := s.engine.Claims().File(now, s.spelled)
+	if err != nil {
+		return true
+	}
+	release()
+	return false
+}
+
+func (s savedFile) save(
+	ctx context.Context,
+) (
+	done <-chan error,
+) {
 	return async(func() error {
-		_, err := s.engine.WriteContent(s.root, "dir/f", file.Replacement{Content: "saved", BaseVersion: s.base})
+		_, err := s.engine.WriteContent(ctx, s.root, "dir/f", file.Replacement{Content: "saved", BaseVersion: s.base})
 		return err
 	})
 }
@@ -156,24 +188,32 @@ func (tc treeChange) waitsForTheSave(
 	t *testing.T,
 ) {
 	s := newSavedFile(t)
-	release := s.engine.HoldPath(file.Canonical(filepath.Join(s.root, "dir", "f")))
-	saved := s.save()
-	require.Eventually(t, s.engine.Saving, lockDeadline, time.Millisecond)
+	release := s.hold(t)
 	changed := async(func() error { return tc.apply(s.engine, s.root) })
-	require.Eventually(t, s.engine.Moving, lockDeadline, time.Millisecond)
-	assert.FileExists(t, filepath.Join(s.root, "dir", "f"))
+	require.Eventually(t, s.isQueued, lockDeadline, time.Millisecond)
+	assert.FileExists(t, s.spelled)
+	assert.Empty(t, changed)
 
 	release()
 
-	require.NoError(t, await(t, saved))
 	require.NoError(t, await(t, changed))
-	assert.NoFileExists(t, filepath.Join(s.root, "dir", "f"))
-	if tc.moved == "" {
-		return
-	}
-	data, err := os.ReadFile(filepath.Join(s.root, tc.moved))
-	require.NoError(t, err)
-	assert.Equal(t, "saved", string(data))
+	assert.NoFileExists(t, s.spelled)
+}
+
+func (tc treeChange) holdsBackTheSave(
+	t *testing.T,
+) {
+	s := newSavedFile(t)
+	release := s.hold(t)
+	changed := async(func() error { return tc.apply(s.engine, s.root) })
+	require.Eventually(t, s.isQueued, lockDeadline, time.Millisecond)
+	saved := s.save(t.Context())
+
+	release()
+
+	require.NoError(t, await(t, changed))
+	require.ErrorIs(t, await(t, saved), file.ErrDocumentChanged)
+	assert.NoFileExists(t, s.spelled)
 }
 
 func TestEngine_ATreeChangeWaitsForTheSaveInProgress(t *testing.T) {
@@ -182,46 +222,56 @@ func TestEngine_ATreeChangeWaitsForTheSaveInProgress(t *testing.T) {
 	}
 }
 
-func (tc treeChange) holdsBackTheSave(
-	t *testing.T,
-) {
-	s := newSavedFile(t)
-	release := s.engine.HoldTree()
-	changed := async(func() error { return tc.apply(s.engine, s.root) })
-	require.Eventually(t, s.engine.Moving, lockDeadline, time.Millisecond)
-	saved := s.save()
-
-	release()
-
-	require.NoError(t, await(t, changed))
-	require.ErrorIs(t, await(t, saved), file.ErrDocumentChanged)
-	assert.NoFileExists(t, filepath.Join(s.root, "dir", "f"))
-}
-
 func TestEngine_ASaveBehindATreeChangeNeverBringsTheFileBack(t *testing.T) {
 	for _, tc := range treeChanges() {
 		t.Run(tc.name, tc.holdsBackTheSave)
 	}
 }
 
+func TestEngine_ACancelledSaveStopsWaitingAndWritesNothing(t *testing.T) {
+	s := newSavedFile(t)
+	release := s.hold(t)
+	defer release()
+	ctx, cancel := context.WithCancel(t.Context())
+	saved := s.save(ctx)
+	require.Eventually(t, s.isQueued, lockDeadline, time.Millisecond)
+
+	cancel()
+
+	require.ErrorIs(t, await(t, saved), context.Canceled)
+	data, err := os.ReadFile(s.spelled)
+	require.NoError(t, err)
+	assert.Equal(t, "read", string(data))
+}
+
+func TestEngine_AFolderChangeHoldsOnlyItsOwnSaves(t *testing.T) {
+	s := newSavedFile(t)
+	writeFile(t, s.root, "free", "")
+	release, err := s.engine.Claims().Tree(t.Context(), filepath.Join(s.root, "dir"))
+	require.NoError(t, err)
+	defer release()
+	other := t.TempDir()
+
+	for _, root := range []string{s.root, other} {
+		require.NoError(t, await(t, async(func() error {
+			_, err := s.engine.WriteContent(t.Context(), root, "free", file.Replacement{Content: "x"})
+			return err
+		})))
+	}
+}
+
 func TestEngine_OppositeRenamesBothReturn(t *testing.T) {
-	engine, _ := newEngine(t)
-	root := t.TempDir()
-	writeFile(t, root, "a", "kept")
-	release := engine.HoldTree()
-	there := async(func() error { return engine.Rename(root, "a", "b") })
-	back := async(func() error { return engine.Rename(root, "b", "a") })
-	require.Eventually(t, engine.Moving, lockDeadline, time.Millisecond)
+	s := newSavedFile(t)
+	release := s.hold(t)
+	there := async(func() error { return s.engine.Rename(s.root, "dir/f", "dir/g") })
+	require.Eventually(t, s.isQueued, lockDeadline, time.Millisecond)
+	back := async(func() error { return s.engine.Rename(s.root, "dir/g", "dir/f") })
 
 	release()
 
 	require.NoError(t, await(t, there))
-	backErr := await(t, back)
-	left := "a"
-	if backErr != nil {
-		left = "b"
-	}
-	data, err := os.ReadFile(filepath.Join(root, left))
+	require.NoError(t, await(t, back))
+	data, err := os.ReadFile(s.spelled)
 	require.NoError(t, err)
-	assert.Equal(t, "kept", string(data))
+	assert.Equal(t, "read", string(data))
 }
