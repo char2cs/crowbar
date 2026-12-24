@@ -1,5 +1,5 @@
-FINISHED e70b70d8f0f94552587a064f50b2ead5b68485f0 discard/restore drain gap fixed (22:59 note): red then green, tsc, eslint and prettier on changed, ts rules, composer+outbox+trays 18 files 167 tests pass; branch made equal to join by a merge, no force-push; waiting for COMMIT
-2026-12-24T23:05:01Z
+WORKING gates on COMMIT 18947af2cb (coverage running)
+2026-12-24T23:14:14Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
