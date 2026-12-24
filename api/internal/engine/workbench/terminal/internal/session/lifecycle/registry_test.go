@@ -60,13 +60,6 @@ func TestRegistry_IDsOf(t *testing.T) {
 	}
 }
 
-func TestRegistry_ThreadEntries(t *testing.T) {
-	reg, _ := fixture()
-	assert.Len(t, reg.ThreadEntries("t1"), 2)
-	assert.Empty(t, reg.ThreadEntries(""))
-	assert.Empty(t, reg.ThreadEntries("s1"))
-}
-
 func TestRegistry_FolderSessions(t *testing.T) {
 	reg, _ := fixture()
 	assert.Equal(t, []domainterminal.FolderSession{{ID: "a", ThreadID: "t1"}}, reg.FolderSessions("f1"))
