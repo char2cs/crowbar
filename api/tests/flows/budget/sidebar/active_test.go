@@ -65,6 +65,28 @@ func TestGitActiveWaitsForEveryWorktree(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+func TestGitAtRestWaitsUntilNoInstanceIsLive(t *testing.T) {
+	calls := 0
+	open := &fakeSession{answer: func(binding.Request) string {
+		calls++
+		if calls < 3 {
+			return `{"instances":1,"memoryBytes":4096}`
+		}
+		return `{"instances":0}`
+	}}
+	require.NoError(t, gitAtRest(context.Background(), sidebar{open: open}))
+	require.Equal(t, 3, calls)
+}
+
+func TestGitAtRestFailsWhileAnInstanceStaysLive(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	open := &fakeSession{answer: func(binding.Request) string {
+		cancel()
+		return `{"instances":1}`
+	}}
+	require.ErrorIs(t, gitAtRest(ctx, sidebar{open: open}), context.Canceled)
+}
+
 func TestHighestKeepsThePeak(t *testing.T) {
 	peak := highest(gitStatus{Instances: 2, Memory: 5}, gitStatus{Instances: 1, Memory: 9})
 	require.Equal(t, gitStatus{Instances: 2, Memory: 9}, peak)

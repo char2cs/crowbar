@@ -40,4 +40,21 @@ describe('ChangedTreeRow', () => {
       expect(toggle.mark).toHaveBeenCalledTimes(1)
     },
   )
+
+  it.each([0, 1, 3])('insets a row %i folders deep and guides each level', (depth) => {
+    const { container } = render(
+      <ChangedTreeRow
+        row={{ ...FILE, depth }}
+        compact={false}
+        toggle={{ mark: vi.fn(), unmark: vi.fn() }}
+        onOpen={vi.fn()}
+        onFold={vi.fn()}
+      />,
+    )
+
+    expect((container.firstElementChild as HTMLElement).style.paddingLeft).toBe(
+      `${6 + depth * 14}px`,
+    )
+    expect(container.querySelectorAll('[data-guide]')).toHaveLength(depth)
+  })
 })

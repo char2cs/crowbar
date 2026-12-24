@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MagnifyingGlass as Search } from '@phosphor-icons/react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
-import { Input } from '@/components/ui/input/input'
+import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
@@ -203,18 +202,14 @@ function PickerMenu({
   const { provider, model, effort } = props
   return (
     <div className="flex max-h-100 flex-col">
-      <div className="border-border/60 border-b px-1.5 pb-1.5 pt-0.5">
-        <Input
-          ref={search.searchRef}
-          type="text"
-          placeholder="Search models&hellip;"
-          value={search.query}
-          onChange={search.onQueryChange}
-          onKeyDown={onKeyDown}
-          leftIcon={Search}
-          size="sm"
-        />
-      </div>
+      <MenuSearch
+        ref={search.searchRef}
+        placeholder="Search models…"
+        value={search.query}
+        onChange={search.onQueryChange}
+        onKeyDown={onKeyDown}
+        size="sm"
+      />
       <div className="min-h-0 flex-1 overflow-y-auto p-1">
         <ModelSections
           sections={sections}

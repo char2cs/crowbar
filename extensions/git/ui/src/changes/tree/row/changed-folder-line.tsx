@@ -1,5 +1,5 @@
-import { CaretDown, CaretRight, Folder } from '@phosphor-icons/react'
-import { ICON_CARET, ICON_ROW } from '@/changes/tree/status/icon-size'
+import { Folder, FolderOpen } from '@phosphor-icons/react'
+import { ICON_ROW } from '@/changes/tree/status/icon-size'
 import type { ChangedFolderRow } from '@/changes/tree/node/changed-folder-row'
 
 interface ChangedFolderLineProps {
@@ -8,7 +8,7 @@ interface ChangedFolderLineProps {
 }
 
 export function ChangedFolderLine({ row, onFold }: ChangedFolderLineProps) {
-  const Caret = row.expanded ? CaretDown : CaretRight
+  const Glyph = row.expanded ? FolderOpen : Folder
   return (
     <button
       type="button"
@@ -16,9 +16,12 @@ export function ChangedFolderLine({ row, onFold }: ChangedFolderLineProps) {
       aria-expanded={row.expanded}
       onClick={() => onFold(row.path)}
     >
-      <Caret size={ICON_CARET} className="ch-glyph" aria-hidden />
-      <Folder size={ICON_ROW} className="ch-glyph" aria-hidden />
-      <span className="ch-name">{row.label}</span>
+      <span className="ch-icon">
+        <Glyph size={ICON_ROW} aria-hidden />
+      </span>
+      <span className="ch-label">
+        <span className="ch-name">{row.label}</span>
+      </span>
       <span className="ch-tally" data-tone="muted">{`${row.viewed}/${row.marks.length}`}</span>
     </button>
   )

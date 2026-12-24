@@ -8,6 +8,7 @@ export function StashPickerView({ composer }: { composer: ChatComposer }) {
       items={composer.stashes}
       onSelect={composer.restoreStash}
       onClose={composer.closeStashPicker}
+      onFocusLost={() => composer.editorRef.current?.focus()}
     />
   )
 }

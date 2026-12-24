@@ -73,6 +73,7 @@ export const applyTurnStarted = (fold: FeedFold, row: LedgerRow<'turn_started'>)
   if (row.scope || !row.turnId) return
   const { requestId, provider } = row.body
   fold.set('running', { turnId: row.turnId, requestId, startedAt: row.at, seq: row.seq })
+  fold.set('ran', true)
   if (requestId) setPrompt(fold, requestId, { state: 'delivered', turnId: row.turnId })
   if (provider) fold.record('providers')[row.turnId] = provider
   if (fold.facts.model) fold.record('models')[row.turnId] = fold.facts.model

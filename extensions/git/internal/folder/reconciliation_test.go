@@ -3,11 +3,9 @@ package folder_test
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
@@ -487,15 +485,12 @@ type world struct {
 	folders   map[string]store.Entry
 	removed   []string
 	upserts   []record.Spec
-	patterns  map[string][]string
 	refreshed []string
-	files     map[string]string
 	present   map[string]bool
 	worktrees []folderrepo.Worktree
 	locked    map[string]bool
 	verifyErr error
 	statErr   error
-	pushErr   error
 	offered   []offer
 	listings  int
 	reads     int
@@ -506,11 +501,9 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders:  map[string]store.Entry{},
-		patterns: map[string][]string{},
-		files:    map[string]string{},
-		present:  map[string]bool{},
-		locked:   map[string]bool{},
+		folders: map[string]store.Entry{},
+		present: map[string]bool{},
+		locked:  map[string]bool{},
 	}
 }
 
@@ -519,11 +512,9 @@ func (w *world) deps() folder.Deps {
 		Listing:   w,
 		Upserts:   w,
 		Removals:  w,
-		Patterns:  w,
 		Git:       w,
 		Locks:     w,
 		Paths:     w,
-		Files:     w,
 		Refresher: w,
 		Rows:      w,
 	}
@@ -612,18 +603,6 @@ func (w *world) Remove(
 	return nil
 }
 
-func (w *world) SetIgnorePatterns(
-	_ string,
-	key string,
-	patterns []string,
-) error {
-	if w.pushErr != nil {
-		return w.pushErr
-	}
-	w.patterns[key] = slices.Clone(patterns)
-	return nil
-}
-
 func (w *world) Verify(string) error {
 	return w.verifyErr
 }
@@ -648,36 +627,6 @@ func (w *world) Exists(target string) (
 	err error,
 ) {
 	return w.present[target], w.statErr
-}
-
-func (w *world) ReadFile(target string) (
-	content []byte,
-	err error,
-) {
-	text, found := w.files[target]
-	if !found {
-		return nil, fs.ErrNotExist
-	}
-	return []byte(text), nil
-}
-
-func (w *world) ReadDir(dir string) (
-	entries []folderrepo.Entry,
-	err error,
-) {
-	seen := map[string]folderrepo.Entry{}
-	for file := range w.files {
-		rest, inside := strings.CutPrefix(file, dir+"/")
-		if !inside {
-			continue
-		}
-		name, _, nested := strings.Cut(rest, "/")
-		seen[name] = folderrepo.Entry{Name: name, Dir: nested}
-	}
-	for _, name := range slices.Sorted(maps.Keys(seen)) {
-		entries = append(entries, seen[name])
-	}
-	return entries, nil
 }
 
 func (w *world) Refresh(
@@ -807,93 +756,6 @@ func TestRefreshRestylesAndOffersTheLockTheRefresherSynced(t *testing.T) {
 	}
 }
 
-func refusal() error {
-	return failure.RefusedError{Reason: "outside fs grant"}
-}
-
-type ignoreCase struct {
-	name  string
-	files map[string]string
-	want  []string
-}
-
-func TestIgnorePatternsFollowDevelopSources(t *testing.T) {
-	tests := []ignoreCase{
-		{
-			name:  "root gitignore and exclude",
-			files: map[string]string{repoRoot + "/.gitignore": "# c\n\nnode_modules/\n*.log\r\n", repoRoot + "/.git/info/exclude": "secret\n"},
-			want:  []string{"secret", "node_modules/", "*.log", "!/.git/", "!/.git/**"},
-		},
-		{
-			name:  "nested gitignore is rewritten",
-			files: map[string]string{repoRoot + "/web/.gitignore": "dist\n/out\nsrc/gen\n!keep\n", repoRoot + "/a.txt": ""},
-			want:  []string{"/web/**/dist", "/web/out", "/web/src/gen", "!/web/**/keep", "!/.git/", "!/.git/**"},
-		},
-		{
-			name:  "ignored directories are not entered",
-			files: map[string]string{repoRoot + "/.gitignore": "build/\n", repoRoot + "/build/.gitignore": "x\n"},
-			want:  []string{"build/", "!/.git/", "!/.git/**"},
-		},
-		{
-			name:  "nested ignore patterns skip nested directories",
-			files: map[string]string{repoRoot + "/sub/.gitignore": "build/\n", repoRoot + "/sub/build/.gitignore": "x\n", repoRoot + "/sub/deep/build/.gitignore": "y\n"},
-			want:  []string{"/sub/**/build/", "!/.git/", "!/.git/**"},
-		},
-		{
-			name:  "double star patterns skip directories at any depth",
-			files: map[string]string{repoRoot + "/.gitignore": "**/target/\n", repoRoot + "/a/b/target/.gitignore": "x\n"},
-			want:  []string{"**/target/", "!/.git/", "!/.git/**"},
-		},
-		{
-			name:  "git directory is not entered",
-			files: map[string]string{repoRoot + "/.git/.gitignore": "x\n"},
-			want:  []string{"!/.git/", "!/.git/**"},
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			runIgnore(t, test)
-		})
-	}
-}
-
-func runIgnore(
-	t *testing.T,
-	test ignoreCase,
-) {
-	t.Helper()
-	w := newWorld()
-	repo := w.addRepo()
-	w.files = test.files
-	requireNoError(t, w.service().Reconcile(space))
-	if got := w.patterns[repo.Spec.Key]; !slices.Equal(got, test.want) {
-		t.Fatalf("patterns = %q, want %q", got, test.want)
-	}
-}
-
-func TestIgnorePatternsPushedOnEveryReconcile(t *testing.T) {
-	w := newWorld()
-	repo := w.addRepo()
-	w.files[repoRoot+"/.gitignore"] = "a\n"
-	service := w.service()
-	requireNoError(t, service.Reconcile(space))
-	delete(w.patterns, repo.Spec.Key)
-	requireNoError(t, service.Reconcile(space))
-	if got := w.patterns[repo.Spec.Key]; len(got) == 0 {
-		t.Fatal("unchanged patterns not pushed again after the engine dropped them")
-	}
-	w.files[repoRoot+"/.gitignore"] = "b\n"
-	requireNoError(t, service.Reconcile(space))
-	requireText(t, w.patterns[repo.Spec.Key][0], "b")
-}
-
-func TestIgnorePatternsRefusedPushIsNotAnError(t *testing.T) {
-	w := newWorld()
-	w.addRepo()
-	w.pushErr = refusal()
-	requireNoError(t, w.service().Reconcile(space))
-}
-
 func TestDeniedErrorNamesTheOperationAndSurvivesWrapping(t *testing.T) {
 	wrapped := fmt.Errorf("outer: %w", failure.DeniedError{Op: "process"})
 	var denied failure.DeniedError
@@ -985,10 +847,6 @@ func requireForeign(
 	if _, found := owner.ParseKey(key); found {
 		t.Fatalf("ParseKey(%q) found", key)
 	}
-}
-
-func TestRefusedErrorCarriesTheReason(t *testing.T) {
-	requireText(t, failure.RefusedError{Reason: "outside grant"}.Error(), "folder: refused: outside grant")
 }
 
 func TestRefreshWritesTheRevisionLeftByWhatRanDuringIt(t *testing.T) {

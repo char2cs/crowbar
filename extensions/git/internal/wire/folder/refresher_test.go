@@ -187,8 +187,27 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	}
 	wantIgnore := listing.Checkout{Key: treeKey, Root: treePath, Kind: listing.KindWorktree, BadgeKey: repoKey}
 	wantLock := site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}
-	if run.ignored != wantIgnore || run.locked != wantLock {
+	if !reflect.DeepEqual(run.ignored, wantIgnore) || run.locked != wantLock {
 		t.Fatalf("ignored = %+v locked = %+v", run.ignored, run.locked)
+	}
+}
+
+func TestRefresherHandsTheSnapshotsIgnoredAndUntrackedEntriesToTheSync(t *testing.T) {
+	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
+	run := &recorder{snapshot: porcelain.Snapshot{Entries: []porcelain.Entry{
+		{Path: "scratch/venv/", Kind: porcelain.KindIgnored},
+		{Path: "new.go", Kind: porcelain.KindUntracked},
+		{Path: "out.log", Kind: porcelain.KindIgnored},
+		{Path: "changed.go", Kind: porcelain.KindModified},
+	}}}
+	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if want := []string{"scratch/venv/", "out.log"}; !reflect.DeepEqual(run.ignored.IgnoredEntries, want) {
+		t.Fatalf("ignored = %v, want %v", run.ignored.IgnoredEntries, want)
+	}
+	if want := []string{"new.go"}; !reflect.DeepEqual(run.ignored.UntrackedEntries, want) {
+		t.Fatalf("untracked = %v, want %v", run.ignored.UntrackedEntries, want)
 	}
 }
 
@@ -206,7 +225,7 @@ func (tc parentCase) run(t *testing.T) {
 	if err := run.refresher(&folders{listed: tc.listed}, nil).Refresh(spaceID, tc.stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
-	synced := run.ignored != listing.Checkout{}
+	synced := run.ignored.Key != ""
 	kindMatches := !synced || run.ignored.Kind == tc.wantKind
 	placed := run.bases[0] == tc.wantBase && synced == tc.ignores
 	if !placed || !kindMatches {
@@ -307,6 +326,21 @@ func TestRefresherKeepsGoingAndJoinsEveryFailure(t *testing.T) {
 	}
 	if want := []string{"status", "ignore", "lock"}; !reflect.DeepEqual(run.calls, want) {
 		t.Fatalf("calls = %v, want %v", run.calls, want)
+	}
+}
+
+func TestRefresherLocksABranchRowWithoutAWorktreeAndReadsNothing(t *testing.T) {
+	key := owner.BranchKey(repoRoot, "dev")
+	source := &folders{}
+	run := &recorder{}
+	stored := store.Entry{ID: "f3", Spec: record.Spec{Key: key, Parent: pointerTo(repoKey)}}
+	if err := run.refresher(source, nil).Refresh(spaceID, stored); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	want := site.Folder{ID: "f3", Owner: key, Kind: scope.KindPlaceholder}
+	lockedOnly := run.locked == want && source.lists == 0
+	if !reflect.DeepEqual(run.calls, []string{"protect"}) || !lockedOnly {
+		t.Fatalf("calls = %v locked = %+v lists = %d", run.calls, run.locked, source.lists)
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 const (
 	mountCommand   = "mount"
 	unmountCommand = "umount"
+	imageCommand   = "hdiutil"
 	tmpfsType      = "tmpfs"
 	sizeOptionKey  = "size="
 	inodeOptionKey = ",nr_inodes="

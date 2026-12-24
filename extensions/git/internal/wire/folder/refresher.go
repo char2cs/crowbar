@@ -39,22 +39,39 @@ func (r Refresher) Refresh(
 	space string,
 	stored ...store.Entry,
 ) error {
+	failures := []error{r.protectUnplaced(space, stored)}
 	targets := placedTargets(space, stored)
 	if len(targets) == 0 {
-		return nil
+		return errors.Join(failures...)
 	}
 	listed, listErr := r.refreshing.Index.List(space)
 	if listErr != nil {
 		listErr = fmt.Errorf("folder: list %s: %w", space, listErr)
 	}
 	worktrees := r.worktreesOnce()
-	var failures []error
 	for _, at := range targets {
-		polled, decorateErr := pull.State{}, listErr
+		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
 		if listErr == nil {
-			polled, decorateErr = r.decorate(at, listed, worktrees)
+			polled, snap, decorateErr = r.decorate(at, listed, worktrees)
 		}
-		failures = append(failures, decorateErr, r.sync(at), r.present(at, polled))
+		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
+	}
+	return errors.Join(failures...)
+}
+
+func (r Refresher) protectUnplaced(
+	space string,
+	stored []store.Entry,
+) error {
+	var failures []error
+	for _, entry := range stored {
+		owner, owned := domainowner.ParseKey(entry.Spec.Key)
+		branchRow := owned && owner.Kind == domainowner.KindPlaceholder
+		if !branchRow || pathOf(entry) != "" {
+			continue
+		}
+		at := refresh.Target{Space: space, Stored: entry, Owner: owner}
+		failures = append(failures, r.present(at, pull.State{Protected: true}))
 	}
 	return errors.Join(failures...)
 }
@@ -67,13 +84,20 @@ func placedTargets(
 ) {
 	for _, entry := range stored {
 		owner, owned := domainowner.ParseKey(entry.Spec.Key)
-		placed := entry.Spec.Path != nil && *entry.Spec.Path != ""
-		if !owned || !placed {
+		path := pathOf(entry)
+		if !owned || path == "" {
 			continue
 		}
-		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: *entry.Spec.Path})
+		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: path})
 	}
 	return targets
+}
+
+func pathOf(entry store.Entry) string {
+	if entry.Spec.Path == nil {
+		return ""
+	}
+	return *entry.Spec.Path
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
@@ -97,18 +121,19 @@ func (r Refresher) decorate(
 	worktrees func(root string) []worktreecheckout.Entry,
 ) (
 	polled pull.State,
+	snap porcelain.Snapshot,
 	err error,
 ) {
 	place := placeOf(at, listed, worktrees)
-	snap, err := r.refreshing.Statuses.Read(at.Path, place.Parent)
+	snap, err = r.refreshing.Statuses.Read(at.Path, place.Parent)
 	if err != nil {
-		return polled, fmt.Errorf("folder: status %s: %w", at.Path, err)
+		return polled, snap, fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
 	place.Branch = snap.Branch
 	polled = r.pollOf(at.Path, snap.Branch)
 	threads, err := r.threadsOf(at, listed)
 	if err != nil {
-		return polled, err
+		return polled, snap, err
 	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
@@ -121,9 +146,9 @@ func (r Refresher) decorate(
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
-		return polled, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
+		return polled, snap, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return polled, r.announce(at)
+	return polled, snap, r.announce(at)
 }
 
 func (r Refresher) announce(at refresh.Target) error {
@@ -137,7 +162,10 @@ func (r Refresher) announce(at refresh.Target) error {
 	return nil
 }
 
-func (r Refresher) sync(at refresh.Target) error {
+func (r Refresher) sync(
+	at refresh.Target,
+	snap porcelain.Snapshot,
+) error {
 	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
@@ -146,6 +174,15 @@ func (r Refresher) sync(at refresh.Target) error {
 		Root:     at.Path,
 		Kind:     listing.KindWorktree,
 		BadgeKey: domainowner.RepoKey(at.Owner.Root),
+	}
+	for _, entry := range snap.Entries {
+		switch entry.Kind {
+		case porcelain.KindIgnored:
+			checkout.IgnoredEntries = append(checkout.IgnoredEntries, entry.Path)
+		case porcelain.KindUntracked:
+			checkout.UntrackedEntries = append(checkout.UntrackedEntries, entry.Path)
+		case porcelain.KindModified, porcelain.KindAdded, porcelain.KindDeleted, porcelain.KindRenamed:
+		}
 	}
 	if at.Owner.Kind == domainowner.KindRepo {
 		checkout.Kind = listing.KindRepo
@@ -309,11 +346,15 @@ func find(
 
 func entriesOf(snap porcelain.Snapshot) (entries []mark.Entry) {
 	entries = make([]mark.Entry, 0, len(snap.Entries))
+	conflicted := make(map[string]bool, len(snap.Conflicts))
+	for _, path := range snap.Conflicts {
+		conflicted[path] = true
+	}
 	for _, entry := range snap.Entries {
 		entries = append(entries, mark.Entry{
 			Path:       entry.Path,
 			Kind:       mark.Kind(entry.Kind),
-			Conflicted: slices.Contains(snap.Conflicts, entry.Path),
+			Conflicted: conflicted[entry.Path],
 		})
 	}
 	return entries

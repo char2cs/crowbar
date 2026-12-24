@@ -1,7 +1,7 @@
 package refresh
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
 )
@@ -11,7 +11,7 @@ type Refresh struct {
 	Lister      repo.Lister
 	Statuses    Statuses
 	Decorations Decorations
-	Ignores     exclusion.Ignores
+	Ignores     ignore.Syncer
 	Locks       Presenter
 	Threads     repo.Threads
 	Pulls       Pulls

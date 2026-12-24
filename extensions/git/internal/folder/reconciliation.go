@@ -70,7 +70,7 @@ func (s *reconciliation) reconcileRepo(
 		return fmt.Errorf("folder: worktrees %s: %w", root, err)
 	}
 	s.deps.Rows.OfferListed(space, marked, worktrees)
-	failures := []error{s.pushIgnores(space, member)}
+	var failures []error
 	for _, m := range tree {
 		failures = append(failures, s.reconcileMember(space, m, worktrees))
 	}
@@ -92,7 +92,7 @@ func (s *reconciliation) reconcileMember(
 	}
 	restyled, styleErr := s.restyle(space, m, worktrees)
 	s.deps.Rows.OfferListed(space, restyled, worktrees)
-	return errors.Join(styleErr, s.pushIgnores(space, m))
+	return styleErr
 }
 
 func unlessDenied(err error) error {
@@ -211,9 +211,9 @@ func (s *reconciliation) Refresh(
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
-	placed, failures := s.refreshPlaced(space, targets)
+	refreshed, failures := s.refreshRows(space, targets)
 	current := members
-	if len(placed) > 0 {
+	if len(refreshed) > 0 {
 		if current, err = s.members(space); err != nil {
 			return errors.Join(append(failures, err)...)
 		}
@@ -228,22 +228,23 @@ func (s *reconciliation) Refresh(
 	return errors.Join(failures...)
 }
 
-func (s *reconciliation) refreshPlaced(
+func (s *reconciliation) refreshRows(
 	space string,
 	targets []folderowner.Member,
 ) (
-	placed []store.Entry,
+	refreshed []store.Entry,
 	failures []error,
 ) {
 	for _, target := range targets {
-		if _, found := pathOf(target); found {
-			placed = append(placed, target.Entry)
+		_, placed := pathOf(target)
+		if placed || target.Owner.Kind == folderowner.KindPlaceholder {
+			refreshed = append(refreshed, target.Entry)
 		}
 	}
-	if len(placed) == 0 {
+	if len(refreshed) == 0 {
 		return nil, nil
 	}
-	return placed, []error{s.deps.Refresher.Refresh(space, placed...)}
+	return refreshed, []error{s.deps.Refresher.Refresh(space, refreshed...)}
 }
 
 func (s *reconciliation) show(
@@ -361,40 +362,4 @@ func (s *reconciliation) attempt(
 		return current, fmt.Errorf("folder: upsert %s: %w", next.Key, err)
 	}
 	return applied, nil
-}
-
-func (s *reconciliation) pushIgnores(
-	space string,
-	m folderowner.Member,
-) error {
-	root, found := pathOf(m)
-	if !found || m.Owner.Kind == folderowner.KindPlaceholder {
-		return nil
-	}
-	patterns, err := s.patternsOf(m, root)
-	if err != nil {
-		return fmt.Errorf("folder: ignore files %s: %w", root, err)
-	}
-	err = s.deps.Patterns.SetIgnorePatterns(space, m.Spec.Key, patterns)
-	var refused failure.RefusedError
-	if errors.As(err, &refused) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("folder: ignore patterns %s: %w", m.Spec.Key, err)
-	}
-	return nil
-}
-
-func (s *reconciliation) patternsOf(
-	m folderowner.Member,
-	root string,
-) (
-	patterns []string,
-	err error,
-) {
-	if m.Owner.Kind == folderowner.KindRepo {
-		return repo.CollectRepo(s.deps.Files, root)
-	}
-	return repo.CollectCheckout(s.deps.Files, root)
 }
