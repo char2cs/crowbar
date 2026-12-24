@@ -1,5 +1,5 @@
-WORKING running checks (lead notes up to 18:56 followed)
-2026-12-24 18:55 UTC
+WORKING rust tests, go tests, panes coverage (lead notes up to 19:02 followed)
+2026-12-24 19:00 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 
@@ -21,6 +21,9 @@ BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 | extension golangci-lint | pass (5 findings, all in ui/node_modules/flatted) | | |
 | go build+vet noEmbed, noEmbed,testhooks | pass | | |
 | rabbyte unit tests | pass | | |
+| cargo clippy (linux, all features) | pass | | 1715s |
+| clippy platform for aarch64-apple-darwin, all targets, appkit-probe | pass (type check only) | | 205s |
+| go build+vet noEmbed,roundtrip | pass | | |
 | everything else | running or not run yet | | |
 
 | what | cause | join or one side | fix commit | state |
@@ -31,3 +34,4 @@ BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 | panes test: agent-chat-pane "clears the reviving signpost" | not examined yet; machine was heavily loaded | unknown | | to examine |
 | check-standards: nogit, legacyhome/records.go RepoID | field name from HX | one side (HX) | see branch tip | fixed |
 | check-standards: nogit findings under app/panes/src | assigned to unit WB (lead 18:40) | | | not touched |
+| rabbyte folders: platform/tests (checked alone) | one test file in tests/ | one side (base) | see branch tip | fixed: tests/macos.rs + autotests=false; MUST be compiled and run on a Mac. The lead-suggested tests/platform/ layout fails check-rust-rules [test-orphan] |
