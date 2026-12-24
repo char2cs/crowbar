@@ -1,5 +1,5 @@
-WORKING final checks on d6b9d9982a: flows-pr 3 of 3 green, race + coverage running (result ~23:06)
-2026-12-24T22:37:15Z
+WORKING final checks on d6b9d9982a: flows-pr 3 of 3 green, coverage running (793 packages ok, 0 failed)
+2026-12-24T22:56:39Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
