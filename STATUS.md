@@ -1,10 +1,11 @@
-WORKING final checks on d6b9d9982a: flows-pr run 1 of 3
-2026-12-24T22:22:47Z
+WORKING final checks on d6b9d9982a: flows run 1 of 3 green, run 2 running
+2026-12-24T22:28:59Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
 | stage | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|---|
+| 2 | flows-pr run 1, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 272 s |
 
 ## Earlier (rehearsals and findings)
 
