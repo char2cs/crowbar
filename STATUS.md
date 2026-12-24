@@ -1,5 +1,5 @@
-WORKING fault 6 (lead answer received)
-2026-12-24 18:40 UTC
+WORKING fault 8
+2026-12-24 18:43 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ WORKING fault 6 (lead answer received)
 | 3 | user drops went through the placement that keeps a thread parent | 752e83d70 | place put_test, mover apply_test | done |
 | 4 | FolderCall took only the space id | d7e4b0bcc | folder_retrier, folder_renamer, rule_call tests | done |
 | 5 | row retry refused what the thread flow owns; a path-less owner write was refused on a folder holding threads | e6e574274 f85575fc2  | resumer_test, upsert_test | done; chat-retry path symptom not reproduced with the real git extension |
-| 6 | Detach readies the folder but nothing tells the thread flow | | | QUESTION: after Detach, should the failed thread start by itself (develop's detach ends in a retry of the setup) or only drop the failure? |
+| 6 | nothing told the thread flow that its folder setup recovered; delete only cancelled open operations | 1c561b07e | reprovision, fail, tracking thread tests | done as the lead answered; not run against the real git extension yet |
 | 7 | an exit before the turn began only settled the prompt, leaving nothing on screen | 796869987 | ledger command_test | done |
 | 8 | | | | open |
 | 9 | | | | open |
