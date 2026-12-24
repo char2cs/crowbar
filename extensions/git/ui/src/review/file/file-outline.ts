@@ -6,4 +6,6 @@ export interface FileOutline {
   hunks: HunkShape[]
   isPartial: boolean
   isBinary: boolean
+  oldMode?: string
+  newMode?: string
 }

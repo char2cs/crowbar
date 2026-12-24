@@ -69,6 +69,15 @@ describe('buildPlaceholderFileDiff', () => {
     { oldStart: 20, oldLines: 2, newStart: 22, newLines: 2 },
   ]
 
+  it('keeps both modes of a file whose mode changed', () => {
+    const diff = buildPlaceholderFileDiff(
+      file('run.sh'),
+      outline('run.sh', { oldMode: '100644', newMode: '100755' }),
+    )
+
+    expect([diff.prevMode, diff.mode]).toEqual(['100644', '100755'])
+  })
+
   it('lays one hunk per outline shape with the collapsed gap before it', () => {
     const diff = buildPlaceholderFileDiff(
       file('a.ts', { additions: 4, deletions: 2 }),
