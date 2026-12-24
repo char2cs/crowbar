@@ -14,8 +14,7 @@ pub(crate) fn focused_group(tab: &Tab) -> Option<&PaneGroup> {
 
 pub(crate) fn ide_focused(tab: &Tab) -> bool {
     let focused = tab.focused().and_then(|pane| tab.pane(pane));
-    let in_a_tab = focused.is_some_and(|pane| PaneStanding::of(&pane.type_id) == PaneStanding::Ide);
-    in_a_tab || focused_group(tab).is_some_and(PaneGroup::shows_ide_menu)
+    focused.is_some_and(|pane| PaneStanding::of(&pane.type_id) == PaneStanding::Ide)
 }
 
 pub(crate) fn close_command(
