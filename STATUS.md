@@ -1,5 +1,5 @@
-WORKING final checks on e024164bf
-2026-12-24T18:25:34Z
+WORKING final checks on bd9e91c3a (flows, gates, app journeys)
+2026-12-24T18:26:15Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -28,3 +28,4 @@ WORKING final checks on e024164bf
 | 23 | - | make -C extensions/git verify stops at test-lists: internal/diff/untracked is in no list | base failure | open, extensions/git/Makefile and internal/diff |
 | HX12 | S2 | after an upgrade, never-locked branches get lock entries | a lock record is written only by Lock, Unlock, a strategy change or a protected (badged) row; what every unlocked row does get is the move rule in the constraints API, by design | not changed: need the exact call HX saw |
 | HX15 | S3 | a moved or deleted repository logs an error and a warning every minute | git was run in the missing folder; and (from fault 1) its worktrees could not be removed any more | fixed b0549ffa9, seen quiet in the app |
+| 24 | S3 | a failed merge or commit shows the raw internal chain on its operation | integrate/run passes the whole error | open, extensions/git/internal/integrate (run.go) |
