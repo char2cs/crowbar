@@ -45,6 +45,10 @@ impl ConnectionNotice {
         }
     }
 
+    pub(crate) fn sees_a_connection(&self) -> bool {
+        self.followed == Some(BackendStatus::Connected)
+    }
+
     pub(crate) fn warn(&mut self) -> (ToastContent, ToastLifetime) {
         self.warned = Warned::Yes;
         let warning = ToastContent::new(ToastKind::Warning, RECONNECTING).titled(UNAVAILABLE);
@@ -144,6 +148,18 @@ mod tests {
                 "{statuses:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_connection_is_seen_only_while_the_last_status_followed_is_connected() {
+        use BackendStatus::{Connected, Disconnected};
+        let mut notice = ConnectionNotice::default();
+        let mut seen = vec![notice.sees_a_connection()];
+        for status in [Disconnected, Connected, Disconnected] {
+            step(&mut notice, &status);
+            seen.push(notice.sees_a_connection());
+        }
+        assert_eq!(seen, [false, false, true, false]);
     }
 
     #[test]

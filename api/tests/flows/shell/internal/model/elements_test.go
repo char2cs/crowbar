@@ -65,6 +65,15 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 			},
 		},
 		{
+			name:  "a backend the app has connected to",
+			state: model.State{Screen: "workbench", Theme: "dark", Backend: "connected"},
+			want: []observe.Element{
+				{ID: "screen", Text: "workbench", States: []string{}},
+				{ID: "theme", Text: "dark", States: []string{}},
+				{ID: "backend", Text: "connected", States: []string{}},
+			},
+		},
+		{
 			name:  "failed spaces",
 			state: model.State{Screen: "spaces-failed", Theme: "light"},
 			want: []observe.Element{

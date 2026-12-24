@@ -21,6 +21,7 @@ impl ShellView {
     ) -> crate::system::automation::Sources<'_> {
         crate::system::automation::Sources {
             state: &self.state,
+            connection: &self.backend.connection,
             data: &self.data,
             sidebar: &self.sidebar,
             tabs: &self.tabs,

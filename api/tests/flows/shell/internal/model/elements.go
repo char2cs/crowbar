@@ -10,6 +10,7 @@ import (
 
 const (
 	idScreen          = "screen"
+	idBackend         = "backend"
 	idTheme           = "theme"
 	idModal           = "modal"
 	idPopover         = "popover"
@@ -24,6 +25,9 @@ const (
 
 func (s State) Listing() (elements []observe.Element) {
 	elements = append(elements, element(idScreen, s.Screen, nil), element(idTheme, s.Theme, nil))
+	if s.Backend != "" {
+		elements = append(elements, element(idBackend, s.Backend, nil))
+	}
 	for _, host := range s.Hosts {
 		elements = append(elements, element(prefixHost+host.Name, host.State, nil))
 	}

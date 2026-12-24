@@ -6,6 +6,7 @@ given:
   - engine: {owner: app}
 when:
   - shell-wait: {id: screen, text: workbench, deadline: 30s}
+  - shell-wait: {id: backend, text: connected, deadline: 30s}
   - fault: {kind: kill9}
   - clock.advance: 30s
 then:
