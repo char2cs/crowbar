@@ -201,10 +201,6 @@ func (s *Session) ProfileID() string {
 	return s.profileID
 }
 
-func (s *Session) IsCommand() bool {
-	return s.command
-}
-
 func (s *Session) IsIdle() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

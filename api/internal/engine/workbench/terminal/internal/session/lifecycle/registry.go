@@ -84,20 +84,6 @@ func (r *Registry) IDsOf(
 	return slices.Collect(maps.Keys(r.byOwner[key]))
 }
 
-func (r *Registry) ThreadEntries(
-	threadID string,
-) []*entry.Entry {
-	if threadID == "" {
-		return nil
-	}
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	return slices.DeleteFunc(
-		slices.Collect(maps.Values(r.byOwner[threadID])),
-		func(ent *entry.Entry) bool { return ent.Owner.ThreadID != threadID },
-	)
-}
-
 func (r *Registry) FolderSessions(
 	folderID string,
 ) (
