@@ -106,6 +106,20 @@ impl ShellView {
             .map_or(store::Follower::MAIN, |pip| pip.follower)
     }
 
+    pub(crate) fn space_of_seat(
+        &self,
+        seat: Seat,
+    ) -> String {
+        let shown = self.state.showing_in(seat);
+        let space = shown
+            .map(layout::Tab::space)
+            .filter(|space| !space.is_empty());
+        let named = space.map(str::to_owned);
+        named
+            .or_else(|| self.data.active_project())
+            .unwrap_or_default()
+    }
+
     pub(crate) fn layout_holding(
         &self,
         pane: &PaneId,

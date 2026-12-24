@@ -66,14 +66,7 @@ impl ShellView {
         if !held.is_empty() {
             return held.to_owned();
         }
-        let shown = self.state.showing_in(self.seat_of_pane(pane));
-        let space = shown
-            .map(layout::Tab::space)
-            .filter(|space| !space.is_empty());
-        let named = space.map(str::to_owned);
-        named
-            .or_else(|| self.data.active_project())
-            .unwrap_or_default()
+        self.space_of_seat(self.seat_of_pane(pane))
     }
 
     pub(crate) fn serve_extension_outcome(

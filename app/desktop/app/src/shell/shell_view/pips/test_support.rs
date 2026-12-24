@@ -1,9 +1,14 @@
+use std::sync::Arc;
+
+use daemonapi::FakeDaemon;
 use gpui::{Context, Entity, TestAppContext, VisualTestContext, Window};
 use layout::{Tab, TabId};
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::test_support::{Opened, PLACED, open_started_shell};
-use crate::system::test_support::open_chat;
+use crate::shell::shell_view::test_support::{
+    Opened, PLACED, SPACE, open_shell_to, open_started_shell, tab_of as tab_showing,
+};
+use crate::system::test_support::{local, open_chat};
 
 pub(crate) const FLOATING: webview::ParentWindow = webview::ParentWindow::X11(10);
 pub(crate) const MAIN: webview::ParentWindow = webview::ParentWindow::X11(9);
@@ -101,4 +106,72 @@ pub(crate) fn floating_count(opened: &Opened) -> usize {
     opened.shell.read_with(&opened.window, |shell, _| {
         shell.state.layout().floating().count()
     })
+}
+
+const RUNNING: &str = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+pub(crate) struct Popped {
+    pub(crate) opened: Opened,
+    pub(crate) pip: VisualTestContext,
+    pub(crate) daemon: Arc<FakeDaemon>,
+}
+
+pub(crate) fn popped(
+    cx: &mut TestAppContext,
+    contributed: &str,
+) -> Popped {
+    let daemon = FakeDaemon::shared();
+    daemon.ok("GET", "/v1/extensions/contributions", contributed);
+    daemon.ok("GET", "/v1/permissions", "[]");
+    daemon.ok("GET", "/v1/settings", "[]");
+    daemon.ok("GET", "/v1/extensions", RUNNING);
+    let (mut opened, extensions) = open_shell_to(cx, &daemon);
+    let followed = extensions.on(&local());
+    opened
+        .streams
+        .block_on(followed.connect())
+        .expect("connected");
+    opened.shell.update(&mut opened.window, |shell, cx| {
+        shell.data.list_projects(&[SPACE]);
+        shell.data.list_chat((SPACE, "t1"), "t1");
+        shell.data.list_chat((SPACE, "t2"), "t2");
+        shell.data.sync_projects();
+        shell.on_data_changed(cx);
+        open_chat(&mut shell.state, "t2");
+        shell.refresh(cx);
+    });
+    opened.window.run_until_parked();
+    let floated = tab_showing(&mut opened, "t2");
+    let pip = float(&mut opened, floated);
+    Popped {
+        opened,
+        pip,
+        daemon,
+    }
+}
+
+impl Popped {
+    pub(crate) fn use_window(&mut self) {
+        self.pip.update(|window, _| window.activate_window());
+        self.pip.run_until_parked();
+    }
+
+    pub(crate) fn use_main_window(&mut self) {
+        self.opened
+            .window
+            .update(|window, _| window.activate_window());
+        self.opened.window.run_until_parked();
+    }
+
+    pub(crate) fn drive(&mut self) {
+        let sent = self.opened.streams.spawn(async {});
+        self.opened.streams.block_on(sent).expect("driven");
+        self.opened.window.run_until_parked();
+    }
+
+    pub(crate) fn posted(&self) -> Vec<serde_json::Value> {
+        let seen = self.daemon.seen().into_iter();
+        let posts = seen.filter(|seen| seen.method == "POST");
+        posts.filter_map(|seen| seen.body).collect()
+    }
 }
