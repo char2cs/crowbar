@@ -1,5 +1,5 @@
-WORKING round 2, item 2 (discard toast); item 1 is pushed, ready for the build
-2026-12-24T19:58Z
+WORKING round 2; F1 to F4 and the header marks are pushed, ready for tonight's build; now the rename-during-save check, then items 2 to 8
+2026-12-24T20:09Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -48,4 +48,8 @@ Also open:
 | item | cause | fix commit | failing test | state |
 |---|---|---|---|---|
 | 1 header marks | every mark was built each frame | b991a6edd | space_marks.rs: builds only in view (500), only whole marks show, name stays whole; store: read only as far as asked (restored) | done |
+| F1 discarded text came back | discard left the pane dirty, the quit flush wrote it again | 6ac7d222d | answering.rs discarding_on_the_way_out, now ends with App::shutdown (seen failing) | done |
+| F2 rename onto an open unsaved file | the draft landed on the other file's key | 9b7904327 | retargeting.rs ..._onto_one_open... (seen failing) | done: the tab keeps the old path and says so |
+| F3 draft write fails on rename | the pane moved anyway | 9b7904327 | retargeting.rs ..._cannot_be_written... (seen failing) | done |
+| F4 autosave of a deleted file | reported as unreadable text at every pause | 9e0b30a74 | disk.rs autosaving_a_deleted_file... (seen failing) | done: named missing once |
 | 2 to 8 | - | - | - | in work |
