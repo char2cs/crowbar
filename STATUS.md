@@ -1,5 +1,5 @@
 WORKING testing faults 1, 3, 5 together on the merge with ext-join; fault 6 in a second worktree
-2026-12-24 21:07 UTC
+2026-12-24 21:08 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
