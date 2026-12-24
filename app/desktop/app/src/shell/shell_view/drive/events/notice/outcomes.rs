@@ -37,6 +37,10 @@ impl ShellView {
         pane: PaneId,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.spared_pane(cx).as_ref() == Some(&pane) {
+            self.state.keyboard.yield_to_pane();
+            return self.sync(cx);
+        }
         if self.state.host().is_panel(&pane) {
             self.state.keyboard.give_to_panel(pane);
             return self.sync(cx);
@@ -230,8 +234,8 @@ mod tests {
     use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
-        Opened, PLACED, open_panel, open_started_shell, own_keyboard_by_page, register_chat,
-        view_of,
+        Opened, PLACED, in_modal, open_panel, open_started_shell, own_keyboard_by_page,
+        register_chat, view_of,
     };
     use crate::shell::shell_view::test_support::{SPACE, listed, tell_shell};
     use crate::shell::shell_view::test_support::{keys_after, panes_of};
@@ -500,6 +504,7 @@ mod tests {
         SearchKey,
         NewThreadModal,
         NewThreadDismissed,
+        InTheModal,
         ChatsMode,
         SidebarHidden,
     }
@@ -549,6 +554,16 @@ mod tests {
         (
             "lent to the new-thread modal",
             &[Step::Panel, Step::NewThreadModal, Step::NewThreadDismissed],
+            Holder::Panel,
+        ),
+        (
+            "back after a press inside the modal",
+            &[
+                Step::Panel,
+                Step::NewThreadModal,
+                Step::InTheModal,
+                Step::NewThreadDismissed,
+            ],
             Holder::Panel,
         ),
         (
@@ -624,6 +639,10 @@ mod tests {
         match step {
             Step::Panel => press(desk, &panel),
             Step::Chat => press(desk, &chat),
+            Step::InTheModal => {
+                let modal = in_modal(&desk.opened).expect("a modal");
+                press(desk, &modal);
+            },
             Step::PanelOpensFile => {
                 let frame = PaneFrame::Open(PaneOpen {
                     type_id: PaneTypeId::new(EDITOR).unwrap(),

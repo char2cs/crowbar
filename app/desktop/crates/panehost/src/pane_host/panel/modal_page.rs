@@ -28,7 +28,7 @@ impl ModalPage {
             title: self.modal.clone(),
             entry: self.entry.clone(),
             kind: PaneKind::Web,
-            lifecycle: PaneLifecycle::Parkable,
+            lifecycle: PaneLifecycle::DestroyOnHide,
             multiplicity: Multiplicity::Single,
             surface: Some(Surface::View),
         })
@@ -78,10 +78,11 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
+    use protocol::Lifecycle;
     use webview::Call;
 
     use super::*;
-    use crate::test_support::{fixture, last_lifecycle, register};
+    use crate::test_support::{Fixture, fixture, last_lifecycle, lifecycle_events, register};
 
     fn page(params: &[(&str, &str)]) -> ModalPage {
         ModalPage {
@@ -111,6 +112,38 @@ mod tests {
         register(&mut f, "modal:git.discard", "ext.git.discard");
         let (_, params) = last_lifecycle(&f.mock).unwrap();
         assert_eq!(params.get("folderId"), Some("f1"));
+    }
+
+    fn opened(
+        f: &mut Fixture,
+        folder: &str,
+    ) {
+        f.sync_modal(page(&[("folderId", folder)]));
+        register(f, "modal:git.discard", "ext.git.discard");
+    }
+
+    fn navigations(f: &Fixture) -> usize {
+        let calls = f.mock.calls().into_iter();
+        let created = calls.filter(|call| matches!(call, Call::Navigate { .. }));
+        created.count()
+    }
+
+    #[test]
+    fn a_closed_dialog_keeps_no_page_and_the_next_one_starts_from_nothing() {
+        let mut f = fixture();
+        opened(&mut f, "a");
+        f.sync_panel(None);
+        assert_eq!(f.host.web_view_count(), 0, "destroyed, not kept warm");
+        assert!(!f.host.is_panel(&PaneId::new("modal:git.discard").unwrap()));
+        assert_eq!(last_lifecycle(&f.mock).unwrap().0, Lifecycle::Destroy);
+        opened(&mut f, "b");
+        let (event, params) = last_lifecycle(&f.mock).unwrap();
+        assert_eq!(event, Lifecycle::Mount);
+        assert_eq!(params.get("folderId"), Some("b"));
+        assert_eq!(navigations(&f), 2, "a new page");
+        let mounts = lifecycle_events(&f.mock).into_iter();
+        let mounts = mounts.filter(|event| *event == Lifecycle::Mount);
+        assert_eq!(mounts.count(), 2);
     }
 
     #[test]

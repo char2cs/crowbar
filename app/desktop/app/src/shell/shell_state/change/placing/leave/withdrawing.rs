@@ -16,6 +16,14 @@ impl ShellState {
         self.settle();
     }
 
+    pub(crate) fn forget_page(
+        &mut self,
+        page: &PaneId,
+    ) {
+        self.titles.retain(|pane| pane != page);
+        self.clear_dirty(page);
+    }
+
     pub(crate) fn settle(&mut self) {
         let layout = self.history.layout();
         self.titles.retain(|pane| layout.pane(pane).is_some());

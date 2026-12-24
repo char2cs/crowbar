@@ -33,7 +33,7 @@ impl PaneHost {
             PaneLifecycle::DestroyOnHide => {
                 let sent = self.send_lifecycle(pane, Lifecycle::Destroy, layout);
                 let released = self.release_slot(pane);
-                self.discard_state(pane, events);
+                self.end(pane, events);
                 released.and(sent)
             },
         }
@@ -60,6 +60,18 @@ impl PaneHost {
             Some(slot) => Ok(slot.handle.set_visibility(Visibility::Hidden)?),
             None => Ok(()),
         }
+    }
+
+    fn end(
+        &mut self,
+        pane: &PaneId,
+        events: &mut Vec<HostEvent>,
+    ) {
+        if self.panels.remove(pane).is_some() {
+            self.panes.remove(pane);
+            return;
+        }
+        self.discard_state(pane, events);
     }
 
     pub(crate) fn discard_state(

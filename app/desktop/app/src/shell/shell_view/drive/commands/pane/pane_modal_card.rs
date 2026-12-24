@@ -118,6 +118,9 @@ impl ShellView {
         self.cancel_modal_run(cancelled, cx);
         let back = modal.read(cx).back().unwrap_or_else(|| self.focus.clone());
         window.focus(&back, cx);
+        if modal.read(cx).hosts_a_page() {
+            self.state.forget_page(modal.read(cx).pane());
+        }
         self.state.give_keyboard_to_pane();
         self.refresh(cx);
     }
