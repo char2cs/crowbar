@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
@@ -103,4 +104,129 @@ func TestArrange_LeavesNoRowInALoopOfParents(t *testing.T) {
 	parents, _ := placedAt(facts)
 
 	assert.Equal(t, []string{"", "", "", ""}, []string{parents["shelf"], parents["filed"], parents["one"], parents["two"]})
+}
+
+func TestArrange_PutsAChatUnderADeletedBranchInTheDefaultCheckout(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+			{ID: "gone", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusDeleted},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Chats: []tree.Chat{{ID: "thread", Placement: tree.Placement{ParentID: "gone"}}},
+	}, nil)
+
+	assert.Equal(t, "main", facts.Chats[0].Workspace)
+}
+
+func TestArrange_SeesNoLoopThroughTheRootOfARepository(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home", ProjectID: "p", Kind: legacy.KindHome}},
+		Repos:      []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders:    []tree.Folder{{ID: "f", RepositoryID: "repo"}},
+		Nodes:      []tree.Node{{ID: "repo", ParentID: "athome"}, {ID: "f", ParentID: "repo"}},
+		Chats: []tree.Chat{
+			{ID: "athome", Workspace: "home", Placement: tree.Placement{ParentID: "filed"}},
+			{ID: "filed", Placement: tree.Placement{ParentID: "f"}},
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "f", parents["filed"])
+}
+
+func TestArrange_TakesTheSameDefaultCheckoutEveryTime(t *testing.T) {
+	t.Parallel()
+	for range 64 {
+		facts := arrange(snapshot.Home{
+			Workspaces: []legacy.Workspace{
+				{ID: "second", ProjectID: "b", RepositoryID: "repo", IsDefault: true},
+				{ID: "first", ProjectID: "a", RepositoryID: "repo", IsDefault: true},
+			},
+			Repos: []legacy.Repository{{ID: "repo", ProjectID: "a"}},
+			Chats: []tree.Chat{{ID: "thread", Placement: tree.Placement{ParentID: "repo"}}},
+		}, nil)
+
+		require.Equal(t, "first", facts.Chats[0].Workspace)
+	}
+}
+
+func TestArrange_KeepsAChatOnTheRepositoryRowWhenThereIsNoCheckoutToGive(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Chats: []tree.Chat{{ID: "thread", Placement: tree.Placement{ParentID: "repo"}}},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "repo", parents["thread"])
+}
+
+func TestArrange_GivesAChatWithNoCheckoutTheOneItsSidebarRowRunsIn(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+			{ID: "gone", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusDeleted},
+		},
+		Repos:   []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders: []tree.Folder{{ID: "f", RepositoryID: "repo"}},
+		Nodes:   []tree.Node{{ID: "f", ParentID: "repo"}},
+		Chats: []tree.Chat{
+			{ID: "filed", Placement: tree.Placement{ParentID: "f"}},
+			{ID: "orphan", Placement: tree.Placement{ParentID: "gone"}},
+			{ID: "under", Workspace: "main", Placement: tree.Placement{ParentID: "orphan"}},
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, []string{"main", "main"}, []string{facts.Chats[0].Workspace, facts.Chats[1].Workspace})
+	assert.Equal(t, []string{"f", "orphan"}, []string{parents["filed"], parents["under"]})
+}
+
+func TestArrange_ReadsPastAnAdoptedHomeThreadAboveARepositoryFolder(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "home", ProjectID: "p", Kind: legacy.KindHome},
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+		},
+		Repos:   []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders: []tree.Folder{{ID: "f", RepositoryID: "repo"}},
+		Nodes:   []tree.Node{{ID: "f", ParentID: "adopted"}},
+		Chats: []tree.Chat{
+			{ID: "adopted", Workspace: "home"},
+			{ID: "filed", Placement: tree.Placement{ParentID: "f"}},
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "main", facts.Chats[1].Workspace)
+	assert.Equal(t, "f", parents["filed"])
+}
+
+func TestArrange_SeesNoLoopThroughADeletedBranch(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+			{ID: "gone", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusDeleted},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "gone", ParentID: "under"}},
+		Chats: []tree.Chat{
+			{ID: "orphan", Placement: tree.Placement{ParentID: "gone"}},
+			{ID: "under", Workspace: "main", Placement: tree.Placement{ParentID: "orphan"}},
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "orphan", parents["under"])
 }

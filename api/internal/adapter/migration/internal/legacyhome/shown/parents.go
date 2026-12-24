@@ -1,6 +1,7 @@
 package shown
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -14,10 +15,52 @@ func (s sidebar) placeWorkspaces() {
 			places[id] = s.workspacePlace(id)
 		}
 	}
+	s.rootLoops(places)
 	for id, place := range places {
 		s.nodes[id].ParentID, s.nodes[id].Order = place.ParentID, place.Order
-		s.hang(id, place.ParentID)
+		s.listAfterThread(id, place.ParentID)
 	}
+}
+
+func (s sidebar) rootLoops(
+	places map[string]tree.Placement,
+) {
+	looped := []string{}
+	for id := range places {
+		if s.returns(id, places) {
+			looped = append(looped, id)
+		}
+	}
+	for _, id := range looped {
+		places[id] = tree.Placement{ParentID: s.workspaces[id].RepositoryID, Order: places[id].Order}
+	}
+}
+
+func (s sidebar) returns(
+	id string,
+	places map[string]tree.Placement,
+) bool {
+	seen := []string{}
+	for at := places[id].ParentID; at != "" && !slices.Contains(seen, at); at = s.placedUnder(at, places) {
+		if at == id {
+			return true
+		}
+		seen = append(seen, at)
+	}
+	return false
+}
+
+func (s sidebar) placedUnder(
+	id string,
+	places map[string]tree.Placement,
+) string {
+	if place, moved := places[id]; moved {
+		return place.ParentID
+	}
+	if owned, owns := s.owned[id]; owns {
+		return owned
+	}
+	return s.parentOf(id)
 }
 
 func (s sidebar) workspacePlace(
@@ -37,7 +80,7 @@ func (s sidebar) workspacePlace(
 		return place
 	}
 	inside := folder != id && s.holds(w.RepositoryID, folder)
-	if inside && s.keepsChain(w, fork, place.ParentID) {
+	if inside && s.keepsChain(w, fork, cmp.Or(rootedAt(fork, folder), place.ParentID)) {
 		place.ParentID = folder
 		return place
 	}
@@ -53,11 +96,36 @@ func (s sidebar) keepsChain(
 	fork string,
 	filed string,
 ) bool {
-	anchor := s.anchor(w.RepositoryID, filed)
+	anchor := s.nearestWorktreeAbove(w.RepositoryID, filed)
 	if fork == "" {
-		return anchor != w.ID
+		return !s.forksFrom(anchor, w)
 	}
 	return anchor == fork
+}
+
+func rootedAt(
+	fork string,
+	folder string,
+) string {
+	if fork == "" {
+		return folder
+	}
+	return ""
+}
+
+func (s sidebar) forksFrom(
+	id string,
+	source legacy.Workspace,
+) bool {
+	seen := []string{}
+	for id != "" && !slices.Contains(seen, id) {
+		if id == source.ID {
+			return true
+		}
+		seen = append(seen, id)
+		id = s.forkOf(s.workspaces[id])
+	}
+	return false
 }
 
 func (s sidebar) filedAt(
@@ -106,8 +174,8 @@ func (s sidebar) foldFolders() {
 			continue
 		}
 		if _, chat := s.chats[n.ParentID]; chat {
-			held[id] = s.container(n.ParentID)
-			s.hang(id, n.ParentID)
+			held[id] = s.firstNonThreadAbove(n.ParentID)
+			s.listAfterThread(id, n.ParentID)
 		}
 	}
 	for id, parent := range held {
@@ -138,7 +206,7 @@ func (s sidebar) heldRows() (
 	return ids
 }
 
-func (s sidebar) hang(
+func (s sidebar) listAfterThread(
 	row string,
 	thread string,
 ) {
@@ -154,5 +222,5 @@ func (s sidebar) hang(
 		}
 		thread = above
 	}
-	s.hung[row] = thread
+	s.listedAfter[row] = thread
 }
