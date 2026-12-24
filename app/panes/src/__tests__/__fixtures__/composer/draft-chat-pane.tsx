@@ -52,7 +52,8 @@ export function pane({
   )
 }
 
-export const box = () => screen.getByRole('textbox', { name: 'New thread' })
+export const box = () =>
+  document.querySelector<HTMLElement>('[contenteditable][aria-label="New thread"]')!
 export const start = () => screen.getByRole('button', { name: 'Start thread' })
 export const choose = (...files: File[]) =>
   fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })

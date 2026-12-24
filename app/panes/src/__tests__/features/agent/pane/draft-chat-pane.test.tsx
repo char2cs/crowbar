@@ -465,9 +465,10 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     await type('and again')
     await pressSend()
-    expect(await pressSend(pipKeys)).toBe(false)
+    await pressSend(pipKeys)
     expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
+    expect(box().getAttribute('contenteditable')).toBe('false')
     expect(boxText()).toBe('# fix the bug\n\nand again')
 
     await create.finish()
