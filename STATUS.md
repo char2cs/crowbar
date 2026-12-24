@@ -1,5 +1,5 @@
 WORKING lead items A (open tabs follow renames) and B (drafts flushed on quit and close)
-2026-12-24T19:19Z
+2026-12-24T19:22Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
