@@ -1,5 +1,5 @@
-FINISHED 24ff51f1075f114c4de390efbfc72025e1c89bec
-2026-12-24T21:59:12Z
+FINISHED 1af0606e69ca0cc4dc78d0d8a3a5f20775446448
+2026-12-24T22:03:15Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -98,4 +98,5 @@ Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
 | 4 blank phone IDE screen | S2 | covered pane re-claimed the editor as showing | 24ff51f10 | pane-container | fixed; proven in jsdom, not in a live browser |
 
 On 24ff51f10: tsc, prettier, knip, budget clean; panes, layout, entities, routes tests 129 files, 1118 passed. check-standards on it: nothing of this unit's (MD rules, two app/desktop rust files, 7-file folders). NOT run on it: full coverage, lint:doctor, eslint over everything (changed files only).
+21:57 note: lint:doctor had 2 warnings (filter/map chains in space-tree), fixed; on the join it lint:doctor no issues, knip clean, boot 567690 of 570000, tsc and sidebar tests (42) pass; check-ts-rules only MD markdown findings. Full coverage not run.
 Waiting for COMMIT.
