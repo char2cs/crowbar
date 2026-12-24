@@ -1,5 +1,5 @@
-WORKING final checks on d6b9d9982a: flows 3/3 green, coverage 92.72 % green, Go jobs running
-2026-12-24T23:04:21Z
+WORKING d6b9d9982a: flows 3/3, coverage 92.72 %, go-checks, migration green; extension-git and lint running
+2026-12-24T23:12:07Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -9,6 +9,9 @@ WORKING final checks on d6b9d9982a: flows 3/3 green, coverage 92.72 % green, Go 
 | 2 | flows-pr run 2, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 243 s |
 | 2 | flows-pr run 3, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 244 s |
 | 2 | Race-detected unit tests (3 shards) + merged coverage **92.72 %** (61153/65951 statements, floor 92 %) | d6b9d9982a | 1207 packages | 0 | 200 packages without tests | 1641 s |
+| 2 | deadcode | d6b9d9982a | clean, 0 baselined | 0 | 0 | 8 s |
+| 2 | go-checks: test names, vet, build + arm64 | d6b9d9982a | 3 steps | 0 | 0 | 0 / 19 / 17 s |
+| 2 | migration -race | d6b9d9982a | 261 | 0 | 1 (TestRealCopy_MaintainerStore: needs a real store copy) | 155 s |
 
 ## Earlier (rehearsals and findings)
 
