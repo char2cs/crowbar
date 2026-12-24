@@ -112,9 +112,17 @@ fn level(
         .listings
         .get(directory)
         .map_or_default(Vec::as_slice);
+    let note = shown.0.shut.contains(directory).then(|| FileRow {
+        path: format!("{directory}/"),
+        name: String::new(),
+        depth,
+        kind: FileKind::Unreadable,
+        badges: Vec::new(),
+    });
     entries
         .iter()
         .flat_map(|entry| entry_rows(shown, entry, depth))
+        .chain(note)
         .collect()
 }
 
@@ -366,5 +374,29 @@ mod tests {
             Some(marked_in((&store, "elsewhere"), OwnerOrder::default())),
         );
         assert!(other_space.iter().all(|row| row.badges.is_empty()));
+    }
+
+    fn kinds_of(held: &Held) -> Vec<(String, bool)> {
+        let rows = of(held.shown(), None).into_iter();
+        rows.map(|row| (row.path, row.kind == FileKind::Unreadable))
+            .collect()
+    }
+
+    #[test]
+    fn a_folder_that_shut_shows_one_row_saying_so_until_it_is_listed_again() {
+        let mut held = panel();
+        held.data.fail_folder("src");
+        let shut = [("src", false), ("src/", true), ("a.txt", false)];
+        assert_eq!(
+            kinds_of(&held),
+            shut.map(|(path, note)| (path.to_owned(), note))
+        );
+        held.data
+            .list("src", vec![entry("m.rs", "src/m.rs", "file")]);
+        let open = [("src", false), ("src/m.rs", false), ("a.txt", false)];
+        assert_eq!(
+            kinds_of(&held),
+            open.map(|(path, note)| (path.to_owned(), note))
+        );
     }
 }

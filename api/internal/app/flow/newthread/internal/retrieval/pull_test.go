@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainpull "github.com/char2cs/crowbar/api/internal/domain/extension/pull"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,6 +82,14 @@ func (c pullCase) check(t *testing.T) {
 	assert.Equal(t, gitExt, got.Ext)
 	assert.Equal(t, c.wantSubmit, got.Submit)
 	assert.JSONEq(t, c.wantValues, string(got.Values))
+}
+
+func TestErrNoFooterSpeaksToThePerson(t *testing.T) {
+	t.Parallel()
+
+	_, err := retrieval.New(&pullFooters{}).Entry(context.Background(), input.Retrieval{Ext: gitExt})
+
+	assert.Equal(t, "This folder is not ready for a new thread yet. Retry when it is.", problem.Of(err).Message)
 }
 
 const (

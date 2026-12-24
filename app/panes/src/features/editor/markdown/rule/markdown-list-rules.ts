@@ -5,7 +5,7 @@ type Parser = (...args: unknown[]) => Mdast
 
 const LOSES_TEXT_AS_ITEM_LEAD = /^(code|math|table)$/
 const HAS_NO_ITEM_FORM = /^(heading|blockquote|list|thematicBreak|footnoteDefinition|definition)$/
-const OPENS_A_BLOCK = /^([\\#>+\-=|~`]|\*\s|\d+[.)])/
+const OPENS_A_BLOCK = /^(#{1,6}(\s|$)|[-+*](\s|$)|\d+[.)](\s|$)|>|```|~~~|\||(-{3}|\*{3}|_{3}))/
 const EMPTY_BOX = /^\[[ xX]\]$/
 const UNSHOWN = /^(definition|linkReference|imageReference)$/
 
@@ -83,7 +83,9 @@ const fitsItem = (node: Mdast, index: number): boolean => {
 }
 
 function followingLines(next: Mdast, text: string): Mdast[] {
-  const asText = next.type === PARAGRAPH && !OPENS_A_BLOCK.test(sourceOf(next, text))
+  const [first] = next.children ?? []
+  const opens = first?.type === 'text' && OPENS_A_BLOCK.test(first.value ?? '')
+  const asText = next.type === PARAGRAPH && !opens
   if (asText) return next.children ?? []
   const data = { inline: true, ownLine: true, preview: previewOf(next) }
   return [asSource(next, text, data)]

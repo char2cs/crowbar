@@ -47,22 +47,32 @@ pub(crate) async fn load_directory(
     let listed = list_into(hub, client, (chat, directory)).await;
     if let Err(error) = listed {
         tracing::warn!(chat, directory, %error, "a directory could not be listed");
-        fail_the_root(hub, (chat, directory), &error);
+        fail_listing(hub, (chat, directory), &error);
     }
 }
 
-fn fail_the_root(
+fn fail_listing(
     hub: &Hub,
     (chat, directory): (&str, &str),
     error: &daemonapi::Error,
 ) {
     if !directory.is_empty() {
-        return;
+        return fail_below(hub, (chat, directory), error);
     }
     if barred(error) {
         return edit_chat(hub, chat, ChatPanel::fail_root);
     }
     edit_chat(hub, chat, ChatPanel::fail_if_empty);
+}
+
+fn fail_below(
+    hub: &Hub,
+    (chat, directory): (&str, &str),
+    error: &daemonapi::Error,
+) {
+    if barred(error) {
+        edit_chat(hub, chat, |panel| panel.fail_folder(directory));
+    }
 }
 
 fn barred(error: &daemonapi::Error) -> bool {
@@ -167,6 +177,22 @@ mod tests {
         let rig = (hub.as_ref(), &client, daemon.as_ref());
         assert!(!unreadable_after(rig, 500).await, "a passing fault");
         assert!(unreadable_after(rig, 403).await, "no permission");
+    }
+
+    #[tokio::test]
+    async fn a_folder_below_the_root_that_may_no_longer_be_read_is_marked_so() {
+        const ROUTE: &str = "/v1/threads/bo/files/tree?path=src";
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.ok("GET", ROUTE, TREE);
+        load_directory(&hub, &client, ("bo", "src")).await;
+        daemon.answer(("GET", ROUTE), 403, INJECTED);
+        load_directory(&hub, &client, ("bo", "src")).await;
+        let shut = || hub.read(|state| main_panel(state).shut.contains("src"));
+        assert!(shut());
+        daemon.ok("GET", ROUTE, TREE);
+        load_directory(&hub, &client, ("bo", "src")).await;
+        assert!(!shut(), "listed again");
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;

@@ -3,7 +3,9 @@ use gpui::App;
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
+use crate::panes::surface::editor::document::document_source::{NOT_FOUND, save_failed};
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+use crate::panes::surface::editor::document::save_answers::reread_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use store::{DocumentText, FileDone};
@@ -36,14 +38,54 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let read = self.panes.borrow_mut().get_mut(pane).and_then(|followed| {
+        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
             followed.writes.ended();
-            let file = followed.target.file.clone()?;
-            let since = followed.document(cx)?.read(cx).save_mark();
-            Some((pane.clone(), followed.target.chat.clone(), file, since))
+        }
+        let failure = |path: &str| editor::OpenFailure::of(path, NOT_FOUND, None);
+        self.reread(pane, cx, |pane, path, since| DocumentRequest::DiskMissing {
+            pane,
+            failure: failure(path),
+            since,
         });
-        if let Some(read) = read {
-            self.read_again(read);
+    }
+
+    pub(crate) fn recreate(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        self.reread(pane, cx, |pane, _, _| DocumentRequest::StillGone { pane });
+    }
+
+    fn reread(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+        gone: impl FnOnce(PaneId, &str, editorview::SaveMark) -> DocumentRequest,
+    ) {
+        let panes = self.panes.borrow();
+        let Some(followed) = panes.get(pane) else {
+            return;
+        };
+        let (Some(document), Some(file)) = (followed.document(cx), &followed.target.file) else {
+            return;
+        };
+        let since = document.read(cx).save_mark();
+        let gone = gone(pane.clone(), file.as_str(), since);
+        let done = reread_into(self.requests.clone(), pane.clone(), (since, gone));
+        if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
+            send(&self.requests, save_failed(pane.clone(), &error));
+        }
+    }
+
+    pub(crate) fn take_up_disk(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        let told = self.document_of(pane, cx);
+        if told.is_some_and(|document| document.read(cx).has_disk_conflict()) {
+            self.reload(pane, cx);
         }
     }
 
@@ -141,5 +183,35 @@ mod tests {
         let shown = view.read_with(window, editorview::EditorView::text);
         assert_eq!(shown, "changed\n");
         assert!(!window.update(|_, cx| panes.is_dirty(&pane, cx)), "clean");
+    }
+
+    #[gpui::test]
+    fn a_told_tab_undone_to_its_saved_text_takes_the_disk_text(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        let pane = PaneId::new(PANE).unwrap();
+        let document = window.update(|_, cx| panes.document_of(&pane, cx));
+        let document = document.expect("shown");
+        document.update(window, |document, cx| {
+            let since = document.save_mark();
+            document.take_disk_text(("changed\n", since), cx);
+        });
+        window.simulate_keystrokes("backspace");
+        while heard.try_recv().is_ok() {}
+        documents.holding(PATH, "changed\n");
+        window.update(|_, cx| panes.take_up_disk(&pane, cx));
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::Reloaded { .. }))
+        ));
     }
 }
