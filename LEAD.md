@@ -7,3 +7,5 @@ Lead note (18:40 UTC): from GitHub's check `tools/scripts/check-standards.sh --c
 Then run the whole script; findings under app/desktop/crates/gradient and themepicker are not yours. Report what else it finds under app/panes.
 
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
+
+Lead note (19:14 UTC): two more S3 for your list, after the numbered faults: (15) the document composer of a blank chat says "Send — Enter" in its tooltip (agent-empty-document.tsx:101) although Enter adds a line there: show the chord that sends, as the draft composer does. (16) after a worktree is removed, the new-thread draft for it shows "Git didn't answer - Retry" in the footer: find why; if the draft's place is gone it should say so in plain words or move to the place that is left, as develop does. If the cause is in the engine or extensions/git, report it. Your FINISHED time stays 19:50 UTC.
