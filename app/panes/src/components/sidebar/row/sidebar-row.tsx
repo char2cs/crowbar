@@ -175,8 +175,9 @@ function RowLabel({
   return (
     <span
       data-sidebar-row-label=""
+      dir={segments ? undefined : 'auto'}
       className={cn(
-        'min-w-0 flex-1',
+        'min-w-0 flex-1 text-left',
         segments ? 'flex flex-col justify-center' : 'truncate',
         !segments && !tab && row.mono && 'font-mono',
         row.labelProvisional && 'italic',
@@ -185,7 +186,9 @@ function RowLabel({
     >
       {segments ? (
         <>
-          <span className="truncate text-[0.85em] leading-tight">{title}</span>
+          <span dir="auto" className="truncate text-left text-[0.85em] leading-tight">
+            {title}
+          </span>
           <RowSecondLine segments={segments} />
         </>
       ) : (
