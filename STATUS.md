@@ -4,11 +4,11 @@ QUESTION fault 1 needs new stored data for review comment anchors: approve the d
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
 | 1 review comment anchors | thread record holds only file, side, line numbers | - | - | - | QUESTION |
-| 2 phone settings | - | - | - | - | todo |
-| 3 chat list in browser | - | - | - | - | todo |
-| 4 no-Space splash | - | - | - | - | todo |
-| 5 UI font size | - | - | - | - | in progress |
-| 6 hunt | - | - | - | - | todo |
+| 2 phone settings | - | - | - | - | in progress |
+| 3 chat list in browser | list existed only as the native phone page | ad2ca9acd | mobile-shell.test.tsx | checking | fixed |
+| 4 no-Space splash | browser was sent to the pairing screen, whose controls are native only | ef7be19bf | shell-landing.test.tsx | yes, 390x844 | fixed |
+| 5 UI font size | setting reached only the ui-text utilities | 2f12560b6 | theme-tokens.test.ts (token only) | computed sizes in vite | fixed, final checks pending; composer text, attachments, breadcrumb, markdown editor left to WB |
+| 6 hunt | - | - | - | - | in progress |
 
 ## Fault 1 design
 
