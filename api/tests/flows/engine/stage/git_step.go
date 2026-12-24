@@ -17,6 +17,7 @@ const (
 	branchMain     = "main"
 	remoteOrigin   = "origin"
 	originRelative = "../" + originDirName
+	branchWork     = "work"
 )
 
 type gitStep int
@@ -28,6 +29,7 @@ const (
 	stepBareInit
 	stepRemoteAdd
 	stepPush
+	stepLeaveMain
 )
 
 func gitEnvironment() []string {
@@ -58,6 +60,8 @@ func (s gitStep) command(
 		return exec.CommandContext(ctx, gitBinary, "remote", "add", remoteOrigin, originRelative)
 	case stepPush:
 		return exec.CommandContext(ctx, gitBinary, "push", "-u", remoteOrigin, branchMain)
+	case stepLeaveMain:
+		return exec.CommandContext(ctx, gitBinary, "checkout", "-q", "-b", branchWork)
 	}
 	return exec.CommandContext(ctx, gitBinary, "version")
 }

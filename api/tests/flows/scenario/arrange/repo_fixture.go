@@ -7,17 +7,29 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
-var ErrNegativeCommits = errors.New("scenario: negative commit count")
+var (
+	ErrNegativeCommits = errors.New("scenario: negative commit count")
+	ErrNegativeTree    = errors.New("scenario: negative folder or file count")
+	ErrTreeNoCommits   = errors.New("scenario: a generated tree needs at least one commit")
+)
 
 type RepoFixture struct {
 	Name    string `yaml:"name"`
 	Commits int    `yaml:"commits"`
 	Origin  bool   `yaml:"origin"`
+	Folders int    `yaml:"folders"`
+	Files   int    `yaml:"files"`
 }
 
 func (r *RepoFixture) Validate() error {
 	if r.Commits < 0 {
 		return fmt.Errorf("validate repo commits %d: %w", r.Commits, ErrNegativeCommits)
+	}
+	if r.Folders < 0 || r.Files < 0 {
+		return fmt.Errorf("validate repo tree %d/%d: %w", r.Folders, r.Files, ErrNegativeTree)
+	}
+	if r.Commits == 0 && r.Folders+r.Files > 0 {
+		return fmt.Errorf("validate repo tree: %w", ErrTreeNoCommits)
 	}
 	if r.Name == "" {
 		return nil
