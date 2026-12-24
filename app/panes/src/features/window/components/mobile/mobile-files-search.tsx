@@ -9,7 +9,7 @@ interface MobileFilesSearchProps {
 
 export function MobileFilesSearch({ query, onQueryChange }: MobileFilesSearchProps) {
   return (
-    <label className="flex h-9 items-center gap-2 rounded-[10px] bg-sidebar-element-idle px-2.5 text-muted-foreground">
+    <label className="flex h-[calc(--spacing(9)*var(--app-ui-scale,1))] items-center gap-2 rounded-[10px] bg-sidebar-element-idle px-2.5 text-muted-foreground">
       <MagnifyingGlassIcon aria-hidden="true" size={SEARCH_ICON_SIZE} />
       <input
         type="search"

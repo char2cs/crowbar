@@ -50,7 +50,7 @@ func positionOf(
 	id thread.ID,
 ) int {
 	at, _ := layout.Placement(id)
-	return slices.IndexFunc(layout.Children(at.Parent()), func(item row.Row) bool {
+	return slices.IndexFunc(layout.Drawn(at.Parent()), func(item row.Row) bool {
 		return item.ID == id.String()
 	})
 }

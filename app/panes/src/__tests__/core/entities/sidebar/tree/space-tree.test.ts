@@ -116,3 +116,67 @@ describe('the tree of a Space', () => {
     expect(after).toMatchObject([{ id: 'new', label: 'Real' }])
   })
 })
+
+describe('the rows of a gone folder', () => {
+  const gone = (id: string, order: number, parentId?: string) =>
+    folderRecord({ id, order, parentId, detached: true })
+  const row = (thread: string, order: number, folderId?: string) =>
+    threadRecord({ thread, order, folderId })
+  const repo = folderRecord({ id: 'repo' })
+  const drawn = (folders: ReturnType<typeof folderRecord>[], threads: ReturnType<typeof row>[]) =>
+    spaceTree([repo, ...folders], threads, [])
+      .filter((r) => r.parentId === 'repo')
+      .map((r) => `${r.order}:${r.id}`)
+  const block = [row('g1', 0, 'g'), row('g2', 1, 'g')]
+
+  it.each([
+    [
+      'a gone folder that stood first',
+      [gone('g', 0, 'repo')],
+      [...block, row('a', 1, 'repo')],
+      ['0:g1', '1:g2', '2:a'],
+    ],
+    [
+      'a gone folder that stood last',
+      [gone('g', 1, 'repo')],
+      [row('a', 0, 'repo'), ...block],
+      ['0:a', '1:g1', '2:g2'],
+    ],
+    [
+      'two gone folders side by side',
+      [gone('g', 1, 'repo'), gone('h', 2, 'repo')],
+      [row('a', 0, 'repo'), ...block, row('h1', 0, 'h'), row('b', 3, 'repo')],
+      ['0:a', '1:g1', '2:g2', '3:h1', '4:b'],
+    ],
+    [
+      'a gone folder inside a gone folder',
+      [gone('g', 1, 'repo'), gone('h', 1, 'g')],
+      [
+        row('a', 0, 'repo'),
+        row('g1', 0, 'g'),
+        row('h1', 0, 'h'),
+        row('g2', 2, 'g'),
+        row('b', 2, 'repo'),
+      ],
+      ['0:a', '1:g1', '2:h1', '3:g2', '4:b'],
+    ],
+    [
+      'a gone folder without threads',
+      [gone('g', 1, 'repo')],
+      [row('a', 0, 'repo'), row('b', 2, 'repo')],
+      ['0:a', '2:b'],
+    ],
+  ])('%s', (_, folders, threads, expected) => {
+    expect(drawn(folders, threads)).toEqual(expected)
+  })
+
+  it('a reattached folder', () => {
+    const back = folderRecord({ id: 'g', order: 1, parentId: 'repo' })
+    const rows = spaceTree([repo, back], [row('a', 0, 'repo'), ...block], [])
+    expect(rows.filter((r) => r.parentId === 'g').map((r) => `${r.order}:${r.id}`)).toEqual([
+      '0:g1',
+      '1:g2',
+    ])
+    expect(drawn([back], [row('a', 0, 'repo'), ...block])).toEqual(['0:a', '1:g'])
+  })
+})

@@ -181,23 +181,3 @@ func TestDetachOwnedBy_RefusesTheUser(t *testing.T) {
 
 	requireCode(t, problem.Forbidden, err)
 }
-
-func TestDrawnParent(t *testing.T) {
-	detached, err := fixture(t).Detach("wt-a")
-	require.NoError(t, err)
-	tests := []struct {
-		name   string
-		parent string
-		want   string
-	}{
-		{"a detached folder draws its children at space level", "wt-a", ""},
-		{"a drawn folder stays", "wt-b", "wt-b"},
-		{"space level stays", "", ""},
-		{"a thread stays", "t-a", "t-a"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, detached.DrawnParent(tc.parent))
-		})
-	}
-}

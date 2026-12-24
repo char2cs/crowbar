@@ -132,7 +132,7 @@ func (r *Reader) ForkPoint(
 	if err != nil || point.Commit == shared.Commit {
 		return point, err
 	}
-	held, err := r.addsNothing(dir, base, point.Commit)
+	held, err := r.holds(dir, base, point.Commit)
 	if err != nil {
 		return porcelain.ForkPoint{}, fmt.Errorf("status: what %s holds: %w", base, err)
 	}
@@ -140,20 +140,6 @@ func (r *Reader) ForkPoint(
 		return shared, nil
 	}
 	return point, nil
-}
-
-func (r *Reader) recordedForkPoint(
-	dir string,
-	base string,
-) (
-	point porcelain.ForkPoint,
-	err error,
-) {
-	shared, err := r.sharedPoint(dir, base)
-	if err != nil {
-		return porcelain.ForkPoint{}, err
-	}
-	return r.landedPoint(dir, base, shared)
 }
 
 func (r *Reader) landedPoint(

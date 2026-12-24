@@ -13,4 +13,13 @@ type Env struct {
 	Earlier tally.Marks
 	Notes   map[string]tally.Note
 	History History
+	Told    func(detail string)
+}
+
+func (e Env) Report(
+	detail string,
+) {
+	if e.Told != nil {
+		e.Told(detail)
+	}
 }

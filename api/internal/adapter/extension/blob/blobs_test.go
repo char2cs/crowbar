@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
@@ -206,4 +207,37 @@ func TestHolds_AQuestionItCannotAnswerIsAnErrorNotAnUnheldBlob(
 	_, err := blob.Holds(r.db)(cancelled, []string{"sha256:any"})
 
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+type countedCollects struct {
+	blob  contentblob.Store
+	calls [][]string
+}
+
+func (c *countedCollects) Collect(
+	ctx context.Context,
+	refs ...string,
+) error {
+	c.calls = append(c.calls, refs)
+	return c.blob.Collect(ctx, refs...)
+}
+
+func TestBlobs_PurgeAndReplaceHandTheirFilesOverTogether(
+	t *testing.T,
+) {
+	r := open(t)
+	store, err := contentblob.Open(filepath.Join(t.TempDir(), "content"))
+	require.NoError(t, err)
+	gc := &countedCollects{blob: store}
+	blobs, err := blob.New(r.db, store, gc)
+	require.NoError(t, err)
+	owner := domainextension.ID("batched")
+	written := []changeset.Blob{{Key: "a", Data: []byte("a")}, {Key: "b", Data: []byte("b")}}
+	commit := func(write func(tx *gorm.DB) error) error { return r.db.Transaction(write) }
+
+	require.NoError(t, blobs.Replace(t.Context(), owner, written, commit))
+	require.NoError(t, blobs.Purge(t.Context(), owner))
+
+	require.Len(t, gc.calls, 2)
+	assert.Len(t, gc.calls[1], 2)
 }
