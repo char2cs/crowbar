@@ -22,6 +22,9 @@ func TestRepoFixtureValidate(t *testing.T) {
 		{name: "generated tree", repo: arrange.RepoFixture{Commits: 1, Folders: 5, Files: 20}},
 		{name: "negative folders", repo: arrange.RepoFixture{Commits: 1, Folders: -1}, wantErr: arrange.ErrNegativeTree},
 		{name: "negative files", repo: arrange.RepoFixture{Commits: 1, Files: -1}, wantErr: arrange.ErrNegativeTree},
+		{name: "changed files", repo: arrange.RepoFixture{Commits: 1, Folders: 5, Files: 20, Changed: 5}},
+		{name: "negative changed", repo: arrange.RepoFixture{Commits: 1, Changed: -1}, wantErr: arrange.ErrNegativeTree},
+		{name: "changed without a tree", repo: arrange.RepoFixture{Commits: 1, Changed: 5}, wantErr: arrange.ErrChangedNoTree},
 		{name: "tree without a commit", repo: arrange.RepoFixture{Folders: 5}, wantErr: arrange.ErrTreeNoCommits},
 	}
 	for _, tc := range tests {

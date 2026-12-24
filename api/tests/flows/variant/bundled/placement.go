@@ -112,6 +112,7 @@ func (p *Placement) buildRepo(
 		Commits: spec.Commits,
 		Origin:  spec.Origin,
 		Tree:    bigtree.Shape{Folders: spec.Folders, Files: spec.Files},
+		Changed: spec.Changed,
 	})
 	if err != nil {
 		return fmt.Errorf("place repo: %w", err)

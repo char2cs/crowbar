@@ -6,4 +6,5 @@ type RepoSpec struct {
 	Commits int
 	Origin  bool
 	Tree    bigtree.Shape
+	Changed int
 }

@@ -1,0 +1,40 @@
+id: UF-GIT-23
+surfaces: [api]
+variants: [steady]
+given:
+  - provider: claude-echo
+  - space: main
+  - repo: {name: big, commits: 1, folders: 5000, files: 20000, changed: 5000}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: big, path: "${repo.big.path}"}
+      expect: {status: 201}
+    capture: {bigSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${bigSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${bigSpace}"
+        values: {path: "${repo.big.path}", name: big}
+      expect: {status: 200}
+  - get-until:
+      action: decoration.list
+      args: {projectId: "${bigSpace}"}
+      contains:
+        /entries:
+          - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: main}, {text: "+5000"}]}}]}
+      deadline: 90s
+  - get-until:
+      action: extension.list
+      expect: {"/extensions/[id=git]/desired": enabled, "/extensions/[id=git]/state": idle}
+      deadline: 30s
+then:
+  - get:
+      action: decoration.list
+      args: {projectId: "${bigSpace}"}
+      expect: {/entries/1999/targetKind: file, /entries/2000/targetKind: folder}
