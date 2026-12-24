@@ -300,15 +300,17 @@ function DraftBar({
           onOpenTerminal={draft.openTerminal}
         />
         {footer}
-        <AttachButton disabled={draft.sending} onChoose={draft.attach} />
-        <ComposerActionButton
-          idleLabel="Start thread"
-          hasText={(hasText || draft.files.length > 0) && !draft.sending}
-          working={false}
-          canStop={false}
-          sending={draft.sending}
-          onSend={onSend}
-        />
+        <span className="thread-actions">
+          <AttachButton disabled={draft.sending} onChoose={draft.attach} />
+          <ComposerActionButton
+            idleLabel="Start thread"
+            hasText={(hasText || draft.files.length > 0) && !draft.sending}
+            working={false}
+            canStop={false}
+            sending={draft.sending}
+            onSend={onSend}
+          />
+        </span>
       </div>
     </>
   )

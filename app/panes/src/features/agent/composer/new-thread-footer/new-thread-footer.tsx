@@ -1,7 +1,4 @@
-import { useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { Popover, PopoverContent } from '@/components/ui/popover/popover'
-import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { Skeleton } from '@/components/ui/decoration/skeleton'
 import { NO_DRAFT } from '@/entries/document/draft-target'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -15,11 +12,9 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import {
   resolvedValue,
   setFooterValue,
-  useAutoOpened,
   useFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 interface FooterDraft {
   paneId: string
@@ -35,9 +30,6 @@ interface Placed {
 }
 
 const IMPORT_MODE = 'import'
-const CLOSED = 'closed'
-const ASKED = 'asked'
-const ITSELF = 'itself'
 
 const keyOf = ({ footer, field }: Placed) => `${footer.extensionId}/${field.id}`
 
@@ -97,60 +89,13 @@ function ChipOf({ placed, paneId, draftId, opens }: ChipProps) {
   )
 }
 
-type DraftIds = Omit<FooterDraft, 'visible'>
-
-function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?: string }) {
-  const unopened = useAutoOpened((state) => !state[draft.draftId])
-  const [open, setOpen] = useState<typeof CLOSED | typeof ASKED | typeof ITSELF>(CLOSED)
-  const wanted = unopened && hidden.some((placed) => keyOf(placed) === opens)
-  if (wanted && open === CLOSED) setOpen(ITSELF)
-  return (
-    <Popover open={open !== CLOSED} onOpenChange={(next) => setOpen(next ? ASKED : CLOSED)}>
-      <PopoverTrigger
-        data-footer-more
-        className="chip inline-flex items-center"
-        aria-label={`${hidden.length} more`}
-      >
-        +{hidden.length}
-      </PopoverTrigger>
-      <PopoverContent side="top" align="end" initialFocus={open !== ITSELF}>
-        <div className="flex flex-col items-start gap-2 whitespace-nowrap">
-          {hidden.map((placed) => (
-            <ChipOf
-              key={keyOf(placed)}
-              placed={placed}
-              opens={keyOf(placed) === opens}
-              {...draft}
-            />
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 function Chips({ chips, visible, ...draft }: FooterDraft & { chips: Placed[] }) {
-  const row = useRef<HTMLDivElement>(null)
-  const counted = useFittingCount(row, chips.map(keyOf))
-  const fit = counted.fit ?? chips.length
-  const waiting = useWaitingList({ ...draft, visible }, chips)
-  const opens = counted.current ? waiting : undefined
-  return (
-    <div ref={row} className="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-      {chips.map((placed, at) => (
-        <div
-          key={keyOf(placed)}
-          data-footer-chip
-          aria-hidden={at >= fit || undefined}
-          inert={at >= fit}
-          className={at >= fit ? 'pointer-events-none invisible absolute' : undefined}
-        >
-          <ChipOf placed={placed} opens={at < fit && keyOf(placed) === opens} {...draft} />
-        </div>
-      ))}
-      {fit < chips.length && <More hidden={chips.slice(fit)} opens={opens} {...draft} />}
+  const opens = useWaitingList({ ...draft, visible }, chips)
+  return chips.map((placed) => (
+    <div key={keyOf(placed)} className="flex min-w-0 max-w-full">
+      <ChipOf placed={placed} opens={keyOf(placed) === opens} {...draft} />
     </div>
-  )
+  ))
 }
 
 export function NewThreadFooter({ paneId, draftId, visible }: FooterDraft) {
@@ -158,7 +103,7 @@ export function NewThreadFooter({ paneId, draftId, visible }: FooterDraft) {
   const retry = useFooterFeed((feed) => feed.retry)
   const chips = useChips(draftId)
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1" data-testid="new-thread-footer">
+    <div className="contents" data-testid="new-thread-footer">
       {state.waiting.map((id) => (
         <Skeleton key={id} className="h-7 w-20 rounded-full" aria-label="Loading options" />
       ))}

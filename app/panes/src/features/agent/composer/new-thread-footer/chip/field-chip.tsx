@@ -29,7 +29,7 @@ function TextChip({ field, value, onChange }: FieldChipProps) {
   return (
     <label
       className={cn(
-        'chip inline-flex items-center gap-1 rounded-md has-focus-visible:ring-inset',
+        'chip inline-flex min-w-0 items-center gap-1 rounded-md has-focus-visible:ring-inset',
         FIELD_FOCUS_CLASS,
       )}
       data-invalid={!matches(field.pattern, text) || undefined}
@@ -37,7 +37,7 @@ function TextChip({ field, value, onChange }: FieldChipProps) {
       <span className="text-muted-foreground">{field.label}</span>
       <input
         aria-label={field.label}
-        className="w-28 bg-transparent outline-none"
+        className="w-32 min-w-0 bg-transparent outline-none"
         value={text}
         placeholder={field.placeholder}
         aria-invalid={!matches(field.pattern, text)}

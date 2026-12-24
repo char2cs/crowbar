@@ -42,16 +42,18 @@
 
 .new-thread .thread-doc {
   flex: 0 1 auto;
-  min-height: 250px;
+  min-height: 0;
   overflow-y: auto;
 }
 .new-thread[data-surface='modal'] .thread-doc {
   flex: 1 1 0;
-  min-height: 0;
 }
 .new-thread .thread-sheet {
   display: flow-root;
   padding-block: 36px 22px;
+}
+.new-thread:not([data-surface='modal']) .thread-sheet {
+  min-height: 250px;
 }
 .new-thread .blk {
   padding: 0 28px;
@@ -104,11 +106,22 @@
 .new-thread .thread-bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
   gap: 4px;
-  height: 50px;
-  padding: 0 10px 0 18px;
+  min-height: 50px;
+  padding: 7px 10px 7px 18px;
   border-top: 1px solid var(--border);
+}
+.new-thread .thread-bar[data-touch] {
+  row-gap: 8px;
+}
+.new-thread .thread-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 .new-thread .thread-bar .selpos {
   flex: 0 1 auto;

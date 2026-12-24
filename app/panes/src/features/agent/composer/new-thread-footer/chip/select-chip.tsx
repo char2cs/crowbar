@@ -13,7 +13,6 @@ import {
   useOpensItself,
 } from '@/features/agent/composer/new-thread-footer/chip/use-list-focus'
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
-import { keepInReach } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
 type FocusRef = ReturnType<typeof useFocusOnShow>['show']
@@ -129,27 +128,26 @@ function Trigger({
     <button
       ref={anchorRef}
       type="button"
-      className="chip inline-flex items-center gap-1 rounded-md outline-hidden ring-ring/24 focus-visible:ring-[3px] focus-visible:ring-inset"
+      className="chip inline-flex min-w-0 max-w-full items-center gap-1 rounded-md outline-hidden ring-ring/24 focus-visible:ring-[3px] focus-visible:ring-inset"
       aria-label={props.field.label}
       aria-haspopup="menu"
       aria-expanded={open}
       onClick={onToggle}
     >
-      {summary(props, known)}
+      <span className="truncate">{summary(props, known)}</span>
       <UpDownIcon size={CARET_PX} className="shrink-0 opacity-55" />
     </button>
   )
 }
 
-function useListOpen(anchorRef: RefObject<HTMLButtonElement | null>, props: SelectChipProps) {
+function useListOpen(props: SelectChipProps) {
   const { loaded, refresh } = useChoices(props)
   const [open, setOpen] = useState(false)
   const { show, cancel, listenForTyping, noteTyping } = useFocusOnShow()
   const close = useCallback(() => {
     cancel()
-    keepInReach(anchorRef.current)
     setOpen(false)
-  }, [anchorRef, cancel])
+  }, [cancel])
   const openNow = () => {
     refresh()
     setOpen(true)
@@ -164,7 +162,7 @@ function useListOpen(anchorRef: RefObject<HTMLButtonElement | null>, props: Sele
 
 export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const { loaded, open, show, close, openNow } = useListOpen(anchorRef, props)
+  const { loaded, open, show, close, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
     props.onChange(picked(props, choice))
     if (props.selection !== SINGLE) return
