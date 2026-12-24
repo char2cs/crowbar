@@ -1,5 +1,5 @@
-WORKING item 4 (undo after rename): CHANGING unit SH file save/draft/retargeting.rs; needs nothing in editorview::Document (rebind already exists)
-2026-12-24 21:31 UTC
+WORKING own list done, pushed (claude/ext-jc 4fd2e4895); waiting for "COMMIT <hash>". Left open: subfolder that shuts keeps its old rows
+2026-12-24 21:40 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -73,5 +73,17 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 | 3 first-run focus | fixed, pushed: after clicking in the colour picker and going back, Enter and Escape were dead. Seen in the app under Xvfb before and after |
 | 2 pop-out sidebar scroll | fixed, pushed (failing test first; 1109 app tests, clippy, check-standards clean on touched files). Not seen in the running app |
 | 1 unreadable folder | fixed for the open folder root (chmod 000 says so, chmod 755 lists again), pushed bb0d4f0a3, seen in the app under Xvfb. OPEN: a subfolder below the root still keeps its old rows |
-| 4 undo after rename | in progress |
+| 4 undo after rename | fixed, pushed 4fd2e4895, seen in the app under Xvfb (rename, then Ctrl+Z still undoes). Changed unit SH file save/draft/retargeting.rs; editorview untouched |
 | 5 file permissions | no change, lead: stays as on develop |
+
+
+## Not seen in the running app (tests only)
+
+- uninstall notice
+- pop-out sidebar scroll
+
+## Other
+
+- Item 1: the desktop now also lists a "modified" path again when it is a listed folder (the daemon reports chmod that way, the root as "."). For a subfolder the 403 is received but its rows stay: it needs a per-folder unreadable mark in ChatPanel and a row for it in the tree.
+- Also fixed on the way: clippy failures that came in with the join (panel_loader.rs test type, hosting.rs deprecated alias).
+- check-standards --changed origin/develop still reports lines in files other units own; none in files touched here.
