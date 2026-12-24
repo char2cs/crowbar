@@ -35,3 +35,6 @@ Lead note (20:18 UTC), URGENT, before anything else, due 20:27 UTC: d68cfff61f d
 "Use `<kbd>` then press </kbd> now" is saved as "Use  <kbd>then press</kbd>  now"; "`<sub>` x </sub>" loses the code; "<u>&lt;u&gt;</u>" is saved as "<u>".
 Fix: only siblings of type html count: before.map((s) => (s.type === 'html' ? s.value : undefined)).lastIndexOf(`<${tag}>`). Those three cases as tests first, red, then green; push at once. If it is not pushed by 20:27 I take d68cfff61f out of tonight's build.
 After that, not for tonight: "<mark>![i](u)</mark>" loses its tags on save, and text nobody edited is rewritten ("a<u>**b**</u>c" becomes "&#x61;**<u>b</u>**&#x63;"). What was not edited must come back as it was.
+
+Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
+Order: text loss in d68cfff61f first (note 20:18); then unedited html text rewritten on save and <mark> around a picture; then the load failures of the coverage run. The no-Space splash, the browser and phone hunt, phone settings and font sizes go to the new unit P1: leave them.
