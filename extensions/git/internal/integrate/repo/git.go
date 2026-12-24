@@ -12,4 +12,12 @@ type Git interface {
 		result cli.Result,
 		err error,
 	)
+	Feed(
+		dir string,
+		input []byte,
+		args ...string,
+	) (
+		result cli.Result,
+		err error,
+	)
 }

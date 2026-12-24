@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use gtk::gdk::keys::{Key, constants as keys};
 use gtk::glib::Propagation;
 use gtk::prelude::WidgetExt as _;
 use webkit2gtk::WebViewExt as _;
@@ -23,6 +24,11 @@ fn report_pointer(
     on_page: PageHandler,
 ) {
     let pressed = Arc::clone(&on_page);
+    let keyed = Arc::clone(&on_page);
+    view.webview().connect_key_press_event(move |_, event| {
+        report_key(&keyed, event.keyval());
+        Propagation::Proceed
+    });
     view.webview().connect_button_press_event(move |_, _| {
         pressed(PageEvent::Pressed);
         Propagation::Proceed
@@ -32,6 +38,19 @@ fn report_pointer(
         on_page(PageEvent::PointerMoved { x, y });
         Propagation::Proceed
     });
+}
+
+fn report_key(
+    on_page: &PageHandler,
+    key: Key,
+) {
+    if activates(key) {
+        on_page(PageEvent::Pressed);
+    }
+}
+
+fn activates(key: Key) -> bool {
+    [keys::Return, keys::KP_Enter, keys::space].contains(&key)
 }
 
 fn follow_address(
@@ -57,6 +76,13 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
+
+    #[test]
+    fn only_the_keys_that_follow_a_link_count_as_a_press() {
+        assert!(activates(keys::Return));
+        assert!(activates(keys::space));
+        assert!(!activates(keys::a));
+    }
 
     #[test]
     fn a_new_address_is_reported_and_a_page_without_one_says_nothing() {

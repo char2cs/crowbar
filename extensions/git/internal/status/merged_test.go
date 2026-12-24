@@ -167,6 +167,17 @@ type countingGit struct {
 	compared *int
 }
 
+func (g countingGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return g.git.Feed(dir, input, args...)
+}
+
 func (g countingGit) Run(
 	dir string,
 	args ...string,

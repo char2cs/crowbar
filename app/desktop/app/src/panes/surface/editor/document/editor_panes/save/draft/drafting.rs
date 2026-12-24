@@ -86,22 +86,25 @@ impl EditorPanes {
     pub(crate) fn landed(
         &self,
         target: &EditorTarget,
-        read: Result<String, editor::OpenFailure>,
+        read: Result<store::DocumentText, editor::OpenFailure>,
     ) -> Result<Landed, editor::OpenFailure> {
         let shown = read.as_ref().err().and_then(|f| f.read_only_text());
         if let Some(shown) = shown {
             return Ok(self.landed_unwritable(target, shown));
         }
-        let draft = self.draft_over(target, read.as_deref().ok());
+        let on_disk = read.as_ref().ok().map(|disk| disk.text.as_str());
+        let draft = self.draft_over(target, on_disk);
         match (read, draft) {
             (Ok(disk), draft) => Ok(Landed {
-                disk: Some(disk),
+                disk: Some(disk.text),
+                version: disk.version,
                 draft,
                 sealed: false,
             }),
             (Err(failure), None) => Err(failure),
             (Err(_), draft) => Ok(Landed {
                 disk: None,
+                version: None,
                 draft,
                 sealed: false,
             }),
@@ -116,6 +119,7 @@ impl EditorPanes {
         let draft = self.draft_over(target, Some(shown));
         Landed {
             disk: Some(shown.to_owned()),
+            version: None,
             sealed: draft.is_none(),
             draft,
         }

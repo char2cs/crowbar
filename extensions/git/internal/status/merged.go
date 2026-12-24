@@ -195,7 +195,7 @@ func (r *Reader) addsNothing(
 	nothing bool,
 	err error,
 ) {
-	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, tip, merged)
+	out, err := r.mergeTree(dir, tip, merged)
 	if err != nil {
 		return false, err
 	}

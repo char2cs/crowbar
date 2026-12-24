@@ -147,6 +147,7 @@ impl Followed {
         let (document, opening) = landed.opening(&self.target, self.access);
         let server = Some(Rc::clone(&self.server));
         let document = cx.new(|cx| Document::new(document, server, cx));
+        landed.name_version(&document, cx);
         if sealed {
             document.update(cx, |document, _| document.seal());
         }

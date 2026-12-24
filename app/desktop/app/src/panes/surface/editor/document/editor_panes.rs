@@ -126,7 +126,7 @@ impl EditorPanes {
     pub(crate) fn land(
         &self,
         pane: &PaneId,
-        read: Result<String, editor::OpenFailure>,
+        read: Result<store::DocumentText, editor::OpenFailure>,
     ) -> Landing {
         let mut panes = self.panes.borrow_mut();
         let Some(followed) = panes.get_mut(pane) else {

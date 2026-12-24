@@ -24,7 +24,10 @@ fn on_page(
     event: PageEvent,
 ) -> bool {
     match event {
-        PageEvent::Pressed => report(owner, sink, HostReport::Pressed),
+        PageEvent::Pressed => {
+            inner.map(|handler| handler(PageEvent::Pressed));
+            report(owner, sink, HostReport::Pressed)
+        },
         PageEvent::PointerMoved { x, y } => report(owner, sink, HostReport::PointerMoved { x, y }),
         PageEvent::Failed(reason) => report(owner, sink, HostReport::Failed(reason)),
         event => inner.is_none_or(|handler| handler(event)),

@@ -13,6 +13,17 @@ func NewGit(runner Runner) gitport.Shell {
 	return &git{runner: runner}
 }
 
+func (g *git) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	return g.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: dir, Args: args, Stdin: input})
+}
+
 func (g *git) Run(
 	dir string,
 	args ...string,

@@ -63,9 +63,12 @@ impl EditorPanes {
     pub(crate) fn recreate(
         &self,
         pane: &PaneId,
-        cx: &App,
+        cx: &mut App,
     ) {
         self.found(pane);
+        if let Some(document) = self.document_of(pane, cx) {
+            document.update(cx, |document, _| document.rebase(None));
+        }
         self.write(pane, cx);
     }
 

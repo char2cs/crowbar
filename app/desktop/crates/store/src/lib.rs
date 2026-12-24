@@ -8,6 +8,7 @@ mod test_support;
 
 pub use daemonapi::EntryKind;
 pub use error::{Error, Result};
+pub use model::editing::document_text::DocumentText;
 pub use model::editing::documents::Documents;
 pub use model::editing::language_servers::LanguageServers;
 pub use model::live::{
