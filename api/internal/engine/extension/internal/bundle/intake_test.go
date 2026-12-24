@@ -8,7 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestUnpacker_Wasm(t *testing.T) {
@@ -76,5 +78,57 @@ func TestReceive_Refusals(t *testing.T) {
 			require.ErrorIs(t, err, tt.is)
 			require.NoDirExists(t, filepath.Join(home, "incoming"))
 		})
+	}
+}
+
+type unwritableCase struct {
+	name   string
+	locked string
+	write  func(
+		t *testing.T,
+		stage bundle.Unpacker,
+	) error
+}
+
+func (c unwritableCase) check(
+	t *testing.T,
+) {
+	stage, home := newUnpacker(t, &fakeCompiler{})
+	install(t, stage, "1.0.0")
+	install(t, stage, "2.0.0")
+	locked := filepath.Join(home, c.locked)
+	require.NoError(t, os.Chmod(locked, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(locked, 0o700)) })
+
+	err := c.write(t, stage)
+
+	require.ErrorIs(t, err, archive.ErrUnwritten)
+	require.ErrorIs(t, err, os.ErrPermission)
+}
+
+func receiveAPackage(
+	t *testing.T,
+	stage bundle.Unpacker,
+) error {
+	t.Helper()
+	_, err := stage.Receive(write(t, []byte("package bytes")))
+	return err
+}
+
+func activateAVersion(
+	_ *testing.T,
+	stage bundle.Unpacker,
+) error {
+	return stage.Rotation.Activate("demo", "1.0.0")
+}
+
+func TestUnwritableHomeIsReportedAsAWriteFailure(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	tests := []unwritableCase{
+		{name: "receive a package", locked: ".", write: receiveAPackage},
+		{name: "activate a version", locked: "demo", write: activateAVersion},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
 	}
 }

@@ -51,13 +51,36 @@ func (s *bootStartup) SeedBundled(
 	}
 	s.ports.Logger.ErrorContext(ctx, "bundled git not installed", "error", err)
 	marked := s.ports.Failing.Fail(ctx, bundle.GitID, err.Error())
-	if !archive.WriteFailed(err) {
+	if !s.mayStartWithout(ctx, err) {
 		return errors.Join(fmt.Errorf("boot: %w", err), marked)
 	}
 	if marked != nil {
 		s.ports.Logger.ErrorContext(ctx, "bundled git failure not recorded", "error", marked)
 	}
 	return nil
+}
+
+func (s *bootStartup) mayStartWithout(
+	ctx context.Context,
+	failure error,
+) bool {
+	if !archive.WriteFailed(failure) {
+		return false
+	}
+	return !errors.Is(failure, seed.ErrEnroll) || !s.gitInstalled(ctx)
+}
+
+func (s *bootStartup) gitInstalled(
+	ctx context.Context,
+) bool {
+	records, err := s.ports.Records.List(ctx)
+	if err != nil {
+		s.ports.Logger.ErrorContext(ctx, "bundled git record not read", "error", err)
+		return true
+	}
+	return slices.ContainsFunc(records, func(held *registry.Record) bool {
+		return held.ID == bundle.GitID && held.Current.Version != ""
+	})
 }
 
 func (s *bootStartup) Revive(

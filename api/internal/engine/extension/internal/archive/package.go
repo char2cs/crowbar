@@ -27,7 +27,7 @@ func CopyLimited(
 	if err == nil {
 		err = dst.Sync()
 	}
-	return errors.Join(err, dst.Close())
+	return Unwritten(errors.Join(err, dst.Close()))
 }
 
 func RequireSize(

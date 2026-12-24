@@ -29,6 +29,7 @@ type world struct {
 	reasons   []string
 	marking   error
 	installed error
+	enrolled  error
 }
 
 func (w *world) List(
@@ -75,7 +76,7 @@ func (w *world) Enroll(
 	context.Context,
 	unpack.Result,
 ) error {
-	return nil
+	return w.enrolled
 }
 
 func (w *world) declare(
@@ -203,6 +204,31 @@ func TestSeedBundledStartsWhenThePackageCannotBeWritten(t *testing.T) {
 
 			require.Equal(t, []extension.ID{"git"}, w.failed)
 			require.Contains(t, w.reasons[0], tt.failure.Error())
+		})
+	}
+}
+
+func TestSeedBundledOverAnInstalledGit(t *testing.T) {
+	full := &os.PathError{Op: "write", Path: "extension.wasm", Err: syscall.ENOSPC}
+	tests := []struct {
+		name    string
+		install error
+		enroll  error
+		records []*registry.Record
+		wantErr error
+	}{
+		{name: "files that cannot be written leave the old version", install: full, records: []*registry.Record{enabled("git")}},
+		{name: "new files that cannot be recorded stop the start", enroll: sqliteError(13), records: []*registry.Record{enabled("git")}, wantErr: sqliteError(13)},
+		{name: "a first record that cannot be written does not", enroll: sqliteError(13), records: []*registry.Record{{ID: "git"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld(tt.records...)
+			w.installed, w.enrolled = tt.install, tt.enroll
+
+			err := w.startup(t, []byte("pkg")).SeedBundled(t.Context())
+
+			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
 }

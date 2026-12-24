@@ -52,9 +52,16 @@ func (u *packages) Install(
 		return unpack.Result{}, err
 	}
 	if err = u.Activate(unpacked.ID, unpacked.Version); err != nil {
-		return unpack.Result{}, archive.Unwritten(err)
+		return unpack.Result{}, err
 	}
 	return unpacked, nil
+}
+
+func (u *packages) Activate(
+	id extension.ID,
+	target string,
+) error {
+	return archive.Unwritten(u.Rotation.Activate(id, target))
 }
 
 func (u *packages) Stage(
@@ -211,20 +218,20 @@ func (u *packages) Receive(
 	}
 	dir := filepath.Join(u.home, layout.IncomingDir)
 	if err = os.MkdirAll(dir, layout.DirMode); err != nil {
-		return "", err
+		return "", archive.Unwritten(err)
 	}
 	tmp, err := os.CreateTemp(dir, layout.TempPattern)
 	if err != nil {
-		return "", err
+		return "", archive.Unwritten(err)
 	}
 	if err = archive.CopyLimited(tmp, src); err != nil {
 		return "", errors.Join(err, os.Remove(tmp.Name()))
 	}
 	incoming = filepath.Join(dir, filepath.Base(src))
 	if err = os.Rename(tmp.Name(), incoming); err != nil {
-		return "", errors.Join(err, os.Remove(tmp.Name()))
+		return "", errors.Join(archive.Unwritten(err), os.Remove(tmp.Name()))
 	}
-	return incoming, layout.SyncDir(dir)
+	return incoming, archive.Unwritten(layout.SyncDir(dir))
 }
 
 func refuseReserved(
@@ -303,7 +310,7 @@ func assemble(
 		Staging:  opened,
 		Intake:   opened,
 		Catalog:  opened.Catalog,
-		Rotation: opened.Rotation,
+		Rotation: opened,
 		Removal:  opened.Removal,
 		Reader:   opened.Reader,
 	}
