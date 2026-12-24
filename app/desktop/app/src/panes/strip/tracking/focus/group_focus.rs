@@ -160,12 +160,12 @@ mod tests {
     type IdeCase = (Opened, Option<&'static str>, bool);
 
     #[test]
-    fn the_ide_holds_focus_when_an_editor_tab_is_focused_or_the_menu_shows() {
+    fn the_ide_holds_focus_only_when_an_editor_tab_is_focused() {
         const CASES: &[IdeCase] = &[
             (&[], None, false),
             (&[("c1", "core.chat")], None, false),
             (&[("s", "core.settings")], None, false),
-            (&[("c1", "core.chat")], Some("c1"), true),
+            (&[("c1", "core.chat")], Some("c1"), false),
             (&[("c1", "core.chat"), ("e1", "core.editor")], None, true),
             (&[("c1", "core.chat"), ("t1", "core.terminal")], None, true),
         ];
