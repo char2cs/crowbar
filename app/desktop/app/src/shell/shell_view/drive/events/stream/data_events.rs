@@ -69,7 +69,8 @@ impl ShellView {
         self.follow_thread_slots();
         self.state.adopt_unowned();
         let separated = self.separate_per_space();
-        if self.open_started_composers(cx) || separated {
+        let moved = self.move_drafts_out_of_gone_folders(cx);
+        if self.open_started_composers(cx) || separated || moved {
             self.refresh(cx);
         }
         self.show_active_space(cx);
