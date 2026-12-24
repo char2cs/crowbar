@@ -17,6 +17,7 @@ vi.mock('@/features/editor/monaco/theme/define-theme', () => ({
   defineMonacoTheme: () => 'themed',
 }))
 
+const { useThemeVersion } = await import('@/features/editor/palette/use-theme-version')
 const { useEditorOptions, useEditorTheme } =
   await import('@/features/editor/hooks/appearance/use-editor-appearance')
 
@@ -48,6 +49,18 @@ describe('useEditorOptions', () => {
 })
 
 describe('useEditorTheme', () => {
+  it('watches the root element through the theme version alone', () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+    const version = renderHook(() => useThemeVersion())
+    const theme = renderHook(() => useEditorTheme(fakeEditor().editor))
+
+    expect(observe.mock.calls.filter(([node]) => node === document.documentElement)).toHaveLength(1)
+
+    observe.mockRestore()
+    theme.unmount()
+    version.unmount()
+  })
+
   it('redefines the theme when the shell hands the page new colours', async () => {
     const { editor } = fakeEditor()
     const { unmount } = renderHook(() => useEditorTheme(editor))
