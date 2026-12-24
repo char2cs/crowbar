@@ -21,3 +21,10 @@ Order: remove-repo-modal (name unknown); fault 6 with the terms of 20:16; rebase
 Lead note (20:30 UTC): your questions on faults 1 and 6 are ANSWERED in LEAD.md since 20:16 (counts: once per pair of commit ids; fault 6: build it, with limits). a503a06ca1 and 5f81c31e9f are joined. Low point on a503a06ca1: when the name fails to load the alert says 'Could not read the work at risk'; say that the repository's name could not be read, with the way to try again the modal already has for the other failure.
 
 Lead note (20:32 UTC), low points on 5f81c31e9f: a. squash, revert, revert of the revert, then an edit of the same lines: the first revert still matches and work that IS in the parent is offered. Judge by the newest of them. b. a squash that ended with "nothing to commit" records an unrelated commit as landed: record nothing then. Test first with real repositories, after fault 6.
+
+Lead note (20:46 UTC). GitHub's rule check (tools/scripts/check-standards.sh --changed origin/develop) finds rule violations in today's fixes. Yours are below: fix them all, behaviour unchanged, no change to the checker or a baseline. The cure is a better name, a named boolean, an extracted function, a real test through the public API beside the file (not a hollow one). From now on run that script before EVERY push and look at the lines for your own files. A folder with 7 source files is accepted: ignore that line, never go to 8.
+
+api/internal/engine/workbench/file/engine_test.go:443  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
+api/internal/engine/workbench/file/engine_test.go:444  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
+api/internal/engine/workbench/file/internal/watch/gitlink/proc.go:1  rule 42  proc.go needs proc_test.go beside it
+extensions/git/internal/merge/internal/join/joiner_test.go:194  rule 5  condition has 3 operands; extract a named boolean
