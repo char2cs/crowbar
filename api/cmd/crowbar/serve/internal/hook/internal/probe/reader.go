@@ -14,7 +14,11 @@ type Reader interface {
 	)
 	BindIdle(
 		idle option.BusIdle,
+		rest option.BusIdle,
 	)
+	Rest(
+		ctx context.Context,
+	) error
 	Settled(
 		ctx context.Context,
 	) (

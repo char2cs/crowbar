@@ -12,6 +12,7 @@ type Queue[K comparable, E any] struct {
 	mu     sync.Mutex
 	closed bool
 	queued map[K][]entry[E]
+	parked map[K]bool
 	starts []K
 	ready  chan struct{}
 }
@@ -22,6 +23,7 @@ func New[K comparable, E any](
 	return &Queue[K, E]{
 		gauge:  gauge,
 		queued: make(map[K][]entry[E]),
+		parked: make(map[K]bool),
 		ready:  make(chan struct{}, 1),
 	}
 }
@@ -63,6 +65,9 @@ func (q *Queue[K, E]) push(
 	q.gauge.Begin()
 	pending, active := q.queued[key]
 	q.queued[key] = append(pending, added)
+	if q.parked[key] {
+		q.gauge.Park(1)
+	}
 	if active {
 		return
 	}
@@ -102,6 +107,24 @@ func (q *Queue[K, E]) Take(
 	}
 	q.queued[key] = pending[1:]
 	return pending[0].event, true
+}
+
+func (q *Queue[K, E]) Park(
+	key K,
+) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.parked[key] = true
+	q.gauge.Park(1 + len(q.queued[key]))
+}
+
+func (q *Queue[K, E]) Unpark(
+	key K,
+) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	delete(q.parked, key)
+	q.gauge.Park(-1 - len(q.queued[key]))
 }
 
 func (q *Queue[K, E]) Discard() {

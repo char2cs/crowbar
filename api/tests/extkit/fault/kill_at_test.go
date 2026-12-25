@@ -18,7 +18,8 @@ func TestKillAt(t *testing.T) {
 		trigger    func(*session.Session) func(context.Context) error
 		wantKilled bool
 	}{
-		{name: "the trigger reaches the armed fact", trigger: pinging, wantKilled: true},
+		{name: "the trigger reaches the armed fact", trigger: acting("ping"), wantKilled: true},
+		{name: "work the trigger left behind reaches the armed fact", trigger: acting(crowbar.LaterAction), wantKilled: true},
 		{name: "the trigger never reaches the armed fact", trigger: returning(nil)},
 		{name: "a failing trigger that writes nothing is not a kill", trigger: returning(errors.New("refused before the write"))},
 	}
@@ -34,12 +35,14 @@ func TestKillAt(t *testing.T) {
 	}
 }
 
-func pinging(
-	sess *session.Session,
-) func(context.Context) error {
-	return func(ctx context.Context) error {
-		_, err := sess.Act(ctx, "sample", session.Action{ID: "ping", Origin: session.OriginUser})
-		return err
+func acting(
+	id string,
+) func(*session.Session) func(context.Context) error {
+	return func(sess *session.Session) func(context.Context) error {
+		return func(ctx context.Context) error {
+			_, err := sess.Act(ctx, "sample", session.Action{ID: id, Origin: session.OriginUser})
+			return err
+		}
 	}
 }
 

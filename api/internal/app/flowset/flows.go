@@ -33,7 +33,7 @@ func New(
 ) (
 	flows *Flows,
 ) {
-	life := &lifecycle{inputs: in, background: provisioning.NewBackground()}
+	life := &lifecycle{inputs: in, background: provisioning.NewBackground(in.Engines.Bus.Track)}
 	flows = &Flows{Lifecycle: life}
 	life.flows = flows
 	flows.Extension = newExtension(in)

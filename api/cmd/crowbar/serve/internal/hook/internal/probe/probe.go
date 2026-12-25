@@ -15,6 +15,7 @@ var errStatsUnbound = errors.New("testhooks: the engine has not opened its opera
 type probe struct {
 	count atomic.Pointer[option.ExpiredLeases]
 	wait  atomic.Pointer[option.BusIdle]
+	rest  atomic.Pointer[option.BusIdle]
 }
 
 func New() Reader {
@@ -29,18 +30,26 @@ func (p *probe) Bind(
 
 func (p *probe) BindIdle(
 	idle option.BusIdle,
+	rest option.BusIdle,
 ) {
 	p.wait.Store(&idle)
+	p.rest.Store(&rest)
 }
 
-func (p *probe) idle(
+func (p *probe) Rest(
 	ctx context.Context,
 ) error {
-	wait := p.wait.Load()
-	if wait == nil {
+	return await(ctx, p.rest.Load())
+}
+
+func await(
+	ctx context.Context,
+	idle *option.BusIdle,
+) error {
+	if idle == nil {
 		return errStatsUnbound
 	}
-	return (*wait)(ctx)
+	return (*idle)(ctx)
 }
 
 func (p *probe) expired(
@@ -62,7 +71,7 @@ func (p *probe) Settled(
 	int,
 	error,
 ) {
-	if err := p.idle(ctx); err != nil {
+	if err := await(ctx, p.wait.Load()); err != nil {
 		return 0, err
 	}
 	return p.expired(ctx)

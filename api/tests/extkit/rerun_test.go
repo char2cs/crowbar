@@ -32,7 +32,7 @@ func TestRerun(t *testing.T) {
 		{name: "an action that refuses differently on a replayed key", bug: model.DriftBug, actions: []string{model.StaleAction}, wantErr: tree.ErrChanged},
 		{name: "an action refused when clean but accepted after a crash", actions: []string{model.FlakyAction}, wantErr: client.ErrCall},
 		{name: "an armed fact that never fires leaves the shutdown clean", bug: model.ShutdownBug, actions: []string{model.StaleAction}},
-		{name: "an engine that dies at the armed fact after the grace", bug: model.LateKillBug, actions: []string{model.StaleAction}},
+		{name: "an engine that dies at the armed fact as it is disarmed", bug: model.LateKillBug, actions: []string{model.StaleAction}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -199,6 +199,7 @@ func (e *fake) routes() http.Handler {
 	mux.HandleFunc("GET /v1/health", e.reply(`{"status":"ok"}`))
 	mux.HandleFunc("POST /testhooks/exit", e.arm)
 	mux.HandleFunc("DELETE /testhooks/exit", e.disarm)
+	mux.HandleFunc("GET /testhooks/rest", e.rest)
 	mux.HandleFunc("GET /v1/extensions", e.locked(e.list))
 	mux.HandleFunc("POST /v1/extensions", e.locked(e.install))
 	mux.HandleFunc("DELETE /v1/extensions/{id}", e.locked(e.uninstall))
@@ -281,6 +282,13 @@ func (e *fake) disarm(
 	e.mu.Lock()
 	e.armed = ""
 	e.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (e *fake) rest(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
 	w.WriteHeader(http.StatusNoContent)
 }
 

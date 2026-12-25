@@ -17,5 +17,8 @@ type Config struct {
 	CommitHook func(fact string)
 	CrashBind  func(run func(ctx context.Context, id string) error)
 	BindLeases func(count ExpiredLeases)
-	BindIdle   func(idle BusIdle)
+	BindIdle   func(
+		idle BusIdle,
+		rest BusIdle,
+	)
 }

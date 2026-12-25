@@ -8,7 +8,10 @@ import (
 )
 
 func bindBusIdle(
-	_ func(idle option.BusIdle),
+	_ func(
+		idle option.BusIdle,
+		rest option.BusIdle,
+	),
 	_ *bus.Bus,
 ) {
 }

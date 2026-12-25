@@ -192,7 +192,7 @@ func (flowProgress) Progress(
 
 func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
 	ports := newFlowPorts(t)
-	background := provisioning.NewBackground()
+	background := provisioning.NewBackground(untracked)
 	flow := newthread.New(newthread.Deps{
 		Editor:   flowEditor{ports: ports},
 		Settler:  flowSettler{ports: ports},

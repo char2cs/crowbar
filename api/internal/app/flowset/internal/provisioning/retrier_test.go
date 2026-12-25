@@ -83,7 +83,7 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 		Action: &call.Action{Values: []byte(`{"folder":"folder-1"}`)},
 	}}
 	started := newFlowPorts(t)
-	background := provisioning.NewBackground()
+	background := provisioning.NewBackground(untracked)
 	flow := newthread.New(newthread.Deps{
 		Reader:     reprovisionThreads{},
 		Editor:     flowEditor{ports: started},

@@ -37,13 +37,14 @@ func busy(
 func boundStats(
 	count option.ExpiredLeases,
 	idle option.BusIdle,
+	rest option.BusIdle,
 ) Reader {
 	stats := New()
 	if count != nil {
 		stats.Bind(count)
 	}
-	if idle != nil {
-		stats.BindIdle(idle)
+	if idle != nil || rest != nil {
+		stats.BindIdle(idle, rest)
 	}
 	return stats
 }
@@ -89,7 +90,7 @@ func TestReadsStats(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := serveStats(t, passthrough, boundStats(tt.count, tt.idle), tt.method, tt.target)
+			rec := serveStats(t, passthrough, boundStats(tt.count, tt.idle, nil), tt.method, tt.target)
 
 			assert.Equal(t, tt.status, rec.Code)
 			assert.Contains(t, rec.Body.String(), tt.body)
@@ -100,7 +101,7 @@ func TestReadsStats(
 func TestReadsStats_ReportsGoroutines(
 	t *testing.T,
 ) {
-	rec := serveStats(t, http.NotFoundHandler(), boundStats(leases(0, nil), busy(nil)), http.MethodGet, "/testhooks/stats")
+	rec := serveStats(t, http.NotFoundHandler(), boundStats(leases(0, nil), busy(nil), nil), http.MethodGet, "/testhooks/stats")
 
 	assert.Contains(t, rec.Body.String(), `"goroutines":`)
 	assert.NotContains(t, rec.Body.String(), `"goroutines":0`)
@@ -122,7 +123,7 @@ func TestReadsStats_WaitsForTheBusBeforeReadingGoroutines(
 		return nil
 	})
 
-	serveStats(t, http.NotFoundHandler(), boundStats(count, idle), http.MethodGet, "/testhooks/stats")
+	serveStats(t, http.NotFoundHandler(), boundStats(count, idle, nil), http.MethodGet, "/testhooks/stats")
 
 	assert.Equal(t, []string{"idle", "expired"}, order)
 }

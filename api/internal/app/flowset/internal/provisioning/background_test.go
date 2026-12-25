@@ -11,7 +11,7 @@ import (
 )
 
 func TestBackground_CancelReachesWorkThatOutlivedItsRequest(t *testing.T) {
-	background := provisioning.NewBackground()
+	background := provisioning.NewBackground(untracked)
 	request, answered := context.WithCancel(t.Context())
 	started := make(chan struct{})
 	ended := make(chan error, 1)
@@ -31,7 +31,7 @@ func TestBackground_CancelReachesWorkThatOutlivedItsRequest(t *testing.T) {
 }
 
 func TestBackground_WorkRunAfterCancelIsAlreadyCancelled(t *testing.T) {
-	background := provisioning.NewBackground()
+	background := provisioning.NewBackground(untracked)
 	background.Cancel()
 	ended := make(chan error, 1)
 
@@ -42,7 +42,7 @@ func TestBackground_WorkRunAfterCancelIsAlreadyCancelled(t *testing.T) {
 }
 
 func TestBackground_WaitGivesUpAtItsDeadline(t *testing.T) {
-	background := provisioning.NewBackground()
+	background := provisioning.NewBackground(untracked)
 	release := make(chan struct{})
 	ended := make(chan struct{})
 	background.Run(t.Context(), func(context.Context) {
@@ -57,4 +57,28 @@ func TestBackground_WaitGivesUpAtItsDeadline(t *testing.T) {
 	assert.Empty(t, ended)
 	close(release)
 	<-ended
+}
+
+func untracked() (
+	done func(),
+) {
+	return func() {}
+}
+
+func TestBackground_TracksEachRunUntilItsWorkEnds(t *testing.T) {
+	open := 0
+	background := provisioning.NewBackground(func() func() {
+		open++
+		return func() { open-- }
+	})
+	release := make(chan struct{})
+
+	background.Serve(t.Context(), func(context.Context) { <-release })
+	assert.Zero(t, open)
+	background.Run(t.Context(), func(context.Context) { <-release })
+	assert.Equal(t, 1, open)
+
+	close(release)
+	background.Wait(t.Context())
+	assert.Zero(t, open)
 }

@@ -9,6 +9,7 @@ import (
 const (
 	fakeSocketName = "crowbar.sock"
 	BadPackage     = "bad.crowbar-ext"
+	LaterAction    = "later"
 	BadCode        = 10
 	TestWindow     = 20 * time.Second
 	HomeEnvName    = home.EnvVar

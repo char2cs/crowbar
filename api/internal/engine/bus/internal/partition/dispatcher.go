@@ -133,11 +133,24 @@ func (d *Dispatcher[E]) deliver(
 		if attempt == len(delays) {
 			return d.bury(ctx, key, event)
 		}
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("partition: retry wait: %w", ctx.Err())
-		case <-d.after(delays[attempt]):
+		if err := d.awaitRetry(ctx, key, delays[attempt]); err != nil {
+			return err
 		}
+	}
+}
+
+func (d *Dispatcher[E]) awaitRetry(
+	ctx context.Context,
+	key Key,
+	delay time.Duration,
+) error {
+	d.queues.Park(key)
+	defer d.queues.Unpark(key)
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("partition: retry wait: %w", ctx.Err())
+	case <-d.after(delay):
+		return nil
 	}
 }
 

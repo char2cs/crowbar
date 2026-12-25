@@ -27,7 +27,7 @@ func TestStatsProbe(
 	_, err := probe.Settled(t.Context())
 	require.ErrorIs(t, err, errStatsUnbound)
 
-	probe.BindIdle(idle)
+	probe.BindIdle(idle, nil)
 	_, err = probe.Settled(t.Context())
 	require.ErrorIs(t, err, errStatsUnbound)
 

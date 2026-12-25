@@ -49,7 +49,7 @@ func (l *lifecycle) Start(
 	if err != nil {
 		return fmt.Errorf("app: start flows: %w", err)
 	}
-	l.background.Run(ctx, func(context.Context) {
+	l.background.Serve(ctx, func(context.Context) {
 		follow(func(failure error) { slog.Warn("app: extension queue", "err", failure) })
 	})
 	return nil

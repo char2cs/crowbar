@@ -12,22 +12,40 @@ import (
 
 const (
 	exitPath = "/testhooks/exit"
+	restPath = "/testhooks/rest"
 	factKey  = "fact"
 )
 
 var ErrNotKilled = errors.New("extkit: engine was not killed at the fact")
 
-func At(
+func arm(
 	ctx context.Context,
 	s *session.Session,
 	fact string,
-	trigger func(context.Context) error,
 ) error {
 	request := map[string]string{factKey: fact}
 	if err := s.Client().Call(ctx, http.MethodPost, exitPath, request, nil); err != nil {
 		return fmt.Errorf("crash at %s: arm: %w", fact, err)
 	}
-	triggerErr := trigger(ctx)
+	return nil
+}
+
+func settle(
+	ctx context.Context,
+	s *session.Session,
+) error {
+	if err := s.Client().Call(ctx, http.MethodGet, restPath, nil, nil); err != nil {
+		return fmt.Errorf("settle: %w", err)
+	}
+	return nil
+}
+
+func bootAfterKill(
+	ctx context.Context,
+	s *session.Session,
+	fact string,
+	triggerErr error,
+) error {
 	if err := awaitKill(ctx, s, fact, triggerErr); err != nil {
 		return err
 	}

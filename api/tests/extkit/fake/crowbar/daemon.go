@@ -66,7 +66,8 @@ func freeSocket() (
 }
 
 type daemon struct {
-	armed atomic.Bool
+	armed   atomic.Bool
+	pending atomic.Bool
 }
 
 func newDaemon() http.Handler {
@@ -79,6 +80,7 @@ func newDaemon() http.Handler {
 	mux.HandleFunc("POST /v1/relays/{relay}/mcp/{server}", state.relay)
 	mux.HandleFunc("POST /testhooks/exit", state.arm)
 	mux.HandleFunc("DELETE /testhooks/exit", state.disarm)
+	mux.HandleFunc("GET /testhooks/rest", state.settle)
 	mux.HandleFunc("GET /v1/stream", state.stream)
 	return mux
 }
@@ -115,15 +117,31 @@ func (f *daemon) disarm(
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (f *daemon) settle(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	if f.pending.Swap(false) && f.armed.Load() {
+		os.Exit(engine.KillExitCode)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (f *daemon) action(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
+	var body struct{ ID string }
+	decoded := json.NewDecoder(r.Body).Decode(&body) == nil
+	if body.ID == LaterAction {
+		f.pending.Store(true)
+		f.reply(`{}`)(w, r)
+		return
+	}
 	if f.armed.Load() {
 		os.Exit(engine.KillExitCode)
 	}
-	var body struct{ ID string }
-	if json.NewDecoder(r.Body).Decode(&body) != nil || body.ID == "refused" {
+	if !decoded || body.ID == "refused" {
 		w.WriteHeader(http.StatusConflict)
 		write(w, []byte(`{"success":false,"code":"conflict","error":"refused"}`))
 		return

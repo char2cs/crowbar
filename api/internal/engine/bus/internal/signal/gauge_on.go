@@ -16,17 +16,30 @@ func (g *Gauge) Total() int64 {
 func (g *Gauge) Wait(
 	ctx context.Context,
 ) error {
+	return g.await(ctx, &g.drained)
+}
+
+func (g *Gauge) Rest(
+	ctx context.Context,
+) error {
+	return g.await(ctx, &g.rested)
+}
+
+func (g *Gauge) await(
+	ctx context.Context,
+	watched *latch,
+) error {
 	for {
 		g.mu.Lock()
-		drained := g.drained
+		released := watched.released
 		g.mu.Unlock()
-		if drained == nil {
+		if released == nil {
 			return nil
 		}
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("signal: wait: %w", ctx.Err())
-		case <-drained:
+		case <-released:
 		}
 	}
 }

@@ -10,8 +10,21 @@ import (
 func (b *Bus) Idle(
 	ctx context.Context,
 ) error {
+	return b.await(ctx, b.gauge.Wait)
+}
+
+func (b *Bus) Rest(
+	ctx context.Context,
+) error {
+	return b.await(ctx, b.gauge.Rest)
+}
+
+func (b *Bus) await(
+	ctx context.Context,
+	settled func(ctx context.Context) error,
+) error {
 	for {
-		if err := b.gauge.Wait(ctx); err != nil {
+		if err := settled(ctx); err != nil {
 			return fmt.Errorf("bus: idle: %w", err)
 		}
 		relayed := b.gauge.Total()

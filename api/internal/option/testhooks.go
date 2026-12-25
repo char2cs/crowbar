@@ -35,7 +35,10 @@ func WithExtensionCrash(
 }
 
 func WithBusIdle(
-	bind func(idle BusIdle),
+	bind func(
+		idle BusIdle,
+		rest BusIdle,
+	),
 ) Option {
 	return func(o *Config) {
 		o.BindIdle = bind

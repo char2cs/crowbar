@@ -24,7 +24,7 @@ func New() Hook {
 	runner := crash.New()
 	reader := probe.New()
 	routes := func(next http.Handler) http.Handler {
-		return clock.Route(exit.Route(crash.Route(probe.Route(next, reader), runner), killer), advancer)
+		return clock.Route(exit.Route(crash.Route(probe.RestRoute(probe.Route(next, reader), reader), runner), killer), advancer)
 	}
 	return Hook{
 		options: []option.Option{

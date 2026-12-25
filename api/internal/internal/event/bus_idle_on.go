@@ -8,11 +8,14 @@ import (
 )
 
 func bindBusIdle(
-	bind func(idle option.BusIdle),
+	bind func(
+		idle option.BusIdle,
+		rest option.BusIdle,
+	),
 	events *bus.Bus,
 ) {
 	if bind == nil {
 		return
 	}
-	bind(events.Idle)
+	bind(events.Idle, events.Rest)
 }

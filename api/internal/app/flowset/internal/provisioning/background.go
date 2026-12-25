@@ -6,16 +6,32 @@ import (
 )
 
 type Background struct {
+	track   func() (done func())
 	quit    chan struct{}
 	once    sync.Once
 	running sync.WaitGroup
 }
 
-func NewBackground() *Background {
-	return &Background{quit: make(chan struct{})}
+func NewBackground(
+	track func() (done func()),
+) *Background {
+	return &Background{track: track, quit: make(chan struct{})}
 }
 
 func (b *Background) Run(
+	request context.Context,
+	work func(
+		ctx context.Context,
+	),
+) {
+	done := b.track()
+	b.Serve(request, func(ctx context.Context) {
+		defer done()
+		work(ctx)
+	})
+}
+
+func (b *Background) Serve(
 	request context.Context,
 	work func(
 		ctx context.Context,

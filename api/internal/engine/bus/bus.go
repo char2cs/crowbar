@@ -94,6 +94,13 @@ func New(
 	return bus
 }
 
+func (b *Bus) Track() (
+	done func(),
+) {
+	b.gauge.Begin()
+	return func() { b.gauge.End(1) }
+}
+
 func (b *Bus) Publish(
 	ctx context.Context,
 	tx any,

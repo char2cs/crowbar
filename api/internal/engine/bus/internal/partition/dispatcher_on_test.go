@@ -62,6 +62,7 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 			stuck, stop := context.WithCancel(t.Context())
 			stop()
 			require.Error(t, d.Wait(stuck))
+			require.NoError(t, gauge.Rest(t.Context()))
 
 			cancel()
 			require.ErrorIs(t, <-done, context.Canceled)
@@ -90,4 +91,43 @@ func TestGaugeSettlesAfterWaitingEventsWereReplaced(
 	require.ErrorIs(t, <-done, context.Canceled)
 
 	require.NoError(t, d.Wait(t.Context()))
+}
+
+func TestGaugeIsNotAtRestWhileADelayedRetryRunsAgain(
+	t *testing.T,
+) {
+	gauge := signal.NewGauge()
+	clock := newFakeClock()
+	attempts := make(chan struct{})
+	release := make(chan partition.Outcome)
+	d := partition.NewDispatcher(func(
+		context.Context,
+		partition.Key,
+		string,
+	) partition.Outcome {
+		attempts <- struct{}{}
+		return <-release
+	}, newSink(), ignoreSettled, clock.After, gauge)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := runDispatcher(ctx, d)
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+	d.Submit(keyA(), "retried")
+	<-attempts
+	require.Error(t, gauge.Rest(stopped))
+	release <- partition.Failed
+	<-clock.waited
+	d.Submit(keyA(), "behind")
+	require.NoError(t, gauge.Rest(t.Context()))
+
+	clock.fire()
+	<-attempts
+	require.Error(t, gauge.Rest(stopped))
+	release <- partition.Acknowledged
+	<-attempts
+	release <- partition.Acknowledged
+
+	require.NoError(t, d.Wait(t.Context()))
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
 }
