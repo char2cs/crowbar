@@ -1,5 +1,5 @@
-WORKING drag beside a failed row (due 03:20); then failed repo folder row shows its reason (due 03:35). Height fix is in 0ee376993.
-2026-12-25T02:57Z
+WORKING failed repo folder row shows its reason (due 03:35). Drag fix pushed: 6d24d4aa4
+2026-12-25T03:07Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -159,3 +159,12 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - Tests: red first (reason box stayed 48px at 250); then 250 and 294 wide, font 24, a short reason, and the next row starting right after the reason at font 15 and 24.
 - Under Xvfb (no agent installed): at the default width the whole sentence stands in 3 lines under "New thread", with the "+ New thread" row right below it. Not seen in the app: 250 wide (dragging the separator by script did not resize) and UI size 24; both are covered by the tests only.
 - Checks: fmt, clippy -D warnings, workspace tests, GUI tests, machete, check-standards clean.
+
+
+## Drag beside a failed thread (lead note 02:46), on 6d24d4aa4
+- Cause (not the row pitch): the drop position was counted without any row that has an operation, although a failed thread with a record holds a place in the engine's order. So a drop did nothing or landed above the failed row. The failed row also took no drag events, so the line stayed where it was last drawn.
+- Now: rows the engine holds are counted; a failed row is a Before/After target (never Into) and draws the line; a running row shows no line.
+- Tests red first: the plan is the same with and without the failed start (store); a row released on a failed row is sent Before/After it (view); drop modes for a failed row.
+- Seen under Xvfb: between the failed row and the thread below it, and above a failed first row; both landed where the line showed. A failed last row is covered by the After case in tests only.
+- Edge left: a failed create with no thread record yet (it always sorts last): a drop After it lands before it.
+- Checks: fmt, clippy -D warnings, workspace tests 5300/0/102, GUI 102, machete, check-standards clean (before the join).
