@@ -1,5 +1,5 @@
-WORKING Rust on d594068fa3: FAILED check-rust-rules (7 findings; fmt passes, the rest still running)
-2026-12-24 23:56 UTC
+WORKING 6450de9ca7 pushed (Rust rules 0, fmt, clippy); tests of crowbar, webview, platform still running
+2026-12-25 00:07 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -142,3 +142,7 @@ Cause: all seven come from MF commits (one side, not the joining), and GitHub's 
 - alert_asking.rs:61/66/79 unsafe outside platform/ and depth 3: 98a44c698 (observer on window close). The observer belongs behind a safe call in platform/src/macos.
 - webview/tests/dialogs/{alert_level,script_dialog}.rs test-orphan: 8122f7570, 8bda4d3e8; only tests/support/ is allowed as a folder.
 I can fix all seven (the macOS part only cross-clippy checked, not run); tell me if MF has them.
+
+## Rust rules (lead 23:57): pushed 6450de9ca7
+check-rust-rules 0, fmt, clippy (crowbar, webview, platform) clean; cross-clippy for aarch64-apple-darwin clean for platform (with the new CloseWatch and its test). NOT type-checked for macOS: webview (objc2-exception-helper needs an Apple C compiler), so alert_asking.rs and the two moved dialog tests must be compiled on the Mac. webview no longer asks objc2-foundation for NSNotification and NSOperation.
+Rest of the round on d594068fa3: fmt, clippy, machete, deny, tests, rustdoc, real-infrastructure, GUI (102) pass; release build running.
