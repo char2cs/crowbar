@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
@@ -61,4 +62,20 @@ func BenchmarkAllocatedPathsInABusySpace(b *testing.B) {
 		require.NoError(b, err)
 		require.Equal(b, []string{"/a/wt"}, paths)
 	}
+}
+
+func TestAllocationLister_KeepsAPathAfterItsFolderIsRemoved(t *testing.T) {
+	ctx := context.Background()
+	repo := Seeded(t, Roots{})
+	path, err := repo.Extension.Paths.AllocatePath(ctx, Extension, Space, "feat", "call-1")
+	require.NoError(t, err)
+	spec := domainowned.Spec{SpaceID: Space, Key: "wt", Path: path, State: domainfolder.Ready()}
+	_, err = repo.Extension.Folders.Upsert(ctx, Extension, spec, 0)
+	require.NoError(t, err)
+
+	require.NoError(t, repo.Extension.Folders.Remove(ctx, Extension, Space, "wt"))
+
+	got, err := repo.Extension.Allocations.Allocated(ctx, Extension, Space)
+	require.NoError(t, err)
+	assert.Contains(t, got, path)
 }
