@@ -1,5 +1,5 @@
-WORKING 7f8ce96128: flows plain 151/0 and linked 151/0 green; race + coverage running (~03:55)
-2026-12-25T03:28:30Z
+STUCK 7f8ce96128: 4 test packages do not compile (missing method Resolve): space, space/internal/editing, space/internal/icon, app/flowset. go test / go vet red
+2026-12-25T03:38:21Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
@@ -7,6 +7,7 @@ WORKING 7f8ce96128: flows plain 151/0 and linked 151/0 green; race + coverage ru
 |---|---|---|---|---|---|
 | flows-pr plain | 7f8ce96128 | 151 | 0 | 5 (shell variants: no desktop shell here) | 202 s |
 | flows-pr linked TMPDIR | 7f8ce96128 | 151 | 0 | 5 | 200 s |
+| race tests | 7f8ce96128 | running | **4 packages: build failed** | - | - |
 
 ## Earlier results below
 
@@ -348,3 +349,10 @@ No new cases, no second pass of the suite. This session does not push; another u
 - By hand, that step added: discard answered 200; the worktree directory spaces/<id>/git/feature-risk.1 is gone and `git worktree list` shows only the main one. Branch feature/risk still exists.
 - Kept workdirs of UF-GIT-17/21/15/03, TRE-02, THR-13 (no removal step): nothing listed is missing on disk, nothing under spaces/*/git is unlisted.
 - NOT checked: Delete Repo with live thread worktrees, undo-expired delete, failed create cleanup.
+
+## RED on 7f8ce96128 (03:38): 4 test packages do not build (TEST code)
+- internal/api/route/resource/space/space_test.go:275: *world does not implement creation.Roots (missing method Resolve)
+- internal/api/route/resource/space/internal/editing/editing_test.go:201: same
+- internal/api/route/resource/space/internal/icon/icon_test.go:276: same
+- internal/app/flowset/flows_test.go:122: osFiles does not implement dependency.Files (missing method Resolve)
+- The interfaces gained Resolve (linked-folder fix); these four test doubles did not. Fix: add the method to each. flows-pr (151/0 plain and linked) does not compile them.
