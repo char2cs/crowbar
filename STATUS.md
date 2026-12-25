@@ -1,5 +1,5 @@
-WORKING harness fix 8326d513fc pushed; ac743bde33: 0 red of 60 UF-HST-02 under 3-shard load; now the same on bf090de7ce
-2026-12-25 01:36 UTC
+FINISHED 8326d513fc: UF-HST-02 not reproduced (ac743bde33 0 red of 60, bf090de7ce 0 red of 45, engine said nothing); cause read as harness port race, fixed
+2026-12-25 01:40 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -194,3 +194,10 @@ tsc, eslint and prettier on the two files, knip, lint:doctor, tests under __test
 | real-infrastructure tests | 5264 passed, 0 failed |
 | GUI tests (--ignored, Xvfb) | 102 passed, 0 failed |
 | release build | pass, 76,246,568 bytes; no size budget for it in the repository |
+
+## UF-HST-02 api/steady red on ac743bde33 (lead 01:22)
+- The red run's engine output is gone (FC's status says so): what the engine said is NOT known, and I did not reproduce it: UF-HST-02 api/steady under three other pr shards, ac743bde33 0 red of 60, bf090de7ce 0 red of 45. It runs only as api/steady in pr mode; net-drop was not run.
+- Cause, proven by reading and FC's experiment (held port -> exit 1, "That port is already in use"), not by a red run: the harness took the device port by binding 127.0.0.1:0 and closing it (engine/sandbox/free_port.go), and the kernel hands ephemeral ports (32768-60999 here) to any :0 bind or outgoing connection before the engine listens on it. A restarted engine on the same port has the same window. Not new with 5d3e8999b1: that only changes a start whose context has ended, and the harness sends no signal during a start.
+- Fixed in the harness (8326d513fc): the port comes from 10000-29999, which the kernel never gives out by itself, checked free on 0.0.0.0. Test red first. No retry, no longer deadline.
+- Also: a failed start now carries the last 4 KiB of the engine log in the error (test red first), so a next red run names its cause.
+- engine, variant, storm packages pass; lint and check-standards clean on the touched files. The full flows were not rerun with the new port choice.
