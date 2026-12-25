@@ -217,7 +217,6 @@ func TestRejections(t *testing.T) {
 		arrange func(*memoryStore)
 		status  int
 	}{
-		{"reservation still pending", func(s *memoryStore) { s.seed(clientA, keyOne, &entry{}) }, http.StatusConflict},
 		{"reserve fails", func(s *memoryStore) { s.reserveErr = errors.New("disk") }, http.StatusInternalServerError},
 		{
 			"stored response unreadable",
@@ -236,6 +235,18 @@ func TestRejections(t *testing.T) {
 			assert.Zero(t, r.handlerCalls())
 		})
 	}
+}
+
+func TestAReservationLeftByAnEngineThatDiedRunsAgainAndIsStored(t *testing.T) {
+	r := newRig()
+	r.store.seed(clientA, keyOne, &entry{})
+
+	first := r.do(http.MethodPost, keyOne, clientA, "a")
+	second := r.do(http.MethodPost, keyOne, clientA, "a")
+
+	assert.Equal(t, http.StatusCreated, first.Code)
+	assert.Equal(t, first.Body.String(), second.Body.String())
+	assert.Equal(t, 1, r.handlerCalls())
 }
 
 func TestCompleteFailureStillAnswers(t *testing.T) {

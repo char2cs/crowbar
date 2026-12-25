@@ -16,9 +16,8 @@ const (
 
 	LocalSocketScope = "local-socket"
 
-	messageInProgress = "request with this idempotency key is still in progress"
-	messageStore      = "idempotency store failed"
-	messageStored     = "stored idempotent response is unreadable"
+	messageStore  = "idempotency store failed"
+	messageStored = "stored idempotent response is unreadable"
 )
 
 type Guard struct {
@@ -69,12 +68,10 @@ func (g *Guard) dispatch(
 		return
 	}
 	switch outcome.State {
-	case Reserved:
+	case Reserved, Pending:
 		g.run(c, client, key)
 	case Completed:
 		replay(c, outcome.Result)
-	case Pending:
-		reject(c, http.StatusConflict, messageInProgress)
 	default:
 		reject(c, http.StatusInternalServerError, messageStore)
 	}
