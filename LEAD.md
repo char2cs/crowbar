@@ -78,3 +78,7 @@ GitHub ran flows on macOS for the first time (user-flows macos-latest, ac743bde3
 A. 33x git.action 403 "Not inside this Space": the Space's path goes through a symlink there (/var -> /private/var) while git reports the real path. NG writes the fix. You: make it visible on Linux. Run flows-pr once with a TMPDIR that is a symlink to a real directory and give me the list of red ones (expect the same 33, plus any that only shows here). Then make this a lasting check without doubling the suite: the smallest set of scenarios or one harness option that runs a Space under a linked path, in the PR suite; tell me your proposal in two lines before writing it.
 B. The 12 slow engine starts of that run went to JC; leave them.
 When NG's fix is in I will ask for the linked run again. Line 1: WORKING/FINISHED with the numbers.
+
+Lead note (01:57 UTC): linked run and time split read, thank you; the lasting check goes to P1 (you are right about your branch), the shared cache is being written by JC. For you:
+1. UF-PRV-12 api/steady, 2 red of 13 with a linked TMPDIR, 0 of 13 plain, step 19 wait for "entity" never came: find the cause, answer due 02:20 UTC. Raise the sample first (40 each side, side by side under the same load), then read what the entity frame depends on (watcher on a path, transcript file of the fake agent under the linked home, session file matched by path). Product or harness, file:line.
+2. When NG's first half is in claude/ext-join (I will send a note, about 02:12), run flows-pr with the linked TMPDIR again: all 40 must be green; and once plain.
