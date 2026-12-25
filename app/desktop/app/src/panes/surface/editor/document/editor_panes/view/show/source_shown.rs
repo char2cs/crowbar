@@ -16,7 +16,7 @@ impl SourceShown {
         self.uris.borrow().contains(uri)
     }
 
-    pub(super) fn show(
+    pub(crate) fn show(
         &self,
         uri: String,
         view: PaneView,

@@ -175,7 +175,9 @@ mod tests {
 
     use crate::shell::ports::file::byte_source::ByteSource as _;
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::test_support::{Opened, open_shell, open_shell_restoring};
+    use crate::shell::shell_view::test_support::{
+        Opened, open_shell, open_shell_keeping, open_shell_restoring,
+    };
     use crate::system::test_support::MemoryFiles;
 
     #[gpui::test]
@@ -236,7 +238,7 @@ mod tests {
         }
     }
 
-    const SAVED: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"c":{"paneId":"c","type":"core.chat","params":{"threadId":"gone"},"state":{}},"e":{"paneId":"e","type":"core.editor","params":{"threadId":"gone"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":"c","tabs":["e"],"active":"e","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e"}]}"#;
+    const SAVED: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"c":{"paneId":"c","type":"core.chat","params":{"threadId":"gone"},"state":{}},"e":{"paneId":"e","type":"core.editor","params":{"threadId":"gone"},"state":{"path":"a.md"}}},"tree":{"node":"leaf","chat":"c","tabs":["e"],"active":"e","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e"}]}"#;
 
     fn noticed(opened: &mut Opened) -> [bool; 2] {
         opened.window.run_until_parked();
@@ -396,7 +398,9 @@ mod tests {
         hears(&mut opened, deleted_t9);
         assert!(noticed(&mut opened)[0], "gone, while it asks");
         assert_eq!(bar_labels(&opened), [store::UNTITLED_CHAT], "at once");
-        hears_but_keeps_its_panes(&mut opened, |data| data.list_chat(("p1", "t9"), "nine"));
+        hears_but_keeps_its_panes(&mut opened, |data| {
+            data.list_chat(("p1", "t9"), "nine");
+        });
         assert!(!noticed(&mut opened)[0], "back");
         assert_eq!(bar_labels(&opened), ["nine"], "named again");
     }
@@ -433,5 +437,67 @@ mod tests {
             hears_but_keeps_its_panes(&mut opened, arrive);
             assert_eq!(noticed(&mut opened), [false, false], "{name}");
         }
+    }
+
+    fn kept() -> editor::Draft {
+        editor::Draft {
+            uri: editor::workspace_uri("gone", "a.md"),
+            text: "typed".to_owned(),
+            saved_text: String::new(),
+            detached: false,
+            version: None,
+        }
+    }
+
+    fn restarted_with_a_draft(cx: &mut TestAppContext) -> Opened {
+        let mut opened = open_shell_keeping(cx, SAVED, kept());
+        hears(&mut opened, first_sync);
+        opened
+    }
+
+    fn file_text(opened: &Opened) -> Option<String> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            let editors = shell.source.native().editors();
+            let document = editors.document_of(&PaneId::new("e").unwrap(), cx)?;
+            Some(document.read(cx).text(cx))
+        })
+    }
+
+    fn drawn_by_the_shell(
+        opened: &Opened,
+        pane: &str,
+    ) -> bool {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.source.native().is_native(&PaneId::new(pane).unwrap())
+        })
+    }
+
+    #[gpui::test]
+    fn a_gone_thread_s_file_shows_its_kept_draft_after_a_restart(cx: &mut TestAppContext) {
+        let mut opened = restarted_with_a_draft(cx);
+        assert_eq!(noticed(&mut opened), [true, false]);
+        assert_eq!(file_text(&opened).as_deref(), Some("typed"));
+        assert!(drawn_by_the_shell(&opened, "e"), "not left to a page");
+    }
+
+    #[gpui::test]
+    fn the_kept_draft_goes_only_when_the_person_does_not_save_it(cx: &mut TestAppContext) {
+        let mut opened = restarted_with_a_draft(cx);
+        opened.mock.press_button(1);
+        let close = layout::Command::ClosePane {
+            pane: PaneId::new("e").unwrap(),
+        };
+        let held = crate::system::test_support::memory_drafts(&opened.drafts);
+        assert!(held.get(&kept().uri).is_some(), "kept until then");
+        let asks = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.state.dirty().contains(&PaneId::new("e").unwrap())
+        });
+        assert!(asks, "closing it asks first");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+        });
+        opened.window.run_until_parked();
+        let held = crate::system::test_support::memory_drafts(&opened.drafts);
+        assert!(held.get(&kept().uri).is_none());
     }
 }
