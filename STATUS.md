@@ -1,5 +1,5 @@
-FINISHED final round on COMMIT bf090de7ce: ALL PASS; boot 568256 of 570000; panes coverage 1315 files 10715 tests; git ui 157 files 843 tests; ui-lock-verify ok
-2026-12-25T01:06:36Z
+WORKING final round on COMMIT ac743bde33 (coverage running)
+2026-12-25T01:08:28Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
