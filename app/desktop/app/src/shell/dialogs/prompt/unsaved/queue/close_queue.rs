@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 
+use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 
@@ -31,6 +32,11 @@ impl CloseQueue {
             return None;
         }
         self.waiting.pop_front()
+    }
+
+    pub(crate) fn call_off_quit(&mut self) {
+        self.waiting
+            .retain(|request| request.closing != Closing::Quit);
     }
 
     pub(crate) fn hold(

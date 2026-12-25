@@ -20,6 +20,9 @@ impl ShellView {
         let Some(pending) = self.closes.take() else {
             return cx.notify();
         };
+        if choice == CloseChoice::Cancel {
+            self.closes.call_off_quit();
+        }
         if choice == CloseChoice::Save {
             self.request_closing_saves(pending.dirty());
         }
