@@ -1,5 +1,5 @@
-WORKING two go-macos items (02:04 note)
-2026-12-25T02:04:17Z
+FINISHED 60789ce01b1249af5bd1a3b6e42be14aab838e89 go-macos: both fixed; race NOT reproduced here before or after (after: 152 passes, 0 races, -race under load)
+2026-12-25T02:21:24Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -131,3 +131,9 @@ All pass: panes test:coverage (1315 files, 10717 tests; lines 95.00, branches 87
 Cause (red test first, 4 failing): the page looked its workspace up in the thread's record; a page bound after the delete found none and drew nothing. A thread's workspace id is its own id (views-from-entities.ts), so no lookup is needed: the lookup and the hold of e480314272 are deleted. No Rust change.
 Tests: rich view and Markdown preview bound after the thread is gone, HTML preview, a never-read file draws nothing, front-tab keep (existing). Pop-out is the same bind-anew path, no separate test. "Moved to another folder" cannot change the workspace id, no separate test. App restart with a gone thread: same as the first cases when text was read, nothing when not.
 On it: tsc, eslint (entries), prettier, ts rules, entries tests (32 files, 186); knip, editor tests, comments and budget (568215) were run one small condition-naming edit earlier. Full suite not run. NOT seen in a real app.
+
+## 02:04 note: go-macos (60789ce01b1249af5bd1a3b6e42be14aab838e89)
+1. /bin/true: both uses in terminal/session_test.go now use exec.LookPath("true") (a906ca5c4); package passes -race -count=3. Other fixed paths seen: tests/flows/fault/slow/fs_test.go:184 /bin/true and :239 /proc/self/mountinfo, fake/hermes/.../attach_test.go /proc/<pid>/fd, variant/live and fault/boot /bin/sleep (exists on macOS); terminal tests /bin/cat and /bin/sleep (exist on macOS). Nothing of the kind found in extensions/git tests by path search; GNU-only flags searched for --reflink, -printf, readlink -f, stat -c, sed -i: none.
+2. Library claim confirmed in two lines: interruptOnDone reads c.db unlocked (sqlite.go:765) while Close zeroes it under the lock (1423). interrupt() takes that lock and checks tls, so it cannot use a closed handle: harmless in effect, still a data race.
+Cause on our side: the pool, not the quit order (the bus closer cancels and waits for readers before the stores close). Read pool and event store allow 4 open but kept Go's default 2 idle, so a connection was closed as soon as it was returned, cancelled read or not. Now idle = open (60789ce01); tests red then green; adapter tests and lint pass. Cost: up to 4 sqlite connections stay open per database.
+Race runs, -race -count=200 with every core busy, both cut off by time: before 21 passes 0 races (an earlier longer run logged no count, 0 races), after 152 passes 0 races. So the fix is NOT proven by reproduction. It removes the close-on-return path; a close at database shutdown remains, after readers have ended.
