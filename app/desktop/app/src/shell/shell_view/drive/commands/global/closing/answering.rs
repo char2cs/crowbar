@@ -292,6 +292,39 @@ mod tests {
         (asked.collect(), raised.collect())
     }
 
+    fn press_ahead(
+        opened: &Opened,
+        pressed: Option<usize>,
+    ) {
+        if let Some(button) = pressed {
+            opened.mock.press_button(button);
+        }
+    }
+
+    fn quit_around_departure(
+        opened: &mut Opened,
+        (close, gone): (Command, Vec<String>),
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.request_quit(cx);
+            shell.close_departed((&gone, &[]), cx);
+            shell.request_quit(cx);
+        });
+    }
+
+    fn quit_a_cleaned_file(
+        opened: &mut Opened,
+        (close, file): (Command, PaneId),
+    ) -> bool {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.state.clear_dirty(&file);
+            shell.request_quit(cx);
+            shell.allow_window_close(cx)
+        })
+    }
+
     #[gpui::test]
     fn a_quit_around_a_leaving_thread_waits_for_the_pop_out_s_question(
         cx: &mut gpui::TestAppContext
@@ -301,15 +334,10 @@ mod tests {
             let file = unsaved_file(&mut opened, ("t1", FILE));
             let tab = tabs(&opened)[0];
             float(&mut opened, tab);
-            pressed.map(|button| opened.mock.press_button(button));
+            press_ahead(&opened, pressed);
             let gone: Vec<String> = deleted.then(|| "t1".to_owned()).into_iter().collect();
             let close = Command::ClosePane { pane: file };
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.apply_guarded(vec![close], cx);
-                shell.request_quit(cx);
-                shell.close_departed((&gone, &[]), cx);
-                shell.request_quit(cx);
-            });
+            quit_around_departure(&mut opened, (close, gone));
             assert_eq!(opened.quits.get(), 0, "not before the answer");
             let (asked, raised) = parents_asked_and_raised(&opened);
             assert!(!raised.is_empty(), "brought forward");
@@ -329,14 +357,9 @@ mod tests {
         for (pressed, quits) in [(None, 0), (Some(DISCARD_BUTTON), 1)] {
             let mut opened = open_started_shell(&mut *cx);
             let file = unsaved_file(&mut opened, ("t1", FILE));
-            pressed.map(|button| opened.mock.press_button(button));
+            press_ahead(&opened, pressed);
             let close = Command::ClosePane { pane: file.clone() };
-            let closes = opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.apply_guarded(vec![close], cx);
-                shell.state.clear_dirty(&file);
-                shell.request_quit(cx);
-                shell.allow_window_close(cx)
-            });
+            let closes = quit_a_cleaned_file(&mut opened, (close, file));
             assert!(!closes, "the window stays while the question is up");
             assert_eq!(opened.quits.get(), 0, "not before the answer");
             opened.window.run_until_parked();

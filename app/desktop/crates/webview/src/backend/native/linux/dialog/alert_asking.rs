@@ -50,7 +50,7 @@ fn present_open_dialogs() {
     let windows = gtk::Window::list_toplevels().into_iter();
     let dialogs = windows.filter_map(|window| window.downcast::<gtk::MessageDialog>().ok());
     dialogs
-        .filter(|dialog| dialog.is_visible())
+        .filter(gtk::prelude::WidgetExt::is_visible)
         .for_each(|dialog| dialog.present());
 }
 

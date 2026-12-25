@@ -6,7 +6,6 @@ use crate::panes::strip::tracking::dirty::close_guard::dirty_among;
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::dialog::unsaved_dialog;
-use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
@@ -15,6 +14,7 @@ use crate::shell::shell_view::drive::commands::global::closing::naming::names_of
 
 mod answering;
 mod naming;
+mod question_window;
 mod saving;
 #[cfg(test)]
 mod test_support;
@@ -89,35 +89,6 @@ impl ShellView {
         self.raise_question();
     }
 
-    pub(crate) fn quit_on_signal(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.dismiss_question();
-        self.closes = CloseQueue::default();
-        (self.ports.quit)(cx);
-    }
-
-    fn dismiss_question(&self) {
-        let asking = self.closes.current().map(|_| self.closing_seat());
-        let Some(parent) = asking.and_then(|seat| self.parent_of(seat)) else {
-            return;
-        };
-        if let Err(error) = self.state.host().desktop().dismiss(parent) {
-            tracing::warn!(%error, "the open question could not be ended");
-        }
-    }
-
-    fn raise_question(&self) {
-        let asking = self.closes.current().map(|_| self.closing_seat());
-        let Some(parent) = asking.and_then(|seat| self.parent_of(seat)) else {
-            return;
-        };
-        if let Err(error) = self.state.host().desktop().raise(parent) {
-            tracing::warn!(%error, "the open question could not be brought forward");
-        }
-    }
-
     fn unsaved_in(
         &self,
         closing: &Closing,
@@ -139,7 +110,11 @@ impl ShellView {
         if self.closes.current().is_some_and(PendingClose::is_saving) {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
-        if !matches!(request.closing, Closing::Departed(_)) {
+        let data_left = matches!(
+            request.closing,
+            Closing::Departed(_) | Closing::Withdrawn(_)
+        );
+        if !data_left {
             self.give_up_on_pages(cx);
         }
         if let Some(asked) = self.closes.add(request) {
@@ -195,8 +170,7 @@ mod tests {
     use super::*;
     use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
-        FILE, HOST_FILE, alerts_asked, answer, open, open_over_files, typed_host_file,
-        unsaved_file, untitled_typed,
+        FILE, alerts_asked, answer, open, unsaved_file, untitled_typed,
     };
     use crate::shell::shell_view::pips::test_support::{
         float, floating_count, tabs, with_two_tabs,
@@ -359,29 +333,6 @@ mod tests {
             1,
             "nothing unsaved is left to ask about"
         );
-    }
-
-    #[gpui::test]
-    fn a_signal_during_a_question_quits_without_an_answer_and_keeps_the_draft(
-        cx: &mut gpui::TestAppContext
-    ) {
-        let (mut opened, _documents) = open_over_files(cx);
-        let file = typed_host_file(&mut opened);
-        let before = alerts_asked(&opened);
-        let close = Command::ClosePane { pane: file };
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.apply_guarded(vec![close], cx);
-            shell.request_quit(cx);
-            shell.quit_on_signal(cx);
-        });
-        assert_eq!(opened.quits.get(), 1, "no answer awaited");
-        let dismissed = |call: &&webview::Call| matches!(call, webview::Call::DismissAlerts { .. });
-        assert_eq!(opened.mock.calls().iter().filter(dismissed).count(), 1);
-        opened.window.run_until_parked();
-        assert_eq!(alerts_asked(&opened) - before, 1, "nothing more is asked");
-        opened.window.cx.update(gpui::App::shutdown);
-        let drafts = crate::system::test_support::memory_drafts(&opened.drafts);
-        assert!(drafts.get(&editor::host_uri(HOST_FILE)).is_some());
     }
 
     fn space_of(

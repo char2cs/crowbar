@@ -431,6 +431,17 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_withdrawn_tab_leaves_a_close_waiting_on_a_web_page(cx: &mut gpui::TestAppContext) {
+        let (mut opened, page) = quit_saving_a_dirty_page(cx);
+        let close = layout::Command::ClosePane { pane: page.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.guard(Closing::Withdrawn(vec![close]).into(), cx);
+        });
+        page_reports_clean(&mut opened, page);
+        assert_eq!(opened.quits.get(), 1, "the quit still ran");
+    }
+
+    #[gpui::test]
     fn saving_a_restored_file_changed_on_disk_says_so_instead_of_overwriting_it(
         cx: &mut gpui::TestAppContext
     ) {

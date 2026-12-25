@@ -77,7 +77,13 @@ mod tests {
             .collect()
     }
 
-    #[test]
+    fn left(gone: &str) -> CloseRequest {
+        CloseRequest {
+            closing: tab(1),
+            gone: vec![gone.to_owned()],
+        }
+    }
+
     fn nothing_is_next_while_a_question_is_held_and_each_close_waits_once() {
         let mut queue = CloseQueue::default();
         queue.hold(PendingClose::new(tab(1), Vec::new()));
@@ -89,14 +95,6 @@ mod tests {
         assert_eq!(drain(&mut queue), [tab(2), Closing::Window], "in order");
     }
 
-    fn left(gone: &str) -> CloseRequest {
-        CloseRequest {
-            closing: tab(1),
-            gone: vec![gone.to_owned()],
-        }
-    }
-
-    #[test]
     fn a_repeat_of_a_waiting_close_adds_the_spaces_it_left() {
         let mut queue = CloseQueue::default();
         let handed_back = ["a", "b", "a"].map(|gone| queue.add(left(gone)).is_some());
@@ -105,11 +103,23 @@ mod tests {
         assert_eq!(next.gone, ["a", "b"], "each once");
     }
 
-    #[test]
     fn a_quit_runs_after_the_closes_queued_behind_it() {
         let mut queue = CloseQueue::default();
         queue.add(Closing::Quit.into());
         queue.add(tab(1).into());
         assert_eq!(drain(&mut queue), [tab(1), Closing::Quit]);
+    }
+
+    const CASES: [fn(); 3] = [
+        nothing_is_next_while_a_question_is_held_and_each_close_waits_once,
+        a_repeat_of_a_waiting_close_adds_the_spaces_it_left,
+        a_quit_runs_after_the_closes_queued_behind_it,
+    ];
+
+    #[test]
+    fn the_queue_asks_one_close_at_a_time_and_quits_last() {
+        for case in CASES {
+            case();
+        }
     }
 }
