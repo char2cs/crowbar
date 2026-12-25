@@ -22,7 +22,7 @@ func TestInterrupted_ACancelledContext(t *testing.T) {
 		want bool
 	}{
 		{name: "no error"},
-		{name: "an unrelated error", err: errors.New("boom")},
+		{name: "an error that does not name the context", err: errors.New("interrupted (9)"), want: true},
 		{name: "its own error", err: cancelled.Err(), want: true},
 	}
 	for _, tc := range tests {
