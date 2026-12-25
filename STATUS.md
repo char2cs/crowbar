@@ -1,5 +1,5 @@
-WORKING 579e81961e FAIL: storm suite had no case for thread.terminal.create (my binding); fixed and pushed at c6c3b0125; rest of the checks running
-2026-12-25T00:30Z
+FINISHED 579e81961eaf5e8542b77dda173e9eb7c88628c1: one failing package (storm suite, my binding), fixed in fd83ebc0e; coverage 92.7%, all other checks pass
+2026-12-25T00:46Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -73,3 +73,19 @@ Note 23:30, point 3: scripted against the real engine, a terminal in a plain thr
 Note 23:34, user flow: UF-WRK-09 opens a terminal in a plain thread and in a thread inside a folder before its delete step, and both must still be listed at the end; its existing engine-kill9-deleted variant kills the engine after that step. api/steady and api/engine-kill9-deleted pass; with the "terminals" step removed, api/engine-kill9-deleted fails with an empty list. Two limits of the harness, no new mechanism built: the terminal list answers no directory, so it is not asserted; there is no normal-stop step for the api surface. The shell entries of the flow were not run here.
 
 Note 23:43: Create now writes the row before the session is registered and watched. Test TestEngine_AShellThatEndsAtOnceLeavesNoStoredSession fails without it.
+
+Go checks on a fresh checkout of 579e81961e:
+
+| check | result |
+|---|---|
+| unit tests -race, shard 0 of 3 | 392 packages ok, 0 failed |
+| shard 1 | 400 ok, 1 FAILED: tests/flows/storm/internal/suite (two tests: thread.terminal.create had no storm case) |
+| shard 2 | 414 ok, 0 failed |
+| merged coverage, witbind left out | 92.7% (floor 92) |
+| go vet | pass |
+| deadcode | clean, 0 baselined (run with go1.27.5 for tool and go list; with go1.26.10 it could not load packages on this machine) |
+| golangci-lint 2.14.0 | pass |
+| build noEmbed, noEmbed+gitBundle, testhooks+noEmbed+gitBundle, linux arm64 | pass |
+| migration tests -race | pass |
+
+The failure is from the thread terminal binding I added for UF-WRK-09. fd83ebc0e adds the storm case; the storm packages pass with it and it is pushed (c6c3b0125 after merging the join). The full shards were not rerun after it. The builds use go1.26.10; CI pins 1.26.2.
