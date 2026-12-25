@@ -1,5 +1,5 @@
-FINISHED 45752c2e34: linked 150/1 (UF-TRE-07 only), plain 151/0, -race changed packages green; 208 s / 200 s, longest engine start 3.73 s / 3.21 s
-2026-12-25T02:29:12Z
+WORKING new ext-join head (NG worktree removal): flows-pr plain, linked, extkit, disk check (due 02:50)
+2026-12-25T02:29:53Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
