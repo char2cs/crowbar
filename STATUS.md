@@ -1,5 +1,5 @@
-FINISHED 579e81961 git extension verify (375 packages ok, 0 failed), extkit (pass, 2 skipped), go vet, ui-lock-verify, flows-killwrite (12 packages ok, 0 failed): all exit 0
-2026-12-25T00:46Z
+WORKING save refusal for a deleted thread (due 01:08)
+2026-12-25T00:54Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
