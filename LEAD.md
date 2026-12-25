@@ -145,3 +145,5 @@ Lead note (23:35 UTC): the review confirms it: cb43f6c7f5 as it stands is a BLOC
 Tests: a terminal shown, a sidebar rename confirmed and one cancelled: the terminal is not focused; the row of an open rename field removed by a frame: not focused; the three existing cases stay. The Create Space box (create_space.rs cancel_create_space) likewise. Push as soon as it is green, then the full checks on the newest claude/ext-join.
 
 Lead note (23:53 UTC): your ac24672d5e (only a pane that had the keyboard hands it on) is joined in d594068fa3 and in review until 00:03; a Mac candidate build is being made of it. My 23:35 note is met by it as far as I can see, so do NOT rework it again, unless you know a case it gets wrong: then write that case in line 1 now, with file and line. Otherwise go straight to the full desktop checks on d594068fa3f33e00d1daa99f076fe04288dd97e2 (fmt, clippy, all desktop tests, GUI tests for keyboard, terminals, pop-outs, dialogs, save), first failure at once. Then wait for COMMIT.
+
+Lead note (23:53 UTC): your b18bd27301 is joined (579e81961eaf5e8542b77dda173e9eb7c88628c1), better than the version before, thank you.
