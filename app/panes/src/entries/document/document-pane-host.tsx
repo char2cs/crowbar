@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { documentUri } from '@/features/editor/documents/document-ref'
@@ -17,11 +17,20 @@ import { ShellRichEditor } from '../buffer/shell-rich-editor'
 
 type Shell = Pick<PaneClient, 'editDocument' | 'showSource' | 'saveDocument'>
 
+function useDocumentWorkspace(chatId: string): string | null {
+  const named = useChatField(chatId, (c) => c?.workspaceId || null)
+  const [held, setHeld] = useState({ chatId, wsId: named })
+  const moved = held.chatId !== chatId || held.wsId !== named
+  if (named && moved) setHeld({ chatId, wsId: named })
+  if (named) return named
+  return held.chatId === chatId ? held.wsId : null
+}
+
 export function DocumentPaneHost({ client }: { client: Shell }) {
   const chatId = useStore(bufferSession, (s) => s.chatId)
   const saved = useStore(bufferSession, (s) => s.saved)
   const text = useStore(documentSession, (s) => s.text)
-  const wsId = useChatField(chatId ?? '', (c) => c?.workspaceId || null)
+  const wsId = useDocumentWorkspace(chatId ?? '')
   const target = useMemo(() => (wsId ? documentPaneTarget(wsId, saved) : null), [wsId, saved])
 
   useEffect(() => {
