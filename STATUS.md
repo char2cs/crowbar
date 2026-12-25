@@ -1,5 +1,5 @@
 STUCK ac743bde33: flows-pr red: UF-HST-02 api/steady: engine exited before ready (exit status 1); passes alone 3/3, not green; race + coverage now running
-2026-12-25T01:22:33Z
+2026-12-25T01:22:49Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -274,3 +274,9 @@ index 7853c857b9..46e7e4c169 100644
 ## 00:37 UTC, fix verification on 2c5b36fee9f86130dfabbfa0963de0191fd52cce
 - UF-GIT-03 api/steady, 6 streams + 4 burners: **504 runs, 0 red** (150 at 00:28, 0 red). Throwaway copy with temporary logging only.
 - Before the fix: 0a0827b700 7 red of 271; d594068fa3 1 red of 714.
+
+## UF-HST-02 api/steady red on ac743bde33 (flows-pr run)
+- "start engine: engine: exited before it was ready / exit status 1". Run alone 3 times: passes (4-5 s). Not counted green.
+- The engine's output was not kept (boot failed, no artifacts), so the cause is NOT proven.
+- Most likely, TEST harness: the case needs a TLS device listener; the harness picks the port by binding 127.0.0.1:0 and closing it (api/tests/flows/engine/sandbox/free_port.go:21, used at variant/live/hosts.go:202), and the engine binds it on 0.0.0.0 later, so another of the 4 shards can take it. Checked: with that port held, `crowbar serve --host tcp://0.0.0.0:<port>` exits 1 ("That port is already in use").
+- To prove it on a next occurrence the harness would have to keep the engine log when boot fails.
