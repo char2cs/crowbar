@@ -18,6 +18,7 @@ const (
 	remoteOrigin   = "origin"
 	originRelative = "../" + originDirName
 	branchWork     = "work"
+	quietReceive   = "--receive-pack=git -c receive.autogc=false receive-pack"
 )
 
 type gitStep int
@@ -62,7 +63,7 @@ func (s gitStep) command(
 	case stepRemoteAdd:
 		return exec.CommandContext(ctx, gitBinary, "remote", "add", remoteOrigin, originRelative)
 	case stepPush:
-		return exec.CommandContext(ctx, gitBinary, "push", "-u", remoteOrigin, branchMain)
+		return exec.CommandContext(ctx, gitBinary, "push", quietReceive, "-u", remoteOrigin, branchMain)
 	case stepLeaveMain:
 		return exec.CommandContext(ctx, gitBinary, "checkout", "-q", "-b", branchWork)
 	}

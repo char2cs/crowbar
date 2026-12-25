@@ -40,5 +40,5 @@ func TestBuildRepoLeavesNoGitWorkRunningBehindIt(t *testing.T) {
 	traced, err := os.ReadFile(trace)
 	require.NoError(t, err)
 	require.Contains(t, string(traced), "commit")
-	require.NotContains(t, string(traced), "maintenance run")
+	require.NotRegexp(t, `(maintenance run|gc) --auto`, string(traced))
 }
