@@ -1,5 +1,5 @@
-WORKING failed-row reason height at narrow widths (due 02:57)
-2026-12-25T02:43Z
+WORKING failed-row height measured from the text at the row's width (feasible; late, about 03:15)
+2026-12-25T02:44Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
