@@ -1,5 +1,5 @@
-FINISHED 07b4e909c (port in use: the reason is shown in Settings; 5296 passed, 0 failed, 102 ignored; GUI 102 passed)
-2026-12-25T02:22Z
+WORKING failed-row reason height at narrow widths (due 02:57)
+2026-12-25T02:43Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
