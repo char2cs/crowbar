@@ -7,8 +7,8 @@ use ui::{Motion, Theme};
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
-use crate::panels::{Extents, VirtualRows};
-use crate::sidebar::{Sidebar, row_pitch};
+use crate::panels::{Extents, VirtualRows, reason_lines};
+use crate::sidebar::{Sidebar, reason_height, row_pitch};
 
 fn trimmed(
     extents: Extents,
@@ -39,15 +39,13 @@ impl Sidebar {
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let regions = self.regions(&shown, time);
-        let extents = Extents::Uniform {
-            pitch: row_pitch(Theme::app(cx).ui_scale()),
-            count: shown.lines(),
-        };
+        let extents = line_extents(&shown, Theme::app(cx).ui_scale());
         let extents = trimmed(
             extents,
             region::trim(&regions, row_pitch(Theme::app(cx).ui_scale())),
         );
         let line = wanted.and_then(|id| line_of(&shown, &id));
+        let into = line.map(|line| extents.top_of(line));
         let frame = Frame {
             shown,
             regions,
@@ -57,12 +55,12 @@ impl Sidebar {
         };
         let build = cx.processor(move |this, range, _, cx| this.window_lines(&frame, range, cx));
         let rows = VirtualRows::new(extents, build);
-        let Some(line) = line else {
+        let Some(into) = into else {
             return Some(rows.into_any_element());
         };
         let pitch = row_pitch(Theme::app(cx).ui_scale());
         Some(
-            self.revealing(rows, project, (line, pitch))
+            self.revealing(rows, project, (into, pitch))
                 .into_any_element(),
         )
     }
@@ -84,15 +82,33 @@ impl Sidebar {
         &mut self,
         rows: VirtualRows,
         project: &ProjectId,
-        (line, pitch): (usize, f32),
+        (into, pitch): (f32, f32),
     ) -> VirtualRows {
         let handle = self.scrolls.of_space(project);
-        let into = px(pitch) * line;
+        let into = px(into);
         rows.on_placed(move |top, view, window, cx| {
             let moved = bring_into_view(&handle, (top + into, view), pitch);
             moved.then(|| draw_again(window, cx));
         })
     }
+}
+
+fn line_extents(
+    shown: &ShownRows,
+    ui_scale: f32,
+) -> Extents {
+    let pitch = row_pitch(ui_scale);
+    let count = shown.lines();
+    if !shown.rows().iter().any(|row| reason_lines(row) > 0) {
+        return Extents::Uniform { pitch, count };
+    }
+    let after = (0..count).scan(0.0, |top, line| {
+        let index = shown.shown.index(line);
+        let row = index.and_then(|index| shown.rows().get(index));
+        *top += pitch + reason_height(row.map_or(0, reason_lines), ui_scale);
+        Some(*top)
+    });
+    Extents::Stacked(std::iter::once(0.0).chain(after).collect::<Vec<_>>().into())
 }
 
 fn draw_again(

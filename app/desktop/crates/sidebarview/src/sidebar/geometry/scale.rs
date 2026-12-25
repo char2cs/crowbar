@@ -35,6 +35,15 @@ pub(crate) fn row_height(ui_scale: f32) -> f32 {
     ROW_HEIGHT * ui_scale.max(1.0)
 }
 
+pub(crate) const REASON_LINE: f32 = 16.0;
+
+pub(crate) fn reason_height(
+    lines: u8,
+    ui_scale: f32,
+) -> f32 {
+    f32::from(lines) * REASON_LINE * ui_scale.max(1.0)
+}
+
 pub(crate) fn row_pitch(ui_scale: f32) -> f32 {
     row_height(ui_scale) + 2.0 * ROW_MARGIN_Y
 }

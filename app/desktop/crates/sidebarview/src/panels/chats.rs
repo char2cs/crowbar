@@ -13,7 +13,7 @@ pub(crate) use row_elements::{
     row_wash, spinner_of, washed_on_hover,
 };
 pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
-pub(crate) use row_kinds::{OperationRow, TreeRow, removing_element};
+pub(crate) use row_kinds::{OperationRow, TreeRow, reason_lines, removing_element};
 pub(crate) use tree::Folds;
 pub(crate) use visible::ShownCache;
 pub(crate) use visible::{Listed, Listing};
