@@ -15,8 +15,8 @@ func TestJudge(t *testing.T) {
 		module  string
 		want    string
 	}{
-		{name: "crowded", sources: map[string][]string{"a": named(7)}, want: "holds 7 source files"},
-		{name: "limit", sources: map[string][]string{"a": named(6)}},
+		{name: "crowded", sources: map[string][]string{"a": named(8)}, want: "holds 8 source files; at most 7"},
+		{name: "limit", sources: map[string][]string{"a": named(7)}},
 		{name: "single file", sources: map[string][]string{"a": named(1)}, want: "single source file"},
 		{name: "grouping parent", sources: map[string][]string{"a/b": named(2)}, want: "groups sub-folders"},
 		{name: "module root parent", sources: map[string][]string{"a/b": named(2)}, module: "a"},
