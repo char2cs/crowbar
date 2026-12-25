@@ -1,5 +1,5 @@
-WORKING failed-row reason readable (due 01:50)
-2026-12-25T01:20Z
+FINISHED 6d169d772
+2026-12-25T01:40Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -132,4 +132,12 @@ Lead 00:54 (file of a deleted thread):
 Checks: fmt, clippy -D warnings, 5281 tests passed, 0 failed, 102 ignored, GUI set 102 passed, check-rust-rules 0.
 
 Lead 01:00 (point 2, desktop case): LEFT OUT, not small. A file pane created or re-read after its thread has left stays in PanePhase::Waiting and never shows its stored draft. The draft's key is the thread's workspace plus the path (keying.rs key_of), and the workspace is unknown once the thread is gone; a new pane has no key of its own. Showing it needs either a kept thread-to-workspace record or a search of the drafts by path, which can pick the wrong one. Host files (absolute paths) need no workspace and are the only part that would be small. The text stays in the stored drafts. Points 1 and 3 are in 29aa3374b.
+
+Lead 01:20 (failed row's reason):
+1. Done for the thread list and the other-spaces list: the reason has its own lines under the title (one line when very short, else three, ellipsis and the same tooltip for the rest). Title, "failed", Retry and x unchanged. The space-level operation line already wraps. Tests: row at 180 and 250 px. Not checked: UI size 24 and the narrowest sidebar in the app; there the engine's sentence may run past three lines and be completed only by the tooltip.
+Screenshot under Xvfb, default width, claude not on PATH: a grey "New thread" line with red "failed", a retry arrow and x; below it, on three lines and complete: "Crowbar couldn't find the claude command on this machine. Install it and make sure it's on your PATH, then try again." The chat beside it shows the same sentence in a card.
+2. Retry: the row never showed that it was working again (screenshots at once, 0.4 s, 0.8 s and 4 s; a running state shorter than that could be missed). It did change, to a DIFFERENT reason: "newthread: the owner returned a folder it does not own". So a retry of a new thread fails for an engine reason unrelated to the missing program (engine frozen, not touched; folder was not a git repository, git extension installed). Nothing added for a local "working" state.
+3. Web/phone page (app/panes): no failed row there; a failed operation is a toast "<label> failed" with the full reason (components/layout/operations-watcher.tsx).
+4. An agent that is not installed can be chosen and sent to; no hint before sending was seen (the picker's own entries were not inspected). Afterwards the chat says the command could not be found. develop: the same text after a failed spawn (lib/spawn-error.ts); no pre-send hint looked for beyond that.
+Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 ignored, GUI 102 passed, machete, check-rust-rules no findings.
 
