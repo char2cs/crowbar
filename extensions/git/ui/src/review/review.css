@@ -419,6 +419,8 @@
 
 .rv-segmented {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 2px;
   padding: 2px;
   border-radius: 999px;
@@ -429,7 +431,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  min-width: 0;
+  white-space: nowrap;
+  height: calc(30px * max(1, var(--app-ui-scale, 1)));
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
@@ -441,9 +445,15 @@
   cursor: pointer;
 }
 
+.rv-segmented-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .rv-segmented-item .rv-badge {
   min-width: 16px;
-  height: 16px;
+  height: calc(16px * max(1, var(--app-ui-scale, 1)));
   border-radius: 4px;
   font-size: calc(10px * var(--app-ui-scale, 1));
 }
@@ -763,6 +773,7 @@
 
 .rv-pane-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
