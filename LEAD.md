@@ -90,3 +90,10 @@ Lead note (02:07 UTC): NG's COMPLETE linked-folder fix, JC's shared wasm cache (
 Lead note resent 02:14 UTC (you were FINISHED with the half-fix run on 85d9638327: read, thank you).
 Rest of my 02:08 note: Lead note (02:07 UTC): NG's COMPLETE linked-folder fix, JC's shared wasm cache (77da39f4fd) and P1's linked flows are in claude/ext-join 1f567e3ece. PRV-12: your cause accepted, P1 changes the flow. Now, answer due 02:28 UTC, set line 1 to WORKING: flows-pr with TMPDIR under a symlink on that commit (the 40 "Not inside this Space" must be green; list every red with its message), then flows-pr plain. Report the total time and the longest engine start too: the cache should show.
 UF-TRE-07 linked first: green on the newest ext-join? If not, its cause (home under the link, thread cwd, worktree path?) with file:line.
+
+Lead note 3 (02:19 UTC), please start NOW, set line 1 to WORKING. Your 02:15 status is read; UF-TRE-07's expectation is with JC, PRV-12 is fixed by P1 (in the join).
+Commit: claude/ext-join cc7bf9e595 (has NG's COMPLETE linked fix 639ff28237, JC's shared wasm cache, P1's relink step in UF-GIT-10, WB's connection pool). Answer due 02:40 UTC:
+1. flows-pr with TMPDIR under a symlink: only UF-TRE-07 may be red. Every red with its message.
+2. flows-pr plain: 0 red.
+3. go test -race of the packages changed against ac743bde33 in api and extensions/git.
+4. total time and longest engine start of 1 and 2.
