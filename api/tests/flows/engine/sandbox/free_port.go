@@ -2,21 +2,25 @@ package sandbox
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
+	"math/big"
 	"net"
 	"strconv"
 )
 
 const (
-	loopback       = "127.0.0.1"
-	loopbackAny    = "127.0.0.1:0"
-	tcpNetwork     = "tcp"
-	deviceHostFlag = "tcp://0.0.0.0:%d"
-	deviceScheme   = "https://"
+	loopback        = "127.0.0.1"
+	anyInterface    = "0.0.0.0"
+	tcpNetwork      = "tcp"
+	deviceHostFlag  = "tcp://0.0.0.0:%d"
+	deviceScheme    = "https://"
+	firstDevicePort = 10000
+	devicePorts     = 20000
 )
 
-var ErrNotTCP = errors.New("engine: listener has no TCP address")
+var ErrNoFreePort = errors.New("engine: every device port is taken")
 
 func FreePort(
 	ctx context.Context,
@@ -24,15 +28,29 @@ func FreePort(
 	port int,
 	err error,
 ) {
-	listener, err := (&net.ListenConfig{}).Listen(ctx, tcpNetwork, loopbackAny)
+	start, err := rand.Int(rand.Reader, big.NewInt(devicePorts))
 	if err != nil {
 		return 0, fmt.Errorf("free port: %w", err)
 	}
-	address, isTCP := listener.Addr().(*net.TCPAddr)
-	if !isTCP {
-		return 0, errors.Join(fmt.Errorf("free port: %w", ErrNotTCP), listener.Close())
+	for step := range devicePorts {
+		port = firstDevicePort + (int(start.Int64())+step)%devicePorts
+		if bindable(ctx, port) {
+			return port, nil
+		}
 	}
-	return address.Port, listener.Close()
+	return 0, fmt.Errorf("free port: %w", ErrNoFreePort)
+}
+
+func bindable(
+	ctx context.Context,
+	port int,
+) bool {
+	address := net.JoinHostPort(anyInterface, strconv.Itoa(port))
+	listener, err := (&net.ListenConfig{}).Listen(ctx, tcpNetwork, address)
+	if err != nil {
+		return false
+	}
+	return listener.Close() == nil
 }
 
 func DeviceListener(
