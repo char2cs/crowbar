@@ -1,5 +1,5 @@
-WORKING 76ccbc3b59 pushed (gone_view.rs beside disabled_view.rs, ext-join 4017050b76 merged; fmt, clippy, rules 0, crowbar 1061 + store 627 + ignored GUI 9 green; check-standards: clean). Now the tab label (01:29 note, second point)
-2026-12-25 01:36 UTC
+FINISHED 684de4648d (01:29 note, both points; fmt, clippy, rules 0, crowbar 1061 + store 627 + ignored GUI 9 green; check-standards: clean; the tab's x closes it in the app)
+2026-12-25 01:42 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -106,3 +106,8 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 - NOT changed: a tab with no saved title still reads "Loading..." above the sentence (seen in the app); its x is the usual one, not clicked in the app.
 - Six older keyboard tests had a chat pane whose thread their fake data never listed; the fixtures now list it, no assertion changed.
 - Seen in the app: both sentences on a layout naming a thread that does not exist. "Appears later" and "offline" seen in tests only.
+
+01:42 note, 684de4648d:
+- gone_view.rs moved beside disabled_view.rs (76ccbc3b59), ext-join 4017050b76 merged.
+- A gone pane's tab: file name, else the tab's saved title, else the app's "Untitled chat". It asks GoneView, no second flag. The only other "Loading..." reader of chat titles is this strip; IDE tabs use the file name already.
+- Seen in the app: tab reads "Untitled chat" (before: "Loading..."); clicking its x closed it and the view showed "New thread". Saved-title and file-name cases of the label are not covered by a test (only the untitled one, red without the change).
