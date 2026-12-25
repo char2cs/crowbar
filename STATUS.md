@@ -1,5 +1,5 @@
-WORKING failed repo folder row shows its reason (due 03:35). Drag fix pushed: 6d24d4aa4
-2026-12-25T03:07Z
+WORKING failed repo folder row shows its reason (due 03:35). Drag fix and the three review points pushed: 04ed959f6
+2026-12-25T03:17Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -168,3 +168,9 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - Seen under Xvfb: between the failed row and the thread below it, and above a failed first row; both landed where the line showed. A failed last row is covered by the After case in tests only.
 - Edge left: a failed create with no thread record yet (it always sorts last): a drop After it lands before it.
 - Checks: fmt, clippy -D warnings, workspace tests 5300/0/102, GUI 102, machete, check-standards clean (before the join).
+
+
+## Review points (lead note 02:59), on 04ed959f6
+- The tail now measures at the depth it draws (one constant for the +1); the row truncates only at 12 lines; measured lines are kept per (reason, depth, width) in one place (ReasonLines), emptied when the data or the font changes, and at most 4800 characters are shaped.
+- Tests: the row below starts right after a long reason in the tail; a second pass over 20 failed rows measures nothing.
+- Checks: fmt, clippy, tests 5303/0/102, GUI 102, machete, check-standards clean (before the join).
