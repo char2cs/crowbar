@@ -4,9 +4,13 @@ use crate::panes::surface::editor::document::document_request::DocumentRequest;
 
 pub(crate) fn page_document(event: &HostEvent) -> Option<DocumentRequest> {
     match event {
-        HostEvent::DocumentEdited { pane, text } => Some(DocumentRequest::PageEdited {
+        HostEvent::DocumentEdited {
+            pane,
+            text,
+            revision,
+        } => Some(DocumentRequest::PageEdited {
             pane: pane.clone(),
-            text: text.clone(),
+            text: (text.clone(), *revision),
         }),
         HostEvent::SourceRequested { pane } => {
             Some(DocumentRequest::ShowSource { pane: pane.clone() })
@@ -32,10 +36,11 @@ mod tests {
                 HostEvent::DocumentEdited {
                     pane: pane.clone(),
                     text: "# Title".into(),
+                    revision: 2,
                 },
                 Some(DocumentRequest::PageEdited {
                     pane: pane.clone(),
-                    text: "# Title".into(),
+                    text: ("# Title".into(), 2),
                 }),
             ),
             (

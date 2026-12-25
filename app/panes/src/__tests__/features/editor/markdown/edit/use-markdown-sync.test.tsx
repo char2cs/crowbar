@@ -69,3 +69,36 @@ describe('useMarkdownSync', () => {
     expect(write.mock.calls.at(-1)?.[0]).toContain('Changed')
   })
 })
+
+describe('useMarkdownSync revisions', () => {
+  function numbered() {
+    const write = vi.fn()
+    const holdPending = () => () => {}
+    const view = renderHook(
+      ({ content, revision }: { content: string; revision: number }) =>
+        useMarkdownSync({ content, revision, write, holdPending }),
+      { initialProps: { content: '# Hello\n', revision: 0 } },
+    )
+    return { write, ...view }
+  }
+
+  it('names the older revision when an unsent edit made it refuse the newer text', () => {
+    const { write, result, rerender } = numbered()
+
+    type(parseMarkdown('# Typed\n').value, result)
+    rerender({ content: '# From disk\n', revision: 1 })
+    act(() => vi.advanceTimersByTime(SINK_DELAY_MS))
+
+    expect(write.mock.calls[0]).toEqual([expect.stringContaining('Typed'), 0])
+  })
+
+  it('names the newer revision once it has adopted that text', () => {
+    const { write, result, rerender } = numbered()
+
+    rerender({ content: '# From disk\n', revision: 1 })
+    type(parseMarkdown('# Typed\n').value, result)
+    act(() => vi.advanceTimersByTime(SINK_DELAY_MS))
+
+    expect(write.mock.calls[0]).toEqual([expect.stringContaining('Typed'), 1])
+  })
+})

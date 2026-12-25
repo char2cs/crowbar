@@ -75,6 +75,8 @@ const NO_PANEL_CONTEXT: PanelContext = Object.freeze({})
 
 const NO_SETTINGS: SettingValues = Object.freeze({})
 
+type DocumentTextListener = (text: string, revision: number) => void
+
 export class PaneClient {
   private nextId = 1
   private readonly pending = new Map<number, Pending>()
@@ -87,7 +89,7 @@ export class PaneClient {
   private readonly pairedHosts = new StateFeed<PairedHost[]>()
   private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
-  private readonly documentTexts = new Set<Listener<string>>()
+  private readonly documentTexts = new Set<DocumentTextListener>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly windowHeaders = new Set<Listener<WindowHeader>>()
   private readonly panelContexts = new StateFeed<PanelContext>()
@@ -150,7 +152,7 @@ export class PaneClient {
     return this.listen(this.saves, listener)
   }
 
-  onDocumentText(listener: Listener<string>): () => void {
+  onDocumentText(listener: DocumentTextListener): () => void {
     return this.listen(this.documentTexts, listener)
   }
 
@@ -275,8 +277,8 @@ export class PaneClient {
     this.send({ kind: 'modal.onDismissRequest' })
   }
 
-  editDocument(text: string): void {
-    this.send({ kind: 'document.edit', text })
+  editDocument(text: string, revision: number): void {
+    this.send({ kind: 'document.edit', text, revision })
   }
 
   showSource(): void {
@@ -375,7 +377,7 @@ export class PaneClient {
     reject(new PaneRequestError({ code: 'Timeout', message: 'the shell did not answer in time' }))
   }
 
-  private listen<T>(listeners: Set<Listener<T>>, listener: Listener<T>): () => void {
+  private listen<F>(listeners: Set<F>, listener: F): () => void {
     listeners.add(listener)
     return () => void listeners.delete(listener)
   }
@@ -425,7 +427,7 @@ export class PaneClient {
     if (frame.kind === 'breakpoints') this.breakpoints.set(frame.cleared)
     if (frame.kind === 'chat.zoom') this.chatZooms.set(frame.percent)
     if (frame.kind === 'document.text')
-      this.documentTexts.forEach((listener) => listener(frame.text))
+      this.documentTexts.forEach((listener) => listener(frame.text, frame.revision))
     if (frame.kind === 'files.dropped') {
       const { paths, x, y } = frame
       this.fileDrops.forEach((listener) => listener({ paths, x, y }))

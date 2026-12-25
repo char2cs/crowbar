@@ -34,7 +34,7 @@ export type ShellFrame =
   | { kind: 'settings'; version: number; values: SettingValues }
   | { kind: 'hosts'; hosts: PairedHost[] }
   | { kind: 'agents.changed' }
-  | { kind: 'document.text'; text: string }
+  | { kind: 'document.text'; text: string; revision: number }
   | ({ kind: 'files.dropped' } & FileDrop)
   | ({ kind: 'window.header' } & WindowHeader)
   | { kind: 'modal.dismissRequest' }

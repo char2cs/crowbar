@@ -11,7 +11,10 @@ const SINK_DELAY_MS = 150
 const SELECTION_OPERATION = 'set_selection'
 
 type PlateEditor = NonNullable<ReturnType<typeof usePlateEditor>>
-type SyncInput = Pick<RichMarkdownDocument, 'content' | 'write' | 'holdPending' | 'followExternal'>
+type SyncInput = Pick<
+  RichMarkdownDocument,
+  'content' | 'revision' | 'write' | 'holdPending' | 'followExternal'
+>
 
 interface InitialMarkdown {
   frontmatter: string
@@ -24,6 +27,7 @@ interface SyncState {
   source: MarkdownSource
   baseline: string
   synced: string | null
+  revision: number
   timer: ReturnType<typeof setTimeout> | null
 }
 
@@ -52,13 +56,13 @@ function cancelSink(state: SyncState): void {
 function useSyncState(
   editor: PlateEditor,
   initial: InitialMarkdown,
-  content: string | null,
+  { content, revision = 0 }: SyncInput,
 ): SyncState {
   const ref = useRef<SyncState | null>(null)
   if (ref.current === null) {
     const { frontmatter, source } = initial
     const baseline = serialize(editor, frontmatter, source)
-    ref.current = { frontmatter, source, baseline, synced: content, timer: null }
+    ref.current = { frontmatter, source, baseline, synced: content, revision, timer: null }
   }
   return ref.current
 }
@@ -69,7 +73,7 @@ function useFlush(editor: PlateEditor, state: SyncState, write: SyncInput['write
     if (!write) return
     const markdown = serialize(editor, state.frontmatter, state.source)
     if (markdown === state.baseline) return
-    write(markdown)
+    write(markdown, state.revision)
     state.baseline = markdown
     state.synced = markdown
   }, [write, editor, state])
@@ -89,9 +93,11 @@ function useAdopt(
   showFrontmatter: (frontmatter: string) => void,
 ) {
   return useCallback(
-    (text: string) => {
+    (text: string, revision = state.revision) => {
+      const holdsEdits = serialize(editor, state.frontmatter, state.source) !== state.baseline
+      if (text !== state.synced && holdsEdits) return
+      state.revision = revision
       if (text === state.synced) return
-      if (serialize(editor, state.frontmatter, state.source) !== state.baseline) return
       state.synced = text
       const { frontmatter, body } = splitFrontmatter(text)
       const parsed = parseMarkdown(body)
@@ -112,19 +118,20 @@ function stopAndFlush(stop: () => void, flush: () => void) {
   }
 }
 
-export function useMarkdownSync({ content, write, holdPending, followExternal }: SyncInput) {
+export function useMarkdownSync(input: SyncInput) {
+  const { content, revision, write, holdPending, followExternal } = input
   const [initial] = useState(() => parseInitial(content))
   const [frontmatterText, showFrontmatter] = useReducer(replaceFrontmatter, initial.frontmatter)
   const editor = usePlateEditor({ plugins: markdownPlugins, value: initial.initialValue })
-  const state = useSyncState(editor, initial, content)
+  const state = useSyncState(editor, initial, input)
   const flush = useFlush(editor, state, write)
   const onChange = useSink(editor, state, flush)
   const adopt = useAdopt(editor, state, showFrontmatter)
 
   useEffect(() => followExternal?.(adopt), [followExternal, adopt])
   useEffect(() => {
-    if (content !== null) adopt(content)
-  }, [content, adopt])
+    if (content !== null) adopt(content, revision)
+  }, [content, revision, adopt])
   useEffect(() => stopAndFlush(holdPending(flush), flush), [holdPending, flush])
 
   return { editor, frontmatterText, onChange }

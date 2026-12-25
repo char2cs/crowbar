@@ -97,6 +97,7 @@ pub enum PaneFrame {
     #[serde(rename = "document.edit")]
     DocumentEdit {
         text: String,
+        revision: u64,
     },
     #[serde(rename = "document.showSource")]
     DocumentShowSource,

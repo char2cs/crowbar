@@ -9,6 +9,7 @@ impl Document {
         (text, version): (&str, Option<&str>),
         cx: &mut Context<'_, Self>,
     ) {
+        self.overtaken = None;
         self.mark_saved(text, cx);
         self.note_version((text, version));
     }
@@ -35,7 +36,7 @@ impl Document {
         &mut self,
         (disk, version): (&str, Option<&str>),
     ) -> bool {
-        let held = self.saved_text() == disk;
+        let held = self.overtaken.is_none() && self.saved_text() == disk;
         let newly_told = !held && self.disk_conflict && self.version.as_deref() != version;
         if held {
             self.disk_conflict = false;
@@ -59,6 +60,23 @@ impl Document {
     ) {
         self.version = version.map(str::to_owned);
         self.disk_conflict = false;
+        self.overtaken = None;
+    }
+
+    #[must_use]
+    pub const fn is_overtaken(&self) -> bool {
+        self.overtaken.is_some()
+    }
+
+    pub(crate) fn overtake(&mut self) -> DiskTake {
+        let newly = !self.disk_conflict;
+        self.disk_conflict = true;
+        self.overtaken = Some(self.disk_revision);
+        self.version.clone_from(&self.replaced);
+        if newly {
+            return DiskTake::Conflicted;
+        }
+        DiskTake::Kept
     }
 
     #[must_use]

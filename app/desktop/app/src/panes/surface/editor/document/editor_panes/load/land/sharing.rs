@@ -350,7 +350,7 @@ mod tests {
         window.simulate_input("x");
         let shown = PaneId::new("f3").unwrap();
         let page = window.read(|cx| panes.page_text(&shown, cx));
-        assert_eq!(page, Some(format!("x{TEXT}")));
+        assert_eq!(page.map(|(text, _)| text), Some(format!("x{TEXT}")));
         let source = PaneId::new(PANE).unwrap();
         assert_eq!(panes.previews_of(&source), [shown]);
     }

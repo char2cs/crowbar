@@ -28,13 +28,14 @@ impl ShellView {
         pane: &PaneId,
         cx: &Context<'_, Self>,
     ) {
-        let Some(text) = self.source.native().editors().page_text(pane, cx) else {
+        let editors = self.source.native().editors();
+        let Some((text, revision)) = editors.page_text(pane, cx) else {
             return;
         };
         if let Err(error) = self
             .state
             .host()
-            .send(pane, &ShellFrame::DocumentText { text })
+            .send(pane, &ShellFrame::DocumentText { text, revision })
         {
             tracing::warn!(%error, %pane, "a file pane's page could not be sent its text");
         }
@@ -50,14 +51,15 @@ impl ShellView {
         }
     }
 
-    pub(super) fn take_page_text(
-        &self,
-        (pane, text): (&PaneId, &str),
+    pub(crate) fn take_page_text(
+        &mut self,
+        (pane, edit): (&PaneId, &(String, u64)),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();
-        editors.take_page_text((pane, text), window, cx);
+        let took = editors.take_page_text((pane, (&edit.0, edit.1)), window, cx);
+        self.disk_taken(pane, took, cx);
         self.send_preview_texts(pane, cx);
     }
 

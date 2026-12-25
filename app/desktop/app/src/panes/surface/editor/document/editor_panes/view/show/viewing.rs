@@ -1,4 +1,5 @@
-use gpui::{App, Window};
+use editorview::{DiskTake, Document};
+use gpui::{App, Entity, Window};
 use panehost::PaneKind;
 use protocol::{DocumentPath, PaneId, ShellFrame};
 
@@ -73,7 +74,7 @@ impl EditorPanes {
         let document = view.read(cx).document().read(cx);
         let text = document.text(cx);
         let sealed = document.notice().is_some();
-        if !sealed && protocol::encode(&ShellFrame::DocumentText { text }).is_ok() {
+        if !sealed && protocol::encode(&ShellFrame::DocumentText { text, revision: 0 }).is_ok() {
             return false;
         }
         let Some(uri) = self.uri_of(&followed.target) else {
@@ -85,35 +86,37 @@ impl EditorPanes {
 
     pub(crate) fn take_page_text(
         &self,
-        (pane, text): (&PaneId, &str),
+        (pane, edit): (&PaneId, (&str, u64)),
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> DiskTake {
         if self.prepare(pane, window, cx) {
-            return;
+            return DiskTake::Kept;
         }
-        if let Some(document) = self.document_of(pane, cx) {
-            document.update(cx, |document, cx| document.take_page_text(text, cx));
-        }
+        let Some(document) = self.document_of(pane, cx) else {
+            return DiskTake::Kept;
+        };
+        document.update(cx, |document, cx| document.take_page_edit(edit, cx))
     }
 
     pub(crate) fn page_text(
         &self,
         pane: &PaneId,
         cx: &App,
-    ) -> Option<String> {
+    ) -> Option<(String, u64)> {
         let panes = self.panes.borrow();
         let followed = panes.get(pane)?;
+        let read = |document: &Entity<Document>| {
+            let document = document.read(cx);
+            (document.text(cx), document.disk_revision())
+        };
         match self.view_of(followed) {
             PaneView::Source => None,
-            PaneView::Rich => {
-                let document = followed.view()?.read(cx).document();
-                Some(document.read(cx).text(cx))
-            },
+            PaneView::Rich => Some(read(followed.view()?.read(cx).document())),
             PaneView::Preview => {
                 let live = self.open_document(&followed.target, cx);
-                let live = live.map(|document| document.read(cx).text(cx));
-                live.or_else(|| landed_text(followed))
+                let live = live.map(|document| read(&document));
+                live.or_else(|| landed_text(followed).map(|text| (text, 0)))
             },
         }
     }
@@ -271,7 +274,9 @@ mod tests {
         window: &mut gpui::VisualTestContext,
     ) -> Option<String> {
         let pane = PaneId::new(PANE).unwrap();
-        window.read(|cx| panes.page_text(&pane, cx))
+        window
+            .read(|cx| panes.page_text(&pane, cx))
+            .map(|(text, _)| text)
     }
 
     #[gpui::test]
@@ -303,7 +308,7 @@ mod tests {
     fn the_rich_view_edits_the_one_text_that_both_views_show(cx: &mut TestAppContext) {
         let (panes, heard, window) = rich_pane(cx);
         let pane = PaneId::new(PANE).unwrap();
-        window.update(|window, cx| panes.take_page_text((&pane, "# Edited\n"), window, cx));
+        window.update(|window, cx| panes.take_page_text((&pane, ("# Edited\n", 0)), window, cx));
         let dirty = ShellRequest::Document(DocumentRequest::Dirty {
             pane: pane.clone(),
             dirty: true,

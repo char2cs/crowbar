@@ -206,7 +206,7 @@ describe('ShellRichEditor in a page the shell bootstrapped', () => {
     fireEvent.keyDown(editable, { key: 'b', code: 'KeyB', ...MOD })
 
     await waitFor(() =>
-      expect(client.editDocument).toHaveBeenLastCalledWith(expect.stringContaining('**Hello**')),
+      expect(client.editDocument).toHaveBeenLastCalledWith(expect.stringContaining('**Hello**'), 0),
     )
     expect(ran).toEqual([])
   })
