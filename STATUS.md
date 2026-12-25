@@ -1,5 +1,5 @@
-WORKING 01:42 note: gone sentence for a thread that leaves while the app is open
-2026-12-25 01:45 UTC
+FINISHED 66c6142d34 (deleted-while-open case; fmt, clippy, rules 0, crowbar 1063 + store 628 + ignored GUI 9, check-standards clean). OPEN: after Cancel the unsaved Markdown pane is BLANK, also without this change
+2026-12-25 01:59 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -111,3 +111,9 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 - gone_view.rs moved beside disabled_view.rs (76ccbc3b59), ext-join 4017050b76 merged.
 - A gone pane's tab: file name, else the tab's saved title, else the app's "Untitled chat". It asks GoneView, no second flag. The only other "Loading..." reader of chat titles is this strip; IDE tabs use the file name already.
 - Seen in the app: tab reads "Untitled chat" (before: "Loading..."); clicking its x closed it and the view showed "New thread". Saved-title and file-name cases of the label are not covered by a test (only the untitled one, red without the change).
+
+01:59 note, 66c6142d34 (01:42 note):
+- The sentence and label now also cover a chat pane whose thread was listed in this window and then left while every host is synced. Not for: never listed (create under way), draft, a host not heard in full, a moved thread, a closing Space (one test each, through the view); a loaded file pane never gets it. Mac-case test red without the change. Label changes at once on leaving and on return (TabBar labels read after on_data_changed).
+- "Resyncing after engine restart" has no test of its own; the not-heard-in-full host stands for it.
+- In the app: unsaved README.md, Remove, Cancel on both questions (one at once, one when the 5 s undo ran out): chat half shows the sentence, tab "Untitled chat". kill -9 of the engine with a normal thread open: no sentence in frames at 0, 0.5, 1.5, 3.5 and 8.5 s; a new engine started.
+- NOT fixed, and against "the file's text stays": the unsaved Markdown pane goes BLANK after Cancel. Same with the notice switched off in a comparison build (which also shows "Loading..."). The text is safe in editor-drafts.json. Looks like the blank Markdown page WB works on (guess, not checked); document-pane-host.tsx not touched.
