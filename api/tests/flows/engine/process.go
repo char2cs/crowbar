@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"syscall"
 
@@ -27,6 +28,7 @@ const (
 	hostFlag     = "--host"
 	hostUnix     = "unix://"
 	logOpenFlags = os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	logTail      = 4096
 	slowStopLine = "harness: engine outlived SIGTERM for %s and was killed\n"
 )
 
@@ -62,7 +64,8 @@ func Start(
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
 	if err = process.awaitReady(ctx, ready); err != nil {
-		return nil, errors.Join(err, process.kill(context.WithoutCancel(ctx)))
+		killed := process.kill(context.WithoutCancel(ctx))
+		return nil, errors.Join(err, killed, saidBy(spec.Home.LogPath()))
 	}
 	return process, nil
 }
@@ -242,4 +245,14 @@ func (p *Process) Run(
 func (p *Process) reap() {
 	p.waitErr = errors.Join(p.cmd.Wait(), p.log.Close())
 	close(p.exited)
+}
+
+func saidBy(
+	path string,
+) error {
+	log, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return fmt.Errorf("read the engine log: %w", err)
+	}
+	return fmt.Errorf("the engine said:\n%s", log[max(0, len(log)-logTail):])
 }

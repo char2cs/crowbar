@@ -141,7 +141,7 @@ func TestRunDispatchesEveryCheck(t *testing.T) {
 		{
 			name:  "folders reports a crowded folder",
 			check: "folders",
-			files: map[string]string{"a/a.go": "x", "a/b.go": "x", "a/c.go": "x", "a/d.go": "x", "a/e.go": "x", "a/f.go": "x", "a/g.go": "x"},
+			files: map[string]string{"a/a.go": "x", "a/b.go": "x", "a/c.go": "x", "a/d.go": "x", "a/e.go": "x", "a/f.go": "x", "a/g.go": "x", "a/h.go": "x"},
 			want:  1,
 		},
 		{

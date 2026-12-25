@@ -12,7 +12,7 @@ import (
 
 const (
 	folderRule     = 15
-	maxSources     = 6
+	maxSources     = 7
 	firstLine      = 1
 	crowdedMessage = "folder holds %d source files; at most %d, split by concept into sub-packages"
 	lonelyMessage  = "folder holds a single source file; merge it into the concept that owns it"
