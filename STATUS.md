@@ -1,4 +1,4 @@
-WORKING failed repo folder row shows its reason (due 03:35). Drag fix and the three review points pushed: 04ed959f6
+WORKING 3 points in (04ed959f6); now drag points A and B and the failed repo row (due 03:35)
 2026-12-25T03:17Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
