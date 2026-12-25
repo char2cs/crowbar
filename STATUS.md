@@ -1,5 +1,5 @@
-WORKING linked TMPDIR in flows, and pooled sqlite connections memory (lead 02:14, due 02:30)
-2026-12-25 02:26 UTC
+WORKING memory numbers below; linked-TMPDIR flows run not valid yet (my engine build was stale), rerunning, about 02:37
+2026-12-25 02:30 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -244,3 +244,12 @@ c. Proposal (not written): the harness starts one engine once per run, then copi
 - Stays really cold in the PR suite: UF-ONB-06 (its main engine). Also left cold: the disk-full and slow-fs variants (own volumes). kill-at-every-write, storm, budget and fault/boot suites build their homes elsewhere and are unchanged.
 - Product, deadlines and worker count unchanged. The longest is now 9.8 s against the 30 s deadline here; the Mac runner itself is not measured.
 UF-HST-02 api/steady, 60 repeats with the new port choice and the warm cache, 3 other pr shards beside it: 0 red (76 s; the load shards were stopped when it ended).
+
+## WB 60789ce01b, pooled sqlite connections kept (lead 02:14), Linux, both engines side by side, one home each, built with noEmbed only (no bundled git extension)
+| | before (60789ce01b~1) | after |
+|---|---|---|
+| idle 20 s after start: RSS / open db fds (9 files) | 62 MB / 18 | 62 MB / 18 |
+| 120 s of API work, 6 clients: RSS peak / peak db fds | 70 MB / 32 | 73 MB / 38 |
+| at the end of the work | 70 MB / 32 | 70 MB / 38 |
+| 10-40 s later | 68-69 MB, settled | 70-71 MB, settled |
+The difference is 2 MB and 6 fds, under your 10 MB. fds are on .db files, so they count connections per file, not WAL. About 52,000 requests each were accepted and 13,000 refused (the same share on both; my load script's doing, not examined).
