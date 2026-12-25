@@ -1,5 +1,16 @@
-WORKING 40 min A/B (memory profiler on vs off) on 2c5b36fee9: started 00:30 UTC, ends 01:11 UTC
-2026-12-25 00:38 UTC
+WORKING final checks on bf090de7ce12d910efe88312f88ed7761e82598b: flows-pr x2, migration corpus -race, then 2h endurance
+2026-12-25 00:52 UTC
+## Stopped memory follow-up (00:27/00:39 notes), data only
+runtime.MemProfile is linked into a release-tag build: internal/api/route/system/pprof imports net/http/pprof -> runtime/pprof; mounted in internal/api/container.go. The desktop diagnostics export reads /debug/pprof/heap?debug=1.
+A/B on 2c5b36fee9 (profiler on / MemProfileRate=0), stopped at 20 of 40 min, one reading each (noisy, no medians):
+| min | on: anonymous KiB | off: anonymous KiB | on: BuckHashSys | off: BuckHashSys |
+| 0 | 105,756 | 86,888 | 2,829,819 | 1,449,091 |
+| 5 | 93,804 | 90,824 | 4,127,939 | 1,449,091 |
+| 10 | 96,372 | 87,572 | | 1,449,091 |
+| 15 | 107,264 | 91,536 | 5,695,443 | 1,449,091 |
+| 20 | 91,720 | 80,144 | 6,172,675 | 1,449,091 |
+libc 6.0-6.5 MB in both. Folder stream: snapshot version equalled the newest event version when read once.
+
 ## Clean run on d6b9d9982a (22:25-00:25 UTC, 100ms, no pprof, no forced GC, no extra sampler)
 Gate MISSED on RSS only: median grew 2,764 KiB over the measured hour, allowed 1,024. Everything else passed.
 thread, terminal, tree, git 54,187 each; reconnect 54,186; 0 failed. Dead letters 0, expired leases 0, restarts 0, goroutines within band.
