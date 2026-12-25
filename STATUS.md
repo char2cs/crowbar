@@ -131,3 +131,5 @@ Lead 00:54 (file of a deleted thread):
 3. Done: the fake refuses with ThreadGone once the chat departed; closing/saving.rs: Save on close, Save before quit, save then Cancel: text kept, one toast, nothing written; Discard lets a waiting quit go on. These fake the departure in the document source; they do not remove the thread from the sidebar data.
 Checks: fmt, clippy -D warnings, 5281 tests passed, 0 failed, 102 ignored, GUI set 102 passed, check-rust-rules 0.
 
+Lead 01:00 (point 2, desktop case): LEFT OUT, not small. A file pane created or re-read after its thread has left stays in PanePhase::Waiting and never shows its stored draft. The draft's key is the thread's workspace plus the path (keying.rs key_of), and the workspace is unknown once the thread is gone; a new pane has no key of its own. Showing it needs either a kept thread-to-workspace record or a search of the drafts by path, which can pick the wrong one. Host files (absolute paths) need no workspace and are the only part that would be small. The text stays in the stored drafts. Points 1 and 3 are in 29aa3374b.
+
