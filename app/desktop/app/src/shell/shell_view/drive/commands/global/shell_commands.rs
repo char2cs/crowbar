@@ -1,4 +1,4 @@
-use chord::{Keystroke, Modifier, Modifiers, PhysicalKey};
+use chord::Keystroke;
 use gpui::{App, Context, KeyDownEvent, Window};
 use keymap::ShellCommand;
 use layout::Command;
@@ -6,8 +6,12 @@ use sidebar::{Mode, Sink as _, SpaceList as _};
 
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::drive::commands::global::shell_commands::heard_keys::{
+    heard, holds_unnamed_modifier,
+};
 
 mod dialogs;
+mod heard_keys;
 mod main_seat;
 mod new_chat_event;
 mod new_chats;
@@ -17,7 +21,6 @@ use crate::shell::shell_view::drive::commands::global::navigation::direction::Di
 use crate::shell::shell_view::drive::commands::global::navigation::focus_neighbour::focus_neighbour;
 
 const UNIT_EXTENT: f32 = 1000.0;
-const PRIMARY_IS_COMMAND: bool = cfg!(target_os = "macos");
 const RELATIVE_BOUNDS: layout::Rect = layout::Rect {
     x: 0.0,
     y: 0.0,
@@ -174,67 +177,13 @@ impl ShellView {
     }
 }
 
-fn heard(
-    stroke: &gpui::Keystroke,
-    cx: &App,
-) -> Keystroke {
-    keystroke_of(stroke, physical_of(stroke, cx))
-}
-
-#[cfg(target_os = "linux")]
-fn physical_of(
-    stroke: &gpui::Keystroke,
-    cx: &App,
-) -> Option<PhysicalKey> {
-    crate::system::adapters::storage::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn physical_of(
-    _stroke: &gpui::Keystroke,
-    _cx: &App,
-) -> Option<PhysicalKey> {
-    None
-}
-
-fn keystroke_of(
-    stroke: &gpui::Keystroke,
-    physical: Option<PhysicalKey>,
-) -> Keystroke {
-    Keystroke {
-        modifiers: modifiers_of(stroke.modifiers),
-        key: stroke.key.clone(),
-        physical,
-    }
-}
-
-fn holds_unnamed_modifier(modifiers: gpui::Modifiers) -> bool {
-    if PRIMARY_IS_COMMAND {
-        return modifiers.control;
-    }
-    modifiers.platform
-}
-
-fn modifiers_of(modifiers: gpui::Modifiers) -> Modifiers {
-    let primary =
-        (PRIMARY_IS_COMMAND && modifiers.platform) || (!PRIMARY_IS_COMMAND && modifiers.control);
-    let held = [
-        (primary, Modifier::Primary),
-        (modifiers.shift, Modifier::Shift),
-        (modifiers.alt, Modifier::Alt),
-    ];
-    held.into_iter()
-        .filter(|(down, _)| *down)
-        .map(|(_, modifier)| modifier)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
 
     use gpui::{Entity, TestAppContext};
     use protocol::PaneId;
 
+    use super::heard_keys::PRIMARY_IS_COMMAND;
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::shell_view::test_support::review_command;
@@ -380,13 +329,6 @@ mod tests {
         }
     }
 
-    fn native_os() -> gpui::OperatingSystem {
-        if cfg!(target_os = "macos") {
-            return gpui::OperatingSystem::Mac;
-        }
-        gpui::OperatingSystem::Linux
-    }
-
     fn ide_open(
         opened: &Opened,
         tab_pane: &PaneId,
@@ -465,28 +407,5 @@ mod tests {
         });
         opened.window.run_until_parked();
         assert_eq!(chat_zoom_after(&mut opened, &zoom_in), 110, "left over");
-    }
-
-    #[test]
-    fn a_digit_key_typing_a_symbol_under_shift_still_selects_its_project() {
-        let typed = gpui::Keystroke::parse_with_os("secondary-@", native_os()).unwrap();
-        let held = gpui::Keystroke::parse_with_os("secondary-shift-2", native_os()).unwrap();
-        let physical = PhysicalKey {
-            code: held.key,
-            modifiers: modifiers_of(held.modifiers),
-        };
-        assert_eq!(
-            keymap::project_slot_of_stroke(&keystroke_of(&typed, Some(physical))),
-            Some(2)
-        );
-    }
-
-    #[test]
-    fn a_typed_key_becomes_a_chord() {
-        let stroke = gpui::Keystroke::parse_with_os("secondary-shift-t", native_os()).unwrap();
-        assert_eq!(
-            keystroke_of(&stroke, None).chord().as_deref(),
-            Some("mod+shift+t")
-        );
     }
 }

@@ -18,6 +18,7 @@ pub use page_clip::{DropPoints, OnPress, PageClip};
 pub use runtime::on_main_thread;
 pub use runtime::process_exit::ProcessExit;
 pub use window::appkit_parent::{AppkitParent, on_next_turn};
+pub use window::appkit_parent::close_watch::CloseWatch;
 pub use window::float_placer::FloatPlacer;
 pub use window::frost::{Frost, frost_window};
 pub use window::haptic::alignment_tick;
