@@ -1,5 +1,5 @@
-WORKING 29d8a6770f: plain 151/0, linked 150/1 (UF-TRE-07); extkit + disk check running
-2026-12-25T02:39:59Z
+FINISHED 29d8a6770f: plain 151/0, linked 150/1 (UF-TRE-07), extkit green; discard removes the worktree from disk and git (by hand; no flow checks it); undo-expired/failed create not checked
+2026-12-25T02:43:31Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -333,3 +333,10 @@ No new cases, no second pass of the suite. This session does not push; another u
 |---|---|---|---|---|
 | flows-pr plain | 151 | 0 | 5 | 201 s |
 | flows-pr linked TMPDIR | 150 | 1: UF-TRE-07 (same message) | 5 | 203 s |
+| extkit | all | 0 | 2 (OffOn, KillWrite) | 240 s |
+
+### Disk after removal (02:43, kept workdirs, throwaway copy)
+- NO flow looks at the disk after a worktree removal. UF-GIT-17 refuses the discard (403), UF-TRE-02 removes a repo without thread worktrees. UF-GIT-17 is the one to extend (git.discard-done with consent discard-work-at-risk, then assert the directory and `git worktree list`).
+- By hand, that step added: discard answered 200; the worktree directory spaces/<id>/git/feature-risk.1 is gone and `git worktree list` shows only the main one. Branch feature/risk still exists.
+- Kept workdirs of UF-GIT-17/21/15/03, TRE-02, THR-13 (no removal step): nothing listed is missing on disk, nothing under spaces/*/git is unlisted.
+- NOT checked: Delete Repo with live thread worktrees, undo-expired delete, failed create cleanup.
