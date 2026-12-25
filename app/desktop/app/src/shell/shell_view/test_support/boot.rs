@@ -48,6 +48,17 @@ pub(crate) fn open_shell_restoring(
     settled(window_over(rig, cx))
 }
 
+pub(crate) fn open_shell_keeping(
+    cx: &mut TestAppContext,
+    saved: &str,
+    draft: editor::Draft,
+) -> Opened {
+    let mut rig = shell_rig(cx);
+    rig.restore(saved);
+    rig.keep(draft);
+    placed(settled(window_over(rig, cx)))
+}
+
 pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
     let rig = shell_rig(cx);
     settled(window_over(rig, cx))
