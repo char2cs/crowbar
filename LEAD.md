@@ -177,3 +177,8 @@ JC found: when the network port for phone/device access is taken by another prog
 2. If it is on the wire: show the engine's own sentence next to the switch/port, the way Settings already shows an error for another field; no new words, no new state, it disappears when the listener is open. If it is not on the wire, stop and tell me what it would take.
 3. Tests through the view; fmt, clippy, crowbar + store tests, rust rules; seen in the app under Xvfb with a port held by nc or python.
 Line 1 with the hash.
+
+Lead note (02:43 UTC): 07b4e909c5 read, good, joined. One small thing, due 02:57 UTC, from the newest claude/ext-join, push to claude/ext-sh; set line 1 to WORKING.
+Seen on the Mac: at the narrowest sidebar (250) the failed row's reason is cut in its third line: "...Install it and make sure it's on your PATH, the...". At 294 it is whole. operation_row.rs has a fixed LONG_REASON_LINES = 3.
+Wanted: the whole reason is readable at every sidebar width and at UI font size 24, and a short reason leaves no blank lines. Best: the height follows the text really measured at the row's width (the list knows its width; one owner for "how many lines", used by the tree, the window rows and the tail). If that is not cheap for the virtual rows, tell me the smallest right alternative at line 1 before building it; not a bigger fixed number that leaves a gap at normal width. A very long reason (git output) may still end with "…" at a sensible maximum, with the whole text reachable as it is today (say where).
+Tests red first: 250 wide, 294 wide, font 24, short reason. Rows below sit right (no overlap, no gap). See it once in the app under Xvfb.
