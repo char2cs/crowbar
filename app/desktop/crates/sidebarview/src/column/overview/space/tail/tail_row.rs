@@ -94,7 +94,7 @@ impl Sidebar {
             return removing_element((row, hold), self.clock.now(), handler);
         }
         if row.operation.is_some() {
-            return OperationRow::element(row, handler, width);
+            return OperationRow::element(row, handler, (width, None));
         }
         let expansion = visible.expansion;
         TreeRow::picked((row, expansion), handler, self.row_bounds.clone()).into_any_element()

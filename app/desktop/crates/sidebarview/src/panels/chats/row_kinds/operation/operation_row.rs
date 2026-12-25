@@ -7,6 +7,8 @@ use gpui::{
 use sidebar::{Operation, OperationPhase, Row, RowKind};
 use ui::{Palette, Surface, Theme, Tooltip, text_size};
 
+use crate::panels::RowBounds;
+use crate::panels::chats::reorder::{drop_target, tracked};
 use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
@@ -29,6 +31,7 @@ pub(crate) struct OperationRow {
     pub(crate) row: Row,
     pub(crate) handler: RowHandler,
     pub(crate) width: f32,
+    pub(crate) bounds: Option<RowBounds>,
 }
 
 impl RenderOnce for OperationRow {
@@ -53,6 +56,7 @@ impl RenderOnce for OperationRow {
         let shell = row_shell(id.clone(), self.row.depth, palette);
         let shell = answering_menu(shell, &self.row, &self.handler);
         let shell = self.standing(shell, &id, (window, cx));
+        let shell = self.receiving(shell);
         let mono = Theme::of(window, cx).mono_family();
         let heading = heading(&operation, tail, (mono, palette));
         let explained = failed_reason(&operation)
@@ -73,14 +77,26 @@ impl OperationRow {
     pub(crate) fn element(
         row: Row,
         handler: RowHandler,
-        width: f32,
+        (width, bounds): (f32, Option<RowBounds>),
     ) -> AnyElement {
         let drawn = Self {
             row,
             handler,
             width,
+            bounds,
         };
         drawn.into_any_element()
+    }
+
+    fn receiving(
+        &self,
+        shell: Stateful<Div>,
+    ) -> Stateful<Div> {
+        let Some(bounds) = &self.bounds else {
+            return shell;
+        };
+        let shell = drop_target(shell, &self.row.id, &self.handler);
+        tracked(shell, &self.row.id, bounds)
     }
 
     fn standing(
@@ -306,6 +322,7 @@ mod tests {
             row: row.clone(),
             handler: Rc::clone(&handler),
             width: WIDE,
+            bounds: None,
         });
         (seen, cx)
     }
@@ -461,6 +478,7 @@ mod tests {
             row: row_with(OperationPhase::Running),
             handler: Rc::clone(&handler),
             width: WIDE,
+            bounds: None,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -472,6 +490,7 @@ mod tests {
             row: row_with(OperationPhase::Running),
             handler: Rc::clone(&handler),
             width: WIDE,
+            bounds: None,
         });
         let label = cx.debug_bounds("row-label").unwrap_or_default();
         let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
@@ -490,6 +509,7 @@ mod tests {
             row: row_with(failed.clone()),
             handler: Rc::clone(&handler),
             width: WIDE,
+            bounds: None,
         });
         let label = cx.debug_bounds("row-label").unwrap_or_default();
         let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
@@ -504,6 +524,7 @@ mod tests {
             row: chat("x"),
             handler: Rc::clone(&handler),
             width: WIDE,
+            bounds: None,
         });
         assert_eq!(f32::from(bounds.size.height), 0.0);
     }
@@ -538,6 +559,7 @@ mod tests {
             row,
             handler,
             width,
+            bounds: None,
         })
     }
 

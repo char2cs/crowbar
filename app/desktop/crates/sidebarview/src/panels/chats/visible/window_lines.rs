@@ -145,7 +145,7 @@ impl Sidebar {
             return removing_element((row, hold), now, handler);
         }
         if row.draws_as_operation() {
-            return OperationRow::element(row, handler, width);
+            return OperationRow::element(row, handler, (width, Some(self.row_bounds.clone())));
         }
         let input = self.input_for(&row);
         let expansion = visible.expansion;
