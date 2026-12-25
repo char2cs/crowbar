@@ -6,8 +6,11 @@ use protocol::PaneId;
 use crate::panes::surface::content::setting::settings_panes::SettingsPanes;
 use crate::panes::surface::content::source::disabled_view::DisabledView;
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
+use crate::panes::surface::content::source::native_panes::gone_view::GoneView;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::panes::surface::terminals::session::terminal_panes::TerminalPanes;
+
+pub(crate) mod gone_view;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
@@ -15,6 +18,7 @@ pub(crate) struct NativePanes {
     editors: EditorPanes,
     settings: SettingsPanes,
     disabled: DisabledView,
+    pub(crate) gone: GoneView,
 }
 
 impl NativePanes {
@@ -30,14 +34,17 @@ impl NativePanes {
             editors,
             settings,
             disabled: DisabledView::unwatched(),
+            gone: GoneView::unwatched(),
         }
     }
 
-    pub(crate) fn disabling(
+    pub(crate) fn noticing(
         mut self,
         disabled: DisabledView,
+        gone: GoneView,
     ) -> Self {
         self.disabled = disabled;
+        self.gone = gone;
         self
     }
 
@@ -59,6 +66,7 @@ impl NativePanes {
         self.editors.follow(layout, focused);
         self.settings.follow(layout, focused);
         self.disabled.follow(layout);
+        self.gone.follow(layout);
     }
 
     pub(crate) fn data_changed(
@@ -92,6 +100,7 @@ impl NativePanes {
             || self.editors.draws(pane)
             || self.settings.contains(pane)
             || self.disabled.is_off(pane)
+            || self.gone.sentence(pane, &self.editors).is_some()
     }
 
     pub(super) fn empty_editor(
@@ -124,6 +133,9 @@ impl NativePanes {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
+        if let Some(sentence) = self.gone.sentence(pane, &self.editors) {
+            return gone_view::notice(sentence, window, cx);
+        }
         if let Some(editor) = self.editors.content(pane, window, cx) {
             return editor;
         }

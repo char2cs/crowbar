@@ -1,4 +1,7 @@
 use crate::Store;
+use crate::model::live::DraftThread;
+use crate::model::sidebar::reads::sync_on;
+use sidebar::ScopeSync;
 
 impl Store {
     pub fn take_departed_chats(&self) -> Vec<String> {
@@ -11,6 +14,21 @@ impl Store {
                     .flat_map(|slot| slot.store.take_departed()),
             );
             departed
+        })
+    }
+
+    #[must_use]
+    pub fn is_gone_chat(
+        &self,
+        chat: &str,
+    ) -> bool {
+        if chat.is_empty() || DraftThread::is_draft(chat) {
+            return false;
+        }
+        self.hub.read(|state| {
+            let mut hosts = state.hosts.iter();
+            let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
+            heard && state.client_of_chat(chat).is_none()
         })
     }
 

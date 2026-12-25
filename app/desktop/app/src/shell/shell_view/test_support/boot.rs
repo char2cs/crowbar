@@ -39,6 +39,15 @@ pub(crate) fn open_shell_to(
     (placed(settled(window_over(rig, cx))), extensions)
 }
 
+pub(crate) fn open_shell_restoring(
+    cx: &mut TestAppContext,
+    saved: &str,
+) -> Opened {
+    let mut rig = shell_rig(cx);
+    rig.restore(saved);
+    settled(window_over(rig, cx))
+}
+
 pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
     let rig = shell_rig(cx);
     settled(window_over(rig, cx))
