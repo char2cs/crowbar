@@ -1,8 +1,12 @@
-READY UF-GIT-03 on 2c5b36fee9: 504 runs, 0 red; waiting for COMMIT
-2026-12-25T00:37:39Z
+WORKING final commit bf090de7ce: flows-pr running
+2026-12-25T00:43:26Z
 
 
-## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
+## FINAL COMMIT bf090de7ce12d910efe88312f88ed7761e82598b
+| check | commit | passed | failed | skipped | duration |
+|---|---|---|---|---|---|
+
+## Results on the earlier commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
 | stage | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|---|
 | 2 | flows-pr run 1, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 272 s |
