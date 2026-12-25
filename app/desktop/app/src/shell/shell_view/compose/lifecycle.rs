@@ -378,7 +378,7 @@ mod tests {
 
     fn listed_t9(data: &store::Store) {
         first_sync(data);
-        data.list_chat(("p1", "t9"), "nine and ten");
+        data.list_chat(("p1", "t9"), "nine");
         data.list_chat(("p1", "draft-1"), "draft");
     }
 
@@ -397,12 +397,12 @@ mod tests {
         });
         hears(&mut opened, deleted_t9);
         assert!(noticed(&mut opened)[0], "gone, while it asks");
-        assert_eq!(bar_labels(&opened), ["nine and ten"], "its title, at once");
+        assert_eq!(bar_labels(&opened), [store::UNTITLED_CHAT], "at once");
         hears_but_keeps_its_panes(&mut opened, |data| {
-            data.list_chat(("p1", "t9"), "nine and ten");
+            data.list_chat(("p1", "t9"), "nine");
         });
         assert!(!noticed(&mut opened)[0], "back");
-        assert_eq!(bar_labels(&opened), ["nine and ten"], "named again");
+        assert_eq!(bar_labels(&opened), ["nine"], "named again");
     }
 
     fn bar_labels(opened: &Opened) -> Vec<String> {
@@ -437,15 +437,6 @@ mod tests {
             hears_but_keeps_its_panes(&mut opened, arrive);
             assert_eq!(noticed(&mut opened), [false, false], "{name}");
         }
-    }
-
-    const TITLED: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"c":{"paneId":"c","type":"core.chat","params":{"threadId":"one","threadTitle":"4669727374"},"state":null}},"tree":{"node":"leaf","chat":"c","tabs":[],"active":null,"pinned":0,"editorOpen":false,"chatSelected":true},"focused":"c"},{"id":2,"title":"","space":"","panes":{"d":{"paneId":"d","type":"core.chat","params":{"threadId":"two","threadTitle":"416c70686120706c616e"},"state":null}},"tree":{"node":"leaf","chat":"d","tabs":[],"active":null,"pinned":0,"editorOpen":false,"chatSelected":true},"focused":"d"}]}"#;
-
-    #[gpui::test]
-    fn two_gone_threads_keep_the_titles_the_window_knew(cx: &mut TestAppContext) {
-        let mut opened = open_shell_restoring(cx, TITLED);
-        hears(&mut opened, first_sync);
-        assert_eq!(bar_labels(&opened), ["First", "Alpha plan"]);
     }
 
     fn kept() -> editor::Draft {

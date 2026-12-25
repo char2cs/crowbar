@@ -33,7 +33,6 @@ impl ShellView {
         if self.tab_inputs.as_ref() == Some(&inputs) {
             return;
         }
-        self.remember_titles();
         let tabs = self.tab_views(&space, scope);
         let layout = self.state.layout();
         let active = layout.showing(&space).map(Tab::id);
@@ -98,8 +97,7 @@ impl ShellView {
         }
         let kept = (!saved.is_empty()).then(|| saved.to_owned());
         let file = native.editors().file_name(&member.pane);
-        let title = self.remembered_title(&member.pane).or(kept);
-        let label = file.or(title).unwrap_or_else(|| UNTITLED_CHAT.to_owned());
+        let label = file.or(kept).unwrap_or_else(|| UNTITLED_CHAT.to_owned());
         MemberView {
             label: label.into(),
             provisional: false,
