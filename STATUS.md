@@ -1,5 +1,5 @@
-WORKING 45752c2e34: linked 150/1 (UF-TRE-07 only), plain 151/0; -race on changed packages running
-2026-12-25T02:28:37Z
+FINISHED 45752c2e34: linked 150/1 (UF-TRE-07 only), plain 151/0, -race changed packages green; 208 s / 200 s, longest engine start 3.73 s / 3.21 s
+2026-12-25T02:29:12Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -325,3 +325,5 @@ No new cases, no second pass of the suite. This session does not push; another u
 | flows-pr, plain TMPDIR | 151 | 0 | 5 | 1.68 s / 3.21 s |
 - UF-TRE-07 message: "then check 1: file .../fake-claude-launches/<session>: content lacks cwd: /dev/shm/fc/ln/..." (scenarios/TRE/UF-TRE-07.yaml:198). Cause as above: the agent gets the RESOLVED folder path, the flow expects the linked spelling.
 - 40 "Not inside this Space" cases: all green.
+- Total time: linked 208 s, plain 200 s (ac743bde33 was 240 s), with the shared compile cache.
+- go test -race on the packages with Go changes since ac743bde33: api 20 packages ok, 0 failed; extensions/git 15 packages, 12 ok + 3 without tests, 0 failed; 27 s. No data race.
