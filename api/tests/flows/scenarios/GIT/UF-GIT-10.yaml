@@ -70,6 +70,7 @@ when:
         threadId: 7a130000-0000-4000-8000-001000000002
         values: {message: add merged.txt, paths: [merged.txt]}
       expect: {status: 200}
+  - relink: "${repo.app.path}"
   - id: merge
     post:
       action: git.action
