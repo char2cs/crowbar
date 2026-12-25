@@ -1,4 +1,4 @@
-FINISHED 2c5b36fee9: Go -count=3 196+12 packages ok, golangci-lint 0, deadcode clean, wire-check ok
+WORKING compile and test 739dc85fa8 (claude/ext-mf, lead 00:23, due 00:35)
 2026-12-25 00:26 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
