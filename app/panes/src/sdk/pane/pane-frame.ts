@@ -19,7 +19,7 @@ export type PaneFrame =
   | { kind: 'shell.openExternal'; url: string }
   | { kind: 'shell.reveal'; path: string }
   | { kind: 'settings.set'; version: number; key: string; value: unknown }
-  | { kind: 'document.edit'; text: string }
+  | { kind: 'document.edit'; text: string; revision: number }
   | { kind: 'document.showSource' }
   | { kind: 'document.save' }
   | ({ kind: 'shell.toast' } & PaneToast)

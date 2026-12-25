@@ -53,6 +53,7 @@ pub enum HostEvent {
     DocumentEdited {
         pane: PaneId,
         text: String,
+        revision: u64,
     },
     SourceRequested {
         pane: PaneId,

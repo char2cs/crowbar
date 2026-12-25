@@ -6,7 +6,7 @@
   "{\"kind\":\"shell.toastClose\",\"key\":\"t2\"}",
   "{\"kind\":\"pane.openRefused\",\"title\":\"File not found\",\"message\":\"src/a.ts\"}",
   "{\"kind\":\"pane.openRefused\",\"message\":\"This project is no longer in your list\"}",
-  "{\"kind\":\"document.edit\",\"text\":\"Title\\n\"}",
+  "{\"kind\":\"document.edit\",\"text\":\"Title\\n\",\"revision\":2}",
   "{\"kind\":\"document.showSource\"}",
   "{\"kind\":\"document.save\"}",
   "{\"kind\":\"pane.setParams\",\"params\":{\"threadId\":\"c1\"}}",

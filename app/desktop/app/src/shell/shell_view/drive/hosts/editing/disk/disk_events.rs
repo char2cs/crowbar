@@ -101,7 +101,7 @@ impl ShellView {
         self.show_keyed(&format!("gone:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
-    pub(super) fn disk_taken(
+    pub(crate) fn disk_taken(
         &mut self,
         pane: &PaneId,
         took: editorview::DiskTake,
@@ -222,5 +222,25 @@ mod tests {
             arrive(&mut opened, (&pane, arrival));
             assert_eq!(pages_heard(&opened, "new words"), 1, "{arrival:?}");
         }
+    }
+    #[gpui::test]
+    fn typing_in_a_page_that_missed_the_disk_text_says_the_file_changed(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let pane = clean_readme(&mut opened);
+        opened.window.run_until_parked();
+        arrive(&mut opened, (&pane, Arrival::FromTheWatch));
+        let shell = opened.shell.clone();
+        let (said, kept) = shell.update_in(&mut opened.window, |shell, window, cx| {
+            let before = shell.notices.read(cx).len();
+            let typed = ("old words typed".to_owned(), 0);
+            shell.take_page_text((&pane, &typed), window, cx);
+            let editors = shell.source.native().editors();
+            let document = editors.document_of(&pane, cx).expect("a document");
+            let document = document.read(cx);
+            let kept = (document.text(cx), document.has_disk_conflict());
+            (shell.notices.read(cx).len() - before, kept)
+        });
+        assert_eq!(kept, ("old words typed".to_owned(), true));
+        assert_eq!(said, 1);
     }
 }

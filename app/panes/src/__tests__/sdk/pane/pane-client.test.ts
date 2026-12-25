@@ -151,8 +151,8 @@ describe('PaneClient', () => {
     ],
     [
       'hands the shell the text its document view holds',
-      (client: PaneClient) => client.editDocument('# Title\n'),
-      { kind: 'document.edit', text: '# Title\n' },
+      (client: PaneClient) => client.editDocument('# Title\n', 2),
+      { kind: 'document.edit', text: '# Title\n', revision: 2 },
     ],
     [
       'asks the shell for the source editor',
@@ -470,8 +470,8 @@ describe('PaneClient', () => {
     const client = new PaneClient(pane.channel, 'core.editor')
     const heard = vi.fn()
     client.onDocumentText(heard)
-    pane.deliver({ sdk: 1, kind: 'document.text', text: '# Title\n' })
-    expect(heard.mock.calls).toEqual([['# Title\n']])
+    pane.deliver({ sdk: 1, kind: 'document.text', text: '# Title\n', revision: 2 })
+    expect(heard.mock.calls).toEqual([['# Title\n', 2]])
   })
 
   it('hears the files dropped on its page and where', () => {

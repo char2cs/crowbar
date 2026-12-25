@@ -40,7 +40,7 @@ impl PaneHost {
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
             PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },
             PaneFrame::Reveal { path } => HostEvent::Reveal { path },
-            PaneFrame::DocumentEdit { text } => HostEvent::DocumentEdited { pane, text },
+            PaneFrame::DocumentEdit { text, revision } => edited(pane, (text, revision)),
             PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
             PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
@@ -56,6 +56,17 @@ impl PaneHost {
             | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
         };
         Ok(vec![event])
+    }
+}
+
+fn edited(
+    pane: PaneId,
+    (text, revision): (String, u64),
+) -> HostEvent {
+    HostEvent::DocumentEdited {
+        pane,
+        text,
+        revision,
     }
 }
 
@@ -183,10 +194,12 @@ mod tests {
                 "a rich view's edit",
                 PaneFrame::DocumentEdit {
                     text: "Title\n".into(),
+                    revision: 2,
                 },
                 HostEvent::DocumentEdited {
                     pane: pane.clone(),
                     text: "Title\n".into(),
+                    revision: 2,
                 },
             ),
             (

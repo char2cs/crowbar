@@ -67,7 +67,7 @@ pub(crate) enum DocumentRequest {
     },
     PageEdited {
         pane: protocol::PaneId,
-        text: String,
+        text: (String, u64),
     },
     ShowSource {
         pane: protocol::PaneId,

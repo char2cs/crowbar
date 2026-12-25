@@ -92,12 +92,22 @@ function useSaveChord(save: () => void) {
   }, [save])
 }
 
-export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
+function useHeldText() {
   const content = useStore(documentSession, (s) => s.text)
+  const revision = useStore(documentSession, (s) => s.revision)
+  return { content, revision }
+}
+
+function useWrite(client: Shell) {
+  return useCallback((text: string, held: number) => client.editDocument(text, held), [client])
+}
+
+export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
+  const held = useHeldText()
   const reason = useReadOnlyReason(wsId)
   useReadOnlyNotice(reason)
   const { hold, flush } = usePendingEdit()
-  const write = useCallback((text: string) => client.editDocument(text), [client])
+  const write = useWrite(client)
   const asset = useMemo<MarkdownAssetInfo>(() => ({ doc }), [doc])
   const showSource = useCallback(() => {
     flush()
@@ -121,7 +131,7 @@ export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
       <ErrorBoundary fallback={<FallbackToSource onMount={fallBack} />}>
         <RichMarkdownEditor
           scrollKey={documentUri(doc)}
-          content={content}
+          {...held}
           write={write}
           holdPending={hold}
           asset={asset}

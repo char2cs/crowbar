@@ -166,7 +166,8 @@ impl EditorPanes {
             self.autosave(pane, cx);
             return true;
         }
-        let ours = held.saved_text() == disk.text || held.text(cx) == disk.text;
+        let kept = !held.is_overtaken() && held.saved_text() == disk.text;
+        let ours = kept || held.text(cx) == disk.text;
         let writing = self.is_writing_text((pane, &disk.text), cx);
         let dirty = held.is_dirty(cx);
         if ours && !writing {

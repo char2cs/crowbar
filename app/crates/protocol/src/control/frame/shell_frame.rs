@@ -84,6 +84,7 @@ pub enum ShellFrame {
     #[serde(rename = "document.text")]
     DocumentText {
         text: String,
+        revision: u64,
     },
     #[serde(rename = "files.dropped")]
     FilesDropped {
