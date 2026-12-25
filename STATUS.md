@@ -1,11 +1,12 @@
-WORKING 7f8ce96128: plain flows green; linked running
-2026-12-25T03:25:11Z
+WORKING 7f8ce96128: flows plain 151/0 and linked 151/0 green; race + coverage running (~03:55)
+2026-12-25T03:28:30Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
 | flows-pr plain | 7f8ce96128 | 151 | 0 | 5 (shell variants: no desktop shell here) | 202 s |
+| flows-pr linked TMPDIR | 7f8ce96128 | 151 | 0 | 5 | 200 s |
 
 ## Earlier results below
 
