@@ -114,3 +114,20 @@ func TestScope_ReadFixture(t *testing.T) {
 	_, err := ledger.NewScope(filepath.Join(dir, "absent")).ReadFixture("x")
 	require.Error(t, err)
 }
+
+func TestScope_ExpandReportedSpellsTheWorkdirAsAProcessDoes(t *testing.T) {
+	real, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	linked := filepath.Join(t.TempDir(), "linked")
+	require.NoError(t, os.Symlink(real, linked))
+	scope := ledger.NewScope(t.TempDir())
+	scope.Set("workdir", linked)
+
+	got, err := scope.ExpandReported("cwd: ${workdir}/home")
+
+	require.NoError(t, err)
+	require.Equal(t, "cwd: "+real+"/home", got)
+	given, err := scope.ExpandText("${workdir}/home")
+	require.NoError(t, err)
+	require.Equal(t, linked+"/home", given)
+}
