@@ -7,6 +7,7 @@ mod window;
 
 pub use context_menu::{ContextMenu, MenuRow};
 pub use corners::{ClipShape, draw_continuous_corners};
+pub use monitor::close_watch::CloseWatch;
 pub use monitor::motion_watch::follow_motion;
 pub use monitor::scroll_monitor::ScrollMonitor;
 pub use page_clip::picture::page_pixels::PagePixels;
@@ -18,7 +19,6 @@ pub use page_clip::{DropPoints, OnPress, PageClip};
 pub use runtime::on_main_thread;
 pub use runtime::process_exit::ProcessExit;
 pub use window::appkit_parent::{AppkitParent, on_next_turn};
-pub use window::appkit_parent::close_watch::CloseWatch;
 pub use window::float_placer::FloatPlacer;
 pub use window::frost::{Frost, frost_window};
 pub use window::haptic::alignment_tick;
