@@ -1,5 +1,5 @@
-WORKING 3 points in (04ed959f6); now drag points A and B and the failed repo row (due 03:35)
-2026-12-25T03:17Z
+FINISHED 0ae64dfef (3 points in; drag points A and B; failed repository row shows its reason; 5305 passed, 0 failed, 102 ignored; GUI 102; rules clean)
+2026-12-25T03:37Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -174,3 +174,13 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - The tail now measures at the depth it draws (one constant for the +1); the row truncates only at 12 lines; measured lines are kept per (reason, depth, width) in one place (ReasonLines), emptied when the data or the font changes, and at most 4800 characters are shaped.
 - Tests: the row below starts right after a long reason in the tail; a second pass over 20 failed rows measures nothing.
 - Checks: fmt, clippy, tests 5303/0/102, GUI 102, machete, check-standards clean (before the join).
+
+
+## Failed repository row and drag points A, B (lead notes 02:51, 03:10), on 0ae64dfef
+- A failed top folder an extension owns keeps its row and now shows its reason under the name (same element, same measured height, same owner). ⋯ stays; no x and no thread button (they already follow from the row). Retry is still whatever the store and owner give it.
+- "The accessible name says it too": not done. The native sidebar sets no accessible names at all, so there is nothing to extend.
+- A: a row the engine does not hold yet (Place::Waiting) offers only "above the first of them". B: has_place looks a folder up as folder_drop does (also by owning thread).
+- Tests red first for all three.
+- Checks: fmt, clippy -D warnings, workspace tests, GUI tests, machete, check-standards clean.
+- Not yet seen under Xvfb: the failed repository row.
+- Late: due 03:35, pushed 03:37.
