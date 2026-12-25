@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,6 +70,9 @@ func checkFile(
 	if err != nil {
 		return fmt.Errorf("file %q: %w", path, err)
 	}
+	if check.Absent {
+		return checkAbsent(session.Root, path)
+	}
 	content, err := readUnder(session.Root, path)
 	if err != nil {
 		return fmt.Errorf("file %q: %w", path, err)
@@ -77,6 +81,23 @@ func checkFile(
 		return fmt.Errorf("file %q: content lacks %q: %w", path, contains, ledger.ErrUnexpected)
 	}
 	return nil
+}
+
+func checkAbsent(
+	root string,
+	path string,
+) error {
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(root, path)
+	}
+	_, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("file %q: %w", path, err)
+	}
+	return fmt.Errorf("file %q is still there: %w", path, ledger.ErrUnexpected)
 }
 
 func readUnder(
