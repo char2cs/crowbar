@@ -1,5 +1,5 @@
-WORKING freeze checks on bf090de7ce: phone web pages and phone crate done (only the known crate-wide clippy error), git extension running; storm suite answer: it failed alone, my binding, fixed by fd83ebc0e which is in bf090de7ce
-2026-12-25T00:58Z
+FINISHED bf090de7ce12d910efe88312f88ed7761e82598b: every GitHub-run check passes; only the known crate-wide clippy error on Linux (app/mobile src/app.rs:19)
+2026-12-25T01:15Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -89,3 +89,20 @@ Go checks on a fresh checkout of 579e81961e:
 | migration tests -race | pass |
 
 The failure is from the thread terminal binding I added for UF-WRK-09. fd83ebc0e adds the storm case; the storm packages pass with it and it is pushed (c6c3b0125 after merging the join). The full shards were not rerun after it. The builds use go1.26.10; CI pins 1.26.2.
+
+Note 00:28, storm suite: it failed alone and every time, not load: "thread.terminal.create: storm: mutating route has no storm case". The route binding came with my user flow (bb5b3bfab); fd83ebc0e adds the case and is in bf090de7ce.
+
+Freeze checks on a fresh checkout of bf090de7ce:
+
+| check | result |
+|---|---|
+| extensions/git make verify (with go test -race and TinyGo wasm tests) | pass |
+| make build, go test -race ./..., make extkit | pass |
+| golangci-lint | pass, 0 issues |
+| git UI build, typecheck, lint, knip, test (157 files, 843 tests) | pass |
+| git UI prettier --check . | flags only the built dist/; not a CI step |
+| phone crate cargo test (92 passed, 23 ignored), fmt, check --lib, plugin clippy, icon check | pass |
+| phone crate crate-wide clippy (not run by CI) | the known error at src/app.rs:19 |
+| phone web pages: prettier, eslint, baselines, knip, tsc, build, budget 568256/570000, react-doctor | pass |
+
+Nothing changed on the code branch for these checks. Panes coverage is unit WB's.
