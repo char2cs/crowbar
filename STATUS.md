@@ -1,5 +1,5 @@
-FINISHED gates on COMMIT aede9ee622: ALL PASS; boot 568239 of 570000; panes coverage 1315 files 10715 tests; git ui 157 files 843 tests
-2026-12-25T00:27:42Z
+FINISHED checks on 456ff02f0a: all pass, boot 568164 of 570000; tab row ok at 520 and 360 px, scales 0.667, 1, 1.6 (nothing outside its pill or overlapping; at 360 and 1.6 both labels end in an ellipsis); waiting for COMMIT
+2026-12-25T00:34:37Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -116,3 +116,7 @@ Fix 22db1f36287ae0086e9a61488be362db858f437e: the draft-sending store moves to f
 
 ## gates on aede9ee622dc4ba2e73d51eb9807e6ccdb1172dc (fresh worktree)
 All pass: test:coverage (1315 files, 10715 tests; lines 95.00, branches 87.08, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15432, boot 568239 of 570000), check-ts-rules (panes, git ui), git ui build, tsc, eslint, prettier, knip, tests (157 files, 843).
+
+## 456ff02f0a7a65da98b4d13b71d3aced939cafac
+git ui: tsc, eslint, prettier, knip, tests (157 files, 843), build, ui-lock-verify pass. panes: build, budget (568164), tsc pass. (A first tsc before the build failed only for the not yet generated route tree.)
+Tab row: the real SegmentedTabs and review.css in headless Chromium, light only, toolbar stood in by a box; not the whole Review page in the app. Under 420 px the count badges are hidden by the stylesheet's own rule.
