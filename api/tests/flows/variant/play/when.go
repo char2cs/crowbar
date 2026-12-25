@@ -3,6 +3,7 @@ package play
 import (
 	"context"
 	"fmt"
+	"os"
 	"slices"
 	"time"
 
@@ -18,6 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/touch"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/treat"
 )
+
+const movedSuffix = "-moved"
 
 func runWhen(
 	ctx context.Context,
@@ -84,14 +87,12 @@ func runStep(
 		return look.AdvanceClock(ctx, session, *step.ClockAdvance)
 	case step.Fault != nil:
 		return session.Faults.Inject(ctx, *step.Fault)
-	case step.PaneEval != nil:
-		return look.EvalPane(ctx, session, *step.PaneEval)
-	case step.PaneCheck != nil:
-		return look.CheckPane(ctx, session, *step.PaneCheck)
-	case step.PaneQuery != nil:
-		return look.QueryPane(ctx, session, *step.PaneQuery)
+	case drivesPane(step):
+		return runPaneStep(ctx, session, step)
 	case step.ShellWait != nil:
 		return look.CheckShell(ctx, session, step.ShellWait.ShellCheck)
+	case step.Relink != "":
+		return relink(session, step.Relink)
 	case step.Paste != nil:
 		return touch.PasteClipboard(ctx, session, *step.Paste)
 	case touch.IsPointerStep(step):
@@ -101,6 +102,39 @@ func runStep(
 	default:
 		return touch.TypeText(ctx, session, step.Type)
 	}
+}
+
+func runPaneStep(
+	ctx context.Context,
+	session stage.Session,
+	step script.Step,
+) error {
+	switch {
+	case step.PaneEval != nil:
+		return look.EvalPane(ctx, session, *step.PaneEval)
+	case step.PaneCheck != nil:
+		return look.CheckPane(ctx, session, *step.PaneCheck)
+	default:
+		return look.QueryPane(ctx, session, *step.PaneQuery)
+	}
+}
+
+func relink(
+	session stage.Session,
+	reference string,
+) error {
+	path, err := session.Scope.ExpandText(reference)
+	if err != nil {
+		return fmt.Errorf("relink %s: %w", reference, err)
+	}
+	moved := path + movedSuffix
+	if err = os.Rename(path, moved); err != nil {
+		return fmt.Errorf("relink %s: %w", path, err)
+	}
+	if err = os.Symlink(moved, path); err != nil {
+		return fmt.Errorf("relink %s: %w", path, err)
+	}
+	return nil
 }
 
 func waitFor(

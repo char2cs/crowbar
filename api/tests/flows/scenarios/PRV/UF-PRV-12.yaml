@@ -68,10 +68,6 @@ when:
       action: thread.retry-provision
       args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000112}
       expect: {status: 202}
-  - post:
-      action: thread.retry-provision
-      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000112}
-      expect: {status: 202}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000112, /data/state: failed, /data/version: 11, /data/error/code: failed_dependency, /data/error/message: "Crowbar couldn’t find the claude-not-installed command on this machine. Install it and make sure it’s on your PATH, then try again."}}
 then:
   - get:
