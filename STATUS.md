@@ -1,5 +1,5 @@
-WORKING Join ng follow-up: vet, the 5 packages, race, merged coverage, flows-pr plain
-2026-12-25T03:53:48Z
+WORKING 86e3680ce6: build failures fixed, vet clean, coverage 92.25 %; flows-pr running
+2026-12-25T03:58:04Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
@@ -9,6 +9,9 @@ WORKING Join ng follow-up: vet, the 5 packages, race, merged coverage, flows-pr 
 | flows-pr linked TMPDIR | 7f8ce96128 | 151 | 0 | 5 | 200 s |
 | race tests | 7f8ce96128 | running | **4 packages: build failed** | - | - |
 | race tests + coverage, shards 0+1 (interrupted run) + shard 2 rerun: **92.16 %** (61004/66194), 5 packages missing | 7f8ce96128 | all other packages | 5 packages do not build | - | - |
+| go vet api and extensions/git | 86e3680ce6 | ok | 0 | - | - |
+| the 5 packages, -race | 86e3680ce6 | 75 tests | 0 | 0 | - |
+| merged coverage **92.25 %** (61067/66194): profiles of 7f8ce96128 + the 5 packages; the other Go code is identical (only those 5 test files differ) | 86e3680ce6 | - | - | - | - |
 
 ## Earlier results below
 
