@@ -1,5 +1,5 @@
-WORKING 02:17 note: draft shown after restart (A), titles kept (B), then C
-2026-12-25 02:19 UTC
+WORKING 265089c468 pushed (02:17 note A+B; clippy, rules 0, crowbar 1069 + sidebarview 616 + store 628 green); running check-standards, then C
+2026-12-25 02:42 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
