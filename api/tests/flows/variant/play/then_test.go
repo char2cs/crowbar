@@ -32,6 +32,8 @@ func TestThenFileChecks(t *testing.T) {
 		{name: "content contained", root: root, check: invoke.FileCheck{Path: "README.md", Contains: "hello"}},
 		{name: "any content when none asked", root: root, check: invoke.FileCheck{Path: "README.md"}},
 		{name: "content missing", root: root, check: invoke.FileCheck{Path: "README.md", Contains: "bye"}, wantErr: ledger.ErrUnexpected},
+		{name: "absent file is absent", root: root, check: invoke.FileCheck{Path: "absent.md", Absent: true}},
+		{name: "absent file is there", root: root, check: invoke.FileCheck{Path: "README.md", Absent: true}, wantErr: ledger.ErrUnexpected},
 		{name: "file missing", root: root, check: invoke.FileCheck{Path: "absent.md"}, wantErr: os.ErrNotExist},
 		{name: "root missing", root: filepath.Join(root, "nope"), check: invoke.FileCheck{Path: "README.md"}, wantErr: os.ErrNotExist},
 	}
