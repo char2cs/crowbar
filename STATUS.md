@@ -1,5 +1,5 @@
-STUCK d594068fa3: 1 red in 314 UF-GIT-03 runs, NEW signature: retry attempt 2 is marked failed 72 ms after it begins ("operation ...0909: cannot progress while failed"); not the expirer path
-2026-12-25T00:06:53Z
+WORKING UF-GIT-03 (00:20): no new red in 400 more runs; lead's reading is supported (stack below) but NOT caught red; waiting for the fix hash
+2026-12-25T00:20:06Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -249,3 +249,8 @@ index 7853c857b9..46e7e4c169 100644
 - engine.log: "newthread: retry ...0909: record git.new-thread of git: repository/operation: operation 7a12...0909: cannot progress while failed: conflict".
 - Trace (times 00:04:46): .5466 first attempt FAIL (approval); .5498 SETTLE attempt=1 lapsed; .5537 BEGIN gives attempt-2; .5538 RETRY; .6232 git.worktree-add running; .6256 EXPIRE/SETTLE thread.create state=FAILED attempt=2 version=4 waits=false busy=0; .7199 thread FAIL with the "cannot progress" reason.
 - The expirer only observed that state (it did not fail the thread). WHO wrote failed into attempt 2 between .5537 and .6256 is not logged: next experiment should log every operation transition to failed with op.Error and the stack.
+
+## 00:20 UTC, d594068fa3 with logging of operations.Fail (finish.Fail)
+- 400 more runs (262 + 138), 0 red. Total on d594068fa3: 714 runs, 1 red (the one above, before this logging).
+- Attempt 1's late failure really is by id only. Stack: newthread/internal/provisioning/provision.go:35 -> newthread/internal/failure/fail.go:42 -> repository/operation/internal/command/operations.go:95 -> finish/fail.go. It runs after the thread was failed.
+- In green runs it returns "stale: conflict" because the operation is already lapsed (144 seen on ...0909; 1 of them logged after BeginAttempt, also refused). If it lands after BeginAttempt it would fail attempt 2, which matches the red. That successful write was NOT observed: supported, not proven.
