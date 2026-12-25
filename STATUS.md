@@ -1,4 +1,4 @@
-FINISHED 66c6142d34 (deleted-while-open case; fmt, clippy, rules 0, crowbar 1063 + store 628 + ignored GUI 9, check-standards clean). OPEN: after Cancel the unsaved Markdown pane is BLANK, also without this change
+WORKING 01:59 note: point 0 first (blank pane with f12689f00d). Last round, seen in the app: delete + unsaved + Cancel = sentence and 'Untitled chat'; kill -9 with a normal thread = no sentence
 2026-12-25 02:02 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
