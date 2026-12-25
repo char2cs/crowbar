@@ -1,5 +1,5 @@
-WORKING Go checks on 579e81961e (race + coverage in 3 shards, deadcode, lint, vet, builds, migration)
-2026-12-25T00:03Z
+WORKING Go checks on 579e81961e: shard 0 of 3 passed, shard 1 running
+2026-12-25T00:23Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
