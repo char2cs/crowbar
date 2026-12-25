@@ -1,4 +1,4 @@
-FINISHED 684de4648d (01:29 note, both points; fmt, clippy, rules 0, crowbar 1061 + store 627 + ignored GUI 9 green; check-standards: clean; the tab's x closes it in the app)
+WORKING 01:42 note: gone sentence for a thread that leaves while the app is open
 2026-12-25 01:45 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
