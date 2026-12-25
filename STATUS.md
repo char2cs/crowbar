@@ -1,4 +1,4 @@
-FINISHED 0ee376993 (failed row takes the room its reason needs at any sidebar width; 5297 passed, 0 failed, 102 ignored; GUI 102 passed; rules clean)
+WORKING drag beside a failed row (due 03:20); then failed repo folder row shows its reason (due 03:35). Height fix is in 0ee376993.
 2026-12-25T02:57Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
