@@ -1,5 +1,5 @@
-FINISHED final round on COMMIT ac743bde33: ALL PASS; boot 568212 of 570000; panes coverage 1315 files 10717 tests; git ui 157 files 843 tests; ui-lock-verify ok
-2026-12-25T01:30:58Z
+WORKING blank Markdown pane after thread delete (01:39 note)
+2026-12-25T01:39:43Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
