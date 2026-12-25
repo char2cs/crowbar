@@ -1,5 +1,5 @@
-WORKING engine start measurement on 3 cores with 4 shards (lead 01:41 job 2, due 02:05); the 60x run restarts with it
-2026-12-25 01:50 UTC
+WORKING engine start measured: 3.0-3.8 s cold, 0.83 s with the wasm cache given; proposal below, waiting for yes/no; 60x run going (port cause still INFERRED)
+2026-12-25 01:51 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -217,3 +217,14 @@ The harness turns exit 1 before the ready line into exactly "start engine: engin
 - The desktop app never does that: supervisor/lifecycle/spawn.rs:39 passes `--host unix://...`.
 - LAN/phone access switched on in Settings (saved choice): same Start, but it only warns ("could not open the device listener"), keeps the error in Status.Error and the engine starts. In the native shell the Access struct (store/src/store/settings_core/devices/access.rs:19-23) has no error field, so the person sees device connections off and no reason.
 - develop does the same in the engine (exposure.go Start and internal.go there are the same logic). I did not check what develop's web page shows.
+
+## Engine start (lead 01:41, job 2), Linux, engine held to 3 cores (taskset 0-2), my 4-shard run beside it, load 17-19 on 4 cores
+| start | until "crowbar: ready" | engine CPU | 
+|---|---|---|
+| new home (3 starts) | 3.0 / 3.3 / 3.8 s | 2.7-2.85 s |
+| same home again | 0.34 s | 0.26 s |
+| new home, cache/wasm copied from another home (2 starts) | 0.83 / 0.88 s | 0.65 s |
+So about 75-80 % of a first start is compiling the bundled git extension's wasm. Not split further: the engine logs no step times; process start, stores and unpacking together are inside the 0.83 s.
+a. Harness deadline: 30 s to the ready line (tests/flows/engine/timeouts.go readyTimeout), 60 s health. CI runs 4 shards with 4 workers each (flows default), so up to 16 engines compile at once on 3 cores: 16 x 2.8 CPU s / 3 = about 15 s of pure CPU on this machine's core speed, before anything else those cores do. That the Mac runner passes 30 s from this is my inference; I have not measured a Mac.
+b. The cache is <home>/cache/wasm (internal/internal/engine/runtime.go:33, 21 MB, wazero's compile cache). Every flow has a new home, so every engine compiles again. A person's first start compiles once; later starts are warm. The shell does not give up meanwhile: the engine listens before it boots and answers "starting", which supervisor/health.rs counts as waiting with no limit (only unanswered or unreadable probes count, 30 of them).
+c. Proposal (not written): the harness starts one engine once per run, then copies its cache/wasm into every new flow home before the engine starts. No product change, no option needed, the 30 s stay. Fewer workers on 3 cores only if that is not enough.
