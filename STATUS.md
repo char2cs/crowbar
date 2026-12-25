@@ -1,10 +1,11 @@
-WORKING new final commit ac743bde33: flows-pr running
-2026-12-25T01:16:47Z
+STUCK ac743bde33: flows-pr red: UF-HST-02 api/steady: start engine: exited before it was ready (exit status 1); 150 passed, 1 failed, 5 skipped; finding the cause
+2026-12-25T01:22:00Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
+| flows-pr, 4 shards, nothing beside it | ac743bde33 | 150 | **1: UF-HST-02 api/steady** | 5 (shell variants) | 240 s |
 
 ## Results on the earlier commit bf090de7ce12d910efe88312f88ed7761e82598b
 | check | commit | passed | failed | skipped | duration |
