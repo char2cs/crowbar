@@ -387,6 +387,7 @@ func runLive(
 		DiskFull:  volume.NewLimitedMounter(diskFullBytes, mount.NewLimited),
 		SlowFS:    volume.NewSlowMounter(slow.Delay(slowFSDelay)),
 		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
+		WarmCache: true,
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
