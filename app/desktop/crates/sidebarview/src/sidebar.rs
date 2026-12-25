@@ -9,9 +9,9 @@ pub use clock::Clock;
 pub use event::Event;
 pub(crate) use geometry::scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
-    PEEK_INSET, RAIL_WIDTH, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, SCALED_BODY,
-    SCALED_LARGE, SCALED_SMALL, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS,
-    TRAFFIC_LIGHT_INSET, row_height, row_pitch,
+    PEEK_INSET, RAIL_WIDTH, READOUT_HEIGHT, REASON_LINE, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y,
+    SCALED_BODY, SCALED_LARGE, SCALED_SMALL, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS,
+    TRAFFIC_LIGHT_INSET, reason_height, row_height, row_pitch,
 };
 use geometry::window_grip::WindowGrip;
 pub(crate) use geometry::window_grip::claim_press;
