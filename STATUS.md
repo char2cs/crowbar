@@ -1,5 +1,5 @@
-WORKING 579e81961e FAIL: shard 1, tests/flows/storm/internal/suite (TestEveryShippedMutatingRouteHasACase, TestEveryMutatingRouteTwiceWithOneKeyHasOneEffect); finding the cause, other checks running
-2026-12-25T00:27Z
+WORKING 579e81961e FAIL: storm suite had no case for thread.terminal.create (my binding); fixed and pushed at c6c3b0125; rest of the checks running
+2026-12-25T00:30Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
