@@ -52,7 +52,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-001700000002]/id", worktreeKey: "/folders/[forThread=7a130000-0000-4000-8000-001700000002]/ownerKey"}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-001700000002]/id", worktreeKey: "/folders/[forThread=7a130000-0000-4000-8000-001700000002]/ownerKey", worktreePath: "/folders/[forThread=7a130000-0000-4000-8000-001700000002]/path"}
   - post:
       action: document.put
       args:
@@ -87,3 +87,5 @@ then:
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
       contains: {/folders: [{id: "${worktreeFolder}", owner: git}]}
+  - file: {path: "${worktreePath}/notes.txt", contains: unsaved}
+  - file: {path: "${repo.app.path}/.git/refs/heads/feature/risk"}
