@@ -1,5 +1,5 @@
-WORKING final round on COMMIT ac743bde33 (coverage running)
-2026-12-25T01:08:28Z
+FINISHED final round on COMMIT ac743bde33: ALL PASS; boot 568212 of 570000; panes coverage 1315 files 10717 tests; git ui 157 files 843 tests; ui-lock-verify ok
+2026-12-25T01:30:58Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -123,3 +123,6 @@ Tab row: the real SegmentedTabs and review.css in headless Chromium, light only,
 
 ## final round on bf090de7ce12d910efe88312f88ed7761e82598b (fresh worktree, nothing changed)
 All pass: panes test:coverage (1315 files, 10715 tests; lines 95.00, branches 87.08, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15424, boot 568256 of 570000), check-ts-rules (panes, git ui); git ui build, tsc, eslint, prettier, knip, ui-lock-verify, tests (157 files, 843). Coverage thresholds are those of vite.config.ts.
+
+## final round on ac743bde3379b6c5483fdfac2ba65de740941516 (fresh worktree, nothing changed)
+All pass: panes test:coverage (1315 files, 10717 tests; lines 95.00, branches 87.07, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15435, boot 568212 of 570000), check-ts-rules (panes, git ui); git ui build, tsc, eslint, prettier, knip, ui-lock-verify, tests (157 files, 843).
