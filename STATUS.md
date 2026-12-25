@@ -1,5 +1,5 @@
-WORKING save refusal for a deleted thread (due 01:08)
-2026-12-25T00:54Z
+FINISHED 29aa3374b
+2026-12-25T01:03Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -124,4 +124,10 @@ Git extension and kill-write checks on 579e81961eaf5e8542b77dda173e9eb7c88628c1 
 - go vet -structtag=false ./... in extensions/git: exit 0
 - make -C extensions/git ui-lock-verify: exit 0
 - make -C api flows-killwrite: exit 0; 12 package results ok, 0 failures
+
+Lead 00:54 (file of a deleted thread):
+1. Done: store::Error has ThreadGone and ThreadNotLoaded with the two sentences, no prefix, no ids; title unchanged. "Gone" only once every host has been heard; otherwise "not loaded yet" (so an unreachable paired host gives the second sentence). Nothing is written.
+2. In the main window the pane keeps its text after a refused save and after Cancel (tests). The blank pop-out seen on the Mac was NOT reproduced or explained here: no test floats the pane, and I changed nothing for it. Open.
+3. Done: the fake refuses with ThreadGone once the chat departed; closing/saving.rs: Save on close, Save before quit, save then Cancel: text kept, one toast, nothing written; Discard lets a waiting quit go on. These fake the departure in the document source; they do not remove the thread from the sidebar data.
+Checks: fmt, clippy -D warnings, 5281 tests passed, 0 failed, 102 ignored, GUI set 102 passed, check-rust-rules 0.
 
