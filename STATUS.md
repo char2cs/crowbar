@@ -1,5 +1,5 @@
-FINISHED 5d14add53
-2026-12-25T00:01Z
+FINISHED 579e81961 checks: fmt, clippy all features, 5271 tests passed 0 failed 102 ignored, 102 GUI tests passed 0 failed, machete
+2026-12-25T00:02Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -115,4 +115,6 @@ Checks on this tip, which holds 7226d3900d: fmt, clippy -D warnings, 5268 tests 
 
 Lead 23:35 (blocker), done as written; this replaces both keyboard paragraphs above. on_focus_lost returns to the window root only (main and pop-out). The keyboard is handed on only by close_terminal (on_terminal_session now takes the window) and the Close Tab command, and only when the closing pane held it, read before it closes. Tests: the three existing cases; a sidebar name field confirmed and cancelled, and a box whose handle is simply dropped (what a frame removing its row does), leave the terminal unfocused. The Create Space box has no test of its own here: nothing runs on its closing any more. The tab's close button does not hand on.
 Checks on this tip (it holds the newest claude/ext-join): fmt, clippy -D warnings, 5271 tests passed, 0 failed, 102 ignored, GUI tests under Xvfb 102 passed, machete: pass. Source rules still report findings in files of the join that this unit did not change (shell_commands.rs 13 functions, keymap_settings.rs:337, webview alert_asking.rs and tests/dialogs/).
+
+Checks on exactly 579e81961eaf5e8542b77dda173e9eb7c88628c1 (lead 00:00): cargo fmt --all --check pass; clippy --locked --workspace --all-targets --all-features -D warnings pass; cargo test --locked --workspace --all-features 5271 passed, 0 failed, 102 ignored; the whole ignored GUI set under Xvfb (keyboard, terminals, pop-outs, dialogs, save included) 102 passed, 0 failed; cargo machete pass. check-rust-rules not part of this run (JC has it).
 
