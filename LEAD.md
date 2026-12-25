@@ -149,3 +149,5 @@ Lead note (23:53 UTC): your ac24672d5e (only a pane that had the keyboard hands 
 Lead note (23:53 UTC): your b18bd27301 is joined (579e81961eaf5e8542b77dda173e9eb7c88628c1), better than the version before, thank you.
 
 Lead note (00:00 UTC): the note before was cut off. b18bd27301 is joined in 579e81961eaf5e8542b77dda173e9eb7c88628c1. Now the full desktop checks on exactly that commit: fmt, clippy with all features, all desktop tests, the GUI tests for keyboard, terminals, pop-outs, dialogs and save. First failure at once in line 1, FINISHED <hash> with the counts, due 00:20 UTC. JC fixes 7 findings of check-rust-rules meanwhile (structure only); leave those to it. Then wait for COMMIT.
+
+Lead note (00:03 UTC): 5271 + 102 green on 579e81961, excellent. Next on the same commit 579e81961eaf5e8542b77dda173e9eb7c88628c1, your machine is free: the git extension's checks (make -C extensions/git verify; extkit incl. seed; go vet -structtag=false ./...; ui-lock-verify), then make -C api flows-killwrite. First failure at once in line 1, then the cause. Line 1 to WORKING now, FINISHED <hash> with counts at the end. After it wait for COMMIT.
