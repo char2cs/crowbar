@@ -1,5 +1,5 @@
-WORKING gates on COMMIT aede9ee622 (coverage running)
-2026-12-24T23:58:02Z
+FINISHED gates on COMMIT aede9ee622: ALL PASS; boot 568239 of 570000; panes coverage 1315 files 10715 tests; git ui 157 files 843 tests
+2026-12-25T00:27:42Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -113,3 +113,6 @@ Waiting for COMMIT.
 Fix 22db1f36287ae0086e9a61488be362db858f437e: the draft-sending store moves to features/agent/lib/chat/draft-chat.ts. On it: boot 568206, tsc, eslint and prettier on changed, ts rules, layout+pane+chat tests 83 files 761 pass. Full suite, knip and lint:doctor NOT rerun on the fix. 568206 is above the 568000 asked for in round 3.
 
 23:38 note: measured cause was home-actions importing draft-thread (the whole send stack); moving the draft-sending record to draft-chat takes draft-thread, draft-start and the plate editor out of boot (568166 on 4538ea39b6a5c64d0e457892e97db8a3f431e5ba, fresh build). The draft-persistence split was NOT done: a stored draft is an editor value, so even readDraft needs the serialiser; splitting means changing the stored format. draft-persistence still imports plate, so a new boot import of it would grow the bundle again (the budget step catches it). On 4538ea39b6a5c64d0e457892e97db8a3f431e5ba: build, budget, tsc, eslint (layout, agent), prettier, knip, lint:doctor pass; layout+pane+composer tests 166 files 1768 pass; fuller checks on the same change are in the section above.
+
+## gates on aede9ee622dc4ba2e73d51eb9807e6ccdb1172dc (fresh worktree)
+All pass: test:coverage (1315 files, 10715 tests; lines 95.00, branches 87.08, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15432, boot 568239 of 570000), check-ts-rules (panes, git ui), git ui build, tsc, eslint, prettier, knip, tests (157 files, 843).
