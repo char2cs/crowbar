@@ -146,3 +146,11 @@ tsc, eslint, prettier, knip, lint:doctor, the tests of what you touched, bundle 
 
 Lead note (01:07 UTC):
 COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout: cargo fmt, clippy with GitHub's flags on Linux and for aarch64-apple-darwin, all desktop tests, the GUI tests, machete, check-rust-rules (0), cargo-deny, release build with its size budget. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first.
+
+Lead note (01:22 UTC): final Rust round read, all pass, thank you. Now a hunt, first result due 01:45 UTC, on ac743bde33:
+FC's flows-pr (4 shards) had ONE red of 151: UF-HST-02 api/steady: "start engine: exited before it was ready (exit status 1)"; alone 3 of 3 pass. An engine that sometimes refuses to start would be a product fault until proven otherwise.
+1. Get the engine's own stderr/log of a red run (make the harness keep and print it if it does not: that improvement may stay, through the flow harness's existing failure output). FC may still have the artefacts of its red run: ask nothing, look in its STATUS first.
+2. Reproduce: UF-HST-02 in all its variants 60 times inside a 4-shard-like load, not alone. The same on bf090de7ce, to know whether it is new. The only engine change between them is 5d3e8999b1 (core/migrate: once the start's context has ended, any error of a step is an interruption; internal.New then returns an error instead of listening halted).
+3. Suspects, prove or exclude each with the log line: a TCP port picked by the test and taken by another engine before it listens; the socket or lock of the previous engine in the same home not released yet when the scenario restarts it; a signal or cancelled context during the start that now ends with exit 1; the start deadline under load; the bundled git extension's unpacking.
+4. If it is the harness: fix it there, without retry, timer or longer deadline as the cure. If it is the product: tell me at once with file and line, fix with a red test first.
+Line 1: what the engine said, and how often of how many on both commits.
