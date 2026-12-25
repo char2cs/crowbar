@@ -1,5 +1,5 @@
-FINISHED 29aa3374b
-2026-12-25T01:03Z
+WORKING failed-row reason readable (due 01:50)
+2026-12-25T01:20Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
