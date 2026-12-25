@@ -248,7 +248,7 @@ func interrupted(
 	ctx context.Context,
 	err error,
 ) bool {
-	return ctx.Err() != nil && errors.Is(err, ctx.Err())
+	return err != nil && ctx.Err() != nil
 }
 
 func skip(

@@ -60,7 +60,7 @@ func (s *Session) runPhase(
 			return s.finish()
 		}
 		if err := ctx.Err(); err != nil {
-			return s.interrupt(err)
+			return s.interrupt(ctx, err)
 		}
 		if err := s.runStep(ctx, next[0], impls[next[0].Number]); err != nil {
 			return err
@@ -148,7 +148,7 @@ func (s *Session) runStep(
 	progress := step.Progress{Phase: current.Phase, Step: current.ID(), Index: s.run.done + 1, Total: s.run.total}
 	s.progress.Store(&progress)
 	if err := s.led.Append(s.stepRecord(ledger.KindStepStart, current)); err != nil {
-		return s.fail(halt.StepFailed, current, fmt.Errorf("record start: %w", err))
+		return s.stepError(ctx, halt.StepFailed, current, fmt.Errorf("record start: %w", err))
 	}
 	s.opts.Log.InfoContext(ctx, "migrate: step started", "step", current.Number, "name", current.Name, "phase", current.Phase.String())
 	env := s.env()
@@ -187,7 +187,7 @@ func (s *Session) stepError(
 	err error,
 ) error {
 	if halt.Interrupted(ctx, err) {
-		return s.interrupt(err)
+		return s.interrupt(ctx, err)
 	}
 	return s.fail(reason, current, err)
 }
@@ -200,11 +200,11 @@ func (s *Session) complete(
 ) error {
 	s.teller(*s.progress.Load())("saving to disk")
 	if err := s.opts.Flush(s.home.Root()); err != nil {
-		return s.fail(halt.StepFailed, current, fmt.Errorf("make the step durable: %w", err))
+		return s.stepError(ctx, halt.StepFailed, current, fmt.Errorf("make the step durable: %w", err))
 	}
 	if current.Bumps() {
 		if err := durable.WriteLayout(s.home, current.To); err != nil {
-			return s.fail(halt.StepFailed, current, err)
+			return s.stepError(ctx, halt.StepFailed, current, err)
 		}
 		s.layout = current.To
 	}
@@ -213,7 +213,7 @@ func (s *Session) complete(
 	done := s.stepRecord(ledger.KindStepDone, current)
 	done.Counts, done.Outcome = total, ledger.OutcomeApplied
 	if err := s.led.Append(done); err != nil {
-		return s.fail(halt.StepFailed, current, fmt.Errorf("record step.done: %w", err))
+		return s.stepError(ctx, halt.StepFailed, current, fmt.Errorf("record step.done: %w", err))
 	}
 	delete(s.again, current.Number)
 	s.run.done++
@@ -233,7 +233,7 @@ func (s *Session) skipAgain(
 	failed := s.stepRecord(ledger.KindStepFail, current)
 	failed.Error = cause.Error()
 	if err := errors.Join(s.led.Append(failed), cp.Note(skippedNote, tally.Note{Detail: cause.Error()})); err != nil {
-		return s.fail(halt.StepFailed, current, fmt.Errorf("record the skip: %w", err))
+		return s.stepError(ctx, halt.StepFailed, current, fmt.Errorf("record the skip: %w", err))
 	}
 	delete(s.again, current.Number)
 	s.run.done++
@@ -299,8 +299,12 @@ func (s *Session) opening() {
 }
 
 func (s *Session) interrupt(
+	ctx context.Context,
 	cause error,
 ) error {
+	if !errors.Is(cause, ctx.Err()) {
+		cause = errors.Join(ctx.Err(), cause)
+	}
 	s.opts.Log.Info("migrate: run interrupted", "run", s.run.id, "cause", cause)
 	if err := s.endRun(ledger.OutcomeInterrupted, cause.Error()); err != nil {
 		return errors.Join(cause, err)

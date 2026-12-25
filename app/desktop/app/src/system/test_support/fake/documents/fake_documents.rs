@@ -158,10 +158,13 @@ impl DocumentSource for FakeDocuments {
 
     fn write(
         &self,
-        (_, file): (&str, &DocumentPath),
+        (chat, file): (&str, &DocumentPath),
         (text, base): (&str, Option<&str>),
         done: FileDone<Option<String>>,
     ) -> Result<(), store::Error> {
+        if self.has_departed(chat) {
+            return Err(store::Error::ThreadGone);
+        }
         let path = file.as_str().to_owned();
         self.bases.borrow_mut().push(base.map(str::to_owned));
         let on_disk = self.files.borrow().get(&path).cloned();

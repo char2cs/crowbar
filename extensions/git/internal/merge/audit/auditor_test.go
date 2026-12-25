@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
@@ -266,6 +267,7 @@ func readText(
 }
 
 func TestWorkAtRiskIsUnknownWhenTheWorktreeRecordCannotBeRead(t *testing.T) {
+	assertion.RequirePermissionEnforcement(t)
 	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	dirtyChild(f)
 	admin := strings.TrimSpace(strings.TrimPrefix(readText(t, filepath.Join(f.Child(), ".git")), "gitdir:"))
@@ -289,9 +291,6 @@ func lock(
 			t.Error(err)
 		}
 	})
-	if _, err := os.ReadDir(dir); err == nil {
-		t.Skip("file permissions are not enforced here")
-	}
 }
 
 func TestWorkAtRiskStillBlocksWhenOnlySomethingInsideIsBroken(t *testing.T) {
