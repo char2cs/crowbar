@@ -1,5 +1,5 @@
-WORKING new ext-join head (NG worktree removal): flows-pr plain, linked, extkit, disk check (due 02:50)
-2026-12-25T02:29:53Z
+WORKING 29d8a6770f: plain 151/0, linked 150/1 (UF-TRE-07); extkit + disk check running
+2026-12-25T02:39:59Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -327,3 +327,9 @@ No new cases, no second pass of the suite. This session does not push; another u
 - 40 "Not inside this Space" cases: all green.
 - Total time: linked 208 s, plain 200 s (ac743bde33 was 240 s), with the shared compile cache.
 - go test -race on the packages with Go changes since ac743bde33: api 20 packages ok, 0 failed; extensions/git 15 packages, 12 ok + 3 without tests, 0 failed; 27 s. No data race.
+
+## NG worktree-removal head (LEAD 02:29), ext-join 29d8a6770f (contains df9f7e1abe)
+| run | passed | failed | skipped | duration |
+|---|---|---|---|---|
+| flows-pr plain | 151 | 0 | 5 | 201 s |
+| flows-pr linked TMPDIR | 150 | 1: UF-TRE-07 (same message) | 5 | 203 s |
