@@ -1,5 +1,5 @@
-WORKING 86e3680ce6: build failures fixed, vet clean, coverage 92.25 %; flows-pr running
-2026-12-25T03:58:04Z
+STUCK 86e3680ce6: golangci-lint red (gocyclo 17 > 15, api/tests/flows/variant/live/live.go:76, from 77da39f4fd); tests, vet, deadcode, flows 151/0, coverage 92.25 % green
+2026-12-25T04:03:42Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
@@ -12,6 +12,9 @@ WORKING 86e3680ce6: build failures fixed, vet clean, coverage 92.25 %; flows-pr 
 | go vet api and extensions/git | 86e3680ce6 | ok | 0 | - | - |
 | the 5 packages, -race | 86e3680ce6 | 75 tests | 0 | 0 | - |
 | merged coverage **92.25 %** (61067/66194): profiles of 7f8ce96128 + the 5 packages; the other Go code is identical (only those 5 test files differ) | 86e3680ce6 | - | - | - | - |
+| flows-pr plain | 86e3680ce6 | 151 | 0 | 5 (shell variants) | 284 s |
+| deadcode | 86e3680ce6 | clean | 0 | 0 | 11 s |
+| golangci-lint 2.14.0 | 86e3680ce6 | - | **1 issue** | - | 37 s |
 
 ## Earlier results below
 
@@ -360,3 +363,6 @@ No new cases, no second pass of the suite. This session does not push; another u
 - internal/api/route/resource/space/internal/icon/icon_test.go:276: same
 - internal/app/flowset/flows_test.go:122: osFiles does not implement dependency.Files (missing method Resolve)
 - The interfaces gained Resolve (linked-folder fix); these four test doubles did not. Fix: add the method to each. flows-pr (151/0 plain and linked) does not compile them.
+
+## RED lint on 86e3680ce6 (same code on 7f8ce96128): CI job go-lint
+- api/tests/flows/variant/live/live.go:76: cyclomatic complexity 17 of func (Live).assemble is high (> 15) (gocyclo). Last change there: 77da39f4fd "JC: flows compile the bundled extension once per run ...". TEST harness code; fix by splitting the function, not by loosening lint.
