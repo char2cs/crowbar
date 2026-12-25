@@ -407,6 +407,19 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_quit_after_a_saving_page_was_removed_does_not_wait_for_it(cx: &mut gpui::TestAppContext) {
+        let (mut opened, page) = quit_saving_a_dirty_page(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell
+                .state
+                .apply(vec![layout::Command::ClosePane { pane: page }]);
+            shell.request_quit(cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(opened.quits.get(), 1, "nothing is left to save");
+    }
+
+    #[gpui::test]
     fn a_departing_chat_leaves_a_close_waiting_on_a_web_page(cx: &mut gpui::TestAppContext) {
         let (mut opened, page) = quit_saving_a_dirty_page(cx);
         let close = layout::Command::ClosePane { pane: page.clone() };

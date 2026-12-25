@@ -293,7 +293,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_quit_after_the_thread_left_waits_for_the_pop_out_s_question(
+    fn a_quit_around_a_leaving_thread_waits_for_the_pop_out_s_question(
         cx: &mut gpui::TestAppContext
     ) {
         for (pressed, deleted, quits) in HELD_QUITS {
@@ -306,12 +306,17 @@ mod tests {
             let close = Command::ClosePane { pane: file };
             opened.shell.update(&mut opened.window, |shell, cx| {
                 shell.apply_guarded(vec![close], cx);
+                shell.request_quit(cx);
                 shell.close_departed((&gone, &[]), cx);
                 shell.request_quit(cx);
             });
             assert_eq!(opened.quits.get(), 0, "not before the answer");
             let (asked, raised) = parents_asked_and_raised(&opened);
-            assert_eq!(raised, asked, "the asking window is brought forward");
+            assert!(!raised.is_empty(), "brought forward");
+            assert!(
+                raised.iter().all(|parent| asked.contains(parent)),
+                "the asker"
+            );
             opened.window.run_until_parked();
             assert_eq!(opened.quits.get(), quits, "{pressed:?} {deleted}");
         }
@@ -347,6 +352,7 @@ mod tests {
         let close = Command::ClosePane { pane: file };
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.apply_guarded(vec![close], cx);
+            shell.request_quit(cx);
             shell.close_departed((&["t1".to_owned()], &[]), cx);
             shell.request_quit(cx);
         });

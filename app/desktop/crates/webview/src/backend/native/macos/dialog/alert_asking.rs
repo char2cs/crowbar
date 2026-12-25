@@ -28,8 +28,10 @@ impl AlertAsking for AppkitPlatform {
         let asked = sheet.clone();
         let watch = CloseWatch::on_close_of(&window, move || cancel(&asked));
         let answer = Cell::new(Some(answer));
+        let answered = sheet.clone();
         let handler = RcBlock::new(move |response: NSModalResponse| {
             watch.stop();
+            answered.orderOut(None);
             deliver(&answer, pressed(response, &order));
         });
         alert.beginSheetModalForWindow_completionHandler(&topmost(window), Some(&handler));

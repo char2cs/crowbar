@@ -9,6 +9,7 @@ use crate::shell::dialogs::prompt::unsaved::dialog::unsaved_dialog;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::commands::global::closing::naming::names_of;
 
@@ -135,6 +136,9 @@ impl ShellView {
     ) {
         let unsaved = self.unsaved_in(&request.closing);
         self.source.native().editors().keep_drafts(&unsaved, cx);
+        if self.closes.current().is_some_and(PendingClose::is_saving) {
+            send(&self.requests, ShellRequest::ResumeClosing);
+        }
         if !matches!(request.closing, Closing::Departed(_)) {
             self.give_up_on_pages(cx);
         }
