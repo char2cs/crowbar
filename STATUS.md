@@ -1,5 +1,5 @@
-FINISHED checks on 456ff02f0a: all pass, boot 568164 of 570000; tab row ok at 520 and 360 px, scales 0.667, 1, 1.6 (nothing outside its pill or overlapping; at 360 and 1.6 both labels end in an ellipsis); waiting for COMMIT
-2026-12-25T00:34:37Z
+WORKING final round on COMMIT bf090de7ce (coverage running)
+2026-12-25T00:43:35Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
