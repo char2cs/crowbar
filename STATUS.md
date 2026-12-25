@@ -1,5 +1,5 @@
-WORKING data loss: BOTH pushes done, second at 5331e7473f; now seeing both in the running app
-2026-12-25T04:06:13Z
+NOT COMPLETE, pushed and green at 5331e7473f: the revision rule is in; saving.rs/saving_as.rs still read the view, and nothing was seen in the app. Session is closing.
+2026-12-25T04:09:32Z
 Second push 5331e7473f: document.text and document.edit carry the revision of the text the page has; an older one is kept as unsaved text with a disk conflict on the older version (so the save is refused once and warns), and autosave leaves it alone (save/write/disk.rs, one line). Red first on both sides; 1173 crowbar, 96 editorview, 229 panehost, 691 page tests; fmt, clippy, rust/ts rules, check-standards, tsc, eslint, knip, prettier clean. extensions/git/ui/bun.lock repinned (sdk changed): delete .artifacts/pane-sdk/1.0.0 before building. Behaviour to know: after the warning, the next save overwrites, as for a native file. Not driven by a test: autosave over such an edit, and a parked page coming back.
 First push 31f9935d96: page_text reads the document for the Rich view (viewing.rs); prepare too. Red first through the shell (watch and Reload), then green; fmt, clippy, 1163 crowbar tests, rust rules, check-standards clean. NOT covered by a new test: page beside a preview (in the shell test the two panes get no shared document; the preview already read the document). saving.rs and saving_as.rs still read the view's copy on a later message, left to the other machine's files. Not yet seen in the running app.
 Symlink run: TMPDIR=/dev/shm/l -> /dev/shm/real, so homes, Spaces and repositories were reached through the link (t.TempDir keeps the link path; the harness does not resolve it for them). Working keyring, one after the other, nothing beside. This commit has only the first half of the NG change. No flow here turns a folder into a link after it was added.
@@ -137,3 +137,11 @@ Two threads (alpha, beta), a terminal in each, each typed command appends a word
 | 9 | working | ac743bde33 tests="98" failures="0" skipped="0" 01:45:40 |
 | 10 | working | ac743bde33 tests="98" failures="0" skipped="0" 01:51:28 |
 | 11 | working | ac743bde33 tests="98" failures="0" skipped="0" 01:56:56 |
+
+## Handover, data loss in the Markdown page (04:10 UTC). I saw your 03:44 and 03:51 notes late.
+Done, on claude/ext-af (5331e7473f, join merged; it builds):
+- the page is sent the text the disk holds (viewing.rs page_text reads the Document), watch and Reload;
+- document.text and document.edit carry the disk revision; an edit on an older one = unsaved text, disk conflict, older base version, toast; autosave skips it (save/write/disk.rs). Files: editorview document.rs, document/disk/{disk_text,held_version}.rs; app viewing.rs, page_documents.rs, documents.rs, document_request.rs; protocol shell_frame.rs, pane_frame.rs; panehost frames.rs, host_event.rs; panes use-markdown-sync.ts, document-session.ts, shell-rich-editor.tsx, sdk; extensions/git/ui/bun.lock (delete .artifacts/pane-sdk/1.0.0 before building).
+No test is red. Checks were run before the last join merge; after it I only built.
+Missing: (1) saving.rs write and saving_as.rs save_as still read view.text(cx); (2) tests for two rich pages on one file, and for Save As onto a file open in a rich page; (3) between two rich pages, B editing on text older than A's edit is NOT handled: the revision counts disk takes only, so B's edit can silently drop A's words; (4) after the toast and one refusal the next save overwrites, as for a native file.
+Seen in the app: outside change shown in the page: no (not tried). Typing while a script changes the file: no (not tried). Two rich tabs: no (not tried).
