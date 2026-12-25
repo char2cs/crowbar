@@ -1,6 +1,12 @@
-FINISHED 29d8a6770f: plain 151/0, linked 150/1 (UF-TRE-07), extkit green; discard removes the worktree from disk and git (by hand; no flow checks it); undo-expired/failed create not checked
-2026-12-25T02:43:31Z
+WORKING final Go round on 7f8ce96128 (started ~03:21; flows ~03:30, coverage ~03:58); staying for lead notes until 08:00 if the session lives that long
+2026-12-25T03:20:41Z
 
+
+## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
+| check | commit | passed | failed | skipped | duration |
+|---|---|---|---|---|---|
+
+## Earlier results below
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
 | check | commit | passed | failed | skipped | duration |
