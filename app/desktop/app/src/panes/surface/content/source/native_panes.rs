@@ -69,12 +69,8 @@ impl NativePanes {
         self.terminals.data_changed();
     }
 
-    pub(crate) fn apply_terminal_settings(
-        &self,
-        settings: terminalview::Settings,
-        cx: &mut App,
-    ) {
-        self.terminals.apply(settings, cx);
+    pub(crate) fn terminals(&self) -> &TerminalPanes {
+        &self.terminals
     }
 
     pub(crate) fn focus(

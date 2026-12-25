@@ -6,6 +6,17 @@ use crate::panes::surface::editor::document::editor_panes::view::focus::keyboard
 use crate::panes::surface::editor::document::editor_panes::view::show::pane_view::PaneView;
 
 impl EditorPanes {
+    pub(crate) fn holds_keyboard(
+        &self,
+        pane: &PaneId,
+        window: &Window,
+        cx: &App,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let view = panes.get(pane).and_then(|followed| followed.view());
+        view.is_some_and(|view| view.focus_handle(cx).is_focused(window))
+    }
+
     pub(crate) fn focus(
         &self,
         pane: &PaneId,

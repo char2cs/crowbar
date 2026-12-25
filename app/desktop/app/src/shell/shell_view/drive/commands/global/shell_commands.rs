@@ -69,7 +69,7 @@ impl ShellView {
             },
             ShellCommand::SidebarChats => self.set_sidebar_mode((seat, Mode::Chats), cx),
             ShellCommand::SidebarFiles => self.set_sidebar_mode((seat, Mode::Files), cx),
-            ShellCommand::CloseTab => self.close_focused(seat, cx),
+            ShellCommand::CloseTab => self.close_focused(seat, window, cx),
             ShellCommand::ReopenClosedTab => self.reopen_closed_tab(cx),
             ShellCommand::NewTerminal => self.new_terminal(window, cx),
             ShellCommand::NewBrowser => self.new_browser(seat, cx),
@@ -158,6 +158,7 @@ impl ShellView {
     fn close_focused(
         &mut self,
         seat: Seat,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let view = self.layout_of(seat).read(cx);
@@ -165,9 +166,11 @@ impl ShellView {
             .state
             .showing_in(seat)
             .and_then(|tab| group_focus::close_command(tab, |pane| view.ide_shown(pane)));
+        let held = self.pane_holding_keyboard(seat, window, cx);
         if let Some(command) = closing {
             self.apply_guarded(vec![command], cx);
         }
+        self.hand_on_if_closed(held, window, cx);
     }
 }
 

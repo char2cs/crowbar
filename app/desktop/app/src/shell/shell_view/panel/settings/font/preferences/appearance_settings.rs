@@ -145,7 +145,7 @@ impl ShellView {
         let theme = themed(Theme::app(cx), (stored, &mut self.theme_memory.families));
         theme.install(cx);
         let terminal = terminal_settings(|key| backend.get(&Key::new(key)));
-        self.source.native().apply_terminal_settings(terminal, cx);
+        self.source.native().terminals().apply(terminal, cx);
         editor_settings(|key| backend.get(&Key::new(key))).install(cx);
         self.apply_sidebar_position(cx);
         self.apply_readout(cx);

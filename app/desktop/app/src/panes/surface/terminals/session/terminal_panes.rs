@@ -62,6 +62,17 @@ impl TerminalPanes {
         self.ids.contains(pane)
     }
 
+    pub(crate) fn holds_keyboard(
+        &self,
+        pane: &PaneId,
+        window: &Window,
+        cx: &App,
+    ) -> bool {
+        let views = self.views.borrow();
+        let view = views.get(pane);
+        view.is_some_and(|view| view.focus_handle(cx).is_focused(window))
+    }
+
     pub(crate) fn focus(
         &self,
         pane: &PaneId,

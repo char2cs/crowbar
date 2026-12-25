@@ -25,7 +25,7 @@ impl ShellView {
             Event::OpenFile { path, line } => self.following_focus(cx, |this, cx| {
                 this.open_printed_file(pane, (&path, line), cx);
             }),
-            Event::Exited(_) => self.close_terminal(pane, cx),
+            Event::Exited(_) => self.close_terminal(pane, window, cx),
             Event::FontSizeChanged(size) => self.store_terminal_font_size(size),
             _ => {},
         }
