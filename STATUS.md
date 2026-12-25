@@ -1,5 +1,5 @@
-WORKING 03:11 note: failed thread's Files first (03:28), then a-d
-2026-12-25 03:12 UTC
+WORKING 979252c1a6 pushed (03:11 FIRST: failed thread lists its folder; tests, rules, check-standards clean; not yet seen in the app). Now a-c
+2026-12-25 03:21 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
