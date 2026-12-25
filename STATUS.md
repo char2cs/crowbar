@@ -1,5 +1,5 @@
-FINISHED 2e02873082 (MF bbd937c01b taken back as the 00:54 note says; do not take 12c7b54b8c. Tree of 2e02873082 = claude/ext-join bf090de7ce; no force-push, so not a reset)
-2026-12-25 01:06 UTC
+QUESTION BLOCKER in MF ac43e0f95f (c): a Space tree delivered synced and empty, with the thread's row arriving after, reports the LIVE thread as missing (one-shot, so its panes close). Not pushed, not patched.
+2026-12-25 01:08 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -95,3 +95,7 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 - GUI: the ignored tests of store and crowbar ran (9 green); the dialog tests are ordinary gpui tests and ran with the crowbar suite. Not seen in the running app.
 
 01:05 note: I read the 00:54 STOP at 01:02, after I had pushed 12c7b54b8c (MF merged). claude/ext-p2 is not reset (that needs a force-push); 2e02873082 on top has the tree of ext-join bf090de7ce, so neither MF's change nor mine is in it. It keeps the other join commits, which a tree equal to c6c8a7f8c2 would have reverted on a later merge. Note for a later merge: bbd937c01b is now in the history of claude/ext-p2, so merging this branch and MF's again would not bring MF's lines back by itself. 12c7b54b8c fixed the resync case (stale Folder rows forgotten before the thread); it did not check the engine's live delta order beyond reading discarding.go.
+
+01:09 note, MF ac43e0f95f (merged locally on 2e02873082, NOT pushed): fmt and clippy green; check-rust-rules 2 findings in MF's save/draft/drafting.rs (fn-count 15/12, nesting at line 225), not fixed yet; tests not run yet.
+- BLOCKER, seen with a throwaway store test on paired hosts (not committed): no tree yet -> missing_chats None (good); spaces synced + tree synced empty -> Some([live, draft-1, ""]), so the live thread counts as deleted; after its row arrives -> Some([draft-1, ""]). The shell asks once and closes on the first Some. Whether today's engine can send a tree empty and fill it later I have not established (the tree source sends one snapshot, or "closed" on error).
+- (d), not yet proven through the shell: a draft id ("draft-...") and an empty threadId are also reported missing. Composers are not read by the check, but any TAB pane holding a draft id (e.g. a terminal opened beside a new thread) would close.
