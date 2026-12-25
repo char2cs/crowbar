@@ -144,7 +144,7 @@ func (s *Service) List(repo string) (
 	if err != nil {
 		return nil, err
 	}
-	return parseList(result.Stdout), nil
+	return s.asStored(repo, parseList(result.Stdout)), nil
 }
 
 func parseList(output string) (entries []checkout.Entry) {
