@@ -1,5 +1,5 @@
-WORKING safe version of the gone-thread panes (01:07 note); ac43e0f95f dropped, nothing of it pushed
-2026-12-25 01:08 UTC
+WORKING 4cd64f71ce pushed (gone-thread notice; fmt, clippy, rules 0, store+crowbar tests 1060+627 green, ignored GUI tests 9 green); now looking at it in the real app
+2026-12-25 01:22 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
