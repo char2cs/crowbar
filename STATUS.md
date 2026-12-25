@@ -1,5 +1,5 @@
-WORKING keyboard handoff only from pane-close paths, as in the 23:35 note (about 00:15)
-2026-12-24T23:52Z
+FINISHED 5d14add53
+2026-12-25T00:01Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -112,4 +112,7 @@ Lead 23:20 (keyboard after the focused terminal ends), done: when the element wi
 
 Lead 23:33. The reviewer's question: yes, it could put keys into a terminal nobody meant (a rename box, name box or search field closing gave the focused pane the keyboard). Narrowed, test first (a_box_that_closes_hands_no_keyboard_to_a_terminal): the pane takes over only when what lost the keyboard was a terminal's or editor's own focus. This replaces the "box or menu" sentence above.
 Checks on this tip, which holds 7226d3900d: fmt, clippy -D warnings, 5268 tests passed, 0 failed, 102 ignored, ignored GUI tests under Xvfb 102 passed, machete: all pass. Source rules: three findings in files of the join (shell_commands.rs 13 functions, keymap_settings.rs:337 else, webview/tests/dialogs/alert_level.rs test-orphan), not touched here.
+
+Lead 23:35 (blocker), done as written; this replaces both keyboard paragraphs above. on_focus_lost returns to the window root only (main and pop-out). The keyboard is handed on only by close_terminal (on_terminal_session now takes the window) and the Close Tab command, and only when the closing pane held it, read before it closes. Tests: the three existing cases; a sidebar name field confirmed and cancelled, and a box whose handle is simply dropped (what a frame removing its row does), leave the terminal unfocused. The Create Space box has no test of its own here: nothing runs on its closing any more. The tab's close button does not hand on.
+Checks on this tip (it holds the newest claude/ext-join): fmt, clippy -D warnings, 5271 tests passed, 0 failed, 102 ignored, GUI tests under Xvfb 102 passed, machete: pass. Source rules still report findings in files of the join that this unit did not change (shell_commands.rs 13 functions, keymap_settings.rs:337, webview alert_asking.rs and tests/dialogs/).
 
