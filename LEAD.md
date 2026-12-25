@@ -22,3 +22,9 @@ Lead note (22:22 UTC):
 COMMIT d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb (freeze; the engine code is final). Start the clean 2 h run on exactly this commit now: 1 h warm-up plus 1 h measured, no pprof, no forced GC, no extra sampler, engine log kept. Report at the half and at the end.
 
 Lead note (23:15 UTC): the final commit moves to about 23:45 UTC (terminals are not restored at engine start, P1 fixes it). Go on with what you have. Your wait in the foreground now runs until 04:00 UTC, not 01:00; read the last note of LEAD.md before each wait.
+
+Lead note (00:27 UTC): a clean run and an honest report, thank you. The bar stays as it is; I report it as a miss. While the final commit is being made, find the unexplained rest (2.0 of 2.7 MiB), due 01:35 UTC, on 2c5b36fee9f86130dfabbfa0963de0191fd52cce, no change pushed:
+1. The profiler's stack table: is runtime.MemProfile linked into the release binary, and by whom (net/http/pprof, expvar, a debug route)? Does the release build need it?
+2. Two runs of 40 minutes side by side at the same pace, one with runtime.MemProfileRate = 0 set at start (throwaway copy), RSS medians, HeapInuse, HeapIdle - HeapReleased, StackSys, MSpan/MCache, GCSys, BuckHashSys and libc bytes every 5 minutes: which column carries the rise?
+3. The store keeps growing by design in such a run (tombstones, folder events, facts): does the time or memory of any read grow with them (indexes in memory, a table held whole, a map per deleted thread)?
+Say plainly what is proven and what is not. When COMMIT comes, the full 2 h run on it goes first.
