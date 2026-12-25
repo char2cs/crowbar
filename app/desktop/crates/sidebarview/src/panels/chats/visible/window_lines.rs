@@ -18,7 +18,7 @@ use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::panels::reason_lines;
+use crate::panels::tree_reason_lines;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, reason_height, row_pitch};
 use pass::{Layout, Pass};
 
@@ -61,12 +61,14 @@ impl Sidebar {
         let range = widen(range, &frame.regions, frame.shown.lines());
         let handler = Self::row_handler(cx);
         let me = cx.weak_entity();
-        let pitch = row_pitch(Theme::app(cx).ui_scale());
+        let scale = Theme::app(cx).ui_scale();
+        let pitch = row_pitch(scale);
         let mut pass = Pass {
             frame,
             layout: (&handler, frame.width, &me),
             seen: HashSet::new(),
             pitch,
+            scale,
         };
         let lines: Vec<FoldLine> = range
             .filter_map(|line| self.line_at(&mut pass, line))
@@ -117,8 +119,7 @@ impl Sidebar {
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
-        let scale = pass.pitch / row_pitch(1.0);
-        let height = pass.pitch + reason_height(reason_lines(&row), scale);
+        let height = pass.pitch + reason_height(tree_reason_lines(&row), pass.scale);
         FoldLine {
             depth: row.depth,
             fold,

@@ -35,6 +35,13 @@ pub(crate) fn reason_lines(row: &Row) -> u8 {
     LONG_REASON_LINES
 }
 
+pub(crate) fn tree_reason_lines(row: &Row) -> u8 {
+    if !row.draws_as_operation() {
+        return 0;
+    }
+    reason_lines(row)
+}
+
 fn failed_reason(operation: &Operation) -> Option<&str> {
     match &operation.phase {
         OperationPhase::Failed { reason } => Some(reason),
