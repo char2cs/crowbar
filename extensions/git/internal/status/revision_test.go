@@ -368,6 +368,7 @@ func TestARebaseStillClashesOnTheCommitsTheParentHasNotPicked(t *testing.T) {
 }
 
 type anonymousGit struct {
+	t    *testing.T
 	home string
 }
 
@@ -390,7 +391,7 @@ func (g anonymousGit) Feed(
 	err error,
 ) {
 	var stdout, stderr strings.Builder
-	cmd := exec.Command("git", args...)
+	cmd := exec.CommandContext(g.t.Context(), "git", args...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Stdin = dir, &stdout, &stderr, bytes.NewReader(input)
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + g.home, "GIT_CONFIG_NOSYSTEM=1"}
 	var exited *exec.ExitError
@@ -416,7 +417,7 @@ func TestARebaseIsReadWithoutAConfiguredIdentity(t *testing.T) {
 	repo.Git("cherry-pick", picked)
 	committedInMain(repo, "two", "rewritten")
 
-	got, err := status.New(anonymousGit{home: home}, &status.Notes{}).RebaseConflicts(repo.Dir(), "main")
+	got, err := status.New(anonymousGit{t: t, home: home}, &status.Notes{}).RebaseConflicts(repo.Dir(), "main")
 
 	if err != nil || !got {
 		t.Fatalf("conflicts = %v, %v; want the second commit to clash", got, err)
