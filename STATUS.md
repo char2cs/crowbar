@@ -1,5 +1,5 @@
-FINISHED symlinked-Space audit: 4 faults (3 proven red, 1 read only) outside extensions/git
-2026-12-25T01:48Z
+WORKING linked-folder check in the PR flows (note 01:57)
+2026-12-25T01:57Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
