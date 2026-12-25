@@ -119,9 +119,12 @@ func (p *Placement) buildRepo(
 	if err != nil {
 		return fmt.Errorf("place repo: %w", err)
 	}
-	given, err := givenPath(repo.Path, filepath.Join(parent, linkName), spec.Linked)
-	if err != nil {
-		return fmt.Errorf("place repo: %w", err)
+	given := repo.Path
+	if spec.Linked {
+		given = filepath.Join(parent, linkName)
+		if err = os.Symlink(repo.Path, given); err != nil {
+			return fmt.Errorf("place repo: link %s: %w", given, err)
+		}
 	}
 	if spec.Name != "" {
 		p.Repos[spec.Name] = given
@@ -130,23 +133,6 @@ func (p *Placement) buildRepo(
 		p.Repo = given
 	}
 	return nil
-}
-
-func givenPath(
-	real string,
-	link string,
-	linked bool,
-) (
-	path string,
-	err error,
-) {
-	if !linked {
-		return real, nil
-	}
-	if err = os.Symlink(real, link); err != nil {
-		return "", fmt.Errorf("link %s: %w", link, err)
-	}
-	return link, nil
 }
 
 func ProviderScript(
