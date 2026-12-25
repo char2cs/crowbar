@@ -41,7 +41,7 @@ impl Documents {
         let (client, route) = self
             .hub
             .read(|state| owner_of(state, chat, file))
-            .ok_or_else(|| Error::Stream(format!("chat {chat} is not loaded")))?;
+            .ok_or_else(|| self.hub.read(unheld))?;
         let file = file.as_str().to_owned();
         self.handle.spawn(async move {
             let body: Result<DocumentBody, FileError> = client
@@ -74,7 +74,7 @@ impl Documents {
         let (client, mut body) = self
             .hub
             .read(|state| writer_of(state, (chat, file), text))
-            .ok_or_else(|| Error::Stream(format!("chat {chat} is not loaded")))?;
+            .ok_or_else(|| self.hub.read(unheld))?;
         based_on(&mut body, base);
         self.handle.spawn(async move {
             let written = client.send(daemonapi::Call::put(CONTENT).json(body)).await;
@@ -129,6 +129,14 @@ fn unreadable(
     }
 }
 
+fn unheld(state: &State) -> Error {
+    let heard_all = state.hosts.iter().all(|slot| slot.store.synced());
+    if heard_all {
+        return Error::ThreadGone;
+    }
+    Error::ThreadNotLoaded
+}
+
 fn owner_of(
     state: &State,
     chat: &str,
@@ -166,6 +174,7 @@ mod tests {
     use std::sync::mpsc;
 
     use super::*;
+    use crate::model::live::Entities;
     use crate::test_support::{FakeDaemon, state};
 
     fn documents() -> (Documents, Arc<FakeDaemon>) {
@@ -277,6 +286,22 @@ mod tests {
         let seen = daemon.seen();
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
         assert_eq!(put.body.as_ref().unwrap()["baseVersion"], "v1");
+    }
+
+    fn forget_all(state: &mut State) {
+        for slot in &mut state.hosts {
+            slot.store = Entities::default();
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_thread_no_host_holds_is_gone_only_once_every_host_was_heard() {
+        let (documents, _daemon) = documents();
+        let said = |documents: &Documents| write(documents, "nobody").unwrap_err().to_string();
+        let heard = said(&documents);
+        documents.hub.edit(forget_all);
+        assert_eq!(heard, Error::ThreadGone.to_string());
+        assert_eq!(said(&documents), Error::ThreadNotLoaded.to_string());
     }
 
     #[tokio::test(flavor = "multi_thread")]

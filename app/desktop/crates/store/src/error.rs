@@ -7,6 +7,12 @@ pub enum Error {
     Daemon(#[from] daemonapi::Error),
     #[error("shell data: stream: {0}")]
     Stream(String),
+    #[error(
+        "This file's thread was deleted, so there is nowhere to save it. Your text is still open: copy it, or discard it."
+    )]
+    ThreadGone,
+    #[error("This file's thread is not loaded yet. Try again in a moment.")]
+    ThreadNotLoaded,
     #[error("shell data: {path}: {source}")]
     File {
         path: PathBuf,

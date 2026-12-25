@@ -609,4 +609,83 @@ mod tests {
         assert_eq!(documents.writes().len(), 1);
         assert_eq!(being_named(&opened), None);
     }
+
+    type Attempt = fn(&mut Opened, &PaneId);
+
+    fn told(opened: &Opened) -> usize {
+        let count = |shell: &ShellView, cx: &gpui::App| shell.notices.read(cx).len();
+        opened.shell.read_with(&opened.window, count)
+    }
+
+    fn shown_text(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) -> Option<String> {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let editors = shell.source.native().editors();
+            let document = editors.document_of(pane, cx)?;
+            Some(document.read(cx).text(cx))
+        })
+    }
+
+    fn save_on_close(
+        opened: &mut Opened,
+        _: &PaneId,
+    ) {
+        opened.mock.press_button(2);
+        close_window(opened);
+    }
+
+    fn save_before_quit(
+        opened: &mut Opened,
+        _: &PaneId,
+    ) {
+        quit_saving(opened);
+    }
+
+    fn save_by_keys(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) {
+        document(opened, DocumentRequest::Save { pane: pane.clone() });
+        opened.mock.press_button(0);
+        close_window(opened);
+    }
+
+    const UNSAVEABLE: [(&str, Attempt); 3] = [
+        ("save on close", save_on_close),
+        ("save before quit", save_before_quit),
+        ("save by keys, then cancel", save_by_keys),
+    ];
+
+    #[gpui::test]
+    fn a_save_with_nowhere_to_go_keeps_the_text_and_says_so_once(cx: &mut gpui::TestAppContext) {
+        for (name, attempt) in UNSAVEABLE {
+            let (mut opened, documents) = open_over_files(cx);
+            let pane = typed_host_file(&mut opened);
+            let typed = shown_text(&mut opened, &pane);
+            documents.depart("t1");
+            let before = told(&opened);
+            attempt(&mut opened, &pane);
+            assert_eq!(documents.writes(), [], "{name}");
+            assert_eq!(told(&opened) - before, 1, "{name}: one toast");
+            assert_eq!(shown_text(&mut opened, &pane), typed, "{name}: kept");
+            assert!(!closing(&opened), "{name}: nothing waits");
+            assert_eq!(opened.quits.get(), 0, "{name}");
+        }
+    }
+
+    #[gpui::test]
+    fn discarding_an_unsaveable_text_lets_a_waiting_quit_go_on(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        typed_host_file(&mut opened);
+        documents.depart("t1");
+        opened.mock.press_button(1);
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::request_quit);
+        opened.window.run_until_parked();
+        assert_eq!(opened.quits.get(), 1);
+        assert_eq!(documents.writes(), []);
+    }
 }
