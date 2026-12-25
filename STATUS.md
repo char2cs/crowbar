@@ -1,5 +1,5 @@
-WORKING final commit ac743bde33: Rust checks running
-2026-12-25 01:11 UTC
+FINISHED ac743bde33: final Rust round passes (mac cross-check: platform crate only; no release size budget found)
+2026-12-25 01:18 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -180,3 +180,17 @@ rules 0, fmt, clippy linux (crowbar, webview, platform, ui), aarch64-apple-darwi
 The host now keeps the last workspace id it resolved for its chat (the document's own reference needs it, so drawing without it was not a small change). Test first, red in both cases: with the chat removed from the entity store the same elements stay on screen and the rich view stays editable. Typing: the old unmount flushed a pending edit to the shell through the editor's cleanup (use-markdown-sync.ts), and now nothing unmounts; the test shows that by the element being the same one, it does not type (jsdom).
 Same pattern elsewhere: chat-pane-host falls back to the pane's own workspace id and keeps its composer. buffer-pane-host.tsx has the same return null but no entry imports it (only its test); not touched.
 tsc, eslint and prettier on the two files, knip, lint:doctor, tests under __tests__/entries (181), build, bundle 568,256 of 570,000 bytes. Not seen in the app.
+
+## Final commit ac743bde3379b6c5483fdfac2ba65de740941516 (fresh checkout, nothing changed)
+| check | result |
+|---|---|
+| check-rust-rules (with --self-test) | 0 findings |
+| cargo fmt | pass |
+| clippy, linux, GitHub flags | pass |
+| clippy, aarch64-apple-darwin | platform crate only: pass; the rest not checked (needs an Apple compiler) |
+| machete, cargo-deny | pass |
+| cargo test, whole workspace | 5281 passed, 0 failed |
+| rustdoc -D warnings | pass |
+| real-infrastructure tests | 5264 passed, 0 failed |
+| GUI tests (--ignored, Xvfb) | 102 passed, 0 failed |
+| release build | pass, 76,246,568 bytes; no size budget for it in the repository |
