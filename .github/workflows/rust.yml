@@ -119,20 +119,14 @@ jobs:
         run: cd app && cargo machete
 
   rust-test:
-    name: rust-test (${{ matrix.name }})
+    name: rust-test (linux)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux
-            runner: ubuntu-latest
-          - name: macos-arm64
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
-    steps:
+    env:
+      PLATFORM: linux
+    steps: &rust-test-steps
       - uses: actions/checkout@v7
       - name: Install system deps (Linux)
         if: runner.os == 'Linux'
@@ -154,7 +148,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-          key: test-${{ matrix.name }}
+          key: test-${{ env.PLATFORM }}
           cache-on-failure: true
       - name: clippy (macOS)
         if: runner.os == 'macOS'
@@ -188,21 +182,27 @@ jobs:
         continue-on-error: true
         run: cd app && cargo test --locked --workspace --all-features -- --ignored
 
+  rust-test-macos:
+    name: rust-test (macos-arm64)
+    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.rust == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      PLATFORM: macos-arm64
+    steps: *rust-test-steps
+
   rust-build:
-    name: rust-build (${{ matrix.name }})
+    name: rust-build (linux-x86_64)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux-x86_64
-            runner: ubuntu-latest
-          - name: macos-arm64
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
-    steps:
+    env:
+      PLATFORM: linux-x86_64
+    steps: &rust-build-steps
       - uses: actions/checkout@v7
       - name: Install system deps (Linux)
         if: runner.os == 'Linux'
@@ -220,22 +220,48 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-          key: build-${{ matrix.name }}
+          key: build-${{ env.PLATFORM }}
           cache-on-failure: true
       - name: Build release binary (app/desktop/app)
         run: cd app && cargo build --locked --release -p crowbar
       - uses: actions/upload-artifact@v7
         with:
-          name: app-${{ matrix.name }}
+          name: app-${{ env.PLATFORM }}
           path: app/target/release/crowbar
           if-no-files-found: error
           retention-days: 7
 
-  package:
+  rust-build-macos:
+    name: rust-build (macos-arm64)
+    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.rust == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      PLATFORM: macos-arm64
+    steps: *rust-build-steps
+
+  package-linux:
     needs: changes
     if: needs.changes.outputs.package == 'true'
     uses: ./.github/workflows/desktop-build.yml
     with:
+      platform: linux
+      version: 0.1.0-nightly
+      cache: true
+      artifact-prefix: package
+      retention-days: 7
+
+  package-macos:
+    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.package == 'true'
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      platform: macos
       version: 0.1.0-nightly
       cache: true
       artifact-prefix: package
@@ -277,7 +303,17 @@ jobs:
 
   rust-ok:
     if: always()
-    needs: [changes, rust-lint, rust-test, rust-build, package, swift-lint, standards]
+    needs:
+      - changes
+      - rust-lint
+      - rust-test
+      - rust-test-macos
+      - rust-build
+      - rust-build-macos
+      - package-linux
+      - package-macos
+      - swift-lint
+      - standards
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

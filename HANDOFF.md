@@ -67,9 +67,10 @@ known causes, and the fixes are in the branch:
 | `standards` | seven files in a folder | in, clean |
 | `rust-build` macOS | never got a runner | run it again |
 
-Only five of the eight Mac jobs run at once. The waiting ones are cancelled after
-15 to 20 minutes; restart each with `gh run rerun --job <id>` once its run has
-ended. If a Mac job never gets a runner, run it on a Mac and say so in the PR.
+Mac jobs start only after the quick Linux checks pass, at most three at a time, or
+four when the PR changes packaging. If one never gets a runner, restart it with
+`gh run rerun --job <id>` once its run has ended, or run it on a Mac and say so in
+the PR.
 
 What was run already, and when it still counts:
 

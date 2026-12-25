@@ -223,8 +223,10 @@ jobs:
           go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
 
   go-macos:
-    needs: changes
-    if: needs.changes.outputs.go == 'true'
+    needs: [changes, go-checks, go-lint, frontend-checks, user-flows-macos]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.go == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -347,14 +349,11 @@ jobs:
         run: make -C extensions/git extkit
 
   user-flows:
+    name: user-flows (ubuntu-latest)
     needs: changes
     if: needs.changes.outputs.go == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
+    runs-on: ubuntu-latest
+    steps: &user-flows-steps
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -365,6 +364,15 @@ jobs:
       - uses: ./.github/actions/extension-toolchain
       - name: User-flow fast set
         run: make -C api flows-pr
+
+  user-flows-macos:
+    name: user-flows (macos-latest)
+    needs: [changes, go-checks, go-lint, frontend-checks]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.go == 'true'
+    runs-on: macos-latest
+    steps: *user-flows-steps
 
   app-flows:
     needs: changes
@@ -587,8 +595,10 @@ jobs:
         run: cd website && bun run build
 
   ios-checks:
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    needs: [changes, go-checks, go-lint, frontend-checks, user-flows-macos]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -636,6 +646,7 @@ jobs:
       - runtime-checks
       - extension-git
       - user-flows
+      - user-flows-macos
       - app-flows
       - versions
       - fuzz-short
