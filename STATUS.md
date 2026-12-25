@@ -1,5 +1,5 @@
-WORKING UF-GIT-03 on 2c5b36fee9: building, then 500 runs (6 streams + 4 burners)
-2026-12-25T00:20:50Z
+WORKING UF-GIT-03 on 2c5b36fee9: 150 runs at 00:28 UTC, 0 red; continuing to 500
+2026-12-25T00:27:50Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
