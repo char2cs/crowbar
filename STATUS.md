@@ -1,5 +1,5 @@
-WORKING UF-GIT-03 on d594068fa3: 102 runs at 00:00 UTC, 0 red; continuing to 400
-2026-12-25T00:00:30Z
+STUCK d594068fa3: 1 red in 314 UF-GIT-03 runs, NEW signature: retry attempt 2 is marked failed 72 ms after it begins ("operation ...0909: cannot progress while failed"); not the expirer path
+2026-12-25T00:06:53Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -243,3 +243,9 @@ index 7853c857b9..46e7e4c169 100644
 ## UF-GIT-03 on d594068fa3 (LEAD 23:54)
 - Q2, answered: the stopped operation is the SAME one the retry reopens. op.ID = the thread id (7a12...0909), kind thread.create; BeginAttempt returns 7a12...0909/attempt-2. Seen SETTLE lines: state=lapsed attempt=1 version=2, waits=false, busy=0. Git's own git.worktree-add has another id and was never settled. So the gate applies to this case.
 - 00:00 UTC: 102 runs (6 streams + 4 burners), 0 red; on the old commit 7 of 271 were red. After-retry failing of ...0909 by the expirer: none seen.
+
+## 00:07 UTC, d594068fa3: first red (PRODUCT, cause of the failed state NOT yet known)
+- 314 finished runs, 1 red (step 18 wait). Old commit: 7 of 271 with "move target is still being prepared"; that message did not occur here.
+- engine.log: "newthread: retry ...0909: record git.new-thread of git: repository/operation: operation 7a12...0909: cannot progress while failed: conflict".
+- Trace (times 00:04:46): .5466 first attempt FAIL (approval); .5498 SETTLE attempt=1 lapsed; .5537 BEGIN gives attempt-2; .5538 RETRY; .6232 git.worktree-add running; .6256 EXPIRE/SETTLE thread.create state=FAILED attempt=2 version=4 waits=false busy=0; .7199 thread FAIL with the "cannot progress" reason.
+- The expirer only observed that state (it did not fail the thread). WHO wrote failed into attempt 2 between .5537 and .6256 is not logged: next experiment should log every operation transition to failed with op.Error and the stack.
