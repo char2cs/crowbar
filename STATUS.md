@@ -1,5 +1,5 @@
 WORKING final checks on ac743bde3379b6c5483fdfac2ba65de740941516: flows-pr x2, migration -race, 2h endurance; started 01:19 UTC, endurance ends about 03:40
-2026-12-25 01:23 UTC
+2026-12-25 01:38 UTC
 ## bf090de7ce12d910efe88312f88ed7761e82598b
 - migration corpus -race: PASS (00:57:50-01:02:35).
 - flows-pr, repeated: PASS (01:03:57-01:10:52) and PASS (01:10:52-01:18:23).
