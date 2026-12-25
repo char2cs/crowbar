@@ -37,6 +37,9 @@ func scanRoot(root string) (
 	for _, path := range paths {
 		dir := filepath.Dir(path)
 		dirs = append(dirs, dir)
+		if isExternal(filepath.ToSlash(path)) {
+			continue
+		}
 		relative := relativeTo(root, path)
 		if IsSource(relative) {
 			sources[dir] = append(sources[dir], filepath.Base(path))

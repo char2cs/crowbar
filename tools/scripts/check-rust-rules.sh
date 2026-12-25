@@ -143,24 +143,26 @@ scan_cycles() {
 }
 
 scan_module_count() {
-  python3 -I - "$1" <<'PY'
+  python3 -I - "$1" "${2:-}" <<'PY'
 import os, sys
-root = sys.argv[1]
+root, prefix = sys.argv[1], sys.argv[2]
+external = ("app/desktop/crates/gradient/", "app/desktop/crates/themepicker/")
 for d, subs, files in os.walk(root):
     subs[:] = sorted(s for s in subs if s not in ("target", "node_modules"))
     rel = os.path.relpath(d, root)
     if "src" not in rel.split(os.sep): continue
+    if f"{prefix}{rel}/".startswith(external): continue
     mods = {f[:-3] for f in files if f.endswith(".rs")}
     mods |= {s for s in subs if any(n.endswith(".rs") for _, _, ns in os.walk(os.path.join(d, s)) for n in ns)}
-    if len(mods) > 6:
-        print(f"{rel}:1: [module-count] {len(mods)} modules in one folder; at most 6, cut by responsibility")
+    if len(mods) > 7:
+        print(f"{rel}:1: [module-count] {len(mods)} modules in one folder; at most 7, cut by responsibility")
 PY
 }
 
 run_dir() {
   local root=${1%/}
   scan_root "$root"
-  scan_module_count "$root" | while IFS= read -r line; do
+  scan_module_count "$root" "$scope_prefix" | while IFS= read -r line; do
     has_changes_under "$scope_prefix${line%%:*}/" && echo "$line"
   done
   if has_changes_under "$scope_prefix"; then
@@ -179,6 +181,30 @@ scan_roots() {
     scope_prefix="$rel/"
     run_dir "$abs" | sed -E "s#^([^ :]+:[0-9]+: \\[)#$rel/\\1#"
   done | awk '!seen[$0]++'
+}
+
+crowd() {
+  local dir=$1 count=$2 index
+  mkdir -p "$dir"
+  for index in $(seq 1 "$count"); do
+    : >"$dir/m$index.rs"
+  done
+}
+
+module_count_self_test() {
+  local tmp out want
+  tmp=$(mktemp -d)
+  crowd "$tmp/crates/seven/src" 7
+  crowd "$tmp/crates/eight/src" 8
+  crowd "$tmp/crates/gradient/src" 8
+  crowd "$tmp/crates/themepicker/src/nested" 8
+  out=$(scan_module_count "$tmp" app/desktop/)
+  rm -rf "$tmp"
+  want="crates/eight/src:1: [module-count] 8 modules in one folder; at most 7, cut by responsibility"
+  [[ $out == "$want" ]] && { echo "ok   module-count limit and external libraries"; return 0; }
+  echo "FAIL module-count limit and external libraries"
+  echo "$out"
+  return 1
 }
 
 self_test() {
@@ -201,6 +227,7 @@ self_test() {
   seq 1 501 | sed 's/.*/const X: u32 = 1;/' >"$tmp/src/big.rs"
   out=$(run_dir "$tmp" 2>&1); rm -rf "$tmp"
   if grep -q '\[size\]' <<<"$out"; then echo "ok   size (501 lines)"; else echo "FAIL size not detected"; rc=1; fi
+  module_count_self_test || rc=1
   exit $rc
 }
 

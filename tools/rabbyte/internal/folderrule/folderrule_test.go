@@ -39,7 +39,7 @@ func numbered(
 }
 
 func TestRunAllowsTheLimit(t *testing.T) {
-	assertFindings(t, "pkg", numbered(6, ".go"), 0)
+	assertFindings(t, "pkg", numbered(7, ".go"), 0)
 }
 
 func TestRunReportsTheFolderWithItsCount(t *testing.T) {
@@ -72,13 +72,7 @@ func assertFindings(
 	t.Helper()
 	root := t.TempDir()
 	crowd(t, root, dir, names)
-	findings, err := folderrule.Run([]string{root})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(findings) != want {
-		t.Errorf("got %d findings %v want %d", len(findings), findings, want)
-	}
+	assertRootFindings(t, root, want)
 }
 
 func TestRunReportsSingleFileFolders(t *testing.T) {
@@ -100,6 +94,45 @@ func TestRunReportsSingleFileFolders(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assertFindings(t, tt.dir, numbered(tt.count, tt.suffix), tt.want)
 		})
+	}
+}
+
+func TestRunSkipsExternalLibrariesBelowAScannedRoot(t *testing.T) {
+	tests := []struct {
+		name  string
+		dir   string
+		count int
+		want  int
+	}{
+		{name: "single file in gradient", dir: "desktop/crates/gradient/src", count: 1},
+		{name: "single file in themepicker", dir: "desktop/crates/themepicker/src", count: 1},
+		{name: "crowded gradient", dir: "desktop/crates/gradient/src", count: 8},
+		{name: "single file in another crate", dir: "desktop/crates/webview/src", count: 1, want: 1},
+		{name: "single file in a namesake crate", dir: "desktop/crates/gradient-kit/src", count: 1, want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "app")
+			crowd(t, root, tt.dir, numbered(tt.count, ".rs"))
+			mark(t, filepath.Join(root, "desktop", "Cargo.toml"))
+			mark(t, filepath.Join(root, filepath.FromSlash(tt.dir), "..", "Cargo.toml"))
+			assertRootFindings(t, root, tt.want)
+		})
+	}
+}
+
+func assertRootFindings(
+	t *testing.T,
+	root string,
+	want int,
+) {
+	t.Helper()
+	findings, err := folderrule.Run([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != want {
+		t.Errorf("got %d findings %v want %d", len(findings), findings, want)
 	}
 }
 

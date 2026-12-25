@@ -109,9 +109,9 @@ func TestRunPlan(t *testing.T) {
 		},
 		{
 			name:     "crowded folder",
-			plan:     `{"folders":{"api/internal/core/a":["a.go","b.go","c.go","d.go","e.go","f.go","g.go"]}}`,
+			plan:     `{"folders":{"api/internal/core/a":["a.go","b.go","c.go","d.go","e.go","f.go","g.go","h.go"]}}`,
 			wantCode: 1,
-			want:     "holds 7 source files",
+			want:     "holds 8 source files",
 		},
 		{
 			name:     "layer violation",
