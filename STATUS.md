@@ -1,5 +1,5 @@
-WORKING c80fa9a29f = 739dc85fa8 + test fixes, pushed: rules 0, fmt, clippy linux, crowbar 1147 ok; finding which cases fail without the fix
-2026-12-25 00:33 UTC
+WORKING c80fa9a29f pushed (739dc85fa8 merged); rules 0, fmt, clippy linux, crowbar 1147 ok; without the fix only case 1 of 4 fails
+2026-12-25 00:34 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -154,3 +154,6 @@ Round on d594068fa3 complete: fmt, clippy, machete, deny, tests, rustdoc, real-i
 ## Final Go round on 2c5b36fee9 (lead 00:19)
 go test -race -count=3: api internal/app/... and internal, 196 packages ok, 0 failed (177 s); extensions/git status, review/..., host/folder, 12 packages ok. golangci-lint new code (api, extensions/git) 0 issues; deadcode clean, 0 baselined; make wire-check ok.
 Not run on 2c5b36fee9: flows, panes, the CI shards. Open: the CI go-tests shard 0 hang is only fixed for the one proven mechanism; a quit in the middle of a thread creation has no restart test from me; webview for macOS is not type-checked here.
+
+## MF 739dc85fa8 (lead 00:23)
+It compiled and its tests passed as written; clippy (option_map_unit_fn) and check-rust-rules (depth 3 in the new test) did not, fixed in c80fa9a29f (test only). Without the fix (raise call and call_off_quit removed): only (None, false) fails, the question window is not raised. (None, true), (Some(1), false), (Some(1), true) pass with or without it, and no case presses Cancel on the close question, so call_off_quit is not covered by this test. macOS: not checked, crowbar cannot be cross-compiled here (webview needs an Apple C compiler); MF touched no platform code.
