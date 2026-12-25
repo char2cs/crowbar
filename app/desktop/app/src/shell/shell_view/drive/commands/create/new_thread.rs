@@ -304,7 +304,10 @@ mod tests {
             )
         });
         assert_eq!(shown.0, Some(vec![composing]));
-        assert_eq!(shown.1, chat_params("c9").unwrap(), "an ordinary chat tab");
+        let titled = chat_params("c9")
+            .unwrap()
+            .with("threadTitle", "46697820746865206275696c64");
+        assert_eq!(shown.1, titled.unwrap(), "an ordinary chat tab");
     }
 
     #[gpui::test]
