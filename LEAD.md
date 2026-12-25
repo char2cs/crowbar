@@ -66,3 +66,9 @@ COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh c
 
 Lead note (01:16 UTC):
 COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout of exactly this commit: flows-pr once first with nothing beside it, then the race tests with merged coverage (floor 92 %), then deadcode, golangci-lint, go vet. Report each result the moment it is there, with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+
+Lead note (01:41 UTC), urgent. UF-HST-02: JC closed a port gap in the harness (8326d513fc, in claude/ext-join 5c80d5136a), proof still running there; leave it to JC. For you, first answer due 02:00 UTC, on claude/ext-join:
+GitHub ran flows on macOS for the first time (user-flows macos-latest, ac743bde33): 45 red. Two causes:
+A. 33x git.action 403 "Not inside this Space": the Space's path goes through a symlink there (/var -> /private/var) while git reports the real path. NG writes the fix. You: make it visible on Linux. Run flows-pr once with a TMPDIR that is a symlink to a real directory and give me the list of red ones (expect the same 33, plus any that only shows here). Then make this a lasting check without doubling the suite: the smallest set of scenarios or one harness option that runs a Space under a linked path, in the PR suite; tell me your proposal in two lines before writing it.
+B. 12x "start engine: wait ready: context deadline exceeded" (UF-GIT-13, UF-REV-02, ...). How long does an engine start take on that runner, what is the deadline, what takes the time (unpacking and compiling the bundled git extension, 4 shards on 3 cores)? Is a compiled extension kept between engines of one run? A longer deadline is not the first answer: show the time split first (on Linux with the CPU limited to 3 cores and 4 shards), then propose.
+When NG's fix is in I will ask for the linked run again. Line 1: WORKING/FINISHED with the numbers.
