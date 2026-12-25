@@ -17,10 +17,21 @@ impl State {
         self.visibility.block(self.navigation.active(), index)
     }
 
-    pub fn description<'a>(
+    fn told(
         &self,
+        row: &Row,
+    ) -> Option<&str> {
+        let said = self.document.value(row.told_by.as_ref()?)?.as_text();
+        said.filter(|said| !said.is_empty())
+    }
+
+    pub fn description<'a>(
+        &'a self,
         row: &'a Row,
     ) -> Option<&'a str> {
+        if let Some(said) = self.told(row) {
+            return Some(said);
+        }
         if self.issue(row).is_some() {
             return row
                 .invalid_description

@@ -8,10 +8,11 @@ pub use keys::Capture;
 pub use keys::ChordSource;
 pub use keys::{ModifierKey, Pressed, Refusal, Shortcut, ShortcutGroup};
 pub use schema::catalog::{
-    AGENT_RECORDS, DESCRIPTOR_RECORDS, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING,
-    DEVICE_RECORDS, EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec,
-    HOST_RECORDS, KEYBINDING_OVERRIDES, KEYBINDING_PRESET, SESSION_RECORDS, SettingKind,
-    SettingSpec, default_schema, preset_overrides, schema_with_extensions,
+    AGENT_RECORDS, DESCRIPTOR_RECORDS, DEVICE_ADDRESS, DEVICE_CONNECTIONS,
+    DEVICE_CONNECTIONS_ERROR, DEVICE_LISTENING, DEVICE_RECORDS, EXTENSION_RECORDS,
+    EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec, HOST_RECORDS, KEYBINDING_OVERRIDES,
+    KEYBINDING_PRESET, SESSION_RECORDS, SettingKind, SettingSpec, default_schema, preset_overrides,
+    schema_with_extensions,
 };
 pub use schema::{Action, Block, ButtonFace, ButtonSpec};
 pub use schema::{
