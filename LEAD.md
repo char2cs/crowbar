@@ -94,3 +94,9 @@ COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On exactly t
 
 Lead note (01:07 UTC):
 COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On exactly this commit: flows-app complete, three times in a row, in both keyring settings; then UF-GIT-03 20 times under load. Report each run with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+
+Lead note (02:00 UTC): six green rounds on ac743bde33 read, excellent. That commit gets replaced tonight (faults found on macOS); I will send the new final hash about 03:00 UTC, then again three rounds each way please. Until then, answer due 02:30 UTC, on claude/ext-join 85d9638327. Set line 1 to WORKING.
+A Space opened through a symlink refused its own repositories; NG's first half is in ext-join, the second (a folder that becomes a link later) follows about 02:20.
+1. One flows-app run with TMPDIR (so homes and Spaces) under a symlink to a real directory. List every red case with its message; run each red one again with a plain TMPDIR, so we know which are caused by the link.
+2. One plain flows-app run on the same commit, not at the same time.
+Change nothing in the product; harness faults you may fix on claude/ext-af. Line 1 with the numbers.
