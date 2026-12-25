@@ -1,5 +1,5 @@
-WORKING exposure error in Settings (due 02:15)
-2026-12-25T01:53Z
+FINISHED 07b4e909c (port in use: the reason is shown in Settings; 5296 passed, 0 failed, 102 ignored; GUI 102 passed)
+2026-12-25T02:19Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -141,3 +141,14 @@ Screenshot under Xvfb, default width, claude not on PATH: a grey "New thread" li
 4. An agent that is not installed can be chosen and sent to; no hint before sending was seen (the picker's own entries were not inspected). Afterwards the chat says the command could not be found. develop: the same text after a failed spawn (lib/spawn-error.ts); no pre-send hint looked for beyond that.
 Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 ignored, GUI 102 passed, machete, check-rust-rules no findings.
 
+
+
+## Device connections: why nothing listens (lead note 01:52, fix c33026a58, joined with ext-join at 07b4e909c)
+- The error was already on the wire (`error` in the /v1/access answer); the native shell dropped it. No engine change.
+- develop: the web page shows only the failure of an action (switch, revoke), not the stored error, so a port taken at start shows nothing there.
+- Now: the engine's own sentence stands under "Allow device connections" (in place of the "Off..." line) and is gone once it listens. A refused change still toasts, and the state is read again.
+- Seen under Xvfb with a python socket holding 3737: switching on (sentence and toast), freeing the port and switching on (sentence gone, "Listening on" shown), and starting the app with the switch saved on and the port held (switch off, sentence shown).
+- Not tried in the app: typing a different taken port into Listen address.
+- Tests are at the settings state and store level (the text the row draws), not a rendered-view test.
+- Checks on 07b4e909c: fmt, clippy -D warnings, workspace tests, GUI tests, machete all passed. check-standards (with check-rust-rules) was clean on c33026a58, before the join; not rerun after it.
+- Late: due 02:15, pushed about 02:18.
