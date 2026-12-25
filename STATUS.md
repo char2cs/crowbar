@@ -1,4 +1,4 @@
-WORKING 12c7b54b8c pushed (MF merged, compiles; fmt, clippy, rules, store+crowbar tests green); GUI tests of dialogs running
+FINISHED 12c7b54b8c (MF merged: fmt, clippy, rules 0, all tests of store and crowbar, their GUI tests green)
 2026-12-25 01:02 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
@@ -86,3 +86,10 @@ Other pills and segmented controls: not swept beyond these two. clippy and contr
 
 ## 00:31 note (point 3, IDE tab frame)
 Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrolling row was exactly as tall as the tab, so what is drawn around the tab was clipped; the row now takes the strip's height. Test failing first (0 px above and below at three rem sizes). Desktop tests: ideshell 50, ui 475, sidebarview 612, crowbar 1050, plus 3 more, all pass; GUI tests 102 pass (run on 3cb332ab2; the later commit only reshapes the new test, ideshell clippy and tests rerun). The main window's tabs (viewtabs) draw no ring shadow, read in code; not changed. Pop-out strip not separately measured. Not seen on screen.
+
+01:03 note, MF bbd937c01b merged as 12c7b54b8c:
+- compile and lint errors in its tests fixed; departed-file helpers moved to store/model/editing/departed.rs; one app test split into helpers.
+- (1) engine order is thread first, then Folder, but a resync in the store forgot stale rows in random order, so root_of could answer a parent folder or the space root. Fixed: threads leave first (test a_thread_a_snapshot_drops_with_its_folder_keeps_that_folder, red without).
+- (2) a save with no baseVersion reached the daemon, which makes missing folders. Fixed: the store reads the file first and saves against its version; a file that is not there is refused (test a_save_without_a_version_after_the_thread_left_makes_nothing_that_is_not_there, red without).
+- MF's store tests red without the product change: ..._is_written_where_it_is_on_its_own_machine, ..._is_read_and_saved_against_its_version. ..._is_refused_in_plain_words and ..._came_back_... pass either way.
+- GUI: the ignored tests of store and crowbar ran (9 green); the dialog tests are ordinary gpui tests and ran with the crowbar suite. Not seen in the running app.
