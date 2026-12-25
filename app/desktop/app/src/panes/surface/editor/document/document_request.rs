@@ -57,6 +57,9 @@ pub(crate) enum DocumentRequest {
         text: store::DocumentText,
         since: editorview::SaveMark,
     },
+    CompareFailed {
+        pane: protocol::PaneId,
+    },
     DiskMissing {
         pane: protocol::PaneId,
         failure: editor::OpenFailure,

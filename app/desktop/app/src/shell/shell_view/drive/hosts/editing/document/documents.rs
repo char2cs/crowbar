@@ -40,6 +40,7 @@ impl ShellView {
                 self.source.native().editors().write_new(&pane, cx);
             },
             DocumentRequest::SaveFailed { pane, reason } => self.save_refused(&pane, reason, cx),
+            DocumentRequest::CompareFailed { pane } => self.compare_failed(&pane),
             DocumentRequest::DiskRead { pane, text, since } => {
                 self.take_disk((&pane, (&text, since)), cx);
             },

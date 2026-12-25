@@ -28,5 +28,5 @@ pub use results::origin::Origin;
 pub use results::outcome::{Outcome, OutcomeSink};
 pub(crate) use results::plan_error::PlanError;
 pub use state::ChangeSignal;
-pub(crate) use state::lookup::{chat_project, thread_folder, workspace_root};
+pub(crate) use state::lookup::{chat_project, folder_setup, thread_folder, workspace_root};
 pub(crate) use state::{Hub, State};

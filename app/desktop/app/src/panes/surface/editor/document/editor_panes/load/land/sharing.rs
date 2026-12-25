@@ -6,6 +6,7 @@ use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
+use crate::panes::surface::editor::document::editor_panes::save::draft::keying::orphan_key;
 use crate::panes::surface::editor::document::editor_panes::view::focus::keyboard::Keyboard;
 use crate::panes::surface::editor::document::editor_panes::view::show::view_events::listen;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget, PanePhase};
@@ -104,7 +105,8 @@ impl EditorPanes {
         };
         let opening = followed.opening();
         let told_unsaved = followed.phase.holds_draft();
-        followed.key = self.key_of(&followed.target);
+        let kept = followed.key.clone();
+        followed.key = self.key_of(&followed.target).or(kept);
         let view = cx.new(|cx| EditorView::new(document, opening, window, cx));
         followed.told = Some(listen(&view, (pane, &self.requests), cx));
         followed.phase = PanePhase::Shown(view);
@@ -123,7 +125,8 @@ impl EditorPanes {
         target: &EditorTarget,
         cx: &App,
     ) -> Option<Entity<Document>> {
-        let uri = self.uri_of(target)?;
+        let kept = || orphan_key(target).map(|key| key.uri);
+        let uri = self.uri_of(target).or_else(kept)?;
         self.panes
             .borrow()
             .values()
@@ -131,11 +134,15 @@ impl EditorPanes {
             .find_map(|followed| followed.document(cx))
     }
 
-    fn document_uri(
+    pub(crate) fn document_uri(
         &self,
         target: &EditorTarget,
     ) -> Option<String> {
-        target.preview.is_none().then(|| self.uri_of(target))?
+        if target.preview.is_some() {
+            return None;
+        }
+        self.uri_of(target)
+            .or_else(|| orphan_key(target).map(|key| key.uri))
     }
 }
 

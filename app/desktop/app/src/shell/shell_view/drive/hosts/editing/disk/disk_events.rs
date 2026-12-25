@@ -65,6 +65,13 @@ impl ShellView {
         self.disk_taken(read.0, took, cx);
     }
 
+    pub(crate) fn compare_failed(
+        &self,
+        pane: &PaneId,
+    ) {
+        self.source.native().editors().compare_failed(pane);
+    }
+
     pub(crate) fn disk_missing(
         &mut self,
         missing: (&PaneId, editor::OpenFailure, editorview::SaveMark),

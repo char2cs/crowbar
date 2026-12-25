@@ -132,6 +132,7 @@ async fn load_all(
 #[cfg(test)]
 mod tests {
     use serde_json::json;
+    use sidebar::FolderPhase;
 
     use super::*;
     use crate::model::live::held::ThreadState;
@@ -169,12 +170,48 @@ mod tests {
             true,
         ),
         ("busy folder", |state| folder_is(state, "busy"), true),
-        (
-            "failed",
-            |state| thread_is(state, ThreadState::Failed),
-            false,
-        ),
+        ("failed", never_made, false),
     ];
+
+    fn never_made(state: &mut State) {
+        thread_is(state, ThreadState::Failed);
+        folder_is(state, "failed");
+    }
+
+    fn a_failed_thread_whose_folder_is_there_is_listed_like_any_other() {
+        for folder in ["ready", ""] {
+            let (mut state, _) = state();
+            state.panels.follow(MAIN, Some("hc".into()));
+            thread_is(&mut state, ThreadState::Failed);
+            made(&mut state, folder);
+            assert!(begin(&mut state, MAIN).is_some(), "folder {folder:?}");
+        }
+    }
+
+    fn made(
+        state: &mut State,
+        kind: &str,
+    ) {
+        if kind.is_empty() {
+            return;
+        }
+        folder_is(state, kind);
+    }
+
+    fn a_folder_never_made_is_said_to_be_gone_and_a_retry_lists_it() {
+        let (mut state, _) = state();
+        state.panels.follow(MAIN, Some("hc".into()));
+        never_made(&mut state);
+        assert!(begin(&mut state, MAIN).is_none());
+        assert_eq!(files::phase(&state, MAIN), FolderPhase::Unreadable);
+        thread_is(&mut state, ThreadState::Pending);
+        folder_is(&mut state, "busy");
+        assert!(begin(&mut state, MAIN).is_none());
+        assert_eq!(files::phase(&state, MAIN), FolderPhase::Loading);
+        thread_is(&mut state, ThreadState::Ready);
+        folder_is(&mut state, "ready");
+        assert!(begin(&mut state, MAIN).is_some(), "by itself");
+    }
 
     fn a_thread_without_its_folder_is_not_asked_for_and_is_once_it_has_one() {
         for (name, setting, loading) in NOT_THERE {
@@ -196,7 +233,7 @@ mod tests {
         thread_is(&mut state, ThreadState::Pending);
         assert!(begin(&mut state, MAIN).is_none());
         let waiting = panel(&state).version();
-        thread_is(&mut state, ThreadState::Failed);
+        never_made(&mut state);
         assert!(begin(&mut state, MAIN).is_none());
         assert!(!panel(&state).listing_root());
         assert_ne!(panel(&state).version(), waiting);
@@ -247,7 +284,9 @@ mod tests {
         assert!(begin(&mut state, window).is_none(), "listed already");
     }
 
-    const CASES: [fn(); 4] = [
+    const CASES: [fn(); 6] = [
+        a_failed_thread_whose_folder_is_there_is_listed_like_any_other,
+        a_folder_never_made_is_said_to_be_gone_and_a_retry_lists_it,
         a_followed_chat_is_asked_for_once_its_host_knows_it_and_only_once,
         a_thread_without_its_folder_is_not_asked_for_and_is_once_it_has_one,
         a_setup_that_fails_stops_the_wait_for_the_folder,

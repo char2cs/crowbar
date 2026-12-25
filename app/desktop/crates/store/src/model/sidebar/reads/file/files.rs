@@ -8,6 +8,7 @@ use crate::model::live::Follower;
 use crate::model::live::Following;
 use crate::model::live::HostSlot;
 use crate::model::live::State;
+use crate::model::live::folder_setup::{self, FolderSetup};
 use crate::model::live::thread_folder::root_of;
 use crate::slots::{OwnerOrder, SlotStore};
 
@@ -85,8 +86,12 @@ pub(crate) fn phase(
     state: &State,
     follower: Follower,
 ) -> FolderPhase {
-    if host_of_followed(state, follower).is_none() {
+    let Some(host) = host_of_followed(state, follower) else {
         return FolderPhase::NoFolder;
+    };
+    let chat = followed_thread(state, follower);
+    if folder_setup::of(&host.store, chat) == FolderSetup::Failed {
+        return FolderPhase::Unreadable;
     }
     let panel = state.panels.panel(follower);
     if panel.is_some_and(ChatPanel::listing_root) {

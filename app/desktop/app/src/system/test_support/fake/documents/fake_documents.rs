@@ -47,6 +47,13 @@ impl FakeDocuments {
         self.departed.borrow_mut().push(chat.to_owned());
     }
 
+    pub(crate) fn bring_back(
+        &self,
+        chat: &str,
+    ) {
+        self.departed.borrow_mut().retain(|gone| gone != chat);
+    }
+
     pub(crate) fn has_departed(
         &self,
         chat: &str,
