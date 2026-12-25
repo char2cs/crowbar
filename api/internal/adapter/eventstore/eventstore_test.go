@@ -2,6 +2,7 @@ package eventstore
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -66,4 +67,20 @@ func TestNewEventStore_FilesAreOwnerOnly(t *testing.T) {
 			assert.Equal(t, ownerOnlyMode, info.Mode().Perm(), p)
 		}
 	}
+}
+
+func TestNewEventStore_KeepsEveryConnectionItOpened(t *testing.T) {
+	es := openTemp(t)
+
+	var held []*sql.Conn
+	for range es.db.Stats().MaxOpenConnections {
+		conn, err := es.db.Conn(context.Background())
+		require.NoError(t, err)
+		held = append(held, conn)
+	}
+	for _, conn := range held {
+		require.NoError(t, conn.Close())
+	}
+
+	assert.Zero(t, es.db.Stats().MaxIdleClosed)
 }

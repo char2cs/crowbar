@@ -46,6 +46,7 @@ func NewEventStore(
 		return nil, fmt.Errorf("eventstore: db: %w", err)
 	}
 	sqlDB.SetMaxOpenConns(maxConns(path))
+	sqlDB.SetMaxIdleConns(maxConns(path))
 	if err = migrateEventStore(db); err != nil {
 		return nil, errors.Join(err, sqlDB.Close())
 	}

@@ -2,6 +2,7 @@ package sqlite_test
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -89,4 +90,24 @@ func TestOpenDB_ReadonlyDB_FailsToOpen(t *testing.T) {
 	_, err = sqlite.OpenDB(path)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "readonly database")
+}
+
+func TestOpenReadPoolDB_KeepsEveryConnectionItOpened(t *testing.T) {
+	db, err := sqlite.OpenReadPoolDB(filepath.Join(t.TempDir(), "pool.db"))
+	require.NoError(t, err)
+	pool, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, pool.Close()) })
+
+	var held []*sql.Conn
+	for range readPoolSize {
+		conn, err := pool.Conn(context.Background())
+		require.NoError(t, err)
+		held = append(held, conn)
+	}
+	for _, conn := range held {
+		require.NoError(t, conn.Close())
+	}
+
+	assert.Zero(t, pool.Stats().MaxIdleClosed)
 }
