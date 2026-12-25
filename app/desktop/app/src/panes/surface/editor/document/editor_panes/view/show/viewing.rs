@@ -154,7 +154,7 @@ impl EditorPanes {
         followed: &Followed,
     ) -> PaneView {
         let view = followed.target.view();
-        let uri = self.uri_of(&followed.target);
+        let uri = self.uri_at(followed);
         let source = uri.is_some_and(|uri| self.source_shown.contains(&uri));
         if view == PaneView::Rich && source {
             return PaneView::Source;

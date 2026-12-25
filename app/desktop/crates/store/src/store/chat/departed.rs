@@ -1,4 +1,6 @@
 use crate::Store;
+use crate::model::sidebar::reads::sync_on;
+use sidebar::ScopeSync;
 
 impl Store {
     pub fn take_departed_chats(&self) -> Vec<String> {
@@ -11,6 +13,20 @@ impl Store {
                     .flat_map(|slot| slot.store.take_departed()),
             );
             departed
+        })
+    }
+
+    pub fn missing_chats(
+        &self,
+        named: &[String],
+    ) -> Option<Vec<String>> {
+        self.hub.read(|state| {
+            let mut hosts = state.hosts.iter();
+            let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
+            let missing = named
+                .iter()
+                .filter(|chat| state.client_of_chat(chat).is_none());
+            heard.then(|| missing.cloned().collect())
         })
     }
 
@@ -49,5 +65,12 @@ mod tests {
             "its spaces' views close"
         );
         assert!(data.take_departed_chats().is_empty(), "named once");
+    }
+
+    #[tokio::test]
+    async fn no_chat_is_missing_until_every_host_was_heard_in_full() {
+        let data = crate::test_support::paired_store("h1");
+        let named = ["gone".to_owned()];
+        assert_eq!(data.missing_chats(&named), None);
     }
 }

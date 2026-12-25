@@ -1,3 +1,4 @@
+use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -15,6 +16,7 @@ use gpui::Context;
 use gpui::FocusHandle;
 use gpui::Window;
 use keymap::Keymap;
+use layout::Tab;
 use std::path::Path;
 use std::sync::Arc;
 use store::SettingsAdapter;
@@ -120,6 +122,7 @@ impl ShellView {
         self.flush_settings_on_quit(cx);
         let marks = self.preferences_path.with_file_name(REVIEW_MARKS_FILE);
         self.watches.review_marks = Some(marks);
+        self.watches.restored_chats = Some(self.chats_in_the_layout());
         self.follow_loaded_data(cx);
     }
 
@@ -133,6 +136,30 @@ impl ShellView {
     ) {
         self.update_landing(cx);
         self.remove_imported_review_marks(cx);
+        self.depart_chats_gone_since_the_save(cx);
+    }
+
+    fn chats_in_the_layout(&self) -> Vec<String> {
+        let layout = self.state.layout();
+        let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
+        let chats = panes.filter_map(|pane| layout.pane(&pane)?.params.get(THREAD_ID));
+        chats.map(str::to_owned).collect()
+    }
+
+    fn depart_chats_gone_since_the_save(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let named = self.watches.restored_chats.as_deref();
+        let Some(gone) = named.and_then(|named| self.data.missing_chats(named)) else {
+            return;
+        };
+        self.watches.restored_chats = None;
+        let drafted = self.source.native().editors().adopt_drafts(&gone);
+        for pane in drafted {
+            self.state.mark_dirty(pane);
+        }
+        self.close_departed((&gone, &[]), cx);
     }
 
     fn remove_imported_review_marks(
