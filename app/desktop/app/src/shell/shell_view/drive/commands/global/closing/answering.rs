@@ -376,7 +376,6 @@ mod tests {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.apply_guarded(vec![close], cx);
             shell.request_quit(cx);
-            documents.depart("t1");
             shell.close_departed((&["t1".to_owned()], &[]), cx);
             shell.request_quit(cx);
         });

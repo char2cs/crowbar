@@ -5,8 +5,6 @@ use std::path::PathBuf;
 pub enum Error {
     #[error(transparent)]
     Daemon(#[from] daemonapi::Error),
-    #[error("This file's folder could not be found. Its thread may have been deleted.")]
-    NoFolder,
     #[error("shell data: stream: {0}")]
     Stream(String),
     #[error("shell data: {path}: {source}")]

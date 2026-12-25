@@ -16,7 +16,6 @@ pub(crate) use records::thread::thread_record::ThreadRecord;
 pub(crate) use records::thread::thread_state::ThreadState;
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 
 use daemonapi::Frame;
 
@@ -44,7 +43,6 @@ pub(crate) struct Entities {
     synced: bool,
     departed: Vec<String>,
     departed_spaces: Vec<String>,
-    departed_roots: HashMap<String, Option<PathBuf>>,
     heard: HashMap<(EntityKind, String), u64>,
 }
 

@@ -22,7 +22,6 @@ const CHANGED: u16 = 409;
 pub(crate) struct FakeDocuments {
     chats: RefCell<Vec<String>>,
     departed: RefCell<Vec<String>>,
-    folderless: RefCell<Vec<String>>,
     removed: RefCell<Vec<String>>,
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
@@ -46,21 +45,6 @@ impl FakeDocuments {
         chat: &str,
     ) {
         self.departed.borrow_mut().push(chat.to_owned());
-    }
-
-    pub(crate) fn depart_without_folder(
-        &self,
-        chat: &str,
-    ) {
-        self.depart(chat);
-        self.folderless.borrow_mut().push(chat.to_owned());
-    }
-
-    fn refuses(
-        &self,
-        chat: &str,
-    ) -> bool {
-        self.folderless.borrow().iter().any(|gone| gone == chat)
     }
 
     pub(crate) fn has_departed(
@@ -154,9 +138,6 @@ impl DocumentSource for FakeDocuments {
         file: &DocumentPath,
         done: FileDone<DocumentText>,
     ) -> Result<(), store::Error> {
-        if self.refuses(chat) {
-            return Err(store::Error::NoFolder);
-        }
         if !self.chats.borrow().iter().any(|known| known == chat) {
             return Err(store::Error::Stream(format!("chat {chat} is not loaded")));
         }
@@ -177,13 +158,10 @@ impl DocumentSource for FakeDocuments {
 
     fn write(
         &self,
-        (chat, file): (&str, &DocumentPath),
+        (_, file): (&str, &DocumentPath),
         (text, base): (&str, Option<&str>),
         done: FileDone<Option<String>>,
     ) -> Result<(), store::Error> {
-        if self.refuses(chat) {
-            return Err(store::Error::NoFolder);
-        }
         let path = file.as_str().to_owned();
         self.bases.borrow_mut().push(base.map(str::to_owned));
         let on_disk = self.files.borrow().get(&path).cloned();
