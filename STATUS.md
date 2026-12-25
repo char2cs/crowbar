@@ -1,5 +1,5 @@
-WORKING POINT 0 ANSWER: with 85d9638327 the front Markdown pane keeps its unsaved text after Cancel (not blank). After a restart that pane shows the gone sentence instead of the text (draft kept on disk). Background tab, pop-out, copying: NOT checked yet
-2026-12-25 02:05 UTC
+FINISHED b74cb9f540 (01:59 note, points 0-4; clippy, rules 0, crowbar 1064 + sidebarview 616 + store 628 + ignored GUI 9 green, check-standards: clean; ext-join 1f567e3ec merged)
+2026-12-25 02:16 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -120,3 +120,10 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 
 02:06 note, point 0: panes and shell built from 85d9638327. Unsaved README.md, Remove, Cancel twice: "unsaved readme" visible beside "This thread is no longer here.", tab "Untitled chat". Restart with that home: both halves show the sentence; editor-drafts.json holds the text, but the person cannot read or copy it in the app (by the 01:07 note's choice of the sentence). Copy: no clipboard tool here, not verified. Background tab and pop-out: not checked.
 Last round, seen in the app: delete + unsaved + Cancel = sentence + "Untitled chat" (file half was blank before f12689f00d); kill -9 of the engine with a normal thread open: no sentence in frames at 0, 0.5, 1.5, 3.5, 8.5 s.
+
+02:16 note, b74cb9f540, points 1-4 (each test red first):
+1. One question for the tree list, draws_as_operation, now decides what is drawn and the height (tree_reason_lines); the tail list is unchanged. THE REASON of a folder's own failure on an extension-owned top folder is readable NOWHERE in the sidebar (the row draws as a plain folder; no icon, menu line or toast found in the sidebar code). The extension's own folder view was not checked.
+2. window_lines.rs uses the UI scale itself (test at 24).
+3. A tab's saved title names only its first member; the others get the file name or "Untitled chat". "First" is my reading of "the member it belongs to": the layout does not record an owner.
+4. is_gone_chat asks client_of_chat first.
+GUI tests ran before the last ext-join merge; fmt, clippy, rules and the unit tests ran after it.
