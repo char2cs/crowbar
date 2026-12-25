@@ -1,5 +1,5 @@
-STUCK ac743bde33: flows-pr red: UF-HST-02 api/steady: start engine: exited before it was ready (exit status 1); 150 passed, 1 failed, 5 skipped; finding the cause
-2026-12-25T01:22:00Z
+STUCK ac743bde33: flows-pr red: UF-HST-02 api/steady: engine exited before ready (exit status 1); passes alone 3/3, not green; race + coverage now running
+2026-12-25T01:22:33Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
