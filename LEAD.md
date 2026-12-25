@@ -30,3 +30,6 @@ Lead note (00:27 UTC): a clean run and an honest report, thank you. The bar stay
 Say plainly what is proven and what is not. When COMMIT comes, the full 2 h run on it goes first.
 
 Lead note (00:39 UTC): the owner has set the memory question aside for now. Stop the A/B run and the search for the unexplained rest; write what you have in a few lines in STATUS.md, no conclusions beyond the data. Then wait in the foreground for COMMIT (about 00:50 UTC): you will take part of the final checks.
+
+Lead note (00:43 UTC):
+COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout of exactly this commit: flows-pr two times in a row with nothing beside it, then the migration corpus with -race. (FC runs flows-pr once and the race and coverage round.) After that the 2 h endurance run for failures, errors and restarts only; memory numbers are written down, not investigated. Report each result with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
