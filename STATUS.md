@@ -1,5 +1,5 @@
-WORKING 02:51 note: gone-thread draft must compare with disk when the thread returns, unknown base never written blind, one document per file
-2026-12-25 02:52 UTC
+FINISHED 994715f88c (02:51 note, points 1-3; clippy, rules 0, crowbar 1072 + sidebarview 616 + store 629 + ignored GUI 9 green, check-standards clean)
+2026-12-25 03:09 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -142,3 +142,10 @@ GUI tests ran before the last ext-join merge; fmt, clippy, rules and the unit te
 - A folder failure with no operation id on an extension-owned top row is drawn as a plain row: app/desktop/crates/sidebar/src/session/chats/entry/row.rs:82 (draws_as_operation, deliberate, has its own test, added by commit 0a5bcfdff "UI-1"). origin/develop has no such exemption (no owned_root there).
 - Ways to get there: (1) the directory stops being a git repository, extensions/git/internal/folder/reconciliation.go:206; the row only offers Remove, and the words "not a git repository" show nowhere in the sidebar. (2) by reading, not reproduced: a busy operation holding the repo folder lapses (engine restart) and is marked failed, api/internal/app/flow/reconcile/internal/expiry/expirer.go:181. Row actions that fail carry an operation id and ARE drawn. Import, clone and branch detach set Failed on branch folders, not the top one. Rename, move and new thread not traced to the top folder. git's own views not checked for the reason.
 - Not fixed: removing the exemption is one line, but the operation row's X then drops the whole repository row from the sidebar (local only, plan/mutation/edit.rs local_dismissal). Your call: draw it with the reason and without X, or keep as is.
+
+03:10 note, 02:51 points, 994715f88c (tests only, NOT seen in the app):
+1. A kept draft of a gone thread is marked "not compared". When the thread is listed again the file is read and the usual compare/conflict applies; until then a save writes nothing and says "The file on disk has not been compared yet." Tests red without: newer file + no version, deleted file, known version, unchanged file (saves with the read version). A deleted file STAYS unsaveable in that pane: nothing is made, but the existing toast says "Saving will create it again", which is not true here.
+   The rule covers these kept drafts only. A live thread's restored draft with no version whose read failed still writes without a base, as before; that is not changed.
+2. Panes on one file of a gone thread join by the kept key and share one document; the preview lookup is as before. Red without. The test needed two panes told apart by an extra param, because the layout refuses two identical panes; a host file already joined. Pop-out: not separately tested (same editors object).
+3. The existing line for a file gone on disk is a passing toast, "<name> is gone from disk / Saving will create it again." (shell/.../disk/disk_events.rs tell_gone). Its second sentence is wrong for a gone thread, so it does not fit; no other line found.
+The worker restarted once during check-standards; rerun, clean.
