@@ -170,3 +170,10 @@ Fault, met by the owner in the real app: starting a thread fails because the age
 3. Does the same row exist in the web/phone page (app/panes), and is it cut there? Report only.
 4. Look what the new-thread composer shows for an agent that is not installed: can it be chosen, is there any hint before sending, what does develop do? Report only, change nothing there.
 Tests through the view: reason text fully laid out (bounds) at two widths; retry states. fmt, clippy, rules 0, GUI tests; a screenshot under Xvfb described in words. Line 1 with the hash.
+
+Lead note (01:52 UTC): ee30e79018 read and joined, good. New, due 02:15 UTC, from claude/ext-join (d759f68376), push to claude/ext-sh. Set line 1 to WORKING when you read this.
+JC found: when the network port for phone/device access is taken by another program, the engine starts, warns and keeps the reason in exposure Status.Error (api/internal/core/exposure), but the native shell's Access struct (app/desktop/crates/store/src/store/settings_core/devices/access.rs:19-23) drops it: Settings shows device access as off with no reason. The same when the person switches it on or picks a taken port.
+1. Look first what develop shows (web Settings page and its shell) and what the API already sends (is the error on the wire?).
+2. If it is on the wire: show the engine's own sentence next to the switch/port, the way Settings already shows an error for another field; no new words, no new state, it disappears when the listener is open. If it is not on the wire, stop and tell me what it would take.
+3. Tests through the view; fmt, clippy, crowbar + store tests, rust rules; seen in the app under Xvfb with a port held by nc or python.
+Line 1 with the hash.
