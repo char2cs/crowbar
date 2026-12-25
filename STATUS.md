@@ -1,5 +1,5 @@
-WORKING linked-folder check in the PR flows (note 01:57)
-2026-12-25T01:57Z
+FINISHED 47154897f (linked-folder checks in the PR flows; the later-link case shows no fault, before or after NG half 1)
+2026-12-25T02:10Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -138,3 +138,8 @@ Red tests (temporary files in a scratch clone; `go test -tags noEmbed -run Linke
 - package tooldiff_test: `tooldiff.SessionPath(filepath.Join(real, "a.go"), link)` should be "a.go"; got the absolute path.
 - package fileuri_test: `fileuri.WorkspaceRelPath(link, filepath.Join(real, "a.go"))` should be "a.go"; got the absolute path.
 
+Linked-folder flows (note 01:57), pushed at 47154897f, with NG half 1 (42f38c64c) merged:
+- Given: `repo: {..., linked: true}` hands the scenario a symlink to the real repository, so the Space and its repository are opened through the link. Used by UF-GIT-02, UF-TRE-01, UF-REV-01 (these three now run only through the link).
+- Red without NG half 1: all three fail at add-repo with 403. Green with it: every api variant passes; the 8 shell and pane entries of UF-REV-01 are skipped here.
+- Later link: new step `relink: "${repo.app.path}"` (rename the folder, leave a symlink), used in UF-GIT-10 just before the merge. It passes in all 5 variants both with and without NG half 1, so it is not a red proof; it keeps merge, parent log and status working after the link appears. NG half 2 was not there to test.
+- ./tests/flows/... passes (the sandbox package without CROWBAR_FLOWS_FAKES set).
