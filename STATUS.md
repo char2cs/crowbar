@@ -1,5 +1,5 @@
-FINISHED f12689f00df891043599306c5a6b323959eee924 blank Markdown pane after thread delete: fixed; not seen in a real app (no desktop build here)
-2026-12-25T01:49:52Z
+WORKING two go-macos items (02:04 note)
+2026-12-25T02:04:17Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
