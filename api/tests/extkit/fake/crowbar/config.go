@@ -17,6 +17,7 @@ const (
 	fakeExtArg     = "ext"
 	FlagExtension  = "extension"
 	flagCrowbar    = "crowbar"
+	PromptExit     = "GORACE=atexit_sleep_ms=0"
 	FlagSubject    = "subject"
 
 	packageTestPattern = "^TestPackage$"
