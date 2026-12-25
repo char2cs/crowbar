@@ -198,3 +198,9 @@ SECOND, due 03:38 UTC, on 994715f88c:
 a. A deleted file must not stay unsaveable for ever with a toast that says the opposite. When the disk answers "missing", the compare is done: from then on it is an ordinary deleted file (the toast tells the person that saving creates it again; Ctrl+S then does so). Nothing is written before that answer.
 b. Any other failure of that read (engine away, refused): the compare is due again and is asked again on the next change or the next save, not stuck in Asked until a restart. Test.
 c. compare.rs has a test that only says two enum values differ: remove it.
+
+Lead note (03:39 UTC): both pushes read and joined (claude/ext-join f82aa3efdd), good work; no blocker in review. Three small ones, one push due 03:58 UTC, line 1 WORKING, first merge claude/ext-join:
+1. A deleted file in a background tab (not drawn yet): disk_missing calls heard_of_the_disk, the compare entry goes, then it returns early because there is no document; told_gone stays false, and after opening the tab Ctrl+S makes the file and its folders again without a word. The person must have been told first: tell it when the pane is drawn (or keep the compare due until it is), then a save creates it.
+2. A failed compare is asked again on EVERY data change: for a file that became unreadable as text that is one toast per change, for a 403 one read per change. Ask again only on the person's next save or when THIS file (or its folder) changes on disk, and say the failure once.
+3. An entry outlives its pane: after closing or "Don't Save" the next open of that uri is refused its first Ctrl+S. Forget the entry when no pane shows the uri any more (follow() knows).
+Tests red first, extending orphaned.rs. Another machine (AF) changes saving.rs write, saving_as.rs save_as and viewing.rs page_text to read the Document: leave those lines alone. Did you see the failed thread's Files and the kept text in the app? One line each.
