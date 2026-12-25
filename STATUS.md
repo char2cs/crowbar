@@ -1,11 +1,12 @@
-WORKING bf090de7ce: flows-pr green, race + coverage running (result ~01:17)
-2026-12-25T00:48:38Z
+WORKING bf090de7ce: flows green, coverage 92.72 % green; deadcode, golangci-lint, go vet running
+2026-12-25T01:14:59Z
 
 
 ## FINAL COMMIT bf090de7ce12d910efe88312f88ed7761e82598b
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
 | flows-pr, 4 shards, nothing beside it | bf090de7ce | 151 | 0 | 5 (shell variants: no desktop shell here) | 242 s |
+| race-detected unit tests (3 shards) + merged coverage **92.72 %** (61262/66071 statements, floor 92 %) | bf090de7ce | 1207 packages | 0 | 200 packages without tests | 1579 s |
 
 ## Results on the earlier commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
 | stage | check | commit | passed | failed | skipped | duration |
