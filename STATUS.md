@@ -1,5 +1,5 @@
-WORKING symlinked Space audit (note 01:43)
-2026-12-25T01:46Z
+FINISHED symlinked-Space audit: 4 faults (3 proven red, 1 read only) outside extensions/git
+2026-12-25T01:48Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -121,3 +121,20 @@ Freeze checks on a fresh checkout of ac743bde33:
 | phone web pages: prettier, eslint, baselines, knip, tsc, build, budget 568212/570000, react-doctor | pass |
 
 Nothing changed on the code branch for these checks. Panes coverage is unit WB's.
+
+Symlinked-Space audit (note 01:43), on claude/ext-join 5c80d5136. Affects folders spelled as the person gave them (the Space root and threads in it). Nothing changed, nothing committed.
+
+| fault | where | what a person with a linked Space sees | develop | proof |
+|---|---|---|---|---|
+| 1 the left-folder guard misses | api/internal/engine/agent/internal/transcript/admission/folder_limit.go:80-106 (within) | an agent moved to another folder can still edit the one it left: tool paths are real, the left folder is spelled through the link, so no denial | same string compare (ingress/guard.go:48-60); its worktree paths were resolved (worktreepath.go:122), so only linked non-worktree folders there | red |
+| 2 tool paths stay absolute | .../transcript/mapper/event/tooldiff/tooldiff_target.go:45 (SessionPath), cwd from ingest_dispatch.go:130 when the event has none | chat shows the full real path, and it does not match workspace-relative paths | not compared | red (function); needs a provider event without cwd, or one whose cwd is spelled through the link while the path is real |
+| 3 language-server results outside the workspace | api/internal/engine/workbench/lsp/internal/convert/fileuri/workspace_path.go:27 | a definition or reference answered with the real path opens as an outside, absolute path | same compare (engine/lsp/internal/convert/convert.go:89) | red (function); only when the server resolves links |
+| 4 path links in the terminal | app/desktop/app/src/panes/surface/terminals/link/file_target.rs:32 (inside) | clicking a real path printed by a tool opens a host file instead of the workspace file; on a remote host it is refused | new shell, nothing to compare | read only, not run (desktop crate not built here) |
+
+Checked and right: safepath containment (both resolved), content writeTarget, fsevent events translated back to the Space's spelling, inotify watch backends, broker fs jail (matches either spelling), process launcher working folder, extension ownership/reach and folder allocation (both resolved), agent working folder (resolved, as develop), core/paths/self, desktop open/reveal (canonicalize), LSP didOpen, web file-path compares (tree paths, one spelling). Same folder opened by link and by real path: two Spaces, because Space creation has no duplicate check by any spelling (spaces.go Create); none found on develop either, so not counted. Not checked: drag and drop, the folder picker's returned spelling, terminals' folder after a restore beyond that it becomes the real path.
+
+Red tests (temporary files in a scratch clone; `go test -tags noEmbed -run Linked` on the three packages). Each makes base/real, links base/link to it, then:
+- package admission: `within([]string{link}, filepath.Join(resolvedReal, "a.go"), "")` should be `link`; got "".
+- package tooldiff_test: `tooldiff.SessionPath(filepath.Join(real, "a.go"), link)` should be "a.go"; got the absolute path.
+- package fileuri_test: `fileuri.WorkspaceRelPath(link, filepath.Join(real, "a.go"))` should be "a.go"; got the absolute path.
+
