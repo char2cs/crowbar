@@ -15,4 +15,10 @@ type Files interface {
 		fs.FileInfo,
 		error,
 	)
+	Resolve(
+		path string,
+	) (
+		resolved string,
+		err error,
+	)
 }

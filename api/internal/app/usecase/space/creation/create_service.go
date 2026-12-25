@@ -33,10 +33,11 @@ func (s *createService) Create(
 	if err != nil {
 		return space.Space{}, err
 	}
-	if err := s.requireRoot(root); err != nil {
+	resolved, err := s.requireRoot(root)
+	if err != nil {
 		return space.Space{}, err
 	}
-	created, err := s.creator.Create(ctx, id, trimmed, root)
+	created, err := s.creator.Create(ctx, id, trimmed, resolved)
 	if err != nil {
 		return space.Space{}, fmt.Errorf("usecase/space: create %s: %w", id, err)
 	}
@@ -45,18 +46,21 @@ func (s *createService) Create(
 
 func (s *createService) requireRoot(
 	root string,
-) error {
+) (
+	resolved string,
+	err error,
+) {
 	if !filepath.IsAbs(root) {
-		return ErrRootNotAbsolute
+		return "", ErrRootNotAbsolute
 	}
-	_, err := s.roots.Stat(root)
+	resolved, err = s.roots.Resolve(root)
 	if errors.Is(err, fs.ErrNotExist) {
-		return ErrFolderNotFound
+		return "", ErrFolderNotFound
 	}
 	if err != nil {
-		return fmt.Errorf("usecase/space: stat root %s: %w", root, err)
+		return "", fmt.Errorf("usecase/space: resolve root %s: %w", root, err)
 	}
-	return nil
+	return resolved, nil
 }
 
 func New(
