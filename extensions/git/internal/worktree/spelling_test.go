@@ -283,10 +283,49 @@ func TestRemovingAStoredFolderThatBecameALinkLeavesTheWorktreeItPointsAt(t *test
 	machine(t, home.repo, "worktree", "prune")
 	requireEqual(t, os.Symlink(home.other, home.managed), nil)
 
-	requireEqual(t, home.service(&machineRunner{}, home.managed).ForceRemove(home.repo, home.managed), nil)
+	paths := fake.DiskPaths{Granted: []string{home.managed}}
+	service := worktree.New(&machineRunner{}, &recorder{}, rootsOf(filepath.Dir(home.repo)), fake.OwnedWorktrees(home.managed), paths)
+
+	requireEqual(t, service.ForceRemove(home.repo, home.managed), nil)
 
 	_, err := os.Stat(home.other)
 	requireEqual(t, err, nil)
+}
+
+type standingCase struct {
+	name     string
+	linkHome bool
+	gone     bool
+}
+
+func (tc standingCase) run(t *testing.T) {
+	home := newMovedHome(t)
+	managed := home.managed
+	if !tc.linkHome {
+		managed = realPath(t, managed)
+	}
+	granted := fake.DiskPaths{Granted: []string{managed}}
+	if tc.gone {
+		requireEqual(t, os.RemoveAll(managed), nil)
+	}
+	service := worktree.New(&machineRunner{}, &recorder{}, rootsOf(filepath.Dir(managed)), fake.OwnedWorktrees(managed), granted)
+
+	requireEqual(t, service.ForceRemove(home.repo, managed), nil)
+
+	entries, err := service.List(home.repo)
+	requireEqual(t, err, nil)
+	requireEqual(t, len(entries), 2)
+}
+
+func TestRemovalTakesCrowbarsOwnWorktreeWhereverItsParentsLead(t *testing.T) {
+	cases := []standingCase{
+		{name: "ordinary"},
+		{name: "home reached through a link", linkHome: true},
+		{name: "already deleted and refused", gone: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
 
 func TestAStoredFolderIsAskedAboutOncePerOperation(t *testing.T) {

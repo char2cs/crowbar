@@ -5,8 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
@@ -180,4 +182,40 @@ func TestStatMissing(t *testing.T) {
 	fx := newFixture(t)
 	_, err := fx.files.Stat(fx.scope, filepath.Join(fx.space, "absent"))
 	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+type allocatedCase struct {
+	name    string
+	folder  func(base string) string
+	wantDir bool
+}
+
+func (tc allocatedCase) run(t *testing.T) {
+	fx := newFixture(t)
+	base := filepath.Dir(fx.space)
+	for _, dir := range []string{"crowbar/git/mine", "crowbar/git/swapped-out", "elsewhere/theirs"} {
+		require.NoError(t, os.MkdirAll(filepath.Join(base, dir), 0o755))
+	}
+	require.NoError(t, os.Symlink(filepath.Join(base, "crowbar"), filepath.Join(base, "linked-home")))
+	require.NoError(t, os.Symlink(filepath.Join(base, "elsewhere/theirs"), filepath.Join(base, "crowbar/git/replaced")))
+	folder := tc.folder(base)
+	scope := tree.Scope{Space: fx.space, Allocated: []string{folder}}
+
+	entry, err := fx.files.Stat(scope, folder)
+
+	require.NoError(t, err)
+	assert.Equal(t, tc.wantDir, entry.Kind == tree.KindDir)
+	_, err = fx.files.List(scope, filepath.Dir(folder))
+	require.ErrorIs(t, err, rejection.ErrPathOutsideRoots)
+}
+
+func TestStatOfAnAllocatedFolderSaysWhenALinkStandsThere(t *testing.T) {
+	cases := []allocatedCase{
+		{name: "ordinary", folder: func(base string) string { return filepath.Join(base, "crowbar/git/mine") }, wantDir: true},
+		{name: "home reached through a link", folder: func(base string) string { return filepath.Join(base, "linked-home/git/mine") }, wantDir: true},
+		{name: "replaced by a link to another", folder: func(base string) string { return filepath.Join(base, "crowbar/git/replaced") }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

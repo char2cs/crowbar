@@ -453,12 +453,17 @@ func (refusingPaths) Linked(string) (
 	return false, problem.Refused("path is outside the allowed roots")
 }
 
-func TestRemovingAFolderThatWasNeverMadeIsQuiet(t *testing.T) {
+func TestAFolderThatCannotBeLookedAtIsNeverRemoved(t *testing.T) {
 	log := &recorder{}
-	runner := &scriptedRunner{reply: func(port.Request) port.Result { return failReply("fatal: '/x' is not a working tree") }}
+	var ran []string
+	runner := &scriptedRunner{reply: func(request port.Request) port.Result {
+		ran = append(ran, request.Args[1])
+		return okReply("")
+	}}
 	service := worktree.New(runner, log, rootsOf(removeRoot), fake.OwnedWorktrees(), refusingPaths{})
 	requireNoError(t, service.ForceRemove(removeRepo, removePath))
-	requireEqual(t, log.messages, []string(nil))
+	requireEqual(t, ran, []string{"prune"})
+	requireEqual(t, len(log.messages), 1)
 }
 
 type vanishedRunner struct{}

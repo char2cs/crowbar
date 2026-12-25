@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
@@ -125,10 +126,27 @@ func (files *jail) Stat(
 		if statErr != nil {
 			return fmt.Errorf("fs: stat: %w", statErr)
 		}
-		entry = entryOf(info)
-		return nil
+		entry, statErr = asNamed(path, entryOf(info))
+		return statErr
 	})
 	return entry, err
+}
+
+func asNamed(
+	path string,
+	reached tree.Entry,
+) (
+	entry tree.Entry,
+	err error,
+) {
+	info, err := os.Lstat(filepath.Clean(path))
+	if err != nil {
+		return tree.Entry{}, fmt.Errorf("fs: stat: %w", err)
+	}
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return entryOf(info), nil
+	}
+	return reached, nil
 }
 
 func entryOf(info fs.FileInfo) (entry tree.Entry) {
