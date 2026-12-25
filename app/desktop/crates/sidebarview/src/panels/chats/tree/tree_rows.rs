@@ -7,8 +7,8 @@ use ui::{Motion, Theme};
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
-use crate::panels::{Extents, ReasonFit, VirtualRows};
-use crate::sidebar::{Sidebar, row_pitch};
+use crate::panels::{Extents, ReasonFit, ReasonLines, VirtualRows};
+use crate::sidebar::{Sidebar, reason_height, row_pitch};
 
 fn trimmed(
     extents: Extents,
@@ -39,7 +39,8 @@ impl Sidebar {
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let regions = self.regions(&shown, time);
-        let extents = line_extents(&shown, ReasonFit::of(width, cx), cx);
+        let fit = ReasonFit::of(width, cx);
+        let extents = line_extents(&shown, (&mut self.lists.reasons.borrow_mut(), fit), cx);
         let extents = trimmed(
             extents,
             region::trim(&regions, row_pitch(Theme::app(cx).ui_scale())),
@@ -95,10 +96,10 @@ impl Sidebar {
 
 fn line_extents(
     shown: &ShownRows,
-    fit: ReasonFit,
+    (reasons, fit): (&mut ReasonLines, ReasonFit),
     cx: &App,
 ) -> Extents {
-    let pitch = row_pitch(fit.ui_scale());
+    let pitch = row_pitch(fit.ui_scale);
     let count = shown.lines();
     if !shown.rows().iter().any(Row::draws_as_operation) {
         return Extents::Uniform { pitch, count };
@@ -106,7 +107,8 @@ fn line_extents(
     let after = (0..count).scan(0.0, |top, line| {
         let index = shown.shown.index(line);
         let row = index.and_then(|index| shown.rows().get(index));
-        *top += pitch + row.map_or(0.0, |row| fit.tree_height(row, cx));
+        let lines = row.map_or(0, |row| reasons.in_tree(row, fit, cx));
+        *top += pitch + reason_height(lines, fit.ui_scale);
         Some(*top)
     });
     Extents::Stacked(std::iter::once(0.0).chain(after).collect::<Vec<_>>().into())
@@ -601,7 +603,7 @@ mod tests {
         let told = next_top(cx, failed(), 24.0);
         let plain = next_top(cx, Row::new("first", RowKind::Folder, 0, "First"), 24.0);
         let scale = Theme::default().with_ui_font_size(24.0).ui_scale();
-        let expected = crate::sidebar::reason_height(1, scale);
+        let expected = reason_height(1, scale);
         assert_eq!((told - plain).round(), expected.round());
     }
 

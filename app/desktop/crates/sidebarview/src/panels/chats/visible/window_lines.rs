@@ -19,7 +19,7 @@ use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, row_pitch};
+use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, reason_height, row_pitch};
 use pass::{Layout, Pass};
 
 fn pitched(
@@ -92,7 +92,8 @@ impl Sidebar {
         if pass.frame.current.as_ref() == Some(&row.id) {
             row.presence = Presence::Current;
         }
-        Some(self.fold_line((row, visible, share), pass, cx))
+        let lines = self.lists.reasons.borrow_mut().in_tree(&row, pass.fit, cx);
+        Some(self.fold_line((row, visible, share, lines), pass))
     }
 
     fn window_share(
@@ -114,20 +115,19 @@ impl Sidebar {
 
     fn fold_line(
         &self,
-        entry: (Row, VisibleRow, Option<f32>),
+        entry: (Row, VisibleRow, Option<f32>, u8),
         pass: &Pass<'_>,
-        cx: &App,
     ) -> FoldLine {
-        let (row, visible, share) = entry;
+        let (row, visible, share, lines) = entry;
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
-        let height = pass.pitch + pass.fit.tree_height(&row, cx);
+        let height = pass.pitch + reason_height(lines, pass.fit.ui_scale);
         FoldLine {
             depth: row.depth,
             fold,
             element: pitched(
-                self.row_element((row, visible, unfolded), time.0, pass.layout),
+                self.row_element((row, visible, unfolded, lines), time.0, pass.layout),
                 height,
             ),
         }
@@ -135,17 +135,17 @@ impl Sidebar {
 
     fn row_element(
         &self,
-        entry: (Row, VisibleRow, f32),
+        entry: (Row, VisibleRow, f32, u8),
         now: Instant,
         layout: Layout<'_>,
     ) -> AnyElement {
-        let ((row, visible, unfolded), (handler, width, me)) = (entry, layout);
+        let ((row, visible, unfolded, lines), (handler, width, me)) = (entry, layout);
         let handler = Rc::clone(handler);
         if let Some(hold) = visible.removal {
             return removing_element((row, hold), now, handler);
         }
         if row.draws_as_operation() {
-            return OperationRow::element(row, handler, (width, Some(self.row_bounds.clone())));
+            return OperationRow::element(row, handler, (lines, Some(self.row_bounds.clone())));
         }
         let input = self.input_for(&row);
         let expansion = visible.expansion;
