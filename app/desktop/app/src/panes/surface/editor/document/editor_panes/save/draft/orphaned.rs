@@ -8,9 +8,11 @@ use crate::panes::surface::editor::document::editor_panes::load::follow::compare
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
 use crate::panes::surface::editor::document::editor_panes::load::land::landed::Landed;
 use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
-use crate::panes::surface::editor::document::editor_panes::save::draft::keying::orphan_key;
+use crate::panes::surface::editor::document::editor_panes::save::draft::keying::{
+    not_compared, orphan_key,
+};
 use crate::panes::surface::editor::document::editor_panes::view::show::pane_view::PaneView;
-use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::send;
 
 type Due = (PaneId, String, DocumentPath, SaveMark);
 
@@ -55,38 +57,47 @@ impl EditorPanes {
             .map(|(uri, _)| uri.clone())
             .collect();
         for uri in due {
-            self.ask(&uri, cx);
+            self.ask(&uri, Compare::Asked, cx);
+        }
+    }
+
+    pub(crate) fn compare_again(
+        &self,
+        changed: impl Fn(&Followed) -> bool,
+        cx: &App,
+    ) {
+        let panes = self.panes.borrow();
+        let touched = panes.values().filter(|followed| changed(followed));
+        let failed = |uri: &String| self.compares.borrow().get(uri) == Some(&Compare::Failed);
+        let uris: Vec<String> = touched
+            .filter_map(|followed| self.held_as(followed))
+            .filter(failed)
+            .collect();
+        drop(panes);
+        for uri in uris {
+            self.ask(&uri, Compare::Again, cx);
         }
     }
 
     fn ask(
         &self,
         uri: &str,
+        state: Compare,
         cx: &App,
     ) {
         let found = self.panes.borrow().iter().find_map(|(pane, followed)| {
-            self.showing(uri, followed)
+            (self.held_as(followed).as_deref() == Some(uri))
                 .then(|| self.read_of(pane, followed, cx))?
         });
         let Some((pane, chat, file, since)) = found else {
             return;
         };
-        self.compares
-            .borrow_mut()
-            .insert(uri.to_owned(), Compare::Asked);
+        self.compares.borrow_mut().insert(uri.to_owned(), state);
         let done = compared_into(self.requests.clone(), pane.clone(), (file.clone(), since));
         if let Err(error) = self.documents.read(&chat, &file, done) {
             tracing::debug!(%error, %pane, "a kept draft could not be compared yet");
             self.compare_failed(&pane);
         }
-    }
-
-    fn showing(
-        &self,
-        uri: &str,
-        followed: &Followed,
-    ) -> bool {
-        self.held_as(followed).as_deref() == Some(uri)
     }
 
     fn read_of(
@@ -111,7 +122,7 @@ impl EditorPanes {
         self.held_as(panes.get(pane)?)
     }
 
-    fn held_as(
+    pub(crate) fn held_as(
         &self,
         followed: &Followed,
     ) -> Option<String> {
@@ -131,29 +142,39 @@ impl EditorPanes {
     pub(crate) fn heard_of_the_disk(
         &self,
         pane: &PaneId,
-        failure: &editor::OpenFailure,
+        (failure, cx): (&editor::OpenFailure, &App),
     ) {
         let absent = self
             .panes
             .borrow()
             .get(pane)
             .is_some_and(|followed| followed.target.is_named_absent_by(failure));
-        if absent {
-            return self.compared(pane);
+        if !absent {
+            self.put_off(pane);
+            return;
         }
-        self.compare_failed(pane);
+        if self.document_of(pane, cx).is_some() {
+            self.compared(pane);
+        }
     }
 
     pub(crate) fn compare_failed(
         &self,
         pane: &PaneId,
     ) {
-        let Some(uri) = self.uri_shown(pane) else {
-            return;
-        };
-        if let Some(compare) = self.compares.borrow_mut().get_mut(&uri) {
-            *compare = Compare::Due;
+        if self.put_off(pane) == Some(Compare::Asked) {
+            send(&self.requests, not_compared());
         }
+    }
+
+    fn put_off(
+        &self,
+        pane: &PaneId,
+    ) -> Option<Compare> {
+        let uri = self.uri_shown(pane)?;
+        let mut compares = self.compares.borrow_mut();
+        let compare = compares.get_mut(&uri)?;
+        Some(std::mem::replace(compare, Compare::Failed))
     }
 
     pub(crate) fn waits_for_compare(
@@ -169,19 +190,17 @@ impl EditorPanes {
             .borrow()
             .get(pane)
             .is_some_and(|followed| (self.chats.workspaces)(&followed.target.chat).is_some());
-        if !resolves || !self.compares.borrow().contains_key(&uri) {
+        let held = self.compares.borrow().get(&uri).copied();
+        let Some(held) = held.filter(|_| resolves) else {
             return false;
-        }
-        self.compares.borrow_mut().insert(uri.clone(), Compare::Due);
-        self.ask(&uri, cx);
+        };
+        let next = match held {
+            Compare::Failed | Compare::Again => Compare::Again,
+            Compare::Due | Compare::Asked => Compare::Asked,
+        };
+        self.ask(&uri, next, cx);
         true
     }
-}
-
-pub(crate) fn not_compared() -> ShellRequest {
-    let title = "File not saved".to_owned();
-    let reason = "The file on disk has not been compared yet. Your changes are kept.".to_owned();
-    ShellRequest::Outcome(store::Outcome::Refused { title, reason })
 }
 
 #[cfg(test)]
@@ -196,6 +215,7 @@ mod tests {
     use crate::panes::surface::editor::document::editor_panes::tests::{
         PANE, PATH, TEXT, layout_in, panes_over, shown_in, with_pane,
     };
+    use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::system::test_support::FakeDocuments;
 
     const SECOND: &str = "f2";
@@ -212,6 +232,16 @@ mod tests {
         PaneId::new(name).unwrap()
     }
 
+    fn kept_draft(version: Option<String>) -> editor::Draft {
+        editor::Draft {
+            uri: editor::workspace_uri("c1", PATH),
+            text: "typed".to_owned(),
+            saved_text: TEXT.to_owned(),
+            detached: false,
+            version,
+        }
+    }
+
     fn gone(
         cx: &mut TestAppContext,
         version: Option<String>,
@@ -222,14 +252,7 @@ mod tests {
         documents.loading("c1");
         documents.depart("c1");
         let (panes, heard) = panes_over(&documents);
-        let draft = editor::Draft {
-            uri: editor::workspace_uri("c1", PATH),
-            text: "typed".to_owned(),
-            saved_text: TEXT.to_owned(),
-            detached: false,
-            version,
-        };
-        panes.write_draft(draft).unwrap();
+        panes.write_draft(kept_draft(version)).unwrap();
         panes.follow(&layout_in("c1", json!({"path": PATH})), None);
         panes.show_kept_draft(&pane(PANE));
         let (_, window) = shown_in(&panes, cx);
@@ -487,15 +510,103 @@ mod tests {
         assert_eq!(gone.documents.writes().len(), 1);
     }
 
-    #[gpui::test]
-    fn a_read_that_fails_is_asked_again_on_the_next_change(cx: &mut TestAppContext) {
+    fn refused_once(cx: &mut TestAppContext) -> Gone<'_> {
         let mut gone = gone(cx, None);
         gone.documents.refusing(PATH, 503);
         gone.thread_returns();
         gone.disk_answers();
         gone.documents.holding(PATH, "newer\n");
+        gone
+    }
+
+    #[gpui::test]
+    fn a_failed_read_is_not_asked_again_by_other_changes(cx: &mut TestAppContext) {
+        let mut gone = refused_once(cx);
+        let asked = gone.documents.reads().len();
         gone.thread_returns();
+        assert_eq!(gone.documents.reads().len(), asked);
+    }
+
+    #[gpui::test]
+    fn a_failed_read_is_asked_again_by_the_next_save(cx: &mut TestAppContext) {
+        let mut gone = refused_once(cx);
+        gone.save();
+        gone.disk_answers();
+        assert_eq!(gone.documents.writes(), []);
+        assert!(gone.conflicted());
+    }
+
+    #[gpui::test]
+    fn a_failed_read_is_asked_again_when_its_file_changes(cx: &mut TestAppContext) {
+        let mut gone = refused_once(cx);
+        let panes = Rc::clone(&gone.panes);
+        gone.window
+            .update(|_, cx| panes.disk_changed(("c1", Some(PATH)), cx));
         gone.disk_answers();
         assert!(gone.conflicted());
+    }
+
+    #[gpui::test]
+    fn a_deleted_file_of_an_undrawn_pane_is_told_before_a_save_makes_it(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let (mut gone, told) = undrawn_and_deleted(cx);
+        assert!(!told, "nobody could be told yet");
+        gone.save();
+        assert_eq!(gone.documents.writes(), [], "not without a word");
+        gone.disk_answers();
+        gone.save();
+        assert_eq!(gone.documents.writes().len(), 1);
+    }
+
+    fn undrawn_and_deleted(cx: &mut TestAppContext) -> (Gone<'_>, bool) {
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.depart("c1");
+        documents.refusing(PATH, 404);
+        let (panes, heard) = panes_over(&documents);
+        panes.write_draft(kept_draft(None)).unwrap();
+        panes.follow(&layout_in("c1", json!({"path": PATH})), None);
+        panes.show_kept_draft(&pane(PANE));
+        documents.bring_back("c1");
+        cx.update(|cx| panes.data_changed(cx));
+        let answer: Vec<ShellRequest> = std::iter::from_fn(|| heard.try_recv().ok()).collect();
+        let told = cx.update(|cx| {
+            answer
+                .into_iter()
+                .any(|request| missing(&panes, request, cx))
+        });
+        let (_, window) = shown_in(&panes, cx);
+        let gone = Gone {
+            documents,
+            panes,
+            heard,
+            window,
+        };
+        (gone, told)
+    }
+
+    fn missing(
+        panes: &EditorPanes,
+        heard: ShellRequest,
+        cx: &mut App,
+    ) -> bool {
+        let ShellRequest::Document(DocumentRequest::DiskMissing {
+            pane,
+            failure,
+            since,
+        }) = heard
+        else {
+            return false;
+        };
+        panes.disk_missing((&pane, failure, since), cx)
+    }
+
+    #[gpui::test]
+    fn what_was_owed_to_a_file_is_forgotten_with_its_last_pane(cx: &mut TestAppContext) {
+        let gone = gone(cx, None);
+        assert_eq!(gone.panes.compares.borrow().len(), 1);
+        gone.panes.follow(&layout::Layout::default(), None);
+        assert_eq!(gone.panes.compares.borrow().len(), 0);
     }
 }

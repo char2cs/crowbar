@@ -2,8 +2,6 @@ package flowset_test
 
 import (
 	"context"
-	"io/fs"
-	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -23,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 type wallClock struct{}
@@ -41,27 +40,6 @@ type fixedIDs struct{}
 
 func (fixedIDs) New() string {
 	return "id"
-}
-
-type osFiles struct{}
-
-func (osFiles) Exists(
-	path string,
-) (
-	bool,
-	error,
-) {
-	_, err := os.Stat(path)
-	return err == nil, nil
-}
-
-func (osFiles) Stat(
-	name string,
-) (
-	fs.FileInfo,
-	error,
-) {
-	return os.Stat(name)
 }
 
 type localDisplay struct{}
@@ -119,7 +97,7 @@ func newFlows(
 		Toolset:      toolset.New(registry.NewToolServers(reg)),
 		Clock:        wallClock{},
 		Identifiers:  fixedIDs{},
-		Files:        osFiles{},
+		Files:        system.NewPaths(),
 		Home:         t.TempDir(),
 		StateRoot:    t.TempDir(),
 	})
