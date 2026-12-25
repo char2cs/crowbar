@@ -82,7 +82,7 @@ func (c failCase) check(t *testing.T) {
 	t.Parallel()
 	cause := problem.New(problem.Conflict, "needs approval")
 	rig := &failRig{threadErr: c.threadErr, opErr: c.opErr}
-	err := failure.New(rig, failOperations{rig: rig}, setupFolders{}, failOperations{rig: rig}).Run(context.Background(), threadID, cause)
+	err := failure.New(rig, failOperations{rig: rig}, setupFolders{}, failOperations{rig: rig}, everyAttempt{}).Run(context.Background(), threadID, 1, cause)
 	assert.Equal(t, c.wantLog, rig.log)
 	if c.wantErr != nil {
 		require.ErrorIs(t, err, c.wantErr)
@@ -144,7 +144,7 @@ func TestFailRunNotesWhetherTheThreadsOwnFolderSetupFailed(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := &failRig{}
 
-			err := failure.New(rig, failOperations{rig: rig}, tc.folders, failOperations{rig: rig}).Run(t.Context(), threadID, errStore)
+			err := failure.New(rig, failOperations{rig: rig}, tc.folders, failOperations{rig: rig}, everyAttempt{}).Run(t.Context(), threadID, 1, errStore)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, statesOf(rig.items))
@@ -161,4 +161,15 @@ func statesOf(
 		states = append(states, item.State)
 	}
 	return states
+}
+
+type everyAttempt struct{}
+
+func (everyAttempt) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -18,6 +20,7 @@ type fail struct {
 	operations Operations
 	folders    Folders
 	progress   Progress
+	attempts   input.Attempts
 }
 
 func New(
@@ -25,11 +28,29 @@ func New(
 	operations Operations,
 	folders Folders,
 	progress Progress,
+	attempts input.Attempts,
 ) Failer {
-	return &fail{threads: threads, operations: operations, folders: folders, progress: progress}
+	return &fail{threads: threads, operations: operations, folders: folders, progress: progress, attempts: attempts}
 }
 
 func (f *fail) Run(
+	ctx context.Context,
+	id string,
+	attempt int,
+	cause error,
+) error {
+	entered := false
+	err := f.attempts.During(ctx, id, attempt, func() error {
+		entered = true
+		return f.record(ctx, id, cause)
+	})
+	if !entered && errors.Is(err, problem.ErrConflict) {
+		return nil
+	}
+	return err
+}
+
+func (f *fail) record(
 	ctx context.Context,
 	id string,
 	cause error,

@@ -16,16 +16,16 @@ import (
 func New(
 	deps Deps,
 ) Flows {
-	fail := failure.New(deps.Editor, deps.Settler, deps.Folders, deps.Progress)
-	start := launch.New(deps.Folders, deps.Operations, deps.Progress, deps.Settler, deps.Editor, fail)
+	fail := failure.New(deps.Editor, deps.Settler, deps.Folders, deps.Progress, deps.Intents)
+	start := launch.New(deps.Folders, deps.Operations, deps.Progress, deps.Settler, deps.Editor, fail, deps.Intents)
 	pull := retrieval.New(deps.Footers)
 	place := placement.New(deps.Folders, deps.Relocator)
 	lookup := roster.New(deps.Folders, deps.Footing)
-	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress)
-	driver := retrial.NewDriver(deps.Intents, deps.Progress, deps.Folders, deps.Retries, pull, place)
+	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress, deps.Intents)
+	driver := retrial.NewDriver(deps.Intents, deps.Progress, deps.Folders, deps.Retries, pull, place, deps.Intents)
 	retrier := retrial.New(deps.Operations, deps.Intents, deps.Reader, deps.Editor, driver, start, fail, deps.Settler)
 	return Flows{
-		Create:      creation.New(deps.Reader, deps.Editor, deps.Starter, deps.Settler, deps.Folders, deps.Footing, fail),
+		Create:      creation.New(deps.Reader, deps.Editor, deps.Starter, deps.Settler, deps.Folders, deps.Footing, fail, deps.Intents),
 		Start:       start,
 		Fail:        fail,
 		Provision:   provisioning.New(lookup, submit, start, fail),

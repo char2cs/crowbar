@@ -196,6 +196,7 @@ func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
 	flow := newthread.New(newthread.Deps{
 		Editor:   flowEditor{ports: ports},
 		Settler:  flowSettler{ports: ports},
+		Intents:  &reprovisionPorts{},
 		Progress: flowProgress{},
 		Folders:  ports,
 		Footing:  ports,

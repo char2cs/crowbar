@@ -196,6 +196,7 @@ type recordedFailer struct {
 func (f *recordedFailer) Run(
 	_ context.Context,
 	_ string,
+	_ int,
 	cause error,
 ) error {
 	f.causes = append(f.causes, cause)
@@ -228,7 +229,7 @@ func newRig(
 		order: order,
 	}
 	r.failer = &recordedFailer{}
-	r.flow = creation.New(r.threads, r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer)
+	r.flow = creation.New(r.threads, r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer, everyAttempt{})
 	return r
 }
 
@@ -254,4 +255,15 @@ func withFooter(
 	return func(req *request.Request) {
 		req.Footer = []request.Footer{entry}
 	}
+}
+
+type everyAttempt struct{}
+
+func (everyAttempt) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }
