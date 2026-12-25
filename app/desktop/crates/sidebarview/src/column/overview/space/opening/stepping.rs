@@ -120,13 +120,11 @@ impl Sidebar {
         cx.notify();
     }
 
-    pub(in crate::column::overview) fn scroll_settle(
-        &mut self,
-        ui_scale: f32,
-    ) -> Option<ScrollSettle> {
+    pub(in crate::column::overview) fn scroll_settle(&mut self) -> Option<ScrollSettle> {
         let project = self.data.active_project()?;
         let handle = self.scrolls.of_space(&project);
-        let leaving = self.tail(ui_scale).height();
+        let held = self.overview.as_ref().and_then(|view| view.tail.as_ref());
+        let leaving = held.map_or(0.0, |tail| tail.height());
         let share = self.overview.as_ref().map(Overview::progress)?;
         ScrollSettle::of(handle, leaving, share)
     }

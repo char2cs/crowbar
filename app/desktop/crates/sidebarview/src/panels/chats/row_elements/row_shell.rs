@@ -24,6 +24,13 @@ pub(crate) fn washed_on_hover<E: InteractiveElement>(
     row.hover(move |style| style.bg(wash))
 }
 
+const BORDER: f32 = 1.0;
+
+pub(crate) fn text_inset(depth: u8) -> f32 {
+    let margins = 2.0 * ROW_MARGIN_X + f32::from(depth) * INDENT_STEP;
+    margins + 2.0 * (PADDING + BORDER)
+}
+
 pub(crate) fn row_shell(
     id: ElementId,
     depth: u8,

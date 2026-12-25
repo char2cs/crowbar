@@ -31,7 +31,10 @@ impl Sidebar {
             TailLine::Space { nth } => Some(self.space_head(&tail.space(*nth)?.0, window, cx)),
             TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, window, cx),
             TailLine::Operation { nth } => Self::operation_line(tail.space(*nth)?, window, cx),
-            TailLine::Row { nth, visible, .. } => self.row_line(tail.space(*nth)?, visible, cx),
+            TailLine::Row { nth, visible, .. } => {
+                let space = tail.space(*nth)?;
+                self.row_line(space, (visible, tail.key.fit.width()), cx)
+            },
             TailLine::HostNote(text) => Some(Self::note_line(text, window, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, window, cx)),
         };
@@ -67,16 +70,17 @@ impl Sidebar {
 
     fn row_line(
         &self,
-        (project, tree): &(Project, ProjectTree),
-        visible: &VisibleRow,
+        space: &(Project, ProjectTree),
+        (visible, width): (&VisibleRow, f32),
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
+        let (project, tree) = space;
         let mut row = tree.rows.get(visible.index)?.clone();
         row.depth += 1;
         let selector = format!("tail-row-{}", row.id.as_str());
         let target = (!row.is_container()).then_some(HitTarget::Opens);
         let handler = Self::pick_handler((reference(project), target), cx);
-        let element = self.other_row((row, visible), handler);
+        let element = self.other_row((row, visible), (handler, width));
         let line = div().debug_selector(move || selector).flex().flex_col();
         Some(line.child(element).into_any_element())
     }
@@ -84,13 +88,13 @@ impl Sidebar {
     fn other_row(
         &self,
         (row, visible): (Row, &VisibleRow),
-        handler: RowHandler,
+        (handler, width): (RowHandler, f32),
     ) -> AnyElement {
         if let Some(hold) = visible.removal.clone() {
             return removing_element((row, hold), self.clock.now(), handler);
         }
         if row.operation.is_some() {
-            return OperationRow { row, handler }.into_any_element();
+            return OperationRow::element(row, handler, width);
         }
         let expansion = visible.expansion;
         TreeRow::picked((row, expansion), handler, self.row_bounds.clone()).into_any_element()

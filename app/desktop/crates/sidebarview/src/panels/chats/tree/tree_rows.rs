@@ -1,14 +1,14 @@
 use std::time::Instant;
 
 use gpui::{AnyElement, App, Context, IntoElement, Window, px};
-use sidebar::{ProjectId, RowId};
+use sidebar::{ProjectId, Row, RowId};
 use ui::{Motion, Theme};
 
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
-use crate::panels::{Extents, VirtualRows, tree_reason_lines};
-use crate::sidebar::{Sidebar, reason_height, row_pitch};
+use crate::panels::{Extents, ReasonFit, VirtualRows};
+use crate::sidebar::{Sidebar, row_pitch};
 
 fn trimmed(
     extents: Extents,
@@ -39,7 +39,7 @@ impl Sidebar {
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let regions = self.regions(&shown, time);
-        let extents = line_extents(&shown, Theme::app(cx).ui_scale());
+        let extents = line_extents(&shown, ReasonFit::of(width, cx), cx);
         let extents = trimmed(
             extents,
             region::trim(&regions, row_pitch(Theme::app(cx).ui_scale())),
@@ -95,17 +95,18 @@ impl Sidebar {
 
 fn line_extents(
     shown: &ShownRows,
-    ui_scale: f32,
+    fit: ReasonFit,
+    cx: &App,
 ) -> Extents {
-    let pitch = row_pitch(ui_scale);
+    let pitch = row_pitch(fit.ui_scale());
     let count = shown.lines();
-    if !shown.rows().iter().any(|row| tree_reason_lines(row) > 0) {
+    if !shown.rows().iter().any(Row::draws_as_operation) {
         return Extents::Uniform { pitch, count };
     }
     let after = (0..count).scan(0.0, |top, line| {
         let index = shown.shown.index(line);
         let row = index.and_then(|index| shown.rows().get(index));
-        *top += pitch + reason_height(row.map_or(0, tree_reason_lines), ui_scale);
+        *top += pitch + row.map_or(0.0, |row| fit.tree_height(row, cx));
         Some(*top)
     });
     Extents::Stacked(std::iter::once(0.0).chain(after).collect::<Vec<_>>().into())
@@ -582,6 +583,7 @@ mod tests {
     ) -> f32 {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         cx.update(|_, cx| Theme::default().with_ui_font_size(font).install(cx));
+        cx.update(|window, cx| window.set_rem_size(Theme::app(cx).rem_size()));
         listed_in(&recorder, &sidebar, cx, vec![first, telling()]);
         let detail = cx.debug_bounds("operation-detail").expect("the next row");
         f32::from(detail.top())
@@ -599,7 +601,38 @@ mod tests {
         let told = next_top(cx, failed(), 24.0);
         let plain = next_top(cx, Row::new("first", RowKind::Folder, 0, "First"), 24.0);
         let scale = Theme::default().with_ui_font_size(24.0).ui_scale();
-        let expected = reason_height(1, scale);
+        let expected = crate::sidebar::reason_height(1, scale);
         assert_eq!((told - plain).round(), expected.round());
+    }
+
+    const LONG: &str = "Crowbar couldn't find the claude program. Install it and make sure it's on your PATH, then try again.";
+
+    fn told_at_length() -> Row {
+        let mut row = failed();
+        if let Some(operation) = row.operation.as_mut() {
+            let reason = LONG.into();
+            operation.phase = OperationPhase::Failed { reason };
+        }
+        row
+    }
+
+    #[gpui::test]
+    fn the_row_below_starts_right_after_a_long_reason(cx: &mut TestAppContext) {
+        for font in [15.0, 24.0] {
+            let plain = Row::new("first", RowKind::Folder, 0, "First");
+            let plain = next_top(&mut *cx, plain, font);
+            let (recorder, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            cx.update(|_, cx| Theme::default().with_ui_font_size(font).install(cx));
+            cx.update(|window, cx| window.set_rem_size(Theme::app(cx).rem_size()));
+            listed_in(&recorder, &sidebar, cx, vec![told_at_length(), telling()]);
+            let next = cx.debug_bounds("operation-detail").expect("the next row");
+            let reason = cx.debug_bounds("operation-reason").expect("the reason");
+            let room = f32::from(next.top()) - plain;
+            assert_eq!(
+                room.round(),
+                f32::from(reason.size.height).round(),
+                "{font}"
+            );
+        }
     }
 }

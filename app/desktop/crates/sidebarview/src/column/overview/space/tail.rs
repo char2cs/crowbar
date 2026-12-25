@@ -25,7 +25,7 @@ impl Tail {
         lines: Vec<TailLine>,
     ) -> Self {
         Self {
-            extents: Extents::Stacked(tops_of(&lines, key.ui_scale).into()),
+            extents: Extents::Stacked(tops_of(&lines, key.fit.ui_scale()).into()),
             key,
             order,
             lines,

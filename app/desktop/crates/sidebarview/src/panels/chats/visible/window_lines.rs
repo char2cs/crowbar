@@ -8,18 +8,18 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
 use ui::Theme;
 
+use crate::panels::ReasonFit;
 use crate::panels::chats::reorder::RowDrag;
 use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::panels::tree_reason_lines;
-use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, reason_height, row_pitch};
+use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, row_pitch};
 use pass::{Layout, Pass};
 
 fn pitched(
@@ -68,10 +68,10 @@ impl Sidebar {
             layout: (&handler, frame.width, &me),
             seen: HashSet::new(),
             pitch,
-            scale,
+            fit: ReasonFit::of(frame.width, cx),
         };
         let lines: Vec<FoldLine> = range
-            .filter_map(|line| self.line_at(&mut pass, line))
+            .filter_map(|line| self.line_at(&mut pass, line, cx))
             .collect();
         self.lists.folds.keep_seen(&pass.seen, frame.time);
         nest(lines, pitch)
@@ -81,6 +81,7 @@ impl Sidebar {
         &mut self,
         pass: &mut Pass<'_>,
         line: usize,
+        cx: &App,
     ) -> Option<FoldLine> {
         let shown = &pass.frame.shown;
         let index = shown.shown.index(line)?;
@@ -91,7 +92,7 @@ impl Sidebar {
         if pass.frame.current.as_ref() == Some(&row.id) {
             row.presence = Presence::Current;
         }
-        Some(self.fold_line((row, visible, share), pass))
+        Some(self.fold_line((row, visible, share), pass, cx))
     }
 
     fn window_share(
@@ -113,13 +114,15 @@ impl Sidebar {
 
     fn fold_line(
         &self,
-        (row, visible, share): (Row, VisibleRow, Option<f32>),
+        entry: (Row, VisibleRow, Option<f32>),
         pass: &Pass<'_>,
+        cx: &App,
     ) -> FoldLine {
+        let (row, visible, share) = entry;
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
-        let height = pass.pitch + reason_height(tree_reason_lines(&row), pass.scale);
+        let height = pass.pitch + pass.fit.tree_height(&row, cx);
         FoldLine {
             depth: row.depth,
             fold,
@@ -142,7 +145,7 @@ impl Sidebar {
             return removing_element((row, hold), now, handler);
         }
         if row.draws_as_operation() {
-            return OperationRow { row, handler }.into_any_element();
+            return OperationRow::element(row, handler, width);
         }
         let input = self.input_for(&row);
         let expansion = visible.expansion;

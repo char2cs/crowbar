@@ -2,14 +2,14 @@ use std::rc::Rc;
 
 use sidebar::{ProjectId, TreeShape};
 
-use crate::panels::Listed;
+use crate::panels::{Listed, ReasonFit};
 
 #[derive(Debug)]
 pub(super) struct TailKey {
     pub(super) spaces: Listed,
     pub(super) active: Option<ProjectId>,
     pub(super) shape: TreeShape,
-    pub(super) ui_scale: f32,
+    pub(super) fit: ReasonFit,
 }
 
 impl PartialEq for TailKey {
@@ -18,9 +18,7 @@ impl PartialEq for TailKey {
         other: &Self,
     ) -> bool {
         let same = Rc::ptr_eq(&self.spaces, &other.spaces);
-        same && self.active == other.active
-            && self.shape == other.shape
-            && self.ui_scale.to_bits() == other.ui_scale.to_bits()
+        same && self.active == other.active && self.shape == other.shape && self.fit == other.fit
     }
 }
 
@@ -39,7 +37,7 @@ mod tests {
             spaces: Rc::clone(spaces),
             active: active.map(ProjectId::from),
             shape,
-            ui_scale: 1.0,
+            fit: ReasonFit::default(),
         };
         let held = key(&spaces, None, first);
         assert_eq!(held, key(&spaces, None, first));
