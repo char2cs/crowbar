@@ -19,6 +19,17 @@ func (r Adapter) TopLevel(dir string) (
 	return strings.TrimSpace(result.Stdout), true, nil
 }
 
+func (r Adapter) Spelled(
+	repo string,
+	root string,
+	path string,
+) (
+	spelled string,
+	err error,
+) {
+	return r.Worktrees.Spelled(repo, root, path)
+}
+
 func (r Adapter) Bare(dir string) bool {
 	result, err := r.Git.Run(dir, "rev-parse", "--is-bare-repository")
 	return err == nil && strings.TrimSpace(result.Stdout) == "true"

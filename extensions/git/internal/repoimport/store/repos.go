@@ -7,6 +7,14 @@ type Repos interface {
 		err error,
 	)
 	Bare(dir string) bool
+	Spelled(
+		repo string,
+		root string,
+		path string,
+	) (
+		spelled string,
+		err error,
+	)
 	Verify(
 		repo string,
 		rev string,
