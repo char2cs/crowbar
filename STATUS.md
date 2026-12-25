@@ -1,5 +1,5 @@
 FINISHED d6c8fc9d5d (02:43 note: B out, A kept, preview answered. C: two silent failures can reach a repository's top folder; findings below, not fixed, needs your call)
-2026-12-25 02:49 UTC
+2026-12-25 02:52 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
