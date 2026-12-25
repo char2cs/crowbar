@@ -1,5 +1,5 @@
 FINISHED 07b4e909c (port in use: the reason is shown in Settings; 5296 passed, 0 failed, 102 ignored; GUI 102 passed)
-2026-12-25T02:19Z
+2026-12-25T02:22Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -150,5 +150,5 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - Seen under Xvfb with a python socket holding 3737: switching on (sentence and toast), freeing the port and switching on (sentence gone, "Listening on" shown), and starting the app with the switch saved on and the port held (switch off, sentence shown).
 - Not tried in the app: typing a different taken port into Listen address.
 - Tests are at the settings state and store level (the text the row draws), not a rendered-view test.
-- Checks on 07b4e909c: fmt, clippy -D warnings, workspace tests, GUI tests, machete all passed. check-standards (with check-rust-rules) was clean on c33026a58, before the join; not rerun after it.
+- Checks on 07b4e909c: fmt, clippy -D warnings, workspace tests, GUI tests, machete all passed. check-standards (with check-rust-rules) is clean on 07b4e909c too.
 - Late: due 02:15, pushed about 02:18.
