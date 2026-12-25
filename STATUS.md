@@ -1,5 +1,8 @@
-WORKING final checks on bf090de7ce12d910efe88312f88ed7761e82598b: flows-pr x2, migration corpus -race, then 2h endurance
-2026-12-25 00:53 UTC
+WORKING final checks on bf090de7ce: migration corpus -race PASS; flows-pr x2 rerunning after a setup fault of mine
+2026-12-25 01:03 UTC
+## bf090de7ce12d910efe88312f88ed7761e82598b
+- migration corpus -race: PASS (00:57:50-01:02:35).
+- flows-pr first two attempts (00:52, 00:56): every shard failed at TestFlows sample build "workflow": rust target wasm32-wasip2 not installed for my test user. My setup, not the product; installed, both runs repeated.
 ## Stopped memory follow-up (00:27/00:39 notes), data only
 runtime.MemProfile is linked into a release-tag build: internal/api/route/system/pprof imports net/http/pprof -> runtime/pprof; mounted in internal/api/container.go. The desktop diagnostics export reads /debug/pprof/heap?debug=1.
 A/B on 2c5b36fee9 (profiler on / MemProfileRate=0), stopped at 20 of 40 min, one reading each (noisy, no medians):
