@@ -143,3 +143,6 @@ Wanted: the document on screen stays, readable, selectable, copyable, and still 
 Also: does the unmount lose typing that was not yet flushed to the shell? With the fix nothing unmounts; make the test show it. Look for the same pattern (null when the chat is missing) in the other pane entries that hold a person's unsaved text (composer, review comments, buffer-pane-host.tsx:104 if it is still used).
 Test first, red: render the host with a chat and a text, remove the chat from the entity store, the text and an unflushed edit are still there. In the existing test file of that unit.
 tsc, eslint, prettier, knip, lint:doctor, the tests of what you touched, bundle size (limit 570,000; now 568,164). No comments. Line 1 with the hash.
+
+Lead note (01:07 UTC):
+COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout: cargo fmt, clippy with GitHub's flags on Linux and for aarch64-apple-darwin, all desktop tests, the GUI tests, machete, check-rust-rules (0), cargo-deny, release build with its size budget. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first.
