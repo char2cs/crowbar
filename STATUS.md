@@ -1,4 +1,4 @@
-WORKING UF-HST-02: mechanism forced, FC's run being it is still INFERRED; 60x of 12 tls/hosts scenarios did not fit (killed at 420 s), rerunning in 4 shards
+WORKING engine start measurement on 3 cores with 4 shards (lead 01:41 job 2, due 02:05); the 60x run restarts with it
 2026-12-25 01:50 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
