@@ -67,6 +67,18 @@ pub(super) fn disk_into(
     Box::new(move |result| send_some(&requests, disk_request(pane, (&file, since), result)))
 }
 
+pub(super) fn compared_into(
+    requests: async_channel::Sender<ShellRequest>,
+    pane: PaneId,
+    (file, since): (DocumentPath, editorview::SaveMark),
+) -> FileDone<DocumentText> {
+    Box::new(move |result| {
+        let failed = DocumentRequest::CompareFailed { pane: pane.clone() };
+        let heard = disk_request(pane, (&file, since), result);
+        send(&requests, heard.unwrap_or(ShellRequest::Document(failed)));
+    })
+}
+
 fn send_some(
     requests: &async_channel::Sender<ShellRequest>,
     request: Option<ShellRequest>,

@@ -5,6 +5,7 @@ use store::DocumentText;
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+use crate::panes::surface::editor::document::editor_panes::save::draft::orphaned::not_compared;
 use crate::panes::surface::editor::document::editor_panes::save::write::pending_writes::PendingWrites;
 use crate::panes::surface::editor::document::save_answers::saved_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -77,6 +78,10 @@ impl EditorPanes {
         }
         if self.waits_for_a_write(pane, cx) {
             return;
+        }
+        if self.waits_for_compare(pane, cx) {
+            send(&self.requests, not_compared());
+            return send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
         }
         let panes = self.panes.borrow();
         let writable = panes.get(pane).and_then(|followed| {

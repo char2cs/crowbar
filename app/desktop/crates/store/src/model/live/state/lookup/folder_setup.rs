@@ -15,7 +15,9 @@ pub(crate) fn of(
     let said = store.threads.get(thread).and_then(|held| held.state);
     let folder = owned_folder(store, thread).map(|folder| folder.state.kind);
     match (said, folder) {
-        (Some(ThreadState::Failed), _) => FolderSetup::Failed,
+        (Some(ThreadState::Failed), Some(FolderStateKind::Busy | FolderStateKind::Failed)) => {
+            FolderSetup::Failed
+        },
         (Some(ThreadState::Pending), _) | (_, Some(FolderStateKind::Busy)) => {
             FolderSetup::SettingUp
         },
@@ -32,7 +34,9 @@ mod tests {
 
     type Case = (Option<ThreadState>, &'static str, FolderSetup);
 
-    const CASES: [Case; 6] = [
+    const CASES: [Case; 8] = [
+        (Some(ThreadState::Failed), "ready", FolderSetup::There),
+        (Some(ThreadState::Failed), "failed", FolderSetup::Failed),
         (None, "ready", FolderSetup::There),
         (Some(ThreadState::Ready), "failed", FolderSetup::There),
         (Some(ThreadState::Running), "ready", FolderSetup::There),

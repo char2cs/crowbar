@@ -2,6 +2,7 @@ pub(super) mod clicks;
 mod drag_payload;
 mod editable_mark;
 mod glyph_box;
+mod presence_look;
 
 use std::rc::Rc;
 use std::time::Instant;
@@ -9,10 +10,10 @@ use std::time::Instant;
 use crate::chrome::{Rotation, badges_view};
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    Stateful, Styled, WeakEntity, Window,
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    SharedString, Stateful, Styled, WeakEntity, Window, div, px,
 };
-use sidebar::{Expansion, Presence, Row};
+use sidebar::{Expansion, Row};
 use slotview::Badges;
 use ui::{Palette, Pose, Surface, Tooltip};
 
@@ -30,11 +31,13 @@ use crate::panels::chats::row_elements::cluster;
 use crate::panels::chats::row_elements::label;
 use crate::panels::chats::row_elements::off_tooltip;
 use crate::panels::chats::row_elements::row_spinner;
-use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
+use crate::panels::chats::row_elements::{GAP, row_shell};
+use crate::panels::chats::row_elements::{hovered_by, row_hover, wash_share};
 use crate::panels::chats::row_elements::{ringed, row_focus};
-use crate::panels::chats::row_elements::{row_shell, selected_look};
+use crate::panels::chats::row_kinds::operation::{explained_failure, under_heading};
 use crate::panels::chats::row_kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
 use crate::panels::chats::row_kinds::tree_row::glyph_box::glyph_box;
+use crate::panels::chats::row_kinds::tree_row::presence_look::{ink_surface, presented};
 use crate::panels::chats::tree::resting_share;
 use crate::sidebar::{RowHandler, Sidebar};
 
@@ -53,6 +56,7 @@ pub(crate) struct TreeRow {
     pub(crate) icon_editing: Option<WeakEntity<Sidebar>>,
     pub(crate) gestures: RowGestures,
     pub(crate) rotation: Option<(Rotation, Instant)>,
+    pub(crate) reason_lines: u8,
 }
 
 impl TreeRow {
@@ -73,6 +77,7 @@ impl TreeRow {
             icon_editing: None,
             gestures: RowGestures::Pick,
             rotation: None,
+            reason_lines: 0,
         }
     }
 
@@ -91,6 +96,33 @@ impl TreeRow {
         let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
         let own = self.gestures == RowGestures::Own;
         own && kept && self.drag.ghost.is_none() && pose == Pose::On
+    }
+
+    fn named(
+        &self,
+        (mono, palette): (&'static str, &Palette),
+        cx: &App,
+    ) -> Vec<AnyElement> {
+        let look = Look::new(mono, palette, self.timing(cx));
+        let mut named = vec![label(&self.row, self.input.as_ref(), &look).into_any_element()];
+        let badges = trailing_badges(&self.row, (mono, palette));
+        named.extend(badges.map(IntoElement::into_any_element));
+        named
+    }
+
+    fn laid_out(
+        &self,
+        shell: Stateful<gpui::Div>,
+        content: Vec<AnyElement>,
+        palette: &Palette,
+    ) -> Stateful<gpui::Div> {
+        if self.reason_lines == 0 {
+            return shell.children(content);
+        }
+        let heading = div().flex().flex_none().items_center().gap(px(GAP));
+        let heading = heading.children(content);
+        let explained = explained_failure(&self.row, self.reason_lines, palette);
+        under_heading(shell, heading, (explained, self.reason_lines))
     }
 
     fn with_gestures(
@@ -141,17 +173,13 @@ impl RenderOnce for TreeRow {
         let glyph = glyph_box((&self.row, self.expansion), editing, palette);
         let spinner = row_spinner(&self.row, palette);
         let rung = Pose::from(ui::Modality::rings(&focus, window, cx));
-        let shell = ringed(hovered_by(shell, &hover), &focus, &chrome, rung)
-            .group(group)
-            .children(glyph)
-            .child(label(
-                &self.row,
-                self.input.as_ref(),
-                &Look::new(theme.mono_family(), palette, self.timing(cx)),
-            ))
-            .children(trailing_badges(&self.row, (theme.mono_family(), palette)))
-            .children(spinner)
-            .children(buttons);
+        let shell = ringed(hovered_by(shell, &hover), &focus, &chrome, rung).group(group);
+        let mut content = Vec::new();
+        content.extend(glyph.map(IntoElement::into_any_element));
+        content.extend(self.named((theme.mono_family(), palette), cx));
+        content.extend(spinner.map(IntoElement::into_any_element));
+        content.extend(buttons.map(IntoElement::into_any_element));
+        let shell = self.laid_out(shell, content, palette);
         let shell = self.drag.style(shell, &chrome);
         let shell = self.with_gestures(shell);
         explained_when_off(shell, &self.row, off_id)
@@ -162,7 +190,7 @@ fn explained_when_off(
     shell: Stateful<gpui::Div>,
     row: &Row,
     off_id: ElementId,
-) -> gpui::AnyElement {
+) -> AnyElement {
     match off_tooltip(row).filter(|_| row.greyed) {
         Some(reason) => {
             Tooltip::new(off_id, reason, shell.opacity(GREYED_OPACITY)).into_any_element()
@@ -178,24 +206,6 @@ fn trailing_badges(
     let badges = Badges::new(&row.badges);
     let drawn = badges.trailing().any(|badge| badge.text.is_some());
     drawn.then(|| badges_view(&badges, look.1, look.0).opacity(badges.opacity()))
-}
-
-fn presented(
-    shell: Stateful<gpui::Div>,
-    (presence, share): (Presence, f32),
-    palette: &Palette,
-) -> Stateful<gpui::Div> {
-    match presence {
-        Presence::Current => selected_look(shell, palette),
-        Presence::Absent => shell.bg(row_wash(palette).opacity(share)),
-    }
-}
-
-fn ink_surface(presence: Presence) -> Surface {
-    match presence {
-        Presence::Current => Surface::Window,
-        Presence::Absent => Surface::Chrome,
-    }
 }
 
 fn buttons_shown(input: Option<Trailing>) -> bool {
@@ -227,6 +237,7 @@ fn ghost_row(
         icon_editing: None,
         gestures: RowGestures::Own,
         rotation: None,
+        reason_lines: 0,
     }
 }
 
@@ -236,6 +247,7 @@ mod tests {
 
     use super::*;
     use sidebar::Activity;
+    use sidebar::Presence;
     use ui::Theme;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
@@ -284,6 +296,7 @@ mod tests {
             icon_editing: None,
             gestures: RowGestures::Own,
             rotation: None,
+            reason_lines: 0,
         });
         let none = Modifiers::none();
         let start = point(px(40.0), px(18.0));
@@ -309,6 +322,7 @@ mod tests {
             icon_editing: None,
             gestures: RowGestures::Own,
             rotation: None,
+            reason_lines: 0,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -331,6 +345,7 @@ mod tests {
             icon_editing: None,
             gestures: RowGestures::Own,
             rotation: None,
+            reason_lines: 0,
         })
     }
 

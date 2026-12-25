@@ -99,6 +99,7 @@ const fn document_pane(request: &DocumentRequest) -> &PaneId {
         | DocumentRequest::DiskRead { pane, .. }
         | DocumentRequest::Reloaded { pane, .. }
         | DocumentRequest::DiskMissing { pane, .. }
+        | DocumentRequest::CompareFailed { pane }
         | DocumentRequest::PageEdited { pane, .. }
         | DocumentRequest::ShowSource { pane }
         | DocumentRequest::ShowRich { pane }

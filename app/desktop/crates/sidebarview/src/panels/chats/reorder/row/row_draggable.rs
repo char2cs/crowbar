@@ -21,14 +21,25 @@ pub(crate) fn draggable(
     handler: &RowHandler,
 ) -> Stateful<Div> {
     let reporter = || (RowId::from(payload.row.as_ref()), Rc::clone(handler));
-    let (pressed, over, dropped) = (reporter(), reporter(), reporter());
-    shell
+    let pressed = reporter();
+    let row = RowId::from(payload.row.as_ref());
+    drop_target(shell, &row, handler)
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             report_press(&pressed, event, window, cx);
         })
         .on_drag(payload, move |_, _, _, cx| {
             cx.new(|_| RowGhost::new(Rc::clone(&ghost), ui::radius::LG))
         })
+}
+
+pub(crate) fn drop_target(
+    shell: Stateful<Div>,
+    row: &RowId,
+    handler: &RowHandler,
+) -> Stateful<Div> {
+    let reporter = || (row.clone(), Rc::clone(handler));
+    let (over, dropped) = (reporter(), reporter());
+    shell
         .on_drag_move(move |event: &DragMoveEvent<DraggedRow>, window, cx| {
             report_over(&over, event, window, cx);
         })

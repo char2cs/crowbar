@@ -10,6 +10,7 @@ use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 use crate::column::overview::Overview;
 use crate::column::overview::host::{HostAction, action_row, note};
 use crate::column::overview::space::SpaceRef;
+use crate::column::overview::space::tail::tail_line::UNDER_ITS_SPACE;
 use crate::column::overview::space::tail::{Tail, TailLine};
 use crate::panels::{OperationRow, TreeRow, removing_element, row_shell, washed_on_hover};
 use crate::sidebar::{ICON_MEDIUM, RowAction, RowHandler, SCALED_SMALL, Sidebar};
@@ -31,7 +32,11 @@ impl Sidebar {
             TailLine::Space { nth } => Some(self.space_head(&tail.space(*nth)?.0, window, cx)),
             TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, window, cx),
             TailLine::Operation { nth } => Self::operation_line(tail.space(*nth)?, window, cx),
-            TailLine::Row { nth, visible, .. } => self.row_line(tail.space(*nth)?, visible, cx),
+            TailLine::Row {
+                nth,
+                visible,
+                reason_lines,
+            } => self.row_line(tail.space(*nth)?, (visible, *reason_lines), cx),
             TailLine::HostNote(text) => Some(Self::note_line(text, window, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, window, cx)),
         };
@@ -67,16 +72,17 @@ impl Sidebar {
 
     fn row_line(
         &self,
-        (project, tree): &(Project, ProjectTree),
-        visible: &VisibleRow,
+        space: &(Project, ProjectTree),
+        (visible, lines): (&VisibleRow, u8),
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
+        let (project, tree) = space;
         let mut row = tree.rows.get(visible.index)?.clone();
-        row.depth += 1;
+        row.depth += UNDER_ITS_SPACE;
         let selector = format!("tail-row-{}", row.id.as_str());
         let target = (!row.is_container()).then_some(HitTarget::Opens);
         let handler = Self::pick_handler((reference(project), target), cx);
-        let element = self.other_row((row, visible), handler);
+        let element = self.other_row((row, visible), (handler, lines));
         let line = div().debug_selector(move || selector).flex().flex_col();
         Some(line.child(element).into_any_element())
     }
@@ -84,16 +90,18 @@ impl Sidebar {
     fn other_row(
         &self,
         (row, visible): (Row, &VisibleRow),
-        handler: RowHandler,
+        (handler, lines): (RowHandler, u8),
     ) -> AnyElement {
         if let Some(hold) = visible.removal.clone() {
             return removing_element((row, hold), self.clock.now(), handler);
         }
-        if row.operation.is_some() {
-            return OperationRow { row, handler }.into_any_element();
+        if row.draws_as_operation() {
+            return OperationRow::element(row, handler, (lines, None));
         }
         let expansion = visible.expansion;
-        TreeRow::picked((row, expansion), handler, self.row_bounds.clone()).into_any_element()
+        let mut drawn = TreeRow::picked((row, expansion), handler, self.row_bounds.clone());
+        drawn.reason_lines = lines;
+        drawn.into_any_element()
     }
 
     fn pick_handler(

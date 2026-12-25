@@ -8,7 +8,7 @@ use ui::text_size;
 
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, claim_press};
 
-const GAP: f32 = 6.0;
+pub(crate) const GAP: f32 = 6.0;
 const PADDING: f32 = 6.0;
 const HOVER_INK: f32 = 0.08;
 
@@ -22,6 +22,13 @@ pub(crate) fn washed_on_hover<E: InteractiveElement>(
 ) -> E {
     let wash = row_wash(palette);
     row.hover(move |style| style.bg(wash))
+}
+
+const BORDER: f32 = 1.0;
+
+pub(crate) fn text_inset(depth: u8) -> f32 {
+    let margins = 2.0 * ROW_MARGIN_X + f32::from(depth) * INDENT_STEP;
+    margins + 2.0 * (PADDING + BORDER)
 }
 
 pub(crate) fn row_shell(

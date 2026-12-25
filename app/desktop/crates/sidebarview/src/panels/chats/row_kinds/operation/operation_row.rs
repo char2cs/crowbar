@@ -1,17 +1,20 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, Stateful, Styled, Window, div, px,
+    AnyElement, App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    RenderOnce, SharedString, Stateful, Styled, Window, div, px,
 };
 use sidebar::{Operation, OperationPhase, Row, RowKind};
 use ui::{Palette, Surface, Theme, Tooltip, text_size};
 
+use crate::panels::RowBounds;
+use crate::panels::chats::reorder::{drop_target, tracked};
 use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
 use crate::panels::chats::row_kinds::operation::failure_buttons::{dismiss_control, retry_control};
+use crate::panels::chats::row_kinds::operation::reason::{MAX_REASON_LINES, failed_reason};
 use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::RowHandler;
@@ -21,38 +24,14 @@ const LABEL_MAX_WIDTH: Pixels = px(96.0);
 
 const DISABLED_OPACITY: f32 = 0.6;
 
-const SHORT_REASON: usize = 24;
-const LONG_REASON_LINES: u8 = 3;
 const LINE_HEIGHT: f32 = ROW_HEIGHT - 4.0;
-
-pub(crate) fn reason_lines(row: &Row) -> u8 {
-    let Some(reason) = row.operation.as_ref().and_then(failed_reason) else {
-        return 0;
-    };
-    if reason.chars().count() <= SHORT_REASON {
-        return 1;
-    }
-    LONG_REASON_LINES
-}
-
-pub(crate) fn tree_reason_lines(row: &Row) -> u8 {
-    if !row.draws_as_operation() {
-        return 0;
-    }
-    reason_lines(row)
-}
-
-fn failed_reason(operation: &Operation) -> Option<&str> {
-    match &operation.phase {
-        OperationPhase::Failed { reason } => Some(reason),
-        OperationPhase::Running => None,
-    }
-}
 
 #[derive(IntoElement)]
 pub(crate) struct OperationRow {
     pub(crate) row: Row,
     pub(crate) handler: RowHandler,
+    pub(crate) lines: u8,
+    pub(crate) bounds: Option<RowBounds>,
 }
 
 impl RenderOnce for OperationRow {
@@ -73,27 +52,44 @@ impl RenderOnce for OperationRow {
             OperationPhase::Running => spinner_of(&self.row.id, palette),
             OperationPhase::Failed { .. } => failure(&self.row, (&self.handler, palette)),
         };
-        let lines = reason_lines(&self.row);
+        let lines = failed_reason(&operation).map_or(0, |_| self.lines);
         let shell = row_shell(id.clone(), self.row.depth, palette);
         let shell = answering_menu(shell, &self.row, &self.handler);
         let shell = self.standing(shell, &id, (window, cx));
+        let shell = self.receiving(shell);
         let mono = Theme::of(window, cx).mono_family();
         let heading = heading(&operation, tail, (mono, palette));
-        let explained = failed_reason(&operation)
-            .map(|reason| explained_reason(&self.row, (reason, lines), palette));
-        shell
-            .flex_col()
-            .items_stretch()
-            .justify_center()
-            .gap(px(0.0))
-            .h(text_size::of(ROW_HEIGHT + f32::from(lines) * REASON_LINE))
-            .child(heading)
-            .children(explained)
-            .into_any_element()
+        let explained = explained_failure(&self.row, lines, palette);
+        under_heading(shell, heading, (explained, lines)).into_any_element()
     }
 }
 
 impl OperationRow {
+    pub(crate) fn element(
+        row: Row,
+        handler: RowHandler,
+        (lines, bounds): (u8, Option<RowBounds>),
+    ) -> AnyElement {
+        let drawn = Self {
+            row,
+            handler,
+            lines,
+            bounds,
+        };
+        drawn.into_any_element()
+    }
+
+    fn receiving(
+        &self,
+        shell: Stateful<Div>,
+    ) -> Stateful<Div> {
+        let Some(bounds) = &self.bounds else {
+            return shell;
+        };
+        let shell = drop_target(shell, &self.row.id, &self.handler);
+        tracked(shell, &self.row.id, bounds)
+    }
+
     fn standing(
         &self,
         shell: Stateful<Div>,
@@ -122,7 +118,6 @@ fn heading(
         .flex_none()
         .items_center()
         .gap(SPACE_SM)
-        .h(text_size::of(LINE_HEIGHT))
         .child(label(operation.label.clone(), mono, palette))
         .children(detail.map(|detail| progress(detail, palette)))
         .child(tail)
@@ -193,24 +188,40 @@ fn failure(
         .children(dismiss)
 }
 
-fn explained_reason(
+pub(crate) fn under_heading(
+    shell: Stateful<Div>,
+    heading: Div,
+    (explained, lines): (Option<Tooltip>, u8),
+) -> Stateful<Div> {
+    shell
+        .flex_col()
+        .items_stretch()
+        .justify_center()
+        .gap(px(0.0))
+        .h(text_size::of(ROW_HEIGHT + f32::from(lines) * REASON_LINE))
+        .child(heading.h(text_size::of(LINE_HEIGHT)))
+        .children(explained)
+}
+
+pub(crate) fn explained_failure(
     row: &Row,
-    (reason, lines): (&str, u8),
+    lines: u8,
     palette: &Palette,
-) -> Tooltip {
+) -> Option<Tooltip> {
+    let reason = row.operation.as_ref().and_then(failed_reason)?;
     let text = div()
         .debug_selector(|| "operation-reason".into())
         .w_full()
         .flex_none()
         .h(text_size::of(f32::from(lines) * REASON_LINE))
         .line_height(text_size::of(REASON_LINE))
-        .line_clamp(usize::from(lines))
+        .line_clamp(MAX_REASON_LINES)
         .text_ellipsis()
         .text_size(SCALED_SMALL)
         .text_color(palette.muted_foreground())
         .child(reason.to_owned());
     let id = SharedString::from(format!("reason-{}", row.id.as_str()));
-    Tooltip::new(id, reason.to_owned(), text)
+    Some(Tooltip::new(id, reason.to_owned(), text))
 }
 
 #[cfg(test)]
@@ -222,6 +233,7 @@ mod tests {
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
+    use crate::panels::chats::row_kinds::operation::reason::{ReasonFit, ReasonLines};
     use sidebar::{Command, Intent, Operation, OperationId, RowId};
     use slotview::Action;
 
@@ -315,6 +327,8 @@ mod tests {
         let cx = mount(cx, move |_, _| OperationRow {
             row: row.clone(),
             handler: Rc::clone(&handler),
+            lines: 1,
+            bounds: None,
         });
         (seen, cx)
     }
@@ -469,6 +483,8 @@ mod tests {
         let bounds = measure(cx, move |_, _| OperationRow {
             row: row_with(OperationPhase::Running),
             handler: Rc::clone(&handler),
+            lines: 1,
+            bounds: None,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -479,6 +495,8 @@ mod tests {
         let cx = mount(cx, move |_, _| OperationRow {
             row: row_with(OperationPhase::Running),
             handler: Rc::clone(&handler),
+            lines: 1,
+            bounds: None,
         });
         let label = cx.debug_bounds("row-label").unwrap_or_default();
         let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
@@ -496,6 +514,8 @@ mod tests {
         let cx = mount(cx, move |_, _| OperationRow {
             row: row_with(failed.clone()),
             handler: Rc::clone(&handler),
+            lines: 1,
+            bounds: None,
         });
         let label = cx.debug_bounds("row-label").unwrap_or_default();
         let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
@@ -509,57 +529,71 @@ mod tests {
         let bounds = measure(cx, move |_, _| OperationRow {
             row: chat("x"),
             handler: Rc::clone(&handler),
+            lines: 1,
+            bounds: None,
         });
         assert_eq!(f32::from(bounds.size.height), 0.0);
     }
 
-    const LONG: &str = "Crowbar couldn't find the claude program. Install it and try again.";
+    const LONG: &str = "Crowbar couldn't find the claude program. Install it and make sure it's on your PATH, then try again.";
 
-    fn drawn_across(
-        cx: &mut TestAppContext,
-        width: f32,
-    ) -> &mut VisualTestContext {
+    fn drawn_across<'a>(
+        cx: &'a mut TestAppContext,
+        (width, font): (f32, f32),
+        reason: &'static str,
+    ) -> &'a mut VisualTestContext {
         let (handler, _) = recording_handler();
-        mount(cx, move |_, _| across(width, Rc::clone(&handler)))
+        let cx = mount(cx, move |_, cx| {
+            across((width, reason), Rc::clone(&handler), cx)
+        });
+        cx.update(|window, cx| {
+            Theme::default().with_ui_font_size(font).install(cx);
+            window.set_rem_size(Theme::app(cx).rem_size());
+            window.refresh();
+        });
+        cx.run_until_parked();
+        cx
     }
 
     fn across(
-        width: f32,
+        (width, reason): (f32, &str),
         handler: RowHandler,
+        cx: &App,
     ) -> Div {
         let row = row_with(OperationPhase::Failed {
-            reason: LONG.into(),
+            reason: reason.into(),
         });
-        div().w(px(width)).child(OperationRow { row, handler })
+        let fit = ReasonFit::of(width, cx);
+        let lines = ReasonLines::default().of((&row, row.depth), fit, cx);
+        div().w(px(width)).child(OperationRow {
+            row,
+            handler,
+            lines,
+            bounds: None,
+        })
     }
+
+    const SHORT: &str = "no";
+
+    type Told = (f32, f32, &'static str, u8, u8);
+
+    const TOLD: [Told; 4] = [
+        (250.0, 15.0, LONG, 4, 7),
+        (294.0, 15.0, LONG, 3, 7),
+        (250.0, 24.0, LONG, 4, 11),
+        (250.0, 15.0, SHORT, 1, 1),
+    ];
 
     #[gpui::test]
-    fn a_long_reason_has_its_own_lines_at_any_width(cx: &mut TestAppContext) {
-        for width in [180.0, 250.0] {
-            let cx = drawn_across(&mut *cx, width);
-            let label = cx.debug_bounds("row-label").expect("the title");
-            let reason = cx.debug_bounds("operation-reason").expect("the reason");
-            assert!(reason.top() >= label.bottom(), "{width}: under the title");
-            assert!(reason.size.width > px(width - 48.0), "{width}: {reason:?}");
-            let height = f32::from(reason.size.height);
-            assert!((height - 48.0).abs() < 1.0, "{width}: {height}");
-        }
-    }
-
-    #[test]
-    fn only_a_failed_row_asks_for_room_for_its_reason() {
-        let cases = [
-            (OperationPhase::Running, 0),
-            (refused(), 1),
-            (
-                OperationPhase::Failed {
-                    reason: LONG.into(),
-                },
-                3,
-            ),
-        ];
-        for (phase, lines) in cases {
-            assert_eq!(reason_lines(&row_with(phase)), lines);
+    fn a_reason_is_laid_out_whole_and_leaves_no_blank_line(cx: &mut TestAppContext) {
+        for (width, font, reason, least, most) in TOLD {
+            let cx = drawn_across(&mut *cx, (width, font), reason);
+            let drawn = cx.debug_bounds("operation-reason").expect("the reason");
+            let scale = Theme::default().with_ui_font_size(font).ui_scale();
+            let lines = f32::from(drawn.size.height) / (16.0 * scale);
+            let lines = lines.round();
+            let wanted = f32::from(least)..=f32::from(most);
+            assert!(wanted.contains(&lines), "{width} {font}: {lines}");
         }
     }
 }

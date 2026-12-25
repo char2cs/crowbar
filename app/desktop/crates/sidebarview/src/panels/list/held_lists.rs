@@ -1,10 +1,11 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use sidebar::RowId;
 
 use crate::chrome::Rotation;
 
-use crate::panels::{FileList, Folds, ShownCache};
+use crate::panels::{FileList, Folds, ReasonLines, ShownCache};
 
 pub(crate) struct HeldLists {
     pub(crate) rotation: Rotation,
@@ -12,6 +13,7 @@ pub(crate) struct HeldLists {
     pub(crate) folds: Folds,
     pub(crate) revealing: Option<RowId>,
     pub(crate) shown: ShownCache,
+    pub(crate) reasons: RefCell<ReasonLines>,
 }
 
 impl HeldLists {
@@ -22,6 +24,7 @@ impl HeldLists {
             folds: Folds::default(),
             revealing: None,
             shown: ShownCache::default(),
+            reasons: RefCell::default(),
         }
     }
 }

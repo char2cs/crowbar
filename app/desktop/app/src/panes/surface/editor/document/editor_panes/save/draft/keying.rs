@@ -3,9 +3,7 @@ use protocol::PaneId;
 
 use crate::panes::surface::editor::document::editor_panes::load::follow::document_key::DocumentKey;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
-use crate::panes::surface::editor::document::editor_panes::load::land::landed::Landed;
 use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
-use crate::panes::surface::editor::document::editor_panes::view::show::pane_view::PaneView;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget};
 
 impl EditorPanes {
@@ -72,30 +70,6 @@ impl EditorPanes {
         followed.is_some_and(|followed| matches!(followed.phase, PanePhase::Waiting))
     }
 
-    pub(crate) fn show_kept_draft(
-        &self,
-        pane: &PaneId,
-    ) {
-        let mut panes = self.panes.borrow_mut();
-        let Some(followed) = panes.get_mut(pane) else {
-            return;
-        };
-        let Some(key) = orphan_key(&followed.target) else {
-            return;
-        };
-        let Some(draft) = self.drafts.borrow().get(&key.uri).cloned() else {
-            return;
-        };
-        let landed = Landed {
-            draft: Some(draft),
-            ..Landed::default()
-        };
-        landed.tell_dirty((pane, &self.requests));
-        self.source_shown.show(key.uri.clone(), PaneView::Source);
-        followed.key = Some(key);
-        followed.phase = PanePhase::Read(landed);
-    }
-
     pub(crate) fn write_new(
         &self,
         pane: &PaneId,
@@ -112,13 +86,14 @@ impl EditorPanes {
         &self,
         pane: &PaneId,
     ) {
+        self.compared(pane);
         if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
             followed.told_gone = false;
         }
     }
 }
 
-fn orphan_key(target: &EditorTarget) -> Option<DocumentKey> {
+pub(crate) fn orphan_key(target: &EditorTarget) -> Option<DocumentKey> {
     let file = target.file.as_ref().filter(|_| target.preview.is_none())?;
     if file.is_host() {
         return Some(host_key(file.as_str()));

@@ -13,9 +13,7 @@ pub(crate) use row_elements::{
     row_wash, spinner_of, washed_on_hover,
 };
 pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
-pub(crate) use row_kinds::{
-    OperationRow, TreeRow, reason_lines, removing_element, tree_reason_lines,
-};
+pub(crate) use row_kinds::{OperationRow, ReasonFit, ReasonLines, TreeRow, removing_element};
 pub(crate) use tree::Folds;
 pub(crate) use visible::ShownCache;
 pub(crate) use visible::{Listed, Listing};
@@ -230,7 +228,7 @@ impl Sidebar {
             handler,
             share: shares.map_or(1.0, Shares::foot_share),
         };
-        let tail = shares.map(|_| self.tail_view(cx));
+        let tail = shares.map(|_| self.tail_view(width, cx));
         div()
             .flex()
             .flex_col()

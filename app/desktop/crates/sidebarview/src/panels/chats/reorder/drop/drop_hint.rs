@@ -1,4 +1,4 @@
-use sidebar::{DropMode, DropModes, FolderTarget, Nesting, Row, RowId, RowKind};
+use sidebar::{DropMode, DropModes, FolderTarget, Nesting, Place, Row, RowId, RowKind};
 
 use crate::sidebar::DragPoint;
 
@@ -32,11 +32,35 @@ impl DropHint {
             row: point.target.clone(),
             mode,
         };
+        if rows.get(target)?.place == Place::Waiting {
+            return Self::above_the_waiting(rows, (subject, target));
+        }
         let reparents = mode == DropMode::After && opens_children(rows, target, &folded);
         if !reparents {
             return Some(hint);
         }
         Self::first_child(rows, (subject, target))
+    }
+
+    fn above_the_waiting(
+        rows: &[Row],
+        (subject, target): (usize, usize),
+    ) -> Option<Self> {
+        let over = rows.get(target)?;
+        let held = |row: &Row| row.place == Place::Held || row.depth != over.depth;
+        let first = rows
+            .get(..target)?
+            .iter()
+            .rposition(held)
+            .map_or(0, |at| at + 1);
+        let allowed = DropModes::allowed(rows, subject, first).contains(DropMode::Before);
+        allowed.then(|| Self {
+            over: over.id.clone(),
+            row: rows
+                .get(first)
+                .map_or_else(|| over.id.clone(), |row| row.id.clone()),
+            mode: DropMode::Before,
+        })
     }
 
     fn first_child(
@@ -75,6 +99,7 @@ mod tests {
     use gpui::{Bounds, point, px, size};
 
     use super::*;
+    use sidebar::{Operation, OperationPhase};
 
     type Case = (&'static str, &'static str, f32, Option<DropMode>);
 
@@ -115,6 +140,45 @@ mod tests {
                 .map(|hint| hint.mode);
             assert_eq!(got, want, "{subject} over {target} at {y}");
         }
+    }
+
+    fn waiting(id: &str) -> Row {
+        let mut row = Row::new(id, RowKind::Chat, 1, id);
+        row.place = Place::Waiting;
+        let reason = "no".into();
+        let phase = OperationPhase::Failed { reason };
+        row.operation = Some(Operation {
+            label: "New thread".into(),
+            phase,
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        row
+    }
+
+    fn waiting_at_the_end() -> Vec<Row> {
+        let mut rows = rows();
+        rows.extend([waiting("w1"), waiting("w2")]);
+        rows
+    }
+
+    #[test]
+    fn nothing_is_offered_after_a_row_the_engine_does_not_hold() {
+        for (target, y) in [("w1", 34.0), ("w2", 2.0), ("w2", 34.0)] {
+            lands_above_the_first(target, y);
+        }
+    }
+
+    fn lands_above_the_first(
+        target: &str,
+        y: f32,
+    ) {
+        let point = over("a", target, y);
+        let hint = DropHint::resolve(&waiting_at_the_end(), &point, |_| false);
+        let hint = hint.expect("a slot");
+        let aimed = (hint.row, hint.mode);
+        assert_eq!(aimed, (RowId::from("w1"), DropMode::Before), "{target}");
     }
 
     fn family() -> Vec<Row> {

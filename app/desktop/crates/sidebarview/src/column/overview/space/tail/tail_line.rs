@@ -6,6 +6,7 @@ use crate::column::overview::host::HostAction;
 use crate::sidebar::{reason_height, row_pitch};
 
 const GAP: f32 = 6.0;
+pub(super) const UNDER_ITS_SPACE: u8 = 1;
 const NOTE: f32 = 32.0;
 
 #[derive(Debug, Clone, PartialEq)]
