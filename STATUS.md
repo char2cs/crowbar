@@ -1,5 +1,5 @@
-WORKING e1d148b91f pushed (rules 0, fmt, clippy linux + mac platform); tests running
-2026-12-25 00:41 UTC
+WORKING e1d148b91f pushed: rules 0, fmt, clippy linux ok, crowbar+webview+platform+ui 1744 pass, GUI (ignored) 18 pass; webview macOS not compiled; waiting
+2026-12-25 00:43 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -157,3 +157,7 @@ Not run on 2c5b36fee9: flows, panes, the CI shards. Open: the CI go-tests shard 
 
 ## MF 739dc85fa8 (lead 00:23)
 It compiled and its tests passed as written; clippy (option_map_unit_fn) and check-rust-rules (depth 3 in the new test) did not, fixed in c80fa9a29f (test only). Without the fix (raise call and call_off_quit removed): only (None, false) fails, the question window is not raised. (None, true), (Some(1), false), (Some(1), true) pass with or without it, and no case presses Cancel on the close question, so call_off_quit is not covered by this test. macOS: not checked, crowbar cannot be cross-compiled here (webview needs an Apple C compiler); MF touched no platform code.
+
+## MF 9535c75b47 take-over (lead 00:33), pushed e1d148b91f
+Merged e3bd3721f0 and claude/ext-mf; the one conflict was my own test in closing.rs, dropped in favour of MF's. Fixed: clippy redundant closure (webview linux alert_asking.rs), rules (close_queue tests in one table; quit_on_signal/dismiss/raise moved to closing/question_window.rs with its test; answering.rs test depth). saving.rs 601 lines breaks no rule, not split. give_up_on_pages is skipped for Withdrawn: a_withdrawn_tab_leaves_a_close_waiting_on_a_web_page fails without it, passes with it.
+rules 0, fmt, clippy linux (crowbar, webview, platform, ui), aarch64-apple-darwin (platform only), tests 1744, ignored/GUI tests of the four crates 18: all pass. NOT done: macOS webview code of MF is not type-checked (needs an Apple C compiler); MF's own new tests were not checked for being red without their fixes.
