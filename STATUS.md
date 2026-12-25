@@ -1,5 +1,5 @@
-FINISHED 686e3424c (waiting for COMMIT)
-2026-12-25 00:33 UTC
+WORKING point 3: IDE tab frame cut at large font size, expected 00:55 (desktop and GUI tests after)
+2026-12-25 00:34 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
