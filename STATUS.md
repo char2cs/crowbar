@@ -1,5 +1,5 @@
 WORKING 40 min A/B (memory profiler on vs off) on 2c5b36fee9: started 00:30 UTC, ends 01:11 UTC
-2026-12-25 00:31 UTC
+2026-12-25 00:38 UTC
 ## Clean run on d6b9d9982a (22:25-00:25 UTC, 100ms, no pprof, no forced GC, no extra sampler)
 Gate MISSED on RSS only: median grew 2,764 KiB over the measured hour, allowed 1,024. Everything else passed.
 thread, terminal, tree, git 54,187 each; reconnect 54,186; 0 failed. Dead letters 0, expired leases 0, restarts 0, goroutines within band.
