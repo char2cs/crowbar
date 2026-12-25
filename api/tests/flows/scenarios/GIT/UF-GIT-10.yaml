@@ -71,6 +71,25 @@ when:
         values: {message: add merged.txt, paths: [merged.txt]}
       expect: {status: 200}
   - relink: "${repo.app.path}"
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000002
+      expect: {status: 200, /value/@json/branch: feature/merge, /value/@json/parent: main, /value/@json/merge/parent: main, /value/@json/merge/merged: false}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-001000000002
+        values: {view: files}
+      expect: {status: 200, "/value/@json/[path=merged.txt]/uncommitted": false}
   - id: merge
     post:
       action: git.action
