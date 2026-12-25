@@ -102,3 +102,6 @@ Lead note 4 (02:29 UTC): your numbers on 45752c2e34 are read, excellent. After y
 
 Lead note 5 (02:29 UTC), your 02:29 FINISHED is read. Commit for the next run: claude/ext-join 29d8a6770f. Please start now, line 1 WORKING.
 Task as in note 4: Lead note 4 (02:29 UTC): your numbers on 45752c2e34 are read, excellent. After your -race run: claude/ext-join has a new head with NG df9f7e1abe (a worktree is only removed when the engine sees that the folder itself, not a link, stands there; engine fs.stat changed a little). It touches EVERY removal, so once more on that head: flows-pr plain, then linked, and extkit. Look especially that after Discard/Remove/undo-expired/failed create the worktree directory is really gone from disk and from "git worktree list" (if no flow looks at the disk, say which flow should, and look by hand once in a kept workdir). Answer due 02:50 UTC.
+
+Lead note (03:01 UTC): nothing to run yet, the final commit comes about 03:45 UTC (small desktop fixes are still coming in).
+New: stay in the foreground and look for lead notes until 08:00 UTC (not 04:00). If you cannot stay that long, say so at line 1 with the time you end.
