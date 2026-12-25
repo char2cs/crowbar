@@ -7,41 +7,19 @@ repository keeps no plan documents (see `CLAUDE.md`).
 
 - Branch `enhancement/extension-system`, PR #310 (draft) into `develop`. It
   contains all of `develop` up to `9b61273c31`.
-- Every planned part is built. What is left is one unfinished fix, a last look
-  at the app on a Mac, and GitHub's checks: about 97 %.
+- Every planned part is built. What is left is a last look at the app on a Mac and
+  GitHub's checks.
 - The PR is not ready to merge. The owner merges it, once GitHub's checks are
   green and the list below is done. Nobody else merges, tags or releases.
 - Merging to `develop` publishes a public nightly at once.
 
 ## Missing before the merge
 
-### 1. Markdown page: typing without a pause can overwrite a newer file (data loss)
+### 1. Markdown page: typing without a pause can overwrite a newer file
 
-Half fixed. An open Markdown page now gets the new text when the file changes on
-disk (`viewing.rs`, `page_text` reads the `Document`, not the view's copy). Still
-open:
-
-1. The page reports its edits only after 150 ms without a key
-   (`app/panes/src/features/editor/markdown/edit/use-markdown-sync.ts`,
-   `SINK_DELAY_MS`; each key restarts it). Until then the shell takes the document
-   for clean, accepts a newer disk text and its version, and the page's next edit
-   is saved over it without a question.
-   Rule to build: `DocumentText` carries the document's revision, the page sends
-   back the revision of the text it last adopted, and an edit on an older revision
-   than the last disk text is kept as unsaved text with a disk conflict and the
-   older base version. The save then asks, as for every other file. No timer, no
-   second copy of the text. The same rule holds between two pages on one file.
-2. `saving.rs` (`write`) and `saving_as.rs` (`save_as`) still read the view's copy
-   (`EditorView::text`). They should read the `Document`. No loss is known from it
-   today. If `EditorView::text` then has no user, delete it.
-3. Tests missing: two rich pages on one file (an edit in A reaches B with A's
-   newest text); Save As onto a file that is open in a rich page.
-
-Points 1 to 3 are being finished on the temporary branch `claude/ext-af`. At the
-time of writing point 1 was written, with tests that fail without it, on the
-shell's and on the page's side; its last checks were still running and it was not
-pushed yet. If a commit after `31f9935d96` is on that branch, review it, run the
-checks below and merge it. If not, build the rule above again.
+Done. An edit on text older than the disk's is kept as unsaved text and the save
+asks. An edit on text older than another tab's edit says so, and Undo in the
+source view brings the other words back.
 
 ### 2. See tonight's fixes in the running app on a Mac
 
