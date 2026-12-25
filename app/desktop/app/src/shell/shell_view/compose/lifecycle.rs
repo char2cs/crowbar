@@ -245,6 +245,14 @@ mod tests {
         })
     }
 
+    fn tab_labels(opened: &Opened) -> Vec<String> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let views = shell.tab_views(&shell.state.space(), shell.tab_scope());
+            let members = views.into_iter().flat_map(|tab| tab.members);
+            members.map(|member| member.label.to_string()).collect()
+        })
+    }
+
     fn says_gone(
         shell: &ShellView,
         pane: &str,
@@ -286,6 +294,7 @@ mod tests {
         let mut opened = open_shell_restoring(cx, SAVED);
         assert_eq!(noticed(&mut opened), [false, false], "nothing heard yet");
         assert_eq!(told(&mut opened, first_sync), [true, true], "gone");
+        assert_eq!(tab_labels(&opened), [store::UNTITLED_CHAT], "not loading");
         assert_eq!(told(&mut opened, thread_arrives), [false, false], "back");
     }
 
@@ -293,5 +302,136 @@ mod tests {
     fn nothing_is_said_while_a_host_is_not_heard_in_full(cx: &mut TestAppContext) {
         let mut opened = open_shell_restoring(cx, SAVED);
         assert_eq!(told(&mut opened, a_host_still_connecting), [false, false]);
+    }
+
+    const EMPTY: &str = r#"{"version":4,"shown":{},"tabs":[]}"#;
+
+    type Arrival = fn(&store::Store);
+
+    fn hears(
+        opened: &mut Opened,
+        arrive: Arrival,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            arrive(&shell.data);
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn hears_but_keeps_its_panes(
+        opened: &mut Opened,
+        arrive: Arrival,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            arrive(&shell.data);
+            shell.data.take_departed_chats();
+            shell.data.take_departed_projects();
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn pane_on(
+        pane: &str,
+        kind: &str,
+        chat: &str,
+    ) -> layout::Command {
+        let instance = layout::PaneInstance {
+            pane_id: PaneId::new(pane).unwrap(),
+            type_id: protocol::PaneTypeId::new(kind).unwrap(),
+            params: protocol::Params::default().with("threadId", chat).unwrap(),
+            state: protocol::PaneState::new(serde_json::json!({"path": "a.rs"})).unwrap(),
+        };
+        layout::Command::OpenPane {
+            tab: layout::TabId(1),
+            instance,
+            placement: None,
+        }
+    }
+
+    fn open_during_the_run(
+        cx: &mut TestAppContext,
+        chat: &str,
+    ) -> Opened {
+        let mut opened = open_shell_restoring(cx, EMPTY);
+        hears(&mut opened, listed_t9);
+        let tab = layout::Command::AddTab {
+            id: layout::TabId(1),
+            title: String::new(),
+            space: layout::SpaceId::new(""),
+        };
+        let held = [
+            tab,
+            pane_on("c", "core.chat", chat),
+            pane_on("e", "core.editor", chat),
+        ];
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.apply(held.into());
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        opened
+    }
+
+    fn listed_t9(data: &store::Store) {
+        first_sync(data);
+        data.list_chat(("p1", "t9"), "nine");
+        data.list_chat(("p1", "draft-1"), "draft");
+    }
+
+    fn deleted_t9(data: &store::Store) {
+        data.unlist_chat(("p1", "t9"));
+    }
+
+    #[gpui::test]
+    fn a_thread_that_leaves_while_the_app_is_open_is_said_to_be_gone_until_it_returns(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_during_the_run(cx, "t9");
+        assert_eq!(noticed(&mut opened), [false, false], "listed");
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.state.mark_dirty(PaneId::new("e").unwrap());
+        });
+        hears(&mut opened, deleted_t9);
+        assert!(noticed(&mut opened)[0], "gone, while it asks");
+        assert_eq!(bar_labels(&opened), [store::UNTITLED_CHAT], "at once");
+        hears_but_keeps_its_panes(&mut opened, |data| data.list_chat(("p1", "t9"), "nine"));
+        assert!(!noticed(&mut opened)[0], "back");
+        assert_eq!(bar_labels(&opened), ["nine"], "named again");
+    }
+
+    fn bar_labels(opened: &Opened) -> Vec<String> {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, cx| shell.tabs.read(cx).labels())
+    }
+
+    type Quiet = (&'static str, &'static str, Arrival);
+
+    const QUIET: [Quiet; 5] = [
+        ("a thread not listed yet", "new", |_| {}),
+        ("a draft", "draft-1", |data| {
+            data.unlist_chat(("p1", "draft-1"));
+        }),
+        ("a host still connecting", "t9", |data| {
+            data.pair_host("box", &["q"]);
+            deleted_t9(data);
+        }),
+        ("a thread that moved", "t9", |data| {
+            data.list_repo_chat(("p1", "t9"), "repo");
+        }),
+        ("a space that is closing", "t9", |data| {
+            data.unlist_project("p1");
+        }),
+    ];
+
+    #[gpui::test]
+    fn nothing_is_said_of_a_thread_that_has_not_gone(cx: &mut TestAppContext) {
+        for (name, chat, arrive) in QUIET {
+            let mut opened = open_during_the_run(cx, chat);
+            hears_but_keeps_its_panes(&mut opened, arrive);
+            assert_eq!(noticed(&mut opened), [false, false], "{name}");
+        }
     }
 }

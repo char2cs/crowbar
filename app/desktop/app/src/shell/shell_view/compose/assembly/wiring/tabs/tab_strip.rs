@@ -3,6 +3,7 @@ use layout::{PaneGroup, Tab};
 use protocol::PaneId;
 use settings::{Key, Read as _};
 use sidebar::{Activity, Mark, Row, Titling};
+use store::UNTITLED_CHAT;
 use viewtabs::{MemberFocus, MemberKind, MemberView, TabView};
 
 use crate::panes::strip::ide::tab::tab_scope::TabScope;
@@ -32,26 +33,69 @@ impl ShellView {
         if self.tab_inputs.as_ref() == Some(&inputs) {
             return;
         }
+        let tabs = self.tab_views(&space, scope);
+        let layout = self.state.layout();
+        let active = layout.showing(&space).map(Tab::id);
+        self.tabs
+            .update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
+        self.tab_inputs = Some(inputs);
+    }
+
+    pub(crate) fn tab_views(
+        &self,
+        space: &str,
+        scope: TabScope,
+    ) -> Vec<TabView> {
         let layout = self.state.layout();
         let chats = |chat: &str| {
             let row = self.data.chat_row(chat);
             let row = row.or_else(|| self.data.folder_tab_row(chat));
             (row, self.data.chat_mark(chat))
         };
-        let tabs: Vec<TabView> = layout
+        layout
             .tabs()
             .iter()
-            .filter(|tab| scope.lists(&space, tab.space()) && !layout.is_floating(tab.id()))
+            .filter(|tab| scope.lists(space, tab.space()) && !layout.is_floating(tab.id()))
             .map(|tab| TabView {
                 id: tab.id(),
                 pinned: tab.is_pinned(),
-                members: members(layout, &chats, tab),
+                members: self.named_if_gone(members(layout, &chats, tab), tab.title()),
             })
-            .collect();
-        let active = layout.showing(&space).map(Tab::id);
-        self.tabs
-            .update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
-        self.tab_inputs = Some(inputs);
+            .collect()
+    }
+
+    fn named_if_gone(
+        &self,
+        members: Vec<MemberView>,
+        saved: &str,
+    ) -> Vec<MemberView> {
+        members
+            .into_iter()
+            .map(|member| self.gone_name(member, saved))
+            .collect()
+    }
+
+    fn gone_name(
+        &self,
+        member: MemberView,
+        saved: &str,
+    ) -> MemberView {
+        let native = self.source.native();
+        if native
+            .gone
+            .sentence(&member.pane, native.editors())
+            .is_none()
+        {
+            return member;
+        }
+        let kept = (!saved.is_empty()).then(|| saved.to_owned());
+        let file = native.editors().file_name(&member.pane);
+        let label = file.or(kept).unwrap_or_else(|| UNTITLED_CHAT.to_owned());
+        MemberView {
+            label: label.into(),
+            provisional: false,
+            ..member
+        }
     }
 
     pub(crate) fn tab_scope(&self) -> TabScope {
