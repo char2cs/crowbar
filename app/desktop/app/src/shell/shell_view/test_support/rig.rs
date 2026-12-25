@@ -134,6 +134,14 @@ impl Rig {
         self.parts.state = ShellState::new(host, files.store(), space).expect("state builds");
     }
 
+    pub(super) fn keep(
+        &self,
+        draft: editor::Draft,
+    ) {
+        let mut drafts = crate::system::test_support::memory_drafts(&self.drafts);
+        drafts.keep(draft).expect("the draft is kept");
+    }
+
     pub(super) fn follow_daemon(
         &mut self,
         daemon: &Arc<FakeDaemon>,
