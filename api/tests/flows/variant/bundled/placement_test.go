@@ -104,3 +104,20 @@ func TestPlaceSeveralSpacesAndRepos(t *testing.T) {
 	require.Equal(t, placement.Spaces["main"], placement.Root())
 	require.Equal(t, placement.Repos["one"], placement.Repo)
 }
+
+func TestPlaceHandsOutALinkToALinkedRepo(t *testing.T) {
+	workdir := t.TempDir()
+	declared := []arrange.Fixture{{Repo: &arrange.RepoFixture{Name: "app", Commits: 1, Linked: true}}}
+
+	placement, err := bundled.Place(context.Background(), t.TempDir(), workdir, declared)
+
+	require.NoError(t, err)
+	given := placement.Repos["app"]
+	info, err := os.Lstat(given)
+	require.NoError(t, err)
+	require.NotZero(t, info.Mode()&os.ModeSymlink)
+	real, err := filepath.EvalSymlinks(given)
+	require.NoError(t, err)
+	require.NotEqual(t, given, real)
+	require.DirExists(t, filepath.Join(real, ".git"))
+}

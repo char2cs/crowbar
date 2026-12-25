@@ -5,7 +5,7 @@ given:
   - provider: claude-echo
   - space: main
   - thread: seed
-  - repo: {name: app, commits: 2}
+  - repo: {name: app, commits: 2, linked: true}
 when:
   - id: space
     post:
