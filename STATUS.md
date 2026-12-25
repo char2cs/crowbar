@@ -1,5 +1,5 @@
-WORKING final ac743bde33: run 8 (closed keyring) green; see table
-2026-12-25T01:39:52Z
+WORKING final ac743bde33: run 9 (working keyring) green; see table
+2026-12-25T01:45:40Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
@@ -130,3 +130,4 @@ Two threads (alpha, beta), a terminal in each, each typed command appends a word
 | 6 | closed | ac743bde33 tests="98" failures="0" skipped="0" 01:27:44 |
 | 7 | closed | ac743bde33 tests="98" failures="0" skipped="0" 01:33:59 |
 | 8 | closed | ac743bde33 tests="98" failures="0" skipped="0" 01:39:52 |
+| 9 | working | ac743bde33 tests="98" failures="0" skipped="0" 01:45:40 |
