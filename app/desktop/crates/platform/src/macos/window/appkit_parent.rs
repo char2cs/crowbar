@@ -1,3 +1,5 @@
+pub(crate) mod close_watch;
+
 use std::ffi::c_void;
 use std::ptr::NonNull;
 

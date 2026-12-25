@@ -332,11 +332,7 @@ mod tests {
     #[gpui::test]
     fn a_chord_holding_a_modifier_it_does_not_name_is_left_to_the_system(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
-        let other = if cfg!(target_os = "macos") {
-            "ctrl"
-        } else {
-            "super"
-        };
+        let other = ["super", "ctrl"][usize::from(cfg!(target_os = "macos"))];
         let terminal = keys_of(ShellCommand::NewTerminal);
         let (before, _) = panes_and_search_after(&mut opened, &format!("{other}-secondary-f"));
         let held = panes_and_search_after(&mut opened, &format!("{other}-{terminal}"));
