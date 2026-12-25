@@ -1,5 +1,5 @@
-WORKING cc7bf9e595: flows-pr linked, then plain, then -race on changed packages (due 02:40)
-2026-12-25T02:20:20Z
+WORKING 45752c2e34: linked 150/1 (UF-TRE-07 only), plain 151/0; -race on changed packages running
+2026-12-25T02:28:37Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -317,3 +317,11 @@ No new cases, no second pass of the suite. This session does not push; another u
 - UF-TRE-07 linked: "then check 1: file .../fake-claude-launches/<session>: content lacks \"cwd: /dev/shm/fc/ln/TestFlows..." (checking whether this is half 2).
 - UF-TRE-07 linked: 3 of 3 alone, deterministic. The agent's cwd is recorded RESOLVED (.../real/.../git/feature-target.1, PWD too; same for the repo cwd), while scenarios/TRE/UF-TRE-07.yaml expects ${workdir}, spelled through the link. The first half resolves linked project and repository paths (42f38c64c5), so this looks like a FLOW/harness expectation (resolve ${workdir} once in the harness), not a 403-type fault; if agents should keep the linked spelling it is NG's half 2. Lead's call.
 - UF-PRV-12 answer (due 02:20): see the section above, flow timing, not the link.
+
+## Complete linked fix (LEAD 02:07/02:20), tested on ext-join 45752c2e34 (newest at 02:20, contains cc7bf9e595), 02:28
+| run | passed | failed | skipped | engine starts: median / longest |
+|---|---|---|---|---|
+| flows-pr, linked TMPDIR | 150 | 1: UF-TRE-07 api/steady | 5 | 1.80 s / 3.73 s |
+| flows-pr, plain TMPDIR | 151 | 0 | 5 | 1.68 s / 3.21 s |
+- UF-TRE-07 message: "then check 1: file .../fake-claude-launches/<session>: content lacks cwd: /dev/shm/fc/ln/..." (scenarios/TRE/UF-TRE-07.yaml:198). Cause as above: the agent gets the RESOLVED folder path, the flow expects the linked spelling.
+- 40 "Not inside this Space" cases: all green.
