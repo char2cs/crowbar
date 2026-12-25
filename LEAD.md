@@ -72,3 +72,6 @@ Lead note (00:28 UTC): about tests/flows/storm/internal/suite: nothing under api
 
 Lead note (00:43 UTC):
 COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout of exactly this commit: extensions/git complete (make verify, make build, go test -race ./..., the TinyGo wasm tests, golangci-lint, UI tests), then the phone crate and the phone web pages as GitHub's jobs do on Linux. WB runs the panes coverage, not you. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first.
+
+Lead note (01:07 UTC):
+COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout of exactly this commit: extensions/git complete (make verify, make build, go test -race ./..., the TinyGo wasm tests, golangci-lint, UI tests), then the phone crate and the phone web pages as GitHub's jobs do on Linux. WB runs the panes coverage, not you. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first.
