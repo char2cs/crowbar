@@ -36,11 +36,12 @@ pub(crate) const AGENTS: &str = "agents";
 pub(crate) const SESSIONS: &str = "sessions";
 pub(crate) const HOSTS: &str = "hosts";
 pub(crate) const DESCRIPTORS: &str = "descriptors";
-const DAEMON_HELD: [&str; 4] = [
+const DAEMON_HELD: [&str; 5] = [
     PERMISSION,
     settings::DEVICE_CONNECTIONS,
     settings::DEVICE_ADDRESS,
     settings::DEVICE_LISTENING,
+    settings::DEVICE_CONNECTIONS_ERROR,
 ];
 
 pub(crate) struct SettingsCore {

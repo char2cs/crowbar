@@ -18,6 +18,7 @@ pub const DEVICE_RECORDS: &str = engine::devices::DEVICES;
 pub const DEVICE_CONNECTIONS: &str = engine::devices::ALLOW;
 pub const DEVICE_ADDRESS: &str = engine::devices::ADDRESS;
 pub const DEVICE_LISTENING: &str = engine::devices::LISTENING;
+pub const DEVICE_CONNECTIONS_ERROR: &str = engine::devices::FAILURE;
 pub const KEYBINDING_OVERRIDES: &str = client::keybindings::OVERRIDES;
 pub const KEYBINDING_PRESET: &str = client::keybindings::PRESET;
 
