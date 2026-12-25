@@ -163,6 +163,15 @@ func (w *world) Stat(
 	return nil, nil
 }
 
+func (w *world) Resolve(
+	path string,
+) (
+	resolved string,
+	err error,
+) {
+	return path, nil
+}
+
 func (w *world) edit(
 	id string,
 	change func(held *domainspace.Space),

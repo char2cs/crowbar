@@ -70,8 +70,9 @@ impl EditorPanes {
         let Some(view) = followed.view() else {
             return false;
         };
-        let text = view.read(cx).text(cx);
-        let sealed = view.read(cx).document().read(cx).notice().is_some();
+        let document = view.read(cx).document().read(cx);
+        let text = document.text(cx);
+        let sealed = document.notice().is_some();
         if !sealed && protocol::encode(&ShellFrame::DocumentText { text }).is_ok() {
             return false;
         }
@@ -105,7 +106,10 @@ impl EditorPanes {
         let followed = panes.get(pane)?;
         match self.view_of(followed) {
             PaneView::Source => None,
-            PaneView::Rich => Some(followed.view()?.read(cx).text(cx)),
+            PaneView::Rich => {
+                let document = followed.view()?.read(cx).document();
+                Some(document.read(cx).text(cx))
+            },
             PaneView::Preview => {
                 let live = self.open_document(&followed.target, cx);
                 let live = live.map(|document| document.read(cx).text(cx));
