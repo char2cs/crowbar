@@ -1,5 +1,5 @@
-WORKING Go checks on 579e81961e: shard 0 of 3 passed, shard 1 running
-2026-12-25T00:23Z
+WORKING 579e81961e FAIL: shard 1, tests/flows/storm/internal/suite (TestEveryShippedMutatingRouteHasACase, TestEveryMutatingRouteTwiceWithOneKeyHasOneEffect); finding the cause, other checks running
+2026-12-25T00:27Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
