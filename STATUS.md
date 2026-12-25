@@ -1,5 +1,5 @@
-WORKING UF-GIT-03 (00:20): no new red in 400 more runs; lead's reading is supported (stack below) but NOT caught red; waiting for the fix hash
-2026-12-25T00:20:06Z
+WORKING UF-GIT-03 on 2c5b36fee9: building, then 500 runs (6 streams + 4 burners)
+2026-12-25T00:20:50Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -254,3 +254,5 @@ index 7853c857b9..46e7e4c169 100644
 - 400 more runs (262 + 138), 0 red. Total on d594068fa3: 714 runs, 1 red (the one above, before this logging).
 - Attempt 1's late failure really is by id only. Stack: newthread/internal/provisioning/provision.go:35 -> newthread/internal/failure/fail.go:42 -> repository/operation/internal/command/operations.go:95 -> finish/fail.go. It runs after the thread was failed.
 - In green runs it returns "stale: conflict" because the operation is already lapsed (144 seen on ...0909; 1 of them logged after BeginAttempt, also refused). If it lands after BeginAttempt it would fail attempt 2, which matches the red. That successful write was NOT observed: supported, not proven.
+
+- Who-writes (LEAD 00:15): no, the logging had NOT caught the writer in a red run; it was added after the one red, and saw the late Fail only in green runs.
