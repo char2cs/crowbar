@@ -1,5 +1,5 @@
-WORKING 4cd64f71ce pushed (gone-thread notice; fmt, clippy, rules 0, store+crowbar tests 1060+627 green, ignored GUI tests 9 green); now looking at it in the real app
-2026-12-25 01:22 UTC
+FINISHED dd4923fded (01:07 note: gone-thread notice; fmt, clippy, rules 0; tests crowbar 1061 + store 627, ignored GUI tests 9, all green; seen in the app)
+2026-12-25 01:28 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -99,3 +99,10 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 01:09 note, MF ac43e0f95f (merged locally on 2e02873082, NOT pushed): fmt and clippy green; check-rust-rules 2 findings in MF's save/draft/drafting.rs (fn-count 15/12, nesting at line 225), not fixed yet; tests not run yet.
 - BLOCKER, seen with a throwaway store test on paired hosts (not committed): no tree yet -> missing_chats None (good); spaces synced + tree synced empty -> Some([live, draft-1, ""]), so the live thread counts as deleted; after its row arrives -> Some([draft-1, ""]). The shell asks once and closes on the first Some. Whether today's engine can send a tree empty and fill it later I have not established (the tree source sends one snapshot, or "closed" on error).
 - (d), not yet proven through the shell: a draft id ("draft-...") and an empty threadId are also reported missing. Composers are not read by the check, but any TAB pane holding a draft id (e.g. a terminal opened beside a new thread) would close.
+
+01:28 note, the 01:07 safe version, dd4923fded (ac43e0f95f dropped, never pushed):
+- A chat or file pane restored from the saved layout whose thread is not there once every host has synced shows one sentence instead of loading. Nothing is closed or asked; drafts are not read or changed (the file sentence says any unsaved text is kept). The thread appearing brings the pane back; a host connecting or offline leaves it unchanged. Panes opened after start, drafts, extension views and terminals are never given the sentence.
+- "every host", not only the pane's: the layout does not record a pane's host.
+- NOT changed: a tab with no saved title still reads "Loading..." above the sentence (seen in the app); its x is the usual one, not clicked in the app.
+- Six older keyboard tests had a chat pane whose thread their fake data never listed; the fixtures now list it, no assertion changed.
+- Seen in the app: both sentences on a layout naming a thread that does not exist. "Appears later" and "offline" seen in tests only.
