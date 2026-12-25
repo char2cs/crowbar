@@ -1,5 +1,5 @@
-WORKING worktree removal checks in flows (lead 02:44, due 02:58)
-2026-12-25 02:44 UTC
+FINISHED ecf648ba39: discard checks added and green (product right); NOT covered: undo time (none in the engine), failed branch creation, linked-worktree discard
+2026-12-25 02:50 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -259,3 +259,12 @@ The difference is 2 MB and 6 fds, under your 10 MB. fds are on .db files, so the
 - flows-pr, 4 shards, TMPDIR a symlink: every case passes except UF-VER-01/02 ("no develop build is configured" on this machine). UF-TRE-07 passes.
 - NOT run linked: app flows, shell variants (no desktop build here), kill-at-every-write, storm, soak, extkit. I found no other file or stdout expectation that names a workdir or repo path.
 - An earlier linked run of mine showed many 403 "Not inside this Space": it used a stale engine binary (my build had failed on an old published artifact). The valid run has none.
+
+## Discard flows (lead 02:44), pushed ecf648ba39
+No product fault found in what was checked. FileCheck has a new `absent: true`.
+1. UF-GIT-21 now goes on to discard with consent discard-work-at-risk: the worktree folder is gone, <repo>/.git/worktrees is gone (its only linked worktree, so it is out of "git worktree list"), the main checkout's HEAD is there. Seen red without the discard step (folder still there).
+   UF-GIT-17 (refused discard): the worktree's unsaved file and the branch ref are still there. Both checks seen red by inverting them.
+   All variants of the two flows: 6 of 6 pass.
+2. NOT done: I found no undo time for Discard in the engine: the held action is stored and attempted at once (app/flow/reconcile/internal/stored/stored_removals.go Hold). I saw none in the native shell either (searched, not tried in the app). So there is nothing for an API flow to wait out or undo. If you mean another removal, name it.
+3. NOT done: no flow can make a branch creation fail after its worktree exists; the harness has no fault for it.
+4. NOT done: the relink step only replaces a path with a link to itself moved aside; pointing it at another worktree needs a new step form. NG's unit tests (d11e7f44c) cover it in the extension.
