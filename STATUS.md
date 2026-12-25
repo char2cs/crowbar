@@ -1,5 +1,5 @@
-FINISHED 85d9638327: linked 150/1 (UF-TRE-07: cwd now resolved, flow expects linked spelling), plain 150/1 (UF-PRV-12, flow timing); all 40 Space-path cases green
-2026-12-25T02:15:00Z
+WORKING cc7bf9e595: flows-pr linked, then plain, then -race on changed packages (due 02:40)
+2026-12-25T02:20:20Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
