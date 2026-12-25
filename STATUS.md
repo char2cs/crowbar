@@ -1,5 +1,5 @@
-FINISHED 579e81961 checks: fmt, clippy all features, 5271 tests passed 0 failed 102 ignored, 102 GUI tests passed 0 failed, machete
-2026-12-25T00:02Z
+WORKING git extension checks and flows-killwrite on 579e81961
+2026-12-25T00:03Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
