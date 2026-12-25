@@ -1,5 +1,5 @@
 WORKING UF-GIT-03 on d594068fa3: 102 runs at 00:00 UTC, 0 red; continuing to 400
-2026-12-25T00:00:21Z
+2026-12-25T00:00:30Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -239,3 +239,7 @@ index 7853c857b9..46e7e4c169 100644
 - Fix direction (lead's step 2, not done here): fail/settle only against the operation Version/Attempt the decision was read at.
 - Second Retry by a person: NOT tested. From retrying.go a failed thread may be retried again; whether it then succeeds is unproven.
 - Logging was temporary, in a throwaway copy; nothing changed in the repository.
+
+## UF-GIT-03 on d594068fa3 (LEAD 23:54)
+- Q2, answered: the stopped operation is the SAME one the retry reopens. op.ID = the thread id (7a12...0909), kind thread.create; BeginAttempt returns 7a12...0909/attempt-2. Seen SETTLE lines: state=lapsed attempt=1 version=2, waits=false, busy=0. Git's own git.worktree-add has another id and was never settled. So the gate applies to this case.
+- 00:00 UTC: 102 runs (6 streams + 4 burners), 0 red; on the old commit 7 of 271 were red. After-retry failing of ...0909 by the expirer: none seen.
