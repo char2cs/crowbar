@@ -1,5 +1,5 @@
-WORKING 09715937b5 pushed: a-d done (crowbar 1075, sidebarview 616, store 629, ignored GUI 9, clippy, rules 0, check-standards clean). Now the failed thread in the app
-2026-12-25 03:36 UTC
+FINISHED 09715937b5 (03:11 note FIRST and a-d; crowbar 1075, sidebarview 616, store 629, ignored GUI 9, clippy, rules 0, check-standards clean). The failed-thread Files fix is NOT seen in the app: could not make a start fail here
+2026-12-25 03:40 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -153,3 +153,5 @@ The worker restarted once during check-standards; rerun, clean.
 03:37 note, 03:11 points:
 - FIRST, 979252c1a6: a failed thread lists its folder unless that folder itself failed or is being made; a folder never made reads as "moved or deleted" instead of "Folder is empty" (derived from the folder, no new state). Only the file-tree ask and the Files phase use this lookup (folder_setup); Changes, search, "+ File", terminal and pages do not call it. Two older test fixtures called a failed thread with no folder "not there"; they now say the folder failed.
 - a-d, 09715937b5: the compare state is kept per file in the editor, not per pane. A missing-file answer ends it (ordinary deleted file: Ctrl+S creates it); any other failed read makes it due again (next change or save); the empty test is gone. Gone pane + live pane on one host file: the live pane is told the file moved, with the gone pane open and closed, and saves normally when unchanged.
+
+03:41 note: the failed-thread case could not be reproduced in the app. A claude binary is installed on this machine and the engine found it even with it off PATH; the model menu offers Claude only. Two threads started that way ran for about half a minute each in the demo folder before I stopped them; neither was a failed start. In both, Files listed README.md and a.txt. Please look at it on the Mac with an agent that is not installed.
