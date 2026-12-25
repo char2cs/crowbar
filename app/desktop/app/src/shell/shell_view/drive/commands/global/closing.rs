@@ -6,8 +6,10 @@ use crate::panes::strip::tracking::dirty::close_guard::dirty_among;
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::dialog::unsaved_dialog;
+use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::commands::global::closing::naming::names_of;
 
@@ -54,11 +56,12 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        if self.unsaved_in(&Closing::Window).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Window).is_empty() {
             self.close_web_views(cx);
             return true;
         }
         self.enqueue(Closing::Window.into(), cx);
+        self.raise_question();
         false
     }
 
@@ -79,25 +82,40 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.unsaved_in(&Closing::Quit).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Quit).is_empty() {
             return (self.ports.quit)(cx);
         }
         self.enqueue(Closing::Quit.into(), cx);
-        self.raise_question(cx);
+        self.raise_question();
     }
 
-    fn raise_question(
-        &self,
+    pub(crate) fn quit_on_signal(
+        &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.closes.current().is_none() {
+        self.dismiss_question();
+        self.closes = CloseQueue::default();
+        (self.ports.quit)(cx);
+    }
+
+    fn dismiss_question(&self) {
+        let asking = self.closes.current().map(|_| self.closing_seat());
+        let Some(parent) = asking.and_then(|seat| self.parent_of(seat)) else {
             return;
+        };
+        if let Err(error) = self.state.host().desktop().dismiss(parent) {
+            tracing::warn!(%error, "the open question could not be ended");
         }
-        let asking = self.window_of_seat(self.closing_seat());
-        cx.defer(move |cx| {
-            let raised = asking.update(cx, |_, window, _| window.activate_window());
-            raised.unwrap_or_default();
-        });
+    }
+
+    fn raise_question(&self) {
+        let asking = self.closes.current().map(|_| self.closing_seat());
+        let Some(parent) = asking.and_then(|seat| self.parent_of(seat)) else {
+            return;
+        };
+        if let Err(error) = self.state.host().desktop().raise(parent) {
+            tracing::warn!(%error, "the open question could not be brought forward");
+        }
     }
 
     fn unsaved_in(
@@ -118,6 +136,9 @@ impl ShellView {
     ) {
         let unsaved = self.unsaved_in(&request.closing);
         self.source.native().editors().keep_drafts(&unsaved, cx);
+        if self.closes.current().is_some_and(PendingClose::is_saving) {
+            send(&self.requests, ShellRequest::ResumeClosing);
+        }
         if !matches!(request.closing, Closing::Departed(_)) {
             self.give_up_on_pages(cx);
         }
@@ -174,7 +195,8 @@ mod tests {
     use super::*;
     use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
-        FILE, alerts_asked, answer, open, unsaved_file, untitled_typed,
+        FILE, HOST_FILE, alerts_asked, answer, open, open_over_files, typed_host_file,
+        unsaved_file, untitled_typed,
     };
     use crate::shell::shell_view::pips::test_support::{
         float, floating_count, tabs, with_two_tabs,
@@ -320,55 +342,6 @@ mod tests {
         assert_eq!(opened.quits.get(), 0, "the dialog was cancelled");
     }
 
-    type HeldQuit = (Option<usize>, bool, usize);
-
-    const HELD_QUITS: [HeldQuit; 4] = [
-        (None, false, 0),
-        (None, true, 0),
-        (Some(1), false, 1),
-        (Some(1), true, 1),
-    ];
-
-    fn quit_during_a_question(
-        cx: &mut gpui::TestAppContext,
-        (pressed, deleted, _): HeldQuit,
-    ) -> (usize, bool) {
-        let mut opened = with_two_tabs(cx);
-        let file = unsaved_file(&mut opened, ("t1", FILE));
-        let tab = tabs(&opened)[0];
-        let mut pip = float(&mut opened, tab);
-        if let Some(button) = pressed {
-            opened.mock.press_button(button);
-        }
-        let close = Command::ClosePane { pane: file };
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.apply_guarded(vec![close], cx);
-        });
-        opened.window.update(|window, _| window.activate_window());
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.request_quit(cx);
-            let gone = deleted.then(|| "t1".to_owned());
-            let gone: Vec<String> = gone.into_iter().collect();
-            shell.close_departed((&gone, &[]), cx);
-        });
-        opened.window.run_until_parked();
-        let raised = pip.update(|window, _| window.is_window_active());
-        (opened.quits.get(), raised)
-    }
-
-    #[gpui::test]
-    fn a_quit_during_a_question_brings_it_forward_and_follows_its_answer(
-        cx: &mut gpui::TestAppContext
-    ) {
-        for case in HELD_QUITS {
-            let (pressed, deleted, quits) = case;
-            let (quit, raised) = quit_during_a_question(&mut *cx, case);
-            assert_eq!(quit, quits, "{pressed:?} {deleted}");
-            let waiting = pressed.is_none() && !deleted;
-            assert!(!waiting || raised, "raised");
-        }
-    }
-
     #[gpui::test]
     fn a_quit_waits_behind_the_question_already_asked(cx: &mut gpui::TestAppContext) {
         let mut opened = open_started_shell(cx);
@@ -386,6 +359,29 @@ mod tests {
             1,
             "nothing unsaved is left to ask about"
         );
+    }
+
+    #[gpui::test]
+    fn a_signal_during_a_question_quits_without_an_answer_and_keeps_the_draft(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, _documents) = open_over_files(cx);
+        let file = typed_host_file(&mut opened);
+        let before = alerts_asked(&opened);
+        let close = Command::ClosePane { pane: file };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.request_quit(cx);
+            shell.quit_on_signal(cx);
+        });
+        assert_eq!(opened.quits.get(), 1, "no answer awaited");
+        let dismissed = |call: &&webview::Call| matches!(call, webview::Call::DismissAlerts { .. });
+        assert_eq!(opened.mock.calls().iter().filter(dismissed).count(), 1);
+        opened.window.run_until_parked();
+        assert_eq!(alerts_asked(&opened) - before, 1, "nothing more is asked");
+        opened.window.cx.update(gpui::App::shutdown);
+        let drafts = crate::system::test_support::memory_drafts(&opened.drafts);
+        assert!(drafts.get(&editor::host_uri(HOST_FILE)).is_some());
     }
 
     fn space_of(

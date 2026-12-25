@@ -23,12 +23,18 @@ fn quit_through(
     window: WindowHandle<ShellView>,
     cx: &mut App,
 ) {
-    let asked = window.update(cx, |shell, window, cx| {
-        window.activate_window();
-        shell.request_quit(cx);
-    });
+    let asked = window.update(cx, |shell, _, cx| shell.request_quit(cx));
     if let Err(error) = asked {
         tracing::warn!(%error, "no window to ask before quitting");
+        cx.quit();
+    }
+}
+
+pub(crate) fn quit_on_signal(cx: &mut App) {
+    let mut windows = cx.windows().into_iter();
+    let shell = windows.find_map(|window| window.downcast::<ShellView>());
+    let told = shell.map(|window| window.update(cx, |shell, _, cx| shell.quit_on_signal(cx)));
+    if !matches!(told, Some(Ok(()))) {
         cx.quit();
     }
 }

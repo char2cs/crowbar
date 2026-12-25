@@ -11,4 +11,14 @@ pub trait AlertAsking {
         request: AlertRequest,
         answer: ChosenButton,
     ) -> Result<()>;
+
+    fn dismiss_alerts(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()>;
+
+    fn raise_alert(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()>;
 }

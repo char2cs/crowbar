@@ -91,6 +91,12 @@ pub enum Call {
         parent: ParentWindow,
         request: AlertRequest,
     },
+    DismissAlerts {
+        parent: ParentWindow,
+    },
+    RaiseAlert {
+        parent: ParentWindow,
+    },
     Reparent {
         id: Id,
         parent: ParentWindow,

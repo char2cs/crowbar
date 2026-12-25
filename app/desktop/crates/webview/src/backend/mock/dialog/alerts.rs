@@ -16,6 +16,22 @@ impl AlertAsking for MockPlatform {
         answer(self.pressed.get());
         Ok(())
     }
+
+    fn dismiss_alerts(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        self.record(Call::DismissAlerts { parent });
+        Ok(())
+    }
+
+    fn raise_alert(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        self.record(Call::RaiseAlert { parent });
+        Ok(())
+    }
 }
 
 #[cfg(test)]
