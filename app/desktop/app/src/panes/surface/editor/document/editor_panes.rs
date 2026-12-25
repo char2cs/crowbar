@@ -23,6 +23,7 @@ pub(crate) use save::write::save_as_panes::SaveAsPanes;
 
 pub(crate) const DRAFTS_FILE: &str = "editor-drafts.json";
 pub(crate) use editor_target::EditorTarget;
+use load::follow::compare::Compare;
 use load::follow::followed::Followed;
 pub(crate) use load::land::landing::Landing;
 use load::land::pane_phase::PanePhase;
@@ -38,6 +39,7 @@ pub(crate) struct EditorPanes {
     sweep: Cell<Sweep>,
     panes: RefCell<BTreeMap<PaneId, Followed>>,
     source_shown: SourceShown,
+    compares: RefCell<BTreeMap<String, Compare>>,
     requests: async_channel::Sender<ShellRequest>,
     writes: RefCell<BTreeMap<PaneId, PendingWrites>>,
 }
@@ -56,6 +58,7 @@ impl EditorPanes {
             sweep: Cell::new(Sweep::Due),
             panes: RefCell::default(),
             source_shown: SourceShown::default(),
+            compares: RefCell::default(),
             requests,
             writes: RefCell::default(),
         }

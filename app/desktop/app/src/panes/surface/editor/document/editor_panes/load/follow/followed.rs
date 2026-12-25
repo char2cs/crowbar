@@ -8,7 +8,6 @@ use gpui::{
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::editor_panes::load::follow::compare::Compare;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::{Requests, send};
 
@@ -32,7 +31,6 @@ pub(crate) struct Followed {
     server: Rc<dyn editorview::LanguageServer>,
     pub(crate) told: Option<Subscription>,
     pub(crate) told_gone: bool,
-    pub(crate) compare: Compare,
 }
 
 impl Followed {
@@ -54,7 +52,6 @@ impl Followed {
             server,
             told: None,
             told_gone: false,
-            compare: Compare::Done,
         }
     }
 

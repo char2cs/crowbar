@@ -6,7 +6,7 @@ use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
-use crate::panes::surface::editor::document::editor_panes::save::draft::orphaned::orphan_key;
+use crate::panes::surface::editor::document::editor_panes::save::draft::keying::orphan_key;
 use crate::panes::surface::editor::document::editor_panes::view::focus::keyboard::Keyboard;
 use crate::panes::surface::editor::document::editor_panes::view::show::view_events::listen;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget, PanePhase};

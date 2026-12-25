@@ -73,6 +73,7 @@ impl EditorPanes {
         (pane, failure, since): (&PaneId, editor::OpenFailure, SaveMark),
         cx: &App,
     ) -> bool {
+        self.heard_of_the_disk(pane, &failure);
         let mut panes = self.panes.borrow_mut();
         let Some(followed) = panes.get_mut(pane) else {
             return false;
@@ -122,7 +123,7 @@ impl EditorPanes {
         }
     }
 
-    pub(crate) fn read_again(
+    pub(super) fn read_again(
         &self,
         (pane, chat, file, since): (PaneId, String, DocumentPath, SaveMark),
     ) {

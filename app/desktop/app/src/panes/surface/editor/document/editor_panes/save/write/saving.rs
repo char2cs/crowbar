@@ -79,7 +79,7 @@ impl EditorPanes {
         if self.waits_for_a_write(pane, cx) {
             return;
         }
-        if self.waits_for_compare(pane) {
+        if self.waits_for_compare(pane, cx) {
             send(&self.requests, not_compared());
             return send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
         }

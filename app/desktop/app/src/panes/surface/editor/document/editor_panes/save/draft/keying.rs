@@ -1,7 +1,6 @@
 use gpui::App;
 use protocol::PaneId;
 
-use crate::panes::surface::editor::document::editor_panes::load::follow::compare::Compare;
 use crate::panes::surface::editor::document::editor_panes::load::follow::document_key::DocumentKey;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
 use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
@@ -87,14 +86,25 @@ impl EditorPanes {
         &self,
         pane: &PaneId,
     ) {
+        self.compared(pane);
         if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
             followed.told_gone = false;
-            followed.compare = Compare::Done;
         }
     }
 }
 
-pub(super) fn host_key(path: &str) -> DocumentKey {
+pub(crate) fn orphan_key(target: &EditorTarget) -> Option<DocumentKey> {
+    let file = target.file.as_ref().filter(|_| target.preview.is_none())?;
+    if file.is_host() {
+        return Some(host_key(file.as_str()));
+    }
+    Some(DocumentKey {
+        uri: editor::workspace_uri(&target.chat, file.as_str()),
+        workspace: Some(target.chat.clone()),
+    })
+}
+
+fn host_key(path: &str) -> DocumentKey {
     DocumentKey {
         uri: editor::host_uri(path),
         workspace: None,
