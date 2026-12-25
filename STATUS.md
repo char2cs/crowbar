@@ -1,5 +1,5 @@
-WORKING UF-GIT-03 on 2c5b36fee9: 150 runs at 00:28 UTC, 0 red; continuing to 500
-2026-12-25T00:27:50Z
+READY UF-GIT-03 on 2c5b36fee9: 504 runs, 0 red; waiting for COMMIT
+2026-12-25T00:37:39Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -256,3 +256,7 @@ index 7853c857b9..46e7e4c169 100644
 - In green runs it returns "stale: conflict" because the operation is already lapsed (144 seen on ...0909; 1 of them logged after BeginAttempt, also refused). If it lands after BeginAttempt it would fail attempt 2, which matches the red. That successful write was NOT observed: supported, not proven.
 
 - Who-writes (LEAD 00:15): no, the logging had NOT caught the writer in a red run; it was added after the one red, and saw the late Fail only in green runs.
+
+## 00:37 UTC, fix verification on 2c5b36fee9f86130dfabbfa0963de0191fd52cce
+- UF-GIT-03 api/steady, 6 streams + 4 burners: **504 runs, 0 red** (150 at 00:28, 0 red). Throwaway copy with temporary logging only.
+- Before the fix: 0a0827b700 7 red of 271; d594068fa3 1 red of 714.
