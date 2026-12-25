@@ -252,14 +252,14 @@ func newDelivery(
 	tree := insertFolder(t, owned, user, 1)
 	folders := &retryRig{tree: tree}
 	extensions := declaredExtensions{}
-	fail := failure.New(threads, operations, folders, operations)
-	start := launch.New(folders, operations, operations, operations, threads, fail)
+	fail := failure.New(threads, operations, folders, operations, operations)
+	start := launch.New(folders, operations, operations, operations, threads, fail, operations)
 	unused := &retryRig{}
-	driver := retrial.NewDriver(operations, operations, folders, unused, unused, unused)
+	driver := retrial.NewDriver(operations, operations, folders, unused, unused, unused, operations)
 	return delivery{
 		threads:    threads,
 		operations: operations,
-		create:     creation.New(threads, threads, operations, operations, folders, extensions, fail),
+		create:     creation.New(threads, threads, operations, operations, folders, extensions, fail, operations),
 		start:      start,
 		retry:      retrial.New(operations, operations, threads, threads, driver, start, fail, operations),
 		folders:    folders,
@@ -490,4 +490,21 @@ func (declaredExtensions) DeclaresSubmit(
 
 func problemNotFound() error {
 	return problem.New(problem.NotFound, "thread: not found")
+}
+
+func (l *operationLog) Settle(
+	_ context.Context,
+	_ string,
+	act func(domainoperation.Operation) error,
+) error {
+	return act(l.op)
+}
+
+func (l *operationLog) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

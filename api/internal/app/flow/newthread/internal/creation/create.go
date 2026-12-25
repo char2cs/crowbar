@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/creation/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -47,6 +49,7 @@ type create struct {
 	folders    port.CreateFolders
 	extensions port.CreateExtensions
 	failer     port.CreateFailer
+	attempts   input.Attempts
 }
 
 func New(
@@ -72,6 +75,7 @@ func New(
 	folders port.CreateFolders,
 	extensions port.CreateExtensions,
 	failer port.CreateFailer,
+	attempts input.Attempts,
 ) Creator {
 	return &create{
 		threads:    threads,
@@ -81,6 +85,7 @@ func New(
 		folders:    folders,
 		extensions: extensions,
 		failer:     failer,
+		attempts:   attempts,
 	}
 }
 
@@ -112,7 +117,7 @@ func (f *create) Create(
 	if err == nil {
 		return thread, nil
 	}
-	failure := f.failer.Run(ctx, req.ID, err)
+	failure := f.failer.Run(ctx, req.ID, input.FirstAttempt, err)
 	if failure == nil && thread.State == domainthread.FailedState {
 		return thread, nil
 	}
@@ -177,7 +182,10 @@ func (f *create) begin(
 	if err != nil {
 		return started, err
 	}
-	_, err = f.settler.Finish(ctx, req.ID)
+	err = f.attempts.During(ctx, req.ID, input.FirstAttempt, func() error {
+		_, err := f.settler.Finish(ctx, req.ID)
+		return err
+	})
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return agent.Thread{}, fmt.Errorf("finish: %w", err)
 	}

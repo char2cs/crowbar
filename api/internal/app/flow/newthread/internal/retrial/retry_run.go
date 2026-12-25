@@ -182,7 +182,11 @@ func (r *retryRun) submit(
 		return submit.Result{}, fmt.Errorf("newthread: retry %s: submit %s of %s: %w", r.req.ID, entry.Submit, entry.Ext, err)
 	}
 	item := domainoperation.Item{ID: request.ItemID(entry), Label: entry.Submit, State: domainoperation.Succeeded}
-	if _, err := r.driver.progress.Progress(ctx, r.req.ID, item); err != nil {
+	err = r.driver.attempts.During(ctx, r.req.ID, r.op.Attempt, func() error {
+		_, err := r.driver.progress.Progress(ctx, r.req.ID, item)
+		return err
+	})
+	if err != nil {
 		return submit.Result{}, fmt.Errorf("newthread: retry %s: record %s of %s: %w", r.req.ID, entry.Submit, entry.Ext, err)
 	}
 	return result, nil

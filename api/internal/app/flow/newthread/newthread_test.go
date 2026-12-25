@@ -2,6 +2,7 @@ package newthread_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -63,6 +64,7 @@ const (
 type scenarioThreads struct {
 	held        agent.Thread
 	unstartable error
+	onFail      func()
 }
 
 func (s *scenarioThreads) Get(
@@ -112,6 +114,10 @@ func (s *scenarioThreads) Fail(
 	error,
 ) {
 	s.held.State, s.held.Reason = "failed", reason
+	if hook := s.onFail; hook != nil {
+		s.onFail = nil
+		hook()
+	}
 	return s.held, nil
 }
 
@@ -147,7 +153,43 @@ func (s *scenarioThreads) ApplyMove(
 }
 
 type scenarioOperations struct {
-	held domainoperation.Operation
+	held  domainoperation.Operation
+	data  sync.Mutex
+	gate  sync.Mutex
+	asked chan struct{}
+}
+
+func (s *scenarioOperations) Settle(
+	_ context.Context,
+	_ string,
+	act func(domainoperation.Operation) error,
+) error {
+	if !s.gate.TryLock() {
+		s.asked <- struct{}{}
+		s.gate.Lock()
+	}
+	defer s.gate.Unlock()
+	return act(s.snapshot())
+}
+
+func (s *scenarioOperations) During(
+	ctx context.Context,
+	id string,
+	attempt int,
+	act func() error,
+) error {
+	return s.Settle(ctx, id, func(op domainoperation.Operation) error {
+		if op.Attempt != attempt {
+			return problem.ErrConflict
+		}
+		return act()
+	})
+}
+
+func (s *scenarioOperations) snapshot() domainoperation.Operation {
+	s.data.Lock()
+	defer s.data.Unlock()
+	return s.held
 }
 
 func (s *scenarioOperations) set(
@@ -157,6 +199,8 @@ func (s *scenarioOperations) set(
 	domainoperation.Operation,
 	error,
 ) {
+	s.data.Lock()
+	defer s.data.Unlock()
 	if err == nil {
 		s.held = next
 	}
@@ -187,7 +231,7 @@ func (s *scenarioOperations) Get(
 	*domainoperation.Operation,
 	error,
 ) {
-	held := s.held
+	held := s.snapshot()
 	return &held, nil
 }
 
@@ -231,6 +275,8 @@ func (s *scenarioOperations) Progress(
 	domainoperation.Operation,
 	error,
 ) {
+	s.data.Lock()
+	defer s.data.Unlock()
 	s.held.Items = append(s.held.Items, item)
 	return s.held, nil
 }
@@ -294,7 +340,8 @@ func (s scenarioFolders) PlacedFolder(
 }
 
 type scenarioGit struct {
-	refused error
+	onAnswer func()
+	refused  error
 }
 
 func (s *scenarioGit) DeclaresFooter(
@@ -334,6 +381,10 @@ func (s *scenarioGit) Footer(
 	pull.Answer,
 	error,
 ) {
+	if hook := s.onAnswer; hook != nil {
+		s.onAnswer = nil
+		hook()
+	}
 	return pull.Answer{Submit: "git.new-thread"}, s.refused
 }
 
@@ -410,6 +461,80 @@ func TestAThreadWhoseFirstAttemptFailsIsRetryable(t *testing.T) {
 	git.refused = nil
 	require.NoError(t, flows.Reprovision.Retry(t.Context(), thread.ID(threadID)))
 
+	assert.Equal(t, "ready", threads.held.State)
+	assert.Equal(t, domainoperation.Succeeded, operations.held.State)
+}
+
+func refusedFirstAttempt(
+	t *testing.T,
+) (
+	flows newthread.Flows,
+	req newthread.CreateRequest,
+	threads *scenarioThreads,
+	operations *scenarioOperations,
+	git *scenarioGit,
+) {
+	t.Helper()
+	threads = &scenarioThreads{}
+	operations = &scenarioOperations{asked: make(chan struct{})}
+	git = &scenarioGit{refused: &problem.Error{Code: problem.NeedsApproval, Message: refusal}}
+	flows = newthread.New(newthread.Deps{
+		Reader:     threads,
+		Editor:     threads,
+		Relocator:  threads,
+		Starter:    operations,
+		Settler:    operations,
+		Operations: operations,
+		Progress:   operations,
+		Intents:    operations,
+		Folders:    scenarioFolders{layout: scenarioLayout(t)},
+		Footing:    git,
+		Footers:    git,
+		Submits:    git,
+		Retries:    scenarioRetries{},
+	})
+	req = newthread.CreateRequest{ID: threadID, Space: spaceID, Folder: repoFolder, Prompt: "hello", Surface: agent.SurfaceChat}
+	_, err := flows.Create.Create(t.Context(), req)
+	require.NoError(t, err)
+	return flows, req, threads, operations, git
+}
+
+func TestAnAttemptThatIsOverWritesNothingOfItsFailure(t *testing.T) {
+	flows, req, threads, operations, git := refusedFirstAttempt(t)
+	git.onAnswer = func() {
+		lapsed := operations.snapshot()
+		lapsed.State = domainoperation.Lapsed
+		_, _ = operations.set(lapsed, nil)
+		_, err := operations.BeginAttempt(t.Context(), threadID)
+		assert.NoError(t, err)
+	}
+
+	err := flows.Provision.Run(t.Context(), req)
+
+	require.ErrorIs(t, err, git.refused)
+	assert.Equal(t, "pending", threads.held.State)
+	assert.Equal(t, domainoperation.Running, operations.held.State)
+	assert.Equal(t, 2, operations.held.Attempt)
+	assert.Empty(t, operations.held.Items)
+}
+
+func TestARetryAskedWhileTheFailureIsBeingWrittenBeginsAfterIt(t *testing.T) {
+	flows, req, threads, operations, git := refusedFirstAttempt(t)
+	refused := git.refused
+	retried := make(chan error, 1)
+	threads.onFail = func() {
+		git.refused = nil
+		go func() { retried <- flows.Reprovision.Retry(context.Background(), thread.ID(threadID)) }()
+		select {
+		case <-operations.asked:
+		case err := <-retried:
+			retried <- err
+		}
+	}
+
+	require.ErrorIs(t, flows.Provision.Run(t.Context(), req), refused)
+
+	require.NoError(t, <-retried)
 	assert.Equal(t, "ready", threads.held.State)
 	assert.Equal(t, domainoperation.Succeeded, operations.held.State)
 }

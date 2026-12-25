@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -39,4 +41,18 @@ func (k *Keeper) hold(
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+}
+
+func (k *Keeper) During(
+	ctx context.Context,
+	id string,
+	attempt int,
+	act func() error,
+) error {
+	return k.Settle(ctx, id, func(op domainoperation.Operation) error {
+		if op.Attempt != attempt {
+			return fmt.Errorf("repository/operation: %s: attempt %d is over: %w", id, attempt, problem.ErrConflict)
+		}
+		return act()
+	})
 }

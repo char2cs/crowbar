@@ -73,6 +73,7 @@ type provisionFailer struct{ rig *provisionRig }
 func (f provisionFailer) Run(
 	_ context.Context,
 	_ string,
+	_ int,
 	cause error,
 ) error {
 	f.rig.failed = append(f.rig.failed, cause)
@@ -99,7 +100,7 @@ func TestProvisionRun(t *testing.T) {
 			name:        "submits then starts in the folder the owner returned",
 			rig:         provisionRig{who: who, outcome: request.Outcome{Folder: "made"}},
 			wantSubmit:  true,
-			wantStarted: []input.Launch{{Space: spaceID, Thread: threadID, Folder: "made"}},
+			wantStarted: []input.Launch{{Space: spaceID, Thread: threadID, Folder: "made", Attempt: 1}},
 		},
 		{
 			name:       "a failed submit starts nothing",
@@ -113,7 +114,7 @@ func TestProvisionRun(t *testing.T) {
 			rig:         provisionRig{who: who, startErr: errProvision},
 			wantErr:     errProvision,
 			wantSubmit:  true,
-			wantStarted: []input.Launch{{Space: spaceID, Thread: threadID}},
+			wantStarted: []input.Launch{{Space: spaceID, Thread: threadID, Attempt: 1}},
 			wantFailed:  1,
 		},
 		{

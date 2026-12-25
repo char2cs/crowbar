@@ -102,3 +102,20 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 	assert.Equal(t, []string{"thread-1"}, ports.retried)
 	assert.Equal(t, []string{"thread-1"}, started.started)
 }
+
+func (p *reprovisionPorts) Settle(
+	_ context.Context,
+	_ string,
+	act func(domainoperation.Operation) error,
+) error {
+	return act(*p.op)
+}
+
+func (p *reprovisionPorts) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
+}
