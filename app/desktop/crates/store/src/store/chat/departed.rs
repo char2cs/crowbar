@@ -38,12 +38,7 @@ impl Store {
         if chat.is_empty() || DraftThread::is_draft(chat) {
             return false;
         }
-        self.hub.read(|state| {
-            let mut hosts = state.hosts.iter();
-            let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
-            let closing = space.is_some_and(|space| !lists_space(state, space));
-            heard && !closing && state.client_of_chat(chat).is_none()
-        })
+        self.hub.read(|state| left(state, (chat, space)))
     }
 
     pub fn take_departed_projects(&self) -> Vec<String> {
@@ -58,6 +53,18 @@ impl Store {
             departed
         })
     }
+}
+
+fn left(
+    state: &State,
+    (chat, space): (&str, Option<&str>),
+) -> bool {
+    if state.client_of_chat(chat).is_some() {
+        return false;
+    }
+    let mut hosts = state.hosts.iter();
+    let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
+    heard && space.is_none_or(|space| lists_space(state, space))
 }
 
 fn lists_space(

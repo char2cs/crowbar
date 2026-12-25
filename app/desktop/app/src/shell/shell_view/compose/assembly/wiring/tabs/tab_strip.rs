@@ -64,14 +64,21 @@ impl ShellView {
             .collect()
     }
 
-    fn named_if_gone(
+    pub(crate) fn named_if_gone(
         &self,
         members: Vec<MemberView>,
         saved: &str,
     ) -> Vec<MemberView> {
         members
             .into_iter()
-            .map(|member| self.gone_name(member, saved))
+            .enumerate()
+            .map(|(at, member)| {
+                let own = match at {
+                    0 => saved,
+                    _ => "",
+                };
+                self.gone_name(member, own)
+            })
             .collect()
     }
 
@@ -368,5 +375,20 @@ mod tests {
             layoutview::PaneChrome::joined_corners(&*shell.source, cx)
         });
         assert_eq!(shell, (1.0, 0.0));
+    }
+
+    #[gpui::test]
+    fn a_tab_s_saved_title_names_only_the_first_of_its_gone_members(cx: &mut gpui::TestAppContext) {
+        const TWO: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"c":{"paneId":"c","type":"core.chat","params":{"threadId":"one"},"state":null}},"tree":{"node":"leaf","chat":"c","tabs":[],"active":null,"pinned":0,"editorOpen":false,"chatSelected":true},"focused":"c"},{"id":2,"title":"","space":"","panes":{"d":{"paneId":"d","type":"core.chat","params":{"threadId":"two"},"state":null}},"tree":{"node":"leaf","chat":"d","tabs":[],"active":null,"pinned":0,"editorOpen":false,"chatSelected":true},"focused":"d"}]}"#;
+        let mut opened = crate::shell::shell_view::test_support::open_shell_restoring(cx, TWO);
+        let named = opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&["p1"]);
+            shell.data.sync_projects();
+            let held =
+                ["c", "d"].map(|pane| chat_member(&PaneId::new(pane).unwrap(), (None, None)));
+            shell.named_if_gone(held.into(), "Saved")
+        });
+        let labels: Vec<String> = named.iter().map(|m| m.label.to_string()).collect();
+        assert_eq!(labels, ["Saved", UNTITLED_CHAT]);
     }
 }

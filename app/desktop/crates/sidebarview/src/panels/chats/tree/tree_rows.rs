@@ -7,7 +7,7 @@ use ui::{Motion, Theme};
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
-use crate::panels::{Extents, VirtualRows, reason_lines};
+use crate::panels::{Extents, VirtualRows, tree_reason_lines};
 use crate::sidebar::{Sidebar, reason_height, row_pitch};
 
 fn trimmed(
@@ -99,13 +99,13 @@ fn line_extents(
 ) -> Extents {
     let pitch = row_pitch(ui_scale);
     let count = shown.lines();
-    if !shown.rows().iter().any(|row| reason_lines(row) > 0) {
+    if !shown.rows().iter().any(|row| tree_reason_lines(row) > 0) {
         return Extents::Uniform { pitch, count };
     }
     let after = (0..count).scan(0.0, |top, line| {
         let index = shown.shown.index(line);
         let row = index.and_then(|index| shown.rows().get(index));
-        *top += pitch + reason_height(row.map_or(0, reason_lines), ui_scale);
+        *top += pitch + reason_height(row.map_or(0, tree_reason_lines), ui_scale);
         Some(*top)
     });
     Extents::Stacked(std::iter::once(0.0).chain(after).collect::<Vec<_>>().into())
@@ -133,7 +133,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use sidebar::{Nesting, OperationId, OperationPhase, Row, RowKind, SpaceOperation};
+    use sidebar::{Nesting, Operation, OperationId, OperationPhase, Row, RowKind, SpaceOperation};
 
     use super::*;
     use crate::panels::Outcome;
@@ -542,5 +542,64 @@ mod tests {
             name: "Typed!".into(),
         };
         assert_eq!(recorder.sent(), vec![renamed]);
+    }
+
+    fn telling() -> Row {
+        let mut row = Row::new("next", RowKind::Chat, 0, "Next");
+        row.operation = Some(Operation {
+            label: "New thread".into(),
+            phase: OperationPhase::Running,
+            id: None,
+            detail: Some("cloning".into()),
+            dismissible: true,
+        });
+        row
+    }
+
+    fn failed() -> Row {
+        let mut row = Row::new("first", RowKind::Folder, 0, "First");
+        let reason = "no".into();
+        row.operation = Some(Operation {
+            label: "First".into(),
+            phase: OperationPhase::Failed { reason },
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        row
+    }
+
+    fn failed_quietly() -> Row {
+        let mut row = failed();
+        row.owned_root = true;
+        row
+    }
+
+    fn next_top(
+        cx: &mut TestAppContext,
+        first: Row,
+        font: f32,
+    ) -> f32 {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        cx.update(|_, cx| Theme::default().with_ui_font_size(font).install(cx));
+        listed_in(&recorder, &sidebar, cx, vec![first, telling()]);
+        let detail = cx.debug_bounds("operation-detail").expect("the next row");
+        f32::from(detail.top())
+    }
+
+    #[gpui::test]
+    fn a_folder_that_draws_no_failure_takes_no_room_for_its_reason(cx: &mut TestAppContext) {
+        let silent = next_top(cx, failed_quietly(), 15.0);
+        let plain = next_top(cx, Row::new("first", RowKind::Folder, 0, "First"), 15.0);
+        assert_eq!(silent, plain);
+    }
+
+    #[gpui::test]
+    fn the_room_for_a_reason_follows_the_ui_font_size(cx: &mut TestAppContext) {
+        let told = next_top(cx, failed(), 24.0);
+        let plain = next_top(cx, Row::new("first", RowKind::Folder, 0, "First"), 24.0);
+        let scale = Theme::default().with_ui_font_size(24.0).ui_scale();
+        let expected = reason_height(1, scale);
+        assert_eq!((told - plain).round(), expected.round());
     }
 }
