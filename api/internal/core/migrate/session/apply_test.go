@@ -3,15 +3,20 @@ package session
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -454,6 +459,16 @@ func TestRun_InterruptionIsToldFromFailureByTheErrorNotJustTheContext(t *testing
 				cancel()
 				return errors.New("disk exploded")
 			},
+			verify: requireInterrupted,
+		},
+		{
+			name: "an unrelated failure while the context is alive",
+			stop: func(
+				context.Context,
+				context.CancelFunc,
+			) error {
+				return errors.New("disk exploded")
+			},
 			verify: requireFailed,
 		},
 		{
@@ -892,4 +907,61 @@ func TestProgress_CarriesWhatAStepSaysAndNamesTheStretchAfterTheLast(t *testing.
 
 	assert.Equal(t, "a: copied 3 of 9 rows", told.Step.Name)
 	assert.Equal(t, step.Progress{Phase: step.PostOpen, Step: step.ID{Number: 1, Name: "opening your data"}, Index: 1, Total: 1}, s.Progress())
+}
+
+func cancellingStatement(
+	t *testing.T,
+	cancel context.CancelFunc,
+) (
+	statement string,
+) {
+	t.Helper()
+	name := "cancel_here_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	var once sync.Once
+	sqlite.MustRegisterScalarFunction(name, 1, func(
+		_ *sqlite.FunctionContext,
+		args []driver.Value,
+	) (
+		driver.Value,
+		error,
+	) {
+		once.Do(cancel)
+		return args[0], nil
+	})
+	statement = "CREATE TABLE copied AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT " + name +
+		"(i)+1 FROM n) SELECT count(*) FROM n"
+	return statement
+}
+
+func TestRun_AStatementTheQuitCutsShortIsAnInterruption(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	endless := cancellingStatement(t, cancel)
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	b := newBench(t, newStep(1, "a", step.PreOpen, 0, 0))
+	var statement error
+	long := apply.Routines{1: {Apply: func(
+		ctx context.Context,
+		_ step.Env,
+		_ *savepoint.Checkpoints,
+	) (
+		tally.Counts,
+		error,
+	) {
+		_, statement = db.ExecContext(ctx, endless)
+		return nil, statement
+	}}}
+	s := b.begin()
+
+	err = s.RunPreOpen(ctx, long)
+
+	require.NotErrorIs(t, statement, context.Canceled, "SQLite names no context in what it answers")
+	requireInterrupted(t, b, s, err)
+	require.ErrorIs(t, err, statement)
+	require.NoError(t, s.Close())
+	var order []int
+	require.NoError(t, b.begin().RunPreOpen(context.Background(), tracing(&order, 1)))
+	assert.Equal(t, []int{1}, order, "the next start resumes")
 }

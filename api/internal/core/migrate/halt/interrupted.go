@@ -1,13 +1,10 @@
 package halt
 
-import (
-	"context"
-	"errors"
-)
+import "context"
 
 func Interrupted(
 	ctx context.Context,
 	err error,
 ) bool {
-	return err != nil && ctx.Err() != nil && errors.Is(err, ctx.Err())
+	return err != nil && ctx.Err() != nil
 }
