@@ -1,4 +1,4 @@
-WORKING 265089c468 pushed: A+B done (check-standards clean). Now C (failure reason on a repository's top folder)
+WORKING 02:43 note: taking B out, checking preview for A
 2026-12-25 02:44 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
