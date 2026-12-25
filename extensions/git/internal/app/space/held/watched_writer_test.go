@@ -156,8 +156,10 @@ func (tc writeCase) run(t *testing.T) {
 	err := tc.write(folders, source)
 
 	listed, listErr := folders.List("s1")
-	reread := listErr == nil && len(listed) > 0
-	if err != nil || !reread || moved != tc.moves {
+	failed := err != nil || listErr != nil
+	dropped := len(listed) > 0
+	wrong := !dropped || moved != tc.moves
+	if failed || wrong {
 		t.Fatalf("listed %d, moved %d: %v %v", len(listed), moved, err, listErr)
 	}
 }
