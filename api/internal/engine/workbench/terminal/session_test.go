@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -553,7 +554,7 @@ func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
 
 	_, shellErr := engine.Create(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
 	_, commandErr := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/true"}, os.Environ(), nil,
+		context.Background(), spaceFixtureID, t.TempDir(), []string{trueProgram(t)}, os.Environ(), nil,
 	)
 
 	require.ErrorIs(t, shellErr, terminal.ErrShuttingDown)
@@ -1225,9 +1226,16 @@ func TestEngine_ASessionIsStoredAsSoonAsItIsCreated(t *testing.T) {
 	assert.False(t, row.LastActiveAt.IsZero())
 }
 
+func trueProgram(t *testing.T) string {
+	t.Helper()
+	path, err := exec.LookPath("true")
+	require.NoError(t, err)
+	return path
+}
+
 func TestEngine_AShellThatEndsAtOnceLeavesNoStoredSession(t *testing.T) {
 	r := newRig(t)
-	t.Setenv("SHELL", "/bin/true")
+	t.Setenv("SHELL", trueProgram(t))
 	var listedAtFirstWrite []string
 	var once sync.Once
 	r.rows.saving = func() {

@@ -21,6 +21,7 @@ type RepoFixture struct {
 	Folders int    `yaml:"folders"`
 	Files   int    `yaml:"files"`
 	Changed int    `yaml:"changed"`
+	Linked  bool   `yaml:"linked"`
 }
 
 func (r *RepoFixture) Validate() error {

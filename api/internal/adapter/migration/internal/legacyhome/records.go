@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 
 	gormdb "gorm.io/gorm"
 
@@ -33,11 +32,7 @@ func (r *records) Projects(
 	projects []legacy.Project,
 	err error,
 ) {
-	projects, err = readRows[legacy.Project](ctx, r.view, legacy.Project{}.TableName(), "projects")
-	for i := range projects {
-		projects[i].Path = linksResolved(projects[i].Path)
-	}
-	return projects, err
+	return readRows[legacy.Project](ctx, r.view, legacy.Project{}.TableName(), "projects")
 }
 
 func (r *records) Repos(
@@ -46,22 +41,7 @@ func (r *records) Repos(
 	repos []legacy.Repository,
 	err error,
 ) {
-	repos, err = readRows[legacy.Repository](ctx, r.view, legacy.Repository{}.TableName(), "repositories")
-	for i := range repos {
-		repos[i].Path = linksResolved(repos[i].Path)
-	}
-	return repos, err
-}
-
-func linksResolved(
-	path string,
-) string {
-	resolved, err := filepath.EvalSymlinks(path)
-	unlinked := err != nil || resolved == filepath.Clean(path)
-	if unlinked {
-		return path
-	}
-	return resolved
+	return readRows[legacy.Repository](ctx, r.view, legacy.Repository{}.TableName(), "repositories")
 }
 
 func (r *records) Workspaces(

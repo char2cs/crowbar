@@ -25,4 +25,5 @@ type Config struct {
 	DiskFull  volume.Mounter
 	SlowFS    volume.Mounter
 	Launch    desk.Launcher
+	WarmCache bool
 }
