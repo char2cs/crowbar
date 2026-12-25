@@ -170,3 +170,10 @@ SECOND JOB, first numbers due 02:05 UTC (taken over from FC): on GitHub's Mac ru
 a. Measure one engine start on Linux limited to 3 cores with 4 shards beside it (taskset or a cgroup, not a busy loop): split of the time (process start, stores, unpacking and COMPILING the bundled git extension, listen, ready). What is the harness deadline?
 b. Is the compiled extension cached, where, and does each flow's new home compile it again? In the product: the first start of a person's app on a slow Mac: how long until ready, and does the shell wait or give up (which deadline)?
 c. Propose the cure from the numbers: e.g. one compile cache shared by the engines of a run through an option the product already has; fewer shards on 3 cores. A longer deadline only if the numbers show that nothing is wasted. Propose first, two lines, before writing.
+
+Lead note (01:52 UTC): excellent, both read. UF-HST-02: accepted, closed by elimination (port), not seen live; I say it that way. YES to proposal c, due 02:15 UTC, from claude/ext-join (d759f68376):
+- One warm engine per run (per shard is fine if sharing across processes would need a lock), its cache/wasm put into every new flow home before the engine starts. Hard links if both are on one file system and entries are only added or replaced by rename (check that; an engine must never write into a shared file), else copy. Say what it adds in disk and time.
+- At least one flow keeps a really cold first start (new home, empty cache), and it stays in the PR suite: name it. Migration, kill-at-every-write and extension install/upgrade flows keep the home they need; say which you left out.
+- No product change, no longer deadline, worker count unchanged. A cache of another build must never be used (same engine binary and extension only).
+- Report: flows-pr on 3 cores with 4 shards before/after: longest time to ready, total time.
+Then 60x UF-HST-02 with the new port choice, in the same load. Line 1 with the hash.
