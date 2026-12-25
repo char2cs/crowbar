@@ -18,46 +18,61 @@ const FILE_GONE: &str = "This thread is no longer here. Any unsaved text of this
 
 const LINE_SELECTOR: &str = "gone-pane-line";
 
-type IsGone = Rc<dyn Fn(&str) -> bool>;
+type Panes = BTreeMap<PaneId, (String, &'static str)>;
 
-type Restored = BTreeMap<PaneId, (String, &'static str)>;
+type Known = BTreeMap<String, Option<String>>;
 
 pub(crate) struct GoneView {
-    is_gone: IsGone,
-    restored: RefCell<Restored>,
+    data: Option<Rc<store::Store>>,
+    panes: RefCell<Panes>,
+    known: RefCell<Known>,
 }
 
 impl GoneView {
     fn new(
-        is_gone: IsGone,
+        data: Option<Rc<store::Store>>,
         layout: &Layout,
     ) -> Self {
-        Self {
-            is_gone,
-            restored: RefCell::new(restored_in(layout)),
-        }
+        let panes = panes_in(layout);
+        let restored = panes.values().map(|(chat, _)| (chat.clone(), None));
+        let view = Self {
+            data,
+            known: RefCell::new(restored.collect()),
+            panes: RefCell::new(panes),
+        };
+        view.note_listed();
+        view
     }
 
     pub(crate) fn of_store(
         data: &Rc<store::Store>,
         layout: &Layout,
     ) -> Self {
-        let reading = Rc::clone(data);
-        Self::new(Rc::new(move |chat| reading.is_gone_chat(chat)), layout)
+        Self::new(Some(Rc::clone(data)), layout)
     }
 
     pub(super) fn unwatched() -> Self {
-        Self::new(Rc::new(|_| false), &Layout::default())
+        Self::new(None, &Layout::default())
     }
 
     pub(super) fn follow(
         &self,
         layout: &Layout,
     ) {
-        self.restored.borrow_mut().retain(|pane, (chat, _)| {
-            let held = layout.pane(pane);
-            held.and_then(|held| held.params.get(THREAD_ID)) == Some(chat.as_str())
-        });
+        *self.panes.borrow_mut() = panes_in(layout);
+        self.note_listed();
+    }
+
+    pub(super) fn note_listed(&self) {
+        let Some(data) = &self.data else {
+            return;
+        };
+        let mut known = self.known.borrow_mut();
+        let panes = self.panes.borrow();
+        let listed = panes
+            .values()
+            .filter_map(|(chat, _)| Some((chat.clone(), Some(data.listed_space(chat)?))));
+        known.extend(listed);
     }
 
     pub(crate) fn sentence(
@@ -65,10 +80,13 @@ impl GoneView {
         pane: &PaneId,
         editors: &EditorPanes,
     ) -> Option<&'static str> {
-        let restored = self.restored.borrow();
-        let (chat, sentence) = restored.get(pane)?;
+        let panes = self.panes.borrow();
+        let (chat, sentence) = panes.get(pane)?;
+        let known = self.known.borrow();
+        let space = known.get(chat)?;
         let loaded = *sentence == FILE_GONE && !editors.never_read(pane);
-        (!loaded && (self.is_gone)(chat)).then_some(*sentence)
+        let gone = self.data.as_ref()?.is_gone_chat(chat, space.as_deref());
+        (!loaded && gone).then_some(*sentence)
     }
 }
 
@@ -99,7 +117,7 @@ pub(super) fn notice(
         .into_any_element()
 }
 
-fn restored_in(layout: &Layout) -> Restored {
+fn panes_in(layout: &Layout) -> Panes {
     let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
     panes
         .filter_map(|pane| {

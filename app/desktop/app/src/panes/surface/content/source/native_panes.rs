@@ -73,6 +73,7 @@ impl NativePanes {
     ) {
         self.editors.data_changed(cx);
         self.terminals.data_changed();
+        self.gone.note_listed();
     }
 
     pub(crate) fn terminals(&self) -> &TerminalPanes {
