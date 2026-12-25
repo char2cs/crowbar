@@ -111,14 +111,19 @@ func (s *Service) holderAt(
 	if samePath(path, repo) {
 		return checkout.Holder{Kind: checkout.HeldByHome, Path: path}, nil
 	}
-	owned, err := s.owned()
+	owned, err := s.owned.Created()
 	if err != nil {
 		return checkout.Holder{}, fmt.Errorf("worktree: owned worktrees: %w", err)
 	}
 	if slices.ContainsFunc(owned, func(created string) bool { return samePath(created, path) }) {
 		return checkout.Holder{Kind: checkout.HeldByManaged, Path: path}, nil
 	}
-	return checkout.Holder{Kind: checkout.HeldByExternal, Path: path}, nil
+	spelled, err := s.Spelled(repo, s.spaceRoot(), path)
+	if err != nil {
+		s.warn("judge holder "+path+"; naming it as git does", err)
+		spelled = path
+	}
+	return checkout.Holder{Kind: checkout.HeldByExternal, Path: spelled}, nil
 }
 
 const headRev = "HEAD"

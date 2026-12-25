@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/space/held"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
@@ -31,6 +32,13 @@ type Core struct {
 	Diff      diff.Reader
 	Search    *search.Reader
 	Sides     *side.Reader
+	Listings  *held.Folders
+}
+
+func (c Core) Forget() {
+	c.Listings.Release()
+	c.Worktrees.Forget()
+	c.removals.Forget()
 }
 
 func (c Core) ToolCheck(sink toolcheck.StatusSink) toolcheck.Checker {
@@ -47,8 +55,10 @@ func NewCore(
 	roots := wiregit.NewRoots(calls.Current, space.NewRoots(p.Spaces))
 	removable := wiregit.NewRoots(calls.Current, space.NewOwnedRoots(space.NewRoots(p.Spaces), p.FolderReader))
 	checkouts := wiregit.NewWorktree(runner)
-	owned := wiregit.NewOwnership(calls.Current, space.NewOwnedWorktrees(p.FolderReader))
+	listings := held.New(p.FolderReader)
+	owned := wiregit.NewOwnership(calls.Current, space.NewOwnedWorktrees(p.FolderReader, listings))
 	return Core{
+		Listings:  listings,
 		runner:    runner,
 		removable: removable,
 		removals:  worktree.New(checkouts, p.Logger, removable, owned, files),

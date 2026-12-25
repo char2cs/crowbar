@@ -4,5 +4,7 @@ pub(in super::super) mod projects_load;
 mod projects_loss;
 #[cfg(feature = "fake")]
 mod projects_seed;
+#[cfg(feature = "fake")]
+mod projects_unlist;
 mod selection;
 mod workspace_listing;

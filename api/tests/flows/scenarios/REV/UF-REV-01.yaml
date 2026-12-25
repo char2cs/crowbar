@@ -4,7 +4,7 @@ variants: [steady, ext-off, ext-on-after-off, ext-crash]
 given:
   - provider: claude-echo
   - space: main
-  - repo: {name: app, commits: 2}
+  - repo: {name: app, commits: 2, linked: true}
 when:
   - id: space
     post:

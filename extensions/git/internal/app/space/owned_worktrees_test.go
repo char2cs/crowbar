@@ -29,7 +29,7 @@ type ownedWorktreesCase struct {
 }
 
 func (tc ownedWorktreesCase) run(t *testing.T) {
-	got, err := space.NewOwnedWorktrees(tc.source).Worktrees("s1")
+	got, err := space.NewOwnedWorktrees(tc.source, tc.source).Worktrees("s1")
 	if !errors.Is(err, tc.wantErr) || !slices.Equal(got, tc.want) {
 		t.Fatalf("paths = %v, err = %v", got, err)
 	}
@@ -62,5 +62,19 @@ func TestOwnedWorktreesAreThePathsOfTheWorktreeFolders(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestStoredWorktreesAreThoseOfTheRepositoryAskedFor(t *testing.T) {
+	source := listedFolders{folders: []spec.Folder{
+		folderAt("repo:/r/wt:/w", "/w"),
+		folderAt("repo:/other/wt:/o", "/o"),
+		folderAt("repo:/r", "/r"),
+	}}
+
+	got, err := space.NewOwnedWorktrees(source, source).Stored("s1", "/r/")
+
+	if err != nil || !slices.Equal(got, []string{"/w"}) {
+		t.Fatalf("paths = %v, err = %v", got, err)
 	}
 }

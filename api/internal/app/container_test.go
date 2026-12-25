@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -62,6 +63,15 @@ func (osFiles) Exists(
 ) {
 	_, err := os.Stat(path)
 	return err == nil, nil
+}
+
+func (osFiles) Resolve(
+	path string,
+) (
+	resolved string,
+	err error,
+) {
+	return filepath.EvalSymlinks(path)
 }
 
 func (osFiles) Stat(

@@ -5,4 +5,11 @@ type Worktrees interface {
 		paths []string,
 		err error,
 	)
+	Stored(
+		spaceID string,
+		repo string,
+	) (
+		paths []string,
+		err error,
+	)
 }

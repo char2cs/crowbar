@@ -90,3 +90,14 @@ func (w *World) AddExisting(
 func (w *World) ProtectedBranches(_ string) []string {
 	return w.Protected
 }
+
+func (w *World) Spelled(
+	_ string,
+	_ string,
+	path string,
+) (
+	spelled string,
+	err error,
+) {
+	return path, nil
+}

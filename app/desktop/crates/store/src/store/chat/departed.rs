@@ -1,5 +1,6 @@
 use crate::Store;
 use crate::model::live::DraftThread;
+use crate::model::live::State;
 use crate::model::sidebar::reads::sync_on;
 use sidebar::ScopeSync;
 
@@ -18,18 +19,26 @@ impl Store {
     }
 
     #[must_use]
+    pub fn listed_space(
+        &self,
+        chat: &str,
+    ) -> Option<String> {
+        self.hub.read(|state| {
+            let mut hosts = state.hosts.iter();
+            hosts.find_map(|slot| Some(slot.store.threads.get(chat)?.space_id.clone()))
+        })
+    }
+
+    #[must_use]
     pub fn is_gone_chat(
         &self,
         chat: &str,
+        space: Option<&str>,
     ) -> bool {
         if chat.is_empty() || DraftThread::is_draft(chat) {
             return false;
         }
-        self.hub.read(|state| {
-            let mut hosts = state.hosts.iter();
-            let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
-            heard && state.client_of_chat(chat).is_none()
-        })
+        self.hub.read(|state| left(state, (chat, space)))
     }
 
     pub fn take_departed_projects(&self) -> Vec<String> {
@@ -44,6 +53,26 @@ impl Store {
             departed
         })
     }
+}
+
+fn left(
+    state: &State,
+    (chat, space): (&str, Option<&str>),
+) -> bool {
+    if state.client_of_chat(chat).is_some() {
+        return false;
+    }
+    let mut hosts = state.hosts.iter();
+    let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
+    heard && space.is_none_or(|space| lists_space(state, space))
+}
+
+fn lists_space(
+    state: &State,
+    space: &str,
+) -> bool {
+    let mut hosts = state.hosts.iter();
+    hosts.any(|slot| slot.store.spaces.get(space).is_some())
 }
 
 #[cfg(test)]

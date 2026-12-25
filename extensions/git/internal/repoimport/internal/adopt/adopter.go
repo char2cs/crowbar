@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
@@ -27,15 +28,15 @@ func (s *adopter) Add(req locale.Request) (
 	if err != nil {
 		return "", fmt.Errorf("repoimport: space %s: %w", req.Space, err)
 	}
-	top, err := s.topLevel(space, req.Path)
+	top, real, err := s.topLevel(space, req.Path)
+	if err != nil {
+		return "", err
+	}
+	top, stored, found, err := s.existing(space, top, real)
 	if err != nil {
 		return "", err
 	}
 	key = owner.RepoKey(top)
-	stored, found, err := s.lookup.Stored(req.Space, key)
-	if err != nil {
-		return "", err
-	}
 	if found && stored.Spec.ForThread != nil {
 		return key, nil
 	}
@@ -48,27 +49,55 @@ func (s *adopter) Add(req locale.Request) (
 	return key, s.finisher.Finish(space, stored, top)
 }
 
+func (s *adopter) existing(
+	space locale.Space,
+	top string,
+	real string,
+) (
+	held string,
+	stored domainstore.Entry,
+	found bool,
+	err error,
+) {
+	stored, found, err = s.lookup.Stored(space.ID, owner.RepoKey(top))
+	settled := found || real == top
+	if err != nil || settled {
+		return top, stored, found, err
+	}
+	stored, found, err = s.lookup.Stored(space.ID, owner.RepoKey(real))
+	if err != nil || !found {
+		return top, stored, found, err
+	}
+	return real, stored, true, nil
+}
+
 func (s *adopter) topLevel(
 	space locale.Space,
 	path string,
 ) (
 	top string,
+	real string,
 	err error,
 ) {
-	if !owner.Inside(space.Root, path) {
-		return "", reject.RefusedError{Reason: reasonOutsideSpace}
+	real, found, err := s.repos.TopLevel(path)
+	failed := err != nil || !found
+	if failed && !owner.Inside(space.Root, path) {
+		return "", "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
-	top, found, err := s.repos.TopLevel(path)
 	if err != nil {
-		return "", s.unreadable(path, err)
+		return "", "", s.unreadable(path, err)
 	}
 	if !found {
-		return "", reject.RefusedError{Reason: s.refusalOf(path)}
+		return "", "", reject.RefusedError{Reason: s.refusalOf(path)}
+	}
+	top, err = s.repos.Spelled(real, space.Root, real)
+	if err != nil {
+		return "", "", fmt.Errorf("repoimport: judge %s: %w", real, err)
 	}
 	if !owner.Inside(space.Root, top) {
-		return "", reject.RefusedError{Reason: reasonOutsideSpace}
+		return "", "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
-	return top, nil
+	return top, real, nil
 }
 
 func (s *adopter) refusalOf(path string) string {

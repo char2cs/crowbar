@@ -2,6 +2,7 @@ package legacyhome
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -59,6 +60,27 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	assert.Equal(t, []legacy.Repository{{ID: "r1", ProjectID: "p1", Name: "Repo", Path: "/one/repo"}}, repos)
 	require.Len(t, got, 1)
 	assert.Equal(t, legacy.Workspace{ID: "w1", ProjectID: "p1", Kind: legacy.KindHome}, got[0])
+}
+
+func TestLegacyStoreRecords_KeepsTheSpellingDevelopStored(t *testing.T) {
+	base := t.TempDir()
+	real, link := filepath.Join(base, "real"), filepath.Join(base, "link")
+	require.NoError(t, os.MkdirAll(filepath.Join(real, "repo"), 0o700))
+	require.NoError(t, os.Symlink(real, link))
+	view := openView(t)
+	require.NoError(t, view.Exec("CREATE TABLE projects (id TEXT PRIMARY KEY, path TEXT)").Error)
+	require.NoError(t, view.Exec("INSERT INTO projects VALUES ('p1', ?)", link).Error)
+	require.NoError(t, view.Exec("CREATE TABLE repositories (id TEXT PRIMARY KEY, path TEXT)").Error)
+	require.NoError(t, view.Exec("INSERT INTO repositories VALUES ('r1', ?)", filepath.Join(link, "repo")).Error)
+	records := newRecords(view, openView(t))
+
+	projects, projectErr := records.Projects(context.Background())
+	repos, repoErr := records.Repos(context.Background())
+
+	require.NoError(t, projectErr)
+	require.NoError(t, repoErr)
+	assert.Equal(t, []legacy.Project{{ID: "p1", Path: link}}, projects)
+	assert.Equal(t, []legacy.Repository{{ID: "r1", Path: filepath.Join(link, "repo")}}, repos)
 }
 
 func TestLegacyStoreRecords_AFreshHomeHoldsNothing(t *testing.T) {

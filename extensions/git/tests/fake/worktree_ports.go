@@ -6,16 +6,24 @@ import (
 	"os"
 )
 
-func OwnedWorktrees(paths ...string) func() (
+type Owned []string
+
+func OwnedWorktrees(paths ...string) Owned {
+	return paths
+}
+
+func (o Owned) Created() (
 	owned []string,
 	err error,
 ) {
-	return func() (
-		owned []string,
-		err error,
-	) {
-		return paths, nil
-	}
+	return o, nil
+}
+
+func (o Owned) Stored(string) (
+	owned []string,
+	err error,
+) {
+	return o, nil
 }
 
 type DiskPaths struct{}

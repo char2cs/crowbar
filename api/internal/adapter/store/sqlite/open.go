@@ -63,6 +63,7 @@ func openWithMaxConns(
 		return nil, fmt.Errorf("sqlite: db: %w", err)
 	}
 	sqlDB.SetMaxOpenConns(maxConns)
+	sqlDB.SetMaxIdleConns(maxConns)
 	if err := db.Exec(pragmaJournal).Error; err != nil {
 		return nil, fmt.Errorf("sqlite: journal_mode: %w", err)
 	}

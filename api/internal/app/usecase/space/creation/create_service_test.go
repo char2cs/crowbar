@@ -1,6 +1,7 @@
 package creation_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io/fs"
@@ -15,10 +16,11 @@ import (
 )
 
 type world struct {
-	spaces  []domainspace.Space
-	statErr error
-	stats   []string
-	creates int
+	spaces     []domainspace.Space
+	resolveErr error
+	resolves   []string
+	links      map[string]string
+	creates    int
 }
 
 func (w *world) Create(
@@ -39,14 +41,14 @@ func (w *world) Create(
 	return created, nil
 }
 
-func (w *world) Stat(
-	name string,
+func (w *world) Resolve(
+	path string,
 ) (
-	fs.FileInfo,
-	error,
+	resolved string,
+	err error,
 ) {
-	w.stats = append(w.stats, name)
-	return nil, w.statErr
+	w.resolves = append(w.resolves, path)
+	return cmp.Or(w.links[path], path), w.resolveErr
 }
 
 func (w *world) indexOf(
@@ -78,7 +80,18 @@ func TestCreateSavesTheTrimmedSpaceRecord(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Work", created.Name)
 	assert.Equal(t, "/work", created.Root)
-	assert.Equal(t, []string{"/work"}, w.stats)
+	assert.Equal(t, []string{"/work"}, w.resolves)
+}
+
+func TestCreateStoresTheRootWithItsLinksResolved(t *testing.T) {
+	t.Parallel()
+
+	w := &world{links: map[string]string{"/home/me/code": "/disk/code"}}
+
+	created, err := creation.New(w, w).Create(context.Background(), "s1", "Work", "/home/me/code")
+
+	require.NoError(t, err)
+	assert.Equal(t, "/disk/code", created.Root)
 }
 
 func TestCreateRepeatReturnsTheFirstResult(t *testing.T) {
@@ -114,7 +127,7 @@ func TestCreateRefusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			w := &world{statErr: tc.statErr}
+			w := &world{resolveErr: tc.statErr}
 
 			_, err := creation.New(w, w).Create(context.Background(), "s1", tc.input[0], tc.input[1])
 
