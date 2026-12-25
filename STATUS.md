@@ -1,9 +1,13 @@
-WORKING ac743bde33: flows-pr x2 PASS, migration -race PASS; 2h endurance ends about 03:42 UTC
-2026-12-25 03:35 UTC
+FINISHED ac743bde3379b6c5483fdfac2ba65de740941516
+2026-12-25 03:41 UTC
 ## ac743bde3379b6c5483fdfac2ba65de740941516
 - flows-pr: PASS (01:18:41-01:27:52) and PASS (01:27:52-01:35:08), nothing beside them.
 - migration corpus -race: PASS (01:35:08-01:39:10).
-- 2h endurance: running since 01:39:10, ends about 03:42.
+- 2h endurance (01:39:10-03:40:23): 0 failed operations, 0 errors, 0 restarts, 0 dead letters, 0 expired leases. The harness reports TWO missed bars, so the test is red:
+  - RSS median grew 2,648 KiB in hour 2, allowed 1,024 (written down, not investigated).
+  - goroutines 158..172 around median 168, allowed +/-5%: the only samples under 160 are the two taken at 7,201 s, after the load had stopped.
+  - thread 54,047; terminal 54,048; tree 54,048; git 54,047; reconnect 54,047. Engine log: 108,128 INFO, 1 WARN (codex catalogue refresh at boot), 0 ERROR.
+  - RSS medians per 10 min, KiB: 117290 118664 119642 120290 122244 121838 122794 123278 123412 123610 123966 126012; final two samples 140516. Hour 2 first quarter 123,112, last quarter 125,760.
 
 ## bf090de7ce12d910efe88312f88ed7761e82598b
 - migration corpus -race: PASS (00:57:50-01:02:35).
