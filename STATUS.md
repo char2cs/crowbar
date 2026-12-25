@@ -1,5 +1,5 @@
-FINISHED points 2 and 3: HARNESS, no product fault found, nothing to fix. The click fell on the crash panel, which was up and invisible; panes do come back online. (Next: the 20-line terminal count.)
-2026-12-25T00:07:11Z
+FINISHED typing count 20 sent / 20 complete with Enter; points 2 and 3 HARNESS (below). Both edge cases exist on develop too. Waiting for COMMIT.
+2026-12-25T00:09:18Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
@@ -106,3 +106,9 @@ Two threads (alpha, beta), a terminal in each, each typed command appends a word
 ## Points 2 and 3, d594068fa3 (00:08 UTC)
 2. PROVEN order in one run's log: status CrashLoop, "crash panel up", harness click, "crash panel down". The panel covers the whole window with occlude() (daemon/backend/notice/crash_panel.rs:171-182, drawn at shell_view/pips/window/pip_layers.rs:96) and fades in on the app clock, which the harness does not advance by itself, so it swallows clicks while it cannot be seen. It only exists because the status is CrashLoop, which needs the supervisor to have given up (daemon/backend/status/backend_status.rs:18-19): in the harness it gives up at launch because it does not own the daemon. In a real install one kill -9 gives Recovering, then Disconnected (lines 20-23), no panel. A person sees the panel only after the backend exited 4 times, and then it is visible and meant to block. It goes away once the local link is live again (shell_view/drive/events/stream/backend.rs:78-80).
 3. Not dead. After kill -9 and restart the panes showed "offline" and then left it within 20 s, shell and pane surfaces (both required in turn). The relay reads the socket path anew on every connection (app/crates/transport/src/transport/local.rs:46-52); the path is published once at launch (desktop/app/src/daemon/daemon_link/state/link_state.rs:41) and the new engine uses the same path, so nothing cached at launch keeps them dead. NOT explained: in my earlier CMP-03 run they stayed offline for 60 s; I have not reproduced it.
+
+## Typed at once, 20 fresh terminals (d594068fa3, 00:09 UTC)
+20 lines sent (93 characters each, typed the moment the terminal was opened), 20 arrived complete with their Enter at a raw `cat` pty.
+- In flight when the socket drops: lost. send_messages takes the message from the queue, then sends it (ptysession/src/daemon/stream.rs:86-88); a failed send does not put it back, and a send that succeeds into a socket that is already dead is not noticed (no acknowledgement). Only that one message; later ones wait in the queue for the next connection. Read, not measured.
+- The key that asks for the reconnect: used up on purpose (stream/recovery.rs:46-51 next_input), after "terminal disconnected ... press a key to reconnect". Only the first input; what follows is queued.
+- develop (9b61273c3) has both: app/desktop/crates/ptysession/src/stream.rs:85 and stream/recovery.rs:43. Not changed.
