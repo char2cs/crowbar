@@ -74,7 +74,7 @@ fn follow_quit(
 ) {
     let terminations = link.terminations();
     quitting::stop_on_quit(cx, move || link.shutdown());
-    quitting::quit_when_asked(cx, terminations, |cx| cx.quit());
+    quitting::quit_when_asked(cx, terminations, app_menu::quit_on_signal);
 }
 
 #[cfg(feature = "automation")]

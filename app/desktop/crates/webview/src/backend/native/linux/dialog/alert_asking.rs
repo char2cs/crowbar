@@ -1,6 +1,6 @@
 use gtk::glib::{self, prelude::ObjectExt as _};
 use gtk::prelude::{
-    DialogExt as _, DialogExtManual as _, GtkWindowExt as _, MessageDialogExt as _,
+    Cast as _, DialogExt as _, DialogExtManual as _, GtkWindowExt as _, MessageDialogExt as _,
     StyleContextExt as _, WidgetExt as _,
 };
 
@@ -30,6 +30,28 @@ impl AlertAsking for GtkPlatform {
             glib::MainContext::default().spawn_local(ask(request, top, answer));
         })
     }
+
+    fn dismiss_alerts(
+        &self,
+        _parent: ParentWindow,
+    ) -> Result<()> {
+        Ok(())
+    }
+
+    fn raise_alert(
+        &self,
+        _parent: ParentWindow,
+    ) -> Result<()> {
+        self.post(|_| present_open_dialogs())
+    }
+}
+
+fn present_open_dialogs() {
+    let windows = gtk::Window::list_toplevels().into_iter();
+    let dialogs = windows.filter_map(|window| window.downcast::<gtk::MessageDialog>().ok());
+    dialogs
+        .filter(gtk::prelude::WidgetExt::is_visible)
+        .for_each(|dialog| dialog.present());
 }
 
 async fn ask(
