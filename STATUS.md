@@ -1,5 +1,5 @@
-WORKING linked-TMPDIR run: 41 red (40 Not inside this Space + UF-PRV-12); now PRV-12 alone and the engine start time split
-2026-12-25T01:53:42Z
+FINISHED linked-TMPDIR on 5c80d5136a: 41 red = 40 Not inside this Space + UF-PRV-12 (flaky 2/13 linked); start time split and 2 proposals below
+2026-12-25T01:56:49Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -287,3 +287,17 @@ index 7853c857b9..46e7e4c169 100644
 - flows-pr, TMPDIR = symlink to a real directory: 110 passed, **41 failed**, 5 skipped.
 - 40 are "Not inside this Space" (403): UF-TRE-02, UF-TRE-09, UF-TRE-14, UF-TOL-04, UF-TOL-06, UF-GIT-02, UF-GIT-14, UF-GIT-21, UF-GIT-23, UF-REV-01, UF-REV-03, UF-SPC-04, UF-TRE-04, UF-TRE-10, UF-GIT-10, UF-GIT-19, UF-REV-05, UF-REV-07, UF-TRE-01, UF-TRE-03, UF-TRE-08, UF-TRE-15, UF-GIT-03, UF-GIT-15, UF-GIT-17, UF-GIT-20, UF-GIT-22, UF-REV-02, UF-WRK-18, UF-WIN-03, UF-TRE-07, UF-TRE-11, UF-TRE-13, UF-TOL-03, UF-GIT-05, UF-GIT-13, UF-GIT-18, UF-GIT-24, UF-REV-04, UF-REV-06.
 - 1 other: UF-PRV-12 api/steady (step 19 wait for "entity" never came); checking it alone.
+- UF-PRV-12 alone: linked TMPDIR 1 red of 3, then 1 of 10; plain TMPDIR 0 of 13. Same message (step 19). Small sample, cause not established: flaky, possibly path related.
+
+## Engine start time split (LEAD 01:41 B), 01:56, Linux, taskset 3 CPUs (throwaway copy with timers)
+| condition | whole boot | of which unpack + compile + install of the bundled git extension |
+|---|---|---|
+| one engine, quiet | 1.73 s | 1.60 s (93 %) |
+| 4 engines at once + 3 busy loops | 3.6 - 5.0 s | 3.3 - 4.8 s |
+- Deadline: 30 s (api/tests/flows/engine/timeouts.go:6). Not reached here; earlier on 4 CPUs only with ~7 harnesses. The macOS runner itself is not measured.
+- Kept between engines of one run? NO: the compile cache is under each daemon home (internal/engine/extension/runtime/engine.go:44), and every flow has a fresh home.
+- Proposal (not written): the harness gives all engines of one run one shared wazero cache dir (a testhooks-only setting), so the extension is compiled once per run; the 30 s stays.
+
+## Lasting check for linked paths, proposal (two lines, not written)
+One scenario given-item that reaches the Space's repo through a symlink, on three existing cases: UF-GIT-02, UF-TRE-01, UF-REV-01 (git, tree and review guards).
+No new cases, no second pass of the suite. This session does not push; another unit would write it.
