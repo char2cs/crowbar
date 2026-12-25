@@ -1,5 +1,5 @@
 FINISHED 578fd0a51 (later link: red without NG half 2, green with it; UF-PRV-12 40 runs under load, 0 red)
-2026-12-25T02:16Z
+2026-12-25T02:31Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
