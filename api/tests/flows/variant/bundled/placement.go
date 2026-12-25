@@ -3,6 +3,7 @@ package bundled
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
@@ -18,6 +19,7 @@ const (
 	descriptorsDir  = "descriptors"
 	scriptExtension = ".yaml"
 	packageSuffix   = ".crowbar-ext"
+	linkName        = "linked"
 )
 
 type Placement struct {
@@ -117,11 +119,18 @@ func (p *Placement) buildRepo(
 	if err != nil {
 		return fmt.Errorf("place repo: %w", err)
 	}
+	given := repo.Path
+	if spec.Linked {
+		given = filepath.Join(parent, linkName)
+		if err = os.Symlink(repo.Path, given); err != nil {
+			return fmt.Errorf("place repo: link %s: %w", given, err)
+		}
+	}
 	if spec.Name != "" {
-		p.Repos[spec.Name] = repo.Path
+		p.Repos[spec.Name] = given
 	}
 	if p.Repo == "" {
-		p.Repo = repo.Path
+		p.Repo = given
 	}
 	return nil
 }
