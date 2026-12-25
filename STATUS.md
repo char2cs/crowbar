@@ -1,4 +1,4 @@
-FINISHED d6c8fc9d5d (02:43 note: B out, A kept, preview answered. C: two silent failures can reach a repository's top folder; findings below, not fixed, needs your call)
+WORKING 02:51 note: gone-thread draft must compare with disk when the thread returns, unknown base never written blind, one document per file
 2026-12-25 02:52 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
