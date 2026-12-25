@@ -100,3 +100,6 @@ A Space opened through a symlink refused its own repositories; NG's first half i
 1. One flows-app run with TMPDIR (so homes and Spaces) under a symlink to a real directory. List every red case with its message; run each red one again with a plain TMPDIR, so we know which are caused by the link.
 2. One plain flows-app run on the same commit, not at the same time.
 Change nothing in the product; harness faults you may fix on claude/ext-af. Line 1 with the numbers.
+
+Lead note (03:01 UTC): nothing to run yet, the final commit comes about 03:45 UTC (small desktop fixes are still coming in).
+New: stay in the foreground and look for lead notes until 08:00 UTC (not 04:00). If you cannot stay that long, say so at line 1 with the time you end.
