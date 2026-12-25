@@ -154,3 +154,9 @@ FC's flows-pr (4 shards) had ONE red of 151: UF-HST-02 api/steady: "start engine
 3. Suspects, prove or exclude each with the log line: a TCP port picked by the test and taken by another engine before it listens; the socket or lock of the previous engine in the same home not released yet when the scenario restarts it; a signal or cancelled context during the start that now ends with exit 1; the start deadline under load; the bundled git extension's unpacking.
 4. If it is the harness: fix it there, without retry, timer or longer deadline as the cure. If it is the product: tell me at once with file and line, fix with a red test first.
 Line 1: what the engine said, and how often of how many on both commits.
+
+Lead note (01:36 UTC): 8326d513fc read, joined. 0 red of 60 means the cause is inferred, not shown. Before I close it, due 01:55 UTC:
+1. Force it: hold the chosen port with another listener, start the engine the way UF-HST-02 does, and paste what the engine prints and its exit code. Is it word for word FC's symptom (exited before it was ready, exit status 1)? Also force the other suspects once each and paste the line: the home's lock still held by a stopping engine; the socket path still there; a context cancelled during the start. If two of them give the same symptom, say which one FC's run can have been, from its timing or log.
+2. Which start of the PRODUCT can meet the same thing: the user's network port (LAN/phone access) taken by another program at start. Does the whole engine refuse to start then, or only the network listener, and what does the person see? What does develop do? Report only, with file and line.
+3. UF-HST-02 and the other tls/hosts scenarios 60 times with your fix under the same load, on claude/ext-join.
+Skip the bf090de7ce run. Line 1: proven or still inferred.
