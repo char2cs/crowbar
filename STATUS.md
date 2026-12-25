@@ -1,5 +1,5 @@
-WORKING 979252c1a6 pushed (03:11 FIRST: failed thread lists its folder; tests, rules, check-standards clean; not yet seen in the app). Now a-c
-2026-12-25 03:21 UTC
+WORKING 09715937b5 pushed: a-d done (crowbar 1075, sidebarview 616, store 629, ignored GUI 9, clippy, rules 0, check-standards clean). Now the failed thread in the app
+2026-12-25 03:36 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -149,3 +149,7 @@ GUI tests ran before the last ext-join merge; fmt, clippy, rules and the unit te
 2. Panes on one file of a gone thread join by the kept key and share one document; the preview lookup is as before. Red without. The test needed two panes told apart by an extra param, because the layout refuses two identical panes; a host file already joined. Pop-out: not separately tested (same editors object).
 3. The existing line for a file gone on disk is a passing toast, "<name> is gone from disk / Saving will create it again." (shell/.../disk/disk_events.rs tell_gone). Its second sentence is wrong for a gone thread, so it does not fit; no other line found.
 The worker restarted once during check-standards; rerun, clean.
+
+03:37 note, 03:11 points:
+- FIRST, 979252c1a6: a failed thread lists its folder unless that folder itself failed or is being made; a folder never made reads as "moved or deleted" instead of "Folder is empty" (derived from the folder, no new state). Only the file-tree ask and the Files phase use this lookup (folder_setup); Changes, search, "+ File", terminal and pages do not call it. Two older test fixtures called a failed thread with no folder "not there"; they now say the folder failed.
+- a-d, 09715937b5: the compare state is kept per file in the editor, not per pane. A missing-file answer ends it (ordinary deleted file: Ctrl+S creates it); any other failed read makes it due again (next change or save); the empty test is gone. Gone pane + live pane on one host file: the live pane is told the file moved, with the gone pane open and closed, and saves normally when unchanged.
