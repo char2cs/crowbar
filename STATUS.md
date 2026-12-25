@@ -1,4 +1,4 @@
-WORKING points 1 and 2 pushed (686e3424c); reading point 3 (Review tab dark edges)
+FINISHED 686e3424c (waiting for COMMIT)
 2026-12-25 00:30 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
@@ -77,3 +77,9 @@ Checks: sidebarview 612 and app 1048 tests, clippy -D warnings and rule check on
 
 ## Web round on d594068fa3 (stopped at 00:19 on the lead's note; WB runs it too)
 Passed: panes tsc, eslint, prettier, lint:baselines, knip, lint:doctor, build, bundle budget (boot 568,265 of 570,000; the note expected 568,166); extensions/git/ui tsc, eslint+prettier, knip, 843 tests, build. NOT finished: panes coverage (stopped, no result).
+
+## 00:15 note
+1. Pushed 686e3424c: a switcher segment clips and ellipsizes its label inside itself (segments stay equal, so at 24 in a 300 px sidebar "Changes" is cut rather than the pill widening). Test added in tabs.rs; it was not seen failing before the change.
+2. Pushed 81fb94716: Review tab labels are one line, cut with an ellipsis inside the pill, pill and badge heights follow the scale, the row may wrap. No test (jsdom cannot measure it). It is extension UI, not the page SDK, so no ui-lock. git ui build, tsc, lint, knip, segmented-tabs tests pass.
+3. The dark edges are the IDE tab's focus ring: ideshell pane_strip draws it on the active tab when the input mode is "keyboard" (ringed = mode.rings() && active), as a shadow outside the 30 px tab, and the strip's overflow clip cuts its top and bottom. Not changed; not compared with develop in the running app, and whether a mouse click leaves the mode on keyboard is not checked.
+Other pills and segmented controls: not swept beyond these two. clippy and control::tabs tests of ui pass; no full gates, not seen on screen.
