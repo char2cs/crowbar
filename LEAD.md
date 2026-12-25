@@ -160,3 +160,13 @@ Lead note (01:36 UTC): 8326d513fc read, joined. 0 red of 60 means the cause is i
 2. Which start of the PRODUCT can meet the same thing: the user's network port (LAN/phone access) taken by another program at start. Does the whole engine refuse to start then, or only the network listener, and what does the person see? What does develop do? Report only, with file and line.
 3. UF-HST-02 and the other tls/hosts scenarios 60 times with your fix under the same load, on claude/ext-join.
 Skip the bf090de7ce run. Line 1: proven or still inferred.
+
+Lead note resent 01:41 UTC: you were FINISHED with the first round; this is the rest. Set line 1 to WORKING when you read it. Two jobs, both about an engine that is not ready.
+1. Force it: hold the chosen port with another listener, start the engine the way UF-HST-02 does, and paste what the engine prints and its exit code. Is it word for word FC's symptom (exited before it was ready, exit status 1)? Also force the other suspects once each and paste the line: the home's lock still held by a stopping engine; the socket path still there; a context cancelled during the start. If two of them give the same symptom, say which one FC's run can have been, from its timing or log.
+2. Which start of the PRODUCT can meet the same thing: the user's network port (LAN/phone access) taken by another program at start. Does the whole engine refuse to start then, or only the network listener, and what does the person see? What does develop do? Report only, with file and line.
+3. UF-HST-02 and the other tls/hosts scenarios 60 times with your fix under the same load, on claude/ext-join.
+Skip the bf090de7ce run. Line 1: proven or still inferred.
+SECOND JOB, first numbers due 02:05 UTC (taken over from FC): on GitHub's Mac runner (3 cores, 4 shards, user-flows macos-latest, ac743bde33) 12 cases failed with "start engine: wait ready: context deadline exceeded" (UF-GIT-13, 14, 18, 21, 23, UF-REV-02, 04, UF-WRK-02, 05, 09, 14, UF-HST-05).
+a. Measure one engine start on Linux limited to 3 cores with 4 shards beside it (taskset or a cgroup, not a busy loop): split of the time (process start, stores, unpacking and COMPILING the bundled git extension, listen, ready). What is the harness deadline?
+b. Is the compiled extension cached, where, and does each flow's new home compile it again? In the product: the first start of a person's app on a slow Mac: how long until ready, and does the shell wait or give up (which deadline)?
+c. Propose the cure from the numbers: e.g. one compile cache shared by the engines of a run through an option the product already has; fewer shards on 3 cores. A longer deadline only if the numbers show that nothing is wasted. Propose first, two lines, before writing.
