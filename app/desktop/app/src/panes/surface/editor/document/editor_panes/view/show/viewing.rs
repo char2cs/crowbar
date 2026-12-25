@@ -1,4 +1,4 @@
-use editorview::{DiskTake, Document};
+use editorview::{DiskTake, Document, PageEdit};
 use gpui::{App, Entity, Window};
 use panehost::PaneKind;
 use protocol::{DocumentPath, PaneId, ShellFrame};
@@ -96,6 +96,11 @@ impl EditorPanes {
         let Some(document) = self.document_of(pane, cx) else {
             return DiskTake::Kept;
         };
+        let edit = PageEdit {
+            page: pane.as_str(),
+            text: edit.0,
+            revision: edit.1,
+        };
         document.update(cx, |document, cx| document.take_page_edit(edit, cx))
     }
 
@@ -108,7 +113,7 @@ impl EditorPanes {
         let followed = panes.get(pane)?;
         let read = |document: &Entity<Document>| {
             let document = document.read(cx);
-            (document.text(cx), document.disk_revision())
+            (document.text(cx), document.revision(cx))
         };
         match self.view_of(followed) {
             PaneView::Source => None,
@@ -397,6 +402,49 @@ mod tests {
             let (panes, _heard) = panes_over(&documents);
             panes.follow(&layout_with(state.clone()), None);
             assert_eq!(panes.show(&pane, view), expected, "{state} to {view:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn an_edit_in_one_rich_page_reaches_the_other_and_is_never_replaced_unsaid(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(README, TITLE);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&two_panes_on(README), None);
+        landed(&panes, &heard);
+        landed(&panes, &heard);
+        let [a, b] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        for pane in [&a, &b] {
+            window.update(|window, cx| panes.prepare(pane, window, cx));
+        }
+        for text in ["# One\n", "# One two\n"] {
+            let took =
+                window.update(|window, cx| panes.take_page_text((&a, (text, 0)), window, cx));
+            assert_eq!(took, DiskTake::Kept, "a's own words");
+        }
+        assert_eq!(
+            panes.previews_of(&a),
+            std::slice::from_ref(&b),
+            "b is sent them"
+        );
+        let (text, seen) = window.read(|cx| panes.page_text(&b, cx)).expect("b's text");
+        assert_eq!(text, "# One two\n");
+        let cases = [
+            ("# One two three\n", seen, DiskTake::Kept),
+            ("# One three\n", 0, DiskTake::Crossed),
+        ];
+        for (typed, revision, expected) in cases {
+            let edit = (&b, (typed, revision));
+            let took = window.update(|window, cx| panes.take_page_text(edit, window, cx));
+            assert_eq!(took, expected, "{typed}");
+            window.update(|window, cx| panes.take_page_text((&a, ("# A\n", 9)), window, cx));
         }
     }
 }

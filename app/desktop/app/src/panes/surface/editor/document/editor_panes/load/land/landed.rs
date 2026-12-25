@@ -103,7 +103,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        Opened, PANE, PATH, TEXT, opened, typed_and_kept,
+        Opened, PANE, PATH, TEXT, opened, shown_text, typed_and_kept,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -130,7 +130,7 @@ mod tests {
             ..
         } = opened(&documents, cx);
         let typed = format!("x{TEXT}");
-        assert_eq!(window.read(|cx| view.read(cx).text(cx)), typed);
+        assert_eq!(window.read(|cx| shown_text(view.read(cx), cx)), typed);
         assert!(
             window.read(|cx| view.read(cx).document().read(cx).is_dirty(cx)),
             "restored dirty"

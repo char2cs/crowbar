@@ -50,7 +50,7 @@ impl EditorPanes {
         let panes = self.panes.borrow();
         let shown = panes
             .get(pane)
-            .and_then(|followed| Some((followed, followed.view()?.read(cx).text(cx))));
+            .and_then(|followed| Some((followed, followed.document(cx)?.read(cx).text(cx))));
         let Some((followed, text)) = shown else {
             let nothing = "this pane holds nothing to save";
             return send(&self.requests, save_failed(pane.clone(), &nothing));
@@ -116,7 +116,7 @@ impl EditorPanes {
             (Some(_), true) => Adoption::Stays(took),
             (Some(late), false) => {
                 document.update(cx, |document, cx| document.take_page_text(&late, cx));
-                Adoption::Replaces(took)
+                Adoption::Replaces(DiskTake::Taken)
             },
             (None, _) => Adoption::Replaces(took),
         }
@@ -153,7 +153,7 @@ mod tests {
     use super::*;
     use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in,
+        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in, shown_text,
     };
     use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -273,10 +273,7 @@ mod tests {
         };
         let took = window.update(|_, cx| panes.adopt((both, &saved), cx));
         assert_eq!(took, Adoption::Replaces(DiskTake::Taken));
-        assert_eq!(
-            view.read_with(window, editorview::EditorView::text),
-            "written\n"
-        );
+        assert_eq!(view.read_with(window, shown_text), "written\n");
         assert!(
             !view.read_with(window, |view, cx| view.document().read(cx).is_dirty(cx)),
             "clean"
@@ -285,7 +282,7 @@ mod tests {
         let undo =
             window.update(|_, cx| crate::system::test_support::keys_bound_to("input::Undo", cx));
         window.simulate_keystrokes(&undo);
-        assert_eq!(view.read_with(window, editorview::EditorView::text), TEXT);
+        assert_eq!(view.read_with(window, shown_text), TEXT);
     }
 
     #[test]
@@ -362,23 +359,33 @@ mod tests {
 
     type Views = [gpui::Entity<editorview::EditorView>; 2];
 
-    fn file_and_untitled_shown(
-        cx: &mut TestAppContext
-    ) -> (Rc<EditorPanes>, Views, &mut gpui::VisualTestContext) {
+    fn file_and_untitled_shown<'cx>(
+        path: &str,
+        cx: &'cx mut TestAppContext,
+    ) -> (Rc<EditorPanes>, Views, &'cx mut gpui::VisualTestContext) {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
-        documents.holding(PATH, TEXT);
+        documents.holding(path, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&with_untitled(layout_with(json!({"path": PATH}))), None);
+        panes.follow(&with_untitled(layout_with(json!({"path": path}))), None);
         landed(&panes, &heard);
         let drawn = Rc::clone(&panes);
         let (_root, window) = cx.add_window_view(|_, _| Both(drawn));
         window.run_until_parked();
+        let file = PaneId::new(PANE).unwrap();
+        window.update(|window, cx| panes.prepare(&file, window, cx));
         let views = [PANE, UNTITLED].map(|pane| {
             let panes = panes.panes.borrow();
             panes[&PaneId::new(pane).unwrap()].view().cloned().unwrap()
         });
         (panes, views, window)
+    }
+
+    fn shown_and_saved(
+        view: &editorview::EditorView,
+        cx: &App,
+    ) -> (String, String) {
+        (shown_text(view, cx), view.document().read(cx).saved_text())
     }
 
     #[gpui::test]
@@ -412,16 +419,56 @@ mod tests {
             untitled: &untitled_pane,
         };
         for (holder_typing, expected, (text, saved_text)) in cases {
-            let (panes, [holder, untitled], window) = file_and_untitled_shown(cx);
+            let (panes, [holder, untitled], window) = file_and_untitled_shown(PATH, cx);
             typed(&untitled, (window, "late "));
             typed(&holder, (window, holder_typing));
             let adopted = window.update(|_, cx| panes.adopt((both, &saved), cx));
             assert_eq!(adopted, expected);
-            assert_eq!(holder.read_with(window, editorview::EditorView::text), text);
-            assert_eq!(
-                holder.read_with(window, |view, cx| view.document().read(cx).saved_text()),
-                saved_text
-            );
+            let held = holder.read_with(window, shown_and_saved);
+            assert_eq!(held, (text.to_owned(), saved_text.to_owned()));
         }
+    }
+
+    #[gpui::test]
+    fn an_open_markdown_page_is_given_the_text_typed_during_the_save_as(cx: &mut TestAppContext) {
+        const README: &str = "README.md";
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let (holder, untitled_pane) = (PaneId::new(PANE).unwrap(), PaneId::new(UNTITLED).unwrap());
+        let both = SaveAsPanes {
+            holder: &holder,
+            untitled: &untitled_pane,
+        };
+        let saved = SavedFile {
+            path: DocumentPath::new(README).unwrap(),
+            text: "written\n".to_owned(),
+            version: None,
+        };
+        for watch_came_first in [false, true] {
+            let (panes, [_, untitled], window) = file_and_untitled_shown(README, cx);
+            typed(&untitled, (window, "late "));
+            let document = window.update(|_, cx| panes.document_of(&holder, cx));
+            let document = document.expect("the open file");
+            let read = watch_came_first.then_some(saved.text.as_str());
+            read.inspect(|disk| watch_reads(&document, disk, window));
+            let shown = window.read(|cx| document.read(cx).revision(cx));
+            let adopted = window.update(|_, cx| panes.adopt((both, &saved), cx));
+            let sent = Adoption::Replaces(DiskTake::Taken);
+            assert_eq!(adopted, sent, "watch first: {watch_came_first}");
+            let (text, revision) = window.read(|cx| panes.page_text(&holder, cx)).unwrap();
+            assert_eq!(text, "late ");
+            assert!(revision > shown, "an edit on the page's older text is told");
+        }
+    }
+
+    fn watch_reads(
+        document: &gpui::Entity<editorview::Document>,
+        disk: &str,
+        window: &mut gpui::VisualTestContext,
+    ) {
+        document.update(window, |document, cx| {
+            let since = document.save_mark();
+            document.take_disk_text((disk, since), cx);
+        });
     }
 }

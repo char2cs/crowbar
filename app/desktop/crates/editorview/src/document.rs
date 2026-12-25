@@ -10,11 +10,13 @@ pub(crate) mod disk;
 mod disk_format;
 pub(crate) mod document_event;
 pub(crate) mod document_opening;
+pub(crate) mod page;
 mod quiet;
 mod shared_text;
 
 use disk_format::DiskFormat;
 pub(crate) use disk_format::fold_breaks;
+use page::page_run::PageRun;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
@@ -28,6 +30,7 @@ pub struct Document {
     disk_revision: u64,
     replaced: Option<String>,
     overtaken: Option<u64>,
+    page_run: Option<PageRun>,
     notice: Option<&'static str>,
     reported_dirty: bool,
     quiet: Option<Task<()>>,
@@ -67,6 +70,7 @@ impl Document {
             disk_revision: 0,
             replaced: None,
             overtaken: None,
+            page_run: None,
             notice: None,
             reported_dirty,
             quiet: None,

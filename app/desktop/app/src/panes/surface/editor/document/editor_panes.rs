@@ -227,6 +227,13 @@ mod tests {
     pub(super) const PATH: &str = "src/pricing.ts";
     pub(super) const TEXT: &str = "export const price = 1\n";
 
+    pub(super) fn shown_text(
+        view: &editorview::EditorView,
+        cx: &App,
+    ) -> String {
+        view.document().read(cx).text(cx)
+    }
+
     pub(super) fn layout_with(state: serde_json::Value) -> Layout {
         layout_in("c1", state)
     }
@@ -375,7 +382,7 @@ mod tests {
         let Some(PanePhase::Shown(view)) = shown.get(&pane).map(|followed| &followed.phase) else {
             panic!("the document is not shown");
         };
-        assert_eq!(cx.read(|cx| view.read(cx).text(cx)), TEXT);
+        assert_eq!(cx.read(|cx| shown_text(view.read(cx), cx)), TEXT);
     }
 
     #[test]
@@ -491,7 +498,7 @@ mod tests {
         window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
         window.simulate_input("x");
         assert_eq!(
-            window.read(|cx| view.read(cx).text(cx)),
+            window.read(|cx| shown_text(view.read(cx), cx)),
             TEXT,
             "typing ignored"
         );

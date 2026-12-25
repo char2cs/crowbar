@@ -127,7 +127,9 @@ impl EditorView {
     ) {
         let text = self.state.read(cx).text().clone();
         let shared = self.document.read(cx).shared_text().clone();
-        shared.update(cx, |shared, cx| shared.set(text, cx));
+        shared.update(cx, |shared, cx| {
+            shared.set(text, cx);
+        });
     }
 
     fn replay(
@@ -140,15 +142,6 @@ impl EditorView {
         self.state.update(cx, |state, cx| {
             action::replay::replace_keeping_selections(state, &text, window, cx);
         });
-    }
-
-    #[must_use]
-    pub fn text(
-        &self,
-        cx: &App,
-    ) -> String {
-        let held = self.state.read(cx).value();
-        self.document.read(cx).on_disk(&held)
     }
 
     #[must_use]

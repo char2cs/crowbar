@@ -101,4 +101,16 @@ describe('useMarkdownSync revisions', () => {
 
     expect(write.mock.calls[0]).toEqual([expect.stringContaining('Typed'), 1])
   })
+
+  it('names the newer revision once its own text comes back under it', () => {
+    const { write, result, rerender } = numbered()
+
+    type(parseMarkdown('# Typed\n').value, result)
+    act(() => vi.advanceTimersByTime(SINK_DELAY_MS))
+    rerender({ content: write.mock.calls[0]?.[0], revision: 3 })
+    type(parseMarkdown('# Typed on\n').value, result)
+    act(() => vi.advanceTimersByTime(SINK_DELAY_MS))
+
+    expect(write.mock.calls[1]).toEqual([expect.stringContaining('Typed on'), 3])
+  })
 })

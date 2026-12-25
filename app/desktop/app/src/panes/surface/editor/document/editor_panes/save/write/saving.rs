@@ -85,7 +85,7 @@ impl EditorPanes {
         }
         let panes = self.panes.borrow();
         let writable = panes.get(pane).and_then(|followed| {
-            let text = followed.view()?.read(cx).text(cx);
+            let text = followed.document(cx)?.read(cx).text(cx);
             let file = followed.target.file.clone()?;
             Some((followed, file, text))
         });
@@ -208,8 +208,8 @@ mod tests {
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_with, panes_locked, panes_over, shown_in, two_panes_on,
-        with_pane,
+        PANE, PATH, TEXT, landed, layout_with, panes_locked, panes_over, shown_in, shown_text,
+        two_panes_on, with_pane,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -609,7 +609,7 @@ mod tests {
             window.update(|_, cx| panes.autosave(&pane, cx));
             told_disk(&panes, &heard, window);
         }
-        let shown = view.read_with(window, editorview::EditorView::text);
+        let shown = view.read_with(window, shown_text);
         (documents.writes(), shown)
     }
 

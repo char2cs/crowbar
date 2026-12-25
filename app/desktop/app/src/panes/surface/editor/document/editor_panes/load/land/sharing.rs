@@ -162,7 +162,7 @@ mod tests {
     use super::*;
     use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_in, panes_over, two_panes_on, with_pane,
+        PANE, PATH, TEXT, landed, layout_in, panes_over, shown_text, two_panes_on, with_pane,
     };
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::system::test_support::FakeDocuments;
@@ -249,7 +249,7 @@ mod tests {
         window: &mut VisualTestContext,
     ) -> String {
         let view = view_of(panes, pane);
-        window.read(|cx| view.read(cx).text(cx))
+        window.read(|cx| shown_text(view.read(cx), cx))
     }
 
     fn dirty_told(heard: &async_channel::Receiver<ShellRequest>) -> Vec<(String, bool)> {

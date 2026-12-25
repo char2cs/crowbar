@@ -24,7 +24,7 @@ mod tests {
 
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PATH, TEXT, landed, layout_with, panes_locked, shown_in,
+        PATH, TEXT, landed, layout_with, panes_locked, shown_in, shown_text,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -51,7 +51,7 @@ mod tests {
             window.update(|_, cx| panes.data_changed(cx));
             window.simulate_input("y");
             expected = typed.map_or(expected.clone(), |key| format!("{key}{expected}"));
-            let text = window.read(|cx| view.read(cx).text(cx));
+            let text = window.read(|cx| shown_text(view.read(cx), cx));
             assert_eq!(text, expected, "locked {lock_now}");
         }
     }

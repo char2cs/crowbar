@@ -198,7 +198,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in,
+        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in, shown_text,
     };
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::system::test_support::FakeDocuments;
@@ -227,7 +227,7 @@ mod tests {
         };
         let taken = window.update(|_, cx| panes.take_reloaded((&pane, (&text, since)), cx));
         assert_eq!(taken, DiskTake::Taken);
-        let shown = view.read_with(window, editorview::EditorView::text);
+        let shown = view.read_with(window, shown_text);
         assert_eq!(shown, "changed\n");
         assert!(!window.update(|_, cx| panes.is_dirty(&pane, cx)), "clean");
     }
@@ -264,7 +264,7 @@ mod tests {
         window.simulate_input("y");
         let took = window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx));
         assert_eq!(took, DiskTake::Conflicted, "typed since, so told");
-        let shown = view.read_with(window, editorview::EditorView::text);
+        let shown = view.read_with(window, shown_text);
         assert!(shown.contains('y'), "the typing is kept: {shown:?}");
     }
 }

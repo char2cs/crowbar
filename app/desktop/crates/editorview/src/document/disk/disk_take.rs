@@ -3,4 +3,5 @@ pub enum DiskTake {
     Kept,
     Taken,
     Conflicted,
+    Crossed,
 }

@@ -227,7 +227,7 @@ mod tests {
     use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        Opened, PANE, PATH, TEXT, landed, layout_with, opened, panes_over, shown_in,
+        Opened, PANE, PATH, TEXT, landed, layout_with, opened, panes_over, shown_in, shown_text,
     };
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::system::test_support::FakeDocuments;
@@ -266,10 +266,7 @@ mod tests {
         assert_eq!(pane, PaneId::new(PANE).unwrap());
         let taken = window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx));
         assert_eq!(taken, DiskTake::Taken);
-        assert_eq!(
-            view.read_with(window, editorview::EditorView::text),
-            "changed\n"
-        );
+        assert_eq!(view.read_with(window, shown_text), "changed\n");
     }
 
     #[gpui::test]
@@ -293,7 +290,7 @@ mod tests {
         };
         cx.update(|cx| panes.take_disk((&pane, (&text, since)), cx));
         let (view, window) = shown_in(&panes, cx);
-        let shown = view.read_with(window, editorview::EditorView::text);
+        let shown = view.read_with(window, shown_text);
         assert_eq!(shown, "changed\n");
     }
 
@@ -686,7 +683,7 @@ mod tests {
         let unread = editor::OpenFailure::not_utf8(PATH, "caf");
         panes.land(&pane, Err(unread));
         let (view, window) = shown_in(&panes, cx);
-        let shown = view.read_with(window, editorview::EditorView::text);
+        let shown = view.read_with(window, shown_text);
         assert_eq!(shown, "typed");
     }
 }

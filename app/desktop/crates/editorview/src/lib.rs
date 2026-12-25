@@ -9,6 +9,7 @@ pub use document::disk::disk_take::DiskTake;
 pub use document::disk::save_mark::SaveMark;
 pub use document::document_event::DocumentEvent;
 pub use document::document_opening::DocumentOpening;
+pub use document::page::page_edit::PageEdit;
 pub use editorview::init;
 pub use look::chrome::caret::Caret;
 pub use look::settings::Settings;

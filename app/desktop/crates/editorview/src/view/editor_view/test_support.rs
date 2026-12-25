@@ -6,6 +6,16 @@ use super::EditorView;
 use crate::document::Document;
 use crate::{Access, DocumentOpening, EditorEvent, Opening};
 
+impl EditorView {
+    pub(crate) fn text(
+        &self,
+        cx: &App,
+    ) -> String {
+        let held = self.state.read(cx).value();
+        self.document.read(cx).on_disk(&held)
+    }
+}
+
 pub(crate) fn opened<'cx>(
     (text, line): (&str, Option<u32>),
     access: Access,

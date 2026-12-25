@@ -93,7 +93,7 @@ mod tests {
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::tests::{
         Opened, PANE, PATH, TEXT, kept, landed, layout_in, layout_with, opened, panes_over,
-        shown_in, typed_and_kept,
+        shown_in, shown_text, typed_and_kept,
     };
     use crate::panes::surface::editor::document::saved_file::SavedFile;
     use crate::system::test_support::{FakeDocuments, memory_drafts};
@@ -131,7 +131,10 @@ mod tests {
         started_without_tabs(&documents, &[]);
         assert!(kept(&documents), "and a later one");
         let Opened { view, window, .. } = opened(&documents, cx);
-        assert_eq!(window.read(|cx| view.read(cx).text(cx)), format!("x{TEXT}"));
+        assert_eq!(
+            window.read(|cx| shown_text(view.read(cx), cx)),
+            format!("x{TEXT}")
+        );
     }
 
     #[gpui::test]

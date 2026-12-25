@@ -1,3 +1,4 @@
+use editorview::DiskTake;
 use gpui::Context;
 use protocol::PaneId;
 use ui::{ToastContent, ToastKind, ToastLifetime};
@@ -6,6 +7,8 @@ use crate::shell::shell_view::ShellView;
 
 const CHANGED_ON_DISK: &str =
     "Your unsaved changes are kept. Saving will overwrite the on-disk version.";
+const CROSSED: &str =
+    "This edit replaced one made in another tab. Undo in the source view brings it back.";
 
 impl ShellView {
     pub(crate) fn disk_changed(
@@ -104,22 +107,33 @@ impl ShellView {
     pub(crate) fn disk_taken(
         &mut self,
         pane: &PaneId,
-        took: editorview::DiskTake,
+        took: DiskTake,
         cx: &mut Context<'_, Self>,
     ) {
-        let editors = self.source.native().editors();
-        if took == editorview::DiskTake::Taken {
-            self.send_page_text(pane, cx);
-            self.send_preview_texts(pane, cx);
+        match took {
+            DiskTake::Kept => {},
+            DiskTake::Taken => {
+                self.send_page_text(pane, cx);
+                self.send_preview_texts(pane, cx);
+            },
+            DiskTake::Conflicted => self.tell_taken(pane, ("changed on disk", CHANGED_ON_DISK), cx),
+            DiskTake::Crossed => {
+                self.send_page_text(pane, cx);
+                self.tell_taken(pane, ("was edited in another tab", CROSSED), cx);
+            },
         }
-        if took != editorview::DiskTake::Conflicted {
-            return;
-        }
-        let Some(name) = editors.file_name(pane) else {
+    }
+
+    fn tell_taken(
+        &mut self,
+        pane: &PaneId,
+        (what, why): (&str, &'static str),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(name) = self.source.native().editors().file_name(pane) else {
             return;
         };
-        let said = ToastContent::new(ToastKind::Warning, CHANGED_ON_DISK)
-            .titled(format!("{name} changed on disk"));
+        let said = ToastContent::new(ToastKind::Warning, why).titled(format!("{name} {what}"));
         self.show_keyed(&format!("disk:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 }
@@ -155,11 +169,12 @@ mod tests {
     }
 
     #[gpui::test]
-    fn only_edits_kept_over_a_changed_file_say_it_changed_on_disk(cx: &mut TestAppContext) {
+    fn only_edits_that_replace_words_the_person_has_not_seen_say_so(cx: &mut TestAppContext) {
         let cases = [
             (DiskTake::Taken, 0),
             (DiskTake::Kept, 0),
             (DiskTake::Conflicted, 1),
+            (DiskTake::Crossed, 1),
         ];
         for (took, said) in cases {
             assert_eq!(said_after(took, cx), said, "{took:?}");
@@ -242,5 +257,51 @@ mod tests {
         });
         assert_eq!(kept, ("old words typed".to_owned(), true));
         assert_eq!(said, 1);
+    }
+
+    fn notices_while_typing(
+        opened: &mut Opened,
+        pane: &protocol::PaneId,
+        typed: &(String, u64),
+    ) -> usize {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let before = shell.notices.read(cx).len();
+            shell.take_page_text((pane, typed), window, cx);
+            shell.notices.read(cx).len() - before
+        })
+    }
+
+    fn edited_in_another_tab(
+        opened: &mut Opened,
+        pane: &protocol::PaneId,
+    ) -> gpui::Entity<editorview::Document> {
+        let theirs = editorview::PageEdit {
+            page: "another",
+            text: "their words",
+            revision: 0,
+        };
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let editors = shell.source.native().editors();
+            editors.prepare(pane, window, cx);
+            let document = editors.document_of(pane, cx).expect("a document");
+            document.update(cx, |document, cx| document.take_page_edit(theirs, cx));
+            document
+        })
+    }
+
+    #[gpui::test]
+    fn typing_over_another_tab_s_edit_says_so_once(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let pane = clean_readme(&mut opened);
+        opened.window.run_until_parked();
+        let document = edited_in_another_tab(&mut opened, &pane);
+        let first = notices_while_typing(&mut opened, &pane, &("my words".to_owned(), 0));
+        let told = opened.window.read(|cx| document.read(cx).revision(cx));
+        let on = notices_while_typing(&mut opened, &pane, &("my words here".to_owned(), told));
+        opened.window.run_until_parked();
+        assert_eq!((first, on), (1, 0));
+        assert_eq!(pages_heard(&opened, "my words"), 1, "what it now edits");
     }
 }

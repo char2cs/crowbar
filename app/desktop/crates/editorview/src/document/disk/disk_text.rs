@@ -64,35 +64,6 @@ impl Document {
         self.adopt(disk, cx)
     }
 
-    #[must_use]
-    pub const fn disk_revision(&self) -> u64 {
-        self.disk_revision
-    }
-
-    pub fn take_page_edit(
-        &mut self,
-        (text, revision): (&str, u64),
-        cx: &mut Context<'_, Self>,
-    ) -> DiskTake {
-        self.take_page_text(text, cx);
-        if revision >= self.disk_revision || !self.is_dirty(cx) {
-            return DiskTake::Kept;
-        }
-        self.overtake()
-    }
-
-    pub fn take_page_text(
-        &mut self,
-        text: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.notice().is_some() {
-            return;
-        }
-        let text = Rope::from(self.format.hold(text));
-        self.text.update(cx, |shared, cx| shared.set(text, cx));
-    }
-
     fn take_clean(
         &mut self,
         disk: &str,
@@ -116,8 +87,9 @@ impl Document {
         self.disk_conflict = false;
         self.overtaken = None;
         self.replaced.clone_from(&self.version);
-        self.disk_revision = self.disk_revision.wrapping_add(1);
-        self.text.update(cx, |shared, cx| shared.set(disk, cx));
+        if self.text.update(cx, |shared, cx| shared.set(disk, cx)) {
+            self.disk_revision = self.revision(cx);
+        }
         self.report_dirty(cx);
         DiskTake::Taken
     }
@@ -252,9 +224,9 @@ mod tests {
         let (view, window) = opened(("a", None), Access::Editable, cx);
         let heard = listened(&view, window);
         let document = document_of(&view, window);
-        for _ in 0..2 {
-            document.update(window, |document, cx| document.take_page_text("a b", cx));
-        }
+        let took = [(); 2]
+            .map(|()| document.update(window, |document, cx| document.take_page_text("a b", cx)));
+        assert_eq!(took, [true, false]);
         assert_eq!(view.read_with(window, EditorView::text), "a b");
         assert_eq!(*heard.borrow(), [EditorEvent::DirtyChanged(true)]);
         press("@input::Undo", window);
@@ -263,58 +235,5 @@ mod tests {
             "a",
             "one undo step"
         );
-    }
-    fn page_edit(
-        document: &Entity<Document>,
-        (text, revision): (&str, u64),
-        window: &mut VisualTestContext,
-    ) -> DiskTake {
-        document.update(window, |document, cx| {
-            document.take_page_edit((text, revision), cx)
-        })
-    }
-
-    #[gpui::test]
-    fn a_page_edit_of_a_text_older_than_the_disk_s_is_held_on_the_older_version(
-        cx: &mut TestAppContext
-    ) {
-        let (view, window) = opened(("a", None), Access::Editable, cx);
-        listened(&view, window);
-        let document = document_of(&view, window);
-        document.update(window, |document, _| document.rebase(Some("v1")));
-        let since = mark(&document, window);
-        let disk = ("b", Some("v2"), since);
-        document.update(window, |document, cx| document.take_disk_version(disk, cx));
-        assert_eq!(
-            page_edit(&document, ("ax", 0), window),
-            DiskTake::Conflicted
-        );
-        assert_eq!(page_edit(&document, ("axy", 0), window), DiskTake::Kept);
-        document.read_with(window, |document, _| {
-            assert_eq!(document.base_version(), Some("v1"));
-            assert!(document.has_disk_conflict() && document.is_overtaken());
-        });
-        let told = document.update(window, |document, _| {
-            let first = document.note_version(("b", Some("v2")));
-            (first, document.note_version(("b", Some("v2"))))
-        });
-        assert_eq!(
-            told,
-            (true, false),
-            "warned once, then saving is the choice"
-        );
-    }
-
-    #[gpui::test]
-    fn a_page_edit_of_the_text_the_page_really_has_is_an_ordinary_edit(cx: &mut TestAppContext) {
-        let (view, window) = opened(("a", None), Access::Editable, cx);
-        listened(&view, window);
-        let document = document_of(&view, window);
-        let since = mark(&document, window);
-        take(&document, ("b", since), window);
-        assert_eq!(page_edit(&document, ("bx", 1), window), DiskTake::Kept);
-        document.read_with(window, |document, _| {
-            assert!(!document.has_disk_conflict());
-        });
     }
 }

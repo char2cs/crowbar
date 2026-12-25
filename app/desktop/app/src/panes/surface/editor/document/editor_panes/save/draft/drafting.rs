@@ -201,7 +201,7 @@ mod tests {
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
         Opened, PANE, PATH, TEXT, kept, landed, layout_in, opened, panes_over, shown_in,
-        two_panes_on, typed_and_kept,
+        shown_text, two_panes_on, typed_and_kept,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -223,7 +223,11 @@ mod tests {
             close(&panes);
             drop(panes);
             let Opened { view, window, .. } = opened(&documents, cx);
-            assert_eq!(window.read(|cx| view.read(cx).text(cx)), TEXT, "{end}");
+            assert_eq!(
+                window.read(|cx| shown_text(view.read(cx), cx)),
+                TEXT,
+                "{end}"
+            );
         }
     }
 
@@ -281,7 +285,10 @@ mod tests {
         panes.follow(&layout_in("c1", json!({"path": PATH})), None);
         assert_eq!(landed(&panes, &heard), Landing::Shown, "the draft opens");
         let (view, window) = shown_in(&panes, cx);
-        assert_eq!(window.read(|cx| view.read(cx).text(cx)), format!("x{TEXT}"));
+        assert_eq!(
+            window.read(|cx| shown_text(view.read(cx), cx)),
+            format!("x{TEXT}")
+        );
         assert!(window.read(|cx| view.read(cx).document().read(cx).is_dirty(cx)));
     }
 }
