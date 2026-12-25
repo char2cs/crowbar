@@ -8,8 +8,9 @@ use ui::Theme;
 
 use crate::column::overview::space::tail::tail_key::TailKey;
 use crate::column::overview::space::tail::{Tail, TailLine, others_after};
-use crate::panels::VirtualRows;
+use crate::panels::{VirtualRows, reason_lines};
 use crate::sidebar::Sidebar;
+use sidebar::VisibleRow;
 
 impl Sidebar {
     pub(in crate::column::overview) fn tail(
@@ -62,7 +63,7 @@ impl Sidebar {
         }
         let visible = self.tree.visible_holding(&tree.rows, &HashSet::new());
         let rows = visible.into_iter();
-        lines.extend(rows.map(|visible| TailLine::Row { nth, visible }));
+        lines.extend(rows.map(|visible| row_line(nth, visible, tree)));
     }
 
     pub(crate) fn tail_view(
@@ -77,6 +78,19 @@ impl Sidebar {
                 .collect()
         });
         VirtualRows::new(extents, build).into_any_element()
+    }
+}
+
+fn row_line(
+    nth: usize,
+    visible: VisibleRow,
+    tree: &ProjectTree,
+) -> TailLine {
+    let reason_lines = tree.rows.get(visible.index).map_or(0, reason_lines);
+    TailLine::Row {
+        nth,
+        visible,
+        reason_lines,
     }
 }
 

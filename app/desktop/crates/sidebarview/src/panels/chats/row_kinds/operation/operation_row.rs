@@ -4,8 +4,8 @@ use gpui::{
     App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
     SharedString, Stateful, Styled, Window, div, px,
 };
-use sidebar::{OperationPhase, Row, RowKind};
-use ui::{Palette, Surface, Theme, Tooltip};
+use sidebar::{Operation, OperationPhase, Row, RowKind};
+use ui::{Palette, Surface, Theme, Tooltip, text_size};
 
 use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::row_shell;
@@ -15,11 +15,32 @@ use crate::panels::chats::row_kinds::operation::failure_buttons::{dismiss_contro
 use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::RowHandler;
-use crate::sidebar::{SCALED_SMALL, SPACE_SM};
+use crate::sidebar::{REASON_LINE, ROW_HEIGHT, SCALED_SMALL, SPACE_SM};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
 
 const DISABLED_OPACITY: f32 = 0.6;
+
+const SHORT_REASON: usize = 24;
+const LONG_REASON_LINES: u8 = 3;
+const LINE_HEIGHT: f32 = ROW_HEIGHT - 4.0;
+
+pub(crate) fn reason_lines(row: &Row) -> u8 {
+    let Some(reason) = row.operation.as_ref().and_then(failed_reason) else {
+        return 0;
+    };
+    if reason.chars().count() <= SHORT_REASON {
+        return 1;
+    }
+    LONG_REASON_LINES
+}
+
+fn failed_reason(operation: &Operation) -> Option<&str> {
+    match &operation.phase {
+        OperationPhase::Failed { reason } => Some(reason),
+        OperationPhase::Running => None,
+    }
+}
 
 #[derive(IntoElement)]
 pub(crate) struct OperationRow {
@@ -43,20 +64,24 @@ impl RenderOnce for OperationRow {
         )));
         let tail = match &operation.phase {
             OperationPhase::Running => spinner_of(&self.row.id, palette),
-            OperationPhase::Failed { reason } => {
-                failure(&self.row, reason, (&self.handler, palette))
-            },
+            OperationPhase::Failed { .. } => failure(&self.row, (&self.handler, palette)),
         };
+        let lines = reason_lines(&self.row);
         let shell = row_shell(id.clone(), self.row.depth, palette);
         let shell = answering_menu(shell, &self.row, &self.handler);
-        self.standing(shell, &id, (window, cx))
-            .child(label(
-                operation.label,
-                Theme::of(window, cx).mono_family(),
-                palette,
-            ))
-            .children(operation.detail.map(|detail| progress(detail, palette)))
-            .child(tail)
+        let shell = self.standing(shell, &id, (window, cx));
+        let mono = Theme::of(window, cx).mono_family();
+        let heading = heading(&operation, tail, (mono, palette));
+        let explained = failed_reason(&operation)
+            .map(|reason| explained_reason(&self.row, (reason, lines), palette));
+        shell
+            .flex_col()
+            .items_stretch()
+            .justify_center()
+            .gap(px(0.0))
+            .h(text_size::of(ROW_HEIGHT + f32::from(lines) * REASON_LINE))
+            .child(heading)
+            .children(explained)
             .into_any_element()
     }
 }
@@ -77,6 +102,23 @@ impl OperationRow {
         let shell = hovered_by(shell.bg(wash), &hover);
         pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler))
     }
+}
+
+fn heading(
+    operation: &Operation,
+    tail: impl IntoElement,
+    (mono, palette): (&'static str, &Palette),
+) -> Div {
+    let detail = operation.detail.clone();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(SPACE_SM)
+        .h(text_size::of(LINE_HEIGHT))
+        .child(label(operation.label.clone(), mono, palette))
+        .children(detail.map(|detail| progress(detail, palette)))
+        .child(tail)
 }
 
 fn is_failed_container(row: &Row) -> bool {
@@ -130,7 +172,6 @@ fn progress(
 
 fn failure(
     row: &Row,
-    reason: &str,
     (handler, palette): (&RowHandler, &Palette),
 ) -> Div {
     let dismiss = dismiss_control(row, (handler, palette));
@@ -141,20 +182,24 @@ fn failure(
         .gap(SPACE_SM)
         .text_size(SCALED_SMALL)
         .child(div().text_color(palette.destructive()).child("failed"))
-        .child(explained_reason(row, reason, palette))
         .children(retry_control(row, (handler, palette)))
         .children(dismiss)
 }
 
 fn explained_reason(
     row: &Row,
-    reason: &str,
+    (reason, lines): (&str, u8),
     palette: &Palette,
 ) -> Tooltip {
     let text = div()
         .debug_selector(|| "operation-reason".into())
-        .max_w(LABEL_MAX_WIDTH)
-        .truncate()
+        .w_full()
+        .flex_none()
+        .h(text_size::of(f32::from(lines) * REASON_LINE))
+        .line_height(text_size::of(REASON_LINE))
+        .line_clamp(usize::from(lines))
+        .text_ellipsis()
+        .text_size(SCALED_SMALL)
         .text_color(palette.muted_foreground())
         .child(reason.to_owned());
     let id = SharedString::from(format!("reason-{}", row.id.as_str()));
@@ -459,5 +504,55 @@ mod tests {
             handler: Rc::clone(&handler),
         });
         assert_eq!(f32::from(bounds.size.height), 0.0);
+    }
+
+    const LONG: &str = "Crowbar couldn't find the claude program. Install it and try again.";
+
+    fn drawn_across(
+        cx: &mut TestAppContext,
+        width: f32,
+    ) -> &mut VisualTestContext {
+        let (handler, _) = recording_handler();
+        mount(cx, move |_, _| across(width, Rc::clone(&handler)))
+    }
+
+    fn across(
+        width: f32,
+        handler: RowHandler,
+    ) -> Div {
+        let row = row_with(OperationPhase::Failed {
+            reason: LONG.into(),
+        });
+        div().w(px(width)).child(OperationRow { row, handler })
+    }
+
+    #[gpui::test]
+    fn a_long_reason_has_its_own_lines_at_any_width(cx: &mut TestAppContext) {
+        for width in [180.0, 250.0] {
+            let cx = drawn_across(&mut *cx, width);
+            let label = cx.debug_bounds("row-label").expect("the title");
+            let reason = cx.debug_bounds("operation-reason").expect("the reason");
+            assert!(reason.top() >= label.bottom(), "{width}: under the title");
+            assert!(reason.size.width > px(width - 48.0), "{width}: {reason:?}");
+            let height = f32::from(reason.size.height);
+            assert!((height - 48.0).abs() < 1.0, "{width}: {height}");
+        }
+    }
+
+    #[test]
+    fn only_a_failed_row_asks_for_room_for_its_reason() {
+        let cases = [
+            (OperationPhase::Running, 0),
+            (refused(), 1),
+            (
+                OperationPhase::Failed {
+                    reason: LONG.into(),
+                },
+                3,
+            ),
+        ];
+        for (phase, lines) in cases {
+            assert_eq!(reason_lines(&row_with(phase)), lines);
+        }
     }
 }

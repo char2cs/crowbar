@@ -3,7 +3,7 @@ use std::rc::Rc;
 use sidebar::VisibleRow;
 
 use crate::column::overview::host::HostAction;
-use crate::sidebar::row_pitch;
+use crate::sidebar::{reason_height, row_pitch};
 
 const GAP: f32 = 6.0;
 const NOTE: f32 = 32.0;
@@ -11,10 +11,20 @@ const NOTE: f32 = 32.0;
 #[derive(Debug, Clone, PartialEq)]
 pub(in crate::column::overview) enum TailLine {
     Gap,
-    Space { nth: usize },
-    Notice { nth: usize },
-    Operation { nth: usize },
-    Row { nth: usize, visible: VisibleRow },
+    Space {
+        nth: usize,
+    },
+    Notice {
+        nth: usize,
+    },
+    Operation {
+        nth: usize,
+    },
+    Row {
+        nth: usize,
+        visible: VisibleRow,
+        reason_lines: u8,
+    },
     HostNote(Rc<str>),
     HostAction(HostAction),
 }
@@ -37,10 +47,12 @@ impl TailLine {
         match self {
             Self::Gap => GAP,
             Self::HostNote(_) => NOTE,
+            Self::Row { reason_lines, .. } => {
+                row_pitch(ui_scale) + reason_height(*reason_lines, ui_scale)
+            },
             Self::Space { .. }
             | Self::Notice { .. }
             | Self::Operation { .. }
-            | Self::Row { .. }
             | Self::HostAction(_) => row_pitch(ui_scale),
         }
     }

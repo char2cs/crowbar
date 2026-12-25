@@ -31,7 +31,7 @@ impl Sidebar {
             TailLine::Space { nth } => Some(self.space_head(&tail.space(*nth)?.0, window, cx)),
             TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, window, cx),
             TailLine::Operation { nth } => Self::operation_line(tail.space(*nth)?, window, cx),
-            TailLine::Row { nth, visible } => self.row_line(tail.space(*nth)?, visible, cx),
+            TailLine::Row { nth, visible, .. } => self.row_line(tail.space(*nth)?, visible, cx),
             TailLine::HostNote(text) => Some(Self::note_line(text, window, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, window, cx)),
         };
