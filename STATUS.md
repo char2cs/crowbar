@@ -1,5 +1,5 @@
-WORKING blank Markdown pane after thread delete (01:39 note)
-2026-12-25T01:39:43Z
+FINISHED f12689f00df891043599306c5a6b323959eee924 blank Markdown pane after thread delete: fixed; not seen in a real app (no desktop build here)
+2026-12-25T01:49:52Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -126,3 +126,8 @@ All pass: panes test:coverage (1315 files, 10715 tests; lines 95.00, branches 87
 
 ## final round on ac743bde3379b6c5483fdfac2ba65de740941516 (fresh worktree, nothing changed)
 All pass: panes test:coverage (1315 files, 10717 tests; lines 95.00, branches 87.07, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15435, boot 568212 of 570000), check-ts-rules (panes, git ui); git ui build, tsc, eslint, prettier, knip, ui-lock-verify, tests (157 files, 843).
+
+## 01:39 note: blank document page after its thread is deleted (f12689f00df891043599306c5a6b323959eee924)
+Cause (red test first, 4 failing): the page looked its workspace up in the thread's record; a page bound after the delete found none and drew nothing. A thread's workspace id is its own id (views-from-entities.ts), so no lookup is needed: the lookup and the hold of e480314272 are deleted. No Rust change.
+Tests: rich view and Markdown preview bound after the thread is gone, HTML preview, a never-read file draws nothing, front-tab keep (existing). Pop-out is the same bind-anew path, no separate test. "Moved to another folder" cannot change the workspace id, no separate test. App restart with a gone thread: same as the first cases when text was read, nothing when not.
+On it: tsc, eslint (entries), prettier, ts rules, entries tests (32 files, 186); knip, editor tests, comments and budget (568215) were run one small condition-naming edit earlier. Full suite not run. NOT seen in a real app.
