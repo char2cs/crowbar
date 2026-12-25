@@ -142,7 +142,7 @@ func CallCLI(
 	if err != nil {
 		return fmt.Errorf("cli %v: %w", args, err)
 	}
-	stdout, err := session.Scope.ExpandText(call.Stdout)
+	stdout, err := session.Scope.ExpandReported(call.Stdout)
 	if err != nil {
 		return fmt.Errorf("cli %v: %w", args, err)
 	}

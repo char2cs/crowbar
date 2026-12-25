@@ -65,7 +65,7 @@ func checkFile(
 	if err != nil {
 		return fmt.Errorf("file %q: %w", check.Path, err)
 	}
-	contains, err := session.Scope.ExpandText(check.Contains)
+	contains, err := session.Scope.ExpandReported(check.Contains)
 	if err != nil {
 		return fmt.Errorf("file %q: %w", path, err)
 	}

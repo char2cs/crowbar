@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 var ErrUnresolved = errors.New("variant: reference has no value yet")
@@ -77,6 +78,24 @@ func (s *Scope) ExpandText(
 		return "", err
 	}
 	return fmt.Sprint(value), nil
+}
+
+func (s *Scope) ExpandReported(
+	text string,
+) (
+	expanded string,
+	err error,
+) {
+	expanded, err = s.ExpandText(text)
+	given, isPath := s.values[kind.WorkdirName].(string)
+	if err != nil || !isPath {
+		return expanded, err
+	}
+	real, err := filepath.EvalSymlinks(given)
+	if err != nil {
+		return "", fmt.Errorf("expand %q: %w", text, err)
+	}
+	return strings.ReplaceAll(expanded, given, real), nil
 }
 
 func (s *Scope) ExpandTexts(
