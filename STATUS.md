@@ -1,5 +1,5 @@
-FINISHED 6f251cd65e (03:39 note 1-3; crowbar 1080, sidebarview 623, store 629, ignored GUI 9, clippy, rules 0, check-standards clean)
-2026-12-25 03:53 UTC
+COMPLETE 6f251cd65e (03:39 note's three points, all checks green; failed-thread Files fix not seen in the app)
+2026-12-25 04:00 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
