@@ -1,5 +1,8 @@
+use std::path::Path;
+
 use crate::model::live::held::entities::tree::tree_scopes::tree_scope;
 use crate::model::live::held::entities::{Entities, ThreadRecord};
+use crate::model::live::thread_folder::root_of;
 
 impl Entities {
     pub(crate) fn take_departed(&mut self) -> Vec<String> {
@@ -8,6 +11,21 @@ impl Entities {
 
     pub(crate) fn take_departed_spaces(&mut self) -> Vec<String> {
         std::mem::take(&mut self.departed_spaces)
+    }
+
+    pub(crate) fn departed_root(
+        &self,
+        thread: &str,
+    ) -> Option<Option<&Path>> {
+        self.departed_roots.get(thread).map(Option::as_deref)
+    }
+
+    fn keep_root(
+        &mut self,
+        thread: &str,
+    ) {
+        let root = root_of(self, thread);
+        self.departed_roots.insert(thread.to_owned(), root);
     }
 
     pub(crate) fn depart_all(&mut self) -> (Vec<String>, Vec<String>) {
@@ -48,6 +66,7 @@ impl Entities {
     ) {
         if self.threads.get(id).is_some() {
             self.departed.push(id.to_owned());
+            self.keep_root(id);
         }
         self.threads.remove(id);
     }
@@ -66,6 +85,11 @@ impl Entities {
         &mut self,
         kept: impl Fn(&ThreadRecord) -> bool,
     ) {
+        let leaving = self.threads.values().filter(|row| !kept(row));
+        let leaving: Vec<String> = leaving.map(|row| row.thread.clone()).collect();
+        for thread in &leaving {
+            self.keep_root(thread);
+        }
         let departed = &mut self.departed;
         self.threads.retain(|id, row| {
             let keep = kept(row);

@@ -116,6 +116,7 @@ mod tests {
         restored_unseen, saved_as, typed_host_file, untitled_typed,
     };
     use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
+    use crate::system::test_support::memory_drafts;
 
     fn saves_asked(mock: &webview::MockPlatform) -> usize {
         let asks = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("pane.save"));
@@ -608,5 +609,38 @@ mod tests {
         let (opened, documents) = saved_untitled_under(cx, "new.rs");
         assert_eq!(documents.writes().len(), 1);
         assert_eq!(being_named(&opened), None);
+    }
+
+    #[gpui::test]
+    fn a_file_of_a_departed_thread_saves_by_command_and_on_close(cx: &mut gpui::TestAppContext) {
+        for closing_it in [false, true] {
+            let (mut opened, documents) = open_over_files(&mut *cx);
+            let file = typed_host_file(&mut opened);
+            documents.depart("t1");
+            if closing_it {
+                opened.mock.press_button(2);
+                let close = layout::Command::ClosePane { pane: file };
+                opened.shell.update(&mut opened.window, |shell, cx| {
+                    shell.apply_guarded(vec![close], cx);
+                });
+                opened.window.run_until_parked();
+            } else {
+                document(&mut opened, DocumentRequest::Save { pane: file });
+            }
+            assert_eq!(documents.writes().len(), 1, "closing: {closing_it}");
+            assert_eq!(opened.quits.get(), 0);
+        }
+    }
+
+    #[gpui::test]
+    fn a_save_with_no_folder_left_writes_nothing_and_keeps_the_text(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        typed_host_file(&mut opened);
+        documents.depart_without_folder("t1");
+        quit_saving(&mut opened);
+        assert!(documents.writes().is_empty(), "nothing is created");
+        assert_eq!(opened.quits.get(), 0, "not quit");
+        let drafts = memory_drafts(&opened.drafts);
+        assert!(drafts.get(&editor::host_uri(HOST_FILE)).is_some());
     }
 }
