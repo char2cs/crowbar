@@ -1,5 +1,5 @@
-WORKING 8faaa886c3 pushed (no one-file folder); crowbar tests on the merged tree running
-2026-12-25 00:17 UTC
+WORKING 8faaa886c3 pushed; rules 0, clippy linux+mac ok; crowbar 1146, webview 84, platform 23, all pass; waiting for COMMIT
+2026-12-25 00:18 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -146,3 +146,7 @@ I can fix all seven (the macOS part only cross-clippy checked, not run); tell me
 ## Rust rules (lead 23:57): pushed 6450de9ca7
 check-rust-rules 0, fmt, clippy (crowbar, webview, platform) clean; cross-clippy for aarch64-apple-darwin clean for platform (with the new CloseWatch and its test). NOT type-checked for macOS: webview (objc2-exception-helper needs an Apple C compiler), so alert_asking.rs and the two moved dialog tests must be compiled on the Mac. webview no longer asks objc2-foundation for NSNotification and NSOperation.
 Rest of the round on d594068fa3: fmt, clippy, machete, deny, tests, rustdoc, real-infrastructure, GUI (102) pass; release build running.
+
+## 00:18 UTC, pushed 8faaa886c3
+close_watch.rs moved to platform/src/macos/monitor/. check-rust-rules 0, fmt, clippy linux (crowbar, webview, platform) and aarch64-apple-darwin (platform only) clean. crowbar 1146, webview 84, platform 23 tests pass on the merged tree. 6450de9ca7 had one unformatted line in platform/src/lib.rs (the format ran only in my test copy); 8faaa886c3 fixes it.
+Round on d594068fa3 complete: fmt, clippy, machete, deny, tests, rustdoc, real-infrastructure, GUI 102, release build (76,243,232 bytes) pass; rules failed (7, fixed above).
