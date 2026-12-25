@@ -329,32 +329,43 @@ mod tests {
         (Some(1), true, 1),
     ];
 
+    fn quit_during_a_question(
+        cx: &mut gpui::TestAppContext,
+        (pressed, deleted, _): HeldQuit,
+    ) -> (usize, bool) {
+        let mut opened = with_two_tabs(cx);
+        let file = unsaved_file(&mut opened, ("t1", FILE));
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        if let Some(button) = pressed {
+            opened.mock.press_button(button);
+        }
+        let close = Command::ClosePane { pane: file };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+        });
+        opened.window.update(|window, _| window.activate_window());
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.request_quit(cx);
+            let gone = deleted.then(|| "t1".to_owned());
+            let gone: Vec<String> = gone.into_iter().collect();
+            shell.close_departed((&gone, &[]), cx);
+        });
+        opened.window.run_until_parked();
+        let raised = pip.update(|window, _| window.is_window_active());
+        (opened.quits.get(), raised)
+    }
+
     #[gpui::test]
     fn a_quit_during_a_question_brings_it_forward_and_follows_its_answer(
         cx: &mut gpui::TestAppContext
     ) {
-        for (pressed, deleted, quits) in HELD_QUITS {
-            let mut opened = with_two_tabs(&mut *cx);
-            let file = unsaved_file(&mut opened, ("t1", FILE));
-            let tab = tabs(&opened)[0];
-            let mut pip = float(&mut opened, tab);
-            pressed.map(|button| opened.mock.press_button(button));
-            let close = Command::ClosePane { pane: file };
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.apply_guarded(vec![close], cx);
-            });
-            opened.window.update(|window, _| window.activate_window());
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.request_quit(cx);
-                let gone = deleted.then(|| "t1".to_owned());
-                let gone: Vec<String> = gone.into_iter().collect();
-                shell.close_departed((&gone, &[]), cx);
-            });
-            opened.window.run_until_parked();
-            assert_eq!(opened.quits.get(), quits, "{pressed:?} {deleted}");
-            if pressed.is_none() && !deleted {
-                assert!(pip.update(|window, _| window.is_window_active()), "raised");
-            }
+        for case in HELD_QUITS {
+            let (pressed, deleted, quits) = case;
+            let (quit, raised) = quit_during_a_question(&mut *cx, case);
+            assert_eq!(quit, quits, "{pressed:?} {deleted}");
+            let waiting = pressed.is_none() && !deleted;
+            assert!(!waiting || raised, "raised");
         }
     }
 
