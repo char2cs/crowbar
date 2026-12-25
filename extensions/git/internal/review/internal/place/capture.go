@@ -35,7 +35,9 @@ func clipped(line string) string {
 		return line
 	}
 	whole := fnv.New64a()
-	whole.Write([]byte(line))
+	if _, err := whole.Write([]byte(line)); err != nil {
+		return line
+	}
 	beginning := strings.ToValidUTF8(line[:keptOfCutLine], "")
 	return beginning + hashMark + strconv.FormatUint(whole.Sum64(), hashBase)
 }

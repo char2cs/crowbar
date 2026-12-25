@@ -244,13 +244,15 @@ func (r *Reader) cannotWriteTrees(dir string) (
 	return old, nil
 }
 
+const versionParts = 3
+
 func versionOf(text string) (
 	major int,
 	minor int,
 	known bool,
 ) {
 	number, found := strings.CutPrefix(text, versionPrefix)
-	parts := strings.SplitN(number, ".", 3)
+	parts := strings.SplitN(number, ".", versionParts)
 	if !found || len(parts) < 2 {
 		return 0, 0, false
 	}
