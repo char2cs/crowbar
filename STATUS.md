@@ -1,5 +1,5 @@
-WORKING bf090de7ce: rules 0, fmt, clippy, machete, deny, tests, rustdoc, real, GUI pass; release build running
-2026-12-25 00:53 UTC
+FINISHED bf090de7ce: final Rust round passes (mac cross-check: platform crate only; no release size budget found)
+2026-12-25 00:54 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -161,3 +161,17 @@ It compiled and its tests passed as written; clippy (option_map_unit_fn) and che
 ## MF 9535c75b47 take-over (lead 00:33), pushed e1d148b91f
 Merged e3bd3721f0 and claude/ext-mf; the one conflict was my own test in closing.rs, dropped in favour of MF's. Fixed: clippy redundant closure (webview linux alert_asking.rs), rules (close_queue tests in one table; quit_on_signal/dismiss/raise moved to closing/question_window.rs with its test; answering.rs test depth). saving.rs 601 lines breaks no rule, not split. give_up_on_pages is skipped for Withdrawn: a_withdrawn_tab_leaves_a_close_waiting_on_a_web_page fails without it, passes with it.
 rules 0, fmt, clippy linux (crowbar, webview, platform, ui), aarch64-apple-darwin (platform only), tests 1744, ignored/GUI tests of the four crates 18: all pass. NOT done: macOS webview code of MF is not type-checked (needs an Apple C compiler); MF's own new tests were not checked for being red without their fixes.
+
+## Final commit bf090de7ce12d910efe88312f88ed7761e82598b (fresh checkout, nothing changed)
+| check | result |
+|---|---|
+| check-rust-rules (with --self-test) | 0 findings |
+| cargo fmt | pass |
+| clippy, linux, GitHub flags | pass |
+| clippy, aarch64-apple-darwin | platform crate only: pass. The rest was NOT checked (webview's C dependency needs an Apple compiler) |
+| machete, cargo-deny (bans, licenses, sources) | pass |
+| cargo test, whole workspace | 5278 passed, 0 failed |
+| rustdoc -D warnings | pass |
+| real-infrastructure tests | 5261 passed, 0 failed |
+| GUI tests (--ignored, Xvfb) | 102 passed, 0 failed |
+| release build | pass, 76,246,504 bytes; I found no size budget for it in the repository (the only bundle budget in ci.yml is the panes one, not run here) |
