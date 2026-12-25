@@ -1,8 +1,12 @@
-FINISHED bf090de7ce12d910efe88312f88ed7761e82598b all requested checks green
-2026-12-25T01:15:35Z
+WORKING new final commit ac743bde33: flows-pr running
+2026-12-25T01:16:47Z
 
 
-## FINAL COMMIT bf090de7ce12d910efe88312f88ed7761e82598b
+## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
+| check | commit | passed | failed | skipped | duration |
+|---|---|---|---|---|---|
+
+## Results on the earlier commit bf090de7ce12d910efe88312f88ed7761e82598b
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
 | flows-pr, 4 shards, nothing beside it | bf090de7ce | 151 | 0 | 5 (shell variants: no desktop shell here) | 242 s |
