@@ -1,5 +1,5 @@
-FINISHED 12c7b54b8c (MF merged: fmt, clippy, rules 0, all tests of store and crowbar, their GUI tests green)
-2026-12-25 01:02 UTC
+FINISHED 2e02873082 (MF bbd937c01b taken back as the 00:54 note says; do not take 12c7b54b8c. Tree of 2e02873082 = claude/ext-join bf090de7ce; no force-push, so not a reset)
+2026-12-25 01:03 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -93,3 +93,5 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 - (2) a save with no baseVersion reached the daemon, which makes missing folders. Fixed: the store reads the file first and saves against its version; a file that is not there is refused (test a_save_without_a_version_after_the_thread_left_makes_nothing_that_is_not_there, red without).
 - MF's store tests red without the product change: ..._is_written_where_it_is_on_its_own_machine, ..._is_read_and_saved_against_its_version. ..._is_refused_in_plain_words and ..._came_back_... pass either way.
 - GUI: the ignored tests of store and crowbar ran (9 green); the dialog tests are ordinary gpui tests and ran with the crowbar suite. Not seen in the running app.
+
+01:05 note: I read the 00:54 STOP at 01:02, after I had pushed 12c7b54b8c (MF merged). claude/ext-p2 is not reset (that needs a force-push); 2e02873082 on top has the tree of ext-join bf090de7ce, so neither MF's change nor mine is in it. It keeps the other join commits, which a tree equal to c6c8a7f8c2 would have reverted on a later merge. Note for a later merge: bbd937c01b is now in the history of claude/ext-p2, so merging this branch and MF's again would not bring MF's lines back by itself. 12c7b54b8c fixed the resync case (stale Folder rows forgotten before the thread); it did not check the engine's live delta order beyond reading discarding.go.
