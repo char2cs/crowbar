@@ -1,5 +1,5 @@
-WORKING 00:15 note: sidebar switcher pill and Review tab row at large font size, due 00:32
-2026-12-25 00:19 UTC
+WORKING points 1 and 2 pushed (686e3424c); reading point 3 (Review tab dark edges)
+2026-12-25 00:30 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
