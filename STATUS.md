@@ -1,5 +1,5 @@
 FINISHED 2e02873082 (MF bbd937c01b taken back as the 00:54 note says; do not take 12c7b54b8c. Tree of 2e02873082 = claude/ext-join bf090de7ce; no force-push, so not a reset)
-2026-12-25 01:03 UTC
+2026-12-25 01:06 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
