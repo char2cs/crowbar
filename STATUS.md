@@ -1,5 +1,5 @@
-WORKING UF-PRV-12 explained (flow timing, UF-PRV-12.yaml double retry; not the linked path); waiting for NG fix to rerun linked + plain
-2026-12-25T02:04:25Z
+FINISHED 85d9638327: linked 150 pass / 1 red (UF-TRE-07), plain 150 pass / 1 red (UF-PRV-12 flow timing); 40 Space-path cases green
+2026-12-25T02:13:58Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -307,3 +307,11 @@ No new cases, no second pass of the suite. This session does not push; another u
 - All 8 reds: step 19 waits for operation ...0112 version 11 (scenarios/PRV/UF-PRV-12.yaml:75), which is never sent; the stream goes to version 14 (attempt 5).
 - Why: the flow posts retry-provision twice back to back (the two posts just above) and expects ONE new attempt. The second is a no-op only while the first runs (app/flow/newthread/internal/retrial/retry.go); "command not found" fails in milliseconds, so the second often starts attempt 5. The frame is rendered from the operation's current state (api/stream/internal/topic/operation/deltas.go:36), so failed version 11 is then skipped.
 - Product behaves as written (a retry of a failed operation starts an attempt). Fix is in the flow: it cannot hold an attempt open with a missing CLI, so drop the second back-to-back retry here (move "double Retry is one attempt" to a case whose attempt can be held), or assert only the end state. No longer deadline.
+
+## NG half 1 (LEAD 01:58), ext-join 85d9638327, 02:14
+| run | passed | failed | skipped |
+|---|---|---|---|
+| flows-pr, linked TMPDIR | 150 | 1: UF-TRE-07 api/steady | 5 |
+| flows-pr, plain TMPDIR | 150 | 1: UF-PRV-12 api/steady (the flow timing fault above) | 5 |
+- All 40 "Not inside this Space" cases are green.
+- UF-TRE-07 linked: "then check 1: file .../fake-claude-launches/<session>: content lacks \"cwd: /dev/shm/fc/ln/TestFlows..." (checking whether this is half 2).
