@@ -1,5 +1,5 @@
-WORKING MF bbd937c01b: first failure: clippy --all-targets fails (test imports private module held; 3 too-nested test blocks; Option<Option> in departures.rs); fixing, push due 01:02
-2026-12-25 00:55 UTC
+WORKING 12c7b54b8c pushed (MF merged, compiles; fmt, clippy, rules, store+crowbar tests green); GUI tests of dialogs running
+2026-12-25 01:02 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
