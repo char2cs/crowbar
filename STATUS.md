@@ -1,4 +1,4 @@
-FINISHED c6c8a7f8c (waiting for COMMIT)
+FINISHED c6c8a7f8c: ui 475, sidebarview 612, crowbar 1050, ideshell 50, GUI 102 pass (waiting for COMMIT)
 2026-12-25 00:40 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
