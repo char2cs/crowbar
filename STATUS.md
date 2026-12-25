@@ -1,5 +1,5 @@
-STUCK ac743bde33: flows-pr red: UF-HST-02 api/steady: engine exited before ready (exit status 1); passes alone 3/3, not green; race + coverage now running
-2026-12-25T01:22:49Z
+WORKING ac743bde33 coverage ending ~01:49, then linked-TMPDIR flows on ext-join (LEAD 01:41); UF-HST-02 left to JC
+2026-12-25T01:41:45Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
