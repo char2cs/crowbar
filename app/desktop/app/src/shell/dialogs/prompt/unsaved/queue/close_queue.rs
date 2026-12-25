@@ -36,7 +36,7 @@ impl CloseQueue {
 
     pub(crate) fn call_off_quit(&mut self) {
         self.waiting
-            .retain(|request| request.closing != Closing::Quit);
+            .retain(|request| !matches!(request.closing, Closing::Quit | Closing::Window));
     }
 
     pub(crate) fn hold(

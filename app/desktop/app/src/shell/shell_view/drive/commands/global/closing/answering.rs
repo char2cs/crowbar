@@ -177,11 +177,11 @@ mod tests {
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::shell::inbox::signal::request_queue::send;
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
-        HOST_FILE, host_file, open,
+        FILE, alerts_asked, answer, close_window, open_over_files, quit_saving, restored_unseen,
+        typed_host_file, unsaved_file,
     };
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
-        alerts_asked, answer, close_window, open_over_files, quit_saving, restored_unseen,
-        typed_host_file,
+        HOST_FILE, host_file, open,
     };
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
         document, focus,
@@ -189,9 +189,11 @@ mod tests {
     use crate::shell::shell_view::pips::test_support::{float, tab_of, tabs, with_two_tabs};
     use crate::shell::shell_view::test_support::{Opened, open_started_shell};
     use crate::system::test_support::{FakeDocuments, memory_drafts};
+    use webview::{Call, ParentWindow};
 
     const QUIET: std::time::Duration = std::time::Duration::from_secs(1);
     const DISCARD_BUTTON: usize = 1;
+    const SAVE_BUTTON: usize = 2;
 
     fn typed_refused_file(opened: &mut Opened) -> PaneId {
         let pane = opened.shell.update(&mut opened.window, |shell, cx| {
@@ -266,6 +268,103 @@ mod tests {
             assert_eq!(opened.quits.get(), 0, "case {case}: not quit");
             assert_eq!(alerts_asked(&opened) - before, 2, "case {case}: asked");
         }
+    }
+
+    type HeldQuit = (Option<usize>, bool, usize);
+
+    const HELD_QUITS: [HeldQuit; 4] = [
+        (None, false, 0),
+        (None, true, 0),
+        (Some(DISCARD_BUTTON), false, 1),
+        (Some(DISCARD_BUTTON), true, 1),
+    ];
+
+    fn parents_asked_and_raised(opened: &Opened) -> (Vec<ParentWindow>, Vec<ParentWindow>) {
+        let calls = opened.mock.calls();
+        let asked = calls.iter().filter_map(|call| match call {
+            Call::AskAlert { parent, .. } => Some(*parent),
+            _ => None,
+        });
+        let raised = calls.iter().filter_map(|call| match call {
+            Call::RaiseAlert { parent } => Some(*parent),
+            _ => None,
+        });
+        (asked.collect(), raised.collect())
+    }
+
+    #[gpui::test]
+    fn a_quit_after_the_thread_left_waits_for_the_pop_out_s_question(
+        cx: &mut gpui::TestAppContext
+    ) {
+        for (pressed, deleted, quits) in HELD_QUITS {
+            let mut opened = with_two_tabs(&mut *cx);
+            let file = unsaved_file(&mut opened, ("t1", FILE));
+            let tab = tabs(&opened)[0];
+            float(&mut opened, tab);
+            pressed.map(|button| opened.mock.press_button(button));
+            let gone: Vec<String> = deleted.then(|| "t1".to_owned()).into_iter().collect();
+            let close = Command::ClosePane { pane: file };
+            opened.shell.update(&mut opened.window, |shell, cx| {
+                shell.apply_guarded(vec![close], cx);
+                shell.close_departed((&gone, &[]), cx);
+                shell.request_quit(cx);
+            });
+            assert_eq!(opened.quits.get(), 0, "not before the answer");
+            let (asked, raised) = parents_asked_and_raised(&opened);
+            assert_eq!(raised, asked, "the asking window is brought forward");
+            opened.window.run_until_parked();
+            assert_eq!(opened.quits.get(), quits, "{pressed:?} {deleted}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_quit_waits_for_a_question_whose_file_has_since_turned_clean(
+        cx: &mut gpui::TestAppContext
+    ) {
+        for (pressed, quits) in [(None, 0), (Some(DISCARD_BUTTON), 1)] {
+            let mut opened = open_started_shell(&mut *cx);
+            let file = unsaved_file(&mut opened, ("t1", FILE));
+            pressed.map(|button| opened.mock.press_button(button));
+            let close = Command::ClosePane { pane: file.clone() };
+            let closes = opened.shell.update(&mut opened.window, |shell, cx| {
+                shell.apply_guarded(vec![close], cx);
+                shell.state.clear_dirty(&file);
+                shell.request_quit(cx);
+                shell.quit_on_signal(cx);
+                shell.allow_window_close(cx)
+            });
+            assert!(!closes, "the window stays while the question is up");
+            assert_eq!(opened.quits.get(), 0, "not before the answer");
+            opened.window.run_until_parked();
+            assert_eq!(opened.quits.get(), quits, "{pressed:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn saving_after_the_thread_left_writes_the_file_before_it_quits(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        let file = typed_host_file(&mut opened);
+        opened.mock.press_button(SAVE_BUTTON);
+        let close = Command::ClosePane { pane: file };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.close_departed((&["t1".to_owned()], &[]), cx);
+            shell.request_quit(cx);
+        });
+        assert!(documents.writes().is_empty(), "not before the answer");
+        assert_eq!(opened.quits.get(), 0, "not before the answer");
+        opened.window.run_until_parked();
+        let written: Vec<String> = documents
+            .writes()
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+        assert_eq!(
+            written,
+            [HOST_FILE.to_owned()],
+            "the typed text reached the file"
+        );
+        assert_eq!(opened.quits.get(), 1);
     }
 
     fn draft_kept(opened: &Opened) -> bool {

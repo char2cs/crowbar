@@ -54,11 +54,12 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        if self.unsaved_in(&Closing::Window).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Window).is_empty() {
             self.close_web_views(cx);
             return true;
         }
         self.enqueue(Closing::Window.into(), cx);
+        self.raise_question();
         false
     }
 
@@ -79,25 +80,31 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.unsaved_in(&Closing::Quit).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Quit).is_empty() {
             return (self.ports.quit)(cx);
         }
         self.enqueue(Closing::Quit.into(), cx);
-        self.raise_question(cx);
+        self.raise_question();
     }
 
-    fn raise_question(
-        &self,
+    pub(crate) fn quit_on_signal(
+        &mut self,
         cx: &mut Context<'_, Self>,
     ) {
         if self.closes.current().is_none() {
-            return;
+            return (self.ports.quit)(cx);
         }
-        let asking = self.window_of_seat(self.closing_seat());
-        cx.defer(move |cx| {
-            let raised = asking.update(cx, |_, window, _| window.activate_window());
-            raised.unwrap_or_default();
-        });
+        self.request_quit(cx);
+    }
+
+    fn raise_question(&self) {
+        let asking = self.closes.current().map(|_| self.closing_seat());
+        let Some(parent) = asking.and_then(|seat| self.parent_of(seat)) else {
+            return;
+        };
+        if let Err(error) = self.state.host().desktop().raise(parent) {
+            tracing::warn!(%error, "the open question could not be brought forward");
+        }
     }
 
     fn unsaved_in(
@@ -318,44 +325,6 @@ mod tests {
         opened.window.run_until_parked();
         assert_eq!(alerts_asked(&opened) - before, 1, "asked first");
         assert_eq!(opened.quits.get(), 0, "the dialog was cancelled");
-    }
-
-    type HeldQuit = (Option<usize>, bool, usize);
-
-    const HELD_QUITS: [HeldQuit; 4] = [
-        (None, false, 0),
-        (None, true, 0),
-        (Some(1), false, 1),
-        (Some(1), true, 1),
-    ];
-
-    #[gpui::test]
-    fn a_quit_during_a_question_brings_it_forward_and_follows_its_answer(
-        cx: &mut gpui::TestAppContext
-    ) {
-        for (pressed, deleted, quits) in HELD_QUITS {
-            let mut opened = with_two_tabs(&mut *cx);
-            let file = unsaved_file(&mut opened, ("t1", FILE));
-            let tab = tabs(&opened)[0];
-            let mut pip = float(&mut opened, tab);
-            pressed.map(|button| opened.mock.press_button(button));
-            let close = Command::ClosePane { pane: file };
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.apply_guarded(vec![close], cx);
-            });
-            opened.window.update(|window, _| window.activate_window());
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                shell.request_quit(cx);
-                let gone = deleted.then(|| "t1".to_owned());
-                let gone: Vec<String> = gone.into_iter().collect();
-                shell.close_departed((&gone, &[]), cx);
-            });
-            opened.window.run_until_parked();
-            assert_eq!(opened.quits.get(), quits, "{pressed:?} {deleted}");
-            if pressed.is_none() && !deleted {
-                assert!(pip.update(|window, _| window.is_window_active()), "raised");
-            }
-        }
     }
 
     #[gpui::test]

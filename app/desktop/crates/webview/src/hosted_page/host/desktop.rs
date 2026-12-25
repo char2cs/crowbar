@@ -53,6 +53,13 @@ impl Desktop {
         self.platform.ask_alert(parent, request, answer)
     }
 
+    pub fn raise(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        self.platform.raise_alert(parent)
+    }
+
     pub fn draw_widgets_in(
         &self,
         scheme: ColorScheme,
