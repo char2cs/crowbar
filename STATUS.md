@@ -1,10 +1,11 @@
-WORKING final Go round on 7f8ce96128 (started ~03:21; flows ~03:30, coverage ~03:58); staying for lead notes until 08:00 if the session lives that long
-2026-12-25T03:20:41Z
+WORKING 7f8ce96128: plain flows green; linked running
+2026-12-25T03:25:11Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
+| flows-pr plain | 7f8ce96128 | 151 | 0 | 5 (shell variants: no desktop shell here) | 202 s |
 
 ## Earlier results below
 
