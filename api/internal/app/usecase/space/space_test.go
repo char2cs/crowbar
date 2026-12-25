@@ -2,7 +2,6 @@ package space_test
 
 import (
 	"context"
-	"io/fs"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -119,13 +118,13 @@ func (w *world) Snapshot(
 	return nil, nil
 }
 
-func (w *world) Stat(
-	string,
+func (w *world) Resolve(
+	path string,
 ) (
-	fs.FileInfo,
-	error,
+	resolved string,
+	err error,
 ) {
-	return nil, nil
+	return path, nil
 }
 
 func TestNewEveryRoleReachesItsPort(t *testing.T) {

@@ -55,10 +55,11 @@ func (s *adopter) topLevel(
 	top string,
 	err error,
 ) {
-	if !owner.Inside(space.Root, path) {
+	top, found, err := s.repos.TopLevel(path)
+	failed := err != nil || !found
+	if failed && !owner.Inside(space.Root, path) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
-	top, found, err := s.repos.TopLevel(path)
 	if err != nil {
 		return "", s.unreadable(path, err)
 	}

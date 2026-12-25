@@ -1,9 +1,12 @@
 package tooldiff_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
@@ -54,4 +57,32 @@ func TestTooldiffTarget_ACallsOwnProviderDiffIsUsedWhole(
 
 	assert.Equal(t, own, BodyOf[session.ToolCall](t, started[0]).Diff)
 	assert.Equal(t, own, BodyOf[session.ToolCall](t, finished[0]).Diff)
+}
+
+func throughALink(
+	t *testing.T,
+) (
+	given string,
+	stored string,
+) {
+	t.Helper()
+	base := t.TempDir()
+	given = filepath.Join(base, "link")
+	require.NoError(t, os.Mkdir(filepath.Join(base, "real"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(base, "real"), given))
+	stored, err := filepath.EvalSymlinks(given)
+	require.NoError(t, err)
+	return given, stored
+}
+
+func TestTooldiffTarget_ASessionFolderStoredResolvedNamesARealPathFromItself(
+	t *testing.T,
+) {
+	given, stored := throughALink(t)
+	named, err := filepath.EvalSymlinks(given)
+	require.NoError(t, err)
+
+	call := StartedTool(t, &modeltool.Event{ID: "t1", Kind: "read", Target: filepath.Join(named, "a.go"), Cwd: stored})
+
+	assert.Equal(t, "a.go", call.Target)
 }
