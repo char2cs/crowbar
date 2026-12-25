@@ -95,11 +95,13 @@ impl Sidebar {
         if let Some(hold) = visible.removal.clone() {
             return removing_element((row, hold), self.clock.now(), handler);
         }
-        if row.operation.is_some() {
+        if row.draws_as_operation() {
             return OperationRow::element(row, handler, (lines, None));
         }
         let expansion = visible.expansion;
-        TreeRow::picked((row, expansion), handler, self.row_bounds.clone()).into_any_element()
+        let mut drawn = TreeRow::picked((row, expansion), handler, self.row_bounds.clone());
+        drawn.reason_lines = lines;
+        drawn.into_any_element()
     }
 
     fn pick_handler(

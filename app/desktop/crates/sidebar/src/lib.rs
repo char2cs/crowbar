@@ -20,10 +20,10 @@ pub use session::{
     Font, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, HostTone, IconChoice,
     IconSource, IconTarget, IconTheme, IndentGuides, Intent, Mark, ModalClose, MoveTarget, Nesting,
     NewEntry, Notice, Operation, OperationId, OperationPhase, OverviewGesture, OverviewStance,
-    OverviewStep, OwnerValues, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree,
-    Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind, RunningAgent,
-    ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon, SpaceList,
-    SpaceOperation, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
+    OverviewStep, OwnerValues, PaneFocus, PathText, Place, Presence, Project, ProjectId,
+    ProjectTree, Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind,
+    RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon,
+    SpaceList, SpaceOperation, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
 };
 pub use session::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]

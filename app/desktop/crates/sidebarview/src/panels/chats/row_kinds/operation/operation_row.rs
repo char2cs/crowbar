@@ -59,17 +59,8 @@ impl RenderOnce for OperationRow {
         let shell = self.receiving(shell);
         let mono = Theme::of(window, cx).mono_family();
         let heading = heading(&operation, tail, (mono, palette));
-        let explained = failed_reason(&operation)
-            .map(|reason| explained_reason(&self.row, (reason, lines), palette));
-        shell
-            .flex_col()
-            .items_stretch()
-            .justify_center()
-            .gap(px(0.0))
-            .h(text_size::of(ROW_HEIGHT + f32::from(lines) * REASON_LINE))
-            .child(heading)
-            .children(explained)
-            .into_any_element()
+        let explained = explained_failure(&self.row, lines, palette);
+        under_heading(shell, heading, (explained, lines)).into_any_element()
     }
 }
 
@@ -127,7 +118,6 @@ fn heading(
         .flex_none()
         .items_center()
         .gap(SPACE_SM)
-        .h(text_size::of(LINE_HEIGHT))
         .child(label(operation.label.clone(), mono, palette))
         .children(detail.map(|detail| progress(detail, palette)))
         .child(tail)
@@ -198,11 +188,27 @@ fn failure(
         .children(dismiss)
 }
 
-fn explained_reason(
+pub(crate) fn under_heading(
+    shell: Stateful<Div>,
+    heading: Div,
+    (explained, lines): (Option<Tooltip>, u8),
+) -> Stateful<Div> {
+    shell
+        .flex_col()
+        .items_stretch()
+        .justify_center()
+        .gap(px(0.0))
+        .h(text_size::of(ROW_HEIGHT + f32::from(lines) * REASON_LINE))
+        .child(heading.h(text_size::of(LINE_HEIGHT)))
+        .children(explained)
+}
+
+pub(crate) fn explained_failure(
     row: &Row,
-    (reason, lines): (&str, u8),
+    lines: u8,
     palette: &Palette,
-) -> Tooltip {
+) -> Option<Tooltip> {
+    let reason = row.operation.as_ref().and_then(failed_reason)?;
     let text = div()
         .debug_selector(|| "operation-reason".into())
         .w_full()
@@ -215,7 +221,7 @@ fn explained_reason(
         .text_color(palette.muted_foreground())
         .child(reason.to_owned());
     let id = SharedString::from(format!("reason-{}", row.id.as_str()));
-    Tooltip::new(id, reason.to_owned(), text)
+    Some(Tooltip::new(id, reason.to_owned(), text))
 }
 
 #[cfg(test)]

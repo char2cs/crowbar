@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use gpui::{AnyElement, App, Context, IntoElement, Window, px};
-use sidebar::{ProjectId, Row, RowId};
+use sidebar::{ProjectId, RowId};
 use ui::{Motion, Theme};
 
 use crate::panels::chats::tree::reveal::bring_into_view;
@@ -101,7 +101,7 @@ fn line_extents(
 ) -> Extents {
     let pitch = row_pitch(fit.ui_scale);
     let count = shown.lines();
-    if !shown.rows().iter().any(Row::draws_as_operation) {
+    if !shown.rows().iter().any(|row| row.operation.is_some()) {
         return Extents::Uniform { pitch, count };
     }
     let after = (0..count).scan(0.0, |top, line| {
@@ -140,7 +140,9 @@ mod tests {
 
     use super::*;
     use crate::panels::Outcome;
+    use crate::panels::chats::row_elements::RowVerb;
     use crate::test_support::prelude::*;
+    use slotview::Hover;
 
     fn clip_height(
         sidebar: &gpui::Entity<Sidebar>,
@@ -592,10 +594,21 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_folder_that_draws_no_failure_takes_no_room_for_its_reason(cx: &mut TestAppContext) {
-        let silent = next_top(cx, failed_quietly(), 15.0);
-        let plain = next_top(cx, Row::new("first", RowKind::Folder, 0, "First"), 15.0);
-        assert_eq!(silent, plain);
+    fn a_failed_repository_keeps_its_row_and_says_why_under_its_name(cx: &mut TestAppContext) {
+        let mut repo = failed_quietly();
+        repo.owner = Some("git".into());
+        assert_eq!(repo.shown_label(), "First");
+        assert_eq!(
+            RowVerb::hover_items(&repo),
+            vec![Hover::Core(RowVerb::RepoMenu)],
+            "no x and no thread"
+        );
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        listed_in(&recorder, &sidebar, cx, vec![repo, telling()]);
+        let next = cx.debug_bounds("operation-detail").expect("the next row");
+        let reason = cx.debug_bounds("operation-reason").expect("the reason");
+        assert!(cx.debug_bounds("operation-dismiss").is_none());
+        assert!(reason.bottom() <= next.top(), "{reason:?} {next:?}");
     }
 
     #[gpui::test]

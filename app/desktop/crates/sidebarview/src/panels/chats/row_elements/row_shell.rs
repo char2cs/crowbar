@@ -8,7 +8,7 @@ use ui::text_size;
 
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, claim_press};
 
-const GAP: f32 = 6.0;
+pub(crate) const GAP: f32 = 6.0;
 const PADDING: f32 = 6.0;
 const HOVER_INK: f32 = 0.08;
 

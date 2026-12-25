@@ -50,9 +50,6 @@ impl ReasonLines {
         fit: ReasonFit,
         cx: &App,
     ) -> u8 {
-        if !row.draws_as_operation() {
-            return 0;
-        }
         self.of((row, row.depth), fit, cx)
     }
 

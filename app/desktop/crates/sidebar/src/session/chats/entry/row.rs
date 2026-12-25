@@ -2,6 +2,7 @@ use crate::session::chats::row_display::Activity;
 use slotview::{Action, Badge, Subtitle};
 
 use crate::session::chats::entry::Mark;
+use crate::session::chats::entry::Place;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::entry::RowKind;
 use crate::session::chats::operation::OperationId;
@@ -33,6 +34,7 @@ pub struct Row {
     pub owner: Option<String>,
     pub owner_off: Option<String>,
     pub owned_root: bool,
+    pub place: Place,
     pub path: Option<String>,
     pub actions: Vec<Action>,
 }
@@ -64,6 +66,7 @@ impl Row {
             owner: None,
             owner_off: None,
             owned_root: false,
+            place: Place::Held,
             path: None,
             actions: Vec::new(),
         }

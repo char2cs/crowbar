@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sidebar::{Row, RowKind};
+use sidebar::{Place, Row, RowKind};
 
 use crate::model::live::Entities;
 use crate::model::live::PendingRow;
@@ -142,6 +142,7 @@ impl Emitter<'_> {
         let label = pending.map_or("", |row| row.label.as_str());
         let mut row = Row::new(tree.id.as_str(), RowKind::Chat, depth, label);
         row.operation = pending.map(|row| operation_shown(self.store, row));
+        row.place = Place::Waiting;
         row
     }
 }

@@ -157,6 +157,7 @@ impl Sidebar {
         let width = width - 2.0 * ROW_MARGIN_X - f32::from(row.depth) * INDENT_STEP;
         let icon_editing = self.edits_icon_of(&row).then(|| me.clone());
         TreeRow {
+            reason_lines: lines,
             row: Rc::new(row),
             expansion,
             unfolded,

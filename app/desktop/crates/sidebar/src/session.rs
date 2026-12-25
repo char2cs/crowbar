@@ -7,8 +7,8 @@ mod switcher;
 
 pub use chats::{
     Activity, AvatarTint, DropMode, Expansion, Font, Mark, MoveTarget, Nesting, Notice, Operation,
-    OperationId, OperationPhase, Presence, ProjectTree, Reach, Row, RowId, RowKind, SpaceOperation,
-    Titling,
+    OperationId, OperationPhase, Place, Presence, ProjectTree, Reach, Row, RowId, RowKind,
+    SpaceOperation, Titling,
 };
 pub use command::{
     ClipMode, Command, FolderIcon, FolderIcons, IconChoice, IconSource, Intent, ModalClose,

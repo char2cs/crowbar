@@ -14,6 +14,7 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::placement::slot_for;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
+use crate::model::sidebar::reads::owner_of::folder_of;
 use crate::model::sidebar::reads::{active_project, host_of, tree};
 use crate::model::sidebar::rows::spaces::target::resolve;
 
@@ -42,7 +43,7 @@ fn has_place(
     row: &Row,
 ) -> bool {
     let id = row.id.as_str();
-    let recorded = view.threads.get(id).is_some() || view.folders.get(id).is_some();
+    let recorded = view.threads.get(id).is_some() || folder_of(view, id).is_some();
     row.operation.is_none() || recorded
 }
 
@@ -62,6 +63,7 @@ fn place(
 mod tests {
     use daemonapi::Frame;
     use serde_json::{Value, json};
+    use sidebar::{Operation, OperationPhase, RowKind};
 
     use super::*;
     use crate::test_support::state;
@@ -138,7 +140,33 @@ mod tests {
         assert!(failed.is_some_and(|row| row.operation.is_some()));
     }
 
-    const CASES: [fn(); 5] = [
+    fn a_thread_that_owns_a_folder_still_holds_its_place() {
+        let (mut state, _) = state();
+        let data = json!({"id": "w", "spaceId": "p", "forThread": "wt"});
+        let frame = Frame::Entity {
+            scope: "space:p".into(),
+            kind: "folder".into(),
+            id: "w".into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        };
+        state.apply("local", frame);
+        let project = active_project(&state).expect("a space");
+        let held = host_of(&state, project.as_str()).expect("a host");
+        let mut row = Row::new("wt", RowKind::Folder, 0, "worktree");
+        row.operation = Some(Operation {
+            label: "worktree".into(),
+            phase: OperationPhase::Running,
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        assert!(has_place(&state.intents.view(held), &row));
+    }
+
+    const CASES: [fn(); 6] = [
+        a_thread_that_owns_a_folder_still_holds_its_place,
         a_thread_that_failed_to_start_still_holds_its_place,
         a_thread_dropped_into_a_folder_of_another_workspace_moves_there,
         a_thread_dropped_beside_a_folder_is_filed_under_that_folders_parent,
