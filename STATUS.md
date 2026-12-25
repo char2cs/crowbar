@@ -1,5 +1,5 @@
-FINISHED 85d9638327: TMPDIR behind a symlink 98/98, plain 98/98, no red case, so nothing to compare; nothing changed. Waiting for the new final hash.
-2026-12-25T02:15:05Z
+WORKING data loss in the desktop Markdown page: first push due 03:50, second 04:10
+2026-12-25T03:33:13Z
 Symlink run: TMPDIR=/dev/shm/l -> /dev/shm/real, so homes, Spaces and repositories were reached through the link (t.TempDir keeps the link path; the harness does not resolve it for them). Working keyring, one after the other, nothing beside. This commit has only the first half of the NG change. No flow here turns a folder into a link after it was added.
 UF-GIT-03 under load on ac743bde33: 20 runs (4 streams, 4 CPU burners), 40 cases (api and shell), 0 failures.
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
