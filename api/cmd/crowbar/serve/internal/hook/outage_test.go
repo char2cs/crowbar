@@ -92,7 +92,7 @@ func TestAnnounceReady_DropsTheStreamAfterItsFirstFrameAsOftenAsAsked(
 	socket := streamingSocket(t)
 	require.NoError(t, New().AnnounceReady(t.Context(), io.Discard, "unix://"+socket))
 
-	assert.Equal(t, []string{"ready", "synced"}, framesFrom(t, socket+".hooks"), "the hooks socket is spared")
+	assert.Equal(t, []string{"ready", "synced"}, framesFrom(t, frontOf(socket)), "the hooks socket is spared")
 	assert.Equal(t, []string{"ready"}, framesFrom(t, socket), "first drop")
 	assert.Equal(t, []string{"ready"}, framesFrom(t, socket), "second drop")
 	assert.Equal(t, []string{"ready", "synced"}, framesFrom(t, socket), "recovered")

@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 )
 
-const hooksSuffix = ".hooks"
+const (
+	socketSuffix = ".sock"
+	hooksSuffix  = ".hook"
+)
 
 func AwaitReleased(
 	ctx context.Context,
@@ -57,7 +60,7 @@ func (s *Session) awaitPreviousReleased(
 		return nil
 	}
 	hooks := s.client.Socket()
-	for _, socket := range []string{hooks, strings.TrimSuffix(hooks, hooksSuffix)} {
+	for _, socket := range []string{hooks, strings.TrimSuffix(hooks, hooksSuffix) + socketSuffix} {
 		err = errors.Join(err, AwaitReleased(ctx, socket))
 	}
 	return err

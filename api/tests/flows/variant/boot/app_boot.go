@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
@@ -16,7 +17,8 @@ import (
 
 const (
 	EnvLostStreams = "CROWBAR_TESTHOOKS_LOST_STREAMS"
-	hooksSuffix    = ".hooks"
+	socketSuffix   = ".sock"
+	hooksSuffix    = ".hook"
 )
 
 type AppBoot struct {
@@ -48,7 +50,7 @@ func (a *AppBoot) Start(
 		return nil, errors.Join(fmt.Errorf("start app engine: %w", err), stop(ctx))
 	}
 	if spec.Version == daemon.V1 {
-		address += hooksSuffix
+		address = strings.TrimSuffix(address, socketSuffix) + hooksSuffix
 	}
 	monitor, err := health.NewHealth(address, spec.Version, spec.Timeouts.Poll)
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -64,7 +65,7 @@ func TestAnnounceReady(
 		address string
 		want    string
 	}{
-		{name: "unix socket is announced behind the fault proxy", address: "unix://" + socket, want: "crowbar: ready address=unix://" + socket + ".hooks\n"},
+		{name: "unix socket is announced behind the fault proxy", address: "unix://" + socket, want: "crowbar: ready address=unix://" + frontOf(socket) + "\n"},
 		{name: "tcp is announced as is", address: "tcp://127.0.0.1:3737", want: "crowbar: ready address=tcp://127.0.0.1:3737\n"},
 	}
 	for _, tt := range tests {
@@ -74,6 +75,25 @@ func TestAnnounceReady(
 			assert.Equal(t, tt.want, out.String())
 		})
 	}
+}
+
+func frontOf(
+	socket string,
+) string {
+	return strings.TrimSuffix(socket, ".sock") + ".hook"
+}
+
+func TestAnnounceReady_FitsWhereverTheEngineSocketFits(
+	t *testing.T,
+) {
+	t.Setenv("CROWBAR_HOME", t.TempDir())
+	longest := map[bool]int{true: 107, false: 103}[runtime.GOOS == "linux"]
+	dir := filepath.Dir(testutil.ShortSocket(t))
+	padding := longest - len(filepath.Join(dir, "e.sock"))
+	socket := filepath.Join(dir, strings.Repeat("e", padding+1)+".sock")
+	require.Len(t, socket, longest)
+
+	require.NoError(t, New().AnnounceReady(t.Context(), io.Discard, "unix://"+socket))
 }
 
 func TestAnnounceReady_UnbindableSocket(
@@ -90,7 +110,7 @@ func TestAnnounceReady_AfterKilledEngine(
 ) {
 	t.Setenv("CROWBAR_HOME", t.TempDir())
 	socket := filepath.Join(t.TempDir(), "e.sock")
-	leftover, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket+".hooks")
+	leftover, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", frontOf(socket))
 	require.NoError(t, err)
 	unix, ok := leftover.(*net.UnixListener)
 	require.True(t, ok)
@@ -98,7 +118,7 @@ func TestAnnounceReady_AfterKilledEngine(
 	require.NoError(t, leftover.Close())
 	var out bytes.Buffer
 	require.NoError(t, New().AnnounceReady(t.Context(), &out, "unix://"+socket))
-	assert.Equal(t, "crowbar: ready address=unix://"+socket+".hooks\n", out.String())
+	assert.Equal(t, "crowbar: ready address=unix://"+frontOf(socket)+"\n", out.String())
 }
 
 type daemon struct {

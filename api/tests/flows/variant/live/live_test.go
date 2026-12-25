@@ -291,7 +291,7 @@ func (a *fakeApp) launch(
 			_, _ = fmt.Fprintf(w, appHealth, a.pid.Load())
 		}
 	})
-	hooks, err := (&net.ListenConfig{}).Listen(ctx, "unix", socket+".hooks")
+	hooks, err := (&net.ListenConfig{}).Listen(ctx, "unix", strings.TrimSuffix(socket, ".sock")+".hook")
 	if err != nil {
 		return desk.Shell{}, nil, err
 	}

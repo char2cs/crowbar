@@ -23,8 +23,8 @@ func servedSocket(
 	dir, err := os.MkdirTemp("", "e")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
-	socket := filepath.Join(dir, "s")
-	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket+".hooks")
+	socket := filepath.Join(dir, "s.sock")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", filepath.Join(dir, "s.hook"))
 	require.NoError(t, err)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/health", func(

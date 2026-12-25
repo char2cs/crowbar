@@ -21,7 +21,8 @@ import (
 const (
 	unixScheme     = "unix://"
 	upstreamScheme = "http"
-	hooksSuffix    = ".hooks"
+	socketSuffix   = ".sock"
+	hooksSuffix    = ".hook"
 	upstreamHost   = "crowbar.local"
 	unixNetwork    = "unix"
 	flushNow       = -1
@@ -45,7 +46,7 @@ func Interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: resolve home: %w", err)
 	}
-	front := socket + hooksSuffix
+	front := strings.TrimSuffix(socket, socketSuffix) + hooksSuffix
 	if err = os.Remove(front); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("interpose: remove stale %s: %w", front, err)
 	}
