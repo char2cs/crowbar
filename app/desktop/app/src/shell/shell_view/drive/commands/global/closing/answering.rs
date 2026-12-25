@@ -330,7 +330,6 @@ mod tests {
                 shell.apply_guarded(vec![close], cx);
                 shell.state.clear_dirty(&file);
                 shell.request_quit(cx);
-                shell.quit_on_signal(cx);
                 shell.allow_window_close(cx)
             });
             assert!(!closes, "the window stays while the question is up");

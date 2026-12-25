@@ -31,6 +31,13 @@ impl AlertAsking for GtkPlatform {
         })
     }
 
+    fn dismiss_alerts(
+        &self,
+        _parent: ParentWindow,
+    ) -> Result<()> {
+        Ok(())
+    }
+
     fn raise_alert(
         &self,
         _parent: ParentWindow,

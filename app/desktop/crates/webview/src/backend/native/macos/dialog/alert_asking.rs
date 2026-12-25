@@ -38,6 +38,18 @@ impl AlertAsking for AppkitPlatform {
         Ok(())
     }
 
+    fn dismiss_alerts(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let mut top = topmost(window_of(parent, self.main_thread)?);
+        while let Some(below) = top.sheetParent() {
+            cancel(&top);
+            top = below;
+        }
+        Ok(())
+    }
+
     fn raise_alert(
         &self,
         parent: ParentWindow,
