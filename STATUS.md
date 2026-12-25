@@ -1,5 +1,5 @@
-WORKING later-link assertions in UF-GIT-10 and the flaky UF-PRV-12 (note 02:04)
-2026-12-25T02:10Z
+FINISHED 578fd0a51 (later link: red without NG half 2, green with it; UF-PRV-12 40 runs under load, 0 red)
+2026-12-25T02:16Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -143,3 +143,7 @@ Linked-folder flows (note 01:57), pushed at 47154897f, with NG half 1 (42f38c64c
 - Red without NG half 1: all three fail at add-repo with 403. Green with it: every api variant passes; the 8 shell and pane entries of UF-REV-01 are skipped here.
 - Later link: new step `relink: "${repo.app.path}"` (rename the folder, leave a symlink), used in UF-GIT-10 just before the merge. It passes in all 5 variants both with and without NG half 1, so it is not a red proof; it keeps merge, parent log and status working after the link appears. NG half 2 was not there to test.
 - ./tests/flows/... passes (the sandbox package without CROWBAR_FLOWS_FAKES set).
+
+Note 02:04:
+- Later link: UF-GIT-10 now asserts, right after relink, git.status branch, parent, merge.parent and merge.merged, and the review's files against its base. Without NG half 2 it is red (merge.parent empty) and without the relink line the same assertions pass. With ext-ng merged (d47debe90 included) all 5 variants pass. This replaces my earlier statement that the later link showed no fault: those checks were missing. It stays red on a join without NG half 2.
+- UF-PRV-12: the last step posts one retry. 40 runs, 6 at a time, 0 red. The rule that a second Retry during a running attempt is the same attempt is left to app/flow/newthread/internal/retrial TestRetryRun_ARunningAttemptIsReturned; I did not build a flow that holds an attempt open.
