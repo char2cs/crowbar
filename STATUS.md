@@ -1,4 +1,4 @@
-QUESTION BLOCKER in MF ac43e0f95f (c): a Space tree delivered synced and empty, with the thread's row arriving after, reports the LIVE thread as missing (one-shot, so its panes close). Not pushed, not patched.
+WORKING safe version of the gone-thread panes (01:07 note); ac43e0f95f dropped, nothing of it pushed
 2026-12-25 01:08 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
