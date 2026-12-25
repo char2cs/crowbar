@@ -1,4 +1,5 @@
 pub(crate) mod disabled_view;
+pub(crate) mod gone_view;
 pub(crate) mod holes;
 pub(crate) mod ide_menu;
 pub(crate) mod native_panes;

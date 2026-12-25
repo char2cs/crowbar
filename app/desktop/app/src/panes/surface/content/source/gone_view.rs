@@ -2,7 +2,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div};
+use gpui::{
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Styled, Window, div,
+};
 use layout::{Layout, Tab};
 use protocol::PaneId;
 use ui::{Surface, Theme, spacing, text_size};
@@ -13,6 +15,8 @@ use crate::panes::surface::kinds::extension::extension_view::params::marks_view;
 
 const CHAT_GONE: &str = "This thread is no longer here.";
 const FILE_GONE: &str = "This thread is no longer here. Any unsaved text of this file is kept.";
+
+const LINE_SELECTOR: &str = "gone-pane-line";
 
 type IsGone = Rc<dyn Fn(&str) -> bool>;
 
@@ -76,12 +80,16 @@ pub(super) fn notice(
     let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let line = div()
+        .max_w_full()
+        .text_center()
         .text_size(text_size::SM)
         .text_color(palette.muted_foreground())
+        .debug_selector(|| LINE_SELECTOR.into())
         .child(sentence);
     div()
         .size_full()
         .flex()
+        .flex_col()
         .items_center()
         .justify_center()
         .p(spacing::STEP_3)
@@ -117,9 +125,35 @@ ui::opaque_debug!(GoneView);
 
 #[cfg(test)]
 mod tests {
+    use gpui::{Context, Render, TestAppContext, px, size};
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
+
+    struct Shown;
+
+    impl Render for Shown {
+        fn render(
+            &mut self,
+            window: &mut Window,
+            cx: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            notice(FILE_GONE, window, cx)
+        }
+    }
+
+    #[gpui::test]
+    fn the_sentence_stays_inside_a_narrow_pane(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (_, window) = cx.add_window_view(|_, _| Shown);
+        window.simulate_resize(size(px(240.0), px(300.0)));
+        window.run_until_parked();
+        let line = window.debug_bounds(LINE_SELECTOR).unwrap();
+        assert!(
+            line.left() >= px(0.0) && line.right() <= px(240.0),
+            "{line:?}"
+        );
+    }
 
     #[test]
     fn only_a_chat_and_a_file_pane_have_something_to_say() {
