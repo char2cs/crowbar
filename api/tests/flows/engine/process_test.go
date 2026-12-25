@@ -217,14 +217,16 @@ func TestProcessStartFailures(t *testing.T) {
 		mode    string
 		timeout engine.Timeouts
 		wantErr error
+		said    string
 	}{
-		{name: "crash before ready", mode: "crash", timeout: quick(), wantErr: engine.ErrExitedEarly},
+		{name: "crash before ready", mode: "crash", timeout: quick(), wantErr: engine.ErrExitedEarly, said: "boom"},
 		{name: "never ready", mode: "silent", timeout: short, wantErr: context.DeadlineExceeded},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			process, _, err := startFake(t, tc.mode, tc.timeout)
 			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, tc.said)
 			require.Nil(t, process)
 		})
 	}
