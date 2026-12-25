@@ -1,5 +1,5 @@
-WORKING web full round on d594068fa3 (fresh checkout: coverage, tsc, eslint, prettier, knip, doctor, build, budget, git ui)
-2026-12-24 23:57 UTC
+WORKING 00:15 note: sidebar switcher pill and Review tab row at large font size, due 00:32
+2026-12-25 00:19 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -74,3 +74,6 @@ Pushed 3b0215ee3, merged with ext-join first. PlateContent now gets autoFocusOnE
 Pushed 61d0a6c33 (ext-join merged first). 1: the rotating second line now takes its height and slide steps in the same rems as its line height. 2: tokens_of sends app-ui-scale = UI Font Size / 15, the same formula Crowbar's own pages use, so they get the same number and do not scale twice; no shared token list exists on both sides, so the case is in the existing test. A size change goes through set_theme on sync, pop-outs share the host's look (read in code, not seen).
 Search for other clips: by reading only. Space button (32 px, line 28.8 at 24) and search field fit; key caps keep an 18 px line under 19.2 px text but do not clip; nothing else changed.
 Checks: sidebarview 612 and app 1048 tests, clippy -D warnings and rule check on the touched files pass. The token test was seen failing first; the sidebar test was not. Not seen under Xvfb, and no full gates after this.
+
+## Web round on d594068fa3 (stopped at 00:19 on the lead's note; WB runs it too)
+Passed: panes tsc, eslint, prettier, lint:baselines, knip, lint:doctor, build, bundle budget (boot 568,265 of 570,000; the note expected 568,166); extensions/git/ui tsc, eslint+prettier, knip, 843 tests, build. NOT finished: panes coverage (stopped, no result).
