@@ -1,5 +1,5 @@
-WORKING d6c8fc9d5d pushed: B taken out (crowbar 1066, sidebarview 616, store 628, ignored GUI 9, clippy, rules 0, check-standards clean). Now C
-2026-12-25 02:48 UTC
+FINISHED d6c8fc9d5d (02:43 note: B out, A kept, preview answered. C: two silent failures can reach a repository's top folder; findings below, not fixed, needs your call)
+2026-12-25 02:49 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -137,3 +137,8 @@ GUI tests ran before the last ext-join merge; fmt, clippy, rules and the unit te
 1. B is out; tab naming is as in b74cb9f540.
 2. target.preview is set only for a separate preview pane (saved state "preview": markdown|html), a read-only rendering beside a file pane. A file shown as rich view has no preview set, so its kept text shows as source after a restart (the a.md test, red before the view fix); a preview pane of a gone thread shows the gone sentence and holds no text of its own. HTML in a file pane is not separately tested.
 3. The store does not keep the last title of a departed thread (departed lists ids only): left for the list.
+
+02:50 note, C (failure reason on a repository's top folder), what I know:
+- A folder failure with no operation id on an extension-owned top row is drawn as a plain row: app/desktop/crates/sidebar/src/session/chats/entry/row.rs:82 (draws_as_operation, deliberate, has its own test, added by commit 0a5bcfdff "UI-1"). origin/develop has no such exemption (no owned_root there).
+- Ways to get there: (1) the directory stops being a git repository, extensions/git/internal/folder/reconciliation.go:206; the row only offers Remove, and the words "not a git repository" show nowhere in the sidebar. (2) by reading, not reproduced: a busy operation holding the repo folder lapses (engine restart) and is marked failed, api/internal/app/flow/reconcile/internal/expiry/expirer.go:181. Row actions that fail carry an operation id and ARE drawn. Import, clone and branch detach set Failed on branch folders, not the top one. Rename, move and new thread not traced to the top folder. git's own views not checked for the reason.
+- Not fixed: removing the exemption is one line, but the operation row's X then drops the whole repository row from the sidebar (local only, plan/mutation/edit.rs local_dismissal). Your call: draw it with the reason and without X, or keep as is.
