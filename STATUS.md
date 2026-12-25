@@ -1,5 +1,5 @@
-FINISHED c6c8a7f8c: ui 475, sidebarview 612, crowbar 1050, ideshell 50, GUI 102 pass (waiting for COMMIT)
-2026-12-25 00:52 UTC
+WORKING compile and check MF bbd937c01b, due 01:02
+2026-12-25 00:53 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
