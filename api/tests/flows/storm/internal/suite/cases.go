@@ -180,8 +180,9 @@ func spaceCases() map[string]scene.Args {
 		"home.folder.update": func(w scene.World) map[string]any {
 			return space(w, map[string]any{"folderId": w.FolderID, "name": "Renamed"})
 		},
-		"git.folder.retry":     func(w scene.World) map[string]any { return space(w, map[string]any{"folderId": fresh("folder")}) },
-		"home.terminal.create": func(w scene.World) map[string]any { return space(w, nil) },
+		"git.folder.retry":       func(w scene.World) map[string]any { return space(w, map[string]any{"folderId": fresh("folder")}) },
+		"home.terminal.create":   func(w scene.World) map[string]any { return space(w, nil) },
+		"thread.terminal.create": func(w scene.World) map[string]any { return map[string]any{"id": w.ThreadID} },
 		"home.terminal.delete": func(w scene.World) map[string]any {
 			return space(w, map[string]any{"sessionId": w.SessionID})
 		},
