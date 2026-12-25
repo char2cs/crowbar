@@ -1,5 +1,5 @@
-WORKING web fix: document stays on screen when its thread leaves (lead 01:00, due 01:12)
-2026-12-25 01:00 UTC
+FINISHED e480314272: a document stays on screen when its thread leaves (panes checks pass)
+2026-12-25 01:03 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -175,3 +175,8 @@ rules 0, fmt, clippy linux (crowbar, webview, platform, ui), aarch64-apple-darwi
 | real-infrastructure tests | 5261 passed, 0 failed |
 | GUI tests (--ignored, Xvfb) | 102 passed, 0 failed |
 | release build | pass, 76,246,504 bytes; I found no size budget for it in the repository (the only bundle budget in ci.yml is the panes one, not run here) |
+
+## Document of a removed thread (lead 01:00), pushed e480314272
+The host now keeps the last workspace id it resolved for its chat (the document's own reference needs it, so drawing without it was not a small change). Test first, red in both cases: with the chat removed from the entity store the same elements stay on screen and the rich view stays editable. Typing: the old unmount flushed a pending edit to the shell through the editor's cleanup (use-markdown-sync.ts), and now nothing unmounts; the test shows that by the element being the same one, it does not type (jsdom).
+Same pattern elsewhere: chat-pane-host falls back to the pane's own workspace id and keeps its composer. buffer-pane-host.tsx has the same return null but no entry imports it (only its test); not touched.
+tsc, eslint and prettier on the two files, knip, lint:doctor, tests under __tests__/entries (181), build, bundle 568,256 of 570,000 bytes. Not seen in the app.
