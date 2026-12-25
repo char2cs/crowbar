@@ -1,5 +1,5 @@
 FINISHED 66c6142d34 (deleted-while-open case; fmt, clippy, rules 0, crowbar 1063 + store 628 + ignored GUI 9, check-standards clean). OPEN: after Cancel the unsaved Markdown pane is BLANK, also without this change
-2026-12-25 01:59 UTC
+2026-12-25 02:02 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
