@@ -1,5 +1,6 @@
 use crate::schema::Condition;
 use crate::schema::row::Row;
+use crate::values::Key;
 
 impl Row {
     #[must_use]
@@ -17,6 +18,15 @@ impl Row {
         text: impl Into<String>,
     ) -> Self {
         self.invalid_description = Some(text.into());
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn told_by(
+        mut self,
+        key: impl Into<Key>,
+    ) -> Self {
+        self.told_by = Some(key.into());
         self
     }
 

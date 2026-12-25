@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use daemonapi::Call;
 use serde::Deserialize;
-use settings::{Change, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING, Key, Value};
+use settings::{
+    Change, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_CONNECTIONS_ERROR, DEVICE_LISTENING, Key,
+    Value,
+};
 
 use crate::model::live::Outcome;
 use crate::store::settings_core::devices::engine_target::EngineTarget;
@@ -10,7 +13,7 @@ use crate::store::settings_core::{SettingsCore, locked};
 
 const ACCESS_PATH: &str = "/v1/access";
 const FORBIDDEN: u16 = 403;
-const ACCESS_VALUES: usize = 3;
+const ACCESS_VALUES: usize = 4;
 const REFUSED_TITLE: &str = "Couldn't change device connections";
 const NOT_THE_OWNER: &str =
     "Device connections can only be changed on the computer this instance runs on.";
@@ -20,6 +23,8 @@ struct Access {
     enabled: bool,
     address: String,
     reachable: Vec<String>,
+    #[serde(default)]
+    error: String,
 }
 
 impl Access {
@@ -35,6 +40,7 @@ impl Access {
             (DEVICE_CONNECTIONS, Value::Bool(self.enabled)),
             (DEVICE_ADDRESS, Value::Text(self.address.clone())),
             (DEVICE_LISTENING, Value::Text(self.listening())),
+            (DEVICE_CONNECTIONS_ERROR, Value::Text(self.error.clone())),
         ]
     }
 }
@@ -93,7 +99,10 @@ impl SettingsCore {
     ) {
         match target.client.send(Call::put(ACCESS_PATH).json(body)).await {
             Ok(data) => self.adopt_access(target, data),
-            Err(error) => self.refuse_access(target, &error, previous),
+            Err(error) => {
+                self.refuse_access(target, &error, previous);
+                self.read_access(target).await;
+            },
         }
     }
 
@@ -175,6 +184,37 @@ mod tests {
             body,
             Some(serde_json::json!({"enabled": true, "address": "0.0.0.0:3737"}))
         );
+    }
+
+    const CASES: [(&str, &str); 2] = [
+        (
+            r#"{"enabled":false,"address":"0.0.0.0:3737","reachable":[],"error":"port taken"}"#,
+            "port taken",
+        ),
+        (OFF.2, ""),
+    ];
+
+    async fn says(
+        answer: &'static str,
+        reason: &str,
+    ) {
+        let rig = SettingsRig::open(&[("GET", ACCESS_PATH, answer)]);
+        let said = Change::Setting(
+            Key::new(DEVICE_CONNECTIONS_ERROR),
+            Value::Text(reason.into()),
+        );
+        rig.changes_until(|all| all.contains(&said)).await;
+    }
+
+    async fn run_all() {
+        for (answer, reason) in CASES {
+            says(answer, reason).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn why_nothing_listens_is_kept_as_the_engine_says_it() {
+        run_all().await;
     }
 
     #[tokio::test]

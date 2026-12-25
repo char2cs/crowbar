@@ -14,6 +14,7 @@ pub(in crate::schema::catalog) const DEVICES: &str = "devices";
 pub(in crate::schema::catalog) const ALLOW: &str = "deviceConnections";
 pub(in crate::schema::catalog) const ADDRESS: &str = "deviceListenAddress";
 pub(in crate::schema::catalog) const LISTENING: &str = "deviceListening";
+pub(in crate::schema::catalog) const FAILURE: &str = "deviceConnectionsError";
 const ADD: &str = "devices.add";
 
 pub(super) fn page() -> Page {
@@ -45,6 +46,7 @@ fn connections() -> Section {
             Row::new(ALLOW, "Allow device connections", Control::switch())
                 .describe("Devices with a code can connect while this is on.")
                 .describe_while((refused(), "Off. Nothing listens until you turn this on."))
+                .told_by(FAILURE)
                 .without_reset()
                 .host_stored(),
         )
@@ -152,5 +154,23 @@ mod tests {
         };
         assert_eq!(add.enabled, Some(allowed()));
         assert!(add.disabled_note.is_some());
+    }
+
+    #[test]
+    fn the_engine_s_own_sentence_stands_under_the_switch_until_it_listens() {
+        let schema = crate::default_schema().unwrap();
+        let snapshot = crate::Snapshot::default();
+        let mut state = crate::State::new(schema, snapshot, None, chord::Primary::Control);
+        let section = connections();
+        let switch = &section.rows()[0];
+        state.remote_changed(&crate::Key::new(ALLOW), Value::Bool(false));
+        let taken = Value::Text("the port is taken".into());
+        state.remote_changed(&crate::Key::new(FAILURE), taken);
+        assert_eq!(state.description(switch), Some("the port is taken"));
+        state.remote_changed(&crate::Key::new(FAILURE), Value::Text(String::new()));
+        assert_eq!(
+            state.description(switch),
+            Some("Off. Nothing listens until you turn this on.")
+        );
     }
 }
