@@ -1,5 +1,5 @@
-WORKING 7f8ce96128: a 5th package also did not build (space/internal/creation); ae0c429f1 changes exactly those 5 test files; finishing coverage shard 2
-2026-12-25T03:51:18Z
+WORKING Join ng follow-up: vet, the 5 packages, race, merged coverage, flows-pr plain
+2026-12-25T03:53:48Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
@@ -8,6 +8,7 @@ WORKING 7f8ce96128: a 5th package also did not build (space/internal/creation); 
 | flows-pr plain | 7f8ce96128 | 151 | 0 | 5 (shell variants: no desktop shell here) | 202 s |
 | flows-pr linked TMPDIR | 7f8ce96128 | 151 | 0 | 5 | 200 s |
 | race tests | 7f8ce96128 | running | **4 packages: build failed** | - | - |
+| race tests + coverage, shards 0+1 (interrupted run) + shard 2 rerun: **92.16 %** (61004/66194), 5 packages missing | 7f8ce96128 | all other packages | 5 packages do not build | - | - |
 
 ## Earlier results below
 
