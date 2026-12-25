@@ -1,5 +1,5 @@
-WORKING point 3 pushed (3cb332ab2, crate tests pass); GUI tests running
-2026-12-25 00:36 UTC
+FINISHED c6c8a7f8c (waiting for COMMIT)
+2026-12-25 00:40 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -83,3 +83,6 @@ Passed: panes tsc, eslint, prettier, lint:baselines, knip, lint:doctor, build, b
 2. Pushed 81fb94716: Review tab labels are one line, cut with an ellipsis inside the pill, pill and badge heights follow the scale, the row may wrap. No test (jsdom cannot measure it). It is extension UI, not the page SDK, so no ui-lock. git ui build, tsc, lint, knip, segmented-tabs tests pass.
 3. The dark edges are the IDE tab's focus ring: ideshell pane_strip draws it on the active tab when the input mode is "keyboard" (ringed = mode.rings() && active), as a shadow outside the 30 px tab, and the strip's overflow clip cuts its top and bottom. Not changed; not compared with develop in the running app, and whether a mouse click leaves the mode on keyboard is not checked.
 Other pills and segmented controls: not swept beyond these two. clippy and control::tabs tests of ui pass; no full gates, not seen on screen.
+
+## 00:31 note (point 3, IDE tab frame)
+Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrolling row was exactly as tall as the tab, so what is drawn around the tab was clipped; the row now takes the strip's height. Test failing first (0 px above and below at three rem sizes). Desktop tests: ideshell 50, ui 475, sidebarview 612, crowbar 1050, plus 3 more, all pass; GUI tests 102 pass (run on 3cb332ab2; the later commit only reshapes the new test, ideshell clippy and tests rerun). The main window's tabs (viewtabs) draw no ring shadow, read in code; not changed. Pop-out strip not separately measured. Not seen on screen.
