@@ -16,6 +16,7 @@ pub use model::live::{
     HostNotes, HostSpec, Note, Origin, Outcome, OutcomeSink, PairingRequest,
 };
 pub use model::sidebar::reads::owner_of::OwnerOf;
+pub use model::sidebar::rows::appearance::look::UNTITLED_CHAT;
 pub use model::sidebar::sidebar_commands::{
     FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome,
 };

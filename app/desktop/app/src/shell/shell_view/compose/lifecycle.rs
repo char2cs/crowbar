@@ -245,6 +245,14 @@ mod tests {
         })
     }
 
+    fn tab_labels(opened: &Opened) -> Vec<String> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let views = shell.tab_views(&shell.state.space(), shell.tab_scope());
+            let members = views.into_iter().flat_map(|tab| tab.members);
+            members.map(|member| member.label.to_string()).collect()
+        })
+    }
+
     fn says_gone(
         shell: &ShellView,
         pane: &str,
@@ -286,6 +294,7 @@ mod tests {
         let mut opened = open_shell_restoring(cx, SAVED);
         assert_eq!(noticed(&mut opened), [false, false], "nothing heard yet");
         assert_eq!(told(&mut opened, first_sync), [true, true], "gone");
+        assert_eq!(tab_labels(&opened), [store::UNTITLED_CHAT], "not loading");
         assert_eq!(told(&mut opened, thread_arrives), [false, false], "back");
     }
 
