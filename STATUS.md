@@ -1,5 +1,5 @@
-WORKING relink to another worktree, discard flow case 4 (lead 02:51, due 03:10)
-2026-12-25 02:56 UTC
+FINISHED 6c196e55b4: case 4 in a flow, B is kept; red (500) with NG's change reverted; A's row goes away with no message
+2026-12-25 03:00 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -268,3 +268,9 @@ No product fault found in what was checked. FileCheck has a new `absent: true`.
 2. NOT done: I found no undo time for Discard in the engine: the held action is stored and attempted at once (app/flow/reconcile/internal/stored/stored_removals.go Hold). I saw none in the native shell either (searched, not tried in the app). So there is nothing for an API flow to wait out or undo. If you mean another removal, name it.
 3. NOT done: no flow can make a branch creation fail after its worktree exists; the harness has no fault for it.
 4. NOT done: the relink step only replaces a path with a link to itself moved aside; pointing it at another worktree needs a new step form. NG's unit tests (d11e7f44c) cover it in the extension.
+
+## Discard of a worktree replaced by a link (lead 02:51), pushed 6c196e55b4
+- relink takes a path, or {path, to}: with `to`, the folder is removed and a link to that existing folder is put there. The plain form is unchanged (unit test for both).
+- UF-GIT-17 goes on: worktrees feature/linked (A) and feature/kept (B), B has an uncommitted file, A is replaced by a link to B, A is discarded with consent. Green: the call answers 200, the operation succeeds, B's folder, file and .git/worktrees/feature-kept.1 are there. ext variants of the flow ran in the unit/lint sense only: this run was pr mode (api/steady).
+- With NG's df9f7e1abe engine change reverted: red, 500 internal "Could not remove feature/linked: validation failed, cannot remove working tree: '...feature-linked.1' does not point back to '.git/worktrees/feature-linked.1'". B was not lost there either: git itself refused.
+- What the person gets for A: the row is gone from the tree and there is no message; only the engine log says "a link stands where the worktree was; leaving it and what it points at". The link stays on disk. I did not check A's branch or its git registration.
