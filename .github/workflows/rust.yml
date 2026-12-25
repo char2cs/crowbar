@@ -192,6 +192,7 @@ jobs:
     needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
@@ -241,6 +242,7 @@ jobs:
     needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
@@ -263,6 +265,7 @@ jobs:
     needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.package == 'true'
     uses: ./.github/workflows/desktop-build.yml
     with:

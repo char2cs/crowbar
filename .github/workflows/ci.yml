@@ -226,6 +226,7 @@ jobs:
     needs: [changes, go-checks, go-lint, frontend-checks, user-flows-macos]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.go == 'true'
     runs-on: macos-latest
     steps:
@@ -370,6 +371,7 @@ jobs:
     needs: [changes, go-checks, go-lint, frontend-checks]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.go == 'true'
     runs-on: macos-latest
     steps: *user-flows-steps
@@ -598,6 +600,7 @@ jobs:
     needs: [changes, go-checks, go-lint, frontend-checks, user-flows-macos]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && !contains(needs.*.result, 'abandoned')
       && needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     steps:
