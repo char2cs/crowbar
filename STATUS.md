@@ -1,5 +1,6 @@
 FINISHED ac743bde3379b6c5483fdfac2ba65de740941516
-2026-12-25 07:57 UTC
+2026-12-25 08:08 UTC
+Waited for a replacement commit until 08:00 UTC: none announced on claude/ext-lk-lead, so no checks ran after ac743bde33. This session ends now.
 ## ac743bde3379b6c5483fdfac2ba65de740941516
 - flows-pr: PASS (01:18:41-01:27:52) and PASS (01:27:52-01:35:08), nothing beside them.
 - migration corpus -race: PASS (01:35:08-01:39:10).
