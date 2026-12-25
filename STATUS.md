@@ -1,4 +1,4 @@
-FINISHED b74cb9f540 (01:59 note, points 0-4; clippy, rules 0, crowbar 1064 + sidebarview 616 + store 628 + ignored GUI 9 green, check-standards: clean; ext-join 1f567e3ec merged)
+WORKING 02:17 note: draft shown after restart (A), titles kept (B), then C
 2026-12-25 02:19 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
