@@ -129,7 +129,9 @@ mod tests {
     use editorview::DiskTake;
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::test_support::open_shell;
+    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use crate::shell::shell_state::seat::Seat;
+    use crate::shell::shell_view::test_support::{Opened, PLACED, open_shell, open_started_shell};
 
     const PATH: &str = "src/pricing.ts";
 
@@ -139,7 +141,7 @@ mod tests {
     ) -> usize {
         let mut opened = open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_workspace_file((crate::shell::shell_state::seat::Seat::Main, PATH), cx);
+            shell.open_workspace_file((Seat::Main, PATH), cx);
             let pane = shell
                 .state
                 .showing()
@@ -161,6 +163,64 @@ mod tests {
         ];
         for (took, said) in cases {
             assert_eq!(said_after(took, cx), said, "{took:?}");
+        }
+    }
+    fn pages_heard(
+        opened: &Opened,
+        words: &str,
+    ) -> usize {
+        let calls = opened.mock.calls();
+        let carried = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains(words));
+        calls.iter().filter(carried).count()
+    }
+
+    fn clean_readme(opened: &mut Opened) -> protocol::PaneId {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
+            let chat = "t1";
+            let spec = PaneSpec::editor(chat, "README.md").expect("a file spec");
+            shell.open_spec(Ok(spec), cx);
+            let focused = shell.state.showing().and_then(layout::Tab::focused);
+            let pane = focused.cloned().expect("the file pane has focus");
+            let read = store::DocumentText::from("old words".to_owned());
+            shell.land_document((&pane, Ok(read)), cx);
+            pane
+        })
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum Arrival {
+        FromTheWatch,
+        FromReload,
+    }
+
+    fn arrive(
+        opened: &mut Opened,
+        (pane, arrival): (&protocol::PaneId, Arrival),
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let editors = shell.source.native().editors();
+            assert!(!editors.prepare(pane, window, cx), "the page stays rich");
+            let document = editors.document_of(pane, cx).expect("a document");
+            let since = document.read(cx).save_mark();
+            let disk = store::DocumentText::from("new words".to_owned());
+            match arrival {
+                Arrival::FromTheWatch => shell.take_disk((pane, (&disk, since)), cx),
+                Arrival::FromReload => shell.take_reloaded((pane, (&disk, since)), cx),
+            }
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_clean_markdown_page_is_sent_the_text_the_disk_now_holds(cx: &mut TestAppContext) {
+        for arrival in [Arrival::FromTheWatch, Arrival::FromReload] {
+            let mut opened = open_started_shell(cx);
+            let pane = clean_readme(&mut opened);
+            opened.window.run_until_parked();
+            arrive(&mut opened, (&pane, arrival));
+            assert_eq!(pages_heard(&opened, "new words"), 1, "{arrival:?}");
         }
     }
 }
