@@ -1,5 +1,5 @@
-WORKING UF-PRV-12: 40 linked vs 40 plain under load (due 02:20)
-2026-12-25T01:57:59Z
+WORKING UF-PRV-12 explained (flow timing, UF-PRV-12.yaml double retry; not the linked path); waiting for NG fix to rerun linked + plain
+2026-12-25T02:04:25Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
@@ -301,3 +301,9 @@ index 7853c857b9..46e7e4c169 100644
 ## Lasting check for linked paths, proposal (two lines, not written)
 One scenario given-item that reaches the Space's repo through a symlink, on three existing cases: UF-GIT-02, UF-TRE-01, UF-REV-01 (git, tree and review guards).
 No new cases, no second pass of the suite. This session does not push; another unit would write it.
+
+## UF-PRV-12 (LEAD 01:57), ext-join 5c80d5136a, 02:05: FLOW fault (timing), not the linked path
+- Side by side under 4 busy loops: linked TMPDIR 2 red of 40, plain 6 of 40.
+- All 8 reds: step 19 waits for operation ...0112 version 11 (scenarios/PRV/UF-PRV-12.yaml:75), which is never sent; the stream goes to version 14 (attempt 5).
+- Why: the flow posts retry-provision twice back to back (the two posts just above) and expects ONE new attempt. The second is a no-op only while the first runs (app/flow/newthread/internal/retrial/retry.go); "command not found" fails in milliseconds, so the second often starts attempt 5. The frame is rendered from the operation's current state (api/stream/internal/topic/operation/deltas.go:36), so failed version 11 is then skipped.
+- Product behaves as written (a retry of a failed operation starts an attempt). Fix is in the flow: it cannot hold an attempt open with a missing CLI, so drop the second back-to-back retry here (move "double Retry is one attempt" to a case whose attempt can be held), or assert only the end state. No longer deadline.
