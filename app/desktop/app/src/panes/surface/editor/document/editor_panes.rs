@@ -113,6 +113,7 @@ impl EditorPanes {
     ) {
         self.read_waiting();
         self.sweep_drafts();
+        self.read_returned(cx);
         self.follow_locks(cx);
     }
 

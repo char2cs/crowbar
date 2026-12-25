@@ -122,7 +122,7 @@ impl EditorPanes {
         }
     }
 
-    pub(super) fn read_again(
+    pub(crate) fn read_again(
         &self,
         (pane, chat, file, since): (PaneId, String, DocumentPath, SaveMark),
     ) {
