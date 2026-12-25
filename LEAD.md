@@ -133,3 +133,6 @@ Lead note (00:33 UTC): MF's final round is 9535c75b47 on claude/ext-mf (four com
 2. one line more: give_up_on_pages must be skipped for Closing::Withdrawn as it is for Departed (enqueue in closing.rs), so that a later data change does not abandon a page save that is only slow; test through the shell.
 3. all tests of crowbar, webview, platform, ui and the GUI tests; say which new tests are red without their fix.
 Push, line 1 with the hash; first failure at once. Due 00:48 UTC; the final commit waits only for this and P2's tab frame.
+
+Lead note (00:44 UTC):
+COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout: cargo fmt, clippy with GitHub's flags on Linux and for aarch64-apple-darwin, all desktop tests, the GUI tests, machete, check-rust-rules (0), cargo-deny, release build with its size budget. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first.
