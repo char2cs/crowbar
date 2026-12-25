@@ -295,19 +295,26 @@ mod tests {
         );
     }
 
+    fn room_around_the_shown_tab(
+        cx: &mut TestAppContext,
+        rem: f32,
+    ) -> (f32, f32) {
+        let cx = opened_showing(cx, (2, 1, 800.0));
+        cx.update(|window, _| {
+            window.set_rem_size(px(rem));
+            window.refresh();
+        });
+        cx.run_until_parked();
+        let tab = cx.debug_bounds("strip-tab-frame-t1").expect("the tab");
+        let scrolled = cx.debug_bounds("pane-strip-tabs").expect("the row");
+        let above = f32::from(tab.top() - scrolled.top());
+        (above, f32::from(scrolled.bottom() - tab.bottom()))
+    }
+
     #[gpui::test]
     fn the_shown_tab_s_frame_has_room_inside_the_scrolled_row(cx: &mut TestAppContext) {
         for rem in [10.7, 16.0, 25.6] {
-            let cx = opened_showing(cx, (2, 1, 800.0));
-            cx.update(|window, _| {
-                window.set_rem_size(px(rem));
-                window.refresh();
-            });
-            cx.run_until_parked();
-            let tab = cx.debug_bounds("strip-tab-frame-t1").expect("the tab");
-            let scrolled = cx.debug_bounds("pane-strip-tabs").expect("the row");
-            let above = f32::from(tab.top() - scrolled.top());
-            let below = f32::from(scrolled.bottom() - tab.bottom());
+            let (above, below) = room_around_the_shown_tab(cx, rem);
             assert!(above >= 3.0 && below >= 3.0, "{rem}: {above} {below}");
         }
     }
