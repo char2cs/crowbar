@@ -8,17 +8,17 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
 use ui::Theme;
 
+use crate::panels::ReasonFit;
 use crate::panels::chats::reorder::RowDrag;
 use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::panels::tree_reason_lines;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, reason_height, row_pitch};
 use pass::{Layout, Pass};
 
@@ -68,10 +68,10 @@ impl Sidebar {
             layout: (&handler, frame.width, &me),
             seen: HashSet::new(),
             pitch,
-            scale,
+            fit: ReasonFit::of(frame.width, cx),
         };
         let lines: Vec<FoldLine> = range
-            .filter_map(|line| self.line_at(&mut pass, line))
+            .filter_map(|line| self.line_at(&mut pass, line, cx))
             .collect();
         self.lists.folds.keep_seen(&pass.seen, frame.time);
         nest(lines, pitch)
@@ -81,6 +81,7 @@ impl Sidebar {
         &mut self,
         pass: &mut Pass<'_>,
         line: usize,
+        cx: &App,
     ) -> Option<FoldLine> {
         let shown = &pass.frame.shown;
         let index = shown.shown.index(line)?;
@@ -91,7 +92,8 @@ impl Sidebar {
         if pass.frame.current.as_ref() == Some(&row.id) {
             row.presence = Presence::Current;
         }
-        Some(self.fold_line((row, visible, share), pass))
+        let lines = self.lists.reasons.borrow_mut().in_tree(&row, pass.fit, cx);
+        Some(self.fold_line((row, visible, share, lines), pass))
     }
 
     fn window_share(
@@ -113,18 +115,19 @@ impl Sidebar {
 
     fn fold_line(
         &self,
-        (row, visible, share): (Row, VisibleRow, Option<f32>),
+        entry: (Row, VisibleRow, Option<f32>, u8),
         pass: &Pass<'_>,
     ) -> FoldLine {
+        let (row, visible, share, lines) = entry;
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
-        let height = pass.pitch + reason_height(tree_reason_lines(&row), pass.scale);
+        let height = pass.pitch + reason_height(lines, pass.fit.ui_scale);
         FoldLine {
             depth: row.depth,
             fold,
             element: pitched(
-                self.row_element((row, visible, unfolded), time.0, pass.layout),
+                self.row_element((row, visible, unfolded, lines), time.0, pass.layout),
                 height,
             ),
         }
@@ -132,17 +135,17 @@ impl Sidebar {
 
     fn row_element(
         &self,
-        entry: (Row, VisibleRow, f32),
+        entry: (Row, VisibleRow, f32, u8),
         now: Instant,
         layout: Layout<'_>,
     ) -> AnyElement {
-        let ((row, visible, unfolded), (handler, width, me)) = (entry, layout);
+        let ((row, visible, unfolded, lines), (handler, width, me)) = (entry, layout);
         let handler = Rc::clone(handler);
         if let Some(hold) = visible.removal {
             return removing_element((row, hold), now, handler);
         }
         if row.draws_as_operation() {
-            return OperationRow { row, handler }.into_any_element();
+            return OperationRow::element(row, handler, (lines, Some(self.row_bounds.clone())));
         }
         let input = self.input_for(&row);
         let expansion = visible.expansion;
@@ -154,6 +157,7 @@ impl Sidebar {
         let width = width - 2.0 * ROW_MARGIN_X - f32::from(row.depth) * INDENT_STEP;
         let icon_editing = self.edits_icon_of(&row).then(|| me.clone());
         TreeRow {
+            reason_lines: lines,
             row: Rc::new(row),
             expansion,
             unfolded,

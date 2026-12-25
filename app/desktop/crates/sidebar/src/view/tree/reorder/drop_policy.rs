@@ -1,3 +1,4 @@
+use crate::session::OperationPhase;
 use crate::session::Row;
 use crate::session::RowKind;
 use crate::view::tree::reorder::drop_modes::DropModes;
@@ -11,7 +12,7 @@ impl DropModes {
         let (Some(dragged), Some(over)) = (rows.get(subject), rows.get(target)) else {
             return DropModes::NONE;
         };
-        let blocked = subject == target || is_busy(dragged) || is_busy(over);
+        let blocked = subject == target || is_busy(dragged) || is_running(over);
         let stays = is_inside(rows, subject, target) || dragged.stays_put();
         if blocked || stays {
             return DropModes::NONE;
@@ -25,7 +26,7 @@ impl DropModes {
             home_of(rows, into) == home && !leaves_branch
         };
         let mut modes = DropModes::NONE;
-        if reaches(Some(target)) {
+        if !is_busy(over) && reaches(Some(target)) {
             modes = modes_while_on(Some(over), DropModes::INTO);
         }
         if !reaches(held_by) {
@@ -94,6 +95,11 @@ fn is_busy(row: &Row) -> bool {
     row.operation.is_some()
 }
 
+fn is_running(row: &Row) -> bool {
+    let phase = row.operation.as_ref().map(|operation| &operation.phase);
+    matches!(phase, Some(OperationPhase::Running))
+}
+
 fn is_inside(
     rows: &[Row],
     ancestor: usize,
@@ -114,7 +120,6 @@ fn is_inside(
 mod tests {
     use super::*;
     use crate::session::Operation;
-    use crate::session::OperationPhase;
 
     fn tree() -> Vec<Row> {
         vec![
@@ -133,6 +138,17 @@ mod tests {
         rows[0].operation = Some(Operation {
             label: "New folder".into(),
             phase: OperationPhase::Running,
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+    }
+
+    fn failed_chat(rows: &mut [Row]) {
+        let reason = "no".into();
+        rows[2].operation = Some(Operation {
+            label: "New thread".into(),
+            phase: OperationPhase::Failed { reason },
             id: None,
             detail: None,
             dismissible: true,
@@ -186,6 +202,13 @@ mod tests {
         ("own child", untouched, (0, 1), DropModes::NONE),
         ("target busy", busy_folder, (2, 0), DropModes::NONE),
         ("subject busy", busy_folder, (0, 2), DropModes::NONE),
+        (
+            "beside a failed row",
+            failed_chat,
+            (0, 2),
+            DropModes::BESIDE,
+        ),
+        ("a failed row stays", failed_chat, (2, 0), DropModes::NONE),
         ("unknown target", untouched, (0, 9), DropModes::NONE),
         (
             "beside a top off folder",

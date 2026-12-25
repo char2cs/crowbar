@@ -138,7 +138,7 @@ impl Sidebar {
             .iter()
             .find(|(project, _)| Some(&project.id) == active.as_ref());
         let Some(space) = current else {
-            return self.lone_tail(cx);
+            return self.lone_tail(width, cx);
         };
         let handle = self.scrolls.of_space(&space.0.id);
         self.note_list(Some(handle));
@@ -156,9 +156,10 @@ impl Sidebar {
 
     fn lone_tail(
         &mut self,
+        width: f32,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let tail = self.tail_view(cx);
+        let tail = self.tail_view(width, cx);
         let handle = self.overview.as_ref().map(Overview::lone_scroll);
         self.note_list(handle.clone());
         let dip = self.overview_dip(cx);

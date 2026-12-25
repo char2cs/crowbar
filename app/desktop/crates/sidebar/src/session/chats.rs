@@ -7,6 +7,7 @@ mod row_display;
 pub use drag::DropMode;
 pub use drag::MoveTarget;
 pub use drag::Reach;
+pub use entry::Place;
 pub use entry::Row;
 pub use entry::RowId;
 pub use entry::RowKind;

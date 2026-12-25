@@ -4,9 +4,9 @@ mod line;
 mod row;
 
 pub(crate) use drag_state::DragState;
-pub(crate) use row::draggable;
 pub(crate) use row::{GhostBuild, RowGhost};
 pub(crate) use row::{RowDrag, tracked};
+pub(crate) use row::{draggable, drop_target};
 
 use gpui::{Context, Window, px};
 use sidebar::{Command, DragArm, DropMode, RowId};
@@ -185,7 +185,8 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, point, px, size};
+    use gpui::{Bounds, Modifiers, MouseButton, point, px, size};
+    use sidebar::{Operation, OperationPhase, Row, RowKind};
 
     use super::*;
     use crate::test_support::prelude::*;
@@ -323,5 +324,66 @@ mod tests {
             this.end_drag(cx);
             assert_eq!(this.drag.mode_on(&target), None, "cleared");
         });
+    }
+
+    fn failed_among() -> Vec<Row> {
+        let mut failed = Row::new("failed", RowKind::Chat, 0, "New thread");
+        let reason = "no".into();
+        failed.operation = Some(Operation {
+            label: "New thread".into(),
+            phase: OperationPhase::Failed { reason },
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        vec![
+            Row::new("lambda", RowKind::Chat, 0, "lambda"),
+            failed,
+            Row::new("beta", RowKind::Chat, 0, "beta"),
+        ]
+    }
+
+    type Release = (&'static str, f32, DropMode);
+
+    const BESIDE_A_FAILED_ROW: [Release; 2] = [
+        ("beta", 0.2, DropMode::Before),
+        ("lambda", 0.8, DropMode::After),
+    ];
+
+    #[gpui::test]
+    fn a_row_dragged_beside_a_failed_one_is_sent_where_the_line_shows(cx: &mut TestAppContext) {
+        for (subject, share, mode) in BESIDE_A_FAILED_ROW {
+            released_on_the_failed_row(&mut *cx, (subject, share, mode));
+        }
+    }
+
+    fn released_on_the_failed_row(
+        cx: &mut TestAppContext,
+        (subject, share, mode): Release,
+    ) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.fill("inv", failed_among());
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        let at = |id: &str, cx: &mut gpui::VisualTestContext| {
+            let id = RowId::from(id);
+            sidebar.read_with(cx, |this, _| this.row_bounds.of(&id))
+        };
+        let from = at(subject, cx).expect("the dragged row").center();
+        let over = at("failed", cx).expect("the failed row is a target");
+        let to = point(from.x, over.top() + over.size.height * share);
+        let none = Modifiers::none();
+        cx.simulate_mouse_down(from, MouseButton::Left, none);
+        for step in [from + point(px(0.0), px(12.0)), to, to] {
+            cx.simulate_mouse_move(step, MouseButton::Left, none);
+        }
+        cx.simulate_mouse_up(to, MouseButton::Left, none);
+        cx.run_until_parked();
+        let want = Command::Drop {
+            row: RowId::from(subject),
+            target: RowId::from("failed"),
+            mode,
+        };
+        assert_eq!(recorder.sent().last(), Some(&want), "{subject}");
     }
 }

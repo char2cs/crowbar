@@ -4,8 +4,9 @@ mod folder_drop;
 mod placement;
 mod slot;
 
-use sidebar::DropMode;
+use sidebar::{DropMode, Row};
 
+use crate::model::live::Entities;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
@@ -13,7 +14,8 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
 use crate::model::sidebar::plan::mutation::relocate::placement::slot_for;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
-use crate::model::sidebar::reads::{active_project, tree};
+use crate::model::sidebar::reads::owner_of::folder_of;
+use crate::model::sidebar::reads::{active_project, host_of, tree};
 use crate::model::sidebar::rows::spaces::target::resolve;
 
 pub(crate) fn drop_row(
@@ -23,7 +25,9 @@ pub(crate) fn drop_row(
 ) -> Result<Plan, PlanError> {
     let project = active_project(state).ok_or(PlanError::NoSpaceOpen)?;
     let mut rows = tree(state, &project).rows;
-    rows.retain(|row| row.operation.is_none());
+    let held = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
+    let view = state.intents.view(held);
+    rows.retain(|row| has_place(&view, row) || row.id.as_str() == target);
     let slot = slot_for(&rows, (row, target), mode).ok_or(PlanError::CannotGoThere)?;
     let dropped = Dropped {
         project: &project,
@@ -32,6 +36,15 @@ pub(crate) fn drop_row(
     };
     let plan = place(state, &dropped, &slot)?;
     Ok(plan.then(After::Reveal(row.to_owned())))
+}
+
+fn has_place(
+    view: &Entities,
+    row: &Row,
+) -> bool {
+    let id = row.id.as_str();
+    let recorded = view.threads.get(id).is_some() || folder_of(view, id).is_some();
+    row.operation.is_none() || recorded
 }
 
 fn place(
@@ -48,7 +61,9 @@ fn place(
 
 #[cfg(test)]
 mod tests {
+    use daemonapi::Frame;
     use serde_json::{Value, json};
+    use sidebar::{Operation, OperationPhase, RowKind};
 
     use super::*;
     use crate::test_support::state;
@@ -97,7 +112,62 @@ mod tests {
         assert_eq!(plan.after, After::Reveal("t".into()));
     }
 
-    const CASES: [fn(); 4] = [
+    fn a_thread_that_failed_to_start_still_holds_its_place() {
+        let (mut state, _) = state();
+        let before = sent(&state, ("t", "bo"), DropMode::After);
+        fail_the_start_of(&mut state, "bo");
+        assert_eq!(sent(&state, ("t", "bo"), DropMode::After), before);
+    }
+
+    fn fail_the_start_of(
+        state: &mut State,
+        thread: &str,
+    ) {
+        let data = json!({"id": "op", "kind": "thread.create", "state": "failed",
+            "spaceId": "p", "threadId": thread, "label": "New chat"});
+        let frame = Frame::Entity {
+            scope: "operations".into(),
+            kind: "operation".into(),
+            id: "op".into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        };
+        state.apply("local", frame);
+        let project = active_project(state).expect("a space");
+        let rows = tree(state, &project).rows;
+        let failed = rows.iter().find(|row| row.id.as_str() == thread);
+        assert!(failed.is_some_and(|row| row.operation.is_some()));
+    }
+
+    fn a_thread_that_owns_a_folder_still_holds_its_place() {
+        let (mut state, _) = state();
+        let data = json!({"id": "w", "spaceId": "p", "forThread": "wt"});
+        let frame = Frame::Entity {
+            scope: "space:p".into(),
+            kind: "folder".into(),
+            id: "w".into(),
+            v: 1,
+            data: Some(data),
+            gone: false,
+        };
+        state.apply("local", frame);
+        let project = active_project(&state).expect("a space");
+        let held = host_of(&state, project.as_str()).expect("a host");
+        let mut row = Row::new("wt", RowKind::Folder, 0, "worktree");
+        row.operation = Some(Operation {
+            label: "worktree".into(),
+            phase: OperationPhase::Running,
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        assert!(has_place(&state.intents.view(held), &row));
+    }
+
+    const CASES: [fn(); 6] = [
+        a_thread_that_owns_a_folder_still_holds_its_place,
+        a_thread_that_failed_to_start_still_holds_its_place,
         a_thread_dropped_into_a_folder_of_another_workspace_moves_there,
         a_thread_dropped_beside_a_folder_is_filed_under_that_folders_parent,
         a_folder_reordered_where_it_is_sends_only_its_order,
