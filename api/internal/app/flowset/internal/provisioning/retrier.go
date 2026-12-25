@@ -3,7 +3,6 @@ package provisioning
 import (
 	"context"
 	"log/slog"
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -15,7 +14,7 @@ type retrier struct {
 			thread thread.ID,
 		) error
 	}
-	running *sync.WaitGroup
+	background *Background
 }
 
 func NewReprovision(
@@ -25,17 +24,17 @@ func NewReprovision(
 			thread thread.ID,
 		) error
 	},
-	running *sync.WaitGroup,
+	background *Background,
 ) Reprovision {
-	return &retrier{flow: flow, running: running}
+	return &retrier{flow: flow, background: background}
 }
 
 func (r *retrier) Retry(
 	ctx context.Context,
 	id thread.ID,
 ) error {
-	r.running.Go(func() {
-		if err := r.flow.Retry(context.WithoutCancel(ctx), id); err != nil {
+	r.background.Run(ctx, func(ctx context.Context) {
+		if err := r.flow.Retry(ctx, id); err != nil {
 			slog.Warn("app: reprovision thread", "thread", id, "err", err)
 		}
 	})

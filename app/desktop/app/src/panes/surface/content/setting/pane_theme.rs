@@ -7,6 +7,7 @@ const RADIUS: &str = "radius";
 const FONT: &str = "font";
 const FONT_MONO: &str = "font-mono";
 const FONT_HEADING: &str = "font-heading";
+const UI_SCALE: &str = "app-ui-scale";
 const HALF_STEP: f32 = 0.5 / 255.0;
 
 fn type_name(appearance: Appearance) -> &'static str {
@@ -58,7 +59,8 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         .with(
             FONT_HEADING,
             format!("\"{}\", serif", theme.heading_family()),
-        )?;
+        )?
+        .with(UI_SCALE, theme.ui_scale().to_string())?;
     colours
         .into_iter()
         .try_fold(named, |tokens, (name, color)| {
@@ -135,11 +137,18 @@ mod tests {
             ("font-heading", "\"Lora\", serif"),
             ("editor-selection", "#606c3833"),
             ("brand", "#606c38"),
+            ("app-ui-scale", "1"),
         ];
         for (name, value) in cases {
             assert_eq!(tokens.get(name), Some(value), "{name}");
         }
         assert_eq!(tokens.len(), cases.len(), "nothing else is sent");
+    }
+
+    #[test]
+    fn a_larger_ui_font_size_reaches_the_pages_as_their_scale() {
+        let tokens = tokens_of(Theme::default().with_ui_font_size(24.0)).unwrap();
+        assert_eq!(tokens.get("app-ui-scale"), Some("1.6"));
     }
 
     #[test]

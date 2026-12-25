@@ -30,6 +30,7 @@ type submit struct {
 	placer     port.SubmitPlacer
 	intents    port.SubmitIntents
 	progress   port.SubmitProgress
+	attempts   input.Attempts
 }
 
 func New(
@@ -38,8 +39,10 @@ func New(
 	placer port.SubmitPlacer,
 	intents port.SubmitIntents,
 	progress port.SubmitProgress,
+	attempts input.Attempts,
 ) Submitter {
 	return &submit{
+		attempts:   attempts,
 		extensions: extensions,
 		puller:     puller,
 		placer:     placer,
@@ -133,7 +136,11 @@ func (s *submit) submit(
 		return domainsubmit.Result{}, next, fmt.Errorf("newthread: submit %s of %s: %w", entry.Submit, ext, err)
 	}
 	item := domainoperation.Item{ID: request.ItemID(entry), Label: entry.Submit, State: domainoperation.Succeeded}
-	if _, err := s.progress.Progress(ctx, req.ID, item); err != nil {
+	err = s.attempts.During(ctx, req.ID, in.Attempt, func() error {
+		_, err := s.progress.Progress(ctx, req.ID, item)
+		return err
+	})
+	if err != nil {
 		return domainsubmit.Result{}, next, fmt.Errorf("newthread: submit %s of %s: record: %w", entry.Submit, ext, err)
 	}
 	return result, next, nil

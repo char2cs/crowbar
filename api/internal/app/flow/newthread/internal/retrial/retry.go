@@ -76,12 +76,12 @@ func (r *retry) Run(
 	thread agent.Thread,
 	err error,
 ) {
-	running, err := r.begin(ctx, in.Thread)
+	running, attempt, err := r.begin(ctx, in.Thread)
 	if err != nil {
 		return agent.Thread{}, err
 	}
 	if !running {
-		if err := r.attempt(ctx, in); err != nil {
+		if err := r.attempt(ctx, in, attempt); err != nil {
 			return agent.Thread{}, err
 		}
 	}
@@ -93,39 +93,49 @@ func (r *retry) begin(
 	id string,
 ) (
 	running bool,
+	attempt int,
 	err error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	settled := func(domainoperation.Operation) error { return nil }
+	if err := r.attempts.Settle(ctx, id, settled); err != nil {
+		return false, 0, fmt.Errorf("newthread: retry %s: %w", id, err)
+	}
 	op, err := r.load(ctx, id)
 	if err != nil {
-		return false, err
+		return false, 0, err
 	}
 	if op.State == domainoperation.Running {
-		return true, nil
+		return true, 0, nil
 	}
 	if op.Kind != domainoperation.ThreadCreate || !op.State.Retryable() {
-		return false, fmt.Errorf("newthread: retry %s: %w", id, ErrNotRetryable)
+		return false, 0, fmt.Errorf("newthread: retry %s: %w", id, ErrNotRetryable)
 	}
 	if _, err := r.attempts.BeginAttempt(ctx, id); err != nil {
-		return false, fmt.Errorf("newthread: retry %s: begin attempt: %w", id, err)
+		return false, 0, fmt.Errorf("newthread: retry %s: begin attempt: %w", id, err)
 	}
-	return false, nil
+	begun, err := r.load(ctx, id)
+	if err != nil {
+		return false, 0, err
+	}
+	return false, begun.Attempt, nil
 }
 
 func (r *retry) attempt(
 	ctx context.Context,
 	in input.Retry,
+	attempt int,
 ) error {
 	held, err := r.threads.Get(ctx, in.Thread)
 	if err != nil {
-		return r.fail(ctx, in.Thread, fmt.Errorf("newthread: retry %s: read thread: %w", in.Thread, err))
+		return r.fail(ctx, in.Thread, attempt, fmt.Errorf("newthread: retry %s: read thread: %w", in.Thread, err))
 	}
 	if domainthread.Started(held.State) {
-		return r.conclude(ctx, in.Thread)
+		return r.conclude(ctx, in.Thread, attempt)
 	}
 	if err := r.resume(ctx, in, held.State); err != nil {
-		return r.fail(ctx, in.Thread, err)
+		return r.fail(ctx, in.Thread, attempt, err)
 	}
 	return nil
 }
@@ -133,8 +143,12 @@ func (r *retry) attempt(
 func (r *retry) conclude(
 	ctx context.Context,
 	id string,
+	attempt int,
 ) error {
-	_, err := r.settler.Finish(ctx, id)
+	err := r.attempts.During(ctx, id, attempt, func() error {
+		_, err := r.settler.Finish(ctx, id)
+		return err
+	})
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("newthread: retry %s: finish: %w", id, err)
 	}
@@ -144,9 +158,10 @@ func (r *retry) conclude(
 func (r *retry) fail(
 	ctx context.Context,
 	id string,
+	attempt int,
 	cause error,
 ) error {
-	return errors.Join(cause, r.failer.Run(ctx, id, cause))
+	return errors.Join(cause, r.failer.Run(ctx, id, attempt, cause))
 }
 
 func (r *retry) resume(
@@ -169,7 +184,7 @@ func (r *retry) resume(
 	if err != nil {
 		return err
 	}
-	if _, err := r.starter.Run(ctx, input.Launch{Space: req.Space, Thread: in.Thread, Folder: folder}); err != nil {
+	if _, err := r.starter.Run(ctx, input.Launch{Space: req.Space, Thread: in.Thread, Folder: folder, Attempt: op.Attempt}); err != nil {
 		return fmt.Errorf("newthread: retry %s: %w", in.Thread, err)
 	}
 	return nil

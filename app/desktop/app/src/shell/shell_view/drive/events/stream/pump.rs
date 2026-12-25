@@ -126,7 +126,7 @@ impl ShellView {
             ShellRequest::Command(_, command) => self.run_shell_command(command, window, cx),
             ShellRequest::Terminal { pane, event } => self.on_terminal((&pane, event), window, cx),
             ShellRequest::TerminalSession { pane, report } => {
-                self.on_terminal_session((&pane, report), cx);
+                self.on_terminal_session((&pane, report), window, cx);
             },
             ShellRequest::Link { pane, url, choice } => self.choose_link((&pane, url, choice), cx),
             ShellRequest::Contextual(_, command) => self.run_contextual(command, window, cx),

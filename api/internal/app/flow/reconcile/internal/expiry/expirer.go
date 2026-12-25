@@ -69,14 +69,16 @@ func (e *expirer) Expire(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	op, err := e.operations.Get(ctx, fact.Target)
+	err := e.operations.Settle(ctx, fact.Target, func(op domainoperation.Operation) error {
+		if !stopped(op) {
+			return nil
+		}
+		return e.settle(ctx, op)
+	})
 	if err != nil {
-		return fmt.Errorf("reconcile: stopped %s: read operation: %w", fact.Target, err)
+		return fmt.Errorf("reconcile: stopped %s: %w", fact.Target, err)
 	}
-	if op == nil || !stopped(*op) {
-		return nil
-	}
-	return e.settle(ctx, *op)
+	return nil
 }
 
 func (e *expirer) Sweep(
@@ -114,14 +116,16 @@ func (e *expirer) settleFailed(
 	ctx context.Context,
 	id string,
 ) error {
-	op, err := e.operations.Get(ctx, id)
+	err := e.operations.Settle(ctx, id, func(op domainoperation.Operation) error {
+		if op.State != domainoperation.Failed {
+			return nil
+		}
+		return e.settle(ctx, op)
+	})
 	if err != nil {
-		return fmt.Errorf("reconcile: stopped %s: read operation: %w", id, err)
+		return fmt.Errorf("reconcile: stopped %s: %w", id, err)
 	}
-	if op == nil || op.State != domainoperation.Failed {
-		return nil
-	}
-	return e.settle(ctx, *op)
+	return nil
 }
 
 func (e *expirer) settle(
@@ -134,7 +138,7 @@ func (e *expirer) settle(
 	}
 	reason := reasonOf(op)
 	var threadErr error
-	if op.State == domainoperation.Lapsed || waits(layout, op.Thread, busy) {
+	if creationLapsed(op) || waits(layout, op.Thread, busy) {
 		threadErr = e.failThread(ctx, op, reason)
 	}
 	if threadErr != nil && op.State == domainoperation.Failed {
@@ -218,6 +222,12 @@ func stopped(
 	op domainoperation.Operation,
 ) bool {
 	return op.State == domainoperation.Lapsed || op.State == domainoperation.Failed
+}
+
+func creationLapsed(
+	op domainoperation.Operation,
+) bool {
+	return op.State == domainoperation.Lapsed && op.Kind == domainoperation.ThreadCreate
 }
 
 func waits(

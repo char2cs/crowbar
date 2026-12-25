@@ -224,6 +224,7 @@ type retryFailer struct {
 func (f retryFailer) Run(
 	_ context.Context,
 	_ string,
+	_ int,
 	cause error,
 ) error {
 	f.rig.log = append(f.rig.log, "fail")
@@ -267,7 +268,7 @@ func (t retryThreads) Retry(
 }
 
 func (r *retryRig) flow() retrial.Retrier {
-	driver := retrial.NewDriver(r, r, r, r, r, r)
+	driver := retrial.NewDriver(r, r, r, r, r, r, r)
 	return retrial.New(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r}, r)
 }
 
@@ -463,4 +464,24 @@ func createRequest(
 		mutate(&req)
 	}
 	return req
+}
+
+func (r *retryRig) Settle(
+	_ context.Context,
+	_ string,
+	act func(domainoperation.Operation) error,
+) error {
+	if r.op == nil {
+		return nil
+	}
+	return act(*r.op)
+}
+
+func (r *retryRig) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

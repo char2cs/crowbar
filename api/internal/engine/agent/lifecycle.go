@@ -16,6 +16,8 @@ type lifecycle struct {
 	warm      sync.WaitGroup
 	warmStop  context.CancelFunc
 	stop      context.CancelFunc
+	shutdown  sync.Once
+	failed    error
 }
 
 func (a *lifecycle) WarmCatalog(
@@ -32,6 +34,13 @@ func (a *lifecycle) WarmCatalog(
 }
 
 func (a *lifecycle) Shutdown(
+	ctx context.Context,
+) error {
+	a.shutdown.Do(func() { a.failed = a.release(ctx) })
+	return a.failed
+}
+
+func (a *lifecycle) release(
 	ctx context.Context,
 ) error {
 	a.stop()

@@ -9,7 +9,6 @@ import (
 
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -328,10 +327,10 @@ type reviseCase struct {
 }
 
 type contention struct {
-	host    *fake.Host
-	rival   domainfolder.Spec
-	wins    int
-	tries   int
+	host  *fake.Host
+	rival domainfolder.Spec
+	wins  int
+	tries int
 }
 
 func (c *contention) reviser(t *testing.T) folder.Reviser {

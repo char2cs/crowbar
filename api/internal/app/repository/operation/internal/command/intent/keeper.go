@@ -3,6 +3,7 @@ package intent
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/query"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
@@ -15,13 +16,14 @@ import (
 type Keeper struct {
 	rows  store.Operations
 	clock fact.Clock
+	gate  chan struct{}
 }
 
 func New(
 	rows store.Operations,
 	clock fact.Clock,
 ) *Keeper {
-	return &Keeper{rows: rows, clock: clock}
+	return &Keeper{rows: rows, clock: clock, gate: make(chan struct{}, 1)}
 }
 
 func (k *Keeper) Store(
@@ -67,6 +69,11 @@ func (k *Keeper) BeginAttempt(
 	idempotency.Key,
 	error,
 ) {
+	release, err := k.hold(ctx)
+	if err != nil {
+		return "", fmt.Errorf("repository/operation: attempt %s: %w", id, err)
+	}
+	defer release()
 	return BeginAttempt(ctx, k.rows, k.clock, id)
 }
 

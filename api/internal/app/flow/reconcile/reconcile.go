@@ -33,7 +33,7 @@ func New(
 		deps.Starter,
 		deps.Intents,
 	)
-	lapses := expiry.New(deps.LapseOperations, deps.LapseFolders, deps.Threads, deps.Spaces, deps.Minter)
+	lapses := expiry.New(deps.Stopped, deps.LapseFolders, deps.Threads, deps.Spaces, deps.Minter)
 	follower := newFollower(deps, lapses)
 	return Flows{
 		Follow:   follower,

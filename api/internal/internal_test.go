@@ -1019,3 +1019,24 @@ func TestNew_AnEnabledExtensionIsServedAgainAfterARestart(t *testing.T) {
 	daemon = daemonClient{base: "http://" + strings.TrimPrefix(second.Address(), "tcp://")}
 	assert.Equal(t, before, daemon.listed(t))
 }
+
+func TestNew_ATerminalOpenAtTheQuitIsListedAfterTheRestart(t *testing.T) {
+	dir := t.TempDir()
+	first, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(dir))
+	require.NoError(t, err)
+	daemon := daemonClient{base: "http://" + strings.TrimPrefix(first.Address(), "tcp://")}
+	space, ok := daemon.call(t, http.MethodPost, "/v1/spaces", `{"name":"Quit","path":"`+t.TempDir()+`"}`)["data"].(map[string]any)
+	require.True(t, ok)
+	terminals := "/v1/spaces/" + fmt.Sprint(space["id"]) + "/terminals"
+	daemon.call(t, http.MethodPost, terminals, "{}")
+	before := daemon.call(t, http.MethodGet, terminals, "")["data"]
+	require.NotEmpty(t, before)
+	first.Close()
+
+	second, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(dir))
+	require.NoError(t, err)
+	t.Cleanup(second.Close)
+	daemon = daemonClient{base: "http://" + strings.TrimPrefix(second.Address(), "tcp://")}
+
+	assert.Len(t, daemon.call(t, http.MethodGet, terminals, "")["data"], 1)
+}

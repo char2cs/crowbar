@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 )
 
-const firstAttempt = 1
+const firstAttempt = input.FirstAttempt
 
 type provision struct {
 	roster Roster
@@ -32,7 +32,7 @@ func (p *provision) Run(
 	req request.Request,
 ) error {
 	if err := p.attempt(ctx, req); err != nil {
-		failure := p.failer.Run(ctx, req.ID, err)
+		failure := p.failer.Run(ctx, req.ID, firstAttempt, err)
 		return errors.Join(fmt.Errorf("newthread: provision %s: %w", req.ID, err), failure)
 	}
 	return nil
@@ -56,6 +56,6 @@ func (p *provision) attempt(
 	if err != nil {
 		return err
 	}
-	_, err = p.start.Run(ctx, input.Launch{Space: req.Space, Thread: req.ID, Folder: outcome.Folder})
+	_, err = p.start.Run(ctx, input.Launch{Space: req.Space, Thread: req.ID, Folder: outcome.Folder, Attempt: firstAttempt})
 	return err
 }

@@ -22,6 +22,7 @@ type retryDriver struct {
 	extensions lookup.RetryExtensions
 	puller     step.RetryPuller
 	placer     step.RetryPlacer
+	attempts   input.Attempts
 }
 
 func NewDriver(
@@ -31,6 +32,7 @@ func NewDriver(
 	extensions lookup.RetryExtensions,
 	puller step.RetryPuller,
 	placer step.RetryPlacer,
+	attempts input.Attempts,
 ) Driver {
 	return &retryDriver{
 		intents:    intents,
@@ -39,6 +41,7 @@ func NewDriver(
 		extensions: extensions,
 		puller:     puller,
 		placer:     placer,
+		attempts:   attempts,
 	}
 }
 
@@ -88,7 +91,11 @@ func (d *retryDriver) noteSetup(
 	if broken {
 		return nil
 	}
-	if _, err := d.progress.Progress(ctx, req.ID, request.SetupItem(domainoperation.Succeeded)); err != nil {
+	err = d.attempts.During(ctx, req.ID, op.Attempt, func() error {
+		_, err := d.progress.Progress(ctx, req.ID, request.SetupItem(domainoperation.Succeeded))
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf("newthread: retry %s: record the setup: %w", req.ID, err)
 	}
 	return nil
