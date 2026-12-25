@@ -1,4 +1,4 @@
-FINISHED 47154897f (linked-folder checks in the PR flows; the later-link case shows no fault, before or after NG half 1)
+WORKING later-link assertions in UF-GIT-10 and the flaky UF-PRV-12 (note 02:04)
 2026-12-25T02:10Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
