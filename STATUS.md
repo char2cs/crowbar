@@ -1,5 +1,5 @@
-FINISHED a8824664d (row saved before the reaper can run; waiting for COMMIT)
-2026-12-24T23:48Z
+WORKING Go checks on 579e81961e (race + coverage in 3 shards, deadcode, lint, vet, builds, migration)
+2026-12-25T00:03Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
