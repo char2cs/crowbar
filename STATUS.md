@@ -1,5 +1,5 @@
-FINISHED d594068fa3 findings. 1: desktop loses no typed byte (33 of 33). 2: after an engine kill, clicks on a sidebar row never reach its handler (reproduced; nothing refuses it; cause not found, not fixed). 3: "offline" ends on the local link going live, NOT on the supervisor, so my supervisor explanation was wrong.
-2026-12-25T00:02:24Z
+WORKING points 2 and 3 on d594068fa3
+2026-12-25T00:03:35Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
