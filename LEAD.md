@@ -88,3 +88,10 @@ New, due 01:18 UTC: merge claude/ext-mf ac43e0f95f (never compiled). It checks O
 2. Missing tests, through the shell: (a) a saved layout with a deleted thread: its clean tab and chat pane close, the others stay; (b) all threads there: nothing closes, nothing asked; (c) one host unreachable, or connected but one Space's tree not delivered yet, or delivered empty first and filled later: NOTHING closes; (d) an archived, a private/home and a not-yet-started ("New thread" draft) pane, a host-file pane, a settings, browser and extension pane: never closed by this; (e) an unsaved draft of the gone thread is shown and asked about once.
 If (c) or (d) closes anything live, that is a blocker: say so at once, do not patch around it.
 Push to claude/ext-p2, line 1 with the hash.
+
+Lead note (01:03 UTC, second time): 2e02873082 is fine as a base (tree = bf090de7ce), no force push needed.
+New, due 01:18 UTC: merge claude/ext-mf ac43e0f95f (never compiled). It checks ONCE, when every host has delivered its spaces and all their trees, whether the threads of the SAVED layout still exist, and treats missing ones as departed: clean panes close, a pane with a stored unsaved draft shows it and asks.
+1. Compile, fmt, clippy, check-rust-rules 0, tests of store and crowbar, GUI tests.
+2. Missing tests, through the shell: (a) a saved layout with a deleted thread: its clean tab and chat pane close, the others stay; (b) all threads there: nothing closes, nothing asked; (c) one host unreachable, or connected but one Space's tree not delivered yet, or delivered empty first and filled later: NOTHING closes; (d) an archived, a private/home and a not-yet-started ("New thread" draft) pane, a host-file pane, a settings, browser and extension pane: never closed by this; (e) an unsaved draft of the gone thread is shown and asked about once.
+If (c) or (d) closes anything live, that is a blocker: say so at once, do not patch around it.
+Push to claude/ext-p2, line 1 with the hash.
