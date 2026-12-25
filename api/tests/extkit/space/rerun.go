@@ -202,6 +202,9 @@ func seedFooter(
 	if err = s.Client().Call(ctx, http.MethodPost, path, body, nil); err != nil {
 		return fmt.Errorf("submit %s of %s: %w", seed.ID, extension, err)
 	}
+	if err = tree.ThreadPlaced(ctx, s, seed.SpaceID, thread); err != nil {
+		return err
+	}
 	layout, err := tree.Settled(ctx, s, seed.SpaceID)
 	if err != nil {
 		return err

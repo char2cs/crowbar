@@ -16,6 +16,7 @@ const (
 	treePathFormat   = "/v1/spaces/%s/tree"
 	threadPathFormat = "/v1/spaces/%s/threads/%s"
 	busyKind         = "busy"
+	pendingState     = "pending"
 	threadsKey       = "threads"
 	foldersKeyPrefix = "folders:"
 	settleInterval   = 100 * time.Millisecond
@@ -77,6 +78,33 @@ func Settled(
 			return next, nil
 		}
 		layout = next
+	}
+}
+
+func ThreadPlaced(
+	ctx context.Context,
+	s *session.Session,
+	spaceID string,
+	thread string,
+) error {
+	path := fmt.Sprintf(threadPathFormat, spaceID, thread)
+	ticker := time.NewTicker(settleInterval)
+	defer ticker.Stop()
+	for {
+		var held struct {
+			State string `json:"state"`
+		}
+		if err := s.Client().Call(ctx, http.MethodGet, path, nil, &held); err != nil {
+			return fmt.Errorf("thread %s placed: %w", thread, err)
+		}
+		if held.State != pendingState {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("thread %s placed: %w", thread, ctx.Err())
+		case <-ticker.C:
+		}
 	}
 }
 

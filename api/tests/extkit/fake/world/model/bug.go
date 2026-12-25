@@ -15,6 +15,7 @@ const (
 	FailDeleteBug   = "faildelete"
 	RefuseDeleteBug = "refusedelete"
 	CloseOpsBug     = "closeops"
+	LatePlaceBug    = "lateplace"
 	StaleAction     = "sample.stale"
 	FlakyAction     = "sample.flaky"
 )

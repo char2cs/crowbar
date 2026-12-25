@@ -198,6 +198,9 @@ func (e *fake) addThread(
 		id = e.nextID("t")
 	}
 	made := model.ThreadRow{ID: id, Space: spaceID, Folder: folder}
+	if e.bug == model.LatePlaceBug {
+		made.Folder, made.Awaits = "", folder
+	}
 	e.world.Threads = append(e.world.Threads, made)
 	e.emit("thread.created", spaceID, made.ID)
 	return made.ID
@@ -207,12 +210,18 @@ func (e *fake) thread(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	found := slices.ContainsFunc(e.world.Threads, func(held model.ThreadRow) bool { return held.ID == r.PathValue("thread") })
-	if !found {
+	index := slices.IndexFunc(e.world.Threads, func(held model.ThreadRow) bool { return held.ID == r.PathValue("thread") })
+	if index < 0 {
 		e.refuse(w, http.StatusNotFound)
 		return
 	}
-	e.send(w, "ok")
+	held := &e.world.Threads[index]
+	state := "ready"
+	if held.Awaits != "" {
+		state = "pending"
+		held.Folder, held.Awaits = held.Awaits, ""
+	}
+	e.send(w, map[string]string{"id": held.ID, "state": state})
 }
 
 func (e *fake) retry(
