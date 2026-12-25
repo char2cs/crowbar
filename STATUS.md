@@ -1,5 +1,5 @@
-WORKING Retry load on 2c5b36fee9, UF-GIT-03 api/steady (6 streams + 4 burners): 98 runs, 0 red. Going on to 300.
-2026-12-25T00:36:15Z
+WORKING final commit bf090de7ce: building. Retry load on 2c5b36fee9 done: 302 runs, 0 red.
+2026-12-25T00:47:06Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
@@ -112,3 +112,8 @@ Two threads (alpha, beta), a terminal in each, each typed command appends a word
 - In flight when the socket drops: lost. send_messages takes the message from the queue, then sends it (ptysession/src/daemon/stream.rs:86-88); a failed send does not put it back, and a send that succeeds into a socket that is already dead is not noticed (no acknowledgement). Only that one message; later ones wait in the queue for the next connection. Read, not measured.
 - The key that asks for the reconnect: used up on purpose (stream/recovery.rs:46-51 next_input), after "terminal disconnected ... press a key to reconnect". Only the first input; what follows is queued.
 - develop (9b61273c3) has both: app/desktop/crates/ptysession/src/stream.rs:85 and stream/recovery.rs:43. Not changed.
+
+## Final commit bf090de7ce12d910efe88312f88ed7761e82598b
+
+| run | keyring | result |
+|---|---|---|
