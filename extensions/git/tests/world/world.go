@@ -1,6 +1,7 @@
 package world
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -24,17 +25,42 @@ type World struct {
 	Repo   *fake.Repo
 	Router guest.Router
 	Listed int
+	Root   string
+	Stored string
 }
 
 func New(t expect.Reporter) (built *World) {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
 	repo := fake.NewRepo(t)
-	if err := host.Fs.Mkdir(repo.Dir()); err != nil {
+	return storedAs(t, repo, filepath.Dir(repo.Dir()), repo.Dir())
+}
+
+func NewBehindALink(t expect.Reporter) (built *World) {
+	t.Helper()
+	repo := fake.NewRepo(t)
+	root := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Dir(repo.Dir()), root); err != nil {
+		t.Fatalf("link the Space: %v", err)
+	}
+	return storedAs(t, repo, root, filepath.Join(root, filepath.Base(repo.Dir())))
+}
+
+func storedAs(
+	t expect.Reporter,
+	repo *fake.Repo,
+	root string,
+	stored string,
+) (
+	built *World,
+) {
+	t.Helper()
+	host := fake.NewHost(t.TempDir())
+	if err := host.Fs.Mkdir(stored); err != nil {
 		t.Fatalf("mirror repository: %v", err)
 	}
-	built = &World{Host: host, Repo: repo}
+	built = &World{Host: host, Repo: repo, Root: root, Stored: stored}
 	imports := ImportsOver(host, repo)
+	imports.Space = SpaceTable([]types.SpaceInfo{{ID: Space, Name: "One", Root: root}}, types.ErrorNotFound(Space))
 	list := imports.Folder.List
 	imports.Folder.List = func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 		built.Listed++
@@ -49,7 +75,7 @@ func New(t expect.Reporter) (built *World) {
 }
 
 func (w *World) RepoKey() string {
-	return "repo:" + w.Repo.Dir()
+	return "repo:" + w.Stored
 }
 
 func (w *World) SeedFolder(
@@ -76,7 +102,7 @@ func (w *World) SeedFolder(
 
 func (w *World) SeedRepo(t expect.Reporter) (id string) {
 	t.Helper()
-	return w.SeedFolder(t, w.RepoKey(), w.Repo.Dir(), nil)
+	return w.SeedFolder(t, w.RepoKey(), w.Stored, nil)
 }
 
 func (w *World) SeedWorktree(
@@ -87,7 +113,7 @@ func (w *World) SeedWorktree(
 	id string,
 ) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), branch)
+	path := filepath.Join(w.worktrees(t), branch)
 	w.Repo.Git("worktree", "add", path, "-b", branch)
 	if err := w.Host.Fs.Mkdir(path); err != nil {
 		t.Fatalf("mirror worktree %s: %v", branch, err)
@@ -95,6 +121,14 @@ func (w *World) SeedWorktree(
 	repoKey := w.RepoKey()
 	key = repoKey + "/wt:" + path
 	return key, w.SeedFolder(t, key, path, &repoKey)
+}
+
+func (w *World) worktrees(t expect.Reporter) string {
+	t.Helper()
+	if w.Stored == w.Repo.Dir() {
+		return t.TempDir()
+	}
+	return w.Root
 }
 
 func WorktreePath(key string) string {

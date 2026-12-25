@@ -2,6 +2,7 @@ package migration_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -10,7 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
 	"github.com/char2cs/crowbar/api/tests/migration/handoffcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
 	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
 
 	"github.com/char2cs/asynx"
@@ -36,6 +41,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -279,4 +286,160 @@ func RunSplit(
 	require.NoError(t, err)
 	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{catalog.LedgerLayout: {Apply: catalog.RecordLayout}, catalog.SplitViewDB: splitviewdb.Impl()}))
 	require.NoError(t, sess.Close())
+}
+
+type pendingDestination struct {
+	recorder *destination.Recorder
+}
+
+func (p pendingDestination) Open(
+	context.Context,
+	home.Home,
+) (
+	interface {
+		PutFolder(
+			ctx context.Context,
+			write intake.Write,
+		) error
+		MintThread(
+			ctx context.Context,
+			thread intake.Minted,
+		) error
+		PutOperation(
+			ctx context.Context,
+			op operation.Operation,
+		) error
+		Close() error
+	},
+	error,
+) {
+	return p.recorder, nil
+}
+
+type linkedProject struct {
+	home home.Home
+	root string
+	repo string
+	side string
+}
+
+func newLinkedProject(t *testing.T) (
+	project linkedProject,
+) {
+	t.Helper()
+	base := t.TempDir()
+	disk, root := filepath.Join(base, "disk"), filepath.Join(base, "link")
+	require.NoError(t, os.MkdirAll(filepath.Join(disk, "app"), 0o700))
+	require.NoError(t, os.MkdirAll(filepath.Join(disk, "side"), 0o700))
+	require.NoError(t, os.Symlink(disk, root))
+	project = linkedProject{
+		home: testutil.FixtureHome(t),
+		root: root,
+		repo: filepath.Join(root, "app"),
+		side: filepath.Join(root, "side"),
+	}
+	project.writeViewStore(t)
+	project.writeWorkspaces(t)
+	writeRows(t, filepath.Join(project.home.Store(), "agent_chat.db"), "agent_chats_read", map[string]string{
+		"c1": `{"id":"c1","title":"Hello","workspaceId":"w1"}`,
+	})
+	handoffcorpus.WriteViewed(t, project.home, `{"w1":{"a.txt":"sig"}}`)
+	WriteLogAt(t, filepath.Join(project.home.Events(), "agent_chat.db"), map[string][]ChatDoc{"c1": {{ID: "c1", Workspace: "w1"}}})
+	return project
+}
+
+func (p linkedProject) writeViewStore(t *testing.T) {
+	t.Helper()
+	viewhome.ExecViewDB(t, p.home, fmt.Sprintf(
+		"CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, path TEXT, last_activity DATETIME, `order` INTEGER);"+
+			"INSERT INTO projects (id, name, path, `order`) VALUES ('p1','Work','%s',0);"+
+			"CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
+			"INSERT INTO repositories VALUES ('r1','p1','app','%s','main')",
+		p.root, p.repo,
+	))
+}
+
+func (p linkedProject) writeWorkspaces(t *testing.T) {
+	t.Helper()
+	writeRows(t, filepath.Join(p.home.Store(), legacyhome.WorkspaceDBFile), "read_workspaces", map[string]string{
+		"w0": fmt.Sprintf(`{"id":"w0","repoId":"r1","branch":"main","worktreePath":%q,`+
+			`"isDefault":true,"provisioning":"shared","lockOverride":false}`, p.repo),
+		"w1": fmt.Sprintf(`{"id":"w1","repoId":"r1","branch":"side","parentId":"w0",`+
+			`"worktreePath":%q,"mergeStrategy":"squash"}`, p.side),
+	})
+}
+
+func writeRows(
+	t *testing.T,
+	path string,
+	table string,
+	rows map[string]string,
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), location.StoreDirMode))
+	db, err := storesqlite.OpenDB(path)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("CREATE TABLE "+table+" (id TEXT PRIMARY KEY, data BLOB)").Error)
+	for id, data := range rows {
+		require.NoError(t, db.Exec("INSERT INTO "+table+" VALUES (?, ?)", id, []byte(data)).Error)
+	}
+	require.NoError(t, location.Close(db))
+}
+
+type upgradedProject struct {
+	spaces  *spacecorpus.RecordedSpaces
+	folders *foldercorpus.RecordedFolders
+	threads *threadcorpus.RecordedThreads
+	handed  *recordedHandoff
+}
+
+func (p linkedProject) upgrade(t *testing.T) (
+	upgraded upgradedProject,
+) {
+	t.Helper()
+	upgraded = upgradedProject{
+		spaces:  spacecorpus.NewRecordedSpaces(),
+		folders: foldercorpus.NewRecordedFolders(),
+		threads: threadcorpus.NewRecordedThreads(),
+		handed:  &recordedHandoff{},
+	}
+	recorder := destination.NewRecorder()
+	impls := migration.Impls(migration.ImplArgs{
+		Spaces:  upgraded.spaces,
+		Folders: upgraded.folders,
+		Threads: upgraded.threads,
+		Pending: pendingDestination{recorder: recorder},
+		Handoff: upgraded.handed,
+		Moves:   recorder,
+		Clock:   destination.FixedClock{},
+	})
+	for _, number := range []int{catalog.SplitViewDB, catalog.ThreadData, catalog.Drop} {
+		impls[number] = apply.Routine{Apply: viewhome.SkipStep}
+	}
+	sess, err := migration.Begin(t.Context(), p.home, apply.Options{Version: "v-test"})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, sess.Close()) }()
+	require.NoError(t, viewhome.RunAll(t.Context(), sess, impls))
+	return upgraded
+}
+
+func TestUpgrade_ALinkedProjectKeepsItsGitFactsOnTheFoldersThePersonSees(t *testing.T) {
+	project := newLinkedProject(t)
+
+	upgraded := project.upgrade(t)
+
+	repoKey, sideKey := "repo:"+project.repo, "repo:"+project.repo+"/wt:"+project.side
+	assert.Equal(t, project.root, upgraded.spaces.Spaces["p1"].Root)
+	require.Len(t, upgraded.folders.Folders, 2)
+	assert.Equal(t, repoKey, upgraded.folders.Folders["r1"].OwnerKey)
+	assert.Equal(t, project.repo, upgraded.folders.Folders["r1"].Path)
+	assert.Equal(t, sideKey, upgraded.folders.Folders["w1"].OwnerKey)
+	assert.Equal(t, "r1", upgraded.folders.Folders["w1"].Parent)
+	assert.Equal(t, "w1", upgraded.threads.Threads["c1"].Placement.Folder)
+	assert.Equal(t, project.side, upgraded.threads.Threads["c1"].Record.Cwd)
+	assert.Equal(t, map[string]string{
+		handoffrecord.LockPrefix + repoKey:   `{"lockOverride":false}`,
+		handoffrecord.LockPrefix + sideKey:   `{"mergeStrategy":"squash"}`,
+		handoffrecord.ReviewPrefix + sideKey: `{"a.txt":"sig"}`,
+	}, upgraded.handed.records)
 }
