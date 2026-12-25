@@ -57,3 +57,6 @@ Lead note (00:15 UTC): the fix is joined: 70244d5ef264dab85f1312b70c99b92247a3d0
 Lead note (00:18 UTC, repeats 00:15): the fix for your 1-in-314 red is joined. Same load, 500 runs, on 2c5b36fee9f86130dfabbfa0963de0191fd52cce (Go code as in 70244d5ef2). First priority, the final commit waits for it. Line 1 to WORKING at once, the count after 150 runs, first red at once with the trace.
 
 Lead note (00:20 UTC): the fix hash is 2c5b36fee9f86130dfabbfa0963de0191fd52cce. UF-GIT-03, same load, 500 runs on exactly this commit, now; the final commit waits for it. Count after 150 runs in line 1, a red at once with the trace. AF runs 300 beside you on its own machine.
+
+Lead note (00:42 UTC):
+COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout of exactly this commit: flows-pr once first with nothing beside it, then the race tests with merged coverage (floor 92 %), then deadcode, golangci-lint, go vet. Report each result the moment it is there, with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
