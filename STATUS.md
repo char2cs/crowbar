@@ -1,5 +1,6 @@
-WORKING final ac743bde33: run 11 (working keyring) green; see table
-2026-12-25T01:56:56Z
+FINISHED ac743bde33: flows-app 98/98 three times with the keyring closed (runs 6-8) and three times with it working (runs 9-11), in a row, nothing beside; UF-GIT-03 20/20 under load. No red, nothing changed.
+2026-12-25T01:59:59Z
+UF-GIT-03 under load on ac743bde33: 20 runs (4 streams, 4 CPU burners), 40 cases (api and shell), 0 failures.
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
