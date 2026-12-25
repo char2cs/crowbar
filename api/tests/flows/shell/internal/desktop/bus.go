@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -45,11 +46,12 @@ func StartBus(
 		ExtraFiles:  []*os.File{writer},
 		SysProcAttr: dieWithShell(),
 	}
-	if err = cmd.Start(); err != nil {
+	bus = &Bus{cmd: cmd, exited: make(chan struct{})}
+	started := make(chan error, 1)
+	go bus.run(started)
+	if err = <-started; err != nil {
 		return nil, errors.Join(fmt.Errorf("start bus: %w", err), writer.Close())
 	}
-	bus = &Bus{cmd: cmd, exited: make(chan struct{})}
-	go bus.reap()
 	if err = writer.Close(); err != nil {
 		return nil, errors.Join(fmt.Errorf("start bus: %w", err), bus.Stop())
 	}
@@ -59,9 +61,18 @@ func StartBus(
 	return bus, nil
 }
 
-func (b *Bus) reap() {
-	defer close(b.exited)
+func (b *Bus) run(
+	started chan<- error,
+) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	err := b.cmd.Start()
+	started <- err
+	if err != nil {
+		return
+	}
 	b.result = b.cmd.Wait()
+	close(b.exited)
 }
 
 func (b *Bus) awaitAddress(
