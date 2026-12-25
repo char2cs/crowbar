@@ -13,12 +13,11 @@ use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::panes::surface::kinds::core::core_panes::{EDITOR, THREAD_ID};
 use crate::panes::surface::kinds::extension::extension_view::params::marks_view;
 
-const CHAT_GONE: &str = "This thread is no longer here.";
-const FILE_GONE: &str = "This thread is no longer here. Any unsaved text of this file is kept.";
+const GONE: &str = "This thread is no longer here.";
 
 const LINE_SELECTOR: &str = "gone-pane-line";
 
-type Panes = BTreeMap<PaneId, (String, &'static str)>;
+type Panes = BTreeMap<PaneId, (String, bool)>;
 
 type Known = BTreeMap<String, Option<String>>;
 
@@ -63,7 +62,21 @@ impl GoneView {
         self.note_listed();
     }
 
-    pub(super) fn note_listed(&self) {
+    pub(super) fn data_changed(
+        &self,
+        editors: &EditorPanes,
+    ) {
+        self.note_listed();
+        let panes: Vec<PaneId> = self.panes.borrow().keys().cloned().collect();
+        let waiting = panes
+            .iter()
+            .filter(|pane| editors.never_read(pane) && self.sentence(pane, editors).is_some());
+        for pane in waiting {
+            editors.show_kept_draft(pane);
+        }
+    }
+
+    fn note_listed(&self) {
         let Some(data) = &self.data else {
             return;
         };
@@ -81,12 +94,12 @@ impl GoneView {
         editors: &EditorPanes,
     ) -> Option<&'static str> {
         let panes = self.panes.borrow();
-        let (chat, sentence) = panes.get(pane)?;
+        let (chat, file) = panes.get(pane)?;
         let known = self.known.borrow();
         let space = known.get(chat)?;
-        let loaded = *sentence == FILE_GONE && !editors.never_read(pane);
+        let loaded = *file && !editors.never_read(pane);
         let gone = self.data.as_ref()?.is_gone_chat(chat, space.as_deref());
-        (!loaded && gone).then_some(*sentence)
+        (!loaded && gone).then_some(GONE)
     }
 }
 
@@ -123,20 +136,20 @@ fn panes_in(layout: &Layout) -> Panes {
         .filter_map(|pane| {
             let held = layout.pane(&pane)?;
             let chat = held.params.get(THREAD_ID)?.to_owned();
-            let sentence = sentence_of(held)?;
-            Some((pane.clone(), (chat, sentence)))
+            let file = holds_file(held)?;
+            Some((pane.clone(), (chat, file)))
         })
         .collect()
 }
 
-fn sentence_of(held: &layout::PaneInstance) -> Option<&'static str> {
+fn holds_file(held: &layout::PaneInstance) -> Option<bool> {
     if marks_view(&held.params) {
         return None;
     }
     if held.type_id.is_chat() {
-        return Some(CHAT_GONE);
+        return Some(false);
     }
-    (held.type_id.as_str() == EDITOR).then_some(FILE_GONE)
+    (held.type_id.as_str() == EDITOR).then_some(true)
 }
 
 ui::opaque_debug!(GoneView);
@@ -156,7 +169,7 @@ mod tests {
             window: &mut Window,
             cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            notice(FILE_GONE, window, cx)
+            notice(GONE, window, cx)
         }
     }
 
@@ -182,13 +195,13 @@ mod tests {
             state: PaneState::default(),
         };
         let cases = [
-            ("core.chat", Some(CHAT_GONE)),
-            (EDITOR, Some(FILE_GONE)),
+            ("core.chat", Some(false)),
+            (EDITOR, Some(true)),
             ("core.terminal", None),
             ("core.settings", None),
         ];
         for (kind, expected) in cases {
-            assert_eq!(sentence_of(&pane(kind)), expected, "{kind}");
+            assert_eq!(holds_file(&pane(kind)), expected, "{kind}");
         }
     }
 }

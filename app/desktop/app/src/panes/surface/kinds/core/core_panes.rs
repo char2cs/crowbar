@@ -13,6 +13,7 @@ pub(crate) const TERMINAL: &str = "core.terminal";
 pub(crate) const PLACEMENT: &str = "placement";
 pub(crate) const PICTURE_IN_PICTURE: &str = "pip";
 pub(crate) const THREAD_ID: &str = "threadId";
+pub(crate) const THREAD_TITLE: &str = "threadTitle";
 pub(crate) const AWAITING: &str = "awaiting";
 pub(crate) const FOLDER_ID: &str = "folderId";
 const PARENT_THREAD_ID: &str = "parentThreadId";
