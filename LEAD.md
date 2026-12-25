@@ -91,3 +91,6 @@ Lead note (00:19 UTC): 98 of 98, excellent. Until COMMIT (about 00:35 UTC) the l
 
 Lead note (00:44 UTC):
 COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On exactly this commit: flows-app complete, three times in a row, in both keyring settings; then UF-GIT-03 20 times under load. Report each run with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+
+Lead note (01:07 UTC):
+COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On exactly this commit: flows-app complete, three times in a row, in both keyring settings; then UF-GIT-03 20 times under load. Report each run with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
