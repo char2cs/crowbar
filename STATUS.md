@@ -1,5 +1,5 @@
-WORKING freeze checks on b713cf4b64
-2026-12-25T02:38Z
+FINISHED b713cf4b646543ede5e38dc5755c3251369f615c: every GitHub-run check passes; only the known crate-wide clippy error on Linux (app/mobile src/app.rs:19)
+2026-12-25T03:05Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -147,3 +147,18 @@ Linked-folder flows (note 01:57), pushed at 47154897f, with NG half 1 (42f38c64c
 Note 02:04:
 - Later link: UF-GIT-10 now asserts, right after relink, git.status branch, parent, merge.parent and merge.merged, and the review's files against its base. Without NG half 2 it is red (merge.parent empty) and without the relink line the same assertions pass. With ext-ng merged (d47debe90 included) all 5 variants pass. This replaces my earlier statement that the later link showed no fault: those checks were missing. It stays red on a join without NG half 2.
 - UF-PRV-12: the last step posts one retry. 40 runs, 6 at a time, 0 red. The rule that a second Retry during a running attempt is the same attempt is left to app/flow/newthread/internal/retrial TestRetryRun_ARunningAttemptIsReturned; I did not build a flow that holds an attempt open.
+
+Freeze checks on a fresh checkout of b713cf4b64:
+
+| check | result |
+|---|---|
+| extensions/git make verify (with go test -race and TinyGo wasm tests) | pass |
+| make build, go test -race ./..., make extkit | pass |
+| golangci-lint | pass, 0 issues |
+| git UI build, typecheck, lint, knip, test (157 files, 843 tests) | pass |
+| git UI prettier --check . | non-zero as before, on the built dist/; not a CI step |
+| phone crate cargo test (92 passed, 23 ignored), fmt, check --lib, plugin clippy, icon check | pass |
+| phone crate crate-wide clippy (not run by CI) | the known error at src/app.rs:19 |
+| phone web pages: prettier, eslint, baselines, knip, tsc, build, budget 568214/570000, react-doctor | pass |
+
+Nothing changed on the code branch for these checks. Panes coverage is unit WB's.
