@@ -81,3 +81,10 @@ Lead note (00:51 UTC): your two fixes are in the candidate, thank you. New work,
 Lead note (00:54 UTC): STOP the work on MF's bbd937c01b, it is rejected (it can write into the main checkout when the Folder record leaves before the thread). Do not push it, reset claude/ext-p2 to c6c8a7f8c2 if it was merged there. Wait in the foreground for the next note.
 
 Lead note (00:55 UTC, second time): STOP the work on MF's bbd937c01b, it is rejected (it can write into the main checkout when the Folder record leaves before the thread). Do not push it, reset claude/ext-p2 to c6c8a7f8c2 if it was merged there. Wait in the foreground for the next note.
+
+Lead note (01:03 UTC): MF's bbd937c01b, which you merged in 12c7b54b8c, is REJECTED (it can write into the main checkout); my stop note missed you, sorry, good work all the same. Drop it: start claude/ext-p2 anew from claude/ext-join bf090de7ce (force push of your own branch is fine), nothing of 12c7b54b8c or bbd937c01b in it.
+New, due 01:18 UTC: merge claude/ext-mf ac43e0f95f (never compiled). It checks ONCE, when every host has delivered its spaces and all their trees, whether the threads of the SAVED layout still exist, and treats missing ones as departed: clean panes close, a pane with a stored unsaved draft shows it and asks.
+1. Compile, fmt, clippy, check-rust-rules 0, tests of store and crowbar, GUI tests.
+2. Missing tests, through the shell: (a) a saved layout with a deleted thread: its clean tab and chat pane close, the others stay; (b) all threads there: nothing closes, nothing asked; (c) one host unreachable, or connected but one Space's tree not delivered yet, or delivered empty first and filled later: NOTHING closes; (d) an archived, a private/home and a not-yet-started ("New thread" draft) pane, a host-file pane, a settings, browser and extension pane: never closed by this; (e) an unsaved draft of the gone thread is shown and asked about once.
+If (c) or (d) closes anything live, that is a blocker: say so at once, do not patch around it.
+Push to claude/ext-p2, line 1 with the hash.
