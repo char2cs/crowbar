@@ -1,11 +1,13 @@
-WORKING ac743bde33 coverage ending ~01:49, then linked-TMPDIR flows on ext-join (LEAD 01:41); UF-HST-02 left to JC
-2026-12-25T01:41:45Z
+WORKING linked-TMPDIR flows-pr on newest ext-join (answer ~01:56); ac743bde33 done: all green except UF-HST-02
+2026-12-25T01:48:43Z
 
 
 ## NEW FINAL COMMIT ac743bde3379b6c5483fdfac2ba65de740941516
 | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|
 | flows-pr, 4 shards, nothing beside it | ac743bde33 | 150 | **1: UF-HST-02 api/steady** | 5 (shell variants) | 240 s |
+| race + merged coverage **92.72 %** (61268/66077) | ac743bde33 | 1207 packages | 0 | 200 without tests | 1530 s |
+| deadcode / golangci-lint / go vet | ac743bde33 | clean / 0 issues / ok | 0 | 0 | 7 / 14 / 3 s |
 
 ## Results on the earlier commit bf090de7ce12d910efe88312f88ed7761e82598b
 | check | commit | passed | failed | skipped | duration |
