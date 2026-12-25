@@ -1,5 +1,5 @@
-WORKING 77da39f4f pushed; flows-pr on 3 cores: longest ready 21.8 s -> 9.8 s, total 352 s -> 235 s; 60x UF-HST-02 running
-2026-12-25 02:12 UTC
+FINISHED 77da39f4f: flows-pr on 3 cores, longest ready 21.8 s -> 9.8 s, total 352 s -> 235 s; UF-HST-02 0 red of 60 with the new port choice
+2026-12-25 02:14 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -243,3 +243,4 @@ c. Proposal (not written): the harness starts one engine once per run, then copi
 - Cost: one extra engine start per shard and 21 MB of disk per shard; nothing per flow on one file system. Same binary only: hosts that run a develop build are not seeded, and the warm engine is the run's own binary.
 - Stays really cold in the PR suite: UF-ONB-06 (its main engine). Also left cold: the disk-full and slow-fs variants (own volumes). kill-at-every-write, storm, budget and fault/boot suites build their homes elsewhere and are unchanged.
 - Product, deadlines and worker count unchanged. The longest is now 9.8 s against the 30 s deadline here; the Mac runner itself is not measured.
+UF-HST-02 api/steady, 60 repeats with the new port choice and the warm cache, 3 other pr shards beside it: 0 red (76 s; the load shards were stopped when it ended).
