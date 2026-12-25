@@ -1,5 +1,5 @@
-WORKING 02:43 note: taking B out, checking preview for A
-2026-12-25 02:44 UTC
+WORKING d6c8fc9d5d pushed: B taken out (crowbar 1066, sidebarview 616, store 628, ignored GUI 9, clippy, rules 0, check-standards clean). Now C
+2026-12-25 02:48 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -132,3 +132,8 @@ GUI tests ran before the last ext-join merge; fmt, clippy, rules and the unit te
 - A: a restored file pane of a gone thread with a kept draft shows that draft in the existing editor (drafts owner unchanged, no new file or element); without one, "This thread is no longer here." Markdown/HTML opens in the SOURCE view (its page cannot load a gone thread). Closing asks; "Don't Save" drops the draft, nothing else does. A real bug found on the way: the view choice ignored the kept key, so Markdown stayed a blank page.
 - B: the tab title field was empty because only a moved-out pane ever writes it. The title is now kept per chat pane in the layout params (hex, because a param holds no spaces; first 60 bytes), not in the tab title (renaming a tab is an undo step). Gone tab label: file name, else kept title, else tab title, else "Untitled chat". One existing new-thread test now expects that param.
 - Seen in the app: rename to "Alpha plan", type, Remove, Cancel, restart: the source view shows the unsaved text. The kept title in the app is NOT seen yet (the run was before the hex fix; tests cover it). Saving from that pane and Don't Save: tests only for Don't Save, saving not exercised.
+
+02:49 note, 02:43 points, d6c8fc9d5d:
+1. B is out; tab naming is as in b74cb9f540.
+2. target.preview is set only for a separate preview pane (saved state "preview": markdown|html), a read-only rendering beside a file pane. A file shown as rich view has no preview set, so its kept text shows as source after a restart (the a.md test, red before the view fix); a preview pane of a gone thread shows the gone sentence and holds no text of its own. HTML in a file pane is not separately tested.
+3. The store does not keep the last title of a departed thread (departed lists ids only): left for the list.
