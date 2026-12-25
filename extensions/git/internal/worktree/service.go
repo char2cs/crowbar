@@ -25,6 +25,7 @@ type Service struct {
 	paths    port.Paths
 	tops     map[string]string
 	failures map[string]error
+	stored   map[string]string
 }
 
 func New(
@@ -42,12 +43,14 @@ func New(
 		paths:    paths,
 		tops:     map[string]string{},
 		failures: map[string]error{},
+		stored:   map[string]string{},
 	}
 }
 
 func (s *Service) Forget() {
 	clear(s.tops)
 	clear(s.failures)
+	clear(s.stored)
 }
 
 func (s *Service) run(

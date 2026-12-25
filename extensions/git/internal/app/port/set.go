@@ -114,7 +114,14 @@ func New(host Imports) Set {
 }
 
 func (s Set) Observe(observer folder.Observer) Set {
-	reader, writer, reviser := folder.New(s.folderImports, observer)
+	return s.WithFolders(folder.New(s.folderImports, observer))
+}
+
+func (s Set) WithFolders(
+	reader folder.Reader,
+	writer folder.Writer,
+	reviser folder.Reviser,
+) Set {
 	s.FolderReader, s.FolderWriter, s.FolderReviser = reader, writer, reviser
 	s.FolderEditor = FolderEditor{Reader: reader, Writer: writer, Reviser: reviser}
 	s.FolderMover = FolderMover{Reader: reader, Reviser: reviser}

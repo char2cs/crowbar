@@ -276,3 +276,35 @@ func TestTheRootIsAskedOncePerOperationAndItsFailureKeepsGitsPath(t *testing.T) 
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestRemovingAStoredFolderThatBecameALinkLeavesTheWorktreeItPointsAt(t *testing.T) {
+	home := newMovedHome(t)
+	requireEqual(t, os.RemoveAll(home.managed), nil)
+	machine(t, home.repo, "worktree", "prune")
+	requireEqual(t, os.Symlink(home.other, home.managed), nil)
+
+	requireEqual(t, home.service(&machineRunner{}, home.managed).ForceRemove(home.repo, home.managed), nil)
+
+	_, err := os.Stat(home.other)
+	requireEqual(t, err, nil)
+}
+
+func TestAStoredFolderIsAskedAboutOncePerOperation(t *testing.T) {
+	home := newMovedHome(t)
+	repo, other := realPath(t, home.repo), realPath(t, home.other)
+	stored := filepath.Join(filepath.Dir(repo), "stored-elsewhere")
+	requireEqual(t, os.Mkdir(stored, 0o700), nil)
+	runner := &machineRunner{}
+	service := home.service(runner, other, stored)
+
+	for range 3 {
+		_, err := service.List(repo)
+		requireEqual(t, err, nil)
+	}
+	requireEqual(t, len(runner.calls), 4)
+
+	service.Forget()
+	_, err := service.List(repo)
+	requireEqual(t, err, nil)
+	requireEqual(t, len(runner.calls), 6)
+}

@@ -65,3 +65,34 @@ func TestFilesStatReportsModification(t *testing.T) {
 		t.Fatal("stat of a missing path succeeded")
 	}
 }
+
+type linkedCase struct {
+	name string
+	path string
+	want bool
+}
+
+func (tc linkedCase) run(files *wire.Files) func(t *testing.T) {
+	return func(t *testing.T) {
+		got, err := files.Linked(tc.path)
+		if err != nil || got != tc.want {
+			t.Fatalf("linked = %v, err = %v", got, err)
+		}
+	}
+}
+
+func TestFilesSayWhenSomethingElseStandsWhereADirectoryWas(t *testing.T) {
+	w := newWorld(fake.NewRepo(t))
+	if err := w.host.Fs.Write("/repo/sub/file", nil); err != nil {
+		t.Fatal(err)
+	}
+	cases := []linkedCase{
+		{name: "directory", path: "/repo/sub"},
+		{name: "not a directory", path: "/repo/sub/file", want: true},
+		{name: "nothing there", path: "/repo/sub/none"},
+		{name: "no parent", path: "/none/none"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run(wire.NewFiles(w.files)))
+	}
+}

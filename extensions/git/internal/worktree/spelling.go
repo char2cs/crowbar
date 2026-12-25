@@ -152,6 +152,21 @@ func (s *Service) realTop(dir string) (
 	top string,
 	found bool,
 ) {
+	if known, asked := s.stored[dir]; asked {
+		return known, known != ""
+	}
+	top, found = s.askTop(dir)
+	if !found {
+		top = ""
+	}
+	s.stored[dir] = top
+	return top, found
+}
+
+func (s *Service) askTop(dir string) (
+	top string,
+	found bool,
+) {
 	exists, err := s.paths.Exists(dir)
 	if err != nil || !exists {
 		s.warn(realTopOp+" of "+dir, err)
