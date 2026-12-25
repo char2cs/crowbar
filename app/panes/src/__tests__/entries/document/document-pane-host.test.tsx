@@ -3,13 +3,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bufferSession } from '@/entries/buffer/buffer-session'
 import { documentSession } from '@/entries/buffer/document-session'
 import { DocumentPaneHost } from '@/entries/document/document-pane-host'
+import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import {
+  markProjectsSynced,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 afterEach(() => {
   cleanup()
   bufferSession.setState({ chatId: null, saved: null, active: false, readOnlyReason: null })
   documentSession.setState({ text: null })
   resetChatStore()
+  resetEntities()
 })
 
 const TOGGLE = { name: 'View markdown source' }
@@ -47,5 +53,36 @@ describe('DocumentPaneHost', () => {
     expect(screen.getByText('Hello')).toBe(heading)
     const textbox = heading.closest('[contenteditable]')
     expect(textbox?.getAttribute('contenteditable') ?? 'true').toBe('true')
+  })
+
+  function boundAfterItsThreadWent(saved: object, text: string | null) {
+    const client = { editDocument: vi.fn(), showSource: vi.fn(), saveDocument: vi.fn() }
+    bufferSession.setState({ chatId: 'gone', saved, active: true })
+    documentSession.setState({ text })
+    return render(<DocumentPaneHost client={client} />)
+  }
+
+  it.each([
+    ['the rich view', { path: 'README.md' }],
+    ['a Markdown preview', { path: 'README.md', preview: 'markdown' }],
+  ])('shows the text when %s is bound after its thread is gone', async (_name, saved) => {
+    markProjectsSynced()
+    boundAfterItsThreadWent(saved, '# Unsaved words\n')
+    expect(await screen.findByText('Unsaved words')).toBeTruthy()
+  })
+
+  it('shows an HTML preview bound after its thread is gone', () => {
+    boundAfterItsThreadWent({ path: 'index.html', preview: 'html' }, '<h1>Hi</h1>')
+    expect(screen.getByTitle('HTML Preview')).toBeTruthy()
+  })
+
+  it('draws nothing for a file whose text was never read', () => {
+    const { container } = boundAfterItsThreadWent({ path: 'README.md' }, null)
+    expect(container.textContent).toBe('')
+  })
+
+  it('takes the thread itself as the workspace, whatever the thread list says', () => {
+    boundAfterItsThreadWent({ path: 'README.md' }, '# Words\n')
+    expect(getActiveWorkspaceId()).toBe('gone')
   })
 })
