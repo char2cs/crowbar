@@ -5,7 +5,7 @@ use crate::model::live::FolderRecord;
 use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::forest::Tree;
 
-pub(crate) const UNTITLED_CHAT: &str = "Untitled chat";
+pub const UNTITLED_CHAT: &str = "Untitled chat";
 
 pub(crate) fn nesting_of(children: &[Tree]) -> Nesting {
     nesting_for(children.len())
