@@ -40,6 +40,9 @@ func gitEnvironment() []string {
 		"GIT_COMMITTER_EMAIL=flows@example.invalid",
 		"GIT_CONFIG_GLOBAL=/dev/null",
 		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_CONFIG_COUNT=1",
+		"GIT_CONFIG_KEY_0=maintenance.auto",
+		"GIT_CONFIG_VALUE_0=false",
 		"GIT_TERMINAL_PROMPT=0",
 	)
 }

@@ -2,6 +2,8 @@ package stage_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
@@ -27,4 +29,16 @@ func TestBuildRepoOrigin(t *testing.T) {
 	require.Equal(t, "true", gitOutput(t, repo.Origin, "rev-parse", "--is-bare-repository"))
 	require.Equal(t, "origin/main", gitOutput(t, repo.Path, "rev-parse", "--abbrev-ref", "@{upstream}"))
 	require.Equal(t, gitOutput(t, repo.Path, "rev-parse", "HEAD"), gitOutput(t, repo.Origin, "rev-parse", "main"))
+}
+
+func TestBuildRepoLeavesNoGitWorkRunningBehindIt(t *testing.T) {
+	trace := filepath.Join(t.TempDir(), "trace")
+	t.Setenv("GIT_TRACE", trace)
+	_, err := stage.BuildRepo(context.Background(), t.TempDir(), stage.RepoSpec{Commits: 1, Origin: true})
+	require.NoError(t, err)
+
+	traced, err := os.ReadFile(trace)
+	require.NoError(t, err)
+	require.Contains(t, string(traced), "commit")
+	require.NotContains(t, string(traced), "maintenance run")
 }
