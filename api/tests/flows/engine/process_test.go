@@ -1,14 +1,17 @@
 package engine_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -18,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/await"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
@@ -34,6 +38,7 @@ const (
 	fakeSocketEnv    = "FLOWS_FAKE_SOCKET"
 	developMode      = "develop"
 	developCrashMode = "develop-crash"
+	slowToDieBytes   = 128 << 20
 )
 
 func TestMain(m *testing.M) {
@@ -57,6 +62,12 @@ func runFake(mode string) {
 	case "crash":
 		fmt.Fprintln(os.Stderr, "boom")
 		syscall.Exit(3)
+	case "slow-to-die":
+		held := bytes.Repeat([]byte{1}, slowToDieBytes)
+		fmt.Println("held")
+		<-block
+		runtime.KeepAlive(held)
+		return
 	case "sleeper":
 		signal.Reset(syscall.SIGTERM)
 		<-block
@@ -87,14 +98,8 @@ func runFake(mode string) {
 			syscall.Exit(4)
 		}
 	}
-	if mode == "daemon" {
-		child := exec.CommandContext(context.Background(), os.Args[0])
-		child.Env = append(os.Environ(), fakeModeEnv+"=sleeper")
-		child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-		if err := child.Start(); err != nil {
-			syscall.Exit(4)
-		}
-		fmt.Printf("daemon=%d\n", child.Process.Pid)
+	if mode == "daemon" && startDaemon() != nil {
+		syscall.Exit(4)
 	}
 	dir, err := os.MkdirTemp("", "f")
 	if err != nil {
@@ -128,6 +133,22 @@ func runFake(mode string) {
 			return
 		}
 	}
+}
+
+func startDaemon() error {
+	child := exec.CommandContext(context.Background(), os.Args[0])
+	child.Env = append(os.Environ(), fakeModeEnv+"=slow-to-die")
+	child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	said, err := child.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err = child.Start(); err != nil {
+		return err
+	}
+	fmt.Printf("daemon=%d\n", child.Process.Pid)
+	_, err = io.ReadFull(said, make([]byte, len("held")))
+	return err
 }
 
 func runPaths(
@@ -367,9 +388,7 @@ func requireGone(
 	pid int,
 ) {
 	t.Helper()
-	require.Eventually(t, func() bool {
-		return syscall.Kill(pid, 0) != nil
-	}, 10*time.Second, 10*time.Millisecond)
+	require.NoError(t, await.Exit(time.Millisecond, []reap.Member{{PID: pid, Command: "daemon"}}))
 }
 
 func killEngine(

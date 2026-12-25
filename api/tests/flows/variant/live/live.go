@@ -86,14 +86,9 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, nil, err
 	}
-	home, err := sandbox.NewHome(ctx, workdir, l.config.Binary.Path)
+	home, err := l.homeFor(ctx, job, workdir)
 	if err != nil {
 		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
-	}
-	if l.startsWarm(job) {
-		if err = l.warm(ctx, home); err != nil {
-			return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
-		}
 	}
 	placement, err := bundled.Place(ctx, l.config.Fixtures, workdir, job.Scenario.Given)
 	if err != nil {
@@ -263,6 +258,21 @@ func (l Live) prepareWorkdir(
 	}
 	stack.Add(release)
 	return created, slowDown, nil
+}
+
+func (l Live) homeFor(
+	ctx context.Context,
+	job verdict.Job,
+	workdir string,
+) (
+	home sandbox.Home,
+	err error,
+) {
+	home, err = sandbox.NewHome(ctx, workdir, l.config.Binary.Path)
+	if err != nil || !l.startsWarm(job) {
+		return home, err
+	}
+	return home, l.warm(ctx, home)
 }
 
 func (l Live) startsWarm(

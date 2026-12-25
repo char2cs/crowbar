@@ -142,7 +142,7 @@ func (p *Process) Stop(
 	providerErr := provider.VerifyProviders(ctx, p.tag, p.spec.Fakes)
 	stopErr := errors.Join(providerErr, p.terminate(ctx))
 	members, err := reap.GroupMembers(ctx, p.PID())
-	reapErr := reap.KillTagged(ctx, p.tag)
+	reapErr := p.reapTagged(ctx)
 	if err != nil || len(members) == 0 {
 		return errors.Join(stopErr, err, reapErr)
 	}
@@ -225,9 +225,19 @@ func (p *Process) resolveAddress(
 func (p *Process) kill(
 	ctx context.Context,
 ) error {
-	err := errors.Join(reap.KillGroup(p.PID()), reap.KillTagged(ctx, p.tag))
+	err := errors.Join(reap.KillGroup(p.PID()), p.reapTagged(ctx))
 	<-p.exited
 	return err
+}
+
+func (p *Process) reapTagged(
+	ctx context.Context,
+) error {
+	members, err := reap.Tagged(ctx, p.tag)
+	if err != nil {
+		return fmt.Errorf("reap tagged: %w", err)
+	}
+	return errors.Join(reap.KillTagged(ctx, p.tag), await.Exit(p.spec.Timeouts.Stop, members))
 }
 
 func (p *Process) Run(
