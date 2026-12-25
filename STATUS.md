@@ -1,5 +1,5 @@
-WORKING Go -count=3, golangci-lint, deadcode, wire-check on 2c5b36fee9
-2026-12-25 00:20 UTC
+FINISHED 2c5b36fee9: Go -count=3 196+12 packages ok, golangci-lint 0, deadcode clean, wire-check ok
+2026-12-25 00:26 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -150,3 +150,7 @@ Rest of the round on d594068fa3: fmt, clippy, machete, deny, tests, rustdoc, rea
 ## 00:18 UTC, pushed 8faaa886c3
 close_watch.rs moved to platform/src/macos/monitor/. check-rust-rules 0, fmt, clippy linux (crowbar, webview, platform) and aarch64-apple-darwin (platform only) clean. crowbar 1146, webview 84, platform 23 tests pass on the merged tree. 6450de9ca7 had one unformatted line in platform/src/lib.rs (the format ran only in my test copy); 8faaa886c3 fixes it.
 Round on d594068fa3 complete: fmt, clippy, machete, deny, tests, rustdoc, real-infrastructure, GUI 102, release build (76,243,232 bytes) pass; rules failed (7, fixed above).
+
+## Final Go round on 2c5b36fee9 (lead 00:19)
+go test -race -count=3: api internal/app/... and internal, 196 packages ok, 0 failed (177 s); extensions/git status, review/..., host/folder, 12 packages ok. golangci-lint new code (api, extensions/git) 0 issues; deadcode clean, 0 baselined; make wire-check ok.
+Not run on 2c5b36fee9: flows, panes, the CI shards. Open: the CI go-tests shard 0 hang is only fixed for the one proven mechanism; a quit in the middle of a thread creation has no restart test from me; webview for macOS is not type-checked here.
