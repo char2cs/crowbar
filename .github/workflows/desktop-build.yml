@@ -93,45 +93,17 @@ jobs:
           go-version: '1.26.2'
           cache: false
       - uses: ./.github/actions/extension-toolchain
-      - uses: taiki-e/install-action@v2
+      - uses: ./.github/actions/package-macos
         with:
-          tool: cargo-packager@0.11.8
-      - name: Stamp the version into the Rust workspace
-        if: inputs.version != ''
-        working-directory: app
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          sed -i.orig "/^\[workspace\.package\]/,/^\[/s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
-          rm Cargo.toml.orig
-          cargo update --workspace
-      - uses: ./.github/actions/bundled-git
-      - name: Package (DMG)
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bash app/desktop/packaging/package.sh
-      - name: Verify the bundle
-        run: |
-          bundle=app/target/package/out/Crowbar.app/Contents
-          for binary in crowbar crowbar-api; do
-            archs=$(lipo -archs "$bundle/MacOS/$binary")
-            echo "$binary: $archs"
-            test "$archs" = arm64
-          done
-          test -f "$bundle/Resources/panes/chat/index.html"
-          codesign --verify --strict --verbose=2 "$bundle/.."
-          du -h app/target/package/dist/*.dmg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ inputs.artifact-prefix }}-macos
-          path: app/target/package/dist/*.dmg
-          if-no-files-found: error
+          version: ${{ inputs.version }}
+          artifact: ${{ inputs.artifact-prefix }}-macos
           retention-days: ${{ inputs.retention-days }}
+          apple-certificate: ${{ secrets.APPLE_CERTIFICATE }}
+          apple-certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          apple-signing-identity: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          apple-id: ${{ secrets.APPLE_ID }}
+          apple-password: ${{ secrets.APPLE_PASSWORD }}
+          apple-team-id: ${{ secrets.APPLE_TEAM_ID }}
 
   linux:
     name: linux (${{ matrix.goarch }})

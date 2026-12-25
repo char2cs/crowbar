@@ -14,6 +14,8 @@ on:
       - 'tools/rabbyte/**'
       - '.github/workflows/rust.yml'
       - '.github/workflows/desktop-build.yml'
+      - '.github/workflows/macos.yml'
+      - '.github/filters/**'
       - '.github/actions/**'
 
 concurrency:
@@ -47,44 +49,7 @@ jobs:
         id: filter
         with:
           token: ''
-          filters: |
-            rust:
-              - 'app/**'
-              - 'tools/scripts/**'
-              - '.github/workflows/rust.yml'
-              - '.github/workflows/desktop-build.yml'
-              - '.github/actions/**'
-            package:
-              - 'app/desktop/packaging/**'
-              - 'app/mobile/src-tauri/icons/**'
-              - 'app/mobile/icons-compiler/**'
-              - 'app/Cargo.toml'
-              - 'app/Cargo.lock'
-              - 'app/rust-toolchain.toml'
-              - 'app/Makefile'
-              - 'app/panes/Makefile'
-              - 'app/panes/package.json'
-              - 'app/panes/bun.lock'
-              - 'app/panes/vite.pane.config.ts'
-              - 'app/panes/entries/**'
-              - 'app/panes/public/**'
-              - 'app/panes/scripts/verify-pane-css.mjs'
-              - 'app/panes/sdk-package/**'
-              - 'api/Makefile'
-              - 'api/bundled-extensions.lock'
-              - 'api/wit/**'
-              - 'extensions/git/Makefile'
-              - 'extensions/git/crowbar.extension.yaml'
-              - 'extensions/git/scripts/**'
-              - 'extensions/git/wkg.*'
-              - 'tools/scripts/artifact.sh'
-              - '.github/workflows/desktop-build.yml'
-              - '.github/workflows/rust.yml'
-              - '.github/actions/**'
-            swift:
-              - 'app/mobile/ios/**'
-              - 'tools/scripts/**'
-              - '.github/workflows/rust.yml'
+          filters: .github/filters/rust.yml
 
   rust-lint:
     name: rust-lint (linux)
@@ -129,48 +94,28 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      PLATFORM: linux
-    steps: &rust-test-steps
+    steps:
       - uses: actions/checkout@v7
-      - name: Install system deps (Linux)
-        if: runner.os == 'Linux'
+      - name: Install system deps
         uses: ./.github/actions/desktop-deps
         with:
           extra: xvfb x11-utils xdotool openbox mesa-vulkan-drivers vulkan-tools libgl1-mesa-dri libegl1 fonts-dejavu-core
-      - name: Check Xcode and the Metal toolchain (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          xcode-select -p
-          xcrun --sdk macosx --show-sdk-path
-          xcrun --sdk macosx metal --version || {
-            xcodebuild -downloadComponent MetalToolchain
-            xcrun --sdk macosx metal --version
-          }
       - name: Install Rust toolchain (app/rust-toolchain.toml)
         working-directory: app
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-          key: test-${{ env.PLATFORM }}
+          key: test-linux
           cache-on-failure: true
-      - name: clippy (macOS)
-        if: runner.os == 'macOS'
-        run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests (headless)
         run: cd app && cargo test --locked --workspace --all-features
       - name: Real-infrastructure tests
         run: |
           cd app
-          tests=(cargo test --locked --workspace --all-features --exclude webview --exclude platform -- --include-ignored --skip needs_display::)
-          if [[ $RUNNER_OS == Linux ]]; then
-            xvfb-run -a -s '-screen 0 1920x1080x24' "${tests[@]}"
-            exit
-          fi
-          "${tests[@]}"
-      - name: GUI tests (Linux, Xvfb + openbox + lavapipe)
-        if: runner.os == 'Linux'
+          xvfb-run -a -s '-screen 0 1920x1080x24' \
+            cargo test --locked --workspace --all-features --exclude webview --exclude platform -- --include-ignored --skip needs_display::
+      - name: GUI tests (Xvfb + openbox + lavapipe)
         env:
           ZED_ALLOW_EMULATED_GPU: '1'
         run: |
@@ -182,23 +127,6 @@ jobs:
             vulkaninfo --summary
             cargo test --locked --workspace --all-features -- --ignored
           '
-      - name: GUI tests (macOS)
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        run: cd app && cargo test --locked --workspace --all-features -- --ignored
-
-  rust-test-macos:
-    name: rust-test (macos-arm64)
-    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint]
-    if: >-
-      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-      && !contains(needs.*.result, 'abandoned')
-      && needs.changes.outputs.rust == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 60
-    env:
-      PLATFORM: macos-arm64
-    steps: *rust-test-steps
 
   rust-build:
     name: rust-build (linux-x86_64)
@@ -206,49 +134,26 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      PLATFORM: linux-x86_64
-    steps: &rust-build-steps
+    steps:
       - uses: actions/checkout@v7
-      - name: Install system deps (Linux)
-        if: runner.os == 'Linux'
+      - name: Install system deps
         uses: ./.github/actions/desktop-deps
-      - name: Check Xcode and the Metal toolchain (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          xcrun --sdk macosx metal --version || {
-            xcodebuild -downloadComponent MetalToolchain
-            xcrun --sdk macosx metal --version
-          }
       - name: Install Rust toolchain (app/rust-toolchain.toml)
         working-directory: app
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-          key: build-${{ env.PLATFORM }}
+          key: build-linux-x86_64
           cache-on-failure: true
       - name: Build release binary (app/desktop/app)
         run: cd app && cargo build --locked --release -p crowbar
       - uses: actions/upload-artifact@v7
         with:
-          name: app-${{ env.PLATFORM }}
+          name: app-linux-x86_64
           path: app/target/release/crowbar
           if-no-files-found: error
           retention-days: 7
-
-  rust-build-macos:
-    name: rust-build (macos-arm64)
-    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
-    if: >-
-      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-      && !contains(needs.*.result, 'abandoned')
-      && needs.changes.outputs.rust == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 60
-    env:
-      PLATFORM: macos-arm64
-    steps: *rust-build-steps
 
   package-linux:
     needs: changes
@@ -261,19 +166,12 @@ jobs:
       artifact-prefix: package
       retention-days: 7
 
-  package-macos:
-    needs: [changes, standards, rust-lint, rust-test, rust-build, swift-lint, rust-test-macos]
-    if: >-
-      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-      && !contains(needs.*.result, 'abandoned')
-      && needs.changes.outputs.package == 'true'
-    uses: ./.github/workflows/desktop-build.yml
+  macos:
+    needs: changes
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/macos.yml
     with:
-      platform: macos
-      version: 0.1.0-nightly
-      cache: true
-      artifact-prefix: package
-      retention-days: 7
+      rust: true
 
   swift-lint:
     needs: changes
@@ -322,11 +220,9 @@ jobs:
       - changes
       - rust-lint
       - rust-test
-      - rust-test-macos
       - rust-build
-      - rust-build-macos
       - package-linux
-      - package-macos
+      - macos
       - swift-lint
       - standards
     runs-on: ubuntu-latest
