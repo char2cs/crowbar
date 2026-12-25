@@ -98,3 +98,6 @@ Lead note (00:28 UTC): all pass, 10,715 + 843, thank you. Since aede9ee622 the o
 
 Lead note (00:42 UTC):
 COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout of exactly this commit, the full round: panes full coverage run (detached with setsid, own log), tsc, eslint, prettier, knip, lint:doctor, bundle size (state the boot number), check-ts-rules, and the git extension UI's own checks including ui-lock-verify. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first. To work on it, merge; never rebase a shared branch.
+
+Lead note (01:08 UTC):
+COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout of exactly this commit, the full round: panes full coverage run (detached with setsid, own log), tsc, eslint, prettier, knip, lint:doctor, bundle size (state the boot number), check-ts-rules, and the git extension UI's own checks including ui-lock-verify. Report each result with the hash; the first failure at once in line 1. Change nothing without telling me first. To work on it, merge; never rebase a shared branch.
