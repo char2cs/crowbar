@@ -11,7 +11,8 @@ import (
 func TestFreePort(t *testing.T) {
 	port, err := sandbox.FreePort(t.Context())
 	require.NoError(t, err)
-	require.Positive(t, port)
+	require.GreaterOrEqual(t, port, 10000)
+	require.Less(t, port, 30000, "no :0 bind or outgoing connection is ever given this port")
 }
 
 func TestDeviceListener(t *testing.T) {
