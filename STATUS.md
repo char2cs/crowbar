@@ -1,5 +1,5 @@
 FINISHED 0ae64dfef (3 points in; drag points A and B; failed repository row shows its reason; 5305 passed, 0 failed, 102 ignored; GUI 102; rules clean)
-2026-12-25T03:37Z
+2026-12-25T03:41Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -182,5 +182,5 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - A: a row the engine does not hold yet (Place::Waiting) offers only "above the first of them". B: has_place looks a folder up as folder_drop does (also by owning thread).
 - Tests red first for all three.
 - Checks: fmt, clippy -D warnings, workspace tests, GUI tests, machete, check-standards clean.
-- Not yet seen under Xvfb: the failed repository row.
+- Seen under Xvfb (after the push): with a repository's .git moved away the row reads name, branch, "not a git repository", with ⋯, no x, no thread and no import button; with .git back it is ordinary again. The engine noticed both only after the app was restarted (not within the ten seconds I waited); that is engine-side.
 - Late: due 03:35, pushed 03:37.
