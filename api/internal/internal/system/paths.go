@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
 )
 
 type Paths struct {
@@ -34,4 +35,13 @@ func (p Paths) Stat(
 	error,
 ) {
 	return p.stat(name)
+}
+
+func (p Paths) Resolve(
+	path string,
+) (
+	resolved string,
+	err error,
+) {
+	return filepath.EvalSymlinks(path)
 }

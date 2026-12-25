@@ -1,6 +1,8 @@
 package admission_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -113,4 +115,36 @@ func TestGuard_AnAskToWriteIntoAFolderTheChatLeftIsRefusedUnasked(
 	assert.JSONEq(t, `{"decision":"decline"}`, string(reply))
 	assert.Empty(t, held)
 	assert.Empty(t, f.State(t).PendingAsks(), "no card is raised")
+}
+
+func throughALink(
+	t *testing.T,
+) (
+	given string,
+	stored string,
+) {
+	t.Helper()
+	base := t.TempDir()
+	given = filepath.Join(base, "link")
+	require.NoError(t, os.Mkdir(filepath.Join(base, "real"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(base, "real"), given))
+	stored, err := filepath.EvalSymlinks(given)
+	require.NoError(t, err)
+	return given, stored
+}
+
+func TestGuard_AFolderStoredResolvedIsGuardedAgainstTheRealPathAnAgentNames(
+	t *testing.T,
+) {
+	given, stored := throughALink(t)
+	f := NewIngestFixture(t)
+	f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
+	movedOutOf(t, f, stored, "/wt/b2")
+	named, err := filepath.EvalSymlinks(given)
+	require.NoError(t, err)
+
+	reply, _, err := f.Dispatch(t, ToolPre("edit", filepath.Join(named, "note.txt"), "/wt/b2"))
+
+	require.NoError(t, err)
+	assert.Equal(t, `{"denied":true}`, string(reply))
 }

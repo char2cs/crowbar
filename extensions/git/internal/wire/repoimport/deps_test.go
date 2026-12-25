@@ -1,9 +1,14 @@
 package repoimport_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -198,7 +203,11 @@ func newWorld() *world {
 }
 
 func (w *world) service() repoimport.Service {
-	return repoimport.New(wire.NewDeps(wire.Ports{
+	return repoimport.New(wire.NewDeps(w.ports()))
+}
+
+func (w *world) ports() wire.Ports {
+	return wire.Ports{
 		Spaces:     w.spaces,
 		Listing:    wirefolder.NewListing(w.store),
 		Upserts:    wirefolder.NewUpserts(w.store),
@@ -215,7 +224,7 @@ func (w *world) service() repoimport.Service {
 		Locks:      idle{},
 		Reconciler: idle{},
 		Logger:     idle{},
-	}))
+	}
 }
 
 type importCase struct {
@@ -224,6 +233,7 @@ type importCase struct {
 	label   string
 	wantKey string
 	wantErr string
+	top     string
 }
 
 func checkImport(
@@ -232,6 +242,7 @@ func checkImport(
 ) {
 	t.Helper()
 	w := newWorld()
+	w.git.result = cli.Result{Stdout: tc.top + "\n"}
 	values := fmt.Sprintf(`{"path":%q,"name":%q}`, tc.path, tc.label)
 	_, err := w.service().Actions()[repoimport.ActionAddRepo](invocation.Call{SpaceID: "space-1"}, values)
 	if tc.wantErr != "" {
@@ -260,11 +271,146 @@ func checkImport(
 
 func TestImportThroughTheServiceStoresTheRepoWithItsOwningThread(t *testing.T) {
 	cases := []importCase{
-		{"inside the space", "/work/app", "Shop", "repo:/work/app", ""},
-		{"outside the space", "/elsewhere/app", "", "", "Not inside this Space"},
+		{"inside the space", "/work/app", "Shop", "repo:/work/app", "", "/work/app"},
+		{"outside the space", "/elsewhere/app", "", "", "Not inside this Space", "/elsewhere/app"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { checkImport(t, tc) })
+	}
+}
+
+type machineGit struct{}
+
+func (machineGit) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	command := exec.CommandContext(context.Background(), "git", args...)
+	command.Dir = dir
+	out, err := command.Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return cli.Result{ExitCode: exit.ExitCode(), Stderr: string(exit.Stderr)}, nil
+	}
+	return cli.Result{Stdout: string(out)}, err
+}
+
+type linkedDisk struct {
+	base string
+}
+
+func newLinkedDisk(t *testing.T) (
+	disk linkedDisk,
+) {
+	t.Helper()
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	disk = linkedDisk{base: base}
+	initRepo(t, filepath.Join(base, "space", "app", "src"), filepath.Join(base, "space", "app"))
+	initRepo(t, filepath.Join(base, "elsewhere"), filepath.Join(base, "elsewhere"))
+	linkDir(t, filepath.Join(base, "space"), filepath.Join(base, "shortcut"))
+	linkDir(t, base, filepath.Join(base, "link"))
+	linkDir(t, filepath.Join(base, "elsewhere"), filepath.Join(base, "space", "escape"))
+	linkDir(t, filepath.Join(base, "space", "app"), filepath.Join(base, "inward"))
+	return disk
+}
+
+func initRepo(
+	t *testing.T,
+	dir string,
+	top string,
+) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ran, err := machineGit{}.Run(top, "init", "-q")
+	if err != nil || ran.ExitCode != 0 {
+		t.Fatalf("init %s: %v %s", top, err, ran.Stderr)
+	}
+}
+
+func linkDir(
+	t *testing.T,
+	target string,
+	link string,
+) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestImportJudgesWhereTheRepositoryReallyIs(t *testing.T) {
+	disk := newLinkedDisk(t)
+	inside := map[string]string{
+		"the real path":                         "space/app",
+		"a link to the space":                   "shortcut/app",
+		"a link to a parent of the space":       "link/space/app/src",
+		"a link from outside to the repository": "inward",
+	}
+	for name, path := range inside {
+		t.Run(name, func(t *testing.T) {
+			assertImported(t, disk.base, path)
+		})
+	}
+	outside := map[string]string{
+		"a link inside points outside":           "space/escape",
+		"outside the space":                      "elsewhere",
+		"a folder outside that is no repository": "nowhere",
+	}
+	for name, path := range outside {
+		t.Run(name, func(t *testing.T) {
+			_, err := addByPath(disk.base, path)
+
+			assertOutside(t, err)
+		})
+	}
+}
+
+func addByPath(
+	base string,
+	path string,
+) (
+	w *world,
+	err error,
+) {
+	w = newWorld()
+	w.spaces = spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: filepath.Join(base, "space")}}}
+	ports := w.ports()
+	ports.Git = machineGit{}
+	values := fmt.Sprintf(`{"path":%q,"name":"Shop"}`, filepath.Join(base, path))
+	actions := repoimport.New(wire.NewDeps(ports)).Actions()
+
+	_, err = actions[repoimport.ActionAddRepo](invocation.Call{SpaceID: "space-1"}, values)
+	return w, err
+}
+
+func assertImported(
+	t *testing.T,
+	base string,
+	path string,
+) {
+	t.Helper()
+	w, err := addByPath(base, path)
+	key := "repo:" + filepath.Join(base, "space", "app")
+	if _, found := w.store.folders[key]; err != nil || !found {
+		t.Fatalf("err = %v, folders = %v, want %s", err, w.store.folders, key)
+	}
+}
+
+func assertOutside(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err == nil || !strings.HasPrefix(problem.AsError(err).Message, "Not inside this Space") {
+		t.Fatalf("err = %v, want outside the Space", err)
 	}
 }
 

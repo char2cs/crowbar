@@ -1,12 +1,10 @@
 package creation
 
-import "io/fs"
-
 type Roots interface {
-	Stat(
-		name string,
+	Resolve(
+		path string,
 	) (
-		fs.FileInfo,
-		error,
+		resolved string,
+		err error,
 	)
 }
