@@ -91,8 +91,8 @@ func runStep(
 		return runPaneStep(ctx, session, step)
 	case step.ShellWait != nil:
 		return look.CheckShell(ctx, session, step.ShellWait.ShellCheck)
-	case step.Relink != "":
-		return relink(session, step.Relink)
+	case step.Relink != nil:
+		return relink(session, *step.Relink)
 	case step.Paste != nil:
 		return touch.PasteClipboard(ctx, session, *step.Paste)
 	case touch.IsPointerStep(step):
@@ -121,20 +121,40 @@ func runPaneStep(
 
 func relink(
 	session stage.Session,
-	reference string,
+	link invoke.Relink,
 ) error {
-	path, err := session.Scope.ExpandText(reference)
+	path, err := session.Scope.ExpandText(link.Path)
 	if err != nil {
-		return fmt.Errorf("relink %s: %w", reference, err)
+		return fmt.Errorf("relink %s: %w", link.Path, err)
 	}
-	moved := path + movedSuffix
-	if err = os.Rename(path, moved); err != nil {
+	target, err := displaced(session, path, link.To)
+	if err != nil {
 		return fmt.Errorf("relink %s: %w", path, err)
 	}
-	if err = os.Symlink(moved, path); err != nil {
+	if err = os.Symlink(target, path); err != nil {
 		return fmt.Errorf("relink %s: %w", path, err)
 	}
 	return nil
+}
+
+func displaced(
+	session stage.Session,
+	path string,
+	to string,
+) (
+	target string,
+	err error,
+) {
+	if to == "" {
+		return path + movedSuffix, os.Rename(path, path+movedSuffix)
+	}
+	if target, err = session.Scope.ExpandText(to); err != nil {
+		return "", err
+	}
+	if _, err = os.Stat(target); err != nil {
+		return "", err
+	}
+	return target, os.RemoveAll(path)
 }
 
 func waitFor(

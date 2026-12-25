@@ -81,6 +81,50 @@ when:
       headers: {Idempotency-Key: 7a130000-0000-4000-8000-001700000099}
       expect: {status: 403}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/id: 7a130000-0000-4000-8000-001700000099, /data/state: failed}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-001700000003
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001700000001
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/linked}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001700000003, /data/state: succeeded}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-001700000004
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-001700000001
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/kept}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-001700000004, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {linkedFolder: "/folders/[forThread=7a130000-0000-4000-8000-001700000003]/id", linkedPath: "/folders/[forThread=7a130000-0000-4000-8000-001700000003]/path", keptPath: "/folders/[forThread=7a130000-0000-4000-8000-001700000004]/path"}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-001700000004, path: kept.txt, content: uncommitted}
+      expect: {status: 200}
+  - relink: {path: "${linkedPath}", to: "${keptPath}"}
+  - post:
+      action: git.action
+      args:
+        actionId: git.discard
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${linkedFolder}"
+        threadId: 7a130000-0000-4000-8000-001700000003
+        consent: discard-work-at-risk
+      headers: {Idempotency-Key: 7a130000-0000-4000-8000-001700000098}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/id: 7a130000-0000-4000-8000-001700000098, /data/state: succeeded}}
 then:
   - get:
       action: home.folder.list
@@ -89,3 +133,9 @@ then:
       contains: {/folders: [{id: "${worktreeFolder}", owner: git}]}
   - file: {path: "${worktreePath}/notes.txt", contains: unsaved}
   - file: {path: "${repo.app.path}/.git/refs/heads/feature/risk"}
+  - file: {path: "${keptPath}/kept.txt", contains: uncommitted}
+  - file: {path: "${repo.app.path}/.git/worktrees/feature-kept.1/gitdir", contains: feature-kept.1}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
