@@ -1,5 +1,5 @@
-STUCK 86e3680ce6: golangci-lint red (gocyclo 17 > 15, api/tests/flows/variant/live/live.go:76, from 77da39f4fd); tests, vet, deadcode, flows 151/0, coverage 92.25 % green
-2026-12-25T04:03:42Z
+FINISHED 86e3680ce6: tests, vet, deadcode, flows 151/0, coverage 92.25 % green; golangci-lint RED (live.go:76 gocyclo). Watch ended 08:02 UTC, no later COMMIT
+2026-12-25T08:02:37Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
