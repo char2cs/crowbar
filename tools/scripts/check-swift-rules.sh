@@ -51,10 +51,22 @@ self_test() {
   exit $rc
 }
 
+run_swiftlint() { (cd "$1" && swiftlint lint --strict --config .swiftlint.yml); }
+
+prove_swiftlint() {
+  local tmp out rule
+  tmp=$(mktemp -d); cp -R "$here/testdata/swift-lint/." "$1/.swiftlint.yml" "$tmp"
+  out=$(run_swiftlint "$tmp" 2>&1); rm -rf "$tmp"
+  for rule in no_inline_comment no_bool_parameter no_global_mutable_state statement_position force_unwrapping sorted_imports; do
+    grep -qE "error: .*\($rule\)$" <<<"$out" && echo "ok   swiftlint/$rule" && continue
+    fail "FAIL swiftlint/$rule not detected"; echo "$out"
+  done
+}
+
 full() {
   local root=$1 tool
   for tool in swiftlint swift-format; do command -v "$tool" >/dev/null || fail "$tool not installed"; done
-  command -v swiftlint >/dev/null && { (cd "$root" && swiftlint lint --strict --config .swiftlint.yml) || status=1; }
+  command -v swiftlint >/dev/null && { prove_swiftlint "$root"; run_swiftlint "$root" || status=1; }
   command -v swift-format >/dev/null && { (cd "$root" && swift-format lint --strict --recursive --configuration .swift-format Sources Tests) || status=1; }
 }
 

@@ -275,12 +275,19 @@ jobs:
   swift-lint:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
     timeout-minutes: 20
+    env:
+      SWIFTLINT_VERSION: 0.65.1
     steps:
+      - name: Install swiftlint (the image holds swift-format and the SourceKit library swiftlint loads)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl unzip
+          curl -fsSLo /tmp/swiftlint.zip "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux_amd64.zip"
+          unzip /tmp/swiftlint.zip swiftlint -d /usr/local/bin
       - uses: actions/checkout@v7
-      - name: Install swiftlint and swift-format
-        run: brew install swiftlint swift-format
       - name: Swift rules
         run: |
           bash tools/scripts/check-swift-rules.sh --self-test
