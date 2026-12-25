@@ -1,5 +1,5 @@
-FINISHED 77da39f4f: flows-pr on 3 cores, longest ready 21.8 s -> 9.8 s, total 352 s -> 235 s; UF-HST-02 0 red of 60 with the new port choice
-2026-12-25 02:14 UTC
+WORKING linked TMPDIR in flows, and pooled sqlite connections memory (lead 02:14, due 02:30)
+2026-12-25 02:15 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
