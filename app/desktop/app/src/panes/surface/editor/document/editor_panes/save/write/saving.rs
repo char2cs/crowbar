@@ -5,7 +5,7 @@ use store::DocumentText;
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
-use crate::panes::surface::editor::document::editor_panes::save::draft::orphaned::not_compared;
+use crate::panes::surface::editor::document::editor_panes::save::draft::keying::not_compared;
 use crate::panes::surface::editor::document::editor_panes::save::write::pending_writes::PendingWrites;
 use crate::panes::surface::editor::document::save_answers::saved_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;

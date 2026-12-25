@@ -5,6 +5,7 @@ use crate::panes::surface::editor::document::editor_panes::load::follow::documen
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
 use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget};
+use crate::shell::inbox::request::shell_request::ShellRequest;
 
 impl EditorPanes {
     pub(crate) fn uri_at(
@@ -102,6 +103,12 @@ pub(crate) fn orphan_key(target: &EditorTarget) -> Option<DocumentKey> {
         uri: editor::workspace_uri(&target.chat, file.as_str()),
         workspace: Some(target.chat.clone()),
     })
+}
+
+pub(crate) fn not_compared() -> ShellRequest {
+    let title = "File not saved".to_owned();
+    let reason = "The file on disk has not been compared yet. Your changes are kept.".to_owned();
+    ShellRequest::Outcome(store::Outcome::Refused { title, reason })
 }
 
 fn host_key(path: &str) -> DocumentKey {

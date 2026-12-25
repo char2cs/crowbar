@@ -137,6 +137,12 @@ impl EditorPanes {
             self.source_shown.forget(uri);
         }
         self.forget_drafts(released);
+        let panes = self.panes.borrow();
+        let shown = panes.values().filter_map(|followed| self.held_as(followed));
+        let shown: BTreeSet<String> = shown.collect();
+        self.compares
+            .borrow_mut()
+            .retain(|uri, _| shown.contains(uri));
     }
 
     fn held_uris(&self) -> BTreeSet<String> {

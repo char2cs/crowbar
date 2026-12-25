@@ -32,6 +32,7 @@ impl EditorPanes {
         for read in reads {
             self.read_again(read);
         }
+        self.compare_again(|followed| Self::touches(followed, (thread, path)), cx);
         self.retry_unavailable((thread, path));
     }
 
@@ -73,7 +74,7 @@ impl EditorPanes {
         (pane, failure, since): (&PaneId, editor::OpenFailure, SaveMark),
         cx: &App,
     ) -> bool {
-        self.heard_of_the_disk(pane, &failure);
+        self.heard_of_the_disk(pane, (&failure, cx));
         let mut panes = self.panes.borrow_mut();
         let Some(followed) = panes.get_mut(pane) else {
             return false;

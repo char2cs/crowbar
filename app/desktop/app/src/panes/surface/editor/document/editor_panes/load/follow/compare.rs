@@ -2,4 +2,6 @@
 pub(crate) enum Compare {
     Due,
     Asked,
+    Failed,
+    Again,
 }
