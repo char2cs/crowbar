@@ -97,3 +97,5 @@ Commit: claude/ext-join cc7bf9e595 (has NG's COMPLETE linked fix 639ff28237, JC'
 2. flows-pr plain: 0 red.
 3. go test -race of the packages changed against ac743bde33 in api and extensions/git.
 4. total time and longest engine start of 1 and 2.
+
+Lead note 4 (02:29 UTC): your numbers on 45752c2e34 are read, excellent. After your -race run: claude/ext-join has a new head with NG df9f7e1abe (a worktree is only removed when the engine sees that the folder itself, not a link, stands there; engine fs.stat changed a little). It touches EVERY removal, so once more on that head: flows-pr plain, then linked, and extkit. Look especially that after Discard/Remove/undo-expired/failed create the worktree directory is really gone from disk and from "git worktree list" (if no flow looks at the disk, say which flow should, and look by hand once in a kept workdir). Answer due 02:50 UTC.
