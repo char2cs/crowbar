@@ -1,7 +1,14 @@
-WORKING endurance 2h started 22:23 UTC, ends 00:25 UTC
-2026-12-25 00:23 UTC
-Clean run on d6b9d9982a: no pprof, no forced GC, no extra sampler; engine log kept. Report at about 23:25 and at the end.
-HALF (23:25, warm-up done): engine up 60 min, same process (no restart); engine log 57,461 INFO, 1 WARN, 0 ERROR. The harness prints no memory figures until the end.
+FINISHED d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
+2026-12-25 00:26 UTC
+## Clean run on d6b9d9982a (22:25-00:25 UTC, 100ms, no pprof, no forced GC, no extra sampler)
+Gate MISSED on RSS only: median grew 2,764 KiB over the measured hour, allowed 1,024. Everything else passed.
+thread, terminal, tree, git 54,187 each; reconnect 54,186; 0 failed. Dead letters 0, expired leases 0, restarts 0, goroutines within band.
+Engine log kept: 108,404 INFO, 1 WARN (codex catalogue refresh at boot), 0 ERROR.
+Harness RSS medians per 10 min, KiB (0-9 ... 110-119): 117868 119420 120760 121360 122088 122846 124200 125094 125998 126580 125138 126672. Two final samples after the load stopped: 144158.
+First quarter of hour 2: median 124,108; last quarter: 126,872.
+So the earlier miss (2,164 KiB) was not caused by my sampling.
+What it is: live heap was flat net of open terminals and SQLite was flat in the measured run on c9ed74281d; the profiler table grew 0.72 MB in that run's second hour. That explains only part of 2.7 MiB; the rest is not attributed (most likely Go heap pages staying resident, NOT proven). Not measured in this run.
+
 ## The failed reconnect (21:53 note)
 Not the engine, as far as the code shows: a harness race at the end of the load window, widened by a busy machine.
 - Go's net dialer returns "i/o timeout" without ever calling connect when the context deadline has already passed (src/net/dial.go, partialDeadline in dialSerial). The only deadline on that dial is the load window's.
@@ -10,7 +17,7 @@ Not the engine, as far as the code shows: a harness race at the end of the load 
 - The .hooks socket is a testhooks-only fault proxy (cmd/crowbar/serve/internal/hook/internal/proxy) in front of the engine socket.
 Not proven: the report does not give the time of the failure. A second one with a kept log would show it. No code changed.
 
-## Results so far (previous first line: FINISHED b13e62ea66)
+## Earlier results
 Verdict: no memory leak. Live heap, net of open terminals, is flat for 2 h and 273,030 operations. The endurance gate missed on RSS (2,164 KiB grown in hour 2, 1,024 allowed) and on one goroutine sample; figures below. No code changed.
 
 ## 2 h run on ext-join c9ed74281d (100ms, 19:50-21:50 UTC)
