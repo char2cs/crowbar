@@ -171,10 +171,11 @@ mod tests {
     use std::sync::Arc;
 
     use gpui::TestAppContext;
+    use protocol::PaneId;
 
     use crate::shell::ports::file::byte_source::ByteSource as _;
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::test_support::{Opened, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, open_shell, open_shell_restoring};
     use crate::system::test_support::MemoryFiles;
 
     #[gpui::test]
@@ -233,5 +234,64 @@ mod tests {
             assert!(files.read_bytes(&path).is_err(), "{written:?}");
             assert_eq!(watched(&opened), None, "asked once");
         }
+    }
+
+    const SAVED: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"c":{"paneId":"c","type":"core.chat","params":{"threadId":"gone"},"state":{}},"e":{"paneId":"e","type":"core.editor","params":{"threadId":"gone"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":"c","tabs":["e"],"active":"e","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e"}]}"#;
+
+    fn noticed(opened: &mut Opened) -> [bool; 2] {
+        opened.window.run_until_parked();
+        opened.shell.read_with(&opened.window, |shell, _| {
+            [says_gone(shell, "c"), says_gone(shell, "e")]
+        })
+    }
+
+    fn says_gone(
+        shell: &ShellView,
+        pane: &str,
+    ) -> bool {
+        let native = shell.source.native();
+        let pane = PaneId::new(pane).unwrap();
+        native.gone.sentence(&pane, native.editors()).is_some()
+    }
+
+    fn told(
+        opened: &mut Opened,
+        arrive: fn(&store::Store),
+    ) -> [bool; 2] {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            arrive(&shell.data);
+            cx.notify();
+        });
+        noticed(opened)
+    }
+
+    fn first_sync(data: &store::Store) {
+        data.list_projects(&["p1"]);
+        data.sync_projects();
+    }
+
+    fn thread_arrives(data: &store::Store) {
+        data.list_chat(("p1", "gone"), "back");
+    }
+
+    fn a_host_still_connecting(data: &store::Store) {
+        data.pair_host("box", &["q"]);
+        first_sync(data);
+    }
+
+    #[gpui::test]
+    fn a_restored_pane_of_a_thread_that_is_not_there_says_so_until_it_appears(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell_restoring(cx, SAVED);
+        assert_eq!(noticed(&mut opened), [false, false], "nothing heard yet");
+        assert_eq!(told(&mut opened, first_sync), [true, true], "gone");
+        assert_eq!(told(&mut opened, thread_arrives), [false, false], "back");
+    }
+
+    #[gpui::test]
+    fn nothing_is_said_while_a_host_is_not_heard_in_full(cx: &mut TestAppContext) {
+        let mut opened = open_shell_restoring(cx, SAVED);
+        assert_eq!(told(&mut opened, a_host_still_connecting), [false, false]);
     }
 }

@@ -114,6 +114,7 @@ mod tests {
         register_chat(&mut opened);
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.data.list_projects(&["p1"]);
+            shell.data.list_chat(("p1", "t1"), "t1");
             shell.data.sync_projects();
             shell.on_data_changed(cx);
         });
