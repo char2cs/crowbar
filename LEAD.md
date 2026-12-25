@@ -36,3 +36,5 @@ COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh c
 
 Lead note (01:07 UTC):
 COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout of exactly this commit: flows-pr two times in a row with nothing beside it, then the migration corpus with -race. (FC runs flows-pr once and the race and coverage round.) After that the 2 h endurance run for failures, errors and restarts only; memory numbers are written down, not investigated. Report each result with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+
+Lead note (03:42 UTC): endurance and flows on ac743bde33 read, thank you; the memory growth stays parked by the owner, written down. The commit gets replaced about 04:20 UTC; I will send COMMIT then: flows-pr twice, migration -race; NO new endurance run unless I ask. Please stay in the foreground until 08:00 UTC, fetching claude/ext-lk-lead every minute.
