@@ -51,22 +51,24 @@ func TestBusDiesWhenItsOwnerDies(t *testing.T) {
 	require.Eventually(t, func() bool { return processGone(busPID) }, 10*time.Second, 10*time.Millisecond)
 }
 
-func onAThreadThatEnds(
+func onAThreadHeldUntil(
+	release <-chan struct{},
 	do func(),
 ) (
 	thread int,
 ) {
-	ended := make(chan int)
+	ready := make(chan int)
 	go func() {
 		runtime.LockOSThread()
 		if syscall.Gettid() == os.Getpid() {
-			ended <- onAThreadThatEnds(do)
+			ready <- onAThreadHeldUntil(release, do)
 			return
 		}
 		do()
-		ended <- syscall.Gettid()
+		ready <- syscall.Gettid()
+		<-release
 	}()
-	return <-ended
+	return <-ready
 }
 
 func threadGone(
@@ -76,22 +78,44 @@ func threadGone(
 	return os.IsNotExist(err)
 }
 
+func statusOf(
+	t *testing.T,
+	pid int,
+	field string,
+) string {
+	t.Helper()
+	status, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "status"))
+	require.NoError(t, err)
+	_, rest, found := strings.Cut(string(status), "\n"+field+":")
+	require.True(t, found, field)
+	value, _, _ := strings.Cut(rest, "\n")
+	return strings.TrimSpace(value)
+}
+
 func TestBusOutlivesTheThreadThatAskedForIt(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "bus.pid")
 	t.Setenv(double.StubEnv, double.StubBus)
 	t.Setenv(double.BusPIDEnv, pidFile)
+	release := make(chan struct{})
 	var bus *desktop.Bus
 	var err error
-	thread := onAThreadThatEnds(func() {
+	thread := onAThreadHeldUntil(release, func() {
 		bus, err = desktop.StartBus(context.Background(), os.Args[0], os.Environ())
 	})
 	require.NoError(t, err)
-	require.Eventually(t, func() bool { return threadGone(thread) }, 10*time.Second, time.Millisecond)
 	raw, err := os.ReadFile(pidFile)
 	require.NoError(t, err)
 	pid, err := strconv.Atoi(string(raw))
 	require.NoError(t, err)
+	require.NoError(t, syscall.Kill(pid, syscall.SIGSTOP))
+	require.Eventually(t, func() bool { return strings.HasPrefix(statusOf(t, pid, "State"), "T") }, 10*time.Second, time.Millisecond)
 
-	require.Never(t, func() bool { return processGone(pid) }, 200*time.Millisecond, 10*time.Millisecond)
+	close(release)
+	require.Eventually(t, func() bool { return threadGone(thread) }, 10*time.Second, time.Millisecond)
+
+	pending, err := strconv.ParseUint(statusOf(t, pid, "ShdPnd"), 16, 64)
+	require.NoError(t, err)
+	require.Zero(t, pending&(1<<(uint(syscall.SIGTERM)-1)), "the stopped bus holds a SIGTERM")
+	require.NoError(t, syscall.Kill(pid, syscall.SIGCONT))
 	require.NoError(t, bus.Stop())
 }
