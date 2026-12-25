@@ -52,7 +52,7 @@ when:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
       expect: {status: 200}
-    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-002100000002]/id"}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-002100000002]/id", worktreePath: "/folders/[forThread=7a130000-0000-4000-8000-002100000002]/path"}
   - post:
       action: document.put
       args:
@@ -77,8 +77,24 @@ when:
       action: operation.delete
       args: {id: 7a130000-0000-4000-8000-002100000099}
       expect: {id: 7a130000-0000-4000-8000-002100000099}
+  - id: discard
+    post:
+      action: git.action
+      args:
+        actionId: git.discard
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-002100000002
+        consent: discard-work-at-risk
+      headers: {Idempotency-Key: 7a130000-0000-4000-8000-002100000100}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/id: 7a130000-0000-4000-8000-002100000100, /data/state: succeeded}}
 then:
   - get:
       action: operation.delete
       args: {id: 7a130000-0000-4000-8000-002100000099}
       expect: {id: 7a130000-0000-4000-8000-002100000099, dismissed: true}
+  - file: {path: "${worktreePath}", absent: true}
+  - file: {path: "${repo.app.path}/.git/worktrees", absent: true}
+  - file: {path: "${repo.app.path}/.git/HEAD", contains: "ref:"}
