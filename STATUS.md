@@ -1,5 +1,5 @@
-WORKING 7f8ce96128: container restarted 03:42 during coverage shard 2; shards 0+1 kept, rerunning shard 2 (~03:53); no new red so far besides the 4 build failures
-2026-12-25T03:42:47Z
+WORKING 7f8ce96128: a 5th package also did not build (space/internal/creation); ae0c429f1 changes exactly those 5 test files; finishing coverage shard 2
+2026-12-25T03:51:18Z
 
 
 ## Final Go round, COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b
