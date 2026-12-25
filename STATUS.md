@@ -1,5 +1,5 @@
-WORKING 77da39f4fd pushed (warm wasm cache; cold flow: UF-ONB-06); measuring flows-pr before and after on 3 cores
-2026-12-25 02:11 UTC
+WORKING 77da39f4f pushed; flows-pr on 3 cores: longest ready 21.8 s -> 9.8 s, total 352 s -> 235 s; 60x UF-HST-02 running
+2026-12-25 02:12 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -228,3 +228,18 @@ So about 75-80 % of a first start is compiling the bundled git extension's wasm.
 a. Harness deadline: 30 s to the ready line (tests/flows/engine/timeouts.go readyTimeout), 60 s health. CI runs 4 shards with 4 workers each (flows default), so up to 16 engines compile at once on 3 cores: 16 x 2.8 CPU s / 3 = about 15 s of pure CPU on this machine's core speed, before anything else those cores do. That the Mac runner passes 30 s from this is my inference; I have not measured a Mac.
 b. The cache is <home>/cache/wasm (internal/internal/engine/runtime.go:33, 21 MB, wazero's compile cache). Every flow has a new home, so every engine compiles again. A person's first start compiles once; later starts are warm. The shell does not give up meanwhile: the engine listens before it boots and answers "starting", which supervisor/health.rs counts as waiting with no limit (only unanswered or unreadable probes count, 30 of them).
 c. Proposal (not written): the harness starts one engine once per run, then copies its cache/wasm into every new flow home before the engine starts. No product change, no option needed, the 30 s stay. Fewer workers on 3 cores only if that is not enough.
+
+## Warm wasm cache (lead 01:52), pushed 77da39f4f
+| flows-pr, 4 shards, 4 workers, held to 3 cores (taskset 0-2) | before | after |
+|---|---|---|
+| engine starts timed | 164 | 168 |
+| longest time to ready | 21.80 s | 9.80 s |
+| 95th percentile | 19.94 s | 4.77 s |
+| median | 16.52 s | 3.63 s |
+| total | 352 s | 235 s |
+| red | UF-VER-01, UF-VER-02 | the same two ("no develop build is configured" on this machine) |
+
+- One warm engine per shard process (no lock between processes), its cache/wasm hard-linked into each new home (copy only across file systems). wazero writes an entry to a temp file and renames it, and deletes by unlink (internal/filecache/file_cache.go), so no engine writes into a shared file; a test replaces an entry and checks the source.
+- Cost: one extra engine start per shard and 21 MB of disk per shard; nothing per flow on one file system. Same binary only: hosts that run a develop build are not seeded, and the warm engine is the run's own binary.
+- Stays really cold in the PR suite: UF-ONB-06 (its main engine). Also left cold: the disk-full and slow-fs variants (own volumes). kill-at-every-write, storm, budget and fault/boot suites build their homes elsewhere and are unchanged.
+- Product, deadlines and worker count unchanged. The longest is now 9.8 s against the 30 s deadline here; the Mac runner itself is not measured.
