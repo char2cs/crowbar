@@ -20,6 +20,7 @@ func Build(host port.Imports) (
 	p := port.New(host)
 	c := flow.NewCore(p, calls)
 	calls.OnEnter(c.Forget)
+	c.Listings.OnMove(c.ForgetPlaces)
 	lockDeps := wirelock.NewDeps(wirelock.Ports{
 		Store:       p.LockStore,
 		Badges:      p.Badges,
@@ -29,7 +30,11 @@ func Build(host port.Imports) (
 	rows := wirerowaction.New(offering)
 	locks := lock.New(lockDeps, wirefolder.NewListing(p.FolderReader), rows)
 	p = p.Observe(rows)
-	p.FolderReader = c.Listings.Watch(p.FolderReader)
+	p = p.WithFolders(
+		c.Listings.Watch(p.FolderReader),
+		c.Listings.WatchWriter(p.FolderWriter),
+		c.Listings.WatchReviser(p.FolderReviser),
+	)
 	s := flow.NewState(p, c, locks, rows)
 	w := flow.NewWorktreeFlows(p, c, s)
 	r := flow.NewRecordFlows(p, c, s, calls)

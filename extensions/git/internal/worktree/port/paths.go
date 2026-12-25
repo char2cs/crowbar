@@ -5,4 +5,8 @@ type Paths interface {
 		exists bool,
 		err error,
 	)
+	Linked(path string) (
+		linked bool,
+		err error,
+	)
 }

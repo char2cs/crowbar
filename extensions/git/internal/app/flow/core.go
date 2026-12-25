@@ -37,6 +37,10 @@ type Core struct {
 
 func (c Core) Forget() {
 	c.Listings.Release()
+	c.ForgetPlaces()
+}
+
+func (c Core) ForgetPlaces() {
 	c.Worktrees.Forget()
 	c.removals.Forget()
 }

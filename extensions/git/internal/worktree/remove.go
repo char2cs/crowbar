@@ -35,6 +35,10 @@ func (s *Service) remove(
 		s.logger.Warn("worktree: not a worktree Crowbar created; leaving it in place: " + path)
 		return nil
 	}
+	if s.replacedByLink(path) {
+		s.logger.Warn("worktree: a link stands where the worktree was; leaving it and what it points at: " + path)
+		return nil
+	}
 	args := append([]string{"worktree", "remove"}, flags...)
 	_, err := s.require("worktree remove", repo, 0, append(args, path)...)
 	var gitErr *fault.GitError
@@ -47,6 +51,16 @@ func (s *Service) remove(
 		return nil
 	}
 	return err
+}
+
+func (s *Service) replacedByLink(path string) bool {
+	linked, err := s.paths.Linked(path)
+	var denied problem.Error
+	unseen := errors.As(err, &denied) && denied.Kind == problem.KindRefused
+	if !unseen {
+		s.warn("could not look at "+path, err)
+	}
+	return linked
 }
 
 func (s *Service) reportLeftBehind(path string) {

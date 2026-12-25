@@ -446,6 +446,13 @@ func (refusingPaths) Exists(string) (
 	return false, problem.Refused("path is outside the allowed roots")
 }
 
+func (refusingPaths) Linked(string) (
+	linked bool,
+	err error,
+) {
+	return false, problem.Refused("path is outside the allowed roots")
+}
+
 func TestRemovingAFolderThatWasNeverMadeIsQuiet(t *testing.T) {
 	log := &recorder{}
 	runner := &scriptedRunner{reply: func(port.Request) port.Result { return failReply("fatal: '/x' is not a working tree") }}

@@ -38,3 +38,17 @@ func (DiskPaths) Exists(path string) (
 	}
 	return err == nil, err
 }
+
+func (DiskPaths) Linked(path string) (
+	linked bool,
+	err error,
+) {
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return info.Mode()&fs.ModeSymlink != 0, nil
+}
