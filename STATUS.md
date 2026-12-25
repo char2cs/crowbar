@@ -1,5 +1,5 @@
-WORKING git extension checks and flows-killwrite on 579e81961
-2026-12-25T00:03Z
+FINISHED 579e81961 git extension verify (375 packages ok, 0 failed), extkit (pass, 2 skipped), go vet, ui-lock-verify, flows-killwrite (12 packages ok, 0 failed): all exit 0
+2026-12-25T00:46Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -117,4 +117,11 @@ Lead 23:35 (blocker), done as written; this replaces both keyboard paragraphs ab
 Checks on this tip (it holds the newest claude/ext-join): fmt, clippy -D warnings, 5271 tests passed, 0 failed, 102 ignored, GUI tests under Xvfb 102 passed, machete: pass. Source rules still report findings in files of the join that this unit did not change (shell_commands.rs 13 functions, keymap_settings.rs:337, webview alert_asking.rs and tests/dialogs/).
 
 Checks on exactly 579e81961eaf5e8542b77dda173e9eb7c88628c1 (lead 00:00): cargo fmt --all --check pass; clippy --locked --workspace --all-targets --all-features -D warnings pass; cargo test --locked --workspace --all-features 5271 passed, 0 failed, 102 ignored; the whole ignored GUI set under Xvfb (keyboard, terminals, pop-outs, dialogs, save included) 102 passed, 0 failed; cargo machete pass. check-rust-rules not part of this run (JC has it).
+
+Git extension and kill-write checks on 579e81961eaf5e8542b77dda173e9eb7c88628c1 (lead 00:03), after `make artifacts`:
+- make -C extensions/git verify: exit 0; 375 package results ok, 0 failures
+- make -C extensions/git extkit (engine with the bundled seed): exit 0; PASS, 17 subtests reported passed; OffOn and KillWrite skipped by extkit itself ("step would reinstall a bundled subject")
+- go vet -structtag=false ./... in extensions/git: exit 0
+- make -C extensions/git ui-lock-verify: exit 0
+- make -C api flows-killwrite: exit 0; 12 package results ok, 0 failures
 
