@@ -1,5 +1,5 @@
-WORKING failed-row height measured from the text at the row's width (feasible; late, about 03:15)
-2026-12-25T02:44Z
+FINISHED 0ee376993 (failed row takes the room its reason needs at any sidebar width; 5297 passed, 0 failed, 102 ignored; GUI 102 passed; rules clean)
+2026-12-25T02:57Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -152,3 +152,10 @@ Checks on 6d169d772: fmt, clippy -D warnings, 5286 tests passed, 0 failed, 102 i
 - Tests are at the settings state and store level (the text the row draws), not a rendered-view test.
 - Checks on 07b4e909c: fmt, clippy -D warnings, workspace tests, GUI tests, machete all passed. check-standards (with check-rust-rules) is clean on 07b4e909c too.
 - Late: due 02:15, pushed about 02:18.
+
+## Failed row: reason height (lead note 02:43, fix on 0ee376993)
+- Cause: a fixed 3 lines. Now the line count comes from shaping the reason at the row's width in the UI font (row_kinds/operation/reason_fit.rs), the one owner for the tree, the window rows and the tail. A short reason takes 1 line.
+- Very long reasons (git output) stop at 12 lines with "…"; the whole text is in the tooltip on the reason, as before.
+- Tests: red first (reason box stayed 48px at 250); then 250 and 294 wide, font 24, a short reason, and the next row starting right after the reason at font 15 and 24.
+- Under Xvfb (no agent installed): at the default width the whole sentence stands in 3 lines under "New thread", with the "+ New thread" row right below it. Not seen in the app: 250 wide (dragging the separator by script did not resize) and UI size 24; both are covered by the tests only.
+- Checks: fmt, clippy -D warnings, workspace tests, GUI tests, machete, check-standards clean.
