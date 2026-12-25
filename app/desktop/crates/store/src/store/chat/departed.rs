@@ -1,5 +1,6 @@
 use crate::Store;
 use crate::model::live::DraftThread;
+use crate::model::live::State;
 use crate::model::sidebar::reads::sync_on;
 use sidebar::ScopeSync;
 
@@ -18,9 +19,21 @@ impl Store {
     }
 
     #[must_use]
+    pub fn listed_space(
+        &self,
+        chat: &str,
+    ) -> Option<String> {
+        self.hub.read(|state| {
+            let mut hosts = state.hosts.iter();
+            hosts.find_map(|slot| Some(slot.store.threads.get(chat)?.space_id.clone()))
+        })
+    }
+
+    #[must_use]
     pub fn is_gone_chat(
         &self,
         chat: &str,
+        space: Option<&str>,
     ) -> bool {
         if chat.is_empty() || DraftThread::is_draft(chat) {
             return false;
@@ -28,7 +41,8 @@ impl Store {
         self.hub.read(|state| {
             let mut hosts = state.hosts.iter();
             let heard = hosts.all(|slot| matches!(sync_on(state, &slot.spec.id), ScopeSync::Ready));
-            heard && state.client_of_chat(chat).is_none()
+            let closing = space.is_some_and(|space| !lists_space(state, space));
+            heard && !closing && state.client_of_chat(chat).is_none()
         })
     }
 
@@ -44,6 +58,14 @@ impl Store {
             departed
         })
     }
+}
+
+fn lists_space(
+    state: &State,
+    space: &str,
+) -> bool {
+    let mut hosts = state.hosts.iter();
+    hosts.any(|slot| slot.store.spaces.get(space).is_some())
 }
 
 #[cfg(test)]
