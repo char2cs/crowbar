@@ -15,3 +15,16 @@ func TestNewSessionAnswersTheLastCallEntered(t *testing.T) {
 		t.Fatalf("current space = %q, want %q", got, "second")
 	}
 }
+
+func TestEveryCallEnteredRunsTheHooks(t *testing.T) {
+	calls := session.New()
+	ran := 0
+	calls.OnEnter(func() { ran++ })
+
+	calls.Enter(invocation.Call{})
+	calls.Enter(invocation.Call{})
+
+	if ran != 2 {
+		t.Fatalf("ran %d times", ran)
+	}
+}

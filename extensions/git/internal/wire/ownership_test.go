@@ -21,6 +21,16 @@ func (o ownedBySpace) Worktrees(spaceID string) (
 	return o.paths[spaceID], o.failure
 }
 
+func (o ownedBySpace) Stored(
+	spaceID string,
+	repo string,
+) (
+	paths []string,
+	err error,
+) {
+	return o.paths[spaceID+" "+repo], o.failure
+}
+
 type ownershipCase struct {
 	name    string
 	space   string
@@ -31,7 +41,7 @@ type ownershipCase struct {
 
 func (tc ownershipCase) run(t *testing.T) {
 	owned := wire.NewOwnership(func() invocation.Call { return invocation.Call{SpaceID: tc.space} }, tc.source)
-	got, err := owned()
+	got, err := owned.Created()
 	if !errors.Is(err, tc.wantErr) || !slices.Equal(got, tc.want) {
 		t.Fatalf("paths = %v, err = %v", got, err)
 	}
@@ -47,5 +57,18 @@ func TestOwnershipFollowsTheCallsSpace(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestOwnershipAsksForTheStoredWorktreesOfOneRepository(t *testing.T) {
+	source := ownedBySpace{paths: map[string][]string{"s1 /r": {"/w"}}}
+	owned := wire.NewOwnership(func() invocation.Call { return invocation.Call{SpaceID: "s1"} }, source)
+	got, err := owned.Stored("/r")
+	if err != nil || !slices.Equal(got, []string{"/w"}) {
+		t.Fatalf("paths = %v, err = %v", got, err)
+	}
+	failed := wire.NewOwnership(func() invocation.Call { return invocation.Call{} }, ownedBySpace{failure: errors.ErrUnsupported})
+	if _, err = failed.Stored("/r"); !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("err = %v", err)
 	}
 }

@@ -1,6 +1,12 @@
 package worktree
 
-type Ownership func() (
-	paths []string,
-	err error,
-)
+type Ownership interface {
+	Created() (
+		paths []string,
+		err error,
+	)
+	Stored(repo string) (
+		paths []string,
+		err error,
+	)
+}

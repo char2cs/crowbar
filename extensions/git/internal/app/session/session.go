@@ -10,6 +10,7 @@ import (
 type Session interface {
 	Current() invocation.Call
 	Enter(call invocation.Call)
+	OnEnter(hook func())
 }
 
 func Entering[F any](

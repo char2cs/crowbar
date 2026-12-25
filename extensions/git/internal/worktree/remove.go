@@ -111,7 +111,7 @@ func (s *Service) holderAt(
 	if samePath(path, repo) {
 		return checkout.Holder{Kind: checkout.HeldByHome, Path: path}, nil
 	}
-	owned, err := s.owned()
+	owned, err := s.owned.Created()
 	if err != nil {
 		return checkout.Holder{}, fmt.Errorf("worktree: owned worktrees: %w", err)
 	}
@@ -120,7 +120,8 @@ func (s *Service) holderAt(
 	}
 	spelled, err := s.Spelled(repo, s.spaceRoot(), path)
 	if err != nil {
-		return checkout.Holder{}, fmt.Errorf("worktree: judge holder %s: %w", path, err)
+		s.warn("judge holder "+path+"; naming it as git does", err)
+		spelled = path
 	}
 	return checkout.Holder{Kind: checkout.HeldByExternal, Path: spelled}, nil
 }

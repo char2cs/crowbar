@@ -401,15 +401,28 @@ func TestHolderInReadsAListingWithoutRunningGit(t *testing.T) {
 	}
 }
 
+type unreadableOwnership struct {
+	cause error
+}
+
+func (u unreadableOwnership) Created() (
+	paths []string,
+	err error,
+) {
+	return nil, u.cause
+}
+
+func (u unreadableOwnership) Stored(string) (
+	paths []string,
+	err error,
+) {
+	return nil, u.cause
+}
+
 func TestHolderInNeverCallsAHolderExternalWhenOwnershipCannotBeRead(t *testing.T) {
 	unreadable := errors.New("folders")
 	runner := &scriptedRunner{reply: func(port.Request) port.Result { return okReply("") }}
-	service := worktree.New(runner, &recorder{}, noRoots, func() (
-		paths []string,
-		err error,
-	) {
-		return nil, unreadable
-	}, fake.DiskPaths{})
+	service := worktree.New(runner, &recorder{}, noRoots, unreadableOwnership{cause: unreadable}, fake.DiskPaths{})
 	entries := []checkout.Entry{{Path: removePath, Branch: featBranch}}
 	holder, err := service.HolderIn(removeRepo, entries, featBranch)
 	requireEqual(t, errors.Is(err, unreadable), true)
