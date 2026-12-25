@@ -96,11 +96,18 @@ func newRig(t *testing.T) (
 	log := &recorder{}
 	root := t.TempDir()
 	r = &rig{t: t, repo: repo, root: root, log: log}
-	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), r.ownedWorktrees, fake.DiskPaths{})
+	r.service = worktree.New(processRunner{exec: repo.Process()}, log, rootsOf(root), r, fake.DiskPaths{})
 	return r
 }
 
-func (r *rig) ownedWorktrees() (
+func (r *rig) Created() (
+	paths []string,
+	err error,
+) {
+	return r.owned, nil
+}
+
+func (r *rig) Stored(string) (
 	paths []string,
 	err error,
 ) {

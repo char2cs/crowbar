@@ -4,7 +4,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"go.bytecodealliance.org/cm"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
@@ -19,20 +23,29 @@ type World struct {
 	Host   *fake.Host
 	Repo   *fake.Repo
 	Router guest.Router
+	Listed int
 }
 
-func New(t expect.Reporter) *World {
+func New(t expect.Reporter) (built *World) {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
 	repo := fake.NewRepo(t)
 	if err := host.Fs.Mkdir(repo.Dir()); err != nil {
 		t.Fatalf("mirror repository: %v", err)
 	}
-	routes, err := app.Build(ImportsOver(host, repo))
+	built = &World{Host: host, Repo: repo}
+	imports := ImportsOver(host, repo)
+	list := imports.Folder.List
+	imports.Folder.List = func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
+		built.Listed++
+		return list(spaceID)
+	}
+	routes, err := app.Build(imports)
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	return &World{Host: host, Repo: repo, Router: guest.NewRouter(routes)}
+	built.Router = guest.NewRouter(routes)
+	return built
 }
 
 func (w *World) RepoKey() string {

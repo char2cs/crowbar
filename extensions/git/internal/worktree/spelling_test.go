@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
@@ -184,4 +185,94 @@ func TestSpelledSaysWhyARootCannotBeResolved(t *testing.T) {
 	_, err := home.service(&machineRunner{}).Spelled(home.repo, home.repo+"-missing", realPath(t, home.repo))
 
 	requireEqual(t, err == nil, false)
+}
+
+func TestAStoredFolderMovedBehindALinkKeepsItsWorktree(t *testing.T) {
+	home := newMovedHome(t)
+	moved := home.managed + "-moved"
+	requireEqual(t, os.Rename(home.managed, moved), nil)
+	requireEqual(t, os.Symlink(moved, home.managed), nil)
+	machine(t, home.repo, "worktree", "repair", moved)
+
+	holder := holderOf(t, home.service(&machineRunner{}, home.managed), home.repo, "side")
+
+	requireEqual(t, holder, checkout.Holder{Kind: checkout.HeldByManaged, Path: home.managed})
+}
+
+func TestAStoredPlainDirectoryInsideAWorktreeNeverClaimsIt(t *testing.T) {
+	home := newMovedHome(t)
+	repo, other := realPath(t, home.repo), realPath(t, home.other)
+	hollow := filepath.Join(other, "other")
+	requireEqual(t, os.Mkdir(hollow, 0o700), nil)
+
+	entries, err := home.service(&machineRunner{}, hollow).List(repo)
+
+	requireEqual(t, err, nil)
+	requireEqual(t, entries[1].Path == hollow || entries[2].Path == hollow, false)
+}
+
+func TestAnEntryStoredExactlyIsNeverRenamed(t *testing.T) {
+	home := newMovedHome(t)
+	repo, other := realPath(t, home.repo), realPath(t, home.other)
+	alias := filepath.Join(filepath.Dir(repo), "alias")
+	requireEqual(t, os.Symlink(other, alias), nil)
+
+	entries, err := home.service(&machineRunner{}, other, alias).List(repo)
+
+	requireEqual(t, err, nil)
+	requireEqual(t, slices.ContainsFunc(entries, func(entry checkout.Entry) bool { return entry.Path == alias }), false)
+}
+
+type countingRunner struct {
+	machineRunner
+	broken bool
+}
+
+func (c *countingRunner) Run(request port.Request) (
+	result port.Result,
+	err error,
+) {
+	asksRoot := slices.Contains(request.Args, "--work-tree=.")
+	failing := c.broken && asksRoot
+	if failing {
+		c.calls = append(c.calls, request.Args[0])
+		return port.Result{}, errors.New("root unavailable")
+	}
+	return c.machineRunner.Run(request)
+}
+
+type rootQuestionCase struct {
+	name   string
+	broken bool
+}
+
+func (tc rootQuestionCase) run(t *testing.T) {
+	home := newMovedHome(t)
+	repo, other := realPath(t, home.repo), realPath(t, home.other)
+	runner := &countingRunner{broken: tc.broken}
+	service := worktree.New(runner, &recorder{}, rootsOf(filepath.Join(filepath.Dir(repo), "app")), fake.OwnedWorktrees(), fake.DiskPaths{})
+	entries, err := service.List(repo)
+	requireEqual(t, err, nil)
+
+	for range 3 {
+		holder, held := service.HolderIn(repo, entries, "extra")
+		requireEqual(t, held, nil)
+		requireEqual(t, holder, checkout.Holder{Kind: checkout.HeldByExternal, Path: other})
+	}
+
+	requireEqual(t, len(runner.calls), 2)
+	service.Forget()
+	_, err = service.HolderIn(repo, entries, "extra")
+	requireEqual(t, err, nil)
+	requireEqual(t, len(runner.calls), 3)
+}
+
+func TestTheRootIsAskedOncePerOperationAndItsFailureKeepsGitsPath(t *testing.T) {
+	cases := []rootQuestionCase{
+		{name: "answered"},
+		{name: "unanswered", broken: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

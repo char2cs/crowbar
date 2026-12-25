@@ -25,12 +25,34 @@ func (s *Service) Spelled(
 	if root == "" || owner.Inside(root, path) {
 		return path, nil
 	}
-	result, err := s.require(realTopOp, root, 0,
-		"--git-dir="+filepath.Join(repo, gitDirName), "--work-tree=.", "rev-parse", "--show-toplevel")
+	real, err := s.rootTop(repo, root)
 	if err != nil {
 		return "", err
 	}
-	return rebased(strings.TrimRight(result.Stdout, "\n"), root, path), nil
+	return rebased(real, root, path), nil
+}
+
+func (s *Service) rootTop(
+	repo string,
+	root string,
+) (
+	top string,
+	err error,
+) {
+	if known, asked := s.tops[root]; asked {
+		return known, nil
+	}
+	if failure, asked := s.failures[repo]; asked {
+		return "", failure
+	}
+	result, err := s.require(realTopOp, root, 0,
+		"--git-dir="+filepath.Join(repo, gitDirName), "--work-tree=.", "rev-parse", "--show-toplevel")
+	if err != nil {
+		s.failures[repo] = err
+		return "", err
+	}
+	s.tops[root] = strings.TrimRight(result.Stdout, "\n")
+	return s.tops[root], nil
 }
 
 func rebased(
@@ -62,9 +84,9 @@ func (s *Service) asStored(
 		return entries
 	}
 	if !inGitDir(entries[0].Path) {
-		s.claim(entries, repo)
+		s.claim(entries, repo, nil)
 	}
-	s.claimOwned(repo, entries[1:])
+	s.claimStored(repo, entries[1:])
 	return entries
 }
 
@@ -72,38 +94,26 @@ func inGitDir(path string) bool {
 	return slices.Contains(strings.Split(filepath.ToSlash(path), "/"), gitDirName)
 }
 
-func (s *Service) claimOwned(
+func (s *Service) claimStored(
 	repo string,
 	linked []checkout.Entry,
 ) {
 	if len(linked) == 0 {
 		return
 	}
-	owned, err := s.owned()
+	stored, err := s.owned.Stored(repo)
 	if err != nil {
-		s.warn("owned worktrees", err)
+		s.warn("stored worktrees", err)
 		return
 	}
-	unclaimed := namesOutside(linked, append(owned, repo))
-	for _, stored := range owned {
-		if slices.Contains(unclaimed, filepath.Base(stored)) {
-			s.claim(linked, stored)
-		}
+	known := append(slices.Clone(stored), repo)
+	matched := !slices.ContainsFunc(linked, func(entry checkout.Entry) bool { return !holds(known, entry.Path) })
+	if matched {
+		return
 	}
-}
-
-func namesOutside(
-	entries []checkout.Entry,
-	stored []string,
-) (
-	names []string,
-) {
-	for _, entry := range entries {
-		if !holds(stored, entry.Path) {
-			names = append(names, filepath.Base(entry.Path))
-		}
+	for _, path := range stored {
+		s.claim(linked, path, known)
 	}
-	return names
 }
 
 func holds(
@@ -116,6 +126,7 @@ func holds(
 func (s *Service) claim(
 	entries []checkout.Entry,
 	stored string,
+	exact []string,
 ) {
 	if indexOfPath(entries, stored) >= 0 {
 		return
@@ -124,7 +135,8 @@ func (s *Service) claim(
 	if !found {
 		return
 	}
-	if at := indexOfPath(entries, resolved); at >= 0 {
+	at := indexOfPath(entries, resolved)
+	if at >= 0 && !holds(exact, entries[at].Path) {
 		entries[at].Path = stored
 	}
 }
@@ -145,11 +157,12 @@ func (s *Service) realTop(dir string) (
 		s.warn(realTopOp+" of "+dir, err)
 		return "", false
 	}
-	result, err := s.run(realTopOp, dir, 0, "rev-parse", "--show-toplevel")
+	result, err := s.run(realTopOp, dir, 0, "rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
 		s.warn(realTopOp+" of "+dir, err)
 		return "", false
 	}
-	top = strings.TrimRight(result.Stdout, "\n")
-	return top, result.ExitCode == 0 && top != ""
+	top, prefix, _ := strings.Cut(result.Stdout, "\n")
+	isTop := result.ExitCode == 0 && strings.Trim(prefix, "\n") == ""
+	return top, isTop && top != ""
 }

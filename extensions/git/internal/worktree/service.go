@@ -18,11 +18,13 @@ const (
 )
 
 type Service struct {
-	runner port.Runner
-	logger port.Logger
-	roots  port.Roots
-	owned  Ownership
-	paths  port.Paths
+	runner   port.Runner
+	logger   port.Logger
+	roots    port.Roots
+	owned    Ownership
+	paths    port.Paths
+	tops     map[string]string
+	failures map[string]error
 }
 
 func New(
@@ -32,7 +34,20 @@ func New(
 	owned Ownership,
 	paths port.Paths,
 ) *Service {
-	return &Service{runner: runner, logger: logger, roots: roots, owned: owned, paths: paths}
+	return &Service{
+		runner:   runner,
+		logger:   logger,
+		roots:    roots,
+		owned:    owned,
+		paths:    paths,
+		tops:     map[string]string{},
+		failures: map[string]error{},
+	}
+}
+
+func (s *Service) Forget() {
+	clear(s.tops)
+	clear(s.failures)
 }
 
 func (s *Service) run(
