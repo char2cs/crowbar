@@ -1,5 +1,5 @@
-FINISHED 6d169d772
-2026-12-25T01:40Z
+WORKING exposure error in Settings (due 02:15)
+2026-12-25T01:53Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
