@@ -1,5 +1,5 @@
-FINISHED 8326d513fc: UF-HST-02 not reproduced (ac743bde33 0 red of 60, bf090de7ce 0 red of 45, engine said nothing); cause read as harness port race, fixed
-2026-12-25 01:41 UTC
+WORKING UF-HST-02: mechanism forced, FC's run being it is still INFERRED; 60x of 12 tls/hosts scenarios did not fit (killed at 420 s), rerunning in 4 shards
+2026-12-25 01:50 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -201,3 +201,19 @@ tsc, eslint and prettier on the two files, knip, lint:doctor, tests under __test
 - Fixed in the harness (8326d513fc): the port comes from 10000-29999, which the kernel never gives out by itself, checked free on 0.0.0.0. Test red first. No retry, no longer deadline.
 - Also: a failed start now carries the last 4 KiB of the engine log in the error (test red first), so a next red run names its cause.
 - engine, variant, storm packages pass; lint and check-standards clean on the touched files. The full flows were not rerun with the new port choice.
+
+## Forced suspects (lead 01:36), engine of claude/ext-join 5c80d5136
+| suspect | exit | the engine's line |
+|---|---|---|
+| chosen port held by another listener, `serve --host tcp://0.0.0.0:P` | 1 | `Error: failed to start: internal: device listener: That port is already in use. Pick another.` |
+| second engine on a home whose engine is running | 1 | `Error: Crowbar is already running with this home folder. Quit the other copy, or set CROWBAR_HOME to another folder.` |
+| a leftover file at the socket path | none, it serves | `crowbar: ready address=unix://...` |
+| SIGTERM during the start | 0 | `daemon: boot interrupted ... context canceled` |
+
+The harness turns exit 1 before the ready line into exactly "start engine: engine: exited before it was ready" + "exit status 1" (engine/process.go awaitReady), so FC's symptom matches the first two. The second cannot have been FC's run: every host of UF-HST-02 starts once, in its own new home, so no earlier engine holds it (read, not from a log). SIGTERM gives no "exit status 1". So the port is the only one left of these, still INFERRED: FC's run kept no log.
+
+## The product (report only)
+- Refuses to start as a whole only when the network address is on the command line (`--host tcp://...`): api/internal/internal.go:78 returns the error of exposure.Start(bootExposed); api/internal/core/exposure/exposure.go Start returns it when bootAddress != "". The person on a terminal reads the "That port is already in use" line.
+- The desktop app never does that: supervisor/lifecycle/spawn.rs:39 passes `--host unix://...`.
+- LAN/phone access switched on in Settings (saved choice): same Start, but it only warns ("could not open the device listener"), keeps the error in Status.Error and the engine starts. In the native shell the Access struct (store/src/store/settings_core/devices/access.rs:19-23) has no error field, so the person sees device connections off and no reason.
+- develop does the same in the engine (exposure.go Start and internal.go there are the same logic). I did not check what develop's web page shows.
