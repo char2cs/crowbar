@@ -1,5 +1,6 @@
-WORKING data loss in the desktop Markdown page: first push due 03:50, second 04:10
-2026-12-25T03:33:13Z
+WORKING data loss: FIRST push done at 31f9935d96 (page gets the disk text); now the second push (edit names the revision), then seeing both in the app
+2026-12-25T03:44:19Z
+First push 31f9935d96: page_text reads the document for the Rich view (viewing.rs); prepare too. Red first through the shell (watch and Reload), then green; fmt, clippy, 1163 crowbar tests, rust rules, check-standards clean. NOT covered by a new test: page beside a preview (in the shell test the two panes get no shared document; the preview already read the document). saving.rs and saving_as.rs still read the view's copy on a later message, left to the other machine's files. Not yet seen in the running app.
 Symlink run: TMPDIR=/dev/shm/l -> /dev/shm/real, so homes, Spaces and repositories were reached through the link (t.TempDir keeps the link path; the harness does not resolve it for them). Working keyring, one after the other, nothing beside. This commit has only the first half of the NG change. No flow here turns a folder into a link after it was added.
 UF-GIT-03 under load on ac743bde33: 20 runs (4 streams, 4 CPU burners), 40 cases (api and shell), 0 failures.
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
