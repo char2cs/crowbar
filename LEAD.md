@@ -28,3 +28,5 @@ Lead note (00:27 UTC): a clean run and an honest report, thank you. The bar stay
 2. Two runs of 40 minutes side by side at the same pace, one with runtime.MemProfileRate = 0 set at start (throwaway copy), RSS medians, HeapInuse, HeapIdle - HeapReleased, StackSys, MSpan/MCache, GCSys, BuckHashSys and libc bytes every 5 minutes: which column carries the rise?
 3. The store keeps growing by design in such a run (tombstones, folder events, facts): does the time or memory of any read grow with them (indexes in memory, a table held whole, a map per deleted thread)?
 Say plainly what is proven and what is not. When COMMIT comes, the full 2 h run on it goes first.
+
+Lead note (00:39 UTC): the owner has set the memory question aside for now. Stop the A/B run and the search for the unexplained rest; write what you have in a few lines in STATUS.md, no conclusions beyond the data. Then wait in the foreground for COMMIT (about 00:50 UTC): you will take part of the final checks.
