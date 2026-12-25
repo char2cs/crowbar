@@ -3,6 +3,7 @@ use protocol::PaneId;
 
 use crate::panes::surface::editor::document::editor_panes::load::follow::document_key::DocumentKey;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
+use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget};
 
 impl EditorPanes {
@@ -58,6 +59,15 @@ impl EditorPanes {
     ) -> bool {
         let panes = self.panes.borrow();
         panes.get(pane).is_some_and(|followed| followed.told_gone)
+    }
+
+    pub(crate) fn never_read(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane);
+        followed.is_some_and(|followed| matches!(followed.phase, PanePhase::Waiting))
     }
 
     pub(crate) fn write_new(

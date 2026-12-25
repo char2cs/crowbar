@@ -8,11 +8,13 @@ use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::dialog::unsaved_dialog;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::commands::global::closing::naming::names_of;
 
 mod answering;
 mod naming;
+mod question_window;
 mod saving;
 #[cfg(test)]
 mod test_support;
@@ -54,11 +56,12 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        if self.unsaved_in(&Closing::Window).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Window).is_empty() {
             self.close_web_views(cx);
             return true;
         }
         self.enqueue(Closing::Window.into(), cx);
+        self.raise_question();
         false
     }
 
@@ -79,10 +82,11 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.unsaved_in(&Closing::Quit).is_empty() {
+        if self.closes.current().is_none() && self.unsaved_in(&Closing::Quit).is_empty() {
             return (self.ports.quit)(cx);
         }
         self.enqueue(Closing::Quit.into(), cx);
+        self.raise_question();
     }
 
     fn unsaved_in(
@@ -103,7 +107,14 @@ impl ShellView {
     ) {
         let unsaved = self.unsaved_in(&request.closing);
         self.source.native().editors().keep_drafts(&unsaved, cx);
-        if !matches!(request.closing, Closing::Departed(_)) {
+        if self.closes.current().is_some_and(PendingClose::is_saving) {
+            send(&self.requests, ShellRequest::ResumeClosing);
+        }
+        let data_left = matches!(
+            request.closing,
+            Closing::Departed(_) | Closing::Withdrawn(_)
+        );
+        if !data_left {
             self.give_up_on_pages(cx);
         }
         if let Some(asked) = self.closes.add(request) {

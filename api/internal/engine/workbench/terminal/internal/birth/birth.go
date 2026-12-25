@@ -106,19 +106,11 @@ func (b *Birth) Create(
 		CWD:       resolved.CWD,
 		ProfileID: profileID,
 	}
+	created.Sess.Store(s)
+	b.store.SaveCreated(ctx, created)
 	b.adopt(ctx, created, s)
-	b.save(ctx, created)
 	runStartup(s, resolved.Startup)
 	return sessionID, nil
-}
-
-func (b *Birth) save(
-	ctx context.Context,
-	ent *entry.Entry,
-) {
-	ent.Mu.Lock()
-	defer ent.Mu.Unlock()
-	b.store.SaveCreated(ctx, ent)
 }
 
 func runStartup(

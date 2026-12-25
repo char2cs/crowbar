@@ -7,6 +7,7 @@ mod window;
 
 pub use context_menu::{ContextMenu, MenuRow};
 pub use corners::{ClipShape, draw_continuous_corners};
+pub use monitor::close_watch::CloseWatch;
 pub use monitor::motion_watch::follow_motion;
 pub use monitor::scroll_monitor::ScrollMonitor;
 pub use page_clip::picture::page_pixels::PagePixels;

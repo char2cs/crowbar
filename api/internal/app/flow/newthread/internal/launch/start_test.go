@@ -139,6 +139,7 @@ func (r *startRig) Start(
 func (r *startRig) Run(
 	_ context.Context,
 	id string,
+	_ int,
 	cause error,
 ) error {
 	r.log = append(r.log, "fail:"+id)
@@ -204,7 +205,7 @@ func (c startRunCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	start := launch.New(rig, rig, rig, rig, rig, rig)
+	start := launch.New(rig, rig, rig, rig, rig, rig, everyAttempt{})
 	started, err := start.Run(context.Background(), input.Launch{Space: spaceID, Thread: threadID, Folder: c.folder})
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantStarted, started)
@@ -284,7 +285,7 @@ func (c startHeardCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	err := launch.New(rig, rig, rig, rig, rig, rig).Heard(context.Background(), c.fact)
+	err := launch.New(rig, rig, rig, rig, rig, rig, everyAttempt{}).Heard(context.Background(), c.fact)
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantFail != "", len(rig.failures) == 1)
 	if c.wantReason != "" {
@@ -389,7 +390,7 @@ func (c drivenTwice) check(t *testing.T) {
 	t.Parallel()
 	rig := &startRig{tree: startTree(t, domainfolder.Ready()), operations: []domainoperation.Operation{awaiting(threadID, nil)}}
 	threads := &heldDelivery{delivering: make(chan struct{}), delivery: make(chan error)}
-	start := launch.New(rig, rig, rig, rig, threads, rig)
+	start := launch.New(rig, rig, rig, rig, threads, rig, everyAttempt{})
 	ctx := t.Context()
 	answered := make(chan error, 1)
 	go func() { answered <- c.first(ctx, start) }()
@@ -413,4 +414,15 @@ func TestAStartDrivenTwiceIsFinishedOnlyByTheCallerThatDelivers(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
 	}
+}
+
+type everyAttempt struct{}
+
+func (everyAttempt) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

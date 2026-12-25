@@ -86,27 +86,43 @@ func (r rig) deliver(
 }
 
 type fakeOperations struct {
-	held   []domainoperation.Operation
-	getErr error
+	held    []domainoperation.Operation
+	getErr  error
+	holding bool
 }
 
-func (f *fakeOperations) Get(
+func (f *fakeOperations) Settle(
 	_ context.Context,
 	id string,
-) (
-	*domainoperation.Operation,
-	error,
-) {
-	for _, op := range f.held {
-		if op.ID == id {
-			return &op, f.getErr
-		}
+	act func(domainoperation.Operation) error,
+) error {
+	if f.getErr != nil {
+		return f.getErr
 	}
-	return nil, f.getErr
+	for _, op := range f.held {
+		if op.ID != id {
+			continue
+		}
+		f.holding = true
+		defer func() { f.holding = false }()
+		return act(op)
+	}
+	return nil
+}
+
+func (f *fakeOperations) beginAttempt() bool {
+	if f.holding {
+		return false
+	}
+	for i := range f.held {
+		f.held[i].State = domainoperation.Running
+	}
+	return true
 }
 
 type fakeFolders struct {
 	trees     map[string]tree.Tree
+	onTree    func()
 	treeErr   error
 	upsertErr error
 	upserts   []folder.Upsert
@@ -119,6 +135,9 @@ func (f *fakeFolders) Tree(
 	folder.Snapshot,
 	error,
 ) {
+	if f.onTree != nil {
+		f.onTree()
+	}
 	return folder.Snapshot{Tree: f.trees[id]}, f.treeErr
 }
 
@@ -199,7 +218,7 @@ func lapsedFact() event.Fact {
 func lapsedOperation(
 	state domainoperation.State,
 ) domainoperation.Operation {
-	return domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt", Thread: "t1", State: state, Error: stoppedBy("timed out")}
+	return domainoperation.Operation{ID: opID, Kind: domainoperation.ThreadCreate, Space: spaceID, Folder: "wt", Thread: "t1", State: state, Error: stoppedBy("timed out")}
 }
 
 func stoppedBy(
@@ -230,7 +249,7 @@ func TestLapse(t *testing.T) {
 		},
 		{
 			name:        "an operation naming its folder by owner key fails the folder busy under it",
-			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt-key", Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
+			operation:   domainoperation.Operation{ID: opID, Kind: domainoperation.ThreadCreate, Space: spaceID, Folder: "wt-key", Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
 			folder:      ownedFolder(t, busy),
 			thread:      pending,
 			wantUpserts: 1,
@@ -238,7 +257,7 @@ func TestLapse(t *testing.T) {
 		},
 		{
 			name:        "an operation with no folder name fails the folder still busy under it",
-			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
+			operation:   domainoperation.Operation{ID: opID, Kind: domainoperation.ThreadCreate, Space: spaceID, Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
 			folder:      ownedFolder(t, busy),
 			thread:      pending,
 			wantUpserts: 1,
@@ -354,7 +373,7 @@ const changedReason = "the folder changed"
 func failedOperation(
 	state domainoperation.State,
 ) domainoperation.Operation {
-	return domainoperation.Operation{ID: opID, Space: spaceID, Thread: "t1", State: state, Error: stoppedBy(changedReason)}
+	return domainoperation.Operation{ID: opID, Kind: domainoperation.ThreadCreate, Space: spaceID, Thread: "t1", State: state, Error: stoppedBy(changedReason)}
 }
 
 func changedFact() event.Fact {
@@ -532,7 +551,7 @@ func reasonsOf(
 }
 
 func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
-	bare := domainoperation.Operation{ID: opID, Space: spaceID, State: domainoperation.Failed}
+	bare := domainoperation.Operation{ID: opID, Kind: domainoperation.ThreadCreate, Space: spaceID, State: domainoperation.Failed}
 	tests := []struct {
 		name   string
 		layout tree.Tree
@@ -551,4 +570,49 @@ func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
 			assert.Equal(t, tc.want, reasonsOf(r.folders.upserts))
 		})
 	}
+}
+
+func TestNoNewAttemptStartsWhileAStoppedOneIsSettled(t *testing.T) {
+	for _, state := range []domainoperation.State{domainoperation.Failed, domainoperation.Lapsed} {
+		t.Run(string(state), func(t *testing.T) { assertSettledBeforeTheRetry(t, state) })
+	}
+}
+
+func assertSettledBeforeTheRetry(
+	t *testing.T,
+	state domainoperation.State,
+) {
+	t.Helper()
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{lapsedOperation(state)}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+	began := false
+	r.folders.onTree = func() { began = r.operations.beginAttempt() || began }
+
+	require.NoError(t, r.deliver(t, lapsedFact()))
+
+	assert.False(t, began, "a retry began between the read of the operation and the writes")
+	assert.True(t, r.operations.beginAttempt())
+}
+
+func TestAnotherOperationStoppedBeforeTheRetryDoesNotFailTheRevivedThread(t *testing.T) {
+	for _, state := range []domainoperation.State{domainoperation.Failed, domainoperation.Lapsed} {
+		t.Run(string(state), func(t *testing.T) { assertRevivedThreadSurvives(t, state) })
+	}
+}
+
+func assertRevivedThreadSurvives(
+	t *testing.T,
+	state domainoperation.State,
+) {
+	t.Helper()
+	r := newRig(t, treeOf())
+	other := lapsedOperation(state)
+	other.Kind = domainoperation.Kind("git.worktree-add")
+	r.operations.held = []domainoperation.Operation{other}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+
+	require.NoError(t, r.deliver(t, lapsedFact()))
+
+	assert.Empty(t, r.threads.failed)
 }

@@ -37,11 +37,7 @@ pub(crate) fn a_closed_window_cancels_its_questions(
     }
     window.close();
     for question in ["first", "second"] {
-        let button = crate::appkit::until(|| answers.try_recv().ok())
-            .map_err(|error| format!("the {question} question of a closed window: {error}"))?;
-        if button.is_some() {
-            return Err(format!("the {question} question was answered {button:?}"));
-        }
+        cancelled(question, &answers)?;
     }
     match answers.try_recv() {
         Err(mpsc::TryRecvError::Empty) => Ok(()),
@@ -49,14 +45,27 @@ pub(crate) fn a_closed_window_cancels_its_questions(
     }
 }
 
+fn cancelled(
+    question: &str,
+    answers: &mpsc::Receiver<Option<usize>>,
+) -> Result<(), String> {
+    let button = crate::appkit::until(|| answers.try_recv().ok())
+        .map_err(|error| format!("the {question} question of a closed window: {error}"))?;
+    if button.is_some() {
+        return Err(format!("the {question} question was answered {button:?}"));
+    }
+    Ok(())
+}
+
 fn question() -> AlertRequest {
+    let cancel = AlertButton {
+        label: "Cancel".into(),
+        role: AlertRole::Cancel,
+    };
     AlertRequest {
         title: None,
         message: "Delete it?".into(),
-        buttons: vec![AlertButton {
-            label: "Cancel".into(),
-            role: AlertRole::Cancel,
-        }],
+        buttons: vec![cancel],
     }
 }
 
@@ -106,8 +115,12 @@ fn unseen(
 
 fn dismiss(asked: &[Retained<NSWindow>]) {
     for sheet in asked.iter().rev() {
-        if let Some(below) = sheet.sheetParent() {
-            below.endSheet(sheet);
-        }
+        ended(sheet);
+    }
+}
+
+fn ended(sheet: &NSWindow) {
+    if let Some(below) = sheet.sheetParent() {
+        below.endSheet(sheet);
     }
 }

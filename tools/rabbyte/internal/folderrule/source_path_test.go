@@ -23,7 +23,7 @@ func TestRunCountsOnlySourceSuffixes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assertFindings(t, tt.dir, numbered(7, tt.suffix), tt.want)
+			assertFindings(t, tt.dir, numbered(8, tt.suffix), tt.want)
 		})
 	}
 }

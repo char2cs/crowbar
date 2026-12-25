@@ -29,7 +29,7 @@ func TestRetryDrive_NoFolderYet(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, threadID, got.ID)
 	assert.Equal(t, []string{"begin", "revive", "submit:git", "progress:git/git.new-thread", "place:git", "start"}, rig.log)
-	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: "placed"}}, rig.starts)
+	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: "placed", Attempt: 2}}, rig.starts)
 }
 
 func TestRetryDrive_OnlyUnsuccessfulContributorsRerun(t *testing.T) {
@@ -47,7 +47,7 @@ func TestRetryDrive_OnlyUnsuccessfulContributorsRerun(t *testing.T) {
 	sent := rig.calls[0]
 	assert.Equal(t, thread.ID(threadID), sent.Pending)
 	assert.Equal(t, idempotency.AttemptKey(threadID, 2), sent.Key)
-	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: gitFolder}}, rig.starts)
+	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: gitFolder, Attempt: 2}}, rig.starts)
 }
 
 func TestRetryDrive_PullsADeclaredContributorThatNeverAnswered(t *testing.T) {
@@ -71,7 +71,7 @@ func TestRetryDrive_WithoutAnOwnerFooterStartsInTheCreatedFolder(t *testing.T) {
 	_, err := rig.retry("", nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: gitFolder}}, rig.starts)
+	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: gitFolder, Attempt: 2}}, rig.starts)
 }
 
 func TestRetryDrive_AnUnplacedThreadWhoseOwnerAlreadyReturnedFails(t *testing.T) {
@@ -146,7 +146,7 @@ func (c returnedFolderCase) check(t *testing.T) {
 	_, err = rig.retry(gitExt, nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: drawnID}}, rig.starts)
+	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: drawnID, Attempt: 2}}, rig.starts)
 	if !c.submits {
 		assert.Empty(t, rig.calls)
 		return

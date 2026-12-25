@@ -18,7 +18,8 @@ use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, row_pitch};
+use crate::panels::reason_lines;
+use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, reason_height, row_pitch};
 use pass::{Layout, Pass};
 
 fn pitched(
@@ -116,12 +117,14 @@ impl Sidebar {
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
+        let scale = pass.pitch / row_pitch(1.0);
+        let height = pass.pitch + reason_height(reason_lines(&row), scale);
         FoldLine {
             depth: row.depth,
             fold,
             element: pitched(
                 self.row_element((row, visible, unfolded), time.0, pass.layout),
-                pass.pitch,
+                height,
             ),
         }
     }

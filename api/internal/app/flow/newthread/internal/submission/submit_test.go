@@ -229,7 +229,7 @@ func (c submitCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	submit := submission.New(rig, rig, rig, rig, rig)
+	submit := submission.New(rig, rig, rig, rig, rig, everyAttempt{})
 	req := createRequest(func(r *request.Request) { r.Footer = c.footer })
 
 	got, err := submit.Run(context.Background(), input.Submission{Request: req, Owner: c.owner, OwnerKey: ownerKey, Declared: c.declared, Attempt: 1})
@@ -287,4 +287,15 @@ func createRequest(
 		mutate(&req)
 	}
 	return req
+}
+
+type everyAttempt struct{}
+
+func (everyAttempt) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

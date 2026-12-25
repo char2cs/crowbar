@@ -2,7 +2,6 @@ package provisioning_test
 
 import (
 	"context"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -84,7 +83,7 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 		Action: &call.Action{Values: []byte(`{"folder":"folder-1"}`)},
 	}}
 	started := newFlowPorts(t)
-	running := &sync.WaitGroup{}
+	background := provisioning.NewBackground()
 	flow := newthread.New(newthread.Deps{
 		Reader:     reprovisionThreads{},
 		Editor:     flowEditor{ports: started},
@@ -96,10 +95,27 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 		Footing:    started,
 	}).Reprovision
 
-	err := provisioning.NewReprovision(flow, running).Retry(t.Context(), thread.ID("thread-1"))
-	running.Wait()
+	err := provisioning.NewReprovision(flow, background).Retry(t.Context(), thread.ID("thread-1"))
+	background.Wait(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"thread-1"}, ports.retried)
 	assert.Equal(t, []string{"thread-1"}, started.started)
+}
+
+func (p *reprovisionPorts) Settle(
+	_ context.Context,
+	_ string,
+	act func(domainoperation.Operation) error,
+) error {
+	return act(*p.op)
+}
+
+func (p *reprovisionPorts) During(
+	_ context.Context,
+	_ string,
+	_ int,
+	act func() error,
+) error {
+	return act()
 }

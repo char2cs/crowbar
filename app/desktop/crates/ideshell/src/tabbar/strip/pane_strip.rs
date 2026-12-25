@@ -122,12 +122,16 @@ fn scroller(
     scroll: &ScrollHandle,
     drag: Option<&TabAction>,
 ) -> gpui::Stateful<gpui::Div> {
-    let tabs = div().id(id_of(name, "tabs")).flex();
+    let tabs = div()
+        .id(id_of(name, "tabs"))
+        .debug_selector(|| "pane-strip-tabs".into())
+        .flex();
     let tabs = match drag {
         None => tabs.flex_1(),
         Some(_) => tabs.flex_initial(),
     };
-    tabs.min_w_0()
+    tabs.h_full()
+        .min_w_0()
         .items_center()
         .gap(px(GAP))
         .overflow_x_scroll()
@@ -289,6 +293,30 @@ mod tests {
             (0, 1),
             "none of twelve until one is opened"
         );
+    }
+
+    fn room_around_the_shown_tab(
+        cx: &mut TestAppContext,
+        rem: f32,
+    ) -> (f32, f32) {
+        let cx = opened_showing(cx, (2, 1, 800.0));
+        cx.update(|window, _| {
+            window.set_rem_size(px(rem));
+            window.refresh();
+        });
+        cx.run_until_parked();
+        let tab = cx.debug_bounds("strip-tab-frame-t1").expect("the tab");
+        let scrolled = cx.debug_bounds("pane-strip-tabs").expect("the row");
+        let above = f32::from(tab.top() - scrolled.top());
+        (above, f32::from(scrolled.bottom() - tab.bottom()))
+    }
+
+    #[gpui::test]
+    fn the_shown_tab_s_frame_has_room_inside_the_scrolled_row(cx: &mut TestAppContext) {
+        for rem in [10.7, 16.0, 25.6] {
+            let (above, below) = room_around_the_shown_tab(cx, rem);
+            assert!(above >= 3.0 && below >= 3.0, "{rem}: {above} {below}");
+        }
     }
 
     #[gpui::test]

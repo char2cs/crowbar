@@ -1,15 +1,13 @@
 use std::cell::Cell;
-use std::ptr::NonNull;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalPanelWindowLevel, NSModalResponse,
-    NSModalResponseCancel, NSWindow, NSWindowWillCloseNotification,
+    NSModalResponseCancel, NSWindow,
 };
-use objc2_foundation::{MainThreadMarker, NSNotification, NSNotificationCenter, NSString};
-use platform::AppkitParent;
+use objc2_foundation::{MainThreadMarker, NSString};
+use platform::{AppkitParent, CloseWatch};
 
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
@@ -24,20 +22,16 @@ impl AlertAsking for AppkitPlatform {
         request: AlertRequest,
         answer: ChosenButton,
     ) -> Result<()> {
-        let ParentWindow::AppKit(address) = parent else {
-            return Err(Error::UnsupportedParent(
-                "a macOS dialog needs an AppKit window",
-            ));
-        };
-        let window = AppkitParent::find(address, self.main_thread)
-            .and_then(|view| view.window())
-            .ok_or(Error::UnsupportedParent("no open window shows that NSView"))?;
+        let window = window_of(parent, self.main_thread)?;
         let (alert, order) = alert_for(&request, self.main_thread);
         let sheet = alert.window();
-        let watch = cancel_on_close(&window, sheet.clone());
+        let asked = sheet.clone();
+        let watch = CloseWatch::on_close_of(&window, move || cancel(&asked));
         let answer = Cell::new(Some(answer));
+        let answered = sheet.clone();
         let handler = RcBlock::new(move |response: NSModalResponse| {
-            unwatch(&watch);
+            watch.stop();
+            answered.orderOut(None);
             deliver(&answer, pressed(response, &order));
         });
         alert.beginSheetModalForWindow_completionHandler(&topmost(window), Some(&handler));
@@ -45,38 +39,55 @@ impl AlertAsking for AppkitPlatform {
         sheet.makeKeyWindow();
         Ok(())
     }
-}
 
-type Watch = Retained<ProtocolObject<dyn NSObjectProtocol>>;
-
-#[expect(
-    unsafe_code,
-    reason = "observes a window through the notification centre"
-)]
-fn cancel_on_close(
-    window: &NSWindow,
-    sheet: Retained<NSWindow>,
-) -> Watch {
-    let cancel = RcBlock::new(move |_: NonNull<NSNotification>| {
-        if let Some(below) = sheet.sheetParent() {
-            below.endSheet_returnCode(&sheet, NSModalResponseCancel);
+    fn dismiss_alerts(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let mut top = topmost(window_of(parent, self.main_thread)?);
+        while let Some(below) = top.sheetParent() {
+            cancel(&top);
+            top = below;
         }
-    });
-    // SAFETY: a window posts on the main thread and, with no queue, the block runs there.
-    unsafe {
-        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
-            Some(NSWindowWillCloseNotification),
-            Some(window),
-            None,
-            &cancel,
-        )
+        Ok(())
+    }
+
+    fn raise_alert(
+        &self,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let window = window_of(parent, self.main_thread)?;
+        let top = topmost(window.clone());
+        if top.isKeyWindow() {
+            return Ok(());
+        }
+        if window.isMiniaturized() {
+            window.deminiaturize(None);
+        }
+        window.orderFront(None);
+        top.makeKeyWindow();
+        Ok(())
     }
 }
 
-#[expect(unsafe_code, reason = "removes the observer by its token")]
-fn unwatch(watch: &Watch) {
-    // SAFETY: the token is the one the notification centre returned for this observer.
-    unsafe { NSNotificationCenter::defaultCenter().removeObserver((**watch).as_ref()) };
+fn window_of(
+    parent: ParentWindow,
+    main_thread: MainThreadMarker,
+) -> Result<Retained<NSWindow>> {
+    let ParentWindow::AppKit(address) = parent else {
+        return Err(Error::UnsupportedParent(
+            "a macOS dialog needs an AppKit window",
+        ));
+    };
+    AppkitParent::find(address, main_thread)
+        .and_then(|view| view.window())
+        .ok_or(Error::UnsupportedParent("no open window shows that NSView"))
+}
+
+fn cancel(sheet: &NSWindow) {
+    if let Some(below) = sheet.sheetParent() {
+        below.endSheet_returnCode(sheet, NSModalResponseCancel);
+    }
 }
 
 fn topmost(window: Retained<NSWindow>) -> Retained<NSWindow> {

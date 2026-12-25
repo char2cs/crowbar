@@ -3,7 +3,6 @@ package provisioning_test
 import (
 	"context"
 	"slices"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -193,18 +192,19 @@ func (flowProgress) Progress(
 
 func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
 	ports := newFlowPorts(t)
-	running := &sync.WaitGroup{}
+	background := provisioning.NewBackground()
 	flow := newthread.New(newthread.Deps{
 		Editor:   flowEditor{ports: ports},
 		Settler:  flowSettler{ports: ports},
+		Intents:  &reprovisionPorts{},
 		Progress: flowProgress{},
 		Folders:  ports,
 		Footing:  ports,
 	}).Provision
 	req := newthread.CreateRequest{ID: "thread-1", Space: "space-1", Folder: "folder-1"}
 
-	err := provisioning.NewProvision(flow, running).Submit(t.Context(), req)
-	running.Wait()
+	err := provisioning.NewProvision(flow, background).Submit(t.Context(), req)
+	background.Wait(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"thread-1"}, ports.started)

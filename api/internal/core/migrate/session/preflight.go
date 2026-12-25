@@ -17,20 +17,23 @@ func (s *Session) preflight(
 	pending []step.Step,
 ) error {
 	if err := ctx.Err(); err != nil {
-		return s.interrupt(err)
+		return s.interrupt(ctx, err)
 	}
 	_, due, err := preflight.Pending(ctx, s.env(), pending, s.view(), s.opts)
 	var f *halt.Fault
 	switch {
+	case halt.Interrupted(ctx, err):
+		return s.interrupt(ctx, err)
 	case errors.As(err, &f):
 		return s.failUnstarted(f.Reason, f.Step, f.Cause)
 	case err != nil:
-		return s.interrupt(err)
+		return s.interrupt(ctx, err)
 	}
-	return s.backUpState(due)
+	return s.backUpState(ctx, due)
 }
 
 func (s *Session) backUpState(
+	ctx context.Context,
 	due preflight.Due,
 ) error {
 	if due.Gone != "" {
@@ -39,7 +42,11 @@ func (s *Session) backUpState(
 	if !due.Copy {
 		return nil
 	}
-	if err := s.takeBackup(due.Extra); err != nil {
+	err := s.takeBackup(due.Extra)
+	if halt.Interrupted(ctx, err) {
+		return s.interrupt(ctx, err)
+	}
+	if err != nil {
 		return s.failUnstarted(halt.Preflight, due.Step, err)
 	}
 	return nil

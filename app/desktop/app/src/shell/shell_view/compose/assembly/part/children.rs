@@ -14,6 +14,7 @@ use crate::panes::strip::frozen::frozen_layer::FrozenLayer;
 use crate::panes::surface::browser::browser_bars::BrowserBars;
 use crate::panes::surface::content::setting::settings_panes::SettingsPanes;
 use crate::panes::surface::content::source::disabled_view::DisabledView;
+use crate::panes::surface::content::source::gone_view::GoneView;
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::surface::content::source::native_panes::NativePanes;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
@@ -105,6 +106,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
     );
     let ide_menus = IdeMenuPanes::new(requests.clone());
     let disabled = DisabledView::of_store(data, requests.clone());
+    let gone = GoneView::of_store(data, state.layout());
     let editors = editors_of((data, documents), drafts, requests);
     editors.spare_drafts(state.dropped());
     if state.layout_unread() {
@@ -112,7 +114,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
     }
     terminals.end_once_hosted(state.dropped());
     let settings = SettingsPanes::new(settings_builder(settings, Rc::clone(&webviews)), webviews);
-    NativePanes::new(terminals, ide_menus, editors, settings).disabling(disabled)
+    NativePanes::new(terminals, ide_menus, editors, settings).noticing(disabled, gone)
 }
 
 fn workspace_of<V: 'static>(

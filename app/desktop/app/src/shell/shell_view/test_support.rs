@@ -5,11 +5,11 @@ mod pane;
 mod rig;
 mod space;
 
-pub(crate) use boot::open_shell;
 pub(super) use boot::{
     PLACED, open_shell_over, open_shell_to, open_shell_unsettled, open_started_shell,
     own_keyboard_by_page, placed, ready, start, with_terminal,
 };
+pub(crate) use boot::{open_shell, open_shell_restoring};
 pub(super) use command::keys_of;
 pub(crate) use command::run;
 pub(super) use command::{review_command, run_extension};

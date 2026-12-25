@@ -17,6 +17,7 @@ import (
 	trackingport "github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking/port"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -25,11 +26,20 @@ type Deps struct {
 	Spaces          detachment.PathSpaces
 	PathFolders     detachment.PathFolders
 	Paths           detachment.PathStat
-	LapseOperations expiry.Operations
-	LapseFolders    expiry.Folders
-	Threads         expiry.Threads
-	ThreadList      placeport.BootPlaceThreads
-	Minter          interface {
+	Stopped         expiry.Operations
+	LapseOperations interface {
+		Get(
+			ctx context.Context,
+			id string,
+		) (
+			*domainoperation.Operation,
+			error,
+		)
+	}
+	LapseFolders expiry.Folders
+	Threads      expiry.Threads
+	ThreadList   placeport.BootPlaceThreads
+	Minter       interface {
 		Create(
 			ctx context.Context,
 			spec agent.ThreadSpec,

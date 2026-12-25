@@ -27,6 +27,7 @@ type start struct {
 	settler  port.StartSettler
 	threads  port.StartThreads
 	failer   port.StartFailer
+	attempts input.Attempts
 }
 
 func New(
@@ -36,6 +37,7 @@ func New(
 	settler port.StartSettler,
 	threads port.StartThreads,
 	failer port.StartFailer,
+	attempts input.Attempts,
 ) Starter {
 	return &start{
 		folders:  folders,
@@ -44,6 +46,7 @@ func New(
 		settler:  settler,
 		threads:  threads,
 		failer:   failer,
+		attempts: attempts,
 	}
 }
 
@@ -55,14 +58,17 @@ func (s *start) Run(
 	err error,
 ) {
 	item := domainoperation.Item{ID: submitsReturned, Label: "Footer submits", State: domainoperation.Succeeded}
-	_, err = s.progress.Progress(ctx, in.Thread, item)
+	err = s.attempts.During(ctx, in.Thread, in.Attempt, func() error {
+		_, err := s.progress.Progress(ctx, in.Thread, item)
+		return err
+	})
 	if errors.Is(err, problem.ErrConflict) {
 		return false, s.requireSucceeded(ctx, in.Thread, err)
 	}
 	if err != nil {
 		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
 	}
-	return s.advance(ctx, in.Space, in.Thread, in.Folder)
+	return s.advance(ctx, in)
 }
 
 func (s *start) requireSucceeded(
@@ -101,7 +107,7 @@ func (s *start) Heard(
 			return fmt.Errorf("newthread: start: placement of %s: %w", op.ID, err)
 		}
 		if placed && at == fact.Target {
-			failures = append(failures, s.resume(ctx, fact.Space, op.ID, fact.Target))
+			failures = append(failures, s.resume(ctx, input.Launch{Space: fact.Space, Thread: op.ID, Folder: fact.Target, Attempt: op.Attempt}))
 		}
 	}
 	return errors.Join(failures...)
@@ -109,38 +115,35 @@ func (s *start) Heard(
 
 func (s *start) resume(
 	ctx context.Context,
-	space string,
-	subject string,
-	folder string,
+	in input.Launch,
 ) error {
-	if _, err := s.advance(ctx, space, subject, folder); err != nil {
-		return errors.Join(err, s.failer.Run(ctx, subject, err))
+	if _, err := s.advance(ctx, in); err != nil {
+		return errors.Join(err, s.failer.Run(ctx, in.Thread, in.Attempt, err))
 	}
 	return nil
 }
 
 func (s *start) launched(
 	ctx context.Context,
-	subject string,
+	in input.Launch,
 ) (
 	started bool,
 	err error,
 ) {
-	err = s.launch(ctx, subject)
+	err = s.launch(ctx, in)
 	return err == nil, err
 }
 
 func (s *start) advance(
 	ctx context.Context,
-	space string,
-	subject string,
-	folder string,
+	in input.Launch,
 ) (
 	started bool,
 	err error,
 ) {
+	space, subject, folder := in.Space, in.Thread, in.Folder
 	if folder == "" {
-		return s.launched(ctx, subject)
+		return s.launched(ctx, in)
 	}
 	held, found, err := s.folders.Folder(ctx, space, folder)
 	if err != nil {
@@ -151,7 +154,7 @@ func (s *start) advance(
 	}
 	switch held.State.Kind {
 	case domainfolder.StateReady:
-		return s.launched(ctx, subject)
+		return s.launched(ctx, in)
 	case domainfolder.StateFailed:
 		return false, problem.New(problem.Conflict, held.State.Reason)
 	case domainfolder.StateBusy:
@@ -162,8 +165,9 @@ func (s *start) advance(
 
 func (s *start) launch(
 	ctx context.Context,
-	subject string,
+	in input.Launch,
 ) error {
+	subject := in.Thread
 	_, err := s.threads.Start(ctx, subject)
 	if errors.Is(err, agent.ErrThreadStarted) {
 		return nil
@@ -171,7 +175,10 @@ func (s *start) launch(
 	if err != nil {
 		return fmt.Errorf("newthread: start %s: %w", subject, err)
 	}
-	_, err = s.settler.Finish(ctx, subject)
+	err = s.attempts.During(ctx, subject, in.Attempt, func() error {
+		_, err := s.settler.Finish(ctx, subject)
+		return err
+	})
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("newthread: start %s: finish: %w", subject, err)
 	}

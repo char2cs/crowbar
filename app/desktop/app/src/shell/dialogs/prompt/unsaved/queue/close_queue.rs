@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 
+use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::dialog::pending_close::PendingClose;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 
@@ -30,7 +31,13 @@ impl CloseQueue {
         if self.current.is_some() {
             return None;
         }
-        self.waiting.pop_front()
+        let staying = |request: &CloseRequest| !leaves(&request.closing);
+        let first = self.waiting.iter().position(staying).unwrap_or_default();
+        self.waiting.remove(first)
+    }
+
+    pub(crate) fn call_off_quit(&mut self) {
+        self.waiting.retain(|request| !leaves(&request.closing));
     }
 
     pub(crate) fn hold(
@@ -47,6 +54,10 @@ impl CloseQueue {
     pub(crate) fn current(&self) -> Option<&PendingClose> {
         self.current.as_ref()
     }
+}
+
+const fn leaves(closing: &Closing) -> bool {
+    matches!(closing, Closing::Quit | Closing::Window)
 }
 
 #[cfg(test)]
@@ -66,7 +77,13 @@ mod tests {
             .collect()
     }
 
-    #[test]
+    fn left(gone: &str) -> CloseRequest {
+        CloseRequest {
+            closing: tab(1),
+            gone: vec![gone.to_owned()],
+        }
+    }
+
     fn nothing_is_next_while_a_question_is_held_and_each_close_waits_once() {
         let mut queue = CloseQueue::default();
         queue.hold(PendingClose::new(tab(1), Vec::new()));
@@ -78,19 +95,31 @@ mod tests {
         assert_eq!(drain(&mut queue), [tab(2), Closing::Window], "in order");
     }
 
-    fn left(gone: &str) -> CloseRequest {
-        CloseRequest {
-            closing: tab(1),
-            gone: vec![gone.to_owned()],
-        }
-    }
-
-    #[test]
     fn a_repeat_of_a_waiting_close_adds_the_spaces_it_left() {
         let mut queue = CloseQueue::default();
         let handed_back = ["a", "b", "a"].map(|gone| queue.add(left(gone)).is_some());
         assert_eq!(handed_back, [false; 3], "queued");
         let next = queue.next().expect("one request waits");
         assert_eq!(next.gone, ["a", "b"], "each once");
+    }
+
+    fn a_quit_runs_after_the_closes_queued_behind_it() {
+        let mut queue = CloseQueue::default();
+        queue.add(Closing::Quit.into());
+        queue.add(tab(1).into());
+        assert_eq!(drain(&mut queue), [tab(1), Closing::Quit]);
+    }
+
+    const CASES: [fn(); 3] = [
+        nothing_is_next_while_a_question_is_held_and_each_close_waits_once,
+        a_repeat_of_a_waiting_close_adds_the_spaces_it_left,
+        a_quit_runs_after_the_closes_queued_behind_it,
+    ];
+
+    #[test]
+    fn the_queue_asks_one_close_at_a_time_and_quits_last() {
+        for case in CASES {
+            case();
+        }
     }
 }

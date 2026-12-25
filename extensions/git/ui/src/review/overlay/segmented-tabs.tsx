@@ -46,7 +46,7 @@ export function SegmentedTabs<Value extends string>({
           onClick={() => onChange(item.value)}
           onKeyDown={(event) => move(event, index)}
         >
-          {item.label}
+          <span className="rv-segmented-label">{item.label}</span>
           {item.badge}
         </button>
       ))}

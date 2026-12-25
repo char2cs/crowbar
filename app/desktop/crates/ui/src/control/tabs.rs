@@ -176,6 +176,24 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_label_too_wide_for_its_segment_stays_inside_it(cx: &mut TestAppContext) {
+        let cx = open(cx, |window, _| {
+            window.set_rem_size(px(25.6));
+            let named = items()
+                .into_iter()
+                .map(|item| item.with_label("Changes to review"))
+                .collect();
+            div().w(px(240.0)).child(Tabs::new("t", named, 0))
+        });
+        let label = cx.debug_bounds("tab-label").expect("a label");
+        let inside = f32::from(label.left()) >= 160.0 && f32::from(label.right()) <= 240.0;
+        assert!(
+            inside,
+            "the third of three segments holds its label: {label:?}"
+        );
+    }
+
+    #[gpui::test]
     fn clicking_an_unselected_tab_reports_its_index(cx: &mut TestAppContext) {
         let seen = Rc::new(Cell::new(None));
         let sink = Rc::clone(&seen);
