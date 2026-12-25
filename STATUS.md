@@ -1,5 +1,5 @@
-WORKING freeze checks on ac743bde33
-2026-12-25T01:16Z
+FINISHED ac743bde3379b6c5483fdfac2ba65de740941516: every GitHub-run check passes; only the known crate-wide clippy error on Linux (app/mobile src/app.rs:19)
+2026-12-25T01:43Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -104,5 +104,20 @@ Freeze checks on a fresh checkout of bf090de7ce:
 | phone crate cargo test (92 passed, 23 ignored), fmt, check --lib, plugin clippy, icon check | pass |
 | phone crate crate-wide clippy (not run by CI) | the known error at src/app.rs:19 |
 | phone web pages: prettier, eslint, baselines, knip, tsc, build, budget 568256/570000, react-doctor | pass |
+
+Nothing changed on the code branch for these checks. Panes coverage is unit WB's.
+
+Freeze checks on a fresh checkout of ac743bde33:
+
+| check | result |
+|---|---|
+| extensions/git make verify (with go test -race and TinyGo wasm tests) | pass |
+| make build, go test -race ./..., make extkit | pass |
+| golangci-lint | pass, 0 issues |
+| git UI build, typecheck, lint, knip, test (157 files, 843 tests) | pass |
+| git UI prettier --check . | non-zero as before, on the built dist/; not a CI step |
+| phone crate cargo test (92 passed, 23 ignored), fmt, check --lib, plugin clippy, icon check | pass |
+| phone crate crate-wide clippy (not run by CI) | the known error at src/app.rs:19 |
+| phone web pages: prettier, eslint, baselines, knip, tsc, build, budget 568212/570000, react-doctor | pass |
 
 Nothing changed on the code branch for these checks. Panes coverage is unit WB's.
