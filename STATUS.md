@@ -1,5 +1,5 @@
-FINISHED ac743bde3379b6c5483fdfac2ba65de740941516: every GitHub-run check passes; only the known crate-wide clippy error on Linux (app/mobile src/app.rs:19)
-2026-12-25T01:43Z
+WORKING symlinked Space audit (note 01:43)
+2026-12-25T01:46Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
