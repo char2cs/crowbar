@@ -1,5 +1,5 @@
-WORKING final round on COMMIT b713cf4b64 (coverage running)
-2026-12-25T02:37:59Z
+FINISHED final round on COMMIT b713cf4b64: ALL PASS; boot 568214 of 570000; panes coverage 1315 files 10722 tests; git ui 157 files 843 tests; ui-lock-verify ok
+2026-12-25T03:02:11Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -137,3 +137,6 @@ On it: tsc, eslint (entries), prettier, ts rules, entries tests (32 files, 186);
 2. Library claim confirmed in two lines: interruptOnDone reads c.db unlocked (sqlite.go:765) while Close zeroes it under the lock (1423). interrupt() takes that lock and checks tls, so it cannot use a closed handle: harmless in effect, still a data race.
 Cause on our side: the pool, not the quit order (the bus closer cancels and waits for readers before the stores close). Read pool and event store allow 4 open but kept Go's default 2 idle, so a connection was closed as soon as it was returned, cancelled read or not. Now idle = open (60789ce01); tests red then green; adapter tests and lint pass. Cost: up to 4 sqlite connections stay open per database.
 Race runs, -race -count=200 with every core busy, both cut off by time: before 21 passes 0 races (an earlier longer run logged no count, 0 races), after 152 passes 0 races. So the fix is NOT proven by reproduction. It removes the close-on-return path; a close at database shutdown remains, after readers have ended.
+
+## final round on b713cf4b646543ede5e38dc5755c3251369f615c (fresh worktree, nothing changed)
+All pass: panes test:coverage (1315 files, 10722 tests; lines 95.00, branches 87.10, functions 93.92, statements 93.38), tsc, eslint 0 warnings, prettier, knip, lint:doctor, build, bundle budget (entry 15429, boot 568214 of 570000), check-ts-rules (panes, git ui); git ui build, tsc, eslint, prettier, knip, ui-lock-verify, tests (157 files, 843). Go and Rust were not part of this round.
