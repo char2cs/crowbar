@@ -1,5 +1,5 @@
-WORKING 03:39 note. Seen in the app: failed thread's Files NO (could not make a start fail here); kept text after restart YES (source view, at 9a-era build)
-2026-12-25 03:43 UTC
+FINISHED 6f251cd65e (03:39 note 1-3; crowbar 1080, sidebarview 623, store 629, ignored GUI 9, clippy, rules 0, check-standards clean)
+2026-12-25 03:53 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -155,3 +155,12 @@ The worker restarted once during check-standards; rerun, clean.
 - a-d, 09715937b5: the compare state is kept per file in the editor, not per pane. A missing-file answer ends it (ordinary deleted file: Ctrl+S creates it); any other failed read makes it due again (next change or save); the empty test is gone. Gone pane + live pane on one host file: the live pane is told the file moved, with the gone pane open and closed, and saves normally when unchanged.
 
 03:41 note: the failed-thread case could not be reproduced in the app. A claude binary is installed on this machine and the engine found it even with it off PATH; the model menu offers Claude only. Two threads started that way ran for about half a minute each in the demo folder before I stopped them; neither was a failed start. In both, Files listed README.md and a.txt. Please look at it on the Mac with an agent that is not installed.
+
+03:53 note, 03:39 points, 6f251cd65e:
+1. A missing-file answer for a pane not drawn yet leaves the compare open: the first save asks again and tells the person, the next one creates the file. Red without.
+2. A failed compare is asked again only by a save or a change of that file, and said once. "Other changes do not re-ask" and "forgotten with its last pane" are red without; the two "asked again on save / on file change" tests are not (they also pass with the old every-change retry).
+3. The entry is dropped when no pane shows the file. Red without.
+saving.rs write is changed only in an import; saving_as.rs and viewing.rs page_text untouched.
+Seen in the app, one line each:
+- Failed thread's Files: NOT seen (no way to make a start fail on this machine).
+- Kept text: seen. After Cancel it stays in the front pane, and after a restart the source view shows it (not re-seen after the later compare changes).
