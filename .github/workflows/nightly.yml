@@ -41,7 +41,7 @@ jobs:
             cgo: '0'
           - os: darwin
             runner: macos-26
-            platforms: darwin/amd64 darwin/arm64
+            platforms: darwin/arm64
             cgo: '1'
     runs-on: ${{ matrix.runner }}
     steps:

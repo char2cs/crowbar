@@ -7,10 +7,15 @@ bin_dir=$HOME/.local/bin
 bin=$bin_dir/crowbar
 
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
-case $(uname -m) in
-  x86_64 | amd64) arch=amd64 ;;
-  aarch64 | arm64) arch=arm64 ;;
-  *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+machine=$(uname -m)
+if [ "$os" = darwin ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
+  machine=arm64
+fi
+case $os-$machine in
+  linux-x86_64 | linux-amd64) arch=amd64 ;;
+  linux-aarch64 | linux-arm64 | darwin-arm64) arch=arm64 ;;
+  darwin-*) echo "unsupported Mac: Crowbar needs Apple silicon, this one is $machine" >&2; exit 1 ;;
+  *) echo "unsupported platform: $os $machine" >&2; exit 1 ;;
 esac
 
 mkdir -p "$bin_dir"
@@ -64,10 +69,6 @@ EOF
     domain=gui/$(id -u)
     launchctl bootout "$domain/$label" 2>/dev/null || true
     launchctl bootstrap "$domain" "$plist"
-    ;;
-  *)
-    echo "unsupported OS: $os" >&2
-    exit 1
     ;;
 esac
 

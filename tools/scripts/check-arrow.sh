@@ -15,7 +15,7 @@ wanted() {
 
 downloads=$(wanted 'releases/download/\$\{REF\}/[^"]+')
 scripts=$(wanted 'raw\.githubusercontent\.com/char2cs/crowbar/\$\{REF\}/[^ "|]+')
-daemons=$(printf 'crowbar-api-%s\n' darwin-amd64 darwin-arm64 linux-amd64 linux-arm64)
+daemons=$(printf 'crowbar-api-%s\n' darwin-arm64 linux-amd64 linux-arm64)
 
 for name in $downloads $daemons; do
   name=${name//'${REF}'/$ref}

@@ -9,7 +9,6 @@ work=$app/target/package
 stage=$work/stage
 out=$work/out
 dist=$work/dist
-mac_targets=(aarch64-apple-darwin x86_64-apple-darwin)
 
 workspace_version() {
   sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' "$app/Cargo.toml"
@@ -37,7 +36,8 @@ bundle_git() {
 }
 
 build_shell() {
-  cargo build --locked --release -p crowbar --manifest-path "$app/Cargo.toml" "$@"
+  cargo build --locked --release -p crowbar --manifest-path "$app/Cargo.toml"
+  cp "$app/target/release/crowbar" "$stage/bin/crowbar"
 }
 
 write_config() {
@@ -69,7 +69,6 @@ package_linux() {
     *) echo "unsupported architecture: $machine" >&2 && return 1 ;;
   esac
   build_shell
-  cp "$app/target/release/crowbar" "$stage/bin/crowbar"
   bundle_git
   build_daemon linux "$goarch" 0 "$stage/bin/crowbar-api"
   deb_depends >"$stage/depends.txt"
@@ -77,32 +76,6 @@ package_linux() {
   DEPLOY_GTK_VERSION=3 run_packager
   cp "$out/crowbar_${version}_${deb_arch}.deb" "$dist/Crowbar_${version}_${deb_arch}.deb"
   cp "$out/crowbar_${version}_${machine}.AppImage" "$dist/Crowbar_${version}_${label}.AppImage"
-}
-
-build_slice() {
-  local target=$1
-  rustup target add "$target"
-  build_shell --target "$target"
-}
-
-lipo_shell() {
-  local target slices=()
-  for target in "${mac_targets[@]}"; do
-    slices+=("$app/target/$target/release/crowbar")
-  done
-  lipo -create "${slices[@]}" -output "$stage/bin/crowbar"
-}
-
-lipo_daemon() {
-  local arm amd
-  bundle_git
-  build_daemon darwin arm64 1 "$work/crowbar-api-arm64" &
-  arm=$!
-  build_daemon darwin amd64 1 "$work/crowbar-api-amd64" &
-  amd=$!
-  wait "$arm"
-  wait "$amd"
-  lipo -create "$work/crowbar-api-arm64" "$work/crowbar-api-amd64" -output "$stage/bin/crowbar-api"
 }
 
 liquid_glass_icon() {
@@ -122,48 +95,27 @@ signing() {
 
 package_macos() {
   local version=$1 filter
-  lipo_shell
-  lipo_daemon
-  filter=".formats = [\"app\", \"dmg\"] | .targetTriple = \"universal-apple-darwin\" $(liquid_glass_icon) $(signing)"
+  [[ $(uname -m) == arm64 ]] || { echo "unsupported architecture: $(uname -m); Mac packages are Apple silicon only" >&2 && return 1; }
+  build_shell
+  bundle_git
+  build_daemon darwin arm64 1 "$stage/bin/crowbar-api"
+  filter=".formats = [\"app\", \"dmg\"] | .targetTriple = \"aarch64-apple-darwin\" $(liquid_glass_icon) $(signing)"
   write_config "$version" "$filter"
   APP_BUNDLE="$out/Crowbar.app" run_packager
-  cp "$out/Crowbar_${version}_universal.dmg" "$dist/"
-}
-
-macos_slices_built() {
-  local target
-  for target in "${mac_targets[@]}"; do
-    [[ -f $app/target/$target/release/crowbar ]] || return 1
-  done
+  cp "$out/Crowbar_${version}_aarch64.dmg" "$dist/"
 }
 
 main() {
-  local version command=${1:-all} target
-  case $command in
-    shell)
-      target=${2:?usage: package.sh shell <target>}
-      [[ " ${mac_targets[*]} " == *" $target "* ]] || { echo "unsupported target: $target" >&2 && return 1; }
-      build_slice "$target"
-      return
-      ;;
-    all | package-macos) ;;
-    *) echo "usage: package.sh [all | shell <target> | package-macos]" >&2 && return 1 ;;
-  esac
+  local version
   version=$(workspace_version)
   fresh_stage
   build_panes
   case $(uname -s) in
     Linux) package_linux "$version" ;;
-    Darwin)
-      if [[ $command == all ]]; then
-        for target in "${mac_targets[@]}"; do build_slice "$target"; done
-      fi
-      macos_slices_built || { echo "missing macOS shell slices; run: package.sh shell <target>" >&2 && return 1; }
-      package_macos "$version"
-      ;;
+    Darwin) package_macos "$version" ;;
     *) echo "unsupported system: $(uname -s)" >&2 && return 1 ;;
   esac
   ls -l "$dist"
 }
 
-main "$@"
+main

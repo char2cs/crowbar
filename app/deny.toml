@@ -2,7 +2,6 @@
 targets = [
   "x86_64-unknown-linux-gnu",
   "aarch64-unknown-linux-gnu",
-  "x86_64-apple-darwin",
   "aarch64-apple-darwin",
   "aarch64-apple-ios",
 ]
@@ -68,7 +67,6 @@ deny = [
     "wayland-sys",
     "webkit2gtk",
     "wgpu-core",
-    "wry",
     "x11-dl",
     "yeslogic-fontconfig-sys",
   ] },

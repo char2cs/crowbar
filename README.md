@@ -94,7 +94,7 @@ Crowbar is distributed through [Quiver](https://github.com/rabbytesoftware/quive
 github.com/char2cs/crowbar
 ```
 
-Builds are not code-signed yet, so macOS will ask you to confirm the first launch.
+Crowbar runs on Linux and on Macs with Apple silicon. Builds are not code-signed yet, so macOS will ask you to confirm the first launch.
 
 ## Contributing
 
