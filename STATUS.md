@@ -1,5 +1,5 @@
 WORKING final checks on bf090de7ce12d910efe88312f88ed7761e82598b: flows-pr x2, migration corpus -race, then 2h endurance
-2026-12-25 00:52 UTC
+2026-12-25 00:53 UTC
 ## Stopped memory follow-up (00:27/00:39 notes), data only
 runtime.MemProfile is linked into a release-tag build: internal/api/route/system/pprof imports net/http/pprof -> runtime/pprof; mounted in internal/api/container.go. The desktop diagnostics export reads /debug/pprof/heap?debug=1.
 A/B on 2c5b36fee9 (profiler on / MemProfileRate=0), stopped at 20 of 40 min, one reading each (noisy, no medians):
