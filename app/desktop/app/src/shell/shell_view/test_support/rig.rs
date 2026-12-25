@@ -1,4 +1,5 @@
 use crate::shell::inbox::signal::data_signal::{callbacks, follow_extensions};
+use crate::shell::shell_state::ShellState;
 use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
 use protocol::DaemonTransport;
@@ -119,6 +120,20 @@ pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
 }
 
 impl Rig {
+    pub(super) fn restore(
+        &mut self,
+        saved: &str,
+    ) {
+        let files = Arc::new(crate::system::test_support::MemoryFiles::default());
+        files.seed(
+            std::path::Path::new(crate::system::test_support::LAYOUT_PATH),
+            saved,
+        );
+        let host = crate::system::test_support::mock_host(&self.mock);
+        let space = Rc::clone(&self.space);
+        self.parts.state = ShellState::new(host, files.store(), space).expect("state builds");
+    }
+
     pub(super) fn follow_daemon(
         &mut self,
         daemon: &Arc<FakeDaemon>,
