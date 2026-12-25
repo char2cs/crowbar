@@ -118,7 +118,11 @@ func (s *Service) holderAt(
 	if slices.ContainsFunc(owned, func(created string) bool { return samePath(created, path) }) {
 		return checkout.Holder{Kind: checkout.HeldByManaged, Path: path}, nil
 	}
-	return checkout.Holder{Kind: checkout.HeldByExternal, Path: path}, nil
+	spelled, err := s.Spelled(repo, s.spaceRoot(), path)
+	if err != nil {
+		return checkout.Holder{}, fmt.Errorf("worktree: judge holder %s: %w", path, err)
+	}
+	return checkout.Holder{Kind: checkout.HeldByExternal, Path: spelled}, nil
 }
 
 const headRev = "HEAD"

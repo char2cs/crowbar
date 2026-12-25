@@ -9,4 +9,12 @@ type Lister interface {
 		entries []checkout.Entry,
 		err error,
 	)
+	Spelled(
+		repo string,
+		root string,
+		path string,
+	) (
+		spelled string,
+		err error,
+	)
 }

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
@@ -12,6 +13,46 @@ const (
 	realTopOp  = "resolve real top"
 	gitDirName = ".git"
 )
+
+func (s *Service) Spelled(
+	repo string,
+	root string,
+	path string,
+) (
+	spelled string,
+	err error,
+) {
+	if root == "" || owner.Inside(root, path) {
+		return path, nil
+	}
+	result, err := s.require(realTopOp, root, 0,
+		"--git-dir="+filepath.Join(repo, gitDirName), "--work-tree=.", "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "", err
+	}
+	return rebased(strings.TrimRight(result.Stdout, "\n"), root, path), nil
+}
+
+func rebased(
+	from string,
+	to string,
+	path string,
+) string {
+	relative, err := filepath.Rel(from, path)
+	outside := err != nil || !owner.Inside(from, path)
+	if outside {
+		return path
+	}
+	return filepath.Join(to, relative)
+}
+
+func (s *Service) spaceRoot() string {
+	roots := s.roots()
+	if len(roots) == 0 {
+		return ""
+	}
+	return roots[0]
+}
 
 func (s *Service) asStored(
 	repo string,

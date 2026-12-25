@@ -167,3 +167,21 @@ func TestListDoesNotAskAboutADeletedStoredFolder(t *testing.T) {
 	requireEqual(t, err, nil)
 	requireEqual(t, runner.calls, []string{"worktree"})
 }
+
+func TestAnExternalHolderUnderALinkedRootIsNamedInItsSpelling(t *testing.T) {
+	home := newMovedHome(t)
+	root := filepath.Dir(home.repo)
+
+	holder := holderOf(t, home.service(&machineRunner{}), home.repo, "extra")
+
+	requireEqual(t, holder, checkout.Holder{Kind: checkout.HeldByExternal, Path: home.other})
+	requireEqual(t, holder.Detachable(root), true)
+}
+
+func TestSpelledSaysWhyARootCannotBeResolved(t *testing.T) {
+	home := newMovedHome(t)
+
+	_, err := home.service(&machineRunner{}).Spelled(home.repo, home.repo+"-missing", realPath(t, home.repo))
+
+	requireEqual(t, err == nil, false)
+}

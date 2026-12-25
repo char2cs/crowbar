@@ -25,6 +25,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 type store struct {
@@ -298,6 +301,16 @@ func (machineGit) Run(
 	return cli.Result{Stdout: string(out)}, err
 }
 
+type machineWorktreeGit struct{}
+
+func (machineWorktreeGit) Run(request worktreeport.Request) (
+	result worktreeport.Result,
+	err error,
+) {
+	ran, err := machineGit{}.Run(request.Cwd, request.Args...)
+	return worktreeport.Result{Stdout: ran.Stdout, Stderr: ran.Stderr, ExitCode: ran.ExitCode}, err
+}
+
 type linkedDisk struct {
 	base string
 }
@@ -356,7 +369,17 @@ func TestImportJudgesWhereTheRepositoryReallyIs(t *testing.T) {
 	}
 	for name, path := range inside {
 		t.Run(name, func(t *testing.T) {
-			assertImported(t, disk.base, path)
+			assertImported(t, disk.base, "space", path)
+		})
+	}
+	linked := map[string]string{
+		"a linked root and its own spelling":   "shortcut/app",
+		"a linked root and the real spelling":  "space/app",
+		"a linked root and a subfolder of one": "space/app/src",
+	}
+	for name, path := range linked {
+		t.Run(name, func(t *testing.T) {
+			assertImported(t, disk.base, "shortcut", path)
 		})
 	}
 	outside := map[string]string{
@@ -366,24 +389,29 @@ func TestImportJudgesWhereTheRepositoryReallyIs(t *testing.T) {
 	}
 	for name, path := range outside {
 		t.Run(name, func(t *testing.T) {
-			_, err := addByPath(disk.base, path)
+			_, direct := addByPath(disk.base, "space", path)
+			_, throughALink := addByPath(disk.base, "shortcut", path)
 
-			assertOutside(t, err)
+			assertOutside(t, direct)
+			assertOutside(t, throughALink)
 		})
 	}
 }
 
 func addByPath(
 	base string,
+	root string,
 	path string,
 ) (
 	w *world,
 	err error,
 ) {
 	w = newWorld()
-	w.spaces = spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: filepath.Join(base, "space")}}}
+	w.spaces = spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: filepath.Join(base, root)}}}
 	ports := w.ports()
+	roots := func() []string { return []string{filepath.Join(base, root)} }
 	ports.Git = machineGit{}
+	ports.Worktrees = worktree.New(machineWorktreeGit{}, idle{}, roots, fake.OwnedWorktrees(), fake.DiskPaths{})
 	values := fmt.Sprintf(`{"path":%q,"name":"Shop"}`, filepath.Join(base, path))
 	actions := repoimport.New(wire.NewDeps(ports)).Actions()
 
@@ -394,11 +422,12 @@ func addByPath(
 func assertImported(
 	t *testing.T,
 	base string,
+	root string,
 	path string,
 ) {
 	t.Helper()
-	w, err := addByPath(base, path)
-	key := "repo:" + filepath.Join(base, "space", "app")
+	w, err := addByPath(base, root, path)
+	key := "repo:" + filepath.Join(base, root, "app")
 	if _, found := w.store.folders[key]; err != nil || !found {
 		t.Fatalf("err = %v, folders = %v, want %s", err, w.store.folders, key)
 	}
@@ -485,3 +514,14 @@ func (l lister) List(repo string) (
 }
 
 var errBoom = errors.New("boom")
+
+func (l lister) Spelled(
+	_ string,
+	_ string,
+	path string,
+) (
+	spelled string,
+	err error,
+) {
+	return path, nil
+}

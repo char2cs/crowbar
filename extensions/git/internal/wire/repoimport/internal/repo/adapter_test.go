@@ -162,3 +162,14 @@ func TestBareIsWhatGitSaysItIs(t *testing.T) {
 		}
 	}
 }
+
+func (l lister) Spelled(
+	_ string,
+	_ string,
+	path string,
+) (
+	spelled string,
+	err error,
+) {
+	return path, nil
+}
