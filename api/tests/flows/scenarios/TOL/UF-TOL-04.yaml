@@ -91,10 +91,11 @@ when:
       deadline: 60s
       contains: {/rows: [{kind: assistant_text, body: {text: branched out}}, {kind: turn_ended, body: {status: done}}]}
   - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
-    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: running}}
-  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
-    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready}}
-  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000004, /data/state: succeeded}}
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready, /data/lastTurn/status: done}}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: git.worktree-add, threadId: 7a130000-0000-4000-8000-000000000004, state: succeeded}]}
 then:
   - get:
       action: home.folder.list

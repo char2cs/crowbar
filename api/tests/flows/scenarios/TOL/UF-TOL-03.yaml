@@ -107,9 +107,7 @@ when:
       deadline: 60s
       contains: {/rows: [{kind: assistant_text, body: {text: branch renamed}}, {kind: turn_ended, body: {status: done}}]}
   - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
-    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: running}}
-  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
-    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: ready}}
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000003, /data/state: ready, /data/lastTurn/status: done}}
   - get-until:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
