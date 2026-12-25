@@ -5,12 +5,10 @@ use protocol::PaneId;
 
 use crate::panes::surface::content::setting::settings_panes::SettingsPanes;
 use crate::panes::surface::content::source::disabled_view::DisabledView;
+use crate::panes::surface::content::source::gone_view::{self, GoneView};
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
-use crate::panes::surface::content::source::native_panes::gone_view::GoneView;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::panes::surface::terminals::session::terminal_panes::TerminalPanes;
-
-pub(crate) mod gone_view;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
