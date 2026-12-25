@@ -95,16 +95,6 @@ impl State {
             .map(|slot| slot.client.clone())
     }
 
-    pub(crate) fn departed_thread(
-        &self,
-        chat: &str,
-    ) -> Option<(daemonapi::Client, Option<&std::path::Path>)> {
-        self.hosts.iter().find_map(|slot| {
-            let root = slot.store.departed_root(chat)?;
-            Some((slot.client.clone(), root))
-        })
-    }
-
     pub(crate) fn local_client(&self) -> Option<daemonapi::Client> {
         self.hosts
             .iter()

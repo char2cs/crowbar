@@ -1,4 +1,5 @@
 mod decode;
+mod departed;
 pub(crate) mod document_text;
 pub(crate) mod documents;
 pub(crate) mod language_servers;

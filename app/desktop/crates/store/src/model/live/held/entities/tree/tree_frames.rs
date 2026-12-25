@@ -32,7 +32,13 @@ impl Entities {
         &mut self,
         scope: &str,
     ) {
-        for (kind, id) in self.trees.land(scope) {
+        let (threads, rest): (Vec<_>, Vec<_>) = self
+            .trees
+            .land(scope)
+            .into_iter()
+            .partition(|(kind, _)| *kind == EntityKind::Thread);
+        self.prune_threads(|row| !threads.iter().any(|(_, id)| *id == row.thread));
+        for (kind, id) in rest {
             self.forget(kind, &id);
         }
     }
@@ -159,6 +165,25 @@ mod tests {
             unread: Vec::new(),
         });
         store.apply(tree_synced());
+    }
+
+    fn left_with_its_folder() -> Option<std::path::PathBuf> {
+        let mut store = Entities::default();
+        let folder = json!({"id": "f", "spaceId": "s", "path": "/branch", "forThread": "t"});
+        store.apply(tree_row("folder", "f", folder));
+        let placed = json!({"thread": "t", "spaceId": "s", "folderId": "f"});
+        store.apply(tree_row("thread", "t", placed));
+        store.apply(tree_synced());
+        store.apply(tree_closed());
+        store.apply(tree_synced());
+        store.departed_root("t")?.clone()
+    }
+
+    #[test]
+    fn a_thread_a_snapshot_drops_with_its_folder_keeps_that_folder() {
+        for _ in 0..32 {
+            assert_eq!(left_with_its_folder(), Some("/branch".into()));
+        }
     }
 
     #[test]

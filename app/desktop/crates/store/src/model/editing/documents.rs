@@ -1,5 +1,3 @@
-const CONTENT: &str = "/v1/documents/content";
-
 use std::sync::Arc;
 
 use protocol::DocumentPath;
@@ -9,6 +7,7 @@ use tokio::runtime::Handle;
 use crate::Store;
 use crate::error::Error;
 use crate::model::editing::decode;
+use crate::model::editing::departed::{based_on, departed_file, host_body, put, standing_file};
 use crate::model::editing::document_text::DocumentText;
 use crate::model::editing::not_utf8::NotUtf8;
 use crate::model::live::DocumentBody;
@@ -71,18 +70,16 @@ impl Documents {
         done: FileDone<Option<String>>,
     ) -> Result<(), Error> {
         let (chat, file) = target;
-        let (client, mut body) = self
+        let (client, mut body, standing) = self
             .hub
-            .read(|state| writer_of(state, (chat, file), text))
+            .read(|state| {
+                let (client, body) = writer_of(state, (chat, file), text)?;
+                Some((client, body, standing_file(state, (chat, file))))
+            })
             .ok_or(Error::NoFolder)?;
         based_on(&mut body, base);
         self.handle.spawn(async move {
-            let written = client.send(daemonapi::Call::put(CONTENT).json(body)).await;
-            done(
-                written
-                    .map(|answer| version_of(&answer))
-                    .map_err(|error| FileError::Daemon(error.into())),
-            );
+            done(put(client, body, standing).await);
         });
         Ok(())
     }
@@ -104,19 +101,6 @@ fn editable(
     let text = decode::text(body).map_err(|unread| unreadable(file, unread))?;
     let version = body.version.clone();
     Ok(DocumentText { text, version })
-}
-
-fn based_on(
-    body: &mut Value,
-    base: Option<&str>,
-) {
-    if let Some(base) = base {
-        body["baseVersion"] = Value::from(base);
-    }
-}
-
-fn version_of(answer: &Value) -> Option<String> {
-    answer["version"].as_str().map(str::to_owned)
 }
 
 fn unreadable(
@@ -156,28 +140,13 @@ fn writer_of(
     let path = file.as_str();
     let Some(client) = state.client_of_chat(chat) else {
         let (client, path) = departed_file(state, (chat, file))?;
-        return Some((client, json!({ "path": path, "content": content })));
+        return Some((client, host_body(&path, content)));
     };
     if file.is_host() {
-        return Some((
-            state.local_client()?,
-            json!({ "path": path, "content": content }),
-        ));
+        return Some((state.local_client()?, host_body(path, content)));
     }
     let body = json!({ "workspaceId": chat, "path": path, "content": content });
     Some((client, body))
-}
-
-fn departed_file(
-    state: &State,
-    (chat, file): (&str, &DocumentPath),
-) -> Option<(daemonapi::Client, String)> {
-    let (client, root) = state.departed_thread(chat)?;
-    if file.is_host() {
-        return Some((state.local_client()?, file.as_str().to_owned()));
-    }
-    let path = root?.join(file.as_str()).to_str()?.to_owned();
-    Some((client, path))
 }
 
 #[cfg(test)]
@@ -185,8 +154,8 @@ mod tests {
     use std::sync::mpsc;
 
     use super::*;
+    use crate::model::live::FolderRecord;
     use crate::model::live::HostSpec;
-    use crate::model::live::held::FolderRecord;
     use crate::test_support::{FakeDaemon, state, state_on};
 
     fn documents() -> (Documents, Arc<FakeDaemon>) {
@@ -263,7 +232,7 @@ mod tests {
         );
         let seen = daemon.seen();
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
-        let body = serde_json::json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
+        let body = json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
         assert_eq!(put.body, Some(body));
     }
 
@@ -337,9 +306,19 @@ mod tests {
         };
         held.0.hosts[0].store.folders.put("work", u64::MAX, folder);
         held.0.hosts[0].store.forget_thread("hc");
-        let hub = Hub::new(held.0, Arc::new(|| {}));
+        (documents_on(held.0), held.1)
+    }
+
+    fn documents_on(held: State) -> Documents {
+        let hub = Hub::new(held, Arc::new(|| {}));
         let handle = Handle::current();
-        (Documents { hub, handle }, held.1)
+        Documents { hub, handle }
+    }
+
+    fn comes_back(held: &mut State) {
+        let back = state().0.hosts[0].store.threads.get("hc").cloned();
+        let back = back.expect("the fixture's thread");
+        held.hosts[0].store.threads.put("hc", u64::MAX, back);
     }
 
     fn put_body(daemon: &FakeDaemon) -> Option<Value> {
@@ -359,14 +338,27 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_departed_thread_s_file_is_written_where_it_is_on_its_own_machine() {
-        for held in [state(), remote()] {
-            let (documents, daemon) = thread_left(held);
-            daemon.ok("PUT", "/v1/documents/content", r#"{"version":"v2"}"#);
-            let written = tokio::task::spawn_blocking(move || write(&documents, "hc").unwrap());
-            assert!(written.await.unwrap());
-            let body = json!({"path": "/work/tree/src/a.ts", "content": "b"});
-            assert_eq!(put_body(&daemon), Some(body));
-        }
+        let body = json!({"path": "/work/tree/src/a.ts", "content": "b", "baseVersion": "v1"});
+        let saved = (true, Some(body));
+        assert_eq!(saved_after_leaving(state()).await, saved);
+        assert_eq!(saved_after_leaving(remote()).await, saved);
+    }
+
+    async fn saved_after_leaving(held: (State, Arc<FakeDaemon>)) -> (bool, Option<Value>) {
+        let (documents, daemon) = thread_left(held);
+        daemon.ok("GET", ON_DISK, r#"{"content":"a","version":"v1"}"#);
+        daemon.ok("PUT", "/v1/documents/content", r#"{"version":"v2"}"#);
+        let written = tokio::task::spawn_blocking(move || write(&documents, "hc").unwrap());
+        (written.await.unwrap(), put_body(&daemon))
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_save_without_a_version_after_the_thread_left_makes_nothing_that_is_not_there() {
+        let (documents, daemon) = thread_left(state());
+        daemon.ok("PUT", "/v1/documents/content", r#"{"version":"v2"}"#);
+        let written = tokio::task::spawn_blocking(move || write(&documents, "hc").unwrap());
+        assert!(!written.await.unwrap());
+        assert_eq!(put_body(&daemon), None);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -385,20 +377,14 @@ mod tests {
         held.hosts[0].store.folders.retain(|_, _| false);
         held.hosts[0].store.spaces.retain(|_, _| false);
         held.hosts[0].store.forget_thread("hc");
-        let hub = Hub::new(held, Arc::new(|| {}));
-        let handle = Handle::current();
-        let refused = write(&Documents { hub, handle }, "hc").unwrap_err();
+        let refused = write(&documents_on(held), "hc").unwrap_err();
         assert!(!refused.to_string().contains("hc"), "{refused}");
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_thread_that_came_back_is_written_as_a_thread_again() {
         let (documents, daemon) = thread_left(state());
-        documents.hub.edit(|held| {
-            let back = state().0.hosts[0].store.threads.get("hc").cloned();
-            let back = back.expect("the fixture's thread");
-            held.hosts[0].store.threads.put("hc", u64::MAX, back);
-        });
+        documents.hub.edit(comes_back);
         daemon.ok("PUT", "/v1/documents/content", r#"{"version":"v2"}"#);
         let written = tokio::task::spawn_blocking(move || write(&documents, "hc").unwrap());
         assert!(written.await.unwrap());

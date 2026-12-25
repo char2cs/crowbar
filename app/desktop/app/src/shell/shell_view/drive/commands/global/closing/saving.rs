@@ -613,23 +613,39 @@ mod tests {
 
     #[gpui::test]
     fn a_file_of_a_departed_thread_saves_by_command_and_on_close(cx: &mut gpui::TestAppContext) {
-        for closing_it in [false, true] {
-            let (mut opened, documents) = open_over_files(&mut *cx);
-            let file = typed_host_file(&mut opened);
-            documents.depart("t1");
-            if closing_it {
-                opened.mock.press_button(2);
-                let close = layout::Command::ClosePane { pane: file };
-                opened.shell.update(&mut opened.window, |shell, cx| {
-                    shell.apply_guarded(vec![close], cx);
-                });
-                opened.window.run_until_parked();
-            } else {
-                document(&mut opened, DocumentRequest::Save { pane: file });
-            }
-            assert_eq!(documents.writes().len(), 1, "closing: {closing_it}");
-            assert_eq!(opened.quits.get(), 0);
-        }
+        saved_after_departing(&mut *cx, save_by_command);
+        saved_after_departing(cx, save_by_closing);
+    }
+
+    fn saved_after_departing(
+        cx: &mut gpui::TestAppContext,
+        save: fn(&mut Opened, PaneId),
+    ) {
+        let (mut opened, documents) = open_over_files(cx);
+        let file = typed_host_file(&mut opened);
+        documents.depart("t1");
+        save(&mut opened, file);
+        assert_eq!(documents.writes().len(), 1);
+        assert_eq!(opened.quits.get(), 0);
+    }
+
+    fn save_by_command(
+        opened: &mut Opened,
+        file: PaneId,
+    ) {
+        document(opened, DocumentRequest::Save { pane: file });
+    }
+
+    fn save_by_closing(
+        opened: &mut Opened,
+        file: PaneId,
+    ) {
+        opened.mock.press_button(2);
+        let close = layout::Command::ClosePane { pane: file };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+        });
+        opened.window.run_until_parked();
     }
 
     #[gpui::test]

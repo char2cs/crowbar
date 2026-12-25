@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::PathBuf;
 
 use crate::model::live::held::entities::tree::tree_scopes::tree_scope;
 use crate::model::live::held::entities::{Entities, ThreadRecord};
@@ -16,8 +16,8 @@ impl Entities {
     pub(crate) fn departed_root(
         &self,
         thread: &str,
-    ) -> Option<Option<&Path>> {
-        self.departed_roots.get(thread).map(Option::as_deref)
+    ) -> Option<&Option<PathBuf>> {
+        self.departed_roots.get(thread)
     }
 
     fn keep_root(
@@ -81,7 +81,7 @@ impl Entities {
         self.trees.forget(&tree_scope(space));
     }
 
-    fn prune_threads(
+    pub(crate) fn prune_threads(
         &mut self,
         kept: impl Fn(&ThreadRecord) -> bool,
     ) {
