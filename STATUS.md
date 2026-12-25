@@ -1,5 +1,5 @@
-WORKING memory numbers below; linked-TMPDIR flows run not valid yet (my engine build was stale), rerunning, about 02:37
-2026-12-25 02:30 UTC
+FINISHED d280e7abe2: flows-pr with a linked TMPDIR red only for UF-VER-01/02 (no develop build here); pooled connections cost about 2 MB
+2026-12-25 02:36 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -253,3 +253,9 @@ UF-HST-02 api/steady, 60 repeats with the new port choice and the warm cache, 3 
 | at the end of the work | 70 MB / 32 | 70 MB / 38 |
 | 10-40 s later | 68-69 MB, settled | 70-71 MB, settled |
 The difference is 2 MB and 6 fds, under your 10 MB. fds are on .db files, so they count connections per file, not WAL. About 52,000 requests each were accepted and 13,000 refused (the same share on both; my load script's doing, not examined).
+
+## Linked TMPDIR (lead 02:14), pushed d280e7abe2
+- Fix: the scope has ExpandReported, which spells ${workdir} as a process or git reports it (symlinks resolved, exact string); file `contains` and command `stdout` expectations use it. Paths sent to the engine stay as given, so the linked spelling is still what the product receives. Unit test with a real link.
+- flows-pr, 4 shards, TMPDIR a symlink: every case passes except UF-VER-01/02 ("no develop build is configured" on this machine). UF-TRE-07 passes.
+- NOT run linked: app flows, shell variants (no desktop build here), kill-at-every-write, storm, soak, extkit. I found no other file or stdout expectation that names a workdir or repo path.
+- An earlier linked run of mine showed many 403 "Not inside this Space": it used a stale engine binary (my build had failed on an old published artifact). The valid run has none.
