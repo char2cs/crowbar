@@ -72,7 +72,7 @@ func (p port) Stat(path string) (
 		return cliport.Entry{}, fmt.Errorf("fs: stat %s: %w", path, host.Error(p.imports.Release, *witErr))
 	}
 	handover.Text(p.imports.Release, result.OK().Name)
-	return cliport.Entry{ModifiedMs: result.OK().ModifiedMs}, nil
+	return cliport.Entry{ModifiedMs: result.OK().ModifiedMs, Dir: result.OK().Dir}, nil
 }
 
 func (p port) Remove(path string) error {

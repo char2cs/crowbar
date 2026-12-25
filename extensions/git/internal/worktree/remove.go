@@ -35,8 +35,7 @@ func (s *Service) remove(
 		s.logger.Warn("worktree: not a worktree Crowbar created; leaving it in place: " + path)
 		return nil
 	}
-	if s.replacedByLink(path) {
-		s.logger.Warn("worktree: a link stands where the worktree was; leaving it and what it points at: " + path)
+	if !s.stillStands(repo, path) {
 		return nil
 	}
 	args := append([]string{"worktree", "remove"}, flags...)
@@ -53,14 +52,28 @@ func (s *Service) remove(
 	return err
 }
 
-func (s *Service) replacedByLink(path string) bool {
+func (s *Service) stillStands(
+	repo string,
+	path string,
+) bool {
 	linked, err := s.paths.Linked(path)
-	var denied problem.Error
-	unseen := errors.As(err, &denied) && denied.Kind == problem.KindRefused
-	if !unseen {
-		s.warn("could not look at "+path, err)
+	if err != nil {
+		s.leaveUnknown(repo, path, err)
+		return false
 	}
-	return linked
+	if linked {
+		s.logger.Warn("worktree: a link stands where the worktree was; leaving it and what it points at: " + path)
+	}
+	return !linked
+}
+
+func (s *Service) leaveUnknown(
+	repo string,
+	path string,
+	cause error,
+) {
+	s.warn("could not tell what stands at "+path+"; leaving it on disk", cause)
+	s.warn("prune dead worktree registrations", s.Prune(repo))
 }
 
 func (s *Service) reportLeftBehind(path string) {

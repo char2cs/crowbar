@@ -1,9 +1,6 @@
 package wire
 
 import (
-	"path/filepath"
-	"slices"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
@@ -39,15 +36,14 @@ func (f *Files) Linked(path string) (
 	linked bool,
 	err error,
 ) {
-	entries, err := f.files.ReadDir(filepath.Dir(path))
+	found, err := f.files.Stat(path)
 	if problem.IsMissing(err) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	name := filepath.Base(path)
-	return slices.ContainsFunc(entries, func(item entry.Entry) bool { return item.Name == name && !item.Dir }), nil
+	return !found.Dir, nil
 }
 
 func (f *Files) Exists(path string) (
