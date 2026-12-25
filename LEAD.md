@@ -55,3 +55,5 @@ Lead note (00:08 UTC): excellent again: the old signature is gone and the new on
 Lead note (00:15 UTC): the fix is joined: 70244d5ef264dab85f1312b70c99b92247a3d055 (Keeper.During: all writes of an attempt run at the operation's owner and only while that attempt is the current one; Retry asks "is it running?" behind the same gate). Now the same load on exactly this commit: 500 runs, first red at once with the trace; report the count after 150 in line 1. Tell me also in one line if your who-writes logging had caught the writer before.
 
 Lead note (00:18 UTC, repeats 00:15): the fix for your 1-in-314 red is joined. Same load, 500 runs, on 2c5b36fee9f86130dfabbfa0963de0191fd52cce (Go code as in 70244d5ef2). First priority, the final commit waits for it. Line 1 to WORKING at once, the count after 150 runs, first red at once with the trace.
+
+Lead note (00:20 UTC): the fix hash is 2c5b36fee9f86130dfabbfa0963de0191fd52cce. UF-GIT-03, same load, 500 runs on exactly this commit, now; the final commit waits for it. Count after 150 runs in line 1, a red at once with the trace. AF runs 300 beside you on its own machine.
