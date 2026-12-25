@@ -33,3 +33,6 @@ Lead note (00:39 UTC): the owner has set the memory question aside for now. Stop
 
 Lead note (00:43 UTC):
 COMMIT bf090de7ce12d910efe88312f88ed7761e82598b (the final commit). On a fresh checkout of exactly this commit: flows-pr two times in a row with nothing beside it, then the migration corpus with -race. (FC runs flows-pr once and the race and coverage round.) After that the 2 h endurance run for failures, errors and restarts only; memory numbers are written down, not investigated. Report each result with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+
+Lead note (01:07 UTC):
+COMMIT ac743bde3379b6c5483fdfac2ba65de740941516 (the final commit). On a fresh checkout of exactly this commit: flows-pr two times in a row with nothing beside it, then the migration corpus with -race. (FC runs flows-pr once and the race and coverage round.) After that the 2 h endurance run for failures, errors and restarts only; memory numbers are written down, not investigated. Report each result with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
