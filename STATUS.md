@@ -1,5 +1,5 @@
-FINISHED 60789ce01b1249af5bd1a3b6e42be14aab838e89 go-macos: both fixed; race NOT reproduced here before or after (after: 152 passes, 0 races, -race under load)
-2026-12-25T02:21:24Z
+WORKING final round on COMMIT b713cf4b64 (coverage running)
+2026-12-25T02:37:59Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
