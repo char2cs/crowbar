@@ -1,5 +1,5 @@
-WORKING 01:59 note: point 0 first (blank pane with f12689f00d). Last round, seen in the app: delete + unsaved + Cancel = sentence and 'Untitled chat'; kill -9 with a normal thread = no sentence
-2026-12-25 02:02 UTC
+WORKING POINT 0 ANSWER: with 85d9638327 the front Markdown pane keeps its unsaved text after Cancel (not blank). After a restart that pane shows the gone sentence instead of the text (draft kept on disk). Background tab, pop-out, copying: NOT checked yet
+2026-12-25 02:05 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -117,3 +117,6 @@ Pushed c6c8a7f8c (ext-join e3bd3721f0 merged first). Cause: the strip's scrollin
 - "Resyncing after engine restart" has no test of its own; the not-heard-in-full host stands for it.
 - In the app: unsaved README.md, Remove, Cancel on both questions (one at once, one when the 5 s undo ran out): chat half shows the sentence, tab "Untitled chat". kill -9 of the engine with a normal thread open: no sentence in frames at 0, 0.5, 1.5, 3.5 and 8.5 s; a new engine started.
 - NOT fixed, and against "the file's text stays": the unsaved Markdown pane goes BLANK after Cancel. Same with the notice switched off in a comparison build (which also shows "Loading..."). The text is safe in editor-drafts.json. Looks like the blank Markdown page WB works on (guess, not checked); document-pane-host.tsx not touched.
+
+02:06 note, point 0: panes and shell built from 85d9638327. Unsaved README.md, Remove, Cancel twice: "unsaved readme" visible beside "This thread is no longer here.", tab "Untitled chat". Restart with that home: both halves show the sentence; editor-drafts.json holds the text, but the person cannot read or copy it in the app (by the 01:07 note's choice of the sentence). Copy: no clipboard tool here, not verified. Background tab and pop-out: not checked.
+Last round, seen in the app: delete + unsaved + Cancel = sentence + "Untitled chat" (file half was blank before f12689f00d); kill -9 of the engine with a normal thread open: no sentence in frames at 0, 0.5, 1.5, 3.5, 8.5 s.
