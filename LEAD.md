@@ -105,3 +105,8 @@ Task as in note 4: Lead note 4 (02:29 UTC): your numbers on 45752c2e34 are read,
 
 Lead note (03:01 UTC): nothing to run yet, the final commit comes about 03:45 UTC (small desktop fixes are still coming in).
 New: stay in the foreground and look for lead notes until 08:00 UTC (not 04:00). If you cannot stay that long, say so at line 1 with the time you end.
+
+Lead note (03:07 UTC): the Go code of the final commit is finished, only desktop Rust still changes. Please do your final Go round NOW on claude/ext-join 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b; it counts for the final commit if api/ and extensions/ are identical.
+COMMIT 7f8ce9612880e2aad59610fc08d30ccbb46c1a8b (Go code final). On a fresh checkout of exactly this commit: flows-pr once first with nothing beside it, then the race tests with merged coverage (floor 92 %), then deadcode, golangci-lint, go vet. Report each result the moment it is there, with the hash; the first failure at once in line 1 with case and message. Change nothing without telling me first.
+New: stay in the foreground and look for lead notes until 08:00 UTC (not 04:00). If you cannot stay that long, say so at line 1 with the time you end.
+flows-pr also once with a linked TMPDIR: 0 red expected now (JC fixed UF-TRE-07).
