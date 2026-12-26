@@ -18,9 +18,14 @@ describe('turnTimestampLabel', () => {
     const at = '2026-08-30T14:59:00Z'
     expect(turnTimestampLabel(at)).toBe(expectedAbsolute(at))
   })
+})
 
+describe.each([
+  ['turnTimestampLabel', turnTimestampLabel],
+  ['turnTimeTitle', turnTimeTitle],
+])('%s on a bad timestamp', (_name, format) => {
   it('returns empty for a timestamp it cannot parse', () => {
-    expect(turnTimestampLabel('not a date')).toBe('')
+    expect(format('not a date')).toBe('')
   })
 })
 
@@ -29,23 +34,23 @@ describe('turnTimeTitle', () => {
     const title = turnTimeTitle('2026-08-30T13:00:00Z')
     expect(title).toMatch(/2026/)
   })
-
-  it('returns empty for a timestamp it cannot parse', () => {
-    expect(turnTimeTitle('not a date')).toBe('')
-  })
 })
+
+const LOCALE_METHODS = ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'] as const
+
+function formatRows(count: number) {
+  for (let i = 0; i < count; i++) {
+    const at = `2026-08-30T13:${String(i).padStart(2, '0')}:00Z`
+    turnTimeTitle(at)
+    turnTimestampLabel(at)
+  }
+}
 
 describe('turn time formatting cost', () => {
   it('formats rows without resolving the locale on each call', () => {
-    const spies = (['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'] as const).map(
-      (method) => vi.spyOn(Date.prototype, method),
-    )
+    const spies = LOCALE_METHODS.map((method) => vi.spyOn(Date.prototype, method))
     try {
-      for (let i = 0; i < 20; i++) {
-        const at = `2026-08-30T13:${String(i).padStart(2, '0')}:00Z`
-        turnTimeTitle(at)
-        turnTimestampLabel(at)
-      }
+      formatRows(20)
       for (const spy of spies) expect(spy).not.toHaveBeenCalled()
     } finally {
       for (const spy of spies) spy.mockRestore()

@@ -4,7 +4,7 @@ description = "Logging and crash reports of the Crowbar shell: a rotated log fil
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

@@ -7,7 +7,6 @@ use objc2_app_kit::NSMenuItem;
 use objc2_foundation::NSObject;
 
 define_class!(
-    // PLATFORM: macos reports a menu choice only by sending an action to a target object.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
     #[ivars = Cell<Option<isize>>]

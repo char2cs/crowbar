@@ -1,6 +1,4 @@
-mod stage_action;
-mod stage_action_kind;
-mod stage_action_size;
+pub(crate) mod action;
 mod stage_header;
 mod stage_pose;
 mod stage_shadow;
@@ -13,7 +11,7 @@ use gpui::{
     RenderOnce, ScrollHandle, SharedString, Styled as _, Window, div, px,
 };
 
-pub use stage_action::StageAction;
+pub use action::stage_action::StageAction;
 pub use stage_pose::StagePose;
 
 use crate::display::scroll_area::ScrollArea;
@@ -190,7 +188,7 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, VisualTestContext, div, point, px, size};
 
     use super::*;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     type Fit = (f32, (f32, f32));
     type Hold = fn(StageAction) -> StageAction;

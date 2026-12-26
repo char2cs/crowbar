@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use settings::{Confirm, Line, Record, RecordAction};
 
-use crate::store::pairing::local_dates::day;
+use crate::store::pair::pairing::local_dates::day;
 
 pub(crate) const REVOKE_DEVICE: &str = "revoke";
 const ICON: &str = "device-mobile";

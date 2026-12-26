@@ -6,7 +6,7 @@ use ui::{Button, ButtonSize, ButtonVariant};
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::icon_named;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 
 pub(crate) fn button_control(
     frame: &Frame<'_>,

@@ -1,10 +1,5 @@
 name: Refresh bun.lock
 
-# Manual repair for the one case the `bun` ecosystem does not cover: a
-# Dependabot SECURITY update for /web. Those still come from the npm updater,
-# which rewrites app/panes/package.json without touching bun.lock, so CI dies at
-# `bun install --frozen-lockfile`. Run this against such a PR to regenerate and
-# commit the lockfile.
 on:
   workflow_dispatch:
     inputs:
@@ -30,9 +25,6 @@ jobs:
           set -euo pipefail
           data=$(gh pr view "${{ inputs.pr }}" --repo "$REPO" \
             --json headRefName,headRepositoryOwner,author)
-          # Pushing to a fork's branch is not possible with GITHUB_TOKEN, and
-          # Dependabot branches always live in this repo — so anything else is
-          # a misuse of this workflow, not a case to handle.
           owner=$(echo "$data" | jq -r '.headRepositoryOwner.login')
           if [ "$owner" != "${REPO%%/*}" ]; then
             echo "❌ PR head is on a fork ($owner) — refusing to push"

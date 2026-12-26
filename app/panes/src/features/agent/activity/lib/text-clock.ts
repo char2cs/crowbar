@@ -1,45 +1,62 @@
 import { useCallback } from 'react'
 
+const SECONDS_PER_MINUTE = 60
+const SECONDS_PER_HOUR = 3600
+const MS_PER_SECOND = 1000
+
+type FormatClock = (seconds: number) => string
+
+interface Clock {
+  since: number
+  format: FormatClock
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
 export function formatClock(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds))
-  if (safe < 60) return `${safe}s`
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (safe < 3600) return `${Math.floor(safe / 60)}m ${pad(safe % 60)}s`
-  return `${Math.floor(safe / 3600)}h ${pad(Math.floor((safe % 3600) / 60))}m`
+  if (safe < SECONDS_PER_MINUTE) return `${safe}s`
+  const minutes = Math.floor(safe / SECONDS_PER_MINUTE)
+  if (safe < SECONDS_PER_HOUR) return `${minutes}m ${pad(safe % SECONDS_PER_MINUTE)}s`
+  const hours = Math.floor(safe / SECONDS_PER_HOUR)
+  return `${hours}h ${pad(Math.floor((safe % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE))}m`
 }
 
-const clocks = new Map<HTMLElement, { since: number; format: (seconds: number) => string }>()
-let timer: number | null = null
-
-function write(el: HTMLElement, clock: { since: number; format: (seconds: number) => string }) {
-  el.textContent = clock.format(Math.max(0, Math.round((Date.now() - clock.since) / 1000)))
+function write(el: HTMLElement, clock: Clock) {
+  const elapsed = Math.max(0, Math.round((Date.now() - clock.since) / MS_PER_SECOND))
+  el.textContent = clock.format(elapsed)
 }
 
-const tick = () => clocks.forEach((clock, el) => write(el, clock))
+class ClockRegistry {
+  private readonly clocks = new Map<HTMLElement, Clock>()
+  private timer: number | null = null
 
-function startClock(
-  el: HTMLElement,
-  since: number,
-  format: (seconds: number) => string = formatClock,
-): () => void {
-  const clock = { since, format }
-  clocks.set(el, clock)
-  write(el, clock)
-  timer ??= window.setInterval(tick, 1000)
-  return () => {
-    clocks.delete(el)
-    if (clocks.size > 0 || timer === null) return
-    window.clearInterval(timer)
-    timer = null
+  start(el: HTMLElement, since: number, format: FormatClock): () => void {
+    const clock = { since, format }
+    this.clocks.set(el, clock)
+    write(el, clock)
+    this.timer ??= window.setInterval(this.tick, MS_PER_SECOND)
+    return () => this.stop(el)
+  }
+
+  private readonly tick = () => this.clocks.forEach((clock, el) => write(el, clock))
+
+  private stop(el: HTMLElement) {
+    this.clocks.delete(el)
+    if (this.clocks.size > 0 || this.timer === null) return
+    window.clearInterval(this.timer)
+    this.timer = null
   }
 }
 
-export function useTextClock(since: string | undefined, format?: (seconds: number) => string) {
+const registry = new ClockRegistry()
+
+export function useTextClock(since: string | undefined, format: FormatClock = formatClock) {
   return useCallback(
     (el: HTMLElement | null) => {
       const at = since ? Date.parse(since) : Number.NaN
       if (!el || Number.isNaN(at)) return undefined
-      return startClock(el, at, format)
+      return registry.start(el, at, format)
     },
     [since, format],
   )

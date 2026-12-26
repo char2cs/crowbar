@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# One-time desktop setup inside the container: a single workspace and no XFCE grabs of the
-# chords the app uses (Ctrl+Alt+Arrow is pane navigation), so scripted keys reach the app.
 set -euo pipefail
 c=${PARITY_CONTAINER:?set PARITY_CONTAINER}
 docker exec -e DISPLAY=${PARITY_DISPLAY:-:1} "$c" bash -c '

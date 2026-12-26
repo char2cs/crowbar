@@ -2,24 +2,12 @@ package readonce
 
 import (
 	"context"
-	"sync"
 )
 
-type sessionKey struct{}
-
-type session struct {
-	mu    sync.Mutex
-	ended bool
-	vals  map[string]*answer
-}
-
-type answer struct {
-	once sync.Once
-	v    any
-	err  error
-}
-
-func Begin(ctx context.Context) (context.Context, func()) {
+func Begin(ctx context.Context) (
+	context.Context,
+	func(),
+) {
 	s := &session{vals: map[string]*answer{}}
 	return context.WithValue(ctx, sessionKey{}, s), func() {
 		s.mu.Lock()
@@ -28,7 +16,14 @@ func Begin(ctx context.Context) (context.Context, func()) {
 	}
 }
 
-func Do[T any](ctx context.Context, key string, read func() (T, error)) (T, error) {
+func Do[T any](
+	ctx context.Context,
+	key string,
+	read func() (T, error),
+) (
+	T,
+	error,
+) {
 	s, _ := ctx.Value(sessionKey{}).(*session)
 	if s == nil {
 		return read()

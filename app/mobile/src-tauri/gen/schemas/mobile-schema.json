@@ -2385,10 +2385,10 @@
           "markdownDescription": "Denies the unminimize command without any pre-configured scope."
         },
         {
-          "description": "Lets the webview describe the native chrome, chat list, settings, host picker, model picker, plus menu, attach sheet, jump-to-latest button and dialogs and listen for its intents.\n#### This default permission set includes:\n\n- `allow-set-chrome`\n- `allow-set-sidebar`\n- `allow-set-agents-settings`\n- `allow-set-hosts-settings`\n- `allow-set-host-picker`\n- `allow-set-files`\n- `allow-set-tabs`\n- `allow-set-model-picker`\n- `allow-set-plus-menu`\n- `allow-set-attach-sheet`\n- `allow-set-jump-to-latest`\n- `allow-confirm`\n- `allow-prompt`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Lets the webview describe the native chrome, chat list, settings, host picker, model picker, plus menu, attach sheet, jump-to-latest button and dialogs and listen for its intents.\n#### This default permission set includes:\n\n- `allow-set-chrome`\n- `allow-set-sidebar`\n- `allow-set-agents-settings`\n- `allow-set-hosts-settings`\n- `allow-set-extensions-settings`\n- `allow-set-host-picker`\n- `allow-set-files`\n- `allow-set-tabs`\n- `allow-set-model-picker`\n- `allow-set-plus-menu`\n- `allow-set-attach-sheet`\n- `allow-set-jump-to-latest`\n- `allow-confirm`\n- `allow-prompt`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "crowbar-chrome:default",
-          "markdownDescription": "Lets the webview describe the native chrome, chat list, settings, host picker, model picker, plus menu, attach sheet, jump-to-latest button and dialogs and listen for its intents.\n#### This default permission set includes:\n\n- `allow-set-chrome`\n- `allow-set-sidebar`\n- `allow-set-agents-settings`\n- `allow-set-hosts-settings`\n- `allow-set-host-picker`\n- `allow-set-files`\n- `allow-set-tabs`\n- `allow-set-model-picker`\n- `allow-set-plus-menu`\n- `allow-set-attach-sheet`\n- `allow-set-jump-to-latest`\n- `allow-confirm`\n- `allow-prompt`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Lets the webview describe the native chrome, chat list, settings, host picker, model picker, plus menu, attach sheet, jump-to-latest button and dialogs and listen for its intents.\n#### This default permission set includes:\n\n- `allow-set-chrome`\n- `allow-set-sidebar`\n- `allow-set-agents-settings`\n- `allow-set-hosts-settings`\n- `allow-set-extensions-settings`\n- `allow-set-host-picker`\n- `allow-set-files`\n- `allow-set-tabs`\n- `allow-set-model-picker`\n- `allow-set-plus-menu`\n- `allow-set-attach-sheet`\n- `allow-set-jump-to-latest`\n- `allow-confirm`\n- `allow-prompt`\n- `allow-register-listener`\n- `allow-remove-listener`"
         },
         {
           "description": "Enables the confirm command without any pre-configured scope.",
@@ -2431,6 +2431,12 @@
           "type": "string",
           "const": "crowbar-chrome:allow-set-chrome",
           "markdownDescription": "Enables the set_chrome command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_extensions_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "crowbar-chrome:allow-set-extensions-settings",
+          "markdownDescription": "Enables the set_extensions_settings command without any pre-configured scope."
         },
         {
           "description": "Enables the set_files command without any pre-configured scope.",
@@ -2521,6 +2527,12 @@
           "type": "string",
           "const": "crowbar-chrome:deny-set-chrome",
           "markdownDescription": "Denies the set_chrome command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_extensions_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "crowbar-chrome:deny-set-extensions-settings",
+          "markdownDescription": "Denies the set_extensions_settings command without any pre-configured scope."
         },
         {
           "description": "Denies the set_files command without any pre-configured scope.",

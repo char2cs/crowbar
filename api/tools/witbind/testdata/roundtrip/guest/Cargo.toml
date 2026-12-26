@@ -1,0 +1,17 @@
+[package]
+name = "roundtrip-guest"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "=0.53.1"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+
+[workspace]

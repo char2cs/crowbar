@@ -1,5 +1,3 @@
-// Usage: bun bridge-eval.mjs <port> '<script body that ends with return ...>'
-// Talks the tauri-plugin-mcp-bridge protocol (execute_js). Scripts must be synchronous.
 const [, , port, script] = process.argv
 const ws = new WebSocket(`ws://127.0.0.1:${port}`)
 ws.onopen = () => ws.send(JSON.stringify({ id: '1', command: 'execute_js', args: { script } }))

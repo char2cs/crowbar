@@ -2,33 +2,33 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
 
 const { activeEffectsSpy, providersSpy } = vi.hoisted(() => ({
-  activeEffectsSpy: vi.fn((_wsId: string, _active: boolean) => {}),
+  activeEffectsSpy: vi.fn((_options: { wsId: string; active: boolean }) => {}),
   providersSpy: vi.fn((_wsId: string) => {}),
 }))
 
 vi.mock('@/features/workspace/stores/hooks/use-workspace-effects', () => ({
-  useWorkspaceEffects: (wsId: string, active: boolean) => activeEffectsSpy(wsId, active),
+  useWorkspaceEffects: activeEffectsSpy,
 }))
 
-vi.mock('@/features/agent/hooks/use-chat-providers', () => ({
+vi.mock('@/features/agent/hooks/chat/use-chat-providers', () => ({
   useChatProviders: (wsId: string) => providersSpy(wsId),
 }))
 
 import { WorkspaceView } from '@/features/workspace/components/workspace-view'
-import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
+import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const store = getOrCreateWorkspaceStore('ws-a')
 
-async function renderView(active: boolean) {
+function viewOf(active = true) {
+  return <WorkspaceView wsId="ws-a" store={store} active={active} />
+}
+
+async function renderView(active = true) {
   let result!: ReturnType<typeof render>
   await act(async () => {
-    result = render(<WorkspaceView wsId="ws-a" store={store} active={active} />)
+    result = render(viewOf(active))
   })
-  const setActive = async (next: boolean) => {
-    await act(async () => {
-      result.rerender(<WorkspaceView wsId="ws-a" store={store} active={next} />)
-    })
-  }
+  const setActive = (next = true) => act(async () => result.rerender(viewOf(next)))
   return { setActive }
 }
 
@@ -44,13 +44,13 @@ afterEach(() => {
 describe('WorkspaceView keep-alive lifecycle', () => {
   it('keeps the data feeds mounted while hidden and tells them whether the workspace is active', async () => {
     const { setActive } = await renderView(true)
-    expect(activeEffectsSpy).toHaveBeenLastCalledWith('ws-a', true)
+    expect(activeEffectsSpy).toHaveBeenLastCalledWith({ wsId: 'ws-a', active: true })
 
     await setActive(false)
-    expect(activeEffectsSpy).toHaveBeenLastCalledWith('ws-a', false)
+    expect(activeEffectsSpy).toHaveBeenLastCalledWith({ wsId: 'ws-a', active: false })
 
     await setActive(true)
-    expect(activeEffectsSpy).toHaveBeenLastCalledWith('ws-a', true)
+    expect(activeEffectsSpy).toHaveBeenLastCalledWith({ wsId: 'ws-a', active: true })
   })
 
   it('loads the chat providers for as long as the workspace is MOUNTED, active or not', async () => {

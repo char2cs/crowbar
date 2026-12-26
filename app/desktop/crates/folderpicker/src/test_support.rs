@@ -9,8 +9,8 @@ use store::{BrowseEntry, EntryKind, FolderListing};
 
 use crate::folder_source::Reader;
 use crate::folder_source::Requests;
-use crate::picker_event::PickerEvent;
 use crate::view::View;
+use crate::view::picker_event::PickerEvent;
 
 #[derive(Default)]
 pub(crate) struct Fake {

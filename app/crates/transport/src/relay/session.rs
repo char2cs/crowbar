@@ -13,11 +13,11 @@ use tokio_tungstenite::{WebSocketStream, accept_hdr_async_with_config};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::Error;
-use crate::hosts::Target;
-use crate::journal_sink::emit;
+use crate::host::hosts::Target;
+use crate::proxy::journal_sink::emit;
 use crate::relay::session::admission::Admission;
 use crate::relay::session::bridge::bridge;
-use crate::relay::session::bridge::close_message::close_message;
+use crate::relay::session::bridge::close::close_message::close_message;
 use crate::relay::session::bridge::limits::Limits;
 use crate::relay::session::gate::Gate;
 use crate::relay::session::session_event::SessionEvent;
@@ -142,7 +142,7 @@ mod tests {
     use tokio::sync::Semaphore;
 
     use super::*;
-    use crate::hosts::HostRegistry;
+    use crate::host::hosts::HostRegistry;
     use crate::relay::connections::Book;
     use crate::relay::grants::ExactOrigins;
     use crate::relay::grants::TokenBook;

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
-import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
+import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 
 const live = (id: string): DisplayRow => ({ id, members: [id], open: true })
 const done = (id: string): DisplayRow => ({ id, members: [id] })

@@ -1,13 +1,9 @@
-import type { CSSProperties } from 'react'
+import type { WorkspaceSlotStyling } from '@/features/workspace/types/workspace-slot-styling'
 
-export interface WorkspaceSlotStyling {
-  style: CSSProperties
-  inert: boolean
+export function activeSlotStyling(): WorkspaceSlotStyling {
+  return { style: { display: 'contents' }, inert: false }
 }
 
-export function workspaceSlotStyling(isActive: boolean): WorkspaceSlotStyling {
-  return {
-    style: { display: isActive ? 'contents' : 'none' },
-    inert: !isActive,
-  }
+export function inactiveSlotStyling(): WorkspaceSlotStyling {
+  return { style: { display: 'none' }, inert: true }
 }

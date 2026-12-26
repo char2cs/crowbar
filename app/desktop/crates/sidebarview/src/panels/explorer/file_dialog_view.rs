@@ -6,7 +6,7 @@ use ui::{
 };
 
 use crate::sidebar::Sidebar;
-use crate::sidebar::{SPACE_MD, SPACE_SM, TEXT_LARGE};
+use crate::sidebar::{SCALED_LARGE, SPACE_MD, SPACE_SM};
 
 const LABEL_WIDTH: f32 = 72.0;
 
@@ -41,7 +41,7 @@ fn properties_body(
         .flex()
         .flex_col()
         .gap(SPACE_SM)
-        .text_size(TEXT_LARGE)
+        .text_size(SCALED_LARGE)
         .child(property("File", &properties.file_name, palette))
         .child(property("Path", &properties.path, palette))
         .child(property("Type", &properties.kind, palette))

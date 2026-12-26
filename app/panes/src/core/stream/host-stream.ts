@@ -1,28 +1,21 @@
 import { reportBackground } from '@/lib/errors/report'
 import { wsManager } from '@/core/stream/ws-manager'
-import { qualify } from '@/lib/host-path'
-import { decodeFrame, FrameError, type Frame } from '@/core/stream/frames'
-import type { Problem } from '@/lib/errors/problem'
+import { qualify } from '@/lib/host/host-path'
+import { decodeFrame, unknownPart } from '@/core/frames'
+import { type Frame } from '@/core/frame'
+import { FrameError } from '@/core/frame-error'
+import type { Problem } from '@/lib/errors/problem/problem'
+import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
+import type { ScopeWatch } from '@/core/stream/scope/scope-watch'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-
-export interface ScopeKindHandler {
-  since?(hostId: string, key: string): number
-  bytes?(hostId: string, key: string): number
-  subscribed?(hostId: string, scope: string): void
-  frame(hostId: string, f: Frame): void
-  epoch?(hostId: string, epoch: string): void
-  forget?(hostId: string): void
-}
-
-export interface ScopeWatch {
-  synced?(): void
-  refused?(problem: Problem | undefined): void
-  failed?(times: number): void
-}
 
 type SignalFrame = Extract<Frame, { t: 'signal' }>
 
-const PROJECTS = 'projects'
+const SPACES = 'spaces'
+const OPERATIONS = 'operations'
+const HOST_SCOPES = [SPACES, OPERATIONS]
+const SUB = 'sub'
+const UNSUB = 'unsub'
 
 function kindOf(scope: string): string {
   const colon = scope.indexOf(':')
@@ -57,9 +50,9 @@ export class HostStream {
 
   constructor(
     readonly hostId: string,
-    private readonly handlers: ReadonlyMap<string, ScopeKindHandler>,
+    private readonly handlers: () => Readonly<Record<string, ScopeKindHandler>>,
   ) {
-    this.endpoint = qualify(hostId, '/v0/stream')
+    this.endpoint = qualify(hostId, '/v1/stream')
   }
 
   start(): void {
@@ -70,9 +63,9 @@ export class HostStream {
       for (const scope of [...this.awaiting]) this.snapshotFailed(scope)
     })
     const stop = wsManager.subscribe(this.endpoint, (raw) => this.onMessage(raw))
-    const letGoOfProjects = this.hold(PROJECTS)
+    const letGo = HOST_SCOPES.map((scope) => this.hold(scope))
     this.stopSocket = () => {
-      letGoOfProjects()
+      for (const release of letGo) release()
       this.ready = false
       stopDrops()
       stop()
@@ -89,7 +82,7 @@ export class HostStream {
   }
 
   private handler(scope: string): ScopeKindHandler | undefined {
-    return this.handlers.get(kindOf(scope))
+    return this.handlers()[kindOf(scope)]
   }
 
   private send(req: { op: string; scope: string; since?: number; bytes?: number }): void {
@@ -103,7 +96,7 @@ export class HostStream {
     h?.subscribed?.(this.hostId, scope)
     const since = h?.since?.(this.hostId, keyOf(scope))
     const bytes = h?.bytes?.(this.hostId, keyOf(scope))
-    this.send({ op: 'sub', scope, ...(since && { since }), ...(bytes && { bytes }) })
+    this.send({ op: SUB, scope, ...(since && { since }), ...(bytes && { bytes }) })
   }
 
   hold(scope: string): () => void {
@@ -114,23 +107,27 @@ export class HostStream {
     return () => {
       if (released) return
       released = true
-      const left = (this.holds.get(scope) ?? 0) - 1
-      if (left > 0) {
-        this.holds.set(scope, left)
-        return
-      }
-      if (!this.holds.delete(scope)) return
-      this.current.delete(scope)
-      this.awaiting.delete(scope)
-      this.failures.delete(scope)
-      if (this.ready) this.send({ op: 'unsub', scope })
+      this.release(scope)
     }
+  }
+
+  private release(scope: string): void {
+    const left = (this.holds.get(scope) ?? 0) - 1
+    if (left > 0) {
+      this.holds.set(scope, left)
+      return
+    }
+    if (!this.holds.delete(scope)) return
+    this.current.delete(scope)
+    this.awaiting.delete(scope)
+    this.failures.delete(scope)
+    if (this.ready) this.send({ op: UNSUB, scope })
   }
 
   resubscribe(scope: string): void {
     if (!this.holds.has(scope) || !this.ready) return
     this.current.delete(scope)
-    this.send({ op: 'unsub', scope })
+    this.send({ op: UNSUB, scope })
     this.sub(scope)
   }
 
@@ -144,9 +141,9 @@ export class HostStream {
     return stop
   }
 
-  onSignal(scope: string, kind: string, cb: (data: unknown) => void): () => void {
+  onSignal(scope: string, kind: string, cb: (data: unknown, id?: string) => void): () => void {
     return listen(this.signals, scope, (f: SignalFrame) => {
-      if (f.kind === kind) cb(f.data)
+      if (f.kind === kind) cb(f.data, f.id)
     })
   }
 
@@ -161,7 +158,7 @@ export class HostStream {
     const told = [...(this.watches.get(scope) ?? [])].filter((w) => w.refused)
     if (told.length === 0) reportBackground(why, { action: `Stream ${scope}` })
     this.current.delete(scope)
-    if (this.holds.delete(scope) && this.ready) this.send({ op: 'unsub', scope })
+    if (this.holds.delete(scope) && this.ready) this.send({ op: UNSUB, scope })
     for (const w of told) w.refused?.(problem)
   }
 
@@ -169,9 +166,22 @@ export class HostStream {
     this.ready = true
     if (next !== this.epoch) {
       this.epoch = next
-      for (const h of this.handlers.values()) h.epoch?.(this.hostId, next)
+      for (const h of Object.values(this.handlers())) h.epoch?.(this.hostId, next)
     }
     for (const scope of this.holds.keys()) this.sub(scope)
+  }
+
+  private onSynced(scope: string): void {
+    this.current.add(scope)
+    this.awaiting.delete(scope)
+    this.failures.delete(scope)
+    for (const w of [...(this.watches.get(scope) ?? [])]) w.synced?.()
+  }
+
+  private onClosed(f: Extract<Frame, { t: 'closed' }>): void {
+    if (f.reason === 'resync') return this.sub(f.scope)
+    const why = new UserFacingError(f.problem?.message ?? `${f.scope} was ${f.reason}`)
+    this.dropScope(f.scope, why, f.problem)
   }
 
   private onFrame(f: Frame): void {
@@ -180,20 +190,16 @@ export class HostStream {
       return reportBackground(new UserFacingError(f.problem.message), { action: 'Stream' })
     }
     if (!this.holds.has(f.scope)) return
+    this.reportUnknown(f.scope, unknownPart(f))
     this.handler(f.scope)?.frame(this.hostId, f)
     if (f.t === 'signal') for (const cb of [...(this.signals.get(f.scope) ?? [])]) cb(f)
-    if (f.t === 'synced') {
-      this.current.add(f.scope)
-      this.awaiting.delete(f.scope)
-      this.failures.delete(f.scope)
-      for (const w of [...(this.watches.get(f.scope) ?? [])]) w.synced?.()
-    }
-    if (f.t !== 'closed') return
-    if (f.reason === 'resync') this.sub(f.scope)
-    else {
-      const why = new UserFacingError(f.problem?.message ?? `${f.scope} was ${f.reason}`)
-      this.dropScope(f.scope, why, f.problem)
-    }
+    if (f.t === 'synced') this.onSynced(f.scope)
+    if (f.t === 'closed') this.onClosed(f)
+  }
+
+  private reportUnknown(scope: string, what: string | undefined): void {
+    if (!what) return
+    reportBackground(new UserFacingError(`stream: unknown ${what}`), { action: `Stream ${scope}` })
   }
 
   private askAgain(scope: string, err: unknown): void {
@@ -202,17 +208,21 @@ export class HostStream {
     if ((this.failures.get(scope) ?? 0) < 2) this.resubscribe(scope)
   }
 
+  private onBadFrame(err: unknown): void {
+    const scope = err instanceof FrameError ? err.scope : undefined
+    if (!scope) return reportBackground(err, { action: 'Stream' })
+    if (!this.holds.has(scope)) return
+    if (HOST_SCOPES.includes(scope)) return this.askAgain(scope, err)
+    this.dropScope(scope, err)
+  }
+
   private onMessage(raw: unknown): void {
     if ((raw as { reconnected?: unknown } | null)?.reconnected === true) return
     let f: Frame
     try {
       f = decodeFrame(raw)
     } catch (err) {
-      const scope = err instanceof FrameError ? err.scope : undefined
-      if (scope === PROJECTS && this.holds.has(scope)) this.askAgain(scope, err)
-      else if (scope && this.holds.has(scope)) this.dropScope(scope, err)
-      else if (!scope) reportBackground(err, { action: 'Stream' })
-      return
+      return this.onBadFrame(err)
     }
     this.onFrame(f)
   }

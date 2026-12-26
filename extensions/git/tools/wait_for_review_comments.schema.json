@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "How long to wait for a comment. Defaults to 50; values outside 1-100 are clamped."
+    }
+  },
+  "additionalProperties": false
+}

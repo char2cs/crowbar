@@ -16,7 +16,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func openAndWrite(t *testing.T, path string) error {
+func openAndWrite(
+	t *testing.T,
+	path string,
+) error {
 	t.Helper()
 	db, err := sqlite.OpenDB(path)
 	if err != nil {

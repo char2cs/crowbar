@@ -1,0 +1,66 @@
+package log_test
+
+import (
+	"reflect"
+	"testing"
+
+	"go.bytecodealliance.org/cm"
+
+	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
+	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
+)
+
+func levelOf(level witlog.Level) fakelog.Level {
+	switch level {
+	case witlog.LevelDebug:
+		return fakelog.LevelDebug
+	case witlog.LevelWarn:
+		return fakelog.LevelWarn
+	case witlog.LevelError:
+		return fakelog.LevelError
+	case witlog.LevelInfo:
+		return fakelog.LevelInfo
+	}
+	return fakelog.LevelInfo
+}
+
+func tableOf(sink *fakelog.Log) log.Imports {
+	return log.Imports{
+		Write: func(
+			level witlog.Level,
+			msg string,
+		) {
+			sink.Write(levelOf(level), msg)
+		},
+		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
+			var mapped []fakelog.StatusLine
+			for _, line := range lines.Slice() {
+				mapped = append(mapped, fakelog.StatusLine{Tone: line.F0.String(), Text: line.F1})
+			}
+			sink.Status(mapped)
+		},
+	}
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func TestWriterWritesAtTheMatchingLevel(t *testing.T) {
+	sink := fakelog.NewLog()
+	writer := log.NewWriter(tableOf(sink))
+	writer.Debug("fetched")
+	writer.Warn("slow")
+	requireEqual(t, sink.Entries(), []fakelog.Entry{
+		{Level: fakelog.LevelDebug, Message: "fetched"},
+		{Level: fakelog.LevelWarn, Message: "slow"},
+	})
+}

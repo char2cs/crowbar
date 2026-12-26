@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use protocol::PaneId;
 use serde::Deserialize;
 
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::split::split_node::SplitNode;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

@@ -26,7 +26,7 @@ mod tests {
     use gpui::{TestAppContext, black, px, size};
 
     use super::*;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     #[gpui::test]
     fn the_spinner_covers_the_whole_of_its_action(cx: &mut TestAppContext) {

@@ -1,0 +1,13 @@
+name: Extension toolchain
+description: Generate the Go sources, then install Bun and the WIT tools that build the git extension
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+    - uses: ./.github/actions/go-sources
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-binstall
+    - name: Install wit-bindgen and wkg
+      shell: bash
+      run: cargo binstall --no-confirm --locked wkg@0.16.3 wit-bindgen-cli@0.53.1

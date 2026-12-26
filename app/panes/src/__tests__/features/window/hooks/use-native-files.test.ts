@@ -1,28 +1,30 @@
 import { act, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeFiles } from '@/lib/native-chrome'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
-import type { GitStatus } from '@/features/git/types/git-types'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
-import * as documents from '@/features/editor/documents/open-document'
-import * as editorSurface from '@/features/panes/lib/editor-surface-loader'
-import { workspaceRef } from '@/lib/api/documents'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/registry/workspace-store-registry'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
+import * as documents from '@/features/editor/documents/open/open-document'
+import * as editorSurface from '@/features/panes/lib/buffer/editor-surface-loader'
+import { workspaceRef } from '@/lib/api/document/documents'
 import {
   projectDTO,
   resetEntities,
   seedHomeTree,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import type { SpaceDecorations } from '@/core/entities/extension/space-decorations'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeFiles[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeFiles: (files: NativeFiles) => chrome.pushed.push(files),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)
@@ -70,25 +72,19 @@ beforeEach(() => {
     },
     { name: 'README.md', path: 'README.md', isDir: false },
   ])
-  store.setState({
-    workspaceGitStatus: {
-      files: [{ path: 'src/pricing.ts', status: 'modified', staged: false }],
-    } as unknown as GitStatus,
-  })
 })
 
 describe('useNativeFiles', () => {
-  it('pushes the workspace’s tree with its git marks, and an empty one when it goes', () => {
+  it('pushes an undecorated workspace’s tree without status marks, and an empty one when it goes', () => {
     const { unmount } = mount()
     expect(last().header).toMatchObject({
-      isThread: true,
       lead: { kind: 'project', project: { name: 'Rabbyte Local' } },
       route: { kind: 'project', name: 'Rabbyte Local' },
     })
     const [src, readme] = last().files
-    expect(readme).toMatchObject({ name: 'README.md', isDir: false, git: null })
-    expect(src.children?.[0]).toMatchObject({ name: 'pricing.ts', git: { statusLetter: 'M' } })
-    expect(src.git).toMatchObject({ statusLetter: 'M' })
+    expect(readme).toMatchObject({ name: 'README.md', path: 'README.md', isDir: false })
+    expect(src.children?.[0]).toMatchObject({ name: 'pricing.ts', path: 'src/pricing.ts' })
+    expect(src).not.toHaveProperty('git')
     unmount()
     expect(last().files).toEqual([])
     expect(last().header).toBeNull()
@@ -99,6 +95,16 @@ describe('useNativeFiles', () => {
     send({ type: 'toggleDir', path: 'src' })
     expect(last().expanded).toEqual(['src'])
   })
+
+  it.each([{ type: 'openSettings' }, { type: 'closeFiles' }, { type: 'tap', id: 'x' }] as const)(
+    'ignores the $type intent',
+    (intent) => {
+      mount()
+      send(intent)
+      expect(open).not.toHaveBeenCalled()
+      expect(last().expanded).toEqual([])
+    },
+  )
 
   it('opens a picked file as a preview and slides the drawer away once its tab can draw', async () => {
     mount()
@@ -112,5 +118,37 @@ describe('useNativeFiles', () => {
     expect(useMobileScreenStore.getState().filesOpen).toBe(true)
     await act(async () => surface.settle!())
     expect(useMobileScreenStore.getState().filesOpen).toBe(false)
+  })
+})
+
+const decorate = (decorations: SpaceDecorations) =>
+  act(() => extensionStore.getState().keepDecorations('local', 'p1', decorations))
+const marked = {
+  owner: 'git',
+  surface: 'row.badges',
+  kind: 'badge' as const,
+  data: { text: 'M', tone: 'warning' },
+}
+const branched = {
+  owner: 'git',
+  surface: 'row.subtitle',
+  kind: 'subtitle' as const,
+  data: { segments: [{ text: 'feat/x', tone: 'muted', mono: true }] },
+}
+
+describe('useNativeFiles git status', () => {
+  beforeEach(() => extensionStore.setState(extensionStore.getInitialState(), true))
+
+  it('carries a file’s badge on its entry and the thread’s branch on the header', () => {
+    mount()
+    decorate({
+      file: { '/repos/checkout/src/pricing.ts': [marked] },
+      thread: { [CHAT]: [branched] },
+    })
+    expect(last().files[0].children?.[0].git).toEqual({ letter: 'M', tone: 'warning' })
+    expect(last().header?.branch).toEqual({ name: 'feat/x' })
+    decorate({})
+    expect(last().files[0].children?.[0]).not.toHaveProperty('git')
+    expect(last().header).not.toHaveProperty('branch')
   })
 })

@@ -1,9 +1,9 @@
 use crate::ide::pane_group::PaneGroup;
 use crate::ide::presentation::Presentation;
 use crate::ide::presentation::sidebar_side::SidebarSide;
-use crate::ide::swipe::track::ide_stop::{COVER_BELOW, IdeStop};
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
+use crate::ide::swipe::track::stop::ide_stop::{COVER_BELOW, IdeStop};
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
 
 impl PaneGroup {
     #[must_use]

@@ -1,4 +1,4 @@
-use layout::{Branch, Command, Edge, EditorView, SpaceId};
+use layout::{Command, Edge, EditorView, Half, SpaceId};
 use proptest::prelude::*;
 use protocol::PaneState;
 use serde_json::json;
@@ -35,8 +35,8 @@ pub(crate) enum Step {
     MoveToTab(u8, u8, Option<(u8, Edge)>),
     Detach(u8, u8),
     Swap(u8, u8),
-    Resize(Vec<Branch>, f32),
-    Reset(Vec<Branch>),
+    Resize(Vec<Half>, f32),
+    Reset(Vec<Half>),
     SetState(u8, u8),
     ShowIdeMenu(u8),
     PlaceIde(u8, Edge, EditorView),
@@ -58,8 +58,8 @@ fn stored_view() -> impl Strategy<Value = EditorView> {
     prop_oneof![Just(EditorView::Closed), Just(EditorView::Open)]
 }
 
-fn branch() -> impl Strategy<Value = Branch> {
-    prop_oneof![Just(Branch::First), Just(Branch::Second)]
+fn half() -> impl Strategy<Value = Half> {
+    prop_oneof![Just(Half::First), Just(Half::Second)]
 }
 
 fn kind() -> impl Strategy<Value = Kind> {
@@ -90,8 +90,8 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (pane.clone(), tab.clone(), proptest::option::of((0..PANES, edge()))).prop_map(|(p, t, pl)| Step::MoveToTab(p, t, pl)),
         2 => (pane.clone(), tab.clone()).prop_map(|(p, t)| Step::Detach(p, t)),
         1 => (pane.clone(), 0..PANES).prop_map(|(a, b)| Step::Swap(a, b)),
-        1 => (proptest::collection::vec(branch(), 0..3), -100.0_f32..2200.0).prop_map(|(p, e)| Step::Resize(p, e)),
-        1 => proptest::collection::vec(branch(), 0..3).prop_map(Step::Reset),
+        1 => (proptest::collection::vec(half(), 0..3), -100.0_f32..2200.0).prop_map(|(p, e)| Step::Resize(p, e)),
+        1 => proptest::collection::vec(half(), 0..3).prop_map(Step::Reset),
         1 => (pane.clone(), 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
         2 => pane.clone().prop_map(Step::ShowIdeMenu),
         2 => (pane.clone(), edge(), stored_view()).prop_map(|(p, e, v)| Step::PlaceIde(p, e, v)),

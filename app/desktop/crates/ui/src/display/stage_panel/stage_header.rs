@@ -1,3 +1,4 @@
+use crate::foundation::design::tokens::text::text_size;
 use std::rc::Rc;
 
 use gpui::{
@@ -8,23 +9,24 @@ use gpui::{
 
 use crate::display::stage_panel::stage_pose::StagePose;
 use crate::display::stage_panel::stage_shadow::header_shadow;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::{Icon, IconName, Palette, Surface, Theme};
 
 const CORNER: Pixels = px(20.0);
 const TOP: Pixels = px(52.0);
 const SIDE: Pixels = px(56.0);
 const BOTTOM: Pixels = px(24.0);
-const TITLE_SIZE: Pixels = px(38.0);
-const TITLE_LINE: Pixels = px(41.8);
-const PARAGRAPH_SIZE: Pixels = px(13.5);
-const PARAGRAPH_LINE: Pixels = px(20.925);
+const TITLE_SIZE: gpui::Rems = text_size::of(38.0);
+const TITLE_LINE: gpui::Rems = text_size::of(41.8);
+const PARAGRAPH_SIZE: gpui::Rems = text_size::of(13.5);
+const PARAGRAPH_LINE: gpui::Rems = text_size::of(20.925);
 const PARAGRAPH_WIDTH: Pixels = px(460.0);
 const PARAGRAPH_GAP: Pixels = px(10.0);
 const BACK_LEFT: Pixels = px(22.0);
 const BACK_TOP: Pixels = px(18.0);
 const BACK_HEIGHT: Pixels = px(24.0);
 const BACK_GAP: Pixels = px(4.0);
-const BACK_SIZE: Pixels = px(13.0);
+const BACK_SIZE: gpui::Rems = text_size::of(13.0);
 
 type Back = Rc<dyn Fn(&mut Window, &mut App)>;
 type Poses = Rc<dyn Fn(usize) -> StagePose>;
@@ -104,6 +106,7 @@ fn back_button(
         .text_color(palette.pane_accent())
         .cursor_pointer()
         .debug_selector(|| "stage-back".into())
+        .click_target()
         .on_click(move |_, window, cx| back(window, cx))
         .child(caret)
         .child("Back")
@@ -150,7 +153,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     fn height(
         cx: &mut TestAppContext,

@@ -2,19 +2,21 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, StatefulInteractiveElement, Styled, Window, div, px,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use sidebar::{Expansion, FileKind, FolderPhase, GitStatus};
+use sidebar::{Expansion, FileKind, FolderPhase};
+use ui::Theme;
 use ui::stroke;
-use ui::{ContextMenu, ScrollArea};
+use ui::{ClickTarget as _, ContextMenu, ScrollArea};
 
-use crate::panels::explorer::file_list::FileList;
-use crate::panels::explorer::file_menu::file_menu;
-use crate::panels::explorer::file_tree_entry::FileTreeEntry;
-use crate::panels::explorer::file_tree_row::TreeLook;
+use crate::panels::explorer::action::file_menu;
 use crate::panels::explorer::files_context::FilesContext;
-use crate::panels::explorer::sticky_ancestors::{BeneathStack, top_row};
-use crate::panels::message::panel_message;
+use crate::panels::explorer::tree::FileList;
+use crate::panels::explorer::tree::FileTreeEntry;
+use crate::panels::explorer::tree::TreeLook;
+use crate::panels::explorer::tree::{BeneathStack, top_row};
+use crate::panels::explorer::tree::{MOVED_OR_DELETED, THIS_FOLDER, cannot_read};
+use crate::panels::list::panel_message;
 use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::SPACE_XS;
 use crate::sidebar::Sidebar;
@@ -23,12 +25,21 @@ const ROOT_STRIP: f32 = 48.0;
 const NO_MATCH: &str = "No matching files";
 const STACK_RULE_ALPHA: f32 = 0.406;
 
-fn empty_message(phase: FolderPhase) -> &'static str {
+fn empty_message(
+    phase: FolderPhase,
+    root: Option<&str>,
+) -> SharedString {
     match phase {
-        FolderPhase::NoFolder => "No folder open",
-        FolderPhase::Loading => "Loading files…",
-        FolderPhase::Listed => "Folder is empty",
+        FolderPhase::NoFolder => "No folder open".into(),
+        FolderPhase::Loading => "Loading files…".into(),
+        FolderPhase::Listed => "Folder is empty".into(),
+        FolderPhase::Unreadable => unreadable(root),
     }
+}
+
+fn unreadable(root: Option<&str>) -> SharedString {
+    let folder = root.unwrap_or(THIS_FOLDER);
+    format!("{} {MOVED_OR_DELETED}", cannot_read(folder)).into()
 }
 
 fn root_entry() -> FileTreeEntry {
@@ -37,7 +48,7 @@ fn root_entry() -> FileTreeEntry {
         name: String::new(),
         depth: 0,
         kind: FileKind::Directory(Expansion::Expanded),
-        status: GitStatus::Clean,
+        badges: Vec::new(),
         counts: None,
     }
 }
@@ -50,12 +61,14 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let phase = self.data.folder_phase();
+        let root = self.data.workspace_root();
+        let said = empty_message(phase, root.as_deref());
         if phase == FolderPhase::NoFolder {
-            return panel_message(empty_message(phase), window, cx);
+            return panel_message(said, window, cx);
         }
         let list = self.file_list();
         if list.listed == 0 {
-            return panel_message(empty_message(phase), window, cx);
+            return panel_message(said, window, cx);
         }
         if list.rows.is_empty() {
             return self.panel_frame(panel_message(NO_MATCH, window, cx), cx);
@@ -102,7 +115,7 @@ impl Sidebar {
             cut: self.cut_paths(),
             copied: self.copied.clone(),
             target: self.file_drag.target(),
-            look: TreeLook::of(list.view(), query),
+            look: TreeLook::of(list.view(), query).scaled(Theme::of(window, cx).ui_scale()),
         }
     }
 
@@ -118,7 +131,7 @@ impl Sidebar {
         if stuck.is_empty() {
             return None;
         }
-        let palette = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(ui::Surface::Chrome);
         let stack = div()
             .absolute()
             .top_0()
@@ -142,7 +155,12 @@ impl Sidebar {
             this.tree.select_file(None);
             cx.notify();
         });
-        let blank = div().id("files-blank").absolute().inset_0().on_click(clear);
+        let blank = div()
+            .id("files-blank")
+            .absolute()
+            .inset_0()
+            .click_target()
+            .on_click(clear);
         ContextMenu::new("files-root-menu", blank, root_menu)
             .flex_1()
             .min_h(px(ROOT_STRIP))
@@ -154,7 +172,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{ScrollDelta, ScrollEvent};
-    use sidebar::{FileKind, FileRow, FolderPhase, GitStatus};
+    use sidebar::{FileKind, FileRow, FolderPhase};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::Recorder;
@@ -171,7 +189,7 @@ mod tests {
                 name: nth.to_string(),
                 depth: 0,
                 kind: FileKind::File,
-                status: GitStatus::Clean,
+                badges: Vec::new(),
             })
             .collect()
     }
@@ -219,6 +237,33 @@ mod tests {
         let second = cx.debug_bounds("file-row-1").expect("the second file");
         assert_eq!(f32::from(second.top() - first.top()), HEIGHT);
         assert!(!built(MANY - 1, cx));
+    }
+
+    #[gpui::test]
+    fn the_file_rows_grow_with_the_ui_font_size(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = files_listed(cx, 3);
+        cx.update(|_, cx| ui::Theme::default().with_ui_font_size(24.0).install(cx));
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let first = cx.debug_bounds("file-row-0").expect("the first file");
+        let second = cx.debug_bounds("file-row-1").expect("the second file");
+        let pitch = f32::from(second.top() - first.top());
+        assert_eq!(pitch.round(), (HEIGHT * 1.6).round());
+    }
+
+    #[gpui::test]
+    fn a_folder_that_shut_has_one_row_saying_so_as_tall_as_the_others(cx: &mut TestAppContext) {
+        let mut rows = numbered(2);
+        rows[1].kind = FileKind::Unreadable;
+        let data = DemoShell::reference().with_files(rows);
+        let (recorder, sidebar, cx) = open(cx, data);
+        recorder.at_files_stamp(1);
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
+        cx.run_until_parked();
+        let note = cx.debug_bounds("shut-note").expect("the note");
+        let row = cx.debug_bounds("file-row-1").expect("its row");
+        assert_eq!(f32::from(row.size.height), HEIGHT);
+        assert!(note.size.height <= row.size.height, "{note:?}");
     }
 
     #[gpui::test]
@@ -298,7 +343,7 @@ mod tests {
             name: "d".into(),
             depth: 0,
             kind: expanded,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         };
         files.insert(0, dir);
         let data = DemoShell::reference().with_files(files);
@@ -371,11 +416,17 @@ mod tests {
             FolderPhase::NoFolder,
             FolderPhase::Loading,
             FolderPhase::Listed,
+            FolderPhase::Unreadable,
         ]
-        .map(super::empty_message);
+        .map(|phase| super::empty_message(phase, Some("/work/gone")));
         assert_eq!(
             said,
-            ["No folder open", "Loading files…", "Folder is empty"]
+            [
+                "No folder open",
+                "Loading files…",
+                "Folder is empty",
+                "Crowbar cannot read /work/gone. It may have been moved or deleted."
+            ]
         );
     }
 

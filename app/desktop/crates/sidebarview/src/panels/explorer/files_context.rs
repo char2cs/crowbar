@@ -1,16 +1,14 @@
 use gpui::{AnyElement, IntoElement};
-use sidebar::{
-    CopyNote, Editing, Expansion, FileDrop, FileKind, FileRow, GitStatus, MenuScope, NewEntry,
-};
+use sidebar::{CopyNote, Editing, Expansion, FileDrop, FileKind, FileRow, MenuScope, NewEntry};
 use std::ops::Range;
 use std::rc::Rc;
 
 use crate::panels::chats::RowInput;
-use crate::panels::explorer::file_list::{FileList, Slot};
-use crate::panels::explorer::file_tree_entry::FileTreeEntry;
-use crate::panels::explorer::file_tree_row::FileTreeRow;
-use crate::panels::explorer::file_tree_row::TreeLook;
-use crate::panels::explorer::sticky_ancestors::sticky_ancestors;
+use crate::panels::explorer::tree::FileTreeEntry;
+use crate::panels::explorer::tree::FileTreeRow;
+use crate::panels::explorer::tree::TreeLook;
+use crate::panels::explorer::tree::sticky_ancestors;
+use crate::panels::explorer::tree::{FileList, Slot};
 use crate::sidebar::RowHandler;
 
 pub(crate) struct FilesContext {
@@ -31,7 +29,7 @@ fn entry(row: &FileRow) -> FileTreeEntry {
         name: row.name.clone(),
         depth: row.depth,
         kind: row.kind,
-        status: row.status,
+        badges: row.badges.clone(),
         counts: None,
     }
 }
@@ -102,7 +100,7 @@ impl FilesContext {
             name: String::new(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         };
         Some(self.row(draft, self.input.clone()))
@@ -151,7 +149,7 @@ impl FilesContext {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panels::explorer::file_list::ListKey;
+    use crate::panels::explorer::tree::file_list::ListKey;
     use sidebar::FileTreeView;
 
     fn file(
@@ -164,7 +162,7 @@ mod tests {
             name: path.into(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

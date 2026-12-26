@@ -4,7 +4,7 @@ description = "Shortcut routing of the Crowbar shell: which chords the shell own
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

@@ -1,44 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { reasoningHeadline } from '@/features/agent/activity/lib/reasoning-headline'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
-import type { ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
+import type { WorkingLineProps } from '@/features/agent/activity/working-line-props'
 import { FAMILY_ICONS } from '@/features/agent/transcript/lib/family-icons'
 import { toolLabel } from '@/features/agent/transcript/lib/tool-label'
-import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
-import { TerminalIcon } from '@/features/agent/shared/agent-icons'
+import { WorkMembers } from '@/features/agent/transcript/rows/work/work-members'
+import { TerminalIcon } from '@/features/agent/agent-icons'
 
 const ICON_PX = 12
 const SHOWN = { height: 'auto', opacity: 1 }
 const GONE = { height: 0, opacity: 0 }
 const EASE = { duration: 0.18, ease: 'easeInOut' } as const
+type OpenWork = NonNullable<WorkingLineProps['openWork']>
+
 const NO_WORK = { chatId: '', id: '', members: [] as string[] }
-
-interface OpenWork {
-  chatId: string
-  id: string
-  members: string[]
-  earlier?: string[]
-}
-
-export interface WorkingLineProps {
-  working: boolean
-  since?: string
-  compacting?: boolean
-  asking?: boolean
-  stopping?: boolean
-  activeTodo?: string
-  activeTool?: ToolItem
-  agents?: number
-  reasoning?: string
-  streaming?: boolean
-  connecting?: string
-  openWork?: OpenWork
-}
 
 const workingFor = (seconds: number) => `Working for ${formatClock(seconds)}`
 

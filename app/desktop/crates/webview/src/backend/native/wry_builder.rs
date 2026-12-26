@@ -4,17 +4,20 @@ use std::sync::Arc;
 use wry::dpi::{LogicalPosition, LogicalSize};
 use wry::http::header::{HeaderName, HeaderValue};
 use wry::http::{Request, Response};
-use wry::{DragDropEvent, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder};
+use wry::{
+    DragDropEvent, NewWindowResponse, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder,
+};
 
+use crate::backend::native::page_lockdown::locked_to_bundle;
 use crate::backend::native::page_reply::{HTTP_INTERNAL_ERROR, PageReply, plain_response};
-use crate::scheme::ProtocolHandler;
-use crate::scheme::ProtocolRequest;
-use crate::scheme::ProtocolResponse;
-use crate::view::Bounds;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::Visibility;
-use crate::view::{PageEvent, PageHandler};
+use crate::hosted_page::scheme::ProtocolHandler;
+use crate::hosted_page::scheme::ProtocolRequest;
+use crate::hosted_page::scheme::ProtocolResponse;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Visibility;
+use crate::hosted_page::view::{PageEvent, PageHandler};
 
 const HTTP_BAD_REQUEST: u16 = 400;
 
@@ -80,6 +83,7 @@ pub(crate) fn common_attributes<'a>(
         Some(handler) => watch_pages(builder, handler),
         None => builder,
     };
+    let builder = locked_to_bundle(builder, config);
     match &config.initialization_script {
         Some(script) => builder.with_initialization_script(script),
         None => builder,
@@ -94,7 +98,7 @@ fn watch_pages<'a>(
     let on_load = Arc::clone(handler);
     let on_title = Arc::clone(handler);
     let on_drop = Arc::clone(handler);
-    builder
+    ask_for_new_windows(builder, handler)
         .with_navigation_handler(move |url| on_navigate(PageEvent::Navigating(url)))
         .with_on_page_load_handler(move |event, url| {
             let event = match event {
@@ -107,6 +111,17 @@ fn watch_pages<'a>(
             on_title(PageEvent::Title(title));
         })
         .with_drag_drop_handler(move |event| take_drop(&on_drop, event))
+}
+
+fn ask_for_new_windows<'a>(
+    builder: WebViewBuilder<'a>,
+    handler: &PageHandler,
+) -> WebViewBuilder<'a> {
+    let on_window = Arc::clone(handler);
+    builder.with_new_window_req_handler(move |url, _| {
+        on_window(PageEvent::NewWindow(url));
+        NewWindowResponse::Deny
+    })
 }
 
 fn take_drop(

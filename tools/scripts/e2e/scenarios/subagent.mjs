@@ -1,33 +1,30 @@
-import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
-import { openChat, untilShown } from '../lib/ui.mjs'
+import { hook, resumeThread } from '../lib/fixture.mjs'
+import { newThread, untilShown } from '../lib/ui.mjs'
 import { assertEqual } from '../lib/wait.mjs'
 
-// Subagent activity must not leak into the parent chat: its tool calls and
-// prompts (hooks carrying an agent id) draw no rows, and a harness hand-back
-// envelope is shown as the provider's own machinery, never as the user's bubble.
-
-const transcript = () => ({
-  tools: [...document.querySelectorAll('[data-testid="agent-activity-tool"]')].map(
-    (e) => e.textContent,
-  ),
-  roles: [...document.querySelectorAll('article[data-role]')].map((a) => [
-    a.dataset.role,
-    a.textContent,
-  ]),
-  harnessLabels: document.querySelectorAll('[data-testid="message-harness-label"]').length,
-})
+const transcript = () => {
+  const view = document.querySelector('[data-view-root]:not([data-parked-view])')
+  return {
+    tools: [...view.querySelectorAll('[data-testid="agent-activity-tool"]')].map(
+      (e) => e.textContent,
+    ),
+    roles: [...view.querySelectorAll('article[data-role]')].map((a) => [
+      a.dataset.role,
+      a.textContent,
+    ]),
+    page: view.textContent,
+  }
+}
 
 export default {
   name: 'subagent',
-  async run({ d, daemon, fx }) {
-    const chat = await createWorkspaceChat(daemon, fx)
-    await openChat(d, chat.id)
+  async run({ d, daemon, home, space }) {
+    const thread = await resumeThread(daemon, await newThread(d, await space('subagent')))
     const send = (event, payload) =>
-      hook(daemon, fx, chat, event, { session_id: 's-sub', ...payload })
+      hook(daemon, home, thread, event, { session_id: 's-sub', ...payload })
 
     await send('session_start', {})
     await send('user_prompt', { prompt: 'delegate this' })
-    // Subagent traffic: its tool pair and a prompt fired inside it.
     await send('tool_pre', {
       tool_use_id: 'sub-1',
       tool_name: 'Bash',
@@ -43,8 +40,6 @@ export default {
       prompt: 'SUBAGENT-PROMPT',
       agent_id: 'agent-1',
     })
-    // Positive control: the parent's own tool call must render, so the empty
-    // result above cannot be a transcript that never rendered anything.
     await send('tool_pre', {
       tool_use_id: 'main-1',
       tool_name: 'Bash',
@@ -63,7 +58,6 @@ export default {
       "the parent's own tool call draws one row",
     )
 
-    // The hand-back envelope a provider injects when a background subagent finishes.
     await send('tool_post', { tool_use_id: 'main-1', tool_name: 'Bash' })
     await send('turn_stop', { last_assistant_message: 'waiting' })
     await send('user_prompt', {
@@ -72,15 +66,17 @@ export default {
     })
     await d.until(
       'the harness row',
-      () => document.querySelectorAll('[data-testid="message-harness-label"]').length === 1,
+      () =>
+        document.querySelectorAll(
+          '[data-view-root]:not([data-parked-view]) [data-testid="message-harness-label"]',
+        ).length === 1,
     )
 
     await untilShown(d, 'the parent tool row of the finished turn', 'PARENT-TOOL')
 
     const seen = await d.eval(transcript)
-    const page = await d.eval(() => document.body.textContent)
     assertEqual(
-      page.includes('SUBAGENT-ONLY') || page.includes('SUBAGENT-PROMPT'),
+      seen.page.includes('SUBAGENT-ONLY') || seen.page.includes('SUBAGENT-PROMPT'),
       false,
       'nothing a subagent did is on the page',
     )

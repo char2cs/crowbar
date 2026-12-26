@@ -90,14 +90,14 @@ async fn a_request_reaches_the_daemon_with_its_method_body_and_headers_and_the_a
     let transport = transport_at(path);
     let mut req = request(
         Method::POST,
-        "crowbar://localhost/v0/threads?limit=5",
+        "crowbar://localhost/v1/threads?limit=5",
         b"hello",
     );
     req.headers_mut().insert("x-pane", "p1".parse().unwrap());
     let answer = transport.handle(&PaneOrigin::Core, req).await;
     assert_eq!(answer.status(), 201);
     assert_eq!(answer.body(), b"got 5");
-    assert_eq!(answer.headers()["x-seen"], "/v0/threads?limit=5");
+    assert_eq!(answer.headers()["x-seen"], "/v1/threads?limit=5");
     let seen = log.lock().unwrap()[0].clone();
     assert_eq!(
         (seen.method.as_str(), seen.body.as_slice()),
@@ -118,10 +118,10 @@ async fn the_extension_header_is_stamped_for_extensions_and_stripped_from_core_r
     transport
         .handle(
             &acme,
-            request(Method::GET, "crowbar://localhost/v0/ext/acme/x", b""),
+            request(Method::GET, "crowbar://localhost/v1/ext/acme/x", b""),
         )
         .await;
-    let mut forged = request(Method::GET, "crowbar://localhost/v0/projects", b"");
+    let mut forged = request(Method::GET, "crowbar://localhost/v1/projects", b"");
     forged
         .headers_mut()
         .insert(EXTENSION_HEADER, "victim".parse().unwrap());
@@ -144,11 +144,11 @@ async fn an_extension_cannot_reach_core_routes_and_the_daemon_never_hears_of_it(
     let transport = transport_at(path);
     let acme = PaneOrigin::Extension(ExtensionId::new("acme").unwrap());
     let cases = [
-        "crowbar://localhost/v0/projects",
-        "crowbar://localhost/v0/ext/other/x",
-        "crowbar://localhost/v0/ext/acme/../projects",
-        "crowbar://localhost/v0/ext/acme/%2e%2e/projects",
-        "crowbar://localhost/v0/ext/acme//x",
+        "crowbar://localhost/v1/projects",
+        "crowbar://localhost/v1/ext/other/x",
+        "crowbar://localhost/v1/ext/acme/../projects",
+        "crowbar://localhost/v1/ext/acme/%2e%2e/projects",
+        "crowbar://localhost/v1/ext/acme//x",
         "crowbar://localhost/debug/pprof",
     ];
     for uri in cases {
@@ -179,7 +179,7 @@ async fn a_daemon_supplied_proxy_marker_is_not_passed_to_the_page() -> TestResul
     let answer = transport
         .handle(
             &PaneOrigin::Core,
-            request(Method::GET, "crowbar://localhost/v0/x", b""),
+            request(Method::GET, "crowbar://localhost/v1/x", b""),
         )
         .await;
     assert_eq!(transport::marker_of(&answer), None);
@@ -192,7 +192,7 @@ async fn cors_is_granted_only_to_answers_the_proxy_wrote() -> TestResult {
     let (_dir, path) = socket()?;
     daemon(&path, ok("{}"))?;
     let transport = transport_at(path.clone());
-    let mut served = request(Method::GET, "crowbar://localhost/v0/x", b"");
+    let mut served = request(Method::GET, "crowbar://localhost/v1/x", b"");
     served
         .headers_mut()
         .insert("origin", "crowbar://app".parse().unwrap());
@@ -206,7 +206,7 @@ async fn cors_is_granted_only_to_answers_the_proxy_wrote() -> TestResult {
     );
 
     std::fs::remove_file(&path).unwrap();
-    let mut refused = request(Method::POST, "crowbar://localhost/v0/x", b"");
+    let mut refused = request(Method::POST, "crowbar://localhost/v1/x", b"");
     refused
         .headers_mut()
         .insert("origin", "crowbar://app".parse().unwrap());
@@ -239,7 +239,7 @@ async fn a_large_body_goes_through_intact_in_both_directions() -> TestResult {
     let answer = transport
         .handle(
             &PaneOrigin::Core,
-            request(Method::POST, "crowbar://localhost/v0/x", payload.as_bytes()),
+            request(Method::POST, "crowbar://localhost/v1/x", payload.as_bytes()),
         )
         .await;
     assert_eq!(answer.body().len(), payload.len());
@@ -254,7 +254,7 @@ async fn an_unregistered_remote_host_is_a_bad_gateway() -> TestResult {
     let answer = transport
         .handle(
             &PaneOrigin::Core,
-            request(Method::GET, "crowbar://host-7/v0/x", b""),
+            request(Method::GET, "crowbar://host-7/v1/x", b""),
         )
         .await;
     assert_eq!(answer.status(), 502);

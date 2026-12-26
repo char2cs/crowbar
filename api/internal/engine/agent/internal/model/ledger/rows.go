@@ -1,0 +1,33 @@
+package ledger
+
+import (
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+)
+
+func DecodeBody[B any](
+	r ledgerrow.Row,
+) (
+	body B,
+	err error,
+) {
+	return ledgerrow.DecodeBody[B](r)
+}
+
+func NewRow[B any](
+	kind ledgerrow.Kind,
+	turnID string,
+	scope string,
+	body B,
+) (
+	ledgerrow.Row,
+	error,
+) {
+	return ledgerrow.NewRow[B](kind, turnID, scope, body)
+}
+
+func Preview(
+	r ledgerrow.Row,
+	limit int,
+) ledgerrow.Row {
+	return ledgerrow.Preview(r, limit)
+}

@@ -1,11 +1,7 @@
 import { useMemo, useState } from 'react'
-import {
-  chatStore,
-  expand,
-  useChatStore,
-  type ChatStoreState,
-} from '@/features/agent/stores/chat-store'
-import type { Expansion } from '@/features/agent/stores/lib/expansion'
+import { chatStore, expand, useChatStore } from '@/features/agent/stores/chat-store'
+import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
+import type { Expansion } from '@/features/agent/stores/prompt/expansion'
 
 interface WorkBlock {
   members: string[]

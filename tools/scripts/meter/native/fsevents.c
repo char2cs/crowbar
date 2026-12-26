@@ -1,7 +1,3 @@
-// FSEvents observer for the meter: prints one line per file event under the
-// given roots (ts_ms \t flags \t path) until killed. Sees writes by processes
-// the interposer cannot load into (git via the xcrun shim, SIP binaries).
-
 #include <CoreServices/CoreServices.h>
 #include <stdio.h>
 #include <sys/time.h>

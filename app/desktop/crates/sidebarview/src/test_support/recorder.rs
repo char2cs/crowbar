@@ -1,11 +1,13 @@
 use std::cell::{Cell, RefCell};
 
+use slotview::ActionState;
+
 use sidebar::{
-    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
-    FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice,
-    HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId,
-    ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace,
-    SpaceList,
+    ActiveSpace, Command, CurrentChat, DemoShell, Error, ExtensionPanels, FileAccess, FileRow,
+    FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase, FolderSource, Host,
+    HostChoice, HostId, HostSpaces, Mark, MoveTarget, Notice, PaneFocus, PanelContext, PanelEntry,
+    Project, ProjectId, ProjectTree, ReviewWait, Row, RowActions, RowId, RunningAgent, ScopeSync,
+    SearchSource, SearchSpace, SpaceActions, SpaceList, SpaceOperation,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -23,17 +25,21 @@ pub(crate) struct Recorder {
     searches: Cell<usize>,
     trees: Cell<usize>,
     files_listed: Cell<usize>,
-    changes_listed: Cell<usize>,
     files_stamp: Cell<Option<u64>>,
-    changes_stamp: Cell<Option<u64>>,
     lists: Cell<usize>,
     revision: Cell<Option<u64>>,
     host: RefCell<Option<HostId>>,
     elsewhere: RefCell<Vec<SearchSpace>>,
     filled: RefCell<Filled>,
     noticed: RefCell<Vec<(ProjectId, Notice)>>,
+    operated: RefCell<Vec<(ProjectId, SpaceOperation)>>,
     lent: RefCell<Vec<Project>>,
     loading: RefCell<Vec<HostId>>,
+    landing: RefCell<Vec<HostId>>,
+    awaited: RefCell<Vec<ProjectId>>,
+    pushed: RefCell<Vec<(String, ActionState)>>,
+    locked: Cell<bool>,
+    current: RefCell<Option<RowId>>,
 }
 
 impl Recorder {
@@ -45,18 +51,45 @@ impl Recorder {
             searches: Cell::new(0),
             trees: Cell::new(0),
             files_listed: Cell::new(0),
-            changes_listed: Cell::new(0),
             files_stamp: Cell::new(None),
-            changes_stamp: Cell::new(None),
             lists: Cell::new(0),
             revision: Cell::new(None),
             host: RefCell::new(None),
             elsewhere: RefCell::new(Vec::new()),
             filled: RefCell::new(Vec::new()),
             noticed: RefCell::new(Vec::new()),
+            operated: RefCell::new(Vec::new()),
             lent: RefCell::new(Vec::new()),
             loading: RefCell::new(Vec::new()),
+            landing: RefCell::new(Vec::new()),
+            awaited: RefCell::new(Vec::new()),
+            pushed: RefCell::new(Vec::new()),
+            locked: Cell::new(false),
+            current: RefCell::new(None),
         }
+    }
+
+    pub(crate) fn make_current(
+        &self,
+        row: &str,
+    ) {
+        *self.current.borrow_mut() = Some(RowId::from(row));
+    }
+
+    pub(crate) fn lock_files(&self) {
+        self.locked.set(true);
+    }
+
+    pub(crate) fn push_state(
+        &self,
+        extension: &str,
+        json: &str,
+    ) {
+        let states = ActionState::read_all(json).unwrap_or_default();
+        let owned = states
+            .into_iter()
+            .map(|state| (extension.to_owned(), state));
+        self.pushed.borrow_mut().extend(owned);
     }
 
     pub(crate) fn sent(&self) -> Vec<Command> {
@@ -75,22 +108,11 @@ impl Recorder {
         self.files_listed.get()
     }
 
-    pub(crate) fn changes_read(&self) -> usize {
-        self.changes_listed.get()
-    }
-
     pub(crate) fn at_files_stamp(
         &self,
         stamp: u64,
     ) {
         self.files_stamp.set(Some(stamp));
-    }
-
-    pub(crate) fn at_changes_stamp(
-        &self,
-        stamp: u64,
-    ) {
-        self.changes_stamp.set(Some(stamp));
     }
 
     pub(crate) fn projects_listed(&self) -> usize {
@@ -124,7 +146,9 @@ impl Recorder {
         rows: Vec<Row>,
     ) {
         let space = ProjectId::from(space);
-        self.filled.borrow_mut().push((space, rows));
+        let mut filled = self.filled.borrow_mut();
+        filled.retain(|(held, _)| held != &space);
+        filled.push((space, rows));
     }
 
     pub(crate) fn lend(
@@ -147,6 +171,24 @@ impl Recorder {
         self.loading.borrow_mut().push(HostId::from(host));
     }
 
+    pub(crate) fn keep_landing(
+        &self,
+        host: &str,
+    ) {
+        self.landing.borrow_mut().push(HostId::from(host));
+    }
+
+    pub(crate) fn await_tree(
+        &self,
+        space: ProjectId,
+    ) {
+        self.awaited.borrow_mut().push(space);
+    }
+
+    pub(crate) fn land_trees(&self) {
+        self.awaited.borrow_mut().clear();
+    }
+
     pub(crate) fn finish_loading(&self) {
         self.loading.borrow_mut().clear();
     }
@@ -158,6 +200,15 @@ impl Recorder {
     ) {
         let space = ProjectId::from(space);
         self.noticed.borrow_mut().push((space, notice));
+    }
+
+    pub(crate) fn operation(
+        &self,
+        space: &str,
+        operation: SpaceOperation,
+    ) {
+        let space = ProjectId::from(space);
+        self.operated.borrow_mut().push((space, operation));
     }
 
     pub(crate) fn refuse(
@@ -188,7 +239,8 @@ impl HostSpaces for Recorder {
         &self,
         host: &HostId,
     ) -> ScopeSync {
-        if self.loading.borrow().contains(host) {
+        let waiting = |hosts: &RefCell<Vec<HostId>>| hosts.borrow().contains(host);
+        if waiting(&self.loading) || waiting(&self.landing) {
             return ScopeSync::Pending;
         }
         self.data.sync_on(host)
@@ -243,6 +295,12 @@ impl HostChoice for Recorder {
     }
 }
 
+impl ReviewWait for Recorder {
+    fn awaits_review(&self) -> bool {
+        self.data.awaits_review()
+    }
+}
+
 impl ActiveSpace for Recorder {
     fn active_project(&self) -> Option<ProjectId> {
         self.data.active_project()
@@ -254,6 +312,12 @@ impl ActiveSpace for Recorder {
     ) -> ProjectTree {
         self.trees.set(self.trees.get() + 1);
         let mut tree = self.data.tree(project);
+        let loading = self
+            .shown_host()
+            .is_some_and(|host| self.loading.borrow().contains(&host));
+        if loading || self.awaited.borrow().contains(project) {
+            tree.sync = ScopeSync::Pending;
+        }
         let filled = self.filled.borrow();
         if let Some((_, rows)) = filled.iter().find(|(space, _)| space == project) {
             tree.rows.clone_from(rows);
@@ -261,6 +325,11 @@ impl ActiveSpace for Recorder {
         let noticed = self.noticed.borrow();
         let notice = noticed.iter().find(|(space, _)| space == project);
         tree.notice = notice.map(|(_, notice)| notice.clone()).or(tree.notice);
+        let operated = self.operated.borrow();
+        let operation = operated.iter().find(|(space, _)| space == project);
+        tree.operation = operation
+            .map(|(_, operation)| operation.clone())
+            .or(tree.operation);
         tree
     }
 }
@@ -281,7 +350,21 @@ impl sidebar::Requests for Recorder {
     }
 }
 
-impl CurrentChat for Recorder {}
+impl CurrentChat for Recorder {
+    fn current_chat(&self) -> Option<RowId> {
+        self.current.borrow().clone()
+    }
+}
+
+impl ExtensionPanels for Recorder {
+    fn extension_panels(&self) -> Vec<PanelEntry> {
+        self.data.extension_panels()
+    }
+
+    fn panel_context(&self) -> PanelContext {
+        self.data.panel_context()
+    }
+}
 
 impl PaneFocus for Recorder {
     fn focus(&self) -> Focus {
@@ -320,6 +403,32 @@ impl RowActions for Recorder {
     }
 }
 
+impl FolderIcons for Recorder {
+    fn folder_icon(
+        &self,
+        project: &ProjectId,
+        owner: &str,
+    ) -> Option<sidebar::FolderIcon> {
+        self.data.folder_icon(project, owner)
+    }
+}
+
+impl SpaceActions for Recorder {
+    fn space_actions(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<slotview::SpaceAction> {
+        self.data.space_actions(project)
+    }
+
+    fn space_action_states(
+        &self,
+        _project: &ProjectId,
+    ) -> Vec<(String, ActionState)> {
+        self.pushed.borrow().clone()
+    }
+}
+
 impl FilesSource for Recorder {
     fn files(&self) -> Vec<FileRow> {
         self.files_listed.set(self.files_listed.get() + 1);
@@ -333,22 +442,11 @@ impl FilesSource for Recorder {
 
 impl FileTreeViewSource for Recorder {}
 
-impl ChangesSource for Recorder {
-    fn changes(&self) -> Changes {
-        self.changes_listed.set(self.changes_listed.get() + 1);
-        self.data.changes()
-    }
-
-    fn changes_stamp(&self) -> Option<u64> {
-        self.changes_stamp.get()
-    }
-
-    fn merge_box(&self) -> Option<MergeBox> {
-        self.data.merge_box()
+impl FileAccess for Recorder {
+    fn files_locked(&self) -> bool {
+        self.locked.get()
     }
 }
-
-impl FileAccess for Recorder {}
 
 impl FolderSource for Recorder {
     fn folder_phase(&self) -> FolderPhase {
@@ -369,21 +467,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_files_and_the_changes_are_counted_per_read_and_stamped_as_told() {
+    fn the_files_are_counted_per_read_and_stamped_as_told() {
         let recorder = Recorder::new(DemoShell::reference());
-        assert_eq!(
-            (recorder.files_stamp(), recorder.changes_stamp()),
-            (None, None)
-        );
+        assert_eq!(recorder.files_stamp(), None);
         recorder.files();
         recorder.files();
-        recorder.changes();
-        assert_eq!((recorder.files_read(), recorder.changes_read()), (2, 1));
+        assert_eq!(recorder.files_read(), 2);
         recorder.at_files_stamp(7);
-        recorder.at_changes_stamp(9);
-        assert_eq!(
-            (recorder.files_stamp(), recorder.changes_stamp()),
-            (Some(7), Some(9))
-        );
+        assert_eq!(recorder.files_stamp(), Some(7));
     }
 }

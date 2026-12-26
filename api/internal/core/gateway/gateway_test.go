@@ -12,7 +12,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func closeAll(t *testing.T, ls []net.Listener) {
+func closeAll(
+	t *testing.T,
+	ls []net.Listener,
+) {
 	t.Helper()
 	t.Cleanup(func() {
 		for _, l := range ls {

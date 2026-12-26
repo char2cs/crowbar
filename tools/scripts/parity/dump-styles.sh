@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Reference app only: dump getComputedStyle + geometry for the shell's key elements to JSON.
-# Usage: dump-styles.sh <selectors.txt> <out.json>   (one "label<TAB>css selector" per line)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 export PARITY_CONTAINER=${PARITY_CONTAINER:-inventory-app} PARITY_OUT=${PARITY_OUT:-/tmp/parity-dump}

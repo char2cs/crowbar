@@ -12,9 +12,9 @@ pub(crate) use fake_connector::FakeConnector;
 pub(crate) use fake_stream::FakeStream;
 pub(crate) use recording_shell::RecordingShell;
 
-use crate::link::PeerSession;
-use crate::shell::TabSummary;
-use crate::wait::Replies;
+use crate::peer::link::PeerSession;
+use crate::peer::shell::TabSummary;
+use crate::peer::wait::Replies;
 
 pub(crate) fn tab(url: &str) -> TabSummary {
     TabSummary {

@@ -1,0 +1,147 @@
+name: macOS
+
+on:
+  workflow_call:
+    inputs:
+      go:
+        description: Run the Go tests and the user flows
+        type: boolean
+        default: false
+      ios:
+        description: Check, test and build the iOS app
+        type: boolean
+        default: false
+      rust:
+        description: Lint, test and build the desktop app
+        type: boolean
+        default: false
+      package:
+        description: Build the DMG
+        type: boolean
+        default: false
+    outputs:
+      started:
+        description: true once a Mac picked the job up; empty when GitHub never found one
+        value: ${{ jobs.macos.outputs.started }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 240
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    steps:
+      - name: A Mac picked the job up
+        id: started
+        run: echo started=true >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check Xcode and the Metal toolchain
+        run: |
+          xcrun --sdk macosx metal --version || {
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          }
+      - name: Install the Rust toolchains (app and app/mobile)
+        run: |
+          (cd app && rustup toolchain install && rustup show active-toolchain)
+          (cd app/mobile && rustup toolchain install && rustup show active-toolchain)
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            app
+            app/mobile/src-tauri
+          cache-on-failure: true
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Setup is complete
+        id: ready
+        run: df -h /
+      - name: Build (macOS arm64, cgo)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
+        run: |
+          cd api
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -tags noEmbed ./cmd/crowbar
+      - name: No kqueue watcher in the darwin daemon
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
+        run: |
+          cd api
+          if go list -tags noEmbed -deps ./cmd/crowbar | grep -qx 'github.com/fsnotify/fsnotify'; then
+            echo "fsnotify (kqueue) is linked into the darwin daemon; the watcher must use FSEvents"
+            exit 1
+          fi
+      - name: Vet, and test what differs on macOS
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
+        run: |
+          cd api
+          go vet -tags noEmbed ./...
+          packages=$(../tools/scripts/macos-go-packages.sh)
+          test -n "$packages"
+          echo "$packages"
+          go test -tags noEmbed -race -count=1 -timeout 30m $packages
+      - name: User-flow fast set
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
+        run: make -C api flows-pr
+      - name: Install tauri-cli
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: cargo binstall tauri-cli@^2 --targets aarch64-apple-darwin --no-confirm --locked
+      - name: Cargo check (iOS simulator)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: cd app/mobile/src-tauri && cargo check --lib --target aarch64-apple-ios-sim
+      - name: Cargo clippy (iOS chrome plugin)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: cd app/mobile/src-tauri && cargo clippy -p tauri-plugin-crowbar-chrome --target aarch64-apple-ios-sim -- -D warnings
+      - name: Swift unit tests (plugin)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          [ -n "$UDID" ] && [ "$UDID" != "null" ] || (echo "no iPhone simulator available" && exit 1)
+          cd app/mobile/ios
+          xcodebuild test -scheme tauri-plugin-crowbar-chrome -destination "id=$UDID"
+      - name: Build frontend for iOS
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: cd app/panes && bun install --frozen-lockfile && bun run build
+      - name: Build app for the simulator (unsigned)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: cd app/mobile/src-tauri && cargo tauri ios build --ci --debug --target aarch64-sim --no-sign --archive-only
+      - name: clippy
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
+        run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Rust tests (headless)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
+        run: cd app && cargo test --locked --workspace --all-features
+      - name: Rust real-infrastructure tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
+        run: |
+          cd app && cargo test --locked --workspace --all-features --exclude webview --exclude platform -- --include-ignored --skip needs_display::
+      - name: Rust GUI tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
+        continue-on-error: true
+        run: cd app && cargo test --locked --workspace --all-features -- --ignored
+      - name: Build release binary (app/desktop/app)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust && !inputs.package }}
+        run: cd app && cargo build --locked --release -p crowbar
+      - name: Package
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.package }}
+        uses: ./.github/actions/package-macos
+        with:
+          version: 0.1.0-nightly
+          artifact: package-macos
+          retention-days: 7
+      - name: Disk space left
+        if: always()
+        run: df -h /

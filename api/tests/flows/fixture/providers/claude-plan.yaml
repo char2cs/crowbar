@@ -1,0 +1,20 @@
+description: lays out a plan and tracks its steps
+steps:
+  - do: plan
+    message: Plan
+    steps:
+      - text: Read the code
+      - text: Write the change
+      - text: Run the tests
+  - do: plan-step
+    id: "1"
+    text: Read the code
+    status: pending
+  - do: plan-step
+    id: "1"
+    text: Read the code
+    status: done
+  - do: plan-step
+    id: "2"
+    text: Write the change
+    status: active

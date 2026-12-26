@@ -1,0 +1,19 @@
+package store
+
+import "context"
+
+type Finder[T any] interface {
+	FindByKey(
+		ctx context.Context,
+		id string,
+	) (
+		*T,
+		error,
+	)
+	FindAll(
+		ctx context.Context,
+	) (
+		[]T,
+		error,
+	)
+}

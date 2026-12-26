@@ -1,9 +1,9 @@
 use crate::input::modifiers::Modifiers;
-use crate::input::pointer::mouse_action::MouseAction;
-use crate::input::pointer::mouse_button::MouseButton;
-use crate::input::pointer::mouse_encoding::MouseEncoding;
-use crate::input::pointer::mouse_event::MouseEvent;
-use crate::input::pointer::mouse_tracking::MouseTracking;
+use crate::input::pointer::mouse::mouse_action::MouseAction;
+use crate::input::pointer::mouse::mouse_button::MouseButton;
+use crate::input::pointer::mouse::mouse_encoding::MouseEncoding;
+use crate::input::pointer::mouse::mouse_event::MouseEvent;
+use crate::input::pointer::mouse::mouse_tracking::MouseTracking;
 
 const COORDINATE_OFFSET: usize = 1;
 const LEGACY_OFFSET: usize = 32;

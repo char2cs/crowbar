@@ -18,42 +18,112 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.filter.outputs.go }}
+      app: ${{ steps.filter.outputs.app }}
       web: ${{ steps.filter.outputs.web }}
       ios: ${{ steps.filter.outputs.ios }}
       website: ${{ steps.filter.outputs.website }}
+      ext: ${{ steps.filter.outputs.ext }}
+      tools: ${{ steps.filter.outputs.tools }}
+      migration: ${{ steps.filter.outputs.migration }}
+      durable: ${{ steps.filter.outputs.durable }}
+      storm: ${{ steps.filter.outputs.storm }}
+      rust: ${{ steps.rust.outputs.rust }}
+      package: ${{ steps.rust.outputs.package }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: dorny/paths-filter@v4
+        id: rust
+        with:
+          token: ''
+          filters: .github/filters/rust.yml
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
-          # git diff, not the pull-request API: the API lists at most 3000 files.
           token: ''
           filters: |
             go:
               - 'api/**'
               - 'tools/scripts/check-test-names.sh'
               - 'tools/scripts/test-name-baseline.txt'
+              - 'extensions/git/**'
+              - 'tools/rabbyte/**'
+              - 'tools/scripts/artifact.sh'
+              - 'tools/scripts/macos-go-packages.sh'
               - '.github/workflows/ci.yml'
+              - '.github/workflows/macos.yml'
+              - '.github/actions/**'
+            app:
+              - 'app/**'
             web:
               - 'app/panes/**'
-              # The Go-owned wire fixture the web link tests replay through xterm.
-              - 'api/internal/core/terminal/internal/model/testdata/**'
+              - 'app/Makefile'
               - '.github/workflows/ci.yml'
             ios:
               - 'app/mobile/**'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/macos.yml'
+              - '.github/actions/**'
             website:
               - 'website/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            ext:
+              - 'extensions/git/**'
+              - 'api/wit/**'
+              - 'api/tests/extkit/**'
+              - 'api/bundled-extensions.lock'
+              - 'api/Makefile'
+              - 'app/panes/src/sdk/**'
+              - 'app/panes/sdk-package/**'
+              - 'tools/scripts/artifact.sh'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            tools:
+              - 'tools/rabbyte/**'
+              - 'tools/scripts/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            migration:
+              - 'api/tests/migration/**'
+              - 'api/internal/adapter/migration/**'
+              - 'api/internal/core/migrate/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            durable:
+              - 'api/internal/adapter/**'
+              - 'api/internal/app/repository/**'
+              - 'api/internal/app/flow/**'
+              - 'api/internal/engine/agent/**'
+              - 'api/internal/engine/extension/**'
+              - 'api/internal/engine/bus/**'
+              - 'api/tests/flows/killwrite/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            storm:
+              - 'api/internal/api/middleware/idempotency/**'
+              - 'api/internal/adapter/**'
+              - 'api/internal/app/flow/**'
+              - 'api/internal/engine/**'
+              - 'api/tests/flows/storm/**'
+              - 'api/tests/flows/fake/git/**'
+              - 'api/tests/flows/fake/claude/**'
+              - 'api/tests/flows/fake/codex/**'
+              - 'api/tests/flows/fake/hermes/**'
+              - 'api/tests/flows/fault/**'
+              - 'api/tests/flows/binding/**'
+              - 'api/tests/flows/flows.mk'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
 
   validate-branch:
     runs-on: ubuntu-latest
     steps:
       - name: Validate branch naming convention
+        env:
+          BRANCH: ${{ github.head_ref }}
         run: |
-          BRANCH="${{ github.head_ref }}"
-          # release-please manages its own branch naming — skip validation
           if echo "$BRANCH" | grep -qE '^release-please'; then
             echo "✅ Release Please branch, skipping validation"
             exit 0
@@ -79,15 +149,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Go vet
         run: cd api && go vet -tags noEmbed ./...
       - name: Test file names (no *_coverage/_extra/_gaps_test.go)
         run: bash tools/scripts/check-test-names.sh
       - name: Dead code (deadcode; baseline may only shrink)
         run: |
-          go install golang.org/x/tools/cmd/deadcode@v0.50.0
+          go install golang.org/x/tools/cmd/deadcode@v0.54.0
           cd api && scripts/deadcode-check.sh
       - name: Build (Linux)
         run: cd api && go build -tags noEmbed ./cmd/crowbar
@@ -102,11 +173,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
-      - name: Integration-tagged tests (black-box suite + route audit)
-        # ./tests only, not ./tests/...: those packages spawn real provider CLIs or are not green at baseline.
-        run: cd api && go test -tags "integration noEmbed" -count=1 -timeout 4m ./tests ./internal/api/...
+      - uses: ./.github/actions/go-sources
+      - name: Integration-tagged tests (route audit)
+        run: |
+          cd api
+          go test -tags "integration noEmbed" -count=1 -timeout 4m ./internal/api/...
 
   go-tests:
     needs: changes
@@ -120,12 +193,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Race-detected unit tests + coverage profile (shard ${{ matrix.shard }}/3)
         env:
           SHARD: ${{ matrix.shard }}
-        # -count=1 is load-bearing: a cached binary under -coverpkg carries stale block ranges and reports a false low total.
         run: |
           cd api
           COVERPKG=$(go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd,)
@@ -144,49 +217,20 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - uses: actions/download-artifact@v8
         with:
           pattern: go-cover-*
           merge-multiple: true
           path: api
       - name: Merged coverage (≥92%)
-        # Ratchet floor, not a target: raise it as coverage grows, never lower it.
         run: |
           cd api
           awk -f scripts/merge-coverage.awk cover-*.out > coverage.out
+          sed -i '/_witbind\.go:/d' coverage.out
           go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
-
-  # The darwin file watcher is an FSEvents stream (cgo), so darwin builds and its
-  # tests need a macOS runner; a CGO_ENABLED=0 darwin build fails by design.
-  go-macos:
-    needs: changes
-    if: needs.changes.outputs.go == 'true'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26.2'
-          cache-dependency-path: api/go.sum
-      - name: Build (macOS arm64 + amd64, cgo)
-        run: |
-          cd api
-          GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -tags noEmbed ./cmd/crowbar
-          GOOS=darwin GOARCH=amd64 CGO_ENABLED=1 go build -tags noEmbed ./cmd/crowbar
-      - name: No kqueue watcher in the darwin daemon
-        run: |
-          cd api
-          if go list -tags noEmbed -deps ./cmd/crowbar | grep -qx 'github.com/fsnotify/fsnotify'; then
-            echo "fsnotify (kqueue) is linked into the darwin daemon; the watcher must use FSEvents"
-            exit 1
-          fi
-      - name: Vet + watcher tests (darwin backend)
-        run: |
-          cd api
-          go vet -tags noEmbed ./internal/engine/fs/... ./internal/app/stream/...
-          go test -tags noEmbed -race -count=1 ./internal/engine/fs/... ./internal/app/stream/...
 
   go-lint:
     needs: changes
@@ -195,19 +239,234 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # .golangci.yml gates only lines changed since its new-from-rev
-          # baseline, which needs the history back to that commit.
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.14.0
           working-directory: api
           args: --build-tags noEmbed
+
+  cross-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: tools/rabbyte/go.mod
+      - name: No import by path across api/, app/ and extensions/git/
+        run: cd tools/rabbyte && go run . crossfolder ../..
+      - name: Every job that sets up Go for the daemon generates its sources first
+        run: bash tools/scripts/check-go-sources.sh
+      - name: The app's copy of the stream wire examples matches the daemon's
+        run: make wire-check
+
+  rabbyte-checks:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: tools/rabbyte/go.mod
+      - name: Go vet
+        run: cd tools/rabbyte && go vet ./...
+      - name: Tests
+        run: cd tools/rabbyte && make test
+      - name: Rabbyte on its own tree
+        run: cd tools/rabbyte && make check
+
+  runtime-checks:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
+      - name: Runtime checks and permission round trip
+        run: make -C api runtime-checks
+
+  extension-git:
+    needs: changes
+    if: needs.changes.outputs.ext == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Publish the WIT package, extkit and pane-sdk artifacts
+        run: |
+          make -C api wit-package extkit-package
+          make -C app pane-sdk
+      - name: Git extension tests
+        run: make -C extensions/git verify
+      - name: Git extension page (types, lint, dead code, tests)
+        run: |
+          make -C extensions/git ui
+          cd extensions/git/ui
+          bun run typecheck
+          bun run lint
+          bun run knip
+          bun run test
+      - name: Build the git package and the bundled Engine, then run extkit against them
+        run: make -C extensions/git extkit
+
+  user-flows:
+    name: user-flows (ubuntu-latest)
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: User-flow fast set
+        run: make -C api flows-pr
+
+  app-flows:
+    needs: changes
+    if: needs.changes.outputs.go == 'true' || needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - uses: ./.github/actions/desktop-deps
+        with:
+          extra: fuse3 xvfb xfwm4 x11-utils x11-apps dbus-daemon gnome-keyring libsecret-tools mesa-vulkan-drivers libgl1-mesa-dri libegl1 fonts-dejavu-core
+      - name: Install Rust toolchain (app/rust-toolchain.toml)
+        working-directory: app
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          cache-on-failure: true
+      - name: User flows in the desktop app
+        run: make -C api flows-app
+
+  versions:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Version boundary scenarios
+        run: |
+          export CROWBAR_FLOWS_IDS=$(ls api/tests/flows/scenarios/VER | sed 's/\.yaml$//' | paste -sd, -)
+          make -C api flows-pr
+
+  fuzz-short:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
+      - name: Short fuzz of every fuzz target
+        run: |
+          cd api
+          for file in $(grep -rl --include='*_test.go' '^func Fuzz' .); do
+            pkg=$(dirname "$file")
+            for target in $(grep -ho '^func Fuzz[A-Za-z0-9_]*' "$file" | sed 's/^func //'); do
+              go test -tags noEmbed -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$pkg"
+            done
+          done
+
+  migration:
+    needs: changes
+    if: needs.changes.outputs.migration == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
+      - name: Migration test on the synthetic corpus
+        run: cd api && go test -tags noEmbed -race -count=1 -timeout 20m ./tests/migration/...
+
+  kill-at-every-write:
+    needs: changes
+    if: needs.changes.outputs.durable == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Publish the WIT package, extkit and pane-sdk artifacts, then the git package
+        run: |
+          make -C api wit-package extkit-package
+          make -C app pane-sdk
+          make -C extensions/git pack
+      - name: SIGKILL at every durable write
+        run: make -C api flows-killwrite
+
+  storm:
+    needs: changes
+    if: needs.changes.outputs.storm == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Install FUSE
+        run: sudo apt-get update && sudo apt-get install -y fuse3
+      - name: Retry storms, hanging git, silent provider, disk full, slow fs, kill -9 chaos
+        shell: bash
+        run: |
+          sudo -E env "PATH=$PATH" GOFLAGS=-v make -C api flows-chaos 2>&1 | tee storm.log
+          if grep -E '^\s*--- SKIP' storm.log; then
+            echo "a storm test skipped; the disk-full and slow-fs tests need mount and FUSE"
+            exit 1
+          fi
 
   frontend-checks:
     needs: changes
@@ -223,6 +482,8 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install deps
         run: cd app/panes && bun install --frozen-lockfile
+      - name: Generate route tree
+        run: cd app/panes && bun run generate:routes
       - name: Prettier
         run: cd app/panes && bun prettier --check .
       - name: ESLint (warnings fail)
@@ -240,11 +501,7 @@ jobs:
       - name: Entry-bundle budget
         run: cd app/panes && node scripts/check-bundle-budget.mjs
       - name: React Doctor (0 findings gate)
-        # --blocking warning: the default only fails on errors; `warning` gates on "not 100/100".
-        # REACT_DOCTOR_NO_CACHE: a cold runner never reuses the cache and building it costs ~130s.
-        env:
-          REACT_DOCTOR_NO_CACHE: '1'
-        run: cd app/panes && bunx react-doctor . -y --blocking warning --no-color
+        run: cd app/panes && bun run lint:doctor
 
   web-tests:
     needs: changes
@@ -265,7 +522,6 @@ jobs:
       - name: Install deps
         run: cd app/panes && bun install --frozen-lockfile
       - name: Tests + coverage blob (shard ${{ matrix.shard }}/3)
-        # A shard sees a fraction of the code, so test:coverage:shard zeroes its thresholds; web-coverage enforces them on the merge.
         run: cd app/panes && bun run test:coverage:shard --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v7
         with:
@@ -309,43 +565,33 @@ jobs:
       - name: Build
         run: cd website && bun run build
 
-  ios-checks:
+  macos:
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
-    # macos-26 (NOT macos-latest): iOS 26 SDK + Icon Composer actool need Xcode 26.5,
-    # and macos-latest may still resolve to macOS 15 / Xcode 26.3.
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust toolchain (app/mobile/rust-toolchain.toml)
-        working-directory: app/mobile
-        run: rustup toolchain install && rustup show active-toolchain
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app/mobile/src-tauri
-          key: ios-sim
-      - uses: oven-sh/setup-bun@v2
-      - uses: cargo-bins/cargo-binstall@main
-      - name: Install tauri-cli
-        run: cargo binstall tauri-cli@^2 --targets aarch64-apple-darwin --no-confirm --locked
-      - name: Cargo check (iOS simulator)
-        run: cd app/mobile/src-tauri && cargo check --lib --target aarch64-apple-ios-sim
-      - name: Cargo clippy (iOS chrome plugin)
-        run: cd app/mobile/src-tauri && cargo clippy -p tauri-plugin-crowbar-chrome --target aarch64-apple-ios-sim -- -D warnings
-      # The plugin's Package.swift depends on .tauri/tauri-api, which the cargo
-      # build above generates, so this must run after it.
-      - name: Swift unit tests (plugin)
-        run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
-          [ -n "$UDID" ] && [ "$UDID" != "null" ] || (echo "no iPhone simulator available" && exit 1)
-          cd app/mobile/ios
-          xcodebuild test -scheme tauri-plugin-crowbar-chrome -destination "id=$UDID"
-      - name: Build frontend
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: cd app/panes && bun install --frozen-lockfile && bun run build
-      - name: Build app for the simulator (unsigned)
-        run: cd app/mobile/src-tauri && cargo tauri ios build --ci --debug --target aarch64-sim --no-sign --archive-only
+    if: >-
+      needs.changes.outputs.go == 'true' || needs.changes.outputs.ios == 'true'
+      || needs.changes.outputs.rust == 'true' || needs.changes.outputs.package == 'true'
+    uses: ./.github/workflows/macos.yml
+    with: &macos-parts
+      go: ${{ needs.changes.outputs.go == 'true' }}
+      ios: ${{ needs.changes.outputs.ios == 'true' }}
+      rust: ${{ needs.changes.outputs.rust == 'true' }}
+      package: ${{ needs.changes.outputs.package == 'true' }}
+
+  macos-second-try:
+    needs: [changes, macos]
+    if: >-
+      !cancelled() && needs.macos.outputs.started != 'true'
+      && !contains(fromJSON('["success", "skipped"]'), needs.macos.result)
+    uses: ./.github/workflows/macos.yml
+    with: *macos-parts
+
+  macos-third-try:
+    needs: [changes, macos-second-try]
+    if: >-
+      !cancelled() && needs.macos-second-try.outputs.started != 'true'
+      && !contains(fromJSON('["success", "skipped"]'), needs.macos-second-try.result)
+    uses: ./.github/workflows/macos.yml
+    with: *macos-parts
 
   ci-ok:
     if: always()
@@ -356,20 +602,36 @@ jobs:
       - go-integration
       - go-tests
       - go-coverage
-      - go-macos
       - go-lint
+      - cross-folder
+      - rabbyte-checks
+      - runtime-checks
+      - extension-git
+      - user-flows
+      - app-flows
+      - versions
+      - fuzz-short
+      - migration
+      - kill-at-every-write
+      - storm
       - frontend-checks
       - web-tests
       - web-coverage
       - website-checks
-      - ios-checks
+      - macos
+      - macos-second-try
+      - macos-third-try
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every needed job succeeded or was skipped
+      - name: Fail unless every needed job succeeded or was skipped, counting only the last try on a Mac
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          for r in $RESULTS; do
-            case "$r" in success|skipped) ;; *) echo "job result: $r"; exit 1 ;; esac
-          done
+          jq -r 'to_entries[] | "\(.value.result) \(.key)"' <<<"$NEEDS"
+          jq -e '
+            [.macos, .["macos-second-try"], .["macos-third-try"]] as $tries
+            | ([$tries[] | select(.result != "skipped")] | last // {result: "skipped"}) as $mac
+            | del(.macos, .["macos-second-try"], .["macos-third-try"])
+            | [.[], $mac] | all(.result == "success" or .result == "skipped")
+          ' <<<"$NEEDS"

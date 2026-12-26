@@ -38,7 +38,6 @@ impl FileChooser {
     }
 }
 
-// PLATFORM: macos keeps gpui's NSOpenPanel; the Linux shell installs develop's GTK chooser instead.
 fn prompt(
     choice: FileChoice,
     cx: &mut App,

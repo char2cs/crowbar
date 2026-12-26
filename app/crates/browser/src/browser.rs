@@ -1,6 +1,6 @@
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
-use crate::address::SearchEngine;
+use crate::page::address::SearchEngine;
 
 pub const BROWSER_PANE_TYPE: &str = "core.browser";
 

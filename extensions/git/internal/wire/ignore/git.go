@@ -1,0 +1,15 @@
+package ignore
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+)
+
+type Git interface {
+	Run(
+		dir string,
+		args ...string,
+	) (
+		result cli.Result,
+		err error,
+	)
+}

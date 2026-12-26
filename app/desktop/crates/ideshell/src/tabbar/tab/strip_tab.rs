@@ -6,20 +6,18 @@ use gpui::{
 use protocol::PaneId;
 use std::rc::Rc;
 
-use ui::{ContextMenu, Placement, Surface, Theme, Tooltip, TooltipSide};
+use ui::{ClickTarget as _, ContextMenu, Placement, Surface, Theme, Tooltip, TooltipSide};
 
+use crate::tabbar::action::tab_action::TabAction;
+use crate::tabbar::action::tab_actions::{TabActions, TabMenu};
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_look::TabLook;
-use crate::tabbar::tab::close_button::CloseButton;
+use crate::tabbar::tab::end::close_button::CloseButton;
+use crate::tabbar::tab::end::tab_end::TabEnd;
+use crate::tabbar::tab::face::tab_face::TabFace;
 use crate::tabbar::tab::marks::Marks;
-use crate::tabbar::tab::tab_end::TabEnd;
-use crate::tabbar::tab::tab_face::TabFace;
 use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_action::TabAction;
-use crate::tabbar::tab_actions::{TabActions, TabMenu};
-
-const READ_ONLY_TIP: &str = "Read-only: this branch is locked";
 
 #[derive(IntoElement)]
 pub struct StripTab {
@@ -85,7 +83,8 @@ impl StripTab {
             .hover(move |tab| tab.bg(hover_fill).text_color(hover_ink))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(choose(select, keep))
-            .on_mouse_down(MouseButton::Middle, press(remove));
+            .on_mouse_down(MouseButton::Middle, press(remove))
+            .click_target();
         let tip = tooltip_text(&face.look);
         div()
             .flex_none()
@@ -116,7 +115,10 @@ fn tip_id(name: &str) -> ElementId {
 }
 
 fn tooltip_text(look: &TabLook) -> SharedString {
-    let locked = (look.access == TabAccess::ReadOnly).then_some(READ_ONLY_TIP);
+    let locked = match &look.access {
+        TabAccess::ReadOnly(reason) => Some(reason.as_ref()),
+        TabAccess::Writable => None,
+    };
     let lines: Vec<&str> = [Some(look.label.as_ref()), look.path.as_deref(), locked]
         .into_iter()
         .flatten()
@@ -334,7 +336,7 @@ mod tests {
             ("no file", TabLook::plain("Terminal"), "Terminal"),
             (
                 "a locked file",
-                file.read_only(),
+                file.read_only("Read-only: this branch is locked"),
                 "main.rs\nsrc/main.rs\nRead-only: this branch is locked",
             ),
         ];
@@ -345,7 +347,7 @@ mod tests {
 
     #[gpui::test]
     fn only_a_read_only_tab_carries_the_lock(cx: &mut TestAppContext) {
-        let locked = TabLook::plain("File").read_only();
+        let locked = TabLook::plain("File").read_only("locked");
         assert!(lock_shown(cx, locked), "locked branch");
         assert!(!lock_shown(cx, TabLook::plain("File")), "writable");
     }

@@ -1,0 +1,42 @@
+id: UF-PRV-08
+surfaces: [api]
+variants: [steady, engine-kill9-order]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - id: order
+    post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: codex, disabled: false}
+          - {id: claude, disabled: true}
+      expect: {status: 200, /0/id: codex, /0/enabled: true, /1/id: claude, /1/enabled: false}
+  - get:
+      action: settings.chat.providers.get
+      expect: {status: 200, /0/id: codex, /1/id: claude, /1/enabled: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-b00000000008, provider: claude}
+      expect: {status: 400}
+  - post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: claude, disabled: false}
+          - {id: codex, disabled: false}
+      expect: {status: 200, /0/id: claude, /0/enabled: true, /1/id: codex, /1/enabled: true}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000008, provider: claude}
+      expect: {status: 201}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000008}
+      expect: {activeProviderId: claude}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: claude, /0/enabled: true, /1/id: codex, /1/enabled: true}

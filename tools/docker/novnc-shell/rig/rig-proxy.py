@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""A daemon proxy with opt-in fault injection: each app's local daemon socket, or a remote host's TLS port.
-
-Local (the rig's crowbar-api wrapper execs this as the app's `serve`): the app's socket is
-forwarded to the rig's one shared daemon, and health replies get their "pid" rewritten to ours
-(the Rust shell refuses a daemon whose pid is not the child it spawned).
-Remote (`rig remote`): TLS on the host's public port with the daemon's own key and certificate,
-so the fingerprint a client pinned still matches, re-encrypted to the daemon on an inner port.
-
-Fault rules live in a file (one JSON object per line); SIGUSR1 reloads it. With no rules a
-connection is a plain splice. With rules, each request head is parsed and the first matching rule
-answers it with a status, drops the connection or delays it; a spliced keep-alive connection
-switches to parsing at its next request. Rules with method WS (daemon -> app) or WS-SEND
-(app -> daemon) match each /v0/stream message by "<t|op> <scope> [kind]" and drop, delay or
-refuse (a `closed` frame with reason "refused" sent to the app) that message alone.
-
-Usage: rig-proxy.py <listen> <upstream> [--faults FILE] [--tls CERT KEY]
-       listen/upstream: a unix socket path, or tcp:HOST:PORT
-"""
 
 import argparse
 import asyncio
@@ -27,10 +9,10 @@ import signal
 import ssl
 import struct
 
-HEALTH = re.compile(rb"^GET /v0/health[ ?]")
+HEALTH = re.compile(rb"^GET /v1/health[ ?]")
 PID_FIELD = re.compile(rb'"pid":\s*\d+')
 REQUEST_LINE = re.compile(rb"^[A-Z]+ \S+ HTTP/1\.[01]\r\n")
-STREAM = re.compile(rb"^GET /v0/stream[ ?]")
+STREAM = re.compile(rb"^GET /v1/stream[ ?]")
 CHUNK = 1 << 16
 CODES = {400: "invalid_argument", 401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict",
          413: "too_large", 422: "unprocessable", 424: "failed_dependency", 502: "bad_gateway", 503: "unavailable",
@@ -69,7 +51,6 @@ def header_value(head, name):
 
 
 class Reader:
-    """The client's stream with a pushback buffer, so a spliced chunk can be re-read as a request."""
 
     def __init__(self, stream):
         self.stream, self.buf = stream, b""
@@ -100,7 +81,6 @@ class Reader:
 
 
 async def body_of(reader, head):
-    """The raw bytes of a request's body as sent (chunk framing included)."""
     length = header_value(head, b"content-length")
     if length is not None:
         return await reader.readexactly(int(length))
@@ -137,7 +117,7 @@ def open_upstream():
     if args.upstream.startswith("tcp:"):
         host, port = args.upstream[4:].rsplit(":", 1)
         ctx = ssl.create_default_context()
-        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE  # our own daemon, one hop away
+        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         return asyncio.open_connection(host, int(port), ssl=ctx)
     return asyncio.open_unix_connection(args.upstream)
 
@@ -163,7 +143,6 @@ async def health(request):
 def matching_rule(head):
     method, target = head.split(b" ", 2)[:2]
     method, path = method.decode(), target.decode(errors="replace")
-    # `*` leaves CORS preflights alone: a failed preflight reaches the web as a network error.
     methods = (method,) if method == "OPTIONS" else ("*", method)
     return next((r for r in http_rules() if r[0] in methods and r[1].search(path)), None)
 
@@ -175,17 +154,14 @@ def fault_response(status, head):
              b"Content-Length: %d" % len(body)]
     origin = header_value(head, b"origin")
     if origin is not None:
-        # The daemon's CORS headers: without them WebKit turns the answer into a network error.
         lines += [b"Access-Control-Allow-Origin: " + origin, b"Access-Control-Allow-Credentials: true",
                   b"Access-Control-Expose-Headers: X-Crowbar-Diff-Truncated", b"Vary: Origin"]
     return b"\r\n".join(lines) + b"\r\n\r\n" + body
 
 
-# ---------------------------------------------------------------- /v0/stream messages
 
 
 def ws_frame(text):
-    """One unmasked text frame (daemon -> app)."""
     data = text.encode()
     n = len(data)
     head = bytes([0x81, n]) if n < 126 else bytes([0x81, 126]) + struct.pack(">H", n) if n < 1 << 16 \
@@ -194,7 +170,6 @@ def ws_frame(text):
 
 
 async def read_frame(reader):
-    """One raw frame: (bytes as sent, fin, opcode, unmasked payload)."""
     head = await reader.readexactly(2)
     n = head[1] & 0x7F
     ext = b""
@@ -226,12 +201,11 @@ def ws_match(direction, message):
 
 
 async def relay_messages(direction, reader, writer, to_app):
-    """Forwards whole WebSocket messages, applying WS / WS-SEND rules to each text message."""
     raw, text = b"", b""
     try:
         while True:
             frame, fin, opcode, payload = await read_frame(reader)
-            if opcode >= 0x8:  # control frames pass at once, even between fragments
+            if opcode >= 0x8:
                 writer.write(frame)
                 await writer.drain()
                 if opcode == 0x8:
@@ -250,7 +224,6 @@ async def relay_messages(direction, reader, writer, to_app):
                 closed = {"t": "closed", "scope": msg.get("scope", ""), "reason": "refused",
                           "problem": {"code": "unavailable", "message": "rig fault: refused"}}
                 to_app.write(ws_frame(json.dumps(closed)))
-            # drop: the message is not forwarded
             await writer.drain()
     except (asyncio.IncompleteReadError, ConnectionError):
         pass
@@ -287,7 +260,6 @@ class Connection:
                 return
 
     async def forward(self, head):
-        """Sends one request upstream; returns False once the connection is done."""
         if header_value(head, b"upgrade") is not None and STREAM.match(head) and self.up_writer is None:
             await self.stream(head)
             return False
@@ -299,7 +271,6 @@ class Connection:
             await splice(self.client.read, self.up_writer)
             return False
         if rules:
-            # Head first: a client sending `Expect: 100-continue` waits for the daemon before its body.
             self.up_writer.write(head)
             await self.up_writer.drain()
             self.up_writer.write(await body_of(self.client, head))
@@ -309,7 +280,6 @@ class Connection:
         return await self.pump()
 
     async def stream(self, head):
-        """The event stream on its own upstream connection, relayed message by message."""
         up_reader, self.up_writer = await open_upstream()
         self.up_writer.write(head)
         await self.up_writer.drain()
@@ -323,7 +293,6 @@ class Connection:
                              relay_messages("WS-SEND", self.client, self.up_writer, self.out))
 
     async def pump(self):
-        """Splices client -> daemon until a chunk that starts a request arrives while rules are set."""
         while data := await self.client.read():
             if rules and REQUEST_LINE.match(data):
                 self.client.buf = data
@@ -350,7 +319,6 @@ async def splice(read, writer):
 
 
 async def serve(client_reader, client_writer):
-    # Once the client stops sending (or a rule drops it), both sides close, as a plain splice does.
     conn = Connection(client_reader, client_writer)
     try:
         await conn.run()
@@ -365,7 +333,7 @@ async def main():
     if args.listen.startswith("tcp:"):
         host, port = args.listen[4:].rsplit(":", 1)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_3  # as the daemon's own listener
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.load_cert_chain(*args.tls)
         server = await asyncio.start_server(serve, host or None, int(port), ssl=ctx, limit=1 << 20)
     else:

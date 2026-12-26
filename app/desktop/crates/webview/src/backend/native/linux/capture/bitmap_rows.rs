@@ -1,5 +1,5 @@
 use crate::backend::native::linux::capture::row_layout::RowLayout;
-use crate::view::Snapshot;
+use crate::hosted_page::view::Snapshot;
 
 const BYTES_PER_PIXEL: usize = 4;
 

@@ -1,5 +1,5 @@
-use crate::backdrop::{Backing, Conditions, Scheme, Strength};
-use crate::rgb::{CHANNELS, Rgba};
+use crate::color::rgb::{CHANNELS, Rgba};
+use crate::paint::backdrop::{Backing, Conditions, Scheme, Strength};
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Paint {

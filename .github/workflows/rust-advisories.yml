@@ -1,8 +1,5 @@
 name: Rust advisories
 
-# Advisories and yanked crates change with the clock, not with a commit, so they cannot gate
-# a pull request: the same lockfile passes one hour and fails the next. A failure of this
-# daily run is the signal to `cargo update -p <crate>`.
 on:
   schedule:
     - cron: '17 6 * * *'

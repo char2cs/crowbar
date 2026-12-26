@@ -1,18 +1,7 @@
 import { lazy, type ReactNode } from 'react'
-import type {
-  BrowserContent,
-  EditorContent,
-  PaneContent,
-  TerminalContent,
-} from '../types/pane-content'
-import { NewTabView } from './new-tab-view'
-import { windowPaneStore } from '../stores/window-pane-store'
+import type { RegisteredContent } from '../types/view/registered-content'
+import { NewTabView } from './content/new-tab-view'
 
-const BranchReviewPane = lazy(() =>
-  import('@/features/git/components/branch-review-pane').then((m) => ({
-    default: m.BranchReviewPane,
-  })),
-)
 const MarkdownPreview = lazy(() =>
   import('@/features/editor/markdown/markdown-preview').then((m) => ({
     default: m.MarkdownPreview,
@@ -23,11 +12,6 @@ const HtmlPreview = lazy(() =>
     default: m.HtmlPreview,
   })),
 )
-
-export type RegisteredContent = Exclude<
-  PaneContent,
-  EditorContent | TerminalContent | BrowserContent
->
 
 interface SurfaceContext {
   isActivePane: boolean
@@ -43,16 +27,6 @@ type Renderers = {
 }
 
 const RENDERERS: Renderers = {
-  branchReview: (c, { isActivePane }) => (
-    <BranchReviewPane
-      view={c.view}
-      onViewChange={(view) =>
-        windowPaneStore.getState().bufferActions.setBranchReviewView(c.id, view)
-      }
-      wsId={c.wsId}
-      isActivePane={isActivePane}
-    />
-  ),
   markdownPreview: (c) => <MarkdownPreview bufferId={c.id} />,
   htmlPreview: (c) => <HtmlPreview bufferId={c.id} />,
   newTabPage: (c, { paneId, wsId }) => (

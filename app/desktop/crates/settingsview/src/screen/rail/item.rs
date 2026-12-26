@@ -4,13 +4,15 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use settings::Page;
-use ui::{HoverFill, Icon, Surface, Theme, Tooltip, radius};
+use ui::text_size;
+use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::rail_icon;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
+use crate::screen::rail::review_dot::review_dot;
 
 const HEIGHT: f32 = 30.0;
 const ICON: f32 = 16.0;
@@ -36,10 +38,13 @@ pub(super) fn rail_item(
         .apply(base, (window, cx))
         .when(active, |item| item.bg(fill))
         .cursor_pointer()
+        .relative()
         .debug_selector(move || name)
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
         .children(rail_icon(page.icon()).map(|icon| Icon::new(icon).size(px(ICON))))
-        .children(wide.then(|| label(page)));
+        .children(wide.then(|| label(page)))
+        .children(review_dot(frame, page, window, cx))
+        .click_target();
     if wide {
         return item.into_any_element();
     }
@@ -58,7 +63,7 @@ fn shape(theme: &Theme) -> Div {
         .px(spacing::COMFORTABLE)
         .rounded(radius::MD)
         .font_family(theme.ui_family())
-        .text_size(px(TEXT))
+        .text_size(text_size::of(TEXT))
         .font_weight(FontWeight::MEDIUM)
 }
 
@@ -79,7 +84,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::RailMove;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
 
     fn selected_page(view: &crate::settings_view::SettingsView) -> Option<String> {

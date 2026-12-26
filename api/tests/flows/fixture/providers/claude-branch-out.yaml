@@ -1,0 +1,8 @@
+description: forks a branch out of the thread through the git MCP tool, then stops
+steps:
+  - do: mcp
+    tool: branch_out
+    args: {}
+    show: false
+  - do: text
+    text: branched out

@@ -1,17 +1,15 @@
 mod command_id;
 mod extension_id;
 mod host_id;
-mod pane_id;
-mod pane_kind;
-mod pane_origin;
-mod pane_type_id;
+mod pane;
 mod space_id;
+pub(crate) mod string_id;
 
 pub use command_id::CommandId;
 pub use extension_id::ExtensionId;
 pub use host_id::HostId;
-pub use pane_id::PaneId;
-pub use pane_kind::PaneKind;
-pub use pane_origin::PaneOrigin;
-pub use pane_type_id::PaneTypeId;
+pub use pane::pane_id::PaneId;
+pub use pane::pane_kind::PaneKind;
+pub use pane::pane_origin::PaneOrigin;
+pub use pane::pane_type_id::PaneTypeId;
 pub use space_id::SpaceId;

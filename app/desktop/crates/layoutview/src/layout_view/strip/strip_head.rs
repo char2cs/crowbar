@@ -5,7 +5,7 @@ use ideshell::TabAction;
 use layout::{Command, EditorView, PaneGroup};
 use protocol::PaneId;
 
-use crate::layout_event::LayoutEvent;
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 
 impl LayoutView {

@@ -1,30 +1,33 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
-import { openDocument } from '@/features/editor/documents/open-document'
-import { workspaceRef } from '@/lib/api/documents'
-import { useFilteredFileTree } from '@/features/file-explorer/file-explorer/hooks/use-filtered-file-tree'
-import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { getExplorerTargetPath } from '@/features/file-explorer/utils/file-explorer-tree-utils'
-import type { FileEntry } from '@/features/file-system/types/app'
-import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-workspace'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { fileMarks } from '@/features/window/lib/file-marks'
+import { useThreadSubtitle, useThreadPlace } from '@/features/window/lib/thread-place'
+import { openDocument } from '@/features/editor/documents/open/open-document'
+import { workspaceRef } from '@/lib/api/document/documents'
+import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { getExplorerTargetPath } from '@/features/file-explorer/lib/menu/explorer-target-path'
+import type { FileEntry } from '@/features/file-system/file-entry'
+import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/chat/pane-chat-workspace'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
-import { useChatBranchHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
-import { isImageUrl, projectIconUrl } from '@/features/window/hooks/use-native-sidebar'
-import { useIconDataUris } from '@/lib/icon-data-uri'
+import { preloadEditorFor } from '@/features/panes/lib/buffer/editor-surface-loader'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
+import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 import { report } from '@/lib/errors/report'
-import { useSettingsStore } from '@/features/settings/store'
-import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
+import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
 import {
   onNativeChromeIntent,
   setNativeFiles,
-  type NativeFiles,
-  type NativeFilesEntry,
-} from '@/lib/native-chrome'
+} from '@/features/window/native-chrome/native-chrome-bridge'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 
 const EMPTY: NativeFiles = {
   header: null,
@@ -35,10 +38,7 @@ const EMPTY: NativeFiles = {
   compactFolders: false,
 }
 
-function toEntries(
-  files: FileEntry[],
-  decorate: (file: FileEntry) => FileTreeGitStatusDecoration | null,
-): NativeFilesEntry[] {
+function toEntries(files: FileEntry[], mark: ReturnType<typeof fileMarks>): NativeFilesEntry[] {
   return files.flatMap((file) =>
     file.isNewItem || file.isEditing
       ? []
@@ -49,34 +49,42 @@ function toEntries(
             isDir: file.isDir ?? false,
             isSymlink: file.isSymlink,
             ignored: file.ignored,
-            git: decorate(file),
-            children: file.children && toEntries(file.children, decorate),
+            ...mark(file.path),
+            children: file.children && toEntries(file.children, mark),
           },
         ],
   )
 }
 
-function useDrawerHeader(chatId: string, wsId: string): NativeFiles['header'] {
-  const model = useChatBranchHeaderModel(chatId, wsId)
+type FilesHeader = NonNullable<NativeFiles['header']>
+
+function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): FilesHeader {
+  if (!model.lead) return model
+  const project = { ...model.lead.project, avatarUrl }
+  return { ...model, lead: { ...model.lead, project } }
+}
+
+function useDrawerHeader(chatId: string): FilesHeader {
+  const chat = useChatThreadHeaderModel(chatId)
+  const branch = useThreadSubtitle(chatId)
+  const model = useMemo(() => (branch ? { ...chat, branch } : chat), [chat, branch])
   const { lead } = model
-  const url =
-    lead?.kind === 'repo'
-      ? lead.repo.avatarURL
-      : lead?.kind === 'project'
-        ? projectIconUrl(lead.project)
-        : undefined
+  const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])
+  return useMemo(
+    () => (isImageUrl(url) ? withInlinedAvatar(model, icons.get(url) ?? undefined) : model),
+    [model, url, icons],
+  )
+}
+
+function useFileMarks(chatId: string, root: string): ReturnType<typeof fileMarks> {
+  const { hostId, spaceId } = useThreadPlace(chatId)
+  const files = useStore(extensionStore, (s) => s.hosts[hostId]?.spaces[spaceId]?.file)
+  const contributions = useStore(extensionStore, (s) => s.hosts[hostId]?.contributions)
   return useMemo(() => {
-    if (!lead || !isImageUrl(url)) return model
-    const data = icons.get(url) ?? undefined
-    return {
-      ...model,
-      lead:
-        lead.kind === 'repo'
-          ? { ...lead, repo: { ...lead.repo, avatarURL: data } }
-          : { ...lead, project: { ...lead.project, avatarUrl: data } },
-    }
-  }, [model, lead, url, icons])
+    const owners = contributions?.map((extension) => extension.id) ?? []
+    return fileMarks(files, { root, owners })
+  }, [files, contributions, root])
 }
 
 function useActiveFilePath(): string | null {
@@ -87,31 +95,48 @@ function useActiveFilePath(): string | null {
   return getExplorerTargetPath(buffer) ?? null
 }
 
-export function useNativeFiles(wsId: string, chatId: string) {
-  const header = useDrawerHeader(chatId, wsId)
+function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
+  const header = useDrawerHeader(chatId)
   const rootPath = useFocusedWorkspaceContextStore((s) => s.rootPath)
   const files = useWorkspaceStoreById(wsId, (s) => s.files)
   const loading = useWorkspaceStoreById(wsId, isFileTreeLoading)
   const expanded = useFileTreeStore((s) => s.getExpandedPaths(wsId))
   const compactFolders = useSettingsStore((s) => s.settings.compactFoldersInFileTree)
   const activePath = useActiveFilePath()
-  const { filteredFiles, getGitStatusDecoration } = useFilteredFileTree({
-    workspaceId: wsId,
+  const { filteredFiles } = useFilteredFileTree({
     files,
     rootFolderPath: rootPath,
   })
+  const mark = useFileMarks(chatId, rootPath)
 
-  const snapshot = useMemo<NativeFiles>(
+  return useMemo<NativeFiles>(
     () => ({
       header,
       loading,
-      files: toEntries(filteredFiles, getGitStatusDecoration),
+      files: toEntries(filteredFiles, mark),
       expanded: [...expanded],
       activePath,
       compactFolders,
     }),
-    [header, loading, filteredFiles, getGitStatusDecoration, expanded, activePath, compactFolders],
+    [header, loading, filteredFiles, mark, expanded, activePath, compactFolders],
   )
+}
+
+function openPickedFile(wsId: string, path: string): Promise<void> {
+  const paneId = resolveOnscreenPaneForWorkspace(wsId) ?? undefined
+  return Promise.all([
+    openDocument(workspaceRef(wsId, path), { preview: true, paneId }),
+    preloadEditorFor(path).catch((err: unknown) => report(err, { action: 'Load the editor' })),
+  ]).then(() => useMobileScreenStore.getState().setFilesOpen(false))
+}
+
+function routeFilesIntent(wsId: string, intent: NativeChromeIntent): void {
+  if (intent.type === 'toggleDir') useFileTreeStore.getState().toggleFolder(wsId, intent.path)
+  if (intent.type === 'openFile') void openPickedFile(wsId, intent.path)
+}
+
+export function useNativeFiles(wsId: string, chatId: string) {
+  const snapshot = useFilesSnapshot(wsId, chatId)
   useEffect(() => {
     setNativeFiles(snapshot)
   }, [snapshot])
@@ -121,20 +146,5 @@ export function useNativeFiles(wsId: string, chatId: string) {
     },
     [],
   )
-
-  useEffect(() => {
-    const close = () => useMobileScreenStore.getState().setFilesOpen(false)
-    return onNativeChromeIntent((intent) => {
-      if (intent.type === 'toggleDir') useFileTreeStore.getState().toggleFolder(wsId, intent.path)
-      else if (intent.type === 'openFile') {
-        const paneId = resolveOnscreenPaneForWorkspace(wsId) ?? undefined
-        void Promise.all([
-          openDocument(workspaceRef(wsId, intent.path), { preview: true, paneId }),
-          preloadEditorFor(intent.path).catch((err: unknown) =>
-            report(err, { action: 'Load the editor' }),
-          ),
-        ]).then(close)
-      }
-    })
-  }, [wsId])
+  useEffect(() => onNativeChromeIntent((intent) => routeFilesIntent(wsId, intent)), [wsId])
 }

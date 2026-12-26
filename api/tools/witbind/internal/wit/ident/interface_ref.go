@@ -1,0 +1,8 @@
+package ident
+
+type InterfaceRef struct {
+	Namespace string
+	Package   string
+	Name      string
+	Version   string
+}

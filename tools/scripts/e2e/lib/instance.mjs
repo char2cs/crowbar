@@ -1,11 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import {
-  createWriteStream,
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-} from 'node:fs'
+import { createWriteStream, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,8 +15,13 @@ const TOOL_PATH = [
   join(homedir(), '.rustup/toolchains/stable-aarch64-apple-darwin/bin'),
   process.env.PATH,
 ].join(':')
-const CHROME =
-  process.env.CROWBAR_E2E_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const PLATFORM_CHROME =
+  process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : '/usr/bin/chromium'
+const CHROME = process.env.CROWBAR_E2E_CHROME ?? PLATFORM_CHROME
+const SANDBOX_ARGS =
+  process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
 
 function freePort() {
   const server = Bun.listen({
@@ -47,9 +46,7 @@ function alive(pid) {
 function killGroup(child, signal) {
   try {
     process.kill(-child.pid, signal)
-  } catch {
-    // already gone
-  }
+  } catch {}
 }
 
 function onceExited(child) {
@@ -61,12 +58,8 @@ function onceExited(child) {
   })
 }
 
-/** One isolated dev instance of this checkout: its own CROWBAR_HOME and Vite origin, never the
- *  production ~/.crowbar. It drives the bundle in a launched Chrome over CDP, against a daemon on
- *  loopback TCP. */
 export class Instance {
   constructor() {
-    // Created under the OS temp dir, never under the source checkout.
     this.runDir = realpathSync(mkdtempSync(join(tmpdir(), 'crowbar-e2e-')))
     this.home = join(this.runDir, 'home')
     this.devPort = freePort()
@@ -113,12 +106,12 @@ export class Instance {
     if (done.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${done.stderr}`)
   }
 
-  /** Brings up the daemon and Vite; the browser is launched by launchApp(). */
   async start() {
     installStubProvider(this.home, this.runDir)
+    this.sh('make', ['witbind'], join(REPO_ROOT, 'api'))
     this.sh(
       'go',
-      ['build', '-tags', 'noEmbed', '-o', this.daemonBin(), './cmd/crowbar'],
+      ['build', '-tags', this.daemonTags(), '-o', this.daemonBin(), './cmd/crowbar'],
       join(REPO_ROOT, 'api'),
     )
     this.daemon = daemonClient(`http://127.0.0.1:${this.apiPort}`)
@@ -149,15 +142,28 @@ export class Instance {
       this.daemonBin(),
       ['serve', '--host', `tcp://127.0.0.1:${this.apiPort}`],
       this.runDir,
+      this.daemonEnv(),
     )
   }
 
-  async launchApp() {
+  daemonTags() {
+    return 'noEmbed'
+  }
+
+  daemonEnv() {
+    return {
+      HOME: join(this.runDir, 'user-home'),
+      PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin`,
+    }
+  }
+
+  async launchApp(route) {
     this.chrome = this.spawnLogged(
       `chrome-${Date.now()}`,
       CHROME,
       [
         '--headless=new',
+        ...SANDBOX_ARGS,
         `--remote-debugging-port=${(this.debugPort ??= freePort())}`,
         `--user-data-dir=${join(this.runDir, 'chrome')}`,
         '--window-size=1500,950',
@@ -169,24 +175,28 @@ export class Instance {
     )
     this.driver = null
     await this.daemon.waitHealthy()
-    return this.openPage()
+    return this.openPage(route)
   }
 
-  async openPage() {
-    this.driver = await CdpDriver.attach(this.debugPort, `http://localhost:${this.devPort}/`)
+  async openPage(route) {
+    this.driver = await CdpDriver.attach(
+      this.debugPort,
+      `http://localhost:${this.devPort}/${route}`,
+    )
     await this.waitShell()
   }
 
   async waitShell() {
     await this.driver.until(
-      'the app shell to mount',
-      () => !!document.querySelector('[data-slot="console-dock"]'),
+      'the app shell to mount with its providers listed',
+      () =>
+        !!document.querySelector('[data-slot="sidebar-wrapper"] [data-workspace-slot]') &&
+        !!document.querySelector('[data-testid="agent-selection-picker"]')?.textContent.trim(),
       null,
       { timeout: 60_000 },
     )
   }
 
-  /** Closes the browser without touching the daemon, Vite or the home. */
   async stopApp() {
     this.driver?.close()
     this.driver = null
@@ -198,35 +208,13 @@ export class Instance {
     }
   }
 
-  /** A new tab in the same browser: the process keeps its committed storage, as a reopened
-   *  window would (a killed Chrome loses its last localStorage writes). */
-  async relaunchApp() {
+  async relaunchApp(route) {
     await this.driver.closeTab()
-    return this.openPage()
+    return this.openPage(route)
   }
 
   async daemonPid() {
     return (await this.daemon.health())?.data?.pid ?? null
-  }
-
-  /** Kills the daemon and waits for a NEW one to answer. Returns the new pid. */
-  async restartDaemon() {
-    const old = await this.daemonPid()
-    process.kill(old, 'SIGTERM')
-    await until('the old daemon to exit', () => !alive(old), {
-      timeout: 20_000,
-    })
-    this.startDaemonProcess()
-    const pid = await until(
-      'a new daemon to answer',
-      async () => {
-        const pid = await this.daemonPid()
-        return pid && pid !== old ? pid : null
-      },
-      { timeout: 60_000 },
-    )
-    await this.daemon.waitHealthy()
-    return pid
   }
 
   async teardown({ keep }) {

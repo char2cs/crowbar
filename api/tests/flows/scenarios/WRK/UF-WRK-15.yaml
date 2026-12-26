@@ -1,0 +1,9 @@
+id: UF-WRK-15
+surfaces: [shell, api]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+`
+then:
+  - get: {action: health.get, expect: {status: 200}}

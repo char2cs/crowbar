@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { NavigateFn } from '@tanstack/react-router'
-import { subscribeHostResolution } from '@/lib/host-resolve'
-import { isProjectGone } from '@/lib/host-resolve'
+import { subscribeHostResolution } from '@/lib/host/host-resolve'
+import { isProjectGone } from '@/lib/host/host-resolve'
 
 export function useRedirectIfProjectMissing(
   projectId: string | undefined,
   navigate: NavigateFn,
 ): void {
   const gone = useSyncExternalStore(
-    useCallback((onChange: () => void) => subscribeHostResolution(undefined, onChange), []),
+    subscribeHostResolution,
     () => projectId !== undefined && isProjectGone(projectId),
   )
   useEffect(() => {

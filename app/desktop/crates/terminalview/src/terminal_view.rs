@@ -2,10 +2,7 @@ mod api;
 mod event;
 mod input;
 mod paint;
-mod scroll_facts;
-mod search;
-mod session;
-mod theming;
+mod session_facts;
 mod window_follow;
 
 pub use event::Event;
@@ -21,20 +18,21 @@ use gpui::{
 use terminal::{
     ClickTracker, ClientMessage, CursorCell, DaemonFrame, Link, ScrollAccumulator, Terminal,
 };
+use ui::ClickTarget as _;
 
 use crate::daemon;
 use crate::daemon::take_batch;
+use crate::paint_inputs::Settings;
+use crate::paint_inputs::terminal_config;
 use crate::search_bar::Session;
-use crate::settings::Settings;
-use crate::settings::terminal_config;
-use crate::terminal_view::input::pointer::auto_scroll::AutoScroll;
 use crate::terminal_view::input::pointer::button_event::ButtonEvent;
-use crate::terminal_view::input::pointer::drag_state::DragState;
-use crate::terminal_view::paint::colors::Colors;
+use crate::terminal_view::input::pointer::gesture::auto_scroll::AutoScroll;
+use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
 use crate::terminal_view::paint::cursor::blink::Blink;
-use crate::terminal_view::paint::request::Request;
+use crate::terminal_view::paint::layout::request::Request;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 use crate::terminal_view::paint::shaping::line_cache::LineCache;
-use crate::terminal_view::paint::view_layout::ViewLayout;
+use crate::terminal_view::paint::style::colors::Colors;
 
 const NOTICE_BACKDROP_ALPHA: f32 = 0.8;
 
@@ -204,6 +202,7 @@ impl TerminalView {
             .on_scroll(cx.listener(Self::on_scroll))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_drop(cx.listener(Self::on_drop))
+            .click_target()
             .child(Self::surface(cx));
         [MouseButton::Left, MouseButton::Middle, MouseButton::Right]
             .into_iter()
@@ -270,7 +269,7 @@ mod tests {
 
     use super::TerminalView;
     use crate::daemon::Link;
-    use crate::settings::Settings;
+    use crate::paint_inputs::Settings;
     use crate::test_support::{draw, feed, first_row, open, sent};
 
     #[gpui::test]

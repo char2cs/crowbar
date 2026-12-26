@@ -1,0 +1,27 @@
+package operation
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+type Starter interface {
+	Start(
+		ctx context.Context,
+		owner extension.ID,
+		space string,
+		kind operation.Kind,
+		label string,
+		folder model.FolderKey,
+		thread thread.ID,
+		origin event.Origin,
+	) (
+		string,
+		error,
+	)
+}

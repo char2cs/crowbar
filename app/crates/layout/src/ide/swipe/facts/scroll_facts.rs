@@ -1,7 +1,7 @@
 use crate::ide::swipe::facts::guard::Guard;
 use crate::ide::swipe::facts::reach::Reach;
 use crate::ide::swipe::facts::swipe_part::SwipePart;
-use crate::tree::axis::Axis;
+use crate::layout::tree::axis::Axis;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScrollFacts {

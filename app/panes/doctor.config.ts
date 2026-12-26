@@ -5,12 +5,7 @@ export default {
     files: ['dist-panes/**'],
     overrides: [
       {
-        files: [
-          'src/entries/chat.tsx',
-          'src/entries/console.tsx',
-          'src/entries/editor.tsx',
-          'src/entries/review.tsx',
-        ],
+        files: ['src/entries/chat.tsx', 'src/entries/console.tsx', 'src/entries/editor.tsx'],
         rules: ['deslop/unused-file'],
       },
     ],
@@ -20,9 +15,6 @@ export default {
 
     'react-doctor/no-impure-state-updater': 'off',
 
-    // per-site with `// react-doctor-disable-next-line effect-needs-cleanup`
-
-    // Full per-site trace: .superpowers/sdd/task-21-report.md. NOTE: react-doctor
     'react-doctor/no-prop-callback-in-effect': 'off',
     'react-doctor/no-pass-data-to-parent': 'off',
 

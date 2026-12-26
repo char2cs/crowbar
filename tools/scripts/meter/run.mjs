@@ -1,19 +1,19 @@
 #!/usr/bin/env bun
-// Entry point: `bun tools/scripts/meter/run.mjs [--only=a,b] [--idle=310] [--tail=30] [--shims] [--keep]`
-// (see README.md; `make meter` wraps it).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  createChat,
-  createWorkspaceChat,
-  importFixture,
-  waitStubProviderEnabled,
-} from '../e2e/lib/fixture.mjs'
+import { enableStubProviderAlone } from '../e2e/lib/fixture.mjs'
 import { Instance } from '../e2e/lib/instance.mjs'
-import { openChat, reload } from '../e2e/lib/ui.mjs'
-import { advanceOrigin, createCloneFixture, git } from './lib/fixture.mjs'
+import { newThread, showSpace, untilActive } from '../e2e/lib/ui.mjs'
 import {
+  advanceOrigin,
+  createCloneFixture,
+  git,
+  importRepository,
+  startBranchThread,
+} from './lib/fixture.mjs'
+import {
+  DAEMON,
   FsObserver,
   SHIMMED,
   buildNatives,
@@ -41,22 +41,28 @@ const flags = Object.fromEntries(
 const only = flags.only ? flags.only.split(',') : SCENARIOS
 for (const name of only)
   if (!SCENARIOS.includes(name)) throw new Error(`unknown scenario ${name}; known: ${SCENARIOS}`)
-// Every window is its action plus a fixed observation tail, so runs compare.
 const IDLE_SECONDS = Number(flags.idle ?? 310)
 const TAIL_SECONDS = Number(flags.tail ?? 30)
 const shims = flags.shims === 'true'
 
-/** The e2e instance, with the meter's variables in every process it starts. */
 class MeteredInstance extends Instance {
   env(extra = {}) {
     const env = super.env({ ...this.meterEnv, ...extra })
     if (env.METER_SHIM_DIR) env.PATH = `${env.METER_SHIM_DIR}:${env.PATH}`
     return env
   }
+
+  daemonTags() {
+    return `${super.daemonTags()} gitBundle`
+  }
+
+  daemonEnv() {
+    return { ...super.daemonEnv(), DYLD_INSERT_LIBRARIES: this.meterEnv.METER_DYLIB }
+  }
 }
 
 function refuseSecondDevInstance() {
-  const out = spawnSync('pgrep', ['-fl', 'crowbar-api|crowbar-desktop'], {
+  const out = spawnSync('pgrep', ['-fl', `${DAEMON}|crowbar-api`], {
     encoding: 'utf8',
   }).stdout
   const dev = out.split('\n').filter((l) => l && !l.includes('/Applications/'))
@@ -64,50 +70,17 @@ function refuseSecondDevInstance() {
     throw new Error(`another dev instance is running (one at a time):\n${dev.join('\n')}`)
 }
 
-/** Opens a chat whose row sits inside a protected branch row, unfolding it first if folded. */
-async function openNested(d, parentRowId, chatId) {
-  const inRecents = (id) => !!document.querySelector(`[data-testid="recents-row-${id}"]`)
-  if (!(await d.eval(inRecents, chatId))) {
-    const folded = await d.until(
-      'the protected branch row',
-      (id) => {
-        const row = document.querySelector(`[data-sidebar-row-id="${id}"]`)
-        return row ? (row.hasAttribute('data-sidebar-expanded') ? 'open' : 'folded') : null
-      },
-      parentRowId,
-    )
-    if (folded === 'folded')
-      await d.eval((id) => {
-        document.querySelector(`[data-sidebar-row-id="${id}"]`).click()
-        return true
-      }, parentRowId)
-  }
-  await openChat(d, chatId)
+async function focus(d, thread) {
+  await showSpace(d, thread.spaceId)
+  await untilActive(d, thread.id)
 }
 
-async function focus(d, chat) {
-  await d.until(
-    'the Recents row to take the click',
-    (id) => {
-      const row = document.querySelector(`[data-testid="recents-row-${id}"] [role="treeitem"]`)
-      row?.click()
-      return !!row
-    },
-    chat.id,
-  )
-  await d.until(
-    'the workspace to become active',
-    (ws) => {
-      return (
-        document.querySelector('[data-workspace-slot][data-active="true"]')?.dataset
-          .workspaceSlot === ws
-      )
-    },
-    chat.workspaceId,
-  )
+async function spaceAt(daemon, runDir, name) {
+  const path = join(runDir, name)
+  mkdirSync(path, { recursive: true })
+  return (await daemon.post('/v1/spaces', { name, path })).id
 }
 
-// An editor-like burst: creates, edits of tracked files, deletes, ~50 ops over ~5s.
 async function burst(worktree) {
   const dir = join(worktree, 'meter-burst')
   mkdirSync(dir, { recursive: true })
@@ -128,24 +101,11 @@ async function burst(worktree) {
       writeFileSync(file, `burst ${i}\n`)
       created.push(file)
     }
-    // Load shape, not synchronization: the burst is spread like a human or agent edit.
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
 
-/** workspace id -> worktree path, joined on branch with git's own worktree list. */
-async function worktreePaths(daemon, e2e, repoDir) {
-  const byBranch = {}
-  let path
-  for (const line of git(repoDir, 'worktree', 'list', '--porcelain').split('\n')) {
-    if (line.startsWith('worktree ')) path = line.slice(9)
-    else if (line.startsWith('branch refs/heads/')) byBranch[line.slice(18)] = path
-  }
-  const workspaces = await daemon.get(`${e2e.base}/workspaces`)
-  return Object.fromEntries(workspaces.map((w) => [w.id, byBranch[w.branch]]))
-}
-
-const inst = new MeteredInstance('tauri')
+const inst = new MeteredInstance()
 const meterDir = join(inst.runDir, 'meter')
 let exitCode = 0
 let observer
@@ -163,28 +123,26 @@ try {
   await observer.proveSees(inst.home)
 
   await inst.start()
-  await inst.launchApp({ shell: false })
   await inst.daemon.waitHealthy()
-  const e2e = await importFixture(inst.daemon, { projectDir: fx.projectDir, repoDir: fx.repoDir })
-  await waitStubProviderEnabled(inst.daemon, e2e)
-  const feature = await createWorkspaceChat(inst.daemon, e2e)
-  // The protected root opens no view of its own: a chat inside it does.
-  const rootWs = (await inst.daemon.get(`${e2e.base}/chats/${e2e.baseChatId}`)).workspaceId
-  const base = await createChat(inst.daemon, e2e, rootWs)
-  const paths = await worktreePaths(inst.daemon, e2e, fx.repoDir)
-  const basePath = paths[base.workspaceId]
-  const featurePath = paths[feature.workspaceId]
-  if (!basePath || !featurePath)
-    throw new Error(`a workspace has no worktree: ${JSON.stringify(paths)}`)
-  await reload(inst.driver, { home: true })
+  await enableStubProviderAlone(inst.daemon)
+  const repository = await importRepository(inst.daemon, fx)
+  const featureDir = await startBranchThread(inst.daemon, repository, 'meter-feature')
+  const emptySpace = await spaceAt(inst.daemon, inst.runDir, 'empty')
+  const landing = `#/ide/${await spaceAt(inst.daemon, inst.runDir, 'landing')}`
+  await inst.launchApp(landing)
+  const driver = {
+    eval: (...a) => inst.driver.eval(...a),
+    until: (...a) => inst.driver.until(...a),
+  }
+  let filled
+  let empty
   const openViews = async () => {
-    await openNested(inst.driver, e2e.baseChatId, base.id)
-    await openChat(inst.driver, feature.id)
+    filled = await newThread(driver, repository.spaceId)
+    empty = await newThread(driver, emptySpace)
   }
   await openViews()
-  console.log(`meter: workspaces root=${basePath} feature=${featurePath}`)
+  console.log(`meter: root=${fx.repoDir} feature=${featureDir}`)
 
-  const d = { eval: (...a) => inst.driver.eval(...a), until: (...a) => inst.driver.until(...a) }
   const results = []
   let daemonPid = await inst.daemonPid()
   let fds = heldFds(daemonPid)
@@ -212,26 +170,25 @@ try {
 
   await measure('cold-open', async () => {
     fds = { total: 0, byType: {} }
-    await inst.relaunchApp()
+    await inst.relaunchApp(landing)
     await openViews()
   })
   await measure('idle', async () => {}, IDLE_SECONDS)
   await measure('switch', async () => {
-    for (let i = 0; i < 10; i++) await focus(d, i % 2 ? base : feature)
+    for (let i = 0; i < 10; i++) await focus(driver, i % 2 ? filled : empty)
   })
-  await measure('burst', () => burst(featurePath))
+  await measure('burst', () => burst(featureDir))
   advanceOrigin(fx, `fetch ${Date.now()}`)
   await measure('fetch', async () => git(fx.sibling, 'fetch', '--quiet', 'origin'))
 
-  // Everything is read after the run, so the meter's own parsing costs no window.
   const trace = readTrace(natives.trace)
   const proc = processImages(trace, shims ? natives.shimDir : null)
   const category = categorizer({
     runDir: inst.runDir,
     home: inst.home,
     repoDir: fx.repoDir,
-    base: basePath,
-    feature: featurePath,
+    base: fx.repoDir,
+    feature: featureDir,
     sibling: fx.sibling,
     origin: fx.origin,
   })
@@ -274,10 +231,9 @@ try {
 }
 process.exit(exitCode)
 
-/** Proves each counter observed the daemon: a meter reading zero because it never loaded is the classic failure. */
 function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
   const loads = trace.filter((l) => l.call === 'load')
-  const daemonLoad = loads.find((l) => l.pid === daemonPid && l.path.endsWith('/crowbar-api'))
+  const daemonLoad = loads.find((l) => l.pid === daemonPid && l.path.endsWith(`/${DAEMON}`))
   const daemonOpens = trace.filter((l) => l.pid === daemonPid && l.call === 'open').length
   const children = {}
   for (const l of trace) {
@@ -295,7 +251,6 @@ function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
     daemonPid,
     interposerInDaemon: !!daemonLoad,
     daemonOpens,
-    desktopInterposed: loads.some((l) => l.path.endsWith('/crowbar-desktop')),
     children,
     lsofRegularFiles: fds.byType.REG ?? 0,
     fseventsCanary: fsObserver.events.some((e) => e.path.includes('.meter-canary-')),
@@ -311,7 +266,6 @@ function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
   console.log(
     `interposer in daemon pid ${daemonPid}: ${controls.interposerInDaemon ? 'loaded' : 'NOT LOADED'}, ${daemonOpens} opens logged`,
   )
-  console.log(`interposer in desktop app: ${controls.desktopInterposed ? 'loaded' : 'not loaded'}`)
   console.log('children (exec path: execs, interposed):')
   for (const [path, c] of Object.entries(children).sort((a, b) => b[1].execs - a[1].execs))
     console.log(`  ${path}: ${c.execs}, ${c.interposed}`)

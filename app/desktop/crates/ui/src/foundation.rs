@@ -1,39 +1,40 @@
-mod breakpoint;
-mod callbacks;
-pub(crate) mod caret_blink;
-mod control_scale;
-mod direction;
+pub(crate) mod design;
 mod file_chooser;
-pub(crate) mod focus;
 mod icon;
+pub(crate) mod interaction;
 pub(crate) mod motion;
 mod opaque_debug;
-mod theme;
-pub(crate) mod tokens;
 
 pub(crate) use crate::opaque_debug;
-pub use breakpoint::{Breakpoint, app_window_width};
-pub(crate) use callbacks::close_handler::CloseHandler;
-pub(crate) use callbacks::index_handler::IndexHandler;
-pub use caret_blink::CaretBlink;
-pub(crate) use control_scale::ControlScale;
-pub(crate) use direction::Direction;
+pub(crate) use design::scale::ControlScale;
+pub use design::scale::{Breakpoint, app_window_width};
+pub(crate) use design::theme::mix;
+pub use design::theme::{
+    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
+    Vibrancy, focus_ring,
+};
+pub use design::tokens::shadow;
+pub use design::tokens::space::{layer, radius, spacing, stroke};
+pub use design::tokens::text::error::Error;
+pub use design::tokens::text::{font, text_size, tracking};
+pub use design::tokens::timing;
 pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFilter};
-pub use focus::modality::Modality;
-pub use focus::modality::hearing::hear;
-pub use focus::window_activity::WindowActivity;
-pub use focus::window_bound::WindowBound;
 pub use icon::{
     Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
 };
+pub(crate) use interaction::callbacks::close_handler::CloseHandler;
+pub(crate) use interaction::callbacks::index_handler::IndexHandler;
+pub use interaction::caret_blink::CaretBlink;
+pub use interaction::click::ClickTarget;
+#[cfg(feature = "automation")]
+pub use interaction::click::ClickTargets;
+pub(crate) use interaction::direction::Direction;
+pub use interaction::focus::modality::Modality;
+pub use interaction::focus::modality::hearing::hear;
+pub use interaction::focus::window_activity::WindowActivity;
+pub use interaction::focus::window_bound::WindowBound;
 pub(crate) use motion::Keyframes;
 pub use motion::{
     CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,
 };
 pub(crate) use motion::{ToggleState, Tween};
-pub(crate) use theme::mix;
-pub use theme::{
-    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
-    Vibrancy, focus_ring,
-};
-pub use tokens::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};

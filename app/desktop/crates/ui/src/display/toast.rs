@@ -18,7 +18,7 @@ use gpui::{
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled, Window, div, px,
 };
 
-use crate::display::spinner::Spinner;
+use crate::display::loading::spinner::Spinner;
 use crate::display::toast::close::Close;
 use crate::display::toast::motion::{fade, shake_offset};
 use crate::foundation::CloseHandler;
@@ -29,13 +29,13 @@ use crate::foundation::Motion;
 use crate::foundation::Palette;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
+use crate::foundation::design::tokens::opacity;
+use crate::foundation::design::tokens::shadow;
+use crate::foundation::design::tokens::space::radius;
+use crate::foundation::design::tokens::space::spacing;
+use crate::foundation::design::tokens::text::text_size;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::radius;
-use crate::foundation::tokens::shadow;
-use crate::foundation::tokens::spacing;
-use crate::foundation::tokens::text_size;
-use crate::foundation::tokens::timing;
 
 const CLOSE_CLEARANCE: f32 = 24.0;
 const TITLE_GAP: f32 = 2.0;
@@ -239,7 +239,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     #[test]
     fn glyphs_are_outlined_as_on_develop() {

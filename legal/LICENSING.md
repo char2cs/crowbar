@@ -32,7 +32,7 @@ You need a commercial license if you want to:
 - run a modified Crowbar as a hosted or internal network service without releasing your changes;
 - or otherwise distribute it without complying with the AGPL.
 
-Contact **[mateourru@gmail.com](mailto:mateourru@gmail.com)** to arrange one.
+Contact **[me@char2cs.net](mailto:me@char2cs.net)** to arrange one.
 
 ---
 

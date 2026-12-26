@@ -1,9 +1,9 @@
 use layout::Rect;
 
-use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::chrome::chrome_context::ChromeContext;
+use crate::geometry::chrome::insets::Insets;
+use crate::geometry::chrome::sidebar_edge::SidebarEdge;
 use crate::geometry::corners::Corners;
-use crate::geometry::insets::Insets;
-use crate::geometry::sidebar_edge::SidebarEdge;
 
 const MARGIN: f32 = 1.0;
 const RING_SIDE: f32 = 1.0;
@@ -68,7 +68,7 @@ mod tests {
     use layout::Rect;
 
     use super::EdgeContact;
-    use crate::geometry::chrome_context::ChromeContext;
+    use crate::geometry::chrome::chrome_context::ChromeContext;
 
     const CONTENT: Rect = Rect {
         x: 0.0,

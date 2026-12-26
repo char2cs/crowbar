@@ -6,7 +6,6 @@ const fn zooms(clicks: usize) -> bool {
     clicks >= 2
 }
 
-// PLATFORM: macos the app owns its title bar, so AppKit moves and zooms nothing by itself.
 pub fn drag_window(
     event: &MouseDownEvent,
     window: &mut Window,

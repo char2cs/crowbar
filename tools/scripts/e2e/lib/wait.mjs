@@ -1,13 +1,4 @@
-// Every wait is a condition polled against a deadline, never a bare sleep.
-// The poll cadence yields to the event loop only to let the observed system
-// make progress; the verdict always comes from the condition itself.
-
 const POLL_MS = 50
-
-/** An error no wait retries: the condition can never become true. */
-export class Fatal extends Error {
-  name = 'Fatal'
-}
 
 export async function until(describe, condition, { timeout = 15_000 } = {}) {
   const deadline = Date.now() + timeout
@@ -17,7 +8,6 @@ export async function until(describe, condition, { timeout = 15_000 } = {}) {
       last = await condition()
       if (last) return last
     } catch (err) {
-      if (err instanceof Fatal) throw err
       last = err
     }
     if (Date.now() > deadline) {

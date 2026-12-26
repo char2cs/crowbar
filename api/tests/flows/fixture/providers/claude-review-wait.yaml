@@ -1,0 +1,7 @@
+description: waits for a review comment through the review MCP tool, then stops
+steps:
+  - do: mcp
+    tool: wait_for_review_comments
+    args: {timeoutSeconds: 100}
+  - do: text
+    text: review comment received

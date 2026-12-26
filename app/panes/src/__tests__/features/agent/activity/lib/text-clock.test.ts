@@ -12,12 +12,14 @@ function mount(since: string) {
 }
 
 describe('formatClock', () => {
-  it('writes seconds, then minutes with padded seconds, then hours', () => {
-    expect(formatClock(58)).toBe('58s')
-    expect(formatClock(102)).toBe('1m 42s')
-    expect(formatClock(363)).toBe('6m 03s')
-    expect(formatClock(3900)).toBe('1h 05m')
-    expect(formatClock(-5)).toBe('0s')
+  it.each([
+    [58, '58s'],
+    [102, '1m 42s'],
+    [363, '6m 03s'],
+    [3900, '1h 05m'],
+    [-5, '0s'],
+  ])('writes %i seconds as %s', (seconds, written) => {
+    expect(formatClock(seconds)).toBe(written)
   })
 })
 

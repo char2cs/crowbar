@@ -7,21 +7,14 @@ use sidebarview::Sidebar;
 
 use pip::Pip;
 
+mod chrome;
+mod display;
 pub(crate) mod pip;
-mod pip_chrome;
-mod pip_events;
-mod pip_layers;
-mod pip_opening;
-mod pip_options;
-pub(crate) use pip_options::WindowSpot;
-
-mod pip_parts;
-mod pip_seat;
-mod pip_sync;
-mod pip_theme;
-mod pip_window;
+mod seating;
 #[cfg(test)]
 pub(crate) mod test_support;
+mod window;
+pub(crate) use window::window_spot::WindowSpot;
 
 #[derive(Default)]
 pub(crate) struct Pips(BTreeMap<TabId, Pip>);

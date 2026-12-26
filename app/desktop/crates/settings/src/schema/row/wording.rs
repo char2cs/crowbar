@@ -1,5 +1,6 @@
-use crate::schema::condition::Condition;
+use crate::schema::Condition;
 use crate::schema::row::Row;
+use crate::values::Key;
 
 impl Row {
     #[must_use]
@@ -21,6 +22,15 @@ impl Row {
     }
 
     #[must_use]
+    pub(crate) fn told_by(
+        mut self,
+        key: impl Into<Key>,
+    ) -> Self {
+        self.told_by = Some(key.into());
+        self
+    }
+
+    #[must_use]
     pub(crate) fn describe_while(
         mut self,
         (condition, text): (Condition, &str),
@@ -32,7 +42,7 @@ impl Row {
 
 #[cfg(test)]
 mod tests {
-    use crate::schema::condition::Condition;
+    use crate::schema::Condition;
     use crate::schema::control::Control;
     use crate::schema::row::Row;
 

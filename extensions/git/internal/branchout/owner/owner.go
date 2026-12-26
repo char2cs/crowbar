@@ -1,0 +1,7 @@
+package owner
+
+type Owner struct {
+	Kind Kind
+	Root string
+	Path string
+}

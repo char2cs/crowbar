@@ -4,7 +4,7 @@ use gpui::{Context, Entity};
 use layout::PaneGroup;
 use protocol::{PaneId, WindowHeader};
 
-use crate::layout_event::LayoutEvent;
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use ideshell::PaneStrip;
 use ideshell::StripTab;

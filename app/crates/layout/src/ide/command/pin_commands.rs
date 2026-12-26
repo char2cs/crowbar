@@ -35,7 +35,7 @@ pub(crate) fn group_of<'a>(
 mod tests {
     use super::*;
     use crate::layout::command::Command;
-    use crate::layout::layout_history::LayoutHistory;
+    use crate::layout::history::layout_history::LayoutHistory;
     use crate::test_support::layout_fixtures::{stacked, strip};
     use crate::test_support::tab_fixtures::id;
 

@@ -1,9 +1,5 @@
+pub(crate) mod action;
 pub(crate) mod drag;
 pub(crate) mod look;
-pub(crate) mod overflow_entry;
-pub(crate) mod pane_strip;
-pub(crate) mod path_action;
-pub(crate) mod strip_state;
+pub(crate) mod strip;
 pub(crate) mod tab;
-pub(crate) mod tab_action;
-pub(crate) mod tab_actions;

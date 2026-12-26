@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""`rig keyring`: the Secret Service on the session bus — each collection, whether it is locked, and
-each item's label and attributes (never a secret). Both apps keep host tokens there."""
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib  # noqa: E402
+from gi.repository import Gio, GLib
 
 SERVICE = "org.freedesktop.secrets"
 ROOT = "/org/freedesktop/secrets"

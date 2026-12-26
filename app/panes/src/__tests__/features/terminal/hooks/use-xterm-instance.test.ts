@@ -5,32 +5,22 @@ const { mountXterm, revealInEditor } = vi.hoisted(() => ({
   mountXterm: vi.fn(),
   revealInEditor: vi.fn(async () => null),
 }))
-vi.mock('@/features/terminal/lib/mount-xterm', () => ({ mountXterm }))
-vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
-vi.mock('@/features/terminal/utils/resolve-font', () => ({
+vi.mock('@/features/terminal/lib/xterm/mount-xterm', () => ({ mountXterm }))
+vi.mock('@/features/editor/lib/buffer/reveal', () => ({ revealInEditor }))
+vi.mock('@/features/terminal/lib/xterm/resolve-font', () => ({
   resolveTerminalFont: async () => 'monospace',
 }))
 
 import { useXtermInstance } from '@/features/terminal/hooks/use-xterm-instance'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import type { TerminalLinksOptions } from '@/features/terminal/lib/terminal-links'
-import type { Repo } from '@/core/entities/repo-types'
-import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
-
-const repo = {
-  id: 'r1',
-  defaultWorkspaceId: 'ws-default',
-  localPath: '/disk/repo',
-  workspaces: [
-    { id: 'ws-terminal', branch: 'a', localPath: '/disk/worktrees/a' },
-    { id: 'ws-in-view', branch: 'b', localPath: '/disk/worktrees/b' },
-  ],
-} as unknown as Repo
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
+import type { TerminalLinksOptions } from '@/features/terminal/lib/link/terminal-links-options'
+import { threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 describe('useXtermInstance file links', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    seedRepos([repo])
+    threadAt('ws-terminal', '/disk/worktrees/a')
+    threadAt('ws-in-view', '/disk/worktrees/b')
     setActiveWorkspaceId('ws-in-view')
     mountXterm.mockReturnValue({
       terminal: { options: {}, refresh: vi.fn(), rows: 24 },
@@ -57,20 +47,24 @@ describe('useXtermInstance file links', () => {
     )[2].links
   }
 
-  it('opens a linked file in the terminal’s own workspace', async () => {
-    const links = await fileLinks()
-
-    links.openFile('/disk/worktrees/a/src/index.ts')
-
-    expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
-      doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
-      position: undefined,
-    })
-  })
-
-  it('resolves relative links against the terminal’s own workspace root', async () => {
-    const links = await fileLinks()
-
-    expect(links.getRoot()).toBe('/disk/worktrees/a')
+  it.each([
+    {
+      name: 'opens a linked file in the terminal’s own workspace',
+      check: (links: TerminalLinksOptions) => {
+        links.openFile('/disk/worktrees/a/src/index.ts')
+        expect(revealInEditor).toHaveBeenCalledExactlyOnceWith({
+          doc: { authority: 'workspace', workspaceId: 'ws-terminal', path: 'src/index.ts' },
+          position: undefined,
+        })
+      },
+    },
+    {
+      name: 'resolves relative links against the terminal’s own workspace root',
+      check: (links: TerminalLinksOptions) => {
+        expect(links.getRoot()).toBe('/disk/worktrees/a')
+      },
+    },
+  ])('$name', async ({ check }) => {
+    check(await fileLinks())
   })
 })

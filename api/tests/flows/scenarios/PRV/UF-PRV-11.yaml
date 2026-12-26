@@ -1,0 +1,19 @@
+id: UF-PRV-11
+surfaces: [api]
+variants: [steady, engine-kill9-fetch-off]
+given:
+  - space: main
+when:
+  - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: true}
+      expect: {status: 200, enabled: true}
+  - id: fetch-off
+    post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: false}
+      expect: {status: 200, enabled: false}
+then:
+  - get:
+      action: settings.chat.model-manifest-fetch.get
+      expect: {enabled: false}

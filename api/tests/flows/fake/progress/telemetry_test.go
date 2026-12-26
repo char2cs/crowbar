@@ -1,0 +1,26 @@
+package progress_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/progress"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestTelemetryValidate(t *testing.T) {
+	tests := []struct {
+		name    string
+		action  contract.Action
+		wantErr error
+	}{
+		{name: "tokens", action: progress.Telemetry{InputTokens: 4}},
+		{name: "negative", action: progress.Telemetry{InputTokens: -4}, wantErr: contract.ErrNegativeCount},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorIs(t, tc.action.Validate(), tc.wantErr)
+		})
+	}
+}

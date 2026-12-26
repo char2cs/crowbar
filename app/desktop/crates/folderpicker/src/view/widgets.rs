@@ -1,9 +1,9 @@
 use gpui::{Div, ParentElement, SharedString, Styled};
 use ui::{Palette, Pose};
 
-use crate::look::TREE_HEIGHT;
 use crate::tree::Toggle;
 use crate::view::View;
+use crate::view::look::TREE_HEIGHT;
 use crate::view::muted::muted;
 
 pub(crate) fn centred(

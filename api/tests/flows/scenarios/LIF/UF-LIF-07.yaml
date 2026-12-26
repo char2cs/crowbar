@@ -1,0 +1,7 @@
+id: UF-LIF-07
+surfaces: [api]
+variants: []
+when:
+  - get: {action: perf.get, expect: {status: 200}}
+then:
+  - get: {action: perf.get, expect: {status: 200, enabled: false}}

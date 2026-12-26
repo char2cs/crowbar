@@ -1,7 +1,6 @@
 use objc2::ffi;
 use objc2::runtime::{AnyClass, Imp, Sel};
 
-// PLATFORM: macos the original is kept under `kept`; a class that has it was done before.
 #[expect(unsafe_code, reason = "adds and replaces methods of a live class")]
 pub(crate) fn replace(
     class: &AnyClass,

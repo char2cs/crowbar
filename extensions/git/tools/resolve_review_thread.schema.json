@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "threadId": {
+      "type": "string",
+      "description": "The thread to resolve. Get ids from list_review_threads."
+    }
+  },
+  "required": ["threadId"],
+  "additionalProperties": false
+}

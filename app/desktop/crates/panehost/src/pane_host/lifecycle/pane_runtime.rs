@@ -1,13 +1,19 @@
+use std::collections::BTreeMap;
+
 use layout::PaneInstance;
-use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame, WindowHeader};
+use protocol::{
+    EventName, Lifecycle, PaneId, PaneState, PaneTypeId, Params, RequestId, ShellFrame,
+    WindowHeader,
+};
 use webview::Bounds;
 
-use crate::catalog::PaneKind;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
-use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::picture::freeze::Freeze;
+use crate::catalog::{PaneKind, Surface};
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::lifecycle::phase::stage::Stage;
+use crate::pane_host::page::ipc::extension_event::ExtensionEvent;
+use crate::pane_host::page::picture::freeze::Freeze;
 use crate::pane_host::reconcile::VisiblePane;
-use crate::slot::Id;
+use crate::pane_host::slot::Id;
 
 #[derive(Debug)]
 pub(crate) struct PaneRuntime {
@@ -16,12 +22,15 @@ pub(crate) struct PaneRuntime {
     pub(crate) phase: PanePhase,
     pub(crate) slot: Option<Id>,
     pub(crate) stage: Stage,
+    pub(crate) surface: Option<Surface>,
+    pub(crate) last_shown: u64,
     pub(crate) freeze: Freeze,
     pub(crate) shown_at: Option<VisiblePane>,
     pub(crate) hole: Option<Bounds>,
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
+    pub(crate) subscriptions: BTreeMap<RequestId, EventName>,
 }
 
 impl PaneRuntime {
@@ -32,12 +41,15 @@ impl PaneRuntime {
             phase: PanePhase::Parked,
             slot: None,
             stage: Stage::Hidden,
+            surface: None,
+            last_shown: 0,
             freeze: Freeze::Live,
             shown_at: None,
             hole: None,
             discard_state: false,
             violations: 0,
             page_params: None,
+            subscriptions: BTreeMap::new(),
         }
     }
 
@@ -68,6 +80,15 @@ impl PaneRuntime {
         self.is_mounted() && self.page_params.as_ref() != instance.map(|found| &found.params)
     }
 
+    pub(crate) fn listens(
+        &self,
+        event: &ExtensionEvent,
+    ) -> bool {
+        let own = self.type_id.extension().as_ref() == Some(&event.extension_id);
+        let subscribed = self.subscriptions.values().any(|name| name == &event.name);
+        own && subscribed && self.slot.is_some()
+    }
+
     pub(crate) fn reveal(&mut self) {
         if self.stage == Stage::Hidden {
             self.stage = Stage::Shown;
@@ -92,6 +113,7 @@ impl PaneRuntime {
         self.stage = Stage::Hidden;
         self.phase = PanePhase::Parked;
         self.page_params = None;
+        self.subscriptions.clear();
         self.freeze = Freeze::Live;
         self.shown_at = None;
     }

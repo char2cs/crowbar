@@ -2,9 +2,9 @@ use gpui::{AnyWindowHandle, App, Entity, FocusHandle, WindowId};
 use layoutview::LayoutView;
 use sidebarview::Sidebar;
 
-use crate::panes::frozen::frozen_layer::FrozenLayer;
-use crate::shell::window::backdrop::Backdrop;
-use crate::shell::window::chrome;
+use crate::panes::strip::frozen::frozen_layer::FrozenLayer;
+use crate::shell::window::frame::backdrop::Backdrop;
+use crate::shell::window::frame::chrome;
 
 pub(crate) struct Pip {
     pub(super) window: AnyWindowHandle,
@@ -18,6 +18,7 @@ pub(crate) struct Pip {
     pub(super) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(super) width: f32,
     pub(super) corner: Option<protocol::WindowHeader>,
+    pub(super) ground: Option<gpui::Rgba>,
 }
 
 impl Pip {

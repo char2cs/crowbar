@@ -3,6 +3,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
+use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::CubicBezier;
 use crate::foundation::Icon;
@@ -11,10 +12,10 @@ use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::mix;
-use crate::foundation::motion::hover;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 const INSET: f32 = 12.0;
 const PADDING: f32 = 2.0;
@@ -66,6 +67,7 @@ impl RenderOnce for Close {
             .opacity(resting_opacity(level))
             .bg(mix(clear, palette.muted(), level))
             .cursor_pointer()
+            .click_target()
             .on_hover(hover::listener(&state))
             .on_click(move |_, window, cx| handler(window, cx))
             .child(Icon::new(IconName::X).size(px(GLYPH)))

@@ -5,15 +5,15 @@ afterEach(() => {
   vi.resetModules()
 })
 
-const defaultsUnder = async (dev: boolean) => {
-  vi.stubEnv('DEV', dev)
+const defaultsUnder = async (mode: 'dev' | 'prod') => {
+  vi.stubEnv('DEV', mode === 'dev')
   vi.resetModules()
   return (await import('@/features/settings/config/default-settings')).defaultSettings
 }
 
 describe('default settings', () => {
   it('shows the build readout only in a development build', async () => {
-    expect((await defaultsUnder(false)).buildReadout).toBe(false)
-    expect((await defaultsUnder(true)).buildReadout).toBe(true)
+    expect((await defaultsUnder('prod')).buildReadout).toBe(false)
+    expect((await defaultsUnder('dev')).buildReadout).toBe(true)
   })
 })

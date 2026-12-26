@@ -22,11 +22,8 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
 
-  # When release-please merges a version-bump PR onto develop, cut the prerelease branch
-  # and open the PR to master that will eventually trigger the stable release.
   open-prerelease:
     needs: release-please
-    # Only cut a prerelease branch from develop — hotfix releases come from master via release-please
     if: needs.release-please.outputs.release_created == 'true' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +42,6 @@ jobs:
         run: |
           BRANCH="prerelease/v${VERSION}"
 
-          # Guard: don't create if already exists (re-run safety)
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
             echo "Branch $BRANCH already exists, skipping"
             exit 0
@@ -59,7 +55,7 @@ jobs:
             --body "$(cat <<EOF
           Automated release PR for **v${VERSION}**.
 
-          ## What to do
+          **What to do**
           - Merge commits from \`develop\` into this branch as bugs are fixed during stabilization
           - Each push to this branch triggers a pre-release build (beta)
           - Merging this PR into \`master\` publishes the stable release

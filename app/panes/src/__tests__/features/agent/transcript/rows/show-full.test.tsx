@@ -1,20 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@/lib/errors/api-error'
-import { showFull } from '@/features/agent/stores/chat-feed'
-import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { showFull } from '@/features/agent/stores/feed/chat-feed'
+import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 
-vi.mock('@/features/agent/stores/chat-feed', () => ({ showFull: vi.fn() }))
+vi.mock('@/features/agent/stores/feed/chat-feed', () => ({ showFull: vi.fn() }))
 
 beforeEach(() => {
   vi.mocked(showFull).mockReset()
 })
 
 describe('ShowFull', () => {
-  it('says nothing about an item that is whole', () => {
-    const { container } = render(<ShowFull chatId="c1" id="t:x" fullSeq={undefined} what="diff" />)
-    expect(container).toBeEmptyDOMElement()
+  it.each([
+    { state: 'whole', fullSeq: undefined, buttons: 0 },
+    { state: 'preview', fullSeq: 9, buttons: 1 },
+  ])('draws $buttons buttons for a $state item', ({ fullSeq, buttons }) => {
+    render(<ShowFull chatId="c1" id="t:x" fullSeq={fullSeq} what="diff" />)
+    expect(screen.queryAllByRole('button', { name: 'Show full diff' })).toHaveLength(buttons)
   })
 
   it('says the text is a preview and fetches the whole of it on request, once at a time', async () => {

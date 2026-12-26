@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Checks the crate layer table of docs/rust-style.md (M16, M17) over the Cargo.toml files of a root.
-
-Usage: check-layers.py LAYERS ROOT [--complete]
-LAYERS lists `crate layer kind` per line (kind: logic, gpui or binary). Every dependency on a listed
-crate must point to a lower layer; a logic crate never depends on gpui or a gpui crate. With --complete, a crate
-missing from LAYERS is an error too. Prints `path:line: [cargo-layer] message` per finding.
-"""
 import os
 import re
 import sys
@@ -18,7 +11,7 @@ DEP_TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
 def read_layers(path):
     layers = {}
     for raw in open(path, encoding="utf-8"):
-        line = raw.split("#", 1)[0].split()
+        line = raw.split()
         if len(line) == 3:
             layers[line[0]] = (int(line[1].lstrip("L")), line[2])
     return layers

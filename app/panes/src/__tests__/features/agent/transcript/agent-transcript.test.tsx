@@ -1,21 +1,24 @@
 import { Profiler, type ComponentProps, type ReactNode } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
+import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import {
   layOut,
   measureRows,
   observeResizes,
   rect,
-} from '@/__tests__/__fixtures__/transcript-layout'
-import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
+} from '@/__tests__/__fixtures__/transcript/transcript-layout'
+import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
+import { drawTranscript as draw } from '@/__tests__/__fixtures__/transcript/agent-transcript'
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
-vi.mock('@/features/agent/transcript/rows/tool-row', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/agent/transcript/rows/tool-row')>()
+vi.mock('@/features/agent/transcript/rows/work/tool-row', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/features/agent/transcript/rows/work/tool-row')>()
   const { memo } = await import('react')
   type Props = ComponentProps<typeof actual.ToolRow>
   const Counted = (props: Props) => {
@@ -26,8 +29,8 @@ vi.mock('@/features/agent/transcript/rows/tool-row', async (importOriginal) => {
 })
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },
@@ -546,5 +549,47 @@ describe('AgentTranscript', () => {
     box.scrollHeight = 2086
     redraw({ dockHeight: 86 })
     expect(list.scrollTop).toBe(1286)
+  })
+
+  it.each([
+    { name: 'under the turn it names', turnId: 'turn-1', after: 'Done.' },
+    { name: 'at the end when it names no turn', turnId: undefined, after: 'Done.' },
+  ])('draws a thread notice $name and runs its action', ({ turnId, after }) => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.text('turn-1', 'm1', 0, 'Done.', true),
+      l.end('turn-1'),
+    ])
+    const notice: SlotNotice = {
+      extensionId: 'git',
+      text: 'Making a branch failed',
+      tone: 'negative',
+      action: 'git.branch-out-retry',
+      params: { branch: 'heron' },
+      ...(turnId && { turnId }),
+    }
+    const slotAction = vi.fn()
+    const notices = [notice]
+    const client = {
+      threadNotices: () => notices,
+      onThreadNotices: () => () => {},
+      slotAction,
+    }
+    draw(
+      {},
+      {
+        wrapper: ({ children }) => (
+          <ThreadNoticesProvider client={client}>{children}</ThreadNoticesProvider>
+        ),
+      },
+    )
+    const drawn = screen.getByTestId('agent-thread-notice')
+    expect(drawn).toHaveTextContent('Making a branch failed')
+    const reply = screen.getByText(after)
+    expect(reply.compareDocumentPosition(drawn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(slotAction).toHaveBeenCalledWith('git', 'git.branch-out-retry', { branch: 'heron' })
   })
 })

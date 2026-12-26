@@ -87,5 +87,5 @@ Enforced by `api/.golangci.yml` (funlen 100 lines/50 statements, gocyclo 15, nes
 - One test file per source file (`foo.go` → `foo_test.go`), struct-only files excepted.
 - Early returns over `else`; at most three indentation levels per function.
 - Wrap errors with context: `fmt.Errorf("op: ctx: %w", err)`; check every error.
-- Tests are deterministic: no `time.Sleep` — wait on a channel, a WaitGroup or a condition with a deadline (`tests/kit` watchers).
+- Tests are deterministic: no `time.Sleep` — wait on a channel, a WaitGroup or a condition with a deadline.
 - Benchmarks (`*_bench_test.go`) for hot paths; build and test with `-tags noEmbed`.

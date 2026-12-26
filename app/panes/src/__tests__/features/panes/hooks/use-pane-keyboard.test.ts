@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
-vi.mock('@/utils/platform', async () => {
-  const actual = await vi.importActual<typeof import('@/utils/platform')>('@/utils/platform')
+vi.mock('@/lib/shell/platform', async () => {
+  const actual =
+    await vi.importActual<typeof import('@/lib/shell/platform')>('@/lib/shell/platform')
   return { ...actual, IS_MAC: true, APPLE_KEYBOARD: true }
 })
 
@@ -18,19 +19,19 @@ const closePane = vi.fn()
 const setActivePane = vi.fn()
 const dropChatOnPane = vi.fn()
 const openChat = vi.fn()
-const minted = [expect.any(String), expect.any(String)]
+const minted = { id: expect.any(String), opId: expect.any(String) }
 
 const createChat = vi.fn()
 const toastSpawnFailure = vi.fn()
 const presetChatLandingPresentation = vi.fn()
-const getOwningChatId = vi.fn()
-import * as createsApi from '@/features/agent/api/agent-chat-creates'
+const isSpaceKey = vi.fn()
+import * as createsApi from '@/features/agent/api/chat/agent-chat-creates'
 vi.spyOn(createsApi, 'createChat').mockImplementation(createChat)
-import * as openDocumentApi from '@/features/editor/documents/open-document'
+import * as openDocumentApi from '@/features/editor/documents/open/open-document'
 const openUntitled = vi.spyOn(openDocumentApi, 'openUntitledDocument').mockResolvedValue('')
-import * as spawnError from '@/features/agent/lib/spawn-error'
+import * as spawnError from '@/features/agent/lib/chat/spawn-error'
 vi.spyOn(spawnError, 'toastSpawnFailure').mockImplementation(toastSpawnFailure)
-import * as chatPresentation from '@/features/agent/hooks/use-chat-presentation'
+import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 vi.spyOn(chatPresentation, 'presetChatLandingPresentation').mockImplementation(
   presetChatLandingPresentation,
 )
@@ -86,7 +87,7 @@ const fakeState = {
 }
 const fakeStore = { getState: () => fakeState }
 
-vi.mock('@/features/workspace/stores/workspace-context', () => ({
+vi.mock('@/features/workspace/stores/registry/workspace-context', () => ({
   useWorkspaceStore: () => fakeStore,
 }))
 
@@ -94,7 +95,7 @@ vi.mock('@/features/panes/stores/window-pane-store', () => ({
   windowPaneStore: { getState: () => fakeState },
 }))
 
-import * as keymap from '@/features/keymaps/hooks/use-effective-keymap'
+import * as keymap from '@/features/keymaps/use-effective-keymap'
 vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'tabs.closeActive': 'mod+w',
   'tabs.reopenClosed': 'mod+shift+t',
@@ -105,12 +106,12 @@ vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'agent.newChatTerminal': 'mod+alt+n',
 }))
 
-import * as workspaceScope from '@/lib/workspace-scope'
-vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
+import * as spaceKeys from '@/core/entities/operation/list/space-of-key'
+vi.spyOn(spaceKeys, 'isSpaceKey').mockImplementation(isSpaceKey)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
-import { useSettingsStore } from '@/features/settings/store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 const setProviders = (providers: Array<Partial<AgentProvider>>) =>
@@ -119,15 +120,15 @@ const cli = (id: string, displayName: string, over: Partial<AgentProvider> = {})
   ...{ id, displayName, icon: '', connected: true, enabled: true },
   ...over,
 })
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import { seedChats } from '@/__tests__/__fixtures__/agent-chat'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
+import { seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 afterEach(() => setActiveWorkspaceId(null))
 
 beforeEach(() => {
   vi.clearAllMocks()
   setActiveWorkspaceId('ws-in-view')
-  getOwningChatId.mockReset()
+  isSpaceKey.mockReset()
   fakeState.activePaneId = ROOT_PANE_ID
   setProviders([])
   fakeState.panes = {
@@ -144,6 +145,17 @@ const press = (key: string, init: KeyboardEventInit = {}) =>
     new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true, cancelable: true, ...init }),
   )
 const pressCmdW = () => press('w')
+
+function splitBeside(id: string, first: FakeLayout, paneId: string): FakeLayout {
+  return {
+    type: 'split',
+    id,
+    direction: 'horizontal',
+    sizes: [50, 50],
+    first,
+    second: { type: 'pane', id: paneId },
+  }
+}
 
 function setPaneState({
   activeEditorTabId,
@@ -162,14 +174,7 @@ function setPaneState({
   for (let i = 2; i <= paneCount; i++) {
     const extraId = `pane-${i}`
     panes[extraId] = { activeEditorTabId: null, editorTabIds: [] }
-    stage = {
-      type: 'split',
-      id: `split-${i}`,
-      direction: 'horizontal',
-      sizes: [50, 50],
-      first: stage,
-      second: { type: 'pane', id: extraId },
-    }
+    stage = splitBeside(`split-${i}`, stage, extraId)
   }
   fakeState.panes = panes
   fakeState.stage = stage
@@ -193,14 +198,7 @@ function setBottomPaneState({
   for (let i = 2; i <= paneCount; i++) {
     const extraId = `bottom-pane-${i}`
     panes[extraId] = { activeEditorTabId: null, editorTabIds: [] }
-    bottomLayout = {
-      type: 'split',
-      id: `bottom-split-${i}`,
-      direction: 'horizontal',
-      sizes: [50, 50],
-      first: bottomLayout,
-      second: { type: 'pane', id: extraId },
-    }
+    bottomLayout = splitBeside(`bottom-split-${i}`, bottomLayout, extraId)
   }
   fakeState.panes = panes
   fakeState.stage = { type: 'pane', id: ROOT_PANE_ID }
@@ -336,20 +334,20 @@ describe('usePaneKeyboard — new tab / terminal / file chords', () => {
     })
   })
 
-  it("mod+j opens a terminal, attaching the workspace's real owning chat", () => {
-    getOwningChatId.mockReturnValue('chat-1')
+  it('mod+j opens a terminal, attaching the thread of the key', () => {
+    isSpaceKey.mockReturnValue(false)
     renderHook(() => usePaneKeyboard())
     press('j')
 
-    expect(getOwningChatId).toHaveBeenCalledWith('ws-1')
-    expect(dropChatOnPane).toHaveBeenCalledWith('chat-1', ROOT_PANE_ID, 'center', 'ws-1')
+    expect(isSpaceKey).toHaveBeenCalledWith('ws-1')
+    expect(dropChatOnPane).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID, 'center', 'ws-1')
     expect(openContent.mock.calls[0]?.[0]).toEqual({ type: 'terminal', workspaceId: 'ws-1' })
     expect(openContent.mock.calls[0]?.[1]).toEqual({ paneId: ROOT_PANE_ID })
     expect(createChat).not.toHaveBeenCalled()
   })
 
-  it('mod+j does nothing — no chat attached, no terminal opened — when no owning chat resolves', () => {
-    getOwningChatId.mockReturnValue(null)
+  it('mod+j does nothing — no chat attached, no terminal opened — for a Space root', () => {
+    isSpaceKey.mockReturnValue(true)
     renderHook(() => usePaneKeyboard())
     press('j')
 
@@ -359,12 +357,12 @@ describe('usePaneKeyboard — new tab / terminal / file chords', () => {
     expect(createChat).not.toHaveBeenCalled()
   })
 
-  it("mod+shift+n opens an untitled virtual buffer, attaching the workspace's real owning chat", () => {
-    getOwningChatId.mockReturnValue('chat-1')
+  it('mod+shift+n opens an untitled virtual buffer, attaching the thread of the key', () => {
+    isSpaceKey.mockReturnValue(false)
     renderHook(() => usePaneKeyboard())
     press('n', { shiftKey: true })
 
-    expect(dropChatOnPane).toHaveBeenCalledWith('chat-1', ROOT_PANE_ID, 'center', 'ws-1')
+    expect(dropChatOnPane).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID, 'center', 'ws-1')
     expect(openUntitled).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID)
     expect(createChat).not.toHaveBeenCalled()
   })
@@ -379,7 +377,7 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -389,35 +387,32 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
     expect(openContent).not.toHaveBeenCalled()
   })
 
-  it('passes over an enabled provider that is not installed', () => {
-    setProviders([cli('p1', 'Claude', { connected: false }), cli('p2', 'Codex')])
+  it.each([
+    [
+      'passes over an enabled provider that is not installed',
+      [cli('p1', 'Claude', { connected: false }), cli('p2', 'Codex')],
+      'p2',
+    ],
+    [
+      'picks the first ENABLED provider, skipping a disabled leading one',
+      [cli('p1', 'Claude', { enabled: false }), cli('p2', 'Codex')],
+      'p2',
+    ],
+  ])('%s', (_, providers, expectedProvider) => {
+    setProviders(providers)
     createChat.mockResolvedValue('chat-9')
     renderHook(() => usePaneKeyboard())
 
     pressChord()
 
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p2', '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: expectedProvider })
   })
 
-  it('does nothing when no provider is available (no CLI installed)', () => {
-    setProviders([])
-    renderHook(() => usePaneKeyboard())
-    pressChord()
-    expect(createChat).not.toHaveBeenCalled()
-    expect(dropChatOnPane).not.toHaveBeenCalled()
-    expect(openChat).not.toHaveBeenCalled()
-  })
-
-  it('picks the first ENABLED provider, skipping a disabled leading one', () => {
-    setProviders([cli('p1', 'Claude', { enabled: false }), cli('p2', 'Codex')])
-    createChat.mockResolvedValue('chat-9')
-    renderHook(() => usePaneKeyboard())
-    pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p2', '', undefined)
-  })
-
-  it('does nothing when every provider is disabled', () => {
-    setProviders([cli('p1', 'Claude', { enabled: false })])
+  it.each([
+    ['no provider is available (no CLI installed)', []],
+    ['every provider is disabled', [cli('p1', 'Claude', { enabled: false })]],
+  ])('does nothing when %s', (_, providers) => {
+    setProviders(providers)
     renderHook(() => usePaneKeyboard())
     pressChord()
     expect(createChat).not.toHaveBeenCalled()
@@ -448,7 +443,12 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     renderHook(() => usePaneKeyboard())
 
     pressTerminalChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', 'terminal')
+    expect(createChat).toHaveBeenCalledWith({
+      ...minted,
+      wsId: 'ws-1',
+      provider: 'p1',
+      surface: 'terminal',
+    })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -457,8 +457,19 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
   })
 
-  it('does not preset Terminal for a provider with no terminal at all (absence, not a disabled control)', async () => {
-    setProviders([cli('p1', 'Claude', { hasTerminal: false })])
+  it.each([
+    [
+      'a provider with no terminal at all (absence, not a disabled control)',
+      cli('p1', 'Claude', { hasTerminal: false }),
+      true,
+    ],
+    [
+      'a provider whose terminal is not a start_here surface, even though it has one',
+      cli('p1', 'Codex', { hasTerminal: true }),
+      false,
+    ],
+  ])('does not preset Terminal for %s', async (_, provider, checksCreateArgs) => {
+    setProviders([provider])
     createChat.mockResolvedValue('chat-9')
     renderHook(() => usePaneKeyboard())
 
@@ -466,20 +477,9 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     await createChat.mock.results[0]?.value
     await Promise.resolve()
 
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
-    expect(presetChatLandingPresentation).not.toHaveBeenCalled()
-    expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
-  })
-
-  it('does not preset Terminal for a provider whose terminal is not a start_here surface, even though it has one', async () => {
-    setProviders([cli('p1', 'Codex', { hasTerminal: true })])
-    createChat.mockResolvedValue('chat-9')
-    renderHook(() => usePaneKeyboard())
-
-    pressTerminalChord()
-    await createChat.mock.results[0]?.value
-    await Promise.resolve()
-
+    if (checksCreateArgs) {
+      expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
+    }
     expect(presetChatLandingPresentation).not.toHaveBeenCalled()
     expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
   })
@@ -518,7 +518,12 @@ describe('usePaneKeyboard — agent.newChat honours the default landing surface'
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'codex', '', 'terminal')
+    expect(createChat).toHaveBeenCalledWith({
+      ...minted,
+      wsId: 'ws-1',
+      provider: 'codex',
+      surface: 'terminal',
+    })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -532,7 +537,7 @@ describe('usePaneKeyboard — agent.newChat honours the default landing surface'
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()

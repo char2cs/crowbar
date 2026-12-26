@@ -5,12 +5,12 @@ use gpui::{
 use layout::Command;
 use ui::Motion;
 
-use crate::event::Event;
 use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
-use crate::strip_metrics::BODY_TOP;
+use crate::strip::event::Event;
+use crate::strip::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 
 pub(crate) fn follow_pointer(
@@ -37,6 +37,9 @@ impl TabBar {
         event: &MouseDownEvent,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.button == MouseButton::Middle {
+            return self.close_unpinned(index, cx);
+        }
         if event.button != MouseButton::Left {
             return;
         }
@@ -223,7 +226,7 @@ mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
     use layout::{Command, TabId};
 
-    use crate::event::Event;
+    use crate::strip::event::Event;
     use crate::test_support::{Harness, open, pinned, view};
 
     fn tabs() -> Vec<crate::tab::TabView> {

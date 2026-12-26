@@ -1,13 +1,12 @@
-mod config;
-mod error;
+mod boot;
+mod fault;
 mod health;
-mod journal_sink;
-mod leftover;
 mod supervisor;
 #[cfg(test)]
 mod test_support;
 
-pub use config::{Config, DaemonPaths, Timings, locate_binary};
-pub use error::Error;
+pub use boot::config::{Config, DaemonPaths, Timings, locate_binary};
+pub use fault::error::Error;
 pub use health::{HaltDetail, HaltedStep, MigrationProgress, fetch};
+pub use supervisor::daemon::adapters::private_dir::private_dir;
 pub use supervisor::{DaemonEvent, Supervisor};

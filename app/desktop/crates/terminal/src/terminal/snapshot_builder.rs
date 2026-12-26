@@ -5,15 +5,15 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::{Term, TermMode};
 use alacritty_terminal::vte::ansi::CursorShape as EmulatorShape;
 
-use crate::find::SearchState;
-use crate::snapshot::ColorSource;
-use crate::snapshot::CursorCell;
-use crate::snapshot::CursorShape;
-use crate::snapshot::Highlight;
-use crate::snapshot::Palette;
-use crate::snapshot::Snapshot;
-use crate::snapshot::Viewport;
-use crate::snapshot::{Builder, cell_columns};
+use crate::readout::find::SearchState;
+use crate::readout::snapshot::ColorSource;
+use crate::readout::snapshot::CursorCell;
+use crate::readout::snapshot::CursorShape;
+use crate::readout::snapshot::Highlight;
+use crate::readout::snapshot::Palette;
+use crate::readout::snapshot::Snapshot;
+use crate::readout::snapshot::Viewport;
+use crate::readout::snapshot::{Builder, cell_columns};
 
 pub(crate) fn viewport_of<T: EventListener>(term: &Term<T>) -> Viewport {
     Viewport {
@@ -109,8 +109,8 @@ fn cursor_of<T: EventListener>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::snapshot::Rgb;
-    use crate::snapshot::{StyleFlags, Underline};
+    use crate::readout::snapshot::Rgb;
+    use crate::readout::snapshot::{StyleFlags, Underline};
     use crate::test_support::{emulator_showing, row_text};
     use alacritty_terminal::index::{Column, Line, Point, Side};
     use alacritty_terminal::selection::{Selection, SelectionType};

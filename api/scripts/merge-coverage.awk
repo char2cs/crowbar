@@ -1,5 +1,3 @@
-# Sums Go coverage profiles: awk -f scripts/merge-coverage.awk a.out b.out > merged.out
-# Each block ("file:range numStmt") has its counts added across every input.
 FNR == 1 { mode = $0; next }
 {
   n = split($0, f, " ")

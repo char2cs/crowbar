@@ -10,7 +10,7 @@ The workbench for coding agents. Run Claude Code and Codex side by side on real 
 - **Pull requests, without the pull.** Inline comment threads that agents read and answer, all local.
 - **Run it anywhere.** Put the daemon on a box of yours and drive it from your laptop.
 
-Free, open source, no account. For macOS and Linux.
+Free, open source, no account. For Linux and Macs with Apple silicon.
 
 ---
 
@@ -71,7 +71,7 @@ targets:
           path: auto
           categories: [Development, IDE]
 
-  "darwin/*":
+  "darwin/arm64":
     base: _service
     requirements:
       cpu_cores: 2
@@ -82,10 +82,10 @@ targets:
         - name: Crowbar
           path: auto
     lifecycle:
-      install: &darwin-install
+      install: &darwin-arm64-install
         - type: fetch
           title: "Download Crowbar"
-          url: "https://github.com/char2cs/crowbar/releases/download/${REF}/Crowbar_${REF}_universal.dmg"
+          url: "https://github.com/char2cs/crowbar/releases/download/${REF}/Crowbar_${REF}_aarch64.dmg"
           to: "${INSTALL_PATH}/Crowbar.dmg"
           timeout: 15m
         - type: portable
@@ -93,7 +93,7 @@ targets:
           from: "${INSTALL_PATH}/Crowbar.dmg"
           to: "${INSTALL_PATH}/app"
           timeout: 10m
-      update: *darwin-install
+      update: *darwin-arm64-install
 
   "linux/amd64":
     base: _linux

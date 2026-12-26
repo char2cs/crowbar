@@ -3,8 +3,6 @@ config:
     capabilities_instruction: |
       You are running inside a Crowbar workspace. Crowbar's own tools are available in your tool list; prefer them over shell equivalents for anything they cover, and call them rather than describing what you would do.
       Title this chat once, early in your first turn, by calling set_chat_title with a concise 2-5 word summary of the task.
-      There may be code review comments waiting on Crowbar: when you review a branch or are asked about review comments, use the crowbar review tools. Post findings as anchored review threads rather than as prose in this chat.
-      Review comments left on this branch are available through the crowbar review tools (for example wait_for_review_comments and list_review_threads).
     thread_lineage: |
       === THREAD CONTEXT (Crowbar) ===
       This chat is a THREAD of the chats below, nearest parent first:
@@ -20,7 +18,7 @@ config:
       {conversation}
       === END ===
     handoff_pointer: |
-      [Crowbar] Before you joined, this SAME conversation continued on a different assistant. Crowbar recorded that exchange: call the crowbar get_chat_log tool with chatId {chat_id} and limit {gap_turns} to read it — it is real prior context from this session, not a separate one, and you may recall it later if the user asks what was discussed. It is not new work to act on right now: acknowledge in one short line and wait for the user.
+      [Crowbar] Before you joined, this SAME conversation continued on a different assistant. Crowbar recorded that exchange: call the crw get_chat_log tool with chatId {chat_id} and limit {gap_turns} to read it — it is real prior context from this session, not a separate one, and you may recall it later if the user asks what was discussed. It is not new work to act on right now: acknowledge in one short line and wait for the user.
     handoff_resume_wrapper: |
       === WHILE YOU WERE AWAY (Crowbar) ===
       This is your own conversation, resumed. While you were away, this SAME

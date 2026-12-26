@@ -1,13 +1,11 @@
-mod peer_line;
-
 use std::sync::Arc;
 
 use browseragent::{Error, PeerConnector};
 use transport::Transport;
 
-use crate::daemon::daemon_peer::peer_line::PeerLine;
+use crate::daemon::peer_line::PeerLine;
 
-const PEER_PATH: &str = "/v0/browser/peer";
+const PEER_PATH: &str = "/v1/browser/peer";
 
 pub(crate) struct DaemonPeer {
     transport: Arc<Transport>,
@@ -37,7 +35,7 @@ mod tests {
     use browseragent::PeerConnector;
 
     use super::*;
-    use crate::test_support::link_without_daemon;
+    use crate::system::test_support::link_without_daemon;
 
     #[test]
     fn without_a_daemon_the_peer_cannot_connect_and_says_so() {

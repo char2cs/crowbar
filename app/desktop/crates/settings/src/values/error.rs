@@ -1,4 +1,4 @@
-use crate::values::key::Key;
+use crate::values::entry::Key;
 
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]

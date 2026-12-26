@@ -10,16 +10,16 @@ use gpui::{
 use layout::{DragSubject, TabId};
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
-use crate::event::Event;
 use crate::gesture::TabDrop;
-use crate::strip_metrics::{
+use crate::strip::event::Event;
+use crate::strip::strip_metrics::{
     BODY_HEIGHT, BODY_TOP, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TRAIL_TOGGLE_GAP,
 };
-use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
 use crate::tab_bar::render::lights_clip::LightsClip;
-use crate::tab_bar::sidebar_state::SidebarState;
+use crate::tab_bar::slots::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
+use crate::tab_bar::{TabBar, position};
 
 const DROP_LINE_INSET: f32 = 4.0;
 const DROP_LINE_WIDTH: f32 = 2.0;
@@ -78,6 +78,20 @@ impl Render for TabBar {
 }
 
 impl TabBar {
+    #[must_use]
+    pub fn label_of(
+        &self,
+        id: TabId,
+    ) -> Option<String> {
+        let tab = self.tabs.iter().find(|tab| tab.id == id)?;
+        let labels: Vec<&str> = tab
+            .members
+            .iter()
+            .map(|member| member.label.as_ref())
+            .collect();
+        Some(labels.join(", "))
+    }
+
     fn row(
         &self,
         at: (Instant, Motion),
@@ -127,6 +141,9 @@ impl TabBar {
     ) {
         let was = (self.row.size.width, self.scroll.offset());
         self.row = row;
+        if was.0 != row.size.width {
+            self.reveal = self.active.and_then(|id| position(&self.tabs, id));
+        }
         self.reveal_active();
         if was != (row.size.width, self.scroll.offset()) {
             cx.defer_in(window, |_, _, cx| cx.notify());
@@ -229,8 +246,8 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use crate::event::Event;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::strip::event::Event;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
     #[cfg(target_os = "macos")]
     use crate::test_support::open_pushed;
     use crate::test_support::{open, view};
@@ -281,7 +298,7 @@ mod tests {
 
     #[gpui::test]
     fn the_drop_line_shows_whole_at_either_flush_end_of_the_strip(cx: &mut TestAppContext) {
-        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        let filled = crate::strip::strip_metrics::LIGHTS_PADDING + 477.0;
         let cases = [
             (SidebarState::Open, 900.0, 2.0),
             (SidebarState::OpenRight, filled, filled - 3.0),

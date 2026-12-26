@@ -1,10 +1,19 @@
 import './index.css'
-import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
+import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance/appearance-bootstrap'
+import { bindCore } from '@/entries/bind-core'
 
 ensureStartupAppearanceApplied()
+bindCore()
 
 const hash = window.location.hash
-if (hash.startsWith('#/mobile-sidebar')) void import('./mobile-sidebar-main')
-else if (hash.startsWith('#/mobile-settings')) void import('./mobile-settings-main')
-else if (hash.startsWith('#/mobile-files')) void import('./mobile-files-main')
-else void import('./app-main')
+const isMobileSidebar = hash.startsWith('#/mobile-sidebar')
+const isMobileSettings = hash.startsWith('#/mobile-settings')
+const isMobileFiles = hash.startsWith('#/mobile-files')
+
+void (isMobileSidebar
+  ? import('./mobile/mobile-sidebar-main')
+  : isMobileSettings
+    ? import('./mobile/mobile-settings-main')
+    : isMobileFiles
+      ? import('./mobile/mobile-files-main')
+      : import('./app-main'))

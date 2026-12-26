@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::file_store::FileStore;
+use crate::report::file_store::FileStore;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CrashReport {

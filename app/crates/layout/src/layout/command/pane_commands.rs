@@ -1,12 +1,12 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
+use crate::identity::tab_id::TabId;
 use crate::layout::command::Command;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
+use crate::layout::tree::placement::Placement;
 use crate::layout::{Layout, MAX_TABS};
-use crate::tab_id::TabId;
-use crate::tree::placement::Placement;
 
 pub(crate) fn open(
     layout: &mut Layout,
@@ -213,13 +213,13 @@ mod tests {
     use serde_json::json;
 
     use crate::error::Error;
+    use crate::identity::tab_id::TabId;
     use crate::layout::Layout;
     use crate::layout::command::Command;
     use crate::layout::tab::pane_instance::PaneInstance;
     use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-    use crate::tab_id::TabId;
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()

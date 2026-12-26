@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::scheme::ProtocolHandler;
+use crate::hosted_page::scheme::ProtocolHandler;
 
 #[derive(Clone)]
 pub struct HostConfig {
@@ -27,8 +27,8 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::scheme::ProtocolRequest;
-    use crate::scheme::ProtocolResponder;
+    use crate::hosted_page::scheme::ProtocolRequest;
+    use crate::hosted_page::scheme::ProtocolResponder;
 
     struct Silent;
 

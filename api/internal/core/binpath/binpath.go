@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 )
 
+const wellKnownDirCount = 4
+
 func wellKnownDirs() []string {
-	dirs := make([]string, 0, 4)
+	dirs := make([]string, 0, wellKnownDirCount)
 	if home, err := os.UserHomeDir(); err == nil {
 		dirs = append(dirs, filepath.Join(home, ".local", "bin"))
 	}

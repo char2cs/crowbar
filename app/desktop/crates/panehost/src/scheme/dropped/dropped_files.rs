@@ -5,11 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::PaneId;
 
-use crate::scheme::dropped::adapters::local_disk::LocalDisk;
+use crate::scheme::adapters::local_disk::LocalDisk;
 use crate::scheme::dropped::disk_entry::DiskEntry;
 use crate::scheme::dropped::drop_disk::DropDisk;
-use crate::scheme::dropped::follow::Follow;
-use crate::scheme::dropped::refusal::Refusal;
+use crate::scheme::dropped::read::follow::Follow;
+use crate::scheme::dropped::read::refusal::Refusal;
 
 pub(crate) const MAX_READ_BYTES: u64 = 25 * 1024 * 1024;
 

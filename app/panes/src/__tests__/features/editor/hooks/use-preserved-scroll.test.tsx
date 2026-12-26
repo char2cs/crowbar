@@ -5,7 +5,10 @@ import { usePreservedScroll } from '@/features/editor/hooks/use-preserved-scroll
 
 function ScrollHost({ scrollKey, ready = true }: { scrollKey: string | null; ready?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
-  usePreservedScroll(ref, scrollKey === null ? null : `${testRun}:${scrollKey}`, ready)
+  usePreservedScroll(ref, {
+    key: scrollKey === null ? null : `${testRun}:${scrollKey}`,
+    isContentReady: ready,
+  })
   return (
     <div ref={ref} data-testid="scroller" style={{ overflow: 'auto', height: 100 }}>
       <div style={{ height: 1000 }} />
@@ -15,33 +18,33 @@ function ScrollHost({ scrollKey, ready = true }: { scrollKey: string | null; rea
 
 let testRun = 0
 
+function clampScrollTop(node: HTMLDivElement, limit: () => number) {
+  if (Object.hasOwn(node, 'scrollTop')) return
+  let value = 0
+  const clamp = (next: number) => {
+    value = Math.max(0, Math.min(next, limit()))
+  }
+  Object.defineProperty(node, 'scrollTop', { configurable: true, get: () => value, set: clamp })
+}
+
 describe('usePreservedScroll', () => {
   beforeEach(() => {
     testRun += 1
   })
 
-  it('restores the last scroll offset after an unmount/remount cycle', () => {
-    const first = render(<ScrollHost scrollKey="buffer-a" />)
-    const scroller = first.getByTestId('scroller')
-
-    scroller.scrollTop = 420
-    fireEvent.scroll(scroller)
-
-    first.unmount()
-
-    const second = render(<ScrollHost scrollKey="buffer-a" />)
-    expect(second.getByTestId('scroller').scrollTop).toBe(420)
-  })
-
-  it('keys the offset per buffer so a different buffer starts at the top', () => {
+  it.each([
+    ['restores the last scroll offset for the same buffer', 'buffer-a', 420],
+    ['starts a different buffer at the top', 'buffer-b', 0],
+  ])('after an unmount/remount cycle it %s', (_label, remountKey, expected) => {
     const first = render(<ScrollHost scrollKey="buffer-a" />)
     const scroller = first.getByTestId('scroller')
     scroller.scrollTop = 420
     fireEvent.scroll(scroller)
     first.unmount()
 
-    const second = render(<ScrollHost scrollKey="buffer-b" />)
-    expect(second.getByTestId('scroller').scrollTop).toBe(0)
+    const second = render(<ScrollHost scrollKey={remountKey} />)
+
+    expect(second.getByTestId('scroller').scrollTop).toBe(expected)
   })
 
   it('records the outgoing key, not the incoming one, when the key changes in place', () => {
@@ -90,7 +93,7 @@ describe('usePreservedScroll', () => {
     useEffect(() => {
       setReady(true)
     }, [])
-    usePreservedScroll(ref, scrollKey, ready)
+    usePreservedScroll(ref, { key: scrollKey, isContentReady: ready })
     return (
       <div ref={ref} data-testid="scroller" style={{ overflow: 'auto', height: 100 }}>
         {ready && <div style={{ height: 1000 }} />}
@@ -175,24 +178,12 @@ describe('usePreservedScroll', () => {
 
     function ClampingScroller({ scrollKey }: { scrollKey: string }) {
       const ref = useRef<HTMLDivElement>(null)
-      usePreservedScroll(ref, scrollKey, true)
-      return (
-        <div
-          data-testid="scroller"
-          ref={(node) => {
-            ref.current = node
-            if (!node || Object.hasOwn(node, 'scrollTop')) return
-            let value = 0
-            Object.defineProperty(node, 'scrollTop', {
-              configurable: true,
-              get: () => value,
-              set: (next: number) => {
-                value = Math.max(0, Math.min(next, maxScroll))
-              },
-            })
-          }}
-        />
-      )
+      usePreservedScroll(ref, { key: scrollKey, isContentReady: true })
+      const attach = (node: HTMLDivElement | null) => {
+        ref.current = node
+        if (node) clampScrollTop(node, () => maxScroll)
+      }
+      return <div data-testid="scroller" ref={attach} />
     }
 
     const renderClamping = (scrollKey: string) =>

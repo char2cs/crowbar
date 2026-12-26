@@ -1,9 +1,8 @@
 use crate::daemon::daemon_link::DaemonLink;
 use crate::daemon::startup::startup_action::StartupAction;
-use crate::shell::inbox::logged::emit;
+use crate::shell::inbox::signal::logged::emit;
 
-mod log_open_event;
-use log_open_event::LogOpenEvent;
+use super::log_open_event::LogOpenEvent;
 
 #[cfg(target_os = "macos")]
 const OPENER: &str = "open";
@@ -30,7 +29,7 @@ pub(crate) fn open_log(link: &DaemonLink) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::link_without_daemon;
+    use crate::system::test_support::link_without_daemon;
 
     #[test]
     fn each_command_maps_to_its_action() {

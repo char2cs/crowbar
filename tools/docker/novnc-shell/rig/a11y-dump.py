@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Dumps an application's AT-SPI accessibility tree (`rig a11y dump`): role, name, states and
-extents, indented by depth. Needs `rig a11y on` (a session bus, the AT-SPI registry, and the
-apps restarted with their accessibility bridge on).
-
-    a11y-dump.py [--pid PID | --name NAME] [--depth N]   no filter: every application on the bus
-"""
 import argparse
 import sys
 
@@ -14,12 +8,12 @@ import pyatspi
 def describe(node):
     try:
         states = sorted(pyatspi.stateToString(s) for s in node.getState().getStates())
-    except Exception:  # noqa: BLE001 - a dead node still prints its role
+    except Exception:
         states = []
     try:
         e = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
         box = f" @{e.x},{e.y} {e.width}x{e.height}"
-    except Exception:  # noqa: BLE001 - not every node is a component
+    except Exception:
         box = ""
     keep = [s for s in states if s in ("focused", "selected", "checked", "expanded", "disabled", "focusable", "editable")]
     return f"[{node.getRoleName()}] {node.name!r}{box} {' '.join(keep)}".rstrip()
@@ -32,7 +26,7 @@ def walk(node, depth, limit, out):
     for i in range(node.childCount):
         try:
             child = node.getChildAtIndex(i)
-        except Exception:  # noqa: BLE001 - children can vanish mid-walk
+        except Exception:
             continue
         if child is not None:
             walk(child, depth + 1, limit, out)

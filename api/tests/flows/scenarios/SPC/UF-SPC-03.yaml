@@ -1,0 +1,13 @@
+id: UF-SPC-03
+surfaces: [api]
+variants: [steady, engine-kill9-rename]
+given:
+  - space: main
+when:
+  - id: rename
+    post:
+      action: space.update
+      args: {projectId: "${space.main.id}", name: renamed}
+      expect: {status: 204}
+then:
+  - get: {action: space.get, args: {projectId: "${space.main.id}"}, expect: {name: renamed}}

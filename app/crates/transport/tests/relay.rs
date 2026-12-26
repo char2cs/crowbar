@@ -23,7 +23,7 @@ use crate::ws_client::{Client, Dial, status_of};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const STREAM: &str = "/v0/terminals/t1/stream";
+const STREAM: &str = "/v1/terminals/t1/stream";
 const BUDGET: Duration = Duration::from_secs(30);
 
 fn rig() -> Result<RelayRig, Box<dyn std::error::Error>> {
@@ -292,24 +292,24 @@ async fn an_extension_token_reaches_only_its_own_extension_routes() -> TestResul
     let token = rig.extension_token("x1", "acme")?;
     let origin = "crowbar-ext://acme";
     let dial = |path: &str, origin: &str| Dial::good(rig.dialer.clone(), origin, &token, path);
-    assert!(dial("/v0/ext/acme/events", origin).connect().await.is_ok());
+    assert!(dial("/v1/ext/acme/events", origin).connect().await.is_ok());
     let cases = [
-        "/v0/terminals/t1/stream",
-        "/v0/ext/other/events",
-        "/v0/ext/acme/../terminals/t1",
-        "/v0/ext/acme/%2e%2e/x",
-        "/v0/ext//acme/x",
-        "/v0/ext/acmeevil/x",
+        "/v1/terminals/t1/stream",
+        "/v1/ext/other/events",
+        "/v1/ext/acme/../terminals/t1",
+        "/v1/ext/acme/%2e%2e/x",
+        "/v1/ext//acme/x",
+        "/v1/ext/acmeevil/x",
     ];
     for path in cases {
         assert_eq!(refused_with(dial(path, origin)).await?, 403, "{path}");
     }
     assert_eq!(
-        refused_with(dial("/v0/ext/acme/events", CORE_ORIGIN)).await?,
+        refused_with(dial("/v1/ext/acme/events", CORE_ORIGIN)).await?,
         403,
         "a core origin cannot use an extension token"
     );
-    assert_eq!(rig.daemon.dialled(), ["/v0/ext/acme/events"]);
+    assert_eq!(rig.daemon.dialled(), ["/v1/ext/acme/events"]);
     Ok(())
 }
 
@@ -322,7 +322,7 @@ async fn a_core_token_cannot_be_used_from_an_extension_origin() -> TestResult {
         rig.dialer.clone(),
         "crowbar-ext://acme",
         &token,
-        "/v0/ext/acme/events",
+        "/v1/ext/acme/events",
     );
     assert_eq!(refused_with(dial).await?, 403);
     Ok(())

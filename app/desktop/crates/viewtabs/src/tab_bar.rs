@@ -1,17 +1,10 @@
-mod built_slots;
-mod easing;
-mod edge_merge;
-mod held;
-mod incoming;
+mod motion;
 mod pointer;
-mod preview;
 mod render;
-mod sidebar_state;
-mod slot;
-mod standing;
+mod slots;
 mod strip_geometry;
 
-pub use sidebar_state::SidebarState;
+pub use slots::sidebar_state::SidebarState;
 
 use std::ops::Range;
 use std::rc::Rc;
@@ -24,11 +17,11 @@ use gpui::{
 use layout::TabId;
 use ui::{CubicBezier, timing};
 
-use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
+use crate::strip::event::Event;
 use crate::tab::TabView;
-use crate::tab_bar::easing::merge_ease::MergeEase;
-use crate::tab_bar::easing::tab_fades::TabFades;
+use crate::tab_bar::motion::easing::merge_ease::MergeEase;
+use crate::tab_bar::motion::easing::tab_fades::TabFades;
 
 const HOVER_FADE: Duration = timing::SLOW;
 
@@ -167,7 +160,6 @@ pub(crate) fn position(
     tabs.iter().position(|tab| tab.id == id)
 }
 
-// PLATFORM: linux hands the move to the window manager through _NET_WM_MOVERESIZE.
 pub(crate) fn window_grip() -> impl IntoElement {
     div()
         .id("tab-strip-grip")
@@ -231,6 +223,15 @@ mod tests {
             path.append_to(&mut paints, &mut curves, &mut tiles);
         }
         paints.iter().map(|paint| paint.color).collect()
+    }
+
+    #[gpui::test]
+    fn a_tab_is_named_by_what_its_members_draw(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let named = bar.read_with(cx, |bar, _| [1, 2, 3].map(|id| bar.label_of(TabId(id))));
+        let drawn = |labels: &str| Some(labels.to_owned());
+        assert_eq!(named, [drawn("a"), drawn("b, c"), None]);
     }
 
     #[gpui::test]

@@ -61,8 +61,11 @@ impl TabLook {
     }
 
     #[must_use]
-    pub fn read_only(mut self) -> Self {
-        self.access = TabAccess::ReadOnly;
+    pub fn read_only(
+        mut self,
+        reason: impl Into<SharedString>,
+    ) -> Self {
+        self.access = TabAccess::ReadOnly(reason.into());
         self
     }
 

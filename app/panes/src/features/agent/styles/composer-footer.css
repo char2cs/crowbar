@@ -7,7 +7,7 @@
   max-width: 720px;
   margin: 4px auto 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .underbar .left,
@@ -35,7 +35,7 @@
   height: 26px;
   padding: 0 7px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 .agent-chat .underbar .chip.model {
   flex: 0 1 auto;
@@ -105,7 +105,7 @@
   border-radius: 99px;
   background: none;
   font-family: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   line-height: 1;
   color: var(--muted-foreground);
   white-space: nowrap;
@@ -154,7 +154,7 @@
 .agent-chat .underbar[data-touch] {
   padding-inline: 12px 10px;
   min-height: 44px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .underbar[data-touch] .chip {
   position: relative;
@@ -162,7 +162,7 @@
   padding: 0 8px;
   gap: 5px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .underbar[data-touch] .chip::after {
   content: '';
@@ -177,7 +177,7 @@
 .agent-chat .underbar[data-touch] .ctx-pill {
   height: 32px;
   padding: 0 11px 0 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   gap: 7px;
 }
 .agent-chat .underbar[data-touch] button.ctx-pill {
@@ -190,5 +190,5 @@
 }
 .agent-chat .underbar[data-touch] .ctx-compacting {
   padding: 0 4px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }

@@ -1,0 +1,25 @@
+id: UF-EXT-06
+surfaces: [shell, api]
+variants: [steady, ext-off, ext-crash]
+given:
+  - space: main
+  - provider: claude-echo
+  - extension: sample
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-003600000006, provider: claude}
+      expect: {status: 201}
+  - click: {target: row-7a130000-0000-4000-8000-003600000006}
+  - key: mod+t
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - click: {target: "page:New thread"}
+  - type: feature
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+then:
+  - shell: {id: modal, present: false, deadline: 20s}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a130000-0000-4000-8000-003600000006]/thread": 7a130000-0000-4000-8000-003600000006}

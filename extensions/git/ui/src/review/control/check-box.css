@@ -1,0 +1,48 @@
+.ck {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ck input {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--border, #0000001a);
+  border-radius: 4px;
+  appearance: none;
+  background: light-dark(
+    transparent,
+    color-mix(in srgb, var(--border, #ffffff1c) 32%, transparent)
+  );
+  cursor: pointer;
+}
+
+.ck input:not(:checked):enabled {
+  box-shadow: 0 1px 2px #0000000d;
+}
+
+.ck input:checked {
+  border-color: var(--accent, #606c38);
+  background: var(--primary, #606c38);
+}
+
+.ck input:disabled {
+  cursor: default;
+  opacity: 0.64;
+}
+
+.ck svg {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  color: var(--neutral, #1b1b19);
+  pointer-events: none;
+}
+
+.ck input:checked + svg {
+  color: var(--primary-foreground, #ffffff);
+}

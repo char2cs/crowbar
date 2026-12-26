@@ -1,15 +1,15 @@
 use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::error::Error;
+use crate::identity::tab_id::TabId;
 use crate::layout::Layout;
 use crate::layout::command::Command;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::tab_id::TabId;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::placement::Placement;
 use crate::test_support::tab_fixtures::{editor, id};
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::placement::Placement;
 
 pub(crate) const SCREEN: Rect = Rect {
     x: 0.0,

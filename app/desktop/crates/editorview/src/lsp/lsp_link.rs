@@ -165,7 +165,7 @@ mod tests {
 
     use gpui::TestAppContext;
 
-    use crate::editor_view::test_support::served;
+    use crate::view::editor_view::test_support::served;
 
     #[gpui::test]
     fn untitled_and_host_documents_have_no_server_to_tell(cx: &mut TestAppContext) {

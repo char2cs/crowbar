@@ -1,5 +1,5 @@
 use super::DemoShell;
-use crate::shell::{ActiveSpace, HostChoice, SearchSource, SearchSpace, SpaceList};
+use crate::session::{ActiveSpace, HostChoice, SearchSource, SearchSpace, SpaceList};
 
 impl SearchSource for DemoShell {
     fn search_spaces(&self) -> Vec<SearchSpace> {

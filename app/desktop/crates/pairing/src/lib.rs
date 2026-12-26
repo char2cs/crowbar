@@ -1,11 +1,7 @@
-mod action;
-mod code_slots;
 mod event;
 mod look;
 mod offer_view;
-mod source;
-mod stage_copy;
-mod stage_widgets;
+mod stage;
 mod view;
 
 pub use event::Event;

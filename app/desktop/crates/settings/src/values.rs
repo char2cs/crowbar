@@ -1,28 +1,19 @@
-mod backend;
-mod change;
-mod choice;
-mod engine_host;
+mod access;
+mod entry;
 mod error;
-mod follow;
-mod key;
-mod read;
-mod snapshot;
-mod subscription;
-mod value;
-mod write;
 
-pub use backend::Backend;
-pub use change::Change;
-pub use choice::Choice;
-pub use engine_host::EngineHost;
+pub use access::Backend;
+pub use access::Change;
+pub use access::Read;
+pub use access::Subscription;
+pub use access::Write;
+pub use access::{Follow, Listener};
+pub use entry::Choice;
+pub use entry::EngineHost;
+pub use entry::Key;
+pub use entry::Snapshot;
+pub use entry::Value;
 pub use error::Error;
-pub use follow::{Follow, Listener};
-pub use key::Key;
-pub use read::Read;
-pub use snapshot::Snapshot;
-pub use subscription::Subscription;
-pub use value::Value;
-pub use write::Write;
 
 use std::collections::BTreeMap;
 

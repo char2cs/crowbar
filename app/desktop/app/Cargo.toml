@@ -4,13 +4,22 @@ description = "The Crowbar desktop shell: a GPUI window that hosts panes as web 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
 [[bin]]
 name = "crowbar"
 path = "src/main.rs"
+
+[features]
+automation = [
+    "ui/automation",
+    "folderimport/automation",
+    "folderpicker/automation",
+    "pairing/automation",
+    "settingsview/automation",
+]
 
 [dependencies]
 anyhow = "1"
@@ -23,7 +32,6 @@ async-channel.workspace = true
 browseragent.workspace = true
 browserbar.workspace = true
 browser.workspace = true
-branchimport.workspace = true
 oobe.workspace = true
 pairing.workspace = true
 folderimport.workspace = true
@@ -66,6 +74,7 @@ webview.workspace = true
 windowstate.workspace = true
 
 [dev-dependencies]
+daemonapi = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
 gpui_platform = { workspace = true, features = ["test-support"] }
 settings = { workspace = true, features = ["fake"] }

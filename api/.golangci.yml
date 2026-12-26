@@ -28,6 +28,7 @@ linters:
     - gosec
     - govet
     - ineffassign
+    - mnd
     - nakedret
     - nestif
     - nilerr
@@ -44,12 +45,10 @@ linters:
     - whitespace
   settings:
     errcheck:
-      # `_ = f()` discards an error as surely as `f()` does.
       check-blank: true
     exhaustive:
       default-signifies-exhaustive: false
     godox:
-      # "BUG" is left out on purpose: prose like "the bug this fixes" is not a marker.
       keywords:
         - TODO
         - FIXME
@@ -59,6 +58,12 @@ linters:
       statements: 50
     gocyclo:
       min-complexity: 15
+    mnd:
+      ignored-numbers:
+        - "0"
+        - "1"
+      ignored-files:
+        - _test\.go$
     nestif:
       min-complexity: 2
     forbidigo:
@@ -89,12 +94,10 @@ linters:
           - gosec
           - dupl
         path: _test\.go
-      # Tests may sleep (e.g. to let a real clock tick past mtime granularity).
       - linters:
           - forbidigo
         path: _test\.go
         text: time\.Sleep
-      # fmt.Print* is only banned in internal/ (cmd/ and tools may print).
       - linters:
           - forbidigo
         path-except: ^internal/
@@ -102,7 +105,10 @@ linters:
       - linters:
           - gosec
         text: 'G404:'
-      # check-blank gates production code: a test's blank is its own setup.
+      - linters:
+          - gosec
+        path: extensions/git/internal/host/handover/
+        text: 'G103:'
       - linters:
           - errcheck
         path: _test\.go
@@ -114,9 +120,6 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
-  # Ratchet: only lines changed since the 2026-09-24 guardrails baseline are
-  # gated. The pre-existing backlog is reported by `make lint-backlog`; shrink
-  # it, then move this rev forward (or drop it) once the backlog is zero.
   new-from-rev: 70ec4303a7702206f271a54f752803f792a23677
   new: false
   fix: false

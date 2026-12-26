@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "threadId": {
+      "type": "string",
+      "description": "Render just this one thread, with every message it has. Use it when a listing said replies were not shown. Ids come from this tool's own listing."
+    },
+    "includeResolved": {
+      "type": "boolean",
+      "description": "Include already-resolved threads. Defaults to false (unresolved only)."
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Index of the first thread to return. Defaults to 0; the reply says what to pass next."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many threads to return. Defaults to 20, capped at 50."
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,75 @@
+name: Package Crowbar for macOS
+description: Build, sign and verify the Apple silicon DMG and upload it; needs the extension toolchain and the Rust toolchain of app/
+inputs:
+  version:
+    description: App version stamped into the Rust workspace; empty keeps app/Cargo.toml's
+    default: ''
+  artifact:
+    description: Name of the uploaded artifact
+    required: true
+  retention-days:
+    description: Days the artifact is kept; 0 keeps the repository default
+    default: '0'
+  apple-certificate:
+    description: APPLE_CERTIFICATE, empty for an ad-hoc signature
+    default: ''
+  apple-certificate-password:
+    description: APPLE_CERTIFICATE_PASSWORD, empty for an ad-hoc signature
+    default: ''
+  apple-signing-identity:
+    description: APPLE_SIGNING_IDENTITY, empty for an ad-hoc signature
+    default: ''
+  apple-id:
+    description: APPLE_ID, empty for an ad-hoc signature
+    default: ''
+  apple-password:
+    description: APPLE_PASSWORD, empty for an ad-hoc signature
+    default: ''
+  apple-team-id:
+    description: APPLE_TEAM_ID, empty for an ad-hoc signature
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-packager@0.11.8
+    - name: Stamp the version into the Rust workspace
+      if: inputs.version != ''
+      working-directory: app
+      env:
+        VERSION: ${{ inputs.version }}
+      shell: bash
+      run: |
+        sed -i.orig "/^\[workspace\.package\]/,/^\[/s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
+        rm Cargo.toml.orig
+        cargo update --workspace
+    - uses: ./.github/actions/bundled-git
+    - name: Package (DMG)
+      env:
+        APPLE_CERTIFICATE: ${{ inputs.apple-certificate }}
+        APPLE_CERTIFICATE_PASSWORD: ${{ inputs.apple-certificate-password }}
+        APPLE_SIGNING_IDENTITY: ${{ inputs.apple-signing-identity }}
+        APPLE_ID: ${{ inputs.apple-id }}
+        APPLE_PASSWORD: ${{ inputs.apple-password }}
+        APPLE_TEAM_ID: ${{ inputs.apple-team-id }}
+      shell: bash
+      run: bash app/desktop/packaging/package.sh
+    - name: Verify the bundle
+      shell: bash
+      run: |
+        bundle=app/target/package/out/Crowbar.app/Contents
+        for binary in crowbar crowbar-api; do
+          archs=$(lipo -archs "$bundle/MacOS/$binary")
+          echo "$binary: $archs"
+          test "$archs" = arm64
+        done
+        test -f "$bundle/Resources/panes/chat/index.html"
+        codesign --verify --strict --verbose=2 "$bundle/.."
+        du -h app/target/package/dist/*.dmg
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact }}
+        path: app/target/package/dist/*.dmg
+        if-no-files-found: error
+        retention-days: ${{ inputs.retention-days }}

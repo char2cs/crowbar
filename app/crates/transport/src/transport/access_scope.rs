@@ -3,8 +3,8 @@ use protocol::PaneOrigin;
 
 use crate::error::Error;
 
-const API_PREFIX: &str = "/v0";
-const EXTENSION_ROUTES: &str = "/v0/ext/";
+const API_PREFIX: &str = "/v1";
+const EXTENSION_ROUTES: &str = "/v1/ext/";
 const ENCODED_ESCAPES: [&str; 4] = ["%2e", "%2f", "%5c", "%00"];
 const FIRST_PRINTABLE: u8 = 0x20;
 const DELETE: u8 = 0x7f;
@@ -41,7 +41,7 @@ fn allows(
     path: &str,
 ) -> bool {
     match origin {
-        PaneOrigin::Core => path == API_PREFIX || path.starts_with("/v0/"),
+        PaneOrigin::Core => path == API_PREFIX || path.starts_with("/v1/"),
         PaneOrigin::Extension(id) => path
             .strip_prefix(EXTENSION_ROUTES)
             .and_then(|rest| rest.strip_prefix(id.as_str()))
@@ -81,59 +81,59 @@ mod tests {
     }
 
     const CASES: [(Who, &str, bool); 29] = [
-        (Who::Core, "/v0", true),
-        (Who::Core, "/v0/projects?x=1", true),
-        (Who::Core, "/v0/ext/git/call", true),
+        (Who::Core, "/v1", true),
+        (Who::Core, "/v1/projects?x=1", true),
+        (Who::Core, "/v1/ext/git/call", true),
         (Who::Core, "/", false),
         (Who::Core, "/debug/pprof/goroutine", false),
-        (Who::Core, "/v00", false),
-        (Who::Core, "v0/x", false),
-        (Who::Core, "/v0/../debug", false),
-        (Who::Core, "/v0/%2e%2e/x", false),
-        (Who::Extension("acme-git"), "/v0/ext/acme-git", true),
-        (Who::Extension("acme-git"), "/v0/ext/acme-git/call", true),
+        (Who::Core, "/v10", false),
+        (Who::Core, "v1/x", false),
+        (Who::Core, "/v1/../debug", false),
+        (Who::Core, "/v1/%2e%2e/x", false),
+        (Who::Extension("acme-git"), "/v1/ext/acme-git", true),
+        (Who::Extension("acme-git"), "/v1/ext/acme-git/call", true),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git/blobs/abc?x=1",
+            "/v1/ext/acme-git/blobs/abc?x=1",
             true,
         ),
-        (Who::Extension("acme-git"), "/v0/projects", false),
-        (Who::Extension("acme-git"), "/v0/ext/acme-gitx/call", false),
-        (Who::Extension("acme-git"), "/v0/ext/acme/call", false),
-        (Who::Extension("acme-git"), "/v0/ext/other/blobs/abc", false),
-        (Who::Extension("acme-git"), "/v0/ext/", false),
-        (Who::Extension("acme-git"), "/v0/ext//acme-git/call", false),
+        (Who::Extension("acme-git"), "/v1/projects", false),
+        (Who::Extension("acme-git"), "/v1/ext/acme-gitx/call", false),
+        (Who::Extension("acme-git"), "/v1/ext/acme/call", false),
+        (Who::Extension("acme-git"), "/v1/ext/other/blobs/abc", false),
+        (Who::Extension("acme-git"), "/v1/ext/", false),
+        (Who::Extension("acme-git"), "/v1/ext//acme-git/call", false),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git/../other/call",
+            "/v1/ext/acme-git/../other/call",
             false,
         ),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git/%2E%2E/other",
+            "/v1/ext/acme-git/%2E%2E/other",
             false,
         ),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git/..%2fother",
+            "/v1/ext/acme-git/..%2fother",
             false,
         ),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git\\..\\other",
+            "/v1/ext/acme-git\\..\\other",
             false,
         ),
         (
             Who::Extension("acme-git"),
-            "/v0/ext/acme-git/a\u{0}b",
+            "/v1/ext/acme-git/a\u{0}b",
             false,
         ),
-        (Who::Extension("acme-git"), "/v0/ext/acme-git/.", false),
-        (Who::Extension("a"), "/v0/projects?/v0/ext/a/x", false),
-        (Who::Extension("a"), "/v0/ext/a/x?/../../projects", true),
-        (Who::Extension("a"), "/v0/ext/a", true),
-        (Who::Extension("a"), "/v0/ext/b", false),
-        (Who::Extension("a"), "/v0", false),
+        (Who::Extension("acme-git"), "/v1/ext/acme-git/.", false),
+        (Who::Extension("a"), "/v1/projects?/v1/ext/a/x", false),
+        (Who::Extension("a"), "/v1/ext/a/x?/../../projects", true),
+        (Who::Extension("a"), "/v1/ext/a", true),
+        (Who::Extension("a"), "/v1/ext/b", false),
+        (Who::Extension("a"), "/v1", false),
     ];
 
     #[test]

@@ -27,15 +27,13 @@ describe('file-watcher-slice', () => {
     expect(store.getState().fileWatcherActions.isPendingSave('/a.ts')).toBe(false)
   })
 
-  it('watchPath adds a path', () => {
-    store.getState().fileWatcherActions.watchPath('/src/index.ts')
-    expect(store.getState().fileWatcherActions.getWatchedPaths()).toContain('/src/index.ts')
-  })
-
-  it('unwatchPath removes a path', () => {
-    store.getState().fileWatcherActions.watchPath('/src/index.ts')
-    store.getState().fileWatcherActions.unwatchPath('/src/index.ts')
-    expect(store.getState().fileWatcherActions.getWatchedPaths()).not.toContain('/src/index.ts')
+  it.each([
+    ['watchPath adds a path', ['watchPath'], true],
+    ['unwatchPath removes a path', ['watchPath', 'unwatchPath'], false],
+  ] as const)('%s', (_name, calls, watched) => {
+    const actions = store.getState().fileWatcherActions
+    calls.forEach((call) => actions[call]('/src/index.ts'))
+    expect(actions.getWatchedPaths().includes('/src/index.ts')).toBe(watched)
   })
 
   it('markPendingSave / clearPendingSave roundtrip', () => {

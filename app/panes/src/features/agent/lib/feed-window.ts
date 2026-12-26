@@ -5,7 +5,9 @@ const GUESSED_ROW_PX = 40
 const MIN_WINDOW_ROWS = 12
 const MAX_WINDOW_ROWS = 1000
 
-export const PAGE_BYTES = 256 * 1024
+const BYTES_PER_KB = 1024
+const PAGE_KB = 256
+export const PAGE_BYTES = PAGE_KB * BYTES_PER_KB
 
 export const openRows = (viewportPx: number) =>
   Math.min(

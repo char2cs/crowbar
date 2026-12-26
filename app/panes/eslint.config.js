@@ -5,32 +5,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
 
-const MAX_LINES_BASELINE = [
-  'src/__tests__/components/sidebar/hooks/use-sidebar-drag.test.ts',
-  'src/__tests__/components/sidebar/lib/drop-actions.test.ts',
-  'src/__tests__/components/sidebar/lib/sidebar-drop-policy.test.ts',
-  'src/__tests__/components/sidebar/sidebar-row.test.tsx',
-  'src/__tests__/features/agent/composer/plate/chat-paste-plugin.test.tsx',
-  'src/__tests__/features/agent/transcript/plate/streaming-value-patch.test.ts',
-  'src/__tests__/features/panes/components/pane-container.test.tsx',
-  'src/__tests__/features/settings/components/tabs/providers-settings.test.tsx',
-]
+const MAX_LINES_BASELINE = []
 
-const UNDESCRIBED_DIRECTIVE_BASELINE = [
-  'src/features/tabs/hooks/use-pane-top-row-edges.ts',
-  'src/features/terminal/hooks/use-terminal-connection.ts',
-  'src/features/terminal/utils/input-tape.ts',
-]
-const NO_ASSERTION_BASELINE = ['src/__tests__/features/agent/composer/excalidraw-takeover.test.tsx']
-
-export const BASELINES = [
-  { rule: 'max-lines', files: MAX_LINES_BASELINE },
-  {
-    rule: '@eslint-community/eslint-comments/require-description',
-    files: UNDESCRIBED_DIRECTIVE_BASELINE,
-  },
-  { rule: 'vitest/expect-expect', files: NO_ASSERTION_BASELINE },
-]
+export const BASELINES = [{ rule: 'max-lines', files: MAX_LINES_BASELINE }]
 
 const ENTITY = '(projects|chats|workspaces)'
 const V0_TAIL = `\\x2fv0(\\x2f(${ENTITY}\\x2f?)?)?$`
@@ -205,7 +182,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/lib/host-path.ts', 'src/lib/project-url.ts', 'src/lib/workspace-scope-url.ts'],
+    files: [
+      'src/lib/host/host-path.ts',
+      'src/lib/project/project-url.ts',
+      'src/lib/workspace/scope/workspace-scope-url.ts',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -235,12 +216,13 @@ export default tseslint.config(
   },
   {
     files: [
-      'src/lib/crowbar-bridge.ts',
-      'src/lib/ws/tauri-transport.ts',
-      'src/lib/native-dialog.ts',
-      'src/lib/external-open.ts',
-      'src/lib/browser-bridge.ts',
-      'src/lib/native-chrome.ts',
+      'src/lib/native/tauri-runtime.ts',
+      'src/lib/native/native-context-menu.ts',
+      'src/lib/ws/socket/tauri-web-socket.ts',
+      'src/lib/native/native-dialog.ts',
+      'src/lib/native/external-open.ts',
+      'src/lib/browser/browser-bridge.ts',
+      'src/features/window/native-chrome/native-chrome-bridge.ts',
     ],
     rules: {
       'no-restricted-imports': 'off',
@@ -269,7 +251,6 @@ export default tseslint.config(
       ],
     },
   },
-  // Named `baseline/*` so scripts/check-eslint-baselines.mjs can drop them and
   ...BASELINES.filter(({ files }) => files.length > 0).map(({ rule, files }) => ({
     name: `baseline/${rule}`,
     files,

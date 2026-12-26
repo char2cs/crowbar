@@ -6,7 +6,7 @@ use ui::{Button, ButtonSize, IconName};
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 
 const STEP_ICON: f32 = 14.0;
 
@@ -54,7 +54,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{Key, Nudge, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]

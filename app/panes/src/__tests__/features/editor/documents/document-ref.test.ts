@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import {
   documentName,
   documentRefOf,

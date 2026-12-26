@@ -1,0 +1,6 @@
+description: reports a context window usage through the status line, then stops
+steps:
+  - do: telemetry
+    context: {used_tokens: 1000, capacity_tokens: 10000, used_percent: 10}
+  - do: text
+    text: usage reported

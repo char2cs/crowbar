@@ -6,13 +6,10 @@ use gtk::glib;
 use platform::{InputFocus, PageParent, PageShape};
 
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::linux::gtk_platform::channels::{Channels, Job};
+use crate::backend::native::linux::channels::{Channels, Job};
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::platform::Platform;
-use crate::backend::view::view_probe::ViewProbe;
 use crate::error::{Error, Result};
-
-mod channels;
 
 #[derive(Debug)]
 pub(crate) struct GtkPlatform {
@@ -103,7 +100,6 @@ async fn run_jobs(
     }
 }
 
-// PLATFORM: linux the window manager and other clients move the X focus at any time; the server's focus events tell when a page gained or lost it.
 fn watch_focus(
     fd: RawFd,
     jobs: async_channel::Sender<Job>,
@@ -172,16 +168,13 @@ fn serve(
     true
 }
 
-// PLATFORM: linux WebKit's RunLoop exit hook deadlocks with threads still dispatching to it.
-fn outlive_webkit() -> ! {
+pub(crate) fn outlive_webkit() -> ! {
     loop {
         thread::park();
     }
 }
 
 impl Platform for GtkPlatform {}
-
-impl ViewProbe for GtkPlatform {}
 
 #[cfg(test)]
 mod tests {

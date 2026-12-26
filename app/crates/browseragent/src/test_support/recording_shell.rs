@@ -2,8 +2,8 @@ use std::sync::Mutex;
 
 use tokio::sync::Notify;
 
-use crate::shell::AgentCommand;
-use crate::shell::TabCommands;
+use crate::peer::shell::AgentCommand;
+use crate::peer::shell::TabCommands;
 
 #[derive(Debug, Default)]
 pub(crate) struct RecordingShell {

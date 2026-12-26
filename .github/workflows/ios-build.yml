@@ -1,10 +1,6 @@
 name: iOS build
 
-# Called by nightly / prerelease / stable-release. With the Apple secrets it builds
-# a signed .ipa and uploads it to TestFlight; without them it builds an unsigned
-# simulator .app and uploads it as the `ios-simulator` artifact. See docs/ios-release.md.
 on:
-  # Manual runs build the checked-out ref without publishing anything.
   workflow_dispatch:
     inputs:
       version:
@@ -58,8 +54,6 @@ permissions:
 
 jobs:
   ios:
-    # Pinned to macos-26 (NOT macos-latest): the iOS 26 SDK and the Icon Composer
-    # .icon actool support need Xcode 26.5, which macos-latest may not resolve to.
     runs-on: macos-26
     env:
       VERSION: ${{ inputs.version }}
@@ -84,7 +78,6 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Apple signing secrets absent: building the unsigned simulator app"
           fi
-          # Unique and increasing per upload across all three workflows (run numbers are per workflow).
           echo "build=$(date -u +%y%m%d%H%M)" >> "$GITHUB_OUTPUT"
       - name: Install Rust toolchain (app/mobile/rust-toolchain.toml)
         working-directory: app/mobile
@@ -117,8 +110,6 @@ jobs:
       - name: Build simulator app (unsigned)
         if: steps.mode.outputs.signed != 'true'
         working-directory: app/mobile/src-tauri
-        # tauri-cli rejects an empty team even with --no-sign, and tries to import a certificate from
-        # any signing var that is merely set (empty secrets are set), so unset those for this step.
         env:
           APPLE_DEVELOPMENT_TEAM: UNSIGNED000
         run: env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION cargo tauri ios build --ci --debug --target aarch64-sim --no-sign --archive-only --config '{"bundle":{"iOS":{"bundleVersion":"${{ steps.mode.outputs.build }}"}}}'

@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { useProjectStore } from '@/core/entities/active-project'
-import { projectDTO, resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
-import * as localDaemon from '@/features/hosts/lib/local-daemon'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { useProjectStore } from '@/core/entities/selection/active-project'
+import {
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
+import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 
 beforeEach(() => {
   useHostConfigStore.setState({
@@ -24,9 +29,16 @@ afterEach(() => {
 })
 
 describe('HostProjectsPending', () => {
-  it('names each paired host while none has listed a project', () => {
+  it.each([
+    ['names each paired host while none has listed a project', () => screen.getByText('homelab')],
+    [
+      'offers to pair another host',
+      () => screen.getByRole('button', { name: /pair another host/i }),
+    ],
+  ])('%s', (_name, find) => {
     render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
-    expect(screen.getByText('homelab')).toBeInTheDocument()
+
+    expect(find()).toBeInTheDocument()
   })
 
   it('opens the active project as soon as a host lists it', () => {
@@ -50,14 +62,36 @@ describe('HostProjectsPending', () => {
   })
 })
 
+function deliverProjects(
+  daemon: ReturnType<typeof streamDaemonFor>,
+  projects: readonly (readonly [string, number])[],
+) {
+  projects.forEach(([id, order]) => deliverProject(daemon, id, order))
+  daemon.deliver({ t: 'synced', scope: 'spaces' })
+}
+
+function deliverProject(daemon: ReturnType<typeof streamDaemonFor>, id: string, order: number) {
+  daemon.deliver({
+    t: 'entity',
+    scope: 'spaces',
+    kind: 'space',
+    id,
+    v: 1,
+    data: projectDTO({ id, order }),
+  })
+}
+
 describe('on the phone', () => {
   const h1 = streamDaemonFor('host-1')
+  let stopFollowing = () => {}
   beforeEach(() => {
     vi.spyOn(localDaemon, 'hasLocalDaemon').mockReturnValue(false)
     resetHostWorld()
+    stopFollowing = followSpaces()
     pairRemoteHost('host-1', 'Studio')
   })
   afterEach(() => {
+    stopFollowing()
     vi.restoreAllMocks()
     resetHostWorld()
   })
@@ -67,22 +101,12 @@ describe('on the phone', () => {
     render(<HostProjectsPending onProject={onProject} onAddHost={vi.fn()} />)
     await act(async () => {})
 
-    act(() => {
-      for (const [id, order] of [
+    act(() =>
+      deliverProjects(h1, [
         ['p-b', 1],
         ['p-a', 0],
-      ] as const) {
-        h1.deliver({
-          t: 'entity',
-          scope: 'projects',
-          kind: 'project',
-          id,
-          v: 1,
-          data: projectDTO({ id, order }),
-        })
-      }
-      h1.deliver({ t: 'synced', scope: 'projects' })
-    })
+      ]),
+    )
 
     expect(onProject).toHaveBeenCalledWith('p-a')
   })
@@ -92,7 +116,7 @@ describe('on the phone', () => {
     render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
     await act(async () => {})
 
-    act(() => h1.deliver({ t: 'synced', scope: 'projects' }))
+    act(() => h1.deliver({ t: 'synced', scope: 'spaces' }))
 
     expect(screen.getByText('Studio').closest('li')).toHaveTextContent('No projects')
     expect(screen.getByText('Laptop').closest('li')).not.toHaveTextContent('No projects')

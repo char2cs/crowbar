@@ -1,6 +1,4 @@
-mod query_patch;
-
-pub use query_patch::QueryPatch;
+pub use crate::language::query_patch::QueryPatch;
 
 pub const PATCHES: [QueryPatch; 2] = [
     QueryPatch {

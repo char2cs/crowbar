@@ -1,0 +1,10 @@
+description: runs a command whose output is too large to stay inline
+steps:
+  - do: tool
+    name: Bash
+    kind: execute
+    target: make build
+    title: build
+    output_lines: 20
+  - do: text
+    text: build finished

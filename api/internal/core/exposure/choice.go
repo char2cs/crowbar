@@ -9,24 +9,35 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/network"
 )
 
-const choiceFile = "network.json"
+const (
+	choiceFile      = "network.json"
+	privateFileMode = 0o600
+	minPort         = 1
+	maxPort         = 65535
+)
 
 type choice struct {
 	Enabled bool   `json:"enabled"`
 	Address string `json:"address"`
 }
 
-func load(root string) (choice, error) {
-	raw, err := os.ReadFile(filepath.Join(root, choiceFile)) //nolint:gosec // G304: a fixed name under the daemon's own home
+func load(
+	root string,
+) (
+	c choice,
+	err error,
+) {
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(root, choiceFile)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}
 	if err != nil {
 		return choice{}, fmt.Errorf("exposure: read %s: %w", choiceFile, err)
 	}
-	var c choice
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return choice{}, fmt.Errorf("exposure: %s is not valid: %w", choiceFile, err)
 	}
@@ -36,14 +47,17 @@ func load(root string) (choice, error) {
 	return c, nil
 }
 
-func save(root string, c choice) error {
+func save(
+	root string,
+	c choice,
+) error {
 	raw, err := json.Marshal(c)
 	if err != nil {
 		return fmt.Errorf("exposure: encode: %w", err)
 	}
 	path := filepath.Join(root, choiceFile)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+	if err := os.WriteFile(tmp, raw, privateFileMode); err != nil {
 		return fmt.Errorf("exposure: write %s: %w", choiceFile, err)
 	}
 	if err := os.Rename(tmp, path); err != nil {
@@ -52,16 +66,25 @@ func save(root string, c choice) error {
 	return nil
 }
 
-func validate(address string) error {
+func validate(
+	address string,
+) error {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return fmt.Errorf("exposure: %q is not a host:port address: %w", address, err)
 	}
-	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-		return fmt.Errorf("exposure: the port in %q must be a number from 1 to 65535", address)
+	if !validPort(port) {
+		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
-	if !isExposed(host) {
+	if !network.IsExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)
 	}
 	return nil
+}
+
+func validPort(
+	port string,
+) bool {
+	n, err := strconv.Atoi(port)
+	return err == nil && n >= minPort && n <= maxPort
 }

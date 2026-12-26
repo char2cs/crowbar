@@ -1,0 +1,7 @@
+id: UF-CLI-04
+surfaces: [cli]
+variants: [steady]
+when:
+  - cli: {args: [descriptor, validate, claude], exit: 0, stdout: "claude (claude): ok"}
+then:
+  - cli: {args: [descriptor, test, codex], exit: 0, stdout: "codex (shipped): ok"}

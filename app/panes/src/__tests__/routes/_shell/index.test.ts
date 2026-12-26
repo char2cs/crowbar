@@ -1,9 +1,22 @@
-import { afterEach, describe, it, expect, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { isRedirect } from '@tanstack/react-router'
 import { Route } from '@/routes/_shell/index'
-import { useProjectStore } from '@/core/entities/active-project'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { projectDTO, resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { useProjectStore } from '@/core/entities/selection/active-project'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import {
+  markProjectsSynced,
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+
+const platform = vi.hoisted(() => ({ mobile: false }))
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
+  get IS_MOBILE() {
+    return platform.mobile
+  },
+}))
 
 function runBeforeLoad(): unknown {
   try {
@@ -22,27 +35,37 @@ describe('_shell/index beforeLoad', () => {
     useProjectStore.setState({ activeProjectId: '' })
   })
   afterEach(() => {
+    platform.mobile = false
     useHostConfigStore.setState({ hosts: [] })
   })
 
-  it('redirects to home route of active project', () => {
+  it.each([
+    ['the active project', 'p2', 'p2'],
+    ['the first project when none is active', '', 'p1'],
+  ])('redirects to the home route of %s', (_name, active, expected) => {
     seedProjects([projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })])
-    useProjectStore.setState({ activeProjectId: 'p2' })
+    useProjectStore.setState({ activeProjectId: active })
     const err = runBeforeLoad()
     expect(isRedirect(err)).toBe(true)
     expect(target(err)).toMatchObject({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p2' },
+      to: '/ide/$spaceId',
+      params: { spaceId: expected },
     })
   })
 
-  it('falls back to first project when no active project', () => {
-    seedProjects([projectDTO({ id: 'p2', order: 0 })])
-    expect(target(runBeforeLoad())).toMatchObject({ params: { projectId: 'p2' } })
+  it('keeps a browser with its own daemon on the landing, where the first Space is added', () => {
+    markProjectsSynced()
+    expect(runBeforeLoad()).toBeNull()
   })
 
-  it('sends an install with no host to the add-host screen', () => {
+  it('sends a phone with no host to the add-host screen', () => {
+    platform.mobile = true
+    markProjectsSynced()
     expect(target(runBeforeLoad())).toMatchObject({ to: '/add-host' })
+  })
+
+  it('stays on the landing while the local daemon has not listed its Spaces', () => {
+    expect(runBeforeLoad()).toBeNull()
   })
 
   it('stays on the landing while a paired host has listed no project yet', () => {

@@ -1,10 +1,10 @@
 use layout::{Command, Layout, PaneGroup, PaneInstance, Placement, Presentation, Rect, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
-use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::chrome::chrome_context::ChromeContext;
 use crate::geometry::pane_frame::PaneFrame;
-use crate::host::pane_hole::PaneHole;
-use crate::host::pane_source::PaneSource;
+use crate::host::pane::pane_hole::PaneHole;
+use crate::host::pane::pane_source::PaneSource;
 use crate::layout_view::swipe::laid_group::LaidGroup;
 use crate::layoutview::holes_in;
 

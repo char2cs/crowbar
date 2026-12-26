@@ -1,0 +1,21 @@
+mod face;
+mod pointer;
+mod row_cluster;
+mod row_shell;
+
+pub(crate) use face::RowGlyph;
+pub(crate) use face::RowInput;
+pub(crate) use face::Trailing;
+pub(crate) use face::{Look, Timing};
+pub(crate) use face::{input_view, label};
+pub(crate) use face::{row_spinner, spinner_of};
+pub(crate) use pointer::RowBounds;
+pub(crate) use pointer::RowGestures;
+pub(crate) use pointer::{hovered_by, row_hover, wash_share};
+pub(crate) use pointer::{ringed, row_focus};
+pub(crate) use row_cluster::cluster;
+pub(crate) use row_cluster::cluster_spec::ClusterSpec;
+pub(crate) use row_cluster::own_action_buttons;
+pub(crate) use row_cluster::row_report::report;
+pub(crate) use row_cluster::row_verb::{RowVerb, off_tooltip, owner_discards_failure};
+pub(crate) use row_shell::{GAP, row_shell, row_wash, selected_look, text_inset, washed_on_hover};

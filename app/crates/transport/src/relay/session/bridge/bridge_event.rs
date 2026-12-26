@@ -4,7 +4,7 @@ use std::fmt::Debug;
 use journal::Level;
 use tokio::time::error::Elapsed;
 
-use crate::relay::session::bridge::ending::Ending;
+use crate::relay::session::bridge::close::ending::Ending;
 
 pub(crate) enum BridgeEvent<'a> {
     PeerRefused { refused: &'a dyn Debug },

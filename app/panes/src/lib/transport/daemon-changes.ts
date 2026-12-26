@@ -1,9 +1,21 @@
-let changes = 0
+class DaemonChangeCounter {
+  private changes = 0
+
+  note(): void {
+    this.changes++
+  }
+
+  count(): number {
+    return this.changes
+  }
+}
+
+const counter = new DaemonChangeCounter()
 
 export function noteDaemonChange(): void {
-  changes++
+  counter.note()
 }
 
 export function daemonChanges(): number {
-  return changes
+  return counter.count()
 }

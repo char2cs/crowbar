@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Index of the first changed file to return. Defaults to 0; the reply says what to pass next."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many changed files to return. Defaults to 100, capped at 300."
+    }
+  },
+  "additionalProperties": false
+}

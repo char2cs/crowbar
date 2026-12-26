@@ -1,0 +1,131 @@
+package render
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+)
+
+const (
+	threadHeader      = "id  file:lines  side  state  messages\n"
+	noThreads         = "No review threads."
+	allMessages       = 0
+	cappedMessageList = 4
+	maxMessageChars   = 200
+	bodyIndent        = "      "
+	generalWhere      = "general comment"
+	generalSide       = "-"
+	stateResolved     = "resolved"
+	stateUnresolved   = "unresolved"
+	defaultAuthor     = "user"
+	agentSuffix       = " (agent)"
+	singularNoun      = "thread needs"
+	pluralNoun        = "threads need"
+	pendingHead       = "%d review %s your attention. Reply to or resolve each one.\n"
+	threadLine        = "%s  %s  %s  %s  %d\n"
+	messageLine       = "    %s: %s\n"
+	truncatedBody     = "%s… [shortened; %d characters not shown]"
+	elidedLine        = "    ... %d middle replies not shown (root + %d most recent below); " +
+		"call list_review_threads with threadId=%s for every message\n"
+)
+
+func Threads(threads []thread.Thread) string {
+	if len(threads) == 0 {
+		return noThreads
+	}
+	var out strings.Builder
+	out.WriteString(threadHeader)
+	for _, item := range threads {
+		writeThread(&out, item, cappedMessageList)
+	}
+	return out.String()
+}
+
+func Thread(item thread.Thread) string {
+	var out strings.Builder
+	out.WriteString(threadHeader)
+	writeThread(&out, item, allMessages)
+	return out.String()
+}
+
+func Pending(threads []thread.Thread) string {
+	noun := pluralNoun
+	if len(threads) == 1 {
+		noun = singularNoun
+	}
+	var out strings.Builder
+	fmt.Fprintf(&out, pendingHead, len(threads), noun)
+	for _, item := range threads {
+		out.WriteString(Thread(item))
+	}
+	return out.String()
+}
+
+func writeThread(
+	out *strings.Builder,
+	item thread.Thread,
+	messageCap int,
+) {
+	where, side := fmt.Sprintf("%s:%d-%d", item.FilePath, item.StartLine, item.EndLine), string(item.Side)
+	if item.FilePath == "" {
+		where, side = generalWhere, generalSide
+	}
+	fmt.Fprintf(out, threadLine, item.ID, where, side, stateOf(item), len(item.Messages))
+	shown, elided := cappedMessages(item.Messages, messageCap)
+	if elided > 0 {
+		fmt.Fprintf(out, elidedLine, elided, messageCap-1, item.ID)
+	}
+	for _, message := range shown {
+		fmt.Fprintf(out, messageLine, authorOf(message), indentBody(truncateBody(message.Body)))
+	}
+}
+
+func stateOf(item thread.Thread) string {
+	if item.IsResolved {
+		return stateResolved
+	}
+	return stateUnresolved
+}
+
+func authorOf(message thread.Message) string {
+	author := message.Author
+	if author == "" && !message.IsAgent {
+		author = defaultAuthor
+	}
+	if message.IsAgent {
+		author += agentSuffix
+	}
+	return author
+}
+
+func indentBody(body string) string {
+	normalized := strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\r", "\n")
+	return strings.ReplaceAll(normalized, "\n", "\n"+bodyIndent)
+}
+
+func truncateBody(body string) string {
+	if len(body) <= maxMessageChars {
+		return body
+	}
+	runes := []rune(body)
+	if len(runes) <= maxMessageChars {
+		return body
+	}
+	return fmt.Sprintf(truncatedBody, string(runes[:maxMessageChars]), len(runes)-maxMessageChars)
+}
+
+func cappedMessages(
+	messages []thread.Message,
+	messageCap int,
+) (
+	kept []thread.Message,
+	elided int,
+) {
+	if messageCap <= allMessages || len(messages) <= messageCap {
+		return messages, 0
+	}
+	tail := messages[len(messages)-(messageCap-1):]
+	kept = append([]thread.Message{messages[0]}, tail...)
+	return kept, len(messages) - len(kept)
+}

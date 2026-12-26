@@ -1,0 +1,4 @@
+version: "fakecli dev"
+help: "--resume --fake-tui"
+boot:
+  screen: "fake ready\n> "

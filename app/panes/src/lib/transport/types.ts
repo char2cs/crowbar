@@ -1,8 +1,16 @@
+interface BridgeHandler<T> {
+  (payload: T): void
+}
+
+interface BridgeUnsubscribe {
+  (): void
+}
+
 interface CrowbarBridge {
   mode: 'local' | 'remote'
   endpoint: string
-  on: <T = unknown>(event: string, handler: (payload: T) => void) => () => void
-  emit: (event: string, payload?: unknown) => void
+  on<T = unknown>(event: string, handler: BridgeHandler<T>): BridgeUnsubscribe
+  emit(event: string, payload?: unknown): void
 }
 
 declare global {

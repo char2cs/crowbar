@@ -3,7 +3,7 @@ import {
   getDefaultChatPresentation,
   type ChatPresentation,
 } from '@/features/settings/lib/chat-presentation'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import {
   defaultSettings,
   getDefaultSettingsSnapshot,
@@ -11,17 +11,17 @@ import {
 import {
   normalizeSettingValue,
   normalizeSettings,
-} from '@/features/settings/lib/settings-normalization'
+} from '@/features/settings/lib/storage/settings-normalization'
 import {
   loadPersistedSettings,
   persistSettings,
-} from '@/features/settings/lib/settings-persistence'
+} from '@/features/settings/lib/storage/settings-persistence'
 import type { Settings } from '@/features/settings/types/settings'
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const SURFACES: ChatPresentation[] = ['chat', 'terminal']
 

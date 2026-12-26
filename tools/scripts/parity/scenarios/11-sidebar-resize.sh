@@ -1,5 +1,3 @@
-# Resize handle, drag-collapse, toggle and peek. Start: sidebar open at the default 294px.
-# Spec numbers (sidebar.md): default 294, min 250, max 640, collapse when dragged below 125.
 move 294 400; shot sbr-01-handle-hover "resize handle hover (cursor not captured)"
 drag 294 400 420 400 15; shot sbr-02-wide "dragged to 420"
 drag 420 400 200 400 15; shot sbr-03-min "dragged below min: clamped to 250"

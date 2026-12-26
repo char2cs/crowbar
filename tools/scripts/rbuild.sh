@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Run a command inside the shared Rust builder container.
-#
-# The builder keeps cargo's target directory in RAM (tmpfs) so builds do not hit the disk, mounts
-# this worktree at /w and the cargo registry from a named volume, and serialises callers with a
-# lock. Usage: tools/scripts/rbuild.sh cargo test -p layout
-#        tools/scripts/rbuild.sh --reset   # recreate the container (empties the RAM target)
-# Each builder has its own lock, so builders in separate worktrees build at the same time.
-# RBUILD_TARGET_VOLUME=<name> keeps the target in a named docker volume on disk instead of RAM,
-# so more builders fit in memory.
-# Builders share compiled crates through sccache when the RBUILD_SCCACHE volume holds
-# bin/sccache; without it they build as before.
 set -euo pipefail
 
 name=${RBUILD_NAME:-crowbar-build}

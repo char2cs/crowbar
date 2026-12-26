@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use crate::backend::MockPlatform;
 use crate::backend::ViewLifecycle;
-use crate::host::Handle;
-use crate::view::Bounds;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::Kind;
-use crate::view::ParentWindow;
-use crate::view::Visibility;
+use crate::hosted_page::host::Handle;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Kind;
+use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::Visibility;
 
 pub(crate) fn handle() -> (Rc<MockPlatform>, Handle) {
     let mock = Rc::new(MockPlatform::default());

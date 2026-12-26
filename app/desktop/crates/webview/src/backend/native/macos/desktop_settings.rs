@@ -7,7 +7,6 @@ use crate::backend::desktop::motion_report::MotionReport;
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::error::Result;
 
-// PLATFORM: macos AppKit's phase with NSTextInsertionPointBlinkPeriodOn/Off unset; not read yet.
 const APPKIT_PHASE: Duration = Duration::from_millis(567);
 
 fn appkit_blink() -> CaretBlink {

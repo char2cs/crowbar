@@ -1,5 +1,5 @@
+use crate::color::rgb::{CHANNELS, Rgb, Rgba, combine, mix_linear_exact, mix_oklab};
 use crate::gradient::paint::Paint;
-use crate::rgb::{CHANNELS, Rgb, Rgba, combine, mix_linear_exact, mix_oklab};
 
 pub(crate) const LAST_STOP: u16 = 11;
 const STRIPS: u16 = 64;
@@ -75,7 +75,7 @@ fn base_mix_at(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backdrop::{Backing, Conditions, Scheme};
+    use crate::paint::backdrop::{Backing, Conditions, Scheme};
 
     type Case = (usize, usize, [f64; 3], f64);
 

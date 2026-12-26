@@ -1,9 +1,16 @@
-mod field_input;
+#[cfg(feature = "automation")]
+mod automation;
 mod fitted;
-mod native_prompt;
-mod run_intent;
+mod input;
+mod review;
+mod sync;
 mod view_config;
 
+#[cfg(feature = "automation")]
+pub use automation::Shown;
+#[cfg(feature = "automation")]
+pub use automation::ShownRow;
+use view_config::SchemaSource;
 pub use view_config::ViewConfig;
 
 use std::rc::Rc;
@@ -18,12 +25,13 @@ use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
 use crate::frame::PaneWidth;
-use crate::intent::Intent;
-use crate::intent::Runner as _;
-use crate::intent::Sink;
-use crate::lift::Lift;
+use crate::interaction::Intent;
+use crate::interaction::Lift;
+use crate::interaction::Runner as _;
+use crate::interaction::Sink;
+use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::notice_view;
+use crate::screen::{notice_view, review_cover};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -38,6 +46,10 @@ pub struct SettingsView {
     pub(crate) width: PaneWidth,
     pub(crate) notice: Option<String>,
     pub(crate) lift: Option<Lift>,
+    pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
+    pub(crate) webview: Option<String>,
+    pub(crate) reviewing: bool,
+    schemas: Option<SchemaSource>,
     leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
     _changes: Subscription,
@@ -66,7 +78,7 @@ impl SettingsView {
             },
         );
         let changes = follow_backend(config.settings.as_ref(), cx);
-        Self {
+        let mut view = Self {
             state,
             settings: config.settings,
             records: config.records,
@@ -77,10 +89,16 @@ impl SettingsView {
             width: PaneWidth::default(),
             notice: None,
             lift: None,
+            webviews: config.webviews,
+            webview: None,
+            reviewing: false,
+            schemas: config.schemas,
             leaving: ui::WindowBound::default(),
             _subscriptions: vec![typing],
             _changes: changes,
-        }
+        };
+        view.sync_webview();
+        view
     }
 
     pub fn focus(
@@ -106,6 +124,7 @@ impl SettingsView {
         self.state.set_query("");
         self.state.select_page(page);
         self.fields.sync(&self.state, cx);
+        self.sync_webview();
         cx.notify();
     }
 
@@ -124,21 +143,6 @@ impl SettingsView {
         self
     }
 
-    fn on_change(
-        &mut self,
-        change: &Change,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match change {
-            Change::Setting(key, value) => self.state.remote_changed(key, value.clone()),
-            Change::Cleared(key) => self.state.remote_cleared(key),
-            Change::EngineHost => self.state.follow_engine_host(self.settings.snapshot()),
-            _ => {},
-        }
-        self.fields.sync(&self.state, cx);
-        cx.notify();
-    }
-
     fn ensure_fields(
         &mut self,
         window: &mut Window,
@@ -153,13 +157,13 @@ impl SettingsView {
         let mut added = false;
         for row in &missing {
             let text = self.state.field_text(row);
-            added |= field_input::build(&mut self.fields, (row, &text), (window, cx));
+            added |= input::build(&mut self.fields, (row, &text), (window, cx));
         }
         if !added && !self.leaving.moved(window) {
             return;
         }
         let rows: Vec<settings::Row> = self.state.schema().rows().cloned().collect();
-        let held = field_input::hear_leaving(&self.fields, &rows, (window, cx));
+        let held = input::hear_leaving(&self.fields, &rows, (window, cx));
         self.leaving.hold(window, held);
     }
 }
@@ -207,6 +211,13 @@ impl Render for SettingsView {
             .font_family(theme.ui_family())
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
+            .children(self.reviewing.then(review_cover))
+    }
+}
+
+impl Drop for SettingsView {
+    fn drop(&mut self) {
+        self.close_webview();
     }
 }
 
@@ -226,7 +237,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{Key, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]
@@ -309,7 +320,10 @@ mod tests {
                 .map(|page| page.id().clone())
                 .collect()
         });
-        assert_eq!(pages.len(), 13);
+        assert_eq!(
+            pages.len(),
+            settings::default_schema().unwrap().pages().len()
+        );
         for page in pages {
             run(&harness, Intent::Select(page.clone()), cx);
             assert_eq!(

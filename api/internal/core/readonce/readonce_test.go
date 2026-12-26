@@ -13,7 +13,13 @@ import (
 )
 
 func counted(n *int) func() (string, error) {
-	return func() (string, error) { *n++; return "v", nil }
+	return func() (
+		string,
+		error,
+	) {
+		*n++
+		return "v", nil
+	}
 }
 
 func TestDo_AReadBegunAnswersEachKeyOnce(t *testing.T) {
@@ -59,7 +65,13 @@ func TestDo_AFailedReadIsTheReadsAnswer(t *testing.T) {
 	defer end()
 	boom := errors.New("boom")
 	reads := 0
-	read := func() (int, error) { reads++; return 0, boom }
+	read := func() (
+		int,
+		error,
+	) {
+		reads++
+		return 0, boom
+	}
 
 	_, err := readonce.Do(ctx, "k", read)
 	require.ErrorIs(t, err, boom)
@@ -74,7 +86,10 @@ func TestDo_ConcurrentCallersShareOneRead(t *testing.T) {
 	defer end()
 	var mu sync.Mutex
 	reads := 0
-	read := func() (int, error) {
+	read := func() (
+		int,
+		error,
+	) {
 		mu.Lock()
 		defer mu.Unlock()
 		reads++

@@ -4,11 +4,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::Layout;
 use crate::layout::stored::schema::SCHEMA_VERSION;
 use crate::layout::tab::Tab;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

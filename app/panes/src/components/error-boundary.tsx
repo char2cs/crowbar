@@ -1,7 +1,10 @@
 import { Component } from 'react'
 import type { ReactNode, ErrorInfo } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button/button'
+import { Card } from '@/components/ui/card/card'
+import { CardContent } from '@/components/ui/card/card-content'
+import { CardHeader } from '@/components/ui/card/card-header'
+import { CardTitle } from '@/components/ui/card/card-title'
 
 interface Props {
   children: ReactNode
@@ -45,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <CardTitle className="text-sm text-destructive">Something went wrong</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="font-mono text-[length:calc(11px*var(--app-ui-scale))] text-muted-foreground">
                 {this.state.error.message}
               </p>
               <Button variant="outline" size="sm" onClick={this.reset}>

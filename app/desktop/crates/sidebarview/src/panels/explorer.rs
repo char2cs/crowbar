@@ -1,29 +1,19 @@
-mod copy_flash;
+mod action;
 mod file_dialog_view;
-mod file_drag;
-mod file_list;
-mod file_menu;
-mod file_paste;
-mod file_tree_entry;
-mod file_tree_row;
 mod files_context;
 mod files_panel;
 mod search;
-mod sticky_ancestors;
+mod tree;
 
-pub(crate) use file_drag::FileDragState;
-pub(crate) use file_list::FileList;
-pub(crate) use file_tree_entry::FileTreeEntry;
-pub use file_tree_row::FileGlyph;
-pub(crate) use file_tree_row::badges;
-pub(crate) use file_tree_row::{TreeLook, frame, glyph, tree_guides};
-pub(crate) use files_context::neighbours;
+pub(crate) use action::FileDragState;
 pub(crate) use search::FileSearch;
+pub use tree::FileGlyph;
+pub(crate) use tree::FileList;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
 };
-use sidebar::{ClipMode, Lock, MenuScope, ShellAnswers};
+use sidebar::{ClipMode, FolderWrites, MenuScope, ShellAnswers};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::Trailing;
@@ -31,18 +21,21 @@ use crate::sidebar::Sidebar;
 
 impl Sidebar {
     pub(crate) fn menu_scope(&self) -> MenuScope {
-        let mut lock = Lock::Unlocked;
-        if self.data.files_locked() {
-            lock = Lock::Locked;
-        }
         MenuScope {
             root: self.data.workspace_root(),
             chat: self.data.files_chat(),
-            lock,
             local: self.data.files_are_local(),
+            writes: self.writes(),
             can_generate_image: self.data.can_generate_image(),
             answers: ShellAnswers::of(&self.data),
         }
+    }
+
+    fn writes(&self) -> FolderWrites {
+        if self.data.files_locked() {
+            return FolderWrites::Locked;
+        }
+        FolderWrites::Allowed
     }
 
     pub fn set_active_file(
@@ -96,7 +89,7 @@ impl Sidebar {
             .size_full()
             .track_focus(&self.files_focus)
             .on_key_down(cx.listener(Self::files_key))
-            .on_drop(file_drag::on_drop(&Self::row_handler(cx), String::new()))
+            .on_drop(action::on_drop(&Self::row_handler(cx), String::new()))
             .children(self.file_search_box(cx))
             .child(div().flex_1().min_h_0().child(body));
         Self::window_ground(panel, cx).into_any_element()
@@ -105,7 +98,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::ClipMode;
+    use sidebar::{ClipMode, FolderWrites};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
@@ -179,6 +172,17 @@ mod tests {
             let cut = sidebar.read_with(cx, |this, _| this.cut_paths());
             assert_eq!(cut, want, "{mode:?}");
         }
+    }
+
+    #[gpui::test]
+    fn the_menu_scope_is_locked_while_the_files_are(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let writes = |cx: &mut gpui::VisualTestContext| {
+            sidebar.read_with(cx, |this, _| this.menu_scope().writes)
+        };
+        assert_eq!(writes(cx), FolderWrites::Allowed);
+        recorder.lock_files();
+        assert_eq!(writes(cx), FolderWrites::Locked);
     }
 
     const FAR_BELOW_THE_ROWS: f32 = 700.0;

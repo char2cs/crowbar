@@ -1,6 +1,7 @@
 pub mod grammar;
 mod known;
 pub(crate) mod preview;
+mod query_patch;
 
 use known::{
     ANGULAR_SUFFIXES, ANGULAR_TEMPLATE, DOTENV, ENV_FILE, GIT_ATTRIBUTES, GIT_IGNORE,

@@ -1,10 +1,10 @@
 mod overlay;
 mod paint;
 
-use crate::backdrop::{Backing, Conditions, Fill, Scheme};
-use crate::color_dot::ColorDot;
-use crate::rgb::{CHANNELS, Rgb, Rgba, mix_oklab};
-use crate::space_theme::SpaceTheme;
+use crate::color::color_dot::ColorDot;
+use crate::color::rgb::{CHANNELS, Rgb, Rgba, mix_oklab};
+use crate::paint::backdrop::{Backing, Conditions, Fill, Scheme};
+use crate::theme::space_theme::SpaceTheme;
 use paint::Paint;
 
 const BLANK_VEIL: f64 = 0.4;

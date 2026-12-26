@@ -3,7 +3,7 @@ use protocol::{PaneFrame, PaneId, ShellFrame, WindowHeader};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn tell_header(
@@ -54,8 +54,8 @@ mod tests {
     use protocol::{PaneFrame, PaneId, ShellFrame, WindowHeader};
     use webview::{Call, ParentWindow};
 
+    use crate::pane_host::slot::HostEvent;
     use crate::pane_host::{Keyboard, PaneWindow, VisiblePane};
-    use crate::slot::HostEvent;
     use crate::test_support::{Fixture, bounds, fixture, frames_sent, instance, register};
 
     const CORNER: WindowHeader = WindowHeader {

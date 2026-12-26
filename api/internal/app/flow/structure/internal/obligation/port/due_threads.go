@@ -1,0 +1,18 @@
+package port
+
+import "context"
+
+type DueThreads interface {
+	ApplyMove(
+		ctx context.Context,
+		id string,
+		requestID string,
+		note string,
+	) error
+	FailMove(
+		ctx context.Context,
+		id string,
+		requestID string,
+		reason string,
+	) error
+}

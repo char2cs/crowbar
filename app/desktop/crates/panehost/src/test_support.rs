@@ -1,12 +1,17 @@
+#[cfg(target_os = "linux")]
+pub(crate) mod display;
+mod double;
 pub(crate) mod fixture;
-mod memory_disk;
-mod revocations;
+mod log_lines;
+pub(crate) mod pane_fixture;
 mod view_calls;
 
+pub(crate) use double::memory_disk::MemoryDisk;
+pub(crate) use double::revocations::Revocations;
+pub(crate) use double::unrecorded::no_extension_bundles;
 pub(crate) use fixture::{
     Fixture, WINDOW, blank_config, bounds, browser_at, composing, fixture, frames_sent, instance,
-    last_lifecycle, lifecycle_events, pane_type, register, shown, window,
+    last_lifecycle, lifecycle_events, pane_type, register, shown, view_ids, window,
 };
-pub(crate) use memory_disk::MemoryDisk;
-pub(crate) use revocations::Revocations;
+pub(crate) use log_lines::warnings_of;
 pub(crate) use view_calls::view_calls;

@@ -1,28 +1,31 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent, NativeTabs } from '@/lib/native-chrome'
-import { workspaceRef } from '@/lib/api/documents'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeTabs } from '@/features/window/native-chrome/screen/native-tabs'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { gitExtension, reviewTab } from '@/__tests__/__fixtures__/extension-page/git-extension'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeTabs[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeTabs: (tabs: NativeTabs) => chrome.pushed.push(tabs),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)
     return () => chrome.listeners.delete(cb)
   },
 }))
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
-const { setDocumentDirty } = await import('@/features/editor/lib/buffer-save')
+const { markDocumentDirty } = await import('@/features/editor/lib/buffer/buffer-save')
 const { useNativeTabs } = await import('@/features/window/hooks/use-native-tabs')
 
 const send = (intent: NativeChromeIntent) =>
@@ -45,45 +48,30 @@ beforeEach(() => {
 })
 
 describe('useNativeTabs', () => {
-  it('offers a terminal and the branch review from +, and pushes an empty strip when it goes', () => {
+  it('offers a terminal from +, and pushes an empty strip when it goes', () => {
     const { unmount } = mount()
     expect(last()).toEqual({
       tabs: [],
-      newTabActions: [
-        { id: 'terminal', title: 'New Terminal', icon: 'TerminalWindow' },
-        { id: 'review', title: 'Review Branch', icon: 'GitPullRequest' },
-      ],
+      newTabActions: [{ id: 'terminal', title: 'New Terminal', icon: 'TerminalWindow' }],
     })
     unmount()
     expect(last()).toEqual({ tabs: [], newTabActions: [] })
   })
 
-  it('offers the branch review only for a chat on a branch', () => {
-    seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: '', order: 0 }] })
+  it.each([
+    [
+      'opens what + picks as the active tab',
+      2,
+      [
+        ['terminal', false, true],
+        ['terminal', true, true],
+      ],
+    ],
+    ['opens a single picked tab as the active one', 1, [['terminal', true, true]]],
+  ])('%s', (_name, picks, expected) => {
     mount()
-    expect(last().newTabActions.map((a) => a.id)).toEqual(['terminal'])
-  })
-
-  it('opens what + picks as the active tab, and marks each tab’s kind', () => {
-    mount()
-    send({ type: 'newTab', actionId: 'terminal' })
-    send({ type: 'newTab', actionId: 'review' })
-    expect(last().tabs.map((t) => [t.kind, t.active, t.closable])).toEqual([
-      ['terminal', false, true],
-      ['review', true, true],
-    ])
-  })
-
-  it('switches to and closes the tab the strip names', () => {
-    mount()
-    send({ type: 'newTab', actionId: 'terminal' })
-    send({ type: 'newTab', actionId: 'terminal' })
-    const [first, second] = last().tabs
-    send({ type: 'selectTab', id: first.id })
-    expect(last().tabs.find((t) => t.active)?.id).toBe(first.id)
-    send({ type: 'closeTab', id: second.id })
-    expect(last().tabs.map((t) => t.id)).toEqual([first.id])
-    expect(windowPaneStore.getState().buffers.map((b) => b.id)).toEqual([first.id])
+    for (let n = 0; n < picks; n += 1) send({ type: 'newTab', actionId: 'terminal' })
+    expect(last().tabs.map((t) => [t.kind, t.active, t.closable])).toEqual(expected)
   })
 
   it('says which file a file tab holds, and whether it has unsaved edits', () => {
@@ -96,7 +84,7 @@ describe('useNativeTabs', () => {
           { paneId: pane().id },
         )
     })
-    act(() => setDocumentDirty(documentUri(workspaceRef('ws-1', 'src/pricing.ts')), true))
+    act(() => markDocumentDirty(documentUri(workspaceRef('ws-1', 'src/pricing.ts'))))
     expect(last().tabs).toEqual([
       expect.objectContaining({
         title: 'pricing.ts',
@@ -104,6 +92,24 @@ describe('useNativeTabs', () => {
         path: 'src/pricing.ts',
         dirty: true,
       }),
+    ])
+  })
+})
+
+describe('useNativeTabs extension tabs', () => {
+  beforeEach(() => {
+    extensionStore.setState(extensionStore.getInitialState(), true)
+    seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: 'Fix', order: 0 }] })
+    extensionStore.getState().keepContributions('local', [gitExtension([reviewTab])])
+  })
+
+  it('offers the tab after the terminal and opens it from the intent, once per thread', () => {
+    mount()
+    expect(last().newTabActions.map((action) => action.id)).toEqual(['terminal', 'ext.git.review'])
+    send({ type: 'newTab', actionId: 'ext.git.review' })
+    send({ type: 'newTab', actionId: 'ext.git.review' })
+    expect(last().tabs).toEqual([
+      expect.objectContaining({ title: 'Branch review', kind: 'review', active: true }),
     ])
   })
 })

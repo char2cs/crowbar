@@ -1,0 +1,23 @@
+id: UF-HST-01
+surfaces: [api]
+variants: [steady, net-drop]
+given:
+  - engine: {listen: [unix, tls]}
+  - hosts: [{name: remote, tls: true}]
+when:
+  - host: remote
+    get: {action: access.get, expect: {enabled: true}}
+  - host: remote
+    post: {action: pair.redeem, args: {code: "000000", name: wrong code}, expect: {status: 401}}
+  - host: remote
+    capture: {code: /code}
+    post: {action: pair.code, expect: {status: 200}}
+  - host: remote
+    capture: {device: /clientId}
+    post: {action: pair.redeem, args: {code: "${code}", name: second device}, expect: {status: 200}}
+  - host: remote
+    post: {action: pair.redeem, args: {code: "${code}", name: replay}, expect: {status: 401}}
+  - host: remote
+    get: {action: client.list}
+then:
+  - get: {action: health.get}

@@ -1,0 +1,12 @@
+id: UF-SET-04
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-appearance}
+  - click: {target: plus-uiFontSize}
+then:
+  - shell: {id: settings, text: appearance, deadline: 10s}
+  - shell: {id: "settings-row:uiFontSize", text: "15.5", deadline: 10s}

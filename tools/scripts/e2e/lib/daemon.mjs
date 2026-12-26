@@ -1,8 +1,7 @@
-import { Fatal, until } from './wait.mjs'
+import { until } from './wait.mjs'
 
 const BASE = 'http://crowbar.local'
 
-/** A client for one daemon over its unix socket. Bun's fetch takes the socket as an option. */
 export function daemonClient(socket) {
   async function call(method, path, body, headers) {
     const tcp = socket.startsWith('http')
@@ -17,7 +16,6 @@ export function daemonClient(socket) {
     try {
       json = text ? JSON.parse(text) : null
     } catch {
-      // not JSON: surfaced through `text`
     }
     return { status: res.status, ok: res.ok, json, text }
   }
@@ -31,29 +29,21 @@ export function daemonClient(socket) {
     call,
     get: (path) => data('GET', path),
     post: (path, body) => data('POST', path, body ?? {}),
-    patch: (path, body) => data('PATCH', path, body),
+    put: (path, body) => data('PUT', path, body),
     async health() {
       try {
-        const res = await call('GET', '/v0/health')
+        const res = await call('GET', '/v1/health')
         return res.ok ? res.json : null
       } catch {
         return null
       }
     },
-    /** Waits until the daemon serves its API (a migrating daemon answers health too);
-     *  a halted one never will, so it fails at once with the reason. */
     waitHealthy(timeout = 60_000) {
       return until(
-        'the daemon to report ok on /v0/health',
+        'the daemon to report ok on /v1/health',
         async () => {
           const health = await this.health()
-          const status = health?.data?.status
-          if (status === 'halted') {
-            throw new Fatal(
-              `the daemon halted: ${health.data.detail?.message ?? 'no reason given'}`,
-            )
-          }
-          return status === 'ok' ? health : null
+          return health?.data?.status === 'ok' ? health : null
         },
         { timeout },
       )

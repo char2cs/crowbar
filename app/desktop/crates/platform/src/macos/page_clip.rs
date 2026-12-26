@@ -10,29 +10,23 @@ use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
-mod clip_mask;
-mod clip_state;
-mod drop_points;
-mod on_press;
-mod page_keys;
-pub(crate) mod page_picture;
-pub(crate) mod page_pixels;
-mod page_press;
-pub(crate) mod picture_answer;
+pub(crate) mod picture;
+pub(crate) mod press;
 
 use crate::error::Error;
-use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::corners::CORNERS;
-use crate::macos::page_clip::clip_state::ClipState;
-pub use drop_points::DropPoints;
+use crate::macos::page_clip::picture::clip_state::ClipState;
+use crate::macos::window::appkit_parent::AppkitParent;
+pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
-pub use drop_points::{file_drag_target, web_page};
-pub use on_press::OnPress;
+pub use press::drop_points::{file_drag_target, web_page};
+pub use press::on_press::OnPress;
 #[cfg(feature = "appkit-probe")]
-pub use page_press::DragProbe;
+pub use press::page_press::DragProbe;
+#[cfg(feature = "appkit-probe")]
+pub use press::swallowing_holder::SwallowingHolder;
 
 define_class!(
-    // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[ivars = ClipState]

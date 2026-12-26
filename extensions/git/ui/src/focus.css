@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+}
+
+main {
+  color-scheme: var(--theme-type, light dark);
+  --focus-ring: light-dark(#a1a1a1, #737373);
+}
+
+main :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+main :is(textarea, select, input:not([type='checkbox'])):focus-visible {
+  border-color: var(--focus-ring);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 24%, transparent);
+}

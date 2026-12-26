@@ -4,7 +4,7 @@ description = "The one platform crate: native web views embedded as children of 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
@@ -46,6 +46,6 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 workspace = true
 
 [[test]]
-name = "view"
-path = "tests/view.rs"
+name = "webview"
+path = "tests/webview.rs"
 harness = false

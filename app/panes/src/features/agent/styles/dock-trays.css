@@ -45,7 +45,7 @@
   border: 0;
   background: transparent;
   color: var(--foreground);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   text-align: start;
 }
 .agent-chat button.tray-head {
@@ -104,7 +104,7 @@
   min-height: var(--tray-row-h);
   padding: 0 14px 0 16px;
   gap: 9px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   border-radius: 0;
 }
 .agent-chat .tray-bottom .tray-list {
@@ -116,7 +116,7 @@
   gap: 10px;
   min-height: 28px;
   padding: 0 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   border-radius: 8px;
 }
 .agent-chat .tray-list li > span:not([role='status']) {
@@ -155,7 +155,7 @@
 .agent-chat .tray-list li[data-kind='shell'] .tray-who,
 .agent-chat .tray-list li[data-kind='monitor'] .tray-who {
   font-family: var(--editor-font-family, ui-monospace, monospace);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
   font-weight: 500;
 }
 .agent-chat .tray-list li:not([data-status='running']) .tray-who {
@@ -177,7 +177,7 @@
 }
 .agent-chat .tray-clock {
   font-family: var(--editor-font-family, ui-monospace, monospace);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -209,7 +209,7 @@
   padding-top: 4px;
   border-radius: 0;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: calc(11px * var(--app-ui-scale));
   font-weight: 500;
 }
 .agent-chat li.tray-group:not(:first-child) {
@@ -229,12 +229,12 @@
   border-radius: 8px;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   cursor: pointer;
 }
 .agent-chat .tray-label {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   white-space: nowrap;
 }
 .agent-chat .tray-text {
@@ -269,7 +269,7 @@
   position: relative;
   min-height: 32px;
   padding: 0 16px 0 18px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) button.tray-head::after {
   content: '';
@@ -281,14 +281,14 @@
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-list li {
   min-height: 36px;
-  font-size: 15px;
+  font-size: calc(15px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-list[data-flat] {
   padding: 0;
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-list[data-flat] li {
   min-height: 44px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-list li[data-kind] {
   min-height: 50px;
@@ -298,7 +298,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  line-height: 19px;
+  line-height: calc(19px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-lines > * {
   overflow: hidden;
@@ -306,15 +306,15 @@
   white-space: nowrap;
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-what {
-  font-size: 13px;
-  line-height: 17px;
+  font-size: calc(13px * var(--app-ui-scale));
+  line-height: calc(17px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-clock {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-more button {
   min-height: 44px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-bottom .tray-list:has(> li.tray-summary) {
   padding: 0 8px 2px;
@@ -347,8 +347,8 @@
   color: var(--destructive);
 }
 .agent-chat .dock:has(.pill[data-touch]) [data-testid='agent-resolved-tray'] .tray-head {
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-toggle {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
 }

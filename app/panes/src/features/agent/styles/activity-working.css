@@ -48,12 +48,12 @@
 }
 .agent-chat .activity .hd {
   height: 24px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-variant-numeric: tabular-nums;
 }
 .agent-chat .activity .live {
   height: 21px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 .agent-chat .activity .live > svg {
   flex: none;
@@ -95,7 +95,7 @@
 .agent-chat .activity .live code {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
 }
 .agent-chat .activity .reasoning-subtitle {
   margin: 0;

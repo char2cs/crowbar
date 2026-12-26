@@ -1,0 +1,25 @@
+id: UF-ONB-10
+surfaces: [api, shell]
+variants: [steady]
+given:
+  - engine: {owner: app}
+  - repo: {name: first, commits: 1}
+when:
+  - shell-wait: {id: screen, text: onboarding, deadline: 30s}
+  - id: create
+    post:
+      action: space.create
+      args: {name: first, path: "${repo.first.path}"}
+      expect: {status: 202}
+    capture: {first: /operation/items/0/ref/id}
+    versions: {v1: {expect: {status: 201}, capture: {first: /id}}}
+  - shell-wait: {id: modal, text: new-thread, deadline: 30s}
+  - key: escape
+  - shell-wait: {id: modal, present: false, deadline: 10s}
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-git}
+  - click: {target: switch-git.compactGitStatusBadges}
+then:
+  - get: {action: space.get, args: {projectId: "${first}"}, expect: {name: first}}
+  - shell: {id: settings, text: extension-git, deadline: 10s}
+  - shell: {id: "settings-row:git.compactGitStatusBadges", text: "on", deadline: 10s}

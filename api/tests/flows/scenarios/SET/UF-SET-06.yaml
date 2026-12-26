@@ -1,0 +1,24 @@
+id: UF-SET-06
+surfaces: [shell]
+variants: [steady, ext-off, ext-crash]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - only-in: [steady, ext-crash]
+    click: {target: rail-extension-git}
+  - only-in: [steady, ext-crash]
+    click: {target: switch-git.compactGitStatusBadges}
+  - only-in: [ext-off]
+    click: {target: rail-extensions}
+then:
+  - only-in: [steady, ext-crash]
+    shell: {id: settings, text: extension-git, deadline: 10s}
+  - only-in: [steady, ext-crash]
+    shell: {id: "settings-row:git.compactGitStatusBadges", text: "on", deadline: 10s}
+  - only-in: [steady, ext-crash]
+    shell: {id: "settings-row:git.showGitStatusInFileTree", text: "on", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "settings-row:git", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "target:rail-extension-git", deadline: 10s}

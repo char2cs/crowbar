@@ -14,11 +14,11 @@ func TestRecovery_PanicReturns500(t *testing.T) {
 	r := gin.New()
 	r.Use(Recovery())
 	r.GET("/panic", func(c *gin.Context) {
-		panic("test panic")
+		c.MustGet("boom")
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/panic", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/panic", nil)
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
@@ -32,7 +32,7 @@ func TestRecovery_NoPanic_Passes(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/ok", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/ok", nil)
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
 }

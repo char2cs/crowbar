@@ -11,12 +11,12 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt, DuplexStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio_rustls::TlsAcceptor;
 
-use crate::api_proxy::PROXY_HEADER;
-use crate::host_tokens::{Credential, TokenStore};
-use crate::hosts::endpoint::parse_endpoint;
-use crate::hosts::HostRegistry;
-use crate::tls_pin::certificate_digest;
-use crate::token_error::TokenError;
+use crate::host::registry::endpoint::parse_endpoint;
+use crate::host::registry::Hosts;
+use crate::host::token::{Credential, Store};
+use crate::host::token_error::TokenError;
+use crate::net::api_proxy::PROXY_HEADER;
+use crate::net::tls_pin::certificate_digest;
 
 pub(crate) const HOST_ID: &str = "host-1";
 
@@ -40,7 +40,7 @@ pub(crate) struct Keychain {
 }
 
 impl Keychain {
-    pub(crate) fn holding(entries: &[(&str, &str)]) -> Arc<dyn TokenStore> {
+    pub(crate) fn holding(entries: &[(&str, &str)]) -> Arc<dyn Store> {
         let tokens = entries
             .iter()
             .map(|(host, token)| (host.to_string(), token.to_string()))
@@ -51,7 +51,7 @@ impl Keychain {
         })
     }
 
-    pub(crate) fn broken(reason: &'static str) -> Arc<dyn TokenStore> {
+    pub(crate) fn broken(reason: &'static str) -> Arc<dyn Store> {
         Arc::new(Self {
             tokens: Mutex::default(),
             broken: Some(reason),
@@ -67,7 +67,7 @@ impl Keychain {
     }
 }
 
-impl TokenStore for Keychain {
+impl Store for Keychain {
     fn get(
         &self,
         host_id: &str,
@@ -108,8 +108,8 @@ pub(crate) fn paired(
     .encode()
 }
 
-pub(crate) fn registry(endpoint: &str) -> HostRegistry {
-    let registry = HostRegistry::default();
+pub(crate) fn registry(endpoint: &str) -> Hosts {
+    let registry = Hosts::default();
     let endpoint = parse_endpoint(endpoint).unwrap();
     registry.insert(HOST_ID.into(), endpoint).unwrap();
     registry
@@ -170,6 +170,46 @@ async fn serve_one(
         Ok(tls) => tls,
         Err(e) => return drop(report.send(Err(e.to_string()))),
     };
+    drop(report.send(Ok(read_request(&mut tls).await)));
+    match reply {
+        Some(bytes) => tls.write_all(&bytes).await.expect("write response"),
+        None => std::future::pending().await,
+    }
+}
+
+pub(crate) const GREETING: &str = r#"{"success":true,"data":{"min-client-revision":1}}"#;
+
+#[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
+pub(crate) async fn serve_greeted_tls(
+    cert: CertificateDer<'static>,
+    key: PrivateKeyDer<'static>,
+    reply: Option<Vec<u8>>,
+) -> (SocketAddr, oneshot::Receiver<Result<String, String>>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind test remote daemon");
+    let addr = listener.local_addr().unwrap();
+    let acceptor = tls_acceptor(rustls::DEFAULT_VERSIONS, cert, key);
+    let (report, reported) = oneshot::channel();
+    tokio::spawn(greet_then_serve(listener, acceptor, report, reply));
+    (addr, reported)
+}
+
+#[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
+async fn greet_then_serve(
+    listener: tokio::net::TcpListener,
+    acceptor: TlsAcceptor,
+    report: oneshot::Sender<Result<String, String>>,
+    reply: Option<Vec<u8>>,
+) {
+    let (tcp, _) = listener.accept().await.expect("accept");
+    let mut tls = match acceptor.accept(tcp).await {
+        Ok(tls) => tls,
+        Err(e) => return drop(report.send(Err(e.to_string()))),
+    };
+    read_request(&mut tls).await;
+    let hello = kept_alive("200 OK", GREETING);
+    tls.write_all(&hello).await.expect("write the hello");
     drop(report.send(Ok(read_request(&mut tls).await)));
     match reply {
         Some(bytes) => tls.write_all(&bytes).await.expect("write response"),

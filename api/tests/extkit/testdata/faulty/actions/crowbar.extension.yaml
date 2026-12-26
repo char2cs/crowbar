@@ -1,0 +1,21 @@
+manifest: 1
+id: faulty
+name: Faulty
+version: 1.0.0
+author: Crowbar
+description: Sample extension whose actions trap, loop, grow memory, flood events and send garbage.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+storage-version: 1
+contributes:
+  decorations: [thread.notices]
+  handlers:
+    - faulty.trap
+    - faulty.loop
+    - faulty.memory
+    - faulty.flood
+    - faulty.garbage-json
+    - faulty.garbage-oversize
+    - faulty.garbage-ids
+events:
+  emit: [faulty.flood, faulty.garbage]

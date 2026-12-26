@@ -1,10 +1,5 @@
 name: Integration (nightly)
 
-# The slower acceptance tier under api/tests/integration/*. It is too slow and
-# not yet stable enough to gate PRs (see ci.yml), so it runs here every night
-# against develop. tests/integration/agent is excluded: it spawns the real
-# claude/codex binaries and makes paid model calls.
-
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -14,23 +9,120 @@ permissions:
   contents: read
 
 concurrency:
-  group: integration-nightly
-  cancel-in-progress: true
+  group: integration-nightly-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
-  integration:
+  flows-full:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Install FUSE
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fuse3
+      - name: User-flow full set
+        run: make -C api flows-full
+
+  go-tests-macos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Every Go test on macOS
+        run: |
+          cd api
+          go test -tags noEmbed -race -count=1 -timeout 60m ./...
+
+  fuzz-long:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
           ref: develop
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
-      - name: Integration suites (minus the paid agent suite)
+      - uses: ./.github/actions/go-sources
+      - name: Long fuzz of every fuzz target
         run: |
           cd api
-          PKGS=$(go list -tags 'integration noEmbed' ./tests/integration/... | grep -v '/tests/integration/agent')
-          go test -tags 'integration noEmbed' -race -count=1 -timeout 30m $PKGS
+          for file in $(grep -rl --include='*_test.go' '^func Fuzz' .); do
+            pkg=$(dirname "$file")
+            for target in $(grep -ho '^func Fuzz[A-Za-z0-9_]*' "$file" | sed 's/^func //'); do
+              go test -tags noEmbed -run '^$' -fuzz "^${target}\$" -fuzztime 10m "$pkg"
+            done
+          done
+
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Install FUSE
+        run: sudo apt-get update && sudo apt-get install -y fuse3
+      - name: Chaos run
+        run: make -C api flows-chaos
+
+  extension-git-wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Publish the WIT package artifact
+        run: make -C api wit-package
+      - name: Every git extension package, compiled by TinyGo
+        run: make -C extensions/git wasm-test-full
+
+  real-providers:
+    runs-on: [self-hosted, linux, budgets]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Real providers set
+        run: make -C api flows-real CREDENTIALS="$CROWBAR_REAL_CREDENTIALS"

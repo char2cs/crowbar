@@ -1,9 +1,11 @@
 use layout::Layout;
 use protocol::PaneId;
 
-use crate::pane_host::reconcile::keyboard::Keyboard;
-use crate::pane_host::reconcile::pane_kinds::PaneKinds;
+use crate::pane_host::reconcile::focus::covered::Covered;
+use crate::pane_host::reconcile::focus::keyboard::Keyboard;
 use crate::pane_host::reconcile::pane_window::PaneWindow;
+use crate::pane_host::reconcile::report::pane_kinds::PaneKinds;
+use crate::pane_host::reconcile::visible_pane::VisiblePane;
 
 #[derive(Debug, Clone)]
 pub struct LayoutSnapshot<'a> {
@@ -75,12 +77,25 @@ impl<'a> LayoutSnapshot<'a> {
         std::iter::once(&self.key).chain(&self.others)
     }
 
+    pub(crate) fn shown(&self) -> impl Iterator<Item = &VisiblePane> {
+        self.windows().flat_map(|window| &window.visible)
+    }
+
+    pub(crate) fn wanted_keyboard(&self) -> Keyboard {
+        let overlays = &self.key.overlays;
+        match overlays.covered {
+            _ if overlays.typing => Keyboard::Shell,
+            _ if overlays.spares(self.focused.as_ref()) => self.keyboard.in_dialog(),
+            Covered::Nothing => self.keyboard.clone(),
+            Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
+        }
+    }
+
     pub(crate) fn lists(
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.windows()
-            .any(|window| window.visible.iter().any(|shown| &shown.pane == pane))
+        self.shown().any(|shown| &shown.pane == pane)
     }
 }
 
@@ -91,7 +106,7 @@ mod tests {
     use webview::{Bounds, ParentWindow};
 
     use super::*;
-    use crate::pane_host::reconcile::VisiblePane;
+    use crate::pane_host::reconcile::Overlays;
 
     fn chat(id: &str) -> PaneInstance {
         PaneInstance {
@@ -191,6 +206,36 @@ mod tests {
         let cases = [("p1", true), ("p2", false), ("p3", true)];
         for (id, listed) in cases {
             assert_eq!(snapshot.lists(&pane(id)), listed, "{id}");
+        }
+    }
+
+    fn keyboards() -> [(&'static str, Overlays, Keyboard); 3] {
+        let covered = Overlays {
+            covered: Covered::Everything,
+            ..Overlays::default()
+        };
+        let typing = Overlays {
+            typing: true,
+            ..Overlays::default()
+        };
+        [
+            ("uncovered", Overlays::default(), Keyboard::Pane),
+            ("covered", covered, Keyboard::Shell),
+            ("typing in the shell", typing, Keyboard::Shell),
+        ]
+    }
+
+    fn keyboard_under(overlays: Overlays) -> Keyboard {
+        let layout = Layout::default();
+        let main = PaneWindow::new(ParentWindow::X11(1), Vec::new()).with_overlays(overlays);
+        let snapshot = LayoutSnapshot::from_layout(&layout, main).with_keyboard(Keyboard::Pane);
+        snapshot.wanted_keyboard()
+    }
+
+    #[test]
+    fn the_key_window_s_overlays_decide_who_holds_the_keyboard() {
+        for (name, overlays, wanted) in keyboards() {
+            assert_eq!(keyboard_under(overlays), wanted, "{name}");
         }
     }
 }

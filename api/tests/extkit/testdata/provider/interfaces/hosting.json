@@ -1,0 +1,20 @@
+{
+  "functions": [
+    {
+      "name": "pull-request-for",
+      "input": {"type": "object"},
+      "result": {"type": "object"}
+    },
+    {
+      "name": "protected-branches",
+      "input": {"type": "object"},
+      "result": {"type": "array", "items": {"type": "string"}}
+    }
+  ],
+  "events": [
+    {
+      "name": "forge.pr-changed",
+      "schema": {"type": "object"}
+    }
+  ]
+}

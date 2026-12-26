@@ -11,12 +11,12 @@ use gpui::{
 use gradient::{Backing, SpaceTheme};
 use ui::{Motion, radius};
 
-use crate::dot_field::DotField;
-use crate::look::{CARD_SPACE, CARD_WIDTH, Look};
-use crate::opacity_wave::OpacityWave;
+use crate::knob::opacity_wave::OpacityWave;
+use crate::knob::texture_knob::TextureKnob;
+use crate::palette::dot_field::DotField;
+use crate::palette::look::{CARD_SPACE, CARD_WIDTH, Look};
+use crate::palette::swatches::Swatches;
 use crate::picker_event::PickerEvent;
-use crate::swatches::Swatches;
-use crate::texture_knob::TextureKnob;
 
 pub use picker_memory::PickerMemory;
 

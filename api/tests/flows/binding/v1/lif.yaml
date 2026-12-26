@@ -1,0 +1,6 @@
+console.logs: {method: GET, path: "/v1/console/logs"}
+health.get: {method: GET, path: "/v1/health"}
+operation.delete: {method: DELETE, path: "/v1/operations/{id}"}
+perf.get: {method: GET, path: "/v1/system/perf"}
+perf.post: {method: POST, path: "/v1/system/perf"}
+stream.open: {method: GET, path: "/v1/stream"}

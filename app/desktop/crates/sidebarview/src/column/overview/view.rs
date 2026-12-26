@@ -6,7 +6,7 @@ use gpui::{
 use sidebar::{Intent, Mode};
 use ui::{IconName, Theme};
 
-use crate::column::overview::host_note::action_row;
+use crate::column::overview::host::action_row;
 use crate::column::overview::search::no_matches;
 use crate::column::overview::{Overview, Shares};
 use crate::panels::skeleton_rows;
@@ -23,15 +23,15 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let slot = self.mode_slot(width, window, cx);
-        let mode = self.scope.shown(self.mode, self.data.focus());
+        let mode = self.shown_mode();
         let shares = self.overview_shares().unwrap_or(Shares(0.0));
         let content = self.overview_content(width, window, cx);
         let alpha = match mode {
             Mode::Chats => 1.0,
-            Mode::Files | Mode::Changes => shares.view_alpha(),
+            Mode::Files | Mode::Extension(_) => shares.view_alpha(),
         };
         let leaving = (mode != Mode::Chats && alpha < 1.0)
-            .then(|| self.leaving_mode((mode, ground), 1.0 - alpha, (window, cx)));
+            .then(|| self.leaving_mode((mode.clone(), ground), 1.0 - alpha, (window, cx)));
         let stack = div()
             .relative()
             .flex()
@@ -138,7 +138,7 @@ impl Sidebar {
             .iter()
             .find(|(project, _)| Some(&project.id) == active.as_ref());
         let Some(space) = current else {
-            return self.lone_tail(cx);
+            return self.lone_tail(width, cx);
         };
         let handle = self.scrolls.of_space(&space.0.id);
         self.note_list(Some(handle));
@@ -156,9 +156,10 @@ impl Sidebar {
 
     fn lone_tail(
         &mut self,
+        width: f32,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let tail = self.tail_view(cx);
+        let tail = self.tail_view(width, cx);
         let handle = self.overview.as_ref().map(Overview::lone_scroll);
         self.note_list(handle.clone());
         let dip = self.overview_dip(cx);
@@ -210,7 +211,10 @@ mod tests {
         cx.run_until_parked();
         press(cx, "space-button");
         assert!(cx.debug_bounds("space-row-inv").is_some(), "the chats tree");
-        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Files);
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.mode.clone()),
+            Mode::Files
+        );
         press(cx, "space-button");
         assert!(cx.debug_bounds("space-row-inv").is_none());
         assert!(sidebar.read_with(cx, |this, _| this.panel.visibility() == Visibility::Open));

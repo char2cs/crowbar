@@ -1,0 +1,470 @@
+import { vi } from 'vitest'
+
+const restoreDocumentsMock = vi.fn(async () => {})
+vi.mock('@/features/editor/documents/open/restore-documents', () => ({
+  restoreDocuments: () => restoreDocumentsMock(),
+}))
+
+import {
+  hydrateWindowPaneLayout,
+  placeRestoredPanesOnceSynced,
+} from '@/features/window/lib/hydrate'
+import { loadDrafts } from '@/features/editor/documents/draft-store'
+import { getDB } from '@/lib/persistence/idb/idb'
+import {
+  WINDOW_LAYOUT_VERSION,
+  loadWindowPaneLayout,
+} from '@/lib/persistence/layout/workspace-layout'
+import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
+import type { ViewRecord } from '@/features/panes/types/view/view-record'
+import { IDBFactory } from 'fake-indexeddb'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
+import { createLeaf, getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
+import { viewIntegrityViolations } from '@/features/panes/lib/view/view-integrity'
+import {
+  chatEntity,
+  markProjectsSynced,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+
+const WINDOW_SESSION_ID = 'window'
+
+function syncChats(chats: Array<{ id: string; workspaceId: string }>): void {
+  putEntities(
+    'chat',
+    chats.map((c) => chatEntity(c)),
+  )
+  markProjectsSynced()
+}
+
+describe('hydrateWindowPaneLayout', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    resetWindowPaneStoreForTests()
+  })
+
+  it('does nothing when IDB is empty', async () => {
+    const before = windowPaneStore.getState()
+    await hydrateWindowPaneLayout()
+    const after = windowPaneStore.getState()
+    expect(after.activePaneId).toBe(before.activePaneId)
+    expect(after.panes).toEqual(before.panes)
+  })
+
+  it('restores a v2 row: views, stage, buffers that name their file, then their documents', async () => {
+    const layout: WorkspaceLayout = {
+      version: 2,
+      workspaceId: WINDOW_SESSION_ID,
+      panes: records(
+        pane(ROOT_PANE_ID, null, { editorTabIds: ['buf-1'] }),
+        pane('pane-a', 'view-a', { chatId: 'chat-a' }),
+        pane('pane-b', 'view-b', { chatId: 'chat-b' }),
+        pane('bottom-pane', null),
+      ),
+      views: records(view('view-a', 'p1', 'pane-a'), view('view-b', 'p1', 'pane-b')),
+      viewOrder: ['view-b', 'view-a'],
+      activeViewId: 'view-a',
+      activeViewByProject: { p1: 'view-a' },
+      stage: createLeaf(ROOT_PANE_ID),
+      bottomLayout: createLeaf('bottom-pane'),
+      activePaneId: 'pane-a',
+      mostRecentActivePaneIds: ['pane-a'],
+      buffers: [{ ...buffer('buf-1'), authority: undefined } as never],
+      updatedAt: Date.now(),
+    }
+    await (await getDB()).put('workspace-layout', layout)
+    let tabsAtRestore: string[] = []
+    restoreDocumentsMock.mockImplementationOnce(async () => {
+      tabsAtRestore = windowPaneStore.getState().buffers.map((b) => b.id)
+    })
+    await hydrateWindowPaneLayout()
+    expect(tabsAtRestore).toEqual(['buf-1'])
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual(['view-b', 'view-a'])
+    expect(state.activeViewId).toBe('view-a')
+    expect(state.activePaneId).toBe('pane-a')
+    expect(getAllLeafIds(state.stage)).toEqual([ROOT_PANE_ID])
+    expect(state.buffers).toMatchObject([{ id: 'buf-1', authority: 'workspace' }])
+    expect(state.buffers[0]).not.toHaveProperty('content')
+  })
+
+  it('upgrades a v1 layout: members gain their thread once the spaces answer', async () => {
+    resetEntities()
+    const db = await getDB()
+    await db.put('workspace-layout', v1Layout())
+    await hydrateWindowPaneLayout()
+    placeRestoredPanesOnceSynced()
+    const placed = () => windowPaneStore.getState().panes
+    const views = () => windowPaneStore.getState().viewOrder
+    expect(views()).toEqual(['view-a', 'view-x'])
+    expect([placed()['pane-a'].workspaceId, placed()['pane-x'].workspaceId]).toEqual([null, null])
+    syncChats([{ id: 'chat-a', workspaceId: 'ws-a' }])
+    expect(placed()['pane-a'].workspaceId).toBe('chat-a')
+    expect(views()).toEqual(['view-a'])
+  })
+
+  it.each([
+    [
+      'a payload without views',
+      {
+        panes: { [ROOT_PANE_ID]: pane(ROOT_PANE_ID, null) },
+        rootLayout: createLeaf(ROOT_PANE_ID),
+        dormantArrangements: [{ id: 'entry-a', chatIds: ['chat-a'], state: 'dormant' }],
+        activePaneId: ROOT_PANE_ID,
+        mostRecentActivePaneIds: [ROOT_PANE_ID],
+        buffers: [buffer('buf-1')],
+      },
+      ['buf-1'],
+    ],
+    [
+      'a payload whose only record is broken',
+      {
+        panes: { 'pane-a': pane('pane-a', 'view-a', { chatId: null }) },
+        views: { 'view-a': view('view-a', 'p1', 'pane-a') },
+        viewOrder: ['view-a'],
+        activeViewId: 'view-a',
+        stage: createLeaf(ROOT_PANE_ID),
+        activePaneId: 'pane-a',
+        mostRecentActivePaneIds: [],
+        buffers: [],
+      },
+      [],
+    ],
+  ])('%s hydrates to an empty band and keeps its buffers', async (_name, payload, bufferIds) => {
+    const db = await getDB()
+    await db.put('workspace-layout', {
+      workspaceId: WINDOW_SESSION_ID,
+      bottomLayout: createLeaf('bottom-pane'),
+      updatedAt: Date.now(),
+      ...payload,
+    } as unknown as WorkspaceLayout)
+
+    await hydrateWindowPaneLayout()
+
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual([])
+    expect(state.views).toEqual({})
+    expect(state.activeViewId).toBeNull()
+    expect(state.buffers.map((b) => b.id)).toEqual(bufferIds)
+  })
+
+  it('repairs a payload with one broken record, keeping every valid one in order', async () => {
+    const db = await getDB()
+    await db.put('workspace-layout', {
+      workspaceId: WINDOW_SESSION_ID,
+      panes: records(
+        pane(ROOT_PANE_ID, null),
+        pane('pane-a', 'view-a', { chatId: 'chat-a' }),
+        pane('pane-x', 'view-x', { chatId: null }),
+        pane('pane-b', 'view-b', { chatId: 'chat-b' }),
+        pane('bottom-pane', null),
+      ),
+      views: records(
+        view('view-a', 'p1', 'pane-a'),
+        view('view-x', 'p1', 'pane-x'),
+        view('view-b', 'p1', 'pane-b'),
+      ),
+      viewOrder: ['view-b', 'view-x', 'view-a', 'view-gone'],
+      activeViewId: 'view-x',
+      activeViewByProject: { p1: 'view-x' },
+      stage: createLeaf(ROOT_PANE_ID),
+      bottomLayout: createLeaf('bottom-pane'),
+      activePaneId: 'pane-x',
+      mostRecentActivePaneIds: ['pane-x', 'pane-a'],
+      buffers: [],
+      updatedAt: Date.now(),
+    })
+    await hydrateWindowPaneLayout()
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual(['view-b', 'view-a'])
+    expect(Object.keys(state.views).sort()).toEqual(['view-a', 'view-b'])
+    expect(state.panes['pane-x']).toBeUndefined()
+    expect(viewIntegrityViolations(state)).toEqual([])
+  })
+})
+
+describe('hydrateWindowPaneLayout — upgrade from the base build', () => {
+  const P = 'p1'
+
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    resetWindowPaneStoreForTests()
+    resetEntities()
+  })
+
+  function basePane(id: string, viewId: string | null, over: Partial<PaneGroup> = {}): PaneGroup {
+    const p = pane(id, viewId, over)
+    delete p.workspaceId
+    return p
+  }
+
+  function baseChatPane(id: string, viewId: string, chatId: string): PaneGroup {
+    return basePane(id, viewId, { chatId })
+  }
+
+  function baseTabsPane(id: string, tabs: string[]): PaneGroup {
+    return basePane(id, null, { editorTabIds: tabs })
+  }
+
+  function baseEditingPane(
+    id: string,
+    viewId: string | null,
+    chatId: string | null,
+    tabs: string[],
+  ): PaneGroup {
+    return basePane(id, viewId, {
+      chatId,
+      editorTabIds: tabs,
+      activeEditorTabId: tabs[0],
+      editorOpen: true,
+    })
+  }
+
+  function dirty(id: string, workspaceId: string): EditorContent {
+    return {
+      ...buffer(id),
+      path: `/src/${id}.ts`,
+      content: 'unsaved edits',
+      savedContent: 'on disk',
+      isDirty: true,
+      workspaceId,
+    } as EditorContent
+  }
+
+  async function seedBaseLayout(over: Record<string, unknown>) {
+    const db = await getDB()
+    await db.put('workspace-layout', {
+      workspaceId: WINDOW_SESSION_ID,
+      panes: {},
+      views: {},
+      viewOrder: [],
+      activeViewId: null,
+      activeViewByProject: {},
+      stage: createLeaf(ROOT_PANE_ID),
+      bottomLayout: createLeaf('bottom-pane'),
+      activePaneId: ROOT_PANE_ID,
+      mostRecentActivePaneIds: [],
+      buffers: [],
+      sidebarWidth: 0,
+      rightSidebarWidth: 0,
+      updatedAt: Date.now(),
+      ...over,
+    } as unknown as WorkspaceLayout)
+  }
+
+  async function seedHomeAndRepoLayout() {
+    await seedBaseLayout({
+      panes: records(
+        basePane(ROOT_PANE_ID, null),
+        baseEditingPane('pane-home', 'view-home', 'chat-home', ['buf-dirty']),
+        baseChatPane('pane-repo', 'view-repo', 'chat-repo'),
+        basePane('bottom-pane', null),
+      ),
+      views: records(view('view-home', P, 'pane-home'), view('view-repo', P, 'pane-repo')),
+      viewOrder: ['view-home', 'view-repo'],
+      activeViewId: 'view-home',
+      activeViewByProject: { [P]: 'view-home' },
+      activePaneId: 'pane-home',
+      mostRecentActivePaneIds: ['pane-home'],
+      buffers: [dirty('buf-dirty', 'ws-home'), dirty('buf-orphan', 'ws-repo')],
+    })
+  }
+
+  it('keeps an unplaced chat pane with its dirty buffer until the projects scope places it', async () => {
+    await seedHomeAndRepoLayout()
+
+    await hydrateWindowPaneLayout()
+
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual(['view-home', 'view-repo'])
+    expect(state.activeViewId).toBe('view-home')
+    expect(state.panes['pane-home']).toMatchObject({
+      chatId: 'chat-home',
+      workspaceId: null,
+      editorTabIds: ['buf-dirty'],
+    })
+    expect(state.panes['pane-repo'].workspaceId).toBeNull()
+    expect(state.buffers.map((b) => b.id).sort()).toEqual(['buf-dirty', 'buf-orphan'])
+    const holders = Object.values(state.panes).filter((p) => p.editorTabIds.includes('buf-orphan'))
+    expect(holders).toHaveLength(1)
+    expect(state.buffers.every((b) => (b as EditorContent).isDirty)).toBe(true)
+    expect([...(await loadDrafts()).values()].map((d) => d.text)).toEqual([
+      'unsaved edits',
+      'unsaved edits',
+    ])
+    expect(viewIntegrityViolations(state)).toEqual([])
+
+    placeRestoredPanesOnceSynced()
+    syncChats([
+      { id: 'chat-home', workspaceId: 'ws-home' },
+      { id: 'chat-repo', workspaceId: 'ws-repo' },
+    ])
+
+    const placed = windowPaneStore.getState()
+    expect(placed.panes['pane-home'].workspaceId).toBe('chat-home')
+    expect(placed.panes['pane-repo'].workspaceId).toBe('chat-repo')
+    expect(placed.panes['pane-home'].editorTabIds).toEqual(['buf-dirty'])
+    expect(placed.viewOrder).toEqual(['view-home', 'view-repo'])
+  })
+
+  it('drops a member the projects scope does not carry, re-homing its unsaved buffer', async () => {
+    await seedBaseLayout({
+      panes: records(
+        basePane(ROOT_PANE_ID, null),
+        baseEditingPane('pane-gone', 'view-gone', 'chat-gone', ['buf-dirty', 'buf-clean']),
+        baseChatPane('pane-kept', 'view-kept', 'chat-kept'),
+        basePane('bottom-pane', null),
+      ),
+      views: records(view('view-gone', P, 'pane-gone'), view('view-kept', P, 'pane-kept')),
+      viewOrder: ['view-gone', 'view-kept'],
+      activeViewId: 'view-kept',
+      activeViewByProject: { [P]: 'view-kept' },
+      activePaneId: 'pane-kept',
+      buffers: [dirty('buf-dirty', 'ws-x'), { ...buffer('buf-clean'), workspaceId: 'ws-x' }],
+    })
+    await hydrateWindowPaneLayout()
+
+    syncChats([{ id: 'chat-kept', workspaceId: 'ws-k' }])
+    placeRestoredPanesOnceSynced()
+
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual(['view-kept'])
+    expect(state.panes['pane-gone']).toBeUndefined()
+    expect(state.panes['pane-kept'].workspaceId).toBe('chat-kept')
+    expect(state.buffers.map((b) => b.id)).toEqual(['buf-dirty'])
+    const holders = Object.values(state.panes).filter((p) => p.editorTabIds.includes('buf-dirty'))
+    expect(holders).toHaveLength(1)
+    expect(viewIntegrityViolations(state)).toEqual([])
+  })
+
+  it('keeps an unknown member unplaced until the projects scope answers', async () => {
+    await seedBaseLayout({
+      panes: records(baseChatPane('pane-a', 'view-a', 'chat-a'), basePane('bottom-pane', null)),
+      views: { 'view-a': view('view-a', P, 'pane-a') },
+      viewOrder: ['view-a'],
+      activeViewId: 'view-a',
+      activePaneId: 'pane-a',
+    })
+    await hydrateWindowPaneLayout()
+
+    placeRestoredPanesOnceSynced()
+
+    const state = windowPaneStore.getState()
+    expect(state.viewOrder).toEqual(['view-a'])
+    expect(state.panes['pane-a'].workspaceId).toBeNull()
+  })
+
+  it('stamps the upgraded layout once; a second load does not upgrade again', async () => {
+    await seedBaseLayout({
+      panes: records(baseChatPane('pane-a', 'view-a', 'chat-a'), basePane('bottom-pane', null)),
+      views: { 'view-a': view('view-a', P, 'pane-a') },
+      viewOrder: ['view-a'],
+      activeViewId: 'view-a',
+      activePaneId: 'pane-a',
+    })
+
+    await hydrateWindowPaneLayout()
+
+    const stamped = await loadWindowPaneLayout()
+    expect(stamped?.version).toBe(WINDOW_LAYOUT_VERSION)
+    expect(stamped?.panes).toMatchObject({
+      'pane-a': { chatId: 'chat-a', workspaceId: null },
+    })
+    resetWindowPaneStoreForTests()
+    await hydrateWindowPaneLayout()
+    expect(await loadWindowPaneLayout()).toEqual(stamped)
+    expect(windowPaneStore.getState().panes['pane-a'].workspaceId).toBeNull()
+  })
+
+  it('a base layout without views restores its buffers', async () => {
+    await seedBaseLayout({
+      views: undefined,
+      viewOrder: undefined,
+      panes: { [ROOT_PANE_ID]: baseTabsPane(ROOT_PANE_ID, ['buf-1']) },
+      buffers: [dirty('buf-1', 'ws-a'), { ...buffer('buf-2'), workspaceId: 'ws-a' }],
+    })
+
+    await hydrateWindowPaneLayout()
+
+    const state = windowPaneStore.getState()
+    expect(state.buffers.map((b) => b.id)).toEqual(['buf-1', 'buf-2'])
+    expect(state.panes[ROOT_PANE_ID].editorTabIds).toEqual(['buf-1', 'buf-2'])
+    expect(state.buffers[0]).toMatchObject({ isDirty: true })
+    expect((await loadDrafts()).size).toBe(1)
+  })
+})
+
+function unplacedChatPane(id: string, viewId: string, chatId: string): PaneGroup {
+  const p = pane(id, viewId, { chatId })
+  delete p.workspaceId
+  return p
+}
+
+function v1Layout(): WorkspaceLayout {
+  return {
+    workspaceId: WINDOW_SESSION_ID,
+    panes: records(
+      unplacedChatPane('pane-a', 'view-a', 'chat-a'),
+      unplacedChatPane('pane-x', 'view-x', 'chat-unknown'),
+      pane('bottom-pane', null),
+    ),
+    views: records(view('view-a', 'p1', 'pane-a'), view('view-x', 'p1', 'pane-x')),
+    viewOrder: ['view-a', 'view-x'],
+    activeViewId: 'view-a',
+    stage: createLeaf(ROOT_PANE_ID),
+    bottomLayout: createLeaf('bottom-pane'),
+    activePaneId: 'pane-a',
+    mostRecentActivePaneIds: ['pane-a'],
+    buffers: [],
+    updatedAt: Date.now(),
+  } as WorkspaceLayout
+}
+
+function records<T extends { id: string }>(...items: T[]): Record<string, T> {
+  return Object.fromEntries(items.map((item) => [item.id, item]))
+}
+
+function view(id: string, projectId: string, paneId: string): ViewRecord {
+  return { id, projectId, layout: createLeaf(paneId) }
+}
+
+function pane(
+  id: string,
+  viewId: string | null,
+  over: Partial<WorkspaceLayout['panes'][string]> = {},
+): WorkspaceLayout['panes'][string] {
+  return {
+    id,
+    type: 'group',
+    chatId: null,
+    runnerId: null,
+    editorTabIds: [],
+    activeEditorTabId: over.editorTabIds?.[0] ?? null,
+    editorOpen: false,
+    workspaceId: over.chatId ? `ws-of-${over.chatId}` : null,
+    ...over,
+    viewId,
+  }
+}
+
+function buffer(id: string): EditorContent {
+  return {
+    id,
+    type: 'editor',
+    authority: 'workspace',
+    path: '/src/main.ts',
+    name: 'main.ts',
+    content: 'saved',
+    savedContent: 'saved',
+    isDirty: false,
+    isVirtual: false,
+    isPreview: false,
+    tokens: [],
+    workspaceId: 'ws-test',
+  } as EditorContent
+}

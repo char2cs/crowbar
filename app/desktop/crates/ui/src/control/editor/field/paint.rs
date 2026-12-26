@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use gpui::{PaintQuad, TextRun, UnderlineStyle, px};
 
-use crate::control::editor::field::frame::Frame;
+use crate::control::editor::field::capability::frame::Frame;
 use crate::display::TrackedLine;
 
 pub(crate) fn caret_frame(

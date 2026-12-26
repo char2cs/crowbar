@@ -1,6 +1,8 @@
 mod actions;
+pub(crate) mod look;
 mod muted;
 mod panels;
+pub(crate) mod picker_event;
 mod widgets;
 
 use std::collections::BTreeSet;
@@ -14,9 +16,9 @@ use ui::{Dialog, DialogSize, Surface, Theme};
 use crate::folder_source::FolderSource;
 use crate::folder_source::Reader;
 use crate::folder_source::Requests;
-use crate::look::{GAP, TITLE};
-use crate::picker_event::PickerEvent;
+use crate::view::look::{GAP, TITLE};
 use crate::view::muted::muted;
+use crate::view::picker_event::PickerEvent;
 
 pub struct View {
     pub(crate) source: Rc<dyn FolderSource>,
@@ -72,6 +74,15 @@ impl Requests for Arc<FolderBrowse> {
 }
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(&self) -> Vec<(&'static str, String)> {
+        let path = self
+            .selected
+            .as_ref()
+            .map_or("", |entry| entry.path.as_str());
+        vec![("selected", path.to_owned())]
+    }
+
     pub fn new(browse: Arc<FolderBrowse>) -> Self {
         Self::over(Rc::new(browse))
     }

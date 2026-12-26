@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
-import { useChatHeaderSlotElement } from '@/features/agent/hooks/chat-header-slot'
+import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 interface ChatViewSwitchProps {
@@ -20,7 +20,8 @@ export function ChatViewSwitch({
   onSelect,
 }: ChatViewSwitchProps) {
   const headerSlot = useChatHeaderSlotElement()
-  if (IS_MOBILE || presentation === 'terminal' || !hasTerminal) return null
+  const hidden = IS_MOBILE || presentation === 'terminal' || !hasTerminal
+  if (hidden) return null
   const switcher = (
     <ViewSwitch
       presentation={presentation}

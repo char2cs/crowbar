@@ -1,10 +1,15 @@
 import { useEffect, useEffectEvent, useId } from 'react'
 import { ArrowDownIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import { hasNativeChrome, onNativeChromeIntent, setNativeJumpToLatest } from '@/lib/native-chrome'
+import { Button } from '@/components/ui/button/button'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import {
+  hasNativeChrome,
+  onNativeChromeIntent,
+  setNativeJumpToLatest,
+} from '@/features/window/native-chrome/native-chrome-bridge'
 
 const LABEL = 'Jump to latest'
+const DOCK_GAP = 12
 
 interface JumpToLatestProps {
   onJump: () => void
@@ -16,7 +21,7 @@ const push = (owner: string, bottom: number | null) =>
 
 function NativeJumpToLatest({ onJump, dockTop }: JumpToLatestProps) {
   const onChat = useMobileScreenStore((s) => s.screen === 'chat')
-  const bottom = onChat ? dockTop + 12 : null
+  const bottom = onChat ? dockTop + DOCK_GAP : null
   const owner = useId()
   useEffect(() => push(owner, bottom), [owner, bottom])
   useEffect(() => () => push(owner, null), [owner])

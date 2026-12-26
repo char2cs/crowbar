@@ -1,4 +1,3 @@
-# Settings modal: open from the sidebar gear, every page, then search, select popup, scroll.
 click 26 21; settle 0.8; shot set-01-appearance "modal open, Appearance page"
 move 140 170; shot set-02-nav-hover "nav rail hover (Editor)"
 click 124 170; shot set-10-editor "Editor page"

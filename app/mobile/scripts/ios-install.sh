@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Install the release iOS app on a device (free Apple ID) or a simulator.
-# Usage: ios-install.sh device|sim|doctor
-# Env: APPLE_TEAM_ID, IOS_BUNDLE_ID (or BUNDLE_ID_SUFFIX), DEVICE_ID, SIM_ID, YES=1
 set -euo pipefail
 
 MODE="${1:-doctor}"
@@ -20,12 +17,11 @@ FAILS=0
 ok() { printf '  [ ok ] %s\n' "$*"; }
 bad() { printf '  [FAIL] %s\n' "$*"; FAILS=$((FAILS + 1)); }
 die() { printf '\nerror: %s\n' "$*" >&2; exit 1; }
-steps() { # steps "title" "1. ..." ...
+steps() {
   printf '\n  To fix: %s\n' "$1"; shift
   printf '    %s\n' "$@"
 }
 
-# Run a state-changing command, or only print it under --dry-run.
 run() {
   if [ -n "$DRY_RUN" ]; then printf '  [dry-run] %s\n' "$*"; return 0; fi
   "$@"
@@ -38,7 +34,6 @@ confirm() {
   [ "$a" = y ] || [ "$a" = Y ]
 }
 
-# devicectl JSON helpers (python3 ships with the Xcode CLT)
 json() { python3 -I -c "$1" "$2"; }
 
 check_toolchain() {
@@ -70,7 +65,6 @@ check_toolchain() {
   else bad "bun missing (https://bun.sh)"; fi
 }
 
-# Echo "<udid>|<name>|<os>" of the first connected, paired iPhone.
 find_device() {
   local out="$WORK/devices.json"
   xcrun devicectl list devices --json-output "$out" >/dev/null 2>&1 || return 1
@@ -143,7 +137,7 @@ check_web() {
   else die "web build failed; run 'cd app/panes && bun run build' to see why"; fi
 }
 
-tauri_build() { # tauri_build <target> [extra args]
+tauri_build() {
   local target="$1"; shift
   local cfg='{}'
   [ "$BUNDLE_ID" = "$BASE_ID" ] || cfg="{\"identifier\":\"$BUNDLE_ID\"}"
@@ -153,7 +147,7 @@ tauri_build() { # tauri_build <target> [extra args]
       [ -n "${TEAM:-}" ] && printf '\n  If it says the bundle id is unavailable, retry with BUNDLE_ID_SUFFIX=<yourname>')"
 }
 
-find_app() { # newest Crowbar .app under the Tauri iOS build outputs
+find_app() {
   find "$TAURI_DIR/gen/apple/build" -name '*.app' -path "$1" -type d -print0 2>/dev/null \
     | xargs -0 ls -dt 2>/dev/null | head -1
 }

@@ -1,0 +1,146 @@
+--- a/shaders.metal
++++ b/shaders.metal
+@@ -34,11 +35,13 @@
+ float corner_dash_velocity(float dv1, float dv2);
+ float dash_alpha(float t, float period, float length, float dash_velocity,
+                  float antialias_threshold);
+-float quarter_ellipse_sdf(float2 point, float2 radii);
++float quarter_superellipse_sdf(float2 point, float2 radii, float exponent);
++float2 continuous_corner(float radius, float2 half_size);
++Corners_ScaledPixels continuous_extents(Corners_ScaledPixels radii, float2 half_size);
+ float pick_corner_radius(float2 center_to_point, Corners_ScaledPixels corner_radii);
+ float quad_sdf(float2 point, Bounds_ScaledPixels bounds,
+                Corners_ScaledPixels corner_radii);
+-float quad_sdf_impl(float2 center_to_point, float corner_radius);
++float quad_sdf_impl(float2 center_to_point, float2 corner);
+ float4 over(float4 below, float4 above);
+ float radians(float degrees);
+ 
+@@ -128,7 +131,9 @@
+   const float antialias_threshold = 0.5;
+ 
+   // Radius of the nearest corner
+-  float corner_radius = pick_corner_radius(center_to_point, quad.corner_radii);
++  float2 corner = continuous_corner(
++      pick_corner_radius(center_to_point, quad.corner_radii), half_size);
++  float corner_radius = corner.x;
+ 
+   // Width of the nearest borders
+   float2 border = float2(
+@@ -179,7 +184,7 @@
+   }
+ 
+   // Signed distance of the point to the outside edge of the quad's border
+-  float outer_sdf = quad_sdf_impl(corner_center_to_point, corner_radius);
++  float outer_sdf = quad_sdf_impl(corner_center_to_point, corner);
+ 
+   // Approximate signed distance of the point to the inside edge of the quad's
+   // border. It is negative outside this edge (within the border), and
+@@ -202,7 +207,8 @@
+     inner_sdf = -(outer_sdf + reduced_border.x);
+   } else {
+     float2 ellipse_radii = max(float2(0.0), float2(corner_radius) - reduced_border);
+-    inner_sdf = quarter_ellipse_sdf(corner_center_to_point, ellipse_radii);
++    inner_sdf = quarter_superellipse_sdf(corner_center_to_point,
++                                         ellipse_radii, corner.y);
+   }
+ 
+   // Negative when inside the border
+@@ -263,10 +269,12 @@
+         // When corners are rounded, the dashes are laid out clockwise
+         // around the whole perimeter.
+ 
+-        float r_tr = quad.corner_radii.top_right;
+-        float r_br = quad.corner_radii.bottom_right;
+-        float r_bl = quad.corner_radii.bottom_left;
+-        float r_tl = quad.corner_radii.top_left;
++        Corners_ScaledPixels extents =
++            continuous_extents(quad.corner_radii, half_size);
++        float r_tr = extents.top_right;
++        float r_br = extents.bottom_right;
++        float r_bl = extents.bottom_left;
++        float r_tl = extents.top_left;
+ 
+         float w_t = quad.border_widths.top;
+         float w_r = quad.border_widths.right;
+@@ -432,10 +440,10 @@
+ // The components of `point` are expected to be positive.
+ //
+ // Negative on the outside and positive on the inside.
+-float quarter_ellipse_sdf(float2 point, float2 radii) {
+-  // Scale the space to treat the ellipse like a unit circle
+-  float2 circle_vec = point / radii;
+-  float unit_circle_sdf = length(circle_vec) - 1.0;
++float quarter_superellipse_sdf(float2 point, float2 radii, float exponent) {
++  float2 unit_vec = fabs(point / radii);
++  float unit_circle_sdf =
++      pow(dot(pow(unit_vec, exponent), float2(1.0)), 1.0 / exponent) - 1.0;
+   // Approximate up-scaling of the length by using the average of the radii.
+   //
+   // TODO: A better solution would be to use the gradient of the implicit
+@@ -1161,28 +1170,50 @@
+     float2 half_size = float2(bounds.size.width, bounds.size.height) / 2.0;
+     float2 center = float2(bounds.origin.x, bounds.origin.y) + half_size;
+     float2 center_to_point = point - center;
+-    float corner_radius = pick_corner_radius(center_to_point, corner_radii);
++    float2 corner = continuous_corner(
++        pick_corner_radius(center_to_point, corner_radii), half_size);
+     float2 corner_to_point = fabs(center_to_point) - half_size;
+-    float2 corner_center_to_point = corner_to_point + corner_radius;
+-    return quad_sdf_impl(corner_center_to_point, corner_radius);
++    float2 corner_center_to_point = corner_to_point + corner.x;
++    return quad_sdf_impl(corner_center_to_point, corner);
+ }
+ 
++float2 continuous_corner(float radius, float2 half_size) {
++    if (radius == 0.0) {
++        return float2(0.0, 2.0);
++    }
++    float room = max(radius, min(half_size.x, half_size.y));
++    float extent = clamp(radius * 1.528665, radius, room);
++    return float2(extent, -1.0 / log2(1.0 - 0.29289322 * radius / extent));
++}
++
++Corners_ScaledPixels continuous_extents(Corners_ScaledPixels radii,
++                                        float2 half_size) {
++    Corners_ScaledPixels extents = radii;
++    extents.top_left = continuous_corner(radii.top_left, half_size).x;
++    extents.top_right = continuous_corner(radii.top_right, half_size).x;
++    extents.bottom_right = continuous_corner(radii.bottom_right, half_size).x;
++    extents.bottom_left = continuous_corner(radii.bottom_left, half_size).x;
++    return extents;
++}
++
+ // Implementation of quad signed distance field
+-float quad_sdf_impl(float2 corner_center_to_point, float corner_radius) {
+-    if (corner_radius == 0.0) {
++float quad_sdf_impl(float2 corner_center_to_point, float2 corner) {
++    float extent = corner.x;
++    if (extent == 0.0) {
+         // Fast path for unrounded corners
+         return max(corner_center_to_point.x, corner_center_to_point.y);
+-    } else {
+-        // Signed distance of the point from a quad that is inset by corner_radius
+-        // It is negative inside this quad, and positive outside
+-        float signed_distance_to_inset_quad =
+-            // 0 inside the inset quad, and positive outside
+-            length(max(float2(0.0), corner_center_to_point)) +
+-            // 0 outside the inset quad, and negative inside
+-            min(0.0, max(corner_center_to_point.x, corner_center_to_point.y));
+-
+-        return signed_distance_to_inset_quad - corner_radius;
+     }
++    float2 beyond = max(float2(0.0), corner_center_to_point);
++    float inside =
++        min(0.0, max(corner_center_to_point.x, corner_center_to_point.y));
++    if (beyond.x == 0.0 || beyond.y == 0.0) {
++        return beyond.x + beyond.y + inside - extent;
++    }
++    float exponent = corner.y;
++    float longest = max(beyond.x, beyond.y);
++    float norm = longest * pow(dot(pow(beyond / longest, exponent), float2(1.0)),
++                               1.0 / exponent);
++    return (norm - extent) / length(pow(beyond / norm, exponent - 1.0));
+ }
+ 
+ ClippedVertex clip_to_mask(float2 unit_vertex, Bounds_ScaledPixels bounds,

@@ -1,0 +1,9 @@
+id: UF-ONB-07
+surfaces: [cli]
+given:
+  - engine: {listen: [unix, tls]}
+when:
+  - cli: {args: [pair], exit: 0, stdout: Pairing code}
+then:
+  - cli: {args: [pair], exit: 0, stdout: Address}
+  - cli: {args: [pair], exit: 0, stdout: Fingerprint}

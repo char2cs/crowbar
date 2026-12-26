@@ -1,38 +1,49 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import type { ReactNode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useWorkspaceFileTree } from '@/features/workspace/stores/hooks/use-workspace-file-tree'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { setWorkspaceScope } from '@/lib/workspace-scope'
-import type { AppFile } from '@/features/file-system/types/app'
-import { toastManager } from '@/lib/toast-manager'
-import { heldScopes, reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { findNode } from '@/features/files/file-tree-api'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import type { AppFile } from '@/features/file-system/app-file'
+import { toastManager } from '@/lib/interaction/toast-manager'
+import {
+  heldScopes,
+  reconnectStream,
+  streamDaemon,
+} from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { holding } from '@/core/stream/stream'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const { fetchFileTree, reconcileBuffers } = vi.hoisted(() => ({
   fetchFileTree: vi.fn(),
   reconcileBuffers: vi.fn(async (_wsId: string) => {}),
 }))
 
-vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
+vi.mock('@/features/files/file-tree-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/files/file-tree-api')>()
   return { ...actual, fetchFileTree }
 })
 vi.mock('@/features/workspace/lib/external-buffer-sync', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/workspace/lib/external-buffer-sync')>()),
   reconcileWorkspaceDocuments: reconcileBuffers,
 }))
+
+const file = (path: string): AppFile => ({
+  name: path.split('/').at(-1) ?? path,
+  path,
+  isDir: false,
+})
+const dir = (path: string): AppFile => ({ ...file(path), isDir: true, children: undefined })
 
 const rootTree: AppFile[] = [
   { name: 'src', path: 'src', isDir: true, children: undefined },
@@ -44,10 +55,13 @@ function setup(wsId = 'ws-test', ready = true) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
   )
-  const hook = renderHook(({ active }) => useWorkspaceFileTree(wsId, active, ready), {
-    wrapper,
-    initialProps: { active: true },
-  })
+  const hook = renderHook(
+    ({ active }) => useWorkspaceFileTree({ wsId, active, chatScopeReady: ready }),
+    {
+      wrapper,
+      initialProps: { active: true },
+    },
+  )
   return { store, ...hook }
 }
 
@@ -57,13 +71,18 @@ const fileChange = (data: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-test', owningChatId: 'chat-test' })
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-test' })
   fetchFileTree.mockResolvedValue(rootTree)
   useFileTreeStore.setState({ expandedPathsByWorkspace: {} })
 })
 
 describe('useWorkspaceFileTree', () => {
-  it('loads the root tree into the workspace’s own store when first shown', async () => {
+  it.each([
+    ['loads the root tree into the workspace’s own store when first shown', false],
+    ['loads the tree while the stream is down', true],
+  ])('%s', async (_name, streamDown) => {
+    if (streamDown) streamDaemon.drop()
+    onTestFinished(() => reconnectStream())
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
     expect(fetchFileTree).toHaveBeenCalledWith('ws-test')
@@ -73,11 +92,14 @@ describe('useWorkspaceFileTree', () => {
 
   it('does nothing while the workspace has never been shown', () => {
     const store = createWorkspaceStore('ws-test')
-    renderHook(() => useWorkspaceFileTree('ws-test', false, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-test', active: false, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
     expect(store.getState().fileTreeStatus).toBe('idle')
   })
@@ -140,37 +162,58 @@ describe('useWorkspaceFileTree', () => {
     expect(held()).toEqual([])
   })
 
-  it('loads the tree while the stream is down', async () => {
-    streamDaemon.drop()
-    onTestFinished(() => reconnectStream())
-    const { store } = setup()
-    await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
-    expect(store.getState().files).toEqual(rootTree)
-  })
+  const refusal = {
+    t: 'closed' as const,
+    scope: 'files:ws-test',
+    reason: 'refused' as const,
+    problem: { code: 'watch_limit', message: 'no file watches left' },
+  }
 
-  it('a refused files: scope fails the tree in place, with no toast over it', async () => {
+  function watchReports() {
     const toastAdd = vi.spyOn(toastManager, 'add')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => {
       toastAdd.mockRestore()
       logged.mockRestore()
     })
-    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>(() => {}))
-    streamDaemon.answer = ({ op, scope }) =>
-      op === 'sub'
-        ? [
-            {
-              t: 'closed',
-              scope,
-              reason: 'refused',
-              problem: { code: 'not_found', message: 'no workspace' },
-            },
-          ]
-        : []
+    return { toastAdd, logged }
+  }
+
+  it('keeps a loaded tree when the watch is refused, reporting why with no toast', async () => {
+    const { toastAdd, logged } = watchReports()
+    const { store } = setup()
+    await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
+    await waitFor(() => expect(held()).toEqual(['files:ws-test']))
+
+    act(() => streamDaemon.deliver(refusal))
+
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+    expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  it('lets a tree still loading arrive when the watch is refused', async () => {
+    const { logged } = watchReports()
+    let read: (files: AppFile[]) => void = () => {}
+    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>((resolve) => (read = resolve)))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
+    const { store } = setup()
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('loading')
+
+    await act(async () => read(rootTree))
+
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+  })
+
+  it('a failed read still fails the tree under a refused watch', async () => {
+    watchReports()
+    fetchFileTree.mockRejectedValueOnce(new ApiError('boom', 500))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('failed'))
-    expect(toastAdd).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('re-lists the parent directory on a structural change only', async () => {
@@ -201,6 +244,46 @@ describe('useWorkspaceFileTree', () => {
 
     await waitFor(() => expect(store.getState().files).toHaveLength(1))
     expect(reconcileBuffers).toHaveBeenCalledWith('ws-test')
+  })
+
+  it('re-lists every loaded folder once on a resync, keeping what is expanded', async () => {
+    let listings: Record<string, AppFile[]> = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib'), dir('src/old')],
+      'src/lib': [file('src/lib/a.ts')],
+      'src/old': [file('src/old/x.ts')],
+    }
+    fetchFileTree.mockImplementation(async (_ws: string, path = '') => {
+      const listed = listings[path]
+      if (!listed) throw new ApiError('no such directory', 404)
+      return listed
+    })
+    useFileTreeStore.setState({
+      expandedPathsByWorkspace: { 'ws-test': new Set(['src', 'src/lib', 'src/old']) },
+    })
+    const { store } = setup()
+    const node = (path: string) => findNode(store.getState().files, path)
+    await waitFor(() => expect(node('src/lib')?.children).toHaveLength(1))
+    await waitFor(() => expect(node('src/old')?.children).toHaveLength(1))
+    fetchFileTree.mockClear()
+    listings = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib')],
+      'src/lib': [file('src/lib/b.ts')],
+    }
+
+    reconnectStream()
+
+    await waitFor(() => expect(node('src/lib')?.children).toEqual([file('src/lib/b.ts')]))
+    await waitFor(() => expect(node('src/old')).toBeNull())
+    expect(fetchFileTree.mock.calls.map(([, path]) => path ?? '').sort()).toEqual([
+      '',
+      'src',
+      'src/lib',
+      'src/old',
+    ])
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src')).toBe(true)
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src/lib')).toBe(true)
   })
 
   it('fetches an expanded folder’s children once, and again if a re-list drops them', async () => {
@@ -247,11 +330,14 @@ describe('useWorkspaceFileTree', () => {
     useFileTreeStore.setState({ expandedPathsByWorkspace: { 'ws-test': new Set(['src']) } })
     const store = createWorkspaceStore('ws-test')
     store.getState().fileTreeActions.setFiles(rootTree)
-    renderHook(() => useWorkspaceFileTree('ws-test', true, false), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-test', active: true, chatScopeReady: false }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
   })
 })
@@ -260,18 +346,16 @@ describe('on an install that has paired a remote host', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    setWorkspaceScope({
+    resetKnownThreads()
+    knowThread({
       projectId: 'p-remote',
       repoId: 'r1',
       wsId: 'ws-remote',
-      owningChatId: 'chat-remote',
     })
-    setWorkspaceScope({
+    knowThread({
       projectId: 'p-local',
       repoId: 'r1',
       wsId: 'ws-local',
-      owningChatId: 'chat-local',
     })
   })
 
@@ -297,11 +381,14 @@ describe('on an install that has paired a remote host', () => {
     useFileTreeStore.setState({ expandedPathsByWorkspace: { 'ws-remote': new Set(['src']) } })
     const store = createWorkspaceStore('ws-remote')
     store.getState().fileTreeActions.setFiles(rootTree)
-    renderHook(() => useWorkspaceFileTree('ws-remote', true, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
-      ),
-    })
+    renderHook(
+      () => useWorkspaceFileTree({ wsId: 'ws-remote', active: true, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={store}>{children}</WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     expect(fetchFileTree).not.toHaveBeenCalled()
   })
 
@@ -312,13 +399,16 @@ describe('on an install that has paired a remote host', () => {
       'ws-remote': createWorkspaceStore('ws-remote'),
     }
     let current: keyof typeof stores = 'ws-local'
-    const { rerender } = renderHook(() => useWorkspaceFileTree(current, true, true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <WorkspaceStoreContext.Provider value={stores[current]}>
-          {children}
-        </WorkspaceStoreContext.Provider>
-      ),
-    })
+    const { rerender } = renderHook(
+      () => useWorkspaceFileTree({ wsId: current, active: true, chatScopeReady: true }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WorkspaceStoreContext.Provider value={stores[current]}>
+            {children}
+          </WorkspaceStoreContext.Provider>
+        ),
+      },
+    )
     await waitFor(() => expect(stores['ws-local'].getState().fileTreeStatus).toBe('ready'))
     await waitFor(() => expect(held()).toEqual(['files:ws-local']))
 

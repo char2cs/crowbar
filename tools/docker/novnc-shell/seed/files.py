@@ -1,5 +1,3 @@
-"""File and git fixtures for the seed profiles: every file kind a checkout can hold, the branch-diff
-shapes, uncommitted changes, and the loose files the rig drops and imports. Stdlib only."""
 import os
 import struct
 import subprocess
@@ -24,7 +22,6 @@ def write(path, content, mode=None):
 
 
 def png(width, height, rgb):
-    """A solid-colour PNG, written by hand so the image needs no imaging library."""
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
     row = b"\x00" + bytes(rgb) * width
@@ -34,7 +31,6 @@ def png(width, height, rgb):
 
 
 def sparse(path, size):
-    """A file of `size` bytes that takes no disk (the 25 MiB read cap, OS drops over 25 MB)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.truncate(size)
@@ -82,7 +78,6 @@ draft: false
 Some text after the images.
 """
 
-# Deeply nested inline/HTML mixes and an unterminated table: what crashed the rich editor before.
 PLATE_CRASH_MD = """# Editor stress
 
 <details><summary>open <b>me</b></summary>
@@ -103,7 +98,6 @@ unclosed fence
 
 
 def checkout_kinds(root, crowbar_state):
-    """Every file kind the audit names, committed except the ignored, oversized and unreadable ones."""
     write(f"{root}/.gitignore", ".env\nbuild/\n*.log\nhuge/\nprivate/\n")
     write(f"{root}/.editorconfig", "root = true\n[*]\nindent_style = space\n")
     write(f"{root}/.env", "API_TOKEN=rig-not-a-secret\nDEBUG=1\n")
@@ -129,65 +123,17 @@ def checkout_kinds(root, crowbar_state):
     if not os.path.lexists(f"{root}/links/crowbar-state"):
         os.symlink(crowbar_state, f"{root}/links/crowbar-state")
     write(f"{root}/scripts/run.sh", "#!/bin/sh\necho run\n", mode=0o755)
-    # Untracked: too big to open, and unreadable.
     sparse(f"{root}/huge/over-25MiB.bin", 26 * 1024 * 1024)
     write(f"{root}/private/unreadable.txt", "nobody may read this\n", mode=0o000)
 
 
-def review_branch(root):
-    """Commits on the review branch: a delete, a rename, binary and image changes, two hunks with
-    hidden context between, a minified file, a 25 000-line hunk (over the 20 000-line patch cap),
-    many files, 250 search hits, then an empty commit."""
-    os.remove(f"{root}/docs/old-guide.md")
-    git(root, "mv", "src/legacy-name.ts", "src/modern-name.ts")
-    write(f"{root}/assets/logo.png", png(64, 64, (220, 80, 40)))
-    write(f"{root}/data/blob.bin", bytes(reversed(range(256))) * 64)
-    lines = LONG_TS.splitlines(keepends=True)
-    lines[10] = "  // changed near the top\n"
-    lines[1400] = "  // changed near the bottom\n"
-    write(f"{root}/src/long-module.ts", "".join(lines))
-    write(f"{root}/dist/bundle.min.js",
-          "".join(f"var a{i}=function(b){{return b*{i}}};" for i in range(6000)) + "\n")
-    write(f"{root}/src/generated/huge.ts", "".join(f"export const g{i} = {i}\n" for i in range(25000)))
-    for i in range(1, 61):
-        write(f"{root}/src/many/module-{i:02d}.ts", f"export const m{i} = 'needle {i}'\n")
-    write(f"{root}/notes/needles.txt", "".join(f"needle {i}: find me\n" for i in range(250)))
-    commit(root, "Review fixture: delete, rename, binary, image, hunks, minified, huge, many files")
-    git(root, "-c", "user.name=Crowbar Seed", "-c", "user.email=seed@crowbar.local",
-        "commit", "-q", "--allow-empty", "-m", "An empty commit")
 
 
-def review_base(root):
-    """Files on main that the review branch deletes, renames or changes."""
-    write(f"{root}/docs/old-guide.md", "# Old guide\n\nThis file is deleted on the review branch.\n")
-    write(f"{root}/src/legacy-name.ts", "export const legacy = 'renamed on the review branch'\n")
-    write(f"{root}/assets/logo.png", png(64, 64, (40, 120, 220)))
-    write(f"{root}/data/blob.bin", bytes(range(256)) * 64)
-    write(f"{root}/src/long-module.ts", LONG_TS)
-    commit(root, "Base files the review fixture changes")
 
 
-def uncommitted(root):
-    """Every kind of uncommitted change, some under src/: modified, staged, deleted, renamed, untracked."""
-    with open(f"{root}/README.md", "a") as f:
-        f.write("\nAn unstaged edit to the README.\n")
-    with open(f"{root}/src/pricing.ts", "a") as f:
-        f.write("\n// A staged edit.\nexport const ROUNDING = 'half-up'\n")
-    git(root, "add", "src/pricing.ts")
-    os.remove(f"{root}/src/pricing.test.ts")
-    os.makedirs(f"{root}/src/stock", exist_ok=True)
-    git(root, "mv", "src/inventory.ts", "src/stock/inventory.ts")
-    write(f"{root}/src/utils/format/currency.ts", "export const format = (c: number) => `$${(c / 100).toFixed(2)}`\n")
-    write(f"{root}/scratch.txt", "an untracked scratch file\n")
-
-
-def many_lines(root, n=1500):
-    write(f"{root}/src/report/table.ts", "".join(f"export const row{i} = {{ id: {i}, label: 'row {i}' }}\n" for i in range(n)))
-    commit(root, f"Add a {n}-line table")
 
 
 def loose(fixtures):
-    """Files outside every project: to drop onto the apps, to import, to paste."""
     write(f"{fixtures}/drop/notes.txt", "Plain text to drop into a chat or the editor.\n")
     write(f"{fixtures}/drop/file with spaces.md", "# A file whose name has spaces\n")
     write(f"{fixtures}/drop/screenshot.png", png(320, 200, (90, 160, 90)))
@@ -206,3 +152,34 @@ def loose(fixtures):
         write(f"{spare}/README.md", "# Spare repo\n\nA git folder to import as a new repo.\n")
         write(f"{spare}/src/index.ts", "export const spare = true\n")
         commit(spare, "Spare repo")
+
+
+PRICING_TS = """export const roundPrice = (cents: number): number => Math.round(cents)
+
+export const subtotal = (items: number[]): number => items.reduce((sum, cents) => sum + cents, 0)
+"""
+
+INVENTORY_TS = """export const reserve = (stock: Map<string, number>, sku: string, quantity: number): boolean => {
+  const held = stock.get(sku) ?? 0
+  if (held < quantity) return false
+  stock.set(sku, held - quantity)
+  return true
+}
+"""
+
+CHECKOUT_COMMITS = (
+    ("chore: scaffold the checkout service", {"README.md": "# Checkout\n\nThe checkout service.\n"}),
+    ("feat(pricing): line-item subtotals", {"src/pricing.ts": PRICING_TS}),
+    ("feat(inventory): reserve stock", {"src/inventory.ts": INVENTORY_TS}),
+)
+
+
+def checkout(root):
+    if os.path.isdir(f"{root}/.git"):
+        return
+    os.makedirs(root, exist_ok=True)
+    git(root, "init", "-q", "-b", "main")
+    for message, sources in CHECKOUT_COMMITS:
+        for path, content in sources.items():
+            write(f"{root}/{path}", content)
+        commit(root, message)

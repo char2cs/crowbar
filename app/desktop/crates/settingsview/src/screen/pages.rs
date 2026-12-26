@@ -1,11 +1,8 @@
-mod block_view;
-mod button_block;
-mod empty_block;
+mod block;
 pub(crate) mod records;
 mod rows;
 mod section_view;
 pub(crate) mod shortcuts;
-mod title_block;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels, ScrollHandle,
@@ -16,8 +13,8 @@ use ui::ScrollArea;
 
 use crate::frame::Frame;
 use crate::frame::spacing;
-use crate::screen::pages::block_view::block_view;
-use crate::screen::pages::title_block::{NOTE_FOOT, page_note, page_title, where_line};
+use crate::screen::pages::block::block_view;
+use crate::screen::pages::block::{NOTE_FOOT, page_note, page_title, where_line};
 
 const COLUMN: Pixels = px(640.0);
 
@@ -114,7 +111,7 @@ fn gap(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{Harness, inspect, open, run};
     use settings::{Block, Page, PageId, default_schema};
     use ui::TextInputEvent;

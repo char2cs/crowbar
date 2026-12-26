@@ -1,6 +1,7 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
+use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::Layout;
 use crate::layout::tab::pane_instance::PaneInstance;
 
@@ -18,7 +19,7 @@ impl Home {
         if layout.pane(&instance.pane_id).is_some() {
             return Err(Error::DuplicatePane(instance.pane_id.clone()));
         }
-        if instance.type_id.is_chat() {
+        if PaneStanding::of(&instance.type_id) == PaneStanding::Chat {
             return Err(Error::ChatIsNotATab(instance.pane_id.clone()));
         }
         let home = layout.index_of_pane(onto)?;
@@ -34,8 +35,8 @@ impl Home {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
-    use crate::tab_id::TabId;
     use crate::test_support::group_fixtures::{
         apply, fixture, focused, open_cmd, shown_tab, strips,
     };

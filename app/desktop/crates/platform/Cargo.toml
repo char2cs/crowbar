@@ -1,10 +1,11 @@
 [package]
+autotests = false
 name = "platform"
 description = "Desktop services of the Crowbar shell: open a link in the system browser, reveal a path in the file manager, the rule that decides where a link may go, and every unsafe OS call."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
@@ -25,8 +26,8 @@ x11rb = { workspace = true, features = ["shape"] }
 block2 = "0.6"
 dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"] }
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSAppearance", "NSApplication", "NSButton", "NSCell", "NSControl", "NSColorSpace", "NSEvent", "NSGraphicsContext", "NSHapticFeedback", "NSImage", "NSImageRep", "NSMenu", "NSMenuItem", "NSPanel", "NSResponder", "NSView", "NSWindow", "NSWorkspace", "block2", "objc2-core-graphics", "objc2-quartz-core", "objc2-core-foundation"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSEnumerator", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSAppearance", "NSApplication", "NSButton", "NSCell", "NSControl", "NSColorSpace", "NSEvent", "NSGraphicsContext", "NSHapticFeedback", "NSImage", "NSImageRep", "NSMenu", "NSMenuItem", "NSOpenPanel", "NSPanel", "NSSavePanel", "NSResponder", "NSView", "NSWindow", "NSWorkspace", "block2", "objc2-core-graphics", "objc2-quartz-core", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSEnumerator", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "objc2-core-foundation"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGBitmapContext", "CGColorSpace", "CGContext", "CGImage", "CGPath"] }
 objc2-metal = { version = "0.3", default-features = false, features = ["std", "MTLDevice"] }
@@ -48,7 +49,6 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 [lints]
 workspace = true
 
-# AppKit views need the main thread, which libtest never gives a test, so main runs the cases.
 [[test]]
 name = "platform"
 path = "tests/platform.rs"

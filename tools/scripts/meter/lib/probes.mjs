@@ -14,14 +14,12 @@ import { until } from '../../e2e/lib/wait.mjs'
 
 const NATIVE = join(dirname(fileURLToPath(import.meta.url)), '../native')
 export const SHIMMED = ['git', 'gh', 'glab', 'codex', 'curl']
-// The executables whose processes (and descendants) the interposer logs.
-const ROOTS = 'crowbar-api,crowbar-desktop'
+export const DAEMON = 'crowbar-daemon'
 
 function clang(args) {
   execFileSync('clang', ['-Wall', '-Wextra', '-O2', ...args], { stdio: 'inherit' })
 }
 
-/** Builds the interposer, shim and FSEvents observer into `dir` (never committed as binaries). */
 export function buildNatives(dir) {
   mkdirSync(dir, { recursive: true })
   const out = {
@@ -45,26 +43,15 @@ function script(path, body) {
   return path
 }
 
-/** The variables the meter adds to the instance. SIP strips DYLD_* from `bunx`'s /usr/bin/env
- *  hop, so cargo's runner sets DYLD_INSERT_LIBRARIES on the app it runs; the sidecar and its
- *  children inherit it from there. */
 export function meterEnv(natives, { shims }) {
-  const triple = `${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-apple-darwin`
-  const runner = script(
-    join(dirname(natives.dylib), 'cargo-runner'),
-    'DYLD_INSERT_LIBRARIES="$METER_DYLIB" exec "$@"\n',
-  )
   const env = {
-    [`CARGO_TARGET_${triple.toUpperCase().replace(/-/g, '_')}_RUNNER`]: runner,
     METER_DYLIB: natives.dylib,
     METER_LOG: natives.trace,
-    METER_ROOTS: ROOTS,
+    METER_ROOTS: DAEMON,
   }
   if (!shims) return env
   mkdirSync(natives.shimDir, { recursive: true })
   for (const name of SHIMMED) symlinkSync(natives.shim, join(natives.shimDir, name))
-  // The daemon replaces PATH with its login shell's, shims first only if that
-  // shell reports them first: wrap the one probe it makes (shellenv).
   const shell = script(
     join(dirname(natives.shim), 'login-shell'),
     `if [ "$#" -eq 3 ] && [ "$1" = "-l" ] && [ "$2" = "-c" ] && [ "$3" = 'printf '"'"'%s'"'"' "$PATH"' ]; then
@@ -84,7 +71,6 @@ exec "$METER_REAL_SHELL" "$@"
   }
 }
 
-/** Parsed interposer log lines (see native/interpose.c for the format). */
 export function readTrace(file) {
   const lines = []
   for (const raw of readFileSync(file, 'utf8').split('\n')) {
@@ -116,8 +102,6 @@ export function readShimLog(file) {
     })
 }
 
-/** Observes the traced processes for a fixed `ms` (so windows compare across runs) and returns
- *  when they first went quiet for `quietMs`, as ms after the start, or null if they never did. */
 export async function observe(trace, ms, quietMs = 3000) {
   const started = Date.now()
   let size = statSync(trace).size
@@ -139,7 +123,6 @@ export async function observe(trace, ms, quietMs = 3000) {
   return quietAt
 }
 
-/** Descriptors held by `pid`, by lsof TYPE. */
 export function heldFds(pid) {
   const out = spawnSync('lsof', ['-n', '-P', '-F', 't', '-p', String(pid)], {
     encoding: 'utf8',
@@ -156,7 +139,6 @@ export function heldFds(pid) {
   return { total, byType }
 }
 
-/** An FSEvents stream over `roots`, collecting every file event with its arrival time. */
 export class FsObserver {
   constructor(bin, roots) {
     this.events = []
@@ -182,7 +164,6 @@ export class FsObserver {
     await until('the FSEvents observer to start', () => this.ready, { timeout: 10_000 })
   }
 
-  /** Positive control: a file written under `dir` must be reported. */
   async proveSees(dir) {
     const canary = join(dir, `.meter-canary-${process.pid}`)
     writeFileSync(canary, 'canary\n')

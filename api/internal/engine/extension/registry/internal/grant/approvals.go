@@ -1,0 +1,128 @@
+package grant
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
+)
+
+type Approvals interface {
+	Register(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+	) error
+
+	RegisterBundled(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+		decision Decision,
+	) error
+
+	Remove(
+		ctx context.Context,
+		owner extension.ID,
+	) error
+
+	Approve(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
+
+	Revoke(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
+
+	Pending(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+	) (
+		change Change,
+		err error,
+	)
+
+	Check(
+		ctx context.Context,
+		owner extension.ID,
+		capability Capability,
+	) error
+
+	List(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		grants []Grant,
+		err error,
+	)
+
+	Hosts(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		hosts []string,
+		err error,
+	)
+
+	Update(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+	) (
+		outcome Verdict,
+		err error,
+	)
+
+	Accept(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+		decision Decision,
+	) error
+
+	TurnOn(
+		ctx context.Context,
+		turn Turn,
+	) error
+}
+
+func Process(
+	name string,
+) Capability {
+	return ask.Process(name)
+}
+
+func Net(
+	host string,
+) Capability {
+	return ask.Net(host)
+}
+
+func Use(
+	iface string,
+) Capability {
+	return ask.Use(iface)
+}
+
+func ParseID(
+	id string,
+) (
+	owner extension.ID,
+	granted Capability,
+	err error,
+) {
+	return entry.ParseID(id)
+}
+
+func Diff(
+	previous Ask,
+	next Ask,
+) Change {
+	return ask.Diff(previous, next)
+}

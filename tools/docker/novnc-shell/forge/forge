@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""The rig's stand-in forge CLIs, installed as both `glab` and `gh`. The daemon reads pull-request
-state through the forge's own CLI, picked by the origin URL ("gitlab" -> glab, "github.com" -> gh);
-the seed's remotes are local bare repos whose paths say so. Answers only the calls the daemon
-makes, from ~/fixtures/forge/merge-requests.json (glab) and pull-requests.json (gh), written by
-seed/full.py. A CLI is signed out while ~/fixtures/forge/<name>.signed-out exists. Stdlib only."""
 import json
 import os
 import sys
@@ -40,7 +35,6 @@ def glab(args):
 
 def gh(args):
     data = fixture("pull-requests.json", {"protected": ["main"], "pull_requests": []})
-    # The daemon takes the user's identity from `gh api user`: keep the seed's git author name.
     user = data.get("user", {"login": "crowbar-seed", "name": "Crowbar Seed", "avatar_url": ""})
     if args[:2] == ["api", "user"]:
         print(json.dumps(user))

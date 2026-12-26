@@ -6,14 +6,14 @@ pub(super) mod tab_commands;
 use protocol::{PaneId, PaneState, Params};
 
 use crate::ide::presentation::editor_view::EditorView;
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
-use crate::tree::branch::Branch;
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::placement::Placement;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::half::Half;
+use crate::layout::tree::placement::Placement;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -136,13 +136,13 @@ pub enum Command {
     },
     ResizeSplit {
         tab: TabId,
-        path: Vec<Branch>,
+        path: Vec<Half>,
         bounds: Rect,
         first_extent: f32,
     },
     ResetSplit {
         tab: TabId,
-        path: Vec<Branch>,
+        path: Vec<Half>,
     },
     AdoptSpace {
         tab: TabId,

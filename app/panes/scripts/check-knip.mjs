@@ -19,10 +19,14 @@ const DEP_TYPES = new Set([
 function run(extra) {
   let out
   try {
-    out = execFileSync('knip', ['--config', tmp, '--reporter', 'json', ...extra], {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    })
+    out = execFileSync(
+      'knip',
+      ['--config', tmp, '--no-gitignore', '--reporter', 'json', ...extra],
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    )
   } catch (err) {
     if (!err.stdout) throw err
     out = err.stdout

@@ -1,0 +1,7 @@
+package shape
+
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+)
+
+type ConstraintRule = constraint.Rule

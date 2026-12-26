@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Captures REAL codex app-server traffic into fixture files, by driving an actual turn.
-#
-# Run manually; the output is committed. NEVER hand-write a file in the fixtures
-# directory. Synthetic fixtures have hidden real output shape in this repo before, and
-# the entire value of the replay test is that these came off the wire.
-#
-# Requires `codex login`. Costs one trivial model turn.
 set -euo pipefail
 OUT="${1:?usage: capture-codex-fixtures.sh <outdir>}"
 command -v codex >/dev/null || { echo "codex not on PATH" >&2; exit 1; }

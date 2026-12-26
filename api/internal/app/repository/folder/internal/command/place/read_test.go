@@ -1,0 +1,56 @@
+package place_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
+
+func TestPlacementsOf(t *testing.T) {
+	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-b"})
+	cases := []struct {
+		name string
+		ids  []thread.ID
+		want map[thread.ID]folder.Placement
+	}{
+		{"both placed", []thread.ID{"t-a", "t-b"}, map[thread.ID]folder.Placement{
+			"t-a": {Folder: "u-a", Order: 2},
+			"t-b": {Folder: "u-b"},
+		}},
+		{"unknown skipped", []thread.ID{"t-a", "nowhere"}, map[thread.ID]folder.Placement{"t-a": {Folder: "u-a", Order: 2}}},
+		{"no ids", nil, map[thread.ID]folder.Placement{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, place.ByThread(tree, tc.ids))
+		})
+	}
+}
+
+func TestNearestOwnedFolder(t *testing.T) {
+	tree := Fixture(t, TestSpace)
+	cases := []struct {
+		name  string
+		from  string
+		want  string
+		found bool
+	}{
+		{"owned folder itself", "repo", "repo", true},
+		{"user folder inside an owned one", "u-in", "repo", true},
+		{"user folder outside any owned one", "u-deep", "", false},
+		{"space level", "", "", false},
+		{"unknown folder", "nowhere", "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, found := place.NearestOwnedFolder(tree, tc.from)
+
+			assert.Equal(t, tc.found, found)
+			assert.Equal(t, tc.want, got.ID)
+		})
+	}
+}

@@ -1,7 +1,7 @@
 use protocol::PaneId;
 use thiserror::Error;
 
-use crate::tab_id::TabId;
+use crate::identity::tab_id::TabId;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[non_exhaustive]

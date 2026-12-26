@@ -1,0 +1,4 @@
+pair.code: {method: POST, path: "/v0/pair/code"}
+pair.redeem: {method: POST, path: "/v0/pair"}
+system.browse: {method: GET, path: "/v0/system/browse"}
+system.prerequisite.get: {method: GET, path: "/v0/system/prerequisites/{tool}"}

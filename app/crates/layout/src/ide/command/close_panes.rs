@@ -91,15 +91,15 @@ fn check_all(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::layout_history::LayoutHistory;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
+    use crate::layout::history::layout_history::LayoutHistory;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
     use crate::test_support::group_fixtures::{
         close as close_one, fixture, focus, focused as focused_name, shown_tab, strips,
     };
     use crate::test_support::layout_fixtures::{chat, stacked, strip};
     use crate::test_support::tab_fixtures::id;
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
 
     fn close(names: &[&str]) -> Command {
         Command::ClosePanes {

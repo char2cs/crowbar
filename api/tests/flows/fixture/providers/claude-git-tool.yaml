@@ -1,0 +1,9 @@
+description: renames the workspace branch through the git MCP tool, then stops
+steps:
+  - do: mcp
+    tool: set_branch_name
+    args:
+      name: flows/renamed
+    show: false
+  - do: text
+    text: branch renamed

@@ -1,0 +1,9 @@
+chat.file.tree: {method: GET, path: "/v1/threads/{chatId}/files/tree"}
+home.thread.attachment.abort: {method: DELETE, path: "/v1/spaces/{projectId}/threads/{id}/attachments/uploads/{uploadId}"}
+home.thread.attachment.append: {method: PUT, path: "/v1/spaces/{projectId}/threads/{id}/attachments/uploads/{uploadId}", query: [offset], raw: data}
+home.thread.attachment.begin: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/attachments/uploads", fields: {attachmentId: id}}
+home.thread.attachment.complete: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/attachments/uploads/{uploadId}/complete"}
+home.thread.attachment.get: {method: GET, path: "/v1/spaces/{projectId}/threads/{id}/attachments/{file}"}
+home.thread.attachment.head: {method: HEAD, path: "/v1/spaces/{projectId}/threads/{id}/attachments/{file}"}
+home.thread.attachment.upload: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/attachments", fields: {attachmentId: id}}
+home.thread.slash-catalog: {method: GET, path: "/v1/spaces/{projectId}/threads/{id}/slash-catalog"}

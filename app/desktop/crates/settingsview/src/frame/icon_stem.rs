@@ -1,22 +1,11 @@
 use ui::IconName;
 
 pub(crate) fn icon_named(stem: &str) -> Option<IconName> {
-    in_weight("regular", stem)
+    IconName::in_weight("regular", stem)
 }
 
 pub(crate) fn rail_icon(stem: &str) -> Option<IconName> {
-    in_weight("duotone", stem)
-}
-
-fn in_weight(
-    weight: &str,
-    stem: &str,
-) -> Option<IconName> {
-    let path = format!("icons/{weight}/{stem}.svg");
-    IconName::ALL
-        .iter()
-        .copied()
-        .find(|icon| icon.path() == path)
+    IconName::in_weight("duotone", stem)
 }
 
 #[cfg(test)]

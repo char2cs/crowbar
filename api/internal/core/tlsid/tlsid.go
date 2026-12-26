@@ -21,24 +21,25 @@ import (
 	"time"
 )
 
-type Identity struct {
-	Certificate tls.Certificate
-	Fingerprint string
-}
-
 const (
-	certName = "cert.pem"
-	keyName  = "key.pem"
-	validFor = 10 * 365 * 24 * time.Hour
+	certName          = "cert.pem"
+	keyName           = "key.pem"
+	validFor          = 10 * 365 * 24 * time.Hour
+	privateDirMode    = 0o700
+	privateFileMode   = 0o600
+	fingerprintGroups = 6
+	serialBits        = 128
 )
 
-func Load(dir string) (*Identity, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+func Load(dir string) (
+	*Identity,
+	error,
+) {
+	if err := os.MkdirAll(dir, privateDirMode); err != nil {
 		return nil, fmt.Errorf("tlsid: create dir: %w", err)
 	}
-	//nolint:gosec // the TLS identity directory must not be group/world readable
-	if err := os.Chmod(dir, 0o700); err != nil {
-		return nil, fmt.Errorf("tlsid: restrict dir: %w", err)
+	if err := restrict(dir); err != nil {
+		return nil, err
 	}
 	certPath := filepath.Join(dir, certName)
 	keyPath := filepath.Join(dir, keyName)
@@ -62,23 +63,42 @@ func Load(dir string) (*Identity, error) {
 	return &Identity{Certificate: pair, Fingerprint: FingerprintOf(pair.Certificate[0])}, nil
 }
 
+func restrict(
+	dir string,
+) (
+	err error,
+) {
+	handle, err := os.Open(filepath.Clean(dir))
+	if err != nil {
+		return fmt.Errorf("tlsid: open dir: %w", err)
+	}
+	defer func() { err = errors.Join(err, handle.Close()) }()
+	if err := handle.Chmod(privateDirMode); err != nil {
+		return fmt.Errorf("tlsid: restrict dir: %w", err)
+	}
+	return nil
+}
+
 func FingerprintOf(der []byte) string {
 	sum := sha256.Sum256(der)
 	full := hex.EncodeToString(sum[:])
-	groups := make([]string, 0, 6)
-	for i := 0; i < 6; i++ {
+	groups := make([]string, 0, fingerprintGroups)
+	for i := 0; i < fingerprintGroups; i++ {
 		groups = append(groups, full[i*4:(i+1)*4])
 	}
 	return "SHA256:" + strings.Join(groups, " ")
 }
 
-func generate(certPath, keyPath string) error {
+func generate(
+	certPath string,
+	keyPath string,
+) error {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return fmt.Errorf("tlsid: generate key: %w", err)
 	}
 
-	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), serialBits))
 	if err != nil {
 		return fmt.Errorf("tlsid: serial: %w", err)
 	}
@@ -105,10 +125,10 @@ func generate(certPath, keyPath string) error {
 		return fmt.Errorf("tlsid: marshal key: %w", err)
 	}
 
-	if err := writePEM(keyPath, "EC PRIVATE KEY", keyDER, 0o600); err != nil {
+	if err := writePEM(keyPath, "EC PRIVATE KEY", keyDER, privateFileMode); err != nil {
 		return err
 	}
-	return writePEM(certPath, "CERTIFICATE", der, 0o600)
+	return writePEM(certPath, "CERTIFICATE", der, privateFileMode)
 }
 
 func missing(path string) bool {
@@ -116,7 +136,12 @@ func missing(path string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-func writePEM(path, blockType string, der []byte, mode os.FileMode) (err error) {
+func writePEM(
+	path string,
+	blockType string,
+	der []byte,
+	mode os.FileMode,
+) (err error) {
 	name := filepath.Base(path)
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+name+".tmp-*")
 	if err != nil {

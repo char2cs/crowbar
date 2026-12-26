@@ -1,0 +1,27 @@
+package selection
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
+
+type Selection interface {
+	ReplaceChoices(
+		ctx context.Context,
+		prefs []agent.ProviderPreference,
+	) (
+		providers []agent.Provider,
+		err error,
+	)
+	DefaultPermissionLevel(
+		ctx context.Context,
+	) (
+		level string,
+		err error,
+	)
+	SetDefaultPermissionLevel(
+		ctx context.Context,
+		level string,
+	) error
+}

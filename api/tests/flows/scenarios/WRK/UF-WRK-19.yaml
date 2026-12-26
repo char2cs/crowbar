@@ -1,0 +1,12 @@
+id: UF-WRK-19
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: settings-search}
+  - type: homepage
+  - shell-wait: {id: settings, text: browser, deadline: 10s}
+then:
+  - shell: {id: "settings-label:browserHomepage", text: Homepage}

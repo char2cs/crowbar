@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "workspace": {
+      "type": "string"
+    },
+    "viewed": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": ["workspace", "viewed"],
+  "additionalProperties": false
+}

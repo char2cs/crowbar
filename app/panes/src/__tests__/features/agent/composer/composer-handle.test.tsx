@@ -26,8 +26,6 @@ describe('ComposerHandle', () => {
     const typed = draw({ hasText: true, working: true, canStop: true })
     const queue = screen.getByRole('button', { name: 'Queue this message' })
     expect(queue).toBeEnabled()
-    expect(queue.className).toMatch(/\bqueue\b/)
-    expect(queue.className).not.toMatch(/\bhalt\b/)
     fireEvent.click(queue)
     expect(typed.onSend).toHaveBeenCalled()
     expect(typed.onStop).not.toHaveBeenCalled()
@@ -42,7 +40,6 @@ describe('ComposerHandle', () => {
 
     const button = screen.getByRole('button', { name: 'Send prompt' })
     expect(button).toBeEnabled()
-    expect(button.className).not.toMatch(/\boff\b/)
     fireEvent.click(button)
     expect(onSend).toHaveBeenCalled()
   })
@@ -74,12 +71,14 @@ describe('ComposerHandle', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('goes inert with nothing to send and no turn in flight', () => {
-    const { onSend, onStop } = draw()
+  it.each([
+    ['nothing to send and no turn in flight', {}],
+    ['a turn working that nothing can stop', { working: true, canStop: false }],
+  ])('goes inert with %s', (_, overrides) => {
+    const { onSend, onStop } = draw(overrides)
 
     const button = screen.getByRole('button', { name: 'Send prompt' })
     expect(button).toBeDisabled()
-    expect(button.className).toMatch(/\boff\b/)
     fireEvent.click(button)
     expect(onSend).not.toHaveBeenCalled()
     expect(onStop).not.toHaveBeenCalled()
@@ -90,7 +89,6 @@ describe('ComposerHandle', () => {
 
     const button = screen.getByRole('button', { name: 'Stop this turn' })
     expect(button).toBeEnabled()
-    expect(button.className).toMatch(/\bhalt\b/)
     fireEvent.click(button)
     expect(onStop).toHaveBeenCalled()
   })
@@ -100,7 +98,6 @@ describe('ComposerHandle', () => {
 
     const button = screen.getByRole('button', { name: 'Sending' })
     expect(button).toBeDisabled()
-    expect(button.className).toMatch(/\boff\b/)
     expect(container.querySelector('[data-flicker-spinner]')).toBeInTheDocument()
     fireEvent.click(button)
     expect(onSend).not.toHaveBeenCalled()

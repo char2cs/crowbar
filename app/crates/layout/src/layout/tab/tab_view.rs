@@ -5,9 +5,9 @@ use protocol::PaneId;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::tab_shape::TabShape;
-use crate::tree::geometry::pane_slot::PaneSlot;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::geometry::sash::Sash;
+use crate::layout::tree::geometry::pane_slot::PaneSlot;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::geometry::sash::Sash;
 
 impl Tab {
     #[must_use]
@@ -79,10 +79,10 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
+    use crate::layout::tree::axis::Axis;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::split::split_node::SASH_THICKNESS;
     use crate::test_support::tab_fixtures::{at, pane, tab_with};
-    use crate::tree::axis::Axis;
-    use crate::tree::edge::Edge;
-    use crate::tree::split_node::SASH_THICKNESS;
 
     #[test]
     fn layout_and_sashes_tile_the_bounds_exactly() {

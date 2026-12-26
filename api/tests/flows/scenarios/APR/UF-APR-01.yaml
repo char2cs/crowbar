@@ -1,0 +1,34 @@
+id: UF-APR-01
+surfaces: [api, cli]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-long
+  - engine: {listen: [unix, tls]}
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a1a0000-0000-4000-8000-000000000001, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a1a0000-0000-4000-8000-000000000001
+        text: write a README
+        clientRequestId: 7a1a0000-0000-4000-8000-a00000000001
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a1a0000-0000-4000-8000-000000000001, before: 50}
+      deadline: 30s
+      contains: {/rows: [{kind: assistant_text}]}
+  - as: runner
+    post:
+      action: permission.approve
+      args: {chat: 7a1a0000-0000-4000-8000-000000000001, space: "${space.main.id}", extension: workflow, grant: mcp}
+      expect: {status: 401}
+  - cli: {args: [ext, enable, workflow], exit: 0, stdout: Available Commands}
+  - cli: {args: [ext, approve, workflow], exit: 0, stdout: Available Commands}
+then:
+  - cli: {args: [ext, --help], exit: 0, stdout: uninstall}

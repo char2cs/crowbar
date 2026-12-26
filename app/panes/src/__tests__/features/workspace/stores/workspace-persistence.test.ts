@@ -13,12 +13,11 @@ describe('workspace-persistence', () => {
     expect(snap?.recentFiles).toEqual([])
   })
 
-  it('loadFromLocalStorage returns null for unknown wsId', () => {
-    expect(loadFromLocalStorage('ws-unknown')).toBeNull()
-  })
-
-  it('loadFromLocalStorage returns null for corrupt data', () => {
-    localStorage.setItem('workspace:ws-corrupt:state', '{{not json}}')
-    expect(loadFromLocalStorage('ws-corrupt')).toBeNull()
+  it.each([
+    ['unknown wsId', 'ws-unknown', null],
+    ['corrupt data', 'ws-corrupt', '{{not json}}'],
+  ])('loadFromLocalStorage returns null for %s', (_name, wsId, stored) => {
+    if (stored) localStorage.setItem(`workspace:${wsId}:state`, stored)
+    expect(loadFromLocalStorage(wsId)).toBeNull()
   })
 })

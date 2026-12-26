@@ -1,0 +1,8 @@
+id: UF-ONB-04
+surfaces: [api, cli]
+when:
+  - get: {action: health.get}
+  - cli: {args: [migrate, --plan], exit: 0, stdout: layout}
+then:
+  - cli: {args: [migrate, --plan], exit: 0, stdout: nothing to do}
+  - get: {action: health.get}

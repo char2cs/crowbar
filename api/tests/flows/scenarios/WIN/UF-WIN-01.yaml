@@ -1,0 +1,22 @@
+id: UF-WIN-01
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
+  - type: hello
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - click: {target: tab-1-close}
+  - shell-wait: {id: "tab:1", present: false, deadline: 30s}
+  - key: mod+shift+t
+then:
+  - shell: {id: "tab:1", state: selected, deadline: 30s}
+  - shell: {id: "pane:p1", text: "hello", deadline: 30s}
+  - shell: {id: "focus:tab", text: "1", deadline: 30s}

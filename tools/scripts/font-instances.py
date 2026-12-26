@@ -20,7 +20,6 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
-# WebKit synthesizes italic as a 14 degree oblique; develop's provisional titles are drawn so.
 OBLIQUE_DEGREES = 14.0
 FS_SELECTION_ITALIC = 1 << 0
 FS_SELECTION_REGULAR = 1 << 6
@@ -29,7 +28,6 @@ MAC_STYLE_BOLD = 1 << 0
 MAC_STYLE_ITALIC = 1 << 1
 HINTING_TABLES = ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX")
 
-# (source file, family, postscript stem, axes kept at their default, [(weight name, wght, oblique)])
 FAMILIES = [
     ("CalSansUI.ttf", "Cal Sans UI", "CalSansUI", {"GEOM": 0}, [
         ("Regular", 400, False),

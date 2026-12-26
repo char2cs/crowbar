@@ -1,0 +1,35 @@
+id: UF-THR-17
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-telemetry
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017, provider: claude}
+      expect: {status: 201}
+  - get:
+      action: home.thread.telemetry
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017}
+      expect: {status: 204}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000017
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a00000000017
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000017, /data/working: false, /data/title: hello}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000017, /data/state: ready, /data/title: hello}}}}
+  - get:
+      action: home.thread.telemetry
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017}
+      expect: {status: 200, /context/usedPercent: 10, /context/usedTokens: 1000, /context/capacityTokens: 10000}
+  - fault: {kind: restart}
+then:
+  - get:
+      action: home.thread.telemetry
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017}
+      expect: {status: 200, /context/usedPercent: 10, /context/usedTokens: 1000, /context/capacityTokens: 10000}

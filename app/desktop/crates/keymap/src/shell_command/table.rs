@@ -29,7 +29,6 @@ const TABLE: &[CommandEntry] = &[
     entry(ShellCommand::NewBrowser, "tabs.newBrowser", "mod+shift+b"),
     entry(ShellCommand::NewFile, "tabs.newFile", "mod+shift+n"),
     entry(ShellCommand::OpenFile, "tabs.openFile", "mod+o"),
-    entry(ShellCommand::OpenReview, "git.openReview", ""),
     entry(
         ShellCommand::ToggleConsole,
         "navigation.toggleConsole",
@@ -71,7 +70,6 @@ const TABLE: &[CommandEntry] = &[
         "navigation.sidebarFiles",
         "mod+2",
     ),
-    entry(ShellCommand::SidebarGit, "navigation.sidebarGit", "mod+3"),
     entry(ShellCommand::OpenLog, "app.openLog", ""),
     entry(ShellCommand::ExportDiagnostics, "app.exportDiagnostics", ""),
     entry(ShellCommand::ZoomChatIn, "agent.zoomIn", "mod+="),
@@ -79,6 +77,11 @@ const TABLE: &[CommandEntry] = &[
     entry(ShellCommand::ZoomChatReset, "agent.zoomReset", "mod+0"),
     entry(ShellCommand::SaveAll, "editor.saveAll", "mod+shift+s"),
     entry(ShellCommand::DismissNewThread, "newThread.dismiss", ""),
+    entry(
+        ShellCommand::PickElement,
+        "browser.togglePick",
+        "mod+shift+e",
+    ),
 ];
 
 impl ShellCommand {
@@ -143,8 +146,15 @@ mod tests {
             (ShellCommand::SaveAll, "mod+shift+s"),
             (ShellCommand::ToggleEditor, "mod+/"),
             (ShellCommand::DismissNewThread, ""),
+            (ShellCommand::PickElement, "mod+shift+e"),
         ];
-        const NOT_SHELL: &[&str] = &["editor.save", "ext.git.openReview", ""];
+        const NOT_SHELL: &[&str] = &[
+            "editor.save",
+            "git.openReview",
+            "git.showChanges",
+            "navigation.sidebarGit",
+            "",
+        ];
         for id in NOT_SHELL {
             assert_eq!(ShellCommand::parse(id), None, "{id:?}");
         }

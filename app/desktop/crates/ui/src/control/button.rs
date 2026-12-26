@@ -1,26 +1,27 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
-    Styled, Window, div, hsla,
+    MouseButton, ParentElement, Pixels, Rems, RenderOnce, SharedString, StatefulInteractiveElement,
+    Styled, Window, div,
 };
 
 use crate::control::button::click_handler::ClickHandler;
-use crate::control::button::colors::Colors;
-use crate::control::button::fill::Fill;
-use crate::control::button::shape::Shape;
+use crate::control::button::look::colors::Colors;
+use crate::control::button::look::fill::Fill;
+use crate::control::button::look::shape::Shape;
 use crate::display::Spinner;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
-use crate::foundation::focus::modality::kept_focus::or_kept;
+use crate::foundation::design::tokens::text::text_size;
 use crate::foundation::focus_ring;
-use crate::foundation::motion::hover;
+use crate::foundation::interaction::focus::modality::kept_focus::or_kept;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::text_size;
 
 const DISABLED_OPACITY: f32 = 0.64;
 
@@ -41,13 +42,11 @@ pub struct Button {
     on_click: Option<ClickHandler>,
 }
 
-mod appearance;
 mod button_size;
 mod button_variant;
 mod click_handler;
-mod colors;
-mod fill;
-mod shape;
+pub(crate) mod icon_button;
+pub(crate) mod look;
 
 pub use button_size::ButtonSize;
 pub use button_variant::ButtonVariant;
@@ -126,7 +125,7 @@ impl Button {
         &self,
         colors: &Colors,
         background: Hsla,
-        (height, text): (Pixels, Pixels),
+        (height, text): (Pixels, Rems),
     ) -> Div {
         let size = self.size;
         let frame = div()
@@ -156,18 +155,39 @@ impl Button {
         }
     }
 
-    fn content_color(
-        &self,
-        colors: &Colors,
-    ) -> Hsla {
-        if self.loading {
-            return hsla(0.0, 0.0, 0.0, 0.0);
-        }
-        colors.foreground
-    }
-
     fn enabled(&self) -> bool {
         !(self.disabled || self.loading)
+    }
+
+    fn icon_element(
+        &self,
+        colors: &Colors,
+        default_size: Pixels,
+    ) -> Option<Icon> {
+        let size = self.icon_size.unwrap_or(default_size);
+        let color = colors
+            .foreground
+            .opacity(f32::from(u8::from(!self.loading)));
+        self.icon
+            .map(|name| Icon::new(name).size(size).color(color))
+    }
+
+    fn spinner(
+        &self,
+        colors: &Colors,
+    ) -> Option<Div> {
+        self.loading.then(|| {
+            let spinner = Spinner::new((self.id.clone(), "loading"))
+                .size(self.size.icon())
+                .color(colors.foreground);
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(spinner)
+        })
     }
 }
 
@@ -186,13 +206,9 @@ impl RenderOnce for Button {
         let rung = crate::Modality::rings(&focus, window, cx);
         let colors = colors.inked(&hover, (window, &*cx));
         let background = colors.fill(&hover, (window, cx));
-        let content = self.content_color(&colors);
         let (height, text, icon_size) = self.size.sized(ControlScale::of(window));
-        let icon_size = self.icon_size.unwrap_or(icon_size);
-        let icon = (self.icon.map(Icon::new)).map(|icon| icon.size(icon_size).color(content));
-        let spinner = self
-            .loading
-            .then(|| indicator(&self.id, &colors, self.size));
+        let icon = self.icon_element(&colors, icon_size);
+        let spinner = self.spinner(&colors);
         self.frame(&colors, background, (height, text))
             .font_family(theme.ui_family())
             .relative()
@@ -215,24 +231,8 @@ impl RenderOnce for Button {
             .when_some(self.on_click.filter(|_| enabled), |d, handler| {
                 d.on_click(handler)
             })
+            .click_target()
     }
-}
-
-fn indicator(
-    id: &ElementId,
-    colors: &Colors,
-    size: ButtonSize,
-) -> Div {
-    let spinner = Spinner::new((id.clone(), "loading"))
-        .size(size.icon())
-        .color(colors.foreground);
-    div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(spinner)
 }
 
 opaque_debug!(Button);
@@ -245,7 +245,7 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, VisualTestContext, point, px};
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     #[gpui::test]
     fn click_invokes_the_handler(cx: &mut TestAppContext) {

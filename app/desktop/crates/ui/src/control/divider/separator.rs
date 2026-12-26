@@ -57,7 +57,7 @@ mod tests {
     use gpui::{ParentElement, Styled, TestAppContext, div, px};
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::testing::test_support::probe::measure;
 
     #[gpui::test]
     fn lines_are_one_pixel_thick(cx: &mut TestAppContext) {

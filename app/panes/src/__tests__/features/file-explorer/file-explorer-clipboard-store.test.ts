@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/files/lib/file-tree-api', () => ({
+vi.mock('@/features/files/file-tree-api', () => ({
   copyFileNode: vi.fn(),
   renameFileNode: vi.fn(),
 }))
 
-import { copyFileNode, renameFileNode } from '@/features/files/lib/file-tree-api'
-import { useFileClipboardStore } from '@/features/file-explorer/file-explorer/stores/file-explorer-clipboard-store'
+import { copyFileNode, renameFileNode } from '@/features/files/file-tree-api'
+import { useFileClipboardStore } from '@/features/file-explorer/file-explorer-clipboard-store'
 
 const mockCopy = copyFileNode as ReturnType<typeof vi.fn>
 const mockRename = renameFileNode as ReturnType<typeof vi.fn>

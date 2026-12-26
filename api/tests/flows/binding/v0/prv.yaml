@@ -1,0 +1,3 @@
+chat.provider: {method: GET, path: "/v0/chats/{chatId}/provider"}
+home.thread.providers: {method: GET, path: "/v0/projects/{projectId}/home/chats/providers"}
+thread.providers: {method: GET, path: "/v0/projects/{projectId}/repos/{repoId}/chats/providers"}

@@ -6,7 +6,9 @@ vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   editor: {},
   languages: { registerDocumentRangeSemanticTokensProvider: vi.fn() },
 }))
-vi.mock('@/features/editor/lsp/semantic-tokens', () => ({ lspViewportTokens: vi.fn(() => null) }))
+vi.mock('@/features/editor/lsp/provider/semantic-tokens', () => ({
+  lspViewportTokens: vi.fn(() => null),
+}))
 
 const shiki = vi.hoisted(() => {
   const tokenizeLine = vi.fn()
@@ -18,7 +20,7 @@ const shiki = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/features/editor/lib/shiki-grammars', () => ({
+vi.mock('@/features/editor/lib/grammar/shiki-grammars', () => ({
   grammarFor: (languageId: string) => (shiki.ready.has(languageId) ? shiki.grammar : null),
   onGrammarReady: (listener: (languageId: string) => void) => {
     shiki.readyListeners.add(listener)
@@ -26,10 +28,10 @@ vi.mock('@/features/editor/lib/shiki-grammars', () => ({
   },
 }))
 
-import { lspViewportTokens } from '@/features/editor/lsp/semantic-tokens'
+import { lspViewportTokens } from '@/features/editor/lsp/provider/semantic-tokens'
 import { languages as monacoLanguages } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { registerViewportSemanticTokens } from '@/features/editor/monaco/semantic-tokens-provider'
-import { SEMANTIC_TOKEN_LEGEND } from '@/features/editor/monaco/semantic-tokens-legend'
+import { SEMANTIC_TOKEN_LEGEND } from '@/features/editor/monaco/theme/semantic-tokens-legend'
 
 registerViewportSemanticTokens()
 const viewportSemanticTokensProvider = vi.mocked(
@@ -112,22 +114,20 @@ describe('viewportSemanticTokensProvider', () => {
     subscription?.dispose()
   })
 
-  it('colors identifiers from shiki once the grammar is warm', async () => {
-    shiki.ready.add('go')
-    const model = fakeModel('/warm.go', 'Widget thing # note\n')
+  it.each([
+    ['go', '/warm.go', 'Widget thing # note\n', [0, 0, 6, typeIndex('type'), 0]],
+    [
+      'nix',
+      '/flake.nix',
+      'Widget # note\n',
+      [0, 0, 6, typeIndex('type'), 0, 0, 7, 1, typeIndex('comment'), 0],
+    ],
+  ])('colors a warm %s grammar from shiki', async (languageId, path, source, expected) => {
+    shiki.ready.add(languageId)
+    const model = fakeModel(path, source)
     await warm(model)
 
-    const data = provide(model).data
-    expect(Array.from(data)).toEqual([0, 0, 6, typeIndex('type'), 0])
-  })
-
-  it('also colors comments where Monaco has no grammar at all', async () => {
-    shiki.ready.add('nix')
-    const model = fakeModel('/flake.nix', 'Widget # note\n')
-    await warm(model)
-
-    const types = Array.from(provide(model).data).filter((_, i) => i % 5 === 3)
-    expect(types).toEqual([typeIndex('type'), typeIndex('comment')])
+    expect(Array.from(provide(model).data)).toEqual(expected)
   })
 
   it("prefers the language server's tokens when it has them", () => {

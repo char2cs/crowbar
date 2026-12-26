@@ -21,6 +21,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--app-ui-scale));
   color: var(--muted-foreground);
 }

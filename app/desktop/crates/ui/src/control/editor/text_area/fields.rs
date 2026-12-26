@@ -9,7 +9,7 @@ use crate::control::editor::field::Focus;
 use crate::control::editor::field::Selection;
 use crate::control::editor::field::Text;
 use crate::control::editor::text_area::TextArea;
-use crate::control::editor::text_area::layout::Layout;
+use crate::control::editor::text_area::view::layout::Layout;
 use crate::control::editor::text_area::wrapped_element::Caret;
 use crate::control::editor::text_area::wrapped_element::Sink;
 use crate::control::editor::text_area::wrapped_element::WrappedSurface;

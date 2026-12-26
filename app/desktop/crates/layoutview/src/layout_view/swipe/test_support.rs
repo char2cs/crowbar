@@ -7,10 +7,10 @@ use layout::{
     Claim, Command, Edge, EditorView, FingerTrail, Guard, IdeDrawn, IdeSwipe, Layout, Rect, Settled,
 };
 
-use crate::host::pane_hole::PaneHole;
-use crate::layout_event::LayoutEvent;
+use crate::host::layout_event::LayoutEvent;
+use crate::host::pane::pane_hole::PaneHole;
 use crate::layout_view::LayoutView;
-use crate::layout_view::swipe::ide_rest::IdeRest;
+use crate::layout_view::swipe::ide::ide_rest::IdeRest;
 use crate::layout_view::swipe::swipe_target::SwipeTarget;
 use crate::test_support::{FakeSource, Harness, layout_of, open_tab, open_with, pane_id};
 

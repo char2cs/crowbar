@@ -1,19 +1,30 @@
+use crate::scheme::menu::declared_items::DeclaredItems;
 use crate::scheme::menu::menu_ask::MenuAsk;
 
 #[derive(Debug, Clone)]
 pub struct PaneMenus {
     sender: async_channel::Sender<MenuAsk>,
     receiver: async_channel::Receiver<MenuAsk>,
+    declared: DeclaredItems,
 }
 
 impl Default for PaneMenus {
     fn default() -> Self {
         let (sender, receiver) = async_channel::unbounded();
-        Self { sender, receiver }
+        Self {
+            sender,
+            receiver,
+            declared: DeclaredItems::default(),
+        }
     }
 }
 
 impl PaneMenus {
+    #[must_use]
+    pub fn declared(&self) -> &DeclaredItems {
+        &self.declared
+    }
+
     #[must_use]
     pub fn asks(&self) -> async_channel::Receiver<MenuAsk> {
         self.receiver.clone()

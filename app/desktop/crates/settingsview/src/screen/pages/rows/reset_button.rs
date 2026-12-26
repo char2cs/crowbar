@@ -3,11 +3,11 @@ use gpui::{
     Window, div, px,
 };
 use settings::Row;
-use ui::{Icon, IconName, Surface, Theme, Tooltip, radius};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 
 const BOX: f32 = 20.0;
 const ICON: f32 = 16.0;
@@ -33,6 +33,7 @@ pub(crate) fn reset_button(
         .rounded(radius::MD)
         .cursor_pointer()
         .hover(move |style| style.bg(palette.accent()))
+        .click_target()
         .on_click(frame.sink.send(Intent::Reset(row.clone())))
         .child(
             Icon::new(IconName::ArrowCounterClockwise)
@@ -48,7 +49,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{Key, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]

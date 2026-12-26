@@ -1,5 +1,5 @@
 use crate::error::Result;
-use crate::string_id::{check_text, is_word_char, string_id};
+use crate::identity::string_id::{check_text, is_word_char, string_id};
 
 fn validate(value: &str) -> Result<()> {
     check_text("space id", value, is_word_char)

@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""X11 capture, input and measurement for the rig (called by `rig`; see README.md).
-
-Frames are read from the root window at the app window's rectangle (windows never overlap in the
-rig, and Xvfb has no compositor, so that is exactly what the window shows). A "changed frame" is
-one whose pixels differ from the previous frame in at least --min-px pixels; X Damage on the root
-window says when to look, so a frame is timed when the X server reports the drawing, not when we
-happen to poll.
-"""
 
 import argparse
 import json
@@ -31,7 +23,6 @@ def now_ms():
     return time.monotonic() * 1000.0
 
 
-# ---------------------------------------------------------------- X access
 
 
 class Screen:
@@ -54,7 +45,6 @@ class Screen:
         return np.frombuffer(raw, np.uint32).reshape(h, w) & 0x00FFFFFF
 
     def wait_damage(self, timeout_ms):
-        """Block until the X server reports drawing anywhere on screen; returns its time or None."""
         deadline = now_ms() + timeout_ms
         while True:
             while self.d.pending_events():
@@ -75,7 +65,6 @@ class Screen:
             self.d.next_event()
 
     def key(self, name):
-        """Press then release `name` (an X keysym name, optionally ctrl+/shift+/alt+ prefixed)."""
         *mods, base = name.split("+")
         names = {"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L", "super": "Super_L"}
         codes = [self.d.keysym_to_keycode(XK.string_to_keysym(names.get(m, m))) for m in mods]
@@ -103,13 +92,11 @@ def changed_px(a, b):
 
 
 def to_image(frame):
-    """A grabbed frame (one 0x00RRGGBB word per pixel) as an RGB image."""
     bgrx = frame.astype("<u4").view(np.uint8).reshape(frame.shape[0], frame.shape[1], 4)
     return Image.fromarray(np.ascontiguousarray(bgrx[:, :, 2::-1]))
 
 
 class Watch:
-    """Tracks one rectangle's frames; `step` returns the time of a changed frame or None."""
 
     def __init__(self, screen, rect, min_px):
         self.s, self.rect, self.min_px = screen, rect, min_px
@@ -126,7 +113,6 @@ class Watch:
         return seen
 
     def quiet(self, quiet_ms, limit_ms):
-        """Wait until no changed frame for quiet_ms; returns the last change time (or None)."""
         last = None
         start = now_ms()
         mark = start
@@ -173,7 +159,6 @@ def at(rect, point):
     return rect[0] + x, rect[1] + y
 
 
-# ---------------------------------------------------------------- process trees
 
 
 def tree(root_pid):
@@ -189,7 +174,7 @@ def tree(root_pid):
         except OSError:
             continue
         if b"rig-proxy.py" in cmd:
-            continue  # the rig's socket proxy is not part of either app
+            continue
         children.setdefault(int(fields[1]), []).append(int(entry))
     found, todo = [], [root_pid]
     while todo:
@@ -232,7 +217,6 @@ def names(pids):
     return out
 
 
-# ---------------------------------------------------------------- commands
 
 
 def cmd_shot(a):
@@ -243,8 +227,6 @@ def cmd_shot(a):
 
 
 def cmd_drag(a):
-    """Press at (x1, y1), move to (x2, y2) in steps, hold, release: one X client does the input and
-    reads the frames, so captures never race the drag (window-relative points, XTest input)."""
     s = Screen()
     rect = s.rect_of(int(a.window))
     src = (a.src_x, a.src_y) if a.src_x is not None else (rect[0] + a.x1, rect[1] + a.y1)
@@ -303,7 +285,6 @@ def cmd_compose(a):
 
 
 def cmd_startup(a):
-    """exec -> the first frame equal (within --settle-px pixels) to the frame the window settles on."""
     s = Screen()
     rect = tuple(int(v) for v in a.slot.split(","))
     background = s.grab(rect)
@@ -379,7 +360,7 @@ def cmd_switch(a):
     for i in range(a.n):
         x, y = targets[(i + 1) % 2]
         s.move(x, y)
-        w.quiet(300, 10000)  # hover effects settle before the timed click
+        w.quiet(300, 10000)
         s.drain()
         w.frame = s.grab(rect)
         t0 = now_ms()
@@ -401,7 +382,6 @@ def cmd_scroll(a):
     s.move(*at(rect, a.at))
     w = Watch(s, rect, a.min_px)
     w.quiet(500, 20000)
-    # The seeded chat opens scrolled to its end, so the timed pass scrolls up; the second puts it back.
     for direction, measured in ((4, True), (5, False)):
         times = []
         ticks = int(a.seconds * a.rate)
@@ -457,12 +437,12 @@ def cmd_memory(a):
     rect = window_rect(s, a.app)
     pid = int(a.pid)
     w = Watch(s, rect, a.min_px)
-    w.quiet(5000, 120000)  # the same 5 s quiet period that ends `startup`
+    w.quiet(5000, 120000)
     time.sleep(a.settle)
     base = pss_kib(tree(pid))
     steps = []
     for _ in range(a.tabs):
-        if a.focus:  # keys typed inside a terminal tab go to the terminal, so refocus first
+        if a.focus:
             s.move(*at(rect, a.focus))
             s.button(1)
             w.quiet(a.quiet, 30000)
@@ -484,7 +464,6 @@ def cmd_memory(a):
 
 
 def cmd_tauri_set(a):
-    """Write one setting into the Tauri app's WebKit localStorage (stopped app, existing database)."""
     with sqlite3.connect(f"file:{a.db}?mode=rw", uri=True) as db:
         db.execute(
             "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
@@ -493,7 +472,6 @@ def cmd_tauri_set(a):
 
 
 def cmd_rust_set(a):
-    """Write one setting into the Rust shell's settings.json (the app must be stopped)."""
     try:
         with open(a.file) as f:
             values = json.load(f)
@@ -513,7 +491,7 @@ def cmd_health(a):
     sock.settimeout(2)
     try:
         sock.connect(a.socket)
-        sock.sendall(b"GET /v0/health HTTP/1.1\r\nHost: crowbar\r\nConnection: close\r\n\r\n")
+        sock.sendall(b"GET /v1/health HTTP/1.1\r\nHost: crowbar\r\nConnection: close\r\n\r\n")
         reply = b""
         while chunk := sock.recv(65536):
             reply += chunk
@@ -537,7 +515,7 @@ def main():
     c.add_argument("--button", type=int, default=1); c.add_argument("--hold", type=float, default=150)
     c.add_argument("--mods", default=""); c.add_argument("--frames", type=int, default=0)
     c.add_argument("--every", type=float, default=100); c.add_argument("--out", default=os.path.expanduser("~/shots/drag"))
-    c.add_argument("--src-x", type=int); c.add_argument("--src-y", type=int)  # a root-window start point
+    c.add_argument("--src-x", type=int); c.add_argument("--src-y", type=int)
     c.set_defaults(f=cmd_drag)
     c = sub.add_parser("compose")
     for name in ("left", "right", "left_label", "right_label", "out"):
@@ -570,7 +548,7 @@ def main():
     c = perf("memory", cmd_memory)
     c.add_argument("--pid", required=True); c.add_argument("--tabs", type=int, default=5)
     c.add_argument("--key", default="ctrl+j"); c.add_argument("--focus")
-    c.set_defaults(min_px=1000)  # settling only: ignore a blinking terminal cursor
+    c.set_defaults(min_px=1000)
     c.add_argument("--quiet", type=float, default=1500); c.add_argument("--settle", type=float, default=3)
     c = sub.add_parser("tauri-set")
     c.add_argument("db"); c.add_argument("key"); c.add_argument("value"); c.set_defaults(f=cmd_tauri_set)

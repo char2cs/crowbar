@@ -1,18 +1,19 @@
 mod group_heading;
 mod host_menu;
 mod item;
+mod review_dot;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::PageGroup;
-use ui::{Icon, IconName, Surface, Theme, radius};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, radius};
 
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::spacing;
-use crate::screen::empty_view::empty_view;
+use crate::screen::cover::empty_view;
 use crate::screen::rail::group_heading::group_heading;
 use crate::screen::rail::host_menu::host_menu;
 use crate::screen::rail::item::rail_item;
@@ -101,13 +102,14 @@ fn search_field(
         .on_click(move |_, window, cx| search.update(cx, |search, cx| search.focus(window, cx)))
         .child(Icon::new(IconName::MagnifyingGlass).size(SEARCH_ICON))
         .child(div().flex_1().min_w_0().child(frame.search.clone()))
+        .click_target()
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
     use ui::TextInputEvent;
 
@@ -128,7 +130,10 @@ mod tests {
             Intent::Search(TextInputEvent::Changed(String::new())),
             cx,
         );
-        assert_eq!(pages(&harness, cx), 13);
+        assert_eq!(
+            pages(&harness, cx),
+            settings::default_schema().unwrap().pages().len()
+        );
     }
 
     fn rail_and_page(

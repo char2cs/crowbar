@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
+import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 
 interface ComposerHandleProps {
   hasText: boolean

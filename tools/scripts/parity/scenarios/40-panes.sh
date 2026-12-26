@@ -1,4 +1,3 @@
-# Pane layout inside a view. Start: restore golden snapshot (one view, one pane).
 shot pan-01-default "one pane: chat + editor tabs in one strip (right half < 780px)"
 click 318 65; shot pan-02-strip-toggle "leading toggle (split/editor-area) clicked"
 click 318 65; shot pan-03-strip-toggle-back "toggle again"

@@ -1,4 +1,5 @@
-import type { IconThemeDefinition, IconThemeSource } from './types'
+import type { IconThemeDefinition } from '@/extensions/icon-themes/icon-theme-definition'
+import type { IconThemeSource } from '@/extensions/icon-themes/icon-theme-source'
 
 class IconThemeRegistry {
   private themes: Map<string, IconThemeDefinition> = new Map()
@@ -8,12 +9,22 @@ class IconThemeRegistry {
 
   registerTheme(theme: IconThemeDefinition, source?: IconThemeSource) {
     this.themes.set(theme.id, theme)
-    if (source) {
-      this.themeSources.set(theme.id, source)
-    } else {
-      this.themeSources.delete(theme.id)
-    }
+    this.recordSource(theme.id, source)
     this.notifyListeners()
+  }
+
+  private recordSource(themeId: string, source?: IconThemeSource) {
+    if (!source) {
+      this.themeSources.delete(themeId)
+      return
+    }
+    this.themeSources.set(themeId, source)
+  }
+
+  private idsByExtension(extensionId: string): string[] {
+    return [...this.themeSources].flatMap(([themeId, source]) =>
+      source.extensionId === extensionId ? [themeId] : [],
+    )
   }
 
   unregisterTheme(id: string) {
@@ -23,10 +34,7 @@ class IconThemeRegistry {
   }
 
   unregisterThemesByExtension(extensionId: string) {
-    // react-doctor-disable-next-line js-combine-iterations -- themeSources is bounded by installed extensions' registered icon themes (a handful, total); called only on extension unregister, not a hot path.
-    const themeIds = Array.from(this.themeSources.entries())
-      .filter(([, source]) => source.extensionId === extensionId)
-      .map(([themeId]) => themeId)
+    const themeIds = this.idsByExtension(extensionId)
 
     for (const themeId of themeIds) {
       this.themes.delete(themeId)
@@ -43,11 +51,7 @@ class IconThemeRegistry {
   }
 
   getThemesByExtension(extensionId: string): IconThemeDefinition[] {
-    // react-doctor-disable-next-line js-combine-iterations -- themeSources is bounded by installed extensions' registered icon themes (a handful, total); not a hot path.
-    return Array.from(this.themeSources.entries())
-      .filter(([, source]) => source.extensionId === extensionId)
-      .map(([themeId]) => this.themes.get(themeId))
-      .filter((theme): theme is IconThemeDefinition => Boolean(theme))
+    return this.idsByExtension(extensionId).flatMap((themeId) => this.themes.get(themeId) ?? [])
   }
 
   clearExtension(extensionId: string) {

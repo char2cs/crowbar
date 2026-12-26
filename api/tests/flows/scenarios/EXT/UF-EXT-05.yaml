@@ -1,0 +1,55 @@
+id: UF-EXT-05
+surfaces: [api, cli, shell]
+variants: [steady, ext-uninstall-reinstall]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-extension-workflow}
+  - click: {target: switch-workflow.showBadges}
+  - shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.cas, origin: user, values: {if-revision: 0, value: kept}}
+      expect: {/value: "1"}
+  - post: {action: extension.disable, args: {id: workflow}, expect: {status: 200}}
+  - cli: {args: [ext, uninstall, workflow], exit: 0}
+  - get:
+      action: extension.list
+      expect: {/extensions/1/id: forge, /extensions/2/id: consumer, /extensions/3: null}
+  - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "agents:start"}, expect: {status: 200}}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "fs:read-write"}, expect: {status: 200}}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "mcp"}, expect: {status: 200}}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "net:example.test"}, expect: {status: 200}}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "process:echo"}, expect: {status: 200}}
+  - post: {action: permission.approve, args: {extension: workflow, grant: "secret"}, expect: {status: 200}}
+  - post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, click: {target: rail-extension-workflow}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, click: {target: switch-workflow.showBadges}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}}
+  - id: reinstall
+    post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.revision, origin: user}
+      expect: {/value: "0"}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "agents:start"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "fs:read-write"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "mcp"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "net:example.test"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "process:echo"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: permission.approve, args: {extension: workflow, grant: "secret"}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, click: {target: rail-extensions}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, shell-wait: {id: "settings-row:workflow", count: 1, deadline: 10s}}
+  - surface: shell
+    click: {target: rail-extension-workflow}
+then:
+  - get:
+      action: extension.list
+      contains: {/extensions: [{id: workflow}]}
+  - only-in: [steady]
+    shell: {id: "settings-row:workflow.showBadges", text: "on", deadline: 10s}
+  - only-in: [ext-uninstall-reinstall]
+    shell: {id: "settings-row:workflow.showBadges", text: "on", count: 1, deadline: 10s}

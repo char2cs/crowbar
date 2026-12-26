@@ -42,17 +42,17 @@ fn keep(
 ) -> Result<()> {
     layout.index_of_pane(pane)?;
     let trees = layout.tabs.iter_mut().filter_map(|tab| tab.tree.as_mut());
-    trees.for_each(crate::tree::split_node::SplitNode::clear_previews);
+    trees.for_each(crate::layout::tree::split::split_node::SplitNode::clear_previews);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use crate::error::Error;
+    use crate::identity::tab_id::TabId;
     use crate::layout::Layout;
     use crate::layout::command::Command;
-    use crate::layout::layout_history::LayoutHistory;
-    use crate::tab_id::TabId;
+    use crate::layout::history::layout_history::LayoutHistory;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open, stacked};
     use crate::test_support::tab_fixtures::id;
 

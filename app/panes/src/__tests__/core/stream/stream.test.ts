@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toastManager } from '@/lib/toast-manager'
-import { entityStore } from '@/core/entities/entity-store'
+import { toastManager } from '@/lib/interaction/toast-manager'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   holding,
   holdScope,
@@ -9,10 +9,10 @@ import {
   startStream,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frames'
-import * as localDaemon from '@/features/hosts/lib/local-daemon'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
+import type { Frame } from '@/core/frame'
+import { hostPorts } from '@/core/stream/host-ports'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 interface FakeSocket {
   sent: unknown[]
@@ -23,39 +23,40 @@ interface FakeSocket {
 
 const sockets = vi.hoisted(() => {
   const all = new Map<string, FakeSocket>()
+  const fresh = (): FakeSocket => ({
+    sent: [],
+    deliver: () => {},
+    drop: () => {},
+    subscribed: false,
+  })
   const of = (endpoint: string): FakeSocket => {
-    let s = all.get(endpoint)
-    if (!s) {
-      s = { sent: [], deliver: () => {}, drop: () => {}, subscribed: false }
-      all.set(endpoint, s)
-    }
+    const s = all.get(endpoint) ?? fresh()
+    all.set(endpoint, s)
     return s
   }
-  return { all, of }
+  const detach = (s: FakeSocket) => {
+    s.subscribed = false
+    s.deliver = () => {}
+  }
+  const subscribe = (endpoint: string, cb: (data: unknown) => void) => {
+    const s = of(endpoint)
+    s.deliver = cb
+    s.subscribed = true
+    return () => detach(s)
+  }
+  const send = (endpoint: string, data: unknown) => void of(endpoint).sent.push(data)
+  const onDrop = (endpoint: string, listener: () => void) => {
+    of(endpoint).drop = listener
+    return () => {}
+  }
+  return { all, of, wsManager: { subscribe, send, onDrop } }
 })
 
-vi.mock('@/core/stream/ws-manager', () => ({
-  wsManager: {
-    subscribe: (endpoint: string, cb: (data: unknown) => void) => {
-      const s = sockets.of(endpoint)
-      s.deliver = cb
-      s.subscribed = true
-      return () => {
-        s.subscribed = false
-        s.deliver = () => {}
-      }
-    },
-    send: (endpoint: string, data: unknown) => void sockets.of(endpoint).sent.push(data),
-    onDrop: (endpoint: string, listener: () => void) => {
-      sockets.of(endpoint).drop = listener
-      return () => {}
-    },
-  },
-}))
+vi.mock('@/core/stream/ws-manager', () => ({ wsManager: sockets.wsManager }))
 
 const L = 'local'
-const socket = sockets.of('/v0/stream')
-const host1 = sockets.of('crowbar://host-1/v0/stream')
+const socket = sockets.of('/v1/stream')
+const host1 = sockets.of('crowbar://host-1/v1/stream')
 
 let epochs = 0
 const cleanups: (() => void)[] = []
@@ -72,11 +73,11 @@ const reconnect = (epoch = `e${epochs}`) => {
 }
 const op = (id: string, v: number) => ({
   t: 'entity',
-  scope: 'projects',
+  scope: 'operations',
   kind: 'operation',
   id,
   v,
-  data: { id, kind: 'git.push', subject: { kind: 'workspace', id: 'w1' }, items: [] },
+  data: { id, kind: 'git.push', spaceId: 's1', items: [] },
 })
 
 beforeAll(() => {
@@ -88,8 +89,9 @@ const failures = () => ({
   logged: vi.spyOn(console, 'error').mockImplementation(() => {}),
 })
 
+const HOST_SCOPES = ['spaces', 'operations']
 const sentBesidesProjects = () =>
-  socket.sent.filter((m) => (m as { scope?: string }).scope !== 'projects')
+  socket.sent.filter((m) => !HOST_SCOPES.includes((m as { scope: string }).scope))
 
 beforeEach(() => {
   epochs++
@@ -127,14 +129,14 @@ describe('the one stream', () => {
   it('re-sends sub for every held scope after a reconnect, with since from the kind handler', () => {
     register('chat', { since: (_h, key) => (key === 'a' ? 42 : 0), frame: () => {} })
     hold('chat:a')
-    hold('ws:w1')
+    hold('space:w1')
     socket.sent.length = 0
 
     reconnect()
 
     expect(sentBesidesProjects()).toEqual([
       { op: 'sub', scope: 'chat:a', since: 42 },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'space:w1' },
     ])
   })
 
@@ -164,94 +166,88 @@ describe('the one stream', () => {
     expect(socket.sent).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
-  it('a closed refused frame no watch tells is logged once, never toasted, and drops the scope', () => {
-    const { toasts, logged } = failures()
-    const release = hold('chat:a')
-    socket.deliver({
-      t: 'closed',
-      scope: 'chat:a',
-      reason: 'refused',
-      problem: { code: 'not_found', message: 'no such chat' },
-    })
-    expect(toasts).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect((logged.mock.calls[0][1] as Error).message).toBe('no such chat')
+  const surprise = { t: 'synced', scope: 'chat:a', seq: 'x' }
+  it.each([
+    [
+      'a closed refused frame no watch tells',
+      [
+        {
+          t: 'closed',
+          scope: 'chat:a',
+          reason: 'refused',
+          problem: { code: 'not_found', message: 'no such chat' },
+        },
+      ],
+      [],
+    ],
+    ['an undecodable frame', [surprise, surprise], []],
+    [
+      'an error frame',
+      [{ t: 'error', problem: { code: 'invalid_argument', message: 'stream: unknown op' } }],
+      [{ op: 'sub', scope: 'chat:a' }],
+    ],
+  ])(
+    '%s is logged once, never toasted, and leaves the scope as expected',
+    (_name, frames, sent) => {
+      const { toasts, logged } = failures()
+      hold('chat:a')
+      frames.forEach((frame) => socket.deliver(frame))
+      expect(logged).toHaveBeenCalledTimes(1)
+      expect(toasts).not.toHaveBeenCalled()
 
-    socket.sent.length = 0
-    reconnect()
-    release()
-    expect(sentBesidesProjects()).toEqual([])
-  })
-
-  it('an undecodable frame is logged once, never toasted, and its scope dropped', () => {
-    const { toasts, logged } = failures()
-    hold('chat:a')
-    socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
-    socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect(toasts).not.toHaveBeenCalled()
-
-    socket.sent.length = 0
-    reconnect()
-    expect(sentBesidesProjects()).toEqual([])
-  })
+      socket.sent.length = 0
+      reconnect()
+      expect(sentBesidesProjects()).toEqual(sent)
+    },
+  )
 
   it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
     const { toasts, logged } = failures()
-    socket.deliver({ t: 'synced', scope: 'projects' })
-    socket.deliver({ t: 'synced', scope: 'projects', surprise: true })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
+    socket.deliver({ t: 'synced', scope: 'spaces', seq: 'x' })
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toasts).not.toHaveBeenCalled()
     expect(socket.sent).toEqual([
-      { op: 'unsub', scope: 'projects' },
-      { op: 'sub', scope: 'projects' },
+      { op: 'unsub', scope: 'spaces' },
+      { op: 'sub', scope: 'spaces' },
     ])
-    expect(holding(L, 'projects')).toBe(true)
+    expect(holding(L, 'spaces')).toBe(true)
   })
 
   it('a snapshot that keeps failing tells its watch how often, until one lands', () => {
     const failed = vi.fn()
-    cleanups.push(watchScope(L, 'projects', { failed }))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    cleanups.push(watchScope(L, 'spaces', { failed }))
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     expect(failed).not.toHaveBeenCalled()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(2)
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
   })
 
-  it('an error frame is logged, never toasted, and drops no scope', () => {
-    const { toasts, logged } = failures()
-    hold('chat:a')
-    socket.deliver({
-      t: 'error',
-      problem: { code: 'invalid_argument', message: 'stream: unknown op' },
-    })
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect(toasts).not.toHaveBeenCalled()
-
-    socket.sent.length = 0
+  it('holds the host scopes from boot, across every reconnect', () => {
     reconnect()
-    expect(sentBesidesProjects()).toEqual([{ op: 'sub', scope: 'chat:a' }])
-  })
-
-  it('holds the projects scope from boot, across every reconnect', () => {
-    reconnect()
-    expect(socket.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(socket.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a socket closed for resync resubscribes every held scope on its next ready', () => {
-    hold('projects')
+    hold('spaces')
     socket.sent.length = 0
 
     reconnect()
 
-    expect(socket.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(socket.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a ready frame with a new epoch reaches every registered kind before any entity frame', () => {
@@ -287,17 +283,16 @@ describe('the one stream', () => {
   })
 
   it('a resubscribe snapshot removes an entity deleted while offline', () => {
-    hold('projects')
     socket.deliver(op('op1', 2))
     socket.deliver(op('op2', 2))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'operations' })
     expect(Object.keys(entityStore.getState().byKind.operation)).toEqual(
       expect.arrayContaining(['op1', 'op2']),
     )
 
     reconnect()
     socket.deliver(op('op1', 5))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'operations' })
 
     expect(entityStore.getState().byKind.operation.op1?.v).toBe(5)
     expect(entityStore.getState().byKind.operation.op2).toBeUndefined()
@@ -389,11 +384,11 @@ describe('one stream per host', () => {
     host1.sent.length = 0
   })
 
-  it('a scope held on host-1 is subscribed on crowbar://host-1/v0/stream, bare', () => {
+  it('a scope held on host-1 is subscribed on crowbar://host-1/v1/stream, bare', () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
+    hold('space:w1', 'host-1')
 
-    expect(host1.sent).toEqual([{ op: 'sub', scope: 'ws:w1' }])
+    expect(host1.sent).toEqual([{ op: 'sub', scope: 'space:w1' }])
     expect(sentBesidesProjects()).toEqual([])
   })
 
@@ -401,7 +396,10 @@ describe('one stream per host', () => {
     pairRemoteHost('host-1')
     expect(host1.subscribed).toBe(true)
     host1.deliver({ t: 'ready', epoch: 'h1' })
-    expect(host1.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(host1.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a frame from host-1 reaches the kind handler with host-1', () => {
@@ -430,8 +428,8 @@ describe('one stream per host', () => {
 
   it("host-1's ready resubscribes only host-1's holds", () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
-    hold('ws:w2')
+    hold('space:w1', 'host-1')
+    hold('space:w2')
     host1.sent.length = 0
     socket.sent.length = 0
 
@@ -439,8 +437,9 @@ describe('one stream per host', () => {
     host1.deliver({ t: 'ready', epoch: 'h1' })
 
     expect(host1.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+      { op: 'sub', scope: 'space:w1' },
     ])
     expect(socket.sent).toEqual([])
   })
@@ -474,7 +473,7 @@ describe('one stream per host', () => {
 
   it('no local socket opens when the install has no local daemon', () => {
     startStream()()
-    vi.spyOn(localDaemon, 'hasLocalDaemon').mockReturnValue(false)
+    vi.spyOn(hostPorts(), 'hasLocalDaemon').mockReturnValue(false)
     try {
       startStream()
       expect(socket.subscribed).toBe(false)
@@ -482,7 +481,7 @@ describe('one stream per host', () => {
       expect(host1.subscribed).toBe(true)
     } finally {
       startStream()()
-      vi.mocked(localDaemon.hasLocalDaemon).mockRestore()
+      vi.mocked(hostPorts().hasLocalDaemon).mockRestore()
       startStream()
     }
   })

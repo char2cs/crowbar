@@ -1,23 +1,17 @@
-mod backdrop;
-mod color_dot;
-mod dot_color;
+mod color;
 mod gradient;
-mod harmony;
-mod preset;
-mod rgb;
-mod space_theme;
+mod paint;
 #[cfg(test)]
 mod test_support;
-mod texture;
-mod tint;
+mod theme;
 
-pub use backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide, Strength};
-pub use color_dot::{ColorDot, DotKind, DotSet, Point};
-pub use dot_color::dot_color;
+pub use color::color_dot::{ColorDot, DotKind, DotSet, Point};
+pub use color::dot_color::dot_color;
+pub use color::harmony::Harmony;
+pub use color::rgb::{Rgb, Rgba, contrast_ratio, mix_linear, mix_oklab, readable_on_white, titles};
+pub use color::tint::Tint;
 pub use gradient::fill;
-pub use harmony::Harmony;
-pub use preset::{Preset, pages};
-pub use rgb::{Rgb, Rgba, contrast_ratio, mix_linear, mix_oklab, readable_on_white, titles};
-pub use space_theme::SpaceTheme;
-pub use texture::{Error, Texture, TextureKind, Tile, Turn};
-pub use tint::Tint;
+pub use paint::backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide, Strength};
+pub use paint::texture::{Error, Texture, TextureKind, Tile, Turn};
+pub use theme::preset::{Preset, pages};
+pub use theme::space_theme::SpaceTheme;

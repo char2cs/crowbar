@@ -1,11 +1,13 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, Div, ElementId, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, RenderOnce, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
+    div, px,
 };
 
 use crate::control::tabs::tab_item::TabItem;
 use crate::control::tabs::tabs_style::TabsStyle;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
 use crate::foundation::IndexHandler;
@@ -13,12 +15,12 @@ use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::Theme;
 use crate::foundation::ToggleState;
-use crate::foundation::focus::modality::kept_focus::kept_focus;
+use crate::foundation::design::tokens::space::spacing;
+use crate::foundation::design::tokens::text::text_size;
 use crate::foundation::focus_ring;
-use crate::foundation::motion::hover;
+use crate::foundation::interaction::focus::modality::kept_focus::kept_focus;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::spacing;
-use crate::foundation::tokens::text_size;
 
 const DISABLED_OPACITY: f32 = 0.64;
 const ICON_WITH_LABEL: f32 = 16.0;
@@ -81,6 +83,8 @@ impl Cell {
             .relative()
             .flex()
             .flex_1()
+            .min_w_0()
+            .overflow_hidden()
             .items_center()
             .justify_center()
             .gap(px(style.icon_gap()))
@@ -156,11 +160,20 @@ impl RenderOnce for Cell {
             })
             .when(disabled, |d| d.opacity(DISABLED_OPACITY))
             .children(self.icon(color))
-            .children(self.item.label)
+            .children(self.item.label.map(label))
             .when_some(handler, move |d, handler| {
                 d.on_click(move |_, window, cx| handler(index, window, cx))
             })
+            .click_target()
     }
+}
+
+fn label(text: SharedString) -> Div {
+    div()
+        .min_w_0()
+        .truncate()
+        .debug_selector(|| "tab-label".into())
+        .child(text)
 }
 
 opaque_debug!(Cell);
@@ -175,7 +188,7 @@ mod tests {
     use super::*;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     fn cell() -> super::Cell {
         let palette = Theme::default().palette(Surface::Window);

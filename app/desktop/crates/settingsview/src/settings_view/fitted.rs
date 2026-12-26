@@ -53,6 +53,7 @@ impl SettingsView {
             lift: self.lift.as_ref(),
             width: self.width,
             search: &self.search,
+            webviews: self.webviews.as_ref(),
         };
         body(&frame, (window, cx))
     }

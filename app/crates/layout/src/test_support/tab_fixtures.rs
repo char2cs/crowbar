@@ -1,11 +1,11 @@
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
+use crate::identity::tab_id::TabId;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::tab_id::TabId;
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::placement::Placement;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::placement::Placement;
 
 pub(crate) fn id(name: &str) -> PaneId {
     PaneId::new(name).unwrap()
@@ -43,7 +43,7 @@ pub(crate) fn order(tab: &Tab) -> Vec<String> {
 }
 
 pub(crate) fn tab_with(names: &[&str]) -> Tab {
-    let mut tab = Tab::new(TabId(1), "t", crate::space_id::SpaceId::default());
+    let mut tab = Tab::new(TabId(1), "t", crate::identity::space_id::SpaceId::default());
     for name in names {
         tab.open(pane(name), None).unwrap();
     }

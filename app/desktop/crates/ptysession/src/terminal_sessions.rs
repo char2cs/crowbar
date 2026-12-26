@@ -1,3 +1,10 @@
+mod connection;
+mod readiness;
+mod report;
+
+pub use connection::Connection;
+pub use readiness::{Readiness, Wait};
+pub use report::Report;
 mod staying_attached;
 mod terminal_session_event;
 
@@ -9,18 +16,15 @@ use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
-use crate::connection::Connection;
+use crate::daemon::rest::Binding;
+use crate::daemon::rest::Rest;
+use crate::daemon::rest::SessionPaths;
+use crate::daemon::stream::Attachment;
+use crate::daemon::stream::CONNECT_TIMEOUT;
+use crate::daemon::stream::End;
+use crate::daemon::stream::{Dial, tcp_dial};
 use crate::error::{Error, Result};
 use crate::journal_sink::emit;
-use crate::readiness::Readiness;
-use crate::report::Report;
-use crate::rest::Binding;
-use crate::rest::Rest;
-use crate::rest::SessionPaths;
-use crate::stream::Attachment;
-use crate::stream::CONNECT_TIMEOUT;
-use crate::stream::End;
-use crate::stream::{Dial, tcp_dial};
 use crate::terminal_sessions::terminal_session_event::TerminalSessionEvent;
 
 #[derive(Clone)]
@@ -220,8 +224,8 @@ mod tests {
             relay: Relay::Output,
             saved: None,
             rest_calls: &[
-                "POST /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "POST /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: Some("s1"),
         },
@@ -230,9 +234,9 @@ mod tests {
             relay: Relay::DropsOnce,
             saved: None,
             rest_calls: &[
-                "POST /v0/chats/c1/terminals",
-                "GET /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "POST /v1/threads/c1/terminals",
+                "GET /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: Some("s1"),
         },
@@ -241,8 +245,8 @@ mod tests {
             relay: Relay::Output,
             saved: Some("s1"),
             rest_calls: &[
-                "GET /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "GET /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: None,
         },
@@ -294,7 +298,7 @@ mod tests {
         drop((frames, messages));
         server.await.unwrap();
         let seen = daemon.seen.lock().unwrap().clone();
-        assert_eq!(seen.last().unwrap(), "DELETE /v0/chats/c1/terminals/s1");
+        assert_eq!(seen.last().unwrap(), "DELETE /v1/threads/c1/terminals/s1");
         all_reports(&reports).await
     }
 
@@ -314,7 +318,7 @@ mod tests {
         let sessions = sessions(&daemon, refusing_dial());
         sessions.end(base, "s1".into()).await.unwrap();
         let seen = daemon.seen.lock().unwrap().clone();
-        assert_eq!(seen, ["DELETE /v0/chats/c1/terminals/s1"]);
+        assert_eq!(seen, ["DELETE /v1/threads/c1/terminals/s1"]);
     }
 
     async fn failed_start(
@@ -343,7 +347,7 @@ mod tests {
         let seen = daemon.seen.lock().unwrap().clone();
         assert_eq!(
             seen,
-            ["GET /v0/chats/c1/terminals"],
+            ["GET /v1/threads/c1/terminals"],
             "no session made or killed"
         );
     }

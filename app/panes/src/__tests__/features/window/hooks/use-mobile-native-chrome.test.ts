@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { ChromeButton, NativeChrome, NativeChromeIntent } from '@/lib/native-chrome'
+import type { ChromeButton } from '@/features/window/native-chrome/chrome/chrome-button'
+import type { NativeChrome } from '@/features/window/native-chrome/chrome/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 const chrome = vi.hoisted(() => ({
   models: [] as Partial<NativeChrome>[],
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
-vi.mock('@/lib/native-chrome', () => ({
+vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeChrome: (model: Partial<NativeChrome>) => chrome.models.push(model),
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)
@@ -15,10 +17,10 @@ vi.mock('@/lib/native-chrome', () => ({
 }))
 
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { useSettingsStore } from '@/features/settings/store'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const describeButtons = (list: ChromeButton[] | undefined) =>
   list?.map((b) => `${b.side}:${b.id}:${b.enabled}`)
@@ -107,18 +109,18 @@ describe('useMobileNativeChrome', () => {
     expect(reveal()).toBe('ide')
   })
 
-  it('takes the reveal swipes as navigation', async () => {
+  it.each([
+    ['openChatList', {}, { chatListOpen: true }],
+    ['closeChatList', { chatListOpen: true }, { chatListOpen: false }],
+    ['openIde', {}, { screen: 'ide' }],
+    ['closeIde', { screen: 'ide' }, { screen: 'chat' }],
+  ] as const)('takes the %s swipe as navigation', async (type, initial, expected) => {
+    useMobileScreenStore.setState(initial)
     renderHook(() => useMobileNativeChrome(workspaces))
 
-    await send({ type: 'openChatList' })
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(true)
-    await send({ type: 'closeChatList' })
-    expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+    await send({ type })
 
-    await send({ type: 'openIde' })
-    expect(useMobileScreenStore.getState().screen).toBe('ide')
-    await send({ type: 'closeIde' })
-    expect(useMobileScreenStore.getState().screen).toBe('chat')
+    expect(useMobileScreenStore.getState()).toMatchObject(expected)
   })
 
   it('reveals the files drawer over the IDE, from the shell’s own store', () => {
@@ -207,10 +209,18 @@ describe('useMobileNativeChrome', () => {
     expect(settings?.pages.map((page) => page.id)).toEqual([
       'hosts',
       'providers',
+      'extensions',
       'terminal',
-      'git',
       'appearance',
     ])
+  })
+
+  it('names the page the sheet opens on, and none when Settings opens at its root', () => {
+    renderHook(() => useMobileNativeChrome(workspaces))
+    act(() => useUIState.getState().openSettingsDialog('extensions'))
+    expect(chrome.models.at(-1)?.settings?.page).toBe('extensions')
+    act(() => useUIState.getState().openSettingsDialog())
+    expect(chrome.models.at(-1)?.settings?.page).toBeUndefined()
   })
 
   it('applies the theme mode and theme the sheet picks', () => {

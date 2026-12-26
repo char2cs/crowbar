@@ -13,27 +13,34 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func NoPostOpen() migrate.PostOpenRunner {
-	return noPostOpen{}
+	return postOpenFunc(func(
+		context.Context,
+		apply.Routines,
+	) error {
+		return nil
+	})
 }
 
-type noPostOpen struct{}
-
-func (noPostOpen) RunPostOpen(
-	context.Context,
-	migrate.Impls,
+func (f postOpenFunc) RunPostOpen(
+	ctx context.Context,
+	impls apply.Routines,
 ) error {
-	return nil
+	return f(ctx, impls)
 }
 
 func Applied(
 	tb testing.TB,
 	h home.Home,
-) map[int][]migrate.Counts {
+) (
+	out map[int][]tally.Counts,
+) {
 	tb.Helper()
-	out := map[int][]migrate.Counts{}
+	out = map[int][]tally.Counts{}
 	for _, r := range records(tb, h) {
 		if r.Kind == "step.done" {
 			out[r.Step] = append(out[r.Step], r.Counts)
@@ -45,33 +52,29 @@ func Applied(
 func Notes(
 	tb testing.TB,
 	h home.Home,
-) map[int]map[string]migrate.Note {
+) (
+	out map[int]map[string]tally.Note,
+) {
 	tb.Helper()
-	out := map[int]map[string]migrate.Note{}
+	out = map[int]map[string]tally.Note{}
 	for _, r := range records(tb, h) {
 		if r.Kind != "note" {
 			continue
 		}
 		if out[r.Step] == nil {
-			out[r.Step] = map[string]migrate.Note{}
+			out[r.Step] = map[string]tally.Note{}
 		}
-		out[r.Step][r.Key] = migrate.Note{Detail: r.Detail, Counts: r.Counts}
+		out[r.Step][r.Key] = tally.Note{Detail: r.Detail, Counts: r.Counts}
 	}
 	return out
-}
-
-type record struct {
-	Kind   string         `json:"kind"`
-	Step   int            `json:"step"`
-	Key    string         `json:"key"`
-	Detail string         `json:"detail"`
-	Counts migrate.Counts `json:"counts"`
 }
 
 func records(
 	tb testing.TB,
 	h home.Home,
-) []record {
+) (
+	out []record,
+) {
 	tb.Helper()
 	raw, err := os.ReadFile(filepath.Join(h.MigrateDir(), "ledger.jsonl"))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -80,7 +83,6 @@ func records(
 	if err != nil {
 		tb.Fatalf("migratetest: read ledger: %v", err)
 	}
-	var out []record
 	lines := bufio.NewScanner(bytes.NewReader(raw))
 	for lines.Scan() {
 		var r record

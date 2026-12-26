@@ -1,0 +1,8 @@
+description: lists the workspaces and chats in reach through the context MCP tool, then stops
+steps:
+  - do: mcp
+    tool: list_workspaces
+    args: {}
+    show: false
+  - do: text
+    text: context read

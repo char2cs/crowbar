@@ -1,0 +1,7 @@
+package crowbar:extension@1.0.0;
+
+interface constraints {
+  use types.{target, constraint, error};
+  set:   func(target: target, rules: list<constraint>) -> result<_, error>;
+  clear: func(target: target) -> result<_, error>;
+}

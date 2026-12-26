@@ -1,4 +1,4 @@
-use crate::hosts::Endpoint;
+use crate::host::hosts::Endpoint;
 use crate::transport::remote::secrets::Credential;
 use crate::transport::remote::tls::Pin;
 

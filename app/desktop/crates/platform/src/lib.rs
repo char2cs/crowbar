@@ -1,19 +1,15 @@
-mod card;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-mod desktop;
 mod error;
-mod launch;
-mod link_target;
+mod intent;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-mod motion_preference;
 mod platform;
-mod scroll;
 
-pub use card::Card;
 pub use error::Error;
+pub use intent::card::Card;
+pub use intent::motion_preference::MotionPreference;
+pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
 #[cfg(target_os = "linux")]
 pub use linux::{
     FloatPlacer, FocusChange, InputFocus, KeyMap, PageCut, PageParent, PageShape, ProcessExit,
@@ -21,13 +17,11 @@ pub use linux::{
 };
 #[cfg(target_os = "macos")]
 pub use macos::{
-    AppkitParent, ClipShape, ContextMenu, DropPoints, FloatPlacer, Frost, HistoryRefusal, MenuRow,
-    OnPress, PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick,
-    draw_continuous_corners, follow_motion, frost_window, on_main_thread, on_next_turn,
-    picture_in_picture,
+    AppkitParent, ClipShape, CloseWatch, ContextMenu, DropPoints, FloatPlacer, Frost,
+    HistoryRefusal, MenuRow, OnPress, OpenPanel, PageClip, PagePixels, PictureTaken, ProcessExit,
+    ScrollMonitor, alignment_tick, draw_continuous_corners, follow_motion, frost_window,
+    on_main_thread, on_next_turn, open_panel, picture_in_picture,
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
-pub use macos::{DragProbe, file_drag_target, web_page};
-pub use motion_preference::MotionPreference;
+pub use macos::{DragProbe, SwallowingHolder, dismiss_panel, file_drag_target, web_page};
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};
-pub use scroll::{ScrollPhase, ScrollSample, ScrollVerdict};

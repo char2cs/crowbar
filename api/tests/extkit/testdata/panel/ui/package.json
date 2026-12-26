@@ -1,0 +1,9 @@
+{
+  "name": "crowbar-panel-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@crowbar/pane-sdk": "file:.deps/crowbar-pane-sdk-1.0.0.tgz"
+  }
+}

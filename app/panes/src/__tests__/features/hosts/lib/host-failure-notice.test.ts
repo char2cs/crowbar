@@ -1,39 +1,38 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock('@/features/window/stores/toast-store', () => ({ toast: { error: toastError } }))
+vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: toastError } }))
 
 import { actionErrorMessage, toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { report } from '@/lib/errors/report'
-import { toastManager } from '@/lib/toast-manager'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { toastManager } from '@/lib/interaction/toast-manager'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
-import { HostNotConfiguredError, proxyMarkerError } from '@/lib/api/errors'
-import { ApiError } from '@/lib/errors/api-error'
-import { HostNotResolvedError } from '@/lib/host-path'
-import { hostIdForProject, hostIdForWorkspace } from '@/lib/host-resolve'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+} from '@/features/hosts/host-runtime-registry'
+import { proxyMarkerError } from '@/lib/api/errors'
+import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
+import { hostIdForProject, hostIdForWorkspace } from '@/lib/host/host-resolve'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
-import { markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
-import { attachFeed } from '@/features/agent/stores/chat-feed'
+} from '@/__tests__/__fixtures__/entities/remote-host'
+import { markProjectsSynced } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { wsManager } from '@/core/stream/ws-manager'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const unreachable = (hostId = 'h1') => proxyMarkerError('host-unreachable', hostId)!
 const changed = (hostId = 'h1') => proxyMarkerError('host-identity-changed', hostId)!
-const refused = (hostId = 'h1') =>
-  new ApiError('client is not paired', 401, undefined, undefined, hostId)
+const refused = (hostId = 'h1') => new ApiError('client is not paired', 401, undefined, { hostId })
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 const toasted = () => toastError.mock.calls.map((call) => call.join(' | ')).join('\n')
 
@@ -83,9 +82,12 @@ describe('an action that failed because of its remote host', () => {
   })
 
   it('says an answer that carries only a status is the host’s error, never a bare number', () => {
-    expect(toastHostFailure(new ApiError('502 ', 502, undefined, undefined, 'h1'))).toBe(true)
+    expect(toastHostFailure(new ApiError('502 ', 502, undefined, { hostId: 'h1' }))).toBe(true)
     expect(
-      actionErrorMessage(new ApiError('504 Gateway Timeout', 504, undefined, undefined, 'h1'), 'x'),
+      actionErrorMessage(
+        new ApiError('504 Gateway Timeout', 504, undefined, { hostId: 'h1' }),
+        'x',
+      ),
     ).toBe('Studio Mac returned an error (504)')
 
     expect(toastError.mock.calls[0]?.[0]).toBe('Studio Mac returned an error (502)')
@@ -123,7 +125,7 @@ describe('an action whose host could not be told yet', () => {
     throw new Error('expected the host not to resolve')
   }
   const unresolved = (projectId = 'p-remote') => thrown(() => hostIdForProject(projectId))
-  afterEach(() => useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState()))
+  afterEach(() => resetKnownThreads())
 
   it('says the projects are still loading while the list has not been read', () => {
     toastHostFailure(unresolved())
@@ -145,7 +147,7 @@ describe('an action whose host could not be told yet', () => {
   it('places a workspace through the project its scope names', () => {
     loadProjects(projectOn('p-gone', 'h2'))
     markProjectsSynced('h1')
-    recordWorkspaceScope({ projectId: 'p-gone', repoId: 'r1', wsId: 'ws-1' })
+    knowThread({ projectId: 'p-gone', repoId: 'r1', wsId: 'ws-1' })
     const err = thrown(() => hostIdForWorkspace('ws-1'))
 
     toastHostFailure(err)
@@ -162,11 +164,11 @@ describe('an action whose host could not be told yet', () => {
 
 describe('a failure that is not its host’s', () => {
   it.each([
-    ['a local daemon’s 401', new ApiError('nope', 401, undefined, undefined, 'local')],
-    ['a local bare status', new ApiError('502 ', 502, undefined, undefined, 'local')],
+    ['a local daemon’s 401', new ApiError('nope', 401, undefined, { hostId: 'local' })],
+    ['a local bare status', new ApiError('502 ', 502, undefined, { hostId: 'local' })],
     [
       'a remote daemon’s own error',
-      new ApiError('branch is taken', 409, undefined, undefined, 'h1'),
+      new ApiError('branch is taken', 409, undefined, { hostId: 'h1' }),
     ],
     ['a plain error', new Error('boom')],
     ['something that is not an error', 'kaboom'],
@@ -231,7 +233,7 @@ describe('a chat on a host whose stream will not open', () => {
     getOrCreateHostRuntime('h1').getState().setStatus(status)
     streamDaemonFor('h1').answer = () => []
     vi.spyOn(wsManager, 'opened').mockRejectedValue(
-      new Error('h1~/v0/stream: closed before it opened', { cause }),
+      new Error('h1~/v1/stream: closed before it opened', { cause }),
     )
     detach = attachFeed('h1', 'chat-1')
     await vi.waitFor(() => expect(feed()?.status).toBe('error'))

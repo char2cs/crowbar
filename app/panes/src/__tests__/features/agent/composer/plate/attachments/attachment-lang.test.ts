@@ -1,45 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { parseAttachmentLang } from '@/features/agent/composer/plate/attachments/attachment-lang'
+import {
+  extensionAttachmentRef,
+  parseAttachmentLang,
+} from '@/features/agent/composer/plate/attachments/attachment-lang'
 
 describe('parseAttachmentLang', () => {
-  it('parses a valid text-attachment tag', () => {
-    expect(parseAttachmentLang('text-attachment:AbC123xy')).toEqual({
+  it.each([
+    {
+      name: 'a valid text-attachment tag',
+      lang: 'text-attachment:AbC123xy',
       kind: 'text-attachment',
       id: 'AbC123xy',
-    })
+    },
+    {
+      name: 'an extension attachment tag',
+      lang: 'attachment:draw.sketch:b-1',
+      kind: 'attachment',
+      id: 'draw.sketch:b-1',
+    },
+  ])('parses $name', ({ lang, kind, id }) => {
+    expect(parseAttachmentLang(lang)).toEqual({ kind, id })
   })
 
-  it('parses a valid excalidraw tag', () => {
-    expect(parseAttachmentLang('excalidraw:AbC123xy')).toEqual({
-      kind: 'excalidraw',
-      id: 'AbC123xy',
-    })
+  it.each([
+    { name: 'a bare text-attachment tag with no id', lang: 'text-attachment' },
+    { name: 'an id shorter than 6 characters', lang: 'text-attachment:abc' },
+    { name: 'an id with characters outside [A-Za-z0-9_-]', lang: 'text-attachment:abc def!' },
+    { name: 'an extension attachment without a blob key', lang: 'attachment:draw.sketch' },
+    { name: 'an extension attachment with a third part', lang: 'attachment:a:b:c' },
+    { name: 'an unknown kind with a valid id', lang: 'sketch:AbC123xy' },
+    { name: 'an unrelated language tag', lang: 'python' },
+    { name: 'a wrong kind python with a valid id', lang: 'python:AbC123xy' },
+    { name: 'null', lang: null },
+    { name: 'undefined', lang: undefined },
+  ])('rejects $name', ({ lang }) => {
+    expect(parseAttachmentLang(lang)).toBeNull()
   })
+})
 
-  it('rejects a bare tag with no id — ordinary discussion of the feature must not be hijacked', () => {
-    expect(parseAttachmentLang('text-attachment')).toBeNull()
-    expect(parseAttachmentLang('excalidraw')).toBeNull()
-  })
-
-  it('rejects an id shorter than 6 characters', () => {
-    expect(parseAttachmentLang('text-attachment:abc')).toBeNull()
-  })
-
-  it('rejects an id with characters outside [A-Za-z0-9_-]', () => {
-    expect(parseAttachmentLang('text-attachment:abc def!')).toBeNull()
-  })
-
-  it('rejects an unrelated language tag', () => {
-    expect(parseAttachmentLang('python')).toBeNull()
-  })
-
-  it('rejects a wrong kind with a valid id', () => {
-    expect(parseAttachmentLang('python:AbC123xy')).toBeNull()
-    expect(parseAttachmentLang('markdown:AbC123xy')).toBeNull()
-  })
-
-  it('rejects null/undefined', () => {
-    expect(parseAttachmentLang(null)).toBeNull()
-    expect(parseAttachmentLang(undefined)).toBeNull()
+describe('extensionAttachmentRef', () => {
+  it.each([
+    { lang: 'attachment:draw.sketch:b-1', expected: { typeId: 'draw.sketch', blobKey: 'b-1' } },
+    { lang: 'text-attachment:AbC123xy', expected: null },
+    { lang: null, expected: null },
+  ])('reads $lang', ({ lang, expected }) => {
+    expect(extensionAttachmentRef(lang)).toEqual(expected)
   })
 })

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Workflow</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      const entry = location.hash.slice(1) || "board";
+      document.getElementById("app").textContent = entry;
+    </script>
+  </body>
+</html>

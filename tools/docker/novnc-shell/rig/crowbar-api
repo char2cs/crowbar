@@ -1,9 +1,4 @@
 #!/bin/bash
-# The daemon binary both apps run (Tauri's sidecar /usr/bin/crowbar-api links here; the Rust shell
-# gets it via CROWBAR_API_BIN). `paths` and `serve` hand each app ($RIG_APP) its own proxy socket in
-# front of the rig's one shared daemon; every other subcommand runs the real daemon binary.
-# In `rig daemon mode own` every subcommand is the real daemon's (in the app's own CROWBAR_HOME),
-# and `rig daemon crashloop on <app>` SIGKILLs each daemon the app starts after about 2 s.
 set -euo pipefail
 real=/opt/crowbar/crowbar-api.real
 app=${RIG_APP:-other}

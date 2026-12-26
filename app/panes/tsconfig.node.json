@@ -8,5 +8,10 @@
     "strict": true,
     "composite": true
   },
-  "include": ["vite.config.ts", "vite.pane.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "scripts/git-revision.ts",
+    "scripts/git-revision.test.ts",
+    "vite.pane.config.ts"
+  ]
 }

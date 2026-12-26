@@ -1,41 +1,41 @@
+use slotview::SpaceAction;
 use std::cell::RefCell;
 
 use crate::error::Error;
-use crate::shell::{
-    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
-    Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase,
-    FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget,
-    Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree,
-    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace,
-    WorkspaceStatus, Worktree,
+use crate::session::{
+    Activity, AvatarTint, Command, FileRow, Focus, FolderIcon, HostId, HostState, IconSource,
+    IconTarget, Mark, Nesting, PanelContext, PanelEntry, ProjectId, Row, RowId, RowKind, ScopeSync,
+    Sink, Titling,
 };
-use crate::test_support::demo_changes;
 
+pub(super) const MAIN: &str = "main";
 const RICH_COUNTS: (usize, usize) = (3, 2);
-const MAIN: &str = "main";
-const SYNC_LOOP_ADDED: u32 = 42;
-const SYNC_LOOP_DELETED: u32 = 7;
-const SPIKE_ADDED: u32 = 3;
-const SPIKE_DELETED: u32 = 1;
+const GIT_SPACE_ACTIONS: &str = r#"[
+    {"id":"git.add-repo","placement":"menu","on":"always","label":"Import a Repo…",
+     "order":"before:new-folder",
+     "input":{"directory":{"title":"Add repository","submit":"Add repository"}}}
+]"#;
 
 #[derive(Debug)]
 pub struct DemoShell {
-    rows: RefCell<Vec<Row>>,
-    active: RefCell<ProjectId>,
-    spaces: usize,
-    hosts: usize,
-    shown: HostId,
-    remote: HostState,
-    sync: ScopeSync,
-    focus: Focus,
-    refused: Vec<Command>,
-    removable: Vec<String>,
-    merge: Option<MergeBox>,
-    git_error: Option<String>,
-    busy_icons: Vec<IconTarget>,
-    adding: Vec<String>,
-    files: Option<Vec<FileRow>>,
-    changed: Option<Vec<ChangedFile>>,
+    pub(super) rows: RefCell<Vec<Row>>,
+    pub(super) active: RefCell<ProjectId>,
+    pub(super) spaces: usize,
+    pub(super) hosts: usize,
+    pub(super) shown: HostId,
+    pub(super) remote: HostState,
+    pub(super) sync: ScopeSync,
+    pub(super) focus: Focus,
+    pub(super) refused: Vec<Command>,
+    pub(super) removable: Vec<String>,
+    pub(super) busy_icons: Vec<IconTarget>,
+    pub(super) adding: Vec<String>,
+    pub(super) space_actions: Vec<SpaceAction>,
+    pub(super) folder_icon: Option<FolderIcon>,
+    pub(super) files: Option<Vec<FileRow>>,
+    pub(super) panels: Vec<PanelEntry>,
+    pub(super) panel_context: PanelContext,
+    pub(super) review_waits: bool,
 }
 
 impl DemoShell {
@@ -45,6 +45,13 @@ impl DemoShell {
 
     pub fn rich() -> Self {
         Self::with_rows(rich_rows(), RICH_COUNTS)
+    }
+
+    pub fn awaiting_review() -> Self {
+        Self {
+            review_waits: true,
+            ..Self::reference()
+        }
     }
 
     pub fn alone() -> Self {
@@ -106,16 +113,36 @@ impl DemoShell {
             shown: HostId::from("local"),
             remote: HostState::Down,
             sync: ScopeSync::Ready,
-            focus: Focus::Repository,
+            focus: Focus::Workspace,
             refused: Vec::new(),
             removable: Vec::new(),
-            merge: None,
-            git_error: None,
             busy_icons: Vec::new(),
             adding: Vec::new(),
+            space_actions: Vec::new(),
+            folder_icon: None,
             files: None,
-            changed: None,
+            panels: Vec::new(),
+            panel_context: PanelContext::default(),
+            review_waits: false,
         }
+    }
+
+    #[must_use]
+    pub fn with_panels(
+        mut self,
+        panels: Vec<PanelEntry>,
+    ) -> Self {
+        self.panels = panels;
+        self
+    }
+
+    #[must_use]
+    pub fn with_panel_context(
+        mut self,
+        context: PanelContext,
+    ) -> Self {
+        self.panel_context = context;
+        self
     }
 
     #[must_use]
@@ -155,24 +182,6 @@ impl DemoShell {
     }
 
     #[must_use]
-    pub fn with_merge_box(
-        mut self,
-        merge: MergeBox,
-    ) -> Self {
-        self.merge = Some(merge);
-        self
-    }
-
-    #[must_use]
-    pub fn with_git_error(
-        mut self,
-        reason: &str,
-    ) -> Self {
-        self.git_error = Some(reason.to_owned());
-        self
-    }
-
-    #[must_use]
     pub fn with_busy_icon(
         mut self,
         target: IconTarget,
@@ -191,11 +200,38 @@ impl DemoShell {
     }
 
     #[must_use]
-    pub fn with_changed_files(
+    pub fn with_git_space_actions(mut self) -> Self {
+        self.space_actions = SpaceAction::read_all(GIT_SPACE_ACTIONS)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|item| item.of_extension("git", "Git"))
+            .collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_space_actions(
         mut self,
-        count: usize,
+        actions: Vec<SpaceAction>,
     ) -> Self {
-        self.changed = Some(demo_changes::files(count));
+        self.space_actions = actions;
+        self
+    }
+
+    #[must_use]
+    pub fn with_git_owned_folder(mut self) -> Self {
+        if let Some(repo) = self.rows.get_mut().first_mut() {
+            repo.owner = Some("git".to_owned());
+        }
+        self.folder_icon = Some(FolderIcon {
+            extension: "git".to_owned(),
+            action: "git.change-icon".to_owned(),
+            sources: vec![IconSource {
+                id: "forge".to_owned(),
+                label: "GitHub".to_owned(),
+                icon: "star".to_owned(),
+            }],
+        });
         self
     }
 
@@ -242,7 +278,7 @@ impl Sink for DemoShell {
         match command {
             Command::SelectProject(project) => *self.active.borrow_mut() = project,
             Command::Rename { row, name } => return self.rename(&row, &name),
-            Command::CommitRemoval(row) | Command::RemoveDiscardingWork(row) => {
+            Command::CommitRemoval(row) => {
                 self.rows.borrow_mut().retain(|other| other.id != row);
             },
             _ => {},
@@ -250,53 +286,24 @@ impl Sink for DemoShell {
         Ok(())
     }
 }
-fn branch(
-    id: &str,
-    depth: u8,
-    label: &str,
-    workspace: Workspace,
-) -> Row {
-    let mut row = Row::new(id, RowKind::Branch, depth, label);
-    row.workspace = Some(workspace);
-    row
-}
-
-fn landed(
-    status: WorkspaceStatus,
-    branch: &str,
-    added: u32,
-    deleted: u32,
-) -> Workspace {
-    Workspace {
-        status,
-        branch: branch.to_owned(),
-        added,
-        deleted,
-        held_by_path: None,
-    }
-}
-
-fn repo_header(
+fn demo_folder(
     id: &str,
     label: &str,
     letter: char,
     tint: AvatarTint,
 ) -> Row {
-    let mut row = Row::new(id, RowKind::RepoHeader, 0, label);
+    let mut row = Row::new(id, RowKind::Folder, 0, label);
     row.mark = Some(Mark::Letter { letter, tint });
     row.nesting = Nesting::Parent;
     row
 }
 
 fn reference_rows() -> Vec<Row> {
-    let mut main = branch(MAIN, 1, MAIN, landed(WorkspaceStatus::Locked, MAIN, 0, 0));
-    main.lock = Lock::Locked;
-    let mut chat = Row::new("chat", RowKind::Branch, 1, "Untitled chat");
+    let main = Row::new(MAIN, RowKind::Chat, 1, MAIN);
+    let mut chat = Row::new("chat", RowKind::Chat, 1, "Untitled chat");
     chat.titling = Titling::Provisional;
-    chat.worktree = Worktree::Owned;
-    chat.workspace = Some(landed(WorkspaceStatus::New, "inv-rb", 1, 0));
     vec![
-        repo_header("demo", "demo", 'D', AvatarTint::Slate),
+        demo_folder("demo", "demo", 'D', AvatarTint::Slate),
         main,
         chat,
     ]
@@ -306,250 +313,9 @@ fn rich_rows() -> Vec<Row> {
     let mut rows = reference_rows();
     let mut working = Row::new("working", RowKind::Chat, 1, "Refactor the sync loop");
     working.activity = Activity::Working;
-    working.workspace = Some(landed(
-        WorkspaceStatus::PrOpen,
-        "sync-loop",
-        SYNC_LOOP_ADDED,
-        SYNC_LOOP_DELETED,
-    ));
     let mut folder = Row::new("folder", RowKind::Folder, 1, "Experiments");
     folder.nesting = Nesting::Parent;
-    let child = branch(
-        "child",
-        2,
-        "spike",
-        landed(
-            WorkspaceStatus::PrMerged,
-            "spike",
-            SPIKE_ADDED,
-            SPIKE_DELETED,
-        ),
-    );
+    let child = Row::new("child", RowKind::Chat, 2, "spike");
     rows.extend([working, folder, child]);
     rows
-}
-
-impl HostSpaces for DemoShell {
-    fn sync_on(
-        &self,
-        _: &HostId,
-    ) -> ScopeSync {
-        self.sync
-    }
-
-    fn projects_on(
-        &self,
-        host: &HostId,
-    ) -> Vec<Project> {
-        if host != &self.shown {
-            return Vec::new();
-        }
-        self.projects()
-    }
-}
-
-impl SpaceList for DemoShell {
-    fn projects(&self) -> Vec<Project> {
-        let names = [
-            ("inv", Mark::Fallback),
-            ("website", Mark::Fallback),
-            (
-                "api",
-                Mark::Letter {
-                    letter: 'A',
-                    tint: AvatarTint::Emerald,
-                },
-            ),
-        ];
-        names
-            .into_iter()
-            .take(self.spaces)
-            .map(|(name, mark)| Project {
-                id: ProjectId::from(name),
-                name: name.to_owned(),
-                mark,
-                host: self.shown.clone(),
-            })
-            .collect()
-    }
-}
-
-impl HostChoice for DemoShell {
-    fn hosts(&self) -> Vec<Host> {
-        let local = Host {
-            id: HostId::from("local"),
-            name: "This computer".into(),
-            kind: HostKind::Local,
-            state: HostState::Up,
-            endpoint: None,
-        };
-        if self.hosts < 2 {
-            return vec![local];
-        }
-        let remote = Host {
-            id: HostId::from("devbox"),
-            name: "devbox".into(),
-            kind: HostKind::Remote,
-            state: self.remote,
-            endpoint: Some("devbox.internal:7421".into()),
-        };
-        vec![local, remote]
-    }
-
-    fn shown_host(&self) -> Option<HostId> {
-        Some(self.shown.clone())
-    }
-}
-
-impl ActiveSpace for DemoShell {
-    fn active_project(&self) -> Option<ProjectId> {
-        Some(self.active.borrow().clone())
-    }
-
-    fn tree(
-        &self,
-        project: &ProjectId,
-    ) -> ProjectTree {
-        let mut tree = ProjectTree::default();
-        if project == &*self.active.borrow() {
-            tree.rows.clone_from(&self.rows.borrow());
-        }
-        tree
-    }
-}
-
-impl CurrentChat for DemoShell {}
-
-impl PaneFocus for DemoShell {
-    fn focus(&self) -> Focus {
-        self.focus
-    }
-
-    fn can_start_terminal_thread(&self) -> bool {
-        true
-    }
-}
-
-impl RowActions for DemoShell {
-    fn move_targets(
-        &self,
-        _row: &RowId,
-    ) -> Vec<MoveTarget> {
-        Vec::new()
-    }
-
-    fn serves(
-        &self,
-        command: &Command,
-    ) -> bool {
-        !self.refused.contains(command)
-    }
-
-    fn can_remove_folder(
-        &self,
-        path: &str,
-    ) -> bool {
-        self.removable.iter().any(|folder| folder == path)
-    }
-}
-
-impl FilesSource for DemoShell {
-    fn files(&self) -> Vec<FileRow> {
-        if let Some(files) = &self.files {
-            return files.clone();
-        }
-        let file = |path: &str, name: &str, depth, kind, status| FileRow {
-            path: path.to_owned(),
-            name: name.to_owned(),
-            depth,
-            kind,
-            status,
-        };
-        vec![
-            file(
-                "src",
-                "src",
-                0,
-                FileKind::Directory(Expansion::Expanded),
-                GitStatus::Clean,
-            ),
-            file(
-                "src/main.rs",
-                "main.rs",
-                1,
-                FileKind::File,
-                GitStatus::Modified,
-            ),
-            file("src/lib.rs", "lib.rs", 1, FileKind::File, GitStatus::Added),
-            file(
-                "README.md",
-                "README.md",
-                0,
-                FileKind::File,
-                GitStatus::Clean,
-            ),
-        ]
-    }
-}
-
-impl FileTreeViewSource for DemoShell {}
-
-fn added_lib() -> Vec<ChangedFile> {
-    let file = ChangedFile {
-        path: "src/lib.rs".into(),
-        status: GitStatus::Added,
-        added: 1,
-        deleted: 0,
-        ..ChangedFile::default()
-    };
-    vec![file]
-}
-
-impl ChangesSource for DemoShell {
-    fn merge_box(&self) -> Option<MergeBox> {
-        self.merge.clone()
-    }
-
-    fn changes(&self) -> Changes {
-        let files = self.changed.clone().unwrap_or_else(added_lib);
-        Changes {
-            branch: "inv-rb".into(),
-            parent: Some(MAIN.into()),
-            files,
-            error: self.git_error.clone(),
-            ..Changes::default()
-        }
-    }
-}
-
-impl FileAccess for DemoShell {}
-
-impl FolderSource for DemoShell {
-    fn folder_phase(&self) -> FolderPhase {
-        FolderPhase::Listed
-    }
-
-    fn files_chat(&self) -> Option<String> {
-        None
-    }
-
-    fn workspace_root(&self) -> Option<String> {
-        Some("/work/demo".to_owned())
-    }
-}
-
-impl Requests for DemoShell {
-    fn icon_busy(
-        &self,
-        target: &IconTarget,
-    ) -> bool {
-        self.busy_icons.contains(target)
-    }
-
-    fn adding(
-        &self,
-        folder: &str,
-    ) -> bool {
-        self.adding.iter().any(|adding| adding == folder)
-    }
 }

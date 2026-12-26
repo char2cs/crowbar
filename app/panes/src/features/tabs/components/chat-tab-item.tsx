@@ -1,7 +1,7 @@
-import { Tab } from '@/components/ui/tabs'
-import { useChatTitle } from '@/features/agent/hooks/use-chat-title'
-import { AgentChatGlyph } from '@/features/agent/shared/agent-chat-glyph'
-import { useChatField, useChatWorking } from '@/features/agent/hooks/use-chat-entity'
+import { Tab } from '@/components/tabs'
+import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
+import { AgentChatGlyph } from '@/features/agent/agent-chat-glyph'
+import { useChatField, useChatWorking } from '@/features/agent/hooks/chat/use-chat-entity'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 interface ChatTabItemProps {
@@ -28,7 +28,7 @@ export function ChatTabItem({ chatId, isActive, onSelect }: ChatTabItemProps) {
       onClick={onSelect}
       isActive={isActive}
       variant="ghost"
-      className="h-8 shrink-0 gap-1.5 px-2.5 text-[13px]"
+      className="h-8 shrink-0 gap-1.5 px-2.5 text-[length:calc(13px*var(--app-ui-scale))]"
     >
       <AgentChatGlyph providerIcon={providerIcon} working={working} className="size-3.5" />
       <span

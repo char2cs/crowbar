@@ -7,6 +7,12 @@ pub enum Error {
     Daemon(#[from] daemonapi::Error),
     #[error("shell data: stream: {0}")]
     Stream(String),
+    #[error(
+        "This file's thread was deleted, so there is nowhere to save it. Your text is still open: copy it, or discard it."
+    )]
+    ThreadGone,
+    #[error("This file's thread is not loaded yet. Try again in a moment.")]
+    ThreadNotLoaded,
     #[error("shell data: {path}: {source}")]
     File {
         path: PathBuf,
@@ -41,7 +47,7 @@ mod tests {
     #[test]
     fn a_refusal_reads_as_the_daemons_words_and_anything_else_as_its_own_text() {
         let refused = Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: None,
             message: "name taken".into(),

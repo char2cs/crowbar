@@ -1,5 +1,6 @@
 use std::ops::Range;
 use std::rc::Rc;
+use ui::text_size;
 
 use gpui::{
     AnyElement, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
@@ -7,10 +8,10 @@ use gpui::{
     uniform_list,
 };
 use sidebar::{Activity, HitKind, SearchHit};
-use ui::{Icon, IconName, Palette, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
-use crate::column::mark_view::{SPACE_TILE, mark_view};
-use crate::column::overview::host_note::note;
+use crate::column::mark::{SPACE_TILE, mark_view};
+use crate::column::overview::host::note;
 use crate::panels::{row_shell, row_wash, spinner_of, washed_on_hover};
 use crate::sidebar::{ICON_SMALL, Sidebar};
 
@@ -20,11 +21,11 @@ const SUB_LINE: f32 = 13.0;
 const KIND_BOX: f32 = 14.0;
 const NO_MATCHES: &str = "No matches.";
 
-fn kind_icon(kind: HitKind) -> Option<IconName> {
-    match kind {
-        HitKind::Repository => Some(IconName::Folder),
-        HitKind::Locked => Some(IconName::GitBranch),
-        HitKind::Thread | HitKind::Branch => None,
+fn kind_icon(hit: &SearchHit) -> Option<IconName> {
+    match hit.kind {
+        HitKind::Root => Some(IconName::Folder),
+        HitKind::Folder => hit.lead_icon.as_deref().and_then(IconName::named),
+        HitKind::Thread => None,
     }
 }
 
@@ -65,7 +66,7 @@ fn two_lines(
 ) -> Div {
     let name = div()
         .truncate()
-        .text_size(px(NAME_SIZE))
+        .text_size(text_size::of(NAME_SIZE))
         .font_weight(FontWeight::MEDIUM)
         .child(name);
     let sub = (!sub.is_empty()).then(|| sub_line(sub, (mono, ink)));
@@ -79,8 +80,8 @@ fn sub_line(
     div()
         .truncate()
         .font_family(mono)
-        .text_size(px(SUB_SIZE))
-        .line_height(px(SUB_LINE))
+        .text_size(text_size::of(SUB_SIZE))
+        .line_height(text_size::of(SUB_LINE))
         .font_weight(FontWeight::NORMAL)
         .text_color(ink)
         .child(text)
@@ -147,7 +148,7 @@ impl Sidebar {
     ) -> AnyElement {
         let (at, hit) = listed;
         let palette = &theme.palette(Surface::Chrome);
-        let icon = kind_icon(hit.kind);
+        let icon = kind_icon(hit);
         let mark = icon.map(|_| mark_box(hit, palette));
         let title = (hit.title.clone(), hit.detail.clone());
         let selector = format!("space-hit-{}", hit.row.as_str());
@@ -167,6 +168,7 @@ impl Sidebar {
             ))
             .children(spinner)
             .children(icon.map(|icon| kind_box(icon, palette)))
+            .click_target()
             .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
         div()
             .flex()
@@ -180,7 +182,11 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use gpui::{ScrollDelta, ScrollEvent};
-    use sidebar::{HitKind, HostId, SearchSource as _, SearchSpace};
+    use sidebar::{
+        Activity, HitKind, HitTarget, HostId, Mark, Row, RowKind, SearchHit, SearchSource as _,
+        SearchSpace,
+    };
+    use slotview::{Badge, Tone};
     use ui::IconName;
 
     const MANY: usize = 500;
@@ -205,27 +211,61 @@ mod tests {
             .expect("devbox");
         space.project.id = ProjectId::from("far");
         space.project.host = devbox;
-        space.rows.retain(|row| row.id == RowId::from("chat"));
-        space.rows[0].id = RowId::from("far-thread");
-        space.rows[0].label = "faraway".into();
+        space.rows = vec![Row::new("far-thread", RowKind::Chat, 0, "faraway")];
+        space
+    }
+
+    fn drawn_by_git() -> SearchSpace {
+        let mut space = DemoShell::rich().search_spaces().remove(0);
+        let mut root = Row::new("demo", RowKind::Folder, 0, "demo");
+        root.owner = Some("git".into());
+        root.mark = Some(Mark::Fallback);
+        let mut locked = Row::new("main", RowKind::Folder, 1, "main");
+        locked.owner = Some("git".into());
+        locked.badges = vec![Badge {
+            icon: Some("lock".into()),
+            text: None,
+            tone: Tone::Warning,
+            tooltip: None,
+            lead: true,
+            compact: false,
+        }];
+        space.rows = vec![root, locked];
         space
     }
 
     #[test]
-    fn only_repositories_and_locked_branches_have_an_icon() {
+    fn only_roots_and_lead_badged_folders_have_an_icon() {
+        let hits = DemoShell::rich().search_spaces().remove(0);
+        let hit = |kind, lead_icon: Option<&str>| SearchHit {
+            kind,
+            host: HostId::from("local"),
+            project: hits.project.id.clone(),
+            row: RowId::from("row"),
+            title: "row".into(),
+            detail: String::new(),
+            mark: Mark::Fallback,
+            target: HitTarget::Opens,
+            activity: Activity::Idle,
+            lead_icon: lead_icon.map(str::to_owned),
+        };
         let cases = [
-            (HitKind::Repository, Some(IconName::Folder)),
-            (HitKind::Locked, Some(IconName::GitBranch)),
-            (HitKind::Thread, None),
-            (HitKind::Branch, None),
+            (hit(HitKind::Root, None), Some(IconName::Folder)),
+            (
+                hit(HitKind::Folder, Some("lock-fill")),
+                Some(IconName::LockFill),
+            ),
+            (hit(HitKind::Folder, Some("no-such-icon")), None),
+            (hit(HitKind::Folder, None), None),
+            (hit(HitKind::Thread, Some("lock")), None),
         ];
-        for (kind, icon) in cases {
-            assert_eq!(kind_icon(kind), icon, "{kind:?}");
+        for (hit, icon) in cases {
+            assert_eq!(kind_icon(&hit), icon, "{:?}", hit.kind);
         }
     }
 
     #[gpui::test]
-    fn a_thread_hit_has_no_mark_and_a_repository_keeps_its_own(cx: &mut TestAppContext) {
+    fn a_thread_hit_has_no_mark_and_a_root_keeps_its_own(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
         recorder.also_search(on_another_host());
         still(cx);
@@ -235,6 +275,7 @@ mod tests {
         cx.run_until_parked();
         assert!(cx.debug_bounds("space-hit-far-thread").is_some());
         assert_eq!(cx.debug_bounds("space-hit-mark-far-thread"), None);
+        recorder.also_search(drawn_by_git());
         press(cx, "space-button");
         press(cx, "space-button");
         press(cx, "space-search");
@@ -278,15 +319,14 @@ mod tests {
 
     fn hundreds_of_threads() -> SearchSpace {
         let mut space = DemoShell::rich().search_spaces().remove(0);
-        let template = space.rows.iter().find(|row| row.id == RowId::from("chat"));
-        let template = template.expect("a chat row").clone();
         space.rows = (0..MANY)
             .map(|at| {
-                let mut row = template.clone();
-                row.id = RowId::from(format!("many-{at}").as_str());
-                row.depth = 0;
-                row.label = format!("needle {at}");
-                row
+                Row::new(
+                    format!("many-{at}"),
+                    RowKind::Chat,
+                    0,
+                    format!("needle {at}"),
+                )
             })
             .collect();
         space
@@ -374,7 +414,7 @@ mod tests {
     fn a_working_thread_hit_spins_at_the_right(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
         let mut space = on_another_host();
-        space.rows[0].activity = sidebar::Activity::Working;
+        space.rows[0].activity = Activity::Working;
         recorder.also_search(space);
         still(cx);
         press(cx, "space-button");
@@ -387,8 +427,9 @@ mod tests {
     }
 
     #[gpui::test]
-    fn picking_a_repository_only_selects_its_space(cx: &mut TestAppContext) {
+    fn picking_a_root_only_selects_its_space(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(drawn_by_git());
         still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
@@ -401,8 +442,9 @@ mod tests {
     }
 
     #[gpui::test]
-    fn picking_a_locked_branch_unfolds_to_it_and_opens_nothing(cx: &mut TestAppContext) {
+    fn picking_a_locked_folder_unfolds_to_it_and_opens_nothing(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(drawn_by_git());
         sidebar.update(cx, |this, cx| {
             this.toggle_fold(&RowId::from("demo"), cx);
             this.toggle_fold(&RowId::from("main"), cx);
