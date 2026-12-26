@@ -1,0 +1,10 @@
+home.get: {method: GET, path: "/v0/projects/{projectId}/home"}
+space.create: {method: POST, path: "/v0/projects"}
+space.delete: {method: DELETE, path: "/v0/projects/{projectId}"}
+space.get: {method: GET, path: "/v0/projects/{projectId}"}
+space.icon.delete: {method: DELETE, path: "/v0/projects/{projectId}/icon"}
+space.icon.emoji: {method: PUT, path: "/v0/projects/{projectId}/icon/emoji"}
+space.icon.get: {method: GET, path: "/v0/projects/{projectId}/icon"}
+space.icon.set: {method: PUT, path: "/v0/projects/{projectId}/icon"}
+space.list: {method: GET, path: "/v0/projects"}
+space.update: {method: PATCH, path: "/v0/projects/{projectId}"}

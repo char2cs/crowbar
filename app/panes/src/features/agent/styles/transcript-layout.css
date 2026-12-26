@@ -104,7 +104,7 @@
 .agent-chat .bubble {
   min-width: 0;
   max-width: 84%;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   border-radius: 19px;
   padding: 8px 16px;
   line-height: 1.7;
@@ -122,7 +122,7 @@
 .agent-chat .queued .txt {
   display: block;
   max-width: 100%;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   border-radius: 19px;
   border: 1px dashed var(--input);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
@@ -194,7 +194,7 @@
 
 .agent-chat .frozen {
   width: 100%;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   line-height: 1.6;
   color: var(--foreground);
 }
@@ -226,7 +226,7 @@
   background: color-mix(in oklch, var(--primary) 11%, transparent);
   color: var(--primary);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 .agent-chat .slash-args {
   min-width: 0;

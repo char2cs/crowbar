@@ -1,8 +1,11 @@
+pub(crate) mod looks;
+pub(crate) mod window_look;
+
 use webview::ParentWindow;
 
-use crate::pane_host::reconcile::overlays::Overlays;
+use crate::pane_host::reconcile::focus::overlays::Overlays;
+use crate::pane_host::reconcile::pane_window::window_look::WindowLook;
 use crate::pane_host::reconcile::visible_pane::VisiblePane;
-use crate::pane_host::reconcile::window_look::WindowLook;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PaneWindow {

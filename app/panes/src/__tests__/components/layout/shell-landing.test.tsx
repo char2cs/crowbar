@@ -9,19 +9,29 @@ import {
   useParams,
 } from '@tanstack/react-router'
 import { ShellLanding } from '@/components/layout/shell-landing'
-import { useProjectStore } from '@/core/entities/active-project'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { projectDTO, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { useProjectStore } from '@/core/entities/selection/active-project'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import {
+  markProjectsSynced,
+  projectDTO,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 
-vi.mock('@/features/hosts/lib/host-resolve-cached', () => ({
+const install = vi.hoisted(() => ({ localDaemon: true }))
+
+vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
+  hasLocalDaemon: () => install.localDaemon,
+}))
+
+vi.mock('@/features/hosts/lib/placement/host-resolve-cached', () => ({
   isChatRecalled: (chatId: string) => chatId === 'c-recalled',
 }))
 
 function ProjectHome() {
-  const { projectId } = useParams({ strict: false })
+  const { spaceId: projectId } = useParams({ strict: false })
   return <p>project home {projectId}</p>
 }
 
@@ -30,7 +40,7 @@ function renderLanding() {
   const landing = createRoute({ getParentRoute: () => root, path: '/', component: ShellLanding })
   const home = createRoute({
     getParentRoute: () => root,
-    path: '/ide/$projectId/home',
+    path: '/ide/$spaceId',
     component: ProjectHome,
   })
   const addHost = createRoute({
@@ -46,6 +56,7 @@ function renderLanding() {
 }
 
 beforeEach(() => {
+  install.localDaemon = true
   resetHostWorld()
   useProjectStore.setState({ activeProjectId: '' })
 })
@@ -53,7 +64,35 @@ beforeEach(() => {
 afterEach(() => resetHostWorld())
 
 describe('the landing', () => {
-  it('with no host paired, sends the install to the add-host screen', async () => {
+  it('with no Space and no host, says there are no spaces', async () => {
+    markProjectsSynced()
+    renderLanding()
+    expect(await screen.findByRole('heading', { name: 'No spaces yet.' })).toBeTruthy()
+    expect(screen.getByText('A space is the place where your repositories live.')).toBeTruthy()
+    expect(screen.queryByText('add a host')).toBeNull()
+  })
+
+  it('does not ask for a Space before the local daemon has listed its own', async () => {
+    renderLanding()
+    expect(await screen.findByText(/waiting for your hosts/i)).toBeTruthy()
+    expect(screen.queryByText('No spaces yet.')).toBeNull()
+
+    act(() => markProjectsSynced())
+
+    expect(await screen.findByText('No spaces yet.')).toBeTruthy()
+  })
+
+  it('enters the Space the local daemon lists once it is heard from', async () => {
+    renderLanding()
+    expect(await screen.findByText(/waiting for your hosts/i)).toBeTruthy()
+
+    act(() => seedProjects([projectDTO({ id: 'proj-1' })]))
+
+    expect(await screen.findByText('project home proj-1')).toBeTruthy()
+  })
+
+  it('with no local daemon and no host, asks for one at once', async () => {
+    install.localDaemon = false
     renderLanding()
     expect(await screen.findByText('add a host')).toBeTruthy()
   })
@@ -69,22 +108,28 @@ describe('the landing', () => {
     expect(await screen.findByText('project home proj-1')).toBeTruthy()
   })
 
-  it('with no saved selection, enters the project the list draws first', async () => {
+  it.each([
+    {
+      name: 'with no saved selection, enters the project the list draws first',
+      projects: [
+        projectDTO({ id: 'b-first-made', order: 0 }),
+        projectDTO({ id: 'a-later', order: 0 }),
+      ],
+      saved: '',
+      entered: 'a-later',
+    },
+    {
+      name: 'enters the saved project when its host lists it',
+      projects: [projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })],
+      saved: 'p2',
+      entered: 'p2',
+    },
+  ])('$name', async ({ projects, saved, entered }) => {
     pairRemoteHost()
-    seedProjects([
-      projectDTO({ id: 'b-first-made', order: 0 }),
-      projectDTO({ id: 'a-later', order: 0 }),
-    ])
+    seedProjects(projects)
+    useProjectStore.setState({ activeProjectId: saved })
     renderLanding()
-    expect(await screen.findByText('project home a-later')).toBeTruthy()
-  })
-
-  it('enters the saved project when its host lists it', async () => {
-    pairRemoteHost()
-    seedProjects([projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })])
-    useProjectStore.setState({ activeProjectId: 'p2' })
-    renderLanding()
-    expect(await screen.findByText('project home p2')).toBeTruthy()
+    expect(await screen.findByText(`project home ${entered}`)).toBeTruthy()
   })
 })
 

@@ -1,6 +1,4 @@
 #!/bin/sh
-# Removes the login service installed by service-install.sh. Pairings, the TLS
-# identity and all chats stay in ~/.crowbar, so a reinstall picks up where it left off.
 set -eu
 
 case $(uname -s) in

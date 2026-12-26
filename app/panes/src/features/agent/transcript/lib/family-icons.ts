@@ -6,7 +6,7 @@ import {
   SubagentIcon,
   TerminalIcon,
   ToolIcon,
-} from '@/features/agent/shared/agent-icons'
+} from '@/features/agent/agent-icons'
 import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 
 export const OTHER_ICON = ToolIcon

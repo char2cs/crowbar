@@ -4,8 +4,8 @@ use tokio::io::{duplex, DuplexStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio_tungstenite::{accept_async, client_async, WebSocketStream};
 
-use crate::ws_bridge::frame::{Frame, WS_CLOSE_SENTINEL};
-use crate::ws_bridge::frame_sink::FrameSink;
+use crate::net::ws_bridge::stream::frame::{Frame, WS_CLOSE_SENTINEL};
+use crate::net::ws_bridge::stream::frame_sink::FrameSink;
 
 const DUPLEX_BYTES: usize = 1 << 20;
 

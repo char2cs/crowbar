@@ -1,0 +1,24 @@
+id: UF-WRK-08
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f08, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: main.go, type: file}
+      expect: {status: 201}
+then:
+  - get:
+      action: chat.lsp.status
+      args: {chatId: 7a110000-0000-4000-8000-000000000f08, path: main.go}
+      expect: {status: 200}
+  - get:
+      action: chat.lsp.status
+      args: {chatId: 7a110000-0000-4000-8000-000000000f08}
+      expect: {status: 400}

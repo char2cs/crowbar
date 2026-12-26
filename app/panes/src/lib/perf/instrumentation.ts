@@ -15,12 +15,12 @@ declare global {
 
 const RING_CAP = 500
 const MEASURE_RING_CAP = 2000
-let observer: PerformanceObserver | null = null
-const openMarks = new Set<string>()
+const MEASURE = 'measure'
+const ARMED_VALUE = '1'
 
 function armedByStorage(): boolean {
   try {
-    return localStorage.getItem('crowbar:perf') === '1'
+    return localStorage.getItem('crowbar:perf') === ARMED_VALUE
   } catch {
     return false
   }
@@ -30,64 +30,86 @@ export function perfEnabled(): boolean {
   return Boolean(import.meta.env.DEV || window.__CROWBAR_PERF__ || armedByStorage())
 }
 
+function pushRing(log: PerfLogEntry[], entry: PerfLogEntry, cap: number): void {
+  log.push(entry)
+  if (log.length > cap) log.shift()
+}
+
+function perfLog(): PerfLogEntry[] {
+  return (window.__perfLog ??= [])
+}
+
+function measureLog(): PerfLogEntry[] {
+  return (window.__measures ??= [])
+}
+
 export function pushPerfEntry(entry: PerfLogEntry): void {
   if (!perfEnabled()) return
-  window.__perfLog ??= []
-  const log = window.__perfLog
-  log.push(entry)
-  if (log.length > RING_CAP) log.shift()
+  pushRing(perfLog(), entry, RING_CAP)
 }
+
+class PerfRecorder {
+  private observer: PerformanceObserver | null = null
+  private readonly openMarks = new Set<string>()
+
+  start(name: string): void {
+    this.openMarks.add(name)
+    performance.mark(`${name}:start`)
+  }
+
+  end(name: string): void {
+    if (!this.openMarks.delete(name)) return
+    performance.mark(`${name}:end`)
+    try {
+      performance.measure(name, `${name}:start`, `${name}:end`)
+    } catch {
+      performance.clearMarks(`${name}:end`)
+    }
+  }
+
+  install(): void {
+    if (this.observer) return
+    perfLog()
+    measureLog()
+    this.observer = new PerformanceObserver((list) =>
+      list.getEntries().forEach((e) => this.record(e)),
+    )
+    try {
+      this.observer.observe({ entryTypes: [MEASURE, 'event'] })
+    } catch {
+      this.observer.observe({ entryTypes: [MEASURE] })
+    }
+  }
+
+  private record(e: PerformanceEntry): void {
+    const entry = {
+      name: e.name,
+      startTime: e.startTime,
+      duration: e.duration,
+      entryType: e.entryType,
+    }
+    pushRing(perfLog(), entry, RING_CAP)
+    if (e.entryType !== MEASURE) return
+    pushRing(measureLog(), entry, MEASURE_RING_CAP)
+    performance.clearMeasures(e.name)
+    performance.clearMarks(`${e.name}:end`)
+    if (!this.openMarks.has(e.name)) performance.clearMarks(`${e.name}:start`)
+  }
+}
+
+const recorder = new PerfRecorder()
 
 export function markStart(name: string): void {
   if (!perfEnabled()) return
-  openMarks.add(name)
-  performance.mark(`${name}:start`)
+  recorder.start(name)
 }
 
 export function markEnd(name: string): void {
   if (!perfEnabled()) return
-  if (!openMarks.has(name)) return
-  openMarks.delete(name)
-  performance.mark(`${name}:end`)
-  try {
-    performance.measure(name, `${name}:start`, `${name}:end`)
-  } catch {
-    performance.clearMarks(`${name}:end`)
-  }
+  recorder.end(name)
 }
 
 export function installPerfObserver(): void {
-  if (!perfEnabled() || observer) return
-  window.__perfLog ??= []
-  window.__measures ??= []
-  observer = new PerformanceObserver((list) => {
-    const log = window.__perfLog!
-    for (const e of list.getEntries()) {
-      log.push({
-        name: e.name,
-        startTime: e.startTime,
-        duration: e.duration,
-        entryType: e.entryType,
-      })
-      if (log.length > RING_CAP) log.shift()
-      if (e.entryType === 'measure') {
-        const measures = window.__measures!
-        measures.push({
-          name: e.name,
-          startTime: e.startTime,
-          duration: e.duration,
-          entryType: e.entryType,
-        })
-        if (measures.length > MEASURE_RING_CAP) measures.shift()
-        performance.clearMeasures(e.name)
-        performance.clearMarks(`${e.name}:end`)
-        if (!openMarks.has(e.name)) performance.clearMarks(`${e.name}:start`)
-      }
-    }
-  })
-  try {
-    observer.observe({ entryTypes: ['measure', 'event'] })
-  } catch {
-    observer.observe({ entryTypes: ['measure'] })
-  }
+  if (!perfEnabled()) return
+  recorder.install()
 }

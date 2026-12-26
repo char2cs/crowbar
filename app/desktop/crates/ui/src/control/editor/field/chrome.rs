@@ -3,9 +3,9 @@ use gpui::{BoxShadow, Hsla, point, px};
 use crate::foundation::Appearance;
 use crate::foundation::Palette;
 use crate::foundation::Pose;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::shadow;
-use crate::foundation::tokens::stroke;
+use crate::foundation::design::tokens::opacity;
+use crate::foundation::design::tokens::shadow;
+use crate::foundation::design::tokens::space::stroke;
 
 const RING_ALPHA: f32 = 0.24;
 

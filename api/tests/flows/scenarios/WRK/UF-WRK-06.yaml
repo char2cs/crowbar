@@ -1,0 +1,37 @@
+id: UF-WRK-06
+surfaces: [api]
+variants: [steady, engine-kill9-working, disk-full, slow-fs]
+given:
+  - space: main
+  - provider: claude-tool
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f06, provider: claude}
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000f06
+        text: write a README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000f06
+      expect: {status: 200}
+  - id: working
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000f06, before: 1000, bytes: 262144}
+      deadline: 60s
+      contains: {/rows: [{kind: tool_call, body: {phase: pre}}]}
+  - wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a110000-0000-4000-8000-000000000f06, /data/working: false, /data/title: Write A Readme}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000f06, /data/state: ready}}}}
+then:
+  - file: {path: "${space.main.path}/README.md"}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f06}
+      expect: {id: 7a110000-0000-4000-8000-000000000f06}

@@ -1,10 +1,4 @@
-pub(super) mod editor_seat;
-mod handle_button;
-mod hover_route;
-pub(super) mod ide_card;
-mod pane_actions;
-pub(super) mod pane_cell;
-pub(super) mod pane_fades;
-pub(crate) mod pane_ground;
-pub(super) mod pane_handle;
-pub(super) mod pane_hover;
+pub(crate) mod cell;
+pub(in crate::layout_view) mod handle;
+pub(in crate::layout_view) mod hover;
+mod title_room;

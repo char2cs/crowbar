@@ -1,0 +1,10 @@
+id: UF-THR-02
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+alt+n
+then:
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread}, deadline: 30s}

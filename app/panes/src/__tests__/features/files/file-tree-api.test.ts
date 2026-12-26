@@ -1,22 +1,80 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('@/lib/api/fetch', () => ({ apiFetch: vi.fn() }))
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
-import { apiFetch } from '@/lib/api/fetch'
-import { fetchFileTree, findNode, mergeChildren } from '@/features/files/lib/file-tree-api'
-import { setWorkspaceScope } from '@/lib/workspace-scope'
+vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@/lib/workspace/capability-url', () => ({
+  filesBaseForWorkspace: (wsId: string) => `/v1/threads/chat-for-${wsId}/files`,
+}))
+
+import {
+  copyFileNode,
+  createFileNode,
+  fetchFileTree,
+  findNode,
+  mergeChildren,
+  renameFileNode,
+  deleteFileNode,
+} from '@/features/files/file-tree-api'
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' }
+const FILES_URL = '/v1/threads/chat-for-ws1/files'
 
 beforeEach(() => {
-  setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-1', owningChatId: 'chat-1' })
-  setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-9', owningChatId: 'chat-9' })
+  vi.clearAllMocks()
+  apiFetch.mockResolvedValue(undefined)
 })
 
-afterEach(() => vi.clearAllMocks())
+describe('file-tree-api mutations', () => {
+  it.each([
+    {
+      name: 'createFileNode POSTs {path, type:"file"}',
+      call: () => createFileNode('ws1', 'src/new.ts', 'file'),
+      url: FILES_URL,
+      method: 'POST',
+      body: { path: 'src/new.ts', type: 'file' },
+    },
+    {
+      name: 'createFileNode POSTs type:"dir" for folders',
+      call: () => createFileNode('ws1', 'src/sub', 'dir'),
+      url: FILES_URL,
+      method: 'POST',
+      body: { path: 'src/sub', type: 'dir' },
+    },
+    {
+      name: 'renameFileNode PATCHes {path, newPath}',
+      call: () => renameFileNode('ws1', 'a.ts', 'b.ts'),
+      url: FILES_URL,
+      method: 'PATCH',
+      body: { path: 'a.ts', newPath: 'b.ts' },
+    },
+    {
+      name: 'deleteFileNode DELETEs {path}',
+      call: () => deleteFileNode('ws1', 'gone.ts'),
+      url: FILES_URL,
+      method: 'DELETE',
+      body: { path: 'gone.ts' },
+    },
+    {
+      name: 'copyFileNode POSTs {sourcePath, destPath} to the copy verb in a single call',
+      call: () => copyFileNode('ws1', 'img.png', 'img copy.png'),
+      url: `${FILES_URL}/copy`,
+      method: 'POST',
+      body: { sourcePath: 'img.png', destPath: 'img copy.png' },
+    },
+  ])('$name', async ({ call, url, method, body }) => {
+    await call()
 
-describe('fetchFileTree node mapping', () => {
+    expect(apiFetch.mock.calls).toEqual([
+      [url, { method, headers: JSON_HEADERS, body: JSON.stringify(body) }],
+    ])
+  })
+})
+
+describe('fetchFileTree', () => {
   const fetchOne = async (node: object) => {
-    ;(apiFetch as ReturnType<typeof vi.fn>).mockResolvedValue([node])
-    return (await fetchFileTree('ws-1'))[0]
+    apiFetch.mockResolvedValue([node])
+    return (await fetchFileTree('ws1'))[0]
   }
 
   it('maps a directory with no children to children: undefined (not loaded)', async () => {
@@ -44,22 +102,20 @@ describe('fetchFileTree node mapping', () => {
     })
     expect(f.children?.[0]).toMatchObject({ path: 'src/empty', children: [] })
   })
-})
 
-describe('fetchFileTree', () => {
-  it('hits the chat-scoped root route with no path', async () => {
-    ;(apiFetch as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { name: 'README.md', path: 'README.md', type: 'file' },
-    ])
-    const tree = await fetchFileTree('ws-1')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-1/files/tree')
-    expect(tree[0].name).toBe('README.md')
-  })
+  it.each([
+    { name: 'the root route with no path', path: undefined, url: `${FILES_URL}/tree` },
+    {
+      name: 'an encoded path query for a subdirectory',
+      path: 'src/utils',
+      url: `${FILES_URL}/tree?path=src%2Futils`,
+    },
+  ])('hits $name', async ({ path, url }) => {
+    apiFetch.mockResolvedValue([])
 
-  it('encodes the path query for a subdirectory', async () => {
-    ;(apiFetch as ReturnType<typeof vi.fn>).mockResolvedValue([])
-    await fetchFileTree('ws-1', 'src/utils')
-    expect(apiFetch).toHaveBeenCalledWith('/v0/chats/chat-1/files/tree?path=src%2Futils')
+    await fetchFileTree('ws1', path)
+
+    expect(apiFetch).toHaveBeenCalledWith(url)
   })
 })
 

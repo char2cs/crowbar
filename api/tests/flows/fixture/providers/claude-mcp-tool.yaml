@@ -1,0 +1,20 @@
+description: names the chat through the Crowbar MCP server, calls a tool of another MCP server, then writes a README
+steps:
+  - do: mcp
+    tool: set_chat_title
+    args:
+      title: Write A Readme
+    show: false
+  - do: tool
+    name: shout
+    mcp_server: echo
+    mcp_tool: shout
+    input:
+      text: hi
+  - do: tool
+    name: Write
+    kind: edit
+    target: README.md
+    edit_after: "# Readme\n"
+  - do: text
+    text: README.md written

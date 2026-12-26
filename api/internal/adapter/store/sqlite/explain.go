@@ -12,27 +12,56 @@ const (
 	codeFull     = 13
 	codeCantOpen = 14
 	codeNotADB   = 26
+	codeMask     = 0xff
+	noCode       = -1
+
+	explainFull     = "the disk holding Crowbar's data is full"
+	explainReadOnly = "Crowbar's data folder is read-only, or Crowbar may not write to it"
+	explainDamaged  = "a database file in Crowbar's data folder is damaged"
 )
 
-func Explain(err error) (string, bool) {
-	var coded interface{ Code() int }
-	code := -1
-	if errors.As(err, &coded) {
-		code = coded.Code() & 0xff
-	}
+func Explain(
+	err error,
+) (
+	string,
+	bool,
+) {
+	code := sqliteCode(err)
 	switch {
 	case errors.Is(err, syscall.ENOSPC) || code == codeFull:
-		return "the disk holding Crowbar's data is full", true
-	case errors.Is(err, syscall.EROFS) || errors.Is(err, fs.ErrPermission) || code == codeReadOnly || code == codeCantOpen:
-		return "Crowbar's data folder is read-only, or Crowbar may not write to it" + refusedPath(err), true
+		return explainFull, true
+	case isReadOnly(err, code):
+		return explainReadOnly + refusedPath(err), true
 	case code == codeCorrupt || code == codeNotADB:
-		return "a database file in Crowbar's data folder is damaged", true
+		return explainDamaged, true
 	default:
 		return "", false
 	}
 }
 
-func refusedPath(err error) string {
+func sqliteCode(
+	err error,
+) int {
+	var coded interface{ Code() int }
+	if errors.As(err, &coded) {
+		return coded.Code() & codeMask
+	}
+	return noCode
+}
+
+func isReadOnly(
+	err error,
+	code int,
+) bool {
+	return errors.Is(err, syscall.EROFS) ||
+		errors.Is(err, fs.ErrPermission) ||
+		code == codeReadOnly ||
+		code == codeCantOpen
+}
+
+func refusedPath(
+	err error,
+) string {
 	var pathErr *fs.PathError
 	if errors.As(err, &pathErr) && pathErr.Path != "" {
 		return " (" + pathErr.Path + ")"

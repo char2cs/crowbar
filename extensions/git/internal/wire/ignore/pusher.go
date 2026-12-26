@@ -1,0 +1,9 @@
+package ignore
+
+type Pusher interface {
+	SetIgnorePatterns(
+		space string,
+		key string,
+		patterns []string,
+	) error
+}

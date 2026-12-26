@@ -10,7 +10,8 @@ use sidebar::DockSide;
 use ui::Motion;
 
 use crate::sidebar::Sidebar;
-use crate::sidebar::window_grip::{Pull, WindowPull};
+use crate::sidebar::geometry::window_grip::Pull;
+use crate::sidebar::geometry::window_pull::WindowPull;
 use crate::test_support::open;
 use crate::test_support::prelude::*;
 

@@ -17,14 +17,14 @@ pub(crate) use fake_daemon::{
 };
 pub(crate) use relay_server::{serve_held, serve_output, serve_then_drop};
 
-use crate::connection::Connection;
-use crate::ends::Ends;
-use crate::report::Report;
-use crate::rest::{Binding, Rest, SessionPaths};
-use crate::stream::{
+use crate::daemon::rest::{Binding, Rest, SessionPaths};
+use crate::daemon::stream::Ends;
+use crate::daemon::stream::{
     Dial,
     dial::{Dialing, Link},
 };
+use crate::terminal_sessions::Connection;
+use crate::terminal_sessions::Report;
 use crate::terminal_sessions::TerminalSessions;
 
 const BUFFER: usize = 64 * 1024;

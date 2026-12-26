@@ -1,0 +1,7 @@
+description: paints the workspace trust dialog and waits for the answer
+steps:
+  - do: screen
+    text: "Do you trust the files in this folder?\n ❯ 1. Yes, I trust this folder\n   2. No, exit"
+    wait: true
+    after: trusted
+  - do: echo

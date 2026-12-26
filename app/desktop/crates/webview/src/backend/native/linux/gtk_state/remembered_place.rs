@@ -2,12 +2,11 @@ use std::cell::Cell;
 
 use wry::{Rect, WebView};
 
-use crate::backend::native::linux::gtk_state::placed::Placed;
+use crate::backend::native::linux::gtk_state::view::placed::Placed;
 use crate::error::Result;
-use crate::view::Visibility;
+use crate::hosted_page::view::Visibility;
 
 pub(crate) struct RememberedPlace {
-    // PLATFORM: GTK reports a position that lags a queued move, so the last place asked for is kept here.
     wanted: Cell<Rect>,
 }
 

@@ -1,56 +1,48 @@
+mod access;
 mod agents;
 mod devices;
-mod engine_target;
-pub(crate) mod json_file;
-mod lists;
-mod live_records;
-mod loadable;
-pub(crate) mod parts;
-mod reads;
-mod settings_adapter;
-mod settings_writer;
-mod system_fonts;
+mod extension_sources;
+mod git_carry;
+pub(crate) mod storage;
 
-pub(crate) use json_file::JsonFile;
-pub(crate) use loadable::Loadable;
-pub(crate) use parts::Parts;
-pub use settings_adapter::SettingsAdapter;
-pub use system_fonts::SystemFonts;
+pub use access::settings_adapter::SettingsAdapter;
+pub(crate) use storage::file_store::json_file::JsonFile;
+pub(crate) use storage::loadable::Loadable;
+pub(crate) use storage::parts::Parts;
+pub use storage::system_fonts::SystemFonts;
 
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use settings::{Change, Error, Key, Snapshot, Value, Values};
+use settings::{Change, Key, Snapshot, Value, Values};
 use tokio::runtime::Handle;
 
-use crate::live::ChangeSignal;
-use crate::live::Hub;
-use crate::live::Provider;
-use crate::live::Roster;
-use crate::live::{Outcome, OutcomeSink};
-use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
-use crate::store::settings_core::agents::permission_key::PERMISSION;
+use crate::extensions::HostExtensionSet;
+use crate::model::live::ChangeSignal;
+use crate::model::live::Hub;
+use crate::model::live::OutcomeSink;
+use crate::model::live::Provider;
+use crate::model::live::Roster;
+use crate::model::live::SettingScope;
+use crate::model::live::State;
+use crate::store::settings_core::agents::descriptor::descriptor_report::DescriptorReport;
+use crate::store::settings_core::agents::permission::permission_key::PERMISSION;
 use crate::store::settings_core::devices::device::Device;
-use crate::store::settings_core::settings_writer::SettingsWriter;
-use crate::store::settings_core::system_fonts::choices as font_choices;
+use crate::store::settings_core::storage::file_store::settings_writer::SettingsWriter;
+use crate::store::settings_core::storage::font_choices;
 
 pub(crate) const AGENTS: &str = "agents";
 pub(crate) const SESSIONS: &str = "sessions";
 pub(crate) const HOSTS: &str = "hosts";
 pub(crate) const DESCRIPTORS: &str = "descriptors";
-const UPLOAD_DESCRIPTOR: &str = "agents.uploadDescriptor";
-const ADD_HOST: &str = "hosts.add";
-const ADD_DEVICE: &str = "devices.add";
-const DAEMON_HELD: [&str; 4] = [
+const DAEMON_HELD: [&str; 5] = [
     PERMISSION,
     settings::DEVICE_CONNECTIONS,
     settings::DEVICE_ADDRESS,
     settings::DEVICE_LISTENING,
+    settings::DEVICE_CONNECTIONS_ERROR,
 ];
-const CLEAR_BROWSING_DATA: &str = "browser.clearData";
-// PLATFORM: linux: browser tabs share the app's own storage, so only macOS clears browsing data.
-const CLEARS_BROWSING_DATA: bool = cfg!(target_os = "macos");
 
 pub(crate) struct SettingsCore {
     writer: SettingsWriter,
@@ -66,6 +58,7 @@ pub(crate) struct SettingsCore {
     fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,
     pub(crate) roster: Arc<Roster>,
+    pub(crate) extensions: Arc<HostExtensionSet>,
 }
 
 impl std::fmt::Debug for SettingsCore {
@@ -88,6 +81,7 @@ impl SettingsCore {
         let values = wiring.file.load()?;
         let writer = SettingsWriter::start(wiring.file, Arc::clone(&wiring.outcome))
             .map_err(crate::error::Error::Writer)?;
+        let extensions = Arc::clone(&wiring.desk.extensions);
         let roster = Roster::new(
             (wiring.fleet, wiring.desk),
             (Arc::clone(&wiring.outcome), Arc::clone(&wiring.signal)),
@@ -106,8 +100,11 @@ impl SettingsCore {
             fonts: wiring.fonts,
             outcome: wiring.outcome,
             roster,
+            extensions,
         });
         core.follow_engine_hosts();
+        core.follow_extensions();
+        core.follow_git_carry();
         core.refresh();
         Ok(core)
     }
@@ -144,7 +141,11 @@ impl SettingsCore {
         for (key, value) in locked(&self.values).iter() {
             values.set(Key::new(key.as_str()), value.clone());
         }
-        let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
+        for (key, value) in self.extension_values() {
+            values.set(Key::new(key), value);
+        }
+        let offered =
+            access::invoke::CLEARS_BROWSING_DATA.then_some(access::invoke::CLEAR_BROWSING_DATA);
         let (hosts, chosen) = self
             .hub
             .read(|state| (state.engine_hosts(), state.engine_id()));
@@ -161,7 +162,23 @@ impl SettingsCore {
         &self,
         key: &Key,
     ) -> Option<Value> {
-        locked(&self.values).get(key.as_str()).cloned()
+        let scope = self.hub.read(State::setting_scope);
+        self.get_on(key, &scope)
+    }
+
+    pub(crate) fn get_on(
+        &self,
+        key: &Key,
+        scope: &SettingScope,
+    ) -> Option<Value> {
+        let held = locked(&self.values).get(key.as_str()).cloned();
+        held.or_else(|| {
+            let (_, value) = self
+                .extension_values_on(scope)
+                .into_iter()
+                .find(|(held, _)| held == key.as_str())?;
+            Some(value)
+        })
     }
 
     pub(crate) fn set(
@@ -169,10 +186,14 @@ impl SettingsCore {
         key: &Key,
         value: Value,
     ) {
+        if self.put_extension_setting(key, &value) {
+            return;
+        }
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
         let target = self.engine_target();
-        let previous = self.store(key, value);
+        let name = key.as_str().to_owned();
+        let previous = self.edit_saved(|values| values.insert(name, value));
         match (key.as_str(), target) {
             (PERMISSION, Some(target)) => self.send_permission(target, previous, level),
             (settings::DEVICE_CONNECTIONS, Some(target)) => self.send_access(target, previous),
@@ -181,38 +202,27 @@ impl SettingsCore {
         }
     }
 
-    fn store(
+    pub(crate) fn edit_saved<R>(
         &self,
-        key: &Key,
-        value: Value,
-    ) -> Option<Value> {
-        let mut values = locked(&self.values);
-        let previous = values.insert(key.as_str().to_owned(), value);
-        if !DAEMON_HELD.contains(&key.as_str()) {
+        edit: impl FnOnce(&mut BTreeMap<String, Value>) -> R,
+    ) -> R {
+        let saved = |values: &BTreeMap<String, Value>| {
             let mut local = values.clone();
             local.retain(|key, _| !DAEMON_HELD.contains(&key.as_str()));
-            self.writer.submit(local);
+            local
+        };
+        let mut values = locked(&self.values);
+        let before = saved(&values);
+        let made = edit(&mut values);
+        let after = saved(&values);
+        if before != after {
+            self.writer.submit(after);
         }
-        previous
+        made
     }
 
     pub(crate) fn flush(&self) {
         self.writer.flush();
-    }
-
-    pub(crate) fn invoke(
-        &self,
-        id: &str,
-    ) -> Result<(), Error> {
-        let asked = match id {
-            UPLOAD_DESCRIPTOR => Outcome::PickDescriptor,
-            ADD_HOST => Outcome::PairHost,
-            ADD_DEVICE => Outcome::AddDevice,
-            CLEAR_BROWSING_DATA => Outcome::ClearBrowsingData,
-            other => return Err(Error::Unavailable(format!("{other} is not available here"))),
-        };
-        (self.outcome)(asked);
-        Ok(())
     }
 }
 
@@ -254,21 +264,27 @@ mod tests {
         );
     }
 
+    fn read_inside_the_hub_on_a_thread(
+        core: &Arc<SettingsCore>
+    ) -> std::sync::mpsc::Receiver<Option<Value>> {
+        let (hub, reading) = (Arc::clone(&core.hub), Arc::clone(core));
+        hub.read(|state| {
+            state
+                .settings
+                .install(move |key, scope| reading.get_on(key, scope));
+        });
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let read = hub.read(|state| state.setting("chatIsDefaultPresentation"));
+            done.send(read).unwrap_or_default();
+        });
+        finished
+    }
+
     #[tokio::test]
-    async fn the_backend_actions_ask_the_shell_and_an_unknown_one_is_unavailable() {
+    async fn an_unset_setting_is_readable_from_inside_a_hub_read() {
         let rig = SettingsRig::open(&[]);
-        assert!(rig.core.invoke("hosts.add").is_ok());
-        assert!(rig.core.invoke("browser.clearData").is_ok());
-        assert!(rig.core.invoke("hosts.bogus").is_err());
-        assert_eq!(
-            *locked(&rig.told),
-            [Outcome::PairHost, Outcome::ClearBrowsingData]
-        );
-        let snapshot = rig.core.snapshot();
-        let offered = snapshot.clone().with_capability(CLEAR_BROWSING_DATA) == snapshot;
-        assert_eq!(
-            offered, CLEARS_BROWSING_DATA,
-            "develop clears browsing data on macOS only"
-        );
+        let read = read_inside_the_hub_on_a_thread(&rig.core).recv_timeout(DEADLINE);
+        assert_eq!(read, Ok(None));
     }
 }

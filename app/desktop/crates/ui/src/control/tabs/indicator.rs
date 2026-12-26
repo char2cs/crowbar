@@ -38,7 +38,7 @@ mod tests {
     use super::*;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     #[gpui::test]
     fn pill_is_one_slot_wide_and_moves_with_the_position(cx: &mut TestAppContext) {

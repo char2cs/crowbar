@@ -1,0 +1,3 @@
+pair.code: {method: POST, path: "/v1/pair/code"}
+pair.redeem: {method: POST, path: "/v1/pair"}
+system.browse: {method: GET, path: "/v1/system/browse"}

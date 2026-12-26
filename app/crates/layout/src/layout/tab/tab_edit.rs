@@ -4,11 +4,11 @@ use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-use crate::tree::branch::Branch;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::placement::Placement;
-use crate::tree::split_extent::{extent_of, ratio_for};
-use crate::tree::split_node::{EQUAL_SHARE, SplitNode};
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::half::Half;
+use crate::layout::tree::placement::Placement;
+use crate::layout::tree::split::split_extent::{extent_of, ratio_for};
+use crate::layout::tree::split::split_node::{EQUAL_SHARE, SplitNode};
 
 impl Tab {
     pub(crate) fn relocate(
@@ -77,7 +77,7 @@ impl Tab {
 
     pub(crate) fn resize(
         &mut self,
-        path: &[Branch],
+        path: &[Half],
         bounds: Rect,
         first_extent: f32,
     ) -> Result<()> {
@@ -97,7 +97,7 @@ impl Tab {
 
     pub(crate) fn equalize(
         &mut self,
-        path: &[Branch],
+        path: &[Half],
     ) -> Result<()> {
         let node = self
             .tree
@@ -189,10 +189,10 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::split::split_node::MIN_PANE_EXTENT;
     use crate::test_support::tab_fixtures::{at, editor, id, order, screen, tab_with};
-    use crate::tree::edge::Edge;
-    use crate::tree::split_node::MIN_PANE_EXTENT;
 
     type Breaker = fn(&mut Tab);
 
@@ -354,7 +354,7 @@ mod tests {
             ("bounds", &[], nan_bounds, 10.0, Error::InvalidGeometry),
             (
                 "leaf path",
-                &[Branch::First],
+                &[Half::First],
                 bounds,
                 300.0,
                 Error::NoSuchSplit,
@@ -366,8 +366,13 @@ mod tests {
             assert_eq!(tab.resize(path, area, extent), Err(error), "{name}");
             assert_eq!(tab, before, "{name}: unchanged");
         }
+    }
+
+    #[test]
+    fn resizing_a_tab_without_a_tree_finds_no_split() {
+        let mut tab = Tab::new(TabId(2), "e", crate::identity::space_id::SpaceId::default());
         assert_eq!(
-            Tab::new(TabId(2), "e", crate::space_id::SpaceId::default()).resize(&[], bounds, 1.0),
+            tab.resize(&[], screen(1006.0, 600.0), 1.0),
             Err(Error::NoSuchSplit),
             "no tree"
         );
@@ -382,7 +387,7 @@ mod tests {
         let widths: Vec<f32> = tab.layout(bounds).iter().map(|s| s.rect.width).collect();
         assert_eq!(widths, [500.0, 500.0], "equal");
         assert_eq!(
-            tab.equalize(&[Branch::Second]),
+            tab.equalize(&[Half::Second]),
             Err(Error::NoSuchSplit),
             "leaf"
         );

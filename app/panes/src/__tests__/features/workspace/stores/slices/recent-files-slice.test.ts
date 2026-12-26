@@ -16,6 +16,8 @@ function makeStore() {
   )
 }
 
+type Actions = ReturnType<ReturnType<typeof makeStore>['getState']>['recentFilesActions']
+
 describe('recent-files-slice', () => {
   let store: ReturnType<typeof makeStore>
   beforeEach(() => {
@@ -52,15 +54,13 @@ describe('recent-files-slice', () => {
     expect(actions.getRecentFiles()).toHaveLength(50)
   })
 
-  it('removeRecentFile removes the entry', () => {
-    store.getState().recentFilesActions.addRecentFile('/a.ts', 'a.ts')
-    store.getState().recentFilesActions.removeRecentFile('/a.ts')
-    expect(store.getState().recentFilesActions.getRecentFiles()).toHaveLength(0)
-  })
-
-  it('clearRecentFiles empties the list', () => {
-    store.getState().recentFilesActions.addRecentFile('/a.ts', 'a.ts')
-    store.getState().recentFilesActions.clearRecentFiles()
-    expect(store.getState().recentFilesActions.getRecentFiles()).toHaveLength(0)
+  it.each([
+    ['removeRecentFile removes the entry', (a: Actions) => a.removeRecentFile('/a.ts')],
+    ['clearRecentFiles empties the list', (a: Actions) => a.clearRecentFiles()],
+  ])('%s', (_name, act) => {
+    const actions = store.getState().recentFilesActions
+    actions.addRecentFile('/a.ts', 'a.ts')
+    act(actions)
+    expect(actions.getRecentFiles()).toHaveLength(0)
   })
 })

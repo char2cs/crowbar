@@ -1,0 +1,69 @@
+package network
+
+import (
+	"crypto/tls"
+	"log/slog"
+	"net"
+	"net/http"
+	"sync"
+	"syscall"
+)
+
+type Streams struct {
+	mu    sync.Mutex
+	conns []net.Conn
+}
+
+func (h *Streams) Watch(srv *http.Server) {
+	prev := srv.ConnState
+	srv.ConnState = func(
+		c net.Conn,
+		s http.ConnState,
+	) {
+		if prev != nil {
+			prev(c, s)
+		}
+		if s == http.StateHijacked {
+			h.add(c)
+		}
+	}
+}
+
+func (h *Streams) add(c net.Conn) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	live := h.conns[:0]
+	for _, held := range h.conns {
+		if !ended(held) {
+			live = append(live, held)
+		}
+	}
+	h.conns = append(live, c)
+}
+
+func (h *Streams) CloseAll() {
+	h.mu.Lock()
+	held := h.conns
+	h.conns = nil
+	h.mu.Unlock()
+	for _, c := range held {
+		if err := c.Close(); err != nil && !ended(c) {
+			slog.Debug("exposure: close hijacked stream", "component", "exposure", "err", err)
+		}
+	}
+}
+
+func ended(c net.Conn) bool {
+	if t, ok := c.(*tls.Conn); ok {
+		c = t.NetConn()
+	}
+	sc, ok := c.(syscall.Conn)
+	if !ok {
+		return false
+	}
+	raw, err := sc.SyscallConn()
+	if err != nil {
+		return true
+	}
+	return raw.Control(func(uintptr) {}) != nil
+}

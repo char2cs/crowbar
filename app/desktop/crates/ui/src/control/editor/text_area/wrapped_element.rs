@@ -1,16 +1,12 @@
-mod caret;
-mod frame;
+pub(crate) mod canvas;
 mod scroll;
 mod shape;
-mod sink;
-mod viewport;
-mod wrapped_surface;
 
-pub(crate) use caret::Caret;
+pub(crate) use canvas::caret::Caret;
+pub(crate) use canvas::sink::Sink;
+pub(crate) use canvas::viewport::Viewport;
+pub(crate) use canvas::wrapped_surface::WrappedSurface;
 pub(crate) use scroll::clamp;
-pub(crate) use sink::Sink;
-pub(crate) use viewport::Viewport;
-pub(crate) use wrapped_surface::WrappedSurface;
 
 use gpui::{
     App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity,
@@ -21,8 +17,8 @@ use gpui::{
 use crate::control::editor::field::capture_pointer;
 use crate::control::editor::field::native_selection;
 use crate::control::editor::field::{blinks, tend};
-use crate::control::editor::text_area::layout::Layout;
-use crate::control::editor::text_area::wrapped_element::frame::Frame;
+use crate::control::editor::text_area::view::layout::Layout;
+use crate::control::editor::text_area::wrapped_element::canvas::frame::Frame;
 use crate::control::editor::text_area::wrapped_element::scroll::reveal;
 use crate::control::editor::text_area::wrapped_element::shape::Shape;
 use crate::control::editor::text_input::CARET_WIDTH;
@@ -215,7 +211,7 @@ mod tests {
     use crate::control::editor::field::Blinking as _;
     use crate::control::editor::test_support::area::{area, area_text, area_with, drawn_area};
     use crate::control::editor::text_area::TextArea;
-    use crate::foundation::caret_blink::GTK_DEFAULT_PHASE;
+    use crate::foundation::interaction::caret_blink::GTK_DEFAULT_PHASE;
 
     const JUST_BEFORE: Duration = Duration::from_millis(1);
 

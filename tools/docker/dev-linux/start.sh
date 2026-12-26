@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Brings up the virtual X display, a desktop session, VNC, and noVNC's
-# websocket bridge, then blocks so the container stays up. Run by the
-# Dockerfile's ENTRYPOINT.
 set -euo pipefail
 
 DISPLAY_NUM="${DISPLAY#:}"

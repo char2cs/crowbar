@@ -45,7 +45,7 @@ func TestBodyLimit_AllowsUnderCap(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodPost, "/x", strings.NewReader("small body"))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "/x", strings.NewReader("small body"))
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)

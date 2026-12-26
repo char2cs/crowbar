@@ -14,7 +14,7 @@ use crate::schema::SearchEntry;
 use crate::schema::Section;
 use crate::schema::Validator;
 use crate::state::State;
-use crate::state::effect::Effect;
+use crate::state::edit::Effect;
 use crate::values::Key;
 use crate::values::Snapshot;
 use crate::values::Value;

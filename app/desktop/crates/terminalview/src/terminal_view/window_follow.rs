@@ -37,7 +37,7 @@ mod tests {
     };
 
     use crate::daemon::Link;
-    use crate::settings::Settings;
+    use crate::paint_inputs::Settings;
     use crate::terminal_view::TerminalView;
     use crate::test_support::{Harness, draw, feed, sent, typed};
 

@@ -11,7 +11,11 @@ import (
 	"strconv"
 )
 
-const socketFile = "crowbar.sock"
+const (
+	socketFile         = "crowbar.sock"
+	maxSocketPathLinux = 107
+	maxSocketPathOther = 103
+)
 
 func (h Home) Socket() string {
 	path := filepath.Join(h.root, socketFile)
@@ -31,9 +35,9 @@ func (h Home) Socket() string {
 
 func maxSocketPath() int {
 	if runtime.GOOS == "linux" {
-		return 107
+		return maxSocketPathLinux
 	}
-	return 103
+	return maxSocketPathOther
 }
 
 func socketName(

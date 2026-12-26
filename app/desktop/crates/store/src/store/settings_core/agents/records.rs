@@ -2,7 +2,7 @@ use daemonapi::Switch;
 use serde_json::{Value, json};
 use settings::{Record, RecordFlag, Tone};
 
-use crate::live::Provider;
+use crate::model::live::Provider;
 use crate::store::settings_core::agents::artwork;
 
 pub(crate) const CONNECTED: &str = "connected";

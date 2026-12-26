@@ -15,9 +15,9 @@ use crate::display::scroll_area::wheel_step::wheel_step;
 use crate::foundation::CubicBezier;
 use crate::foundation::Pose;
 use crate::foundation::Tween;
-use crate::foundation::motion::hover;
+use crate::foundation::design::tokens::timing;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 const THUMB_ALPHA: f32 = 0.42;
 const THUMB_LIGHTNESS: f32 = 0.45;
@@ -101,7 +101,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     const VIEW: f32 = 400.0;
     const CONTENT: f32 = 12_000.0;

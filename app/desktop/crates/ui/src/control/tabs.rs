@@ -22,9 +22,9 @@ use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::motion::adapters::clock as system_clock;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 #[derive(IntoElement)]
 pub struct Tabs {
@@ -151,13 +151,13 @@ mod tests {
 
     use super::*;
     use crate::foundation::IconName;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     fn items() -> Vec<TabItem> {
         vec![
             TabItem::icon(IconName::ChatsCircle, IconName::ChatsCircleFill),
             TabItem::icon(IconName::FolderOpen, IconName::FolderOpenFill),
-            TabItem::icon(IconName::GitBranch, IconName::GitBranchFill),
+            TabItem::icon(IconName::GitFork, IconName::GitForkFill),
         ]
     }
 
@@ -173,6 +173,24 @@ mod tests {
                 .child(Tabs::new("t", items(), 0).style(TabsStyle::Segmented))
         });
         assert_eq!(f32::from(segmented.size.height), 34.0);
+    }
+
+    #[gpui::test]
+    fn a_label_too_wide_for_its_segment_stays_inside_it(cx: &mut TestAppContext) {
+        let cx = open(cx, |window, _| {
+            window.set_rem_size(px(25.6));
+            let named = items()
+                .into_iter()
+                .map(|item| item.with_label("Changes to review"))
+                .collect();
+            div().w(px(240.0)).child(Tabs::new("t", named, 0))
+        });
+        let label = cx.debug_bounds("tab-label").expect("a label");
+        let inside = f32::from(label.left()) >= 160.0 && f32::from(label.right()) <= 240.0;
+        assert!(
+            inside,
+            "the third of three segments holds its label: {label:?}"
+        );
     }
 
     #[gpui::test]

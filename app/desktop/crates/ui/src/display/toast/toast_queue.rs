@@ -1,10 +1,10 @@
 use gpui::{Context, EventEmitter, SharedString};
 
-use crate::display::toast::toast_queue::entry::Entry;
+use crate::display::toast::toast_queue::record::entry::Entry;
 use crate::display::toast::toast_queue::surface::swipe::Swipe;
-use crate::display::toast::toast_queue::timer::toast_hold::ToastHold;
+use crate::display::toast::toast_queue::toast_hold::ToastHold;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::timing;
 
 const MAX_TOASTS: usize = 8;
 
@@ -16,22 +16,18 @@ pub struct ToastQueue {
     next: u64,
 }
 
-mod entry;
+pub(crate) mod record;
 mod surface;
 mod timer;
-mod toast_content;
-mod toast_id;
-mod toast_lifetime;
-mod toast_placement;
-mod toast_queue_event;
-mod view;
+mod toast_hold;
+pub(crate) mod view;
 
-pub use toast_content::ToastContent;
-pub use toast_id::ToastId;
-pub use toast_lifetime::ToastLifetime;
-pub use toast_placement::ToastPlacement;
-pub use toast_placement::toast_side::ToastSide;
-pub use toast_queue_event::ToastQueueEvent;
+pub use record::toast_content::ToastContent;
+pub use record::toast_id::ToastId;
+pub use record::toast_lifetime::ToastLifetime;
+pub use record::toast_placement::ToastPlacement;
+pub use record::toast_queue_event::ToastQueueEvent;
+pub use surface::toast_side::ToastSide;
 
 impl EventEmitter<ToastQueueEvent> for ToastQueue {}
 
@@ -72,6 +68,15 @@ impl ToastQueue {
         };
         self.restyle(id, (content, lifetime), cx);
         id
+    }
+
+    #[cfg(feature = "automation")]
+    pub fn shown(&self) -> Vec<(&'static str, String)> {
+        self.entries
+            .iter()
+            .filter(|entry| !entry.leaving)
+            .map(|entry| (entry.kind.name(), entry.message.to_string()))
+            .collect()
     }
 
     pub fn clear(
@@ -377,5 +382,24 @@ mod tests {
             queue.entries.iter().map(|e| e.id).collect::<Vec<_>>()
         });
         assert_eq!(order, [second, first]);
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn shown_lists_the_toasts_still_on_screen_newest_first_with_their_kind(
+        cx: &mut TestAppContext
+    ) {
+        let queue = queue(cx);
+        let gone = push(&queue, ToastLifetime::Pinned, cx);
+        queue.update(cx, |queue, cx| {
+            queue.push(
+                ToastContent::new(ToastKind::Error, "down"),
+                ToastLifetime::Pinned,
+                cx,
+            );
+            queue.dismiss(gone, cx);
+        });
+        let shown = queue.read_with(cx, |queue, _| queue.shown());
+        assert_eq!(shown, [("error", "down".to_owned())]);
     }
 }

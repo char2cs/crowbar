@@ -8,13 +8,25 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
 
 func TestNoPostOpen_RunsNoStep(t *testing.T) {
 	ran := false
-	impls := migrate.Impls{1: {Apply: func(context.Context, migrate.Env, *migrate.Checkpoints) (migrate.Counts, error) {
+	impls := migrateapply.Routines{1: {Apply: func(
+		context.Context,
+		step.Env,
+		*savepoint.Checkpoints,
+	) (
+		migratetally.Counts,
+		error,
+	) {
 		ran = true
 		return nil, nil
 	}}}
@@ -28,19 +40,34 @@ func TestApplied_ReadsWhatTheEngineRecorded(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	assert.Empty(t, migratetest.Applied(t, h), "a home no run touched has no ledger")
 
-	cat, err := migrate.NewCatalog(migrate.Step{
-		Number: 1, Name: "one", Phase: migrate.PreOpen,
-		Plan: func(context.Context, migrate.Env) (migrate.Plan, error) { return migrate.Plan{}, nil },
+	cat, err := migrate.NewCatalog(step.Step{
+		Number: 1, Name: "one", Phase: step.PreOpen,
+		Plan: func(
+			context.Context,
+			step.Env,
+		) (
+			change.Plan,
+			error,
+		) {
+			return change.Plan{}, nil
+		},
 	})
 	require.NoError(t, err)
-	sess, err := migrate.Begin(context.Background(), h, cat, migrate.Options{Version: "v-test"})
+	sess, err := migrate.Begin(context.Background(), h, cat, migrateapply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
-	require.NoError(t, sess.RunPreOpen(context.Background(), migrate.Impls{1: {
-		Apply: func(context.Context, migrate.Env, *migrate.Checkpoints) (migrate.Counts, error) {
-			return migrate.Counts{"rows": 2}, nil
+	require.NoError(t, sess.RunPreOpen(context.Background(), migrateapply.Routines{1: {
+		Apply: func(
+			context.Context,
+			step.Env,
+			*savepoint.Checkpoints,
+		) (
+			migratetally.Counts,
+			error,
+		) {
+			return migratetally.Counts{"rows": 2}, nil
 		},
 	}}))
 
-	assert.Equal(t, map[int][]migrate.Counts{1: {{"rows": 2}}}, migratetest.Applied(t, h))
+	assert.Equal(t, map[int][]migratetally.Counts{1: {{"rows": 2}}}, migratetest.Applied(t, h))
 }

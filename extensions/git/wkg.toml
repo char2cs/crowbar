@@ -1,0 +1,2 @@
+[overrides]
+"crowbar:extension" = { path = "crowbar-extension" }

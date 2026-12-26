@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { killTerminalSession } from '@/features/terminal/lib/kill-terminal-session'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { terminalKill } from '@/lib/crowbar-bridge'
+import { terminalKill } from '@/lib/terminal/terminal-sessions'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/terminal/terminal-sessions', () => ({
   terminalKill: vi.fn(async () => {}),
 }))
 
@@ -22,17 +22,15 @@ describe('killTerminalSession', () => {
     expect(useTerminalStore.getState().getSession('tab-1')).toBeUndefined()
   })
 
-  it('is a no-op on the backend when the session never connected', async () => {
-    useTerminalStore.getState().updateSession('tab-2', {})
+  it.each([
+    ['a session that never connected', 'tab-2', true],
+    ['an unknown session id', 'missing', false],
+  ])('does not call the backend for %s', async (_case, id, known) => {
+    if (known) useTerminalStore.getState().updateSession(id, {})
 
-    await killTerminalSession('tab-2')
+    await killTerminalSession(id)
 
     expect(terminalKill).not.toHaveBeenCalled()
-    expect(useTerminalStore.getState().getSession('tab-2')).toBeUndefined()
-  })
-
-  it('handles unknown session ids without calling the backend', async () => {
-    await killTerminalSession('missing')
-    expect(terminalKill).not.toHaveBeenCalled()
+    expect(useTerminalStore.getState().getSession(id)).toBeUndefined()
   })
 })

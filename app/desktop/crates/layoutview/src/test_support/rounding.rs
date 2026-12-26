@@ -1,7 +1,7 @@
 use gpui::{Bounds, Pixels, TestAppContext};
 use layout::Layout;
 
-use crate::host::pane_hole::PaneHole;
+use crate::host::pane::pane_hole::PaneHole;
 use crate::test_support::{FakeSource, open_with, pane_id, resting_holes};
 
 fn inside_arc(

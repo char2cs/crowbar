@@ -1,0 +1,31 @@
+id: UF-THR-03
+surfaces: [api]
+variants: [steady, engine-kill9-prompt, provider-hang]
+tags: ["@real"]
+given:
+  - space: main
+  - repo: {commits: 2, origin: true}
+  - provider: claude-tool
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000003, provider: claude}
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000003
+        text: write a README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000003
+      expect: {status: 200}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000003}
+      expect: {id: 7a110000-0000-4000-8000-000000000003}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000003, before: 1000, bytes: 262144}
+      expect: {status: 200}

@@ -1,19 +1,13 @@
-mod footer;
-mod header;
-mod label_visibility;
-mod mark_view;
-mod mode_bar;
+mod bar;
+mod mark;
 pub(crate) mod overview;
-mod sidebar_menu;
-pub(crate) mod space_icon;
-pub(crate) mod space_slide;
-mod swipe_input;
+pub(crate) mod space;
 mod window_ground;
 
-pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
+pub(crate) use mark::{SPACE_TILE, mark_view, row_mark_view};
 pub(crate) use overview::{BUTTON_GLYPH, host_icon};
-pub(crate) use space_icon::IconEditor;
-pub use space_slide::SpaceBlend;
+pub(crate) use space::space_icon::IconEditor;
+pub use space::space_slide::SpaceBlend;
 
 use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
@@ -26,6 +20,7 @@ use ui::{Surface, Theme};
 use crate::column::overview::Overview;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom, SPACE_MD, SPACE_SM};
+use ui::text_size;
 
 impl Sidebar {
     pub(crate) fn body(
@@ -92,7 +87,7 @@ impl Sidebar {
         if creating.is_none() && self.overview.is_some() {
             return self.overview_view((width, ground), window, cx);
         }
-        let shown = self.scope.shown(self.mode, self.data.focus());
+        let shown = self.shown_mode();
         match (creating, shown) {
             (Some(creating), _) => self.under_modes(creating, width, (window, cx)),
             (None, Mode::Chats) => self.chats_view(width, window, cx),
@@ -109,10 +104,10 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        if mode == Mode::Files {
-            return own_menus(self.files_panel(ground, window, cx));
+        match mode {
+            Mode::Extension(panel) => own_menus(self.extension_panel(&panel, cx)),
+            _ => own_menus(self.files_panel(ground, window, cx)),
         }
-        own_menus(self.changes_panel(window, cx))
     }
 
     pub(crate) fn under_modes(
@@ -173,7 +168,7 @@ fn readout_room() -> Div {
     div()
         .debug_selector(|| "sidebar-readout-room".into())
         .flex_none()
-        .h(px(READOUT_HEIGHT))
+        .h(text_size::of(READOUT_HEIGHT))
 }
 
 #[cfg(test)]
@@ -184,10 +179,10 @@ mod tests {
     #[gpui::test]
     fn the_column_follows_the_shown_mode(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        for mode in [Mode::Files, Mode::Changes, Mode::Chats] {
-            sidebar.update(cx, |this, cx| this.set_mode(mode, cx));
+        for mode in [Mode::Files, Mode::Chats] {
+            sidebar.update(cx, |this, cx| this.set_mode(mode.clone(), cx));
             cx.run_until_parked();
-            assert_eq!(sidebar.read_with(cx, |this, _| this.mode), mode);
+            assert_eq!(sidebar.read_with(cx, |this, _| this.mode.clone()), mode);
         }
     }
 }

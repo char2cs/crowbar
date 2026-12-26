@@ -1,57 +1,24 @@
-import { saveSidebarUI, loadSidebarUI } from '@/lib/persistence/sidebar-ui'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
+import { loadSidebarUi, saveSidebarUi } from '@/lib/persistence/sidebar-ui'
 
 beforeEach(() => {
-  globalThis.indexedDB = new IDBFactory()
+  vi.stubGlobal('indexedDB', new IDBFactory())
 })
 
-describe('sidebar-ui persistence', () => {
-  it('returns null when nothing is stored', async () => {
-    const result = await loadSidebarUI()
-    expect(result).toBeNull()
+describe('sidebar UI record', () => {
+  it('is absent until something is saved', async () => {
+    await expect(loadSidebarUi()).resolves.toBeUndefined()
   })
 
-  it('saves and loads collapsedRepos round-trip', async () => {
-    await saveSidebarUI({ collapsedRepos: ['crowbar', 'quiver-core'], collapsedWorkspaces: [] })
-    const result = await loadSidebarUI()
-    expect(result?.collapsedRepos).toEqual(['crowbar', 'quiver-core'])
-  })
+  it('reads back the last record saved, stamped with its time', async () => {
+    await saveSidebarUi({ collapsedChatRows: ['a'] })
+    await saveSidebarUi({ collapsedChatRows: ['b'], hostFilter: 'h1' })
 
-  it('saves and loads collapsedWorkspaces round-trip', async () => {
-    await saveSidebarUI({ collapsedRepos: [], collapsedWorkspaces: ['ws1', 'ws3'] })
-    const result = await loadSidebarUI()
-    expect(result?.collapsedWorkspaces).toEqual(['ws1', 'ws3'])
-  })
-
-  it('saves and loads collapsedChatRows round-trip', async () => {
-    await saveSidebarUI({ collapsedRepos: [], collapsedChatRows: ['folder-1', 'chat-9'] })
-    const result = await loadSidebarUI()
-    expect(result?.collapsedChatRows).toEqual(['folder-1', 'chat-9'])
-  })
-
-  it('saves and loads the sidebar mode round-trip', async () => {
-    await saveSidebarUI({ collapsedChatRows: [], activeTab: 'git' })
-    const result = await loadSidebarUI()
-    expect(result?.activeTab).toBe('git')
-  })
-
-  it('saves and loads the host filter round-trip', async () => {
-    await saveSidebarUI({ collapsedChatRows: [], hostFilter: 'h1' })
-    const result = await loadSidebarUI()
-    expect(result?.hostFilter).toBe('h1')
-  })
-
-  it('overwrites previous record on second save', async () => {
-    await saveSidebarUI({ collapsedRepos: ['crowbar'], collapsedWorkspaces: [] })
-    await saveSidebarUI({ collapsedRepos: ['quiver-core'], collapsedWorkspaces: ['ws1'] })
-    const result = await loadSidebarUI()
-    expect(result?.collapsedRepos).toEqual(['quiver-core'])
-    expect(result?.collapsedWorkspaces).toEqual(['ws1'])
-  })
-
-  it('loads a record that predates collapsedChatRows', async () => {
-    await saveSidebarUI({ collapsedRepos: ['crowbar'], collapsedWorkspaces: [] })
-    const result = await loadSidebarUI()
-    expect(result?.collapsedChatRows).toBeUndefined()
+    await expect(loadSidebarUi()).resolves.toEqual({
+      collapsedChatRows: ['b'],
+      hostFilter: 'h1',
+      updatedAt: expect.any(Number),
+    })
   })
 })

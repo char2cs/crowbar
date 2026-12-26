@@ -2,13 +2,13 @@ import { createElement } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/features/panes/components/terminal-pane', () => ({
+vi.mock('@/features/panes/components/content/terminal-pane', () => ({
   TerminalPane: (props: { bufferId: string; isVisible?: boolean }) =>
     createElement('div', {
       'data-testid': `terminal-${props.bufferId}`,
@@ -16,16 +16,17 @@ vi.mock('@/features/panes/components/terminal-pane', () => ({
     }),
 }))
 const platform = vi.hoisted(() => ({ mobile: true }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },
 }))
 
-const { useMobileScreenStore } = await import('@/features/window/stores/mobile-screen-store')
+const { useMobileScreenStore } =
+  await import('@/features/window/stores/viewport/mobile-screen-store')
 const { MobileIdeScreen } = await import('@/components/layout/mobile/mobile-ide-screen')
-const { openNewTabPage } = await import('@/features/panes/utils/pane-command-actions')
+const { openNewTabPage } = await import('@/features/panes/lib/pane-command-actions')
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()
@@ -42,7 +43,6 @@ describe('MobileIdeScreen', () => {
   it('greets an empty workspace with what the phone can open', () => {
     render(<MobileIdeScreen hidden={false} />)
     expect(screen.getByRole('button', { name: /new terminal/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /review branch/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /new browser/i })).not.toBeInTheDocument()
   })
 
@@ -59,11 +59,10 @@ describe('MobileIdeScreen', () => {
     expect(screen.getByTestId(`terminal-${first}`)).toHaveAttribute('data-visible', 'true')
   })
 
-  it('draws no tab strip or chat title of its own', () => {
+  it.each(['tablist', 'heading'] as const)('draws no %s of its own', (role) => {
     render(<MobileIdeScreen hidden={false} />)
     fireEvent.click(screen.getByRole('button', { name: /new terminal/i }))
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.queryByRole(role)).not.toBeInTheDocument()
   })
 
   it('shows the workspace’s files over its tabs, and Back puts them away', () => {
@@ -76,11 +75,11 @@ describe('MobileIdeScreen', () => {
     expect(useMobileScreenStore.getState().screen).toBe('ide')
   })
 
-  it('opens a moved chat’s tabs in the worktree it runs in now', () => {
-    act(() => writeChat({ id: 'c1', workspaceId: 'ws-2' }))
+  it('opens a listed chat’s tabs under its own thread', () => {
+    act(() => writeChat({ id: 'c1' }))
     render(<MobileIdeScreen hidden={false} />)
     fireEvent.click(screen.getByRole('button', { name: /new terminal/i }))
-    expect(windowPaneStore.getState().buffers.map((b) => b.workspaceId)).toEqual(['ws-2'])
+    expect(windowPaneStore.getState().buffers.map((b) => b.workspaceId)).toEqual(['c1'])
   })
 
   it('renders nothing while no chat is focused', () => {

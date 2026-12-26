@@ -1,0 +1,55 @@
+id: UF-WRK-18
+surfaces: [shell, api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-001800000001
+        folder: "${repoFolder}"
+        provider: claude
+      expect: {status: 201}
+  - click: {target: "space-quick-${appSpace}"}
+  - clock.advance: 1s
+  - click: {target: row-7a130000-0000-4000-8000-001800000001}
+  - shell-wait: {id: "tree:7a130000-0000-4000-8000-001800000001", state: selected, deadline: 15s}
+  - key: mod+2
+  - shell-wait: {id: focus:section, text: files, deadline: 15s}
+  - shell-wait: {id: file:file-1.txt, text: file-1.txt, deadline: 15s}
+  - click: {target: file-file-1.txt, button: right}
+  - key: escape
+then:
+  - shell: {id: screen, text: workbench}
+  - shell: {id: file:file-1.txt, text: file-1.txt}
+  - shell: {id: focus:section, text: files}
+  - get:
+      action: chat.file.tree
+      args: {chatId: 7a130000-0000-4000-8000-001800000001}
+      expect: {status: 200}
+      contains: {/: [{name: file-1.txt}]}

@@ -5,7 +5,7 @@
 .agent-chat .turn-diff summary {
   color: var(--muted-foreground);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--app-ui-scale));
 }
 
 .agent-chat .turn-diff .turn-diff-code-view {
@@ -21,14 +21,14 @@
   background: color-mix(in srgb, var(--muted) 55%, transparent);
   padding: 8px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--app-ui-scale));
   white-space: pre;
 }
 
 .agent-chat .turn-diff-unavailable {
   margin: 6px 0 0;
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--app-ui-scale));
 }
 
 .agent-chat .activity-component-row[data-nested] {
@@ -92,7 +92,7 @@
 .agent-chat .activity-component-status {
   margin-left: auto;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: calc(10px * var(--app-ui-scale));
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;

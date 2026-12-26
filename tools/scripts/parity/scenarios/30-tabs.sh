@@ -1,5 +1,3 @@
-# Pane tab strip (per view) and view-tab strip (top bar). Start: restore golden snapshot.
-# Golden layout: one view 'Untitled chat'; pane strip = chat, Branch Review (active), Terminal 2, Terminal 3.
 shot tab-01-default "Branch Review active, 4 pane tabs"
 move 690 65; shot tab-02-hover-idle "hover idle pane tab (Terminal 2)"
 move 605 65; shot tab-03-hover-close "hover close x on active tab"

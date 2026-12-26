@@ -49,9 +49,9 @@ mod tests {
     use sidebar::DockSide;
     use ui::{ToastContent, ToastKind, ToastLifetime};
 
-    use crate::overlays::Peek;
+    use crate::chrome::Peek;
     use crate::sidebar::Sidebar;
-    use crate::sidebar::window_grip::WindowPull;
+    use crate::sidebar::geometry::window_pull::WindowPull;
     use crate::test_support::gripped::{
         ABOVE, FIELD_REACH, FORM_GAP, Gripped, MOVED, PAST_THE_SLIDE, SHORT, THUMB_INSET,
         THUMB_REACH, TRAVEL, press_and_pull_in_one_frame,
@@ -77,7 +77,11 @@ mod tests {
     fn dragging_empty_space_of_the_other_panels_moves_the_window(cx: &mut TestAppContext) {
         let cases = [
             ("files", DemoShell::reference(), Mode::Files),
-            ("changes", DemoShell::reference(), Mode::Changes),
+            (
+                "panel",
+                with_changes_panel(DemoShell::reference()),
+                changes_mode(),
+            ),
             ("no spaces", DemoShell::empty(), Mode::Chats),
         ];
         for (name, data, mode) in cases {
@@ -239,18 +243,12 @@ mod tests {
     }
 
     #[gpui::test]
-    fn files_and_changes_rows_move_nothing(cx: &mut TestAppContext) {
-        let cases = [
-            (Mode::Files, "file-selected"),
-            (Mode::Changes, "changed-row-src/lib.rs"),
-        ];
-        for (mode, selector) in cases {
-            let mut gripped = Gripped::over(&mut *cx, DemoShell::reference());
-            gripped.show(mode);
-            gripped.select_main_file();
-            let at = gripped.middle(selector);
-            assert_eq!(gripped.drag(at), [], "{selector}");
-        }
+    fn the_selected_file_row_moves_nothing(cx: &mut TestAppContext) {
+        let mut gripped = Gripped::over(cx, DemoShell::reference());
+        gripped.show(Mode::Files);
+        gripped.select_main_file();
+        let at = gripped.middle("file-selected");
+        assert_eq!(gripped.drag(at), []);
     }
 
     #[gpui::test]

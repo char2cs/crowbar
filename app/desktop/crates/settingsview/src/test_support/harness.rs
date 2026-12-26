@@ -6,8 +6,8 @@ use settings::{
     RecordFlag, Records, Row, SESSION_RECORDS, Snapshot, Values, default_schema,
 };
 
-use crate::intent::Intent;
-use crate::intent::Runner as _;
+use crate::interaction::Intent;
+use crate::interaction::Runner as _;
 use crate::settings_view::SettingsView;
 use crate::settings_view::ViewConfig;
 

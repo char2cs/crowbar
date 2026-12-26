@@ -2,10 +2,10 @@ use protocol::PaneId;
 use webview::{ProtocolRequest, ProtocolResponder, ProtocolResponse};
 
 use crate::scheme::dropped::dropped_files::DroppedFiles;
-use crate::scheme::dropped::read_answer::ReadAnswer;
-use crate::scheme::dropped::read_body::ReadBody;
-use crate::scheme::dropped::refusal::Refusal;
-use crate::scheme::status;
+use crate::scheme::dropped::read::read_answer::ReadAnswer;
+use crate::scheme::dropped::read::read_body::ReadBody;
+use crate::scheme::dropped::read::refusal::Refusal;
+use crate::scheme::guard::status;
 
 pub(crate) fn read(
     files: &DroppedFiles,
@@ -46,12 +46,12 @@ fn answer(read: Result<Vec<u8>, Refusal>) -> ProtocolResponse {
 mod tests {
     use std::sync::{Arc, mpsc};
 
-    use protocol::{DaemonTransport, ExtensionId, PaneOrigin};
+    use protocol::{DaemonTransport, ExtensionId, HostId, PaneOrigin};
     use webview::{ParentWindow, ProtocolHandler};
 
     use super::*;
-    use crate::catalog::{ExtensionBundles, PaneBundles};
-    use crate::scheme::{OriginTable, PaneMenus, PaneProtocol, PaneTables};
+    use crate::catalog::PaneBundles;
+    use crate::scheme::{Assignment, OriginTable, PaneProtocol, PaneTables};
     use crate::test_support::{MemoryDisk, Revocations, blank_config};
 
     const URI: &str = "crowbar://local/__crowbar/dropped-file";
@@ -73,21 +73,26 @@ mod tests {
             })
             .collect();
         let origins = OriginTable::default();
-        origins.set(views[0], PaneId::new("p1").unwrap(), PaneOrigin::Core);
-        origins.set(views[1], PaneId::new("p2").unwrap(), PaneOrigin::Core);
+        let page = |pane: &str, origin| Assignment {
+            pane: PaneId::new(pane).unwrap(),
+            origin,
+            host: HostId::new("local").unwrap(),
+        };
+        origins.set(views[0], page("p1", PaneOrigin::Core));
+        origins.set(views[1], page("p2", PaneOrigin::Core));
         let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
-        origins.set(views[2], PaneId::new("p1").unwrap(), git);
+        origins.set(views[2], page("p1", git));
         let disk = Arc::new(MemoryDisk::default());
         let files = DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk));
         let bundles = PaneBundles {
-            core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
-            extensions: ExtensionBundles::default(),
+            core: Arc::new(crate::scheme::adapters::DirBundle::new("/nonexistent")),
+            extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;
         let tables = PaneTables {
             origins,
-            menus: PaneMenus::default(),
             dropped: files.clone(),
+            ..PaneTables::default()
         };
         let protocol = PaneProtocol::new("crowbar", transport, bundles, tables);
         Fixture {

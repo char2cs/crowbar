@@ -1,0 +1,7 @@
+id: UF-ONB-09
+surfaces: [api]
+when:
+  - get: {action: client.list}
+  - post: {action: client.delete, args: {id: unknown-device}, expect: {status: 404}}
+then:
+  - get: {action: client.list}

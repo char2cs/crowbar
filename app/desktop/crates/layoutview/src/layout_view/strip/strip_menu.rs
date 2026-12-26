@@ -5,7 +5,7 @@ use layout::{CloseScope, Command, PaneGroup};
 use protocol::PaneId;
 use ui::{MenuAction, MenuItem};
 
-use crate::layout_event::LayoutEvent;
+use crate::host::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use ideshell::PathAction;
 use ideshell::TabLook;
@@ -137,7 +137,7 @@ mod tests {
     use ui::NativeEntry;
     use ui::testing::{answer_menus, entry_labelled};
 
-    use crate::layout_event::LayoutEvent;
+    use crate::host::layout_event::LayoutEvent;
     use crate::test_support::{FakeSource, in_tab_bar, open_with, pane_id, stacked_layout};
     use ideshell::PathAction;
     use ideshell::TabLook;

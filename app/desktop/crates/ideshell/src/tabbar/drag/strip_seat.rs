@@ -1,7 +1,7 @@
 use gpui::{Entity, Pixels};
 use protocol::PaneId;
 
-use crate::tabbar::strip_state::StripState;
+use crate::tabbar::strip::strip_state::StripState;
 
 #[derive(Clone)]
 pub(crate) struct StripSeat {

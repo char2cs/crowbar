@@ -1,4 +1,3 @@
-# Frame sequences (30 fps) of sidebar animations. Start: default state.
 record sbm-mode-files 1 30 -- click 147 110
 record sbm-mode-changes 1 30 -- click 239 110
 record sbm-mode-chats 1 30 -- click 55 110

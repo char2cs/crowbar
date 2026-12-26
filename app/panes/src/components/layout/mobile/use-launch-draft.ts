@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { handleCreateHomeThread } from '../home-actions'
+import { handleCreateHomeThread } from '../action/home-actions'
 
 export function useLaunchDraft(
   projectId: string | null | undefined,
@@ -8,7 +8,8 @@ export function useLaunchDraft(
 ): void {
   const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !projectId || !homeWorkspaceId) return
+    const unresolved = !projectId || !homeWorkspaceId
+    if (opened.current || unresolved) return
     opened.current = true
     void handleCreateHomeThread(projectId, homeWorkspaceId, navigate)
   }, [projectId, homeWorkspaceId, navigate])

@@ -13,7 +13,7 @@ use gpui::{
 };
 use terminal::{CursorCell, CursorShape};
 
-use crate::terminal_view::paint::view_layout::ViewLayout;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 
 pub(crate) fn cursor_bounds(
     cell: &CursorCell,

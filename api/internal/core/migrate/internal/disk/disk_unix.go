@@ -1,0 +1,25 @@
+//go:build !windows && !linux
+
+package disk
+
+import (
+	"fmt"
+
+	"golang.org/x/sys/unix"
+)
+
+func FreeBytes(
+	path string,
+) (
+	uint64,
+	error,
+) {
+	var stat unix.Statfs_t
+	if err := unix.Statfs(path, &stat); err != nil {
+		return 0, fmt.Errorf("migrate: free space of %s: %w", path, err)
+	}
+	if stat.Bsize <= 0 {
+		return 0, fmt.Errorf("migrate: free space of %s: block size %d is unusable", path, stat.Bsize)
+	}
+	return stat.Bavail * uint64(stat.Bsize), nil
+}

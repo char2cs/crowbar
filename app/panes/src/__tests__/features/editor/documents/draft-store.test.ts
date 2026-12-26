@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/draft-store'
 import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-host'
-import { QUIET_PERIOD_MS } from '@/features/editor/lib/buffer-save'
-import { workspaceRef } from '@/lib/api/documents'
-import { toastManager } from '@/lib/toast-manager'
+import { QUIET_PERIOD_MS } from '@/features/editor/lib/buffer/buffer-save'
+import { workspaceRef } from '@/lib/api/document/documents'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'
 
 const DOC = workspaceRef('ws-drafts', 'notes.md')
@@ -61,10 +61,13 @@ describe('draft store', () => {
     puts.mockRestore()
   })
 
-  it('pagehide flushes pending drafts', async () => {
+  it.each([
+    ['the quiet period passing', () => vi.advanceTimersByTime(QUIET_PERIOD_MS)],
+    ['pagehide', () => window.dispatchEvent(new Event('pagehide'))],
+  ])('a dirty document is flushed on %s', async (_trigger, fire) => {
     host.documents.replace(URI, 'typed before leaving')
 
-    window.dispatchEvent(new Event('pagehide'))
+    fire()
 
     expect((await loadDrafts()).get(URI)?.text).toBe('typed before leaving')
   })

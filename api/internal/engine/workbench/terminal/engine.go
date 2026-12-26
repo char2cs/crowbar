@@ -1,0 +1,77 @@
+package terminal
+
+import (
+	"errors"
+	"time"
+
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+)
+
+type Engine struct {
+	reg     *lifecycle.Registry
+	life    *lifecycle.Lifecycle
+	birth   *birth.Birth
+	stream  *stream.Stream
+	maint   *ceiling.Maintainer
+	catalog *catalog.Catalog
+	host    *palette.Host
+}
+
+func New(
+	profiles catalog.ProfileStore,
+	themes palette.ThemeStore,
+	opts Options,
+) *Engine {
+	reg := lifecycle.NewRegistry()
+	reaps := &lifecycle.Tracker{}
+	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
+	life := lifecycle.New(reg, store, reaps, opts.Clock)
+	host := palette.NewHost(themes)
+	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profiles, opts.Limits.MaxSessions)
+	ticks, release := maintenanceTicks(opts)
+	return &Engine{
+		reg:     reg,
+		life:    life,
+		birth:   born,
+		stream:  stream.New(reg, born, store, host),
+		maint:   ceiling.Start(ceiling.New(reg, life, store, opts.Limits), ticks, release),
+		catalog: catalog.New(profiles),
+		host:    host,
+	}
+}
+
+func maintenanceTicks(
+	opts Options,
+) (
+	ticks <-chan time.Time,
+	release func(),
+) {
+	if opts.Ticks != nil {
+		return opts.Ticks, func() {}
+	}
+	ticker := time.NewTicker(opts.Limits.MaintenanceTick)
+	return ticker.C, ticker.Stop
+}
+
+var ErrSessionNotFound = domainterminal.ErrSessionNotFound
+
+var ErrShuttingDown = lifecycle.ErrShuttingDown
+
+var ErrCommandNotFound = domainterminal.ErrCommandNotFound
+
+var ErrScreenStateUnavailable = errors.New("terminal: screen state unavailable")
+
+var ErrProfileNotFound = catalog.ErrNotFound
+
+var ErrThemeUnparseable = palette.ErrUnparseable
+
+var ErrProfileIDMissing = profilerow.ErrIDMissing

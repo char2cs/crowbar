@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::backend::HostConfig;
-use crate::scheme::ProtocolRequest;
-use crate::scheme::{ProtocolHandler, ProtocolResponder};
+use crate::hosted_page::scheme::ProtocolRequest;
+use crate::hosted_page::scheme::{ProtocolHandler, ProtocolResponder};
 
 struct Silent {
     ignored: AtomicUsize,

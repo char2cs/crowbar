@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubLayout } from '@/__tests__/__mocks__/stub-layout'
 import { ConsoleLog } from '@/features/console/components/console-log'
-import type { ConsoleEntry } from '@/features/console/lib/entries'
+import type { ConsoleEntry } from '@/features/console/lib/console-entry'
 
 function entries(n: number): ConsoleEntry[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -29,8 +29,8 @@ function userScrollTo(top: number) {
 }
 
 describe('ConsoleLog', () => {
-  it('mounts only a window of a large buffer', () => {
-    render(<ConsoleLog entries={entries(5000)} {...props} />)
+  it.each([500, 5000])('mounts only a window of a %i-line buffer', (count) => {
+    render(<ConsoleLog entries={entries(count)} {...props} />)
     const mounted = log().querySelectorAll('[data-index]').length
     expect(mounted).toBeGreaterThan(0)
     expect(mounted).toBeLessThan(100)

@@ -2,9 +2,9 @@ use gpui::{BoxShadow, Div, Hsla, Pixels, Styled, div, px};
 
 use crate::foundation::Appearance;
 use crate::foundation::Palette;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::radius;
-use crate::foundation::tokens::shadow;
+use crate::foundation::design::tokens::opacity;
+use crate::foundation::design::tokens::shadow;
+use crate::foundation::design::tokens::space::radius;
 
 const PILL_HEIGHT: f32 = 30.0;
 const SEGMENT_HEIGHT: f32 = 30.0;

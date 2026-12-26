@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::string_id::{check_text, string_id};
+use crate::identity::string_id::{check_text, string_id};
 
 fn validate(value: &str) -> Result<()> {
     check_text("extension id", value, |c| {

@@ -1,0 +1,51 @@
+id: UF-PRV-09
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: settings.chat.descriptor.add
+      args:
+        id: flowstub
+        spawn: {cmd: "true", interactive_required: true}
+        hooks_injection:
+          - set_env: {name: H, value: "{hook_curl} {hook_url}"}
+        events:
+          session_start: {in: s, map: {session_id: s}}
+          user_prompt: {in: u, map: {session_id: s, message: p}}
+          turn_stop: {in: t, map: {session_id: s, message: m}}
+        runtime: {transport: hooks, hooks: {format: json}}
+        surfaces:
+          chat: {channel: hooks, start_here: true}
+          terminal: {channel: hooks, start_here: true}
+      expect: {status: 200, id: flowstub, /findings/0/rule: events.permission_missing, /findings/0/severity: warning}
+  - get:
+      action: settings.chat.descriptors
+      expect: {status: 200}
+      contains: {/: [{id: flowstub, findings: [{rule: events.permission_missing}]}]}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200}
+      contains: {/: [{id: flowstub, enabled: true, connected: true}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000009, provider: flowstub}
+      expect: {status: 201}
+  - post:
+      action: settings.chat.descriptor.add
+      args:
+        id: flowstub
+        spawn: {cmd: "true", interactive_required: true}
+      expect: {status: 422}
+  - post:
+      action: settings.chat.descriptor.add
+      args: {id: Not-Valid}
+      expect: {status: 422}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000009}
+      expect: {activeProviderId: flowstub}

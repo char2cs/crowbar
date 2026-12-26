@@ -1,7 +1,7 @@
 pub(crate) mod capture;
 mod chord_face;
 mod chord_look;
-mod row;
+pub(crate) mod row;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div};
@@ -9,8 +9,8 @@ use settings::ShortcutGroup;
 use ui::{Surface, Theme};
 
 use crate::frame::Frame;
+use crate::screen::pages::block::section_title;
 use crate::screen::pages::shortcuts::row::shortcut_row;
-use crate::screen::pages::title_block::section_title;
 
 const DIVIDER_FADE: f32 = 0.6;
 

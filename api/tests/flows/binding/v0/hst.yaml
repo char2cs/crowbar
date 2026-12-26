@@ -1,0 +1,4 @@
+access.get: {method: GET, path: "/v0/access"}
+access.set: {method: PUT, path: "/v0/access"}
+client.delete: {method: DELETE, path: "/v0/clients/{id}"}
+client.list: {method: GET, path: "/v0/clients"}

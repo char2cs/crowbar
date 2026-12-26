@@ -44,6 +44,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.lists.reasons.borrow_mut().clear();
         self.data_moved(cx);
         let stamp = self.index_stamp();
         let stale = self.overview.as_mut().map(|view| &mut view.search);

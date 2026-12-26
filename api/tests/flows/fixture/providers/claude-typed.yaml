@@ -1,0 +1,52 @@
+description: a CLI with a composer that repeats what it was typed, then stays in its turn for a moment
+composer: {ghost: run the tests}
+steps:
+  - do: receipt
+    on: rename the helper
+    prefix: half
+  - do: receipt
+    on: are you there
+    none: true
+  - do: receipt
+    on: without words
+    blank: true
+  - do: receipt
+    on: then say MANGO
+    none: true
+  - do: refuse-launch
+    on: no CLI will ever see
+  - do: telemetry
+    on: are you there
+    context: {used_tokens: 1000, capacity_tokens: 10000, used_percent: 10}
+  - do: ignore
+    on: are you there
+  - do: draft
+    on: count to ten
+    text: half
+  - do: draft
+    on: leave a draft
+    text: half
+  - do: draft
+    on: leave a caret draft
+    text: half
+    caret_home: true
+  - do: echo
+    stream: false
+  - do: compact
+    on: compact
+    ms: 1500
+  - do: join
+    on: and join
+  - do: sleep
+    on: count to ten
+    ms: 4000
+  - do: sleep
+    on: count to 600
+    ms: 20000
+  - do: stop
+    on: then say MANGO
+    after:
+      - do: text
+        text: a late answer
+  - do: sleep
+    ms: 1500

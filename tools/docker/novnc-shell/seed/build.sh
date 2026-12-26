@@ -1,11 +1,4 @@
 #!/bin/bash
-# Image build step: builds every seed profile into /opt/rig/profiles/<name>.tar (see README.md,
-# "Seed profiles"). Each profile is the daemon home, the scripted agent's state and ~/fixtures.
-#   empty     a migrated home with no projects; the scripted providers installed
-#   baseline  empty + crowbar-seed (Crowbar Seed project) + crowbar-seed-chat (30-turn chat)
-#   full      baseline + seed/full.py (everything the audit's Seed: cells ask for)
-#   noproviders  baseline with every provider disabled
-#   extras    baseline + seed/extras.py (a second project, README table, dotenv pair, rich chat, read-only ws)
 set -euo pipefail
 real=/opt/crowbar/crowbar-api.real
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +19,6 @@ trap '[[ -z $daemon ]] || kill -TERM "$daemon"' EXIT
 save() {
   local parts=(.crowbar-rig) p
   for p in .scripted-agent fixtures; do [[ -e $HOME/$p ]] && parts+=("$p"); done
-  # tar cannot read a mode-000 fixture: archive it readable and list it for `rig seed` to lock again.
   (cd "$HOME" && find "${parts[@]}" -type f -perm 000) >"$HOME/.rig-unreadable"
   (cd "$HOME" && xargs -r -d '\n' chmod 600 <"$HOME/.rig-unreadable")
   tar -S -cf "$profiles/$1.tar" -C "$HOME" "${parts[@]}" .rig-unreadable
@@ -39,16 +31,13 @@ rm -rf "$CROWBAR_HOME" "$HOME/.scripted-agent" "$HOME/fixtures"
 python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import files; files.loose(sys.argv[2])' "$here" "$HOME/fixtures"
 
 start
-for d in /opt/rig/agent/*.yaml; do api POST /v0/settings/chat/descriptors "@$d" >/dev/null; done
+for d in /opt/rig/agent/*.yaml; do api POST /v1/providers/descriptors "@$d" >/dev/null; done
 stop
 save empty
 
 start
-/opt/crowbar/crowbar-seed --host unix:// | tee "$HOME/.rig/seed.txt"
-workspace=$(sed -n 's/^  workspace  .* (\(.*\))$/\1/p' "$HOME/.rig/seed.txt")
-[[ -n $workspace ]] || { echo "seed: no workspace id in the seed report" >&2; exit 1; }
+python3 "$here/baseline.py" | tee "$HOME/.rig/seed.txt"
 stop
-/opt/crowbar/crowbar-seed-chat --workspace-id "$workspace" --turns 30 --tool-calls 4 | tee -a "$HOME/.rig/seed.txt"
 save baseline
 
 start
@@ -64,9 +53,9 @@ python3 - <<'PY'
 import sys; sys.path.insert(0, "/opt/rig/bin")
 import rigapi
 api = rigapi.Api()
-cur = api.get("/v0/settings/chat/providers")
-api.put("/v0/settings/chat/providers", {"providers": [{"id": p["id"], "disabled": True, "mcpDisabled": not p["mcpEnabled"]} for p in cur]})
-left = [p["id"] for p in api.get("/v0/settings/chat/providers") if p["enabled"]]
+cur = api.get("/v1/providers")
+api.put("/v1/providers", {"providers": [{"id": p["id"], "disabled": True, "mcpDisabled": not p["mcpEnabled"]} for p in cur]})
+left = [p["id"] for p in api.get("/v1/providers") if p["enabled"]]
 assert not left, f"providers still enabled: {left}"
 print(f"seed: every provider disabled ({len(cur)})")
 PY
@@ -81,5 +70,4 @@ python3 "$here/extras.py"
 stop
 save extras
 
-# The image keeps only the tars; the entrypoint and `rig seed` extract one.
 rm -rf "$CROWBAR_HOME" "$HOME/.scripted-agent" "$HOME/fixtures" "$HOME/.rig-unreadable"

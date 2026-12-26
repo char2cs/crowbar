@@ -1,8 +1,5 @@
-pub(crate) mod auto_scroll;
 pub(crate) mod button_event;
-mod drag;
-pub(crate) mod drag_state;
-mod release;
+pub(crate) mod gesture;
 mod report;
 mod wheel;
 
@@ -13,7 +10,7 @@ use terminal::{ClientMessage, MouseTracking};
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::input::key_conversion::link_modifier_held;
 use crate::terminal_view::input::pointer::button_event::ButtonEvent;
-use crate::terminal_view::input::pointer::drag_state::DragState;
+use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
 use crate::terminal_view::input::pointer::report::Report;
 use crate::terminal_view::input::pointer::report::{pointer_report, reported_button};
 

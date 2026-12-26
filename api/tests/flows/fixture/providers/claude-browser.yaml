@@ -1,0 +1,13 @@
+description: opens the built-in browser and lists its tabs through the browser MCP tools, then stops
+steps:
+  - do: mcp
+    tool: browser_open
+    args:
+      url: about:blank
+    show: false
+  - do: mcp
+    tool: browser_tabs
+    args: {}
+    show: false
+  - do: text
+    text: browser driven

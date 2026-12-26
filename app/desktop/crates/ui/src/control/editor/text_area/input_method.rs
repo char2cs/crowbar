@@ -4,9 +4,9 @@ use gpui::{
     Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point, size,
 };
 
-use crate::control::editor::history::Edit;
+use crate::control::editor::document::edit::Edit;
 use crate::control::editor::text_area::TextArea;
-use crate::control::editor::text_area::editing::edit_kind;
+use crate::control::editor::text_area::handler::editing::edit_kind;
 use crate::control::editor::text_input::CARET_WIDTH;
 
 type IgnoreDisabledInput = bool;
@@ -46,7 +46,6 @@ impl EntityInputHandler for TextArea {
             .map(|range| self.buffer.range_to_utf16(&range))
     }
 
-    // PLATFORM: linux a press unmarks, and GTK's input method drops the preedit; macOS commits it.
     fn unmark_text(
         &mut self,
         window: &mut Window,

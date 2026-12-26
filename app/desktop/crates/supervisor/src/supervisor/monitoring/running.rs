@@ -1,7 +1,7 @@
 use tokio::process::Child;
 use tokio::sync::mpsc;
 
-use crate::supervisor::monitoring::watchdog::Guard;
+use crate::supervisor::watchdog::Guard;
 
 pub(crate) struct Running {
     pub(crate) _watchdog: Guard,

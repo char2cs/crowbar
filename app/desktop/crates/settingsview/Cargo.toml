@@ -4,9 +4,12 @@ description = "The native settings view of the Crowbar shell, drawn over the set
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[features]
+automation = []
 
 [dependencies]
 chord.workspace = true

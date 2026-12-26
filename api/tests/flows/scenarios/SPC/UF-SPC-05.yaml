@@ -1,0 +1,23 @@
+id: UF-SPC-05
+surfaces: [api]
+variants: [steady, engine-kill9-upload]
+given:
+  - space: main
+when:
+  - id: upload
+    post:
+      action: space.icon.set
+      args: {projectId: "${space.main.id}", path: "${fixture.icon.png}"}
+      expect: {status: 204}
+  - get: {action: space.icon.get, args: {projectId: "${space.main.id}"}, expect: {status: 200}}
+  - post:
+      action: space.icon.emoji
+      args: {projectId: "${space.main.id}", emoji: "🚀"}
+      expect: {status: 204}
+  - get: {action: space.get, args: {projectId: "${space.main.id}"}, expect: {avatarEmoji: "🚀"}}
+  - post:
+      action: space.icon.delete
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 204}
+then:
+  - get: {action: space.icon.get, args: {projectId: "${space.main.id}"}, expect: {status: 404}}

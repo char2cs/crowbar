@@ -3,8 +3,8 @@ use gpui::{
     Styled, Window, canvas,
 };
 
-use crate::tabbar::strip_state::StripState;
-use crate::tabbar::tab_actions::TabMove;
+use crate::tabbar::action::tab_actions::TabMove;
+use crate::tabbar::strip::strip_state::StripState;
 
 type Landing = (Entity<StripState>, TabMove);
 

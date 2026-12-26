@@ -8,9 +8,9 @@ use gpui::{
 use layout::{PaneInstance, TabId};
 use protocol::PaneId;
 
-use crate::host::pane_chrome::PaneChrome;
-use crate::host::pane_content::PaneContent;
-use crate::host::pane_detach::PaneDetach;
+use crate::host::pane::pane_chrome::PaneChrome;
+use crate::host::pane::pane_content::PaneContent;
+use crate::host::pane::pane_detach::PaneDetach;
 use ideshell::{TabLook, TabLooks};
 
 pub(crate) struct FakeSource {

@@ -11,12 +11,12 @@ use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::tab_record::TabRecord;
 use crate::layout::tab::tab_shape::TabShape;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::split::split_node::SplitNode;
 
 pub const MAX_PANES_PER_TAB: usize = 64;
 

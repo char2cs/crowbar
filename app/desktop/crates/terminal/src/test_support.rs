@@ -3,10 +3,10 @@
 use alacritty_terminal::Term;
 use alacritty_terminal::term::Config as EmulatorConfig;
 
-use crate::snapshot::CursorShape;
-use crate::snapshot::Palette;
-use crate::snapshot::Rgb;
-use crate::snapshot::Row;
+use crate::readout::snapshot::CursorShape;
+use crate::readout::snapshot::Palette;
+use crate::readout::snapshot::Rgb;
+use crate::readout::snapshot::Row;
 use crate::terminal::Config;
 use crate::terminal::DaemonFrame;
 use crate::terminal::Feed;

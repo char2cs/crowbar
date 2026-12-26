@@ -3,8 +3,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::logging::log_file::LogFile;
-use crate::logging::log_store::LogStore;
+use crate::logging::file::log_file::LogFile;
+use crate::logging::file::log_store::LogStore;
 
 type Content = Arc<Mutex<Vec<u8>>>;
 

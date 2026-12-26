@@ -1,0 +1,5 @@
+from: ../../../../internal/engine/agent/descriptor/descriptors/claude.yaml
+set:
+  display_name: Claude without shell stop
+remove:
+  - events.shell_stop

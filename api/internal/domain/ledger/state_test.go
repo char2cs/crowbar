@@ -7,9 +7,24 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
-func sequenced(t *testing.T, rows ...ledger.Row) []ledger.Row {
+func sequenced(
+	t *testing.T,
+	rows ...ledgerrow.Row,
+) []ledgerrow.Row {
 	t.Helper()
 	for i := range rows {
 		rows[i].ChatID = "c1"
@@ -18,38 +33,234 @@ func sequenced(t *testing.T, rows ...ledger.Row) []ledger.Row {
 	return rows
 }
 
-func row[B any](t *testing.T, kind ledger.Kind, turnID string, body B) ledger.Row {
+func row[B any](
+	t *testing.T,
+	kind ledgerrow.Kind,
+	turnID string,
+	body B,
+) ledgerrow.Row {
 	t.Helper()
-	r, err := ledger.NewRow(kind, turnID, "", body)
+	r, err := ledgerrow.NewRow(kind, turnID, "", body)
 	require.NoError(t, err)
 	return r
 }
 
-func crowbarPrompt(t *testing.T, requestID, text, turnID string) ledger.Row {
+func scoped[B any](
+	t *testing.T,
+	kind ledgerrow.Kind,
+	turnID,
+	scope string,
+	body B,
+) ledgerrow.Row {
 	t.Helper()
-	return row(t, ledger.KindUserMessage, turnID, ledger.UserMessage{
-		RequestID: requestID, Text: text, Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart,
+	r, err := ledgerrow.NewRow(kind, turnID, scope, body)
+	require.NoError(t, err)
+	return r
+}
+
+func crowbarPrompt(
+	t *testing.T,
+	requestID,
+	text,
+	turnID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindUserMessage, turnID, prompt.UserMessage{
+		RequestID: requestID, Text: text, Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart,
 	})
+}
+
+func turnStart(
+	t *testing.T,
+	turnID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindTurnStarted, turnID, turn.Started{RunnerID: "run-1", ProviderTurnID: "p-" + turnID})
+}
+
+func ended(
+	t *testing.T,
+	turnID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindTurnEnded, turnID, turn.Ended{Status: "done", RunnerID: "run-1"})
+}
+
+func started(
+	t *testing.T,
+	runnerID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindRunnerStarted, "", runner.Started{RunnerID: runnerID, Provider: "claude"})
+}
+
+func exited(
+	t *testing.T,
+	runnerID,
+	reason string,
+	code int,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindRunnerExited, "", runner.Exited{RunnerID: runnerID, Reason: reason, ExitCode: code})
+}
+
+func turnStarted(
+	t *testing.T,
+	turnID,
+	runnerID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindTurnStarted, turnID, turn.Started{RunnerID: runnerID})
+}
+
+func turnEnded(
+	t *testing.T,
+	turnID string,
+	body turn.Ended,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindTurnEnded, turnID, body)
+}
+
+func bound(
+	t *testing.T,
+	provider,
+	session,
+	cause,
+	previous string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: provider, SessionID: session, Cause: cause, Previous: previous,
+	})
+}
+
+func turnedOn(
+	t *testing.T,
+	provider,
+	session string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindTurnStarted, "T-"+session, turn.Started{Provider: provider, SessionID: session})
+}
+
+func lostS1(
+	t *testing.T,
+	provider string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindSessionLost, "", ledgersession.Lost{Provider: provider, SessionID: "S1", Reason: "refused"})
+}
+
+func ask(
+	t *testing.T,
+	a ledgerask.Ask,
+) ledgerrow.Row {
+	t.Helper()
+	if a.Event == "" {
+		a.Event = "permission"
+	}
+	return row(t, ledgerrow.KindAsk, "T1", a)
+}
+
+func subagent(
+	t *testing.T,
+	scope,
+	phase string,
+) ledgerrow.Row {
+	t.Helper()
+	return scoped(t, ledgerrow.KindSubagent, "T1", scope, ledgersubagent.Body{Phase: phase, Type: "explorer"})
+}
+
+func spawned(
+	t *testing.T,
+	scope,
+	phase,
+	toolID string,
+) ledgerrow.Row {
+	t.Helper()
+	return scoped(t, ledgerrow.KindSubagent, "T1", scope, ledgersubagent.Body{Phase: phase, SpawnToolID: toolID})
+}
+
+func withSeq(
+	r ledgerrow.Row,
+	seq int64,
+) ledgerrow.Row {
+	r.ChatID, r.Seq = "c1", seq
+	return r
+}
+
+func text(
+	t *testing.T,
+	turnID,
+	messageID string,
+	index int,
+	s string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindAssistantText, turnID, ledgermessage.AssistantText{
+		MessageID: messageID, Index: index, Text: s,
+	})
+}
+
+func complete(
+	t *testing.T,
+	turnID,
+	messageID,
+	s string,
+) ledgerrow.Row {
+	t.Helper()
+	return text(t, turnID, messageID, ledgermessage.IndexComplete, s)
+}
+
+func lateText(
+	t *testing.T,
+	messageID,
+	reply string,
+	index int,
+	s string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindAssistantText, "T1", ledgermessage.AssistantText{
+		MessageID: messageID, Index: index, Text: s, Reply: reply,
+	})
+}
+
+func moveRow(
+	t *testing.T,
+	m move.Move,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindMove, "", m)
+}
+
+func compaction(
+	t *testing.T,
+	kind,
+	providerTurnID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindMarker, "", marker.Marker{Kind: kind, ProviderTurnID: providerTurnID})
 }
 
 func TestFold_PromptLifecycle(t *testing.T) {
 	st := ledger.Fold("c1", sequenced(t,
 		crowbarPrompt(t, "r1", "a", "T1"),
-		row(t, ledger.KindTurnStarted, "T1", ledger.TurnStarted{RequestID: "r1", RunnerID: "run-1"}),
-		row(t, ledger.KindTurnEnded, "T1", ledger.TurnEnded{Status: "done"}),
+		row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{RequestID: "r1", RunnerID: "run-1"}),
+		row(t, ledgerrow.KindTurnEnded, "T1", turn.Ended{Status: "done"}),
 		crowbarPrompt(t, "r2", "b", "T2"),
-		row(t, ledger.KindPromptSettled, "", ledger.PromptSettled{RequestID: "r2", Reason: ledger.ReasonRunnerExited}),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "r2", Reason: prompt.ReasonRunnerExited}),
 	))
 
 	first, ok := st.Receipt("r1")
 	require.True(t, ok)
-	assert.Equal(t, ledger.PromptStatusDelivered, first.Status)
+	assert.Equal(t, prompt.StatusDelivered, first.Status)
 	assert.Equal(t, "T1", first.TurnID)
 	assert.Equal(t, "a", first.Text)
 
 	second, ok := st.Receipt("r2")
 	require.True(t, ok)
-	assert.Equal(t, ledger.PromptStatusSettled, second.Status)
+	assert.Equal(t, prompt.StatusSettled, second.Status)
 	assert.False(t, second.Consumed)
 	assert.Equal(t, "runner_exited", second.Reason)
 
@@ -64,16 +275,16 @@ func TestFold_PromptLifecycle(t *testing.T) {
 func TestFold_ProviderAndHarnessOriginLeaveTheCrowbarPromptPending(t *testing.T) {
 	st := ledger.Fold("c1", sequenced(t,
 		crowbarPrompt(t, "r1", "a", "T1"),
-		row(t, ledger.KindUserMessage, "T2", ledger.UserMessage{Text: "typed", Origin: ledger.OriginProvider}),
-		row(t, ledger.KindTurnStarted, "T2", ledger.TurnStarted{RunnerID: "run-1"}),
-		row(t, ledger.KindUserMessage, "T3", ledger.UserMessage{Text: "<agent-message>", Origin: ledger.OriginHarness}),
-		row(t, ledger.KindTurnStarted, "T3", ledger.TurnStarted{RunnerID: "run-1"}),
+		row(t, ledgerrow.KindUserMessage, "T2", prompt.UserMessage{Text: "typed", Origin: prompt.OriginProvider}),
+		row(t, ledgerrow.KindTurnStarted, "T2", turn.Started{RunnerID: "run-1"}),
+		row(t, ledgerrow.KindUserMessage, "T3", prompt.UserMessage{Text: "<agent-message>", Origin: prompt.OriginHarness}),
+		row(t, ledgerrow.KindTurnStarted, "T3", turn.Started{RunnerID: "run-1"}),
 	))
 
 	pending := st.PendingPrompts()
 	require.Len(t, pending, 1)
 	assert.Equal(t, "r1", pending[0].RequestID)
-	assert.Equal(t, ledger.PromptStatusPending, pending[0].Status)
+	assert.Equal(t, prompt.StatusPending, pending[0].Status)
 	assert.True(t, st.HasOpenWork())
 	_, ok := st.Receipt("")
 	assert.False(t, ok, "a provider or harness message is no crowbar prompt")
@@ -84,7 +295,7 @@ func TestFold_PendingPromptsAreOldestFirst(t *testing.T) {
 		crowbarPrompt(t, "r1", "a", "T1"),
 		crowbarPrompt(t, "r2", "b", "T2"),
 		crowbarPrompt(t, "r3", "c", "T3"),
-		row(t, ledger.KindTurnStarted, "T2", ledger.TurnStarted{RequestID: "r2"}),
+		row(t, ledgerrow.KindTurnStarted, "T2", turn.Started{RequestID: "r2"}),
 	))
 
 	pending := st.PendingPrompts()
@@ -95,17 +306,17 @@ func TestFold_PendingPromptsAreOldestFirst(t *testing.T) {
 func TestFold_LateRowsChangeNothing(t *testing.T) {
 	rows := sequenced(t,
 		crowbarPrompt(t, "r1", "a", "T1"),
-		row(t, ledger.KindTurnStarted, "T1", ledger.TurnStarted{RequestID: "r1"}),
-		row(t, ledger.KindTurnStarted, "T9", ledger.TurnStarted{RequestID: "unknown"}),
-		row(t, ledger.KindPromptSettled, "", ledger.PromptSettled{RequestID: "r1", Reason: ledger.ReasonRunnerExited}),
-		row(t, ledger.KindPromptSettled, "", ledger.PromptSettled{RequestID: "unknown"}),
+		row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{RequestID: "r1"}),
+		row(t, ledgerrow.KindTurnStarted, "T9", turn.Started{RequestID: "unknown"}),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "r1", Reason: prompt.ReasonRunnerExited}),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "unknown"}),
 		crowbarPrompt(t, "r1", "a different text", "T5"),
 	)
 	st := ledger.Fold("c1", rows)
 
 	got, ok := st.Receipt("r1")
 	require.True(t, ok)
-	assert.Equal(t, ledger.PromptStatusDelivered, got.Status)
+	assert.Equal(t, prompt.StatusDelivered, got.Status)
 	assert.Equal(t, "a", got.Text)
 	assert.Equal(t, "T1", got.TurnID)
 	assert.Empty(t, got.Reason)
@@ -113,10 +324,10 @@ func TestFold_LateRowsChangeNothing(t *testing.T) {
 	assert.False(t, ok)
 
 	assert.NotPanics(t, func() {
-		st.Apply(ledger.Row{Seq: 7, Kind: "assistant_shout"})
-		st.Apply(ledger.Row{Seq: 8, Kind: ledger.KindUserMessage, Body: []byte("{")})
-		st.Apply(ledger.Row{Seq: 9, Kind: ledger.KindTurnStarted, Body: []byte("{")})
-		st.Apply(ledger.Row{Seq: 10, Kind: ledger.KindPromptSettled, Body: []byte("{")})
+		st.Apply(ledgerrow.Row{Seq: 7, Kind: "assistant_shout"})
+		st.Apply(ledgerrow.Row{Seq: 8, Kind: ledgerrow.KindUserMessage, Body: []byte("{")})
+		st.Apply(ledgerrow.Row{Seq: 9, Kind: ledgerrow.KindTurnStarted, Body: []byte("{")})
+		st.Apply(ledgerrow.Row{Seq: 10, Kind: ledgerrow.KindPromptSettled, Body: []byte("{")})
 	})
 	assert.Equal(t, int64(10), st.Head())
 	assert.Empty(t, st.PendingPrompts())
@@ -126,118 +337,68 @@ func TestState_CloneIsIndependentOfTheOriginal(t *testing.T) {
 	st := ledger.Fold("c1", sequenced(t, crowbarPrompt(t, "r1", "a", "T1")))
 	snapshot := st.Clone()
 
-	st.Apply(ledger.Row{
-		Seq: 2, Kind: ledger.KindTurnStarted, TurnID: "T1", Body: []byte(`{"requestId":"r1"}`),
+	st.Apply(ledgerrow.Row{
+		Seq: 2, Kind: ledgerrow.KindTurnStarted, TurnID: "T1", Body: []byte(`{"requestId":"r1"}`),
 	})
 
 	got, ok := snapshot.Receipt("r1")
 	require.True(t, ok)
-	assert.Equal(t, ledger.PromptStatusPending, got.Status, "a clone must not see rows applied to its original")
+	assert.Equal(t, prompt.StatusPending, got.Status, "a clone must not see rows applied to its original")
 	assert.Len(t, snapshot.PendingPrompts(), 1)
 	assert.Equal(t, int64(1), snapshot.Head())
 }
 
-func bound(t *testing.T, provider, session, cause, previous string) ledger.Row {
+func TestFold_LiveRunnerAndLastExit(t *testing.T) {
+	rows := sequenced(t, started(t, "r1"), exited(t, "r1", "stopped", 0), started(t, "r2"))
+	st := ledger.Fold("c1", rows)
+
+	live, ok := st.LiveRunner()
+	require.True(t, ok)
+	assert.Equal(t, "r2", live.RunnerID)
+	assert.Equal(t, "claude", live.Provider)
+	last, ok := st.LastExit()
+	require.True(t, ok)
+	assert.Equal(t, runner.Exit{RunnerID: "r1", Reason: "stopped", At: rows[1].At}, last)
+	assert.True(t, st.HasOpenWork(), "a live runner is unfinished work")
+
+	end := exited(t, "r2", "exited", 143)
+	end.Seq = 4
+	st.Apply(end)
+	_, ok = st.LiveRunner()
+	assert.False(t, ok)
+	last, ok = st.LastExit()
+	require.True(t, ok)
+	assert.Equal(t, "exited", last.Reason)
+	assert.Equal(t, 143, last.ExitCode)
+	assert.False(t, st.HasOpenWork())
+}
+
+func toolCall(
+	t *testing.T,
+	scope,
+	toolID,
+	phase,
+	name string,
+) ledgerrow.Row {
 	t.Helper()
-	return row(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: provider, SessionID: session, Cause: cause, Previous: previous,
+	return scoped(t, ledgerrow.KindToolCall, "T1", scope, tool.Call{ToolID: toolID, Phase: phase, Name: name})
+}
+
+func finalText(
+	t *testing.T,
+	index int,
+	s string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindAssistantText, "T1", ledgermessage.AssistantText{
+		MessageID: "m", Index: index, Final: true, Text: s,
 	})
 }
 
-func turnedOn(t *testing.T, provider, session string) ledger.Row {
+func shellRow(
+	t *testing.T,
+	body ledgershell.Body,
+) ledgerrow.Row {
 	t.Helper()
-	return row(t, ledger.KindTurnStarted, "T-"+session, ledger.TurnStarted{Provider: provider, SessionID: session})
-}
-
-func lostS1(t *testing.T, provider string) ledger.Row {
-	t.Helper()
-	return row(t, ledger.KindSessionLost, "", ledger.SessionLost{Provider: provider, SessionID: "S1", Reason: "refused"})
-}
-
-func TestFold_ConversationPerProvider(t *testing.T) {
-	st := ledger.Fold("c1", sequenced(t,
-		bound(t, "p1", "S1", ledger.CauseAssigned, ""),
-		bound(t, "p2", "X1", ledger.CauseAnnounced, ""),
-		lostS1(t, "p1"),
-		bound(t, "p1", "S2", ledger.CauseFresh, "S1"),
-	))
-
-	p1, ok := st.Conversation("p1")
-	require.True(t, ok)
-	assert.Equal(t, "S2", p1.SessionID)
-	assert.Equal(t, ledger.ConversationBound, p1.State)
-	p2, ok := st.Conversation("p2")
-	require.True(t, ok)
-	assert.Equal(t, "X1", p2.SessionID)
-	assert.Equal(t, ledger.ConversationBound, p2.State)
-	_, ok = st.Conversation("p3")
-	assert.False(t, ok, "a provider the chat never ran has no conversation")
-
-	var sessions []string
-	var states []ledger.ConversationState
-	for _, c := range st.Conversations() {
-		sessions = append(sessions, c.SessionID)
-		states = append(states, c.State)
-	}
-	assert.Equal(t, []string{"S1", "X1", "S2"}, sessions)
-	assert.Equal(t, []ledger.ConversationState{ledger.ConversationLost, ledger.ConversationBound, ledger.ConversationBound}, states)
-}
-
-func TestFold_AConversationHasTurnedOnceATurnStartsOnIt(t *testing.T) {
-	st := ledger.Fold("c1", sequenced(t,
-		bound(t, "p1", "S1", ledger.CauseAssigned, ""),
-		bound(t, "p2", "X1", ledger.CauseAnnounced, ""),
-		turnedOn(t, "p1", "S1"),
-		row(t, ledger.KindTurnStarted, "T-none", ledger.TurnStarted{}),
-		bound(t, "p1", "S2", ledger.CauseAnnounced, "S1"),
-		bound(t, "p1", "S1", ledger.CauseAnnounced, "S2"),
-	))
-
-	p1, _ := st.Conversation("p1")
-	assert.True(t, p1.Turned, "a session keeps having turned when the chat returns to it")
-	p2, _ := st.Conversation("p2")
-	assert.False(t, p2.Turned, "a turn names its own conversation only")
-	assert.False(t, st.Conversations()[2].Turned, "S2 was bound but never turned")
-}
-
-func TestFold_ASessionLossOnlyLosesTheBoundSession(t *testing.T) {
-	st := ledger.Fold("c1", sequenced(t,
-		bound(t, "p1", "S1", ledger.CauseAssigned, ""),
-		bound(t, "p1", "S2", ledger.CauseAnnounced, "S1"),
-		lostS1(t, "p1"),
-		lostS1(t, "p9"),
-		bound(t, "p1", "S1", ledger.CauseAnnounced, "S2"),
-	))
-
-	current, ok := st.Conversation("p1")
-	require.True(t, ok)
-	assert.Equal(t, ledger.ConversationBound, current.State, "a refusal of a session the chat moved off is late")
-	assert.Equal(t, "S1", current.SessionID, "returning to an earlier session rebinds it")
-	got := st.Conversations()
-	require.Len(t, got, 2, "a session is listed once, where it was first bound")
-	assert.Equal(t, ledger.ConversationUnbound, got[1].State, "the session the chat moved off is no longer bound")
-
-	clone := st.Clone()
-	st.Apply(lostS1(t, "p1"))
-	again, _ := clone.Conversation("p1")
-	assert.Equal(t, ledger.ConversationBound, again.State, "a clone must not see rows applied to its original")
-}
-
-func TestState_KeysOutlastOnlyTheTwoNewestTurns(t *testing.T) {
-	st := ledger.Fold("c1", sequenced(t,
-		turnStart(t, "T1"), toolCall(t, "", "tool-1", ledger.ToolPre, "Bash"), text(t, "T1", "m", 0, true, "x"),
-		ended(t, "T1"), turnStart(t, "T2"), ended(t, "T2"),
-	))
-	assert.True(t, st.HasToolPhase("", "tool-1", ledger.ToolPre), "the turn before the newest is kept")
-	turn, ok := st.ProviderTurn("p-T1")
-	require.True(t, ok)
-	assert.Equal(t, "T1", turn)
-
-	st.Apply(ledger.Row{Seq: 7, Kind: ledger.KindTurnStarted, TurnID: "T3", Body: turnStart(t, "T3").Body})
-	assert.False(t, st.HasToolPhase("", "tool-1", ledger.ToolPre))
-	assert.False(t, st.HasChunk("", "m", 0))
-	_, ok = st.ProviderTurn("p-T1")
-	assert.False(t, ok)
-	_, ok = st.ProviderTurn("")
-	assert.False(t, ok, "no id names no turn")
+	return scoped(t, ledgerrow.KindShell, "T1", "", body)
 }

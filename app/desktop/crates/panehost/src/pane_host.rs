@@ -1,36 +1,37 @@
-mod browser;
 mod context;
-mod desktop;
-mod ipc;
 mod lifecycle;
-mod picture;
-mod probe;
+mod page;
+mod panel;
 mod reconcile;
-mod refusals;
-mod windows;
+pub(crate) mod slot;
 
-pub use browser::BrowseAction;
-pub use picture::{FrozenPage, PageNotice, Ticket};
+pub use page::browser::BrowseAction;
+pub use page::ipc::extension_event::ExtensionEvent;
+pub use page::picture::{FrozenPage, PageNotice, Ticket};
+pub use panel::modal_page::ModalPage;
+pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, PaneWindow, SyncReport,
     VisiblePane, WindowLook,
 };
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use protocol::{DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, encode};
+use protocol::{
+    DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, encode,
+};
 use webview::ParentWindow;
 
-use crate::catalog::{PaneKind, PaneRegistry};
+use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::picture::pictures::Pictures;
-use crate::pane_host::reconcile::failures::Failures;
-use crate::pane_host::windows::looks::Looks;
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::page::picture::pictures::Pictures;
+use crate::pane_host::reconcile::pane_window::looks::Looks;
+use crate::pane_host::reconcile::report::failures::Failures;
+use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
-use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -38,9 +39,16 @@ pub struct PaneHost {
     pub(crate) pool: Pool,
     pub(crate) origins: OriginTable,
     pub(crate) menus: PaneMenus,
+    pub(crate) installs: Installs,
+    pub(crate) ide_tabs: IdeTabs,
+    pub(crate) ide_tab_types: BTreeSet<PaneTypeId>,
+    pub(crate) views: ExtensionViews,
+    pub(crate) view_types: BTreeSet<PaneTypeId>,
     pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
+    pub(crate) panels: BTreeMap<PaneId, layout::PaneInstance>,
+    pub(crate) read_only: BTreeSet<PaneId>,
     pub(crate) keybindings: Vec<KeyBinding>,
     pub(crate) looks: Looks,
     pub(crate) key: Option<ParentWindow>,
@@ -48,6 +56,7 @@ pub struct PaneHost {
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
     pub(crate) agents_revision: u64,
+    pub(crate) shown_clock: u64,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
     pub(crate) inbox: async_channel::Receiver<Inbound>,
@@ -75,22 +84,29 @@ impl PaneHost {
         tables: PaneTables,
         transport: Arc<dyn DaemonTransport>,
     ) -> Self {
-        let PaneTables {
-            origins,
-            menus,
-            dropped,
-        } = tables;
         let (sink, inbox) = async_channel::unbounded();
         let gate = Arc::new(Gate::new(sink));
         Self {
             registry: PaneRegistry::default(),
             pool: Pool::default(),
-            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped.clone()),
-            origins,
-            menus,
-            dropped,
+            factory: Factory::new(
+                webviews,
+                config.clone(),
+                Arc::clone(&gate),
+                tables.dropped.clone(),
+            ),
+            origins: tables.origins,
+            menus: tables.menus,
+            installs: tables.installs,
+            ide_tabs: tables.ide_tabs,
+            ide_tab_types: BTreeSet::new(),
+            views: tables.views,
+            view_types: BTreeSet::new(),
+            dropped: tables.dropped,
             transport,
             panes: BTreeMap::new(),
+            panels: BTreeMap::new(),
+            read_only: BTreeSet::new(),
             keybindings: Vec::new(),
             looks: Looks::default(),
             key: None,
@@ -98,6 +114,7 @@ impl PaneHost {
             settings: None,
             paired_hosts: None,
             agents_revision: 0,
+            shown_clock: 0,
             focused: None,
             keyboard: Keyboard::default(),
             inbox,
@@ -144,7 +161,10 @@ impl PaneHost {
                 type_id: type_id.clone(),
             },
             _ if runtime.kind == PaneKind::Native => PaneDisplay::Native,
-            PanePhase::Failed(message) => PaneDisplay::Error {
+            PanePhase::Failed(message) | PanePhase::Withheld(message) => PaneDisplay::Error {
+                message: message.clone(),
+            },
+            PanePhase::NeedsApproval(message) => PaneDisplay::NeedsApproval {
                 message: message.clone(),
             },
             _ if runtime.slot.is_some() && runtime.is_visible() => PaneDisplay::Web,
@@ -158,34 +178,26 @@ impl PaneHost {
     ) -> SyncReport {
         let mut events = Vec::new();
         let mut failures = Failures::default();
+        failures.note(self.host_ide_tabs());
+        failures.note(self.host_views());
+        failures.note(self.host_panels(snapshot));
+        failures.note(self.host_read_only(snapshot));
+        failures.note(self.host_modals(snapshot.shown()));
         self.retire_removed(snapshot, &mut failures);
-        for id in snapshot.pane_ids() {
+        let tracked: Vec<PaneId> = snapshot
+            .pane_ids()
+            .chain(self.panels.keys().cloned())
+            .collect();
+        for id in tracked {
             self.track((snapshot.layout, snapshot.kinds), &id);
         }
         self.hide_unlisted(snapshot, &mut events, &mut failures);
-        for window in snapshot.windows() {
-            self.dress(window, &mut failures);
-        }
-        self.evacuate(snapshot, &mut failures);
-        let shown = snapshot.windows().flat_map(|window| {
-            let visible = window.visible.iter();
-            visible.map(move |visible| (window, visible))
-        });
-        for (window, visible) in shown {
-            failures.note(self.show(window, visible, snapshot.layout));
-        }
-        self.forget_unlisted(snapshot);
+        self.show_windows(snapshot, &mut failures);
+        failures.note(self.trim_warm_pool(snapshot.layout));
         self.focused.clone_from(&snapshot.focused);
-        let overlays = &snapshot.key.overlays;
-        let keyboard = match overlays.covered {
-            _ if overlays.typing => Keyboard::Shell,
-            Covered::Nothing => snapshot.keyboard,
-            _ if overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
-            Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
-        };
-        let held_by = std::mem::replace(&mut self.keyboard, keyboard);
+        let held_by = std::mem::replace(&mut self.keyboard, snapshot.wanted_keyboard());
         failures.note(self.route_activation(snapshot.layout));
-        failures.note(self.settle_keyboard(held_by));
+        failures.note(self.settle_keyboard(&held_by));
         SyncReport {
             events,
             failure: failures.into_first(),
@@ -211,8 +223,8 @@ mod tests {
     use super::*;
     use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::browser::BrowseAction;
-    use crate::slot::HostEvent;
+    use crate::pane_host::page::browser::BrowseAction;
+    use crate::pane_host::slot::HostEvent;
     use crate::test_support::*;
 
     fn is_mount(frame: &ShellFrame) -> bool {

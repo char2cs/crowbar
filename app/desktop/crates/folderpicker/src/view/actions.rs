@@ -1,8 +1,8 @@
 use gpui::Context;
 use store::BrowseEntry;
 
-use crate::picker_event::PickerEvent;
 use crate::view::View;
+use crate::view::picker_event::PickerEvent;
 
 impl View {
     pub(crate) fn choose(

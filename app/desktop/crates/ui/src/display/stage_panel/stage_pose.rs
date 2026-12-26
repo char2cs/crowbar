@@ -20,7 +20,7 @@ mod tests {
 
     use super::*;
     use crate::display::stage_panel::StagePanel;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     fn posed(offset_x: f32) -> StagePanel {
         let pose = StagePose {

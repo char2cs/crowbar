@@ -1,28 +1,20 @@
 #!/usr/bin/env bash
-# Dead-code gate: fails on any function reachable only from tests that is not
-# in deadcode-baseline.txt, and on baseline entries that are no longer dead
-# (so the baseline can only shrink). Mock packages are allowlisted.
-#
-#   scripts/deadcode-check.sh            check
-#   scripts/deadcode-check.sh --update   rewrite the baseline (only to shrink it)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# `go install golang.org/x/tools/cmd/deadcode@latest` puts it here.
 PATH="$(go env GOPATH)/bin:$PATH"
 
 baseline=deadcode-baseline.txt
 current=$(mktemp)
 trap 'rm -f "$current"' EXIT
 
-# "path:line:col: unreachable func: Name" -> "path: Name" (line numbers churn).
 deadcode -tags noEmbed ./cmd/... |
   { grep -v '/mocks/' || true; } |
   sed -E 's/^([^:]+):[0-9]+:[0-9]+: unreachable func: (.*)$/\1: \2/' |
   LC_ALL=C sort -u >"$current"
 
 if [[ "${1:-}" == "--update" ]]; then
-  cp "$current" "$baseline"
-  echo "deadcode: baseline rewritten ($(wc -l <"$baseline") entries)"
+  LC_ALL=C comm -12 "$baseline" "$current" >"$baseline.tmp" && mv "$baseline.tmp" "$baseline"
+  echo "deadcode: baseline shrunk to $(wc -l <"$baseline") entries"
   exit 0
 fi
 

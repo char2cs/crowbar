@@ -1,20 +1,26 @@
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, IntoElement, Render, Subscription, Window,
+    AppContext as _, Context, Entity, EventEmitter, IntoElement, Render, SharedString,
+    Subscription, Window,
 };
 use ui::{Dialog, DialogSize, Surface, TextInput, TextInputEvent};
 
-use crate::folder_text::{absolute, base_name};
 use crate::import_event::ImportEvent;
-use crate::look::{FOLDER_PLACEHOLDER, NAME_PLACEHOLDER, TITLE};
+use crate::prompt::Prompt;
+use crate::view::folder_text::{absolute, base_name};
+use crate::view::look::{FOLDER_PLACEHOLDER, NAME_PLACEHOLDER};
 
+mod folder_text;
+mod look;
 mod parts;
 
 pub type Adding = Rc<dyn Fn(&str) -> bool>;
 
 pub struct View {
     adding: Adding,
+    title: SharedString,
+    submit: SharedString,
     folder: Entity<TextInput>,
     name: Entity<TextInput>,
     _inputs: [Subscription; 2],
@@ -32,8 +38,20 @@ impl std::fmt::Debug for View {
 impl EventEmitter<ImportEvent> for View {}
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(
+        &self,
+        cx: &gpui::App,
+    ) -> Vec<(&'static str, String)> {
+        vec![
+            ("folder", self.folder.read(cx).text().to_owned()),
+            ("name", self.name.read(cx).text().to_owned()),
+        ]
+    }
+
     pub fn new(
         adding: Adding,
+        prompt: Prompt,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
@@ -46,6 +64,8 @@ impl View {
         ];
         Self {
             adding,
+            title: prompt.title,
+            submit: prompt.submit,
             folder,
             name,
             _inputs: inputs,
@@ -123,7 +143,7 @@ impl Render for View {
     ) -> impl IntoElement {
         let me = cx.entity();
         Dialog::new("folder-import")
-            .title(TITLE)
+            .title(self.title.clone())
             .size(DialogSize::Md)
             .body(self.body(window, cx))
             .footer(self.footer(cx))
@@ -147,7 +167,14 @@ mod tests {
     ) -> (Entity<View>, Heard, &'a mut VisualTestContext) {
         cx.update(|cx| ui::init(cx).unwrap());
         let adding: Adding = Rc::new(move |folder| folder == busy);
-        let (view, cx) = cx.add_window_view(|window, cx| View::new(adding, window, cx));
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            View::new(
+                adding,
+                Prompt::new("Add repository", "Add repository"),
+                window,
+                cx,
+            )
+        });
         let heard = Heard::default();
         let sink = record(Rc::clone(&heard));
         cx.update(|_, cx| cx.subscribe(&view, sink).detach());
@@ -208,12 +235,27 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_browsed_folder_names_an_unnamed_repository(cx: &mut TestAppContext) {
+    fn a_browsed_folder_names_an_unnamed_import(cx: &mut TestAppContext) {
         assert_eq!(browsed_name("", cx), "app");
     }
 
     #[gpui::test]
-    fn a_browsed_folder_keeps_a_typed_repository_name(cx: &mut TestAppContext) {
+    fn a_browsed_folder_keeps_a_typed_name(cx: &mut TestAppContext) {
         assert_eq!(browsed_name("Mine", cx), "Mine");
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn the_typed_folder_and_name_are_listed_as_fields(cx: &mut TestAppContext) {
+        let (view, _, cx) = open(cx, "");
+        type_into(&view, ("/work/app", "app"), cx);
+        let fields = view.read_with(cx, View::field_values);
+        assert_eq!(
+            fields,
+            [
+                ("folder", "/work/app".to_owned()),
+                ("name", "app".to_owned())
+            ]
+        );
     }
 }

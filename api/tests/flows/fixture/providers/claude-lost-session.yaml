@@ -1,0 +1,10 @@
+description: repeats every prompt back, loses its session when asked to forget, and refuses it once its dialog is answered
+refusal_dialog: "Do you trust the files in this folder?\n ❯ 1. Yes, I trust this folder\n   2. No, exit"
+steps:
+  - do: lose-session
+    on: forget
+  - do: echo
+    prefix: "you said: "
+  - do: sleep
+    on: hold
+    ms: 60000

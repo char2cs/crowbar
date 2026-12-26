@@ -3,16 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import path from 'path'
-import { execSync } from 'child_process'
-
-const gitSHA = (() => {
-  try {
-    // react-doctor-disable-next-line import-metadata-execution-risk -- FALSE POSITIVE: the exec argument is a hardcoded static `git rev-parse` literal, not imported metadata/upload/manifest. The rule's regex only fires because the unrelated word "plugin" (Vite's `plugins:` array below) falls within 200 semicolon-free chars of this call in a semicolon-less file. Build-time only; no attacker-influenceable input reaches exec.
-    return execSync('git rev-parse --short HEAD').toString().trim()
-  } catch {
-    return 'dev'
-  }
-})()
+import { gitRevision } from './scripts/git-revision'
 
 export default defineConfig({
   plugins: [
@@ -21,7 +12,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(gitSHA),
+    __APP_VERSION__: JSON.stringify(gitRevision()),
   },
   worker: { format: 'es' },
   server: { port: 5173 },
@@ -31,7 +22,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
-      'remark-mdx': path.resolve(import.meta.dirname, './src/lib/stubs/remark-mdx.ts'),
+      'remark-mdx': path.resolve(import.meta.dirname, './src/lib/markdown/remark-mdx.ts'),
     },
     dedupe: ['react', 'react-dom'],
   },
@@ -42,18 +33,31 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
-    css: { include: [/\/styles\/selection\.css$/] },
+    css: { include: [/\/styles\/text\/selection\.css$/] },
     env: { VITE_API_URL: '' },
-    alias: {
-      '@tauri-apps/api/core': path.resolve(
-        import.meta.dirname,
-        './src/__tests__/__mocks__/tauri-api-core.ts',
-      ),
-      'katex/dist/katex.min.css': path.resolve(
-        import.meta.dirname,
-        './src/__tests__/__mocks__/katex-css-stub.ts',
-      ),
-    },
+    alias: [
+      {
+        find: '@tauri-apps/api/core',
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/tauri-api-core.ts',
+        ),
+      },
+      {
+        find: 'katex/dist/katex.min.css',
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/katex-css-stub.ts',
+        ),
+      },
+      {
+        find: /^monaco-editor\/esm\/vs\/(?:[^/]+\/)+(\w+)\.worker\?worker$/,
+        replacement: path.resolve(
+          import.meta.dirname,
+          './src/__tests__/__mocks__/monaco-workers/$1.ts',
+        ),
+      },
+    ],
     server: {
       deps: {
         inline: [/@platejs\/math/, /katex/],

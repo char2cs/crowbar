@@ -4,18 +4,18 @@ use std::sync::atomic::Ordering;
 use daemonapi::{Call, Switch};
 use settings::{Change, Error, RecordCommand};
 
-use crate::live::Outcome;
-use crate::live::Provider;
-use crate::live::State;
+use crate::model::live::Outcome;
+use crate::model::live::Provider;
+use crate::model::live::State;
 use crate::store::settings_core::agents::{
     records as agent_records,
     records::{ENABLED, TOOLS},
 };
-use crate::store::settings_core::engine_target::EngineTarget;
-use crate::store::settings_core::loadable::Loadable;
+use crate::store::settings_core::devices::engine_target::EngineTarget;
+use crate::store::settings_core::storage::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
-const PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
+const PROVIDERS_PATH: &str = "/v1/providers";
 const SAVE_FAILED: &str = "Could not save providers";
 const UNREACHED: &str = "Crowbar could not reach the daemon \u{2014} try again.";
 
@@ -154,7 +154,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::store::settings_core::agents::descriptors;
+    use crate::store::settings_core::agents::descriptor::descriptors;
     use crate::test_support::{AGENTS, AGENTS_PUT, SettingsRig, agents_ready};
     use settings::Change;
 

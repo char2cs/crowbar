@@ -1,23 +1,17 @@
 mod adapters;
 mod assets;
+pub(crate) mod brand;
 mod icon_name;
-mod logo;
-mod logo_file;
-mod material_entry;
-mod material_icon;
-mod material_table;
-mod provider_glyph;
-mod raster_cache;
-mod rasterize;
-mod wordmark;
+pub(crate) mod material;
+pub(crate) mod raster;
 
 pub use assets::assets;
+pub use brand::logo::Logo;
+pub use brand::provider_glyph::ProviderGlyph;
+pub use brand::wordmark::Wordmark;
 pub use icon_name::IconName;
-pub use logo::Logo;
-pub use material_icon::MaterialIcon;
-pub use material_table::MaterialTable;
-pub use provider_glyph::ProviderGlyph;
-pub use wordmark::Wordmark;
+pub use material::material_icon::MaterialIcon;
+pub use material::material_table::MaterialTable;
 
 use gpui::{
     App, Bounds, Hsla, IntoElement, Pixels, RenderOnce, Styled as _, TransformationMatrix, Window,
@@ -119,7 +113,7 @@ mod tests {
     use gpui::{ParentElement as _, TestAppContext, div, red};
 
     use super::*;
-    use crate::test_support::probe::open;
+    use crate::testing::test_support::probe::open;
 
     #[gpui::test]
     fn an_icon_without_a_colour_paints_in_the_text_colour_around_it(cx: &mut TestAppContext) {

@@ -1,17 +1,15 @@
 import { useSyncExternalStore } from 'react'
 import { useStore } from 'zustand'
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
+import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import {
   getAllActiveWorkspaceIds,
   subscribeWorkspaceRegistry,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const countOpen = () => getAllActiveWorkspaceIds().length
 
 function countWorking(s: EntityState): number {
-  let n = 0
-  for (const entry of Object.values(s.byKind.chat)) if (entry.data.working) n++
-  return n
+  return Object.values(s.byKind.thread).filter((entry) => entry.data.state === 'running').length
 }
 
 export function useOpenWorkspaceCount(): number {

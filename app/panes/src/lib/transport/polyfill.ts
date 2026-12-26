@@ -1,27 +1,33 @@
 import './types'
 
-if (typeof window !== 'undefined') {
-  const existing = (window.__CROWBAR__ ?? {}) as Partial<Window['__CROWBAR__']>
-  const listeners = new Map<string, Set<(payload: unknown) => void>>()
+type Bridge = Window['__CROWBAR__']
+type Handler = (payload: unknown) => void
 
-  const polyfilled: Window['__CROWBAR__'] = {
-    mode: existing.mode ?? 'local',
-    endpoint: existing.endpoint ?? import.meta.env.VITE_API_URL ?? 'http://localhost:7457',
-    on:
-      existing.on ??
-      (<T = unknown>(event: string, handler: (payload: T) => void) => {
-        if (!listeners.has(event)) listeners.set(event, new Set())
-        listeners.get(event)!.add(handler as (payload: unknown) => void)
-        return () => {
-          listeners.get(event)?.delete(handler as (payload: unknown) => void)
-        }
-      }),
-    emit:
-      existing.emit ??
-      ((event: string, payload?: unknown) => {
-        listeners.get(event)?.forEach((h) => h(payload))
-      }),
+class BridgeListeners {
+  private readonly byEvent = new Map<string, Set<Handler>>()
+
+  on: Bridge['on'] = (event, handler) => {
+    const known = this.byEvent.get(event) ?? new Set<Handler>()
+    known.add(handler as Handler)
+    this.byEvent.set(event, known)
+    return () => void known.delete(handler as Handler)
   }
 
-  window.__CROWBAR__ = Object.assign(existing, polyfilled)
+  emit: Bridge['emit'] = (event, payload) => {
+    this.byEvent.get(event)?.forEach((handler) => handler(payload))
+  }
 }
+
+function installBridge(): void {
+  const existing = (window.__CROWBAR__ ?? {}) as Partial<Bridge>
+  const listeners = new BridgeListeners()
+  const polyfilled: Bridge = {
+    mode: existing.mode ?? 'local',
+    endpoint: existing.endpoint ?? import.meta.env.VITE_API_URL ?? 'http://localhost:7457',
+    on: existing.on ?? listeners.on,
+    emit: existing.emit ?? listeners.emit,
+  }
+  Object.assign(window, { __CROWBAR__: Object.assign(existing, polyfilled) })
+}
+
+if (typeof window !== 'undefined') installBridge()

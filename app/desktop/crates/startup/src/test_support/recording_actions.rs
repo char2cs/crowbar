@@ -2,8 +2,8 @@ use std::cell::RefCell;
 
 use gpui::App;
 
-use crate::actions::Actions;
-use crate::command::Command;
+use crate::host_contract::actions::Actions;
+use crate::host_contract::command::Command;
 
 #[derive(Debug, Default)]
 pub(crate) struct RecordingActions {

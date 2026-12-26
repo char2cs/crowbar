@@ -1,6 +1,3 @@
-# The rig's second provider: the same scripted-agent CLI as scripted.yaml with fewer
-# capabilities (chat surface only, no hotswap, a fixed model list, no effort, two permission
-# levels, no slash catalogue), for provider switching, cycling and reordering.
 id: scripted-lite
 display_name: Scripted Lite
 sign_in: scripted-agent login

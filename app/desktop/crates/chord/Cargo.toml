@@ -4,7 +4,7 @@ description = "The one chord model of the Crowbar shell: the mod+shift+alt+key g
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

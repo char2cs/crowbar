@@ -24,9 +24,9 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
     use crate::layout::stored::schema::SCHEMA_VERSION;
-    use crate::tab_id::TabId;
 
     fn layout() -> Layout {
         let mut layout = Layout::default();

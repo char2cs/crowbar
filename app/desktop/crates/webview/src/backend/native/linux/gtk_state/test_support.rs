@@ -1,7 +1,8 @@
 use std::sync::Arc;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
-use gtk::glib::Cast as _;
+use gtk::glib::{self, Cast as _};
 use gtk::prelude::WidgetExt as _;
 use platform::{InputFocus, PageParent, PageShape};
 use x11rb::connection::Connection as _;
@@ -16,19 +17,17 @@ use x11rb::wrapper::ConnectionExt as _;
 use x11rb::{CURRENT_TIME, NONE};
 
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::linux::gtk_state::{GtkState, page_focus};
-use crate::scheme::ProtocolRequest;
-use crate::scheme::ProtocolResponse;
-use crate::scheme::{ProtocolHandler, ProtocolResponder};
-use crate::view::Bounds;
-use crate::view::Config;
-use crate::view::Kind;
-use crate::view::Visibility;
-use crate::view::{Id, ParentWindow};
+use crate::backend::native::linux::gtk_state::GtkState;
+use crate::backend::native::linux::gtk_state::page::page_focus;
+use crate::hosted_page::scheme::{
+    ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
+};
+use crate::hosted_page::view::{Bounds, Config, Id, Kind, ParentWindow, Visibility};
 
 const LEFT_BUTTON: u8 = 1;
 const MOVE: u32 = 8;
 const FROM_APPLICATION: u32 = 1;
+pub(super) const PAGE_WAIT: Duration = Duration::from_secs(30);
 const SAVE_PAGE: &str =
     "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";
 
@@ -94,14 +93,26 @@ pub(super) fn config_at(
     }
 }
 
+fn pump_once(
+    requests: &mpsc::Receiver<ProtocolRequest>,
+    deadline: Instant,
+) -> Option<ProtocolRequest> {
+    gtk::main_iteration_do(true);
+    let saved = requests.try_iter().find(|request| request.method == "PUT");
+    assert!(
+        saved.is_some() || Instant::now() < deadline,
+        "the page's PUT never reached the protocol handler"
+    );
+    saved
+}
+
 pub(super) fn pump_until_save(requests: &mpsc::Receiver<ProtocolRequest>) -> ProtocolRequest {
-    std::iter::repeat_with(|| {
-        gtk::main_iteration_do(true);
-        requests.try_iter().find(|request| request.method == "PUT")
-    })
-    .flatten()
-    .next()
-    .unwrap()
+    glib::timeout_add_local_once(PAGE_WAIT, || {});
+    let deadline = Instant::now() + PAGE_WAIT;
+    std::iter::repeat_with(|| pump_once(requests, deadline))
+        .flatten()
+        .next()
+        .unwrap()
 }
 
 pub(super) fn x11_parent() -> (gtk::Window, u32) {

@@ -1,0 +1,98 @@
+package agent
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/core/paths"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/recovery"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
+
+	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+)
+
+type Agent struct {
+	ThreadReader     thread.Reader
+	ThreadEditor     edit.Writer
+	ThreadRelocator  relocation.Relocator
+	Runs             run.Run
+	Attachments      attachment.Attachment
+	Runners          runner.Runner
+	Providers        providers.Provider
+	Feed             feed.Feed
+	ChatReader       feed.ChatReader
+	Recover          recovery.Recover
+	DueMoves         due.Moves
+	ExtensionThreads extension.Threads
+	Importer         importer.Importer
+	Lifecycle        interface {
+		WarmCatalog(ctx context.Context)
+		Shutdown(ctx context.Context) error
+	}
+}
+
+func New(
+	ctx context.Context,
+	ports Ports,
+) (
+	agent *Agent,
+	err error,
+) {
+	parked := due.NewParkedReports(ports.ParkedOperations)
+	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked, ports.ThreadFolders)
+	if err != nil {
+		return nil, fmt.Errorf("agent: new: %w", err)
+	}
+	stage, err := graph.Build(ctx, ports, records)
+	if err != nil {
+		return nil, fmt.Errorf("agent: new: %w", err)
+	}
+	records.Subscribe(stage.Snapshot.Changes.Changed)
+	records.Subscribe(relay.NewThreadRelease(
+		ports.LedgerSweep,
+		ports.LedgerReader,
+		ports.LedgerOwners,
+		ports.LedgerRefs,
+		ports.BlobCollector,
+		stage.Feeds.Telemetry.Forget,
+		stage.Ingest.Committing.ForgetChat,
+		stage.Spawn.Injector,
+		func(threadID string) string { return paths.ThreadDir(ports.Home, threadID) },
+	))
+	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	stage.Termwait.Run(background)
+	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
+		stage.Snapshot.Changes,
+		stage.Feeds.Publishing,
+		stage.Unviewed,
+		stage.Moves.Watch,
+		stage.Live.Running,
+		ports.Emitter,
+		ports.DB,
+	))
+	built := newServices(ports, stage, parked)
+	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
+	return built, nil
+}

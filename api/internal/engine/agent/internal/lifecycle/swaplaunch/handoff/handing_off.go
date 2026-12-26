@@ -1,0 +1,87 @@
+package handoff
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+)
+
+type handingOff struct {
+	conversations Conversations
+}
+
+func NewHandoff(
+	conversations Conversations,
+) Handoff {
+	return &handingOff{conversations: conversations}
+}
+
+func (h *handingOff) Of(
+	ctx context.Context,
+	threadID string,
+	providerID string,
+	sessionID string,
+) (
+	handover Conversation,
+	err error,
+) {
+	if sessionID == "" {
+		return h.whole(ctx, threadID)
+	}
+	turns, err := h.conversations.Turns(ctx, threadID)
+	if err != nil {
+		return Conversation{}, fmt.Errorf("lifecycle: switch provider: last turn on the session: %w", err)
+	}
+	leftAt := lastTurnOn(turns, providerID, sessionID)
+	conversation, err := h.conversations.Since(ctx, threadID, leftAt)
+	if err != nil {
+		return Conversation{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
+	}
+	return Conversation{Conversation: conversation, GapTurns: countAfter(turns, leftAt), Resuming: true}, nil
+}
+
+func (h *handingOff) whole(
+	ctx context.Context,
+	threadID string,
+) (
+	handover Conversation,
+	err error,
+) {
+	conversation, err := h.conversations.Whole(ctx, threadID)
+	if err != nil {
+		return Conversation{}, fmt.Errorf("lifecycle: switch provider: assemble handoff: %w", err)
+	}
+	return Conversation{Conversation: conversation}, nil
+}
+
+func lastTurnOn(
+	turns []ledger.Turn,
+	providerID string,
+	sessionID string,
+) (
+	at time.Time,
+) {
+	for _, turn := range turns {
+		onSession := turn.Provider == providerID && turn.SessionID == sessionID
+		if onSession && turn.At.After(at) {
+			at = turn.At
+		}
+	}
+	return at
+}
+
+func countAfter(
+	turns []ledger.Turn,
+	cut time.Time,
+) (
+	count int,
+) {
+	for _, turn := range turns {
+		if turn.At.After(cut) {
+			count++
+		}
+	}
+	return count
+}

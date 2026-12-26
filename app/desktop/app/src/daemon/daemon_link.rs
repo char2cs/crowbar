@@ -10,20 +10,14 @@ use transport::{
     TokenStore, Transport,
 };
 
-use crate::app_options::AppOptions;
-use crate::daemon::daemon_link::link_state::{LinkState, linked};
-use crate::daemon::daemon_link::transport_book::TransportBook;
+use crate::daemon::daemon_link::state::link_state::{LinkState, linked};
+use crate::daemon::daemon_link::state::transport_book::TransportBook;
 use crate::error::{Error, Result};
+use crate::system::app_options::AppOptions;
 
-mod current_event;
-mod host_specs;
-mod launch;
-mod launched;
-mod lifecycle;
-mod link_state;
-mod phase_input;
-mod readiness;
-pub(crate) mod transport_book;
+mod boot;
+mod launched_paths;
+pub(crate) mod state;
 
 const LOCAL_HOST: &str = "local";
 const CORE_ORIGIN: &str = "crowbar://local";
@@ -67,10 +61,10 @@ impl DaemonLink {
         let (sender, phases) = async_channel::unbounded();
         let (state, locator) = linked();
         let state = Arc::new(state);
-        runtime.block_on(launch::try_launch(options, &state, &sender));
+        runtime.block_on(boot::launch::try_launch(options, &state, &sender));
         let (transport, daemon, registry, tokens) =
             runtime.block_on(build_transport(options, locator))?;
-        let desk = host_desk(options, &registry, tokens)?;
+        let desk = host_desk(options, (&registry, tokens), &transport)?;
         Ok(Self {
             runtime,
             options: options.clone(),
@@ -109,26 +103,21 @@ impl DaemonLink {
     pub(crate) fn phases(&self) -> async_channel::Receiver<startup::Input> {
         self.phases.clone()
     }
-
-    pub(crate) fn socket(&self) -> Option<PathBuf> {
-        self.state.socket()
-    }
-
-    pub(crate) fn log(&self) -> Option<PathBuf> {
-        self.state.log()
-    }
 }
 
 fn host_desk(
     options: &AppOptions,
-    registry: &Arc<HostRegistry>,
-    tokens: Arc<dyn TokenStore>,
+    (registry, tokens): (&Arc<HostRegistry>, Arc<dyn TokenStore>),
+    transport: &Arc<dyn DaemonTransport>,
 ) -> Result<store::HostDesk> {
     let notes = store::HostNotes::open(options.state_dir().join("host-notes.json"))
         .map_err(|e| Error::Daemon(e.to_string()))?;
     Ok(store::HostDesk {
         book: Arc::new(TransportBook::new(Arc::clone(registry), tokens)),
         notes: Arc::new(notes),
+        extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::clone(
+            transport,
+        ))),
     })
 }
 
@@ -167,7 +156,7 @@ async fn build_transport(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{link_without_daemon, options_without_a_daemon};
+    use crate::system::test_support::{link_without_daemon, options_without_a_daemon};
 
     #[test]
     fn a_link_without_a_daemon_reports_the_halt_and_has_nothing_to_shut_down() {

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { ChatTabItem } from '@/features/tabs/components/chat-tab-item'
-import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 function renderChatTab(overrides: { isActive?: boolean; onSelect?: () => void } = {}) {
   return render(
@@ -22,16 +22,13 @@ beforeEach(() => {
 })
 
 describe('ChatTabItem', () => {
-  it('renders the chat title', () => {
-    writeChat({ id: 'chat-1', title: 'My Chat' })
+  it.each([
+    ['renders the chat title', 'My Chat', 'My Chat'],
+    ['falls back to UNTITLED_CHAT_LABEL for an empty title', '', UNTITLED_CHAT_LABEL],
+  ])('%s', (_name, title, shown) => {
+    writeChat({ id: 'chat-1', title })
     renderChatTab()
-    expect(screen.getByText('My Chat')).toBeInTheDocument()
-  })
-
-  it('falls back to UNTITLED_CHAT_LABEL for an empty title', () => {
-    writeChat({ id: 'chat-1', title: '' })
-    renderChatTab()
-    expect(screen.getByText(UNTITLED_CHAT_LABEL)).toBeInTheDocument()
+    expect(screen.getByText(shown)).toBeInTheDocument()
   })
 
   it('shows no title, not UNTITLED_CHAT_LABEL, for a chat the store has no record of', () => {

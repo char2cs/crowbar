@@ -1,0 +1,170 @@
+id: UF-TOL-06
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-thread]
+tags: ["@real"]
+given:
+  - provider: claude-review-wait
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000906
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000006
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000000906
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/tools}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000006, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {worktreeFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000000006]/id"}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-000000000006, path: notes.txt, content: "alpha\n"}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {message: add-notes, paths: [notes.txt]}
+      expect: {status: 200}
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000006
+        text: wait for the review
+        clientRequestId: 7a130000-0000-4000-8000-a00000000006
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000006, /data/state: running}}
+  - id: thread
+    post:
+      action: git.action
+      args:
+        actionId: git.review-post
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, filePath: README.md, lineNumber: 1, side: right, author: reviewer, body: please explain this line}
+      expect: {status: 200, /value/@json/status: open}
+    capture: {threadId: /value/@json/id}
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+      expect: {status: 200, /value/@json/merge/blocked: "1 open thread must be resolved before merging."}
+  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000006, /data/state: ready}}
+  - only-in: [engine-kill9-thread]
+    post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000006
+        text: wait for the review
+        clientRequestId: 7a130000-0000-4000-8000-b00000000006
+      expect: {status: 200}
+  - only-in: [engine-kill9-thread]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      deadline: 60s
+      ordered:
+        /rows:
+          - kind: turn_started
+            body: {requestId: 7a130000-0000-4000-8000-b00000000006}
+          - kind: tool_call
+            body: {mcpTool: wait_for_review_comments, phase: post, status: ok}
+          - kind: turn_ended
+            body: {status: done}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-reply
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, thread: "${threadId}", author: reviewer, body: explained}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.review-resolve
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: 7a130000-0000-4000-8000-000000000006, thread: "${threadId}", resolved: true}
+      expect: {status: 200}
+then:
+  - get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+      expect: {status: 200, /value/@json/merge/blocked: null}
+  - get:
+      action: git.action
+      args:
+        actionId: git.review-list
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000006
+        values: {workspace: 7a130000-0000-4000-8000-000000000006}
+      expect: {status: 200, /value/@json/0/id: "${threadId}", /value/@json/0/status: resolved}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      expect: {status: 200}
+      contains:
+        /rows:
+          - kind: tool_call
+            body: {kind: mcp, mcpTool: wait_for_review_comments, phase: post, status: ok}

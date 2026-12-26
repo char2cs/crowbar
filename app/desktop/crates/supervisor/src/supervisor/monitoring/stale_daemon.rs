@@ -1,19 +1,17 @@
-mod stale_daemon_event;
-
 use rustix::process::Signal;
 use tokio::process::Child;
 
-use crate::supervisor::monitoring::stale_daemon::stale_daemon_event::StaleDaemonEvent;
+use crate::supervisor::daemon::Phase;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::monitoring::stale_daemon_event::StaleDaemonEvent;
 use crate::supervisor::monitoring::stop::stop_with;
-use crate::supervisor::supervision::Phase;
-use crate::supervisor::supervision::Supervision;
 
 pub(crate) async fn refuse(
     supervision: &Supervision,
     child: &mut Child,
     reason: String,
 ) -> Phase {
-    crate::journal_sink::emit(&StaleDaemonEvent::Refused { reason: &reason });
+    crate::fault::journal_sink::emit(&StaleDaemonEvent::Refused { reason: &reason });
     supervision.note("===", &reason);
     if let Err(error) = stop_with(
         child,
@@ -22,7 +20,7 @@ pub(crate) async fn refuse(
     )
     .await
     {
-        crate::journal_sink::emit(&StaleDaemonEvent::Unstopped { error: &error });
+        crate::fault::journal_sink::emit(&StaleDaemonEvent::Unstopped { error: &error });
     }
     Phase::Recover { reason }
 }
@@ -32,15 +30,16 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::config::Config;
-    use crate::config::DaemonPaths;
-    use crate::supervisor::supervision::Bus;
+    use crate::boot::config::Config;
+    use crate::boot::config::DaemonPaths;
+    use crate::supervisor::daemon::Bus;
 
     #[tokio::test]
     #[ignore = "real-infra: stops a real child process"]
     async fn a_daemon_that_is_not_the_one_we_started_is_stopped_and_recovered_from() {
         let dir = tempfile::tempdir().unwrap();
         let paths = DaemonPaths {
+            home: dir.path().to_path_buf(),
             socket: dir.path().join("d.sock"),
             log: dir.path().join("d.log"),
         };

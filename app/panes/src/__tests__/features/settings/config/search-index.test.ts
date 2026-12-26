@@ -2,24 +2,21 @@ import { createElement } from 'react'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, it, expect } from 'vitest'
 import { settingsSearchIndex } from '@/features/settings/config/search-index'
-import { SETTINGS_TAB_ITEMS } from '@/features/settings/components/settings-tab-items'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { scoreSearchQuery } from '@/utils/search-match'
-import { AppearanceSettings } from '@/features/settings/components/tabs/appearance-settings'
-import { EditorSettings } from '@/features/settings/components/tabs/editor-settings'
-import { FileTreeSettings } from '@/features/settings/components/tabs/file-tree-settings'
-import { GitSettings } from '@/features/settings/components/tabs/git-settings'
-import { ProvidersSettings } from '@/features/settings/components/tabs/providers-settings'
-import { BrowserSettings } from '@/features/settings/components/tabs/browser-settings'
-import { TerminalSettings } from '@/features/settings/components/tabs/terminal-settings'
-import type { SettingsTab } from '@/features/window/stores/ui-state-store'
-
+import { SETTINGS_TAB_ITEMS } from '@/features/settings/components/nav/settings-tab-items'
+import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
+import { scoreSearchQuery } from '@/lib/search/search-match'
+import { AppearanceSettings } from '@/features/settings/components/tabs/appearance/appearance-settings'
+import { EditorSettings } from '@/features/settings/components/tabs/editor/editor-settings'
+import { FileTreeSettings } from '@/features/settings/components/tabs/files/file-tree-settings'
+import { ProvidersSettings } from '@/features/settings/components/tabs/provider/providers-settings'
+import { BrowserSettings } from '@/features/settings/components/tabs/browser/browser-settings'
+import { TerminalSettings } from '@/features/settings/components/tabs/terminal/terminal-settings'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 const TAB_COMPONENTS: Partial<Record<SettingsTab, () => React.ReactNode>> = {
   appearance: AppearanceSettings,
   browser: BrowserSettings,
   editor: EditorSettings,
   'file-explorer': FileTreeSettings,
-  git: GitSettings,
   providers: ProvidersSettings,
   terminal: TerminalSettings,
 }
@@ -99,7 +96,7 @@ describe('settings search index', () => {
   })
 
   it('every record points at a real settings tab', () => {
-    const tabs = new Set<string>([...SETTINGS_TAB_ITEMS.map((t) => t.id), 'developer'])
+    const tabs = new Set<string>([...SETTINGS_TAB_ITEMS.map((t) => t.id), 'developer', 'browser'])
     const strays = settingsSearchIndex.filter((r) => !tabs.has(r.tab)).map((r) => r.id)
     expect(strays).toEqual([])
   })

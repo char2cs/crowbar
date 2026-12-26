@@ -1,26 +1,22 @@
-mod folds;
-mod kinds;
-mod listing;
-mod parts;
-mod region;
+mod menu;
 mod reorder;
-mod row_menu;
-mod shown_cache;
-mod tree_rows;
-mod window_lines;
+mod row_elements;
+mod row_kinds;
+mod tree;
+mod visible;
 
-pub(crate) use folds::Folds;
-pub(crate) use kinds::skeleton_rows::skeleton_rows;
-pub(crate) use kinds::{OperationRow, TreeRow, removing_element};
-pub(crate) use listing::{Listed, Listing};
-pub(crate) use parts::{
+pub(crate) use menu::row_menu::row_menu;
+pub(crate) use reorder::DragState;
+pub(crate) use reorder::{GhostBuild, RowGhost};
+pub(crate) use row_elements::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
     row_wash, spinner_of, washed_on_hover,
 };
-pub(crate) use reorder::DragState;
-pub(crate) use reorder::{GhostBuild, RowGhost};
-pub(crate) use row_menu::row_menu;
-pub(crate) use shown_cache::ShownCache;
+pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
+pub(crate) use row_kinds::{OperationRow, ReasonFit, ReasonLines, TreeRow, removing_element};
+pub(crate) use tree::Folds;
+pub(crate) use visible::ShownCache;
+pub(crate) use visible::{Listed, Listing};
 
 use std::rc::Rc;
 
@@ -28,12 +24,15 @@ use gpui::{
     AnyElement, Context, Div, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div, px,
 };
-use sidebar::{EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync};
-use ui::{DraggedRow, ScrollArea};
+use sidebar::{
+    EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync, SpaceOperation,
+};
+use ui::{DraggedRow, ScrollArea, Theme};
 
 use crate::column::overview::Shares;
-use crate::panels::chats::kinds::notice_row::NoticeRow;
-use crate::panels::chats::kinds::tree_foot::TreeFoot;
+use crate::panels::chats::row_kinds::operation::notice_row::NoticeRow;
+use crate::panels::chats::row_kinds::operation::space_operation_row::SpaceOperationRow;
+use crate::panels::chats::row_kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{RowAction, RowHandler};
@@ -59,6 +58,17 @@ fn notice_view(
     NoticeRow {
         notice,
         project: project.id.clone(),
+        handler: Rc::clone(handler),
+    }
+    .into_any_element()
+}
+
+fn operation_view(
+    operation: SpaceOperation,
+    handler: &RowHandler,
+) -> AnyElement {
+    SpaceOperationRow {
+        operation,
         handler: Rc::clone(handler),
     }
     .into_any_element()
@@ -139,13 +149,19 @@ impl Sidebar {
     }
 
     pub(crate) fn waits_for_spaces(
-        &self,
+        &mut self,
         host: Option<&HostId>,
     ) -> bool {
         let Some(wanted) = host else {
             return true;
         };
-        if self.data.sync_on(wanted) == ScopeSync::Ready {
+        let active = self.data.active_project();
+        let listed = self.read_spaces();
+        let shown = listed
+            .iter()
+            .find(|(project, _)| Some(&project.id) == active.as_ref());
+        let sync = shown.map_or_else(|| self.data.sync_on(wanted), |(_, tree)| tree.sync);
+        if sync == ScopeSync::Ready {
             return false;
         }
         let hosts = self.data.hosts();
@@ -195,19 +211,24 @@ impl Sidebar {
             .notice
             .clone()
             .map(|notice| notice_view(notice, project, &handler));
+        let operation = tree
+            .operation
+            .clone()
+            .map(|operation| operation_view(operation, &handler));
         let rows = self.tree_rows(&project.id, width - indent, (window, cx));
         let own = div()
             .flex()
             .flex_col()
             .pl(px(indent))
             .children(notice)
+            .children(operation)
             .children(rows);
         let foot = TreeFoot {
             project: project.id.clone(),
             handler,
             share: shares.map_or(1.0, Shares::foot_share),
         };
-        let tail = shares.map(|_| self.tail_view(cx));
+        let tail = shares.map(|_| self.tail_view(width, cx));
         div()
             .flex()
             .flex_col()
@@ -232,7 +253,7 @@ impl Sidebar {
             .flex()
             .flex_col()
             .flex_none()
-            .h(px(shares.head_height()))
+            .h(px(shares.head_height(Theme::app(cx).ui_scale())))
             .overflow_hidden()
             .opacity(shares.view_alpha())
             .child(head)
@@ -250,8 +271,10 @@ fn wheel_lock() -> AnyElement {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::{OperationId, OperationPhase};
+
     use super::*;
-    use crate::test_support::blank::Blank;
+    use crate::test_support::fixture::blank::Blank;
     use crate::test_support::prelude::*;
 
     #[gpui::test]
@@ -261,6 +284,25 @@ mod tests {
         cx.update(|window, cx| handler(RowAction::Open(RowId::from("chat")), window, cx));
         cx.run_until_parked();
         assert_eq!(recorder.sent(), vec![Command::OpenRow(RowId::from("chat"))]);
+    }
+
+    #[gpui::test]
+    fn the_active_spaces_failed_operation_retries_through_its_line(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let active = sidebar.read_with(cx, |this, _| this.data.active_project());
+        let active = active.expect("an active space");
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        recorder.operation(
+            active.as_str(),
+            SpaceOperation::new(OperationId::from("op"), "Import".into(), failed),
+        );
+        sidebar.update(cx, Sidebar::data_changed);
+        assert!(cx.debug_bounds("space-operation").is_some());
+        crate::test_support::press(cx, "space-operation-retry");
+        let retried = Command::RetryOperation(OperationId::from("op"));
+        assert_eq!(recorder.sent(), vec![retried]);
     }
 
     #[gpui::test]
@@ -388,7 +430,8 @@ mod tests {
     ) -> bool {
         let (_, _, cx) = open(cx, data);
         cx.run_until_parked();
-        cx.debug_bounds(kinds::skeleton_rows::SELECTOR).is_some()
+        cx.debug_bounds(row_kinds::skeleton_rows::SELECTOR)
+            .is_some()
     }
 
     #[gpui::test]
@@ -402,10 +445,46 @@ mod tests {
         );
     }
 
+    fn skeleton_after_a_change(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> bool {
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        cx.debug_bounds(row_kinds::skeleton_rows::SELECTOR)
+            .is_some()
+    }
+
+    #[gpui::test]
+    fn the_rows_stay_while_another_space_is_still_landing(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.keep_landing("local");
+        assert!(!skeleton_after_a_change(&sidebar, cx));
+    }
+
+    #[gpui::test]
+    fn the_shown_space_draws_once_its_own_tree_landed_and_no_fold_is_pruned(
+        cx: &mut TestAppContext
+    ) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let shown = sidebar.read_with(cx, |this, _| this.data.active_project());
+        recorder.keep_landing("local");
+        recorder.await_tree(shown.expect("a shown space"));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("gone")));
+        assert!(skeleton_after_a_change(&sidebar, cx));
+        recorder.land_trees();
+        assert!(!skeleton_after_a_change(&sidebar, cx));
+        let folds = sidebar.read_with(cx, |this, _| this.tree.folded().count());
+        assert_eq!(folds, 1, "the other spaces are still landing");
+    }
+
     #[gpui::test]
     fn the_loading_state_renders_a_skeleton_instead_of_rows(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::loading());
         cx.run_until_parked();
-        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Chats);
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.mode.clone()),
+            Mode::Chats
+        );
     }
 }

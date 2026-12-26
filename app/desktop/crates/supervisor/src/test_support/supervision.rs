@@ -4,16 +4,17 @@ use std::time::Duration;
 
 use tokio::sync::broadcast;
 
-use crate::config::Config;
-use crate::config::DaemonPaths;
+use crate::boot::config::Config;
+use crate::boot::config::DaemonPaths;
 use crate::supervisor::DaemonEvent;
-use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervision::adapters::system_clock::system_clock;
-use crate::supervisor::supervision::bus::Bus;
-use crate::supervisor::supervision::restart_budget::RestartBudget;
+use crate::supervisor::daemon::Supervision;
+use crate::supervisor::daemon::adapters::system_clock::system_clock;
+use crate::supervisor::daemon::exchange::bus::Bus;
+use crate::supervisor::daemon::restart_state::restart_budget::RestartBudget;
 
 pub(crate) fn supervision() -> Supervision {
     let paths = DaemonPaths {
+        home: "/nonexistent".into(),
         socket: "/nonexistent/d.sock".into(),
         log: "/nonexistent/daemon.log".into(),
     };
@@ -32,6 +33,7 @@ pub(crate) fn supervision() -> Supervision {
 
 pub(crate) fn missing_binary() -> Config {
     let paths = DaemonPaths {
+        home: PathBuf::from("/crowbar-test-missing"),
         socket: PathBuf::from("/crowbar-test-missing/d.sock"),
         log: PathBuf::from("/crowbar-test-missing/d.log"),
     };

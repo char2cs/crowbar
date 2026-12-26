@@ -1,0 +1,49 @@
+package installation
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+type Reads interface {
+	Waiting(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		review notice.Review[registry.Entry],
+		found bool,
+		err error,
+	)
+	StatusLines(
+		id extension.ID,
+	) (
+		lines []notice.StatusLine,
+	)
+	LeftOutOfHermes(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		left bool,
+		err error,
+	)
+	Health(
+		id extension.ID,
+	) domainhealth.Health
+	KeychainAvailable(
+		ctx context.Context,
+	) (
+		available bool,
+		err error,
+	)
+	Grants(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		grants []registry.Grant,
+		err error,
+	)
+}

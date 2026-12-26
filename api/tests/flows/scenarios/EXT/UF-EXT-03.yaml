@@ -1,0 +1,51 @@
+id: UF-EXT-03
+surfaces: [shell]
+variants: [steady, ext-off]
+given:
+  - space: main
+  - extension: sample
+when:
+  - click: {target: sidebar-settings}
+  - only-in: [steady]
+    click: {target: rail-extension-workflow}
+  - only-in: [steady]
+    click: {target: switch-workflow.showBadges}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extensions}
+  - only-in: [steady]
+    click: {target: flag-workflow-enabled}
+  - only-in: [steady]
+    click: {target: rail-keybindings}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.openBoard", present: false, deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extension-workflow}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extensions}
+  - only-in: [steady]
+    click: {target: flag-workflow-enabled}
+  - only-in: [steady]
+    click: {target: rail-keybindings}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.openBoard", deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extension-workflow}
+  - only-in: [ext-off]
+    click: {target: rail-extensions}
+  - only-in: [ext-off]
+    shell-wait: {id: "settings-row:workflow", deadline: 10s}
+  - only-in: [ext-off]
+    click: {target: rail-extension-workflow}
+then:
+  - only-in: [steady]
+    shell: {id: settings, text: extension-workflow, deadline: 10s}
+  - only-in: [steady]
+    shell: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "settings-row:workflow.showBadges", text: "on", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "target:rail-extension-workflow", deadline: 10s}

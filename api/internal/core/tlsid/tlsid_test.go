@@ -45,47 +45,60 @@ func TestLoad_StableAcrossReloads(t *testing.T) {
 func TestRegression_Load_RecoversFromAPartialIdentity(t *testing.T) {
 	for _, missing := range []string{certName, keyName} {
 		t.Run("missing "+missing, func(t *testing.T) {
-			dir := t.TempDir()
-			if _, err := Load(dir); err != nil {
-				t.Fatalf("first Load: %v", err)
-			}
-			if err := os.Remove(filepath.Join(dir, missing)); err != nil {
-				t.Fatalf("remove %s: %v", missing, err)
-			}
-
-			id, err := Load(dir)
-			if err != nil {
-				t.Fatalf("Load after a partial write must regenerate, got: %v", err)
-			}
-			if _, err := tls.LoadX509KeyPair(filepath.Join(dir, certName), filepath.Join(dir, keyName)); err != nil {
-				t.Fatalf("regenerated pair must load on the next boot: %v", err)
-			}
-			if id.Fingerprint != FingerprintOf(id.Certificate.Certificate[0]) {
-				t.Fatalf("fingerprint does not describe the loaded certificate")
-			}
+			assertRecoversWithout(t, missing)
 		})
+	}
+}
+
+func assertRecoversWithout(
+	t *testing.T,
+	missing string,
+) {
+	t.Helper()
+	dir := t.TempDir()
+	if _, err := Load(dir); err != nil {
+		t.Fatalf("first Load: %v", err)
+	}
+	if err := os.Remove(filepath.Join(dir, missing)); err != nil {
+		t.Fatalf("remove %s: %v", missing, err)
+	}
+
+	id, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load after a partial write must regenerate, got: %v", err)
+	}
+	if _, err := tls.LoadX509KeyPair(filepath.Join(dir, certName), filepath.Join(dir, keyName)); err != nil {
+		t.Fatalf("regenerated pair must load on the next boot: %v", err)
+	}
+	if id.Fingerprint != FingerprintOf(id.Certificate.Certificate[0]) {
+		t.Fatalf("fingerprint does not describe the loaded certificate")
 	}
 }
 
 func TestFingerprintOf_Format(t *testing.T) {
 	fp := FingerprintOf([]byte("some bytes"))
-	if len(fp) < len("SHA256:") || fp[:7] != "SHA256:" {
+	hexGroups, found := strings.CutPrefix(fp, "SHA256:")
+	if !found {
 		t.Fatalf("expected fingerprint to start with SHA256:, got %q", fp)
 	}
-	parts := strings.Split(fp[7:], " ")
-	if len(parts) != 6 {
-		t.Fatalf("expected 6 groups separated by spaces, got %d: %q", len(parts), fp)
+	groups := strings.Split(hexGroups, " ")
+	if len(groups) != fingerprintGroups {
+		t.Fatalf("expected %d groups separated by spaces, got %d: %q", fingerprintGroups, len(groups), fp)
 	}
-	for i, part := range parts {
-		if len(part) != 4 {
-			t.Fatalf("group %d: expected 4 chars, got %d: %q in %q", i, len(part), part, fp)
-		}
-		for j, c := range part {
-			if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
-				t.Fatalf("group %d char %d: expected lowercase hex, got %q in %q", i, j, c, fp)
-			}
+	for i, group := range groups {
+		if !isGroupOfHex(group) {
+			t.Fatalf("group %d: expected 4 lowercase hex chars, got %q in %q", i, group, fp)
 		}
 	}
+}
+
+func isGroupOfHex(
+	group string,
+) bool {
+	if len(group) != 4 {
+		return false
+	}
+	return strings.Trim(group, "0123456789abcdef") == ""
 }
 
 func TestLoad_FilePermissions(t *testing.T) {

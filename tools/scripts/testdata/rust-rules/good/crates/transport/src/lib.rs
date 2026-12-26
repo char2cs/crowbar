@@ -1,4 +1,3 @@
-//! Fixture crate.
 
 mod error;
 mod forms;

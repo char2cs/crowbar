@@ -12,7 +12,7 @@ use webview::{Bounds, Call, MockPlatform, ParentWindow, Visibility};
 use crate::catalog::Multiplicity;
 use crate::catalog::PaneKind;
 use crate::catalog::PaneLifecycle;
-use crate::catalog::PaneType;
+use crate::catalog::{PaneType, Surface};
 use crate::pane_host::Keyboard;
 use crate::pane_host::LayoutSnapshot;
 use crate::pane_host::Overlays;
@@ -20,10 +20,10 @@ use crate::pane_host::PaneHost;
 use crate::pane_host::PaneKinds;
 use crate::pane_host::PaneWindow;
 use crate::pane_host::VisiblePane;
+use crate::pane_host::slot::Config;
+use crate::pane_host::slot::HostEvent;
+use crate::pane_host::slot::{Inbound, IpcMessage};
 use crate::scheme::{DroppedFiles, PaneTables};
-use crate::slot::Config;
-use crate::slot::HostEvent;
-use crate::slot::{Inbound, IpcMessage};
 use crate::test_support::{MemoryDisk, Revocations};
 
 pub(crate) struct Fixture {
@@ -81,6 +81,31 @@ impl Fixture {
             .with_keyboard(keyboard);
         snapshot.others = others;
         synced(&mut self.host, &snapshot)
+    }
+
+    pub(crate) fn sync_panel(
+        &mut self,
+        panel: Option<crate::pane_host::SidebarPanel>,
+    ) -> Vec<HostEvent> {
+        let visible = panel
+            .map(|panel| VisiblePane::sidebar(panel, bounds(), webview::Corners::default()))
+            .transpose()
+            .unwrap()
+            .into_iter()
+            .collect();
+        let main = PaneWindow::new(WINDOW, visible);
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, main);
+        synced(&mut self.host, &snapshot)
+    }
+
+    pub(crate) fn sync_modal(
+        &mut self,
+        page: crate::pane_host::ModalPage,
+    ) -> crate::pane_host::SyncReport {
+        let shown = VisiblePane::modal(page, bounds(), webview::Corners::default()).unwrap();
+        let main = PaneWindow::new(WINDOW, vec![shown]);
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, main);
+        self.host.sync(&snapshot)
     }
 
     pub(crate) fn sync_under(
@@ -157,12 +182,19 @@ impl Fixture {
         &self,
         pane: &str,
     ) -> webview::Id {
+        self.page_of(pane).0
+    }
+
+    fn page_of(
+        &self,
+        pane: &str,
+    ) -> (webview::Id, String) {
         let pane = PaneId::new(pane).unwrap();
         let slot = self.host.panes.get(&pane).and_then(|runtime| runtime.slot);
         let slot = slot
             .and_then(|id| self.host.pool.get(id))
             .expect("a live page");
-        slot.handle.id()
+        (slot.handle.id(), slot.owner.token().as_str().to_owned())
     }
 
     pub(crate) fn post(
@@ -170,7 +202,7 @@ impl Fixture {
         pane: &str,
         frame: &str,
     ) -> Vec<HostEvent> {
-        let view = self.view_of(pane);
+        let (view, token) = self.page_of(pane);
         let loaded = self
             .mock
             .calls()
@@ -183,7 +215,7 @@ impl Fixture {
         let url = loaded.expect("the page was loaded");
         let (_, generation) = url.rsplit_once("g=").expect("a page generation");
         self.mock
-            .simulate_ipc(view, &format!("{generation}:{frame}"))
+            .simulate_ipc(view, &format!("{token}.{generation}:{frame}"))
             .unwrap();
         self.delivered()
     }
@@ -286,7 +318,16 @@ pub(crate) fn pane_type(
         kind: PaneKind::Web,
         lifecycle,
         multiplicity: Multiplicity::Many,
+        surface: id.starts_with("ext.").then_some(Surface::IdeTab),
     }
+}
+
+fn register_board(host: &mut PaneHost) {
+    let board = PaneType {
+        surface: Some(Surface::View),
+        ..pane_type("ext.git.board", PaneLifecycle::Parkable)
+    };
+    host.registry_mut().register(board).unwrap();
 }
 
 pub(crate) fn fixture() -> Fixture {
@@ -317,6 +358,7 @@ pub(crate) fn fixture() -> Fixture {
     host.registry_mut()
         .register(pane_type("ext.git.review", PaneLifecycle::Parkable))
         .unwrap();
+    register_board(&mut host);
     Fixture {
         host,
         mock,
@@ -442,4 +484,14 @@ pub(crate) fn blank_config(kind: webview::Kind) -> webview::Config {
         on_ipc: Arc::new(|_| {}),
         on_page: None,
     }
+}
+
+pub(crate) fn view_ids(count: usize) -> Vec<webview::Id> {
+    let host = webview::Host::with_platform(Rc::new(MockPlatform::default()));
+    (0..count)
+        .map(|_| {
+            let config = blank_config(webview::Kind::Core);
+            host.create_in(ParentWindow::X11(1), config).unwrap().id()
+        })
+        .collect()
 }

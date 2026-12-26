@@ -1,14 +1,3 @@
-// DYLD_INSERT_LIBRARIES interposer for the meter (see ../README.md).
-//
-// Loaded into every process of the metered tree; it logs only in "traced"
-// processes: one whose executable is named in METER_ROOTS, or one that
-// inherited METER_TRACE from a traced parent. A traced process re-injects the
-// meter's variables into every child it starts, because Go builds a child's
-// environment from its own copy (often an explicit cmd.Env).
-//
-// Every log write is a single write(2) of a stack buffer: the exec hooks run
-// in a forked Go child, where malloc and stdio are unsafe.
-
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -73,8 +62,6 @@ static void putnum(line_t *l, long long v) {
   while (i) putc_(l, tmp[--i]);
 }
 
-// ts \t pid \t ppid \t call \t result \t flags \t path [\t extra]
-// extra: a rename's source; an exec's argv, then its cwd.
 static void begin(line_t *l, const char *call) {
   struct timeval tv;
   gettimeofday(&tv, NULL);
@@ -104,7 +91,6 @@ static void emit(line_t *l) {
   write(log_fd, l->b, l->n);
 }
 
-// A path relative to a directory fd is logged absolute, so it can be grouped.
 static void field_at(line_t *l, int dirfd, const char *path) {
   putc_(l, '\t');
   if (path && path[0] != '/') {
@@ -152,7 +138,6 @@ __attribute__((constructor)) static void meter_init(void) {
 
   int fd = open(log_path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
   if (fd < 0) return;
-  // Out of the low range a child's dup2 of its stdio and extra files lands in.
   int high = fcntl(fd, F_DUPFD_CLOEXEC, 512);
   if (high >= 0) {
     close(fd);
@@ -176,7 +161,6 @@ static int meter_var(const char *s) {
          has_prefix(s, "METER_DYLIB=") || has_prefix(s, "METER_TRACE=");
 }
 
-// The child's environment: the caller's, with the meter's variables ensured.
 static char *const *child_env(char *const *envp, char **out) {
   if (!traced) return envp;
   if (!envp) envp = environ;
@@ -203,7 +187,6 @@ static void log_exec(const char *call, long long result, const char *path, char 
     if (i) putc_(&l, ' ');
     put(&l, argv[i]);
   }
-  // A Go child has already chdir'd to cmd.Dir here: it names the worktree.
   char cwd[PATH_MAX];
   field(&l, getcwd(cwd, sizeof cwd) ? cwd : "");
   emit(&l);
@@ -323,8 +306,6 @@ int meter_execve(const char *path, char *const argv[], char *const envp[]) {
 }
 INTERPOSE(meter_execve, execve);
 
-// libc's posix_spawnp resolves the file and calls posix_spawn, which is
-// interposed too: the inner call logs the resolved path, once.
 static __thread int spawn_logged;
 
 int meter_posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *actions,

@@ -1,0 +1,64 @@
+package broker
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/char2cs/crowbar/api/internal/core/binpath"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+)
+
+type Broker struct {
+	Runner  process.Runner
+	Sweeper orphan.Sweeper
+	Reader  fs.Reader
+	Writer  fs.Writer
+	Remover fs.Remover
+	Fetcher brokernet.Fetcher
+	Secrets secret.Keychain
+	Purger  secret.Purger
+}
+
+func New(
+	env []string,
+	limits launch.Limits,
+	timer clock.Clock,
+	runDir string,
+	home string,
+	client *http.Client,
+	backend secret.Backend,
+	log *slog.Logger,
+) (
+	broker Broker,
+	err error,
+) {
+	runner, err := process.New(binpath.NewResolver(), env, limits, timer, runDir, log)
+	if err != nil {
+		return Broker{}, err
+	}
+	sweeper, err := orphan.NewSweeper(runDir, limits.Grace, log)
+	if err != nil {
+		return Broker{}, err
+	}
+	reader, writer, remover, err := fs.New(home)
+	if err != nil {
+		return Broker{}, err
+	}
+	secrets, purger := secret.New(backend, log)
+	return Broker{
+		Runner:  runner,
+		Sweeper: sweeper,
+		Reader:  reader,
+		Writer:  writer,
+		Remover: remover,
+		Fetcher: brokernet.New(client, log),
+		Secrets: secrets,
+		Purger:  purger,
+	}, nil
+}

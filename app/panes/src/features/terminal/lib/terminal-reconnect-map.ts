@@ -1,4 +1,4 @@
-import { readLocal, writeLocal } from '@/lib/local-storage'
+import { readLocal, writeLocal } from '@/lib/persistence/local-storage'
 
 const keyFor = (workspaceId: string) => `crowbar:terminal-reconnect:${workspaceId}`
 

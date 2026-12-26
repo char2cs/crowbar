@@ -19,7 +19,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 )
 
-func loopbackTLS(_ string, id *tlsid.Identity) (net.Listener, error) {
+func loopbackTLS(
+	_ string,
+	id *tlsid.Identity,
+) (
+	net.Listener,
+	error,
+) {
 	raw, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
@@ -39,17 +45,26 @@ type wildcard struct {
 
 func (w wildcard) Addr() net.Addr { return &net.TCPAddr{IP: net.IPv4zero, Port: w.port} }
 
-func newExposure(t *testing.T, root string) *exposure.Exposure {
+func newExposure(
+	t *testing.T,
+	root string,
+) *exposure.Exposure {
 	t.Helper()
 	e := exposure.New(exposure.Config{
 		Root: root,
 		NewServer: func() *http.Server {
-			return &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			return &http.Server{Handler: http.HandlerFunc(func(
+				w http.ResponseWriter,
+				_ *http.Request,
+			) {
 				_, _ = w.Write([]byte("gate"))
 			})}
 		},
 		Listen: loopbackTLS,
-		Interfaces: func() ([]net.Addr, error) {
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
 			return []net.Addr{mustCIDR(t, "192.168.1.20/24"), mustCIDR(t, "127.0.0.1/8")}, nil
 		},
 	})
@@ -57,7 +72,10 @@ func newExposure(t *testing.T, root string) *exposure.Exposure {
 	return e
 }
 
-func mustCIDR(t *testing.T, s string) net.Addr {
+func mustCIDR(
+	t *testing.T,
+	s string,
+) net.Addr {
 	t.Helper()
 	ip, n, err := net.ParseCIDR(s)
 	require.NoError(t, err)
@@ -65,7 +83,14 @@ func mustCIDR(t *testing.T, s string) net.Addr {
 	return n
 }
 
-func get(t *testing.T, addr string) (string, string, error) {
+func get(
+	t *testing.T,
+	addr string,
+) (
+	string,
+	string,
+	error,
+) {
 	t.Helper()
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
 	defer client.CloseIdleConnections()
@@ -184,10 +209,23 @@ func TestRegression_Exposure_FailedOpenIsReportedAndRetainsTheChoice(t *testing.
 	first.Close()
 
 	failing := exposure.New(exposure.Config{
-		Root:       root,
-		NewServer:  func() *http.Server { return &http.Server{} },
-		Listen:     func(string, *tlsid.Identity) (net.Listener, error) { return nil, assert.AnError },
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Root:      root,
+		NewServer: func() *http.Server { return &http.Server{} },
+		Listen: func(
+			string,
+			*tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
+			return nil, assert.AnError
+		},
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(failing.Close)
 	require.NoError(t, failing.Start(""))
@@ -223,24 +261,20 @@ func TestRegression_Exposure_DisableEndsHijackedStreams(t *testing.T) {
 	e := exposure.New(exposure.Config{
 		Root: t.TempDir(),
 		NewServer: func() *http.Server {
-			return &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				hijacker, ok := w.(http.Hijacker)
-				if !ok {
-					return
-				}
-				conn, rw, err := hijacker.Hijack()
-				if err != nil {
-					return
-				}
-				defer func() { _ = conn.Close() }()
-				_, _ = rw.WriteString("HTTP/1.1 200 OK\r\n\r\nopen")
-				_ = rw.Flush()
-				_, _ = io.Copy(io.Discard, conn)
-				close(streamEnded)
+			return &http.Server{Handler: http.HandlerFunc(func(
+				w http.ResponseWriter,
+				_ *http.Request,
+			) {
+				holdHijacked(w, streamEnded)
 			})}
 		},
-		Listen:     loopbackTLS,
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Listen: loopbackTLS,
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(e.Close)
 	require.NoError(t, e.Start(""))
@@ -270,13 +304,24 @@ func TestRegression_Exposure_FailedEnableKeepsThePreviousAddress(t *testing.T) {
 	e := exposure.New(exposure.Config{
 		Root:      root,
 		NewServer: func() *http.Server { return &http.Server{} },
-		Listen: func(addr string, id *tlsid.Identity) (net.Listener, error) {
+		Listen: func(
+			addr string,
+			id *tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
 			if addr == "tcp://0.0.0.0:4000" {
 				return nil, assert.AnError
 			}
 			return loopbackTLS(addr, id)
 		},
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(e.Close)
 	require.NoError(t, e.Start(""))
@@ -301,14 +346,25 @@ func TestRegression_Exposure_FailedEnableThatCannotRestoreSavesOff(t *testing.T)
 	e := exposure.New(exposure.Config{
 		Root:      root,
 		NewServer: func() *http.Server { return &http.Server{} },
-		Listen: func(addr string, id *tlsid.Identity) (net.Listener, error) {
+		Listen: func(
+			addr string,
+			id *tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
 			opens++
 			if opens > 1 {
 				return nil, assert.AnError
 			}
 			return loopbackTLS(addr, id)
 		},
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(e.Close)
 	require.NoError(t, e.Start(""))
@@ -331,11 +387,22 @@ func TestRegression_Exposure_SavedLoopbackChoiceStaysClosed(t *testing.T) {
 	e := exposure.New(exposure.Config{
 		Root:      root,
 		NewServer: func() *http.Server { return &http.Server{} },
-		Listen: func(string, *tlsid.Identity) (net.Listener, error) {
+		Listen: func(
+			string,
+			*tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
 			listened = true
 			return nil, assert.AnError
 		},
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(e.Close)
 
@@ -354,10 +421,21 @@ func TestRegression_Exposure_PortInUseIsAPlainTypedError(t *testing.T) {
 	e := exposure.New(exposure.Config{
 		Root:      t.TempDir(),
 		NewServer: func() *http.Server { return &http.Server{} },
-		Listen: func(_ string, _ *tlsid.Identity) (net.Listener, error) {
+		Listen: func(
+			_ string,
+			_ *tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
 			return (&net.ListenConfig{}).Listen(context.Background(), "tcp", taken.Addr().String())
 		},
-		Interfaces: func() ([]net.Addr, error) { return nil, nil },
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return nil, nil
+		},
 	})
 	t.Cleanup(e.Close)
 	require.NoError(t, e.Start(""))
@@ -368,4 +446,23 @@ func TestRegression_Exposure_PortInUseIsAPlainTypedError(t *testing.T) {
 	assert.Equal(t, "That port is already in use. Pick another.", err.Error())
 	assert.Equal(t, err.Error(), st.Error)
 	assert.False(t, st.Enabled)
+}
+
+func holdHijacked(
+	w http.ResponseWriter,
+	streamEnded chan<- struct{},
+) {
+	hijacker, ok := w.(http.Hijacker)
+	if !ok {
+		return
+	}
+	conn, rw, err := hijacker.Hijack()
+	if err != nil {
+		return
+	}
+	defer func() { _ = conn.Close() }()
+	_, _ = rw.WriteString("HTTP/1.1 200 OK\r\n\r\nopen")
+	_ = rw.Flush()
+	_, _ = io.Copy(io.Discard, conn)
+	close(streamEnded)
 }

@@ -1,4 +1,3 @@
-// app/panes/scripts/check-eslint-baselines.mjs — stale-entry gate for the *_BASELINE
 import { existsSync } from 'node:fs'
 import { ESLint } from 'eslint'
 import config, { BASELINES } from '../eslint.config.js'

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import {
   getEditorHost,
   loadEditorHost,
@@ -8,16 +8,16 @@ import {
   reopenDocument,
   type EditorHost,
 } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor/active-editor-registry'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
-import { applyWorkspaceEdit } from '@/features/editor/lsp/workspace-edit'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
+import { applyWorkspaceEdit } from '@/features/editor/lsp/edit/workspace-edit'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
-} from '@/features/workspace/stores/workspace-store-registry'
-import { workspaceRef } from '@/lib/api/documents'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 const mounted: string[] = []
 
@@ -59,6 +59,22 @@ describe('editor host', () => {
   )
 
   it(
+    'shows the opened buffer’s content in the model of the pane editor',
+    async () => {
+      const host = await loadEditorHost()
+      const content = 'const hello = 42\nexport default hello\n'
+      await open('repro-ws', 'src/app.ts', content)
+
+      show(host, 'p1', 'repro-ws', 'src/app.ts')
+
+      const own = host.documents.get(documentUri(workspaceRef('repro-ws', 'src/app.ts')))
+      expect(shownModel(host, 'p1')?.getValue()).toBe(content)
+      expect(shownModel(host, 'p1')?.uri.toString()).toBe(own?.uri)
+    },
+    MONACO_LOAD_MS,
+  )
+
+  it(
     'keeps two workspaces’ files at the same path apart',
     async () => {
       const host = await loadEditorHost()
@@ -70,22 +86,6 @@ describe('editor host', () => {
 
       expect(shownModel(host, 'p1')?.getValue()).toBe('A')
       expect(shownModel(host, 'p2')?.getValue()).toBe('B')
-    },
-    MONACO_LOAD_MS,
-  )
-
-  it(
-    'a pane keeps its model when the buffer’s workspace store is destroyed',
-    async () => {
-      const host = await loadEditorHost()
-      getOrCreateWorkspaceStore('ws-a')
-      await open('ws-a', 'src/x.ts', 'A')
-      show(host, 'p1', 'ws-a', 'src/x.ts')
-
-      destroyWorkspaceStore('ws-a')
-
-      expect(host.documents.text(documentUri(workspaceRef('ws-a', 'src/x.ts')))).toBe('A')
-      expect(shownModel(host, 'p1')?.isDisposed()).toBe(false)
     },
     MONACO_LOAD_MS,
   )
@@ -147,15 +147,29 @@ describe('editor host', () => {
     MONACO_LOAD_MS,
   )
 
-  it(
-    'a pane keeps its model when another pane closes the same file',
-    async () => {
+  it.each([
+    [
+      'the buffer’s workspace store is destroyed',
+      () => {
+        destroyWorkspaceStore('ws-a')
+      },
+    ],
+    [
+      'another pane closes the same file',
+      (host: EditorHost) => {
+        host.manager.closeBuffer('p2', documentUri(workspaceRef('ws-a', 'src/x.ts')))
+      },
+    ],
+  ])(
+    'a pane keeps its model when %s',
+    async (_disturbance, disturb) => {
       const host = await loadEditorHost()
+      getOrCreateWorkspaceStore('ws-a')
       await open('ws-a', 'src/x.ts', 'A')
       show(host, 'p1', 'ws-a', 'src/x.ts')
       show(host, 'p2', 'ws-a', 'src/x.ts')
 
-      host.manager.closeBuffer('p2', documentUri(workspaceRef('ws-a', 'src/x.ts')))
+      disturb(host)
 
       const model = shownModel(host, 'p1')
       expect(model?.isDisposed()).toBe(false)

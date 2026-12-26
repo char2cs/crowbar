@@ -1,23 +1,23 @@
 .agent-chat .agent-prose {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   color: var(--foreground);
   outline: none;
 }
 .agent-chat .agent-prose h1 {
   font-family: var(--font-heading);
-  font-size: 24px;
+  font-size: calc(24px * var(--app-ui-scale));
   font-weight: 400;
   margin: 12px 0 8px;
 }
 .agent-chat .agent-prose h2 {
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: calc(22px * var(--app-ui-scale));
   font-weight: 400;
   margin: 12px 0 6px;
 }
 .agent-chat .agent-prose h3 {
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: calc(22px * var(--app-ui-scale));
   font-weight: 400;
   margin: 8px 0 4px;
 }
@@ -48,14 +48,14 @@
   border-radius: 4px;
   background: color-mix(in oklch, var(--muted) 60%, transparent);
   padding: 2px 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   font-family: var(--font-mono, ui-monospace, monospace);
 }
 .agent-chat .agent-prose pre {
   border-radius: var(--radius-lg);
   background: color-mix(in oklch, var(--muted) 60%, transparent);
   padding: 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   overflow-x: auto;
   margin: 8px 0;
   line-height: 1.6;
@@ -86,7 +86,7 @@
 }
 .agent-chat .agent-prose table {
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   margin: 8px 0;
   width: 100%;
 }
@@ -153,7 +153,7 @@
 .agent-chat .harness code {
   display: block;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   color: var(--muted-foreground);
   line-height: 1.6;
   white-space: pre-wrap;
@@ -183,7 +183,7 @@
   border: 1px solid var(--border);
   background: color-mix(in oklch, var(--muted) 40%, transparent);
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
 }
 .agent-chat .notice {
   border-color: color-mix(in oklch, var(--warning) 40%, transparent);
@@ -204,8 +204,8 @@
   padding: 9px 10px 9px 14px;
   border: 1px dashed color-mix(in oklch, var(--destructive) 40%, var(--border));
   border-radius: 12px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--app-ui-scale));
+  line-height: calc(18px * var(--app-ui-scale));
 }
 .agent-chat .message-error .tx {
   flex: 1 1 220px;
@@ -226,7 +226,7 @@
   background: var(--background);
   color: var(--foreground);
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -241,7 +241,7 @@
   .agent-chat .message-error-action {
     height: 36px;
     padding: 0 14px;
-    font-size: 14px;
+    font-size: calc(14px * var(--app-ui-scale));
     position: relative;
   }
   .agent-chat .message-error-action::after {

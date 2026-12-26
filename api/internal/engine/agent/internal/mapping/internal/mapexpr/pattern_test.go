@@ -1,0 +1,71 @@
+package mapexpr_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
+
+func patternExpr(
+	from string,
+	pattern string,
+) string {
+	return "{from: " + from + ", pattern: '" + pattern + "'}"
+}
+
+const mcpName = `^mcp__.+?__(?P<v>.+)$`
+
+func TestPattern_KeepsGroupVAndFallsThroughWhenItDoesNotMatch(t *testing.T) {
+	paths := exprOf(t, "{first_present: ["+patternExpr("name", mcpName)+", other]}")
+
+	if got := payloadOf(map[string]any{"name": "mcp__echo__shout", "other": "kept"}).String(paths); got != "shout" {
+		t.Fatalf("got %q, want the group", got)
+	}
+	if got := payloadOf(map[string]any{"name": "Bash", "other": "kept"}).String(paths); got != "kept" {
+		t.Fatalf("got %q, want the next branch: a pattern that does not match is absent", got)
+	}
+	if payloadOf(map[string]any{"name": 7}).Present(exprOf(t, patternExpr("name", mcpName))) {
+		t.Fatal("a value that is no string must be absent")
+	}
+}
+
+func TestPattern_RejectsABadRegexpAndAMissingGroupV(t *testing.T) {
+	for name, pattern := range map[string]string{"syntax": `^mcp__(?P<v>.+`, "no group v": `^mcp__(.+)$`} {
+		if _, err := decodeExpr(patternExpr("name", pattern)); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+}
+
+func TestPattern_ReadsWithoutCompiling(t *testing.T) {
+	paths := exprOf(t, patternExpr("name", mcpName))
+	doc := map[string]any{"name": "Bash"}
+
+	allocs := testing.AllocsPerRun(100, func() { payloadOf(doc).String(paths) })
+
+	if allocs > 20 {
+		t.Fatalf("a pattern read made %.0f allocations; the regexp must be compiled once, at build", allocs)
+	}
+}
+
+func BenchmarkString_PatternBranch(b *testing.B) {
+	paths, err := decodeExpr(patternExpr("tool_name", mcpName))
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Run("match", patternRead(paths, "mcp__echo__shout"))
+	b.Run("miss", patternRead(paths, "Bash"))
+}
+
+func patternRead(
+	paths descriptor.Expr,
+	tool string,
+) func(*testing.B) {
+	doc := map[string]any{"tool_name": tool}
+	return func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			_ = payloadOf(doc).String(paths)
+		}
+	}
+}

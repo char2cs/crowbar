@@ -9,7 +9,7 @@ use crate::control::divider::sash_drag::SashDrag;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
-use crate::foundation::motion::hover;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
 
 const HIT_AREA: f32 = 6.0;
@@ -90,7 +90,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::testing::test_support::probe::measure;
 
     #[gpui::test]
     fn hit_area_is_six_pixels_thick(cx: &mut TestAppContext) {

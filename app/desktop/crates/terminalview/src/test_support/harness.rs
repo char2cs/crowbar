@@ -6,7 +6,7 @@ use terminal::{ClientMessage, DaemonFrame};
 
 use crate::daemon::Link;
 use crate::daemon::Peer;
-use crate::settings::Settings;
+use crate::paint_inputs::Settings;
 use crate::terminal_view::TerminalView;
 
 const LEFT_OF_CENTER: f32 = 0.25;

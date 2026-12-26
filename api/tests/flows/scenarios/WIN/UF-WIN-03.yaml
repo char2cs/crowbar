@@ -1,0 +1,65 @@
+id: UF-WIN-03
+surfaces: [shell, api]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a150000-0000-4000-8000-000000000003
+        folder: "${repoFolder}"
+        provider: claude
+      expect: {status: 201}
+  - click: {target: space-button}
+  - click: {target: "space-quick-${appSpace}"}
+  - shell-wait: {id: "tree:7a150000-0000-4000-8000-000000000003", deadline: 30s}
+  - click: {target: row-7a150000-0000-4000-8000-000000000003}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - key: mod+3
+  - shell-wait: {id: "focus:section", text: ext.git.changes, deadline: 30s}
+  - key: mod+2
+  - shell-wait: {id: "focus:section", text: files, deadline: 30s}
+  - key: mod+1
+  - shell-wait: {id: "focus:section", text: chats, deadline: 30s}
+  - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - type: hello
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - drag: {from: slot-1, to: p2}
+  - shell-wait: {id: "pane-tab:p1", text: "2", deadline: 30s}
+  - key: mod+alt+arrowleft
+  - shell-wait: {id: "focus:pane", text: p2, deadline: 30s}
+  - key: mod+alt+arrowright
+then:
+  - shell: {id: "focus:pane", text: p1, deadline: 30s}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200, "/threads/[thread=7a150000-0000-4000-8000-000000000003]/folderId": "${repoFolder}"}

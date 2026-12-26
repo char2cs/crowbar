@@ -1,35 +1,21 @@
 use std::sync::Arc;
 
-use sidebar::RowId;
-
 use crate::error::{Error, Result};
-use crate::live::ChangeSignal;
-use crate::live::State;
+use crate::model::live::ChangeSignal;
+use crate::model::live::State;
 use crate::store::Store;
-use crate::store::branch_import::BranchImport;
-use crate::store::folder_browse::FolderBrowse;
-use crate::store::folder_browse::{FolderChoice, folder_choice};
-use crate::store::pairing::device_offer::DeviceOffer;
-use crate::store::pairing::pairing_session::PairingSession;
+use crate::store::pair::pairing::device_offer::DeviceOffer;
+use crate::store::pair::pairing::pairing_session::PairingSession;
 use crate::store::settings_core::JsonFile;
 use crate::store::settings_core::Parts;
 use crate::store::settings_core::SystemFonts;
 use crate::store::settings_core::{SettingsAdapter, SettingsCore};
-use crate::store::system_check::SystemCheck;
+use crate::store::spaces::folder_browse::FolderBrowse;
+use crate::store::spaces::folder_browse::{FolderChoice, folder_choice};
 
-const NO_LOCAL_HOST: &str = "no local host is followed";
 const NO_ENGINE_HOST: &str = "the chosen host is not followed";
 
 impl Store {
-    pub fn branch_import(
-        &self,
-        row: &RowId,
-        signal: ChangeSignal,
-    ) -> Result<Arc<BranchImport>> {
-        let parts = (&self.hub, &self.commands.handle, &self.commands.outcome);
-        BranchImport::open(parts, row.as_str(), signal)
-    }
-
     pub fn folder_choice(&self) -> FolderChoice {
         self.hub.read(folder_choice::of)
     }
@@ -66,23 +52,9 @@ impl Store {
             desk: self.desk.clone(),
         })?;
         let reading = Arc::clone(&core);
-        self.settings.install(move |key| reading.get(key));
+        self.settings
+            .install(move |key, scope| reading.get_on(key, scope));
         Ok(SettingsAdapter::new(core))
-    }
-
-    pub fn system_check(
-        &self,
-        signal: ChangeSignal,
-    ) -> Result<Arc<SystemCheck>> {
-        let local = self
-            .hub
-            .read(State::local_client)
-            .ok_or_else(|| Error::Stream(NO_LOCAL_HOST.to_owned()))?;
-        Ok(SystemCheck::start(
-            local,
-            self.commands.handle.clone(),
-            signal,
-        ))
     }
 
     pub fn device_offer(
@@ -116,12 +88,12 @@ mod tests {
     #[tokio::test]
     async fn the_dialogs_open_on_a_data_layer_that_follows_a_local_host() {
         let transport: Arc<dyn protocol::DaemonTransport> = FakeDaemon::shared();
-        let spec = crate::live::HostSpec {
+        let spec = crate::model::live::HostSpec {
             id: "local".into(),
             name: "This computer".into(),
             endpoint: None,
         };
-        let wiring = crate::store::ports::Ports {
+        let wiring = crate::store::pair::ports::Ports {
             desk: desk(),
             signal: quiet(),
             outcome: Arc::new(|_| ()),
@@ -133,9 +105,7 @@ mod tests {
             wiring,
         );
         assert_eq!(data.folder_choice(), FolderChoice::Native);
-        assert!(data.system_check(quiet()).is_ok());
         assert!(data.pairing(quiet()).state().error.is_none());
         assert!(data.folder_browse_on("ghost", quiet()).is_err());
-        assert!(data.branch_import(&RowId::from("ghost"), quiet()).is_err());
     }
 }

@@ -1,0 +1,65 @@
+use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2_app_kit::{NSAppearance, NSAppearanceCustomization as _};
+use objc2_foundation::NSString;
+use window_vibrancy::{NSVisualEffectMaterial, NSVisualEffectState, apply_vibrancy};
+
+use crate::error::Error;
+use crate::macos::window::appkit_parent::AppkitParent;
+
+const BLUR_VIEW_TAG: isize = 91_376_254;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Frost {
+    Light,
+    Dark,
+}
+
+impl Frost {
+    const fn appearance(self) -> &'static str {
+        match self {
+            Self::Light => "NSAppearanceNameAqua",
+            Self::Dark => "NSAppearanceNameDarkAqua",
+        }
+    }
+
+    pub(crate) fn named(self) -> Option<Retained<NSAppearance>> {
+        NSAppearance::appearanceNamed(&NSString::from_str(self.appearance()))
+    }
+}
+
+pub fn frost_window(
+    address: usize,
+    frost: Frost,
+) -> Result<(), Error> {
+    let main_thread = MainThreadMarker::new().ok_or(Error::Frost("not on the main thread"))?;
+    let content = AppkitParent::find(address, main_thread)
+        .and_then(|view| view.window())
+        .and_then(|window| window.contentView())
+        .and_then(|content| AppkitParent::find(std::ptr::from_ref(&*content).addr(), main_thread))
+        .ok_or(Error::Frost("no open window shows the view"))?;
+    if content.view().viewWithTag(BLUR_VIEW_TAG).is_none() {
+        let material = NSVisualEffectMaterial::HudWindow;
+        apply_vibrancy(&content, material, Some(NSVisualEffectState::Active), None)
+            .map_err(Error::Vibrancy)?;
+    }
+    let blur = content
+        .view()
+        .viewWithTag(BLUR_VIEW_TAG)
+        .ok_or(Error::Frost("the blur view is missing"))?;
+    blur.setAppearance(frost.named().as_deref());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_tone_names_its_system_appearance() {
+        let cases = [(Frost::Light, "Aqua"), (Frost::Dark, "DarkAqua")];
+        for (frost, name) in cases {
+            assert_eq!(frost.appearance(), format!("NSAppearanceName{name}"));
+        }
+    }
+}

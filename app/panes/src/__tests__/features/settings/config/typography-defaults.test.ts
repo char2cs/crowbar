@@ -5,16 +5,14 @@ import {
 } from '@/features/settings/config/typography-defaults'
 
 describe('typography defaults', () => {
-  it('bundles Geist Mono Variable as the default editor font', () => {
-    expect(DEFAULT_MONO_FONT_FAMILY).toBe('Geist Mono Variable')
-  })
-
-  it('bundles Geist Mono Variable as the default terminal font', () => {
-    expect(DEFAULT_TERMINAL_FONT_FAMILY).toBe('Geist Mono Variable')
-  })
-
-  it('never falls back to the dropped JetBrains Mono default', () => {
-    expect(DEFAULT_MONO_FONT_FAMILY).not.toMatch(/jetbrains/i)
-    expect(DEFAULT_TERMINAL_FONT_FAMILY).not.toMatch(/jetbrains/i)
-  })
+  it.each([
+    ['editor', DEFAULT_MONO_FONT_FAMILY],
+    ['terminal', DEFAULT_TERMINAL_FONT_FAMILY],
+  ])(
+    'bundles Geist Mono Variable as the default %s font and never JetBrains Mono',
+    (_name, font) => {
+      expect(font).toBe('Geist Mono Variable')
+      expect(font).not.toMatch(/jetbrains/i)
+    },
+  )
 })

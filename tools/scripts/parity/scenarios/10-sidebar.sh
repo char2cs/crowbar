@@ -1,5 +1,3 @@
-# Sidebar states at 1200x800. Coordinates are client pixels of the default seeded layout.
-# Menus are native OS windows on Linux/macOS, so they are captured with shot_root.
 key ctrl+1; settle
 shot sb-01-chats-default "Chats mode, selected chat row"
 move 90 192; shot sb-02-row-hover "hover on the 'main' workspace row"

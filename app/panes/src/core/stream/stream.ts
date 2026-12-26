@@ -1,26 +1,22 @@
-import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { LOCAL_HOST } from '@/features/hosts/types'
-import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
-import { HostStream, type ScopeKindHandler, type ScopeWatch } from '@/core/stream/host-stream'
-
-const handlers = new Map<string, ScopeKindHandler>()
-const streams = new Map<string, HostStream>()
-
-function streamOf(hostId: string): HostStream {
-  let s = streams.get(hostId)
-  if (!s) {
-    s = new HostStream(hostId, handlers)
-    streams.set(hostId, s)
-  }
-  return s
-}
+import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
+import { hostDirectory } from '@/core/stream/host-directory'
+import { hostPorts } from '@/core/stream/host-ports'
+import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
+import type { ScopeWatch } from '@/core/stream/scope/scope-watch'
+import {
+  addScopeKind,
+  dropStream,
+  heldStream,
+  streamOf,
+  streamRegistry,
+} from '@/core/stream/stream-registry'
 
 export function registerScopeKind(kind: string, h: ScopeKindHandler): () => void {
-  handlers.set(kind, h)
-  for (const s of streams.values()) if (s.epoch !== undefined) h.epoch?.(s.hostId, s.epoch)
-  return () => {
-    if (handlers.get(kind) === h) handlers.delete(kind)
+  const remove = addScopeKind(kind, h)
+  for (const s of Object.values(streamRegistry.getState().streams)) {
+    if (s.epoch !== undefined) h.epoch?.(s.hostId, s.epoch)
   }
+  return remove
 }
 
 export function holdScope(hostId: string, scope: string): () => void {
@@ -28,11 +24,11 @@ export function holdScope(hostId: string, scope: string): () => void {
 }
 
 export function resubscribe(hostId: string, scope: string): void {
-  streams.get(hostId)?.resubscribe(scope)
+  heldStream(hostId)?.resubscribe(scope)
 }
 
 export function holding(hostId: string, scope: string): boolean {
-  return streams.get(hostId)?.holding(scope) ?? false
+  return heldStream(hostId)?.holding(scope) ?? false
 }
 
 export function watchScope(hostId: string, scope: string, watch: ScopeWatch): () => void {
@@ -43,9 +39,9 @@ export function onSignal<T>(
   hostId: string,
   scope: string,
   kind: string,
-  cb: (data: T) => void,
+  cb: (data: T, id?: string) => void,
 ): () => void {
-  return streamOf(hostId).onSignal(scope, kind, (data) => cb(data as T))
+  return streamOf(hostId).onSignal(scope, kind, (data, id) => cb(data as T, id))
 }
 
 export function streamOpened(hostId: string): Promise<void> {
@@ -53,40 +49,40 @@ export function streamOpened(hostId: string): Promise<void> {
 }
 
 function stopHost(hostId: string): void {
-  const s = streams.get(hostId)
+  const s = heldStream(hostId)
   if (!s) return
   s.stop()
-  streams.delete(hostId)
-  for (const h of handlers.values()) h.forget?.(hostId)
+  dropStream(hostId)
+  for (const h of Object.values(streamRegistry.getState().handlers)) h.forget?.(hostId)
 }
 
 function startHostStreams(): () => void {
+  const directory = hostDirectory()
   const follow = () => {
-    for (const host of useHostConfigStore.getState().hosts) streamOf(host.id).start()
+    for (const host of directory.hosts()) streamOf(host.id).start()
   }
   follow()
-  const stopAdds = useHostConfigStore.subscribe(follow)
-  const stopRemovals = onHostRemoved(stopHost)
+  const stopAdds = directory.subscribe(follow)
+  const stopRemovals = directory.onRemoved(stopHost)
   return () => {
     stopAdds()
     stopRemovals()
-    for (const host of useHostConfigStore.getState().hosts) streams.get(host.id)?.stop()
+    for (const host of directory.hosts()) heldStream(host.id)?.stop()
   }
 }
 
-let running: (() => void) | null = null
-
 export function startStream(): () => void {
+  const running = streamRegistry.getState().stop
   if (running) return running
-  const local = hasLocalDaemon() ? streamOf(LOCAL_HOST.id) : null
+  const local = hostPorts().hasLocalDaemon() ? streamOf(LOCAL_HOST_ID) : null
   local?.start()
   const stopHosts = startHostStreams()
   const stop = () => {
-    if (running !== stop) return
-    running = null
+    if (streamRegistry.getState().stop !== stop) return
+    streamRegistry.setState({ stop: null })
     stopHosts()
     local?.stop()
   }
-  running = stop
+  streamRegistry.setState({ stop })
   return stop
 }

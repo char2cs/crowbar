@@ -1,34 +1,40 @@
 import { memo } from 'react'
-import {
-  formatLogTime,
-  jsonLines,
-  type FieldKind,
-  type LogLevel,
-  type LogRecord,
-} from '@/features/console/lib/frames'
-import { cn } from '@/utils/cn'
+import { formatLogTime, jsonLines } from '@/features/console/lib/record/frames'
+import type { FieldKind } from '@/features/console/lib/record/field-kind'
+import type { LogLevel } from '@/features/console/lib/record/log-level'
+import type { LogRecord } from '@/features/console/lib/record/log-record'
+import { cn } from '@/lib/styling/class-names'
+
+const TONE = {
+  muted: 'text-muted-foreground',
+  info: 'text-info',
+  warning: 'text-warning',
+  danger: 'text-destructive',
+  code: 'text-code-foreground',
+  success: 'text-success',
+}
 
 const LEVEL_CLASS: Record<LogLevel, string> = {
-  debug: 'text-muted-foreground',
-  info: 'text-info',
-  warn: 'text-warning',
-  error: 'text-destructive',
+  debug: TONE.muted,
+  info: TONE.info,
+  warn: TONE.warning,
+  error: TONE.danger,
 }
 
 const MESSAGE_CLASS: Record<LogLevel, string> = {
   debug: '',
   info: '',
-  warn: 'text-warning',
-  error: 'text-destructive',
+  warn: TONE.warning,
+  error: TONE.danger,
 }
 
 const FIELD_CLASS: Record<FieldKind, string> = {
-  text: 'text-code-foreground',
-  number: 'text-info',
-  duration: 'text-info',
-  bool: 'text-success',
-  path: 'text-code-foreground underline decoration-border underline-offset-2',
-  error: 'text-destructive',
+  text: TONE.code,
+  number: TONE.info,
+  duration: TONE.info,
+  bool: TONE.success,
+  path: `${TONE.code} underline decoration-border underline-offset-2`,
+  error: TONE.danger,
 }
 
 interface LogRowProps {

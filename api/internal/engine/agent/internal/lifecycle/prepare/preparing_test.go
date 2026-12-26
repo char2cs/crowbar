@@ -1,0 +1,46 @@
+package prepare_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestSpawnPrepareRun(t *testing.T) {
+	h := prepare.NewSpawnHarness(t)
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{
+		PromptMessage: "hello", MoveNote: "moved\n",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "moved\nhello", prepared.PromptMessage)
+	require.Equal(t, "codex", prepared.Descriptor.ID)
+	require.NotEmpty(t, prepared.Site.WorkDir)
+	require.Len(t, h.Dirs.Created, 1)
+}
+
+func TestSpawnPrepareRunFailuresReleaseTheRunnerDirectory(t *testing.T) {
+	tests := []struct {
+		name       string
+		provider   string
+		RequireErr error
+		Reaped     int
+	}{
+		{name: "unknown provider descriptor", provider: "no-such-provider", Reaped: 1},
+		{name: "provider disabled", provider: "codex", RequireErr: errors.New("off")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := prepare.NewSpawnHarness(t)
+			h.Providers.RequireErr = tc.RequireErr
+			_, err := h.Prepare.Run(context.Background(), "t1", tc.provider, "r1", step.Input{})
+			require.Error(t, err)
+			require.Len(t, h.Dirs.Reaped, tc.Reaped)
+		})
+	}
+}

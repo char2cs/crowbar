@@ -78,7 +78,7 @@ mod tests {
     #[test]
     fn a_certificate_the_verifier_rejected_is_an_identity_change_not_an_outage() {
         let host = Host {
-            endpoint: crate::hosts::Endpoint::parse("1.2.3.4:1").unwrap(),
+            endpoint: crate::host::hosts::Endpoint::parse("1.2.3.4:1").unwrap(),
             pin: crate::transport::remote::tls::Pin::Paired([0; 32]),
         };
         let rejected = io::Error::other(rustls::Error::InvalidCertificate(

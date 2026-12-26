@@ -3,16 +3,16 @@ import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it, beforeAll, beforeEach, vi } from 'vitest'
 
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
 }))
 
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { HtmlPreview } from '@/features/editor/components/html/html-preview'
 
 async function previewOf(doc: DocumentRef, text: string) {
@@ -33,8 +33,11 @@ beforeEach(() => {
 })
 
 describe('HtmlPreview iframe sandbox', () => {
-  it('never grants allow-same-origin', async () => {
-    const container = await previewOf(workspaceRef('w1', 'a.html'), '<h1>hi</h1>')
+  it.each([
+    ['workspace', workspaceRef('w1', 'a.html')],
+    ['host', { authority: 'host', path: '/tmp/site/a.html' } as DocumentRef],
+  ])('never grants allow-same-origin to a %s document', async (_kind, doc) => {
+    const container = await previewOf(doc, '<h1>hi</h1>')
 
     expect(frame(container)).not.toBeNull()
     expect(frame(container)?.getAttribute('sandbox') ?? '').not.toContain('allow-same-origin')

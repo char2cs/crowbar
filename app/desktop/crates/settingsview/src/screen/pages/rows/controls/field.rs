@@ -31,7 +31,7 @@ pub(crate) fn field_control(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
     use ui::TextInputEvent;
 

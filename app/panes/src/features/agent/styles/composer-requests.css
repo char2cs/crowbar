@@ -58,24 +58,24 @@
   align-items: center;
 }
 .agent-chat .rq-title {
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--app-ui-scale));
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24px * var(--app-ui-scale));
 }
 .agent-chat .rq-msg {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   font-weight: 500;
-  line-height: 20px;
+  line-height: calc(20px * var(--app-ui-scale));
 }
 .agent-chat .rq-sub {
   margin-top: -2px;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--app-ui-scale));
+  line-height: calc(16px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .rq-mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
 }
 .agent-chat .rq-add {
   color: var(--success);
@@ -96,7 +96,7 @@
 .agent-chat .rq-note,
 .agent-chat .rq-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .rq-hint.warn {
@@ -105,7 +105,7 @@
 }
 .agent-chat .rq-error {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--destructive);
 }
 
@@ -114,7 +114,7 @@
   flex: none;
   align-items: center;
   gap: 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
@@ -180,8 +180,8 @@
   border-radius: 10px;
   background: var(--background);
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 19px;
+  font-size: calc(12.5px * var(--app-ui-scale));
+  line-height: calc(19px * var(--app-ui-scale));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -209,8 +209,8 @@
   border-radius: 10px;
   background: var(--card);
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 19px;
+  font-size: calc(12px * var(--app-ui-scale));
+  line-height: calc(19px * var(--app-ui-scale));
 }
 .agent-chat .rq-ln {
   display: grid;
@@ -219,7 +219,7 @@
 }
 .agent-chat .rq-ln-n {
   padding-right: 8px;
-  font-size: 11px;
+  font-size: calc(11px * var(--app-ui-scale));
   text-align: right;
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
@@ -264,8 +264,8 @@
   grid-template-columns: 92px 1fr;
   gap: 12px;
   padding: 8px 12px;
-  font-size: 13px;
-  line-height: 19px;
+  font-size: calc(13px * var(--app-ui-scale));
+  line-height: calc(19px * var(--app-ui-scale));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -274,7 +274,7 @@
 }
 .agent-chat .rq-arg-key {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .choice-request-markdown {
@@ -313,14 +313,14 @@
 .agent-chat .rq-qh {
   margin: 0;
   font-family: var(--app-heading-font-family, inherit);
-  font-size: 23px;
-  line-height: 28px;
+  font-size: calc(23px * var(--app-ui-scale));
+  line-height: calc(28px * var(--app-ui-scale));
   letter-spacing: -0.005em;
 }
 .agent-chat .rq-qmulti {
   margin-left: 8px;
   font-family: var(--font-sans, inherit);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   letter-spacing: 0;
   color: var(--muted-foreground);
 }
@@ -347,9 +347,9 @@
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   font-weight: 500;
-  line-height: 20px;
+  line-height: calc(20px * var(--app-ui-scale));
 }
 .agent-chat .rq-opt label > [data-slot='radio'] {
   width: 16px;
@@ -369,13 +369,13 @@
   margin: 3px 0 -3px auto;
   padding: 0;
   border: 0;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--app-ui-scale));
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
 .agent-chat .rq-opt-desc {
   margin-left: 27px;
-  font-size: 12.5px;
-  line-height: 17px;
+  font-size: calc(12.5px * var(--app-ui-scale));
+  line-height: calc(17px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .rq-readonly {
@@ -385,7 +385,7 @@
   list-style: none;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 
@@ -400,9 +400,9 @@
   display: contents;
 }
 .agent-chat .rq-field-label {
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-weight: 500;
-  line-height: 32px;
+  line-height: calc(32px * var(--app-ui-scale));
 }
 .agent-chat .rq-field-label i {
   margin-left: 2px;
@@ -418,8 +418,8 @@
 .agent-chat .rq-field-help,
 .agent-chat .rq-field-error {
   margin-top: -1px;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--app-ui-scale));
+  line-height: calc(16px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .rq-field-error {
@@ -429,7 +429,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--app-ui-scale));
 }
 .agent-chat .rq-field-control [aria-invalid] {
   border-color: var(--destructive);
@@ -454,7 +454,7 @@
   background: none;
   color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
 }
 .agent-chat .rq-seg-opt[data-checked] {
   background: var(--card);
@@ -474,7 +474,7 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 99px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-weight: 500;
 }
 .agent-chat .rq-acts > button::before,
@@ -495,7 +495,7 @@
 }
 .agent-chat .choice-key {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--app-ui-scale));
   font-weight: 400;
   letter-spacing: 0.02em;
   opacity: 0.62;
@@ -509,16 +509,16 @@
     border-radius: 26px;
   }
   .agent-chat .rq-title {
-    font-size: 16px;
-    line-height: 30px;
+    font-size: calc(16px * var(--app-ui-scale));
+    line-height: calc(30px * var(--app-ui-scale));
   }
   .agent-chat .rq-msg {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: calc(16px * var(--app-ui-scale));
+    line-height: calc(22px * var(--app-ui-scale));
   }
   .agent-chat .rq-sub {
-    font-size: 13px;
-    line-height: 17px;
+    font-size: calc(13px * var(--app-ui-scale));
+    line-height: calc(17px * var(--app-ui-scale));
   }
   .agent-chat .rq-dots {
     display: none;
@@ -526,7 +526,7 @@
   .agent-chat .rq-step {
     gap: 0;
     margin-right: -8px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--app-ui-scale));
   }
   .agent-chat .rq-step button {
     width: 44px;
@@ -544,11 +544,11 @@
   }
   .agent-chat .choice-request-code {
     padding: 11px 12px;
-    font-size: 13px;
-    line-height: 20px;
+    font-size: calc(13px * var(--app-ui-scale));
+    line-height: calc(20px * var(--app-ui-scale));
   }
   .agent-chat .rq-diff {
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--app-ui-scale));
   }
   .agent-chat .rq-ln {
     grid-template-columns: 28px 14px 1fr;
@@ -557,12 +557,12 @@
     grid-template-columns: 1fr;
     gap: 1px;
     padding: 9px 12px;
-    font-size: 14.5px;
-    line-height: 21px;
+    font-size: calc(14.5px * var(--app-ui-scale));
+    line-height: calc(21px * var(--app-ui-scale));
   }
   .agent-chat .rq-qh {
-    font-size: 25px;
-    line-height: 30px;
+    font-size: calc(25px * var(--app-ui-scale));
+    line-height: calc(30px * var(--app-ui-scale));
   }
   .agent-chat .rq-opt {
     min-height: 48px;
@@ -571,8 +571,8 @@
     border-radius: 12px;
   }
   .agent-chat .rq-opt label {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: calc(16px * var(--app-ui-scale));
+    line-height: calc(22px * var(--app-ui-scale));
   }
   .agent-chat .rq-opt label > [data-slot='radio'] {
     width: 20px;
@@ -584,8 +584,8 @@
   }
   .agent-chat .rq-opt-desc {
     margin-left: 31px;
-    font-size: 13.5px;
-    line-height: 18px;
+    font-size: calc(13.5px * var(--app-ui-scale));
+    line-height: calc(18px * var(--app-ui-scale));
   }
   .agent-chat .rq-form {
     grid-template-columns: minmax(0, 1fr);
@@ -593,8 +593,8 @@
   }
   .agent-chat .rq-field-label {
     margin-top: 10px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(14px * var(--app-ui-scale));
+    line-height: calc(20px * var(--app-ui-scale));
   }
   .agent-chat .rq-field:first-child .rq-field-label {
     margin-top: 0;
@@ -603,12 +603,12 @@
     height: 44px;
     padding: 0 12px;
     border-radius: 11px;
-    font-size: 16px;
+    font-size: calc(16px * var(--app-ui-scale));
   }
   .agent-chat .rq-field-help,
   .agent-chat .rq-field-error {
-    font-size: 13px;
-    line-height: 17px;
+    font-size: calc(13px * var(--app-ui-scale));
+    line-height: calc(17px * var(--app-ui-scale));
   }
   .agent-chat .rq-seg {
     display: flex;
@@ -619,7 +619,7 @@
     flex: 1;
     height: 40px;
     border-radius: 9px;
-    font-size: 14px;
+    font-size: calc(14px * var(--app-ui-scale));
   }
   .agent-chat .rq-acts,
   .agent-chat .rq-answers {
@@ -630,7 +630,7 @@
     height: 44px;
     padding: 0 14px;
     border-radius: 9999px;
-    font-size: 15px;
+    font-size: calc(15px * var(--app-ui-scale));
     flex: 1 1 0;
   }
   .agent-chat .rq-acts > .rq-grow {
@@ -659,7 +659,7 @@
   padding: 0 10px 0 14px;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
   color: var(--muted-foreground);
   text-align: left;
 }
@@ -680,7 +680,7 @@
   height: 24px;
   padding: 0 6px;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 .agent-chat .rq-hrows {
   margin: 0;
@@ -694,7 +694,7 @@
   height: 28px;
   padding: 0 6px;
   border-radius: 7px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
 }
 .agent-chat .rq-hverdict {
   flex: none;
@@ -722,36 +722,36 @@
 }
 .agent-chat .rq-htime {
   flex: none;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
   font-variant-numeric: tabular-nums;
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
 @media (pointer: coarse) {
   .agent-chat .rq-hsum {
     height: 44px;
-    font-size: 14px;
+    font-size: calc(14px * var(--app-ui-scale));
   }
   .agent-chat .rq-hsum-split {
     display: none;
   }
   .agent-chat .rq-hsum-toggle {
     height: 44px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--app-ui-scale));
   }
   .agent-chat .rq-hrow {
     height: auto;
     min-height: 44px;
     padding: 6px;
-    font-size: 14px;
-    line-height: 19px;
+    font-size: calc(14px * var(--app-ui-scale));
+    line-height: calc(19px * var(--app-ui-scale));
   }
   .agent-chat .rq-hverdict {
     width: auto;
   }
   .agent-chat .rq-htime {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--app-ui-scale));
   }
 }
 .agent-chat .dock:has(.pill[data-touch]) :is(.rq-readonly, .rq-note) {
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }

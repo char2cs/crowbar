@@ -33,6 +33,7 @@ pub(crate) fn config(
     let body = format!("#!/bin/sh\nFAKE_DAEMON_MODE={mode} exec {fake} \"$@\"\n");
     write_script(&script, &body)?;
     let paths = DaemonPaths {
+        home: dir.path().to_path_buf(),
         socket: dir.path().join("d.sock"),
         log: dir.path().join("logs").join("daemon.log"),
     };

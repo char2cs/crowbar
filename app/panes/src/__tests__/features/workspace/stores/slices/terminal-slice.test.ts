@@ -26,15 +26,13 @@ describe('terminal-slice', () => {
     expect(store.getState().terminalLayout.tabLayout).toBe('horizontal')
   })
 
-  it('registerSession adds the session ID', () => {
-    store.getState().terminalActions.registerSession('sess-1')
-    expect(store.getState().terminalActions.hasSession('sess-1')).toBe(true)
-  })
-
-  it('unregisterSession removes the session ID', () => {
-    store.getState().terminalActions.registerSession('sess-1')
-    store.getState().terminalActions.unregisterSession('sess-1')
-    expect(store.getState().terminalActions.hasSession('sess-1')).toBe(false)
+  it.each([
+    ['registerSession adds the session ID', ['registerSession'], true],
+    ['unregisterSession removes the session ID', ['registerSession', 'unregisterSession'], false],
+  ] as const)('%s', (_name, calls, present) => {
+    const actions = store.getState().terminalActions
+    calls.forEach((call) => actions[call]('sess-1'))
+    expect(actions.hasSession('sess-1')).toBe(present)
   })
 
   it('hasSession returns false for unknown sessions', () => {

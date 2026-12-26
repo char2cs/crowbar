@@ -1,87 +1,73 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { useProjectStore } from '@/core/entities/active-project'
-import { selectProjects, useSelect } from '@/core/entities/select'
-import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
-import { recordWorkspaceScopeFromPath, setWorkspaceScope } from '@/lib/workspace-scope'
-import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
+import { useProjectStore } from '@/core/entities/selection/active-project'
+import { selectSpaces, useSelect } from '@/core/entities/selection/select'
+import { useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useIdeShellWorkspaceRetention } from './use-ide-shell-workspace-retention'
+import { useIdeShellWorkspaceRetention } from './workspace/use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
 
-export function useShellRouteState() {
+const SPACE_ROUTE = /\/ide\/([^/]+)$/
+
+function useRouteSpace(): string | undefined {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const navigate = useNavigate()
+  return pathname.match(SPACE_ROUTE)?.[1]
+}
 
-  const routeScope = recordWorkspaceScopeFromPath(pathname)
-  const homeRouteMatch = routeScope ? null : pathname.match(/\/ide\/([^/]+)\/home$/)
-  const activeProjectId = routeScope?.projectId ?? homeRouteMatch?.[1]
-  const activeRepoId = routeScope?.repoId
-  const activeWorkspaceId = routeScope?.wsId
-
-  const {
-    wsId: homeWorkspaceId,
-    owningChatId: homeOwningChatId,
-    localPath: homeWorkspacePath,
-  } = useHomeWorkspaceState(activeProjectId ?? null)
-  if (homeRouteMatch && activeProjectId && homeWorkspaceId) {
-    setWorkspaceScope({
-      projectId: activeProjectId,
-      repoId: '',
-      wsId: homeWorkspaceId,
-      owningChatId: homeOwningChatId ?? undefined,
-    })
-  }
-
-  const allProjects = useSelect(selectProjects)
-  const projectPath = allProjects.find((p) => p.id === activeProjectId)?.path ?? ''
-  const retention = useIdeShellWorkspaceRetention(
-    activeWorkspaceId,
-    homeWorkspaceId,
-    activeProjectId,
-    activeRepoId,
-    Boolean(homeRouteMatch),
-    homeWorkspacePath,
-    projectPath,
-  )
-
+function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
   const [creatingSpace, setCreatingSpace] = useState(false)
-  const handleCreateSpace = useCallback(() => setCreatingSpace(false), [])
+  const stopCreating = useCallback(() => setCreatingSpace(false), [])
   const handleSelectProject = useCallback(
     (projectId: string) => {
       setCreatingSpace(false)
-      void navigate({ to: '/ide/$projectId/home', params: { projectId } })
+      void navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
     },
     [navigate],
   )
-  const handleCancelCreateSpace = useCallback(() => setCreatingSpace(false), [])
   const handleAddProject = useCallback(() => {
-    treeUiStore.getState().setActiveTab('chats')
     setCreatingSpace(true)
   }, [])
+  return {
+    creatingSpace,
+    handleCreateSpace: stopCreating,
+    handleSelectProject,
+    handleCancelCreateSpace: stopCreating,
+    handleAddProject,
+  }
+}
+
+function syncActiveProject(projectId: string): void {
+  if (useProjectStore.getState().activeProjectId !== projectId) {
+    useProjectStore.getState().setActiveProject(projectId)
+  }
+  windowPaneStore.getState().paneActions.setActiveProject(projectId)
+}
+
+export function useShellRouteState() {
+  const navigate = useNavigate()
+  const activeProjectId = useRouteSpace()
+  const homeWorkspaceId = activeProjectId ?? null
+  const allProjects = useSelect(selectSpaces)
+  const retention = useIdeShellWorkspaceRetention({ spaceId: homeWorkspaceId })
+  const spaceCreation = useSpaceCreation(navigate)
 
   useEffect(() => {
-    if (!activeProjectId) return
-    if (useProjectStore.getState().activeProjectId !== activeProjectId) {
-      useProjectStore.getState().setActiveProject(activeProjectId)
-    }
-    windowPaneStore.getState().paneActions.setActiveProject(activeProjectId)
-    const hostId = allProjects.find((p) => p.id === activeProjectId)?.hostId
-    if (hostId) treeUiStore.getState().rememberHostProject(hostId, activeProjectId)
-  }, [activeProjectId, allProjects])
+    if (activeProjectId) syncActiveProject(activeProjectId)
+  }, [activeProjectId])
+
+  const activeHostId = allProjects.find((p) => p.id === activeProjectId)?.hostId
+  useEffect(() => {
+    if (!activeProjectId || !activeHostId) return
+    useSidebarUiStore.getState().rememberHostProject(activeHostId, activeProjectId)
+  }, [activeHostId, activeProjectId])
 
   useRedirectIfProjectMissing(activeProjectId, navigate)
 
   return {
     activeProjectId,
-    activeWorkspaceId,
     homeWorkspaceId,
     allProjects,
     ...retention,
-    creatingSpace,
-    handleCreateSpace,
-    handleSelectProject,
-    handleCancelCreateSpace,
-    handleAddProject,
+    ...spaceCreation,
   }
 }

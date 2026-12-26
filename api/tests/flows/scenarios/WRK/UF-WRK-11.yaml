@@ -1,0 +1,12 @@
+id: UF-WRK-11
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - key: mod+j
+  - key: mod+f
+  - key: escape
+then:
+  - shell: {id: screen}

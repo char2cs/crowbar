@@ -1,6 +1,6 @@
 package ledger
 
-type FeedDelta struct {
+type Delta struct {
 	ID      string `json:"id"`
 	TurnID  string `json:"turnId"`
 	Scope   string `json:"scope,omitempty"`

@@ -1,9 +1,16 @@
+mod empty_notice;
+mod page_group;
+mod page_id;
+mod search_entry;
+
+pub use empty_notice::EmptyNotice;
+pub use page_group::PageGroup;
+pub use page_id::PageId;
+pub(crate) use search_entry::SearchEntry;
+
 use crate::keys::ShortcutGroup;
 use crate::schema::block::Block;
-use crate::schema::page_group::PageGroup;
-use crate::schema::page_id::PageId;
 use crate::schema::row::Row;
-use crate::schema::search_entry::SearchEntry;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Page {

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { Card } from '@/components/ui/card/card'
+import { CardContent } from '@/components/ui/card/card-content'
+import { CardHeader } from '@/components/ui/card/card-header'
+import { CardTitle } from '@/components/ui/card/card-title'
+import { useDaemonHaltStore } from '@/features/window/stores/notice/daemon-halt-store'
 
 export function DaemonHaltGate({ children }: { children: ReactNode }) {
   const message = useDaemonHaltStore((state) => state.message)
@@ -13,7 +16,10 @@ export function DaemonHaltGate({ children }: { children: ReactNode }) {
           <CardTitle className="text-sm text-destructive">Crowbar could not start</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="font-mono text-[11px] wrap-anywhere text-muted-foreground" data-selectable>
+          <p
+            className="font-mono text-[length:calc(11px*var(--app-ui-scale))] wrap-anywhere text-muted-foreground"
+            data-selectable
+          >
             {message}
           </p>
           <p className="text-xs text-muted-foreground">

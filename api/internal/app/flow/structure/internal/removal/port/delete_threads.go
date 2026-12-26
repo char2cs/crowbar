@@ -1,0 +1,13 @@
+package port
+
+import "context"
+
+type DeleteThreads interface {
+	State(
+		ctx context.Context,
+		id string,
+	) (
+		string,
+		error,
+	)
+}

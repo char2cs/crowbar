@@ -1,8 +1,11 @@
 import {
   MARKDOWN_FONT_SIZE_DEFAULT,
   normalizeMarkdownFontSize,
-} from '@/features/settings/lib/markdown-font-size'
-import { normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from '@/features/settings/lib/ui-font-size'
+} from '@/features/settings/lib/appearance/markdown-font-size'
+import {
+  normalizeUiFontSize,
+  UI_FONT_SIZE_DEFAULT,
+} from '@/features/settings/lib/appearance/ui-font-size'
 import {
   DEFAULT_CODE_FONT_SIZE,
   DEFAULT_HEADING_FONT_FAMILY,
@@ -15,7 +18,6 @@ import type { Settings } from '@/features/settings/types/settings'
 export const defaultSettings: Settings = {
   autoSave: false,
   sidebarPosition: 'left',
-  sidebarFollowsFocus: false,
   tabListScope: 'project',
   fontFamily: DEFAULT_MONO_FONT_FAMILY,
   fontSize: DEFAULT_CODE_FONT_SIZE,
@@ -54,7 +56,6 @@ export const defaultSettings: Settings = {
   windowTransparency: true,
   sidebarWidth: 220,
   formatOnSave: false,
-  inlineBlame: true,
   autoCompletion: true,
   parameterHints: true,
   coreFeatures: {
@@ -70,8 +71,6 @@ export const defaultSettings: Settings = {
   showGitignoredFilesInFileTree: true,
   hiddenFilePatterns: [],
   hiddenDirectoryPatterns: [],
-  showGitStatusInFileTree: true,
-  compactGitStatusBadges: false,
   diffViewMode: 'split',
 }
 

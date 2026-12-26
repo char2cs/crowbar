@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "folderKey": {
+      "type": "string"
+    },
+    "folderId": {
+      "type": "string"
+    }
+  },
+  "required": ["folderKey", "folderId"],
+  "additionalProperties": false
+}

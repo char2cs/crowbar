@@ -1,22 +1,15 @@
 import { createStore, useStore } from 'zustand'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
-import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
-import type { Expansion } from '@/features/agent/stores/lib/expansion'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
-
-export interface ChatStoreState {
-  feeds: Record<string, ChatFeed>
-  outbox: Record<string, OutboxItem[]>
-  presentations: Record<string, ChatPresentation>
-  expanded: Record<string, Record<string, Expansion>>
-}
+import type { Expansion } from '@/features/agent/stores/prompt/expansion'
+import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 
 export const chatStore = createStore<ChatStoreState>()(() => ({
   feeds: {},
   outbox: {},
   presentations: {},
   expanded: {},
+  scrollPositions: {},
 }))
 
 export function useChatStore<T>(selector: (state: ChatStoreState) => T): T {
@@ -43,3 +36,19 @@ forgetWithChat(forgetExpanded)
 export function useRowOpen(chatId: string, id: string): boolean {
   return useChatStore((s) => s.expanded[chatId]?.[id]?.open ?? false)
 }
+
+export function getScrollPosition(chatId: string): TranscriptScrollPosition | null {
+  return chatStore.getState().scrollPositions[chatId] ?? null
+}
+
+export function setScrollPosition(chatId: string, position: TranscriptScrollPosition): void {
+  chatStore.setState(({ scrollPositions }) => ({
+    scrollPositions: { ...scrollPositions, [chatId]: position },
+  }))
+}
+
+function forgetScrollPosition(chatId: string) {
+  const { [chatId]: _forgotten, ...scrollPositions } = chatStore.getState().scrollPositions
+  chatStore.setState({ scrollPositions })
+}
+forgetWithChat(forgetScrollPosition)

@@ -5,6 +5,7 @@ use gpui::{
 };
 
 use crate::control::toggle::handler::Handler;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::CubicBezier;
 use crate::foundation::Glide;
 use crate::foundation::Motion;
@@ -13,14 +14,14 @@ use crate::foundation::SPRING;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
-use crate::foundation::focus::modality::kept_focus::kept_focus;
+use crate::foundation::design::tokens::space::radius;
+use crate::foundation::design::tokens::timing;
 use crate::foundation::focus_ring;
+use crate::foundation::interaction::focus::modality::kept_focus::kept_focus;
 use crate::foundation::mix;
 use crate::foundation::motion::adapters::clock;
-use crate::foundation::motion::hover;
+use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::radius;
-use crate::foundation::tokens::timing;
 
 const TRACK_WIDTH: f32 = 34.0;
 const TRACK_HEIGHT: f32 = 20.0;
@@ -156,6 +157,7 @@ impl RenderOnce for Switch {
             .when_some(self.on_change.filter(|_| enabled), move |d, handler| {
                 d.on_click(move |_, window, cx| handler(Pose::from(!checked), window, cx))
             })
+            .click_target()
     }
 }
 
@@ -169,7 +171,7 @@ mod tests {
     use gpui::{TestAppContext, point, px};
 
     use super::*;
-    use crate::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{measure, open};
 
     #[gpui::test]
     fn the_knob_rests_two_pixels_in_from_either_end(cx: &mut TestAppContext) {

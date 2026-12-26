@@ -1,0 +1,16 @@
+id: UF-CMP-02
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0002, provider: claude}
+      expect: {status: 201}
+then:
+  - get:
+      action: chat.file.tree
+      args: {chatId: 7a110000-0000-4000-8000-0000000c0002}
+      expect: {status: 200}

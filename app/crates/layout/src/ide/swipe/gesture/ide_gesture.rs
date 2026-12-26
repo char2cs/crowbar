@@ -1,11 +1,11 @@
 use crate::ide::swipe::facts::scroll_facts::ScrollFacts;
 use crate::ide::swipe::facts::swipe_part::SwipePart;
-use crate::ide::swipe::gesture::claim::Claim;
-use crate::ide::swipe::gesture::gesture_input::GestureInput;
-use crate::ide::swipe::gesture::gesture_stage::GestureStage;
-use crate::ide::swipe::gesture::gesture_step::GestureStep;
-use crate::ide::swipe::gesture::pending_touch::{PendingTouch, along};
-use crate::ide::swipe::gesture::ruling::Ruling;
+use crate::ide::swipe::gesture::gate::claim::Claim;
+use crate::ide::swipe::gesture::gate::ruling::Ruling;
+use crate::ide::swipe::gesture::step::gesture_input::GestureInput;
+use crate::ide::swipe::gesture::step::gesture_stage::GestureStage;
+use crate::ide::swipe::gesture::step::gesture_step::GestureStep;
+use crate::ide::swipe::gesture::step::pending_touch::{PendingTouch, along};
 
 #[derive(Debug, Clone, Default)]
 pub struct IdeGesture {
@@ -159,9 +159,9 @@ mod tests {
     use super::*;
     use crate::ide::swipe::facts::guard::Guard;
     use crate::ide::swipe::facts::reach::Reach;
-    use crate::ide::swipe::track::finger_trail::FingerTrail;
-    use crate::tree::axis::Axis;
-    use crate::tree::edge::Edge;
+    use crate::ide::swipe::track::trail::finger_trail::FingerTrail;
+    use crate::layout::tree::axis::Axis;
+    use crate::layout::tree::edge::Edge;
 
     const HEADER: ScrollFacts = ScrollFacts {
         handle: true,

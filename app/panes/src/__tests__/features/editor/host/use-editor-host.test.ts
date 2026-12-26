@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
 
 const { loads } = vi.hoisted(() => ({ loads: { count: 0 } }))
-vi.mock('@/features/editor/lib/monaco-adapters', () => {
+vi.mock('@/features/editor/lib/monaco-api/monaco-adapters', () => {
   loads.count++
   throw new Error('chunk load failed')
 })
 
-import { SidebarToastOverlay } from '@/components/layout/sidebar-toast-overlay'
+import { SidebarToastOverlay } from '@/components/layout/sidebar-panel/sidebar-toast-overlay'
 import { useEditorHost } from '@/features/editor/host/use-editor-host'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const LOAD_FAILED = expect.objectContaining({
   id: 'Editor failed to load',

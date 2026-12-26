@@ -5,13 +5,13 @@ use gpui::{
 };
 use ui::{Button, ButtonVariant, IconName, Palette, Surface, Theme};
 
-use crate::folder_text::{NOT_ABSOLUTE, absolute};
 use crate::import_event::ImportEvent;
-use crate::look::{
-    ADDING, BODY_X, BODY_Y, CANCEL, FOLDER_LABEL, LABEL, LABEL_GAP, NAME_LABEL, NAME_NOTE, NOTE,
-    ROW_GAP, SECTION_GAP, SUBMIT,
-};
 use crate::view::View;
+use crate::view::folder_text::{NOT_ABSOLUTE, absolute};
+use crate::view::look::{
+    ADDING, BODY_X, BODY_Y, CANCEL, FOLDER_LABEL, LABEL, LABEL_GAP, NAME_LABEL, NAME_NOTE, NOTE,
+    ROW_GAP, SECTION_GAP,
+};
 
 const REFUSED: &str = "folder-import-refused";
 
@@ -70,11 +70,11 @@ impl View {
     fn submit_text(
         &self,
         cx: &Context<'_, Self>,
-    ) -> &'static str {
+    ) -> SharedString {
         if self.busy(cx) {
-            return ADDING;
+            return SharedString::from(ADDING);
         }
-        SUBMIT
+        self.submit.clone()
     }
 }
 
@@ -111,7 +111,7 @@ mod tests {
     use crate::view::tests::open;
 
     #[gpui::test]
-    fn a_relative_folder_shows_develop_s_absolute_path_line(cx: &mut TestAppContext) {
+    fn a_relative_folder_shows_absolute_path_line(cx: &mut TestAppContext) {
         let (view, _, cx) = open(cx, "");
         let refused = |path: &str, cx: &mut gpui::VisualTestContext| {
             view.update(cx, |view, cx| view.set_folder(path, cx));

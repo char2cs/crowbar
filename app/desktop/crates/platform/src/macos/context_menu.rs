@@ -10,9 +10,9 @@ mod menu_row;
 
 pub use menu_row::MenuRow;
 
-use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::context_menu::menu_pick::MenuPick;
-use crate::macos::host_window::Frost;
+use crate::macos::window::appkit_parent::AppkitParent;
+use crate::macos::window::frost::Frost;
 
 #[derive(Debug)]
 pub struct ContextMenu {
@@ -92,10 +92,12 @@ impl ContextMenu {
                 label,
                 enabled,
                 checked,
+                tooltip,
             } => {
                 let item = titled(label, main_thread);
                 item.setEnabled(*enabled);
                 item.setState(isize::from(*checked) * NSControlStateValueOn);
+                item.setToolTip(tooltip.as_deref().map(NSString::from_str).as_deref());
                 self.aim(&item, path);
                 item
             },

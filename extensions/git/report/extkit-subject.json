@@ -1,0 +1,114 @@
+{
+  "Repos": [
+    "repo",
+    "second"
+  ],
+  "Seed": [
+    {
+      "id": "git.add-repo",
+      "origin": "user",
+      "values": {
+        "path": "{space.root}/repo",
+        "name": "extkit"
+      }
+    },
+    {
+      "id": "git.add-repo",
+      "origin": "user",
+      "values": {
+        "path": "{space.root}/second",
+        "name": "extkit second"
+      }
+    },
+    {
+      "id": "git.new-thread",
+      "origin": "user",
+      "footer": true,
+      "folderId": "{folder.id}",
+      "values": {
+        "where": "new-branch",
+        "name": "extkit-branch"
+      }
+    },
+    {
+      "id": "git.review-post",
+      "origin": "user",
+      "threadId": "{folder.thread}",
+      "values": {
+        "workspace": "{folder.thread}",
+        "filePath": "README.md",
+        "lineNumber": 1,
+        "side": "right",
+        "author": "extkit",
+        "isAgent": false,
+        "body": "seeded review comment"
+      }
+    }
+  ],
+  "Inputs": {
+    "git.rename": {
+      "name": "extkit renamed"
+    },
+    "git.change-icon": {
+      "icon": "repo"
+    },
+    "git.set-merge-strategy": {
+      "strategy": "squash"
+    },
+    "git.review-post": {
+      "workspace": "extkit-branch",
+      "filePath": "README.md",
+      "lineNumber": 1,
+      "side": "right",
+      "author": "extkit",
+      "isAgent": false,
+      "body": "rerun review comment"
+    }
+  },
+  "Calls": {
+    "git.lock": {
+      "id": "git.lock",
+      "folderId": "{footer.folder}"
+    },
+    "git.unlock": {
+      "id": "git.unlock",
+      "folderId": "{footer.folder}"
+    },
+    "git.discard": {
+      "id": "git.discard",
+      "folderId": "{footer.folder}"
+    },
+    "git.retry": {
+      "id": "git.retry",
+      "threadId": "{folder.thread}"
+    },
+    "git.add-repo": {
+      "id": "git.add-repo",
+      "values": {
+        "path": "{space.root}/repo",
+        "name": "extkit"
+      }
+    }
+  },
+  "Setup": {
+    "git.unlock": [
+      {
+        "id": "git.lock",
+        "origin": "user",
+        "folderId": "{footer.folder}"
+      }
+    ],
+    "git.retry": [
+      {
+        "id": "git.new-thread",
+        "origin": "user",
+        "footer": true,
+        "folderId": "{folder.id}",
+        "values": {
+          "where": "new-branch",
+          "name": "main"
+        }
+      }
+    ]
+  }
+}

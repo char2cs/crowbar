@@ -1,14 +1,19 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest'
-import { isEditorContent, type EditorContent } from '@/features/panes/types/pane-content'
-import type { DocumentRef } from '@/lib/api/documents'
-import { MONACO_LOAD_MS, openTestDocument, WATCH_REFUSED } from '@/__tests__/__fixtures__/documents'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
+import type { DocumentRef } from '@/lib/api/document/documents'
+import {
+  MONACO_LOAD_MS,
+  openTestDocument,
+  WATCH_REFUSED,
+} from '@/__tests__/__fixtures__/editor/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const readDiskMock = vi.fn<(wsId: string, path: string) => Promise<string | null>>()
 const readDocumentMock = vi.fn()
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument: (ref: unknown) => readDocumentMock(ref),
   readDocumentFromDisk: (ref: { workspaceId: string; path: string }) =>
     readDiskMock(ref.workspaceId, ref.path),
@@ -16,7 +21,7 @@ vi.mock('@/lib/api/documents', async (importOriginal) => ({
 
 const toastWarning = vi.fn()
 const toastError = vi.fn()
-vi.mock('@/features/window/stores/toast-store', () => ({
+vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: {
     warning: (...args: unknown[]) => toastWarning(...args),
     error: (...args: unknown[]) => toastError(...args),
@@ -25,17 +30,17 @@ vi.mock('@/features/window/stores/toast-store', () => ({
   },
 }))
 
-const { ApiError } = await import('@/lib/errors/api-error')
-const { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef } = await import('@/lib/api/documents')
+const { ApiError } = await import('@/lib/errors/problem/api-error')
+const { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef } = await import('@/lib/api/document/documents')
 const { documentText, markDocumentSaved, onExternalText, replaceDocumentText, savedDocumentText } =
-  await import('@/features/editor/documents/document-text')
+  await import('@/features/editor/documents/model/document-text')
 const { reconcileWorkspaceDocuments, syncBufferWithDisk } =
   await import('@/features/workspace/lib/external-buffer-sync')
 const { findDocumentBuffer, openDocument } =
-  await import('@/features/editor/documents/open-document')
-const { reconnectStream, streamDaemon } = await import('@/__tests__/__fixtures__/stream-daemon')
-const { useFileWatcherStore } =
-  await import('@/features/file-system/controllers/file-watcher-store')
+  await import('@/features/editor/documents/open/open-document')
+const { reconnectStream, streamDaemon } =
+  await import('@/__tests__/__fixtures__/daemon/stream-daemon')
+const { useFileWatcherStore } = await import('@/features/file-system/watcher/file-watcher-store')
 const { loadEditorHost } = await import('@/features/editor/host/editor-host')
 
 const README = workspaceRef('ws-1', 'README.md')

@@ -1,0 +1,92 @@
+package slot
+
+import (
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
+	"github.com/char2cs/crowbar/api/internal/app/model/slotview"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+)
+
+func slotViewOf(
+	contribution slot.Contribution,
+) (
+	view slotview.View,
+) {
+	view = slotview.View{
+		Extension: string(contribution.Extension),
+		Status:    string(contribution.Status),
+	}
+	if contribution.Status == slot.StatusReady {
+		footer := footerViewOf(contribution.Footer)
+		view.Footer = &footer
+	}
+	return view
+}
+
+func footerViewOf(
+	footer wittypes.Footer,
+) (
+	view slotview.FooterView,
+) {
+	view = slotview.FooterView{
+		Fields: make([]slotview.FieldView, 0, len(footer.Fields)),
+		Submit: footer.Submit,
+	}
+	for _, field := range footer.Fields {
+		view.Fields = append(view.Fields, fieldViewOf(field))
+	}
+	return view
+}
+
+func fieldViewOf(
+	field wittypes.Field,
+) (
+	view slotview.FieldView,
+) {
+	view = slotview.FieldView{
+		ID:          field.Id,
+		Label:       field.Label,
+		Kind:        "text",
+		Required:    field.Required,
+		Default:     field.Default,
+		Placeholder: field.Placeholder,
+		Pattern:     field.Pattern,
+	}
+	if field.ShowIf != nil {
+		view.ShowIf = &slotview.ShowIfView{Field: field.ShowIf.F0, Value: field.ShowIf.F1}
+	}
+	switch kind := field.Kind.(type) {
+	case wittypes.FieldKindToggle:
+		view.Kind = "toggle"
+		view.Toggle = &kind.Value
+	case wittypes.FieldKindSelect:
+		view.Kind = "select"
+		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
+	case wittypes.FieldKindMultiselect:
+		view.Kind = "multiselect"
+		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
+	}
+	return view
+}
+
+func optionsViewOf(
+	source wittypes.OptionsSource,
+) (
+	options []slotview.ChoiceView,
+	action *string,
+) {
+	switch source := source.(type) {
+	case wittypes.OptionsSourceFixed:
+		options = make([]slotview.ChoiceView, 0, len(source.Value))
+		for _, choice := range source.Value {
+			options = append(options, slotview.ChoiceView{
+				Value:   choice.Value,
+				Label:   choice.Label,
+				Icon:    choice.Icon,
+				Enabled: choice.Enabled,
+			})
+		}
+	case wittypes.OptionsSourceFromAction:
+		action = &source.Value
+	}
+	return options, action
+}

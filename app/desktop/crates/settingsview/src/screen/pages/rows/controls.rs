@@ -1,9 +1,7 @@
 mod button;
-mod choice_labels;
+mod choice;
 mod field;
 mod number;
-mod segmented;
-mod select;
 
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div, px};
 use settings::{Control, Row};
@@ -11,12 +9,12 @@ use ui::{ScaledText, Surface, Switch, Theme};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::button::button_control;
+use crate::screen::pages::rows::controls::choice::segmented::segmented_control;
+use crate::screen::pages::rows::controls::choice::select::select_control;
 use crate::screen::pages::rows::controls::field::field_control;
 use crate::screen::pages::rows::controls::number::number_control;
-use crate::screen::pages::rows::controls::segmented::segmented_control;
-use crate::screen::pages::rows::controls::select::select_control;
 
 const READOUT_WIDTH: f32 = 320.0;
 
@@ -84,7 +82,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::default_schema;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
 
     #[gpui::test]

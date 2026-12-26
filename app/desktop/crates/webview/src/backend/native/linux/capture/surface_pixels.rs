@@ -2,7 +2,7 @@ use gtk::cairo::{Format, ImageSurface, Surface};
 
 use crate::backend::native::linux::capture::bitmap_rows::snapshot_of_rows;
 use crate::backend::native::linux::capture::row_layout::RowLayout;
-use crate::view::Snapshot;
+use crate::hosted_page::view::Snapshot;
 
 pub(crate) fn snapshot_of(surface: Surface) -> Option<Snapshot> {
     let mut image = ImageSurface::try_from(surface).ok()?;

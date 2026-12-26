@@ -7,7 +7,7 @@ exclude = ["mobile"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-license-file = "../legal/LICENSING.md"
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
 repository = "https://github.com/char2cs/crowbar"
 publish = false
 
@@ -37,7 +37,6 @@ settingsview = { path = "desktop/crates/settingsview" }
 store = { path = "desktop/crates/store" }
 keymap = { path = "desktop/crates/keymap" }
 browserbar = { path = "desktop/crates/browserbar" }
-branchimport = { path = "desktop/crates/branchimport" }
 pairing = { path = "desktop/crates/pairing" }
 oobe = { path = "desktop/crates/oobe" }
 folderimport = { path = "desktop/crates/folderimport" }
@@ -51,6 +50,7 @@ ptysession = { path = "desktop/crates/ptysession" }
 editor = { path = "desktop/crates/editor" }
 editorview = { path = "desktop/crates/editorview" }
 themepicker = { path = "desktop/crates/themepicker" }
+slotview = { path = "desktop/crates/slotview" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -78,9 +78,10 @@ image = { version = "0.25", default-features = false }
 lsp-types = "0.97"
 webkit2gtk = "2.0.1"
 raw-window-handle = "0.6"
-wry = { version = "0.53", features = ["linux-body", "transparent"] }
+wry = { version = "0.57.4", features = ["linux-body"] }
 x11rb = "0.13"
 serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
 serde_json = "1"
 regex = "1.13"
 thiserror = "2"

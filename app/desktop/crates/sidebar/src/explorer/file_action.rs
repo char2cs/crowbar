@@ -1,7 +1,7 @@
 use crate::explorer::CopyNote;
-use crate::shell::Command;
-use crate::shell::Intent;
-use crate::shell::NewEntry;
+use crate::session::Command;
+use crate::session::Intent;
+use crate::session::NewEntry;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileAction {

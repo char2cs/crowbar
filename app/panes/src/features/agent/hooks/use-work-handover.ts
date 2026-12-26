@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
+import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 
 export function useWorkHandover(rows: DisplayRow[]) {
   const last = rows.at(-1)

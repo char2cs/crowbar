@@ -115,7 +115,7 @@ pub(crate) fn step_match(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Expansion, GitStatus};
+    use sidebar::Expansion;
 
     fn row(
         path: &str,
@@ -126,7 +126,7 @@ mod tests {
             name: path.rsplit('/').next().unwrap_or(path).into(),
             depth: 0,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

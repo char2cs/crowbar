@@ -4,7 +4,7 @@ use protocol::{
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::slot::HostEvent;
+use crate::pane_host::slot::HostEvent;
 
 const PAGE_ZOOM: &str = "browserZoom";
 const PERCENT: f64 = 100.0;
@@ -67,7 +67,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::slot::IpcMessage;
+    use crate::pane_host::slot::IpcMessage;
     use crate::test_support::*;
 
     fn wrap(value: Value) -> SettingValues {

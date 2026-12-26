@@ -1,14 +1,25 @@
-import { getDB } from './idb'
-import type { SidebarUI } from './schemas'
+import { getDB } from '@/lib/persistence/idb/idb'
 
-export type SidebarCollapse = Omit<SidebarUI, 'updatedAt'>
-
-export async function saveSidebarUI(collapse: SidebarCollapse): Promise<void> {
-  const db = await getDB()
-  await db.put('sidebar-ui', { ...collapse, updatedAt: Date.now() }, 'global')
+export interface SidebarUi {
+  collapsedRepos?: string[]
+  collapsedWorkspaces?: string[]
+  collapsedProjects?: string[]
+  collapsedChatRows?: string[]
+  activeTab?: string
+  hostFilter?: string
+  lastProjectByHost?: Record<string, string>
+  updatedAt: number
 }
 
-export async function loadSidebarUI(): Promise<SidebarUI | null> {
+const STORE = 'sidebar-ui'
+const RECORD_KEY = 'global'
+
+export async function saveSidebarUi(record: Omit<SidebarUi, 'updatedAt'>): Promise<void> {
   const db = await getDB()
-  return (await db.get('sidebar-ui', 'global')) ?? null
+  await db.put(STORE, { ...record, updatedAt: Date.now() }, RECORD_KEY)
+}
+
+export async function loadSidebarUi(): Promise<SidebarUi | undefined> {
+  const db = await getDB()
+  return db.get(STORE, RECORD_KEY)
 }

@@ -1,0 +1,36 @@
+id: UF-WRK-12
+surfaces: [api]
+variants: [steady, engine-kill9-save]
+given:
+  - space: main
+when:
+  - id: create
+    post:
+      action: settings.terminal.profile.create
+      args:
+        id: 7a120000-0000-4000-8000-000000001201
+        name: login shell
+        shell: /bin/zsh
+        startupCommands: []
+      expect: {status: 201}
+  - id: save
+    post:
+      action: settings.terminal.profile.set
+      args:
+        id: 7a120000-0000-4000-8000-000000001201
+        name: login shell
+        shell: /bin/zsh
+        startupCommands: [ls]
+      expect: {status: 200}
+  - post:
+      action: settings.terminal.theme.set
+      args: {bg: "#101010", fg: "#eeeeee"}
+      expect: {status: 204}
+then:
+  - get:
+      action: settings.terminal.profile.get
+      args: {id: 7a120000-0000-4000-8000-000000001201}
+      expect: {name: login shell, startupCommands: [ls]}
+  - get:
+      action: settings.terminal.theme.get
+      expect: {bg: "#101010", fg: "#eeeeee"}

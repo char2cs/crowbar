@@ -1,0 +1,4 @@
+git.action: {method: POST, path: "/v1/ext/git/action", fields: {actionId: id}}
+git.folder.retry: {method: POST, path: "/v1/spaces/{projectId}/folders/{folderId}/retry"}
+git.slot: {method: GET, path: "/v1/slots/{slot}", query: [space, folder, mode]}
+decoration.list: {method: GET, path: "/v1/spaces/{projectId}/decorations"}

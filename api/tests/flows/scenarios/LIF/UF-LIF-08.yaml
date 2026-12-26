@@ -1,0 +1,9 @@
+id: UF-LIF-08
+surfaces: [cli]
+variants: []
+when:
+  - cli: {args: [paths], exit: 0, stdout: '"home"'}
+  - cli: {args: [version], exit: 0, stdout: "crowbar "}
+  - cli: {args: [migrate, --plan], exit: 0, stdout: layout}
+then:
+  - cli: {args: [migrate], exit: 1}

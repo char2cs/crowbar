@@ -1,0 +1,11 @@
+:root[data-platform='ios'] :is(input, textarea, select, [contenteditable='true']) {
+  font-size: max(16px, calc(16px * var(--app-ui-scale)));
+}
+
+:root[data-platform='ios'] {
+  touch-action: manipulation;
+}
+
+:root[data-chrome-page] {
+  background-color: var(--chrome-bg);
+}

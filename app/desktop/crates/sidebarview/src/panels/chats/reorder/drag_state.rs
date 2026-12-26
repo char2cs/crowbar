@@ -1,7 +1,7 @@
 use sidebar::{DropMode, RowId};
 
-use crate::panels::chats::reorder::drop_hint::DropHint;
-use crate::panels::chats::reorder::line_slide::LineSlide;
+use crate::panels::chats::reorder::drop::DropHint;
+use crate::panels::chats::reorder::line::LineSlide;
 use crate::sidebar::DragPress;
 
 #[derive(Debug, Default)]
@@ -44,6 +44,7 @@ mod tests {
     fn ending_a_drag_forgets_everything() {
         let row = RowId::from("r");
         let hint = DropHint {
+            over: row.clone(),
             row: row.clone(),
             mode: DropMode::Into,
         };

@@ -1,0 +1,10 @@
+description: delegates a review to a subagent
+steps:
+  - do: subagent
+    id: review-agent
+    title: Review the diff
+    type: general-purpose
+    steps:
+      - do: text
+        text: the diff looks fine
+    result: the diff looks fine

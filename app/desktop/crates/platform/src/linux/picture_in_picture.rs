@@ -2,15 +2,18 @@ use raw_window_handle::RawWindowHandle;
 use x11rb::connection::Connection as _;
 use x11rb::errors::{ConnectError, ReplyError};
 use x11rb::protocol::xproto::{
-    AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, KeyButMask, PropMode,
+    AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, PropMode,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::error::Error;
-use crate::linux::float::xid;
+use crate::linux::x11::float::xid;
 
+mod move_request;
 mod placement;
+
+pub use move_request::move_with_pointer;
 
 const ADD: u32 = 1;
 const FROM_APPLICATION: u32 = 1;
@@ -19,9 +22,6 @@ const STATE: &str = "_NET_WM_STATE";
 const KEPT: [&str; 2] = ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY"];
 const DESKTOP: &str = "_NET_WM_DESKTOP";
 const EVERY_DESKTOP: u32 = u32::MAX;
-const MOVE_RESIZE: &str = "_NET_WM_MOVERESIZE";
-const MOVE: u32 = 8;
-const LEFT_BUTTON: u32 = 1;
 
 pub fn picture_in_picture(
     window: RawWindowHandle,
@@ -36,11 +36,6 @@ pub fn picture_in_picture(
         .map_err(|source| Error::Move { window, source })
 }
 
-pub fn move_with_pointer(window: u32) -> Result<(), Error> {
-    let (connection, root) = connected()?;
-    asked_to_move(&connection, (root, window)).map_err(|source| Error::Move { window, source })
-}
-
 fn connected() -> Result<(RustConnection, u32), Error> {
     let (connection, screen) = RustConnection::connect(None)?;
     let root = connection
@@ -50,31 +45,6 @@ fn connected() -> Result<(RustConnection, u32), Error> {
         .ok_or(ConnectError::InvalidScreen)?
         .root;
     Ok((connection, root))
-}
-
-fn asked_to_move(
-    connection: &RustConnection,
-    (root, window): (u32, u32),
-) -> Result<(), ReplyError> {
-    let pointer = connection.query_pointer(root)?.reply()?;
-    if !pointer.mask.contains(KeyButMask::BUTTON1) {
-        return Ok(());
-    }
-    let move_resize = atom(connection, MOVE_RESIZE)?;
-    let at = [pointer.root_x, pointer.root_y].map(signed_word);
-    let asked = ClientMessageEvent::new(
-        WORDS,
-        window,
-        move_resize,
-        [at[0], at[1], MOVE, LEFT_BUTTON, FROM_APPLICATION],
-    );
-    connection
-        .send_event(false, root, to_the_manager(), asked)?
-        .check()
-}
-
-fn signed_word(coordinate: i16) -> u32 {
-    u32::from_ne_bytes(i32::from(coordinate).to_ne_bytes())
 }
 
 fn to_the_manager() -> EventMask {
@@ -165,8 +135,9 @@ mod tests {
     use x11rb::protocol::xtest::ConnectionExt as _;
     use x11rb::{COPY_DEPTH_FROM_PARENT, CURRENT_TIME, NONE};
 
+    use super::move_request::{LEFT_BUTTON, MOVE, MOVE_RESIZE};
     use super::*;
-    use crate::linux::float::FloatPlacer;
+    use crate::linux::x11::float::FloatPlacer;
 
     const FROM_A_PAGER: u32 = 2;
     const PANEL: u32 = 300;

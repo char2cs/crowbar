@@ -1,12 +1,3 @@
-pub(crate) mod app_menu;
-pub(crate) mod backdrop;
-pub(crate) mod chrome;
-pub(crate) mod desktop_follower;
-pub(crate) mod notice_key;
-pub(crate) mod notices;
-pub(crate) mod pixels;
-pub(crate) mod quitting;
-pub(crate) mod readout;
-pub(crate) mod traffic_lights;
-pub(crate) mod window_memory;
-pub(crate) mod window_vibrancy;
+pub(crate) mod frame;
+pub(crate) mod lifecycle;
+pub(crate) mod notice;

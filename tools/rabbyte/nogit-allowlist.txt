@@ -1,0 +1,6 @@
+internal/adapter/migration/internal/handoff/scan/moves.go Branch
+internal/adapter/migration/internal/handoff/scan/moves.go BranchOut
+internal/adapter/store/legacy/movestate/move.go Branch
+internal/adapter/store/legacy/movestate/move.go BranchOut
+components/ui/decoration/named-icons.ts GitBranchIcon
+components/ui/decoration/named-icons.ts GitPullRequestIcon

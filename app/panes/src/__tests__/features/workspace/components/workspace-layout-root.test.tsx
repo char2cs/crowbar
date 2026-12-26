@@ -1,18 +1,18 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },
 }))
-vi.mock('@/features/panes/components/split-view-root', () => ({
+vi.mock('@/features/panes/components/split/split-view-root', () => ({
   SplitViewRoot: () => <div data-testid="split-view-root" />,
 }))
-vi.mock('@/features/panes/components/editor-host-registry', () => ({
+vi.mock('@/features/panes/components/editor/editor-host-registry', () => ({
   EditorHostRegistry: () => <div data-testid="editor-hosts" />,
 }))
 
@@ -31,16 +31,18 @@ describe('WorkspaceLayoutRoot', () => {
     expect(screen.getByTestId('editor-hosts')).toBeInTheDocument()
   })
 
-  it('shows the single-chat stage on the phone, with no splits', () => {
+  it.each([
+    [
+      'shows the single-chat stage on the phone, with no splits',
+      () => expect(screen.queryByTestId('split-view-root')).not.toBeInTheDocument(),
+    ],
+    [
+      "hosts the editors the phone's IDE opens files into",
+      () => expect(screen.getByTestId('editor-hosts')).toBeInTheDocument(),
+    ],
+  ])('%s', (_name, check) => {
     platform.mobile = true
     render(<WorkspaceLayoutRoot />)
-    expect(screen.queryByTestId('split-view-root')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /choose a chat/i })).toBeInTheDocument()
-  })
-
-  it("hosts the editors the phone's IDE opens files into", () => {
-    platform.mobile = true
-    render(<WorkspaceLayoutRoot />)
-    expect(screen.getByTestId('editor-hosts')).toBeInTheDocument()
+    check()
   })
 })

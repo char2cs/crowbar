@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { listProvidersFn, listGlobalProvidersFn } = vi.hoisted(() => ({
@@ -5,7 +6,7 @@ const { listProvidersFn, listGlobalProvidersFn } = vi.hoisted(() => ({
   listGlobalProvidersFn: vi.fn(),
 }))
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   listProviders: (...a: unknown[]) => listProvidersFn(...a),
   listGlobalProviders: (...a: unknown[]) => listGlobalProvidersFn(...a),
 }))
@@ -14,17 +15,15 @@ import {
   providersOf,
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const provider = (id: string, enabled = true): AgentProvider => ({
   id,
@@ -165,19 +164,15 @@ describe('agent providers store', () => {
     expect(state().providers.map((p) => p.id)).toEqual(['claude'])
   })
 
-  it('markUnavailable says the list could not be reached, without claiming there are none', () => {
+  it.each([
+    ['says the list could not be reached without claiming there are none', [], 'failed', []],
+    ['never discards a list already loaded', ['claude'], 'ready', ['claude']],
+  ])('markUnavailable %s', (_name, loaded, status, ids) => {
+    if (loaded.length > 0) state().setProviders(loaded.map((id) => provider(id)))
     state().markUnavailable()
 
-    expect(state().status).toBe('failed')
-    expect(state().providers).toEqual([])
-  })
-
-  it('markUnavailable never discards a list already loaded', () => {
-    state().setProviders([provider('claude')])
-    state().markUnavailable()
-
-    expect(state().status).toBe('ready')
-    expect(state().providers.map((p) => p.id)).toEqual(['claude'])
+    expect(state().status).toBe(status)
+    expect(state().providers.map((p) => p.id)).toEqual(ids)
   })
 })
 
@@ -185,9 +180,9 @@ describe('agent providers store across hosts', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
+    resetKnownThreads()
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
     loadProjects(projectOn('p-remote', 'host-1'), projectOn('p-local', 'local'))
   })
 

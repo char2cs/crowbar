@@ -1,0 +1,71 @@
+id: UF-THR-20
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-fail
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000020
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a00000000020
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000020, /data/working: false, /data/title: hello}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000020, /data/state: ready, /data/title: hello}}}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      expect: {working: false}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000020
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-b00000000020
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered:
+        /rows:
+          - kind: turn_started
+            body: {requestId: 7a110000-0000-4000-8000-b00000000020}
+          - kind: turn_failed
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      deadline: 30s
+      expect: {working: false}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      expect: {/conversation/providerId: claude, /conversation/state: bound}
+    capture: {session: /conversation/sessionId}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
+      expect: {id: 7a110000-0000-4000-8000-000000000020, working: false}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: session_bound
+            body: {cause: assigned, sessionId: "${session}"}
+          - kind: turn_failed
+            body: {kind: limit, reason: rate_limit, detail: usage limit reached}
+          - kind: runner_started
+            body: {resumeSessionId: "${session}"}
+  - file:
+      path: "${workdir}/provider/claude-home/fake-claude-launches/${session}"
+      contains: "--session-id ${session}"

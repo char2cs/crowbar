@@ -1,11 +1,14 @@
+mod condition;
 mod label_style;
 mod reset_offer;
+mod scope;
 mod wording;
 
+pub(crate) use condition::Condition;
 pub use label_style::LabelStyle;
 pub(crate) use reset_offer::ResetOffer;
+pub(crate) use scope::Scope;
 
-use crate::schema::condition::Condition;
 use crate::schema::control::Control;
 use crate::values::Key;
 use crate::values::Value;
@@ -17,6 +20,7 @@ pub struct Row {
     pub(crate) description: Option<String>,
     pub(crate) invalid_description: Option<String>,
     pub(crate) worded: Option<(Condition, String)>,
+    pub(crate) told_by: Option<Key>,
     pub(crate) frozen: Option<Condition>,
     pub(crate) control: Control,
     pub(crate) default: Option<Value>,
@@ -43,6 +47,7 @@ impl Row {
             description: None,
             invalid_description: None,
             worded: None,
+            told_by: None,
             frozen: None,
             control,
             default: None,

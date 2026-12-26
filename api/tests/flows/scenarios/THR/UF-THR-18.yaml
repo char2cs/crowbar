@@ -1,0 +1,69 @@
+id: UF-THR-18
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-output
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000018, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000018
+        text: write a README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000018
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000018, /data/working: false, /data/title: write a README}}
+    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000018, /data/state: ready, /data/title: write a README}}}}
+  - capture: {blob: /rows/5/body/resultRef}
+    get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
+      expect: {status: 200, /rows/0/seq: 1, /rows/1/seq: 2, /rows/2/seq: 3, /rows/3/seq: 4, /rows/4/seq: 5, /rows/5/seq: 6}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000118, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000118
+        text: write another README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000118
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000118, /data/state: ready, /data/title: write another README}}
+  - fault: {kind: corrupt-ledger, on: 7a110000-0000-4000-8000-000000000118}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000118, before: 1000, bytes: 262144}
+      expect: {status: 503}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000118}
+      expect: {status: 200, id: 7a110000-0000-4000-8000-000000000118}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
+      expect: {status: 200}
+then:
+  - get:
+      action: thread.row.get
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, seq: 1}
+      expect: {status: 200}
+  - get:
+      action: thread.blob.get
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, ref: "${blob}"}
+      expect: {status: 200}
+  - get:
+      action: thread.blob.get
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, ref: sha256:0000000000000000000000000000000000000000000000000000000000000000}
+      expect: {status: 404}
+  - get:
+      action: thread.blob.get
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000018, ref: not-a-ref}
+      expect: {status: 400}

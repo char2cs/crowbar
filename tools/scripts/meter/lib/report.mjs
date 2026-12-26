@@ -2,11 +2,10 @@ import { homedir, tmpdir } from 'node:os'
 import { realpathSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 
-const WRITE_FLAGS = 0x1 | 0x2 | 0x200 | 0x400 // O_WRONLY | O_RDWR | O_CREAT | O_TRUNC
-const O_EVTONLY = 0x8000 // a kqueue watch (fsnotify), not a read
+const WRITE_FLAGS = 0x1 | 0x2 | 0x200 | 0x400
+const O_EVTONLY = 0x8000
 const O_DIRECTORY = 0x100000
 const FS_FLAGS = { 0x100: 'created', 0x200: 'removed', 0x800: 'renamed', 0x1000: 'modified' }
-// git's global options that take a separate value, skipped to find the subcommand.
 const GIT_VALUE_OPTS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace'])
 
 const bump = (map, key, by = 1) => {
@@ -17,9 +16,6 @@ const top = (map, n) =>
     .sort((a, b) => b[1] - a[1])
     .slice(0, n)
 
-/** Process identity across the trace: pid -> executable, from each interposer `load` line and
- *  exec. A PATH shim's exec of the real binary is a hop of the shim's exec, not a second spawn;
- *  an exec is `interposed` when the image it started logged its own `load`. */
 export function processImages(trace, shimDir) {
   const images = new Map()
   const hops = new Set()
@@ -43,7 +39,6 @@ export function processImages(trace, shimDir) {
   return { images, hops, interposed, shimDir }
 }
 
-/** Groups paths into what they are to Crowbar: its home, the fixture's git dir and worktrees, the system. */
 export function categorizer(roots) {
   const rules = [
     [`${roots.repoDir}/.git/`, (rest) => `git-dir/${rest.split('/')[0]}`],
@@ -100,7 +95,6 @@ function openKind(flags) {
   return flags & WRITE_FLAGS ? 'write' : 'read'
 }
 
-/** Counts for one window [from, to] (ms timestamps) of the trace and the FSEvents stream. */
 export function summarize(trace, proc, { from, to, category, fsevents }) {
   const execs = { total: 0, byBinary: {}, byCommand: {}, byParent: {} }
   const opens = { ok: 0, failed: 0, byKind: {}, byProcess: {}, byCategory: {}, topDirs: {} }
@@ -129,7 +123,6 @@ export function summarize(trace, proc, { from, to, category, fsevents }) {
       bump(opens.byProcess, who)
       bump(opens.byCategory, category(l.path))
       bump(opens.topDirs, dirname(l.path))
-      // /dev/null opened for writing is a child's stdio, not a file change.
       if (l.flags & WRITE_FLAGS && !l.path.startsWith('/dev/')) {
         changes.writeOpens++
         bump(changes.byCategory, category(l.path))

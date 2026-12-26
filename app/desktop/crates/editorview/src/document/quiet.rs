@@ -31,7 +31,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::editor_view::test_support::{listened, opened};
+    use crate::view::editor_view::test_support::{listened, opened};
     use crate::{Access, EditorEvent};
 
     #[gpui::test]

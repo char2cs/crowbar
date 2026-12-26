@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Builds the side-by-side rig image crowbar-novnc-shell:latest. See README.md.
-#   build.sh                 compile everything, then build the image
-#   build.sh --stage <dir>   build the image from artefacts already compiled into <dir>
-# Compiles: the Tauri .deb + its web from origin/develop and the daemon, seeders and panes from HEAD
-# (in a throwaway desksplit-rust container), and the Rust shell (Release) in the shared crowbar-build
-# container via tools/scripts/rbuild.sh. All intermediate trees and caches are deleted afterwards.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
@@ -14,7 +8,6 @@ develop=${RIG_DEVELOP_REF:-origin/develop}
 work=$(mktemp -d "${TMPDIR:-/tmp}/crowbar-rig.XXXXXX")
 compiled=
 cleanup() {
-  # The builder writes as uid 1000 inside the container; remove through a container too.
   if [[ -n $compiled ]]; then
     docker run --rm -v "$work:/w" alpine rm -rf /w/develop /w/branch /w/cache >/dev/null 2>&1 || true
     docker exec crowbar-build rm -rf /tmp/rig-target >/dev/null 2>&1 || true
@@ -39,8 +32,6 @@ set -euo pipefail
 cd /rig/branch/api
 export CGO_ENABLED=0
 go build -tags noEmbed -o /rig/stage/crowbar-api ./cmd/crowbar
-go build -tags noEmbed -o /rig/stage/crowbar-seed ./cmd/crowbar-seed
-go build -tags noEmbed -o /rig/stage/crowbar-seed-chat ./cmd/crowbar-seed-chat
 cd /rig/branch/app/panes
 bun install --frozen-lockfile && bun run build:panes && cp -r dist-panes /rig/stage/panes
 cd /rig/develop/web
@@ -64,5 +55,5 @@ fi
 ctx=$work/context
 mkdir -p "$ctx/stage"
 cp -r "$here"/{Dockerfile,entrypoint.sh,index.html,rig,agent,forge,seed} "$ctx"/
-cp -r "$stage"/{crowbar,crowbar-api,crowbar-seed,crowbar-seed-chat,panes,crowbar-desktop.deb} "$ctx/stage"/
+cp -r "$stage"/{crowbar,crowbar-api,panes,crowbar-desktop.deb} "$ctx/stage"/
 docker build -t "$image" "$ctx"

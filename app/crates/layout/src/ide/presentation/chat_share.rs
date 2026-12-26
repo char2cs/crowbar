@@ -1,7 +1,7 @@
 use crate::ide::presentation::Presentation;
 use crate::ide::presentation::view_mode::ViewMode;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::split_node::SASH_THICKNESS;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::split::split_node::SASH_THICKNESS;
 
 const CHAT_MIN_BESIDE: f32 = 340.0;
 const CHAT_MIN_STACKED: f32 = 160.0;

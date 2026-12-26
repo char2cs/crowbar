@@ -1,5 +1,5 @@
 import { useStore } from 'zustand'
-import { useChatTitle } from '@/features/agent/hooks/use-chat-title'
+import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 export function MobileChatTitle({ className }: { className?: string }) {
