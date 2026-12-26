@@ -75,6 +75,25 @@ jobs:
       - name: Chaos run
         run: make -C api flows-chaos
 
+  extension-git-wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Publish the WIT package artifact
+        run: make -C api wit-package
+      - name: Every git extension package, compiled by TinyGo
+        run: make -C extensions/git wasm-test-full
+
   real-providers:
     runs-on: [self-hosted, linux, budgets]
     timeout-minutes: 120
