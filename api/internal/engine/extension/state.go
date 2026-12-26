@@ -88,7 +88,7 @@ func (e *engine) Disable(
 	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
-	return e.teardown(ctx, id, name, e.Drain)
+	return e.teardown(ctx, id, name, e.Drain, e.withdraw)
 }
 
 func (e *engine) teardown(
@@ -96,6 +96,7 @@ func (e *engine) teardown(
 	id domainextension.ID,
 	name string,
 	stop func(context.Context, domainextension.ID) error,
+	withdraw func(context.Context, domainextension.ID) error,
 ) error {
 	e.timers.Registrar.Unregister(id)
 	stopped := stop(ctx, id)
@@ -104,11 +105,27 @@ func (e *engine) teardown(
 		return errors.Join(
 			e.statusLines.Replace(ctx, id, nil),
 			e.operations.End(ctx, id, name),
-			e.decorations.DeleteExtension(ctx, id),
-			e.constraints.DropExtension(ctx, id.String()),
+			withdraw(ctx, id),
 			e.ignores.Clear(ctx, id),
 		)
 	}))
+}
+
+func (e *engine) withdraw(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	return errors.Join(
+		e.decorations.DeleteExtension(ctx, id),
+		e.constraints.DropExtension(ctx, id.String()),
+	)
+}
+
+func keepShown(
+	context.Context,
+	domainextension.ID,
+) error {
+	return nil
 }
 
 func (e *engine) Restart(

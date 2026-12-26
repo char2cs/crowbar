@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	commandowned "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
@@ -40,7 +41,11 @@ func (e *Folders) List(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: list folders of %s: %w", owner, err)
 	}
-	return held.OwnedBy(domainfolder.ExtensionOwner(owner)), nil
+	listed := held.OwnedBy(domainfolder.ExtensionOwner(owner))
+	for i := range listed {
+		listed[i] = commandowned.Seen(held, listed[i])
+	}
+	return listed, nil
 }
 
 func (e *Folders) ByKey(
@@ -53,11 +58,15 @@ func (e *Folders) ByKey(
 	bool,
 	error,
 ) {
-	found, ok, err := e.look.OwnedFolder(ctx, spaceID, domainfolder.ExtensionOwner(owner), key)
+	held, err := e.look.FoldersOf(ctx, spaceID)
 	if err != nil {
 		return domainfolder.Folder{}, false, fmt.Errorf("folder repository: folder %s of %s: %w", key, owner, err)
 	}
-	return found, ok, nil
+	found, ok := held.Owned(domainfolder.ExtensionOwner(owner), key)
+	if !ok {
+		return domainfolder.Folder{}, false, nil
+	}
+	return commandowned.Seen(held, found), true, nil
 }
 
 func (e *Folders) ByID(
@@ -70,14 +79,15 @@ func (e *Folders) ByID(
 	bool,
 	error,
 ) {
-	found, ok, err := e.look.FolderByID(ctx, spaceID, id)
+	held, err := e.look.FoldersOf(ctx, spaceID)
 	if err != nil {
 		return domainfolder.Folder{}, false, fmt.Errorf("folder repository: folder %s of %s: %w", id, owner, err)
 	}
+	found, ok := held.Folder(id)
 	if !ok || found.Owner() != domainfolder.ExtensionOwner(owner) {
 		return domainfolder.Folder{}, false, nil
 	}
-	return found, true, nil
+	return commandowned.Seen(held, found), true, nil
 }
 
 func (e *Folders) Upsert(
@@ -102,7 +112,7 @@ func (e *Folders) Upsert(
 		return domainfolder.Folder{}, err
 	}
 	written, _ = tree.Owned(cmd.Owner, spec.Key)
-	return written, nil
+	return commandowned.Seen(tree, written), nil
 }
 
 func (e *Folders) Remove(

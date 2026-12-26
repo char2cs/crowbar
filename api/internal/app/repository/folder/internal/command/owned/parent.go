@@ -20,3 +20,16 @@ func KeptPlacement(
 	}
 	return stored.Parent
 }
+
+func Seen(
+	tree domaintree.Tree,
+	stored folder.Folder,
+) folder.Folder {
+	for {
+		above, found := tree.Folder(stored.Parent)
+		if !found || !above.Owner().IsUser() {
+			return stored
+		}
+		stored.Parent = above.Parent
+	}
+}

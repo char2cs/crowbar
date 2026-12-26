@@ -34,7 +34,7 @@ func openNewFolders(
 	if err = cli.RequireSuccess(folderFailed, out); err != nil {
 		return nil, err
 	}
-	files := strings.Split(out.Stdout, recordSeparator)
+	files := cli.Records(out.Stdout, recordSeparator)
 	for _, c := range changes {
 		opened = append(opened, c.open(files)...)
 	}

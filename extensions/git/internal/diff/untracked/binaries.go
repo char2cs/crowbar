@@ -32,7 +32,7 @@ func Binaries(
 	if err = cli.RequireSuccess(binariesFailed, out); err != nil {
 		return nil, err
 	}
-	for _, record := range strings.Split(out.Stdout, recordSeparator) {
+	for _, record := range cli.Records(out.Stdout, recordSeparator) {
 		content, path, found := strings.Cut(record, pathSeparator)
 		if !found || !strings.Contains(content, binaryContent) {
 			continue

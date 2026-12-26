@@ -106,7 +106,7 @@ func addable(
 	if err != nil {
 		return nil, err
 	}
-	written := setOf(strings.Split(untracked, nul))
+	written := setOf(cli.Records(untracked, nul))
 	adding = slices.DeleteFunc(slices.Clone(chosen), func(path string) bool {
 		return gone.has(path) && !written.has(path)
 	})
@@ -140,7 +140,7 @@ func read(
 }
 
 func parseStaged(stdout string) (changes []stagedChange) {
-	fields := strings.Split(strings.TrimSuffix(stdout, nul), nul)
+	fields := cli.Records(strings.TrimSuffix(stdout, nul), nul)
 	for len(fields) > 1 {
 		change, used := changeAt(fields)
 		changes = append(changes, change)

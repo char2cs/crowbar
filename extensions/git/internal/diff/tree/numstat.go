@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 )
 
@@ -16,7 +17,7 @@ const (
 )
 
 func ParseNumstat(text string) (counts map[string]summary.Count) {
-	tokens := strings.Split(text, tokenSeparator)
+	tokens := cli.Records(text, tokenSeparator)
 	counts = make(map[string]summary.Count, len(tokens))
 	for i := 0; i < len(tokens); {
 		if tokens[i] == "" {
