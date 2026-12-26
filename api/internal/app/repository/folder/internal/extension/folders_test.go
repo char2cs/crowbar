@@ -243,3 +243,37 @@ func TestExtensionFolders_OneIsFoundByKeyOrID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) { tc.check(t, folders, listed[0]) })
 	}
 }
+
+func TestExtensionFolders_AFolderTheUserFiledAwayStaysThereWhenWrittenBackAsListed(t *testing.T) {
+	ctx := context.Background()
+	repo := Seeded(t, Roots{})
+	folders := repo.Extension.Folders
+	spec := domainowned.Spec{SpaceID: Space, Key: "wt", Parent: RepoKey, Path: worktreePath, State: domainfolder.Ready()}
+	written, err := folders.Upsert(ctx, Extension, spec, 0)
+	require.NoError(t, err)
+	_, err = repo.Move(ctx, Space, written.ID, InsideRepo, 0, Idle{})
+	require.NoError(t, err)
+
+	listed, found, err := folders.ByKey(ctx, Extension, Space, "wt")
+	require.NoError(t, err)
+	require.True(t, found)
+	all, err := folders.List(ctx, Extension, Space)
+	require.NoError(t, err)
+	byID, found, err := folders.ByID(ctx, Extension, Space, written.ID)
+	require.NoError(t, err)
+	require.True(t, found)
+
+	assert.Equal(t, "repo", listed.Parent, "the extension sees its own folder above the user's")
+	assert.Equal(t, "repo", byID.Parent)
+	assert.Contains(t, all, listed)
+
+	spec.Style.Label = "renamed"
+	rewritten, err := folders.Upsert(ctx, Extension, spec, listed.Rev)
+	require.NoError(t, err)
+	assert.Equal(t, "repo", rewritten.Parent)
+
+	stored, found, err := repo.Folder(ctx, Space, written.ID)
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, InsideRepo, stored.Parent)
+}
