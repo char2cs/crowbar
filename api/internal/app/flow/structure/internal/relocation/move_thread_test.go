@@ -2,6 +2,7 @@ package relocation_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,7 +32,7 @@ func threadWorld(
 		},
 		map[thread.ID]domainfolder.Placement{
 			"t1":    {Folder: "repo"},
-			"child": {Folder: "repo", ParentThread: "t1"},
+			"child": {Folder: "wt", ParentThread: "t1"},
 			"other": {Folder: "u"},
 		},
 	)
@@ -282,4 +283,46 @@ func TestMoveThread_CwdSubtreeDecidesPlaceOrThreadMove(t *testing.T) {
 			assert.Empty(t, w.extensions.calls)
 		})
 	}
+}
+
+func TestMoveThread_ItsSubThreadsLeaveTheFolderWithIt(t *testing.T) {
+	tests := []struct {
+		name   string
+		parent string
+		want   []ledgermove.Move
+	}{
+		{"into another repo", "elsewhere", []ledgermove.Move{
+			{RequestID: "r1", To: "elsewhere", By: event.OriginKindUser},
+			{RequestID: "r1-sub", To: "elsewhere", ParentID: "t1", By: event.OriginKindUser},
+			{RequestID: "r1-grandchild", To: "elsewhere", ParentID: "sub", By: event.OriginKindUser},
+		}},
+		{"reordered where it is", "repo", []ledgermove.Move{
+			{RequestID: "r1", To: "repo", By: event.OriginKindUser},
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threadWorld("/somewhere")
+			nested, err := w.repo.tree.InsertThread("sub", domainfolder.Placement{Folder: "repo", ParentThread: "t1"}, 0)
+			require.NoError(t, err)
+			nested, err = nested.InsertThread("grandchild", domainfolder.Placement{Folder: "repo", ParentThread: "sub"}, 0)
+			require.NoError(t, err)
+			w.repo.tree = nested
+
+			err = w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, RequestID: "r1"})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, unordered(w.threads.moves))
+		})
+	}
+}
+
+func unordered(
+	moves []ledgermove.Move,
+) []ledgermove.Move {
+	got := slices.Clone(moves)
+	for i := range got {
+		got[i].Order = nil
+	}
+	return got
 }

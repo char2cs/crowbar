@@ -5,4 +5,5 @@ type Sidebar struct {
 	Title string
 	Icon  string
 	Entry string
+	When  string
 }

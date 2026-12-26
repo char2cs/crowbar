@@ -30,5 +30,6 @@ func SidebarFrom(
 		Title: declared.Title,
 		Icon:  declared.Icon,
 		Entry: declared.Entry,
+		When:  declared.When,
 	}
 }

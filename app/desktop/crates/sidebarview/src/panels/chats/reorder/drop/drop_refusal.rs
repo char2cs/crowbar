@@ -95,6 +95,7 @@ mod tests {
         let row = |id: &str, depth| Row::new(id, RowKind::Chat, depth, id);
         let mut rows = vec![row("app", 0), row("thread", 1), row("other", 0)];
         rows[0].owned_root = true;
+        rows[1].owner = Some("git".into());
         rows[2].owned_root = true;
         let over = |target: &str| {
             let pair = (&RowId::from("thread"), &RowId::from(target));

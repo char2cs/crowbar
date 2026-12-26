@@ -1,6 +1,8 @@
 package tree
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -62,6 +64,21 @@ func (t Tree) MoveThread(
 	return moved.revised(t), nil
 }
 
+func (t Tree) Companions(
+	id thread.ID,
+) (
+	companions []thread.ID,
+) {
+	from := t.threads[id].Folder
+	for _, item := range t.descendants(id.String()) {
+		placed, isThread := t.threads[thread.ID(item.ID)]
+		if isThread && placed.Folder == from {
+			companions = append(companions, thread.ID(item.ID))
+		}
+	}
+	return companions
+}
+
 func (t Tree) checkFolderMove(
 	stored folder.Folder,
 	parent string,
@@ -92,7 +109,49 @@ func (t Tree) checkThreadMove(
 	if to.ParentThread != "" && t.inside(id.String(), to.ParentThread.String()) {
 		return row.Cycle(operation)
 	}
-	return t.refuseWorking(row.Row{Kind: row.Thread, ID: id.String()}, working, operation)
+	if err := t.refuseWorking(row.Row{Kind: row.Thread, ID: id.String()}, working, operation); err != nil {
+		return err
+	}
+	return t.checkThreadRepo(id, to, operation)
+}
+
+func (t Tree) checkThreadRepo(
+	id thread.ID,
+	to folder.Placement,
+	operation string,
+) error {
+	if t.repoOf(t.threads[id].Folder) == t.repoOf(to.Folder) || !t.holdsCheckout(id) {
+		return nil
+	}
+	return row.CrossOwner(operation)
+}
+
+func (t Tree) repoOf(
+	folderID string,
+) string {
+	owned, found := t.NearestOwned(folderID)
+	if !found {
+		return ""
+	}
+	return t.ownedRoot(owned).ID
+}
+
+func (t Tree) holdsCheckout(
+	id thread.ID,
+) bool {
+	held := map[thread.ID]bool{id: true}
+	for _, item := range t.descendants(id.String()) {
+		if item.Kind == row.Thread {
+			held[thread.ID(item.ID)] = true
+			continue
+		}
+		if !t.folders[item.ID].Owner().IsUser() {
+			return true
+		}
+	}
+	return slices.ContainsFunc(t.Folders(), func(stored folder.Folder) bool {
+		return held[stored.ForThread()]
+	})
 }
 
 func (t Tree) checkDrag(

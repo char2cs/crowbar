@@ -20,6 +20,8 @@ func TestCheckSidebars(t *testing.T) {
 	tests := []testCheckSidebarsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"sidebar without a title", func(m *document.Manifest) { m.Contributes.Sidebars[0].Title = "" }, "sidebars[0].title"},
+		{"sidebar for folders", func(m *document.Manifest) { m.Contributes.Sidebars[0].When = "folder" }, ""},
+		{"sidebar with an unknown when", func(m *document.Manifest) { m.Contributes.Sidebars[0].When = "later" }, "sidebars[0].when"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

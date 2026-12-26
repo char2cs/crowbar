@@ -2,6 +2,7 @@ use gpui::{Context, Pixels, Point, Window};
 use sidebar::{Command, ProjectId, SpaceIcon};
 use ui::PopoverHandle;
 
+use crate::chrome::MenuEntry;
 use crate::column::overview::space::space_head::space_menu::{changes_icon, space_menu};
 use crate::sidebar::Sidebar;
 
@@ -15,6 +16,7 @@ impl Sidebar {
         let Some(space) = self.viewed_space(&project) else {
             return;
         };
+        self.open_overview(window, cx);
         self.start_project_rename((project, &space.name), window, cx);
     }
 
@@ -24,6 +26,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.open_overview(window, cx);
         let Some(overview) = self.overview.as_mut() else {
             return;
         };
@@ -38,21 +41,28 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let entries = self.space_entries(project);
+        if let Some(overview) = self.overview.as_mut() {
+            overview.menu = Some(project.clone());
+        }
+        Self::pop_menu((entries, at), window, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn space_entries(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<MenuEntry> {
         let offers_icon = self.data.serves(&Command::SetSpaceIcon {
             project: project.clone(),
             icon: SpaceIcon::Default,
         });
         let declared = self.data.space_actions(project);
         let states = self.data.space_action_states(project);
-        let entries = space_menu(project, &declared, &states)
+        space_menu(project, &declared, &states)
             .into_iter()
             .filter(|entry| offers_icon || !changes_icon(entry))
-            .collect();
-        if let Some(overview) = self.overview.as_mut() {
-            overview.menu = Some(project.clone());
-        }
-        Self::pop_menu((entries, at), window, cx);
-        cx.notify();
+            .collect()
     }
 
     pub(crate) fn release_space_menu(

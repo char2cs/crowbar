@@ -21,9 +21,10 @@ impl DropModes {
         let home = home_of(rows, from);
         let held_by = holder_index(rows, target);
         let keeps_branch = rows.get(subject).is_some_and(is_user_folder);
+        let free = is_free(rows, subject);
         let reaches = |into: Option<usize>| {
             let leaves_branch = keeps_branch && branch_of(rows, into) != branch_of(rows, from);
-            home_of(rows, into) == home && !leaves_branch
+            free || (home_of(rows, into) == home && !leaves_branch)
         };
         let mut modes = DropModes::NONE;
         if !is_busy(over) && reaches(Some(target)) {
@@ -42,8 +43,23 @@ impl DropModes {
         subject: usize,
         target: usize,
     ) -> bool {
-        home_of(rows, holder_index(rows, subject)) != home_of(rows, Some(target))
+        let from = holder_index(rows, subject);
+        !is_free(rows, subject) && home_of(rows, from) != home_of(rows, Some(target))
     }
+}
+
+fn is_free(
+    rows: &[Row],
+    index: usize,
+) -> bool {
+    let thread = rows.get(index).is_some_and(|row| row.kind == RowKind::Chat);
+    thread
+        && rows
+            .iter()
+            .enumerate()
+            .skip(index)
+            .take_while(|(at, _)| *at == index || is_inside(rows, index, *at))
+            .all(|(_, row)| row.owner.is_none())
 }
 
 fn modes_while_on(
@@ -184,6 +200,22 @@ mod tests {
         rows[2].depth = 1;
     }
 
+    fn worktree_thread_in_a_repo(rows: &mut [Row]) {
+        two_repos(rows);
+        rows[1].owner = Some("git".into());
+    }
+
+    fn worktree_below_a_thread(rows: &mut [Row]) {
+        two_repos(rows);
+        rows[2].depth = 2;
+        rows[2].owner = Some("git".into());
+    }
+
+    fn thread_below_a_worktree_thread(rows: &mut [Row]) {
+        worktree_thread_in_a_repo(rows);
+        rows[2].depth = 2;
+    }
+
     fn user_folder_beside_a_branch(rows: &mut [Row]) {
         rows[2].owner = Some("git".into());
     }
@@ -231,13 +263,26 @@ mod tests {
             DropModes::NONE,
         ),
         ("into an off thread", off_thread, (1, 2), DropModes::BESIDE),
-        ("into another repo", two_repos, (1, 3), DropModes::NONE),
-        ("out of its repo", two_repos, (1, 2), DropModes::NONE),
+        ("into another repo", two_repos, (1, 3), DropModes::ALL),
+        ("out of its repo", two_repos, (1, 2), DropModes::ALL),
+        ("into a repo from home", two_repos, (2, 0), DropModes::ALL),
         (
-            "into a repo from home",
-            two_repos,
-            (2, 0),
-            DropModes::BESIDE,
+            "a worktree thread stays in its repo",
+            worktree_thread_in_a_repo,
+            (1, 3),
+            DropModes::NONE,
+        ),
+        (
+            "so does a thread holding one below it",
+            worktree_below_a_thread,
+            (1, 3),
+            DropModes::NONE,
+        ),
+        (
+            "a thread below a worktree thread leaves",
+            thread_below_a_worktree_thread,
+            (2, 3),
+            DropModes::ALL,
         ),
         ("a repo into a repo", two_repos, (0, 3), DropModes::BESIDE),
         (

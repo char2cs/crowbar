@@ -88,6 +88,10 @@ func checkSidebars(sidebars []Sidebar) error {
 		if err != nil {
 			return err
 		}
+		when := check.Member(at, "when")
+		if err = check.OneOf(when, sidebar.When, "", forThread, forFolder, whenAny); err != nil {
+			return err
+		}
 		ids = append(ids, sidebar.ID)
 	}
 	return check.Duplicate(key, ids)

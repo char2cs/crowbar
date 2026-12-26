@@ -10,6 +10,7 @@ type Sidebar struct {
 	Title string `yaml:"title"`
 	Icon  string `yaml:"icon"`
 	Entry string `yaml:"entry"`
+	When  string `yaml:"when"`
 }
 
 func CheckSidebars(
@@ -36,6 +37,10 @@ func validateSidebar(
 		refuse.Required{Key: refuse.Member(key, "icon"), Value: sidebar.Icon},
 	)
 	if err != nil {
+		return err
+	}
+	when := refuse.Member(key, "when")
+	if err = refuse.OneOf(when, sidebar.When, "", forThread, forFolder, whenAny); err != nil {
 		return err
 	}
 	return check.RequireEntry(listing, refuse.Member(key, "entry"), sidebar.Entry)

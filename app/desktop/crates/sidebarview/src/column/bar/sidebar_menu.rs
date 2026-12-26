@@ -5,11 +5,11 @@ use crate::chrome::{Check, MenuEntry};
 use crate::sidebar::Sidebar;
 
 pub(crate) fn sidebar_menu(
-    space: Option<&ProjectId>,
+    space: Option<(&ProjectId, Vec<MenuEntry>)>,
     side: DockSide,
     reopen: MenuEntry,
 ) -> Vec<MenuEntry> {
-    let creating = space.map(creating_entries).into_iter().flatten();
+    let creating = space.map(of_the_space).into_iter().flatten();
     let rest = [
         sends("Edit Theme…", Command::EditTheme),
         sends("Settings…", Command::OpenSettings),
@@ -42,12 +42,26 @@ fn sends(
     MenuEntry::action(label, Intent::Send(command))
 }
 
-fn creating_entries(space: &ProjectId) -> Vec<MenuEntry> {
-    vec![
+fn of_the_space((space, own): (&ProjectId, Vec<MenuEntry>)) -> Vec<MenuEntry> {
+    let creating = [
         sends("New Thread", Command::NewThread(space.clone())),
         sends("New Folder", Command::CreateFolder(None)),
         MenuEntry::Separator,
-    ]
+    ];
+    let own: Vec<MenuEntry> = own.into_iter().filter_map(beside_creating).collect();
+    let after = (!own.is_empty()).then_some(MenuEntry::Separator);
+    creating.into_iter().chain(own).chain(after).collect()
+}
+
+fn beside_creating(mut entry: MenuEntry) -> Option<MenuEntry> {
+    if let MenuEntry::Action { label, intent, .. } = &mut entry {
+        match intent {
+            Intent::NewFolderIn(_) => return None,
+            Intent::RenameSpace(_) => *label = "Rename Space".into(),
+            _ => {},
+        }
+    }
+    Some(entry)
 }
 
 fn side_toggle(side: DockSide) -> MenuEntry {
@@ -72,7 +86,10 @@ impl Sidebar {
         let space = self.data.active_project();
         let offered = (self.reopenable)(cx).then(reopen_entry);
         let reopen = offered.unwrap_or_else(|| MenuEntry::unavailable(REOPEN));
-        let entries = sidebar_menu(space.as_ref(), self.panel.side(), reopen);
+        let shown = space
+            .as_ref()
+            .map(|space| (space, self.space_entries(space)));
+        let entries = sidebar_menu(shown, self.panel.side(), reopen);
         Self::pop_menu((entries, at), window, cx);
     }
 
@@ -148,8 +165,9 @@ mod tests {
         let space = ProjectId::from("inv");
         let cases = [(Some(&space), SPACE_ENTRIES), (None, &[])];
         for (shown, creating) in cases {
+            let shown = shown.map(|space| (space, Vec::new()));
             let entries = sidebar_menu(shown, DockSide::Left, reopen_entry());
-            assert_eq!(labelled(&entries), wanted(creating), "{shown:?}");
+            assert_eq!(labelled(&entries), wanted(creating), "{creating:?}");
         }
         let sent = [
             Intent::HideSidebar,
@@ -160,7 +178,8 @@ mod tests {
             Intent::Send(Command::ReopenClosedTab),
             Intent::Send(Command::SetSidebarSide(DockSide::Right)),
         ];
-        let entries = sidebar_menu(Some(&space), DockSide::Left, reopen_entry());
+        let shown = Some((&space, Vec::new()));
+        let entries = sidebar_menu(shown, DockSide::Left, reopen_entry());
         assert_eq!(intents(&entries), sent);
     }
 
@@ -223,6 +242,53 @@ mod tests {
             let closed = (Visibility::Closed, false);
             assert_eq!(hidden(&sidebar, cx), closed, "{name}");
         }
+    }
+
+    fn still(cx: &mut VisualTestContext) {
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
+
+    #[gpui::test]
+    fn the_empty_area_also_offers_the_space_s_own_actions(cx: &mut TestAppContext) {
+        let popped = answer_menus_with(cx, None);
+        let (_, _, cx) = open(cx, DemoShell::rich().with_git_space_actions());
+        context_press(cx, "sidebar-footer");
+        let labels = menu_labels(&popped.borrow()[0].entries);
+        let wanted = [
+            "New Folder",
+            "-",
+            "Rename Space",
+            "Change icon…",
+            "Import a Repo…",
+            "-",
+            "Delete Space…",
+            "-",
+            "Edit Theme…",
+        ];
+        assert_eq!(labels[3..12], wanted.map(String::from), "{labels:?}");
+    }
+
+    #[gpui::test]
+    fn renaming_the_space_from_the_empty_area_edits_its_name(cx: &mut TestAppContext) {
+        answer_menus_with(cx, Some(vec![5]));
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        context_press(cx, "sidebar-footer");
+        cx.simulate_input("Atlas");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        let sent = recorder.sent();
+        let renamed = matches!(&sent[..], [Command::RenameProject { name, .. }] if name == "Atlas");
+        assert!(renamed, "{sent:?}");
+    }
+
+    #[gpui::test]
+    fn changing_the_icon_from_the_empty_area_opens_its_editor(cx: &mut TestAppContext) {
+        answer_menus_with(cx, Some(vec![6]));
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        context_press(cx, "sidebar-footer");
+        assert!(cx.debug_bounds("icon-editor").is_some());
     }
 
     fn right_click(

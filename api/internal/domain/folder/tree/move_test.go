@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -235,4 +236,69 @@ func TestDrag_AUserFolderMovesBetweenUserFolders(t *testing.T) {
 	_, err := current.MoveFolder("u-deep", "u-top", 0, workingSet{})
 
 	require.NoError(t, err)
+}
+
+type repoMove struct {
+	name  string
+	holds thread.ID
+	id    thread.ID
+	to    folder.Placement
+}
+
+func (m repoMove) run(
+	t *testing.T,
+) error {
+	t.Helper()
+	_, err := withCheckoutFor(t, fixture(t), m.holds).MoveThread(m.id, m.to, 0, workingSet{})
+	return err
+}
+
+func TestMoveThread_AThreadHoldingNoWorktreeLeavesItsRepo(t *testing.T) {
+	tests := []repoMove{
+		{"out to space level", "", "t-a", folder.Placement{}},
+		{"into another repo", "", "t-a", folder.Placement{Folder: "repo2"}},
+		{"from space level in", "", "t-notes", folder.Placement{Folder: "repo"}},
+		{"a worktree thread within its repo", "t-a", "t-a", folder.Placement{Folder: "wt-b"}},
+		{"beside a worktree thread", "t-a", "t-a-sub", folder.Placement{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, tc.run(t))
+		})
+	}
+}
+
+func TestMoveThread_AThreadHoldingAWorktreeStaysInItsRepo(t *testing.T) {
+	tests := []repoMove{
+		{"its own worktree", "t-a", "t-a", folder.Placement{}},
+		{"a sub-thread's worktree", "t-a-sub", "t-a", folder.Placement{Folder: "repo2"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			requireCode(t, problem.TreeCrossContext, tc.run(t))
+		})
+	}
+}
+
+func withCheckoutFor(
+	t *testing.T,
+	current tree.Tree,
+	holder thread.ID,
+) tree.Tree {
+	t.Helper()
+	if holder == "" {
+		return current
+	}
+	stored, found := current.Folder("wt-a")
+	require.True(t, found)
+	held, err := current.Update("wt-a", tree.Update{
+		Rev:       stored.Rev,
+		Parent:    stored.Parent,
+		Path:      stored.Path,
+		Style:     stored.Style,
+		State:     stored.State,
+		ForThread: holder,
+	})
+	require.NoError(t, err)
+	return held
 }

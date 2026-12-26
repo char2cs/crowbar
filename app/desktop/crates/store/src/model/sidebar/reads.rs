@@ -283,7 +283,8 @@ mod tests {
         let home = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"here","v":1,"data":{"thread":"here","spaceId":"p","folderId":"r"}}"#;
         state.apply("local", daemonapi::Frame::decode(home).unwrap());
         assert_eq!(offered(state, "here"), named(&[stuff, branch]));
-        assert_eq!(offered(state, "hc"), named(&[]), "another home");
+        let anywhere = named(&[repo, stuff, branch]);
+        assert_eq!(offered(state, "hc"), anywhere, "a plain thread");
     }
 
     async fn targets_while_git_is_off(row: &str) -> Vec<String> {

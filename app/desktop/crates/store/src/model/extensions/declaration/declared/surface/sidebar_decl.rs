@@ -9,4 +9,6 @@ pub struct SidebarDecl {
     pub icon: String,
     #[serde(default)]
     pub entry: String,
+    #[serde(default)]
+    pub when: String,
 }

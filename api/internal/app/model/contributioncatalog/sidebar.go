@@ -5,4 +5,5 @@ type Sidebar struct {
 	Title string `json:"title"`
 	Icon  string `json:"icon"`
 	Entry string `json:"entry"`
+	When  string `json:"when,omitempty"`
 }

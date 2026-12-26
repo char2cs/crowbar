@@ -148,3 +148,32 @@ func TestGuard_AFolderStoredResolvedIsGuardedAgainstTheRealPathAnAgentNames(
 	require.NoError(t, err)
 	assert.Equal(t, `{"denied":true}`, string(reply))
 }
+
+func TestGuard_AFolderMovedIntoStaysWritableInsideTheOneLeft(
+	t *testing.T,
+) {
+	for name, tc := range map[string]struct {
+		kind   string
+		target string
+		denied bool
+	}{
+		"an edit in the folder moved to":      {"edit", "/home/p/repo/note.txt", false},
+		"a command in the folder moved to":    {"execute", `echo hi > /home/p/repo/x`, false},
+		"an edit beside it in the one left":   {"edit", "/home/p/note.txt", true},
+		"an edit in a neighbour of it":        {"edit", "/home/p/repo2/note.txt", true},
+		"a command beside it in the one left": {"execute", `echo hi > /home/p/x`, true},
+	} {
+		t.Run(name, func(
+			t *testing.T,
+		) {
+			f := NewIngestFixture(t)
+			f.Agent.Denies, f.Agent.Denial = true, `{"denied":true}`
+			movedOutOf(t, f, "/home/p", "/home/p/repo")
+
+			reply, _, err := f.Dispatch(t, ToolPre(tc.kind, tc.target, "/home/p/repo"))
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.denied, string(reply) == `{"denied":true}`)
+		})
+	}
+}

@@ -28,25 +28,41 @@ func leftFolderWrite(
 		return ""
 	}
 	kind, target, cwd := aim(st, ev)
+	now := st.MovedTo()
 	switch kind {
 	case ledgertool.KindEdit:
-		return within(left, target, cwd)
+		return leftBehind(left, now, target, cwd)
 	case executeKind:
-		return commandWithin(left, target)
+		return commandWithin(left, now, target)
 	}
 	return ""
 }
 
 func commandWithin(
 	dirs []string,
+	now string,
 	command string,
 ) string {
 	for _, word := range strings.Fields(command) {
-		if dir := within(dirs, strings.Trim(word, `"'`), ""); dir != "" {
+		if dir := leftBehind(dirs, now, strings.Trim(word, `"'`), ""); dir != "" {
 			return dir
 		}
 	}
 	return ""
+}
+
+func leftBehind(
+	dirs []string,
+	now string,
+	path string,
+	cwd string,
+) string {
+	dir := within(dirs, path, cwd)
+	movedDeeper := within([]string{dir}, now, "") != ""
+	if movedDeeper && within([]string{now}, path, cwd) != "" {
+		return ""
+	}
+	return dir
 }
 
 func aim(

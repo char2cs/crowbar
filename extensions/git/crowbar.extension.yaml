@@ -48,13 +48,13 @@ contributes:
   constraints: [move, file-write]
   ide-tabs: [{ id: review, title: Branch review, icon: git-pull-request, entry: ui/index.html#review, when: thread }]
   views:    []
-  sidebars: [{ id: changes, title: Changes, icon: git-diff, entry: ui/index.html#changes }]
+  sidebars: [{ id: changes, title: Changes, icon: git-diff, entry: ui/index.html#changes, when: folder }]
   modals:
     - { id: discard, title: Discard worktree, entry: ui/index.html#discard, size: small, params: [folder] }
     - { id: remove-repo, title: Delete repository, entry: ui/index.html#remove-repo, size: small, params: [folder] }
   commands:
     - { id: git.openReview, title: Open branch review, when: thread, opens: { ide-tab: review } }
-    - { id: git.showChanges, title: Show changes, when: space, keybinding: "mod+3", opens: { sidebar: changes } }
+    - { id: git.showChanges, title: Show changes, when: folder, keybinding: "mod+3", opens: { sidebar: changes } }
   settings:
     - { key: git.compactGitStatusBadges, section: Git View, title: Compact Git Status Badges, type: boolean, default: false, scope: global,
         description: "Use a denser layout for diff stats and staged labels in the Git panel" }

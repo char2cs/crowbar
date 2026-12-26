@@ -9,6 +9,7 @@ pub struct SidebarPanelView {
     pub title: String,
     pub icon: String,
     pub entry: String,
+    pub when: String,
 }
 
 impl SidebarPanelView {
@@ -22,6 +23,7 @@ impl SidebarPanelView {
             title: decl.title.clone(),
             icon: decl.icon.clone(),
             entry: decl.entry.clone(),
+            when: decl.when.clone(),
         }
     }
 

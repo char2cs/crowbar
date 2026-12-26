@@ -4,7 +4,7 @@ pub(crate) fn git_daemon() -> std::sync::Arc<daemonapi::FakeDaemon> {
         "GET",
         "/v1/extensions/contributions",
         r#"{"extensions":[{"id":"git","name":"Git",
-            "sidebars":[{"id":"changes","title":"Changes","icon":"git-diff","entry":"c.html"}],
+            "sidebars":[{"id":"changes","title":"Changes","icon":"git-diff","entry":"c.html","when":"folder"}],
             "actions":[
             {"id":"git.add-repo","surface":"space","placement":"menu","on":"always",
              "label":"Import a Repo…","order":"before:new-folder",
