@@ -135,7 +135,7 @@ func (e *engine) tearDownCrashed(
 	if !e.crashed(id) {
 		return
 	}
-	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses); err != nil {
+	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses, keepShown); err != nil {
 		e.logger.ErrorContext(ctx, crashTeardownFailure, "extension", id, "error", err)
 	}
 }

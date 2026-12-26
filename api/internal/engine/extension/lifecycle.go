@@ -485,7 +485,7 @@ func (e *engine) powerOn(
 	}
 	name := e.displayName(id)
 	if err := e.migrateCurrent(ctx, id); err != nil {
-		return errors.Join(err, undo(ctx, id), e.teardown(ctx, id, name, e.Drain))
+		return errors.Join(err, undo(ctx, id), e.teardown(ctx, id, name, e.Drain, e.withdraw))
 	}
 	return nil
 }

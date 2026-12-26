@@ -930,10 +930,10 @@ func (tt crashCase) check(
 	require.Equal(t, tt.tornDown, r.finish.failed[opID] == "Demo is off")
 	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
 	require.NoError(t, err)
-	require.Equal(t, tt.tornDown, len(rules) == 0)
+	require.NotEmpty(t, rules, "a crash must not lift the protection the extension set")
 	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
 	require.NoError(t, err)
-	require.Equal(t, tt.tornDown, len(snapshot.Entries) == 0)
+	require.NotEmpty(t, snapshot.Entries, "nor hide what shows it")
 	if !tt.tornDown {
 		require.Equal(t, now.Add(ceiling.CrashBackoffFirst), held.RetryAt)
 		return
