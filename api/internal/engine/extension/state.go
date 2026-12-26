@@ -111,8 +111,6 @@ func (e *engine) teardown(
 	}))
 }
 
-// withdraw removes what the extension drew and ruled. A crash skips it: a
-// locked branch stays locked while its owner is down.
 func (e *engine) withdraw(
 	ctx context.Context,
 	id domainextension.ID,

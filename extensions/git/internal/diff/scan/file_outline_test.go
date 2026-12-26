@@ -10,8 +10,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 )
 
-// Outlines are cut from a whole-branch patch inside one call, and it only bites
-// under wasm, where a path left pointing into the patch is costly to collect.
 func TestAWholeBranchPatchIsOutlinedInsideTheCallBudget(t *testing.T) {
 	const files, collections = 20000, 10
 	var patch strings.Builder
@@ -24,7 +22,6 @@ func TestAWholeBranchPatchIsOutlinedInsideTheCallBudget(t *testing.T) {
 	started := time.Now()
 
 	outlined := scan.Outline(text)
-	// Answering with the outlines allocates, so the call collects with them held.
 	for range collections {
 		runtime.GC()
 	}

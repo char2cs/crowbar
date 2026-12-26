@@ -41,8 +41,6 @@ func TestUncommittedPaths(t *testing.T) {
 	}
 }
 
-// The app stops an extension call after 2s of CPU, and a large branch is
-// answered in one call. It only bites under wasm, where collection is costly.
 func TestALargeBranchIsAnsweredInsideTheCallBudget(t *testing.T) {
 	const files = 25000
 	var names, counts strings.Builder
@@ -58,7 +56,8 @@ func TestALargeBranchIsAnsweredInsideTheCallBudget(t *testing.T) {
 	totals := tree.ParseNumstat(counted)
 	answered, err := codec.EncodeJSON(payload.Payload{Files: payload.ChangedFiles(summaries)})
 
-	if err != nil || len(answered) == 0 || len(totals) != files {
+	answeredAll := len(answered) > 0 && len(totals) == files
+	if err != nil || !answeredAll {
 		t.Fatalf("answer: %d counts, %v", len(totals), err)
 	}
 	if took := time.Since(started); took > 2*time.Second {
