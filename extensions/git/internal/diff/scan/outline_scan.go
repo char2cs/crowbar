@@ -134,6 +134,7 @@ func (s *outlineScan) flush() {
 	if !s.open {
 		return
 	}
+	s.current.detach()
 	s.files = append(s.files, s.current)
 	s.open = false
 	s.oldRemaining, s.newRemaining = 0, 0

@@ -3,6 +3,7 @@ package tree
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 )
 
@@ -17,7 +18,7 @@ const (
 )
 
 func ParseNameStatus(text string) (entries []summary.Summary) {
-	tokens := strings.Split(text, tokenSeparator)
+	tokens := cli.Records(text, tokenSeparator)
 	entries = []summary.Summary{}
 	for i := 0; i < len(tokens); {
 		if tokens[i] == "" {

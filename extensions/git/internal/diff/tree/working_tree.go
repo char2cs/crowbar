@@ -56,7 +56,7 @@ func ReadWorkingTree(
 }
 
 func parseChanges(stdout string) (changes []change) {
-	records := strings.Split(stdout, recordSeparator)
+	records := cli.Records(stdout, recordSeparator)
 	for i := 0; i < len(records); i++ {
 		changes = append(changes, changesOf(records[i])...)
 		if strings.HasPrefix(records[i], renamedPrefix) {

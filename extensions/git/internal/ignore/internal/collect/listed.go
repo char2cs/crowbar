@@ -95,7 +95,7 @@ func list(
 	}
 	for name := range strings.SplitSeq(out, nulSeparator) {
 		if name != "" {
-			names = append(names, name)
+			names = append(names, strings.Clone(name))
 		}
 	}
 	return names, nil
