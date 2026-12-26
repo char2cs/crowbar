@@ -82,12 +82,15 @@ jobs:
             echo "fsnotify (kqueue) is linked into the darwin daemon; the watcher must use FSEvents"
             exit 1
           fi
-      - name: Vet + full unit tests (darwin backend)
+      - name: Vet, and test what differs on macOS
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
         run: |
           cd api
           go vet -tags noEmbed ./...
-          go test -tags noEmbed -race -count=1 -timeout 30m ./...
+          packages=$(../tools/scripts/macos-go-packages.sh)
+          test -n "$packages"
+          echo "$packages"
+          go test -tags noEmbed -race -count=1 -timeout 30m $packages
       - name: User-flow fast set
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
         run: make -C api flows-pr

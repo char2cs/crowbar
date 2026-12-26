@@ -50,6 +50,7 @@ jobs:
               - 'extensions/git/**'
               - 'tools/rabbyte/**'
               - 'tools/scripts/artifact.sh'
+              - 'tools/scripts/macos-go-packages.sh'
               - '.github/workflows/ci.yml'
               - '.github/workflows/macos.yml'
               - '.github/actions/**'
