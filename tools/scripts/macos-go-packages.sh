@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Prints the api/ packages that are not the same program on macOS as on Linux:
-# other files compile there, or the code asks which system it is on.
 set -euo pipefail
 cd "$(dirname "$0")/../../api"
 
