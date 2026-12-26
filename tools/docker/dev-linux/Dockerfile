@@ -41,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-ARG GO_VERSION=1.26.2
+ARG GO_VERSION=1.26.12
 RUN GOARCH_DEB="$(dpkg --print-architecture)" \
     && curl -fsSL https://go.dev/dl/go${GO_VERSION}.linux-${GOARCH_DEB}.tar.gz | tar -C /usr/local -xz
 ENV PATH="/usr/local/go/bin:${PATH}"

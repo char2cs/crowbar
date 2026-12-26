@@ -1,6 +1,6 @@
 module github.com/char2cs/crowbar/api
 
-go 1.26.2
+go 1.26.12
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7

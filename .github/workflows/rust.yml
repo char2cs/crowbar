@@ -207,7 +207,7 @@ jobs:
         run: git fetch --no-tags origin +refs/heads/develop:refs/remotes/origin/develop
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
       - name: Rabbyte standards on changed files
         run: |

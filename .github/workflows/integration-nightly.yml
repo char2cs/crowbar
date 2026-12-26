@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Install FUSE
@@ -45,7 +45,7 @@ jobs:
           ref: develop
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/go-sources
       - name: Long fuzz of every fuzz target
@@ -67,7 +67,7 @@ jobs:
           ref: develop
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Install FUSE
@@ -84,7 +84,7 @@ jobs:
           ref: develop
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.2'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Real providers set
