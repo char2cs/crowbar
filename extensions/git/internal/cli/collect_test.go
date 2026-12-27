@@ -1,9 +1,11 @@
 package cli_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
@@ -29,6 +31,49 @@ func TestRunnerReturnsOutputAndExit(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestRunnerHandsTheOutputOverAsItArrives(t *testing.T) {
+	r := newRig(reply{chunks: []spawn.Chunk{{Data: []byte("a")}, {Stderr: true, Data: []byte("warn")}, {Data: []byte("b")}}})
+	out := &arrivals{}
+
+	got, err := r.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Stdout: out})
+
+	requireNoError(t, err)
+	requireEqual(t, got, cli.Result{Stderr: "warn"})
+	requireEqual(t, out.chunks, []string{"a", "b"})
+}
+
+func TestRunnerStopsAProgramWhoseReaderHasEnough(t *testing.T) {
+	r := newRig(stdoutOf("a"))
+
+	got, err := r.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Stdout: &arrivals{failure: output.ErrEnough}})
+
+	requireNoError(t, err)
+	requireEqual(t, got, cli.Result{})
+	requireEqual(t, r.process.killed, 1)
+}
+
+func TestRunnerFailsWhenTheOutputDoesNotFit(t *testing.T) {
+	r := newRig(stdoutOf(strings.Repeat("x", 9<<20)))
+
+	_, err := r.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: repoDir})
+
+	requireIs(t, err, output.ErrTooLarge)
+	requireEqual(t, r.process.killed, 1)
+}
+
+type arrivals struct {
+	chunks  []string
+	failure error
+}
+
+func (a *arrivals) Write(data []byte) (
+	taken int,
+	err error,
+) {
+	a.chunks = append(a.chunks, string(data))
+	return len(data), a.failure
 }
 
 type errorCase struct {

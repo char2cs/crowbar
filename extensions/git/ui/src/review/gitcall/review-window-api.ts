@@ -26,6 +26,13 @@ interface WirePatch {
   lines: number
   truncated: boolean
   whole: boolean
+  next: number
+}
+
+interface PatchRequest {
+  path: string
+  maxLines?: number
+  oldPath?: string
 }
 
 interface ReviewFileSides {
@@ -50,6 +57,18 @@ export async function getReviewOutline(scope: DiffScope): Promise<FileOutline[]>
   return (raw ?? []).map((file) => ({ ...file, hunks: file.hunks ?? [] }))
 }
 
+async function readPatch(
+  scope: DiffScope,
+  request: PatchRequest,
+  position: { offset?: number } = {},
+): Promise<WirePatch> {
+  const args = diffArgs(scope, DIFF_VIEW.patch, { ...request, ...position })
+  const piece = await callGit<WirePatch>(GIT_ACTION.diff, args)
+  if (request.maxLines || !piece.next) return piece
+  const rest = await readPatch(scope, request, { offset: piece.next })
+  return { ...rest, text: `${piece.text}${rest.text}`, whole: false }
+}
+
 export async function getReviewPatch(
   scope: DiffScope,
   path: string,
@@ -57,10 +76,7 @@ export async function getReviewPatch(
   oldPath?: string,
 ): Promise<ReviewPatch> {
   const limit = maxLines === undefined ? {} : { maxLines }
-  const raw = await callGit<WirePatch>(
-    GIT_ACTION.diff,
-    diffArgs(scope, DIFF_VIEW.patch, { path, ...limit, ...renameArgs(path, oldPath) }),
-  )
+  const raw = await readPatch(scope, { path, ...limit, ...renameArgs(path, oldPath) })
   return { patch: raw.text, truncated: raw.truncated, whole: raw.whole }
 }
 

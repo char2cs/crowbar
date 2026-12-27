@@ -98,41 +98,6 @@ func TestReaderCachedOutlineIsNotSharedWithCallers(t *testing.T) {
 	}
 }
 
-const cacheCapacity = 32
-
-type evictionCase struct {
-	name string
-	ref  string
-	want int
-}
-
-func (tc evictionCase) run(t *testing.T) {
-	git := diff.NewFixedGit(cli.Result{})
-	reader := diff.New(git)
-	for i := 0; i <= cacheCapacity; i++ {
-		if _, err := reader.RangeOutline("/repo", fmt.Sprintf("ref%d", i)); err != nil {
-			t.Fatalf("outline %d: %v", i, err)
-		}
-	}
-	before := len(git.Calls())
-	if _, err := reader.RangeOutline("/repo", tc.ref); err != nil {
-		t.Fatalf("outline: %v", err)
-	}
-	if got := len(git.Calls()) - before; got != tc.want {
-		t.Fatalf("git ran %d times, want %d", got, tc.want)
-	}
-}
-
-func TestCacheEvictsTheOldestEntryPastItsCapacity(t *testing.T) {
-	cases := []evictionCase{
-		{name: "newest entry is kept", ref: fmt.Sprintf("ref%d", cacheCapacity), want: 0},
-		{name: "oldest entry is read again", ref: "ref0", want: 1},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, tc.run)
-	}
-}
-
 func TestCacheDoesNotKeepFailedReads(t *testing.T) {
 	git := diff.NewFixedGit(cli.Result{ExitCode: 128, Stderr: "bad"})
 	reader := diff.New(git)
@@ -1168,7 +1133,7 @@ func TestPatchReadsOneFile(t *testing.T) {
 	repo.Write("a.txt", "a\nb\n")
 	repo.Write("other.txt", "x\n")
 	repo.Git("add", "other.txt")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", hunk.Span{})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1189,7 +1154,7 @@ func TestPatchTreatsThePathAsLiteral(t *testing.T) {
 	repo.Write("*.txt", "star\n")
 	repo.Git("add", "--", "*.txt")
 	repo.Write("a.txt", "a\nb\n")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "*.txt", "", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "*.txt", "", hunk.Span{})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1210,7 +1175,7 @@ func (tc newFilePatchCase) run(t *testing.T) {
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("other.txt", "x\n")
 	repo.Write(tc.path, tc.text)
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, tc.path, "", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, tc.path, "", hunk.Span{})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1237,7 +1202,7 @@ func TestPatchShowsAFileGitDoesNotTrackYet(t *testing.T) {
 func TestPatchOfAnUnchangedFileIsEmpty(t *testing.T) {
 	repo := fake.NewRepo(t)
 	base := repo.Git("rev-parse", "HEAD")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", hunk.Span{})
 	if err != nil || patch.Text != "" {
 		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
 	}
@@ -1247,7 +1212,7 @@ func TestPatchOfACommitLeavesNewFilesOut(t *testing.T) {
 	repo := fake.NewRepo(t)
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("new.txt", "n\n")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base+"..HEAD", "new.txt", "", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base+"..HEAD", "new.txt", "", hunk.Span{})
 	if err != nil || patch.Text != "" {
 		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
 	}
@@ -1286,7 +1251,7 @@ func TestFilesListTheFilesOfANewFolder(t *testing.T) {
 func TestPatchRefusesAnEmptyPath(t *testing.T) {
 	repo := fake.NewRepo(t)
 	var invalid arg.InvalidError
-	if _, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), "HEAD", "", "", 0); !errors.As(err, &invalid) {
+	if _, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), "HEAD", "", "", hunk.Span{}); !errors.As(err, &invalid) {
 		t.Fatalf("error = %v, want an invalid error", err)
 	}
 }
@@ -1299,15 +1264,17 @@ type hunkCutCase struct {
 }
 
 func (tc hunkCutCase) run(t *testing.T) {
-	got := windowOf(t, tc.hunk, tc.maxLines)
-	if got.Text != tc.want {
-		t.Fatalf("text = %q, want %q", got.Text, tc.want)
+	const header = "diff --git a/a.txt b/a.txt\n"
+	got := windowOf(t, header+tc.hunk, tc.maxLines+1)
+	want := header + tc.want
+	if got.Text != want {
+		t.Fatalf("text = %q, want %q", got.Text, want)
 	}
 	if !got.Truncated {
 		t.Fatal("patch is not truncated")
 	}
-	if got.Lines != strings.Count(tc.want, "\n") {
-		t.Fatalf("lines = %d, want %d", got.Lines, strings.Count(tc.want, "\n"))
+	if got.Lines != strings.Count(want, "\n") {
+		t.Fatalf("lines = %d, want %d", got.Lines, strings.Count(want, "\n"))
 	}
 }
 
@@ -1337,12 +1304,6 @@ func TestPatchWindowCutsAHunkAtTheLimit(t *testing.T) {
 			maxLines: 1,
 			want:     "",
 		},
-		{
-			name:     "malformed header drops the hunk",
-			hunk:     "@@ nonsense\n-a\n+b\n c\n",
-			maxLines: 3,
-			want:     "",
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -1356,6 +1317,7 @@ const windowDiff = "diff --git a/a.txt b/a.txt\n" +
 	" one\n" +
 	"-two\n" +
 	"+TWO\n" +
+	" three\n" +
 	"@@ -10,2 +10,3 @@ func f() {\n" +
 	" ten\n" +
 	"+eleven\n" +
@@ -1368,7 +1330,7 @@ func windowOf(
 ) hunk.Patch {
 	t.Helper()
 	git := diff.NewFixedGit(cli.Result{Stdout: text})
-	patch, err := diff.New(git).Patch("/repo", "base", "a.txt", "", maxLines)
+	patch, err := diff.New(git).Patch("/repo", "base", "a.txt", "", hunk.Span{MaxLines: maxLines})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1398,35 +1360,30 @@ func (tc windowCase) run(t *testing.T) {
 func TestPatchWindow(t *testing.T) {
 	cutSecondHunk := strings.Join([]string{
 		"diff --git a/a.txt b/a.txt", "--- a/a.txt", "+++ b/a.txt",
-		"@@ -1,3 +1,3 @@", " one", "-two", "+TWO",
+		"@@ -1,3 +1,3 @@", " one", "-two", "+TWO", " three",
 		"@@ -10,1 +10,2 @@ func f() {", " ten", "+eleven", "",
 	}, "\n")
 	cases := []windowCase{
-		{name: "no limit returns every line", text: windowDiff, want: hunk.Patch{Text: windowDiff, Lines: 11}},
-		{name: "limit above the size", text: windowDiff, maxLines: 50, want: hunk.Patch{Text: windowDiff, Lines: 11}},
-		{name: "limit equal to the size", text: windowDiff, maxLines: 11, want: hunk.Patch{Text: windowDiff, Lines: 11}},
+		{name: "no limit returns every line", text: windowDiff, want: hunk.Patch{Text: windowDiff, Lines: 12}},
+		{name: "limit above the size", text: windowDiff, maxLines: 50, want: hunk.Patch{Text: windowDiff, Lines: 12}},
+		{name: "limit equal to the size", text: windowDiff, maxLines: 12, want: hunk.Patch{Text: windowDiff, Lines: 12}},
 		{
 			name:     "limit inside the second hunk cuts it and fixes its header",
 			text:     windowDiff,
-			maxLines: 10,
-			want:     hunk.Patch{Text: cutSecondHunk, Lines: 10, Truncated: true},
+			maxLines: 11,
+			want:     hunk.Patch{Text: cutSecondHunk, Lines: 11, Truncated: true, Next: 11},
 		},
 		{
 			name:     "limit leaving no room for the next hunk drops it",
 			text:     windowDiff,
-			maxLines: 7,
-			want:     hunk.Patch{Text: firstLines(windowDiff, 7), Lines: 7, Truncated: true},
+			maxLines: 8,
+			want:     hunk.Patch{Text: firstLines(windowDiff, 8), Lines: 8, Truncated: true, Next: 8},
 		},
 		{
 			name:     "limit inside the second hunk without a change drops it",
 			text:     windowDiff,
-			maxLines: 9,
-			want:     hunk.Patch{Text: firstLines(windowDiff, 7), Lines: 7, Truncated: true},
-		},
-		{
-			name: "missing final newline is kept",
-			text: "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+b",
-			want: hunk.Patch{Text: "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+b", Lines: 4, Whole: true},
+			maxLines: 10,
+			want:     hunk.Patch{Text: firstLines(windowDiff, 8), Lines: 8, Truncated: true, Next: 8},
 		},
 		{name: "empty diff", maxLines: 10},
 	}
@@ -1456,7 +1413,7 @@ func (tc wholeCase) run(t *testing.T) {
 	commitFile(repo, "f.txt", tc.before)
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("f.txt", tc.after)
-	got, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "f.txt", "", tc.maxLines)
+	got, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "f.txt", "", hunk.Span{MaxLines: tc.maxLines})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1486,7 +1443,7 @@ func TestPatchOfARenamedFileShowsTheRename(t *testing.T) {
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Git("mv", "old.txt", "new.txt")
 	repo.Write("new.txt", "1\n2\n3\n4\nfive\n")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "new.txt", "old.txt", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "new.txt", "old.txt", hunk.Span{})
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}

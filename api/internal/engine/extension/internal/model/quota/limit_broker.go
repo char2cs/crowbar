@@ -14,7 +14,6 @@ const (
 	MaxProcessTimeout     = 30 * time.Minute
 
 	ProcessChildBuffer = 1 * ceiling.Mib
-	ProcessCallOutput  = 8 * ceiling.Mib
 
 	FSReadMax = 4 * ceiling.Mib
 

@@ -12,14 +12,13 @@ import (
 )
 
 type searchCase struct {
-	name          string
-	setup         func(repo *fake.Repo)
-	ref           string
-	query         string
-	opts          hunk.Options
-	want          []hunk.Hit
-	wantTruncated bool
-	wantInvalid   bool
+	name        string
+	setup       func(repo *fake.Repo)
+	ref         string
+	query       string
+	opts        hunk.Options
+	want        []hunk.Hit
+	wantInvalid bool
 }
 
 func edit(repo *fake.Repo) {
@@ -42,8 +41,8 @@ func (tc searchCase) run(t *testing.T) {
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	if !slices.Equal(got, tc.want) || truncated != tc.wantTruncated {
-		t.Fatalf("hits = %+v truncated=%v, want %+v truncated=%v", got, truncated, tc.want, tc.wantTruncated)
+	if !slices.Equal(got, tc.want) || truncated {
+		t.Fatalf("hits = %+v truncated=%v, want %+v", got, truncated, tc.want)
 	}
 }
 
@@ -144,22 +143,11 @@ func TestSearchReportsHits(t *testing.T) {
 			want:  []hunk.Hit{hit("café.txt", hunk.SideNew, 1, "needle")},
 		},
 		{
-			name:          "limit truncates",
-			setup:         func(repo *fake.Repo) { repo.Write("a.txt", "x1\nx2\nx3\n") },
-			ref:           "HEAD",
-			query:         "x",
-			opts:          hunk.Options{Limit: 2},
-			want:          []hunk.Hit{hit("a.txt", hunk.SideNew, 1, "x1"), hit("a.txt", hunk.SideNew, 2, "x2")},
-			wantTruncated: true,
-		},
-		{
-			name:          "long preview is cut on a rune boundary",
-			setup:         func(repo *fake.Repo) { repo.Write("a.txt", strings.Repeat("é", 150)+"\n") },
-			ref:           "HEAD",
-			query:         "é",
-			opts:          hunk.Options{Limit: 1},
-			want:          []hunk.Hit{hit("a.txt", hunk.SideNew, 1, strings.Repeat("é", 100))},
-			wantTruncated: true,
+			name:  "long preview is cut on a rune boundary",
+			setup: func(repo *fake.Repo) { repo.Write("a.txt", strings.Repeat("é", 150)+"\n") },
+			ref:   "HEAD",
+			query: "é",
+			want:  []hunk.Hit{hit("a.txt", hunk.SideNew, 1, strings.Repeat("é", 100))},
 		},
 	}
 	for _, tc := range cases {

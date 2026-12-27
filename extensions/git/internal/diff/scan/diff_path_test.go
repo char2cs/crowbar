@@ -13,7 +13,7 @@ type outlineReadsThePathFromTheDiffHeaderCase struct {
 }
 
 func (tc outlineReadsThePathFromTheDiffHeaderCase) run(t *testing.T) {
-	got := scan.Outline(tc.header + "\n")
+	got := scan.OutlineOf(t, tc.header+"\n")
 	if len(got) != 1 || got[0].Path != tc.want {
 		t.Fatalf("Outline = %+v, want path %q", got, tc.want)
 	}

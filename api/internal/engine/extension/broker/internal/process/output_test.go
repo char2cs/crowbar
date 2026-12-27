@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/stretchr/testify/require"
@@ -22,47 +23,18 @@ func TestOutputBackpressureLosesNothing(t *testing.T) {
 
 	got := collect(t, proc)
 	require.Len(t, got.stdout, megabyte)
-	require.False(t, got.truncated)
 	code, err := proc.Wait(context.Background())
 	require.NoError(t, err)
 	require.Zero(t, code)
 }
 
-type truncationCase struct {
-	name      string
-	script    string
-	limit     int
-	want      int
-	truncated bool
-}
-
-func checkTruncation(
-	t *testing.T,
-	tt truncationCase,
-) {
-	t.Helper()
-	limits := testLimits()
-	limits.CallOutput = tt.limit
-	fx := newFixture(t, limits)
-	proc := fx.run(t, fx.shell(ownerA, tt.script))
+func TestOutputOfAnySizeArrivesWhole(t *testing.T) {
+	fx := newFixture(t, process.DefaultLimits())
+	proc := fx.run(t, fx.shell(ownerA, `head -c 20971520 /dev/zero; head -c 20971520 /dev/zero >&2`))
 
 	got := collect(t, proc)
-	require.Len(t, got.stdout+got.stderr, tt.want)
-	require.Equal(t, tt.truncated, got.truncated)
-	code, err := proc.Wait(context.Background())
-	require.NoError(t, err)
-	require.Zero(t, code)
-}
-
-func TestOutputTruncation(t *testing.T) {
-	tests := []truncationCase{
-		{name: "past the call limit", script: `head -c 1000 /dev/zero`, limit: 100, want: 100, truncated: true},
-		{name: "exactly the call limit", script: `head -c 100 /dev/zero`, limit: 100, want: 100},
-		{name: "both streams share the limit", script: `head -c 80 /dev/zero; head -c 80 /dev/zero >&2`, limit: 100, want: 100, truncated: true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { checkTruncation(t, tt) })
-	}
+	require.Len(t, got.stdout, 20*megabyte)
+	require.Len(t, got.stderr, 20*megabyte)
 }
 
 func TestOutputStreams(t *testing.T) {

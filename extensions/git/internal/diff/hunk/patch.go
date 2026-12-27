@@ -5,4 +5,5 @@ type Patch struct {
 	Lines     int    `json:"lines"`
 	Truncated bool   `json:"truncated"`
 	Whole     bool   `json:"whole"`
+	Next      int    `json:"next"`
 }

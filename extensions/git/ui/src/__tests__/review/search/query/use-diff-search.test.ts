@@ -22,7 +22,7 @@ async function typeQuery(query: string, hook: ReturnType<typeof setup>['hook']):
 
 function setup() {
   const onSelectHit = vi.fn()
-  const hook = renderHook(() => useDiffSearch({ wsId: 'ws-1' }, 50, onSelectHit))
+  const hook = renderHook(() => useDiffSearch({ wsId: 'ws-1' }, onSelectHit))
   return { onSelectHit, hook }
 }
 
@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 describe('useDiffSearch', () => {
-  it('searches the typed query after the debounce with the toggles and limit', async () => {
+  it('searches the typed query after the debounce with the toggles', async () => {
     const { hook } = setup()
 
     await typeQuery('needle', hook)
@@ -48,7 +48,6 @@ describe('useDiffSearch', () => {
     expect(searchMock).toHaveBeenLastCalledWith({ wsId: 'ws-1', commit: undefined }, 'needle', {
       regex: true,
       caseSensitive: false,
-      limit: 50,
     })
   })
 

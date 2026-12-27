@@ -1,9 +1,14 @@
 package scan
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
+)
 
 const (
 	maxOutlineHunks  = 1000
+	headerBytes      = 64 << 10
 	LineFeed         = "\n"
 	NoNewlineLine    = '\\'
 	contextLine      = ' '
@@ -18,8 +23,9 @@ const (
 	devNull          = "/dev/null"
 )
 
-type outlineScan struct {
-	files        []FileOutline
+type OutlineScan struct {
+	lines        *output.Lines
+	outline      Outline
 	current      FileOutline
 	open         bool
 	hunksSeen    int
@@ -27,31 +33,41 @@ type outlineScan struct {
 	newRemaining int
 }
 
-func Outline(text string) []FileOutline {
-	scan := &outlineScan{files: []FileOutline{}}
-	for line := range strings.SplitSeq(strings.TrimSuffix(text, LineFeed), LineFeed) {
-		scan.line(line)
-	}
-	scan.flush()
-	return scan.files
+func NewOutline() (scan *OutlineScan) {
+	scan = &OutlineScan{}
+	scan.lines = output.NewLines(headerBytes, scan.line)
+	return scan
 }
 
-func (s *outlineScan) line(line string) {
+func (s *OutlineScan) Write(data []byte) (
+	taken int,
+	err error,
+) {
+	return s.lines.Write(data)
+}
+
+func (s *OutlineScan) Outline() Outline {
+	s.flush()
+	return s.outline
+}
+
+func (s *OutlineScan) line(line []byte) error {
 	if s.inHunk() {
 		s.body(line)
-		return
+		return nil
 	}
-	if line != "" {
-		s.header(line)
+	if len(line) > 0 {
+		s.header(string(line))
 	}
+	return nil
 }
 
-func (s *outlineScan) inHunk() bool {
+func (s *OutlineScan) inHunk() bool {
 	return s.oldRemaining > 0 || s.newRemaining > 0
 }
 
-func (s *outlineScan) body(line string) {
-	if line == "" {
+func (s *OutlineScan) body(line []byte) {
+	if len(line) == 0 {
 		s.oldRemaining--
 		s.newRemaining--
 		return
@@ -67,11 +83,11 @@ func (s *outlineScan) body(line string) {
 	case NoNewlineLine:
 	default:
 		s.oldRemaining, s.newRemaining = 0, 0
-		s.header(line)
+		s.header(string(line))
 	}
 }
 
-func (s *outlineScan) header(line string) {
+func (s *OutlineScan) header(line string) {
 	if strings.HasPrefix(line, DiffGitPrefix) {
 		s.startFile(line)
 		return
@@ -81,7 +97,7 @@ func (s *outlineScan) header(line string) {
 	}
 }
 
-func (s *outlineScan) fileHeader(line string) {
+func (s *OutlineScan) fileHeader(line string) {
 	switch {
 	case strings.HasPrefix(line, HunkPrefix):
 		s.startHunk(line)
@@ -100,23 +116,23 @@ func (s *outlineScan) fileHeader(line string) {
 	}
 }
 
-func (s *outlineScan) startFile(line string) {
+func (s *OutlineScan) startFile(line string) {
 	s.flush()
 	s.current = FileOutline{
 		Path:  diffGitPath(strings.TrimPrefix(line, DiffGitPrefix)),
-		Hunks: []HunkShape{},
+		Hunks: s.current.Hunks[:0],
 	}
 	s.open = true
 	s.hunksSeen = 0
 }
 
-func (s *outlineScan) newSidePath(raw string) {
+func (s *OutlineScan) newSidePath(raw string) {
 	if raw != devNull {
 		s.current.Path = trimSideDir(unquotePath(raw))
 	}
 }
 
-func (s *outlineScan) startHunk(line string) {
+func (s *OutlineScan) startHunk(line string) {
 	shape, ok := ParseHunkShape(strings.TrimPrefix(line, HunkPrefix))
 	if !ok {
 		return
@@ -130,12 +146,11 @@ func (s *outlineScan) startHunk(line string) {
 	s.current.Hunks = append(s.current.Hunks, shape)
 }
 
-func (s *outlineScan) flush() {
+func (s *OutlineScan) flush() {
 	if !s.open {
 		return
 	}
-	s.current.detach()
-	s.files = append(s.files, s.current)
+	s.outline.add(s.current)
 	s.open = false
 	s.oldRemaining, s.newRemaining = 0, 0
 }

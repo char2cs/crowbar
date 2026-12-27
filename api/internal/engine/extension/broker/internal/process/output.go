@@ -1,6 +1,7 @@
 package process
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -22,15 +23,11 @@ type output struct {
 	release sync.Once
 	readers [streams]*os.File
 	writers [streams]*os.File
-	mu      sync.Mutex
-	room    int
-	cut     bool
 }
 
 func newOutput(
 	log *slog.Logger,
 	childBuffer int,
-	callOutput int,
 ) (
 	out *output,
 	err error,
@@ -39,7 +36,6 @@ func newOutput(
 		log:    log,
 		chunks: make(chan stream.Chunk, max(childBuffer/readSize-streams, 1)),
 		done:   make(chan struct{}),
-		room:   callOutput,
 	}
 	for index := range streams {
 		out.readers[index], out.writers[index], err = os.Pipe()
@@ -101,38 +97,12 @@ func (o *output) deliver(
 ) (
 	open bool,
 ) {
-	allowed, truncated := o.admit(len(data))
-	if allowed == 0 && !truncated {
-		return true
-	}
-	chunk := stream.Chunk{Stream: source, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
 	select {
-	case o.chunks <- chunk:
+	case o.chunks <- stream.Chunk{Stream: source, Data: bytes.Clone(data)}:
 		return true
 	case <-o.done:
 		return false
 	}
-}
-
-func (o *output) admit(
-	size int,
-) (
-	allowed int,
-	truncated bool,
-) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.cut {
-		return 0, false
-	}
-	if size <= o.room {
-		o.room -= size
-		return size, false
-	}
-	allowed = o.room
-	o.room = 0
-	o.cut = true
-	return allowed, true
 }
 
 func (o *output) shut(

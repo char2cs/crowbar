@@ -1,6 +1,6 @@
 package cache
 
-const cacheEntries = 32
+const MostBytes = 6 << 20
 
 type Cache[V any] interface {
 	Get(

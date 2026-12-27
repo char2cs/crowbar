@@ -3,6 +3,7 @@ package cache_test
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/cache"
@@ -49,7 +50,7 @@ func TestGetLoadsOnceAndRemembersByKey(t *testing.T) {
 		t.Helper()
 		loads := 0
 		load := countingLoad(&loads, tc.loadErr)
-		values := cache.New[string]()
+		values := cache.New(textSize)
 		var err error
 		for _, key := range tc.keys {
 			_, err = values.Get(key, load)
@@ -65,22 +66,66 @@ func TestGetLoadsOnceAndRemembersByKey(t *testing.T) {
 	}
 }
 
-func TestGetEvictsOldestBeyondCapacity(t *testing.T) {
+func textSize(text string) int { return len(text) }
+
+type keepsCase struct {
+	name      string
+	count     int
+	size      int
+	again     int
+	wantLoads int
+}
+
+func (tc keepsCase) run(t *testing.T) {
 	loads := 0
-	load := func(key cache.Key) (
+	load := sizedLoad(&loads, tc.size)
+	values := cache.New(textSize)
+	for i := range tc.count {
+		_, _ = values.Get(cache.Key{Dir: strconv.Itoa(i)}, load)
+	}
+	_, _ = values.Get(cache.Key{Dir: strconv.Itoa(tc.again)}, load)
+	if loads != tc.wantLoads {
+		t.Fatalf("loads = %d, want %d", loads, tc.wantLoads)
+	}
+}
+
+func TestGetKeepsWhatFitsItsMemory(t *testing.T) {
+	const half = cache.MostBytes/2 - 64
+	cases := []keepsCase{
+		{name: "many small values", count: 500, size: 10, again: 0, wantLoads: 500},
+		{name: "two halves", count: 2, size: half, again: 0, wantLoads: 2},
+		{name: "the oldest gives way", count: 3, size: half, again: 0, wantLoads: 4},
+		{name: "the newest stays", count: 3, size: half, again: 2, wantLoads: 3},
+		{name: "a value over the whole room is not kept", count: 1, size: cache.MostBytes + 1, again: 0, wantLoads: 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func sizedLoad(
+	loads *int,
+	size int,
+) func(key cache.Key) (
+	string,
+	error,
+) {
+	return func(cache.Key) (
 		string,
 		error,
 	) {
-		loads++
-		return key.Dir, nil
+		*loads++
+		return strings.Repeat("x", size), nil
 	}
-	values := cache.New[string]()
-	const filled = 33
-	for i := range filled {
-		_, _ = values.Get(cache.Key{Dir: strconv.Itoa(i)}, load)
-	}
-	_, _ = values.Get(cache.Key{Dir: "0"}, load)
-	if loads != filled+1 {
-		t.Fatalf("loads = %d, want %d", loads, filled+1)
+}
+
+func TestAValueTooLargeToKeepLeavesTheOthers(t *testing.T) {
+	loads := 0
+	values := cache.New(textSize)
+	_, _ = values.Get(cache.Key{Dir: "small"}, sizedLoad(&loads, 1))
+	_, _ = values.Get(cache.Key{Dir: "huge"}, sizedLoad(&loads, cache.MostBytes+1))
+	_, _ = values.Get(cache.Key{Dir: "small"}, sizedLoad(&loads, 1))
+	if loads != 2 {
+		t.Fatalf("loads = %d, want 2", loads)
 	}
 }

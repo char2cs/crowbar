@@ -3,6 +3,7 @@ package hunk
 import "strings"
 
 const (
+	hunkMarker  = "@@"
 	headerStart = "\n" + hunkMarker + " "
 	oldTop      = hunkMarker + " -1"
 	newTop      = " +1"

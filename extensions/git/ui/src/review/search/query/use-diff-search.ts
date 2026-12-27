@@ -15,11 +15,7 @@ function nextIndex(active: number, count: number, step: SearchStep): number {
   return (active + step + count) % count
 }
 
-export function useDiffSearch(
-  scope: DiffScope,
-  limit: number | undefined,
-  onSelectHit: (hit: SearchHit) => void,
-) {
+export function useDiffSearch(scope: DiffScope, onSelectHit: (hit: SearchHit) => void) {
   const [query, setQuery] = useState('')
   const [toggles, setToggles] = useState<Toggles>({ regex: false, caseSensitive: false })
   const [state, setState] = useState<SearchState>(IDLE_SEARCH)
@@ -27,11 +23,8 @@ export function useDiffSearch(
 
   useEffect(() => {
     if (query === '') return setState(IDLE_SEARCH)
-    return scheduleSearch(
-      { scope: { wsId, commit }, query, options: { ...toggles, limit } },
-      setState,
-    )
-  }, [wsId, commit, query, toggles, limit])
+    return scheduleSearch({ scope: { wsId, commit }, query, options: toggles }, setState)
+  }, [wsId, commit, query, toggles])
 
   const hits = state.result.hits
   const selectAt = useCallback(

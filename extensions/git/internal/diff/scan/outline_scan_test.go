@@ -14,7 +14,7 @@ type outlineCase struct {
 }
 
 func (tc outlineCase) run(t *testing.T) {
-	got := scan.Outline(tc.text)
+	got := scan.OutlineOf(t, tc.text)
 	if len(got) != len(tc.want) {
 		t.Fatalf("Outline = %+v, want %+v", got, tc.want)
 	}
@@ -87,7 +87,7 @@ func TestOutlineCapsRecordedHunks(t *testing.T) {
 	for range hunks {
 		text.WriteString("@@ -1 +1 @@\n-a\n+b\n")
 	}
-	got := scan.Outline(text.String())
+	got := scan.OutlineOf(t, text.String())
 	failed := len(got) != 1 || !got[0].IsPartial || len(got[0].Hunks) != 1000
 	if failed {
 		t.Fatalf("hunks = %d partial = %v", len(got[0].Hunks), got[0].IsPartial)

@@ -5,5 +5,4 @@ type Request struct {
 	Query         string `json:"query"`
 	Regex         bool   `json:"regex"`
 	CaseSensitive bool   `json:"caseSensitive"`
-	Limit         int    `json:"limit"`
 }

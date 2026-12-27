@@ -19,16 +19,16 @@ import (
 )
 
 type gitReader struct {
-	git      port.Git
-	counts   diffcache.Cache[map[string]summary.Count]
-	outlines diffcache.Cache[[]scan.FileOutline]
+	git      port.Streams
+	counts   diffcache.Cache[string]
+	outlines diffcache.Cache[scan.Outline]
 }
 
-func New(git port.Git) Reader {
+func New(git port.Streams) Reader {
 	return &gitReader{
 		git:      git,
-		counts:   diffcache.New[map[string]summary.Count](),
-		outlines: diffcache.New[[]scan.FileOutline](),
+		counts:   diffcache.New(func(numstat string) int { return len(numstat) }),
+		outlines: diffcache.New(scan.Outline.Size),
 	}
 }
 
@@ -105,12 +105,14 @@ func (r *gitReader) countLines(
 ) {
 	head, cacheable := r.cacheableHead(dir, ref, workingTree)
 	if !cacheable {
-		return r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
+		numstat, err := r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
+		return difftree.ParseNumstat(numstat), err
 	}
-	committed, err := r.counts.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
+	numstat, err := r.counts.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
 	if err != nil {
 		return nil, err
 	}
+	committed := difftree.ParseNumstat(numstat)
 	stale := difftree.StaleEntries(entries, workingTree.Dirty(), committed)
 	fresh, err := r.pathspecCounts(dir, ref, stale)
 	if err != nil {
@@ -120,7 +122,7 @@ func (r *gitReader) countLines(
 }
 
 func (r *gitReader) treeCounts(key diffcache.Key) (
-	counts map[string]summary.Count,
+	numstat string,
 	err error,
 ) {
 	return r.numstat(key.Dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, key.Ref, key.Head, arg.PathsFollow)
@@ -130,17 +132,17 @@ func (r *gitReader) numstat(
 	dir string,
 	args ...string,
 ) (
-	counts map[string]summary.Count,
+	counted string,
 	err error,
 ) {
 	out, err := r.git.Run(dir, args...)
 	if err != nil {
-		return nil, fmt.Errorf("diff: numstat: %w", err)
+		return "", fmt.Errorf("diff: numstat: %w", err)
 	}
 	if err = cli.RequireSuccess("diff: file summary numstat", out); err != nil {
-		return nil, err
+		return "", err
 	}
-	return difftree.ParseNumstat(out.Stdout), nil
+	return out.Stdout, nil
 }
 
 func (r *gitReader) cacheableHead(
@@ -291,7 +293,7 @@ func (r *gitReader) Outline(
 	}
 	workingTree, treeErr := difftree.ReadWorkingTree(r.git, dir)
 	if treeErr != nil {
-		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+		return r.freshOutline(dir, ref)
 	}
 	files, err = r.trackedOutline(dir, ref, workingTree)
 	if err != nil || !workingTree.HasUntracked() {
@@ -313,11 +315,11 @@ func (r *gitReader) trackedOutline(
 	err error,
 ) {
 	if workingTree.HasTracked() {
-		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+		return r.freshOutline(dir, ref)
 	}
 	head, found := r.Head(dir)
 	if !found {
-		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+		return r.freshOutline(dir, ref)
 	}
 	return r.cachedOutline(dir, ref, head)
 }
@@ -343,22 +345,34 @@ func (r *gitReader) cachedOutline(
 	files []scan.FileOutline,
 	err error,
 ) {
-	files, err = r.outlines.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.scan)
-	return slices.Clone(files), err
+	outline, err := r.outlines.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.scan)
+	return outline.Files(), err
 }
 
-func (r *gitReader) scan(key diffcache.Key) (
+func (r *gitReader) freshOutline(
+	dir string,
+	ref string,
+) (
 	files []scan.FileOutline,
 	err error,
 ) {
-	out, err := r.git.Run(key.Dir, arg.DiffOp, arg.RenameFlag, arg.ContextFlag, key.Ref, arg.PathsFollow)
+	outline, err := r.scan(diffcache.Key{Dir: dir, Ref: ref})
+	return outline.Files(), err
+}
+
+func (r *gitReader) scan(key diffcache.Key) (
+	outline scan.Outline,
+	err error,
+) {
+	reading := scan.NewOutline()
+	out, err := r.git.Stream(key.Dir, reading, arg.DiffOp, arg.RenameFlag, arg.ContextFlag, key.Ref, arg.PathsFollow)
 	if err != nil {
-		return nil, fmt.Errorf("diff: outline: %w", err)
+		return scan.Outline{}, fmt.Errorf("diff: outline: %w", err)
 	}
 	if err = cli.RequireSuccess("diff: review outline", out); err != nil {
-		return nil, err
+		return scan.Outline{}, err
 	}
-	return scan.Outline(out.Stdout), nil
+	return reading.Outline(), nil
 }
 
 const missingPath = "path is required"
@@ -368,7 +382,7 @@ func (r *gitReader) Patch(
 	ref string,
 	path string,
 	oldPath string,
-	maxLines int,
+	span hunk.Span,
 ) (
 	patch hunk.Patch,
 	err error,
@@ -380,47 +394,45 @@ func (r *gitReader) Patch(
 		return hunk.Patch{}, arg.InvalidError{Reason: missingPath}
 	}
 	specs := entryPathspecs(summary.Summary{Path: path, OldPath: oldPath})
-	out, err := r.git.Run(dir, patchArgs(arg.ContextFlag, ref, specs)...)
+	window := hunk.NewWindow(span)
+	out, err := r.git.Stream(dir, window, patchArgs(arg.ContextFlag, ref, specs)...)
 	if err != nil {
 		return hunk.Patch{}, fmt.Errorf("diff: file patch: %w", err)
 	}
 	if err = cli.RequireSuccess("diff: file patch", out); err != nil {
 		return hunk.Patch{}, err
 	}
-	if out.Stdout != "" || strings.Contains(ref, arg.RangeMarker) {
-		return r.window(dir, ref, specs, out.Stdout, maxLines)
+	if window.Started() || strings.Contains(ref, arg.RangeMarker) {
+		return r.completed(dir, patchArgs(arg.WiderFlag, ref, specs), window.Patch())
 	}
-	text, err := untracked.Patch(r.git, dir, path)
-	if err != nil {
+	if err = untracked.Patch(r.git, window, dir, path); err != nil {
 		return hunk.Patch{}, err
 	}
-	return hunk.WindowOf(text, maxLines), nil
+	return window.Patch(), nil
 }
 
 const widerFailed = "diff: file patch with wider context"
 
-func (r *gitReader) window(
+func (r *gitReader) completed(
 	dir string,
-	ref string,
-	specs []string,
-	text string,
-	maxLines int,
-) (
+	wider []string,
 	patch hunk.Patch,
+) (
+	checked hunk.Patch,
 	err error,
 ) {
-	patch = hunk.WindowOf(text, maxLines)
-	if patch.Truncated || !hunk.SingleFromTop(text) {
+	if patch.Truncated || !hunk.SingleFromTop(patch.Text) {
 		return patch, nil
 	}
-	wider, err := r.git.Run(dir, patchArgs(arg.WiderFlag, ref, specs)...)
+	same := hunk.NewSameText(patch.Text)
+	out, err := r.git.Stream(dir, same, wider...)
 	if err != nil {
 		return hunk.Patch{}, fmt.Errorf("%s: %w", widerFailed, err)
 	}
-	if err = cli.RequireSuccess(widerFailed, wider); err != nil {
+	if err = cli.RequireSuccess(widerFailed, out); err != nil {
 		return hunk.Patch{}, err
 	}
-	patch.Whole = wider.Stdout == text
+	patch.Whole = same.Same()
 	return patch, nil
 }
 

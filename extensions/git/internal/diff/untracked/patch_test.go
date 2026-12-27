@@ -2,11 +2,13 @@ package untracked_test
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/untracked"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 const (
@@ -38,6 +40,18 @@ func (g scriptedGit) Run(
 	return g.diff.result, g.diff.err
 }
 
+func (g scriptedGit) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.Run(dir, args...)
+	return process.Replay(out, result, err)
+}
+
 func out(text string) reply {
 	return reply{result: cli.Result{Stdout: text}}
 }
@@ -50,6 +64,14 @@ func exit(
 	return reply{result: cli.Result{ExitCode: code, Stdout: text, Stderr: reason}}
 }
 
+type target struct {
+	strings.Builder
+}
+
+func (t *target) Started() bool {
+	return t.Len() > 0
+}
+
 type patchCase struct {
 	name string
 	git  scriptedGit
@@ -58,9 +80,10 @@ type patchCase struct {
 }
 
 func (tc patchCase) run(t *testing.T) {
-	text, err := untracked.Patch(tc.git, "/r", newPath)
-	if text != tc.want {
-		t.Fatalf("patch = %q, want %q", text, tc.want)
+	patch := &target{}
+	err := untracked.Patch(tc.git, patch, "/r", newPath)
+	if patch.String() != tc.want {
+		t.Fatalf("patch = %q, want %q", patch.String(), tc.want)
 	}
 	requireFailure(t, err, tc.fail)
 }

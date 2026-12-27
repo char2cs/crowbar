@@ -21,7 +21,7 @@ func TestAWholeBranchPatchIsOutlinedInsideTheCallBudget(t *testing.T) {
 	text := patch.String()
 	started := time.Now()
 
-	outlined := scan.Outline(text)
+	outlined := scan.OutlineOf(t, text)
 	for range collections {
 		runtime.GC()
 	}

@@ -119,6 +119,34 @@ describe('getReviewPatch', () => {
     })
   })
 
+  it('joins the pieces of a patch that is too large for one answer', async () => {
+    requestMock
+      .mockResolvedValueOnce({ text: 'a\n', lines: 1, truncated: true, whole: false, next: 1 })
+      .mockResolvedValueOnce({ text: 'b\n', lines: 1, truncated: true, whole: false, next: 2 })
+      .mockResolvedValueOnce({ text: 'c\n', lines: 1, truncated: false, whole: false, next: 0 })
+
+    await expect(getReviewPatch({ wsId: 'ws-1' }, 'x.ts', 0)).resolves.toEqual({
+      patch: 'a\nb\nc\n',
+      truncated: false,
+      whole: false,
+    })
+    expect(requestMock.mock.calls.map(([, args]) => (args as { offset?: number }).offset)).toEqual([
+      undefined,
+      1,
+      2,
+    ])
+  })
+
+  it('leaves the rest of a patch for later when it asked for a number of lines', async () => {
+    requestMock.mockResolvedValueOnce({ text: 'a\n', lines: 1, truncated: true, next: 1 })
+
+    await expect(getReviewPatch({ wsId: 'ws-1' }, 'x.ts', 1)).resolves.toMatchObject({
+      patch: 'a\n',
+      truncated: true,
+    })
+    expect(requestMock).toHaveBeenCalledTimes(1)
+  })
+
   it('scopes the patch to a commit', async () => {
     requestMock.mockResolvedValueOnce({ text: '', lines: 0, truncated: false })
 
@@ -166,7 +194,7 @@ describe('searchReviewDiff', () => {
   it.each([
     ['no options', undefined, {}],
     ['regex and case', { regex: true, caseSensitive: true }, { regex: true, caseSensitive: true }],
-    ['off flags and a limit', { regex: false, caseSensitive: false, limit: 20 }, { limit: 20 }],
+    ['off flags', { regex: false, caseSensitive: false }, {}],
   ])('asks git.review-search with %s', async (_name, opts, extra) => {
     requestMock.mockResolvedValueOnce({ hits: [], truncated: false })
 

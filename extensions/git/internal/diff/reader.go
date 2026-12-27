@@ -60,7 +60,7 @@ type Reader interface {
 		ref string,
 		path string,
 		oldPath string,
-		maxLines int,
+		span hunk.Span,
 	) (
 		patch hunk.Patch,
 		err error,

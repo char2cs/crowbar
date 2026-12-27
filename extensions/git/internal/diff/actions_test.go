@@ -13,9 +13,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
@@ -309,7 +311,7 @@ func readPatch(
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.Patch(dir, ref, "a.txt", "", 0)
+	_, err := reader.Patch(dir, ref, "a.txt", "", hunk.Span{})
 	return err
 }
 
@@ -448,5 +450,30 @@ func TestCommitScopeReadsTheCommitRange(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func largeAnswer(
+	t *testing.T,
+	routes map[string]route.ActionFunc,
+	branch string,
+	values string,
+) {
+	t.Helper()
+	result, err := routes[diff.ActionDiff](invocation.Call{CWD: branch}, values)
+	if err != nil {
+		t.Fatalf("%s %s: %v", branch, values, err)
+	}
+	if len(result.Value) < diff.LargeFiles {
+		t.Fatalf("%s %s: the answer has %d bytes", branch, values, len(result.Value))
+	}
+}
+
+func TestDiffActionCodecAnswersLargeDiffsOfManyBranchesInItsMemory(t *testing.T) {
+	routes := diff.New(diff.LargeGit{}).Actions(fixedRefs{ref: "base"}, &fixedSides{})
+	for _, branch := range strings.Split("abcdefgh", "") {
+		largeAnswer(t, routes, branch, `{"view":"files"}`)
+		largeAnswer(t, routes, branch, `{"view":"outline"}`)
+		largeAnswer(t, routes, branch, `{"view":"patch","path":"`+diff.LargePath+`"}`)
 	}
 }

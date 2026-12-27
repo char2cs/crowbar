@@ -1,8 +1,14 @@
 package cache
 
 type memo[V any] struct {
-	entries map[Key]V
+	size    func(value V) int
+	entries map[Key]entry[V]
 	order   []Key
+	held    int
+}
+
+func New[V any](size func(value V) int) Cache[V] {
+	return &memo[V]{size: size, entries: map[Key]entry[V]{}}
 }
 
 func (c *memo[V]) Get(
@@ -13,30 +19,34 @@ func (c *memo[V]) Get(
 	err error,
 ) {
 	if cached, found := c.entries[key]; found {
-		return cached, nil
+		return cached.value, nil
 	}
 	value, err = load(key)
 	if err != nil {
 		return value, err
 	}
-	c.store(key, value)
+	c.store(key, entry[V]{value: value, size: c.size(value) + len(key.Dir) + len(key.Ref) + len(key.Head)})
 	return value, nil
 }
 
 func (c *memo[V]) store(
 	key Key,
-	value V,
+	loaded entry[V],
 ) {
-	if _, exists := c.entries[key]; !exists {
-		c.order = append(c.order, key)
+	if loaded.size > MostBytes {
+		return
 	}
-	c.entries[key] = value
-	for len(c.order) > cacheEntries {
-		delete(c.entries, c.order[0])
-		c.order = c.order[1:]
+	for c.held+loaded.size > MostBytes {
+		c.forgetOldest()
 	}
+	c.entries[key] = loaded
+	c.order = append(c.order, key)
+	c.held += loaded.size
 }
 
-func New[V any]() Cache[V] {
-	return &memo[V]{entries: make(map[Key]V, cacheEntries)}
+func (c *memo[V]) forgetOldest() {
+	oldest := c.order[0]
+	c.order = c.order[1:]
+	c.held -= c.entries[oldest].size
+	delete(c.entries, oldest)
 }
