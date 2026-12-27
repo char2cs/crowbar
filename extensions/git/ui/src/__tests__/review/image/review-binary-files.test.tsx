@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { request } from '@crowbar/pane-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ReviewBinaryFiles } from '@/review/image/review-binary-files'
-import type { GitDiff } from '@/review/file/git-diff'
-import type { ReviewFileEntry } from '@/review/file/review-file-entry'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn(() => () => {}) } }))
 
@@ -14,22 +13,6 @@ const OLD = 'T0xE'
 const NEW = 'TkVX'
 
 const SCOPE = { wsId: 'ws-1' }
-
-function entry(
-  path: string,
-  kind: ReviewFileEntry['kind'],
-  overrides: Partial<GitDiff> = {},
-): ReviewFileEntry {
-  const file: GitDiff = {
-    file_path: path,
-    is_new: false,
-    is_deleted: false,
-    is_renamed: false,
-    lines: [],
-    ...overrides,
-  }
-  return { path, kind, file }
-}
 
 interface Reply {
   old: string | null
@@ -63,12 +46,7 @@ beforeEach(() => {
 
 describe('ReviewBinaryFiles', () => {
   it('lists every binary file by kind without reading any of them', () => {
-    render(
-      <ReviewBinaryFiles
-        scope={SCOPE}
-        entries={[entry('logo.png', 'image'), entry('data.bin', 'binary')]}
-      />,
-    )
+    render(<ReviewBinaryFiles scope={SCOPE} files={[listed('logo.png'), listed('data.bin')]} />)
 
     expect(screen.getByText('logo.png')).toBeTruthy()
     expect(screen.getByText('Image')).toBeTruthy()
@@ -76,6 +54,18 @@ describe('ReviewBinaryFiles', () => {
     expect(screen.getByText('Binary file')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /data\.bin/ })).toBeNull()
     expect(requestMock).not.toHaveBeenCalled()
+  })
+
+  it('shows a long list a hundred at a time', () => {
+    const files = Array.from({ length: 250 }, (_, at) => listed(`f${at}.bin`))
+    render(<ReviewBinaryFiles scope={SCOPE} files={files} />)
+    expect(screen.getAllByText('Binary file')).toHaveLength(100)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show more (150)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show more (50)' }))
+
+    expect(screen.getAllByText('Binary file')).toHaveLength(250)
+    expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull()
   })
 
   it.each([
@@ -87,19 +77,19 @@ describe('ReviewBinaryFiles', () => {
     },
     {
       name: 'only the new side of an added image',
-      overrides: { is_new: true },
+      overrides: { status: 'added' },
       reply: answer(null, NEW),
       shown: [NEW],
     },
     {
       name: 'only the old side of a deleted image',
-      overrides: { is_deleted: true },
+      overrides: { status: 'deleted' },
       reply: answer(OLD, null),
       shown: [OLD],
     },
-  ])('reads and shows $name once opened', async ({ overrides, reply, shown }) => {
+  ] as const)('reads and shows $name once opened', async ({ overrides, reply, shown }) => {
     serve(reply)
-    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image', overrides)]} />)
+    render(<ReviewBinaryFiles scope={SCOPE} files={[listed('logo.png', overrides)]} />)
 
     open('logo.png')
 
@@ -116,8 +106,8 @@ describe('ReviewBinaryFiles', () => {
 
   it('reads the old side of a renamed image from its old path, within the commit', async () => {
     serve(answer(OLD, NEW))
-    const renamed = entry('mark.svg', 'image', { is_renamed: true, old_path: 'logo.png' })
-    render(<ReviewBinaryFiles scope={{ wsId: 'ws-1', commit: 'abc' }} entries={[renamed]} />)
+    const renamed = listed('mark.svg', { status: 'renamed', oldPath: 'logo.png' })
+    render(<ReviewBinaryFiles scope={{ wsId: 'ws-1', commit: 'abc' }} files={[renamed]} />)
 
     open('mark.svg')
 
@@ -142,7 +132,7 @@ describe('ReviewBinaryFiles', () => {
         ? { data: 'TkVX', next: 3, too_large: false }
         : { data: 'TkVY', next: 0, too_large: false }
     })
-    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
+    render(<ReviewBinaryFiles scope={SCOPE} files={[listed('logo.png')]} />)
 
     open('logo.png')
 
@@ -153,7 +143,7 @@ describe('ReviewBinaryFiles', () => {
 
   it('says so for an image over the limit', async () => {
     serve(answer(null, null, true))
-    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
+    render(<ReviewBinaryFiles scope={SCOPE} files={[listed('logo.png')]} />)
 
     open('logo.png')
 
@@ -163,7 +153,7 @@ describe('ReviewBinaryFiles', () => {
 
   it('says so for a failed read', async () => {
     requestMock.mockRejectedValue(new Error('no'))
-    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
+    render(<ReviewBinaryFiles scope={SCOPE} files={[listed('logo.png')]} />)
 
     open('logo.png')
 

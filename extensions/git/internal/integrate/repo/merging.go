@@ -17,7 +17,8 @@ type Merging interface {
 	)
 	Stage(
 		dir string,
-		paths []string,
+		chosen []string,
+		leaving []string,
 	) error
 	Commit(req save.CommitRequest) error
 }

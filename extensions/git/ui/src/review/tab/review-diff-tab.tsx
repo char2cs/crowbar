@@ -1,8 +1,7 @@
 import { FileDashed, Warning } from '@phosphor-icons/react'
 import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import type { UseReviewFilesSummaryResult } from '@/review/file/summary/use-review-files-summary-result'
-import { useReviewOutline } from '@/review/file/summary/use-review-outline'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 import type { SearchHit } from '@/review/search/search-hit'
 import { CenteredState } from '@/review/pane/centered-state'
 import { LoadingSpinner } from '@/review/control/loading-spinner'
@@ -26,7 +25,7 @@ const ReviewSearchBarLazy = lazy(() =>
 )
 
 interface ReviewDiffTabProps {
-  summary: UseReviewFilesSummaryResult
+  listing: FollowedListing
   wsId: string
   diffStyle: DiffLayout
   onDiffStyleChange(next: DiffLayout): void
@@ -88,6 +87,19 @@ function LoadingDiff({ commit }: { commit: string | undefined }) {
   )
 }
 
+function IncompleteNote({ complete, refresh }: FollowedListing) {
+  return (
+    <div role="alert" className="rv-incomplete">
+      {complete
+        ? 'Could not update the list of changed files.'
+        : 'Could not load all changed files.'}
+      <button type="button" onClick={refresh} className="rv-link-button">
+        Try again
+      </button>
+    </div>
+  )
+}
+
 function DiffSearch(
   props: ReviewDiffTabProps & { onClose(): void; onSelectHit(hit: SearchHit): void },
 ) {
@@ -104,15 +116,14 @@ function DiffSearch(
 }
 
 function DiffBody(props: ReviewDiffTabProps & { attachSurface: Ref<ReviewCodeViewHandle> }) {
-  const { outline } = useReviewOutline(props.wsId, props.commit)
   return (
     <div className="rv-diff-body">
       <Suspense fallback={<LoadingSpinner />}>
         <ReviewCodeViewLazy
           wsId={props.wsId}
           commit={props.commit}
-          files={props.summary.files}
-          outline={outline}
+          files={props.listing.files}
+          complete={props.listing.complete}
           isActivePane={props.isActivePane}
           surfaceRef={props.attachSurface}
           diffStyle={props.diffStyle}
@@ -147,15 +158,16 @@ function LoadedDiffTab(props: ReviewDiffTabProps) {
       {searchOpen && (
         <DiffSearch {...props} onSelectHit={selectHit} onClose={() => setSearchOpen(false)} />
       )}
+      {props.listing.failed && <IncompleteNote {...props.listing} />}
       <DiffBody {...props} attachSurface={attachSurface} />
     </div>
   )
 }
 
 export function ReviewDiffTab(props: ReviewDiffTabProps) {
-  const { files, loaded, failed, reload } = props.summary
-  if (!loaded && failed) return <FailedDiff onRetry={reload} />
-  if (!loaded) return <LoadingDiff commit={props.commit} />
-  if (files.length === 0) return <EmptyDiff onRefresh={reload} />
-  return <LoadedDiffTab {...props} />
+  const { files, complete, failed, refresh } = props.listing
+  if (files.length > 0) return <LoadedDiffTab {...props} />
+  if (failed) return <FailedDiff onRetry={refresh} />
+  if (!complete) return <LoadingDiff commit={props.commit} />
+  return <EmptyDiff onRefresh={refresh} />
 }

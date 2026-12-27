@@ -1,8 +1,7 @@
 import { PatchDiff } from '@pierre/diffs/react'
 import type { FileDiffOptions } from '@pierre/diffs/react'
 import { useEffect, useMemo, useState } from 'react'
-import { getReviewPatch } from '@/review/gitcall/review-window-api'
-import { sliceThreadPatch } from '@/review/thread/review-thread-snippet'
+import { getExcerpt } from '@/review/gitcall/patch-api'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import { useThemeType } from '@/review/use-theme-type'
 
@@ -13,7 +12,7 @@ const OPTIONS: FileDiffOptions<undefined, undefined> = {
   hunkSeparators: 'simple',
 }
 
-type Snippet = { patch: string | null } | { failed: true } | null
+type Snippet = { patch: string } | { failed: true } | null
 
 interface ReviewThreadSnippetProps {
   wsId: string
@@ -23,8 +22,9 @@ interface ReviewThreadSnippetProps {
 type ThreadAnchor = Pick<ReviewThread, 'filePath' | 'side' | 'lineNumber' | 'startLine'>
 
 function loadSnippet(wsId: string, anchor: ThreadAnchor): Promise<Snippet> {
-  return getReviewPatch({ wsId }, anchor.filePath).then(
-    ({ patch }): Snippet => ({ patch: sliceThreadPatch(patch, anchor) }),
+  const { filePath, side, startLine, lineNumber: line } = anchor
+  return getExcerpt({ wsId }, filePath, { side, startLine, line }).then(
+    (patch): Snippet => ({ patch }),
     (): Snippet => ({ failed: true }),
   )
 }
@@ -59,7 +59,7 @@ export function ReviewThreadSnippet({ wsId, thread }: ReviewThreadSnippetProps) 
 
   if (snippet === null) return null
   if ('failed' in snippet) return <p className="rv-snippet-error">Couldn’t load these lines.</p>
-  if (snippet.patch === null) return null
+  if (snippet.patch === '') return null
   return (
     <div className="rv-snippet" data-testid="review-thread-snippet">
       <PatchDiff patch={snippet.patch} options={options} selectedLines={selected} />

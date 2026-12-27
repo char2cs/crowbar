@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { pathsToCommit } from './commit-selection'
 import { toggleMember } from '@/changes/tree/toggle-member'
 import type { CommitDraft } from './commit-draft'
 
-export function useCommitDraft(uncommitted: readonly string[]): CommitDraft {
+export function useCommitDraft(): CommitDraft {
   const [message, setMessage] = useState('')
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
 
@@ -15,7 +14,6 @@ export function useCommitDraft(uncommitted: readonly string[]): CommitDraft {
   return {
     message,
     skipped,
-    paths: pathsToCommit(uncommitted, skipped),
     setMessage,
     togglePath: (path) => setSkipped((current) => toggleMember(current, path)),
     clear,

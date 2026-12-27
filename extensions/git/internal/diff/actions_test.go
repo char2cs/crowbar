@@ -174,6 +174,12 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 				`"hunks":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":2}],"isPartial":false,"isBinary":false}`,
 		},
 		{
+			name: "only what is not committed yet", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"files","uncommitted":true}`,
+			refs:   func(string) fixedRefs { return fixedRefs{err: errBase} },
+			want:   `{"files":[`,
+		},
+		{
 			name: "the files after a place", action: diff.ActionDiff,
 			values: `{"workspace":"ws-1","view":"files","from":{"path":"b.txt"}}`,
 			want:   `{"files":[{"path":"b.txt"`,

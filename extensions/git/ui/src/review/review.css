@@ -6,6 +6,7 @@
   --rv-accent: var(--accent, #2563eb);
   --rv-positive: var(--positive, #3f8231);
   --rv-negative: var(--negative, #cf222e);
+  --rv-warning: var(--warning, #9a6700);
   --rv-radius: var(--radius, 8px);
   --rv-hover: color-mix(in srgb, var(--rv-foreground) 8%, transparent);
   --rv-tray: color-mix(in srgb, var(--rv-foreground) 4.5%, transparent);
@@ -1036,6 +1037,64 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.rv-file-header {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+  font-size: calc(13px * var(--app-ui-scale, 1));
+}
+
+.rv-file-letter {
+  font-weight: 600;
+}
+
+.rv-file-letter[data-tone='positive'] {
+  color: var(--rv-positive);
+}
+
+.rv-file-letter[data-tone='negative'] {
+  color: var(--rv-negative);
+}
+
+.rv-file-letter[data-tone='warning'] {
+  color: var(--rv-warning);
+}
+
+.rv-file-letter[data-tone='accent'] {
+  color: var(--rv-accent);
+}
+
+.rv-file-name {
+  flex: 1;
+  min-width: 40%;
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-file-was {
+  color: var(--rv-muted);
+}
+
+.rv-file-counts {
+  display: flex;
+  gap: 6px;
+}
+
+.rv-incomplete {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rv-border);
+  font-size: calc(13px * var(--app-ui-scale, 1));
 }
 
 .rv-binary-files {

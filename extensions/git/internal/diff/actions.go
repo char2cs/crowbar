@@ -67,7 +67,7 @@ func (a *actions) diff(
 	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return answer.ActionResult{}, err
 	}
-	ref, err := arg.Resolve(a.refs, call, req.Commit)
+	ref, err := req.Ref(a.refs, call)
 	if err != nil {
 		return answer.ActionResult{}, arg.GuestError(err)
 	}

@@ -23,7 +23,7 @@ func TestStageTakesThousandsOfFilesAtOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := f.Service().Stage(f.Parent(), paths); err != nil {
+	if err := f.Service().Stage(f.Parent(), paths, nil); err != nil {
 		t.Fatalf("stage: %v", err)
 	}
 
@@ -31,5 +31,20 @@ func TestStageTakesThousandsOfFilesAtOnce(t *testing.T) {
 	slices.Sort(paths)
 	if !slices.Equal(staged, paths) {
 		t.Fatalf("%d files are staged, want %d", len(staged), len(paths))
+	}
+}
+
+func TestStageLeavesOutWhatIsNotChosen(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	f.Write(f.Parent(), "a.txt", "changed\n")
+	f.Write(f.Parent(), "new.txt", "n\n")
+	f.In(f.Parent(), "add", "a.txt")
+
+	if err := f.Service().Stage(f.Parent(), []string{"new.txt"}, []string{"a.txt"}); err != nil {
+		t.Fatalf("stage: %v", err)
+	}
+
+	if staged := f.In(f.Parent(), "diff", "--cached", "--name-only"); strings.TrimSpace(staged) != "new.txt" {
+		t.Fatalf("staged = %q", staged)
 	}
 }

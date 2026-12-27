@@ -14,6 +14,17 @@ const (
 
 func (m saver) Stage(
 	dir string,
+	chosen []string,
+	leaving []string,
+) error {
+	if err := m.add(dir, chosen); err != nil {
+		return err
+	}
+	return m.unstage(dir, leaving)
+}
+
+func (m saver) add(
+	dir string,
 	paths []string,
 ) error {
 	if len(paths) == 0 {

@@ -10,7 +10,7 @@ interface TabItem {
 
 export function reviewTabItems(
   threadCount: number,
-  fileCount: number | undefined,
+  fileCount: string | undefined,
 ): readonly TabItem[] {
   const filesBadge = fileCount === undefined ? undefined : <Badge>{fileCount}</Badge>
   return [

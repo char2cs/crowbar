@@ -1,11 +1,12 @@
 import { ArrowRight } from '@phosphor-icons/react'
+import type { BranchStats } from '@/review/pane/branch-stats'
 import type { ReviewSubject } from './review-subject'
 
 const UNTITLED = 'Branch review'
 
 interface BranchReviewHeaderProps {
   subject: ReviewSubject
-  stats?: { files: number; additions: number; deletions: number }
+  stats?: BranchStats
 }
 
 function BranchNames({ branch, parent }: Pick<ReviewSubject, 'branch' | 'parent'>) {
@@ -27,6 +28,18 @@ function BranchNames({ branch, parent }: Pick<ReviewSubject, 'branch' | 'parent'
   )
 }
 
+function Stats({ files, lines }: BranchStats) {
+  return (
+    <span className="rv-header-stats rv-mono">
+      <span>
+        {files} file{files === '1' ? '' : 's'}
+      </span>
+      {lines && <span className="rv-added">+{lines.additions}</span>}
+      {lines && <span className="rv-deleted">-{lines.deletions}</span>}
+    </span>
+  )
+}
+
 export function BranchReviewHeader({ subject, stats }: BranchReviewHeaderProps) {
   const { title, branch, parent } = subject
   return (
@@ -34,15 +47,7 @@ export function BranchReviewHeader({ subject, stats }: BranchReviewHeaderProps) 
       <h1 className="rv-title">{title || branch || UNTITLED}</h1>
       <div className="rv-header-facts">
         <BranchNames branch={branch} parent={parent} />
-        {stats && (
-          <span className="rv-header-stats rv-mono">
-            <span>
-              {stats.files} file{stats.files === 1 ? '' : 's'}
-            </span>
-            <span className="rv-added">+{stats.additions}</span>
-            <span className="rv-deleted">-{stats.deletions}</span>
-          </span>
-        )}
+        {stats && <Stats {...stats} />}
       </div>
     </div>
   )

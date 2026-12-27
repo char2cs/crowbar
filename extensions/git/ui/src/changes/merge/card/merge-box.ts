@@ -6,7 +6,7 @@ export interface MergeBox {
   merged: boolean
   strategy: MergeStrategy
   blocked: string | null
-  uncommitted: string[]
+  uncommitted: number
   work: MergeWork
   working: string | null
   error: string | null

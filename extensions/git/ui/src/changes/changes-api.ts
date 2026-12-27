@@ -1,18 +1,17 @@
 import { request } from '@crowbar/pane-sdk'
 import type { ChangesStatus } from '@/changes/feed/changes-status'
-import type { FolderMark } from '@/changes/tree/node/folder-mark'
 import type { MergeStrategy } from '@/changes/merge/strategy/merge-strategy'
-import type { ViewedMarks } from '@/changes/viewed/viewed-marks'
+import { inPieces } from '@/listing/in-pieces'
 
 const ACTION = {
   status: 'git.status',
   merge: 'git.merge',
+  stage: 'git.stage',
   commit: 'git.commit',
   strategy: 'git.set-merge-strategy',
-  viewed: 'git.viewed',
 } as const
 
-interface CommitDraft {
+interface CommitRequest {
   message: string
   paths: readonly string[]
   skipped: readonly string[]
@@ -22,35 +21,16 @@ export async function getChanges(folderId: string): Promise<ChangesStatus> {
   return (await request(ACTION.status, { workspace: folderId })) as ChangesStatus
 }
 
-export async function getViewed(folderId: string): Promise<ViewedMarks> {
-  const raw = (await request(ACTION.viewed, { workspace: folderId })) as ViewedMarks | null
-  return raw ?? {}
-}
-
-export async function markViewed(
-  folderId: string,
-  marks: readonly FolderMark[],
-): Promise<ViewedMarks> {
-  const raw = (await request(ACTION.viewed, {
-    workspace: folderId,
-    mark: marks,
-  })) as ViewedMarks | null
-  return raw ?? {}
-}
-
-export async function clearViewed(
-  folderId: string,
-  marks: readonly FolderMark[],
-): Promise<ViewedMarks> {
-  const raw = (await request(ACTION.viewed, {
-    workspace: folderId,
-    clear: marks.map((mark) => mark.path),
-  })) as ViewedMarks | null
-  return raw ?? {}
-}
-
-export async function commitChanges(folderId: string, draft: CommitDraft): Promise<void> {
-  await request(ACTION.commit, { workspace: folderId, ...draft })
+export async function commitChanges(folderId: string, draft: CommitRequest): Promise<void> {
+  const leaving = inPieces(draft.skipped)
+  const adding = inPieces(draft.paths)
+  const last = { paths: adding.pop(), skipped: leaving.pop() }
+  const ahead = [
+    ...leaving.map((skipped) => ({ paths: [], skipped })),
+    ...adding.map((paths) => ({ paths, skipped: [] })),
+  ]
+  for (const piece of ahead) await request(ACTION.stage, { workspace: folderId, ...piece })
+  await request(ACTION.commit, { workspace: folderId, message: draft.message, ...last })
 }
 
 export async function mergeIntoParent(folderId: string): Promise<void> {

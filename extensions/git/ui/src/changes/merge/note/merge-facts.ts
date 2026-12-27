@@ -3,6 +3,7 @@ import { confirmCopy } from '@/changes/merge/strategy/merge-strategies'
 
 const MERGING_LABEL = 'Merging…'
 const COMMITTING_LABEL = 'Committing…'
+const COMMIT_LABEL = 'Commit'
 
 export function mergeTitle(box: MergeBox): string {
   if (!box.parent) return 'Merge'
@@ -18,16 +19,17 @@ export function showsMergeContent(box: MergeBox): boolean {
 }
 
 export function offersCommit(box: MergeBox): boolean {
-  return box.uncommitted.length > 0
+  return box.uncommitted > 0
 }
 
-export function commitLabel(box: MergeBox, ticked: number): string {
+export function commitLabel(box: MergeBox, ticked: number | null): string {
   if (box.work === 'committing') return COMMITTING_LABEL
+  if (ticked === null) return COMMIT_LABEL
   return ticked === 1 ? 'Commit 1 change' : `Commit ${ticked} changes`
 }
 
-export function canCommit(box: MergeBox, ticked: number): boolean {
-  return box.work === 'idle' && ticked > 0
+export function canCommit(box: MergeBox, ticked: number | null): boolean {
+  return box.work === 'idle' && Number(ticked) > 0
 }
 
 export function confirmLabel(box: MergeBox): string {

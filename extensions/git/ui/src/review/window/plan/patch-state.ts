@@ -1,1 +1,1 @@
-export type PatchState = 'truncated' | 'loading' | 'failed'
+export type PatchState = 'loading' | 'failed'

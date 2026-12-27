@@ -1,107 +1,95 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { events, request } from '@crowbar/pane-sdk'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FakeViewer } from '@/__tests__/__fixtures__/fake-viewer'
+import { listed } from '@/__tests__/__fixtures__/listed'
+import type { ReviewCodeViewProps } from '@/review/code/review-code-view-props'
 import { ScrollMemory } from '@/review/scroll/scroll-memory'
-import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
-import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
 import { useReviewSurface } from '@/review/surface/use-review-surface'
-import { useReviewSurfaceModel } from '@/review/surface/use-review-surface-model'
 
-vi.mock('@/review/annotation/use-review-annotations', () => ({
-  useReviewAnnotations: vi.fn(),
-}))
-vi.mock('@/review/window/use-review-patch-window', () => ({
-  useReviewPatchWindow: vi.fn(),
-}))
-vi.mock('@/review/surface/use-review-surface-model', () => ({
-  useReviewSurfaceModel: vi.fn(),
-}))
+vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
-const THREAD = { id: 't1' }
+const requestMock = vi.mocked(request)
 
-function wire() {
-  const toggleViewed = vi.fn()
-  const revealThread = vi.fn()
-  vi.mocked(useReviewSurfaceModel).mockReturnValue({
-    binaries: [],
-    viewedPaths: new Set(['b.ts']),
-    placeholders: new Map([
-      ['a.ts', { unifiedLineCount: 3 } as never],
-      ['b.ts', { unifiedLineCount: 4 } as never],
-    ]),
-    toggleViewed,
-  })
-  vi.mocked(useReviewAnnotations).mockReturnValue({
-    annotationsByPath: new Map(),
-    threadCounts: { 'a.ts': 2 },
-    threadsFor: () => [THREAD as never],
-  } as never)
-  vi.mocked(useReviewPatchWindow).mockReturnValue({
-    patchStates: { 'a.ts': 'failed' },
-    expandTruncated: vi.fn(),
-    retryPatch: vi.fn(),
-    revealThread,
-    handleRef: vi.fn(),
-    runWindow: vi.fn(),
-  })
-  return { toggleViewed, revealThread }
+const THREAD = {
+  id: 't1',
+  filePath: 'a.ts',
+  lineNumber: 1,
+  side: 'right',
+  status: 'open',
+  messages: [],
+  createdAt: '',
 }
 
-function surface(props: Partial<Parameters<typeof useReviewSurface>[0]> = {}) {
-  return renderHook(() =>
-    useReviewSurface({
-      wsId: 'ws-1',
-      files: [],
-      outline: [],
-      scrollMemory: new ScrollMemory(),
-      ...props,
-    }),
+const ANSWERS: Record<string, unknown> = {
+  'git.review-list': [THREAD],
+  'git.viewed': { workspace: 'w', marks: {}, next: null },
+  'git.identity': null,
+}
+
+async function surface(props: Partial<ReviewCodeViewProps> = {}) {
+  const viewer = new FakeViewer()
+  const all = {
+    wsId: 'ws-1',
+    files: [listed('a.ts'), listed('b.ts')],
+    complete: true,
+    scrollMemory: new ScrollMemory(),
+    ...props,
+  }
+  const hook = renderHook(
+    (next: ReviewCodeViewProps) => {
+      const found = useReviewSurface(next)
+      found.patchWindow.handleRef(viewer.handle() as never)
+      return found
+    },
+    { initialProps: all },
   )
+  await act(async () => undefined)
+  return { viewer, result: hook.result }
 }
 
 beforeEach(() => {
-  vi.mocked(useReviewSurfaceModel).mockReset()
-  vi.mocked(useReviewAnnotations).mockReset()
-  vi.mocked(useReviewPatchWindow).mockReset()
+  vi.mocked(events.on).mockReturnValue(vi.fn())
+  requestMock.mockReset()
+  requestMock.mockImplementation(async (action) => {
+    if (action in ANSWERS) return ANSWERS[action]
+    throw new Error('no diff')
+  })
 })
 
 describe('useReviewSurface', () => {
-  it('builds one viewer item per file and drives the patch window for the active branch', () => {
-    wire()
-
-    const { result } = surface()
-
-    expect(result.current.items.map((item) => [item.id, item.collapsed])).toEqual([
-      ['a.ts', false],
-      ['b.ts', true],
+  it('gives every file with its comments to the viewer', async () => {
+    const { viewer } = await surface()
+    expect(viewer.items.map((item) => [item.id, item.annotations?.length])).toEqual([
+      ['a.ts', 1],
+      ['b.ts', 0],
     ])
-    expect(vi.mocked(useReviewPatchWindow).mock.calls[0][0]).toMatchObject({
-      scope: { wsId: 'ws-1', commit: undefined },
-      active: true,
-      paths: ['a.ts', 'b.ts'],
-    })
   })
 
   it.each([
     { diffStyle: undefined, expected: 'split' },
     { diffStyle: 'unified', expected: 'unified' },
-  ] as const)('uses the $expected layout for $diffStyle', ({ diffStyle, expected }) => {
-    wire()
-
-    const { result } = surface({ diffStyle })
-
+  ] as const)('uses the $expected layout for $diffStyle', async ({ diffStyle, expected }) => {
+    const { result } = await surface({ diffStyle })
     expect(result.current.options.diffStyle).toBe(expected)
   })
 
-  it('renders per-file header controls wired to the model and the patch window', () => {
-    const { toggleViewed, revealThread } = wire()
-    const { result } = surface()
+  it('heads each file with its controls', async () => {
+    const { viewer, result } = await surface()
+    const [item] = viewer.items
+    render(<>{result.current.renderHeader(item)}</>)
+    expect(screen.getByText('Could not load this diff')).toBeTruthy()
 
-    render(<>{result.current.renderHeaderMetadata({ id: 'a.ts' } as never)}</>)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Viewed' }))
-    fireEvent.click(screen.getByRole('button', { name: '2 comments' }))
+    await act(async () => undefined)
+    fireEvent.click(screen.getByRole('button', { name: '1 comment' }))
 
-    expect(toggleViewed).toHaveBeenCalledWith({ path: 'a.ts', viewed: true })
-    expect(revealThread).toHaveBeenCalledWith(THREAD)
-    expect(screen.getByText('Could not load this diff', { exact: false })).toBeTruthy()
+    expect(viewer.getItem('a.ts')?.collapsed).toBe(true)
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith({ type: 'item', id: 'a.ts', align: 'start' })
+  })
+
+  it('heads nothing that is no longer listed', async () => {
+    const { result } = await surface()
+    expect(result.current.renderHeader({ id: 'gone.ts', type: 'diff' } as never)).toBeNull()
   })
 })

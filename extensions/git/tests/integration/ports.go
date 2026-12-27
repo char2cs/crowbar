@@ -103,9 +103,14 @@ func (w *World) Reparent(req move.ReparentRequest) (
 
 func (w *World) Stage(
 	dir string,
-	paths []string,
+	chosen []string,
+	leaving []string,
 ) error {
-	w.stages = append(w.stages, dir+" "+strings.Join(paths, " "))
+	stage := dir + " " + strings.Join(chosen, " ")
+	if len(leaving) > 0 {
+		stage += " without " + strings.Join(leaving, " ")
+	}
+	w.stages = append(w.stages, stage)
 	return w.faults["stage"]
 }
 

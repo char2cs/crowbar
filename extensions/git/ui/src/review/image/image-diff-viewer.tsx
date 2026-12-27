@@ -1,8 +1,8 @@
 import { Minus, Plus, MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { getFileStatus } from '@/review/file/summary/file-change-status'
 import { getImgSrc } from './image-source'
-import type { GitDiff } from '@/review/file/git-diff'
+import type { ListedFile } from '@/listing/listed-file'
+import type { ChangedImages } from './changed-images'
 import { Button } from '@/review/control/button'
 
 const ZOOM_STEP = 0.25
@@ -17,6 +17,8 @@ const ADDED = 'added'
 
 const REMOVED = 'removed'
 
+const NEW_FILE: readonly ListedFile['status'][] = ['added', 'untracked']
+
 type PanelTone = typeof ADDED | typeof REMOVED
 
 interface Panel {
@@ -27,25 +29,26 @@ interface Panel {
 }
 
 interface ImageDiffViewerProps {
-  diff: GitDiff
-  fileName: string
+  file: ListedFile
+  images: ChangedImages
 }
 
-function panelsOf(diff: GitDiff, fileName: string): Panel[] {
-  const status = getFileStatus(diff)
-  const oldSrc = getImgSrc(diff.old_blob_base64, diff.old_path ?? diff.file_path)
-  const newSrc = getImgSrc(diff.new_blob_base64, diff.file_path)
-  if (status === ADDED) return [{ label: 'New Image', tone: ADDED, src: newSrc, alt: fileName }]
+function panelsOf({ path, oldPath, status }: ListedFile, images: ChangedImages): Panel[] {
+  const oldSrc = getImgSrc(images.old, oldPath ?? path)
+  const newSrc = getImgSrc(images.new, path)
+  if (NEW_FILE.includes(status)) {
+    return [{ label: 'New Image', tone: ADDED, src: newSrc, alt: path }]
+  }
   if (status === 'deleted') {
-    return [{ label: 'Removed Image', tone: REMOVED, src: oldSrc, alt: fileName }]
+    return [{ label: 'Removed Image', tone: REMOVED, src: oldSrc, alt: path }]
   }
   const removed: Panel = {
     label: 'Removed',
     tone: REMOVED,
     src: oldSrc,
-    alt: `${fileName} (old)`,
+    alt: `${path} (old)`,
   }
-  const added: Panel = { label: 'Added', tone: ADDED, src: newSrc, alt: `${fileName} (new)` }
+  const added: Panel = { label: 'Added', tone: ADDED, src: newSrc, alt: `${path} (new)` }
   return [...(oldSrc ? [removed] : []), ...(newSrc ? [added] : [])]
 }
 
@@ -72,7 +75,7 @@ function ImagePanel({ panel, zoom }: { panel: Panel; zoom: number }) {
   )
 }
 
-export function ImageDiffViewer({ diff, fileName }: ImageDiffViewerProps) {
+export function ImageDiffViewer({ file, images }: ImageDiffViewerProps) {
   const [zoom, setZoom] = useState(1)
   return (
     <div className="rv-image-viewer">
@@ -100,7 +103,7 @@ export function ImageDiffViewer({ diff, fileName }: ImageDiffViewerProps) {
         </Button>
       </div>
       <div className="rv-image-panels">
-        {panelsOf(diff, fileName).map((panel) => (
+        {panelsOf(file, images).map((panel) => (
           <ImagePanel key={panel.label} panel={panel} zoom={zoom} />
         ))}
       </div>

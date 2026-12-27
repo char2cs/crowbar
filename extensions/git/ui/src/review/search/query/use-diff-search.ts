@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
 import type { SearchHit } from '@/review/search/search-hit'
 import { IDLE_SEARCH, scheduleSearch } from './schedule-search'
 import type { SearchState } from '@/review/search/search-state'

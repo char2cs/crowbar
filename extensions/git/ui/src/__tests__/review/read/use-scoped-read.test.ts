@@ -67,31 +67,17 @@ describe('useScopedRead', () => {
     expect(result.current).toMatchObject({ value: [], loaded: false, failed: true })
   })
 
-  it('reads again when asked to after a failure', async () => {
-    const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(['a'])
-    const { result } = renderHook(() => useScopedRead('ws', undefined, read, EMPTY))
-    await waitFor(() => expect(result.current.failed).toBe(true))
-
-    act(() => result.current.reload())
-    expect(result.current).toMatchObject({ value: [], loaded: false, failed: false })
-
-    await waitFor(() => expect(result.current).toMatchObject({ value: ['a'], loaded: true }))
-    expect(read).toHaveBeenCalledTimes(2)
-  })
-
-  it('reads again on a review change and unsubscribes on unmount', async () => {
+  it('stops following the branch on unmount', async () => {
     const stop = vi.fn()
     onMock.mockReturnValue(stop)
-    const read = vi.fn().mockResolvedValueOnce(['a']).mockResolvedValueOnce(['b'])
+    const read = vi.fn().mockResolvedValue(['a'])
     const { result, unmount } = renderHook(() => useScopedRead('ws', undefined, read, EMPTY))
     await waitFor(() => expect(result.current.loaded).toBe(true))
 
-    act(() => onMock.mock.calls[0][1]({}))
-    await waitFor(() => expect(result.current.value).toEqual(['b']))
     unmount()
 
-    expect(onMock.mock.calls[0][0]).toBe('git.review-changed')
-    expect(stop).toHaveBeenCalledTimes(2)
+    expect(onMock.mock.calls.map(([name]) => name)).toEqual(['git.status-changed'])
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 
   it('reads again when its own branch changes, not another', async () => {

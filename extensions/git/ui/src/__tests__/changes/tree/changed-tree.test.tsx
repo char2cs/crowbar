@@ -1,51 +1,54 @@
-import { open, request } from '@crowbar/pane-sdk'
+import { open } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ChangedTree } from '@/changes/tree/changed-tree'
-import type { ChangesStatus } from '@/changes/feed/changes-status'
+import type { ListedFile } from '@/listing/listed-file'
 import { revealParams } from '@/review/session/reveal-params'
 
-vi.mock('@crowbar/pane-sdk', () => ({ open: vi.fn(), request: vi.fn() }))
+vi.mock('@crowbar/pane-sdk', () => ({ open: vi.fn() }))
 
-const STATUS: ChangesStatus = {
-  branch: 'feature',
-  parent: 'main',
-  files: [
-    { path: 'src/a.ts', status: 'modified', added: 2, deleted: 1, signature: 'M||2|1' },
-    { path: 'README.md', status: 'added', added: 1, deleted: 0, signature: 'A||1|0' },
-  ],
-  threads: {},
-  merge: null,
-  error: null,
-}
+const FILES = [
+  listed('src/a.ts', { additions: 2, deletions: 1 }),
+  listed('README.md', { status: 'added' }),
+]
 
-function mount(viewed: Record<string, string> = {}) {
-  const toggle = { mark: vi.fn(), unmark: vi.fn() }
-  render(<ChangedTree status={STATUS} viewed={viewed} toggle={toggle} compact={false} />)
-  return toggle
+const A = { path: 'src/a.ts', signature: 'M||2|1' }
+
+function show(marks: Record<string, string> = {}, files: readonly ListedFile[] = FILES) {
+  const onView = vi.fn()
+  render(
+    <ChangedTree
+      files={files}
+      threads={{ 'src/a.ts': 7 }}
+      marks={new Map(Object.entries(marks))}
+      compact={false}
+      onView={onView}
+    />,
+  )
+  return onView
 }
 
 beforeEach(() => {
   vi.mocked(open).mockReset()
-  vi.mocked(request).mockReset()
 })
 
 describe('ChangedTree', () => {
-  it('lists folders before files', () => {
-    mount()
+  it('lists folders before files, with the open comments of a file', () => {
+    show()
     const names = screen.getAllByTitle(/./).map((line) => line.getAttribute('title'))
     expect(names).toEqual(['src/a.ts', 'README.md'])
+    expect(screen.getByText('7')).toBeTruthy()
   })
 
-  it('clicking a file opens the review at its path and calls no action', () => {
-    mount()
+  it('clicking a file opens the review at its path', () => {
+    show()
     fireEvent.click(screen.getByText('README.md'))
     expect(open).toHaveBeenCalledWith('review', revealParams('README.md'))
-    expect(request).not.toHaveBeenCalled()
   })
 
   it('folding a folder hides its files and unfolding brings them back', () => {
-    mount()
+    show()
     fireEvent.click(screen.getByText('src'))
     expect(screen.queryByText('a.ts')).toBeNull()
     fireEvent.click(screen.getByText('src'))
@@ -57,15 +60,28 @@ describe('ChangedTree', () => {
     [{ 'README.md': 'A||1|0' }, [false, false, true]],
     [{ 'src/a.ts': 'M||2|1' }, [true, true, false]],
     [{ 'src/a.ts': 'stale' }, [false, false, false]],
-  ])('viewed marks %j tick the boxes %j', (viewed, ticks) => {
-    mount(viewed)
+  ])('viewed marks %j tick the boxes %j', (marks, ticks) => {
+    show(marks as Record<string, string>)
     const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
     expect(boxes.map((box) => box.checked)).toEqual(ticks)
   })
 
-  it('ticking a file marks it with its signature', () => {
-    const toggle = mount()
-    fireEvent.click(screen.getAllByRole('checkbox')[1])
-    expect(toggle.mark).toHaveBeenCalledWith([{ path: 'src/a.ts', signature: 'M||2|1' }])
+  it.each([
+    { name: 'a file', box: 'Viewed src/a.ts', marks: {}, viewed: true },
+    { name: 'a folder', box: 'Viewed src', marks: {}, viewed: true },
+    { name: 'a viewed folder', box: 'Viewed src', marks: { 'src/a.ts': 'M||2|1' }, viewed: false },
+  ])('ticking $name changes the files it stands for', ({ box, marks, viewed }) => {
+    const onView = show(marks as Record<string, string>)
+    fireEvent.click(screen.getByRole('checkbox', { name: box }))
+    expect(onView).toHaveBeenCalledWith({ marks: [A], viewed })
+  })
+
+  it('draws only the rows on the screen of 100,000 changed files', () => {
+    const files = Array.from({ length: 100_000 }, (_, at) => listed(`src/${at % 500}/f${at}.ts`))
+
+    show({}, files)
+
+    expect(screen.getAllByRole('checkbox').length).toBeLessThan(100)
+    expect(screen.getByText('0/100000')).toBeTruthy()
   })
 })

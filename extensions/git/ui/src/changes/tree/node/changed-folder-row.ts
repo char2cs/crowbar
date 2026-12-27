@@ -1,11 +1,9 @@
-import type { FolderMark } from './folder-mark'
+import type { ChangedFolder } from '@/changes/tree/folder/changed-folder'
 
 export interface ChangedFolderRow {
   kind: 'folder'
   path: string
-  label: string
   depth: number
+  folder: ChangedFolder
   expanded: boolean
-  marks: FolderMark[]
-  viewed: number
 }

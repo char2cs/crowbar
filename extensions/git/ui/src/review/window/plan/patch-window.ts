@@ -9,8 +9,6 @@ const MAX_MATERIALIZED_FILES = 40
 
 export const MAX_MATERIALIZED_LINES = 60_000
 
-export const PATCH_LINE_CAP = 20_000
-
 interface Candidate {
   path: string
   index: number
@@ -40,10 +38,10 @@ export function planWindow(input: WindowInput): WindowPlan {
   const indexOf = buildIndex(input.paths, count)
   const viewport = clampViewport(input.visible, count)
   const held = new Set(input.materialized)
-  const split = splitHeld(held, indexOf, viewport, input.viewed)
+  const split = splitHeld(held, indexOf, viewport, input.isViewed)
   const candidates = [...split.candidates, ...incomingCandidates(input, held, viewport, count)]
 
-  const dropped = shedOverBudget(candidates, input.lineCounts)
+  const dropped = shedOverBudget(candidates, input.linesOf)
   const fetch = candidates.filter((c) => !c.held && !dropped.has(c))
   const shed = candidates.filter((c) => c.held && dropped.has(c)).map((c) => c.path)
   return {
@@ -85,14 +83,14 @@ function splitHeld(
   held: ReadonlySet<string>,
   indexOf: ReadonlyMap<string, number>,
   viewport: Viewport,
-  viewed: ReadonlySet<string> | undefined,
+  isViewed: WindowInput['isViewed'],
 ): HeldSplit {
   const unindexed = [...held].filter((path) => !indexOf.has(path))
   const indexed = [...held].flatMap((path) => {
     const index = indexOf.get(path)
     return index === undefined ? [] : [heldCandidate(path, index, viewport)]
   })
-  const unwanted = (c: Candidate) => viewed?.has(c.path) === true || c.distance > EVICT_BEYOND_FILES
+  const unwanted = (c: Candidate) => isViewed(c.path) || c.distance > EVICT_BEYOND_FILES
   return {
     candidates: indexed.filter((c) => !unwanted(c)),
     evict: [...unindexed, ...indexed.filter(unwanted).map((c) => c.path)],
@@ -110,38 +108,34 @@ function incomingCandidates(
   return input.paths
     .slice(from, to + 1)
     .map((path, offset) => incomingCandidate(path, from + offset, viewport))
-    .filter((c) => !held.has(c.path) && !input.viewed?.has(c.path))
+    .filter((c) => !held.has(c.path) && !input.isViewed(c.path))
 }
 
 function shedOverBudget(
   candidates: readonly Candidate[],
-  lineCounts: Readonly<Record<string, number>>,
+  linesOf: WindowInput['linesOf'],
 ): ReadonlySet<Candidate> {
   const furthest = [...candidates].sort(byFurthestFirst).filter((c) => c.distance > 0)
   const total = {
     files: candidates.length,
-    lines: candidates.reduce((sum, c) => sum + linesOf(c, lineCounts), 0),
+    lines: candidates.reduce((sum, c) => sum + linesOf(c.path), 0),
   }
-  return new Set(furthest.slice(0, countToShed(furthest, total, lineCounts)))
+  return new Set(furthest.slice(0, countToShed(furthest, total, linesOf)))
 }
 
 function countToShed(
   furthest: readonly Candidate[],
   total: Budget,
-  lineCounts: Readonly<Record<string, number>>,
+  linesOf: WindowInput['linesOf'],
 ): number {
   let files = total.files
   let lines = total.lines
   for (const [shed, c] of furthest.entries()) {
     if (files <= MAX_MATERIALIZED_FILES && lines <= MAX_MATERIALIZED_LINES) return shed
     files--
-    lines -= linesOf(c, lineCounts)
+    lines -= linesOf(c.path)
   }
   return furthest.length
-}
-
-function linesOf(c: Candidate, lineCounts: Readonly<Record<string, number>>): number {
-  return Math.min(lineCounts[c.path] ?? 0, PATCH_LINE_CAP)
 }
 
 function byNearestFirst(a: Candidate, b: Candidate): number {

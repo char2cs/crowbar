@@ -9,6 +9,7 @@ import (
 const (
 	parentSuffix = "^"
 	rangeJoiner  = ".."
+	headRef      = "HEAD"
 )
 
 type Refs interface {
@@ -37,4 +38,17 @@ func Resolve(
 		return "", fmt.Errorf("diff: base ref: %w", err)
 	}
 	return ref, nil
+}
+
+func (r Request) Ref(
+	refs Refs,
+	call invocation.Call,
+) (
+	ref string,
+	err error,
+) {
+	if r.Uncommitted {
+		return headRef, nil
+	}
+	return Resolve(refs, call, r.Commit)
 }

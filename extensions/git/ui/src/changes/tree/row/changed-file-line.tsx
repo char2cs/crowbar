@@ -1,17 +1,19 @@
 import { File } from '@phosphor-icons/react'
-import { ICON_ROW } from '@/changes/tree/status/icon-size'
-import { statusLetter, statusTone } from '@/changes/tree/status/status-appearance'
+import { ICON_ROW } from '@/changes/tree/icon-size'
+import { statusLetter, statusTone } from '@/listing/status/status-appearance'
 import type { ChangedFileRow } from '@/changes/tree/node/changed-file-row'
 import { RowCounts } from './row-counts'
 
 interface ChangedFileLineProps {
   row: ChangedFileRow
+  viewed: boolean
+  threads: number
   compact: boolean
   onOpen(path: string): void
 }
 
-export function ChangedFileLine({ row, compact, onOpen }: ChangedFileLineProps) {
-  const { file } = row
+export function ChangedFileLine({ row, viewed, threads, compact, onOpen }: ChangedFileLineProps) {
+  const { label, file } = row.entry
   const tone = statusTone(file.status)
   return (
     <button type="button" className="ch-body" title={file.path} onClick={() => onOpen(file.path)}>
@@ -19,15 +21,15 @@ export function ChangedFileLine({ row, compact, onOpen }: ChangedFileLineProps) 
         <File size={ICON_ROW} aria-hidden />
       </span>
       <span className="ch-label">
-        <span className="ch-name" data-tone={row.viewed ? 'muted' : tone}>
-          {row.name}
+        <span className="ch-name" data-tone={viewed ? 'muted' : tone}>
+          {label}
         </span>
         <span className="ch-letter" data-tone={tone}>
           {statusLetter(file.status)}
         </span>
       </span>
-      <RowCounts added={file.added} deleted={file.deleted} compact={compact} />
-      {row.threads > 0 && <span className="ch-threads">{row.threads}</span>}
+      <RowCounts added={file.additions} deleted={file.deletions} compact={compact} />
+      {threads > 0 && <span className="ch-threads">{threads}</span>}
     </button>
   )
 }

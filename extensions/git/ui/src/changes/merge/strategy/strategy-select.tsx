@@ -1,5 +1,5 @@
 import { CaretUpDown } from '@phosphor-icons/react'
-import { ICON_HEADER } from '@/changes/tree/status/icon-size'
+import { ICON_HEADER } from '@/changes/tree/icon-size'
 import { MERGE_STRATEGIES } from './merge-strategies'
 import type { MergeStrategy } from './merge-strategy'
 

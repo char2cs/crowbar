@@ -1,13 +1,14 @@
 import { Folder, FolderOpen } from '@phosphor-icons/react'
-import { ICON_ROW } from '@/changes/tree/status/icon-size'
+import { ICON_ROW } from '@/changes/tree/icon-size'
 import type { ChangedFolderRow } from '@/changes/tree/node/changed-folder-row'
 
 interface ChangedFolderLineProps {
   row: ChangedFolderRow
+  viewed: number
   onFold(path: string): void
 }
 
-export function ChangedFolderLine({ row, onFold }: ChangedFolderLineProps) {
+export function ChangedFolderLine({ row, viewed, onFold }: ChangedFolderLineProps) {
   const Glyph = row.expanded ? FolderOpen : Folder
   return (
     <button
@@ -20,9 +21,9 @@ export function ChangedFolderLine({ row, onFold }: ChangedFolderLineProps) {
         <Glyph size={ICON_ROW} aria-hidden />
       </span>
       <span className="ch-label">
-        <span className="ch-name">{row.label}</span>
+        <span className="ch-name">{row.folder.label}</span>
       </span>
-      <span className="ch-tally" data-tone="muted">{`${row.viewed}/${row.marks.length}`}</span>
+      <span className="ch-tally" data-tone="muted">{`${viewed}/${row.folder.total}`}</span>
     </button>
   )
 }

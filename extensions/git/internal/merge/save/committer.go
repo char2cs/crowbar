@@ -3,7 +3,8 @@ package save
 type Committer interface {
 	Stage(
 		dir string,
-		paths []string,
+		chosen []string,
+		leaving []string,
 	) error
 	Commit(req CommitRequest) error
 }

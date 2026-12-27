@@ -37,7 +37,3 @@ export function groupAnnotationsByPath(
     ]),
   )
 }
-
-export function countThreadsByPath(threads: readonly ReviewThread[]): Record<string, number> {
-  return Object.fromEntries([...groupByPath(threads)].map(([path, list]) => [path, list.length]))
-}

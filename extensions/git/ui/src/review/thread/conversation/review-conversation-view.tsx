@@ -1,5 +1,5 @@
 import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
-import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
+import { useReviewThreads } from '@/review/thread/use-review-threads'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import { ConversationThreadCard } from './conversation-thread-card'
 import { ReviewGeneralComposer } from '@/review/thread/composer/review-general-composer'

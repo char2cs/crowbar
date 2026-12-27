@@ -8,10 +8,7 @@ import (
 const longestReport = 1 << 16
 
 func (m saver) Commit(req CommitRequest) error {
-	if err := m.Stage(req.Dir, req.Chosen); err != nil {
-		return err
-	}
-	if err := m.unstage(req.Dir, req.Leaving); err != nil {
+	if err := m.Stage(req.Dir, req.Chosen, req.Leaving); err != nil {
 		return err
 	}
 	args := []string{"commit", "--quiet", "-m", req.Subject}

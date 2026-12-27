@@ -1,13 +1,11 @@
-import type { FileDiffMetadata } from '@pierre/diffs'
-import type { DiffScope } from '@/review/file/diff-scope'
-import type { ReviewAnnotation } from '@/review/annotation/review-annotation'
+import type { DiffScope } from '@/listing/diff-scope'
+import type { AnnotationsByPath } from '@/review/annotation/annotations-by-path'
+import type { PieceList } from '@/review/piece/piece-list'
 
 export interface PatchWindowInputs {
   scope: DiffScope
   active: boolean
-  placeholders: ReadonlyMap<string, FileDiffMetadata>
-  paths: readonly string[]
-  lineCounts: Readonly<Record<string, number>>
-  viewedPaths: ReadonlySet<string>
-  annotationsByPath: ReadonlyMap<string, ReviewAnnotation[]>
+  list: PieceList
+  complete: boolean
+  annotationsByPath: AnnotationsByPath
 }

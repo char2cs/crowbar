@@ -1,6 +1,6 @@
 import { followTheme } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
 import type { GitCommit } from '@/review/gitcall/git-commit'
 import { getGitLog } from '@/review/gitcall/git-commits-api'
 import { BranchReviewPane } from '@/review/pane/branch-review-pane'

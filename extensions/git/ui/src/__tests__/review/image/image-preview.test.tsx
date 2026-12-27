@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { request } from '@crowbar/pane-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ImagePreview } from '@/review/image/image-preview'
-import type { GitDiff } from '@/review/file/git-diff'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn(() => () => {}) } }))
 
@@ -10,21 +10,14 @@ const requestMock = vi.mocked(request)
 
 const SCOPE = { wsId: 'ws-1' }
 
-const FILE: GitDiff = {
-  file_path: 'logo.png',
-  is_new: false,
-  is_deleted: false,
-  is_renamed: false,
-  is_image: true,
-  lines: [],
-}
+const FILE = listed('logo.png')
 
 function serve(data: string | null, tooLarge = false) {
   requestMock.mockResolvedValue({ data, next: 0, too_large: tooLarge })
 }
 
 function preview() {
-  render(<ImagePreview file={FILE} fileName="logo.png" scope={SCOPE} />)
+  render(<ImagePreview file={FILE} scope={SCOPE} />)
 }
 
 beforeEach(() => {

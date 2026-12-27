@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { planWindow } from '@/review/window/plan/patch-window'
+import { planWindow as planFor } from '@/review/window/plan/patch-window'
 import type { WindowInput } from '@/review/window/plan/window-input'
 
 const MAX_MATERIALIZED_FILES = 40
+
+interface TestInput extends Omit<WindowInput, 'linesOf' | 'isViewed'> {
+  lineCounts: Readonly<Record<string, number>>
+  viewed?: ReadonlySet<string>
+}
+
+function planWindow({ lineCounts, viewed, ...rest }: TestInput) {
+  return planFor({
+    ...rest,
+    linesOf: (path) => lineCounts[path] ?? 0,
+    isViewed: (path) => viewed?.has(path) === true,
+  })
+}
 
 function makePaths(n: number, prefix = 'f'): string[] {
   return Array.from({ length: n }, (_, i) => `${prefix}${i}`)
@@ -12,7 +25,7 @@ function uniformCounts(paths: readonly string[], lines: number): Record<string, 
   return Object.fromEntries(paths.map((p) => [p, lines]))
 }
 
-function input(overrides: Partial<WindowInput> & { paths: readonly string[] }): WindowInput {
+function input(overrides: Partial<TestInput> & { paths: readonly string[] }): TestInput {
   const paths = overrides.paths
   return {
     visible: { first: 0, last: 0 },
@@ -342,7 +355,7 @@ describe('planWindow — purity', () => {
         const paths = makePaths(60)
         const materialized = [...paths]
         const lineCounts = uniformCounts(paths, 100)
-        const arg: WindowInput = {
+        const arg: TestInput = {
           visible: { first: 30, last: 31 },
           total: paths.length,
           materialized,
@@ -395,7 +408,7 @@ describe('planWindow — a file larger than the entire budget', () => {
       },
     },
     {
-      name: 'budgets it at the capped cost, so it does not starve its neighbours',
+      name: 'leaves room for the neighbours of two parts of a long file',
       run: () => {
         const paths = ['m1.ts', 'm2.ts', 's1.ts', 's2.ts']
         const plan = planWindow({
@@ -403,7 +416,7 @@ describe('planWindow — a file larger than the entire budget', () => {
           total: paths.length,
           materialized: [],
           paths,
-          lineCounts: { 'm1.ts': 420_000, 'm2.ts': 420_000, 's1.ts': 500, 's2.ts': 500 },
+          lineCounts: { 'm1.ts': 10_000, 'm2.ts': 10_000, 's1.ts': 500, 's2.ts': 500 },
         })
 
         expect(plan.fetch).toEqual(expect.arrayContaining(['m1.ts', 'm2.ts', 's1.ts', 's2.ts']))

@@ -1,24 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ImageDiffViewer } from '@/review/image/image-diff-viewer'
-import type { GitDiff } from '@/review/file/git-diff'
 
 const OLD = 'T0xE'
 const NEW = 'TkVX'
-
-function image(overrides: Partial<GitDiff>): GitDiff {
-  return {
-    file_path: 'logo.png',
-    is_new: false,
-    is_deleted: false,
-    is_renamed: false,
-    lines: [],
-    is_image: true,
-    old_blob_base64: OLD,
-    new_blob_base64: NEW,
-    ...overrides,
-  }
-}
 
 function sources(): string[] {
   return screen.getAllByRole('img').map((img) => img.getAttribute('src') ?? '')
@@ -26,29 +12,22 @@ function sources(): string[] {
 
 describe('ImageDiffViewer', () => {
   it.each([
-    { name: 'a changed image', diff: image({}), labels: ['Removed', 'Added'], images: 2 },
-    {
-      name: 'a new image',
-      diff: image({ is_new: true, old_blob_base64: undefined }),
-      labels: ['New Image'],
-      images: 1,
-    },
-    {
-      name: 'a deleted image',
-      diff: image({ is_deleted: true, new_blob_base64: undefined }),
-      labels: ['Removed Image'],
-      images: 1,
-    },
-  ])('shows $name', ({ diff, labels, images }) => {
-    render(<ImageDiffViewer diff={diff} fileName="logo.png" />)
+    { status: 'modified', images: { old: OLD, new: NEW }, labels: ['Removed', 'Added'] },
+    { status: 'added', images: { old: null, new: NEW }, labels: ['New Image'] },
+    { status: 'untracked', images: { old: null, new: NEW }, labels: ['New Image'] },
+    { status: 'deleted', images: { old: OLD, new: null }, labels: ['Removed Image'] },
+  ] as const)('shows a $status image', ({ status, images, labels }) => {
+    const file = listed('logo.png', { status })
+    render(<ImageDiffViewer file={file} images={{ ...images, tooLarge: false }} />)
 
     labels.forEach((label) => expect(screen.getByText(label)).toBeTruthy())
-    expect(sources()).toHaveLength(images)
+    expect(sources()).toHaveLength(labels.length)
     sources().forEach((src) => expect(src.startsWith('data:image/')).toBe(true))
   })
 
   it('zooms within its limits', () => {
-    render(<ImageDiffViewer diff={image({})} fileName="logo.png" />)
+    const images = { old: OLD, new: NEW, tooLarge: false }
+    render(<ImageDiffViewer file={listed('logo.png')} images={images} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     expect(screen.getByText('125%')).toBeTruthy()

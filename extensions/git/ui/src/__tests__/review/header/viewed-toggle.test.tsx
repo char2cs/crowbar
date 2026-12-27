@@ -3,15 +3,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { ViewedToggle } from '@/review/header/viewed-toggle'
 
 describe('ViewedToggle', () => {
-  it.each([
-    { viewed: false, next: true },
-    { viewed: true, next: false },
-  ])('reports viewed=$next when toggled from viewed=$viewed', ({ viewed, next }) => {
+  it.each([true, false])('shows viewed=%s and toggles on a click', (viewed) => {
     const onToggle = vi.fn()
-    render(<ViewedToggle path="a.ts" viewed={viewed} onToggle={onToggle} />)
+    render(<ViewedToggle viewed={viewed} onToggle={onToggle} />)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Viewed' }))
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Viewed' })
+    expect(box.checked).toBe(viewed)
 
-    expect(onToggle).toHaveBeenCalledWith({ path: 'a.ts', viewed: next })
+    fireEvent.click(box)
+
+    expect(onToggle).toHaveBeenCalledTimes(1)
   })
 })

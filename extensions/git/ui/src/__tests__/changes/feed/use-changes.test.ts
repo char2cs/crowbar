@@ -8,14 +8,21 @@ vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } 
 const requestMock = vi.mocked(request)
 const onMock = vi.mocked(events.on)
 
-function status(branch: string) {
-  return { branch, parent: null, files: [], threads: {}, merge: null, error: null }
+function serve(branch: string) {
+  requestMock.mockResolvedValue({ branch, parent: null, threads: {}, merge: null, error: null })
 }
 
-function serve(branch: string, viewed: object | null = null) {
-  requestMock.mockImplementation(async (action) =>
-    action === 'git.status' ? status(branch) : viewed,
+function announce(event: string, payload: object) {
+  act(() =>
+    onMock.mock.calls.filter(([name]) => name === event).forEach(([, handler]) => handler(payload)),
   )
+}
+
+async function follow(branch: string) {
+  serve(branch)
+  const view = renderHook(({ id }) => useChanges(id), { initialProps: { id: 'f1' } })
+  await waitFor(() => expect(view.result.current.status?.branch).toBe(branch))
+  return view
 }
 
 beforeEach(() => {
@@ -25,54 +32,40 @@ beforeEach(() => {
 })
 
 describe('useChanges', () => {
-  it.each([
-    ['marks', { 'a.ts': 's' }, { 'a.ts': 's' }],
-    ['no marks', null, {}],
-  ])('reads the status and %s of the folder', async (_name, served, expected) => {
-    serve('feature', served)
-    const { result } = renderHook(() => useChanges('f1'))
-    await waitFor(() => expect(result.current.status?.branch).toBe('feature'))
-    expect(result.current.viewed).toEqual(expected)
+  it('reads the status of the folder', async () => {
+    await follow('feature')
     expect(requestMock).toHaveBeenCalledWith('git.status', { workspace: 'f1' })
   })
 
-  it('reads nothing without a folder and shows no stale folder after a switch', async () => {
-    serve('first')
-    const { result, rerender } = renderHook(({ id }) => useChanges(id), {
-      initialProps: { id: 'f1' as string | null },
-    })
-    await waitFor(() => expect(result.current.status?.branch).toBe('first'))
-    rerender({ id: null })
+  it('shows no stale folder after a switch', async () => {
+    const { result, rerender } = await follow('first')
+    serve('second')
+    rerender({ id: 'f2' })
     expect(result.current.status).toBeNull()
-    expect(requestMock).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(result.current.status?.branch).toBe('second'))
   })
 
-  it('reads again when the review changes', async () => {
-    serve('feature')
-    const { result } = renderHook(() => useChanges('f1'))
-    await waitFor(() => expect(result.current.status).not.toBeNull())
+  it.each([
+    { name: 'its comments change', event: 'git.review-changed', payload: { workspace: 'o' } },
+    { name: 'its files change', event: 'git.status-changed', payload: { folderId: 'f1' } },
+  ])('reads again when $name', async ({ event, payload }) => {
+    const { result } = await follow('feature')
     serve('renamed')
-    act(() => onMock.mock.calls[0][1](null))
+    announce(event, payload)
     await waitFor(() => expect(result.current.status?.branch).toBe('renamed'))
   })
 
-  it('reads again when the status of its own folder changes, not of another', async () => {
-    serve('feature')
-    const { result } = renderHook(() => useChanges('f1'))
-    await waitFor(() => expect(result.current.status).not.toBeNull())
-    const announce = (folderId: string) =>
-      act(() =>
-        onMock.mock.calls
-          .filter(([name]) => name === 'git.status-changed')
-          .forEach(([, handler]) => handler({ folderKey: `key-${folderId}`, folderId })),
-      )
-    serve('renamed')
-
-    announce('f2')
-    expect(requestMock).toHaveBeenCalledTimes(2)
-    announce('f1')
-
-    await waitFor(() => expect(result.current.status?.branch).toBe('renamed'))
+  it.each([
+    {
+      name: 'files are marked as viewed',
+      event: 'git.review-changed',
+      payload: { workspace: 'o', cleared: ['a'] },
+    },
+    { name: 'another folder changes', event: 'git.status-changed', payload: { folderId: 'f2' } },
+  ])('reads nothing when $name', async ({ event, payload }) => {
+    await follow('feature')
+    announce(event, payload)
+    expect(requestMock).toHaveBeenCalledTimes(1)
   })
 
   it('reports a failed read and a refresh recovers', async () => {
@@ -83,13 +76,5 @@ describe('useChanges', () => {
     act(() => result.current.refresh())
     await waitFor(() => expect(result.current.failed).toBe(false))
     expect(result.current.status?.branch).toBe('feature')
-  })
-
-  it('replaces the viewed marks it shows', async () => {
-    serve('feature')
-    const { result } = renderHook(() => useChanges('f1'))
-    await waitFor(() => expect(result.current.status).not.toBeNull())
-    act(() => result.current.replaceViewed({ 'b.ts': 's' }))
-    expect(result.current.viewed).toEqual({ 'b.ts': 's' })
   })
 })

@@ -16,7 +16,7 @@ function box(overrides: Partial<MergeBox>): MergeBox {
     merged: false,
     strategy: 'merge',
     blocked: null,
-    uncommitted: [],
+    uncommitted: 0,
     work: 'idle',
     working: null,
     error: null,
@@ -37,11 +37,12 @@ const BOXES: [string, Partial<MergeBox>, string, string, boolean, boolean][] = [
   ],
   ['merging', { work: 'merging' }, 'Merge into main', 'Merging…', false, false],
   ['squash', { strategy: 'squash' }, 'Merge into main', 'Squash & merge', true, false],
-  ['uncommitted', { uncommitted: ['a.ts'] }, 'Merge into main', 'Create merge commit', true, true],
+  ['uncommitted', { uncommitted: 1 }, 'Merge into main', 'Create merge commit', true, true],
   ['no parent', { parent: null }, 'Merge', 'Create merge commit', true, false],
 ]
 
-const COMMITS: [string, MergeBox['work'], number, string, boolean][] = [
+const COMMITS: [string, MergeBox['work'], number | null, string, boolean][] = [
+  ['files still to come', 'idle', null, 'Commit', false],
   ['none ticked', 'idle', 0, 'Commit 0 changes', false],
   ['one ticked', 'idle', 1, 'Commit 1 change', true],
   ['four ticked', 'idle', 4, 'Commit 4 changes', true],

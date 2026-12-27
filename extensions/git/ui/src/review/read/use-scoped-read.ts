@@ -1,17 +1,14 @@
-import { events } from '@crowbar/pane-sdk'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deliverRead } from './deliver-read'
 import { loadedSink } from './loaded-sink'
 import { followStatus } from '@/frame/follow-status'
-import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
 import type { ReadSink } from './read-sink'
 
 interface ScopedRead<T> {
   value: T
   loaded: boolean
   failed: boolean
-  reload(): void
 }
 
 function followScope<T>(
@@ -23,10 +20,10 @@ function followScope<T>(
   const watch = { cancelled: false }
   const load = () => void deliverRead(read(scope), sink, watch)
   load()
-  const stops = [events.on(REVIEW_CHANGED_EVENT, load), followStatus(scope.wsId, load)]
+  const stop = followStatus(scope.wsId, load)
   return () => {
     watch.cancelled = true
-    stops.forEach((stop) => stop())
+    stop()
   }
 }
 
@@ -39,12 +36,6 @@ export function useScopedRead<T>(
   const [value, setValue] = useState<T>(empty)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const reload = useCallback(() => {
-    setLoaded(false)
-    setFailed(false)
-    setAttempt((current) => current + 1)
-  }, [])
 
   const scopeKey = `${wsId ?? ''}\u0000${commit ?? ''}`
   const [prevScope, setPrevScope] = useState(scopeKey)
@@ -69,8 +60,8 @@ export function useScopedRead<T>(
           () => setFailed(true),
         ),
       ),
-    [wsId, commit, read, attempt],
+    [wsId, commit, read],
   )
 
-  return { value, loaded, failed, reload }
+  return { value, loaded, failed }
 }

@@ -1,27 +1,22 @@
-import { events } from '@crowbar/pane-sdk'
 import { useCallback, useEffect, useState } from 'react'
-import { getChanges, getViewed } from '@/changes/changes-api'
+import { getChanges } from '@/changes/changes-api'
+import { followThreads } from '@/frame/follow-review'
 import { followStatus } from '@/frame/follow-status'
-import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
 import type { ChangesFeed } from './changes-feed'
 import type { FeedState } from './feed-state'
-import type { ViewedMarks } from '@/changes/viewed/viewed-marks'
 
-const EMPTY: FeedState = { folderId: null, status: null, viewed: {}, failed: false }
-
-function failedState(previous: FeedState, folderId: string): FeedState {
-  if (previous.folderId === folderId) return { ...previous, failed: true }
-  return { folderId, status: null, viewed: {}, failed: true }
+function unread(folderId: string): FeedState {
+  return { folderId, status: null, failed: false }
 }
 
 function load(folderId: string, set: (update: (previous: FeedState) => FeedState) => void) {
   const watch = { cancelled: false }
-  Promise.all([getChanges(folderId), getViewed(folderId)]).then(
-    ([status, viewed]) => {
-      if (!watch.cancelled) set(() => ({ folderId, status, viewed, failed: false }))
+  getChanges(folderId).then(
+    (status) => {
+      if (!watch.cancelled) set(() => ({ folderId, status, failed: false }))
     },
     () => {
-      if (!watch.cancelled) set((previous) => failedState(previous, folderId))
+      if (!watch.cancelled) set((previous) => ({ ...keptFor(previous, folderId), failed: true }))
     },
   )
   return () => {
@@ -29,30 +24,19 @@ function load(folderId: string, set: (update: (previous: FeedState) => FeedState
   }
 }
 
-export function useChanges(folderId: string | null): ChangesFeed {
-  const [state, setState] = useState<FeedState>(EMPTY)
+function keptFor(state: FeedState, folderId: string): FeedState {
+  return state.folderId === folderId ? state : unread(folderId)
+}
+
+export function useChanges(folderId: string): ChangesFeed {
+  const [state, setState] = useState<FeedState>(() => unread(folderId))
   const [round, setRound] = useState(0)
   const refresh = useCallback(() => setRound((value) => value + 1), [])
-  const replaceViewed = useCallback(
-    (viewed: ViewedMarks) => setState((previous) => ({ ...previous, viewed })),
-    [],
-  )
 
-  useEffect(() => (folderId === null ? undefined : load(folderId, setState)), [folderId, round])
+  useEffect(() => load(folderId, setState), [folderId, round])
+  useEffect(() => followThreads(refresh), [refresh])
+  useEffect(() => followStatus(folderId, refresh), [folderId, refresh])
 
-  useEffect(() => events.on(REVIEW_CHANGED_EVENT, refresh), [refresh])
-
-  useEffect(
-    () => (folderId === null ? undefined : followStatus(folderId, refresh)),
-    [folderId, refresh],
-  )
-
-  const shown = state.folderId === folderId ? state : EMPTY
-  return {
-    status: shown.status,
-    viewed: shown.viewed,
-    failed: shown.failed,
-    refresh,
-    replaceViewed,
-  }
+  const { status, failed } = keptFor(state, folderId)
+  return { status, failed, refresh }
 }

@@ -17,13 +17,9 @@ const (
 )
 
 func (s *committer) Commit(req Request) error {
-	dir, adding, err := s.adding(req)
+	dir, adding, leaving, err := s.selected(req)
 	if err != nil {
 		return err
-	}
-	leaving, err := selection.Leaving(s.session.Deps().Git, dir, req.Skipped)
-	if err != nil {
-		return fmt.Errorf("integrate: commit %s: %w", req.Key, err)
 	}
 	err = s.session.Deps().Merging.Commit(save.CommitRequest{
 		Dir:     dir,
@@ -38,27 +34,32 @@ func (s *committer) Commit(req Request) error {
 	return nil
 }
 
-func (s *committer) adding(req Request) (
+func (s *committer) selected(req Request) (
 	dir string,
 	adding []string,
+	leaving []string,
 	err error,
 ) {
 	all, err := s.session.Tree(req.Space)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
 	}
 	folder, found := all.Find(req.Key)
 	if !found || folder.Path == "" {
-		return "", nil, refuse.Error{Reason: refuse.NoBranchRefusal}
+		return "", nil, nil, refuse.Error{Reason: refuse.NoBranchRefusal}
 	}
 	if folder.Locked {
-		return "", nil, refuse.LockedError{Reason: commitLockedRefusal}
+		return "", nil, nil, refuse.LockedError{Reason: commitLockedRefusal}
 	}
 	adding, err = selection.Adding(s.session.Deps().Git, folder.Path, req.Chosen)
 	if err != nil {
-		return "", nil, fmt.Errorf("integrate: stage %s: %w", req.Key, err)
+		return "", nil, nil, fmt.Errorf("integrate: stage %s: %w", req.Key, err)
 	}
-	return folder.Path, adding, nil
+	leaving, err = selection.Leaving(s.session.Deps().Git, folder.Path, req.Skipped)
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("integrate: leave out of %s: %w", req.Key, err)
+	}
+	return folder.Path, adding, leaving, nil
 }
 
 func New(session run.Session) Runner {

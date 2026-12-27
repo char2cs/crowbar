@@ -13,16 +13,17 @@ const (
 )
 
 type Request struct {
-	Commit    string        `json:"commit"`
-	View      string        `json:"view"`
-	From      scan.Position `json:"from"`
-	Path      string        `json:"path"`
-	OldPath   string        `json:"oldPath"`
-	MaxLines  int           `json:"maxLines"`
-	Limit     int           `json:"limit"`
-	Skip      int           `json:"skip"`
-	Side      string        `json:"side"`
-	Offset    int           `json:"offset"`
-	StartLine int           `json:"startLine"`
-	Line      int           `json:"line"`
+	Commit      string        `json:"commit"`
+	Uncommitted bool          `json:"uncommitted"`
+	View        string        `json:"view"`
+	From        scan.Position `json:"from"`
+	Path        string        `json:"path"`
+	OldPath     string        `json:"oldPath"`
+	MaxLines    int           `json:"maxLines"`
+	Limit       int           `json:"limit"`
+	Skip        int           `json:"skip"`
+	Side        string        `json:"side"`
+	Offset      int           `json:"offset"`
+	StartLine   int           `json:"startLine"`
+	Line        int           `json:"line"`
 }

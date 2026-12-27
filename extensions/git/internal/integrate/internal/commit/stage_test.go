@@ -27,6 +27,19 @@ func TestStageTakesThePathsThatAreNotStagedRemovals(t *testing.T) {
 	}
 }
 
+func TestStageLeavesOutTheSkippedPathsThatAreStaged(t *testing.T) {
+	w := staging("")
+	w.Script("/w/a", "b.txt\x00", "diff", "--cached", "--no-renames", "--name-only", "-z")
+	w.Script("/w/a", "", "diff", "--cached", "--diff-filter=U", "--quiet")
+	req := commit.Request{Space: integration.Space, Key: integration.AKey, Skipped: []string{"b.txt", "c.txt"}}
+	if err := newCommitter(w).Stage(req); err != nil {
+		t.Fatalf("stage: %v", err)
+	}
+	if want := []string{"/w/a  without b.txt"}; !slices.Equal(w.Stages(), want) {
+		t.Fatalf("stages = %q, want %q", w.Stages(), want)
+	}
+}
+
 func TestStageReportsAFailure(t *testing.T) {
 	w := staging("")
 	w.Fail("stage", integration.ErrBoom)

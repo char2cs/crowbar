@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  countThreadsByPath,
   groupAnnotationsByPath,
   isGeneralThread,
   threadToAnnotation,
@@ -63,6 +62,5 @@ describe('thread annotations', () => {
       'early',
       'late',
     ])
-    expect(countThreadsByPath(threads)).toEqual({ 'a.ts': 2, 'b.ts': 1 })
   })
 })

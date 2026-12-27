@@ -1,8 +1,9 @@
 import { events, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 import { BranchReviewPane } from '@/review/pane/branch-review-pane'
-import type { UseReviewFilesSummaryResult as Summary } from '@/review/file/summary/use-review-files-summary-result'
 import type { ReviewThread } from '@/review/thread/review-thread'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
@@ -25,10 +26,12 @@ vi.mock('@/review/thread/conversation/review-conversation-view', () => ({
 }))
 
 vi.mock('@/review/tab/review-diff-tab', () => ({
-  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string; summary: Summary }) => (
+  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string; listing: FollowedListing }) => (
     <div>
       <div data-testid="diff-tab">{`${props.diffStyle} ${JSON.stringify(props.lineRequest ?? null)}`}</div>
-      <button onClick={props.summary.reload}>{props.summary.files.length} files, read again</button>
+      <button onClick={props.listing.refresh}>
+        {props.listing.files.length} files, read again
+      </button>
     </div>
   ),
 }))
@@ -36,15 +39,8 @@ vi.mock('@/review/tab/review-diff-tab', () => ({
 const requestMock = vi.mocked(request)
 
 const FILES = [
-  {
-    path: 'a.ts',
-    status: 'modified',
-    additions: 5,
-    deletions: 2,
-    uncommitted: false,
-    staged: false,
-  },
-  { path: 'b.ts', status: 'added', additions: 3, deletions: 0, uncommitted: false, staged: false },
+  listed('a.ts', { additions: 5, deletions: 2 }),
+  listed('b.ts', { status: 'added', additions: 3, deletions: 0 }),
 ]
 
 function renderPane(view: 'conversation' | 'files') {
@@ -70,7 +66,7 @@ beforeEach(() => {
     if (action === 'git.review-list')
       return [{ ...THREAD, side: 'right', status: 'open', messages: [] }]
     if (action === 'git.status') return { title: '', branch: 'feature/tax', parent: 'main' }
-    return (args as { view?: string }).view === 'files' ? FILES : []
+    return (args as { view?: string }).view === 'files' ? { files: FILES, next: null } : []
   })
 })
 
