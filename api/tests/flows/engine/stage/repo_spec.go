@@ -7,4 +7,5 @@ type RepoSpec struct {
 	Origin  bool
 	Tree    bigtree.Shape
 	Changed int
+	Lines   int
 }

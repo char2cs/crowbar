@@ -73,13 +73,25 @@ func TestBuildRepoWithATreeLeavesMainForGitToCheckOut(t *testing.T) {
 }
 
 func TestBuildRepoChangesTrackedFilesInLinkedWorktreesOnly(t *testing.T) {
-	spec := stage.RepoSpec{Commits: 1, Tree: bigtree.Shape{Folders: 100, Files: 200}, Changed: 7}
+	cases := []struct {
+		name  string
+		lines int
+		want  string
+	}{
+		{name: "one line each", want: "7 files changed, 7 insertions(+)"},
+		{name: "many lines each", lines: 50, want: "7 files changed, 350 insertions(+)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			spec := stage.RepoSpec{Commits: 1, Tree: bigtree.Shape{Folders: 100, Files: 200}, Changed: 7, Lines: tc.lines}
 
-	repo, err := stage.BuildRepo(context.Background(), t.TempDir(), spec)
+			repo, err := stage.BuildRepo(context.Background(), t.TempDir(), spec)
 
-	require.NoError(t, err)
-	require.Empty(t, gitOutput(t, repo.Path, "diff", "--name-only"))
-	linked := filepath.Join(t.TempDir(), "linked")
-	gitOutput(t, repo.Path, "worktree", "add", "-q", linked, "main")
-	require.Len(t, strings.Split(gitOutput(t, linked, "diff", "--name-only"), "\n"), 7)
+			require.NoError(t, err)
+			require.Empty(t, gitOutput(t, repo.Path, "diff", "--name-only"))
+			linked := filepath.Join(t.TempDir(), "linked")
+			gitOutput(t, repo.Path, "worktree", "add", "-q", linked, "main")
+			require.Equal(t, tc.want, gitOutput(t, linked, "diff", "--shortstat"))
+		})
+	}
 }
