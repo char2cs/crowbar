@@ -14,4 +14,9 @@ type Imports struct {
 		name string,
 		payload witevents.JSON,
 	) cm.Result[witevents.Error, struct{}, witevents.Error]
+	Spread func(
+		name string,
+		spaceID string,
+		folders cm.List[witevents.FolderKey],
+	) cm.Result[witevents.Error, struct{}, witevents.Error]
 }

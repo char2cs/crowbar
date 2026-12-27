@@ -19,15 +19,13 @@ func (tc finishCase) run(t *testing.T) {
 	if _, err := addPath(w, importworld.RepoPath); (err != nil) != tc.wantErr {
 		t.Fatalf("err = %v", err)
 	}
-	if !tc.wantErr && len(w.ReconciledKeys) == 0 {
-		t.Fatal("repo was not reconciled after finishing")
-	}
-	if !tc.wantErr && !slices.Equal(w.RefreshedKeys, w.ReconciledKeys) {
-		t.Fatalf("refreshed = %v, want the reconciled %v", w.RefreshedKeys, w.ReconciledKeys)
+	want := []string{importworld.Space + " " + importworld.RepoKey}
+	if !tc.wantErr && !slices.Equal(w.Revisited, want) {
+		t.Fatalf("revisited = %v, want %v", w.Revisited, want)
 	}
 }
 
-func TestFinisherMarksProtectsReconcilesAndRefreshesTheRepo(t *testing.T) {
+func TestFinisherMarksProtectsAndHandsTheRepoOver(t *testing.T) {
 	cases := []finishCase{
 		{name: "finishes", prepare: func(w *importworld.World) {}},
 		{name: "upsert fails", prepare: func(w *importworld.World) { w.ThreadErr = w.Boom }, wantErr: true},

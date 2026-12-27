@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -32,6 +33,23 @@ func (f fakeSchemas) Schema(
 ) {
 	raw, declared := f[name]
 	return json.RawMessage(raw), declared
+}
+
+func (f fakeSchemas) Takes(
+	_ extension.ID,
+	name string,
+) bool {
+	return name == "fs.changed"
+}
+
+type recordedErrands struct {
+	sent []courier.Errand
+}
+
+func (r *recordedErrands) Send(
+	errands ...courier.Errand,
+) {
+	r.sent = append(r.sent, errands...)
 }
 
 type recordedFacts struct {
@@ -67,7 +85,7 @@ func newEvents(
 	emitted *recordedFacts,
 	clock scope.ContextClock,
 ) witevents.Host {
-	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
+	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, &recordedErrands{}, clock)
 }
 
 func TestEventsEmit(t *testing.T) {
@@ -125,7 +143,7 @@ func TestEventsEmitStampsTheFact(t *testing.T) {
 
 func TestEventsEmitRefusesEngineNames(t *testing.T) {
 	emitted := &recordedFacts{}
-	host := eventhost.New("folder", fakeSchemas{"folder.deleted": `{"type":"object"}`}, emitted, hostAtomic{}, &steppingClock{now: epoch()})
+	host := eventhost.New("folder", fakeSchemas{"folder.deleted": `{"type":"object"}`}, emitted, hostAtomic{}, &recordedErrands{}, &steppingClock{now: epoch()})
 
 	result, err := host.Emit(callContext(), "folder.deleted", `{}`)
 
@@ -151,4 +169,35 @@ func TestEventsEmitRunsInsideTheHostTransaction(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, result.Failed)
 	require.Equal(t, []any{"host-tx"}, emitted.txs)
+}
+
+func TestEventsSpread(t *testing.T) {
+	handedOver := []courier.Errand{
+		{Extension: owner, Event: "fs.changed", SpaceID: "space-2", FolderKey: "repo:/a"},
+		{Extension: owner, Event: "fs.changed", SpaceID: "space-2", FolderKey: "worktree:/a/b"},
+	}
+	tests := []struct {
+		name  string
+		open  func() context.Context
+		event string
+		want  wittypes.Error
+		sent  []courier.Errand
+	}{
+		{name: "each folder gets the event on its own", open: callContext, event: "fs.changed", sent: handedOver},
+		{name: "an event the extension does not take is refused", open: callContext, event: "migrate", want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "event migrate is not declared"}}},
+		{name: "outside a call it fails", open: context.Background, event: "fs.changed", want: wittypes.ErrorFailed{Value: "the call has no context"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			errands := &recordedErrands{}
+			host := eventhost.New(owner, fakeSchemas{}, &recordedFacts{}, hostAtomic{}, errands, &steppingClock{now: epoch()})
+
+			result, err := host.Spread(tt.open(), tt.event, "space-2", []string{"repo:/a", "worktree:/a/b"})
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, result.Err)
+			require.Equal(t, tt.want != nil, result.Failed)
+			require.Equal(t, tt.sent, errands.sent)
+		})
+	}
 }

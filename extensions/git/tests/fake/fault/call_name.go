@@ -42,5 +42,6 @@ const (
 	CallFsMkdir           CallName = "fs.mkdir"
 	CallNetFetch          CallName = "net.fetch"
 	CallEventsEmit        CallName = "events.emit"
+	CallEventsSpread      CallName = "events.spread"
 	CallMigrationHandoff  CallName = "migration.handoff"
 )

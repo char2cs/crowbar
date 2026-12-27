@@ -4,6 +4,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
+	"github.com/char2cs/crowbar/extensions/git/internal/errand"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/drift"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
@@ -28,7 +30,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/rowstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 type Set struct {
@@ -59,10 +63,13 @@ type Set struct {
 	ReviewReader    reviewstore.ReviewReader
 	ReviewWriter    reviewstore.ReviewWriter
 	ScheduleStore   storage.ScheduleStorage
+	Pulls           pr.Records
+	Seen            drift.Seen
 	Settings        setting.Reader
 	Logger          log.Writer
 	ToolStatus      toolcheck.StatusSink
 	Events          event.Emitter
+	Errands         errand.Spreader
 	Waits           call.Waits
 	Constraints     constraint.Rules
 	Fetcher         net.Fetcher
@@ -100,10 +107,13 @@ func New(host Imports) Set {
 		ReviewReader:    storage.NewReviewReader(host.Storage),
 		ReviewWriter:    storage.NewReviewWriter(host.Storage),
 		ScheduleStore:   storage.NewScheduleStorage(host.Storage),
+		Pulls:           rowstore.NewRecords(host.Storage),
+		Seen:            rowstore.NewMarks(host.Storage),
 		Settings:        setting.New(host.Setting),
 		Logger:          log.NewWriter(host.Log),
 		ToolStatus:      log.NewStatusSink(host.Log),
 		Events:          event.New(host.Event),
+		Errands:         event.NewSpreader(host.Event),
 		Waits:           call.New(host.Call),
 		Constraints:     constraint.New(host.Constraint),
 		Fetcher:         net.New(host.Net),

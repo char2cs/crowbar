@@ -43,7 +43,7 @@ func (h *hub) Imports(
 		Calls:       callhost.New(owner, ports.Opener, ports.Settler),
 		Constraints: constrainthost.New(owner, constraintPorts(ports)),
 		Decorations: decorationhost.New(owner, decorationPorts(ports)),
-		Events:      eventhost.New(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, h.clock),
+		Events:      eventhost.New(owner, ports.Declared, ports.Emitter, ports.EmitAtomic, ports.Errands, h.clock),
 		Folders:     folderhost.New(owner, folderPorts(ports, states)),
 		Fs:          filesystemhost.New(gate, roots, ports.Broker),
 		Interop:     interop.New(owner, ports.Directory, ports.Grants, ports.Providers, states, ports.Denied),

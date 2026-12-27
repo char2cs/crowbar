@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
@@ -40,7 +41,8 @@ type ImportPorts struct {
 	Settings    space.SettingReader
 	Emitter     signal.Emitter
 	EmitAtomic  eventhost.EmitAtomic
-	Schemas     eventhost.EventsSchemas
+	Declared    eventhost.EventsDeclared
+	Errands     courier.Sender
 	Opener      callhost.CallsOpener
 	Settler     callhost.CallsSettler
 	Grants      processport.ProcessGrants

@@ -17,4 +17,8 @@ type Forge interface {
 		err error,
 	)
 	OpenPullRequests(cwd string) []forgepull.PRLink
+	Survey(cwd string) (
+		survey forgepull.Survey,
+		err error,
+	)
 }

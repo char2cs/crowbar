@@ -5,10 +5,6 @@ import (
 )
 
 type Source interface {
-	List(folder string) (
-		listed []state.Thread,
-		err error,
-	)
 	Get(id string) (
 		thread state.Thread,
 		err error,

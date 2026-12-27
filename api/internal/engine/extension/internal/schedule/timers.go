@@ -4,6 +4,6 @@ import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedu
 
 type Timers struct {
 	Registrar timer.Registrar
-	Spaces    timer.Spaces
+	Opened    timer.Opened
 	Runner    timer.Runner
 }

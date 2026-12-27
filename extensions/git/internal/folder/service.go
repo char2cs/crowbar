@@ -6,12 +6,11 @@ import (
 
 type Service interface {
 	Events() map[string]route.EventFunc
-	Reconcile(space string) error
-	ReconcileRepo(
+	Refresh(
 		space string,
 		key string,
 	) error
-	Refresh(
+	Revisit(
 		space string,
 		key string,
 	) error

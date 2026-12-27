@@ -80,7 +80,7 @@ func TestEventsEmitRateLimitsPerSecond(t *testing.T) {
 
 func TestEventsEmitRateIsSharedAcrossGoroutines(t *testing.T) {
 	emitter := &countingEmitter{}
-	events := eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitter, hostAtomic{}, &steppingClock{now: epoch()})
+	events := eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitter, hostAtomic{}, &recordedErrands{}, &steppingClock{now: epoch()})
 	var wait sync.WaitGroup
 	var rejected atomic.Int64
 

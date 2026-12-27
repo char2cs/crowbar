@@ -388,7 +388,7 @@ func TestSchedule(t *testing.T) {
 
 	schedule := got.Entry.Contributions.Schedule
 	require.Len(t, schedule, 3)
-	assert.Equal(t, contribution.ScheduleEntry{ID: "forge-poll", Every: "1m", While: "space-open"}, schedule[0])
+	assert.Equal(t, contribution.ScheduleEntry{ID: "forge-poll", Every: "1m", While: "thread-open"}, schedule[0])
 }
 
 func TestSet_NamedLists(t *testing.T) {

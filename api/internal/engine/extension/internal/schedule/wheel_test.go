@@ -19,15 +19,25 @@ const (
 )
 
 func forgePoll() schedule.Entry {
-	return schedule.Entry{ID: "forge-poll", Every: time.Minute}
+	return schedule.Entry{ID: "forge-poll", Every: time.Minute, While: schedule.WhileSpaceOpen}
+}
+
+func threadPoll() schedule.Entry {
+	return schedule.Entry{ID: "thread-poll", Every: time.Minute, While: schedule.WhileThreadOpen}
+}
+
+func space(
+	id string,
+) schedule.Subject {
+	return schedule.Subject{SpaceID: id}
 }
 
 func prSweep() schedule.Entry {
-	return schedule.Entry{ID: "pr-sweep", Every: 5 * time.Minute}
+	return schedule.Entry{ID: "pr-sweep", Every: 5 * time.Minute, While: schedule.WhileSpaceOpen}
 }
 
 func originSync() schedule.Entry {
-	return schedule.Entry{ID: "origin-sync", Every: 5 * time.Minute}
+	return schedule.Entry{ID: "origin-sync", Every: 5 * time.Minute, While: schedule.WhileSpaceOpen}
 }
 
 type fakeClock struct {
@@ -161,13 +171,13 @@ func TestRegisterRejectsIntervalsBelowOneMinute(t *testing.T) {
 
 func TestRegisterOnAnOpenSpaceArmsTheEntriesAndReplacesTheOld(t *testing.T) {
 	r := newRig()
-	r.timers.Spaces.Open("s1")
+	r.timers.Opened.Open(space("s1"))
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll(), prSweep()}))
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{originSync()}))
 	r.start(t)
 	require.Equal(t, 5*time.Minute, <-r.clock.armed)
 	r.advance(5 * time.Minute)
-	require.Equal(t, []schedule.Tick{{Extension: git, Event: "timer:origin-sync", SpaceID: "s1"}}, r.received(1))
+	require.Equal(t, []schedule.Tick{{Extension: git, Event: "timer:origin-sync", Subject: space("s1")}}, r.received(1))
 }
 
 func TestUnregisterStopsTheExtensionOnly(t *testing.T) {
@@ -176,13 +186,13 @@ func TestUnregisterStopsTheExtensionOnly(t *testing.T) {
 		drop extension.ID
 		want schedule.Tick
 	}{
-		{name: "drop git", drop: git, want: schedule.Tick{Extension: other, Event: "timer:forge-poll", SpaceID: "s1"}},
-		{name: "drop other", drop: other, want: schedule.Tick{Extension: git, Event: "timer:forge-poll", SpaceID: "s1"}},
+		{name: "drop git", drop: git, want: schedule.Tick{Extension: other, Event: "timer:forge-poll", Subject: space("s1")}},
+		{name: "drop other", drop: other, want: schedule.Tick{Extension: git, Event: "timer:forge-poll", Subject: space("s1")}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
-			r.timers.Spaces.Open("s1")
+			r.timers.Opened.Open(space("s1"))
 			require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
 			require.NoError(t, r.timers.Registrar.Register(other, []schedule.Entry{forgePoll()}))
 			r.timers.Registrar.Unregister(tc.drop)
@@ -198,15 +208,15 @@ func TestUnregisterStopsTheExtensionOnly(t *testing.T) {
 func TestOpenFiresOncePerOpenSpaceWithThatSpace(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
-	r.timers.Spaces.Open("s1")
-	r.timers.Spaces.Open("s2")
-	r.timers.Spaces.Open("s2")
+	r.timers.Opened.Open(space("s1"))
+	r.timers.Opened.Open(space("s2"))
+	r.timers.Opened.Open(space("s2"))
 	r.start(t)
 	<-r.clock.armed
 	r.advance(time.Minute)
 	require.ElementsMatch(t, []schedule.Tick{
-		{Extension: git, Event: "timer:forge-poll", SpaceID: "s1"},
-		{Extension: git, Event: "timer:forge-poll", SpaceID: "s2"},
+		{Extension: git, Event: "timer:forge-poll", Subject: space("s1")},
+		{Extension: git, Event: "timer:forge-poll", Subject: space("s2")},
 	}, r.received(2))
 	require.True(t, r.quiet())
 }
@@ -214,30 +224,61 @@ func TestOpenFiresOncePerOpenSpaceWithThatSpace(t *testing.T) {
 func TestCloseStopsThatSpaceOnly(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
-	r.timers.Spaces.Open("s1")
-	r.timers.Spaces.Open("s2")
-	r.timers.Spaces.Close("s1")
+	r.timers.Opened.Open(space("s1"))
+	r.timers.Opened.Open(space("s2"))
+	r.timers.Opened.Close(space("s1"))
 	r.start(t)
 	<-r.clock.armed
 	r.advance(time.Minute)
-	require.Equal(t, []schedule.Tick{{Extension: git, Event: "timer:forge-poll", SpaceID: "s2"}}, r.received(1))
+	require.Equal(t, []schedule.Tick{{Extension: git, Event: "timer:forge-poll", Subject: space("s2")}}, r.received(1))
+	require.True(t, r.quiet())
+}
+
+func TestAnEntryForOpenThreadsFiresOncePerOpenThread(t *testing.T) {
+	r := newRig()
+	r.timers.Opened.Open(space("s1"))
+	r.timers.Opened.Open(schedule.Subject{ThreadID: "t1"})
+	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{threadPoll()}))
+	r.timers.Opened.Open(space("s2"))
+	r.timers.Opened.Open(schedule.Subject{ThreadID: "t2"})
+	r.timers.Opened.Open(schedule.Subject{ThreadID: "t3"})
+	r.timers.Opened.Close(schedule.Subject{ThreadID: "t3"})
+	r.start(t)
+	<-r.clock.armed
+	r.advance(time.Minute)
+	require.ElementsMatch(t, []schedule.Tick{
+		{Extension: git, Event: "timer:thread-poll", Subject: schedule.Subject{ThreadID: "t1"}},
+		{Extension: git, Event: "timer:thread-poll", Subject: schedule.Subject{ThreadID: "t2"}},
+	}, r.received(2))
+	require.True(t, r.quiet())
+}
+
+func TestAnOpenThreadFiresNoEntryForOpenSpaces(t *testing.T) {
+	r := newRig()
+	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
+	r.timers.Opened.Open(schedule.Subject{ThreadID: "t1"})
+	r.start(t)
+	r.timers.Opened.Open(space("s1"))
+	<-r.clock.armed
+	r.advance(time.Minute)
+	require.Equal(t, []schedule.Tick{{Extension: git, Event: "timer:forge-poll", Subject: space("s1")}}, r.received(1))
 	require.True(t, r.quiet())
 }
 
 func TestNoSpaceOpenMeansNoTimer(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
-	r.timers.Spaces.Open("s1")
-	r.timers.Spaces.Close("s1")
+	r.timers.Opened.Open(space("s1"))
+	r.timers.Opened.Close(space("s1"))
 	r.start(t)
-	r.timers.Spaces.Open("s2")
+	r.timers.Opened.Open(space("s2"))
 	require.Equal(t, time.Minute, <-r.clock.armed)
 }
 
 func TestRunFiresEachEntryOnItsOwnInterval(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll(), prSweep()}))
-	r.timers.Spaces.Open("s1")
+	r.timers.Opened.Open(space("s1"))
 	r.start(t)
 	steps := []struct {
 		name string
@@ -263,7 +304,7 @@ func TestRunFiresEachEntryOnItsOwnInterval(t *testing.T) {
 func TestRunFiresOnceOnWakeFromSleepWithoutCatchingUp(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{forgePoll()}))
-	r.timers.Spaces.Open("s1")
+	r.timers.Opened.Open(space("s1"))
 	r.start(t)
 	<-r.clock.armed
 	r.advance(time.Hour)
@@ -275,7 +316,7 @@ func TestRunFiresOnceOnWakeFromSleepWithoutCatchingUp(t *testing.T) {
 func TestRunWaitsUntilTheNearestEntryIsDue(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.timers.Registrar.Register(git, []schedule.Entry{prSweep(), forgePoll()}))
-	r.timers.Spaces.Open("s1")
+	r.timers.Opened.Open(space("s1"))
 	r.start(t)
 	require.Equal(t, time.Minute, <-r.clock.armed)
 }

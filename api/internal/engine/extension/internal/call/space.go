@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 )
 
@@ -15,6 +16,12 @@ type Space interface {
 		ctx context.Context,
 		spaceID string,
 	) error
+	ThreadOpened(
+		id thread.ID,
+	)
+	ThreadClosed(
+		id thread.ID,
+	)
 	CallIn(
 		ctx context.Context,
 		spaceID string,

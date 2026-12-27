@@ -17,6 +17,7 @@ const (
 	ThreadMoved        Name = "thread.moved"
 	ThreadPlaced       Name = "thread.placed"
 	ThreadOpened       Name = "thread.opened"
+	ThreadClosed       Name = "thread.closed"
 	ThreadDeleted      Name = "thread.deleted"
 	ThreadMoveDue      Name = "thread.move-due"
 	FsChanged          Name = "fs.changed"
@@ -33,6 +34,8 @@ const (
 	Resync             Name = "resync"
 )
 
+const timerSeparator = ":"
+
 func (n Name) String() string { return string(n) }
 
 func (n Name) IsSignal() bool {
@@ -47,11 +50,17 @@ func (n Name) IsEngine() bool {
 	return slices.Contains(engineNames(), n)
 }
 
+func TimerName(
+	entry string,
+) Name {
+	return Timer + timerSeparator + Name(entry)
+}
+
 func engineNames() []Name {
 	return []Name{
 		SpaceOpened, SpaceClosed, SpaceChanged, SpaceDeleted,
 		FolderCreated, FolderChanged, FolderDeleted,
-		ThreadCreated, ThreadChanged, ThreadMoved, ThreadPlaced, ThreadOpened, ThreadDeleted, ThreadMoveDue,
+		ThreadCreated, ThreadChanged, ThreadMoved, ThreadPlaced, ThreadOpened, ThreadClosed, ThreadDeleted, ThreadMoveDue,
 		FsChanged, SettingChanged, ExtensionChanged, ExtensionActivated, PermissionGranted,
 		OperationChanged, OperationLapsed, DecorationsChanged, SlotChanged, Timer, Diagnostics, Resync,
 	}

@@ -3,12 +3,14 @@ package folder_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/rowstore"
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -34,10 +36,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/drift"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
@@ -45,6 +47,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
@@ -150,10 +153,44 @@ func (r *refreshed) OfferListed(
 
 func (r *refreshed) Refresh(
 	space string,
-	stored ...folderstore.Entry,
+	stored folderstore.Entry,
 ) error {
-	r.stored = append(r.stored, stored...)
+	r.stored = append(r.stored, stored)
 	return nil
+}
+
+type handed struct {
+	waiting []string
+}
+
+func (h *handed) Spread(
+	_ string,
+	_ string,
+	keys []string,
+) error {
+	for _, key := range keys {
+		if !slices.Contains(h.waiting, key) {
+			h.waiting = append(h.waiting, key)
+		}
+	}
+	return nil
+}
+
+func (h *handed) deliver(
+	service folder.Service,
+	event string,
+) (err error) {
+	err = service.Events()[event](invocation.Call{SpaceID: spaceID}, invocation.Event{Name: event})
+	for len(h.waiting) > 0 {
+		next := h.waiting[0]
+		h.waiting = h.waiting[1:]
+		err = errors.Join(err, service.Events()["fs.changed"](invocation.Call{SpaceID: spaceID, FolderKey: next}, invocation.Event{}))
+	}
+	return err
+}
+
+func seenIn(backing *fakestorage.Storage) drift.Seen {
+	return rowstore.NewMarks(fakestorage.Table(backing))
 }
 
 func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
@@ -162,7 +199,7 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 	tree.Spec.Parent = pointerTo(repoKey)
 	tree.Spec.State = spec.State{Phase: spec.PhaseReady}
 	source := &folders{listed: []spec.Folder{repo, tree}}
-	after := &refreshed{}
+	after, hand := &refreshed{}, &handed{}
 	var files entry.Files = disk{content: []byte("*.log\n")}
 	deps := wire.NewDeps(wire.Ports{
 		Index:     source,
@@ -174,9 +211,11 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 		Locks:     checker{failure: veto.RefusedError{Operation: scope.Rename}},
 		Refresher: after,
 		Rows:      after,
+		Seen:      seenIn(fakestorage.NewStorage(fault.NewFaults())),
+		Errands:   hand,
 	})
-	if err := folder.New(deps).Reconcile(spaceID); err != nil {
-		t.Fatalf("reconcile: %v", err)
+	if err := hand.deliver(folder.New(deps), "space.opened"); err != nil {
+		t.Fatalf("open: %v", err)
 	}
 	if !reflect.DeepEqual(after.offered, []string{repoKey, treeKey}) {
 		t.Fatalf("offered = %v", after.offered)
@@ -311,6 +350,7 @@ func refreshing(
 	backing *fakestorage.Storage,
 	files entry.Files,
 	discovery *runner,
+	hand *handed,
 ) folder.Service {
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
@@ -321,7 +361,7 @@ func refreshing(
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
-		pull:     &pull.PRInfo{Status: "open"},
+		pull:     pr.Record{Branch: "feat", Status: pr.PullOpen},
 	}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:    source,
@@ -353,6 +393,8 @@ func refreshing(
 		Locks:     locking,
 		Refresher: refresher,
 		Rows:      &refreshed{},
+		Seen:      seenIn(backing),
+		Errands:   hand,
 	})
 	return folder.New(deps)
 }
@@ -361,7 +403,7 @@ func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	var files entry.Files = disk{content: []byte("*.log\n")}
-	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores())
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores(), &handed{})
 	for attempt := range 2 {
 		source.pushed = nil
 		if err := service.Refresh(spaceID, repoKey); err != nil {
@@ -384,9 +426,9 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	backing := fakestorage.NewStorage(fault.NewFaults())
 	discovery := listedIgnores()
 	var files entry.Files = disk{content: []byte("*.log\n")}
-	service := refreshing(source, screen, backing, files, discovery)
-	if err := service.Refresh(spaceID, repoKey); err != nil {
-		t.Fatalf("refresh: %v", err)
+	hand := &handed{}
+	if err := hand.deliver(refreshing(source, screen, backing, files, discovery, hand), "space.opened"); err != nil {
+		t.Fatalf("open: %v", err)
 	}
 	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips"} {
 		if _, found := screen.shown[name]; !found {
@@ -429,20 +471,20 @@ func listedIgnores() *runner {
 	return &runner{result: cli.Result{Stdout: ".gitignore\x00"}}
 }
 
-type openedCase struct {
-	name string
-	run  func(service folder.Service) error
-}
-
-func (tc openedCase) check(t *testing.T) {
+func requirePatternsPushed(
+	t *testing.T,
+	event string,
+) {
+	t.Helper()
+	hand := &handed{}
 	tree := hostFolder("f2", treeKey, treePath, "feat")
 	tree.Spec.Parent = pointerTo(repoKey)
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree}}
 	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	var files entry.Files = disk{content: []byte("*.log\n")}
-	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores())
-	if err := tc.run(service); err != nil {
-		t.Fatalf("%s: %v", tc.name, err)
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores(), hand)
+	if err := hand.deliver(service, event); err != nil {
+		t.Fatalf("%s: %v", event, err)
 	}
 	var pushed []string
 	for _, push := range source.pushed {
@@ -453,23 +495,11 @@ func (tc openedCase) check(t *testing.T) {
 	}
 }
 
-func opened(event string) func(service folder.Service) error {
-	return func(service folder.Service) error {
-		return service.Events()[event](invocation.Call{SpaceID: spaceID}, invocation.Event{Name: event})
-	}
-}
-
-func TestIgnorePatternsPushedOnEveryReconcile(t *testing.T) {
-	cases := []openedCase{
-		{"space.opened", opened("space.opened")},
-		{"extension.activated", opened("extension.activated")},
-		{"permission.granted", opened("permission.granted")},
-		{"an imported repository", func(service folder.Service) error {
-			return errors.Join(service.ReconcileRepo(spaceID, repoKey), service.Refresh(spaceID, repoKey))
-		}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, tc.check)
+func TestIgnorePatternsPushedOnEveryOpening(t *testing.T) {
+	for _, event := range []string{"space.opened", "extension.activated", "permission.granted"} {
+		t.Run(event, func(t *testing.T) {
+			requirePatternsPushed(t, event)
+		})
 	}
 }
 

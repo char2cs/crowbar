@@ -15,6 +15,9 @@ const (
 	fatalExitCode     = 128
 	optionalLocksKey  = "GIT_OPTIONAL_LOCKS"
 	optionalLocksOff  = "0"
+	diffCommand       = "diff"
+	configFlag        = "-c"
+	indexLeftAlone    = "diff.autoRefreshIndex=false"
 	localeKey         = "LC_ALL"
 	untranslated      = "C.UTF-8"
 	languageKey       = "LANGUAGE"
@@ -108,9 +111,16 @@ func commandOf(req Request) (cmd spawn.Command) {
 		TimeoutMs: uint32(timeout / time.Millisecond),
 	}
 	if req.Template == TemplateGit {
-		cmd.Env = gitEnv()
+		cmd.Args, cmd.Env = readOnly(req.Args), gitEnv()
 	}
 	return cmd
+}
+
+func readOnly(args []string) []string {
+	if len(args) == 0 || args[0] != diffCommand {
+		return args
+	}
+	return append([]string{configFlag, indexLeftAlone}, args...)
 }
 
 func gitEnv() []spawn.Pair {

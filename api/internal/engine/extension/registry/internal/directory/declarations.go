@@ -102,6 +102,11 @@ type Declarations struct {
 			op string,
 		) bool
 
+		Takes(
+			id domainextension.ID,
+			event string,
+		) bool
+
 		EventSchema(
 			id domainextension.ID,
 			name string,

@@ -40,6 +40,7 @@ import (
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -54,6 +55,17 @@ var (
 	_ extensionuse.Switcher        = extension.Extension{}.Power
 )
 
+func activationsIn(
+	spaces ...string,
+) (
+	errands []courier.Errand,
+) {
+	for _, id := range spaces {
+		errands = append(errands, courier.Errand{Extension: demoID, Event: "extension.activated", SpaceID: id})
+	}
+	return errands
+}
+
 func TestEnable(t *testing.T) {
 	tests := []struct {
 		name string
@@ -67,12 +79,12 @@ func TestEnable(t *testing.T) {
 			r.install(t)
 			r.ext.Space.SpaceOpened(spaceOne)
 			r.ext.Space.SpaceOpened(spaceTwo)
+			errands := extension.RecordErrands(t, r.ext)
 
 			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"}))
 
-			events := r.guest.called("on-event")
-			require.Len(t, events, 2)
-			require.Equal(t, "extension.activated", events[0].args[1])
+			require.ElementsMatch(t, activationsIn(spaceOne, spaceTwo), errands.Sent)
+			require.Empty(t, r.guest.called("on-event"))
 		}},
 		{"waits for the first call when no space is open", func(
 			t *testing.T,
@@ -942,7 +954,7 @@ func (tt crashCase) check(
 	_, err = r.installAt(t, nextVersion, identity)
 	require.NoError(t, err)
 	require.NotContains(t, timers.Events(), "register demo")
-	before := len(r.guest.called("on-event"))
+	errands := extension.RecordErrands(t, r.ext)
 	locked = nil
 	timers.During = func() { locked = append(locked, extension.CrashTeardownLocked(t, r.ext)) }
 
@@ -950,7 +962,7 @@ func (tt crashCase) check(
 
 	require.Equal(t, []bool{true}, locked)
 	require.Contains(t, timers.Events(), "register demo")
-	require.Len(t, r.guest.called("on-event")[before:], 2)
+	require.ElementsMatch(t, activationsIn(spaceOne, spaceTwo), errands.Sent)
 	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy}, r.ext.Registry.Health(demoID))
 }
 
@@ -1144,19 +1156,19 @@ func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
 	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
 	crashDemo(t, r, &now)
 	timers := extension.RecordTimers(t, r.ext)
-	before := len(r.guest.called("on-event"))
+	errands := extension.RecordErrands(t, r.ext)
 
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
 	require.Equal(t, domainhealth.StateCrashed, r.ext.Registry.Health(demoID).State)
 	require.NotContains(t, timers.Events(), "register demo")
-	require.Len(t, r.guest.called("on-event"), before)
+	require.Empty(t, errands.Sent)
 
 	r.ext.Power.Restart(demoID)
 
 	require.Contains(t, timers.Events(), "register demo")
-	require.Len(t, r.guest.called("on-event"), before+1)
+	require.Equal(t, activationsIn(spaceOne), errands.Sent)
 	require.Equal(t, domainhealth.StateHealthy, r.ext.Registry.Health(demoID).State)
 }
 

@@ -20,6 +20,8 @@ func TestCheckSchedule(t *testing.T) {
 	tests := []testCheckScheduleCase{
 		{"none", nil, ""},
 		{"valid", []trigger.ScheduleEntry{{ID: "poll", Every: "1m", While: "space-open"}}, ""},
+		{"valid for open threads", []trigger.ScheduleEntry{{ID: "poll", Every: "1m", While: "thread-open"}}, ""},
+		{"unknown condition", []trigger.ScheduleEntry{{ID: "poll", Every: "1m", While: "always"}}, "schedule[0].while"},
 		{"bad id", []trigger.ScheduleEntry{{ID: "a b", Every: "1m", While: "space-open"}}, "schedule[0].id"},
 		{"not a duration", []trigger.ScheduleEntry{{ID: "poll", Every: "soon", While: "space-open"}}, "schedule[0].every"},
 		{"too frequent", []trigger.ScheduleEntry{{ID: "poll", Every: "1ms", While: "space-open"}}, "schedule[0].every"},

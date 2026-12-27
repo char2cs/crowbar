@@ -2,6 +2,7 @@ package extension
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -112,12 +114,70 @@ func RecordTimers(
 	return log
 }
 
+type SubjectLog struct {
+	Calls []string
+}
+
+func (l *SubjectLog) Open(
+	subject schedule.Subject,
+) {
+	l.Calls = append(l.Calls, fmt.Sprintf("open space=%s thread=%s", subject.SpaceID, subject.ThreadID))
+}
+
+func (l *SubjectLog) Close(
+	subject schedule.Subject,
+) {
+	l.Calls = append(l.Calls, fmt.Sprintf("close space=%s thread=%s", subject.SpaceID, subject.ThreadID))
+}
+
+func RecordSubjects(
+	t *testing.T,
+	ext Extension,
+) (
+	log *SubjectLog,
+) {
+	t.Helper()
+	log = &SubjectLog{}
+	engineOf(t, ext).timers.Opened = log
+	return log
+}
+
 func NewDispatcher(
 	t *testing.T,
 	ext Extension,
 ) schedule.DispatchFunc {
 	t.Helper()
 	return schedule.DispatchFunc(engineOf(t, ext).dispatch)
+}
+
+type ErrandLog struct {
+	Sent []courier.Errand
+}
+
+func (l *ErrandLog) Send(
+	errands ...courier.Errand,
+) {
+	l.Sent = append(l.Sent, errands...)
+}
+
+func RecordErrands(
+	t *testing.T,
+	ext Extension,
+) (
+	log *ErrandLog,
+) {
+	t.Helper()
+	log = &ErrandLog{}
+	engineOf(t, ext).errands.Sender = log
+	return log
+}
+
+func NewCarrier(
+	t *testing.T,
+	ext Extension,
+) courier.Carrier {
+	t.Helper()
+	return carrier{engine: engineOf(t, ext)}
 }
 
 func NewProviders(

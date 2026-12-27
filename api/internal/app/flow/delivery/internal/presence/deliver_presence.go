@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const presenceSubscriber = "delivery-presence"
@@ -38,15 +39,33 @@ func (p *deliverPresence) handle(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
+	if fact.Name == event.SpaceClosed {
+		return p.closeSpace(ctx, fact.Target)
+	}
+	p.announce(fact)
+	return nil
+}
+
+func (p *deliverPresence) announce(
+	fact event.Fact,
+) {
 	if fact.Name == event.SpaceOpened {
 		p.extensions.SpaceOpened(fact.Target)
-		return nil
 	}
-	if fact.Name != event.SpaceClosed {
-		return nil
+	if fact.Name == event.ThreadOpened {
+		p.extensions.ThreadOpened(thread.ID(fact.Target))
 	}
-	if err := p.extensions.SpaceClosed(ctx, fact.Target); err != nil {
-		return fmt.Errorf("delivery: space %s closed: %w", fact.Target, err)
+	if fact.Name == event.ThreadClosed {
+		p.extensions.ThreadClosed(thread.ID(fact.Target))
+	}
+}
+
+func (p *deliverPresence) closeSpace(
+	ctx context.Context,
+	spaceID string,
+) error {
+	if err := p.extensions.SpaceClosed(ctx, spaceID); err != nil {
+		return fmt.Errorf("delivery: space %s closed: %w", spaceID, err)
 	}
 	return nil
 }

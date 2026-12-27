@@ -1,16 +1,14 @@
 package origin_test
 
 import (
-	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/origin"
+	"github.com/char2cs/crowbar/extensions/git/tests/planner"
 )
 
-func TestNewSyncerListsFoldersThroughItsDeps(t *testing.T) {
-	w := newWorld()
-	w.folders.listErr = errFault
-	if err := origin.New(w.deps()).FetchOrigin(space); !errors.Is(err, errFault) {
-		t.Fatalf("err = %v", err)
+func TestASyncerListsFoldersThroughItsDeps(t *testing.T) {
+	w := planner.New(locked("dev", planner.Repo))
+	if err := syncerOf(w).CatchUpAll(planner.Space); err != nil || len(w.Did) != 1 {
+		t.Fatalf("did = %v, %v", w.Did, err)
 	}
 }

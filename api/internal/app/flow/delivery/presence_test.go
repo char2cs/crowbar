@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type headBus struct {
@@ -47,6 +48,16 @@ func (silentExtensions) SpaceClosed(
 	string,
 ) error {
 	return nil
+}
+
+func (silentExtensions) ThreadOpened(
+	thread.ID,
+) {
+}
+
+func (silentExtensions) ThreadClosed(
+	thread.ID,
+) {
 }
 
 func TestNewPresence(t *testing.T) {

@@ -52,6 +52,7 @@ func (g Git) Worktrees(repo string) (
 		worktrees = append(worktrees, folderrepo.Worktree{
 			Path:     entry.Path,
 			Branch:   entry.Branch,
+			Head:     entry.Head,
 			Prunable: entry.Prunable,
 			Locked:   entry.Locked,
 		})

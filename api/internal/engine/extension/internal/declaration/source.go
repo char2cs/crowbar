@@ -34,4 +34,9 @@ type Source interface {
 		id extension.ID,
 		op string,
 	) bool
+
+	Takes(
+		id extension.ID,
+		event string,
+	) bool
 }

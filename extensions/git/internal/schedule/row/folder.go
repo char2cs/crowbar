@@ -11,3 +11,8 @@ type Folder struct {
 	Locked bool
 	Busy   bool
 }
+
+func (f Folder) Pollable() bool {
+	placed := f.Path != "" && f.Branch != ""
+	return placed && f.Kind == KindWorktree
+}

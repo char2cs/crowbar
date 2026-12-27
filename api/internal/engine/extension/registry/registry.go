@@ -208,6 +208,11 @@ type Registry struct {
 			op string,
 		) bool
 
+		Takes(
+			id extension.ID,
+			event string,
+		) bool
+
 		EventSchema(
 			id extension.ID,
 			name string,

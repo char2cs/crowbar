@@ -4,12 +4,12 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
 const (
-	whileSpaceOpen  = "space-open"
 	reasonEvery     = "must be a duration of at least %s"
 	reasonEveryForm = "must be a duration such as 5m"
 )
@@ -20,9 +20,9 @@ type ScheduleEntry struct {
 	While string `yaml:"while"`
 }
 
-func CheckSchedule(schedule []ScheduleEntry) error {
-	ids := make([]string, 0, len(schedule))
-	for index, entry := range schedule {
+func CheckSchedule(entries []ScheduleEntry) error {
+	ids := make([]string, 0, len(entries))
+	for index, entry := range entries {
 		if err := validateEntry(refuse.Element(refuse.KeySchedule, index), entry); err != nil {
 			return err
 		}
@@ -38,7 +38,7 @@ func validateEntry(
 	if !check.IsToken(entry.ID) {
 		return refuse.Reject(refuse.Member(key, "id"), refuse.ReasonToken)
 	}
-	if err := refuse.OneOf(refuse.Member(key, "while"), entry.While, whileSpaceOpen); err != nil {
+	if err := refuse.OneOf(refuse.Member(key, "while"), entry.While, schedule.WhileSpaceOpen, schedule.WhileThreadOpen); err != nil {
 		return err
 	}
 	every, err := time.ParseDuration(entry.Every)

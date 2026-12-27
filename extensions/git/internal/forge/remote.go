@@ -14,18 +14,20 @@ import (
 )
 
 type remote struct {
-	cli        run.Caller
-	debug      port.Debugger
-	detections cache.TtlCache[forgekind.Detection]
-	protected  cache.TtlCache[[]string]
+	cli       run.Caller
+	debug     port.Debugger
+	remotes   cache.TtlCache[string]
+	signedIn  cache.TtlCache[bool]
+	protected cache.TtlCache[[]string]
 }
 
 func New(deps Deps) Forge {
 	return &remote{
-		cli:        run.NewCLIRunner(deps.Exec),
-		debug:      deps.Debug,
-		detections: cache.NewTTLCache[forgekind.Detection](deps.Clock, cache.Capacity),
-		protected:  cache.NewTTLCache[[]string](deps.Clock, cache.Capacity),
+		cli:       run.NewCLIRunner(deps.Exec),
+		debug:     deps.Debug,
+		remotes:   cache.NewTTLCache[string](deps.Clock, cache.Capacity),
+		signedIn:  cache.NewTTLCache[bool](deps.Clock, cache.Capacity),
+		protected: cache.NewTTLCache[[]string](deps.Clock, cache.Capacity),
 	}
 }
 
@@ -65,7 +67,27 @@ func (f *remote) PollOnView(
 	if err != nil {
 		f.debug.Debug(fmt.Sprintf("forge: pr lookup failed for %s: %v", branch, err))
 	}
-	return forgepull.State{Protected: protected, PR: pr}, nil
+	return forgepull.State{Protected: protected, Answered: err == nil, PR: pr}, nil
+}
+
+func (f *remote) Survey(cwd string) (
+	survey forgepull.Survey,
+	err error,
+) {
+	found, forgeClient, ok := f.enabled(cwd)
+	if !ok {
+		return forgepull.Survey{Protected: defaultProtected()}, nil
+	}
+	survey.Protected, err = f.protectedOf(found, forgeClient.repo, cwd)
+	if err != nil {
+		return forgepull.Survey{}, fmt.Errorf("forge: survey: protected: %w", err)
+	}
+	survey.Open, err = forgeClient.pulls.OpenPullRequests(cwd)
+	if err != nil {
+		return forgepull.Survey{}, fmt.Errorf("forge: survey: open pull requests: %w", err)
+	}
+	survey.Answered = true
+	return survey, nil
 }
 
 func (f *remote) OpenPullRequests(cwd string) []forgepull.PRLink {
@@ -106,30 +128,42 @@ func (f *remote) enabled(cwd string) (
 }
 
 func (f *remote) detect(cwd string) forgekind.Detection {
-	if cached, found := f.detections.Get(cwd); found {
-		return cached
-	}
-	found := f.probe(cwd)
-	ttl := forgecache.Minute
-	if found.Enabled {
-		ttl = cache.DetectTTL
-	}
-	f.detections.Put(cwd, found, ttl)
-	return found
-}
-
-func (f *remote) probe(cwd string) forgekind.Detection {
-	out, err := f.cli.Run(run.NewCall(run.ToolGit, cwd, "remote", "get-url", "origin"))
-	if err != nil {
-		return forgekind.Detection{Kind: forgekind.None}
-	}
-	remote := strings.TrimSpace(out)
-	kind := forgekind.Of(remote)
+	origin := f.originOf(cwd)
+	kind := forgekind.Of(origin)
 	if kind == forgekind.None {
 		return forgekind.Detection{Kind: forgekind.None}
 	}
-	_, authErr := f.cli.Run(run.NewCall(kind.Tool(), cwd, "auth", "status"))
-	return forgekind.Detection{Kind: kind, Enabled: authErr == nil, Remote: remote}
+	return forgekind.Detection{Kind: kind, Enabled: f.authenticated(kind.Tool(), cwd), Remote: origin}
+}
+
+func (f *remote) originOf(cwd string) (origin string) {
+	if cached, found := f.remotes.Get(cwd); found {
+		return cached
+	}
+	out, err := f.cli.Run(run.NewCall(run.ToolGit, cwd, "remote", "get-url", "origin"))
+	if err != nil {
+		f.remotes.Put(cwd, "", forgecache.Minute)
+		return ""
+	}
+	origin = strings.TrimSpace(out)
+	f.remotes.Put(cwd, origin, cache.DetectTTL)
+	return origin
+}
+
+func (f *remote) authenticated(
+	tool string,
+	cwd string,
+) (signedIn bool) {
+	if cached, found := f.signedIn.Get(tool); found {
+		return cached
+	}
+	_, err := f.cli.Run(run.NewCall(tool, cwd, "auth", "status"))
+	if err != nil {
+		f.signedIn.Put(tool, false, forgecache.Minute)
+		return false
+	}
+	f.signedIn.Put(tool, true, cache.DetectTTL)
+	return true
 }
 
 func defaultProtected() []string {

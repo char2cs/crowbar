@@ -5,43 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
-
-	"go.bytecodealliance.org/cm"
-
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	domainevent "github.com/char2cs/crowbar/extensions/git/tests/fake/event"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
-
-type emitResult = cm.Result[witevents.Error, struct{}, witevents.Error]
-
-func encodeFault(err error) types.Error {
-	var fault domainfault.Error
-	if errors.As(err, &fault) && fault.Kind == domainfault.KindFull {
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(err.Error())
-}
-
-func tableOf(source *domainevent.Fake) event.Imports {
-	return event.Imports{
-		Release: handover.Free,
-		Emit: func(
-			name string,
-			payload witevents.JSON,
-		) emitResult {
-			err := source.Emit(name, string(payload))
-			if err == nil {
-				return cm.OK[emitResult](struct{}{})
-			}
-			return cm.Err[emitResult](encodeFault(err))
-		},
-	}
-}
 
 func requireEqual[T any](
 	t *testing.T,
@@ -56,7 +24,7 @@ func requireEqual[T any](
 
 func TestEmitDeliversNameAndPayload(t *testing.T) {
 	source := domainevent.NewEvents(domainfault.NewFaults())
-	emitter := event.New(tableOf(source))
+	emitter := event.New(domainevent.Table(source))
 	requireEqual(t, emitter.Emit("git.review-changed", "{\"owner\":\"a\"}"), nil)
 	requireEqual(t, source.Emitted(), []domainevent.Event{{Name: "git.review-changed", Payload: "{\"owner\":\"a\"}"}})
 }
@@ -74,10 +42,27 @@ func TestEmitMapsHostErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(domainfault.CallEventsEmit, tc.fault, 1)
-			err := event.New(tableOf(domainevent.NewEvents(faults))).Emit("x", "{}")
+			err := event.New(domainevent.Table(domainevent.NewEvents(faults))).Emit("x", "{}")
 			var failure problem.Error
 			requireEqual(t, errors.As(err, &failure), true)
 			requireEqual(t, failure.Kind, tc.want)
 		})
 	}
+}
+
+func TestSpreadHandsEveryFolderToTheHostInOneCall(t *testing.T) {
+	source := domainevent.NewEvents(domainfault.NewFaults())
+	spreader := event.NewSpreader(domainevent.Table(source))
+	requireEqual(t, spreader.Spread("fs.changed", "s1", []string{"repo:/a", "repo:/b"}), nil)
+	requireEqual(t, spreader.Spread("fs.changed", "s1", nil), nil)
+	requireEqual(t, source.TakeSpread(), []domainevent.Spread{{Name: "fs.changed", Space: "s1", Folders: []string{"repo:/a", "repo:/b"}}})
+}
+
+func TestSpreadMapsAHostError(t *testing.T) {
+	faults := domainfault.NewFaults()
+	faults.Inject(domainfault.CallEventsSpread, domainfault.NewError(domainfault.KindFailed, "boom"), 1)
+	err := event.NewSpreader(domainevent.Table(domainevent.NewEvents(faults))).Spread("fs.changed", "s1", []string{"repo:/a"})
+	var failure problem.Error
+	requireEqual(t, errors.As(err, &failure), true)
+	requireEqual(t, failure.Kind, problem.KindFailed)
 }

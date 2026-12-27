@@ -46,20 +46,11 @@ func (w *World) SyncProtected(locked site.Folder) error {
 	return nil
 }
 
-func (w *World) ReconcileRepo(
+func (w *World) Revisit(
 	spaceID string,
 	key string,
 ) error {
-	w.Reconciled = append(w.Reconciled, spaceID)
-	w.ReconciledKeys = append(w.ReconciledKeys, key)
-	return nil
-}
-
-func (w *World) Refresh(
-	_ string,
-	key string,
-) error {
-	w.RefreshedKeys = append(w.RefreshedKeys, key)
+	w.Revisited = append(w.Revisited, spaceID+" "+key)
 	return nil
 }
 

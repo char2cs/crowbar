@@ -7,9 +7,9 @@ import (
 	wirerow "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
-	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/tests/gitspace"
+	"github.com/char2cs/crowbar/extensions/git/tests/planner"
 )
 
 type lookupCase struct {
@@ -19,26 +19,24 @@ type lookupCase struct {
 	want string
 }
 
-func (tc lookupCase) run(r *rig) func(t *testing.T) {
+func (tc lookupCase) run(r *gitspace.Rig) func(t *testing.T) {
 	return func(t *testing.T) {
-		r.seed(tc.key, "", tc.path, "")
-		listed, err := r.deps().Folders.List(spaceID)
-		if err != nil {
-			t.Fatalf("List: %v", err)
+		r.Seed(tc.key, "", tc.path)
+		if got := listedNear(t, r, tc.key)[tc.key].Branch; got != tc.want {
+			t.Fatalf("branch = %q, want %q", got, tc.want)
 		}
-		requireEqual(t, branchOf(listed, tc.key), tc.want)
 	}
 }
 
 func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
-	r := newRig(t)
-	_, path := r.addBranch(r.repoKey())
+	r := gitspace.New(t)
+	_, path := r.AddBranch()
 	cases := []lookupCase{
-		{"repo root", r.repoKey(), r.repo.Dir(), mainBranch},
-		{"worktree", owner.WorktreeKey(r.repo.Dir(), path), path, featBranch},
-		{"placeholder", owner.BranchKey(r.repo.Dir(), "held"), "", "held"},
-		{"no path", owner.WorktreeKey(r.repo.Dir(), "/unplaced"), "", ""},
-		{"unknown checkout", owner.WorktreeKey(r.repo.Dir(), "/elsewhere"), "/elsewhere", ""},
+		{"repo root", r.RepoKey(), r.Repo.Dir(), gitspace.Main},
+		{"worktree", owner.WorktreeKey(r.Repo.Dir(), path), path, gitspace.Branch},
+		{"placeholder", owner.BranchKey(r.Repo.Dir(), "held"), "", "held"},
+		{"no path", owner.WorktreeKey(r.Repo.Dir(), "/unplaced"), "", ""},
+		{"unknown checkout", owner.WorktreeKey(r.Repo.Dir(), "/elsewhere"), "/elsewhere", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run(r))
@@ -46,10 +44,11 @@ func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 }
 
 func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
-	r := newRig(t)
-	r.seed(owner.WorktreeKey("/missing", "/w"), "", "/w", "")
-	if _, err := r.deps().Folders.List(spaceID); err == nil {
-		t.Fatal("List ignored a worktree listing failure")
+	r := gitspace.New(t)
+	key := owner.WorktreeKey("/missing", "/w")
+	r.Seed(key, "", "/w")
+	if _, err := r.Deps().Folders.Near(planner.Space, key); err == nil {
+		t.Fatal("near ignored a worktree listing failure")
 	}
 }
 
@@ -68,16 +67,4 @@ func TestLookupOfARepositoryThatIsGoneFindsNoBranch(t *testing.T) {
 	if err != nil || branch != "" {
 		t.Fatalf("branch = %q, err = %v", branch, err)
 	}
-}
-
-func branchOf(
-	listed []row.Folder,
-	key string,
-) string {
-	for _, entry := range listed {
-		if entry.Key == key {
-			return entry.Branch
-		}
-	}
-	return "<missing>"
 }

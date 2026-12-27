@@ -15,19 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
-func (s *reconciliation) Reconcile(space string) error {
-	members, err := s.members(space)
-	if err != nil {
-		return err
-	}
-	var failures []error
-	for _, member := range membersOf(members, folderowner.KindRepo) {
-		failures = append(failures, s.reconcileRepo(space, member, treeOf(members, member)))
-	}
-	return errors.Join(failures...)
-}
-
-func (s *reconciliation) ReconcileRepo(
+func (s *reconciliation) look(
 	space string,
 	key string,
 ) error {
@@ -35,28 +23,36 @@ func (s *reconciliation) ReconcileRepo(
 	if err != nil {
 		return err
 	}
-	for _, member := range membersOf(members, folderowner.KindRepo) {
-		if member.Spec.Key == key {
-			return s.reconcileRepo(space, member, treeOf(members, member))
-		}
+	source, found := find(members, key)
+	if !found {
+		return nil
 	}
-	return nil
+	if source.Owner.Kind == folderowner.KindRepo {
+		return s.lookAtRepo(space, source, treeOf(members, source))
+	}
+	repository, held := find(members, folderowner.RepoKey(source.Owner.Root))
+	if held && repository.Spec.State == notRepository() {
+		s.deps.Rows.Offer(space, source.Entry)
+		return nil
+	}
+	_, _, err = s.refreshRow(space, members, source)
+	return err
 }
 
-func (s *reconciliation) reconcileRepo(
+func (s *reconciliation) lookAtRepo(
 	space string,
 	member folderowner.Member,
 	tree []folderowner.Member,
 ) error {
 	root, found := pathOf(member)
 	if !found {
-		s.offerUnlisted(space, member, tree)
+		s.deps.Rows.Offer(space, member.Entry)
 		return nil
 	}
 	verified := s.deps.Git.Verify(root)
 	var denied failure.DeniedError
 	if errors.As(verified, &denied) {
-		s.offerUnlisted(space, member, tree)
+		s.deps.Rows.Offer(space, member.Entry)
 		return nil
 	}
 	var missing failure.NotRepositoryError
@@ -64,38 +60,32 @@ func (s *reconciliation) reconcileRepo(
 		return fmt.Errorf("folder: verify %s: %w", root, verified)
 	}
 	marked, err := s.markRepo(space, member, verified)
+	if marked.Spec.State != member.Spec.State {
+		err = errors.Join(err, s.handOver(space, tree))
+	}
 	if err != nil || verified != nil {
-		s.offerUnlisted(space, folderowner.Member{Entry: marked, Owner: member.Owner}, tree)
+		s.deps.Rows.Offer(space, marked)
 		return err
 	}
-	worktrees, err := s.deps.Git.Worktrees(root)
-	if err != nil {
-		return fmt.Errorf("folder: worktrees %s: %w", root, err)
+	member.Entry = marked
+	worktrees, listed, refreshErr := s.refreshRow(space, append(tree, member), member)
+	if !listed {
+		return refreshErr
 	}
-	s.deps.Rows.OfferListed(space, marked, worktrees)
-	var failures []error
-	for _, m := range tree {
-		failures = append(failures, s.reconcileMember(space, m, worktrees))
-	}
-	return errors.Join(failures...)
+	return errors.Join(refreshErr, s.followMoves(space, member, tree, worktrees))
 }
 
-func (s *reconciliation) reconcileMember(
+func (s *reconciliation) followMoves(
 	space string,
-	m folderowner.Member,
+	member folderowner.Member,
+	tree []folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
-	gone, err := s.gone(m, worktrees)
+	moved, err := s.deps.Drift.Moved(member, tree, worktrees)
 	if err != nil {
-		s.deps.Rows.OfferListed(space, m.Entry, worktrees)
-		return unlessDenied(err)
+		return fmt.Errorf("folder: moves in %s: %w", member.Owner.Root, err)
 	}
-	if gone {
-		return s.remove(space, m)
-	}
-	restyled, styleErr := s.restyle(space, m, worktrees)
-	s.deps.Rows.OfferListed(space, restyled, worktrees)
-	return styleErr
+	return s.spread(space, moved)
 }
 
 func unlessDenied(err error) error {
@@ -104,17 +94,6 @@ func unlessDenied(err error) error {
 		return nil
 	}
 	return err
-}
-
-func (s *reconciliation) offerUnlisted(
-	space string,
-	member folderowner.Member,
-	tree []folderowner.Member,
-) {
-	s.deps.Rows.Offer(space, member.Entry)
-	for _, m := range tree {
-		s.deps.Rows.Offer(space, m.Entry)
-	}
 }
 
 func (s *reconciliation) gone(
@@ -203,13 +182,17 @@ func (s *reconciliation) markRepo(
 	) {
 		switch {
 		case broken:
-			next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
-		case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
+			next.State = notRepository()
+		case next.State == notRepository():
 			next.State = record.State{Phase: record.PhaseReady}
 		}
 		return next, nil
 	}
 	return s.apply(space, member.Entry, mark, func() error { return nil })
+}
+
+func notRepository() record.State {
+	return record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
 }
 
 func (s *reconciliation) Refresh(
@@ -224,47 +207,62 @@ func (s *reconciliation) Refresh(
 	if !found {
 		return nil
 	}
-	targets := []folderowner.Member{source}
-	if source.Owner.Kind == folderowner.KindRepo {
-		targets = append(targets, treeOf(members, source)...)
-	}
-	refreshed, failures := s.refreshRows(space, targets)
-	current := members
-	if len(refreshed) > 0 {
-		if current, err = s.members(space); err != nil {
-			return errors.Join(append(failures, err)...)
-		}
-	}
-	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
-	if problem.IsMissing(err) {
-		return errors.Join(failures...)
-	}
-	if err != nil {
-		return errors.Join(append(failures, fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err))...)
-	}
-	for _, target := range targets {
-		failures = append(failures, s.show(space, target, current, worktrees))
-	}
-	return errors.Join(failures...)
+	_, _, err = s.refreshRow(space, members, source)
+	return err
 }
 
-func (s *reconciliation) refreshRows(
+func (s *reconciliation) refreshRow(
 	space string,
-	targets []folderowner.Member,
+	members []folderowner.Member,
+	source folderowner.Member,
 ) (
-	refreshed []store.Entry,
-	failures []error,
+	worktrees []repo.Worktree,
+	listed bool,
+	err error,
 ) {
-	for _, target := range targets {
-		_, placed := pathOf(target)
-		if placed || target.Owner.Kind == folderowner.KindPlaceholder {
-			refreshed = append(refreshed, target.Entry)
+	var refreshErr error
+	if refreshable(source) {
+		refreshErr = s.deps.Refresher.Refresh(space, source.Entry)
+		if members, err = s.members(space); err != nil {
+			return nil, false, errors.Join(refreshErr, err)
 		}
 	}
-	if len(refreshed) == 0 {
-		return nil, nil
+	worktrees, err = s.deps.Git.Worktrees(source.Owner.Root)
+	if unreachable(err) {
+		s.deps.Rows.Offer(space, source.Entry)
+		return nil, false, refreshErr
 	}
-	return refreshed, []error{s.deps.Refresher.Refresh(space, refreshed...)}
+	if err != nil {
+		return nil, false, errors.Join(refreshErr, fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err))
+	}
+	return worktrees, true, errors.Join(refreshErr, s.settle(space, source, members, worktrees))
+}
+
+func unreachable(err error) bool {
+	var denied failure.DeniedError
+	return errors.As(err, &denied) || problem.IsMissing(err)
+}
+
+func (s *reconciliation) settle(
+	space string,
+	source folderowner.Member,
+	current []folderowner.Member,
+	worktrees []repo.Worktree,
+) error {
+	gone, err := s.gone(source, worktrees)
+	if err != nil {
+		s.deps.Rows.OfferListed(space, source.Entry, worktrees)
+		return unlessDenied(err)
+	}
+	if gone {
+		return s.remove(space, source)
+	}
+	return s.show(space, source, current, worktrees)
+}
+
+func refreshable(m folderowner.Member) bool {
+	_, placed := pathOf(m)
+	return placed || m.Owner.Kind == folderowner.KindPlaceholder
 }
 
 func (s *reconciliation) show(

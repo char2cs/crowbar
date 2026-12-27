@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -22,26 +21,31 @@ func TestEventsKeysAreTheRoutedNames(t *testing.T) {
 	}
 }
 
-func TestOpeningEventsReconcileThenRefreshEveryRepoTree(t *testing.T) {
-	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
+func TestAnOpeningEventOnlyHandsOverEveryRow(t *testing.T) {
+	for _, name := range []string{"space.opened", "extension.activated", "permission.granted", "setting.changed"} {
 		w := newWorld()
+		first := w.addWorktree(wtPath, "feat")
 		repo := w.addRepo()
-		gone := w.addWorktree("/gone", "gone")
-		w.present["/gone"] = false
-		live := w.addWorktree(wtPath, "feat")
-		w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
-		err := w.service().Events()[name](invocation.Call{SpaceID: space}, invocation.Event{Name: name})
-		requireNoError(t, err)
-		if !slices.Equal(w.removed, []string{gone.Spec.Key}) {
-			t.Fatalf("%s removed = %v", name, w.removed)
+		requireNoError(t, w.event(name, ""))
+		if want := []string{repo.Spec.Key, first.Spec.Key}; !slices.Equal(w.waiting, want) || len(w.refreshed) != 0 {
+			t.Fatalf("%s: waiting = %v, refreshed = %v", name, w.waiting, w.refreshed)
 		}
-		got := slices.Clone(w.refreshed)
-		slices.Sort(got)
-		want := []string{repo.Spec.Key, live.Spec.Key}
-		slices.Sort(want)
-		if !slices.Equal(got, want) {
-			t.Fatalf("%s refreshed = %v, want %v", name, got, want)
-		}
+	}
+}
+
+func TestHandedOverRowsAreRefreshedAndGoneOnesRemoved(t *testing.T) {
+	w := newWorld()
+	repo := w.addRepo()
+	gone := w.addWorktree("/gone", "gone")
+	w.present["/gone"] = false
+	live := w.addWorktree(wtPath, "feat")
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	requireNoError(t, w.opened())
+	if !slices.Equal(w.removed, []string{gone.Spec.Key}) {
+		t.Fatalf("removed = %v", w.removed)
+	}
+	if want := []string{repo.Spec.Key, live.Spec.Key}; !slices.Equal(w.offeredKeys(), want) {
+		t.Fatalf("shown = %v, want %v", w.offeredKeys(), want)
 	}
 }
 
@@ -70,21 +74,5 @@ func TestEventsWithoutContextAreInvalid(t *testing.T) {
 		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
-	}
-}
-
-func TestSettingChangedRefreshesEveryRepoTreeWithoutReconciling(t *testing.T) {
-	w := newWorld()
-	w.addRepo()
-	w.addWorktree("/gone", "gone")
-	w.present["/gone"] = false
-	call := invocation.Call{SpaceID: space}
-	requireNoError(t, w.service().Events()["setting.changed"](call, invocation.Event{Name: "setting.changed"}))
-	want := []string{owner.RepoKey(repoRoot), owner.WorktreeKey(repoRoot, "/gone")}
-	slices.Sort(want)
-	got := slices.Clone(w.refreshed)
-	slices.Sort(got)
-	if !slices.Equal(got, want) || len(w.removed) != 0 {
-		t.Fatalf("refreshed = %v removed = %v", got, w.removed)
 	}
 }

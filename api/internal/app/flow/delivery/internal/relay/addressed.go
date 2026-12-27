@@ -55,6 +55,7 @@ func threadFacts() []event.Name {
 		event.ThreadChanged,
 		event.ThreadMoved,
 		event.ThreadOpened,
+		event.ThreadClosed,
 		event.ThreadDeleted,
 		event.ThreadMoveDue,
 	}

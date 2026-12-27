@@ -25,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
@@ -301,7 +302,7 @@ func newEvents(
 	emitted *recordedFacts,
 	clock scope.ContextClock,
 ) witevents.Host {
-	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, clock)
+	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, courier.New(nil, nil).Sender, clock)
 }
 
 func newCalls(

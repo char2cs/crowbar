@@ -52,11 +52,9 @@ type scriptedRefresher struct {
 
 func (r *scriptedRefresher) Refresh(
 	_ string,
-	stored ...store.Entry,
+	stored store.Entry,
 ) error {
-	for _, entry := range stored {
-		r.keys = append(r.keys, entry.Spec.Key)
-	}
+	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
 }
 

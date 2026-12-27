@@ -9,11 +9,13 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/drift"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type removalCase struct {
@@ -53,7 +55,7 @@ func runRemoval(
 	w.folders[key] = stored
 	w.present[wtPath] = test.present
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat", Prunable: !test.present}}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if got := len(w.removed) == 1; got != test.removed {
 		t.Fatalf("removed = %v, want %v", w.removed, test.removed)
 	}
@@ -72,7 +74,7 @@ func (tc statCase) run(t *testing.T) {
 	w.addWorktree(wtPath, "feat")
 	w.present[wtPath] = !tc.removed
 	w.worktrees = tc.listed
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if w.stats[wtPath] != tc.stats {
 		t.Fatalf("stats = %d, want %d", w.stats[wtPath], tc.stats)
 	}
@@ -108,7 +110,7 @@ func TestReconcileNeverAdoptsUnownedWorktrees(t *testing.T) {
 	w := newWorld()
 	w.addRepo()
 	w.worktrees = []folderrepo.Worktree{{Path: "/elsewhere/user-made", Branch: "hack"}}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if len(w.folders) != 1 {
 		t.Fatalf("folders = %v", w.folders)
 	}
@@ -119,7 +121,9 @@ func TestReconcileMissingGrantRemovesNothing(t *testing.T) {
 		name string
 		set  func(w *world)
 	}{
-		{"process denied", func(w *world) { w.verifyErr = failure.DeniedError{Op: "process"} }},
+		{"process denied", func(w *world) {
+			w.verifyErr, w.listErr = failure.DeniedError{Op: "process"}, failure.DeniedError{Op: "process"}
+		}},
 		{"fs denied", func(w *world) { w.statErr = failure.DeniedError{Op: "fs"} }},
 	}
 	for _, test := range tests {
@@ -139,7 +143,7 @@ func runDenied(
 	w.addWorktree(wtPath, "feat")
 	w.present[wtPath] = false
 	deny(w)
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if len(w.removed) != 0 {
 		t.Fatalf("removed %v", w.removed)
 	}
@@ -151,7 +155,7 @@ func TestReconcileNotARepositoryFailsRepoOnly(t *testing.T) {
 	w.verifyErr = failure.NotRepositoryError{Dir: repoRoot}
 	w.addWorktree(wtPath, "feat")
 	w.present[wtPath] = false
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	got := w.folders[repo.Spec.Key].Spec.State
 	if got.Phase != record.PhaseFailed {
 		t.Fatalf("state = %+v", got)
@@ -169,7 +173,7 @@ func TestReconcileRecoveredRepoReturnsToReady(t *testing.T) {
 	repo := w.addRepo()
 	repo.Spec.State = record.State{Phase: record.PhaseFailed, Detail: "not a git repository"}
 	w.folders[repo.Spec.Key] = repo
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if got := w.folders[repo.Spec.Key].Spec.State.Phase; got != record.PhaseReady {
 		t.Fatalf("phase = %v", got)
 	}
@@ -179,7 +183,7 @@ func TestReconcileReportsOtherVerifyFailures(t *testing.T) {
 	w := newWorld()
 	w.addRepo()
 	w.verifyErr = errors.New("boom")
-	if err := w.service().Reconcile(space); err == nil {
+	if err := w.opened(); err == nil {
 		t.Fatal("want error")
 	}
 }
@@ -214,7 +218,7 @@ func runLabel(
 	w.addWorktree(wtPath, "old")
 	w.locked[key] = test.locked
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat/new"}}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	want := record.Style{Label: "feat/new", Font: test.font, TitleFrom: test.titleFrom}
 	if got := w.folders[key].Spec.Style; got != want {
 		t.Fatalf("style = %+v, want %+v", got, want)
@@ -226,7 +230,7 @@ func TestReconcilePlaceholderLabelsFromKey(t *testing.T) {
 	w.addRepo()
 	key := owner.BranchKey(repoRoot, "main")
 	w.add(key, record.Spec{State: record.State{Phase: record.PhaseReady}})
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	requireText(t, w.folders[key].Spec.Style.Label, "main")
 }
 
@@ -238,11 +242,11 @@ func TestReconcileTreatsABranchRowWithAPathAsAWorktree(t *testing.T) {
 	w.present[path] = true
 	w.add(key, record.Spec{Path: &path, State: record.State{Phase: record.PhaseReady}})
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat/new"}}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	requireText(t, w.folders[key].Spec.Style.Label, "feat/new")
 	w.present[wtPath] = false
 	w.worktrees = nil
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if !slices.Equal(w.removed, []string{key}) {
 		t.Fatalf("removed = %v", w.removed)
 	}
@@ -256,89 +260,104 @@ func TestReconcileLeavesBusyFolderStyleAlone(t *testing.T) {
 	stored.Spec.State = record.State{Phase: record.PhaseBusy, Detail: "Creating worktree"}
 	w.folders[key] = stored
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "new"}}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	requireText(t, w.folders[key].Spec.Style.Label, "old")
 }
 
 func TestReconcileIgnoresUserFolders(t *testing.T) {
 	w := newWorld()
 	w.add("user-folder", record.Spec{})
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if len(w.upserts) != 0 || len(w.removed) != 0 {
 		t.Fatalf("touched user folder: %v %v", w.upserts, w.removed)
 	}
 }
 
-func TestReconcileRepoTouchesOnlyThatRepository(t *testing.T) {
+func TestARepoEventTouchesOnlyThatRepository(t *testing.T) {
 	w := newWorld()
 	w.addRepo()
 	otherRoot := "/work/other"
 	otherWorktree := "/work/other-wt"
 	w.present[otherRoot] = true
-	other := w.add(owner.RepoKey(otherRoot), record.Spec{
+	w.add(owner.RepoKey(otherRoot), record.Spec{
 		Path:  &otherRoot,
 		State: record.State{Phase: record.PhaseReady},
 	})
-	w.folders[other.Spec.Key] = other
-	path := otherWorktree
-	w.folders[owner.WorktreeKey(otherRoot, otherWorktree)] = store.Entry{
-		ID:  "other-wt#id",
-		Rev: 1,
-		Spec: record.Spec{
-			Key:   owner.WorktreeKey(otherRoot, otherWorktree),
-			Path:  &path,
-			State: record.State{Phase: record.PhaseReady},
-		},
-	}
+	w.add(owner.WorktreeKey(otherRoot, otherWorktree), record.Spec{
+		Path:  &otherWorktree,
+		State: record.State{Phase: record.PhaseReady},
+	})
 	w.present[otherWorktree] = false
-	w.worktrees = []folderrepo.Worktree{}
-	requireNoError(t, w.service().ReconcileRepo(space, owner.RepoKey(repoRoot)))
+	requireNoError(t, w.signalled(owner.RepoKey(repoRoot)))
 	if len(w.removed) != 0 {
 		t.Fatalf("removed = %v", w.removed)
 	}
-	requireNoError(t, w.service().ReconcileRepo(space, owner.RepoKey(otherRoot)))
+	requireNoError(t, w.signalled(owner.RepoKey(otherRoot)))
 	if len(w.removed) != 1 {
 		t.Fatalf("removed = %v", w.removed)
 	}
 }
 
-func TestRefreshRepoFansOutToEveryWorktree(t *testing.T) {
+func TestARepoEventReachesOnlyTheRowsThatMoved(t *testing.T) {
 	w := newWorld()
 	repo := w.addRepo()
 	other := "/home/u/.crowbar/spaces/space-1/git/other.1"
 	first := w.addWorktree(wtPath, "feat")
-	second := w.addWorktree(other, "side")
+	w.addWorktree(other, "side")
 	w.worktrees = []folderrepo.Worktree{
-		{Path: wtPath, Branch: "feat-renamed"},
+		{Path: wtPath, Branch: "feat"},
 		{Path: other, Branch: "side"},
 	}
-	requireNoError(t, w.service().Refresh(space, repo.Spec.Key))
-	want := []string{repo.Spec.Key, first.Spec.Key, second.Spec.Key}
-	slices.Sort(want)
-	got := slices.Clone(w.refreshed)
-	slices.Sort(got)
-	if !slices.Equal(got, want) {
-		t.Fatalf("refreshed = %v, want %v", got, want)
+	requireNoError(t, w.opened())
+	w.refreshed = nil
+	w.worktrees[0].Branch = "feat-renamed"
+	requireNoError(t, w.signalled(repo.Spec.Key))
+	if want := []string{repo.Spec.Key, first.Spec.Key}; !slices.Equal(w.refreshed, want) {
+		t.Fatalf("refreshed = %v, want %v", w.refreshed, want)
 	}
 	if label := w.folders[first.Spec.Key].Spec.Style.Label; label != "feat-renamed" {
 		t.Fatalf("label = %q", label)
 	}
 }
 
-func TestRefreshOfARepoReadsTheSameListsHoweverManyWorktreesItHas(t *testing.T) {
+func TestEveryCallDoesTheWorkOfOneRowHoweverManyWorktreesThereAre(t *testing.T) {
 	for _, worktrees := range []int{1, 40} {
 		w := newWorld()
-		repo := w.addRepo()
+		w.addRepo()
 		for index := range worktrees {
 			path := fmt.Sprintf("/trees/%d", index)
 			w.addWorktree(path, "feat")
 			w.worktrees = append(w.worktrees, folderrepo.Worktree{Path: path, Branch: "feat"})
 		}
-		requireNoError(t, w.service().Refresh(space, repo.Spec.Key))
-		costs := []int{w.reads, w.batches, w.listings, len(w.refreshed)}
-		if want := []int{2, 1, 1, worktrees + 1}; !slices.Equal(costs, want) {
-			t.Fatalf("%d worktrees: folder reads, batches, worktree listings, refreshed = %v, want %v", worktrees, costs, want)
+		requireNoError(t, w.opened())
+		if w.busiest != 1 || len(w.refreshed) != worktrees+1 {
+			t.Fatalf("%d worktrees: refreshed %d rows, %d in one call", worktrees, len(w.refreshed), w.busiest)
 		}
+	}
+}
+
+func TestARepoThatBreaksOrRecoversIsShownOnEveryRow(t *testing.T) {
+	w := newWorld()
+	repo := w.addRepo()
+	row := w.addWorktree(wtPath, "feat")
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	requireNoError(t, w.opened())
+	for _, broken := range []error{failure.NotRepositoryError{Dir: repoRoot}, nil} {
+		w.verifyErr, w.offered = broken, nil
+		requireNoError(t, w.signalled(repo.Spec.Key))
+		if want := []string{repo.Spec.Key, row.Spec.Key}; !slices.Equal(w.offeredKeys(), want) {
+			t.Fatalf("broken by %v: offered = %v, want %v", broken, w.offeredKeys(), want)
+		}
+	}
+}
+
+func TestRevisitHandsOverARepositoryWithItsRows(t *testing.T) {
+	w := newWorld()
+	repo := w.addRepo()
+	row := w.addWorktree(wtPath, "feat")
+	requireNoError(t, w.service().Revisit(space, repo.Spec.Key))
+	if want := []string{repo.Spec.Key, row.Spec.Key}; !slices.Equal(w.waiting, want) || len(w.refreshed) != 0 {
+		t.Fatalf("waiting = %v, refreshed = %v", w.waiting, w.refreshed)
 	}
 }
 
@@ -396,7 +415,7 @@ func requireRenameKept(
 			w.rename(first.Spec.Key, wtPath, "flows/renamed")
 		}
 	}
-	requireNoError(t, w.service().Refresh(space, sourceKey))
+	requireNoError(t, w.signalled(sourceKey))
 	if label := w.folders[first.Spec.Key].Spec.Style.Label; label != "flows/renamed" {
 		t.Fatalf("from %s: label = %q", sourceKey, label)
 	}
@@ -522,7 +541,7 @@ func TestAConflictOnARemovedRowWritesNothing(t *testing.T) {
 	key := w.addWorktree(wtPath, "old").Spec.Key
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
 	w.rivals = []func(w *world){func(w *world) { delete(w.folders, key) }}
-	requireNoError(t, w.service().Reconcile(space))
+	requireNoError(t, w.opened())
 	if _, found := w.folders[key]; found || len(w.upserts) != 0 {
 		t.Fatalf("upserts = %v", w.upserts)
 	}
@@ -546,10 +565,11 @@ type world struct {
 	verifyErr error
 	statErr   error
 	offered   []offer
-	listings  int
-	reads     int
-	batches   int
+	listErr   error
 	syncs     func(key string)
+	marks     map[string]map[string]string
+	waiting   []string
+	busiest   int
 	rivals    []func(w *world)
 }
 
@@ -559,6 +579,7 @@ func newWorld() *world {
 		present: map[string]bool{},
 		stats:   map[string]int{},
 		locked:  map[string]bool{},
+		marks:   map[string]map[string]string{},
 	}
 }
 
@@ -572,7 +593,81 @@ func (w *world) deps() folder.Deps {
 		Paths:     w,
 		Refresher: w,
 		Rows:      w,
+		Drift:     drift.New(drift.Deps{Refs: w, Indexes: w, Seen: w}),
+		Errands:   w,
 	}
+}
+
+func (w *world) Tips(
+	string,
+	[]string,
+) (
+	commits map[string]string,
+	err error,
+) {
+	return map[string]string{}, nil
+}
+
+func (w *world) Written(string) (at uint64) {
+	return 0
+}
+
+func (w *world) Load(repository string) (
+	marks map[string]string,
+	err error,
+) {
+	return w.marks[repository], nil
+}
+
+func (w *world) Save(
+	repository string,
+	marks map[string]string,
+) error {
+	w.marks[repository] = marks
+	return nil
+}
+
+func (w *world) Spread(
+	name string,
+	_ string,
+	keys []string,
+) error {
+	if name != "fs.changed" {
+		return fmt.Errorf("spread %s", name)
+	}
+	for _, key := range keys {
+		if !slices.Contains(w.waiting, key) {
+			w.waiting = append(w.waiting, key)
+		}
+	}
+	return nil
+}
+
+func (w *world) opened() error {
+	return errors.Join(w.event("space.opened", ""), w.settle())
+}
+
+func (w *world) signalled(key string) error {
+	return errors.Join(w.event("fs.changed", key), w.settle())
+}
+
+func (w *world) settle() (err error) {
+	for len(w.waiting) > 0 {
+		next := w.waiting[0]
+		w.waiting = w.waiting[1:]
+		err = errors.Join(err, w.event("fs.changed", next))
+	}
+	return err
+}
+
+func (w *world) event(
+	name string,
+	key string,
+) error {
+	before := len(w.refreshed)
+	err := w.service().Events()[name](invocation.Call{SpaceID: space, FolderKey: key}, invocation.Event{Name: name})
+	w.busiest = max(w.busiest, len(w.refreshed)-before)
+	return err
 }
 
 func (w *world) service() folder.Service {
@@ -618,7 +713,6 @@ func (w *world) List(string) (
 	folders []store.Entry,
 	err error,
 ) {
-	w.reads++
 	keys := slices.Sorted(maps.Keys(w.folders))
 	for _, key := range keys {
 		folders = append(folders, w.folders[key])
@@ -666,8 +760,7 @@ func (w *world) Worktrees(string) (
 	worktrees []folderrepo.Worktree,
 	err error,
 ) {
-	w.listings++
-	return w.worktrees, nil
+	return slices.Clone(w.worktrees), w.listErr
 }
 
 func (w *world) Locked(ownerKey string) (
@@ -687,14 +780,11 @@ func (w *world) Exists(target string) (
 
 func (w *world) Refresh(
 	_ string,
-	targets ...store.Entry,
+	target store.Entry,
 ) error {
-	w.batches++
-	for _, target := range targets {
-		w.refreshed = append(w.refreshed, target.Spec.Key)
-		if w.syncs != nil {
-			w.syncs(target.Spec.Key)
-		}
+	w.refreshed = append(w.refreshed, target.Spec.Key)
+	if w.syncs != nil {
+		w.syncs(target.Spec.Key)
 	}
 	return nil
 }
@@ -732,8 +822,6 @@ func (w *world) offeredKeys() (keys []string) {
 type offerCase struct {
 	name    string
 	arrange func(w *world)
-	pass    func(w *world) error
-	lists   int
 }
 
 func (tc offerCase) run(t *testing.T) {
@@ -743,36 +831,24 @@ func (tc offerCase) run(t *testing.T) {
 	w.add(owner.BranchKey(repoRoot, "dev"), record.Spec{State: record.State{Phase: record.PhaseFailed}})
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
 	tc.arrange(w)
-	requireNoError(t, tc.pass(w))
+	requireNoError(t, w.opened())
 	want := []string{owner.RepoKey(repoRoot), owner.BranchKey(repoRoot, "dev"), owner.WorktreeKey(repoRoot, wtPath)}
 	slices.Sort(want)
 	if got := w.offeredKeys(); !slices.Equal(got, want) {
 		t.Fatalf("offered = %v, want %v", got, want)
 	}
-	if w.listings != tc.lists {
-		t.Fatalf("listings = %d, want %d", w.listings, tc.lists)
-	}
 }
 
 func unchanged(*world) {}
 
-func reconciled(w *world) error {
-	return w.service().Reconcile(space)
-}
-
-func refreshedRepo(w *world) error {
-	return w.service().Refresh(space, owner.RepoKey(repoRoot))
-}
-
-func TestEveryPassOffersEveryMemberOnOneListing(t *testing.T) {
-	notRepository := func(w *world) { w.verifyErr = failure.NotRepositoryError{Dir: repoRoot} }
-	denied := func(w *world) { w.verifyErr = failure.DeniedError{Op: "process"} }
+func TestOpeningASpaceOffersEveryRow(t *testing.T) {
 	cases := []offerCase{
-		{name: "reconcile of unchanged rows", arrange: unchanged, pass: reconciled, lists: 1},
-		{name: "refresh of unchanged rows", arrange: unchanged, pass: refreshedRepo, lists: 1},
-		{name: "reconcile of a folder that is no repository", arrange: notRepository, pass: reconciled},
-		{name: "reconcile with git denied", arrange: denied, pass: reconciled},
-		{name: "reconcile with the path check denied", arrange: func(w *world) { w.statErr = failure.DeniedError{Op: "fs"} }, pass: reconciled, lists: 1},
+		{name: "unchanged rows", arrange: unchanged},
+		{name: "a folder that is no repository", arrange: func(w *world) { w.verifyErr = failure.NotRepositoryError{Dir: repoRoot} }},
+		{name: "git denied", arrange: func(w *world) {
+			w.verifyErr, w.listErr = failure.DeniedError{Op: "process"}, failure.DeniedError{Op: "process"}
+		}},
+		{name: "the path check denied", arrange: func(w *world) { w.statErr = failure.DeniedError{Op: "fs"} }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

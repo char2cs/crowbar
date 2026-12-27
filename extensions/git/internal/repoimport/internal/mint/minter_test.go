@@ -35,9 +35,8 @@ func (c createCase) run(t *testing.T) {
 	if len(w.Threads) != 1 {
 		t.Fatalf("threads = %v", w.Threads)
 	}
-	reconciledRepo := len(w.Reconciled) == 1 && w.Reconciled[0] == importworld.Space && w.ReconciledKeys[0] == importworld.RepoKey
-	if !reconciledRepo {
-		t.Fatalf("reconciled = %v %v", w.Reconciled, w.ReconciledKeys)
+	if want := importworld.Space + " " + importworld.RepoKey; len(w.Revisited) != 1 || w.Revisited[0] != want {
+		t.Fatalf("revisited = %v, want %s", w.Revisited, want)
 	}
 }
 

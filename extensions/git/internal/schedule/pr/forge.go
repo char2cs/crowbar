@@ -5,8 +5,11 @@ type Forge interface {
 		cwd string,
 		branch string,
 	) (
-		pull *PullRequest,
-		protected bool,
+		answer Answer,
+		err error,
+	)
+	Survey(cwd string) (
+		survey Survey,
 		err error,
 	)
 }

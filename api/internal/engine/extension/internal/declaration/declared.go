@@ -34,4 +34,9 @@ type Declared interface {
 		owner extension.ID,
 		op string,
 	) bool
+
+	Takes(
+		owner extension.ID,
+		event string,
+	) bool
 }

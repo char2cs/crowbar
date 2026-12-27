@@ -11,13 +11,11 @@ import (
 )
 
 type protector struct {
-	locks   Locks
-	folders row.Folders
-	rows    Rows
+	locks Locks
 }
 
 func (p protector) Protect(
-	space string,
+	_ string,
 	folder schedulerow.Folder,
 ) (
 	locked bool,
@@ -29,24 +27,5 @@ func (p protector) Protect(
 		protectErr = fmt.Errorf("schedule: protect %s: %w", folder.Key, err)
 	}
 	locked, err = row.Locked(p.locks, folder.Key)
-	if err != nil || !locked {
-		return locked, errors.Join(protectErr, err)
-	}
-	return locked, errors.Join(protectErr, p.offer(space, folder.ID))
-}
-
-func (p protector) offer(
-	space string,
-	id string,
-) error {
-	listed, err := p.folders.List(space)
-	if err != nil {
-		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
-	}
-	for _, shown := range listed {
-		if shown.ID == id {
-			p.rows.Written(shown)
-		}
-	}
-	return nil
+	return locked, errors.Join(protectErr, err)
 }

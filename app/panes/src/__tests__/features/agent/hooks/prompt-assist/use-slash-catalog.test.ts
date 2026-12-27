@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/errors/problem/api-error'
 import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 const getSlashCatalog = vi.fn()
@@ -137,6 +138,17 @@ describe('useSlashCatalog presaving', () => {
 
     await waitFor(() => expect(result.current.state.state).toBe('ready'))
     expect(getSlashCatalog).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('useSlashCatalog on another host', () => {
+  it('mounts for a thread whose host has listed nothing yet', async () => {
+    resetHostWorld()
+    pairRemoteHost('host-1')
+    const { result } = mount({ active: true })
+
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    resetHostWorld()
   })
 })
 

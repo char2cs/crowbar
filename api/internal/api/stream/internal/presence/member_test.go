@@ -36,7 +36,7 @@ func TestPresenceMember_CloseReleasesEveryCountAfterAnAbnormalDisconnect(t *test
 
 	member.Close(t.Context())
 
-	assert.Equal(t, []event.Name{event.SpaceOpened, event.ThreadOpened, event.ThreadOpened, event.SpaceClosed}, rig.emitter.names())
+	assert.ElementsMatch(t, []event.Name{event.SpaceOpened, event.ThreadOpened, event.ThreadOpened, event.ThreadClosed, event.SpaceClosed}, rig.emitter.names())
 	assert.ElementsMatch(t, []string{"viewed:th1", "viewed:th2", "unviewed:th1"}, rig.runs.calls)
 	rows := rig.presence.Rows()
 	require.Len(t, rows, 1)

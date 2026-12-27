@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -21,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
@@ -33,6 +35,7 @@ const (
 	announceFailure = "extension: announce %s to %s in space %s: %w"
 	spaceSeparator  = "/"
 	signalPayload   = "{}"
+	targetSeparator = "/"
 	maxWait         = time.Duration(math.MaxInt64)
 	unexpectedTool  = "guest returned an unexpected tool outcome"
 	decodeWaitError = "extension: decode awaited result: %w"
@@ -192,7 +195,7 @@ func (e *engine) Signal(
 	payload string,
 	call scope.ContextCall,
 ) error {
-	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
+	return e.deliver(ctx, id, host.CoalesceRoute(name+targetSeparator+target), "", name, payload, call)
 }
 
 func (e *engine) deliver(
@@ -347,7 +350,7 @@ func (e *engine) SpaceOpened(
 	spaceID string,
 ) {
 	e.opened.Add(spaceID)
-	e.timers.Spaces.Open(spaceID)
+	e.timers.Opened.Open(schedule.Subject{SpaceID: spaceID})
 }
 
 func (e *engine) SpaceClosed(
@@ -355,8 +358,20 @@ func (e *engine) SpaceClosed(
 	spaceID string,
 ) error {
 	e.opened.Remove(spaceID)
-	e.timers.Spaces.Close(spaceID)
+	e.timers.Opened.Close(schedule.Subject{SpaceID: spaceID})
 	return e.decorations.CloseSpace(ctx, spaceID)
+}
+
+func (e *engine) ThreadOpened(
+	id thread.ID,
+) {
+	e.timers.Opened.Open(schedule.Subject{ThreadID: id})
+}
+
+func (e *engine) ThreadClosed(
+	id thread.ID,
+) {
+	e.timers.Opened.Close(schedule.Subject{ThreadID: id})
 }
 
 func (e *engine) CallIn(

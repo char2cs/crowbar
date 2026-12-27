@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
+import { useChatPaneHost } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { getSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { useThreadLifecycle } from '@/features/agent/pane/frame/use-thread-lifecycle'
-import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import type { SlashCatalogOptions } from '@/features/agent/hooks/prompt-assist/slash-catalog-options'
 
 const SLASH_DEBOUNCE_MS = 150
@@ -188,7 +188,8 @@ function useSlashItems(
 export function useSlashCatalog(options: SlashCatalogOptions) {
   const scope = scopeOf(options)
   const menu = useSlashMenu(scope)
-  const unready = useThreadLifecycle(hostIdForWorkspace(options.wsId), options.chatId)
+  const hostId = useChatPaneHost(options.wsId, options.chatId)
+  const unready = useThreadLifecycle(hostId ?? '', options.chatId)
   const active = options.active && !unready
   const state = useCatalogProbe({ ...options, active, open: menu.open }, scope)
 

@@ -455,10 +455,8 @@ type refresher struct {
 
 func (r *refresher) Refresh(
 	_ string,
-	stored ...store.Entry,
+	stored store.Entry,
 ) error {
-	for _, entry := range stored {
-		r.Keys = append(r.Keys, entry.Spec.Key)
-	}
+	r.Keys = append(r.Keys, stored.Spec.Key)
 	return r.Failure
 }

@@ -1,15 +1,13 @@
 package refresh
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 )
 
 type Pulls interface {
-	PollOnView(
-		cwd string,
-		branch string,
-	) (
-		state pull.State,
+	Load(folder string) (
+		record pr.Record,
+		found bool,
 		err error,
 	)
 }

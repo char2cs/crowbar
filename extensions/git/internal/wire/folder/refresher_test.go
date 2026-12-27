@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 )
@@ -36,7 +36,7 @@ type recorder struct {
 	calls    []string
 	snapshot porcelain.Snapshot
 	threads  map[string][]state.Thread
-	pull     *pull.PRInfo
+	pull     pr.Record
 	checkout checkout.Checkout
 	listed   []string
 	ignored  listing.Checkout
@@ -45,8 +45,6 @@ type recorder struct {
 	flags    []string
 	asked    []string
 	failures map[string]error
-	state    pull.State
-	polled   []string
 	emitted  []string
 	released []string
 }
@@ -123,15 +121,12 @@ func (r *recorder) List(folder string) (
 	return r.threads[folder], r.failures["threads"]
 }
 
-func (r *recorder) PollOnView(
-	cwd string,
-	branch string,
-) (
-	current pull.State,
+func (r *recorder) Load(string) (
+	known pr.Record,
+	found bool,
 	err error,
 ) {
-	r.polled = append(r.polled, branch)
-	return pull.State{Protected: r.state.Protected, PR: r.pull}, r.failures["pull"]
+	return r.pull, r.pull != pr.Record{}, r.failures["pull"]
 }
 
 func (r *recorder) refresher(
@@ -335,7 +330,7 @@ func requireUntouched(
 	}
 }
 
-func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
+func TestRefresherReadsEachListOnce(t *testing.T) {
 	asked := []string{}
 	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
@@ -352,17 +347,16 @@ func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 		Threads:     run,
 		Pulls:       run,
 	}, run)
-	stored := []store.Entry{storedTree(), storedTree(), storedTree()}
-	if err := refresher.Refresh(spaceID, stored...); err != nil {
+	if err := refresher.Refresh(spaceID, storedTree()); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	if source.lists != 1 || !reflect.DeepEqual(asked, []string{repoRoot}) {
 		t.Fatalf("folder lists = %d, worktree listings = %v", source.lists, asked)
 	}
-	if !reflect.DeepEqual(run.bases, []string{"main", "main", "main"}) {
+	if !reflect.DeepEqual(run.bases, []string{"main"}) {
 		t.Fatalf("bases = %v", run.bases)
 	}
-	sameFlags := reflect.DeepEqual(run.flags, []string{"--ignored=matching", "--ignored=matching", "--ignored=matching"})
+	sameFlags := reflect.DeepEqual(run.flags, []string{"--ignored=matching"})
 	if !reflect.DeepEqual(run.asked, []string{repoRoot}) || !sameFlags {
 		t.Fatalf("settings read = %v, flags = %v", run.asked, run.flags)
 	}
@@ -487,6 +481,7 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 	cases := []failureCase{
 		{"listing", &folders{failure: errBoom}, nil, false},
 		{"threads", &folders{}, map[string]error{"threads": errBoom}, false},
+		{"pull request", &folders{}, map[string]error{"pull": errBoom}, false},
 		{"decoration", &folders{}, map[string]error{"decorate": errBoom}, true},
 	}
 	for _, tc := range cases {
@@ -495,18 +490,16 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 }
 
 type pullCase struct {
-	name    string
-	pull    *pull.PRInfo
-	failure error
-	branch  string
-	want    checkout.Pull
+	name   string
+	known  pr.Pull
+	branch string
+	want   checkout.Pull
 }
 
 func (tc pullCase) run(t *testing.T) {
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: tc.branch},
-		pull:     tc.pull,
-		failures: map[string]error{"pull": tc.failure},
+		pull:     pr.Record{Branch: "feat", Status: tc.known},
 	}
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
@@ -517,15 +510,14 @@ func (tc pullCase) run(t *testing.T) {
 	}
 }
 
-func TestRefresherCarriesThePullRequestStateIntoTheCheckout(t *testing.T) {
+func TestRefresherShowsThePullRequestLastKnownOfTheBranch(t *testing.T) {
 	cases := []pullCase{
-		{name: "open", pull: &pull.PRInfo{Status: "open"}, branch: "feat", want: checkout.PullOpen},
-		{name: "merged", pull: &pull.PRInfo{Status: "merged"}, branch: "feat", want: checkout.PullMerged},
-		{name: "closed", pull: &pull.PRInfo{Status: "closed"}, branch: "feat", want: checkout.PullClosed},
-		{name: "unknown status", pull: &pull.PRInfo{Status: "draft"}, branch: "feat", want: checkout.PullNone},
-		{name: "no pull request", branch: "feat", want: checkout.PullNone},
-		{name: "lookup failure", failure: errBoom, branch: "feat", want: checkout.PullNone},
-		{name: "detached head", pull: &pull.PRInfo{Status: "open"}, want: checkout.PullNone},
+		{name: "open", known: pr.PullOpen, branch: "feat", want: checkout.PullOpen},
+		{name: "merged", known: pr.PullMerged, branch: "feat", want: checkout.PullMerged},
+		{name: "closed", known: pr.PullClosed, branch: "feat", want: checkout.PullClosed},
+		{name: "none", branch: "feat", want: checkout.PullNone},
+		{name: "another branch", known: pr.PullMerged, branch: "renamed", want: checkout.PullNone},
+		{name: "detached head", known: pr.PullOpen, want: checkout.PullNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -590,46 +582,6 @@ func TestRefresherStopsAtParentCyclesAmongUserFolders(t *testing.T) {
 	}
 	if want := []string{"t1", "t2", "t3"}; !reflect.DeepEqual(run.listed, want) {
 		t.Fatalf("threads = %v, want %v", run.listed, want)
-	}
-}
-
-type protectionCase struct {
-	name     string
-	branch   string
-	state    pull.State
-	failures map[string]error
-	synced   string
-	polls    []string
-	want     error
-}
-
-func (tc protectionCase) run(t *testing.T) {
-	run := &recorder{snapshot: porcelain.Snapshot{Branch: tc.branch}, state: tc.state, failures: tc.failures}
-	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
-	err := run.refresher(source, nil).Refresh(spaceID, storedTree())
-	if !errors.Is(err, tc.want) {
-		t.Fatalf("err = %v, want %v", err, tc.want)
-	}
-	wantCalls := []string{"status", "decorate", "ignore", tc.synced}
-	if !reflect.DeepEqual(run.calls, wantCalls) || !reflect.DeepEqual(run.polled, tc.polls) {
-		t.Fatalf("calls = %v polled = %v", run.calls, run.polled)
-	}
-	if want := (site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}); run.locked != want {
-		t.Fatalf("locked = %+v", run.locked)
-	}
-}
-
-func TestRefresherLocksABranchTheForgeProtects(t *testing.T) {
-	protected := pull.State{Protected: true}
-	cases := []protectionCase{
-		{name: "protected", branch: "feat", state: protected, synced: "protect", polls: []string{"feat"}},
-		{name: "unprotected", branch: "feat", synced: "lock", polls: []string{"feat"}},
-		{name: "detached", state: protected, synced: "lock"},
-		{name: "poll failure", branch: "feat", state: protected, failures: map[string]error{"pull": errBoom}, synced: "lock", polls: []string{"feat"}},
-		{name: "protecting fails", branch: "feat", state: protected, failures: map[string]error{"protect": errBoom}, synced: "protect", polls: []string{"feat"}, want: errBoom},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, tc.run)
 	}
 }
 

@@ -20,7 +20,7 @@ type folderView struct {
 	Checker  remote.Checker
 }
 
-func (v folderView) List(space string) (
+func (v folderView) Outline(space string) (
 	folders []row.Folder,
 	err error,
 ) {
@@ -28,14 +28,43 @@ func (v folderView) List(space string) (
 	if err != nil {
 		return nil, err
 	}
-	known := map[string][]checkout.Entry{}
 	folders = make([]row.Folder, 0, len(listed))
 	for _, entry := range listed {
-		view, viewErr := v.viewOf(entry, known)
-		if viewErr != nil {
-			return nil, viewErr
+		outline := outlineOf(entry)
+		if outline.Locked, err = Locked(v.Checker, outline.Key); err != nil {
+			return nil, err
 		}
-		folders = append(folders, view)
+		folders = append(folders, outline)
+	}
+	return folders, nil
+}
+
+func (v folderView) Near(
+	space string,
+	key string,
+) (
+	folders []row.Folder,
+	err error,
+) {
+	outline, err := v.Outline(space)
+	if err != nil {
+		return nil, err
+	}
+	target, found := row.ByKey(outline, key)
+	if !found || target.Root == "" {
+		return nil, nil
+	}
+	known := map[string][]checkout.Entry{}
+	for _, folder := range outline {
+		if folder.Root != target.Root {
+			continue
+		}
+		owner, _ := folderowner.ParsePlaced(folder.Key, folder.Path)
+		folder.Branch, err = v.Branches.BranchOf(owner, folder.Path, known)
+		if err != nil {
+			return nil, err
+		}
+		folders = append(folders, folder)
 	}
 	return folders, nil
 }
@@ -48,35 +77,24 @@ func (v folderView) Reparent(
 	return v.Folders.Move(space, key, parent)
 }
 
-func (v folderView) viewOf(
-	entry spec.Folder,
-	known map[string][]checkout.Entry,
-) (
-	view row.Folder,
-	err error,
-) {
+func outlineOf(entry spec.Folder) (outline row.Folder) {
 	item := entry.Spec
-	view = row.Folder{ID: entry.ID, Key: item.Key, Busy: item.State.Phase == spec.PhaseBusy}
+	outline = row.Folder{ID: entry.ID, Key: item.Key, Busy: item.State.Phase == spec.PhaseBusy}
 	if item.Parent != nil {
-		view.Parent = *item.Parent
+		outline.Parent = *item.Parent
 	}
 	if item.Path != nil {
-		view.Path = *item.Path
+		outline.Path = *item.Path
 	}
-	owner, owned := folderowner.ParsePlaced(item.Key, view.Path)
+	owner, owned := folderowner.ParsePlaced(item.Key, outline.Path)
 	if !owned {
-		return view, nil
+		return outline
 	}
-	view.Root = owner.Root
-	view.Branch, err = v.Branches.BranchOf(owner, view.Path, known)
-	if err != nil {
-		return view, err
+	outline.Root = owner.Root
+	if owner.Kind != folderowner.KindPlaceholder {
+		outline.Kind = row.Kind(owner.Kind)
 	}
-	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
-		view.Kind = row.Kind(owner.Kind)
-	}
-	view.Locked, err = Locked(v.Checker, item.Key)
-	return view, err
+	return outline
 }
 
 func Locked(

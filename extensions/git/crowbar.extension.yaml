@@ -11,7 +11,7 @@ storage-version: 1
 grants:
   - process:
       git:  { program: git,  deny-args: ["-c", "--upload-pack", "--receive-pack", "--exec", "--config-env"],
-              allow-config: ["core.quotePath=false"],
+              allow-config: ["core.quotePath=false", "diff.autoRefreshIndex=false"],
               env: [GIT_OPTIONAL_LOCKS, LC_ALL, LANGUAGE] }
       gh:   { program: gh,   env: [] }
       glab: { program: glab, env: [] }
@@ -93,8 +93,8 @@ events:
   watch-ignore: [".git/objects/**", ".git/logs/**"]
   emit:      [git.review-changed, git.status-changed]
 schedule:
-  - { id: forge-poll,  every: 1m, while: space-open }
+  - { id: forge-poll,  every: 1m, while: thread-open }
   - { id: pr-sweep,    every: 5m, while: space-open }
-  - { id: origin-sync, every: 5m, while: space-open }
+  - { id: origin-sync, every: 5m, while: thread-open }
 provides: []
 uses: []

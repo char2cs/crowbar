@@ -180,14 +180,7 @@ func (idle) SyncProtected(folder site.Folder) error {
 	return nil
 }
 
-func (idle) ReconcileRepo(
-	space string,
-	key string,
-) error {
-	return nil
-}
-
-func (idle) Refresh(
+func (idle) Revisit(
 	space string,
 	key string,
 ) error {

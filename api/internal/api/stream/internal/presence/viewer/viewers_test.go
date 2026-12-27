@@ -20,11 +20,14 @@ type fakeEmitter struct {
 }
 
 func (f *fakeEmitter) Append(
-	_ context.Context,
+	ctx context.Context,
 	fact event.Fact,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	if f.err != nil {
 		return f.err
 	}
@@ -74,12 +77,24 @@ func TestViewers_StartFailureLeavesTheThreadUnviewed(t *testing.T) {
 	assert.Empty(t, runs.calls)
 }
 
-func TestViewers_StopUnviewsEvenWhenTheClientContextIsGone(t *testing.T) {
-	runs := &fakeRuns{}
+func TestViewers_StopClosesTheThreadEvenWhenTheClientContextIsGone(t *testing.T) {
+	emitter, runs := &fakeEmitter{}, &fakeRuns{}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	viewer.New(runs, &fakeEmitter{}).Stop(ctx, "th1")
+	viewer.New(runs, emitter).Stop(ctx, "th1")
+
+	assert.Equal(t, []string{"unviewed:th1"}, runs.calls)
+	require.Len(t, emitter.facts, 1)
+	assert.Equal(t, event.ThreadClosed, emitter.facts[0].Name)
+	assert.Equal(t, "th1", emitter.facts[0].Target)
+	assert.NotEmpty(t, emitter.facts[0].ID)
+}
+
+func TestViewers_StopUnviewsEvenWhenTheFactIsRefused(t *testing.T) {
+	runs := &fakeRuns{}
+
+	viewer.New(runs, &fakeEmitter{err: errors.New("boom")}).Stop(t.Context(), "th1")
 
 	assert.Equal(t, []string{"unviewed:th1"}, runs.calls)
 }
