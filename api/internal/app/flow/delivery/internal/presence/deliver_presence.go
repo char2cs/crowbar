@@ -13,22 +13,13 @@ const presenceSubscriber = "delivery-presence"
 type deliverPresence struct {
 	bus        Bus
 	extensions Extensions
-	announced  map[event.Name]func(target string)
 }
 
 func New(
 	bus Bus,
 	extensions Extensions,
 ) Presence {
-	return &deliverPresence{
-		bus:        bus,
-		extensions: extensions,
-		announced: map[event.Name]func(target string){
-			event.SpaceOpened:  extensions.SpaceOpened,
-			event.ThreadOpened: func(target string) { extensions.ThreadOpened(thread.ID(target)) },
-			event.ThreadClosed: func(target string) { extensions.ThreadClosed(thread.ID(target)) },
-		},
-	}
+	return &deliverPresence{bus: bus, extensions: extensions}
 }
 
 func (p *deliverPresence) Start(
@@ -51,10 +42,22 @@ func (p *deliverPresence) handle(
 	if fact.Name == event.SpaceClosed {
 		return p.closeSpace(ctx, fact.Target)
 	}
-	if announce, announced := p.announced[fact.Name]; announced {
-		announce(fact.Target)
-	}
+	p.announce(fact)
 	return nil
+}
+
+func (p *deliverPresence) announce(
+	fact event.Fact,
+) {
+	if fact.Name == event.SpaceOpened {
+		p.extensions.SpaceOpened(fact.Target)
+	}
+	if fact.Name == event.ThreadOpened {
+		p.extensions.ThreadOpened(thread.ID(fact.Target))
+	}
+	if fact.Name == event.ThreadClosed {
+		p.extensions.ThreadClosed(thread.ID(fact.Target))
+	}
 }
 
 func (p *deliverPresence) closeSpace(
