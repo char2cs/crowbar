@@ -31,8 +31,9 @@ const (
 )
 
 type (
-	Row   = ledgerrow.Row
-	State = ledger.State
+	Row     = ledgerrow.Row
+	State   = ledger.State
+	Summary = ledger.Summary
 )
 
 type Turn = chat.LedgerTurn

@@ -134,6 +134,15 @@ describe('ChatPaneMount', () => {
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.draft).toEqual(draft)
   })
 
+  it.each([
+    ['a draft in the space it will be made in', { threadId: 'draft-3', spaceId: 's1' }, 's1'],
+    ['a thread nowhere until its host lists it', { threadId: 't1' }, null],
+  ])('seats %s', (_name, params, seat) => {
+    const send = startedMount()
+    send('mount', params)
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.workspaceId).toBe(seat)
+  })
+
   it('feeds the new-thread footer from the shell while mounted and drops it on destroy', () => {
     const send = startedMount()
     send('mount', { threadId: 'draft-5' })

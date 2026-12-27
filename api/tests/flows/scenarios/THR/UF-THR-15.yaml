@@ -24,6 +24,11 @@ when:
       action: home.thread.switch-to-terminal
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {status: 200}
+    capture: {terminal: /id}
+  - get:
+      action: thread.terminal.list
+      args: {id: 7a110000-0000-4000-8000-000000000015}
+      contains: {/: [{id: "${terminal}"}]}
   - id: to-native
     post:
       action: home.thread.switch-to-native

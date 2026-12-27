@@ -29,7 +29,7 @@ type Deps struct {
 		Send(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
 	}
 	Ledger interface {
-		State(ctx context.Context, chatID string) (modelledger.State, error)
+		Summary(ctx context.Context, chatID string) (modelledger.Summary, error)
 	}
 	Folders placement.Threads
 	Owned   placement.Owned

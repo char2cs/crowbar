@@ -25,6 +25,9 @@ func subtitleSegments(current checkout.Checkout) (segments []view.Segment) {
 	if current.Place.Branch != "" && current.Place.Branch != current.Title {
 		segments = append(segments, view.Segment{Text: current.Place.Branch, Tone: view.ToneMuted, Mono: true})
 	}
+	if current.Locked {
+		return segments
+	}
 	if current.Added > 0 {
 		segments = append(segments, view.Segment{Text: "+" + strconv.Itoa(current.Added), Tone: view.TonePositive, Mono: true})
 	}

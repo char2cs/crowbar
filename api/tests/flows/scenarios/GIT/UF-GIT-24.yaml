@@ -25,14 +25,23 @@ when:
   - get-until:
       action: decoration.list
       args: {projectId: "${bigSpace}"}
-      contains:
-        /entries:
-          - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: "+5000"}]}}]}
+      expect: {/entries/1999/targetKind: file}
       deadline: 90s
+  - get:
+      action: home.folder.list
+      args: {projectId: "${bigSpace}"}
+      expect: {status: 200}
+    capture: {mainFolder: "/folders/[style.label=main]/id"}
+  - post:
+      action: git.action
+      args: {actionId: git.unlock, origin: user, spaceId: "${bigSpace}", folderId: "${mainFolder}"}
+      expect: {status: 200}
   - get-until:
       action: decoration.list
       args: {projectId: "${bigSpace}"}
-      expect: {/entries/1999/targetKind: file}
+      contains:
+        /entries:
+          - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: "+5000"}]}}]}
       deadline: 30s
   - get-until:
       action: extension.list

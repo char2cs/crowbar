@@ -104,11 +104,11 @@ func vacant(
 	worktrees func(root string) []worktreecheckout.Entry,
 ) bool {
 	listed := worktrees(at.Owner.Root)
-	live := slices.ContainsFunc(listed, func(entry worktreecheckout.Entry) bool {
+	live := slices.IndexFunc(listed, func(entry worktreecheckout.Entry) bool {
 		return entry.At(at.Path) && !entry.Prunable
 	})
-	if live {
-		return false
+	if live >= 0 {
+		return listed[live].Bare
 	}
 	phase := at.Stored.Spec.State.Phase
 	if phase == record.PhaseFailed || phase == record.PhaseBusy {
@@ -158,6 +158,10 @@ func (r Refresher) decorate(
 	if err != nil {
 		return snap, fmt.Errorf("folder: pull request of %s: %w", at.Stored.Spec.Key, err)
 	}
+	locked, err := r.refreshing.Guard.Locked(at.Stored.Spec.Key)
+	if err != nil {
+		return snap, fmt.Errorf("folder: lock of %s: %w", at.Stored.Spec.Key, err)
+	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
 		Folder:  at.Stored.ID,
@@ -166,17 +170,21 @@ func (r Refresher) decorate(
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
+		Locked:  locked,
 		Pull:    domaincheckout.Pull(known.Of(snap.Branch)),
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
 		return snap, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return snap, r.announce(at)
+	return snap, r.announce(at, threads)
 }
 
-func (r Refresher) announce(at refresh.Target) error {
-	payload, err := codec.EncodeJSON(statusChanged{FolderKey: at.Stored.Spec.Key, FolderID: at.Stored.ID})
+func (r Refresher) announce(
+	at refresh.Target,
+	threads []string,
+) error {
+	payload, err := codec.EncodeJSON(statusChanged{FolderKey: at.Stored.Spec.Key, FolderID: at.Stored.ID, ThreadIDs: threads})
 	if err != nil {
 		return fmt.Errorf("folder: encode %s: %w", statusChangedEvent, err)
 	}

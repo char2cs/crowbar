@@ -12,6 +12,7 @@ type Checkout struct {
 	Place   Place
 	Added   int
 	Deleted int
+	Locked  bool
 	Pull    Pull
 	Entries []decoratemark.Entry
 }

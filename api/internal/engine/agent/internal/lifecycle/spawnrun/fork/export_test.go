@@ -11,6 +11,7 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
@@ -169,12 +170,13 @@ type FakeTerminal struct {
 	Err       error
 	OnExit    func(sessionID string)
 	Created   []string
+	Owners    []domainterminal.Owner
 	CreateErr error
 }
 
 func (f *FakeTerminal) CreateCommand(
 	_ context.Context,
-	spaceID string,
+	owner domainterminal.Owner,
 	_ string,
 	argv []string,
 	_ []string,
@@ -185,7 +187,8 @@ func (f *FakeTerminal) CreateCommand(
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.Created = append(f.Created, fmt.Sprint(spaceID, argv))
+	f.Created = append(f.Created, fmt.Sprint(owner.SpaceID, argv))
+	f.Owners = append(f.Owners, owner)
 	return "term-1", f.CreateErr
 }
 

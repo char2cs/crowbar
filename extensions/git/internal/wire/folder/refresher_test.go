@@ -40,6 +40,7 @@ type recorder struct {
 	checkout checkout.Checkout
 	listed   []string
 	ignored  listing.Checkout
+	held     map[string]bool
 	locked   site.Folder
 	bases    []string
 	flags    []string
@@ -114,6 +115,13 @@ func (r *recorder) SyncUnprotected(folder site.Folder) error {
 	return r.failures["lock"]
 }
 
+func (r *recorder) Locked(key string) (
+	locked bool,
+	err error,
+) {
+	return r.held[key], r.failures["held"]
+}
+
 func (r *recorder) List(folder string) (
 	listed []state.Thread,
 	err error,
@@ -140,6 +148,7 @@ func (r *recorder) refresher(
 		Decorations: r,
 		Ignores:     r,
 		Locks:       r,
+		Guard:       r,
 		Threads:     r,
 		Pulls:       r,
 	}, r)
@@ -253,9 +262,14 @@ func TestRefresherRunsNothingInAFolderThatIsGone(t *testing.T) {
 	}
 	for name, entries := range cases {
 		t.Run(name, func(t *testing.T) {
-			requireUntouched(t, entries)
+			requireUntouched(t, storedTree(), entries)
 		})
 	}
+}
+
+func TestRefresherRunsNothingInABareRepository(t *testing.T) {
+	stored := store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}}
+	requireUntouched(t, stored, []worktreecheckout.Entry{{Path: repoRoot, Bare: true}, {Path: treePath, Branch: "feat"}})
 }
 
 func TestRefresherKeepsRowsGitSpellsAnotherWay(t *testing.T) {
@@ -290,6 +304,7 @@ func requireRead(
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
@@ -303,12 +318,13 @@ func requireRead(
 
 func requireUntouched(
 	t *testing.T,
+	stored store.Entry,
 	entries []worktreecheckout.Entry,
 ) {
 	t.Helper()
 	asked := []string{}
-	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
-	run := &recorder{threads: map[string][]state.Thread{treeKey: {{ID: "t1"}}}}
+	source := &folders{listed: []spec.Folder{hostFolder(stored.ID, stored.Spec.Key, *stored.Spec.Path, "feat")}}
+	run := &recorder{threads: map[string][]state.Thread{stored.Spec.Key: {{ID: "t1"}}}}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:       source,
 		Lister:      lister{entries: entries, asked: &asked},
@@ -316,10 +332,11 @@ func requireUntouched(
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
-	if err := refresher.Refresh(spaceID, storedTree()); err != nil {
+	if err := refresher.Refresh(spaceID, stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	if len(run.bases) != 0 {
@@ -344,6 +361,7 @@ func TestRefresherReadsEachListOnce(t *testing.T) {
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
@@ -482,10 +500,23 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 		{"listing", &folders{failure: errBoom}, nil, false},
 		{"threads", &folders{}, map[string]error{"threads": errBoom}, false},
 		{"pull request", &folders{}, map[string]error{"pull": errBoom}, false},
+		{"lock record", &folders{}, map[string]error{"held": errBoom}, false},
 		{"decoration", &folders{}, map[string]error{"decorate": errBoom}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRefresherTellsTheDecorationsWhetherTheBranchIsLocked(t *testing.T) {
+	for _, locked := range []bool{true, false} {
+		run := &recorder{held: map[string]bool{treeKey: locked}}
+		if err := run.refresher(&folders{}, nil).Refresh(spaceID, storedTree()); err != nil {
+			t.Fatalf("refresh: %v", err)
+		}
+		if run.checkout.Locked != locked {
+			t.Fatalf("locked = %v, want %v", run.checkout.Locked, locked)
+		}
 	}
 }
 
@@ -593,7 +624,7 @@ type announceCase struct {
 }
 
 func (tc announceCase) run(t *testing.T) {
-	run := &recorder{failures: tc.failures}
+	run := &recorder{failures: tc.failures, threads: map[string][]state.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}}}
 	err := run.refresher(&folders{}, nil).Refresh(spaceID, storedTree())
 	if !errors.Is(err, tc.want) || !reflect.DeepEqual(run.emitted, tc.emitted) {
 		t.Fatalf("err = %v emitted = %v", err, run.emitted)
@@ -601,7 +632,7 @@ func (tc announceCase) run(t *testing.T) {
 }
 
 func TestRefresherAnnouncesTheStatusItPushed(t *testing.T) {
-	changed := []string{`git.status-changed {"folderKey":"repo:/r/wt:/w","folderId":"f2"}`}
+	changed := []string{`git.status-changed {"folderKey":"repo:/r/wt:/w","folderId":"f2","threadIds":["t1","t2"]}`}
 	cases := []announceCase{
 		{name: "pushed", emitted: changed},
 		{name: "status unread", failures: map[string]error{"status": errBoom}, want: errBoom},

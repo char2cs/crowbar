@@ -6,6 +6,12 @@
     },
     "folderId": {
       "type": "string"
+    },
+    "threadIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": ["folderKey", "folderId"],

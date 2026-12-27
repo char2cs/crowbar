@@ -86,7 +86,7 @@ func TestEngine_StateOfFollowsAttachment(t *testing.T) {
 func TestEngine_WriteReachesCommandSession(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
 	conn := newFakeConn()
@@ -102,7 +102,7 @@ func TestEngine_WriteReachesCommandSession(t *testing.T) {
 func TestEngine_ScreenState(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(),
 		[]string{"/bin/sh", "-c", "echo visible-text; cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
@@ -117,7 +117,7 @@ func TestEngine_ScreenState(t *testing.T) {
 func TestEngine_Screen(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(),
 		[]string{"/bin/sh", "-c", "echo visible-text; cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
@@ -379,7 +379,7 @@ func benchmarkStream(
 	b.Helper()
 	engine := newEngine(b)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, b.TempDir(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, b.TempDir(),
 		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 2000 ]; do echo bench-line-$i; i=$((i+1)); done"},
 		os.Environ(), nil,
 	)
@@ -400,7 +400,7 @@ func benchmarkStream(
 func TestFrameCoalescer_DeliversLargeOutputThenExit(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(),
 		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 200 ]; do echo line-$i; i=$((i+1)); done; true"},
 		os.Environ(), nil,
 	)
@@ -438,7 +438,7 @@ func TestWrappedEmitter_StreamsDiffsAfterTheSnapshot(t *testing.T) {
 func TestWrappedModel_ExposesScreenStateAndText(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(),
 		[]string{"/bin/sh", "-c", "printf 'row-one\\nrow-two'; cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
@@ -496,7 +496,7 @@ func TestEngine_CreateCommandFailures(t *testing.T) {
 			engine := newEngine(t)
 
 			_, err := engine.CreateCommand(
-				context.Background(), spaceFixtureID, t.TempDir(), tt.argv, os.Environ(), nil,
+				context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), tt.argv, os.Environ(), nil,
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
@@ -509,7 +509,7 @@ func TestEngine_CreateCommandFailures(t *testing.T) {
 func TestEngine_CreateCommandRejectsEmptyArgv(t *testing.T) {
 	engine := newEngine(t)
 
-	_, err := engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), nil, os.Environ(), nil)
+	_, err := engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), nil, os.Environ(), nil)
 
 	require.Error(t, err)
 	assert.Empty(t, engine.ListSessions())
@@ -537,15 +537,18 @@ func TestEngine_CreateCommandReportsExit(t *testing.T) {
 	}
 }
 
-func TestEngine_CreateCommandKeysSessionBySpace(t *testing.T) {
+func TestEngine_CreateCommandListsTheSessionUnderItsOwner(t *testing.T) {
 	engine := newEngine(t)
-	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
+	owner := domainterminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-1"}
+	ofThread, err := engine.CreateCommand(context.Background(), owner, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+	require.NoError(t, err)
+	ofSpace, err := engine.CreateCommand(
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{id}, engine.ListSessionsForSpace(spaceFixtureID))
-	assert.Empty(t, engine.ListSessionsForThread(spaceFixtureID+"-thread"))
+	assert.Equal(t, []string{ofThread}, engine.ListSessionsForThread("thread-1"))
+	assert.Equal(t, []string{ofSpace}, engine.ListSessionsForSpace(spaceFixtureID))
 }
 
 func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
@@ -554,7 +557,7 @@ func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
 
 	_, shellErr := engine.Create(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
 	_, commandErr := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{trueProgram(t)}, os.Environ(), nil,
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{trueProgram(t)}, os.Environ(), nil,
 	)
 
 	require.ErrorIs(t, shellErr, terminal.ErrShuttingDown)
@@ -611,7 +614,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	require.NoError(t, first.engine.Write(context.Background(), id, []byte("echo restart-crossboundary-marker\n")))
 	awaitScreen(t, first.engine, id, "restart-crossboundary-marker")
 	touch(t, first, id)
-	command, err := first.engine.CreateCommand(context.Background(), spaceFixtureID, cwd, []string{"/bin/cat"}, os.Environ(), nil)
+	command, err := first.engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, cwd, []string{"/bin/cat"}, os.Environ(), nil)
 	require.NoError(t, err)
 	first.engine.Shutdown(context.Background())
 
@@ -733,7 +736,7 @@ func TestEngine_RestorePersistedReportsListFailure(t *testing.T) {
 func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
 	engine := newEngine(t)
 	_, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"crowbar-no-such-binary"}, os.Environ(), nil,
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"crowbar-no-such-binary"}, os.Environ(), nil,
 	)
 	require.Error(t, err)
 
@@ -744,7 +747,7 @@ func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
 
 func TestEngine_CommandSessionsAreNeverPersisted(t *testing.T) {
 	r := newRig(t)
-	id, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+	id, err := r.engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
 	require.NoError(t, err)
 	conn := newFakeConn()
 	attached := make(chan error, 1)
@@ -770,7 +773,7 @@ func runWithEnv(
 	reports := make(chan exitReport, 1)
 	_, err := engine.CreateCommand(
 		context.Background(),
-		spaceFixtureID,
+		domainterminal.Owner{SpaceID: spaceFixtureID},
 		t.TempDir(),
 		[]string{"/bin/sh", "-c", script},
 		env,
@@ -879,7 +882,7 @@ func TestEngine_KillReportsExitToCommandOwner(t *testing.T) {
 	engine := newEngine(t)
 	reports := make(chan exitReport, 1)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
 		exitCollector(reports),
 	)
 	require.NoError(t, err)
@@ -892,7 +895,7 @@ func TestEngine_KillReportsExitToCommandOwner(t *testing.T) {
 func TestEngine_SuspendIgnoresCommandSessions(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
 	)
 	require.NoError(t, err)
 
@@ -930,7 +933,7 @@ func TestEngine_ShutdownEndsEverySession(t *testing.T) {
 	require.NoError(t, err)
 	reports := make(chan exitReport, 1)
 	_, err = engine.CreateCommand(
-		ctx, spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
+		ctx, domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
 		exitCollector(reports),
 	)
 	require.NoError(t, err)
@@ -1024,7 +1027,7 @@ func TestEngine_MaintenanceNeverSuspendsCommandSessions(t *testing.T) {
 	r := newRigLimited(t, limits)
 	ids := make([]string, 2)
 	for i := range ids {
-		id, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+		id, err := r.engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
 		require.NoError(t, err)
 		ids[i] = id
 	}
@@ -1054,7 +1057,7 @@ func TestEngine_ShutdownPersistsShellsAndDropsCommands(t *testing.T) {
 	shell := readyShell(t, r, threadOwner(), t.TempDir())
 	require.NoError(t, r.engine.Write(context.Background(), shell, []byte("echo parked-marker\n")))
 	awaitScreen(t, r.engine, shell, "parked-marker")
-	command, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+	command, err := r.engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
 	require.NoError(t, err)
 
 	r.engine.Shutdown(context.Background())
@@ -1085,7 +1088,7 @@ func TestEngine_ShutdownRefusesNewSessions(t *testing.T) {
 		{
 			name: "command",
 			create: func(engine *terminal.Engine) error {
-				_, err := engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+				_, err := engine.CreateCommand(context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
 				return err
 			},
 		},
@@ -1105,7 +1108,7 @@ func TestEngine_ShutdownWaitsForEveryReaper(t *testing.T) {
 	engine := newEngine(t)
 	exited := make(chan struct{})
 	_, err := engine.CreateCommand(
-		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
 		closeOnExit(exited),
 	)
 	require.NoError(t, err)

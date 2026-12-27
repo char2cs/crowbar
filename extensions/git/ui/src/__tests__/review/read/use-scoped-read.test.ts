@@ -82,16 +82,21 @@ describe('useScopedRead', () => {
     expect(stop).toHaveBeenCalledTimes(2)
   })
 
-  it('reads again when the status of any folder changes', async () => {
+  it('reads again when its own branch changes, not another', async () => {
     const read = vi.fn().mockResolvedValueOnce(['a']).mockResolvedValueOnce(['b'])
     const { result } = renderHook(() => useScopedRead('ws', undefined, read, EMPTY))
     await waitFor(() => expect(result.current.loaded).toBe(true))
+    const announce = (threadIds?: string[]) =>
+      act(() =>
+        onMock.mock.calls
+          .filter(([name]) => name === 'git.status-changed')
+          .forEach(([, handler]) => handler({ folderKey: 'k', folderId: 'f', threadIds })),
+      )
 
-    act(() =>
-      onMock.mock.calls
-        .filter(([name]) => name === 'git.status-changed')
-        .forEach(([, handler]) => handler({ folderKey: 'k', folderId: 'f' })),
-    )
+    announce(['other'])
+    announce(undefined)
+    expect(read).toHaveBeenCalledTimes(1)
+    announce(['other', 'ws'])
 
     await waitFor(() => expect(result.current.value).toEqual(['b']))
   })

@@ -14,6 +14,7 @@ func agentLedger(
 	ports.Ledger = ledger
 	ports.LedgerReader = ledger
 	ports.LedgerSweep = ledger
+	ports.LedgerSummaries = ledger
 	ports.LedgerOwners = ledger
 	ports.LedgerWindow = ledger
 	ports.LedgerDeadLetters = ledger

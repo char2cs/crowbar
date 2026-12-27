@@ -59,7 +59,7 @@ func newServices(
 			Writer:    writer,
 			Relocator: relocator,
 			Runs:      runs,
-			Ledger:    ports.Ledger,
+			Ledger:    ports.LedgerSummaries,
 			Folders:   ports.ThreadFolders,
 			Owned:     ports.OwnedFolders,
 		}),

@@ -60,7 +60,7 @@ export class ChatPaneMount {
     })
     this.stopFooter ??= followFooterFeed(this.client)
     this.stopSlots ??= followSlotFeed(this.client)
-    seedPane(chatId)
+    seedPane(chatId, params.spaceId)
     holdTarget(chatId, params)
     this.render()
   }
@@ -102,10 +102,10 @@ function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surfa
   return { surface: shown, awaiting: !!awaiting }
 }
 
-function seedPane(chatId: string): void {
+function seedPane(chatId: string, spaceId?: string): void {
   windowPaneStore.setState((state) => {
     Object.assign(state, initialViewState())
-    fillPane(state, ROOT_PANE_ID, { chatId, runnerId: null, projectId: '' })
+    fillPane(state, ROOT_PANE_ID, { chatId, runnerId: null, projectId: '', workspaceId: spaceId })
     return state
   })
 }

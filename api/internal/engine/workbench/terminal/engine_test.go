@@ -436,7 +436,7 @@ func runCommand(
 	reports := make(chan exitReport, 1)
 	_, err := engine.CreateCommand(
 		context.Background(),
-		spaceFixtureID,
+		domainterminal.Owner{SpaceID: spaceFixtureID},
 		t.TempDir(),
 		[]string{"/bin/sh", "-c", script},
 		os.Environ(),

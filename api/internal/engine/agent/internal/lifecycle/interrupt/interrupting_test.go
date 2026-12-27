@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/stretchr/testify/require"
@@ -36,7 +37,7 @@ type fakeTypingTerminal struct {
 
 func (f *fakeTypingTerminal) CreateCommand(
 	_ context.Context,
-	_ string,
+	_ domainterminal.Owner,
 	_ string,
 	_ []string,
 	_ []string,

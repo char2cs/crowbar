@@ -282,7 +282,7 @@ func TestBirth_CreateCommand(t *testing.T) {
 			r := defaultRig(t)
 			tt.prepare(r)
 
-			id, err := r.birth.CreateCommand(context.Background(), "sp", t.TempDir(), tt.argv, os.Environ(), nil)
+			id, err := r.birth.CreateCommand(context.Background(), terminal.Owner{SpaceID: "sp"}, t.TempDir(), tt.argv, os.Environ(), nil)
 
 			assertBirth(t, r, id, err, tt.wantErr, verifyCommand)
 		})
@@ -312,7 +312,7 @@ func TestBirth_AFailedBirthReleasesTheReapTracker(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := defaultRig(t)
 
-			_, err := r.birth.CreateCommand(context.Background(), "sp", t.TempDir(), tt.argv, os.Environ(), nil)
+			_, err := r.birth.CreateCommand(context.Background(), terminal.Owner{SpaceID: "sp"}, t.TempDir(), tt.argv, os.Environ(), nil)
 
 			require.Error(t, err)
 			awaitReleased(t, r)

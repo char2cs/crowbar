@@ -134,6 +134,7 @@ const (
 	branchLinePrefix   = "branch refs/heads/"
 	prunableLine       = "prunable"
 	lockedLine         = "locked"
+	bareLine           = "bare"
 )
 
 func (s *Service) List(repo string) (
@@ -190,6 +191,7 @@ func applyLine(
 	label, _, _ := strings.Cut(line, " ")
 	entry.Prunable = entry.Prunable || label == prunableLine
 	entry.Locked = entry.Locked || label == lockedLine
+	entry.Bare = entry.Bare || label == bareLine
 	return entry
 }
 

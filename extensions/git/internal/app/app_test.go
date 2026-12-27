@@ -830,6 +830,7 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 	w.SeedRepo(t)
 	key, id := w.SeedWorktree(t, "feat")
 	w.SeedWorktree(t, "other")
+	w.Host.Threads.Seed(fakethread.Info{ID: "s1", SpaceID: world.Space, State: "idle"}, key)
 	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
 	if err := w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
 		t.Fatalf("fs.changed: %v", err)
@@ -840,9 +841,34 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 			announced = append(announced, emitted.Payload)
 		}
 	}
-	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `"}`}
+	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `","threadIds":["s1"]}`}
 	if !slices.Equal(announced, want) {
 		t.Fatalf("announced = %v, want %v", announced, want)
+	}
+	requireDeclared(t, "status-changed", announced[0])
+}
+
+func requireDeclared(
+	t *testing.T,
+	event string,
+	payload string,
+) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "events", event+".schema.json"))
+	if err != nil {
+		t.Fatalf("read schema: %v", err)
+	}
+	var schema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	var sent map[string]json.RawMessage
+	if err = errors.Join(json.Unmarshal(raw, &schema), json.Unmarshal([]byte(payload), &sent)); err != nil {
+		t.Fatalf("decode %s: %v", event, err)
+	}
+	for field := range sent {
+		if _, declared := schema.Properties[field]; !declared {
+			t.Fatalf("%s sends %q, which its schema does not declare", event, field)
+		}
 	}
 }
 
@@ -1006,6 +1032,31 @@ func TestDetachingTheMainCheckoutKeepsASiblingsCounts(t *testing.T) {
 	after.route, before.route = "", ""
 	if after != before {
 		t.Fatalf("after detach = %+v, want %+v", after, before)
+	}
+}
+
+func (s sibling) counted() bool {
+	folder := fakeview.Target{Kind: fakeview.TargetFolder, ID: s.call.FolderID}
+	shown := s.w.Host.Decorations.Get(folder, "row.subtitle")
+	return len(shown) == 1 && strings.Contains(fmt.Sprint(shown[0].Subtitle.Segments), "{+1 positive true} {-1 negative true}")
+}
+
+func TestLockingARowHidesItsLineCountsAndUnlockingBringsThemBack(t *testing.T) {
+	s := siblingOfAHeldRow(t)
+	s.standing(t)
+	if !s.counted() {
+		t.Fatal("the row shows no counts before it is locked")
+	}
+	for _, step := range []struct {
+		action  string
+		counted bool
+	}{{"git.lock", false}, {"git.unlock", true}} {
+		if _, err := s.w.Router.Action(step.action, s.call, ""); err != nil {
+			t.Fatalf("%s: %v", step.action, err)
+		}
+		if got := s.counted(); got != step.counted {
+			t.Fatalf("%s: counts shown = %v, want %v", step.action, got, step.counted)
+		}
 	}
 }
 

@@ -98,7 +98,7 @@ describe('useReviewPatchWindow', () => {
     await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
   })
 
-  it('reloads finished patches when the status of a folder changes', async () => {
+  it('reloads finished patches when its own branch changes, not another', async () => {
     const handle = fakeHandle()
     const { result } = renderHook(() => useReviewPatchWindow(options()))
     act(() => result.current.handleRef(handle as never))
@@ -106,11 +106,16 @@ describe('useReviewPatchWindow', () => {
     await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
     patchMock.mockClear()
 
-    act(() =>
-      onMock.mock.calls
-        .filter(([name]) => name === 'git.status-changed')
-        .forEach(([, announce]) => announce({ folderKey: 'k', folderId: 'f' })),
-    )
+    const announce = (threadIds: string[]) =>
+      act(() =>
+        onMock.mock.calls
+          .filter(([name]) => name === 'git.status-changed')
+          .forEach(([, handler]) => handler({ folderKey: 'k', folderId: 'f', threadIds })),
+      )
+
+    announce(['ws-2'])
+    expect(patchMock).not.toHaveBeenCalled()
+    announce(['ws-1'])
 
     await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
   })

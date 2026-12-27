@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
@@ -17,17 +19,29 @@ const (
 	verbResume   = "resume"
 	idPrefix     = "fake"
 	sessionsName = "codex-sessions"
+	flagPrefix   = "-"
 )
+
+func verbOf(args []string) string {
+	at := slices.IndexFunc(args, func(arg string) bool {
+		return !strings.HasPrefix(arg, flagPrefix)
+	})
+	if at < 0 {
+		return ""
+	}
+	return args[at]
+}
 
 func Run(
 	ctx context.Context,
 	env Environment,
 ) int {
-	if len(env.Args) > 0 && env.Args[0] == verbResume {
+	verb := verbOf(env.Args)
+	if verb == verbResume {
 		<-ctx.Done()
 		return exitClean
 	}
-	if len(env.Args) == 0 || env.Args[0] != verbServe {
+	if verb != verbServe {
 		return exitFailure
 	}
 	selected, err := fake.FromEnv(env.Lookup)

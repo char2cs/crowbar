@@ -11,8 +11,6 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -80,14 +78,14 @@ func (m madeBy) Get(
 
 type unmoved struct{}
 
-func (unmoved) State(
+func (unmoved) Summary(
 	context.Context,
 	string,
 ) (
-	modelledger.State,
+	modelledger.Summary,
 	error,
 ) {
-	return modelledger.State{}, nil
+	return modelledger.Summary{}, nil
 }
 
 type rootFolder struct{}
@@ -192,20 +190,14 @@ func TestThreadingGet_ReportsTheCreator(t *testing.T) {
 
 type movingTo string
 
-func (m movingTo) State(
-	_ context.Context,
-	chatID string,
+func (m movingTo) Summary(
+	context.Context,
+	string,
 ) (
-	modelledger.State,
+	modelledger.Summary,
 	error,
 ) {
-	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
-		Phase: runner.MoveRequested, RequestID: "m1", To: string(m),
-	})
-	if err != nil {
-		return modelledger.State{}, err
-	}
-	return ledger.Fold(chatID, []ledgerrow.Row{row}), nil
+	return modelledger.Summary{PendingMove: &runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: string(m)}}, nil
 }
 
 type unkeyed struct {

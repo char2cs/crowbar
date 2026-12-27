@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
@@ -53,7 +54,7 @@ type nativeTerminal struct {
 
 func (n *nativeTerminal) CreateCommand(
 	_ context.Context,
-	_ string,
+	_ domainterminal.Owner,
 	_ string,
 	argv []string,
 	_ []string,

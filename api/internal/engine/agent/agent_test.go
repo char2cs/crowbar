@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -183,6 +184,17 @@ type fakeLedger struct {
 	subscribers []func(string, []modelledger.Row, modelledger.State)
 	beforeState func()
 	released    []string
+}
+
+func (l *fakeLedger) Summary(
+	ctx context.Context,
+	chatID string,
+) (
+	modelledger.Summary,
+	error,
+) {
+	held, err := l.State(ctx, chatID)
+	return held.Summary(), err
 }
 
 func (l *fakeLedger) Do(
@@ -514,6 +526,7 @@ func newPorts(
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
 		LedgerSweep:         fakeLedgerSweep{ledger: w.ledger},
+		LedgerSummaries:     w.ledger,
 		LedgerRefs:          fakeToolOutput{},
 		BlobCollector:       fakeToolOutput{},
 		LedgerOwners:        fakeLedgerOwners{},
@@ -1019,7 +1032,7 @@ type fakeTerminal struct {
 
 func (t *fakeTerminal) CreateCommand(
 	_ context.Context,
-	_ string,
+	_ domainterminal.Owner,
 	_ string,
 	argv []string,
 	_ []string,
