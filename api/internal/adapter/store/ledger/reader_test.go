@@ -3,9 +3,13 @@ package ledger_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -235,4 +239,60 @@ func TestStore_CompactingChatsListsOnlyAnUnendedCompaction(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"stuck"}, chats)
+}
+
+func exchange(
+	t *testing.T,
+	requestID,
+	reply string,
+) []ledgerrow.Row {
+	t.Helper()
+	turnID := "T-" + requestID
+	return []ledgerrow.Row{
+		prompt(t, requestID, "ask"), started(t, requestID),
+		mustRow(t, ledgerrow.KindAssistantText, turnID, ledgermessage.AssistantText{
+			MessageID: ledgermessage.ReplyID(turnID), Index: ledgermessage.IndexComplete, Text: reply,
+		}),
+		mustRow(t, ledgerrow.KindTurnEnded, turnID, ledgerturn.Ended{Status: string(ledgerturn.StatusDone)}),
+	}
+}
+
+func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
+	failedMove := []ledgerrow.Row{
+		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Requested, RequestID: "m1", To: "f1"}),
+		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Failed, RequestID: "m1", Reason: "no room"}),
+	}
+	chats := map[string][]ledgerrow.Row{
+		"no history":          nil,
+		"idle":                slices.Concat(exchange(t, "r1", "first"), exchange(t, "r2", "second")),
+		"moved before a turn": slices.Concat(exchange(t, "r1", "first"), failedMove, exchange(t, "r2", "second")),
+		"never ran":           {prompt(t, "r1", "a"), settle(t, "r1")},
+		"waiting prompt":      slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b")}),
+		"running":             slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b"), started(t, "r2")}),
+	}
+	for name, rows := range chats {
+		t.Run(name, func(t *testing.T) {
+			s := newStore(t)
+			require.NoError(t, s.Import(t.Context(), "c1", numbered("c1", fixedNow(), rows...)))
+
+			got, err := s.Summary(t.Context(), "c1")
+
+			require.NoError(t, err)
+			whole, err := s.State(t.Context(), "c1")
+			require.NoError(t, err)
+			assert.Equal(t, whole.Summary(), got)
+		})
+	}
+}
+
+func TestSummary_AnIdleChatIsSummedUpWithoutItsHistory(t *testing.T) {
+	s := newStore(t)
+	rows := slices.Concat(exchange(t, "r1", "first"), exchange(t, "r2", "second"))
+	require.NoError(t, s.Import(t.Context(), "c1", numbered("c1", fixedNow(), rows...)))
+
+	got, err := s.Summary(t.Context(), "c1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "second", got.Reply)
+	assert.False(t, s.HoldsState("c1"), "listing an idle chat never folds its history")
 }

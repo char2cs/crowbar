@@ -10,6 +10,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
@@ -32,10 +33,58 @@ func (s *reader) Read(
 	if limit <= 0 {
 		limit = -1
 	}
-	cur, err := s.db.WithContext(ctx).Raw(
+	return s.rows(ctx, chatID,
 		`SELECT chat_id, seq, kind, turn_id, scope, at, body FROM chat_ledger
 		 WHERE chat_id = ? AND seq > ? ORDER BY seq LIMIT ?`, chatID, afterSeq, limit,
-	).Rows()
+	)
+}
+
+func (s *reader) idle(
+	ctx context.Context,
+	chatID string,
+) (
+	idle bool,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Raw(
+		`SELECT EXISTS (SELECT 1 FROM chat_ledger_heads WHERE chat_id = ? AND open = 0)`, chatID,
+	).Scan(&idle).Error
+	if err != nil {
+		return false, fmt.Errorf("ledger: idle %s: %w", chatID, err)
+	}
+	return idle, nil
+}
+
+func (s *reader) lastExchange(
+	ctx context.Context,
+	chatID string,
+) (
+	summary ledger.Summary,
+	err error,
+) {
+	rows, err := s.rows(ctx, chatID,
+		`SELECT chat_id, seq, kind, turn_id, scope, at, body FROM chat_ledger INDEXED BY chat_ledger_by_turn
+		 WHERE chat_id = ? AND turn_id IN ('', (
+			SELECT turn_id FROM chat_ledger
+			WHERE chat_id = ? AND kind = ? AND scope = '' ORDER BY seq DESC LIMIT 1))
+		 ORDER BY seq`, chatID, chatID, string(ledgerrow.KindTurnStarted),
+	)
+	if err != nil {
+		return ledger.Summary{}, err
+	}
+	return ledger.Fold(chatID, rows).Summary(), nil
+}
+
+func (s *reader) rows(
+	ctx context.Context,
+	chatID string,
+	query string,
+	args ...any,
+) (
+	rows []ledgerrow.Row,
+	err error,
+) {
+	cur, err := s.db.WithContext(ctx).Raw(query, args...).Rows()
 	if err != nil {
 		return nil, fmt.Errorf("ledger: read %s: %w", chatID, err)
 	}

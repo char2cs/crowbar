@@ -179,6 +179,26 @@ func (s *writer) State(
 	return cur.Clone(), nil
 }
 
+func (s *writer) Summary(
+	ctx context.Context,
+	chatID string,
+) (
+	ledger.Summary,
+	error,
+) {
+	w, done := s.lock(chatID)
+	defer done()
+	idle, err := s.reads.idle(ctx, chatID)
+	if err != nil {
+		return ledger.Summary{}, err
+	}
+	if w.state == nil && idle {
+		return s.reads.lastExchange(ctx, chatID)
+	}
+	cur, err := s.load(ctx, chatID, w)
+	return cur.Summary(), err
+}
+
 func (s *writer) View(
 	ctx context.Context,
 	chatID string,

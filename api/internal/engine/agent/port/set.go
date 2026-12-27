@@ -42,6 +42,7 @@ type Set struct {
 	Ledger              ledger.Ledger
 	LedgerReader        ledger.Reader
 	LedgerSweep         ledger.Sweep
+	LedgerSummaries     ledger.Summaries
 	LedgerOwners        ledger.Owners
 	LedgerWindow        window.Trimmer
 	LedgerDeadLetters   deadletter.Store

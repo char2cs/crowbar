@@ -186,6 +186,17 @@ type fakeLedger struct {
 	released    []string
 }
 
+func (l *fakeLedger) Summary(
+	ctx context.Context,
+	chatID string,
+) (
+	modelledger.Summary,
+	error,
+) {
+	held, err := l.State(ctx, chatID)
+	return held.Summary(), err
+}
+
 func (l *fakeLedger) Do(
 	_ context.Context,
 	id string,
@@ -515,6 +526,7 @@ func newPorts(
 		Ledger:              w.ledger,
 		LedgerReader:        w.ledger,
 		LedgerSweep:         fakeLedgerSweep{ledger: w.ledger},
+		LedgerSummaries:     w.ledger,
 		LedgerRefs:          fakeToolOutput{},
 		BlobCollector:       fakeToolOutput{},
 		LedgerOwners:        fakeLedgerOwners{},
@@ -1020,7 +1032,7 @@ type fakeTerminal struct {
 
 func (t *fakeTerminal) CreateCommand(
 	_ context.Context,
-	_ string,
+	_ domainterminal.Owner,
 	_ string,
 	argv []string,
 	_ []string,

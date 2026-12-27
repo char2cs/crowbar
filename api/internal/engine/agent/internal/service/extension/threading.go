@@ -41,7 +41,7 @@ type threading struct {
 		Send(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
 	}
 	ledger interface {
-		State(ctx context.Context, chatID string) (modelledger.State, error)
+		Summary(ctx context.Context, chatID string) (modelledger.Summary, error)
 	}
 	folders placement.Threads
 	owned   placement.Owned
@@ -206,16 +206,14 @@ func (e threading) info(
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: folder of %s: %w", found.ID, err)
 	}
-	held, err := e.ledger.State(ctx, found.ID)
+	held, err := e.ledger.Summary(ctx, found.ID)
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", found.ID, err)
 	}
-	pending, err := e.pendingKey(ctx, held)
+	pending, err := e.pendingKey(ctx, held.PendingMove)
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", found.ID, err)
 	}
-	failed, _ := held.FailedMove()
-	live, _ := held.LiveRunner()
 	return threadview.Info{
 		ID:           domainthread.ID(found.ID),
 		SpaceID:      found.SpaceID,
@@ -224,23 +222,22 @@ func (e threading) info(
 		Provider:     found.ProviderID,
 		CreatedBy:    extension.ID(found.CreatedBy),
 		CreatedAt:    found.CreatedAt,
-		LiveRunnerID: live.RunnerID,
+		LiveRunnerID: held.LiveRunnerID,
 		State:        state(found, held),
 		LastTurn:     lastTurn(held),
 		PendingMove:  pending,
-		MoveFailed:   failed.Reason,
+		MoveFailed:   held.MoveFailed,
 	}, nil
 }
 
 func (e threading) pendingKey(
 	ctx context.Context,
-	held modelledger.State,
+	move *runner.Move,
 ) (
 	folder.Key,
 	error,
 ) {
-	move, pending := held.PendingMove()
-	if !pending {
+	if move == nil {
 		return "", nil
 	}
 	if move.ToKey != "" {
@@ -265,24 +262,22 @@ func toKey(
 
 func state(
 	found record.Record,
-	held modelledger.State,
+	held modelledger.Summary,
 ) threadview.State {
 	stored := record.StateOf(found)
-	if stored == record.StateReady && held.Busy() {
+	if stored == record.StateReady && held.Busy {
 		return threadview.Running
 	}
 	return threadview.State(stored)
 }
 
 func lastTurn(
-	held modelledger.State,
+	held modelledger.Summary,
 ) *threadview.Turn {
-	turn, found := held.LastTurn()
-	if !found {
+	if held.LastTurn == nil {
 		return nil
 	}
-	_, text, _ := held.Reply(turn.ID)
-	return &threadview.Turn{ID: turn.ID, Status: turnStatus(turn.Status), Text: text}
+	return &threadview.Turn{ID: held.LastTurn.ID, Status: turnStatus(held.LastTurn.Status), Text: held.Reply}
 }
 
 func turnStatus(
