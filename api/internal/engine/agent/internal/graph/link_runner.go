@@ -23,7 +23,7 @@ func linkRunner(
 		built.Desk.ReleaseRunner, relay.NewSnapshotTouch(&built.Changes),
 	)
 	built.Stop = runner.NewStopStages(
-		ports.Ledger, built.Live.Table, built.Live.Conns, built.Lookup, ports.Terminal,
+		ports.Ledger, ports.LedgerSweep, built.Live.Table, built.Live.Conns, built.Lookup, ports.Terminal,
 		built.Terminal.BracketedPaste.BracketedPaste, built.Ingest.Watching.LiveDiff, built.Runner.Ending,
 		built.Live.Background, built.Live.Parks, built.Live.Locks, built.Live.Phases,
 		relay.NewSnapshotTouch(&built.Changes),

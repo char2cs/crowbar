@@ -15,3 +15,5 @@ func (s *Store) HoldsState(chatID string) bool {
 	defer s.release(w)
 	return w.state != nil
 }
+
+func RefStatements() []string { return []string{heldRefs, tornCalls} }

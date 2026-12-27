@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type memoryLedger struct {
@@ -63,6 +64,17 @@ func (m *memoryLedger) State(
 	return ledger.Fold(chatID, m.rows), nil
 }
 
+type nothingOpen struct{ ledgerport.Sweep }
+
+func (nothingOpen) OpenChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
 type untouched struct{}
 
 func (untouched) Touch(
@@ -104,7 +116,7 @@ func (noEndings) Retire(
 func TestStopStages_StoppingAThreadWithNothingLiveSucceeds(t *testing.T) {
 	locks := exclusion.NewLocks()
 	stages := runner.NewStopStages(
-		&memoryLedger{}, table.NewTable[runnerexit.Exit](),
+		&memoryLedger{}, nothingOpen{}, table.NewTable[runnerexit.Exit](),
 		registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), nil, nil, nil, nil, noEndings{}, nil,
 		exclusion.NewParks(), locks, progress.NewPhases(untouched{}), untouched{},
 	)
