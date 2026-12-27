@@ -830,6 +830,7 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 	w.SeedRepo(t)
 	key, id := w.SeedWorktree(t, "feat")
 	w.SeedWorktree(t, "other")
+	w.Host.Threads.Seed(fakethread.Info{ID: "s1", SpaceID: world.Space, State: "idle"}, key)
 	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
 	if err := w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
 		t.Fatalf("fs.changed: %v", err)
@@ -840,9 +841,34 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 			announced = append(announced, emitted.Payload)
 		}
 	}
-	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `"}`}
+	want := []string{`{"folderKey":"` + key + `","folderId":"` + id + `","threadIds":["s1"]}`}
 	if !slices.Equal(announced, want) {
 		t.Fatalf("announced = %v, want %v", announced, want)
+	}
+	requireDeclared(t, "status-changed", announced[0])
+}
+
+func requireDeclared(
+	t *testing.T,
+	event string,
+	payload string,
+) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "events", event+".schema.json"))
+	if err != nil {
+		t.Fatalf("read schema: %v", err)
+	}
+	var schema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	var sent map[string]json.RawMessage
+	if err = errors.Join(json.Unmarshal(raw, &schema), json.Unmarshal([]byte(payload), &sent)); err != nil {
+		t.Fatalf("decode %s: %v", event, err)
+	}
+	for field := range sent {
+		if _, declared := schema.Properties[field]; !declared {
+			t.Fatalf("%s sends %q, which its schema does not declare", event, field)
+		}
 	}
 }
 

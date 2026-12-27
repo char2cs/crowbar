@@ -172,11 +172,14 @@ func (r Refresher) decorate(
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
 		return snap, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return snap, r.announce(at)
+	return snap, r.announce(at, threads)
 }
 
-func (r Refresher) announce(at refresh.Target) error {
-	payload, err := codec.EncodeJSON(statusChanged{FolderKey: at.Stored.Spec.Key, FolderID: at.Stored.ID})
+func (r Refresher) announce(
+	at refresh.Target,
+	threads []string,
+) error {
+	payload, err := codec.EncodeJSON(statusChanged{FolderKey: at.Stored.Spec.Key, FolderID: at.Stored.ID, ThreadIDs: threads})
 	if err != nil {
 		return fmt.Errorf("folder: encode %s: %w", statusChangedEvent, err)
 	}

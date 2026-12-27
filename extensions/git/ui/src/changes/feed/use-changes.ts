@@ -1,8 +1,8 @@
 import { events } from '@crowbar/pane-sdk'
 import { useCallback, useEffect, useState } from 'react'
 import { getChanges, getViewed } from '@/changes/changes-api'
+import { followStatus } from '@/frame/follow-status'
 import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
-import { STATUS_CHANGED_EVENT } from '@/frame/status-changed-event'
 import type { ChangesFeed } from './changes-feed'
 import type { FeedState } from './feed-state'
 import type { ViewedMarks } from '@/changes/viewed/viewed-marks'
@@ -12,14 +12,6 @@ const EMPTY: FeedState = { folderId: null, status: null, viewed: {}, failed: fal
 function failedState(previous: FeedState, folderId: string): FeedState {
   if (previous.folderId === folderId) return { ...previous, failed: true }
   return { folderId, status: null, viewed: {}, failed: true }
-}
-
-function isStatusOf(payload: unknown, folderId: string): boolean {
-  return payload instanceof Object && Reflect.get(payload, 'folderId') === folderId
-}
-
-function followStatus(folderId: string, refresh: () => void): () => void {
-  return events.on(STATUS_CHANGED_EVENT, (payload) => isStatusOf(payload, folderId) && refresh())
 }
 
 function load(folderId: string, set: (update: (previous: FeedState) => FeedState) => void) {

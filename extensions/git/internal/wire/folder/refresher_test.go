@@ -599,7 +599,7 @@ type announceCase struct {
 }
 
 func (tc announceCase) run(t *testing.T) {
-	run := &recorder{failures: tc.failures}
+	run := &recorder{failures: tc.failures, threads: map[string][]state.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}}}
 	err := run.refresher(&folders{}, nil).Refresh(spaceID, storedTree())
 	if !errors.Is(err, tc.want) || !reflect.DeepEqual(run.emitted, tc.emitted) {
 		t.Fatalf("err = %v emitted = %v", err, run.emitted)
@@ -607,7 +607,7 @@ func (tc announceCase) run(t *testing.T) {
 }
 
 func TestRefresherAnnouncesTheStatusItPushed(t *testing.T) {
-	changed := []string{`git.status-changed {"folderKey":"repo:/r/wt:/w","folderId":"f2"}`}
+	changed := []string{`git.status-changed {"folderKey":"repo:/r/wt:/w","folderId":"f2","threadIds":["t1","t2"]}`}
 	cases := []announceCase{
 		{name: "pushed", emitted: changed},
 		{name: "status unread", failures: map[string]error{"status": errBoom}, want: errBoom},

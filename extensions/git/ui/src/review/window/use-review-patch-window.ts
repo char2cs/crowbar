@@ -1,8 +1,8 @@
 import { events } from '@crowbar/pane-sdk'
 import type { CodeViewHandle } from '@pierre/diffs/react'
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import { followStatus } from '@/frame/follow-status'
 import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
-import { STATUS_CHANGED_EVENT } from '@/frame/status-changed-event'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
@@ -26,7 +26,7 @@ function usePatchWindowEffects(
 ): void {
   const { signature, items } = options
   const inputs = inputsOf(options)
-  const { commit } = inputs.scope
+  const { wsId, commit } = inputs.scope
   useEffect(() => patchWindow.reset(), [patchWindow, signature])
   useEffect(() => () => patchWindow.dispose(), [patchWindow])
   useEffect(() => patchWindow.syncPlaceholders(), [patchWindow, inputs.placeholders])
@@ -35,11 +35,10 @@ function usePatchWindowEffects(
   useEffect(() => patchWindow.runWindow(), [patchWindow, items, inputs.active])
   useEffect(() => {
     if (commit) return
-    const stops = [REVIEW_CHANGED_EVENT, STATUS_CHANGED_EVENT].map((name) =>
-      events.on(name, () => patchWindow.refreshReady()),
-    )
+    const refresh = () => patchWindow.refreshReady()
+    const stops = [events.on(REVIEW_CHANGED_EVENT, refresh), followStatus(wsId, refresh)]
     return () => stops.forEach((stop) => stop())
-  }, [patchWindow, commit])
+  }, [patchWindow, wsId, commit])
 }
 
 function usePatchWindowActions(patchWindow: ReviewPatchWindow) {
