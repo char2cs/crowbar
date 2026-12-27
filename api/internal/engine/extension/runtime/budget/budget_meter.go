@@ -19,7 +19,6 @@ type budgetMeter struct {
 	cancel  context.CancelCauseFunc
 	timer   Timer
 	mu      sync.Mutex
-	spent   time.Duration
 	since   time.Duration
 	pauses  int
 	stopped bool
@@ -45,19 +44,15 @@ func newBudgetMeter(
 	return meter, nil
 }
 
+func (meter *budgetMeter) enterHost() (leave func()) {
+	meter.pause()
+	return meter.resume
+}
+
 func (meter *budgetMeter) pause() {
 	meter.mu.Lock()
 	defer meter.mu.Unlock()
 	meter.pauses++
-	if meter.pauses > 1 || meter.stopped {
-		return
-	}
-	used, err := meter.cpu.Used()
-	if err != nil {
-		meter.fail(err)
-		return
-	}
-	meter.spent += used - meter.since
 	meter.disarm()
 }
 
@@ -74,7 +69,7 @@ func (meter *budgetMeter) resume() {
 		return
 	}
 	meter.since = used
-	meter.arm(meter.limit - meter.spent)
+	meter.arm(meter.limit)
 }
 
 func (meter *budgetMeter) stop() {
@@ -95,7 +90,7 @@ func (meter *budgetMeter) check() {
 		meter.fail(err)
 		return
 	}
-	left := meter.limit - meter.spent - (used - meter.since)
+	left := meter.limit - (used - meter.since)
 	if left <= 0 {
 		meter.cancel(ErrCPUBudget)
 		return

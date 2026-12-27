@@ -20,6 +20,23 @@ type Result[O any, E any] struct {
 	Failed bool
 }
 
+type hostEntryKey struct{}
+
+func OnHostCall(
+	ctx context.Context,
+	enter func() (leave func()),
+) context.Context {
+	return context.WithValue(ctx, hostEntryKey{}, enter)
+}
+
+func EnterHost(ctx context.Context) (leave func()) {
+	enter, ok := ctx.Value(hostEntryKey{}).(func() func())
+	if !ok {
+		return func() {}
+	}
+	return enter()
+}
+
 func NewCtx(
 	ctx context.Context,
 	cc *host.CallContext,
@@ -207,6 +224,7 @@ func (a *Ctx) Borrow(rep uint32) (any, error) {
 }
 
 func ResourceDtor(ctx context.Context, _ *host.ComponentInstance, object any) error {
+	defer EnterHost(ctx)()
 	dropper, ok := object.(interface{ Drop(context.Context) error })
 	if !ok {
 		return nil

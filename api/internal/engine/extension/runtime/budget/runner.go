@@ -3,8 +3,6 @@ package budget
 import (
 	"context"
 	"errors"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 var ErrWallClock = errors.New("wall clock limit exceeded")
@@ -19,8 +17,6 @@ type Runner interface {
 	) (
 		err error,
 	)
-	Suspend(name string) (resume func())
-	Wrap(imports wit.Imports) (wrapped wit.Imports)
 }
 
 func Expired(

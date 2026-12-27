@@ -46,11 +46,25 @@ func isCrash(
 }
 
 func spared(
+	ctx context.Context,
 	err error,
 ) bool {
+	if callerLeft(ctx, err) {
+		return true
+	}
 	var missing verdict.Unapproved
 	var off verdict.Off
 	return errors.As(err, &missing) || errors.As(err, &off)
+}
+
+func callerLeft(
+	ctx context.Context,
+	err error,
+) bool {
+	if limitHit(err) != crash.LimitNone {
+		return false
+	}
+	return ctx.Err() != nil && errors.Is(err, context.Canceled)
 }
 
 func told(

@@ -59,21 +59,23 @@ func TestBudgetMeter(t *testing.T) {
 			steps: []meterStep{{advance: 999 * time.Millisecond}},
 		},
 		{
-			name:  "pause carries spent time into the next window",
+			name:  "a pause starts a fresh stretch",
 			limit: time.Second,
 			steps: []meterStep{
-				{advance: 400 * time.Millisecond, action: meterPause},
+				{advance: 900 * time.Millisecond, action: meterPause},
 				{advance: time.Hour, action: meterResume},
-				{advance: 500 * time.Millisecond},
+				{advance: 900 * time.Millisecond, action: meterPause},
+				{advance: time.Hour, action: meterResume},
+				{advance: 900 * time.Millisecond},
 			},
 		},
 		{
-			name:  "pause then remaining time exhausts",
+			name:  "one stretch past the limit fires after a pause",
 			limit: time.Second,
 			steps: []meterStep{
 				{advance: 400 * time.Millisecond, action: meterPause},
 				{advance: time.Hour, action: meterResume},
-				{advance: 600 * time.Millisecond},
+				{advance: time.Second},
 			},
 			wantCause: ErrCPUBudget,
 		},

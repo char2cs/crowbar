@@ -11,6 +11,10 @@ func TestEmit(t *testing.T) {
 		{Name: "result in memory", File: "i/iface_witbind.go", Wants: []string{"outPtr, err := a.Alloc(4, 12)", "stack[0] = uint64(outPtr)"}},
 		{Name: "flat result", File: "i/iface_witbind.go", Wants: []string{"return abi.LowerFlatU32(a, out, result)"}},
 		{Name: "borrowed self", File: "i/iface_witbind.go", Wants: []string{"LiftFlatBorrowIConn(a, in)", "p0.Send(ctx, p1)"}},
+		{Name: "every call enters crowbar first", File: "i/iface_witbind.go", Wants: []string{
+			"func wrapIOpen(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\tdefer abi.EnterHost(ctx)()\n",
+			"func wrapIIConnSend(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\tdefer abi.EnterHost(ctx)()\n",
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, tc.Check)

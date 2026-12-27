@@ -32,6 +32,12 @@ func (c crashing) call(
 	return nil, &wasmcrash.Error{Action: "call", Cause: c.cause}
 }
 
+var errTrapped = errors.New("unreachable")
+
+func leaves(stop context.CancelFunc) { stop() }
+
+func stays(context.CancelFunc) {}
+
 func deadline(
 	_ context.Context,
 ) (
@@ -134,6 +140,33 @@ func TestTimeoutsAndLimits(t *testing.T) {
 			require.Equal(t, tt.wantCrash, status.Counters.Crashes)
 			require.Equal(t, tt.wantLimit, status.Counters.LastLimit)
 			require.Equal(t, tt.wantState, status.State)
+		})
+	}
+}
+
+func TestACallStoppedBecauseItsCallerLeftIsNotACrash(t *testing.T) {
+	tests := []struct {
+		name  string
+		leave func(stop context.CancelFunc)
+		cause error
+		want  uint64
+	}{
+		{name: "the caller left", leave: leaves, cause: context.Canceled},
+		{name: "the caller still waits", leave: stays, cause: context.Canceled, want: 1},
+		{name: "it trapped as the caller left", leave: leaves, cause: errTrapped, want: 1},
+		{name: "it ran out of CPU as the caller left", leave: leaves, cause: errors.Join(budget.ErrCPUBudget, context.Canceled), want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := newFixture()
+			ctx, stop := context.WithCancel(t.Context())
+			defer stop()
+			tt.leave(stop)
+
+			_, err := c.Runner.Run(ctx, git, crashing{tt.cause}.call)
+
+			require.Error(t, err)
+			require.Equal(t, tt.want, c.Status.Status(git).Counters.Crashes)
 		})
 	}
 }

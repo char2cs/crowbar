@@ -140,7 +140,7 @@ func (c *monitor) settle(
 		c.succeeded(id)
 		return result.results, nil
 	}
-	state, moved, err := c.failed(id, call, result.err)
+	state, moved, err := c.failed(ctx, id, call, result.err)
 	if ended := ending.Run(ctx, err); ended != nil {
 		err = errors.Join(err, ended)
 	}
@@ -169,6 +169,7 @@ func (c *monitor) recovered(
 }
 
 func (c *monitor) failed(
+	ctx context.Context,
 	id extension.ID,
 	call crashCall,
 	cause error,
@@ -190,7 +191,7 @@ func (c *monitor) failed(
 		return "", false, cause
 	}
 	failure := fault.Failed{Reason: told(cause), Cause: cause}
-	if spared(cause) {
+	if spared(ctx, cause) {
 		return "", false, failure
 	}
 	now := c.now()

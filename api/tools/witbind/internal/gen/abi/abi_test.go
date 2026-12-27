@@ -13,7 +13,7 @@ import (
 
 func TestSupportFiles(t *testing.T) {
 	cases := []fragmentCase{
-		{Name: "abi", File: "abi/abi_witbind.go", Wants: []string{"type Result[O any, E any] struct", "func ResourceDtor"}},
+		{Name: "abi", File: "abi/abi_witbind.go", Wants: []string{"type Result[O any, E any] struct", "func ResourceDtor(ctx context.Context, _ *host.ComponentInstance, object any) error {\n\tdefer EnterHost(ctx)()\n", "func OnHostCall("}},
 		{Name: "tuple", File: "abi/tuple_witbind.go", Wants: []string{"type Tuple2["}},
 	}
 	for _, tc := range cases {

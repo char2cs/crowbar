@@ -77,6 +77,7 @@ func (b *Binding) Instantiate(ctx context.Context, impl Host) (*host.ComponentIn
 }
 
 func wrapNetFetch(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error

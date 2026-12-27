@@ -96,6 +96,7 @@ func (b *Binding) Instantiate(ctx context.Context, impl Host) (*host.ComponentIn
 }
 
 func wrapFoldersUpsert(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -125,6 +126,7 @@ func wrapFoldersUpsert(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func wrapFoldersRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -154,6 +156,7 @@ func wrapFoldersRemove(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func wrapFoldersList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -179,6 +182,7 @@ func wrapFoldersList(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func wrapFoldersAllocatePath(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -208,6 +212,7 @@ func wrapFoldersAllocatePath(ctx context.Context, cc *host.CallContext, h *host.
 }
 
 func wrapFoldersPutIcon(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -233,6 +238,7 @@ func wrapFoldersPutIcon(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func wrapFoldersSetIgnorePatterns(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error

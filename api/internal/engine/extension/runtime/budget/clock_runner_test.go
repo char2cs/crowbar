@@ -3,13 +3,14 @@ package budget
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/internal/block"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
 type manualTimer struct {
@@ -113,14 +114,13 @@ var errGuest = errors.New("guest trapped")
 
 type budgetStep struct {
 	advance time.Duration
-	enter   string
+	enter   bool
 	leave   bool
 }
 
 func playBudget(
 	ctx context.Context,
 	clock *manualClock,
-	budget Runner,
 	steps []budgetStep,
 ) (
 	err error,
@@ -128,8 +128,8 @@ func playBudget(
 	var resumes []func()
 	for _, step := range steps {
 		clock.Advance(step.advance)
-		if step.enter != "" {
-			resumes = append(resumes, budget.Suspend(step.enter))
+		if step.enter {
+			resumes = append(resumes, witabi.EnterHost(ctx))
 		}
 		if step.leave {
 			resumes[len(resumes)-1]()
@@ -171,39 +171,47 @@ func TestBudgetRun(t *testing.T) {
 			wantErr: ErrCPUBudget,
 		},
 		{
-			name:   "blocked time is not charged",
+			name:   "time inside crowbar is not charged",
 			limits: Limits{CPU: time.Second, Wall: time.Hour},
 			steps: []budgetStep{
-				{advance: 600 * time.Millisecond, enter: block.ProcessRead},
+				{advance: 600 * time.Millisecond, enter: true},
 				{advance: 5 * time.Second, leave: true},
 				{advance: 300 * time.Millisecond},
 			},
 		},
 		{
-			name:   "charged time after a blocking import still runs out",
+			name:   "many short stretches are more work and not a runaway",
+			limits: Limits{CPU: time.Second, Wall: time.Hour},
+			steps: slices.Repeat([]budgetStep{
+				{advance: 900 * time.Millisecond, enter: true},
+				{leave: true},
+			}, 100),
+		},
+		{
+			name:   "a runaway after a call into crowbar still runs out",
 			limits: Limits{CPU: time.Second, Wall: time.Hour},
 			steps: []budgetStep{
-				{advance: 600 * time.Millisecond, enter: block.NetFetch},
+				{advance: 600 * time.Millisecond, enter: true},
 				{advance: 5 * time.Second, leave: true},
-				{advance: 500 * time.Millisecond},
+				{advance: time.Second},
 			},
 			wantErr: ErrCPUBudget,
 		},
 		{
-			name:   "non blocking import is charged",
-			limits: Limits{CPU: time.Second, Wall: time.Hour},
-			steps: []budgetStep{
-				{enter: "storage.get"},
-				{advance: 2 * time.Second, leave: true},
-			},
-			wantErr: ErrCPUBudget,
+			name:   "calls that never stop end at the wall clock",
+			limits: Limits{CPU: time.Second, Wall: time.Minute},
+			steps: slices.Repeat([]budgetStep{
+				{advance: 900 * time.Millisecond, enter: true},
+				{leave: true},
+			}, 100),
+			wantErr: ErrWallClock,
 		},
 		{
-			name:   "nested blocking imports resume once",
+			name:   "nested calls resume once",
 			limits: Limits{CPU: time.Second, Wall: time.Hour},
 			steps: []budgetStep{
-				{enter: block.ProcessWait},
-				{enter: block.ProcessRead},
+				{enter: true},
+				{enter: true},
 				{advance: 5 * time.Second, leave: true},
 				{advance: 5 * time.Second, leave: true},
 			},
@@ -211,7 +219,7 @@ func TestBudgetRun(t *testing.T) {
 		{
 			name:    "wall clock stops a blocked call",
 			limits:  Limits{CPU: time.Second, Wall: time.Minute},
-			steps:   []budgetStep{{enter: block.ProcessWait}, {advance: time.Minute}},
+			steps:   []budgetStep{{enter: true}, {advance: time.Minute}},
 			wantErr: ErrWallClock,
 		},
 		{
@@ -240,7 +248,7 @@ func verifyRun(
 		t.Context(),
 		limits,
 		func(ctx context.Context) error {
-			return awaitStop(ctx, playBudget(ctx, clock, budget, steps))
+			return awaitStop(ctx, playBudget(ctx, clock, steps))
 		},
 	)
 	if wantErr == nil {
@@ -286,11 +294,6 @@ func TestBudgetRunReusable(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestBudgetSuspendOutsideRun(t *testing.T) {
-	budget := New(newManualClock())
-	require.NotPanics(t, func() { budget.Suspend(block.NetFetch)() })
-}
-
 func TestBudgetRunThreadCPUFailure(t *testing.T) {
 	errRead := errors.New("clock read failed")
 	tests := []struct {
@@ -310,20 +313,12 @@ func TestBudgetRunThreadCPUFailure(t *testing.T) {
 			limits: Limits{CPU: time.Second},
 		},
 		{
-			name: "read fails on pause",
+			name: "read fails on resume",
 			clock: func(clock *manualClock) {
 				clock.usedErr, clock.usedBefore = errRead, 1
 			},
 			limits: Limits{CPU: time.Second},
-			steps:  []budgetStep{{enter: block.NetFetch}},
-		},
-		{
-			name: "read fails on resume",
-			clock: func(clock *manualClock) {
-				clock.usedErr, clock.usedBefore = errRead, 2
-			},
-			limits: Limits{CPU: time.Second},
-			steps:  []budgetStep{{enter: block.NetFetch}, {leave: true}},
+			steps:  []budgetStep{{enter: true}, {leave: true}},
 		},
 		{
 			name: "read fails on check",
@@ -359,7 +354,7 @@ func runPlayed(
 		t.Context(),
 		limits,
 		func(ctx context.Context) error {
-			return awaitStop(ctx, playBudget(ctx, clock, budget, steps))
+			return awaitStop(ctx, playBudget(ctx, clock, steps))
 		},
 	)
 }

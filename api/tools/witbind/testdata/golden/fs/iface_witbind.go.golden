@@ -107,6 +107,7 @@ func (b *Binding) Instantiate(ctx context.Context, impl Host) (*host.ComponentIn
 }
 
 func wrapFsRead(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -140,6 +141,7 @@ func wrapFsRead(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 }
 
 func wrapFsWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -169,6 +171,7 @@ func wrapFsWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentIns
 }
 
 func wrapFsList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -194,6 +197,7 @@ func wrapFsList(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 }
 
 func wrapFsStat(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -219,6 +223,7 @@ func wrapFsStat(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 }
 
 func wrapFsRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -248,6 +253,7 @@ func wrapFsRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 }
 
 func wrapFsRename(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
@@ -277,6 +283,7 @@ func wrapFsRename(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 }
 
 func wrapFsMkdir(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
 	a := abi.NewCtx(ctx, cc, h)
 	_ = a
 	var err error
