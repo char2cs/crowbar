@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
@@ -37,6 +38,7 @@ type Parts struct {
 	Settler     callhost.CallsSettler
 	Leases      processport.ProcessLeases
 	Providers   interopport.InteropProviders
+	Errands     courier.Sender
 	Denied      func(id extension.ID)
 }
 
@@ -66,7 +68,8 @@ func Imports(
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
 		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
-		Schemas:     declared,
+		Declared:    declared,
+		Errands:     parts.Errands,
 		Opener:      parts.Opener,
 		Settler:     parts.Settler,
 		Grants:      ports.Registry.Approvals.Grants(),

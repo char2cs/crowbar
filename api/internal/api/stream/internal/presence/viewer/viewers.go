@@ -3,6 +3,7 @@ package viewer
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 
@@ -41,5 +42,10 @@ func (v *viewers) Stop(
 	ctx context.Context,
 	threadID string,
 ) {
-	v.runs.Unviewed(context.WithoutCancel(ctx), threadID)
+	ctx = context.WithoutCancel(ctx)
+	v.runs.Unviewed(ctx, threadID)
+	fact := event.Fact{ID: uuid.NewString(), Name: event.ThreadClosed, Target: threadID}
+	if err := v.emitter.Append(ctx, fact); err != nil {
+		slog.WarnContext(ctx, "stream: thread closed", "thread", threadID, "err", err)
+	}
 }

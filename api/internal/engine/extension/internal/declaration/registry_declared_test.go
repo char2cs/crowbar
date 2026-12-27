@@ -114,7 +114,7 @@ func declaredRegistry(
 		emitter{},
 	)
 	var entry registry.Entry
-	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":"space","Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}]}}`), &entry))
+	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":"space","Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}],"Events":{"Subscribe":["fs.changed","migrate"]},"Schedule":[{"ID":"poll","Every":"1m","While":"space-open"}]}}`), &entry))
 	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
 	require.NoError(t, reg.Installing.Declare(t.Context(), registry.Offer{
 		ID:    demoID,
@@ -174,6 +174,29 @@ func TestDeclaredContributions(t *testing.T) {
 			require.Equal(t, tt.draws, declared.Draws(tt.owner, tt.surface))
 			require.Equal(t, tt.named, declared.Names(tt.owner, tt.id))
 			require.Equal(t, tt.constrain, declared.Constrains(tt.owner, tt.op))
+		})
+	}
+}
+
+func TestDeclaredTakesTheEventsItIsSent(t *testing.T) {
+	tests := []struct {
+		name  string
+		owner extension.ID
+		event string
+		want  bool
+	}{
+		{"an event it subscribes to", demoID, "fs.changed", true},
+		{"a timer of its schedule", demoID, "timer:poll", true},
+		{"an event it does not subscribe to", demoID, "thread.opened", false},
+		{"a timer it does not declare", demoID, "timer:other", false},
+		{"a name that is no event of Crowbar", demoID, "migrate", false},
+		{"an extension that is not installed", "absent", "fs.changed", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			declared := declaration.New(declaredRegistry(t).Declared)
+
+			require.Equal(t, tt.want, declared.Takes(tt.owner, tt.event))
 		})
 	}
 }

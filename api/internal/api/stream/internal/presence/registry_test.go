@@ -148,7 +148,7 @@ func TestPresence_ChatViewersDriveTheThreadAndTheAgent(t *testing.T) {
 	assert.Equal(t, []string{"viewed:th1"}, rig.runs.calls)
 	rig.presence.Leave(t.Context(), scope)
 
-	assert.Equal(t, []event.Name{event.ThreadOpened}, rig.emitter.names())
+	assert.Equal(t, []event.Name{event.ThreadOpened, event.ThreadClosed}, rig.emitter.names())
 	assert.Equal(t, []string{"viewed:th1", "unviewed:th1"}, rig.runs.calls)
 }
 

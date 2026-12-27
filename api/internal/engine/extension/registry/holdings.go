@@ -351,6 +351,13 @@ func (r *holdings) Constrains(
 	return r.declarations.Viewing.Constrains(id, op)
 }
 
+func (r *holdings) Takes(
+	id extension.ID,
+	name string,
+) bool {
+	return r.declarations.Viewing.Takes(id, name)
+}
+
 func (r *holdings) EventSchema(
 	id extension.ID,
 	name string,

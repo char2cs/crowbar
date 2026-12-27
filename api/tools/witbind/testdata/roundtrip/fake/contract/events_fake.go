@@ -28,3 +28,16 @@ func (f eventsFake) Emit(
 ) {
 	return verify.ReplyUnit(f.v, "events.emit", []string{name, payload}, []string{"name", "{}"})
 }
+
+func (f eventsFake) Spread(
+	_ context.Context,
+	name string,
+	space string,
+	folders []string,
+) (
+	rtabi.Result[rtabi.Unit, rttypes.Error],
+	error,
+) {
+	want := spread{Name: "name", Space: "space-1", Folders: []string{"fk", "fl"}}
+	return verify.ReplyUnit(f.v, "events.spread", spread{Name: name, Space: space, Folders: folders}, want)
+}

@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type EventsSchemas interface {
+type EventsDeclared interface {
 	Schema(
 		owner extension.ID,
 		name string,
@@ -14,4 +14,9 @@ type EventsSchemas interface {
 		schema json.RawMessage,
 		declared bool,
 	)
+
+	Takes(
+		owner extension.ID,
+		event string,
+	) bool
 }

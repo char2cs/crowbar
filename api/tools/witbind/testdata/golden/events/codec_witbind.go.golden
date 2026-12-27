@@ -39,6 +39,39 @@ func StoreMemResUnitOrError(a *abi.Ctx, ptr uint32, v abi.Result[abi.Unit, types
 	return nil
 }
 
+func LiftFlatListString(a *abi.Ctx, in *abi.In) (v []string, err error) {
+	base := uint32(in.Next())
+	count := uint32(in.Next())
+	return readListListString(a, base, count)
+}
+
+func LoadMemListString(a *abi.Ctx, ptr uint32) (v []string, err error) {
+	base, err := a.Read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.Read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListString(a, base, count)
+}
+
+func readListListString(a *abi.Ctx, base uint32, count uint32) (v []string, err error) {
+	if err = a.Span(base, count, 8); err != nil {
+		return nil, err
+	}
+	v = make([]string, 0, count)
+	for index := range count {
+		item, err := abi.LoadMemString(a, base+index*8)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
 func LowerFlatError(a *abi.Ctx, out *abi.Out, v types.Error) (err error) {
 	return lower.LowerFlatError(a, out, v)
 }

@@ -106,8 +106,8 @@ events:
   watch-ignore: [".git/objects/**", ".git/logs/**"]
   emit:      [git.review-changed]
 schedule:
-  - { id: forge-poll,  every: 1m, while: space-open }
+  - { id: forge-poll,  every: 1m, while: thread-open }
   - { id: pr-sweep,    every: 5m, while: space-open }
-  - { id: origin-sync, every: 5m, while: space-open }
+  - { id: origin-sync, every: 5m, while: thread-open }
 provides: []
 uses: []

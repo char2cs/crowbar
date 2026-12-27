@@ -26,6 +26,7 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 		{event.ThreadMoved, "thread.moved", false},
 		{event.ThreadPlaced, "thread.placed", false},
 		{event.ThreadOpened, "thread.opened", false},
+		{event.ThreadClosed, "thread.closed", false},
 		{event.ThreadDeleted, "thread.deleted", false},
 		{event.ThreadMoveDue, "thread.move-due", false},
 		{event.SettingChanged, "setting.changed", false},
@@ -81,4 +82,9 @@ func TestName_OnlyTheEnginesOwnPlacementFactIsInternal(t *testing.T) {
 			assert.Equal(t, tc.want, tc.name.IsInternal())
 		})
 	}
+}
+
+func TestTimerNameTellsTheEntriesApart(t *testing.T) {
+	assert.Equal(t, event.Name("timer:poll"), event.TimerName("poll"))
+	assert.False(t, event.TimerName("poll").IsEngine())
 }

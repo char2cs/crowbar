@@ -52,6 +52,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -368,6 +369,9 @@ func (i guestInstance) Call(
 	case "mcp-call":
 		return []any{witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Ok: i.guest.outcome}}, nil
 	case "on-event":
+		if i.guest.failure != nil {
+			return nil, i.guest.failure
+		}
 		return []any{witabi.Result[witabi.Unit, wittypes.Error]{}}, nil
 	case "slot":
 		return []any{[][]wittypes.SlotItem{i.guest.items}}, nil
@@ -661,6 +665,11 @@ func newRig(
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		opened, err := db.DB()
+		require.NoError(t, err)
+		require.NoError(t, opened.Close())
+	})
 	require.NoError(t, decoration.Migrate(db))
 	home := t.TempDir()
 	emits := &txEmitter{}
@@ -1357,36 +1366,23 @@ func TestSafemodeDisabler(t *testing.T) {
 	}
 }
 
-func TestScheduleDispatcher(t *testing.T) {
+func TestATimerIsHandedToTheCourier(t *testing.T) {
 	tests := []struct {
 		name    string
-		prepare func(t *testing.T, r *rig)
-		tick    schedule.Tick
-		want    []any
+		subject schedule.Subject
+		want    courier.Errand
 	}{
-		{"delivers the timer to the extension", func(
-			t *testing.T,
-			r *rig,
-		) {
-			t.Helper()
-			r.turnOn(t)
-		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, []any{"timer:poll"}},
-		{"drops the tick of an extension that is off", func(
-			t *testing.T,
-			r *rig,
-		) {
-			t.Helper()
-			r.install(t)
-		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, nil},
+		{"of an open space", schedule.Subject{SpaceID: spaceOne}, courier.Errand{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}},
+		{"of an open thread", schedule.Subject{ThreadID: "t1"}, courier.Errand{Extension: demoID, Event: "timer:poll", ThreadID: "t1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			tt.prepare(t, r)
+			errands := extension.RecordErrands(t, r.ext)
 
-			extension.NewDispatcher(t, r.ext).Dispatch(context.Background(), tt.tick)
+			extension.NewDispatcher(t, r.ext).Dispatch(t.Context(), schedule.Tick{Extension: demoID, Event: "timer:poll", Subject: tt.subject})
 
-			require.Equal(t, tt.want, eventNames(r.guest.called("on-event")))
+			require.Equal(t, []courier.Errand{tt.want}, errands.Sent)
 		})
 	}
 }

@@ -20,7 +20,7 @@ type dispatchCase struct {
 
 func TestDispatchFunc_DispatchHandsTheTickOver(t *testing.T) {
 	tests := []dispatchCase{
-		{"a timer tick", schedule.Tick{Extension: "git", Event: "timer:poll", SpaceID: "space-1"}},
+		{"a timer tick", schedule.Tick{Extension: "git", Event: "timer:poll", Subject: schedule.Subject{SpaceID: "space-1"}}},
 		{"an empty tick", schedule.Tick{}},
 	}
 	for _, tc := range tests {

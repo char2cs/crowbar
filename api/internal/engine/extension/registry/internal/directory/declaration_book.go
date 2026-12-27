@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -185,6 +186,20 @@ func (d *declarationBook) Constrains(
 ) bool {
 	held, _ := d.Lookup(id)
 	return slices.Contains(held.Offer.Entry.Contributions.Constraints, op)
+}
+
+func (d *declarationBook) Takes(
+	id domainextension.ID,
+	name string,
+) bool {
+	held, _ := d.Lookup(id)
+	declared := held.Offer.Entry.Contributions
+	if event.Name(name).IsEngine() {
+		return slices.Contains(declared.Events.Subscribe, name)
+	}
+	return slices.ContainsFunc(declared.Schedule, func(entry contribution.ScheduleEntry) bool {
+		return event.TimerName(entry.ID).String() == name
+	})
 }
 
 func panelIDs(

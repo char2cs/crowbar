@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -21,6 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -102,6 +105,28 @@ func TestCalls(t *testing.T) {
 			require.Len(t, r.guest.called(tt.export), 1)
 		})
 	}
+}
+
+func TestTwoSignalsAboutOneTargetAreBothDelivered(t *testing.T) {
+	synctest.Test(t, signalWhileBusy)
+}
+
+func signalWhileBusy(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	busy := make(chan struct{})
+	r.guest.during = func() { <-busy }
+	var sending sync.WaitGroup
+	for _, name := range []string{"fs.changed", "fs.changed", "timer:poll", "fs.changed"} {
+		sending.Go(func() {
+			assert.NoError(t, r.ext.Dispatch.Signal(t.Context(), demoID, name, "folder-1", "{}", inSpaceOne()))
+		})
+		synctest.Wait()
+	}
+	close(busy)
+	sending.Wait()
+
+	require.Equal(t, []any{"fs.changed", "fs.changed", "timer:poll"}, eventNames(r.guest.called("on-event")))
 }
 
 func TestCalls_Refusals(t *testing.T) {
@@ -295,7 +320,7 @@ func TestSpaces(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(t *testing.T, r *rig)
-		want int
+		want []courier.Errand
 	}{
 		{"an extension enabled while a space is open is activated for it", func(
 			t *testing.T,
@@ -303,7 +328,7 @@ func TestSpaces(t *testing.T) {
 		) {
 			t.Helper()
 			r.ext.Space.SpaceOpened(spaceOne)
-		}, 1},
+		}, activationsIn(spaceOne)},
 		{"a closed space is not activated", func(
 			t *testing.T,
 			r *rig,
@@ -311,7 +336,7 @@ func TestSpaces(t *testing.T) {
 			t.Helper()
 			r.ext.Space.SpaceOpened(spaceOne)
 			require.NoError(t, r.ext.Space.SpaceClosed(t.Context(), spaceOne))
-		}, 0},
+		}, nil},
 		{"only the spaces still open are activated", func(
 			t *testing.T,
 			r *rig,
@@ -320,19 +345,37 @@ func TestSpaces(t *testing.T) {
 			r.ext.Space.SpaceOpened(spaceOne)
 			r.ext.Space.SpaceOpened(spaceTwo)
 			require.NoError(t, r.ext.Space.SpaceClosed(t.Context(), spaceOne))
-		}, 1},
+		}, activationsIn(spaceTwo)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
 			r.install(t)
 			tt.run(t, r)
+			errands := extension.RecordErrands(t, r.ext)
 
 			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
-			require.Len(t, r.guest.called("on-event"), tt.want)
+			require.Equal(t, tt.want, errands.Sent)
 		})
 	}
+}
+
+func TestTimersFollowTheOpenSpacesAndThreads(t *testing.T) {
+	r := newRig(t)
+	timers := extension.RecordSubjects(t, r.ext)
+
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.ThreadOpened("thread-1")
+	r.ext.Space.ThreadClosed("thread-1")
+	require.NoError(t, r.ext.Space.SpaceClosed(t.Context(), spaceOne))
+
+	require.Equal(t, []string{
+		"open space=space-1 thread=",
+		"open space= thread=thread-1",
+		"close space= thread=thread-1",
+		"close space=space-1 thread=",
+	}, timers.Calls)
 }
 
 var _ reconcile.RemovedDecorations = extension.Extension{}.Target

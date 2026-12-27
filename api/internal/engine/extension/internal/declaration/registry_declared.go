@@ -48,6 +48,13 @@ func (d registryDeclared) Constrains(
 	return d.source.Constrains(owner, op)
 }
 
+func (d registryDeclared) Takes(
+	owner extension.ID,
+	event string,
+) bool {
+	return d.source.Takes(owner, event)
+}
+
 func New(
 	source Source,
 ) Declared {

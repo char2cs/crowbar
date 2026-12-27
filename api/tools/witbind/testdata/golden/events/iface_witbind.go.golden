@@ -17,6 +17,7 @@ const ID = "crowbar:extension/events@1.0.0"
 
 type Host interface {
 	Emit(ctx context.Context, name string, payload string) (abi.Result[abi.Unit, types.Error], error)
+	Spread(ctx context.Context, name string, spaceId string, folders []string) (abi.Result[abi.Unit, types.Error], error)
 }
 
 type eventsState struct {
@@ -35,6 +36,10 @@ func NewBinding(ctx context.Context, engine *wacogo.Engine) (*Binding, error) {
 		Params:  []host.Param{{Name: "name", Type: host.String}, {Name: "payload", Type: host.String}},
 		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
 	}, wrapEventsEmit)
+	builder.AddFunction("spread", &host.FuncType{
+		Params:  []host.Param{{Name: "name", Type: host.String}, {Name: "space-id", Type: host.String}, {Name: "folders", Type: host.List{Elem: host.String}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapEventsSpread)
 	comp, err := builder.Build(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("build %s: %w", ID, err)
@@ -75,6 +80,39 @@ func wrapEventsEmit(ctx context.Context, cc *host.CallContext, h *host.Component
 	result, err := state.impl.Emit(ctx, p0, p1)
 	if err != nil {
 		return fmt.Errorf("emit: %w", err)
+	}
+	outPtr, err := a.Alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = StoreMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapEventsSpread(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := abi.NewCtx(ctx, cc, h)
+	_ = a
+	var err error
+	state := h.UserState().(*eventsState)
+	in := abi.NewIn(stack)
+	p0, err := abi.LiftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := abi.LiftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p2, err := LiftFlatListString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Spread(ctx, p0, p1, p2)
+	if err != nil {
+		return fmt.Errorf("spread: %w", err)
 	}
 	outPtr, err := a.Alloc(8, 32)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const presenceSubscriber = "delivery-presence"
@@ -12,13 +13,22 @@ const presenceSubscriber = "delivery-presence"
 type deliverPresence struct {
 	bus        Bus
 	extensions Extensions
+	announced  map[event.Name]func(target string)
 }
 
 func New(
 	bus Bus,
 	extensions Extensions,
 ) Presence {
-	return &deliverPresence{bus: bus, extensions: extensions}
+	return &deliverPresence{
+		bus:        bus,
+		extensions: extensions,
+		announced: map[event.Name]func(target string){
+			event.SpaceOpened:  extensions.SpaceOpened,
+			event.ThreadOpened: func(target string) { extensions.ThreadOpened(thread.ID(target)) },
+			event.ThreadClosed: func(target string) { extensions.ThreadClosed(thread.ID(target)) },
+		},
+	}
 }
 
 func (p *deliverPresence) Start(
@@ -38,15 +48,21 @@ func (p *deliverPresence) handle(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	if fact.Name == event.SpaceOpened {
-		p.extensions.SpaceOpened(fact.Target)
-		return nil
+	if fact.Name == event.SpaceClosed {
+		return p.closeSpace(ctx, fact.Target)
 	}
-	if fact.Name != event.SpaceClosed {
-		return nil
+	if announce, announced := p.announced[fact.Name]; announced {
+		announce(fact.Target)
 	}
-	if err := p.extensions.SpaceClosed(ctx, fact.Target); err != nil {
-		return fmt.Errorf("delivery: space %s closed: %w", fact.Target, err)
+	return nil
+}
+
+func (p *deliverPresence) closeSpace(
+	ctx context.Context,
+	spaceID string,
+) error {
+	if err := p.extensions.SpaceClosed(ctx, spaceID); err != nil {
+		return fmt.Errorf("delivery: space %s closed: %w", spaceID, err)
 	}
 	return nil
 }

@@ -788,6 +788,13 @@ func (f fakeSchemas) Schema(
 	return json.RawMessage(raw), declared
 }
 
+func (f fakeSchemas) Takes(
+	_ extension.ID,
+	_ string,
+) bool {
+	return false
+}
+
 const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thread":{"type":"string"}},"additionalProperties":false}`
 
 type hostAtomic struct{}

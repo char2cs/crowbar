@@ -22,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
@@ -50,8 +51,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	portfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	portthread "github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
@@ -77,6 +80,7 @@ type engine struct {
 	continuations continuation.Table
 	admissions    interop.Admitter
 	timers        schedule.Timers
+	errands       courier.Courier
 	decorations   decoration.Store
 	constraints   constraint.Store
 	hosts         host.Table
@@ -94,6 +98,8 @@ type engine struct {
 	signals       signal.Sender
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	folders       portfolder.Lister
+	threads       portthread.Reader
 	retirer       portspace.SettingRetirer
 	reach         space.Pruner
 	ignores       space.Clearer
@@ -197,6 +203,8 @@ func New(
 		signals:       ports.Signals,
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
+		folders:       ports.Folders.Lister,
+		threads:       ports.Threads.Reader,
 		retirer:       ports.Retirer,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
@@ -205,6 +213,7 @@ func New(
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
 	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx)))
 	impl.gate = gate.New(impl.On, impl.refusedWrite)
+	impl.errands = courier.New(timer, carrier{engine: impl})
 	cover := wiring.Cover(ports)
 	impl.imports = wiring.Imports(ports, wiring.Parts{
 		Gate:        impl.gate,
@@ -217,6 +226,7 @@ func New(
 		Settler:     impl.continuations.Settler,
 		Leases:      impl.hosts,
 		Providers:   supplier.Router(impl.serve),
+		Errands:     impl.errands.Sender,
 		Denied:      impl.countDenial,
 	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
@@ -235,7 +245,7 @@ func New(
 		Declare:   impl.declare,
 		Live:      impl.goLive,
 	})
-	go impl.runTimers(background)
+	go impl.runBackground(background, impl.timers, impl.errands)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,
 		Target: impl, View: impl, Contribution: impl, Registry: impl, Grant: impl, Display: impl,
@@ -243,11 +253,16 @@ func New(
 	}
 }
 
-func (e *engine) runTimers(
+func (e *engine) runBackground(
 	ctx context.Context,
+	timers schedule.Timers,
+	errands courier.Courier,
 ) {
 	defer close(e.stopped)
-	e.timers.Runner.Run(ctx)
+	var running sync.WaitGroup
+	running.Go(func() { timers.Runner.Run(ctx) })
+	running.Go(func() { errands.Runner.Run(ctx) })
+	running.Wait()
 }
 
 func poolLane(
@@ -261,11 +276,7 @@ func poolLane(
 	return pool.User
 }
 
-const (
-	installedFailure = "extension: safe mode: list installed: %w"
-	dispatchFailure  = "extension: timer dispatch failed"
-	targetSeparator  = "/"
-)
+const installedFailure = "extension: safe mode: list installed: %w"
 
 func (e *engine) serve(
 	ctx context.Context,
@@ -302,17 +313,15 @@ func (e *engine) disableAll(
 }
 
 func (e *engine) dispatch(
-	ctx context.Context,
+	_ context.Context,
 	tick schedule.Tick,
 ) {
-	call, err := e.scope(ctx, tick.SpaceID)
-	if err == nil {
-		target := tick.Extension.String() + targetSeparator + tick.Event + targetSeparator + tick.SpaceID
-		err = e.Signal(ctx, tick.Extension, tick.Event, target, signalPayload, call)
-	}
-	if err != nil {
-		e.logger.WarnContext(ctx, dispatchFailure, "extension", tick.Extension, "timer", tick.Event, "error", err)
-	}
+	e.errands.Sender.Send(courier.Errand{
+		Extension: tick.Extension,
+		Event:     tick.Event,
+		SpaceID:   tick.Subject.SpaceID,
+		ThreadID:  tick.Subject.ThreadID,
+	})
 }
 
 const (

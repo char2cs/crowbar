@@ -22,3 +22,15 @@ func (dispatch ctxEvents) Emit(
 ) {
 	return dispatch.resolve(ctx).Events.Emit(ctx, name, payload)
 }
+
+func (dispatch ctxEvents) Spread(
+	ctx context.Context,
+	name string,
+	spaceID string,
+	folders []string,
+) (
+	result witabi.Result[witabi.Unit, wittypes.Error],
+	err error,
+) {
+	return dispatch.resolve(ctx).Events.Spread(ctx, name, spaceID, folders)
+}

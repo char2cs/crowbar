@@ -27,6 +27,19 @@ func (spy *eventsSpy) Emit(
 	return result, nil
 }
 
+func (spy *eventsSpy) Spread(
+	context.Context,
+	string,
+	string,
+	[]string,
+) (
+	result witabi.Result[witabi.Unit, wittypes.Error],
+	err error,
+) {
+	spy.calls = append(spy.calls, "Spread")
+	return result, nil
+}
+
 func TestCtxEventsForwardsToTheImportsOnTheContext(t *testing.T) {
 	tests := []struct {
 		name string
@@ -34,6 +47,10 @@ func TestCtxEventsForwardsToTheImportsOnTheContext(t *testing.T) {
 	}{
 		{name: "Emit", call: func(ctx context.Context) error {
 			_, err := ctxEvents{resolve: scope.From}.Emit(ctx, "", "")
+			return err
+		}},
+		{name: "Spread", call: func(ctx context.Context) error {
+			_, err := ctxEvents{resolve: scope.From}.Spread(ctx, "", "", nil)
 			return err
 		}},
 	}

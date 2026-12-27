@@ -40,6 +40,11 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{id: gitID, eventID: "o1", name: "thread.opened", payload: "{}", call: scoped("o1", "", "t1")}},
 		},
 		{
+			name: "a closed thread is delivered in the space of the thread",
+			fact: event.Fact{ID: "c1", Name: event.ThreadClosed, Target: "t1", Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "c1", name: "thread.closed", payload: "{}", call: scoped("c1", "", "t1")}},
+		},
+		{
 			name: "a fact without a space carries no space",
 			fact: event.Fact{ID: "f3", Name: event.ExtensionChanged, Target: "git"},
 			want: []sentCall{{id: gitID, eventID: "f3", name: "extension.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
@@ -76,7 +81,7 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newDeliverRig()
-			rig.roster.subs[gitID] = append(rig.roster.subs[gitID], event.ThreadOpened, event.ExtensionChanged)
+			rig.roster.subs[gitID] = append(rig.roster.subs[gitID], event.ThreadOpened, event.ThreadClosed, event.ExtensionChanged)
 			rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, CreatedBy: gitID}
 			require.NoError(t, rig.relay.Start(t.Context()))
 

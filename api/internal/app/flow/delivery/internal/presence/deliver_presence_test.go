@@ -12,6 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type presenceBus struct {
@@ -46,6 +47,20 @@ type presenceExtensions struct {
 	opened    []string
 	closed    []string
 	closedErr error
+	viewed    []thread.ID
+	left      []thread.ID
+}
+
+func (e *presenceExtensions) ThreadOpened(
+	id thread.ID,
+) {
+	e.viewed = append(e.viewed, id)
+}
+
+func (e *presenceExtensions) ThreadClosed(
+	id thread.ID,
+) {
+	e.left = append(e.left, id)
 }
 
 func (e *presenceExtensions) SpaceOpened(
@@ -70,10 +85,14 @@ func TestDeliverPresence(t *testing.T) {
 		closedErr  error
 		wantOpened []string
 		wantClosed []string
+		wantViewed []thread.ID
+		wantLeft   []thread.ID
 		wantErr    error
 	}{
 		{name: "an opened space reaches the extension host", fact: event.Fact{Name: event.SpaceOpened, Target: "s1"}, wantOpened: []string{"s1"}},
 		{name: "a closed space reaches the extension host", fact: event.Fact{Name: event.SpaceClosed, Target: "s1"}, wantClosed: []string{"s1"}},
+		{name: "an opened thread reaches the extension host", fact: event.Fact{Name: event.ThreadOpened, Target: "t1"}, wantViewed: []thread.ID{"t1"}},
+		{name: "a closed thread reaches the extension host", fact: event.Fact{Name: event.ThreadClosed, Target: "t1"}, wantLeft: []thread.ID{"t1"}},
 		{name: "another fact is ignored", fact: event.Fact{Name: event.FolderCreated, Target: "s1"}},
 		{name: "a close that fails is reported", fact: event.Fact{Name: event.SpaceClosed, Target: "s1"}, closedErr: boom, wantClosed: []string{"s1"}, wantErr: boom},
 	}
@@ -88,6 +107,8 @@ func TestDeliverPresence(t *testing.T) {
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantOpened, held.opened)
 			assert.Equal(t, tc.wantClosed, held.closed)
+			assert.Equal(t, tc.wantViewed, held.viewed)
+			assert.Equal(t, tc.wantLeft, held.left)
 		})
 	}
 }

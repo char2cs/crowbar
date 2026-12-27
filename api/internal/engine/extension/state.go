@@ -9,11 +9,13 @@ import (
 	"slices"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -23,7 +25,6 @@ import (
 )
 
 const (
-	activatedEvent    = "extension.activated"
 	enableFailure     = "extension: enable %s: %w"
 	disableFailure    = "extension: disable %s: %w"
 	scheduleFailure   = "extension: schedule of %s: %w"
@@ -52,7 +53,7 @@ func (e *engine) Enable(
 	if err := e.register(id); err != nil {
 		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
 	}
-	e.activate(ctx, id)
+	e.activate(id)
 	return nil
 }
 
@@ -141,7 +142,7 @@ func (e *engine) restart(
 	if !e.revive(ctx, id) {
 		return
 	}
-	e.activate(ctx, id)
+	e.activate(id)
 }
 
 func (e *engine) revive(
@@ -226,18 +227,20 @@ func (e *engine) register(
 		if err != nil {
 			return fmt.Errorf(scheduleFailure, id, err)
 		}
-		entries = append(entries, schedule.Entry{ID: declared.ID, Every: every})
+		entries = append(entries, schedule.Entry{ID: declared.ID, Every: every, While: declared.While})
 	}
 	return e.timers.Registrar.Register(id, entries)
 }
 
 func (e *engine) activate(
-	ctx context.Context,
 	id domainextension.ID,
 ) {
-	if err := e.Announce(ctx, id, "", activatedEvent, signalPayload); err != nil {
-		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
+	opened := e.opened.List()
+	errands := make([]courier.Errand, 0, len(opened))
+	for _, spaceID := range opened {
+		errands = append(errands, courier.Errand{Extension: id, Event: event.ExtensionActivated.String(), SpaceID: spaceID})
 	}
+	e.errands.Sender.Send(errands...)
 }
 
 func (e *engine) scope(
