@@ -302,7 +302,7 @@ func newEvents(
 	emitted *recordedFacts,
 	clock scope.ContextClock,
 ) witevents.Host {
-	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, courier.New(nil, nil).Sender, clock)
+	return eventhost.New(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, hostAtomic{}, courier.New(nil).Sender, clock)
 }
 
 func newCalls(

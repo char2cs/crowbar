@@ -3,6 +3,7 @@ package seat
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
 )
 
@@ -21,12 +22,23 @@ func (s *State) Idle() *Member {
 }
 
 func (s *State) PopWaiter() *Waiter {
-	if len(s.Waiters) == 0 {
+	next := slices.IndexFunc(s.Waiters, func(w *Waiter) bool { return !s.Full(w.Kind) })
+	if next < 0 {
 		return nil
 	}
-	w := s.Waiters[0]
-	s.Waiters = s.Waiters[1:]
+	w := s.Waiters[next]
+	s.Waiters = slices.Delete(s.Waiters, next, next+1)
 	return w
+}
+
+func (s *State) Full(kind string) bool {
+	running := 0
+	for _, m := range s.Members {
+		if m.Busy && m.Kind == kind {
+			running++
+		}
+	}
+	return running >= ceiling.MaxInstancesPerKind
 }
 
 func (s *State) Dequeue(w *Waiter) bool {
@@ -50,10 +62,10 @@ func (s *State) Drain() (idle []*Member) {
 		m.Claim()
 		idle = append(idle, m)
 	}
-	for w := s.PopWaiter(); w != nil; w = s.PopWaiter() {
+	for _, w := range s.Waiters {
 		w.Ready <- nil
 	}
-	s.Members = nil
+	s.Members, s.Waiters = nil, nil
 	return idle
 }
 

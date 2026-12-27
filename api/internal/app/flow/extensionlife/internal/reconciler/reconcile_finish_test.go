@@ -20,7 +20,6 @@ func TestReconcileDecidesFromTheDesiredStateAndState(t *testing.T) {
 		{name: "uninstalling", record: registry.Record{ID: "x", Desired: "uninstalling", State: "off"}, want: []string{"uninstall x"}},
 		{name: "disabled but idle", record: registry.Record{ID: "x", Desired: "disabled", State: "idle"}, want: []string{"disable x"}},
 		{name: "disabled but running", record: registry.Record{ID: "x", Desired: "disabled", State: "running"}, want: []string{"disable x"}},
-		{name: "disabled but backing off", record: registry.Record{ID: "x", Desired: "disabled", State: "backoff"}, want: []string{"disable x"}},
 		{name: "disabled but crashed", record: registry.Record{ID: "x", Desired: "disabled", State: "crashed"}, want: []string{"disable x"}},
 		{name: "disabled and off", record: registry.Record{ID: "x", Desired: "disabled", State: "off"}},
 		{name: "disabled and queue-failed", record: registry.Record{ID: "x", Desired: "disabled", State: "queue-failed"}},

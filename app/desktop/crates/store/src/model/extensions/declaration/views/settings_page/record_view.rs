@@ -5,6 +5,7 @@ use crate::extensions::declaration::permissions::add_view::AddView;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
 use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
+use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
@@ -34,6 +35,8 @@ pub(crate) struct RecordView {
     pub needs_keychain: bool,
     #[serde(default)]
     pub status: Vec<StatusLineView>,
+    #[serde(default)]
+    pub stopped: Vec<StoppedJobView>,
     #[serde(default)]
     pub hermes_left_out: bool,
     #[serde(default)]

@@ -21,7 +21,6 @@ interface RowContext {
 
 const PLAIN_STATES: Readonly<Record<string, Row['state']>> = Object.freeze({
   'needs-newer-crowbar': { tone: 'warning', text: 'Needs a newer Crowbar' },
-  backoff: { tone: 'pending', text: 'Restarting' },
   running: { tone: 'success', text: 'On' },
   idle: { tone: 'success', text: 'On' },
 })
@@ -31,7 +30,14 @@ const FAILED_STATES: Readonly<Record<string, string>> = Object.freeze({
   'queue-failed': 'queue-failed',
 })
 
-function stateLine(state: string, reason: string | undefined): Row['state'] {
+function stateLine(
+  { state, stopped = [] }: ExtensionRecord,
+  reason: string | undefined,
+): Row['state'] {
+  if (stopped.length > 0) {
+    const jobs = stopped.map((job) => `${job.name} (${job.reason})`).join(', ')
+    return { tone: 'warning', text: `Switched off after crashing 3 times: ${jobs}` }
+  }
   if (Object.hasOwn(FAILED_STATES, state)) {
     return { tone: 'error', text: `${FAILED_STATES[state]}: ${reason ?? ''}` }
   }
@@ -62,7 +68,7 @@ function rowOf(record: ExtensionRecord, context: RowContext): Row {
   const { grants, failures, host, settings } = context
   const name = record.name || record.id
   const failure = failures[record.id]
-  const state = stateLine(record.state, failure ?? (record.reason || undefined))
+  const state = stateLine(record, failure ?? (record.reason || undefined))
   const enabled = record.desired === 'enabled'
   const asks = grants.some((g) => g.state === 'needs-approval')
   const tools = record.tools ?? []

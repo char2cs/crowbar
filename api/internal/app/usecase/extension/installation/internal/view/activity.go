@@ -28,13 +28,17 @@ func Apply(
 	}
 	view.HermesLeftOut = activity.HermesLeftOut
 	view.NeedsKeychain = !activity.KeychainAvailable && slices.ContainsFunc(activity.Grants, secret)
-	sick := activity.Health.State == domainhealth.StateBackoff || activity.Health.State == domainhealth.StateCrashed
-	if view.Desired != desiredEnabled || !sick {
+	if view.Desired != desiredEnabled {
+		return
+	}
+	for _, job := range activity.Health.Stopped {
+		view.Stopped = append(view.Stopped, extensionview.StoppedJob{Name: job.Name, Reason: job.Reason})
+	}
+	if activity.Health.State != domainhealth.StateCrashed {
 		return
 	}
 	view.State = string(activity.Health.State)
 	view.Reason = activity.Health.Reason
-	view.RetryAt = activity.Health.RetryAt
 }
 
 func secret(

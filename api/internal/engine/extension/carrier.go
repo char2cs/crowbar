@@ -4,14 +4,11 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -24,16 +21,6 @@ const (
 
 type carrier struct {
 	engine *engine
-}
-
-func (c carrier) Pause(
-	owner domainextension.ID,
-) time.Duration {
-	status := c.engine.containment.Status.Status(owner)
-	if status.State != crash.StateBackoff {
-		return 0
-	}
-	return status.RetryAt.Sub(c.engine.clock.Now())
 }
 
 func (c carrier) Carry(

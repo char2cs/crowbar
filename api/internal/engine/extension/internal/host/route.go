@@ -19,7 +19,7 @@ type Route func(
 )
 
 func CallRoute(
-	lane pool.Lane,
+	demand pool.Demand,
 ) Route {
 	return func(
 		ctx context.Context,
@@ -30,12 +30,12 @@ func CallRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Caller.Call(traced(ctx), lane, export, args...)
+		return instances.Caller.Call(traced(ctx), demand, export, args...)
 	}
 }
 
 func ServeRoute(
-	lane pool.Lane,
+	demand pool.Demand,
 ) Route {
 	return func(
 		ctx context.Context,
@@ -46,7 +46,7 @@ func ServeRoute(
 		results []any,
 		err error,
 	) {
-		return instances.Caller.Serve(traced(ctx), lane, export, args...)
+		return instances.Caller.Serve(traced(ctx), demand, export, args...)
 	}
 }
 

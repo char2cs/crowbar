@@ -9,7 +9,7 @@ import (
 )
 
 func TestNewWaiter_ReadyHoldsOneGrantWithoutBlocking(t *testing.T) {
-	waiter := seat.NewWaiter()
+	waiter := seat.NewWaiter("a")
 	member := &seat.Member{}
 
 	waiter.Ready <- member

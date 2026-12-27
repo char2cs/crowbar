@@ -11,6 +11,7 @@ interface ExtensionRecord {
   desired: string
   state: string
   reason?: string
+  stopped?: { name: string; reason: string }[]
   version: string
   author: string
   stagedVersion?: string

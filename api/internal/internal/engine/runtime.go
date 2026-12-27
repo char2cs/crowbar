@@ -15,7 +15,7 @@ import (
 
 const (
 	wasmCacheDir     = "cache/wasm"
-	exportCPUBudget  = 2 * time.Second
+	exportCPUBudget  = 150 * time.Second
 	exportWallBudget = 35 * time.Minute
 	exportMigrate    = "migrate"
 )

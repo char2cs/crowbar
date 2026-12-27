@@ -3,7 +3,6 @@ package courier_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -17,33 +16,9 @@ const (
 	other = extension.ID("other")
 )
 
-type fakeSleeper struct {
-	slept chan time.Duration
-	woken chan time.Time
-}
-
-func (s *fakeSleeper) After(
-	d time.Duration,
-) <-chan time.Time {
-	s.slept <- d
-	return s.woken
-}
-
 type fakeCarrier struct {
 	carried chan courier.Errand
 	proceed chan struct{}
-	pauses  chan time.Duration
-}
-
-func (c *fakeCarrier) Pause(
-	extension.ID,
-) time.Duration {
-	select {
-	case pause := <-c.pauses:
-		return pause
-	default:
-		return 0
-	}
 }
 
 func (c *fakeCarrier) Carry(
@@ -60,7 +35,6 @@ func (c *fakeCarrier) Carry(
 type rig struct {
 	courier courier.Courier
 	carrier *fakeCarrier
-	sleeper *fakeSleeper
 	stop    context.CancelFunc
 	done    chan struct{}
 }
@@ -74,10 +48,8 @@ func newRig(
 	carrier := &fakeCarrier{
 		carried: make(chan courier.Errand),
 		proceed: make(chan struct{}),
-		pauses:  make(chan time.Duration, 1),
 	}
-	sleeper := &fakeSleeper{slept: make(chan time.Duration), woken: make(chan time.Time)}
-	r = &rig{courier: courier.New(sleeper, carrier), carrier: carrier, sleeper: sleeper, done: make(chan struct{})}
+	r = &rig{courier: courier.New(carrier), carrier: carrier, done: make(chan struct{})}
 	ctx, stop := context.WithCancel(t.Context())
 	r.stop = stop
 	go func() {
@@ -153,18 +125,6 @@ func TestABusyExtensionDoesNotHoldBackAnother(t *testing.T) {
 	require.Equal(t, folder(other, "a"), <-r.carrier.carried)
 }
 
-func TestTheNextErrandWaitsOutThePauseOfItsExtension(t *testing.T) {
-	r := newRig(t)
-	r.carrier.pauses <- 5 * time.Second
-
-	r.courier.Sender.Send(folder(git, "a"))
-
-	require.Equal(t, 5*time.Second, <-r.sleeper.slept)
-	require.True(t, r.quiet())
-	r.sleeper.woken <- time.Time{}
-	require.Equal(t, folder(git, "a"), <-r.carrier.carried)
-}
-
 func TestRunEndsWithItsContext(t *testing.T) {
 	tests := []struct {
 		name string
@@ -174,11 +134,6 @@ func TestRunEndsWithItsContext(t *testing.T) {
 		{name: "carrying", busy: func(r *rig) {
 			r.courier.Sender.Send(folder(git, "a"), folder(git, "b"))
 			<-r.carrier.carried
-		}},
-		{name: "waiting out a pause", busy: func(r *rig) {
-			r.carrier.pauses <- time.Hour
-			r.courier.Sender.Send(folder(git, "a"))
-			<-r.sleeper.slept
 		}},
 	}
 	for _, tc := range tests {

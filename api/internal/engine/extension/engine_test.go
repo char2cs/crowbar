@@ -1010,9 +1010,6 @@ func TestLifecycle(t *testing.T) {
 	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
 	r.guest.failure = nil
-	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
-
-	r.ext.Power.Restart(demoID)
 	require.NoError(t, r.callTimes(t, 1))
 
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
@@ -1475,16 +1472,6 @@ func markerSeenDuringCalls(
 }
 
 func TestOn(t *testing.T) {
-	failure := func(
-		t *testing.T,
-		r *rig,
-	) {
-		t.Helper()
-		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
-		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-		r.guest.failure = nil
-		r.clock.advance(ceiling.CrashBackoffThird)
-	}
 	tests := []struct {
 		name string
 		run  func(t *testing.T, r *rig)
@@ -1511,40 +1498,38 @@ func TestOn(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 		}, false},
-		{"one crash within backoff leaves it on", func(
+		{"calls that crash leave it on", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
 			r.turnOn(t)
-			failure(t, r)
+			r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
+			for range ceiling.FailuresInARow * 2 {
+				require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+			}
 		}, true},
-		{"crashes past the limit turn it off", func(
+		{"one that cannot start is off", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range ceiling.CrashLimit {
-				failure(t, r)
-			}
+			crashDemo(t, r)
 		}, false},
-		{"a restart after the crashed state turns it on", func(
+		{"a restart of one that could not start turns it on", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range ceiling.CrashLimit {
-				failure(t, r)
-			}
+			crashDemo(t, r)
 			r.ext.Power.Restart(demoID)
 		}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			extension.UseContainmentClock(t, r.ext, r.clock.Now, r.signals)
 			tt.run(t, r)
 
 			require.Equal(t, tt.want, r.ext.Registry.On(demoID))
@@ -2786,6 +2771,6 @@ func TestAKillForAMissingApprovalIsNotACrashAndACrashKeepsItsStackToItself(t *te
 	require.Equal(t, problem.NeedsApproval, problem.CodeOf(unapproved))
 	require.Equal(t, "Demo needs approval in Settings › Extensions", problem.Of(unapproved).Message)
 	require.NotContains(t, trapped.Error(), "wasm stack trace")
-	require.Contains(t, trapped.Error(), "Demo crashed: trapped")
+	require.Contains(t, trapped.Error(), "Demo could not finish this request: trapped")
 	require.Equal(t, uint64(1), status.Crashes)
 }

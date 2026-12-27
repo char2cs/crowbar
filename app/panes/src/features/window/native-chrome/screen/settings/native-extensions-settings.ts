@@ -9,7 +9,7 @@ export type NativeExtensionsSettings = {
     id: string
     name: string
     identity: string
-    state: { tone: 'plain' | 'success' | 'warning' | 'error' | 'pending'; text: string }
+    state: { tone: 'plain' | 'success' | 'warning' | 'error'; text: string }
     enabled: boolean
     needsReview: boolean
     updateWaiting: boolean

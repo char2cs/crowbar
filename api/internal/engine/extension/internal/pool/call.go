@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	poolmodel "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
@@ -20,31 +21,31 @@ import (
 
 func (p *instances) Call(
 	ctx context.Context,
-	lane Lane,
+	demand Demand,
 	export string,
 	args ...any,
 ) (
 	results []any,
 	err error,
 ) {
-	return p.invoke(ctx, lane, poolmodel.Queue, export, args)
+	return p.invoke(ctx, demand, poolmodel.Queue, export, args)
 }
 
 func (p *instances) Serve(
 	ctx context.Context,
-	lane Lane,
+	demand Demand,
 	export string,
 	args ...any,
 ) (
 	results []any,
 	err error,
 ) {
-	return p.invoke(ctx, lane, poolmodel.Refuse, export, args)
+	return p.invoke(ctx, demand, poolmodel.Refuse, export, args)
 }
 
 func (p *instances) invoke(
 	ctx context.Context,
-	lane Lane,
+	demand Demand,
 	overflow poolmodel.Overflow,
 	export string,
 	args []any,
@@ -52,7 +53,7 @@ func (p *instances) invoke(
 	results []any,
 	err error,
 ) {
-	m, leave, err := p.acquireGated(ctx, lane, overflow)
+	m, leave, err := p.acquireGated(ctx, demand, overflow)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func crashed(
 
 func (p *instances) acquireGated(
 	ctx context.Context,
-	lane Lane,
+	demand Demand,
 	overflow poolmodel.Overflow,
 ) (
 	m *seat.Member,
@@ -119,7 +120,7 @@ func (p *instances) acquireGated(
 	if err != nil {
 		return nil, nil, err
 	}
-	m, err = p.acquire(ctx, lane, overflow)
+	m, err = p.acquire(ctx, demand, overflow)
 	if err != nil {
 		leave()
 		return nil, nil, err
@@ -129,22 +130,22 @@ func (p *instances) acquireGated(
 
 func (p *instances) acquire(
 	ctx context.Context,
-	lane Lane,
+	demand Demand,
 	overflow poolmodel.Overflow,
 ) (
 	m *seat.Member,
 	err error,
 ) {
-	if lane < Slot || int(lane) >= poolmodel.Count {
+	if demand.Lane < Slot || int(demand.Lane) >= poolmodel.Count {
 		return nil, unknownLane()
 	}
 	for {
-		a, err := p.admit(lane, overflow)
+		a, err := p.admit(demand, overflow)
 		if err != nil {
 			return nil, err
 		}
 		if a.Waiter != nil {
-			a, err = p.await(ctx, lane, a)
+			a, err = p.await(ctx, demand.Lane, a)
 		}
 		if err != nil {
 			return nil, err
@@ -185,7 +186,7 @@ func (p *instances) FailCall(
 	return nil
 }
 
-const openFailure = "pool: open instance: %w"
+const openFailure = "pool: open instance: %w: %w"
 
 func (p *instances) instantiate(
 	ctx context.Context,
@@ -194,21 +195,21 @@ func (p *instances) instantiate(
 	opened *seat.Member,
 	err error,
 ) {
-	instance, err := p.opener.Open(ctx)
+	opening, err := p.opener.Open(ctx)
 	if err != nil {
 		p.forget(m)
 		gone := p.gone(ctx)
 		if errors.Is(err, wasmmemory.ErrUnavailable) {
 			return nil, errors.Join(memory(), gone)
 		}
-		return nil, errors.Join(fmt.Errorf(openFailure, err), gone)
+		return nil, errors.Join(fmt.Errorf(openFailure, instance.ErrStart, err), gone)
 	}
 	p.mu.Lock()
 	if p.closed {
 		p.mu.Unlock()
-		return nil, errors.Join(closed(), instance.Close(ctx), p.gone(ctx))
+		return nil, errors.Join(closed(), opening.Close(ctx), p.gone(ctx))
 	}
-	m.Instance = instance
+	m.Instance = opening
 	p.mu.Unlock()
 	return m, nil
 }
@@ -228,7 +229,7 @@ func (p *instances) Background(
 	if queued {
 		return p.join(ctx, j)
 	}
-	m, leave, err := p.acquireGated(ctx, Background, poolmodel.Queue)
+	m, leave, err := p.acquireGated(ctx, Demand{Lane: Background, Kind: export}, poolmodel.Queue)
 	export, args = p.start(target, j)
 	if err != nil {
 		p.finish(j, nil, err)
@@ -290,10 +291,19 @@ func (p *instances) join(
 ) {
 	select {
 	case <-j.Done:
-		return j.Results, j.Err
+		return j.Results, joined(j.Err)
 	case <-ctx.Done():
 		return nil, fmt.Errorf(joinFailure, ctx.Err())
 	}
+}
+
+func joined(
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", instance.ErrJoined, err)
 }
 
 const deactivateExport = "deactivate"

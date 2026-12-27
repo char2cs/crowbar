@@ -46,10 +46,7 @@ impl Row {
     fn is_broken(&self) -> bool {
         matches!(
             self.state,
-            RunState::Crashed
-                | RunState::Backoff
-                | RunState::QueueFailed
-                | RunState::NeedsNewerCrowbar
+            RunState::Crashed | RunState::QueueFailed | RunState::NeedsNewerCrowbar
         )
     }
 }
@@ -67,18 +64,11 @@ mod tests {
         Option<&'static str>,
     );
 
-    const CASES: [Case; 8] = [
+    const CASES: [Case; 7] = [
         ("disabled", "off", "", StatusKind::Disabled, None),
         (
             "enabled",
             "crashed",
-            "",
-            StatusKind::Unavailable,
-            Some("why"),
-        ),
-        (
-            "enabled",
-            "backoff",
             "",
             StatusKind::Unavailable,
             Some("why"),

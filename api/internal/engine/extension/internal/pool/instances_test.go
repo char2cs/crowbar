@@ -143,3 +143,71 @@ func TestQueuedCallsRunWhenTheLaneInstanceFrees(t *testing.T) {
 	require.Equal(t, first.instance, second.instance)
 	finish(t, second, waiting)
 }
+
+func diff() pool.Demand {
+	return pool.Demand{Lane: pool.User, Kind: "git.diff"}
+}
+
+func status() pool.Demand {
+	return pool.Demand{Lane: pool.User, Kind: "git.status"}
+}
+
+func (r *rig) holdTwoDiffs(
+	t *testing.T,
+) (
+	held [2]record,
+	done [2]<-chan outcome,
+) {
+	t.Helper()
+	done[0] = r.ask(diff())
+	held[0] = <-r.opener.started
+	done[1] = r.ask(diff())
+	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
+	held[1] = <-r.opener.started
+	return held, done
+}
+
+func TestOneKindOfCallLeavesAnInstanceForTheOthers(t *testing.T) {
+	r := newRig()
+	held, done := r.holdTwoDiffs(t)
+
+	third := r.ask(diff())
+	other := r.ask(status())
+
+	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
+	served := <-r.opener.started
+	finish(t, served, other)
+	require.Equal(t, 3, r.opener.opened())
+	require.Empty(t, r.opener.started, "a third call of one kind waits even beside an idle instance")
+	finish(t, held[0], done[0])
+	next := <-r.opener.started
+	require.Equal(t, held[0].instance, next.instance)
+	finish(t, next, third)
+	finish(t, held[1], done[1])
+}
+
+func TestAServedCallOfAFullKindIsRefused(t *testing.T) {
+	r := newRig()
+	held, done := r.holdTwoDiffs(t)
+
+	_, err := r.pool.Caller.Serve(t.Context(), diff(), actionExport)
+
+	require.Equal(t, "busy", reason(t, err))
+	finish(t, held[0], done[0])
+	finish(t, held[1], done[1])
+}
+
+func TestACrashLetsTheNextCallOfItsKindRun(t *testing.T) {
+	r := newRig()
+	held, done := r.holdTwoDiffs(t)
+	third := r.ask(diff())
+
+	held[0].finish <- &crash.Error{Action: actionExport, Cause: errors.New("unreachable")}
+
+	require.Error(t, (<-done[0]).err)
+	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
+	next := <-r.opener.started
+	require.NotEqual(t, held[0].instance, next.instance)
+	finish(t, next, third)
+	finish(t, held[1], done[1])
+}

@@ -68,9 +68,9 @@ func TestAStoppedCallNeverHandsOutTheGuestStack(t *testing.T) {
 	tests := []stopCase{
 		{name: "a missing approval", failure: killed(verdict.Unapproved{Reason: "needs approval: process:git"}), want: approval},
 		{name: "switched off", failure: killed(verdict.Off{Reason: "Demo is off"}), want: problem.Problem{Code: problem.Unavailable, Message: "Demo is off", Extension: "git"}},
-		{name: "a trap", failure: killed(nil), crashed: true, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
-		{name: "out of CPU time", failure: killed(budget.ErrCPUBudget), crashed: true, keeps: budget.ErrCPUBudget, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: out of CPU time"}},
-		{name: "past its deadline", failure: killed(budget.ErrWallClock), crashed: true, keeps: budget.ErrWallClock, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: timed out"}, lapsed: &problem.Problem{Code: problem.Timeout, Message: "Demo crashed: timed out"}},
+		{name: "a trap", failure: killed(nil), crashed: true, want: problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: trapped"}},
+		{name: "out of CPU time", failure: killed(budget.ErrCPUBudget), crashed: true, keeps: budget.ErrCPUBudget, want: problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: out of CPU time"}},
+		{name: "past its deadline", failure: killed(budget.ErrWallClock), crashed: true, keeps: budget.ErrWallClock, want: problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: timed out"}, lapsed: &problem.Problem{Code: problem.Timeout, Message: "Demo could not finish this request: timed out"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)

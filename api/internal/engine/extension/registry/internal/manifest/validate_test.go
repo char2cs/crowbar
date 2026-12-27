@@ -309,7 +309,7 @@ limits: { memory-mib: -1 }
 `, key: "limits.memory-mib"},
 		{name: "cpu above maximum", old: `storage-version: 1
 `, replacement: `storage-version: 1
-limits: { cpu-ms: { mcp-call: 10001 } }
+limits: { cpu-ms: { mcp-call: 150001 } }
 `, key: "limits.cpu-ms.mcp-call"},
 		{name: "cpu of zero", old: `storage-version: 1
 `, replacement: `storage-version: 1

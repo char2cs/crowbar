@@ -226,29 +226,21 @@ func TestContinuations(t *testing.T) {
 	}
 }
 
-func TestCrashIsCountedAndTheExtensionKeepsServing(t *testing.T) {
+func TestACrashIsCountedAndChangesNothingElse(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
+	told := len(r.signals.named(event.ExtensionChanged))
 
-	require.NoError(t, r.ext.Tool.Crash(t.Context(), demoID))
-
-	status, err := r.ext.Registry.Status(demoID)
-	require.NoError(t, err)
-	require.Equal(t, uint64(1), status.Crashes)
-	require.True(t, r.ext.Registry.On(demoID))
-	require.Contains(t, r.signals.named(event.ExtensionChanged), event.Signal{Name: event.ExtensionChanged, Target: demoID.String()})
-	require.NoError(t, r.callTimes(t, 1))
-}
-
-func TestRepeatedCrashesNeverLeaveTheExtensionCrashed(t *testing.T) {
-	r := newRig(t)
-	r.turnOn(t)
-
-	for range ceiling.CrashLimit {
+	for range ceiling.FailuresInARow * 2 {
 		require.NoError(t, r.ext.Tool.Crash(t.Context(), demoID))
 	}
 
+	status, err := r.ext.Registry.Status(demoID)
+	require.NoError(t, err)
+	require.Equal(t, uint64(ceiling.FailuresInARow*2), status.Crashes)
 	require.True(t, r.ext.Registry.On(demoID))
+	require.Len(t, r.signals.named(event.ExtensionChanged), told)
+	require.NoError(t, r.callTimes(t, 1))
 }
 
 var (
@@ -680,8 +672,8 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 		failure error
 		want    problem.Problem
 	}{
-		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "Demo crashed: timed out"}},
-		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "Demo could not finish this request: timed out"}},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: trapped"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -711,11 +703,11 @@ func goPanic() {
 	_ = none[len(none)]
 }
 
-func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
+func TestADeadCallIsToldWhyItDiedAndTheOthersGoOn(t *testing.T) {
 	tests := []deathCase{
-		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
-		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "Demo crashed: timed out"}},
-		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: trapped"}},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "Demo could not finish this request: timed out"}},
+		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "Demo could not finish this request: trapped"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -725,14 +717,8 @@ func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
 func (tt deathCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	now := time.Unix(1_000, 0)
-	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
 	r.guest.failure = tt.failure
 	r.guest.during = tt.during
-	for range ceiling.CrashLimit - 1 {
-		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-		now = now.Add(ceiling.CrashBackoffSecond)
-	}
 	dead, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-dead")
 	require.NoError(t, err)
 	idle, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-idle")
@@ -745,7 +731,7 @@ func (tt deathCase) check(t *testing.T) {
 	require.ErrorIs(t, err, fault.ErrFailed)
 	require.Equal(t, map[string]problem.Problem{dead: tt.want}, r.lease.reasons())
 	require.Empty(t, r.finish.reasonOf(dead))
-	require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
+	require.Empty(t, r.finish.reasonOf(idle))
 }
 
 type toolAnswer struct {

@@ -1,9 +1,12 @@
 package seat
 
 type Waiter struct {
+	Kind  string
 	Ready chan *Member
 }
 
-func NewWaiter() *Waiter {
-	return &Waiter{Ready: make(chan *Member, 1)}
+func NewWaiter(
+	kind string,
+) *Waiter {
+	return &Waiter{Kind: kind, Ready: make(chan *Member, 1)}
 }

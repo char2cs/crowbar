@@ -131,7 +131,7 @@ func closed() error { return fault.Unavailable{Reason: reasonClosed} }
 func unknownLane() error { return fault.Invalid{Reason: reasonLane} }
 
 func (p *instances) admit(
-	lane Lane,
+	demand Demand,
 	overflow poolmodel.Overflow,
 ) (
 	a seat.Admission,
@@ -142,31 +142,38 @@ func (p *instances) admit(
 	if p.closed {
 		return a, closed()
 	}
-	state := &p.lanes[lane]
-	if m := state.Idle(); m != nil {
-		m.Claim()
+	state := &p.lanes[demand.Lane]
+	full := state.Full(demand.Kind)
+	if m := state.Idle(); m != nil && !full {
+		m.Grant(demand.Kind)
 		return seat.Admission{Member: m}, nil
 	}
-	openable := p.canOpen(lane)
-	delay := openable && lane == User && len(state.Members) > 0
+	openable := !full && p.canOpen(demand.Lane)
+	delay := openable && p.shares(demand.Lane)
 	if openable && !delay {
-		return seat.Admission{Member: p.reserve(lane), Fresh: true}, nil
+		return seat.Admission{Member: p.reserve(demand), Fresh: true}, nil
 	}
 	if overflow == poolmodel.Refuse && !openable {
 		return a, busy()
 	}
-	w := seat.NewWaiter()
+	w := seat.NewWaiter(demand.Kind)
 	state.Waiters = append(state.Waiters, w)
 	return seat.Admission{Waiter: w, Delay: delay}, nil
 }
 
-func (p *instances) reserve(
+func (p *instances) shares(
 	lane Lane,
+) bool {
+	return lane == User && len(p.lanes[lane].Members) > 0
+}
+
+func (p *instances) reserve(
+	demand Demand,
 ) (
 	m *seat.Member,
 ) {
-	m = &seat.Member{Lane: lane, Busy: true}
-	state := &p.lanes[lane]
+	m = &seat.Member{Lane: demand.Lane, Kind: demand.Kind, Busy: true}
+	state := &p.lanes[demand.Lane]
 	state.Members = append(state.Members, m)
 	p.live++
 	return m
@@ -240,10 +247,11 @@ func (p *instances) promote(
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	state := &p.lanes[lane]
-	if !p.canOpen(lane) || !state.Dequeue(w) {
+	openable := p.canOpen(lane) && !state.Full(w.Kind)
+	if !openable || !state.Dequeue(w) {
 		return a, false
 	}
-	return seat.Admission{Member: p.reserve(lane), Fresh: true}, true
+	return seat.Admission{Member: p.reserve(Demand{Lane: lane, Kind: w.Kind}), Fresh: true}, true
 }
 
 func (p *instances) abandon(
@@ -272,12 +280,13 @@ func (p *instances) release(
 		p.dispose(ctx, m)
 		return
 	}
+	m.Busy = false
 	if w := p.lanes[m.Lane].PopWaiter(); w != nil {
+		m.Grant(w.Kind)
 		w.Ready <- m
 		p.mu.Unlock()
 		return
 	}
-	m.Busy = false
 	m.Parked = make(chan struct{})
 	stop := m.Parked
 	p.watchers.Add(1)

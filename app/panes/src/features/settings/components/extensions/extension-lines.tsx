@@ -8,7 +8,6 @@ const TONES: Record<Extension['state']['tone'], string> = {
   success: 'text-success-foreground',
   warning: 'text-warning-foreground',
   error: 'text-destructive',
-  pending: 'text-muted-foreground',
 }
 
 export function ExtensionLines({ extension }: { extension: Extension }) {

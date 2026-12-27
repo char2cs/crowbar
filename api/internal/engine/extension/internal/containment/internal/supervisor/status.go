@@ -9,5 +9,6 @@ import (
 
 type Status interface {
 	Status(id extension.ID) crash.Status
+	Stopped(id extension.ID, job string) bool
 	Latency(id extension.ID) (p50, p95 time.Duration)
 }

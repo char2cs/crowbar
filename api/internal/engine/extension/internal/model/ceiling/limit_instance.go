@@ -13,6 +13,7 @@ const (
 	BackgroundLaneInstances = 1
 	MaxInstances            = 4
 	MaxUserAndBackground    = 3
+	MaxInstancesPerKind     = 2
 
 	UserLaneWait = 150 * time.Millisecond
 	IdleUnload   = 2 * time.Minute

@@ -18,7 +18,6 @@ const (
 	StateOff               = lifecycle.StateOff
 	StateIdle              = lifecycle.StateIdle
 	StateRunning           = lifecycle.StateRunning
-	StateBackoff           = lifecycle.StateBackoff
 	StateCrashed           = lifecycle.StateCrashed
 	StateNeedsNewerCrowbar = lifecycle.StateNeedsNewerCrowbar
 	StateQueueFailed       = lifecycle.StateQueueFailed

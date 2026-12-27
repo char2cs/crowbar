@@ -35,7 +35,6 @@ WORK := $(ARTIFACT_DIR)/.work/git
 CROWBAR ?= $(WORK)/crowbar
 ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
-WASM_FIRST_MEMORY := --initial-memory=1048576
 WASM_MOST_MEMORY := --max-memory=67108864
 WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
@@ -105,7 +104,7 @@ test-lists:
 
 wasm-target: bindings
 	mkdir -p $(WORK)
-	printf '{"inherits":["wasip1"],"ldflags":["$(WASM_FIRST_MEMORY)","$(WASM_MOST_MEMORY)"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
+	printf '{"inherits":["wasip1"],"ldflags":["$(WASM_MOST_MEMORY)"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
 
 wasm-test: wasm-target
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) . $(addprefix ./internal/,$(WASM_BOUNDARY_PACKAGES))
@@ -122,7 +121,7 @@ test: bindings
 verify: vet-handwritten no-reflect-json test-lists test wasm-test
 
 build: bindings
-	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -ldflags='-extldflags=$(WASM_FIRST_MEMORY)' -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .
 	wasm-tools validate $(WORK)/extension.wasm
 	wasm-tools component wit $(WORK)/extension.wasm >$(WORK)/extension.wit
 	! grep -E '^[[:space:]]*import ' $(WORK)/extension.wit | sed 's/^[[:space:]]*//' | grep -Ev '$(IMPORT_ALLOWED)'
