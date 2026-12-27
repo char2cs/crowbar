@@ -21,7 +21,7 @@ describe('useScopedRead', () => {
     const { result } = renderHook(() => useScopedRead(null, undefined, read, EMPTY))
     await act(async () => {})
 
-    expect(result.current).toEqual({ value: [], loaded: false, failed: false })
+    expect(result.current).toMatchObject({ value: [], loaded: false, failed: false })
     expect(read).not.toHaveBeenCalled()
   })
 
@@ -34,7 +34,7 @@ describe('useScopedRead', () => {
     const { result } = renderHook(() => useScopedRead('ws', commit, read, EMPTY))
 
     await waitFor(() =>
-      expect(result.current).toEqual({ value: ['x'], loaded: true, failed: false }),
+      expect(result.current).toMatchObject({ value: ['x'], loaded: true, failed: false }),
     )
     expect(read).toHaveBeenCalledWith(scope)
   })
@@ -51,7 +51,7 @@ describe('useScopedRead', () => {
     )
 
     rerender({ commit: 'new' })
-    expect(result.current).toEqual({ value: [], loaded: false, failed: false })
+    expect(result.current).toMatchObject({ value: [], loaded: false, failed: false })
     await waitFor(() => expect(result.current.loaded).toBe(true))
     await act(async () => landStale(['stale']))
 
@@ -64,7 +64,19 @@ describe('useScopedRead', () => {
     const { result } = renderHook(() => useScopedRead('ws', undefined, read, EMPTY))
     await act(async () => {})
 
-    expect(result.current).toEqual({ value: [], loaded: false, failed: true })
+    expect(result.current).toMatchObject({ value: [], loaded: false, failed: true })
+  })
+
+  it('reads again when asked to after a failure', async () => {
+    const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(['a'])
+    const { result } = renderHook(() => useScopedRead('ws', undefined, read, EMPTY))
+    await waitFor(() => expect(result.current.failed).toBe(true))
+
+    act(() => result.current.reload())
+    expect(result.current).toMatchObject({ value: [], loaded: false, failed: false })
+
+    await waitFor(() => expect(result.current).toMatchObject({ value: ['a'], loaded: true }))
+    expect(read).toHaveBeenCalledTimes(2)
   })
 
   it('reads again on a review change and unsubscribes on unmount', async () => {

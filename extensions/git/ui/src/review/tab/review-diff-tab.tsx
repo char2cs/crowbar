@@ -1,7 +1,7 @@
-import { FileDashed } from '@phosphor-icons/react'
-import { lazy, Suspense, useState, type Ref } from 'react'
+import { FileDashed, Warning } from '@phosphor-icons/react'
+import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { useReviewFilesSummary } from '@/review/file/summary/use-review-files-summary'
+import type { UseReviewFilesSummaryResult } from '@/review/file/summary/use-review-files-summary-result'
 import { useReviewOutline } from '@/review/file/summary/use-review-outline'
 import type { SearchHit } from '@/review/search/search-hit'
 import { CenteredState } from '@/review/pane/centered-state'
@@ -26,7 +26,7 @@ const ReviewSearchBarLazy = lazy(() =>
 )
 
 interface ReviewDiffTabProps {
-  onRetry(): void
+  summary: UseReviewFilesSummaryResult
   wsId: string
   diffStyle: DiffLayout
   onDiffStyleChange(next: DiffLayout): void
@@ -38,15 +38,44 @@ interface ReviewDiffTabProps {
   commit?: string
 }
 
-function EmptyDiff({ onRetry }: { onRetry(): void }) {
+interface NoDiffProps {
+  icon: ReactNode
+  said: string
+  action: string
+  onAction(): void
+}
+
+function NoDiff({ icon, said, action, onAction }: NoDiffProps) {
   return (
     <CenteredState>
-      <FileDashed className="rv-icon-lg" />
-      <span className="rv-text-sm">No changes between this branch and its parent.</span>
-      <button type="button" onClick={onRetry} className="rv-link-button">
-        Refresh
+      {icon}
+      <span className="rv-text-sm">{said}</span>
+      <button type="button" onClick={onAction} className="rv-link-button">
+        {action}
       </button>
     </CenteredState>
+  )
+}
+
+function FailedDiff({ onRetry }: { onRetry(): void }) {
+  return (
+    <NoDiff
+      icon={<Warning className="rv-icon-lg" />}
+      said="Could not load the changes on this branch."
+      action="Try again"
+      onAction={onRetry}
+    />
+  )
+}
+
+function EmptyDiff({ onRefresh }: { onRefresh(): void }) {
+  return (
+    <NoDiff
+      icon={<FileDashed className="rv-icon-lg" />}
+      said="No changes between this branch and its parent."
+      action="Refresh"
+      onAction={onRefresh}
+    />
   )
 }
 
@@ -75,7 +104,6 @@ function DiffSearch(
 }
 
 function DiffBody(props: ReviewDiffTabProps & { attachSurface: Ref<ReviewCodeViewHandle> }) {
-  const { files } = useReviewFilesSummary(props.wsId, props.commit)
   const { outline } = useReviewOutline(props.wsId, props.commit)
   return (
     <div className="rv-diff-body">
@@ -83,7 +111,7 @@ function DiffBody(props: ReviewDiffTabProps & { attachSurface: Ref<ReviewCodeVie
         <ReviewCodeViewLazy
           wsId={props.wsId}
           commit={props.commit}
-          files={files}
+          files={props.summary.files}
           outline={outline}
           isActivePane={props.isActivePane}
           surfaceRef={props.attachSurface}
@@ -125,8 +153,9 @@ function LoadedDiffTab(props: ReviewDiffTabProps) {
 }
 
 export function ReviewDiffTab(props: ReviewDiffTabProps) {
-  const { files, loaded } = useReviewFilesSummary(props.wsId, props.commit)
+  const { files, loaded, failed, reload } = props.summary
+  if (!loaded && failed) return <FailedDiff onRetry={reload} />
   if (!loaded) return <LoadingDiff commit={props.commit} />
-  if (files.length === 0) return <EmptyDiff onRetry={props.onRetry} />
+  if (files.length === 0) return <EmptyDiff onRefresh={reload} />
   return <LoadedDiffTab {...props} />
 }

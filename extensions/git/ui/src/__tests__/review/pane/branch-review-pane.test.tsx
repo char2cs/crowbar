@@ -2,6 +2,7 @@ import { events, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BranchReviewPane } from '@/review/pane/branch-review-pane'
+import type { UseReviewFilesSummaryResult as Summary } from '@/review/file/summary/use-review-files-summary-result'
 import type { ReviewThread } from '@/review/thread/review-thread'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
@@ -24,8 +25,11 @@ vi.mock('@/review/thread/conversation/review-conversation-view', () => ({
 }))
 
 vi.mock('@/review/tab/review-diff-tab', () => ({
-  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string }) => (
-    <div data-testid="diff-tab">{`${props.diffStyle} ${JSON.stringify(props.lineRequest ?? null)}`}</div>
+  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string; summary: Summary }) => (
+    <div>
+      <div data-testid="diff-tab">{`${props.diffStyle} ${JSON.stringify(props.lineRequest ?? null)}`}</div>
+      <button onClick={props.summary.reload}>{props.summary.files.length} files, read again</button>
+    </div>
   ),
 }))
 
@@ -103,5 +107,16 @@ describe('BranchReviewPane', () => {
     expect(screen.getByTestId('diff-tab').textContent).toBe(
       'unified {"path":"a.ts","lineNumber":8,"side":"new","nonce":1}',
     )
+  })
+
+  it('reads the changed files once for the title, the tabs and the diff', async () => {
+    const reads = () =>
+      requestMock.mock.calls.filter(([, args]) => (args as { view?: string }).view === 'files')
+    renderPane('files')
+
+    fireEvent.click(await screen.findByRole('button', { name: '2 files, read again' }))
+    await screen.findByRole('button', { name: '2 files, read again' })
+
+    expect(reads()).toHaveLength(2)
   })
 })

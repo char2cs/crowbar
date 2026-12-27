@@ -1,4 +1,5 @@
 [
+  "{\"kind\":\"response.part\",\"id\":7,\"text\":\"{\\\"id\\\":7,\",\"last\":false}",
   "{\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\"]}",
   "{\"kind\":\"chat.zoom\",\"percent\":120}",
   "{\"kind\":\"shell.pressed\"}",

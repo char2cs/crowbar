@@ -4,4 +4,5 @@ export interface UseReviewFilesSummaryResult {
   files: GitDiff[]
   loaded: boolean
   failed: boolean
+  reload(): void
 }

@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-pub const SDK_VERSION: SdkVersion = SdkVersion { major: 1, minor: 0 };
+pub const SDK_VERSION: SdkVersion = SdkVersion { major: 1, minor: 1 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SdkVersion {
@@ -70,7 +70,7 @@ mod tests {
     fn serializes_as_major_dot_minor() {
         assert_eq!(
             serde_json::to_string(&SDK_VERSION).unwrap(),
-            "\"1.0\"",
+            "\"1.1\"",
             "serialize"
         );
         assert_eq!(

@@ -64,8 +64,8 @@ export function BranchReviewPane(props: BranchReviewPaneProps) {
   const { wsId, view, onViewChange } = props
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [scrollMemory] = useState(() => new ScrollMemory())
-  const [refresh, setRefresh] = useState(0)
-  const { files, loaded } = useReviewFilesSummary(wsId)
+  const summary = useReviewFilesSummary(wsId)
+  const { files, loaded } = summary
   const { lineRequest, setView, jumpToLine } = useLineRequest(onViewChange)
 
   return (
@@ -88,8 +88,7 @@ export function BranchReviewPane(props: BranchReviewPaneProps) {
         ) : (
           <ReviewDiffTab
             {...props}
-            key={refresh}
-            onRetry={() => setRefresh((current) => current + 1)}
+            summary={summary}
             scrollMemory={scrollMemory}
             toolbarHost={toolbarHost}
             lineRequest={lineRequest}

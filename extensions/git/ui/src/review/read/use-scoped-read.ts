@@ -1,5 +1,5 @@
 import { events } from '@crowbar/pane-sdk'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { deliverRead } from './deliver-read'
 import { loadedSink } from './loaded-sink'
 import { followStatus } from '@/frame/follow-status'
@@ -11,6 +11,7 @@ interface ScopedRead<T> {
   value: T
   loaded: boolean
   failed: boolean
+  reload(): void
 }
 
 function followScope<T>(
@@ -38,6 +39,12 @@ export function useScopedRead<T>(
   const [value, setValue] = useState<T>(empty)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => {
+    setLoaded(false)
+    setFailed(false)
+    setAttempt((current) => current + 1)
+  }, [])
 
   const scopeKey = `${wsId ?? ''}\u0000${commit ?? ''}`
   const [prevScope, setPrevScope] = useState(scopeKey)
@@ -62,8 +69,8 @@ export function useScopedRead<T>(
           () => setFailed(true),
         ),
       ),
-    [wsId, commit, read],
+    [wsId, commit, read, attempt],
   )
 
-  return { value, loaded, failed }
+  return { value, loaded, failed, reload }
 }

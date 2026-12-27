@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
+import type { GitDiff } from '@/review/file/git-diff'
+import type { UseReviewFilesSummaryResult } from '@/review/file/summary/use-review-files-summary-result'
 import { ReviewDiffTab } from '@/review/tab/review-diff-tab'
 import type { SearchHit } from '@/review/search/search-hit'
 
@@ -32,17 +34,13 @@ vi.mock('@/review/search/bar/review-search-bar', () => ({
 
 const requestMock = vi.mocked(request)
 
-function serve(files: object[]) {
-  requestMock.mockImplementation(async (_action, args) => {
-    const view = (args as { view?: string }).view
-    if (view === 'files') return files
-    return []
-  })
+function summaryOf(overrides: Partial<UseReviewFilesSummaryResult> = {}) {
+  return { files: [], loaded: true, failed: false, reload: vi.fn(), ...overrides }
 }
 
 function renderTab(overrides: Partial<Parameters<typeof ReviewDiffTab>[0]> = {}) {
   const props = {
-    onRetry: vi.fn(),
+    summary: summaryOf(),
     wsId: 'ws-1',
     diffStyle: 'split' as const,
     onDiffStyleChange: vi.fn(),
@@ -54,19 +52,11 @@ function renderTab(overrides: Partial<Parameters<typeof ReviewDiffTab>[0]> = {})
   return props
 }
 
-const ONE_FILE = [
-  {
-    path: 'a.ts',
-    status: 'modified',
-    additions: 1,
-    deletions: 0,
-    uncommitted: false,
-    staged: false,
-  },
-]
+const ONE_FILE = { file_path: 'a.ts', additions: 1, deletions: 0 } as GitDiff
 
 beforeEach(() => {
   requestMock.mockReset()
+  requestMock.mockResolvedValue([])
   vi.mocked(events.on).mockReturnValue(vi.fn())
   vi.mocked(surface.revealLine).mockReset()
 })
@@ -76,27 +66,43 @@ describe('ReviewDiffTab', () => {
     { commit: undefined, label: 'Loading branch diff' },
     { commit: 'abc', label: 'Loading commit diff' },
   ])('says "$label" until the files are known', ({ commit, label }) => {
-    requestMock.mockReturnValue(new Promise(() => undefined))
-
-    renderTab({ commit })
+    renderTab({ commit, summary: summaryOf({ loaded: false }) })
 
     expect(screen.getByRole('status').textContent).toBe(label)
   })
 
-  it('offers a refresh when the branch has no changes', async () => {
-    serve([])
-    const { onRetry } = renderTab()
+  it.each([
+    {
+      state: 'has no changes',
+      summary: summaryOf(),
+      said: 'No changes between this branch and its parent.',
+      action: 'Refresh',
+    },
+    {
+      state: 'could not be read',
+      summary: summaryOf({ loaded: false, failed: true }),
+      said: 'Could not load the changes on this branch.',
+      action: 'Try again',
+    },
+  ])('offers to read again when the branch $state', ({ summary, said, action }) => {
+    renderTab({ summary })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: action }))
 
-    expect(screen.getByText('No changes between this branch and its parent.')).toBeTruthy()
-    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(said)).toBeTruthy()
+    expect(summary.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the files on screen when only a later read failed', async () => {
+    renderTab({ summary: summaryOf({ files: [ONE_FILE], failed: true }) })
+
+    expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
   })
 
   it('shows the changed files and reveals a search hit in the code view', async () => {
-    serve(ONE_FILE)
     const host = document.body.appendChild(document.createElement('div'))
-    const { onDiffStyleChange } = renderTab({ toolbarHost: host })
+    const summary = summaryOf({ files: [ONE_FILE] })
+    const { onDiffStyleChange } = renderTab({ toolbarHost: host, summary })
     expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
 
     fireEvent.click(screen.getByRole('button', { name: 'Inline diff' }))
@@ -109,8 +115,7 @@ describe('ReviewDiffTab', () => {
   })
 
   it('opens the search with Ctrl+F and closes it again', async () => {
-    serve(ONE_FILE)
-    renderTab()
+    renderTab({ summary: summaryOf({ files: [ONE_FILE] }) })
     const code = await screen.findByTestId('code-view')
 
     fireEvent.keyDown(code, { key: 'f', ctrlKey: true })

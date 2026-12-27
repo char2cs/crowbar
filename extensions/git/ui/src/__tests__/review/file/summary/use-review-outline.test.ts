@@ -26,7 +26,7 @@ describe('useReviewOutline', () => {
         const { result } = renderHook(() => useReviewOutline(null))
         await act(async () => {})
 
-        expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
+        expect(result.current).toMatchObject({ outline: [], loaded: false, failed: false })
         expect(requestMock).not.toHaveBeenCalled()
       },
     },
@@ -69,7 +69,7 @@ describe('useReviewOutline', () => {
         requestMock.mockReturnValueOnce(new Promise(() => undefined))
         rerender({ commit: 'abc' })
 
-        expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
+        expect(result.current).toMatchObject({ outline: [], loaded: false, failed: false })
       },
     },
     {
@@ -80,7 +80,7 @@ describe('useReviewOutline', () => {
         const { result } = renderHook(() => useReviewOutline('ws1'))
         await act(async () => {})
 
-        expect(result.current).toEqual({ outline: [], loaded: false, failed: true })
+        expect(result.current).toMatchObject({ outline: [], loaded: false, failed: true })
       },
     },
     {

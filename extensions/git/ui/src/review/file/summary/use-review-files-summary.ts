@@ -15,6 +15,6 @@ export function useReviewFilesSummary(
   wsId: string | null,
   commit?: string,
 ): UseReviewFilesSummaryResult {
-  const { value, loaded, failed } = useScopedRead(wsId, commit, readChangedFiles, EMPTY_FILES)
-  return { files: value, loaded, failed }
+  const { value, ...read } = useScopedRead(wsId, commit, readChangedFiles, EMPTY_FILES)
+  return { files: value, ...read }
 }
