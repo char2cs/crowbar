@@ -32,18 +32,7 @@ jobs:
 
   daemon:
     needs: derive-version
-    strategy:
-      matrix:
-        include:
-          - os: linux
-            runner: ubuntu-latest
-            platforms: linux/amd64 linux/arm64
-            cgo: '0'
-          - os: darwin
-            runner: macos-26
-            platforms: darwin/arm64
-            cgo: '1'
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,22 +55,21 @@ jobs:
         run: |
           mkdir -p dist
           cd api
-          for PLATFORM in ${{ matrix.platforms }}; do
-            OS=${PLATFORM%/*}; ARCH=${PLATFORM#*/}
-            GOOS=$OS GOARCH=$ARCH CGO_ENABLED=${{ matrix.cgo }} go build \
-              -tags gitBundle -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
-            go version -m ../dist/crowbar-api-${OS}-${ARCH} | grep -E -- '-tags=.*gitBundle'
+          for ARCH in amd64 arm64; do
+            GOOS=linux GOARCH=$ARCH CGO_ENABLED=0 go build \
+              -tags gitBundle -o "../dist/crowbar-api-linux-$ARCH" ./cmd/crowbar
+            go version -m "../dist/crowbar-api-linux-$ARCH" | grep -E -- '-tags=.*gitBundle'
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: nightly-daemon-${{ matrix.os }}
+          name: nightly-daemon-linux
           path: dist/
 
   desktop:
     needs: derive-version
     uses: ./.github/workflows/desktop-build.yml
-    secrets: inherit
     with:
+      platform: linux
       version: ${{ needs.derive-version.outputs.version }}-nightly
       channel: nightly
       ref: ${{ needs.derive-version.outputs.sha }}
@@ -89,18 +77,175 @@ jobs:
       timestamp: ${{ needs.derive-version.outputs.timestamp }}
       artifact-prefix: nightly
 
-  ios:
+  macos:
     needs: derive-version
-    uses: ./.github/workflows/ios-build.yml
-    secrets: inherit
-    with:
-      ref: ${{ needs.derive-version.outputs.sha }}
-      version: ${{ needs.derive-version.outputs.version }}
-      channel: nightly
-      timestamp: ${{ needs.derive-version.outputs.timestamp }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    outputs: &macos-outputs
+      started: ${{ steps.started.outputs.started }}
+    env: &macos-env
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
+      NODE_OPTIONS: --max-old-space-size=6144
+      VITE_BUILD_CHANNEL: nightly
+      VITE_BUILD_TIMESTAMP: ${{ needs.derive-version.outputs.timestamp }}
+    steps: &macos-steps
+      - name: A Mac picked the job up
+        id: started
+        run: echo started=true >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.derive-version.outputs.sha }}
+      - name: Check Xcode and the Metal toolchain
+        run: |
+          xcrun --sdk macosx metal --version || {
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          }
+      - name: Install the Rust toolchains (app and app/mobile)
+        run: |
+          (cd app && rustup toolchain install && rustup show active-toolchain)
+          (cd app/mobile && rustup toolchain install && rustup show active-toolchain)
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            app
+            app/mobile/src-tauri
+          shared-key: nightly-macos
+          save-if: ${{ github.ref == 'refs/heads/develop' }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - name: Build frontend
+        run: cd app/panes && bun install --frozen-lockfile && bun run build
+
+      - name: Decide signed vs simulator iOS build
+        id: mode
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          if [ -n "$APPLE_DEVELOPMENT_TEAM" ] && [ -n "$IOS_CERTIFICATE" ] && [ -n "$IOS_CERTIFICATE_PASSWORD" ] \
+            && [ -n "$IOS_MOBILE_PROVISION" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Apple signing secrets absent: building the unsigned simulator app"
+          fi
+          echo "build=$(date -u +%y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+      - name: Install tauri-cli
+        run: cargo binstall tauri-cli@^2 --targets aarch64-apple-darwin --no-confirm --locked
+      - name: Sync version into tauri.conf.json
+        env:
+          VERSION: ${{ needs.derive-version.outputs.version }}
+        run: jq ".version = \"${VERSION}\"" app/mobile/src-tauri/tauri.conf.json > "$RUNNER_TEMP/tc.json" && mv "$RUNNER_TEMP/tc.json" app/mobile/src-tauri/tauri.conf.json
+      - name: Build simulator app (unsigned)
+        if: steps.mode.outputs.signed != 'true'
+        working-directory: app/mobile/src-tauri
+        env:
+          APPLE_DEVELOPMENT_TEAM: UNSIGNED000
+        run: cargo tauri ios build --ci --debug --target aarch64-sim --no-sign --archive-only --config '{"bundle":{"iOS":{"bundleVersion":"${{ steps.mode.outputs.build }}"}}}'
+      - name: Package simulator app
+        if: steps.mode.outputs.signed != 'true'
+        env:
+          VERSION: ${{ needs.derive-version.outputs.version }}
+        run: |
+          APP=$(find app/mobile/src-tauri/gen/apple/build -name '*.app' -path '*Products/Applications*' | head -1)
+          [ -d "$APP" ] || (echo "simulator .app missing" && exit 1)
+          ditto -c -k --keepParent "$APP" "Crowbar_${VERSION}_ios-simulator.app.zip"
+      - uses: actions/upload-artifact@v7
+        if: steps.mode.outputs.signed != 'true'
+        with:
+          name: ios-simulator
+          path: Crowbar_*_ios-simulator.app.zip
+      - name: Build signed IPA
+        if: steps.mode.outputs.signed == 'true'
+        working-directory: app/mobile/src-tauri
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: cargo tauri ios build --ci --export-method app-store-connect --config '{"bundle":{"iOS":{"bundleVersion":"${{ steps.mode.outputs.build }}"}}}'
+      - name: Verify IPA version
+        if: steps.mode.outputs.signed == 'true'
+        run: |
+          IPA=$(find app/mobile/src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          [ -s "$IPA" ] || (echo "ipa missing" && exit 1)
+          unzip -p "$IPA" 'Payload/*.app/Info.plist' > "$RUNNER_TEMP/Info.plist"
+          got=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/Info.plist")
+          [ "$got" = "${{ steps.mode.outputs.build }}" ] || (echo "CFBundleVersion is $got, expected ${{ steps.mode.outputs.build }}" && exit 1)
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+      - name: Upload to TestFlight
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          mkdir -p "$HOME/.private_keys"
+          echo "$ASC_KEY" | base64 --decode > "$HOME/.private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          rm -f "$HOME/.private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - uses: ./.github/actions/package-macos
+        with:
+          version: ${{ needs.derive-version.outputs.version }}-nightly
+          artifact: nightly-macos
+          apple-certificate: ${{ secrets.APPLE_CERTIFICATE }}
+          apple-certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          apple-signing-identity: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          apple-id: ${{ secrets.APPLE_ID }}
+          apple-password: ${{ secrets.APPLE_PASSWORD }}
+          apple-team-id: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Build daemon (embeds the git extension package-macos staged)
+        run: |
+          mkdir -p dist
+          cd api
+          make embed-web
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -tags gitBundle -o ../dist/crowbar-api-darwin-arm64 ./cmd/crowbar
+          go version -m ../dist/crowbar-api-darwin-arm64 | grep -E -- '-tags=.*gitBundle'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly-daemon-darwin
+          path: dist/
+
+  macos-second-try:
+    needs: [derive-version, macos]
+    if: >-
+      !cancelled() && needs.macos.outputs.started != 'true'
+      && !contains(fromJSON('["success", "skipped"]'), needs.macos.result)
+    runs-on: macos-26
+    timeout-minutes: 120
+    outputs: *macos-outputs
+    env: *macos-env
+    steps: *macos-steps
+
+  macos-third-try:
+    needs: [derive-version, macos-second-try]
+    if: >-
+      !cancelled() && needs.macos-second-try.outputs.started != 'true'
+      && !contains(fromJSON('["success", "skipped"]'), needs.macos-second-try.result)
+    runs-on: macos-26
+    timeout-minutes: 120
+    outputs: *macos-outputs
+    env: *macos-env
+    steps: *macos-steps
 
   publish:
-    needs: [derive-version, daemon, desktop, ios]
+    needs: [derive-version, daemon, desktop, macos, macos-second-try, macos-third-try]
+    if: >-
+      !cancelled() && needs.daemon.result == 'success' && needs.desktop.result == 'success'
+      && (needs.macos.result == 'success' || needs.macos-second-try.result == 'success'
+      || needs.macos-third-try.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
