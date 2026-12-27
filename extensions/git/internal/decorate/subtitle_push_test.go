@@ -14,6 +14,7 @@ type subtitleCase struct {
 	title   string
 	added   int
 	deleted int
+	locked  bool
 	want    []view.Segment
 }
 
@@ -21,6 +22,7 @@ func (tc subtitleCase) run(t *testing.T) {
 	r := newRig(t)
 	c := checkout()
 	c.Place, c.Title, c.Added, c.Deleted = tc.place, tc.title, tc.added, tc.deleted
+	c.Locked = tc.locked
 	requireNoError(t, r.service.Refresh(c, nil))
 	if tc.want == nil {
 		requireEqual(t, len(r.subtitle()), 0)
@@ -63,6 +65,14 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 			title: "main",
 			added: 4,
 			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
+		},
+		{
+			name:    "a locked branch shows no counts",
+			place:   decoratecheckout.Place{Branch: "feat/x"},
+			added:   12,
+			deleted: 3,
+			locked:  true,
+			want:    []view.Segment{{Text: "feat/x", Tone: "muted", Mono: true}},
 		},
 		{name: "nothing to show"},
 	}

@@ -1035,6 +1035,31 @@ func TestDetachingTheMainCheckoutKeepsASiblingsCounts(t *testing.T) {
 	}
 }
 
+func (s sibling) counted() bool {
+	folder := fakeview.Target{Kind: fakeview.TargetFolder, ID: s.call.FolderID}
+	shown := s.w.Host.Decorations.Get(folder, "row.subtitle")
+	return len(shown) == 1 && strings.Contains(fmt.Sprint(shown[0].Subtitle.Segments), "{+1 positive true} {-1 negative true}")
+}
+
+func TestLockingARowHidesItsLineCountsAndUnlockingBringsThemBack(t *testing.T) {
+	s := siblingOfAHeldRow(t)
+	s.standing(t)
+	if !s.counted() {
+		t.Fatal("the row shows no counts before it is locked")
+	}
+	for _, step := range []struct {
+		action  string
+		counted bool
+	}{{"git.lock", false}, {"git.unlock", true}} {
+		if _, err := s.w.Router.Action(step.action, s.call, ""); err != nil {
+			t.Fatalf("%s: %v", step.action, err)
+		}
+		if got := s.counted(); got != step.counted {
+			t.Fatalf("%s: counts shown = %v, want %v", step.action, got, step.counted)
+		}
+	}
+}
+
 func switched(t *testing.T) (d detached) {
 	t.Helper()
 	d = detach(t)

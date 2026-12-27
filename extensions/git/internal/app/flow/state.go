@@ -10,6 +10,7 @@ import (
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	refresh "github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	wireignore "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 )
 
@@ -47,6 +48,7 @@ func NewState(
 		Decorations: decorations,
 		Ignores:     ignores,
 		Locks:       locks,
+		Guard:       refusal.NewLocks(locks),
 		Threads:     p.ThreadReader,
 		Pulls:       p.Pulls,
 	}, p.Events)

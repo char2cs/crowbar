@@ -54,6 +54,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	ignorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	lockwire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
@@ -380,6 +381,7 @@ func refreshing(
 			Decorations: screen.decorationImports(),
 		})),
 		Locks:   locking,
+		Guard:   refusal.NewLocks(locking),
 		Threads: run,
 		Pulls:   run,
 	}, run)

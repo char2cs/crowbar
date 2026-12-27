@@ -40,6 +40,7 @@ type recorder struct {
 	checkout checkout.Checkout
 	listed   []string
 	ignored  listing.Checkout
+	held     map[string]bool
 	locked   site.Folder
 	bases    []string
 	flags    []string
@@ -114,6 +115,13 @@ func (r *recorder) SyncUnprotected(folder site.Folder) error {
 	return r.failures["lock"]
 }
 
+func (r *recorder) Locked(key string) (
+	locked bool,
+	err error,
+) {
+	return r.held[key], r.failures["held"]
+}
+
 func (r *recorder) List(folder string) (
 	listed []state.Thread,
 	err error,
@@ -140,6 +148,7 @@ func (r *recorder) refresher(
 		Decorations: r,
 		Ignores:     r,
 		Locks:       r,
+		Guard:       r,
 		Threads:     r,
 		Pulls:       r,
 	}, r)
@@ -295,6 +304,7 @@ func requireRead(
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
@@ -322,6 +332,7 @@ func requireUntouched(
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
@@ -350,6 +361,7 @@ func TestRefresherReadsEachListOnce(t *testing.T) {
 		Decorations: run,
 		Ignores:     run,
 		Locks:       run,
+		Guard:       run,
 		Threads:     run,
 		Pulls:       run,
 	}, run)
@@ -488,10 +500,23 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 		{"listing", &folders{failure: errBoom}, nil, false},
 		{"threads", &folders{}, map[string]error{"threads": errBoom}, false},
 		{"pull request", &folders{}, map[string]error{"pull": errBoom}, false},
+		{"lock record", &folders{}, map[string]error{"held": errBoom}, false},
 		{"decoration", &folders{}, map[string]error{"decorate": errBoom}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRefresherTellsTheDecorationsWhetherTheBranchIsLocked(t *testing.T) {
+	for _, locked := range []bool{true, false} {
+		run := &recorder{held: map[string]bool{treeKey: locked}}
+		if err := run.refresher(&folders{}, nil).Refresh(spaceID, storedTree()); err != nil {
+			t.Fatalf("refresh: %v", err)
+		}
+		if run.checkout.Locked != locked {
+			t.Fatalf("locked = %v, want %v", run.checkout.Locked, locked)
+		}
 	}
 }
 

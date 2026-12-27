@@ -158,6 +158,10 @@ func (r Refresher) decorate(
 	if err != nil {
 		return snap, fmt.Errorf("folder: pull request of %s: %w", at.Stored.Spec.Key, err)
 	}
+	locked, err := r.refreshing.Guard.Locked(at.Stored.Spec.Key)
+	if err != nil {
+		return snap, fmt.Errorf("folder: lock of %s: %w", at.Stored.Spec.Key, err)
+	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
 		Folder:  at.Stored.ID,
@@ -166,6 +170,7 @@ func (r Refresher) decorate(
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
+		Locked:  locked,
 		Pull:    domaincheckout.Pull(known.Of(snap.Branch)),
 		Entries: entriesOf(snap),
 	}
