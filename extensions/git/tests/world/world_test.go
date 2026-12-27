@@ -51,19 +51,62 @@ func TestWorldBuildsARouter(t *testing.T) {
 	}
 }
 
-const listingsOfARefresh = 6
-
-func TestARefreshListsTheFoldersNoMoreForHavingWorktrees(t *testing.T) {
-	w := world.New(t)
+func withBranches(
+	t *testing.T,
+	branches ...string,
+) (
+	w *world.World,
+	last invocation.Call,
+) {
+	t.Helper()
+	w = world.New(t)
 	w.SeedRepo(t)
-	for _, branch := range []string{"one", "two", "three"} {
-		w.SeedWorktree(t, branch)
+	for _, branch := range branches {
+		key, id := w.SeedWorktree(t, branch)
+		last = invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
 	}
+	return w, last
+}
 
-	err := w.Router.Event(invocation.Call{SpaceID: world.Space}, invocation.Event{Name: "space.opened"})
+func TestOpeningASpaceHandsEveryRowOverWithoutAskingGitAboutIt(t *testing.T) {
+	w, last := withBranches(t, "one", "two", "three")
+	before := len(w.Repo.Process().Commands())
 
-	if err != nil || w.Listed != listingsOfARefresh {
-		t.Fatalf("listed %d times: %v", w.Listed, err)
+	err := w.Guest.Event(invocation.Call{SpaceID: world.Space}, invocation.Event{Name: "space.opened"})
+
+	var looked []string
+	for _, handed := range w.Host.Events.TakeSpread() {
+		if handed.Name == "fs.changed" {
+			looked = append(looked, handed.Folders...)
+		}
+	}
+	complete := len(looked) == 4 && looked[0] == w.RepoKey()
+	if !complete || !slices.Contains(looked, last.FolderKey) {
+		t.Fatalf("handed over %v: %v", looked, err)
+	}
+	for _, command := range w.Repo.Process().Commands()[before:] {
+		if command.Cwd != "" {
+			t.Fatalf("opening the Space ran %v in %s", command.Args, command.Cwd)
+		}
+	}
+}
+
+func listingsOfALook(
+	t *testing.T,
+	branches ...string,
+) int {
+	t.Helper()
+	w, last := withBranches(t, branches...)
+	if err := w.Guest.Event(last, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	return w.Listed
+}
+
+func TestALookAtOneRowCostsTheSameHoweverManyRowsThereAre(t *testing.T) {
+	alone, crowded := listingsOfALook(t, "one"), listingsOfALook(t, "one", "two", "three")
+	if alone == 0 || alone != crowded {
+		t.Fatalf("listed the folders %d times alone and %d times among others", alone, crowded)
 	}
 }
 

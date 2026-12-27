@@ -28,7 +28,7 @@ func TestPollOnView(t *testing.T) {
 				r.Exec.Ok(double.GhPRList, openPR)
 			},
 			branch: "feature",
-			want: pull.State{Protected: true, PR: &pull.PRInfo{
+			want: pull.State{Protected: true, Answered: true, PR: &pull.PRInfo{
 				Number: 4, Status: "open", URL: "https://github.com/acme/app/pull/4", Title: "Add", TargetBranch: "main",
 			}},
 		},

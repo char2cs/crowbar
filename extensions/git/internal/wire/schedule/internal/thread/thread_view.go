@@ -14,21 +14,6 @@ type threadView struct {
 	Folders row.Folders
 }
 
-func (v threadView) List(key string) (
-	ids []string,
-	err error,
-) {
-	listed, err := v.Threads.List(key)
-	if err != nil {
-		return nil, err
-	}
-	ids = make([]string, 0, len(listed))
-	for _, found := range listed {
-		ids = append(ids, found.ID)
-	}
-	return ids, nil
-}
-
 func (v threadView) Get(id string) (
 	thread chat.Thread,
 	err error,

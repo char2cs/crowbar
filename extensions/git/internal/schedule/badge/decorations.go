@@ -5,10 +5,6 @@ import (
 )
 
 type Decorations interface {
-	Get(
-		target row.Target,
-		surface string,
-	) []Decoration
 	Clear(
 		target row.Target,
 		surface string,

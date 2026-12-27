@@ -6,9 +6,5 @@ import (
 
 type Service interface {
 	Events() map[string]route.EventFunc
-	Timer(
-		space string,
-		id string,
-	) error
 	SpaceOpened(space string) error
 }

@@ -17,38 +17,36 @@ const (
 )
 
 type World struct {
-	Boom           error
-	Spaces         []locale.Space
-	folders        map[string]map[string]store.Entry
-	issued         int
-	Threads        []string
-	Tops           map[string]string
-	Verified       map[string]bool
-	Head           string
-	Local          map[string]bool
-	Tracking       map[string]bool
-	Holders        map[string]checkout.Holder
-	CheckedOut     []string
-	Protected      []string
-	Owner          []byte
-	OwnerErr       error
-	Files          map[string][]byte
-	StatErr        error
-	Stored         [][]byte
-	PutErr         error
-	Offered        []string
-	Locks          []site.Folder
-	Reconciled     []string
-	ReconciledKeys []string
-	RefreshedKeys  []string
-	Warnings       []string
-	allocated      []string
-	AddErr         error
-	ThreadErr      error
-	ListErr        error
-	ThreadListErr  error
-	TopErr         error
-	BarePath       string
+	Boom          error
+	Spaces        []locale.Space
+	folders       map[string]map[string]store.Entry
+	issued        int
+	Threads       []string
+	Tops          map[string]string
+	Verified      map[string]bool
+	Head          string
+	Local         map[string]bool
+	Tracking      map[string]bool
+	Holders       map[string]checkout.Holder
+	CheckedOut    []string
+	Protected     []string
+	Owner         []byte
+	OwnerErr      error
+	Files         map[string][]byte
+	StatErr       error
+	Stored        [][]byte
+	PutErr        error
+	Offered       []string
+	Locks         []site.Folder
+	Revisited     []string
+	Warnings      []string
+	allocated     []string
+	AddErr        error
+	ThreadErr     error
+	ListErr       error
+	ThreadListErr error
+	TopErr        error
+	BarePath      string
 }
 
 func NewWorld() *World {

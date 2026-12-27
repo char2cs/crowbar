@@ -30,6 +30,11 @@ when:
           - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: "+5000"}]}}]}
       deadline: 90s
   - get-until:
+      action: decoration.list
+      args: {projectId: "${bigSpace}"}
+      expect: {/entries/1999/targetKind: file}
+      deadline: 30s
+  - get-until:
       action: extension.list
       expect: {"/extensions/[id=git]/desired": enabled, "/extensions/[id=git]/state": idle}
       deadline: 30s

@@ -5,11 +5,7 @@ type Handler interface {
 		space string,
 		thread string,
 	) error
-	ThreadCreated(
-		space string,
-		thread string,
-	) error
-	ThreadMoved(
+	ThreadPlaced(
 		space string,
 		thread string,
 	) error

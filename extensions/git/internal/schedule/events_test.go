@@ -6,13 +6,14 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	"github.com/char2cs/crowbar/extensions/git/tests/planner"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {
 	got := make([]string, 0, 7)
-	for name := range newWorld().service().Events() {
+	for name := range schedule.New(planner.New().Deps()).Events() {
 		got = append(got, name)
 	}
 	slices.Sort(got)
@@ -25,96 +26,64 @@ func TestEventsKeysAreTheRoutedNames(t *testing.T) {
 	}
 }
 
-func TestTimerEventsRunTheirJobInTheCallsSpace(t *testing.T) {
-	cases := map[string]timerCase{
-		"timer:forge-poll":  {polled: 1},
-		"timer:origin-sync": {fetched: 1},
-		"timer:pr-sweep":    {},
+type eventCase struct {
+	name string
+	call invocation.Call
+	did  string
+}
+
+func (tc eventCase) run(t *testing.T) {
+	w := planner.New(planner.Worktree("dev", planner.Repo), planner.Worktree("feat", "dev"))
+	w.Known["t1"] = chat.Thread{ID: "t1", Owned: "feat"}
+	tc.call.SpaceID = planner.Space
+	if err := schedule.New(w.Deps()).Events()[tc.name](tc.call, invocation.Event{Name: tc.name}); err != nil {
+		t.Fatalf("%s = %v", tc.name, err)
 	}
-	for name, tc := range cases {
-		w := newWorld(worktree())
-		err := w.service().Events()[name](invocation.Call{SpaceID: space}, invocation.Event{Name: name})
-		if err != nil {
-			t.Fatalf("%s = %v", name, err)
-		}
-		if len(w.vcs.fetched) != tc.fetched || len(w.forge.asked) != tc.polled {
-			t.Fatalf("%s fetched=%v polled=%v", name, w.vcs.fetched, w.forge.asked)
-		}
+	if len(w.Did) == 0 || w.Did[0] != tc.did {
+		t.Fatalf("did = %v, want %s", w.Did, tc.did)
 	}
 }
 
-func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
-	for _, name := range []string{"thread.created", "thread.moved"} {
-		w := newWorld(worktree())
-		w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
-		call := invocation.Call{SpaceID: space, ThreadID: "t1"}
-		if err := w.service().Events()[name](call, invocation.Event{Name: name}); err != nil {
-			t.Fatalf("%s = %v", name, err)
-		}
-		if want := []placed{{folder: "a", threads: []string{"t1"}}}; !slices.EqualFunc(w.chips.placed, want, samePlace) {
-			t.Fatalf("%s placed = %v", name, w.chips.placed)
-		}
+func TestAnEventActsOnWhatItsCallNames(t *testing.T) {
+	thread, folder := invocation.Call{ThreadID: "t1"}, invocation.Call{FolderKey: "dev", FolderID: "id-dev"}
+	cases := []eventCase{
+		{name: "thread.created", call: thread, did: "spread fs.changed feat"},
+		{name: "thread.moved", call: thread, did: "spread fs.changed feat"},
+		{name: "thread.opened", call: thread, did: "poll feat"},
+		{name: "timer:forge-poll", call: thread, did: "poll feat"},
+		{name: "timer:origin-sync", call: thread, did: "fetch dev"},
+		{name: "timer:origin-sync", call: folder, did: "fetch dev"},
+		{name: "timer:pr-sweep", did: "spread timer:pr-sweep repo"},
+		{name: "timer:pr-sweep", call: folder, did: "poll dev"},
+		{name: "folder.deleted", call: folder, did: "delete locks/dev"},
 	}
-}
-
-func TestThreadOpenedEventPollsTheThreadsBranch(t *testing.T) {
-	w := newWorld(worktree())
-	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
-	w.forge.pulls["feat-a"] = &pr.PullRequest{Status: "open"}
-	call := invocation.Call{SpaceID: space, ThreadID: "t1"}
-	if err := w.service().Events()["thread.opened"](call, invocation.Event{Name: "thread.opened"}); err != nil {
-		t.Fatalf("opened = %v", err)
-	}
-	if want := []pulled{{folder: "a", pull: pr.PullOpen}}; !slices.Equal(w.chips.pulls, want) {
-		t.Fatalf("pulls = %v", w.chips.pulls)
-	}
-}
-
-func TestFolderDeletedEventCleansTheCallsFolder(t *testing.T) {
-	w := newWorld()
-	w.storage.keys = []string{"locks/wt-a"}
-	call := invocation.Call{SpaceID: space, FolderID: "id-a", FolderKey: "wt-a"}
-	if err := w.service().Events()["folder.deleted"](call, invocation.Event{Name: "folder.deleted"}); err != nil {
-		t.Fatalf("deleted = %v", err)
-	}
-	if !slices.Equal(w.storage.deleted, []string{"locks/wt-a"}) {
-		t.Fatalf("deleted = %v", w.storage.deleted)
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }
 
 func TestFolderDeletedEventLeavesAFolderWithoutAKeyAlone(t *testing.T) {
-	w := newWorld()
-	w.storage.keys = []string{"locks/"}
-	call := invocation.Call{SpaceID: space, FolderID: "id-a"}
-	if err := w.service().Events()["folder.deleted"](call, invocation.Event{Name: "folder.deleted"}); err != nil {
-		t.Fatalf("deleted = %v", err)
-	}
-	if len(w.storage.deleted) != 0 {
-		t.Fatalf("deleted = %v", w.storage.deleted)
+	w := planner.New()
+	call := invocation.Call{SpaceID: planner.Space, FolderID: "id-a"}
+	if err := schedule.New(w.Deps()).Events()["folder.deleted"](call, invocation.Event{}); err != nil || len(w.Did) != 0 {
+		t.Fatalf("did = %v, %v", w.Did, err)
 	}
 }
 
 func TestEventsWithoutContextAreInvalid(t *testing.T) {
 	cases := map[string]invocation.Call{
-		"folder.deleted":    {SpaceID: space},
-		"thread.created":    {SpaceID: space},
+		"folder.deleted":    {SpaceID: planner.Space},
+		"thread.created":    {SpaceID: planner.Space},
 		"thread.opened":     {ThreadID: "t1"},
 		"thread.moved":      {},
-		"timer:forge-poll":  {},
-		"timer:origin-sync": {},
+		"timer:forge-poll":  {SpaceID: planner.Space},
+		"timer:origin-sync": {SpaceID: planner.Space},
 		"timer:pr-sweep":    {},
 	}
 	for name, call := range cases {
-		err := newWorld().service().Events()[name](call, invocation.Event{Name: name})
+		err := schedule.New(planner.New().Deps()).Events()[name](call, invocation.Event{Name: name})
 		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
 	}
-}
-
-func samePlace(
-	a placed,
-	b placed,
-) bool {
-	return a.folder == b.folder && slices.Equal(a.threads, b.threads)
 }

@@ -101,7 +101,8 @@ func eventImports() event.Imports {
 	return event.Imports{
 		Release: handover.Free,
 
-		Emit: witevents.Emit,
+		Emit:   witevents.Emit,
+		Spread: witevents.Spread,
 	}
 }
 

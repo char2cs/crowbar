@@ -106,3 +106,45 @@ func TestPollOnViewWithoutAForgeProtectsTheDefaultBranches(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+type surveyCase struct {
+	name    string
+	setup   func(r *double.Rig)
+	want    pull.Survey
+	wantErr bool
+}
+
+func (tc surveyCase) run(t *testing.T) {
+	r := double.NewRig()
+	tc.setup(r)
+	got, err := r.Forge.Survey(double.Repo)
+	expect.Equal(t, err != nil, tc.wantErr)
+	expect.Equal(t, got, tc.want)
+}
+
+func signedIn(
+	branches func(r *double.Rig),
+	pulls func(r *double.Rig),
+) func(r *double.Rig) {
+	return func(r *double.Rig) {
+		r.GithubSignedIn()
+		branches(r)
+		pulls(r)
+	}
+}
+
+func TestASurveyAnswersOnlyWhenTheForgeListedEverything(t *testing.T) {
+	listed := `[{"number":2,"state":"OPEN","url":"u2","title":"Two","headRefName":"feat","baseRefName":"main"}]`
+	open := []pull.PRLink{{Number: 2, Status: "open", URL: "u2", Title: "Two", Head: "feat", Base: "main"}}
+	protected := func(r *double.Rig) { r.Exec.Ok(double.GhBranches, "main\n") }
+	listing := func(r *double.Rig) { r.Exec.Ok(double.GhOpenList, listed) }
+	cases := []surveyCase{
+		{name: "both answer", setup: signedIn(protected, listing), want: pull.Survey{Protected: []string{"main"}, Open: open, Answered: true}},
+		{name: "no forge", setup: func(r *double.Rig) { r.Exec.Exit(double.RemoteCall, "") }, want: pull.Survey{Protected: []string{"main", "develop", "master"}}},
+		{name: "protection fails", setup: signedIn(func(r *double.Rig) { r.Exec.Exit(double.GhBranches, "boom") }, listing), wantErr: true},
+		{name: "listing fails", setup: signedIn(protected, func(r *double.Rig) { r.Exec.Exit(double.GhOpenList, "boom") }), wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}

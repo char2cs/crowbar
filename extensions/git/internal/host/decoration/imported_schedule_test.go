@@ -6,32 +6,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	badge "github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
-	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
-
-func TestScheduleGetReturnsTheChipsPushedOnAThread(t *testing.T) {
-	source := domaindecoration.NewDecorations(fault.NewFaults())
-	icon := "git-pull-request"
-	action := "git.openReview"
-	thread := view.Target{Kind: view.TargetThread, ID: "t1"}
-	requireEqual(t, source.Set(thread, "thread-header.chips", []domaindecoration.Decoration{
-		{Chip: &domaindecoration.Chip{Icon: &icon, Action: &action}},
-		{Badge: &domaindecoration.Badge{Tone: "muted"}},
-	}), nil)
-	got := decoration.NewSchedule(domaindecoration.Table(source)).Get(row.Target{Kind: row.TargetThread, ID: "t1"}, "thread-header.chips")
-	requireEqual(t, got, []badge.Decoration{{Chip: &pr.Chip{Icon: &icon, Action: &action}}})
-}
-
-func TestScheduleGetIsEmptyWithNothingPushedOrAnUnknownTarget(t *testing.T) {
-	schedules := decoration.NewSchedule(domaindecoration.Table(domaindecoration.NewDecorations(fault.NewFaults())))
-	requireEqual(t, len(schedules.Get(row.Target{Kind: row.TargetThread, ID: "t1"}, "thread-header.chips")), 0)
-	requireEqual(t, len(schedules.Get(row.Target{Kind: "panel", ID: "p"}, "thread-header.chips")), 0)
-}
 
 func TestScheduleClearRemovesTheSurface(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
@@ -44,9 +23,4 @@ func TestScheduleClearRemovesTheSurface(t *testing.T) {
 	var failure problem.Error
 	requireEqual(t, errors.As(err, &failure), true)
 	requireEqual(t, failure.Kind, problem.KindInvalid)
-}
-
-func TestNewScheduleReadsNothingFromAnEmptySurface(t *testing.T) {
-	schedules := decoration.NewSchedule(domaindecoration.Table(domaindecoration.NewDecorations(fault.NewFaults())))
-	requireEqual(t, len(schedules.Get(row.Target{Kind: row.TargetThread, ID: "t1"}, "thread-header.chips")), 0)
 }

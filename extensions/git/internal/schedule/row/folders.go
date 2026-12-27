@@ -1,7 +1,14 @@
 package row
 
 type Folders interface {
-	List(space string) (
+	Outline(space string) (
+		folders []Folder,
+		err error,
+	)
+	Near(
+		space string,
+		key string,
+	) (
 		folders []Folder,
 		err error,
 	)

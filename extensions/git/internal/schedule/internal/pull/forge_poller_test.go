@@ -1,16 +1,15 @@
 package pull_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
+	"github.com/char2cs/crowbar/extensions/git/tests/planner"
 )
 
-func TestNewPullerListsFoldersThroughItsDeps(t *testing.T) {
-	w := newWorld()
-	w.folders.listErr = errFault
-	if err := pull.New(w.deps()).PollForge(space); !errors.Is(err, errFault) {
-		t.Fatalf("err = %v", err)
+func TestAPollerListsFoldersThroughItsDeps(t *testing.T) {
+	w := planner.New()
+	if err := pull.New(w.Deps()).SweepAll(planner.Space); err != nil || len(w.Did) != 1 {
+		t.Fatalf("did = %v, %v", w.Did, err)
 	}
 }

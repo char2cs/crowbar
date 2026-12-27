@@ -14,9 +14,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
+type result = cm.Result[witevents.Error, struct{}, witevents.Error]
+
 type Fake struct {
 	faults  *fault.Fake
 	emitted []Event
+	spread  []Spread
 }
 
 func NewEvents(faults *fault.Fake) *Fake {
@@ -38,6 +41,23 @@ func (e *Fake) Emitted() []Event {
 	return slices.Clone(e.emitted)
 }
 
+func (e *Fake) Spread(
+	name string,
+	space string,
+	folders []string,
+) error {
+	if err := e.faults.Trip(fault.CallEventsSpread); err != nil {
+		return err
+	}
+	e.spread = append(e.spread, Spread{Name: name, Space: space, Folders: folders})
+	return nil
+}
+
+func (e *Fake) TakeSpread() (taken []Spread) {
+	taken, e.spread = e.spread, nil
+	return taken
+}
+
 func encodeFault(err error) types.Error {
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
@@ -52,12 +72,26 @@ func Table(source *Fake) hostevent.Imports {
 		Emit: func(
 			name string,
 			payload witevents.JSON,
-		) cm.Result[witevents.Error, struct{}, witevents.Error] {
-			err := source.Emit(name, string(payload))
-			if err == nil {
-				return cm.OK[cm.Result[witevents.Error, struct{}, witevents.Error]](struct{}{})
+		) result {
+			return answer(source.Emit(name, string(payload)))
+		},
+		Spread: func(
+			name string,
+			space string,
+			folders cm.List[witevents.FolderKey],
+		) result {
+			keys := make([]string, 0, folders.Len())
+			for _, key := range folders.Slice() {
+				keys = append(keys, string(key))
 			}
-			return cm.Err[cm.Result[witevents.Error, struct{}, witevents.Error]](encodeFault(err))
+			return answer(source.Spread(name, space, keys))
 		},
 	}
+}
+
+func answer(err error) result {
+	if err == nil {
+		return cm.OK[result](struct{}{})
+	}
+	return cm.Err[result](encodeFault(err))
 }

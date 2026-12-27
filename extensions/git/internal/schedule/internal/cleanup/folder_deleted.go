@@ -9,6 +9,8 @@ import (
 
 const (
 	lockPrefix      = "locks/"
+	pullPrefix      = "pulls/"
+	seenPrefix      = "seen/"
 	reviewPrefix    = "review/"
 	reviewSeparator = "/"
 	surfaceSubtitle = "row.subtitle"
@@ -33,7 +35,7 @@ func (s *folderCleaner) dropStorage(key string) error {
 		return fmt.Errorf("schedule: list review records of %s: %w", key, err)
 	}
 	var failures []error
-	for _, record := range append(reviews, lockPrefix+key) {
+	for _, record := range append(reviews, lockPrefix+key, pullPrefix+key, seenPrefix+key) {
 		failures = append(failures, s.deps.Storage.Delete(record))
 	}
 	return errors.Join(failures...)

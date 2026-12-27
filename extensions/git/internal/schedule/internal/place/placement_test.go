@@ -1,20 +1,16 @@
 package place_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/place"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
+	"github.com/char2cs/crowbar/extensions/git/tests/planner"
 )
 
-func TestNewPlacerListsFoldersThroughItsDeps(t *testing.T) {
-	w := newWorld()
-	w.threads.known["t1"] = chat.Thread{ID: "t1"}
-	w.folders.listErr = errFault
-	placer := place.New(w.deps(), pull.New(w.deps()))
-	if err := placer.ThreadCreated(space, "t1"); !errors.Is(err, errFault) {
-		t.Fatalf("err = %v", err)
+func TestAPlacementLooksUpThreadsThroughItsDeps(t *testing.T) {
+	w := planner.New(planner.Worktree("feat", planner.Repo))
+	w.Known["t1"] = chat.Thread{ID: "t1", Owned: "feat"}
+	if err := handlerOf(w).ThreadOpened(planner.Space, "t1"); err != nil || len(w.Did) != 1 {
+		t.Fatalf("did = %v, %v", w.Did, err)
 	}
 }

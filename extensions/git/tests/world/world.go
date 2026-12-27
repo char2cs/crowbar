@@ -23,6 +23,7 @@ const (
 type World struct {
 	Host   *fake.Host
 	Repo   *fake.Repo
+	Guest  guest.Router
 	Router guest.Router
 	Listed int
 	Root   string
@@ -70,7 +71,8 @@ func storedAs(
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	built.Router = guest.NewRouter(routes)
+	built.Guest = guest.NewRouter(routes)
+	built.Router = delivery{Router: built.Guest, host: host}
 	return built
 }
 

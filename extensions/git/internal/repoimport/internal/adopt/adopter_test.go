@@ -77,7 +77,7 @@ func TestAddReturnsAnExistingRepoUnchanged(t *testing.T) {
 	w := importworld.NewWorld()
 	w.Repo(t, "first")
 	threads := len(w.Threads)
-	reconciled := len(w.Reconciled)
+	revisited := len(w.Revisited)
 	key, err := newAdder(w).Add(locale.Request{Space: importworld.Space, Path: importworld.RepoPath, Name: "second"})
 	if err != nil || key != importworld.RepoKey {
 		t.Fatalf("key = %q, err = %v", key, err)
@@ -85,8 +85,8 @@ func TestAddReturnsAnExistingRepoUnchanged(t *testing.T) {
 	if w.Get(importworld.RepoKey).Spec.Style.Label != "first" {
 		t.Fatalf("label = %q", w.Get(importworld.RepoKey).Spec.Style.Label)
 	}
-	if len(w.Threads) != threads || len(w.Reconciled) != reconciled {
-		t.Fatalf("threads = %v reconciled = %v", w.Threads, w.Reconciled)
+	if len(w.Threads) != threads || len(w.Revisited) != revisited {
+		t.Fatalf("threads = %v revisited = %v", w.Threads, w.Revisited)
 	}
 }
 
