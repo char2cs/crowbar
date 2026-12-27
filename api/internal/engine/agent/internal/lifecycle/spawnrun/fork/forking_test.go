@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 const notFound = "Crowbar couldn’t find the codex command on this machine. Install it and make sure it’s on your PATH, then try again."
@@ -39,6 +40,7 @@ func TestSpawnForkRunForksTheCLI(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "term-1", sessionID)
 	require.Equal(t, "argv", carried.Model)
+	require.Equal(t, []domainterminal.Owner{{SpaceID: "sp", ThreadID: "t1"}}, h.Terminal.Owners, "the thread lists its agent's terminal")
 }
 
 func TestSpawnForkRunExplainsWhyTheCommandDidNotStart(t *testing.T) {

@@ -156,7 +156,7 @@ func (e *Engine) Create(
 
 func (e *Engine) CreateCommand(
 	ctx context.Context,
-	spaceID string,
+	owner domainterminal.Owner,
 	cwd string,
 	argv []string,
 	env []string,
@@ -165,7 +165,7 @@ func (e *Engine) CreateCommand(
 	sessionID string,
 	err error,
 ) {
-	return e.birth.CreateCommand(ctx, spaceID, cwd, argv, env, onExit)
+	return e.birth.CreateCommand(ctx, owner, cwd, argv, env, onExit)
 }
 
 func (e *Engine) RestorePersisted(

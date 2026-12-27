@@ -1,11 +1,13 @@
 package terminal
 
-import "context"
+import (
+	"context"
+)
 
 type Host interface {
 	CreateCommand(
 		ctx context.Context,
-		spaceID string,
+		owner Owner,
 		cwd string,
 		argv []string,
 		env []string,

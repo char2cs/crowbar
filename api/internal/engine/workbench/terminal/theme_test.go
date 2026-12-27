@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -119,7 +120,7 @@ func TestEngine_CommandSessionAnswersBackgroundQueryWithHostTheme(t *testing.T) 
 			exits := make(chan struct{})
 
 			_, err := engine.CreateCommand(
-				context.Background(), spaceFixtureID, t.TempDir(), queryBackgroundScript(out), os.Environ(),
+				context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), queryBackgroundScript(out), os.Environ(),
 				closeOnExit(exits),
 			)
 			require.NoError(t, err)

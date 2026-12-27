@@ -127,7 +127,7 @@ func runStartup(
 
 func (b *Birth) CreateCommand(
 	ctx context.Context,
-	spaceID string,
+	owner domainterminal.Owner,
 	cwd string,
 	argv []string,
 	environ []string,
@@ -150,7 +150,7 @@ func (b *Birth) CreateCommand(
 	}
 	b.adopt(ctx, &entry.Entry{
 		ID:      sessionID,
-		Owner:   domainterminal.Owner{SpaceID: spaceID},
+		Owner:   owner,
 		Command: true,
 		State:   entry.Live,
 		Shell:   s.Shell(),

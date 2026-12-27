@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -48,6 +49,7 @@ const (
 type nativeTerminal struct {
 	mu        sync.Mutex
 	Created   [][]string
+	Owners    []domainterminal.Owner
 	Terminate []string
 	Exits     []func(int, string)
 	CreateErr error
@@ -55,7 +57,7 @@ type nativeTerminal struct {
 
 func (n *nativeTerminal) CreateCommand(
 	_ context.Context,
-	_ string,
+	owner domainterminal.Owner,
 	_ string,
 	argv []string,
 	_ []string,
@@ -70,6 +72,7 @@ func (n *nativeTerminal) CreateCommand(
 		return "", n.CreateErr
 	}
 	n.Created = append(n.Created, argv)
+	n.Owners = append(n.Owners, owner)
 	n.Exits = append(n.Exits, onExit)
 	return nativeView, nil
 }
@@ -325,6 +328,7 @@ func attachAndVerify(
 	require.Equal(t, tc.wantEnded, len(w.Exits.Reconciled) == 1)
 	if tc.wantFork {
 		require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
+		require.Equal(t, nativeThread, w.Terminal.Owners[0].Key(), "the thread lists its agent's terminal")
 	}
 }
 

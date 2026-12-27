@@ -51,16 +51,28 @@ func TestRun(t *testing.T) {
 	}
 }
 
-func TestRunResumeHoldsTheNativeViewUntilTerminated(t *testing.T) {
+func requireHeldUntilTerminated(
+	t *testing.T,
+	args ...string,
+) {
+	t.Helper()
 	ctx, terminate := context.WithCancel(context.Background())
-	exited := make(chan int)
+	exited := make(chan int, 1)
 	go func() {
-		exited <- Run(ctx, Environment{Args: []string{"resume", "S1"}, Lookup: flowskit.Environ{}.Lookup, Stdin: strings.NewReader("")})
+		exited <- Run(ctx, Environment{Args: args, Lookup: flowskit.Environ{}.Lookup, Stdin: strings.NewReader("")})
 	}()
 
 	terminate()
 
 	require.Equal(t, 0, <-exited)
+}
+
+func TestRunResumeHoldsTheNativeViewUntilTerminated(t *testing.T) {
+	requireHeldUntilTerminated(t, "resume", "S1")
+}
+
+func TestRunResumeBehindAGlobalFlagHoldsTheNativeView(t *testing.T) {
+	requireHeldUntilTerminated(t, "--dangerously-bypass-hook-trust", "resume", "S1", "-c", "model=\"m\"")
 }
 
 type process struct {

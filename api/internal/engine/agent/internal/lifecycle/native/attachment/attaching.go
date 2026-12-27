@@ -106,7 +106,8 @@ func (a *attaching) Fork(
 	a.handOver(runner.ID)
 	a.conns.Drop(runner.ID)
 	resolved := append([]string{a.bin.Resolve(argv[0])}, argv[1:]...)
-	sessionID, err := a.terminal.CreateCommand(ctx, rec.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
+	owner := terminalport.Owner{SpaceID: rec.SpaceID, ThreadID: rec.ID}
+	sessionID, err := a.terminal.CreateCommand(ctx, owner, tctx.Cwd, resolved, os.Environ(), onExit)
 	if err != nil {
 		a.exitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)

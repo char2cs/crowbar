@@ -75,7 +75,8 @@ func (f *forking) forkCLI(
 	error,
 ) {
 	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, req.Resume)
-	sessionID, err := f.terminal.CreateCommand(ctx, req.SpaceID, req.Site.WorkDir, req.Argv, req.Env, onExit)
+	owner := terminalport.Owner{SpaceID: req.SpaceID, ThreadID: req.ThreadID}
+	sessionID, err := f.terminal.CreateCommand(ctx, owner, req.Site.WorkDir, req.Argv, req.Env, onExit)
 	if err == nil {
 		return sessionID, nil
 	}
