@@ -104,11 +104,11 @@ func vacant(
 	worktrees func(root string) []worktreecheckout.Entry,
 ) bool {
 	listed := worktrees(at.Owner.Root)
-	live := slices.ContainsFunc(listed, func(entry worktreecheckout.Entry) bool {
+	live := slices.IndexFunc(listed, func(entry worktreecheckout.Entry) bool {
 		return entry.At(at.Path) && !entry.Prunable
 	})
-	if live {
-		return false
+	if live >= 0 {
+		return listed[live].Bare
 	}
 	phase := at.Stored.Spec.State.Phase
 	if phase == record.PhaseFailed || phase == record.PhaseBusy {

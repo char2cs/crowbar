@@ -253,9 +253,14 @@ func TestRefresherRunsNothingInAFolderThatIsGone(t *testing.T) {
 	}
 	for name, entries := range cases {
 		t.Run(name, func(t *testing.T) {
-			requireUntouched(t, entries)
+			requireUntouched(t, storedTree(), entries)
 		})
 	}
+}
+
+func TestRefresherRunsNothingInABareRepository(t *testing.T) {
+	stored := store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}}
+	requireUntouched(t, stored, []worktreecheckout.Entry{{Path: repoRoot, Bare: true}, {Path: treePath, Branch: "feat"}})
 }
 
 func TestRefresherKeepsRowsGitSpellsAnotherWay(t *testing.T) {
@@ -303,12 +308,13 @@ func requireRead(
 
 func requireUntouched(
 	t *testing.T,
+	stored store.Entry,
 	entries []worktreecheckout.Entry,
 ) {
 	t.Helper()
 	asked := []string{}
-	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
-	run := &recorder{threads: map[string][]state.Thread{treeKey: {{ID: "t1"}}}}
+	source := &folders{listed: []spec.Folder{hostFolder(stored.ID, stored.Spec.Key, *stored.Spec.Path, "feat")}}
+	run := &recorder{threads: map[string][]state.Thread{stored.Spec.Key: {{ID: "t1"}}}}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:       source,
 		Lister:      lister{entries: entries, asked: &asked},
@@ -319,7 +325,7 @@ func requireUntouched(
 		Threads:     run,
 		Pulls:       run,
 	}, run)
-	if err := refresher.Refresh(spaceID, storedTree()); err != nil {
+	if err := refresher.Refresh(spaceID, stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	if len(run.bases) != 0 {

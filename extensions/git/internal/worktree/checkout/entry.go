@@ -12,6 +12,7 @@ type Entry struct {
 	Head     string
 	Prunable bool
 	Locked   bool
+	Bare     bool
 }
 
 func (e Entry) Ref() string {

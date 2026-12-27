@@ -122,6 +122,9 @@ locked
 worktree /wt/why
 HEAD fff666
 locked on a removable disk
+
+worktree /hub
+bare
 `
 
 type listCase struct {
@@ -158,6 +161,7 @@ func TestList(t *testing.T) {
 				{Path: "/wt/bare-prunable", Head: "ddd444", Prunable: true},
 				{Path: "/wt/kept", Head: "eee555", Locked: true},
 				{Path: "/wt/why", Head: "fff666", Locked: true},
+				{Path: "/hub", Bare: true},
 			},
 		},
 		{name: "empty output has no entries", reply: okReply("\n")},
