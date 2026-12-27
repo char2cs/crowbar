@@ -55,7 +55,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 
 func TestAGitFailureReachesThePageInGitsOwnWords(t *testing.T) {
 	w := integration.NewWorld()
-	w.Script("/w/c", "", "diff", "--cached", "--name-status", "-M", "-z")
+	w.Script("/w/c", "", "diff", "--cached", "--no-renames", "--diff-filter=D", "--name-only", "-z")
 	w.Fail("commit", &cli.GitError{Op: "commit", ExitCode: 1, Message: "hook says no\nhint: try again\nsecond line"})
 	_, err := integration.Invoke(t, w, "git.commit", invocation.Call{FolderKey: integration.CKey}, `{"message":"m"}`)
 	integration.RequireKind(t, err, problem.KindFailed)

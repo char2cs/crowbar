@@ -1,6 +1,8 @@
 package mark
 
 import (
+	"strings"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
 
@@ -14,32 +16,51 @@ const (
 	rankDeleted
 )
 
-type mark struct {
-	kind       Kind
-	conflicted bool
+type Mark struct {
+	Path       string
+	Kind       Kind
+	Conflicted bool
+	reported   bool
 }
 
-func (m mark) rank() int {
+func (m Mark) order(other Mark) int {
+	if m.Conflicted == other.Conflicted {
+		return strings.Compare(m.Path, other.Path)
+	}
+	if m.Conflicted {
+		return -1
+	}
+	return 1
+}
+
+func (m Mark) yieldsTo(held Mark) bool {
+	if m.reported != held.reported {
+		return held.reported
+	}
+	return m.rank() < held.rank()
+}
+
+func (m Mark) rank() int {
 	switch {
-	case m.kind == KindUntracked:
+	case m.Kind == KindUntracked:
 		return rankUntracked
-	case m.kind == KindAdded:
+	case m.Kind == KindAdded:
 		return rankAdded
-	case m.kind == KindRenamed:
+	case m.Kind == KindRenamed:
 		return rankRenamed
-	case m.kind == KindModified && m.conflicted:
+	case m.Kind == KindModified && m.Conflicted:
 		return rankConflicted
-	case m.kind == KindModified:
+	case m.Kind == KindModified:
 		return rankModified
-	case m.kind == KindDeleted:
+	case m.Kind == KindDeleted:
 		return rankDeleted
 	default:
 		return rankNone
 	}
 }
 
-func (m mark) tone() view.Tone {
-	switch m.kind {
+func (m Mark) tone() view.Tone {
+	switch m.Kind {
 	case KindAdded, KindUntracked:
 		return view.TonePositive
 	case KindDeleted:
@@ -53,18 +74,14 @@ func (m mark) tone() view.Tone {
 	return view.ToneMuted
 }
 
-func (m mark) modifiedTone() view.Tone {
-	if m.conflicted {
+func (m Mark) modifiedTone() view.Tone {
+	if m.Conflicted {
 		return view.ToneNegative
 	}
 	return view.ToneWarning
 }
 
-func (m mark) Conflicted() bool {
-	return m.conflicted
-}
-
-func (m mark) Badge() view.Badge {
-	letter := string(m.kind)
+func (m Mark) Badge() view.Badge {
+	letter := string(m.Kind)
 	return view.Badge{Text: &letter, Tone: m.tone()}
 }

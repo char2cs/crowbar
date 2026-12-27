@@ -1,19 +1,43 @@
 package scan
 
-import "testing"
+import (
+	"errors"
+	"testing"
 
-func OutlineOf(
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
+)
+
+const wholeDiff = 1 << 20
+
+func FilesOf(
 	t testing.TB,
 	text string,
-) []FileOutline {
+) []ChangedFile {
 	t.Helper()
-	outline := NewOutline()
+	page := PageOf(t, wholeDiff, text)
+	if page.Next != nil {
+		t.Fatalf("the page stopped at %+v", page.Next)
+	}
+	return page.Files
+}
+
+func PageOf(
+	t testing.TB,
+	limit int,
+	text string,
+) Page {
+	t.Helper()
+	reading := NewPage(limit)
 	for rest := text; rest != ""; {
 		size := min(7, len(rest))
-		if _, err := outline.Write([]byte(rest[:size])); err != nil {
+		_, err := reading.Write([]byte(rest[:size]))
+		if errors.Is(err, output.ErrEnough) {
+			break
+		}
+		if err != nil {
 			t.Fatal(err)
 		}
 		rest = rest[size:]
 	}
-	return outline.Outline().Files()
+	return reading.Page()
 }

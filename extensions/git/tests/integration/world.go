@@ -30,6 +30,7 @@ type World struct {
 	marks     []string
 	merges    []plan.Request
 	reparents []move.ReparentRequest
+	stages    []string
 	commits   []save.CommitRequest
 	restored  []string
 	refreshed []string

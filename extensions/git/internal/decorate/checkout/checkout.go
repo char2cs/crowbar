@@ -14,5 +14,5 @@ type Checkout struct {
 	Deleted int
 	Locked  bool
 	Pull    Pull
-	Entries []decoratemark.Entry
+	Marks   *decoratemark.Board
 }

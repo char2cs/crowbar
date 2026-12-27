@@ -2,7 +2,6 @@ package invoke
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -72,20 +71,17 @@ func CheckRange(
 	return nil
 }
 
+func Unreviewed(path string) error {
+	return problem.Invalid(fmt.Sprintf(unreviewed, path))
+}
+
 func ValidateAnchor(
-	outline []filescope.FileOutline,
+	file filescope.FileOutline,
 	path string,
 	start int,
 	end int,
 	side thread.Side,
 ) error {
-	index := slices.IndexFunc(outline, func(file filescope.FileOutline) bool {
-		return file.Named(path)
-	})
-	if index < 0 {
-		return problem.Invalid(fmt.Sprintf(unreviewed, path))
-	}
-	file := outline[index]
 	if file.Holds(start, end, side) {
 		return nil
 	}

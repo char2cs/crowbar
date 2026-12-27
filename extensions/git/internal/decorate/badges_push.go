@@ -4,13 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
@@ -20,6 +18,7 @@ const (
 	settingCompact  = "git.compactGitStatusBadges"
 	settingOff      = "false"
 	settingOn       = "true"
+	MostBadges      = 2000
 )
 
 func (s *decorator) pushBadges(current checkout.Checkout) error {
@@ -54,22 +53,20 @@ func (s *decorator) badgesOf(current checkout.Checkout) (
 	badges map[string]view.Badge,
 	conflicted map[string]struct{},
 ) {
-	badges, conflicted = make(map[string]view.Badge, len(current.Entries)), map[string]struct{}{}
-	for _, entry := range current.Entries {
-		if entry.Kind == decoratemark.KindIgnored {
-			badges[path.Clean(entry.Path)] = view.Badge{Tone: view.ToneMuted}
-		}
+	badges, conflicted = map[string]view.Badge{}, map[string]struct{}{}
+	for _, ignored := range current.Marks.Ignored() {
+		badges[ignored.Path] = view.Badge{Tone: view.ToneMuted}
 	}
 	if s.setting(settingFileTree) == settingOff {
 		return badges, conflicted
 	}
 	compact := s.setting(settingCompact) == settingOn
-	for rel, status := range decoratemark.Of(current.Entries) {
-		badge := status.Badge()
+	for _, changed := range current.Marks.Marks() {
+		badge := changed.Badge()
 		badge.Compact = compact
-		badges[rel] = badge
-		if status.Conflicted() {
-			conflicted[rel] = struct{}{}
+		badges[changed.Path] = badge
+		if changed.Conflicted {
+			conflicted[changed.Path] = struct{}{}
 		}
 	}
 	return badges, conflicted

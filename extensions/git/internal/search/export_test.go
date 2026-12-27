@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
@@ -46,7 +47,7 @@ func (g *ExecGit) Stream(
 	err error,
 ) {
 	result, err = g.Run(dir, args...)
-	return process.Replay(out, result, err)
+	return gitport.Replay(out, result, err)
 }
 
 func (g *ExecGit) Calls() []string {

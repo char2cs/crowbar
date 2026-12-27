@@ -80,11 +80,11 @@ func TestThreadsAreScopedToTheirOwner(t *testing.T) {
 func TestThreadsLiveUnderTheOwnerKeyPath(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("one"))
-	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "1"}})
+	err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "1"}})
 	requireNoError(t, err)
 	keys, err := r.host.Storage.List("review/o1/")
 	requireNoError(t, err)
-	requireEqual(t, keys, []string{"review/o1/" + posted.ID, "review/o1/viewed"})
+	requireEqual(t, keys, []string{"review/o1/" + posted.ID, "review/o1/viewed/34"})
 }
 
 type rig struct {

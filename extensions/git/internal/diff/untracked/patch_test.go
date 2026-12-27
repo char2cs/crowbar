@@ -3,16 +3,18 @@ package untracked_test
 import (
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/untracked"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 const (
 	listOp    = "ls-files"
+	contentOp = "--eol"
 	newPath   = "new.txt"
 	patchText = "diff --git a/new.txt b/new.txt\n"
 )
@@ -23,8 +25,9 @@ type reply struct {
 }
 
 type scriptedGit struct {
-	list reply
-	diff reply
+	list    reply
+	content reply
+	diff    reply
 }
 
 func (g scriptedGit) Run(
@@ -34,6 +37,9 @@ func (g scriptedGit) Run(
 	result cli.Result,
 	err error,
 ) {
+	if slices.Contains(args, contentOp) {
+		return g.content.result, g.content.err
+	}
 	if args[0] == listOp {
 		return g.list.result, g.list.err
 	}
@@ -49,7 +55,7 @@ func (g scriptedGit) Stream(
 	err error,
 ) {
 	result, err = g.Run(dir, args...)
-	return process.Replay(out, result, err)
+	return gitport.Replay(out, result, err)
 }
 
 func out(text string) reply {

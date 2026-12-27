@@ -3,8 +3,9 @@ package arg
 import "strings"
 
 const (
-	missingRef = "ref is required"
-	optionRef  = "ref must not start with a dash"
+	missingRef   = "ref is required"
+	optionRef    = "ref must not start with a dash"
+	optionPrefix = "-"
 )
 
 func CheckRef(ref string) error {

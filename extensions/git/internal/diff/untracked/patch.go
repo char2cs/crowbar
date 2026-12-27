@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/command"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 )
 
@@ -17,7 +17,7 @@ func Patch(
 	dir string,
 	path string,
 ) error {
-	listed, err := git.Run(dir, arg.ListFilesOp, arg.OthersFlag, arg.NotIgnoredFlag, arg.NulFlag, arg.PathsFollow, arg.LiteralPathspec+path)
+	listed, err := git.Run(dir, command.ListFilesOp, command.OthersFlag, command.NotIgnoredFlag, command.NulFlag, command.PathsFollow, command.LiteralPathspec+path)
 	if err != nil {
 		return fmt.Errorf("%s: %w", patchFailed, err)
 	}
@@ -27,7 +27,7 @@ func Patch(
 	if listed.Stdout == "" {
 		return nil
 	}
-	out, err := git.Stream(dir, patch, arg.DiffOp, arg.NoIndexFlag, arg.ContextFlag, arg.PathsFollow, arg.EmptySide, path)
+	out, err := git.Stream(dir, patch, command.PatchOfNew(path)...)
 	if err != nil {
 		return fmt.Errorf("%s: %w", patchFailed, err)
 	}

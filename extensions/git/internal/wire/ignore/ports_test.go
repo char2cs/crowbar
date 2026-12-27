@@ -202,8 +202,13 @@ func (tc checkoutCase) run(t *testing.T) {
 	}))
 	checkout := listing.Checkout{Key: "repo:/r", Root: root, Kind: listing.KindRepo, BadgeKey: "repo:/r"}
 	status := command(t, root, "status", "--porcelain=v2", "--ignored", "-z")
-	checkout.IgnoredEntries = entriesOf(status, porcelain.KindIgnored)
-	checkout.UntrackedEntries = entriesOf(status, porcelain.KindUntracked)
+	var reported []porcelain.Entry
+	scan := porcelain.NewSnapshotScan(func(listed porcelain.Entry) { reported = append(reported, listed) })
+	if _, err := scan.Write([]byte(status)); err != nil {
+		t.Fatal(err)
+	}
+	checkout.IgnoredEntries = entriesOf(reported, porcelain.KindIgnored)
+	checkout.UntrackedEntries = entriesOf(reported, porcelain.KindUntracked)
 
 	if err := syncer.Sync("space", checkout); err != nil {
 		t.Fatalf("sync: %v", err)
@@ -213,12 +218,12 @@ func (tc checkoutCase) run(t *testing.T) {
 }
 
 func entriesOf(
-	status string,
+	entries []porcelain.Entry,
 	kind porcelain.Kind,
 ) (
 	paths []string,
 ) {
-	for _, reported := range porcelain.ParseStatus(status).Entries {
+	for _, reported := range entries {
 		if reported.Kind == kind {
 			paths = append(paths, reported.Path)
 		}

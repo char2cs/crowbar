@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
@@ -149,19 +150,15 @@ func (m auditor) uncommittedFiles(dir string) (
 	count int,
 	err error,
 ) {
-	result, err := m.session.Run(dir, "status", "--porcelain", "--untracked-files=all")
+	scan := porcelain.NewWorkScan()
+	result, err := m.session.Stream(dir, scan, "status", "--porcelain=v2", "-z", "--untracked-files=all")
 	if err != nil {
 		return 0, err
 	}
 	if err = cli.RequireSuccess("status", result); err != nil {
 		return 0, err
 	}
-	for line := range strings.SplitSeq(result.Stdout, "\n") {
-		if line != "" {
-			count++
-		}
-	}
-	return count, nil
+	return scan.Work().Uncommitted, nil
 }
 
 func (m auditor) unmergedCommits(

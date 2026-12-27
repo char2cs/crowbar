@@ -31,11 +31,14 @@ func (s *Post) Handle(
 		return answer.ToolOutcome{}, err
 	}
 	owner := invoke.OwnerOf(call)
-	scope, err := s.deps.Scopes.Scope(call.SpaceID, owner)
+	file, found, err := s.deps.Scopes.Outline(call.SpaceID, owner, in.FilePath)
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
 	}
-	if err = invoke.ValidateAnchor(scope.Outline, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
+	if !found {
+		return answer.ToolOutcome{}, invoke.Unreviewed(in.FilePath)
+	}
+	if err = invoke.ValidateAnchor(file, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
 		return answer.ToolOutcome{}, err
 	}
 	stored, err := s.deps.Writer.Post(owner, thread.Posting{

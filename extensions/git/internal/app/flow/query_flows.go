@@ -33,7 +33,6 @@ func NewQueryFlows(
 		Change: change.New(change.Deps{
 			Folders:    folders,
 			Status:     c.Status,
-			Diff:       c.Diff,
 			Threads:    r.Review,
 			Titles:     p.ThreadReader,
 			Strategies: s.Lock,

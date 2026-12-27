@@ -9,11 +9,9 @@ import (
 	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 	worktreecheckout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -51,11 +49,11 @@ func (r Refresher) Refresh(
 	if vacant(at, worktrees) {
 		return errors.Join(r.release(at, listed), r.present(at))
 	}
-	snap := porcelain.Snapshot{}
+	found := newFindings()
 	if err == nil {
-		snap, err = r.decorate(at, listed, worktrees)
+		err = r.decorate(at, listed, worktrees, found)
 	}
-	return errors.Join(err, r.sync(at, snap), r.present(at))
+	return errors.Join(err, r.sync(at, found), r.present(at))
 }
 
 func (r Refresher) release(
@@ -136,31 +134,29 @@ func (r Refresher) decorate(
 	at refresh.Target,
 	listed []spec.Folder,
 	worktrees func(root string) []worktreecheckout.Entry,
-) (
-	snap porcelain.Snapshot,
-	err error,
-) {
+	found *findings,
+) error {
 	place := placeOf(at, listed, worktrees)
 	flag, err := r.refreshing.Statuses.IgnoredFlag(at.Owner.Root)
 	if err != nil {
-		return snap, fmt.Errorf("folder: status setting %s: %w", at.Owner.Root, err)
+		return fmt.Errorf("folder: status setting %s: %w", at.Owner.Root, err)
 	}
-	snap, err = r.refreshing.Statuses.ReadWith(at.Path, place.Base, flag)
+	snap, err := r.refreshing.Statuses.Read(at.Path, place.Base, flag, found.take)
 	if err != nil {
-		return snap, fmt.Errorf("folder: status %s: %w", at.Path, err)
+		return fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
 	place.Branch = snap.Branch
 	threads, err := r.threadsOf(at, listed)
 	if err != nil {
-		return snap, err
+		return err
 	}
 	known, _, err := r.refreshing.Pulls.Load(at.Stored.Spec.Key)
 	if err != nil {
-		return snap, fmt.Errorf("folder: pull request of %s: %w", at.Stored.Spec.Key, err)
+		return fmt.Errorf("folder: pull request of %s: %w", at.Stored.Spec.Key, err)
 	}
 	locked, err := r.refreshing.Guard.Locked(at.Stored.Spec.Key)
 	if err != nil {
-		return snap, fmt.Errorf("folder: lock of %s: %w", at.Stored.Spec.Key, err)
+		return fmt.Errorf("folder: lock of %s: %w", at.Stored.Spec.Key, err)
 	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
@@ -172,12 +168,12 @@ func (r Refresher) decorate(
 		Deleted: snap.Deleted,
 		Locked:  locked,
 		Pull:    domaincheckout.Pull(known.Of(snap.Branch)),
-		Entries: entriesOf(snap),
+		Marks:   found.marks,
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
-		return snap, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
+		return fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return snap, r.announce(at, threads)
+	return r.announce(at, threads)
 }
 
 func (r Refresher) announce(
@@ -196,25 +192,18 @@ func (r Refresher) announce(
 
 func (r Refresher) sync(
 	at refresh.Target,
-	snap porcelain.Snapshot,
+	found *findings,
 ) error {
 	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
 	checkout := listing.Checkout{
-		Key:      at.Stored.Spec.Key,
-		Root:     at.Path,
-		Kind:     listing.KindWorktree,
-		BadgeKey: domainowner.RepoKey(at.Owner.Root),
-	}
-	for _, entry := range snap.Entries {
-		switch entry.Kind {
-		case porcelain.KindIgnored:
-			checkout.IgnoredEntries = append(checkout.IgnoredEntries, entry.Path)
-		case porcelain.KindUntracked:
-			checkout.UntrackedEntries = append(checkout.UntrackedEntries, entry.Path)
-		case porcelain.KindModified, porcelain.KindAdded, porcelain.KindDeleted, porcelain.KindRenamed:
-		}
+		Key:              at.Stored.Spec.Key,
+		Root:             at.Path,
+		Kind:             listing.KindWorktree,
+		BadgeKey:         domainowner.RepoKey(at.Owner.Root),
+		IgnoredEntries:   found.ignored,
+		UntrackedEntries: found.untracked,
 	}
 	if at.Owner.Kind == domainowner.KindRepo {
 		checkout.Kind = listing.KindRepo
@@ -357,20 +346,4 @@ func find(
 		}
 	}
 	return spec.Folder{}, false
-}
-
-func entriesOf(snap porcelain.Snapshot) (entries []mark.Entry) {
-	entries = make([]mark.Entry, 0, len(snap.Entries))
-	conflicted := make(map[string]bool, len(snap.Conflicts))
-	for _, path := range snap.Conflicts {
-		conflicted[path] = true
-	}
-	for _, entry := range snap.Entries {
-		entries = append(entries, mark.Entry{
-			Path:       entry.Path,
-			Kind:       mark.Kind(entry.Kind),
-			Conflicted: conflicted[entry.Path],
-		})
-	}
-	return entries
 }

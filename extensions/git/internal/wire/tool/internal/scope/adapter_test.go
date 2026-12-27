@@ -9,7 +9,6 @@ import (
 	filescope "github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -27,7 +26,7 @@ type checkoutCase struct {
 
 func (tc checkoutCase) run(t *testing.T) {
 	source, refs := &scriptedDiff{}, &fixedRefs{}
-	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: refs, Folders: placedBranch()}).Scopes.Scope(spaceID, tc.owner)
+	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: refs, Folders: placedBranch()}).Scopes.Scope(spaceID, tc.owner, 0, 9)
 	if tc.invalid {
 		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("err = %v, want invalid", err)
@@ -62,28 +61,64 @@ func TestScopeResolvesTheCheckoutOfTheOwner(t *testing.T) {
 	}
 }
 
-func TestScopeMapsFilesAndOutline(t *testing.T) {
-	source := &scriptedDiff{
-		files: []summary.Summary{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
-		outline: []scan.FileOutline{{
-			Path: "b.go", OldPath: "a.go", IsPartial: true,
-			Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
-		}},
+func changedFile() scan.ChangedFile {
+	return scan.ChangedFile{
+		Path: "b.go", OldPath: "a.go", Status: "renamed", Additions: 2, Deletions: 3, IsPartial: true,
+		Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
 	}
-	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}, Folders: fixedFolders{}}).Scopes.Scope(spaceID, worktreeOwner)
+}
+
+func fileOutline() filescope.FileOutline {
+	return filescope.FileOutline{
+		Path: "b.go", OldPath: "a.go", IsPartial: true,
+		Hunks: []filescope.Hunk{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
+	}
+}
+
+func TestScopeMapsFilesAndOutline(t *testing.T) {
+	source := &scriptedDiff{file: changedFile(), total: 7}
+	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}, Folders: fixedFolders{}}).Scopes.Scope(spaceID, worktreeOwner, 3, 1)
 	want := filescope.Scope{
-		Base:  baseCommit,
-		Files: []filescope.ScopeFile{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
-		Outline: []filescope.FileOutline{{
-			Path: "b.go", OldPath: "a.go", IsPartial: true,
-			Hunks: []filescope.Hunk{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
-		}},
+		Base:    baseCommit,
+		Files:   []filescope.ScopeFile{{Path: "b.go", OldPath: "a.go", Status: "renamed", Additions: 2, Deletions: 3}},
+		Outline: []filescope.FileOutline{fileOutline()},
+		Total:   7,
 	}
 	if err != nil {
 		t.Fatalf("scope: %v", err)
 	}
-	if !reflect.DeepEqual(scope, want) {
-		t.Fatalf("scope = %+v, want %+v", scope, want)
+	if !reflect.DeepEqual(scope, want) || source.window != [2]int{3, 1} {
+		t.Fatalf("scope = %+v of %v, want %+v", scope, source.window, want)
+	}
+}
+
+type outlineCase struct {
+	name  string
+	path  string
+	file  scan.ChangedFile
+	found bool
+}
+
+func (tc outlineCase) run(t *testing.T) {
+	source := &scriptedDiff{file: tc.file}
+	scopes := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}, Folders: fixedFolders{}}).Scopes
+	file, found, err := scopes.Outline(spaceID, worktreeOwner, tc.path)
+	if err != nil || found != tc.found {
+		t.Fatalf("found = %v, %v", found, err)
+	}
+	if found && !reflect.DeepEqual(file, fileOutline()) {
+		t.Fatalf("file = %+v", file)
+	}
+}
+
+func TestOutlineIsForAFileTheReviewCovers(t *testing.T) {
+	cases := []outlineCase{
+		{name: "a changed file", path: "b.go", file: changedFile(), found: true},
+		{name: "an unchanged file", path: "z.go", file: changedFile()},
+		{name: "a file git does not track yet", path: "n.go", file: scan.ChangedFile{Path: "n.go", Status: scan.StatusUntracked}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }
 
@@ -94,12 +129,13 @@ type failureCase struct {
 }
 
 func (tc failureCase) run(t *testing.T) {
-	_, err := wire.NewDeps(tc.deps).Scopes.Scope(spaceID, worktreeOwner)
-	if !errors.Is(err, errDown) {
-		t.Fatalf("err = %v, want it to wrap the cause", err)
-	}
-	if !strings.HasPrefix(err.Error(), tc.want) {
-		t.Fatalf("err = %v, want prefix %q", err, tc.want)
+	scopes := wire.NewDeps(tc.deps).Scopes
+	_, scopeErr := scopes.Scope(spaceID, worktreeOwner, 0, 1)
+	_, _, outlineErr := scopes.Outline(spaceID, worktreeOwner, "b.go")
+	for _, err := range []error{scopeErr, outlineErr} {
+		if !errors.Is(err, errDown) || !strings.HasPrefix(err.Error(), tc.want) {
+			t.Fatalf("err = %v, want %q and the cause", err, tc.want)
+		}
 	}
 }
 
@@ -135,33 +171,37 @@ func placedBranch() fixedFolders {
 }
 
 type scriptedDiff struct {
-	files   []summary.Summary
-	outline []scan.FileOutline
-	err     error
-	dirs    []string
-	refs    []string
+	file   scan.ChangedFile
+	total  int
+	err    error
+	dirs   []string
+	window [2]int
 }
 
-func (d *scriptedDiff) Files(
+func (d *scriptedDiff) Window(
 	dir string,
-	ref string,
+	_ string,
+	offset int,
+	limit int,
 ) (
-	files []summary.Summary,
+	files []scan.ChangedFile,
+	total int,
 	err error,
 ) {
-	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
-	return d.files, d.err
+	d.dirs, d.window = append(d.dirs, dir), [2]int{offset, limit}
+	return []scan.ChangedFile{d.file}, d.total, d.err
 }
 
-func (d *scriptedDiff) Outline(
-	dir string,
-	ref string,
+func (d *scriptedDiff) File(
+	_ string,
+	_ string,
+	path string,
 ) (
-	files []scan.FileOutline,
+	file scan.ChangedFile,
+	found bool,
 	err error,
 ) {
-	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
-	return d.outline, d.err
+	return d.file, d.file.Path == path, d.err
 }
 
 type fixedRefs struct {

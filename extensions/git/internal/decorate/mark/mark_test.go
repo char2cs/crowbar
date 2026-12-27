@@ -14,7 +14,7 @@ type badgeToneFollowsTheKindCase struct {
 }
 
 func (tc badgeToneFollowsTheKindCase) run(t *testing.T) {
-	badge := mark.Of([]mark.Entry{tc.entry})["f"].Badge()
+	badge := boardOf(1, []mark.Entry{tc.entry}).Marks()[0].Badge()
 	if badge.Tone != tc.want || *badge.Text != string(tc.entry.Kind) {
 		t.Fatalf("Badge = %+v, want tone %v", badge, tc.want)
 	}
@@ -31,16 +31,5 @@ func TestBadgeToneFollowsTheKind(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
-	}
-}
-
-func TestDirectoryRollupPrefersTheHigherRank(t *testing.T) {
-	got := mark.Of([]mark.Entry{
-		{Path: "d/a", Kind: mark.KindModified},
-		{Path: "d/b", Kind: mark.KindModified, Conflicted: true},
-		{Path: "d/c", Kind: mark.KindAdded},
-	})
-	if badge := got["d"].Badge(); badge.Tone != view.ToneNegative {
-		t.Fatalf("d badge = %+v", badge)
 	}
 }

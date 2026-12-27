@@ -163,19 +163,8 @@ func TestMarkMergedReportsFailures(t *testing.T) {
 }
 
 type countingGit struct {
-	git      *status.ExecGit
+	*status.ExecGit
 	compared *int
-}
-
-func (g countingGit) Feed(
-	dir string,
-	input []byte,
-	args ...string,
-) (
-	cli.Result,
-	error,
-) {
-	return g.git.Feed(dir, input, args...)
 }
 
 func (g countingGit) Run(
@@ -188,7 +177,7 @@ func (g countingGit) Run(
 	if args[0] == "merge-tree" {
 		*g.compared++
 	}
-	return g.git.Run(dir, args...)
+	return g.ExecGit.Run(dir, args...)
 }
 
 func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
@@ -198,14 +187,14 @@ func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
 	tip := repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
 	compared := 0
-	reader := status.New(countingGit{git: status.NewExecGit(repo), compared: &compared}, &status.Notes{})
+	reader := status.New(countingGit{ExecGit: status.NewExecGit(repo), compared: &compared}, &status.Notes{})
 	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
 	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
 		t.Fatal(err)
 	}
 	read := func(want ...any) {
 		t.Helper()
-		snap, err := reader.Read(repo.Dir(), "main")
+		snap, _, err := status.ReadAll(reader, repo.Dir(), "main")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -243,7 +232,7 @@ func TestAReadStandsWhenItsAnswerCannotBeKept(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := reader.Read(repo.Dir(), "main")
+	snap, _, err := status.ReadAll(reader, repo.Dir(), "main")
 
 	held := !snap.HasCommits && len(notes.Messages) == 1
 	if err != nil || !held {

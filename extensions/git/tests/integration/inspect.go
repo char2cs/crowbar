@@ -23,6 +23,10 @@ func (w *World) Merges() []plan.Request {
 	return w.merges
 }
 
+func (w *World) Stages() []string {
+	return w.stages
+}
+
 func (w *World) Commits() []save.CommitRequest {
 	return w.commits
 }

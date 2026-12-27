@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 const legend = "Changed line ranges follow each file, indented: right is this branch, " +
@@ -39,7 +40,7 @@ func changedFiles(count int) (
 
 func TestScopeListsFilesWithTheirRanges(t *testing.T) {
 	built := newRig()
-	built.scopes.scope = filescope.Scope{
+	built.scopes.Held = filescope.Scope{
 		Base: "origin/main",
 		Files: []filescope.ScopeFile{
 			{Path: "a.go", Status: "M", Additions: 3, Deletions: 1},
@@ -77,7 +78,7 @@ func TestScopeWindowsAndRangeBudget(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			built := newRig()
-			built.scopes.scope = tc.scope
+			built.scopes.Held = tc.scope
 			equal(t, tc.want, built.text(t, invoke.NameScope, tc.args))
 		})
 	}
@@ -85,7 +86,7 @@ func TestScopeWindowsAndRangeBudget(t *testing.T) {
 
 func TestScopeFailure(t *testing.T) {
 	built := newRig()
-	built.scopes.err = errPort
+	built.scopes.Err = errPort
 	failure := built.failure(t, invoke.NameScope, `{}`)
 	equal(t, problem.KindFailed, failure.Kind)
 	contains(t, failure.Message, "agenttools: get_review_scope: port down")
@@ -94,7 +95,7 @@ func TestScopeFailure(t *testing.T) {
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -136,7 +137,7 @@ func contains(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }
@@ -230,23 +231,6 @@ func (f *fakeThreads) Resolve(
 	f.owner = owner
 	f.resolved = append(f.resolved, id)
 	return f.writeErr
-}
-
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
 }
 
 type fakePending struct {

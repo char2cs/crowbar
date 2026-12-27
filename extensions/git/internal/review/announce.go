@@ -34,18 +34,11 @@ func (s *reviewService) committed(
 }
 
 func (s *reviewService) announceThreads(owner string) error {
-	marks, err := readViewed(s.records, owner)
-	if err != nil {
-		return errors.Join(err, s.wake(owner))
-	}
-	return errors.Join(s.emitChanged(owner, marks), s.wake(owner))
+	return errors.Join(s.emitChanged(render.ChangedFrame{Workspace: owner}), s.wake(owner))
 }
 
-func (s *reviewService) emitChanged(
-	owner string,
-	marks map[string]string,
-) error {
-	payload, err := codec.EncodeJSON(render.ChangedFrame{Workspace: owner, Viewed: marks})
+func (s *reviewService) emitChanged(frame render.ChangedFrame) error {
+	payload, err := codec.EncodeJSON(frame)
 	if err != nil {
 		return fmt.Errorf("review: encode %s: %w", changedEvent, err)
 	}

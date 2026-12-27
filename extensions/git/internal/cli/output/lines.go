@@ -2,9 +2,13 @@ package output
 
 import "bytes"
 
-const lineFeed = '\n'
+const (
+	lineFeed  = '\n'
+	recordEnd = 0
+)
 
 type Lines struct {
+	end  byte
 	keep int
 	each func(line []byte) error
 	held []byte
@@ -14,7 +18,14 @@ func NewLines(
 	keep int,
 	each func(line []byte) error,
 ) *Lines {
-	return &Lines{keep: keep, each: each}
+	return &Lines{end: lineFeed, keep: keep, each: each}
+}
+
+func NewRecords(
+	keep int,
+	each func(record []byte) error,
+) *Lines {
+	return &Lines{end: recordEnd, keep: keep, each: each}
 }
 
 func (l *Lines) Write(data []byte) (
@@ -23,7 +34,7 @@ func (l *Lines) Write(data []byte) (
 ) {
 	rest := data
 	for {
-		end := bytes.IndexByte(rest, lineFeed)
+		end := bytes.IndexByte(rest, l.end)
 		if end < 0 {
 			l.hold(rest)
 			return len(data), nil

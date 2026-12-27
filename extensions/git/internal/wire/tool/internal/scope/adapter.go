@@ -7,7 +7,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -18,7 +17,6 @@ const (
 	foldersFailed = "review scope: folders: %w"
 	baseFailed    = "review scope: base: %w"
 	filesFailed   = "review scope: files: %w"
-	outlineFail   = "review scope: outline: %w"
 )
 
 type Adapter struct {
@@ -30,27 +28,63 @@ type Adapter struct {
 func (s Adapter) Scope(
 	space string,
 	owner string,
+	offset int,
+	limit int,
 ) (
 	scope filescope.Scope,
 	err error,
 ) {
-	dir, err := s.checkoutOf(space, owner)
+	dir, base, err := s.placeOf(space, owner)
 	if err != nil {
 		return filescope.Scope{}, err
 	}
-	base, err := s.Refs.Base(invocation.Call{FolderKey: owner, OwnedFolder: owner, CWD: dir})
-	if err != nil {
-		return filescope.Scope{}, fmt.Errorf(baseFailed, err)
-	}
-	files, err := s.Diff.Files(dir, base)
+	files, total, err := s.Diff.Window(dir, base, offset, limit)
 	if err != nil {
 		return filescope.Scope{}, fmt.Errorf(filesFailed, err)
 	}
-	outline, err := s.Diff.Outline(dir, base)
+	return filescope.Scope{Base: base, Files: scopeFiles(files), Outline: scopeOutline(files), Total: total}, nil
+}
+
+func (s Adapter) Outline(
+	space string,
+	owner string,
+	path string,
+) (
+	file filescope.FileOutline,
+	found bool,
+	err error,
+) {
+	dir, base, err := s.placeOf(space, owner)
 	if err != nil {
-		return filescope.Scope{}, fmt.Errorf(outlineFail, err)
+		return filescope.FileOutline{}, false, err
 	}
-	return filescope.Scope{Base: base, Files: scopeFiles(files), Outline: scopeOutline(outline)}, nil
+	changed, found, err := s.Diff.File(dir, base, path)
+	if err != nil {
+		return filescope.FileOutline{}, false, fmt.Errorf(filesFailed, err)
+	}
+	if !found || changed.Status == scan.StatusUntracked {
+		return filescope.FileOutline{}, false, nil
+	}
+	return outlineOf(changed), true, nil
+}
+
+func (s Adapter) placeOf(
+	space string,
+	owner string,
+) (
+	dir string,
+	base string,
+	err error,
+) {
+	dir, err = s.checkoutOf(space, owner)
+	if err != nil {
+		return "", "", err
+	}
+	base, err = s.Refs.Base(invocation.Call{FolderKey: owner, OwnedFolder: owner, CWD: dir})
+	if err != nil {
+		return "", "", fmt.Errorf(baseFailed, err)
+	}
+	return dir, base, nil
 }
 
 func (s Adapter) checkoutOf(
@@ -93,7 +127,7 @@ func (s Adapter) pathOf(
 	return "", nil
 }
 
-func scopeFiles(files []summary.Summary) (
+func scopeFiles(files []scan.ChangedFile) (
 	out []filescope.ScopeFile,
 ) {
 	out = make([]filescope.ScopeFile, 0, len(files))
@@ -109,21 +143,20 @@ func scopeFiles(files []summary.Summary) (
 	return out
 }
 
-func scopeOutline(files []scan.FileOutline) (
+func scopeOutline(files []scan.ChangedFile) (
 	out []filescope.FileOutline,
 ) {
 	out = make([]filescope.FileOutline, 0, len(files))
 	for _, file := range files {
-		hunks := make([]filescope.Hunk, 0, len(file.Hunks))
-		for _, hunk := range file.Hunks {
-			hunks = append(hunks, filescope.Hunk(hunk))
-		}
-		out = append(out, filescope.FileOutline{
-			Path:      file.Path,
-			OldPath:   file.OldPath,
-			Hunks:     hunks,
-			IsPartial: file.IsPartial,
-		})
+		out = append(out, outlineOf(file))
 	}
 	return out
+}
+
+func outlineOf(file scan.ChangedFile) filescope.FileOutline {
+	hunks := make([]filescope.Hunk, 0, len(file.Hunks))
+	for _, hunk := range file.Hunks {
+		hunks = append(hunks, filescope.Hunk(hunk))
+	}
+	return filescope.FileOutline{Path: file.Path, OldPath: file.OldPath, Hunks: hunks, IsPartial: file.IsPartial}
 }

@@ -310,7 +310,11 @@ func (r *rig) chips(thread string) []decoration.Decoration {
 }
 
 func checkout(entries ...mark.Entry) decoratecheckout.Checkout {
-	return decoratecheckout.Checkout{Space: spaceID, Folder: folderID, Path: checkoutDir, Entries: entries}
+	board := mark.NewBoard(decorate.MostBadges)
+	for _, entry := range entries {
+		board.Add(entry)
+	}
+	return decoratecheckout.Checkout{Space: spaceID, Folder: folderID, Path: checkoutDir, Marks: board}
 }
 
 func letter(

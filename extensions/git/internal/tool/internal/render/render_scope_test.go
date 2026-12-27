@@ -21,7 +21,7 @@ func TestScopeShowsLeftAndRightGroupsPerFile(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			built := newRig()
-			built.scopes.scope = filescope.Scope{
+			built.scopes.Held = filescope.Scope{
 				Base:    "b",
 				Files:   []filescope.ScopeFile{{Path: "a.go", Status: "M"}},
 				Outline: []filescope.FileOutline{{Path: "a.go", Hunks: tc.hunks}},

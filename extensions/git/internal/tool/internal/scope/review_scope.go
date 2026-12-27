@@ -13,12 +13,17 @@ const reviewScopeFailed = "review scope: %w"
 
 func (s *Scope) Action(
 	call invocation.Call,
-	_ string,
+	raw string,
 ) (
 	result answer.ActionResult,
 	err error,
 ) {
-	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call))
+	in, err := invoke.Decode[scopeArgs](raw)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
+	size := invoke.PageSize(in.Limit, invoke.DefaultScopeFiles, invoke.MaxScopeFiles)
+	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call), max(in.Offset, 0), size)
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
 	}

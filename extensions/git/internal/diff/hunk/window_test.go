@@ -153,11 +153,11 @@ func requireContinuous(
 	want := scan.HunkShape{OldLines: 78, NewLines: 138}
 	got := scan.HunkShape{}
 	end := scan.HunkShape{}
-	outline := scan.NewOutline()
-	if _, err := outline.Write([]byte(joined)); err != nil {
+	reading := scan.NewPage(1)
+	if _, err := reading.Write([]byte(joined)); err != nil {
 		t.Fatal(err)
 	}
-	for _, shape := range outline.Outline().Files()[0].Hunks {
+	for _, shape := range reading.Page().Files[0].Hunks {
 		if shape.OldStart < end.OldStart || shape.NewStart < end.NewStart {
 			t.Fatalf("hunk %+v starts before %+v ends", shape, end)
 		}

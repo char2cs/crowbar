@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
@@ -35,6 +36,7 @@ const (
 type recorder struct {
 	calls    []string
 	snapshot porcelain.Snapshot
+	entries  []porcelain.Entry
 	threads  map[string][]state.Thread
 	pull     pr.Record
 	checkout checkout.Checkout
@@ -72,10 +74,11 @@ func (r *recorder) IgnoredFlag(repo string) (
 	return "--ignored=matching", r.failures["config"]
 }
 
-func (r *recorder) ReadWith(
+func (r *recorder) Read(
 	dir string,
 	base string,
 	ignored string,
+	each func(entry porcelain.Entry),
 ) (
 	snap porcelain.Snapshot,
 	err error,
@@ -83,6 +86,9 @@ func (r *recorder) ReadWith(
 	r.calls = append(r.calls, "status")
 	r.bases = append(r.bases, base)
 	r.flags = append(r.flags, ignored)
+	for _, entry := range r.entries {
+		each(entry)
+	}
 	return r.snapshot, r.failures["status"]
 }
 
@@ -178,12 +184,11 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	}}
 	run := &recorder{
 		snapshot: porcelain.Snapshot{
-			Branch:    "feat",
-			Added:     3,
-			Deleted:   1,
-			Entries:   []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}, {Path: "b.go", Kind: porcelain.KindModified}},
-			Conflicts: []string{"b.go"},
+			Branch:  "feat",
+			Added:   3,
+			Deleted: 1,
 		},
+		entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}, {Path: "b.go", Kind: porcelain.KindModified, Conflicted: true}},
 		threads: map[string][]state.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
 	}
 	entries := []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}
@@ -193,6 +198,9 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	if want := []string{"status", "decorate", "ignore", "lock"}; !reflect.DeepEqual(run.calls, want) {
 		t.Fatalf("calls = %v, want %v", run.calls, want)
 	}
+	marks := mark.NewBoard(decorate.MostBadges)
+	marks.Add(mark.Entry{Path: "a.go", Kind: mark.KindModified})
+	marks.Add(mark.Entry{Path: "b.go", Kind: mark.KindModified, Conflicted: true})
 	wantCheckout := checkout.Checkout{
 		Space:   spaceID,
 		Folder:  "f2",
@@ -200,7 +208,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Base: "main", Branch: "feat"},
 		Added:   3,
 		Deleted: 1,
-		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}, {Path: "b.go", Kind: mark.KindModified, Conflicted: true}},
+		Marks:   marks,
 	}
 	sameThreads := reflect.DeepEqual(run.listed, []string{"t1", "t2"})
 	sameCheckout := reflect.DeepEqual(run.checkout, wantCheckout) && sameThreads
@@ -211,25 +219,6 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	wantLock := site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}
 	if !reflect.DeepEqual(run.ignored, wantIgnore) || run.locked != wantLock {
 		t.Fatalf("ignored = %+v locked = %+v", run.ignored, run.locked)
-	}
-}
-
-func TestRefresherHandsTheSnapshotsIgnoredAndUntrackedEntriesToTheSync(t *testing.T) {
-	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
-	run := &recorder{snapshot: porcelain.Snapshot{Entries: []porcelain.Entry{
-		{Path: "scratch/venv/", Kind: porcelain.KindIgnored},
-		{Path: "new.go", Kind: porcelain.KindUntracked},
-		{Path: "out.log", Kind: porcelain.KindIgnored},
-		{Path: "changed.go", Kind: porcelain.KindModified},
-	}}}
-	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
-		t.Fatalf("refresh: %v", err)
-	}
-	if want := []string{"scratch/venv/", "out.log"}; !reflect.DeepEqual(run.ignored.IgnoredEntries, want) {
-		t.Fatalf("ignored = %v, want %v", run.ignored.IgnoredEntries, want)
-	}
-	if want := []string{"new.go"}; !reflect.DeepEqual(run.ignored.UntrackedEntries, want) {
-		t.Fatalf("untracked = %v, want %v", run.ignored.UntrackedEntries, want)
 	}
 }
 

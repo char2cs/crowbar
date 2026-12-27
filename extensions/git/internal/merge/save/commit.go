@@ -1,33 +1,29 @@
 package save
 
 import (
-	"slices"
-
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 )
 
+const longestReport = 1 << 16
+
 func (m saver) Commit(req CommitRequest) error {
-	for _, path := range req.Chosen {
-		if err := m.session.Require("stage file", req.Dir, "add", "--", path); err != nil {
-			return err
-		}
+	if err := m.Stage(req.Dir, req.Chosen); err != nil {
+		return err
 	}
-	for _, path := range req.Staged {
-		if slices.Contains(req.Chosen, path) {
-			continue
-		}
-		if err := m.session.Require("unstage file", req.Dir, "restore", "--staged", "--", path); err != nil {
-			return err
-		}
+	if err := m.unstage(req.Dir, req.Leaving); err != nil {
+		return err
 	}
-	args := []string{"commit", "-m", req.Subject}
+	args := []string{"commit", "--quiet", "-m", req.Subject}
 	if req.Body != "" {
 		args = append(args, "-m", req.Body)
 	}
-	result, err := m.session.Run(req.Dir, args...)
+	report := output.NewHead(longestReport)
+	result, err := m.session.Stream(req.Dir, report, args...)
 	if err != nil {
 		return err
 	}
+	result.Stdout = report.String()
 	return fault.Classify("commit", result)
 }
 

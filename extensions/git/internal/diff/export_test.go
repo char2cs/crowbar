@@ -4,14 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/command"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
@@ -50,66 +49,21 @@ func (g *ExecGit) Stream(
 	err error,
 ) {
 	result, err = g.Run(dir, args...)
-	return process.Replay(out, result, err)
+	return gitport.Replay(out, result, err)
 }
-
-type RecordingGit struct {
-	inner port.Streams
-	calls []string
-}
-
-func NewRecordingGit(inner port.Streams) *RecordingGit {
-	return &RecordingGit{inner: inner}
-}
-
-func (g *RecordingGit) Run(
-	dir string,
-	args ...string,
-) (
-	out cli.Result,
-	err error,
-) {
-	g.calls = append(g.calls, strings.Join(args, " "))
-	return g.inner.Run(dir, args...)
-}
-
-func (g *RecordingGit) Stream(
-	dir string,
-	out io.Writer,
-	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	result, err = g.Run(dir, args...)
-	return process.Replay(out, result, err)
-}
-
-func (g *RecordingGit) Calls() []string {
-	return g.calls
-}
-
-type Reply func(args []string) (cli.Result, error)
 
 type ScriptedGit struct {
-	reply Reply
-	calls []string
-}
-
-func NewFuncGit(reply Reply) *ScriptedGit {
-	return &ScriptedGit{reply: reply}
-}
-
-func NewScriptedGit(replies map[string]cli.Result) *ScriptedGit {
-	return NewFuncGit(keyedReplies(replies).reply)
+	out     cli.Result
+	failure error
+	calls   []string
 }
 
 func NewFixedGit(out cli.Result) *ScriptedGit {
-	return NewFuncGit(fixedReply{out: out}.reply)
+	return &ScriptedGit{out: out}
 }
 
 func NewBrokenGit(failure error) *ScriptedGit {
-	return NewFuncGit(fixedReply{failure: failure}.reply)
+	return &ScriptedGit{failure: failure}
 }
 
 func (g *ScriptedGit) Run(
@@ -120,7 +74,7 @@ func (g *ScriptedGit) Run(
 	err error,
 ) {
 	g.calls = append(g.calls, strings.Join(args, " "))
-	return g.reply(args)
+	return g.out, g.failure
 }
 
 func (g *ScriptedGit) Stream(
@@ -132,36 +86,11 @@ func (g *ScriptedGit) Stream(
 	err error,
 ) {
 	result, err = g.Run(dir, args...)
-	return process.Replay(out, result, err)
+	return gitport.Replay(out, result, err)
 }
 
 func (g *ScriptedGit) Calls() []string {
 	return g.calls
-}
-
-type keyedReplies map[string]cli.Result
-
-func (k keyedReplies) reply(args []string) (
-	out cli.Result,
-	err error,
-) {
-	out, found := k[strings.Join(args, " ")]
-	if !found {
-		return cli.Result{ExitCode: 1}, nil
-	}
-	return out, nil
-}
-
-type fixedReply struct {
-	out     cli.Result
-	failure error
-}
-
-func (f fixedReply) reply([]string) (
-	out cli.Result,
-	err error,
-) {
-	return f.out, f.failure
 }
 
 const (
@@ -177,30 +106,13 @@ func largeName(index int) string {
 	return fmt.Sprintf("packages/module-%03d/generated/file-%05d.json", index%97, index)
 }
 
-func perFile(line func(name string) string) string {
-	var text strings.Builder
-	for index := range LargeFiles {
-		text.WriteString(line(largeName(index)))
-	}
-	return text.String()
-}
-
 func (LargeGit) Run(
-	_ string,
-	args ...string,
+	string,
+	...string,
 ) (
 	out cli.Result,
 	err error,
 ) {
-	if slices.Contains(args, arg.NumstatFlag) {
-		return cli.Result{Stdout: perFile(func(name string) string { return "12\t1\t" + name + "\x00" })}, nil
-	}
-	if slices.Contains(args, arg.NameStatusFlag) {
-		return cli.Result{Stdout: perFile(func(name string) string { return "M\x00" + name + "\x00" })}, nil
-	}
-	if slices.Contains(args, arg.RevParseOp) {
-		return cli.Result{Stdout: "head\n"}, nil
-	}
 	return cli.Result{}, nil
 }
 
@@ -212,7 +124,7 @@ func (LargeGit) Stream(
 	result cli.Result,
 	err error,
 ) {
-	if args[len(args)-1] == arg.PathsFollow {
+	if args[len(args)-1] == command.PathsFollow {
 		return cli.Result{}, writeEach(out, LargeFiles, func(index int) string {
 			name := largeName(index)
 			return "diff --git a/" + name + " b/" + name + "\n--- a/" + name + "\n+++ b/" + name +

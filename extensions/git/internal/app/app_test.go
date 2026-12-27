@@ -98,13 +98,15 @@ func changedPaths(
 	value string,
 ) (paths []string) {
 	t.Helper()
-	var files []struct {
-		Path string `json:"path"`
+	var page struct {
+		Files []struct {
+			Path string `json:"path"`
+		} `json:"files"`
 	}
-	if err := codec.DecodeJSON([]byte(value), &files); err != nil {
+	if err := codec.DecodeJSON([]byte(value), &page); err != nil {
 		t.Fatalf("payload %q: %v", value, err)
 	}
-	for _, file := range files {
+	for _, file := range page.Files {
 		paths = append(paths, file.Path)
 	}
 	return paths
@@ -944,8 +946,9 @@ func TestTheChangesOfADetachedRowCanBeRead(t *testing.T) {
 	path := *folder.Spec.Path
 	d.w.Repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", "ahead")
 	dirty(t, path)
+	d.requireChangedFiles(t, "a.txt", "untracked.txt")
 	got := d.act(t, "git.status", "")
-	for _, want := range []string{`"branch":"main"`, "a.txt", "untracked.txt"} {
+	for _, want := range []string{`"branch":"main"`, `"uncommitted":2`} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("status = %s, want %s", got, want)
 		}
@@ -1125,20 +1128,8 @@ func (d detached) requireChangedFiles(
 	want ...string,
 ) {
 	t.Helper()
-	var view struct {
-		Files []struct {
-			Path string `json:"path"`
-		} `json:"files"`
-	}
-	answered := d.act(t, "git.status", "")
-	if err := codec.DecodeJSON([]byte(answered), &view); err != nil {
-		t.Fatalf("changes %s: %v", answered, err)
-	}
-	var got []string
-	for _, file := range view.Files {
-		got = append(got, file.Path)
-	}
-	if !slices.Equal(got, want) {
+	d.invoke.CWD = d.pathOf(d.invoke.FolderKey)
+	if got := changedPaths(t, d.act(t, "git.diff", `{"view":"files"}`)); !slices.Equal(got, want) {
 		t.Fatalf("changed files = %v, want %v", got, want)
 	}
 }

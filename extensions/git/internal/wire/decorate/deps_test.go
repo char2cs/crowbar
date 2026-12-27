@@ -126,13 +126,15 @@ func settingsOver(values map[string]string) setting.Imports {
 }
 
 func checkout() decoratecheckout.Checkout {
+	board := mark.NewBoard(1)
+	board.Add(mark.Entry{Path: "a.go", Kind: mark.KindModified})
 	return decoratecheckout.Checkout{
-		Space:   "space",
-		Folder:  "f1",
-		Path:    "/w",
-		Place:   decoratecheckout.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
-		Added:   2,
-		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}},
+		Space:  "space",
+		Folder: "f1",
+		Path:   "/w",
+		Place:  decoratecheckout.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
+		Added:  2,
+		Marks:  board,
 	}
 }
 

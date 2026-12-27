@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 func TestPostStoresTheAgentsFindingOnTheWorktree(t *testing.T) {
@@ -24,7 +25,7 @@ func TestPostStoresTheAgentsFindingOnTheWorktree(t *testing.T) {
 	got := built.text(t, invoke.NamePost, `{"filePath":"a.go","startLine":2,"endLine":3,"side":"right","body":"nit","idempotencyKey":"k1"}`)
 	equal(t, "Posted review comment t7 on a.go:2-3 (right side).", got)
 	equal(t, "worktree", built.threads.owner)
-	equal(t, "worktree", built.scopes.owner)
+	equal(t, "worktree", built.scopes.Owner)
 	equal(t, []thread.Posting{{
 		Comment:   thread.Comment{Author: "claude", ProviderID: "claude", ChatID: "chat-1", Body: "nit"},
 		FilePath:  "a.go",
@@ -37,7 +38,7 @@ func TestPostStoresTheAgentsFindingOnTheWorktree(t *testing.T) {
 func TestPostFailures(t *testing.T) {
 	t.Run("scope unavailable", func(t *testing.T) {
 		built := outlineRig()
-		built.scopes.err = errPort
+		built.scopes.Err = errPort
 		failure := built.failure(t, invoke.NamePost, postArgsFor("a.go", 1, 1, "right", "b"))
 		equal(t, problem.KindFailed, failure.Kind)
 		contains(t, failure.Message, "agenttools: post_review_comment: outline: port down")
@@ -53,7 +54,7 @@ func TestPostFailures(t *testing.T) {
 
 func outlineRig(files ...filescope.FileOutline) *rig {
 	built := newRig()
-	built.scopes.scope.Outline = files
+	built.scopes.Held.Outline = files
 	built.threads.stored = thread.Thread{ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 1, Side: thread.SideRight}
 	return built
 }
@@ -94,7 +95,7 @@ func contains(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }
@@ -141,7 +142,7 @@ func (r *rig) failure(
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -207,23 +208,6 @@ func (f *fakeThreads) Resolve(
 	f.owner = owner
 	f.resolved = append(f.resolved, id)
 	return f.writeErr
-}
-
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
 }
 
 type fakePending struct {

@@ -123,39 +123,23 @@ func TestEventFailuresAreAnnounced(t *testing.T) {
 		{name: "post", call: func(r *rig) error { return errOnly(r.service.Post(ownerOne, lineComment("x"))) }},
 		{name: "reply", call: func(r *rig) error { return errOnly(r.service.Reply(ownerOne, r.id, userComment("x"))) }},
 		{name: "delete thread", call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
-		{name: "mark viewed", call: func(r *rig) error { return errOnly(r.service.MarkViewed(ownerOne, nil)) }},
+		{name: "mark viewed", call: func(r *rig) error { return r.service.MarkViewed(ownerOne, nil) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
 }
 
-func TestAnUnreadableViewedRecordStillWakesAndSurfaces(t *testing.T) {
+func TestReviewChangedEventTellsWhatWasMarkedAndCleared(t *testing.T) {
 	r := newRig(t)
-	_, err := r.host.Storage.Set("review/o1/viewed", []byte("{"), nil)
-	requireNoError(t, err)
-	r.openWaits(ownerOne, 1)
-	err = errOnly(r.service.Post(ownerOne, lineComment("hello")))
-	requireKind[fault.AnnounceError](t, err)
-	requireContains(t, err, "decode review/o1/viewed")
-	requireEqual(t, len(r.host.Calls.Completions()), 1)
-	requireEqual(t, r.host.Events.Emitted(), []event.Event(nil))
-}
-
-func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
-	r := newRig(t)
-	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
-	requireNoError(t, err)
+	requireNoError(t, r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "M||1|0"}}))
+	requireNoError(t, r.service.ClearViewed(ownerOne, []string{"a.go", "b.go"}))
 	r.post(t, lineComment("hello"))
-	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
-	requireEqual(t, r.host.Events.Emitted(), []event.Event{want, want})
-}
-
-func TestReviewChangedEventWithoutMarksCarriesAnEmptyObject(t *testing.T) {
-	r := newRig(t)
-	r.post(t, lineComment("hello"))
-	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
-	requireEqual(t, r.host.Events.Emitted(), []event.Event{want})
+	requireEqual(t, r.host.Events.Emitted(), []event.Event{
+		{Name: "git.review-changed", Payload: `{"workspace":"o1","marked":{"a.go":"M||1|0"}}`},
+		{Name: "git.review-changed", Payload: `{"workspace":"o1","cleared":["a.go","b.go"]}`},
+		{Name: "git.review-changed", Payload: `{"workspace":"o1"}`},
+	})
 }
 
 const anaAvatar = "data:image/png;base64,AAA"

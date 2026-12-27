@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/match"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 const (
@@ -70,7 +71,7 @@ func (c *collector) nested(
 	inside, err := list(runner, root, cachedFlag, othersFlag, standardFlag, pathsMark, ignoreFiles)
 	var refused *cli.GitError
 	if errors.As(err, &refused) {
-		return []string{entry + ignoreFile}, nil
+		return []string{entry + listing.RulesFile}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -103,7 +104,7 @@ func list(
 
 func parentsFirst(names []string) (dirs []string) {
 	for _, name := range names {
-		if path.Base(name) != ignoreFile {
+		if path.Base(name) != listing.RulesFile {
 			continue
 		}
 		dir := path.Dir(name)

@@ -10,7 +10,7 @@ import (
 
 func TestNewScoperReportsAPortFailureFromItsDeps(t *testing.T) {
 	built := newRig()
-	built.scopes.err = errPort
+	built.scopes.Err = errPort
 	_, err := scope.New(port.Deps{Scopes: built.scopes}).Tool(worktreeCall(), `{}`)
 	if err == nil {
 		t.Fatal("a failing port produced no error")

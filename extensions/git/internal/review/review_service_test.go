@@ -289,8 +289,8 @@ func TestOperationsWithoutAnOwnerKeyAreInvalid(t *testing.T) {
 		{name: "list", call: func(r *rig) error { return errOnly(r.service.List("")) }},
 		{name: "reply", call: func(r *rig) error { return errOnly(r.service.Reply("", "id-1", userComment("x"))) }},
 		{name: "delete thread", call: func(r *rig) error { return r.service.DeleteThread("", "id-1") }},
-		{name: "mark viewed", call: func(r *rig) error { return errOnly(r.service.MarkViewed("", nil)) }},
-		{name: "clear viewed", call: func(r *rig) error { return errOnly(r.service.ClearViewed("", nil)) }},
+		{name: "mark viewed", call: func(r *rig) error { return r.service.MarkViewed("", nil) }},
+		{name: "clear viewed", call: func(r *rig) error { return r.service.ClearViewed("", nil) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

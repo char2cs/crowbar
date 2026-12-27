@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
 )
 
 type Service interface {
@@ -62,22 +63,19 @@ type Service interface {
 		owner string,
 		id string,
 	) error
-	Viewed(owner string) (
-		marks map[string]string,
+	Viewed(
+		owner string,
+		from string,
+	) (
+		page viewed.Page,
 		err error,
 	)
 	MarkViewed(
 		owner string,
 		marks []change.ViewedMark,
-	) (
-		viewed map[string]string,
-		err error,
-	)
+	) error
 	ClearViewed(
 		owner string,
 		paths []string,
-	) (
-		viewed map[string]string,
-		err error,
-	)
+	) error
 }

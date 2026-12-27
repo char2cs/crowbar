@@ -56,3 +56,21 @@ func TestLinesStopWhereTheReaderHasEnough(t *testing.T) {
 		t.Fatalf("err = %v after %d lines", err, seen)
 	}
 }
+
+func TestRecordsEndAtAZeroByte(t *testing.T) {
+	var got []string
+	records := output.NewRecords(5, func(record []byte) error {
+		got = append(got, string(record))
+		return nil
+	})
+
+	for _, chunk := range []string{"a\nb\x00c", "d\x00\x00abcdefg\x00"} {
+		if _, err := records.Write([]byte(chunk)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if want := []string{"a\nb", "cd", "", "abcde"}; !slices.Equal(got, want) {
+		t.Fatalf("records = %q, want %q", got, want)
+	}
+}

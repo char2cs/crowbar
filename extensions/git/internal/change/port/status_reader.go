@@ -5,11 +5,15 @@ import (
 )
 
 type StatusReader interface {
-	Read(
+	Work(dir string) (
+		work porcelain.Work,
+		err error,
+	)
+	Changed(
 		dir string,
-		base string,
+		commit string,
 	) (
-		snap porcelain.Snapshot,
+		changed bool,
 		err error,
 	)
 	Conflicts(

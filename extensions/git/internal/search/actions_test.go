@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 var errBase = errors.New("no base")
@@ -107,7 +107,7 @@ func (c cannedGit) Stream(
 	result cli.Result,
 	err error,
 ) {
-	return process.Replay(out, cli.Result{Stdout: c.stdout}, nil)
+	return gitport.Replay(out, cli.Result{Stdout: c.stdout}, nil)
 }
 
 func TestSearchActionCodec(t *testing.T) {

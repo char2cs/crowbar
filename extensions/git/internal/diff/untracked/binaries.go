@@ -5,9 +5,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/command"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 )
 
 const (
@@ -18,26 +17,37 @@ const (
 	recordSeparator = "\x00"
 )
 
-func Binaries(
+func binariesAmong(
 	git port.Git,
 	dir string,
+	paths []string,
 ) (
-	files []scan.FileOutline,
+	binaries map[string]struct{},
 	err error,
 ) {
-	out, err := git.Run(dir, arg.ListFilesOp, arg.OthersFlag, arg.NotIgnoredFlag, contentFlag, arg.NulFlag)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", binariesFailed, err)
-	}
-	if err = cli.RequireSuccess(binariesFailed, out); err != nil {
-		return nil, err
-	}
-	for _, record := range cli.Records(out.Stdout, recordSeparator) {
-		content, path, found := strings.Cut(record, pathSeparator)
-		if !found || !strings.Contains(content, binaryContent) {
-			continue
+	binaries = map[string]struct{}{}
+	for _, specs := range command.SpecGroups(paths) {
+		args := []string{command.ListFilesOp, command.OthersFlag, command.NotIgnoredFlag, contentFlag, command.NulFlag, command.PathsFollow}
+		out, runErr := git.Run(dir, append(args, specs...)...)
+		if runErr != nil {
+			return nil, fmt.Errorf("%s: %w", binariesFailed, runErr)
 		}
-		files = append(files, scan.FileOutline{Path: path, Hunks: []scan.HunkShape{}, IsBinary: true})
+		if err = cli.RequireSuccess(binariesFailed, out); err != nil {
+			return nil, err
+		}
+		note(binaries, out.Stdout)
 	}
-	return files, nil
+	return binaries, nil
+}
+
+func note(
+	binaries map[string]struct{},
+	listed string,
+) {
+	for _, record := range cli.Records(listed, recordSeparator) {
+		content, path, _ := strings.Cut(record, pathSeparator)
+		if strings.Contains(content, binaryContent) {
+			binaries[strings.Clone(path)] = struct{}{}
+		}
+	}
 }

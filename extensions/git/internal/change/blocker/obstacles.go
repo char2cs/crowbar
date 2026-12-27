@@ -18,7 +18,7 @@ const (
 )
 
 type Obstacles struct {
-	Files       int
+	Changed     bool
 	Uncommitted int
 	OpenThreads int
 	Conflicted  bool
@@ -35,11 +35,11 @@ func (o Obstacles) Reason() *string {
 }
 
 func (o Obstacles) changeReason() string {
-	if o.Files == 0 && o.Uncommitted == 0 {
-		return nothingToMerge
-	}
 	if o.Uncommitted > 0 {
 		return fmt.Sprintf(commitFirst, plural(o.Uncommitted, uncommittedText))
+	}
+	if !o.Changed {
+		return nothingToMerge
 	}
 	return ""
 }

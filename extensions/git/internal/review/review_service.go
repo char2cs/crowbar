@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
@@ -16,6 +17,7 @@ const (
 
 type reviewService struct {
 	records record.Store
+	viewed  viewed.Marks
 	events  port.Events
 	calls   port.Calls
 	avatars port.Avatars
@@ -25,8 +27,10 @@ type reviewService struct {
 }
 
 func New(deps port.Deps) Service {
+	records := record.Store{Reader: deps.Reader, Writer: deps.Writer}
 	return &reviewService{
-		records: record.Store{Reader: deps.Reader, Writer: deps.Writer},
+		records: records,
+		viewed:  viewed.New(records),
 		events:  deps.Events,
 		calls:   deps.Calls,
 		avatars: deps.Avatars,

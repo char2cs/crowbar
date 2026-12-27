@@ -1,12 +1,15 @@
 package decorate_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -153,9 +156,9 @@ func TestRefreshSetsOnlyBadgedFilesOnceTheStoreIsFull(t *testing.T) {
 	r, store := newCappedRig(t, 2)
 	requireNoError(t, r.service.Refresh(checkout(modified("c", "d")...), nil))
 	store.sets = 0
-	changed := checkout(modified("a", "b", "c", "d", "e", "f")...)
-	changed.Entries[2].Kind = mark.KindAdded
-	requireNoError(t, r.service.Refresh(changed, nil))
+	changed := modified("a", "b", "c", "d", "e", "f")
+	changed[2].Kind = mark.KindAdded
+	requireNoError(t, r.service.Refresh(checkout(changed...), nil))
 	requireEqual(t, store.sets, 3)
 	requireEqual(t, r.badge("c"), letter("A", "positive"))
 	requireEqual(t, r.badge("d"), letter("M", "warning"))
@@ -216,4 +219,25 @@ func TestRefreshBadgesConflictedFilesBeforeTheOthers(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestRefreshShowsTheFirstOfAMillionChangedFiles(t *testing.T) {
+	board := mark.NewBoard(decorate.MostBadges)
+	scan := porcelain.NewSnapshotScan(func(entry porcelain.Entry) {
+		board.Add(mark.Entry{Path: entry.Path, Kind: mark.Kind(entry.Kind)})
+	})
+	for at := range 1000000 {
+		record := fmt.Sprintf("1 .M N... 100644 100644 100644 a b group-%04d/file-%07d.go\x00", at/1000, at)
+		if _, err := scan.Write([]byte(record)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, store := newCappedRig(t, decorate.MostBadges)
+
+	err := r.service.Refresh(decoratecheckout.Checkout{Space: spaceID, Folder: folderID, Path: checkoutDir, Marks: board}, nil)
+
+	requireNoError(t, err)
+	requireEqual(t, len(store.held), decorate.MostBadges)
+	requireEqual(t, r.badge("group-0000"), letter("M", "warning"))
+	requireEqual(t, r.badge("group-0000/file-0000000.go"), letter("M", "warning"))
 }

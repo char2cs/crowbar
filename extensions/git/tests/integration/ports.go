@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"io"
 	"slices"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 func (w *World) DidWork() bool {
@@ -21,6 +23,18 @@ func (w *World) DidWork() bool {
 		return true
 	}
 	return len(w.merges)+len(w.reparents)+len(w.moves) != 0
+}
+
+func (w *World) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = w.Run(dir, args...)
+	return gitport.Replay(out, result, err)
 }
 
 func (w *World) Run(
@@ -85,6 +99,14 @@ func (w *World) Reparent(req move.ReparentRequest) (
 ) {
 	w.reparents = append(w.reparents, req)
 	return w.outcome, w.faults["reparent"]
+}
+
+func (w *World) Stage(
+	dir string,
+	paths []string,
+) error {
+	w.stages = append(w.stages, dir+" "+strings.Join(paths, " "))
+	return w.faults["stage"]
 }
 
 func (w *World) Commit(req save.CommitRequest) error {

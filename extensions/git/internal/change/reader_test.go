@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	diffsummary "github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -43,24 +42,17 @@ func text(value *string) string {
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
 	w.strategy = scope.StrategySquash
-	w.summaries = []diffsummary.Summary{
-		{Path: "a.ts", Status: diffsummary.StatusModified, Additions: 3, Deletions: 1},
-		{Path: "b.ts", Status: diffsummary.StatusAdded, Additions: 4, Uncommitted: true},
-	}
+	w.work.Uncommitted = 1
 	payload := read(t, w, childKey)
 	want := changepayload.Payload{
-		Branch: childName,
-		Parent: ptr(parentName),
-		Files: []changepayload.File{
-			{Path: "a.ts", Status: "modified", Added: 3, Deleted: 1, Signature: "M||3|1"},
-			{Path: "b.ts", Status: "added", Added: 4, Signature: "A||4|0"},
-		},
+		Branch:  childName,
+		Parent:  ptr(parentName),
 		Threads: map[string]int{},
 		Merge: &changepayload.MergeBox{
 			Parent:      ptr(parentName),
 			Strategy:    scope.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
-			Uncommitted: []string{"b.ts"},
+			Uncommitted: 1,
 			Work:        changepayload.WorkIdle,
 		},
 	}
@@ -85,7 +77,7 @@ func TestReadWithoutForkPointDiffsAgainstHead(t *testing.T) {
 
 func TestReadRepoHasNoMergeBox(t *testing.T) {
 	w := newWorld()
-	w.snap = porcelain.Snapshot{Branch: parentName}
+	w.work = porcelain.Work{Branch: parentName}
 	payload := read(t, w, repoKey)
 	noMerge := payload.Merge == nil && payload.Parent == nil
 	if !noMerge || payload.Branch != parentName {
@@ -135,7 +127,7 @@ func requireFailure(
 }
 
 func TestReadGitFaultsBecomeThePanelError(t *testing.T) {
-	for _, fault := range []string{"status", "fork", "files", "threads", "strategy"} {
+	for _, fault := range []string{"status", "fork", "changed", "threads", "strategy"} {
 		t.Run(fault, func(t *testing.T) { requireUnreadable(t, fault) })
 	}
 }
@@ -149,8 +141,7 @@ func requireUnreadable(
 	w.faults[fault] = errors.New("boom")
 	payload := read(t, w, childKey)
 	hasReason := payload.Error != nil
-	empty := payload.Merge == nil && len(payload.Files) == 0
-	if !hasReason || !empty {
+	if !hasReason || payload.Merge != nil {
 		t.Fatalf("payload = %+v", payload)
 	}
 	if payload.Branch != childName || payload.Threads == nil {
@@ -204,12 +195,12 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 
 func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	w := newWorld()
-	w.summaries = []diffsummary.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: diffsummary.StatusRenamed, Additions: 2, Deletions: 1}}
+	w.changed = true
 	encoded, err := codec.EncodeJSON(read(t, w, childKey))
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = `{"branch":"feature","title":"","parent":"main","files":[{"path":"src/a.ts","status":"renamed","added":2,"deleted":1,"signature":"R|src/b.ts|2|1"}],"threads":{},"merge":{"parent":"main","merged":false,"strategy":"merge","blocked":null,"uncommitted":[],"work":"idle","working":null,"error":null},"error":null}`
+	const want = `{"branch":"feature","title":"","parent":"main","threads":{},"merge":{"parent":"main","merged":false,"strategy":"merge","blocked":null,"uncommitted":0,"work":"idle","working":null,"error":null},"error":null}`
 	if string(encoded) != want {
 		t.Fatalf("json = %s\nwant   %s", encoded, want)
 	}
@@ -228,20 +219,20 @@ const (
 )
 
 type world struct {
-	folders   map[string]folder.Folder
-	parents   map[string]folder.Folder
-	snap      porcelain.Snapshot
-	point     porcelain.ForkPoint
-	summaries []diffsummary.Summary
-	threads   []discussion.Thread
-	strategy  scope.Strategy
-	pull      *pull.PRInfo
-	clashes   bool
-	asked     []string
-	faults    map[string]error
-	diffRefs  []string
-	bases     []string
-	warns     []string
+	folders  map[string]folder.Folder
+	parents  map[string]folder.Folder
+	work     porcelain.Work
+	point    porcelain.ForkPoint
+	changed  bool
+	threads  []discussion.Thread
+	strategy scope.Strategy
+	pull     *pull.PRInfo
+	clashes  bool
+	asked    []string
+	faults   map[string]error
+	diffRefs []string
+	bases    []string
+	warns    []string
 }
 
 func newWorld() *world {
@@ -253,7 +244,7 @@ func newWorld() *world {
 			holderKey: {Key: holderKey, Kind: folder.KindPlaceholder, Branch: "later"},
 		},
 		parents:  map[string]folder.Folder{childKey: {Key: parentKey, Kind: folder.KindWorktree, Path: "/w/parent", Branch: parentName}},
-		snap:     porcelain.Snapshot{Branch: childName},
+		work:     porcelain.Work{Branch: childName},
 		point:    porcelain.ForkPoint{Commit: forkCommit, HasCommits: true},
 		strategy: scope.StrategyMerge,
 		faults:   map[string]error{},
@@ -264,7 +255,6 @@ func (w *world) service() change.Service {
 	return change.New(change.Deps{
 		Folders:    w,
 		Status:     w,
-		Diff:       w,
 		Threads:    w,
 		Titles:     titles{world: w},
 		Strategies: w,
@@ -297,24 +287,32 @@ func (w *world) OwnedParent(
 	return parent, found, w.faults["parent"]
 }
 
-func (w *world) Read(
-	_ string,
-	base string,
-) (
-	snap porcelain.Snapshot,
+func (w *world) Work(string) (
+	work porcelain.Work,
 	err error,
 ) {
-	w.bases = append(w.bases, base)
-	return w.snap, w.faults["status"]
+	return w.work, w.faults["status"]
+}
+
+func (w *world) Changed(
+	_ string,
+	commit string,
+) (
+	changed bool,
+	err error,
+) {
+	w.diffRefs = append(w.diffRefs, commit)
+	return w.changed, w.faults["changed"]
 }
 
 func (w *world) ForkPoint(
 	_ string,
-	_ string,
+	base string,
 ) (
 	point porcelain.ForkPoint,
 	err error,
 ) {
+	w.bases = append(w.bases, base)
 	return w.point, w.faults["fork"]
 }
 
@@ -348,17 +346,6 @@ func (w *world) RebaseConflicts(
 ) {
 	w.asked = append(w.asked, "rebasing")
 	return w.clashes, w.faults["conflicts"]
-}
-
-func (w *world) Files(
-	_ string,
-	ref string,
-) (
-	files []diffsummary.Summary,
-	err error,
-) {
-	w.diffRefs = append(w.diffRefs, ref)
-	return w.summaries, w.faults["files"]
 }
 
 func (w *world) List(_ string) (
@@ -413,98 +400,31 @@ func TestReadBasesTheForkPointOnTheOwnedParentBranch(t *testing.T) {
 	}
 }
 
-func TestFilesCarryTheReviewsStatusCountsAndSignature(t *testing.T) {
-	cases := []struct {
-		name    string
-		summary diffsummary.Summary
-		want    changepayload.File
-	}{
-		{
-			name:    "added",
-			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusAdded, Additions: 18},
-			want:    changepayload.File{Path: "a", Status: "added", Added: 18, Signature: "A||18|0"},
-		},
-		{
-			name:    "untracked reads as added",
-			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusUntracked, Additions: 3},
-			want:    changepayload.File{Path: "a", Status: "added", Added: 3, Signature: "A||3|0"},
-		},
-		{
-			name:    "deleted",
-			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusDeleted, Deletions: 9},
-			want:    changepayload.File{Path: "a", Status: "deleted", Deleted: 9, Signature: "D||0|9"},
-		},
-		{
-			name:    "renamed",
-			summary: diffsummary.Summary{Path: "n", OldPath: "o", Status: diffsummary.StatusRenamed, Additions: 1, Deletions: 1},
-			want:    changepayload.File{Path: "n", Status: "renamed", Added: 1, Deleted: 1, Signature: "R|o|1|1"},
-		},
-		{
-			name:    "binary",
-			summary: diffsummary.Summary{Path: "logo.png", Status: diffsummary.StatusModified, Additions: -1, Deletions: -1},
-			want:    changepayload.File{Path: "logo.png", Status: "modified", Signature: "M||-1|-1"},
-		},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) { requireFile(t, c.summary, c.want) })
-	}
-}
-
-func requireFile(
-	t *testing.T,
-	summary diffsummary.Summary,
-	want changepayload.File,
-) {
-	t.Helper()
-	w := newWorld()
-	w.summaries = []diffsummary.Summary{summary}
-	files := read(t, w, childKey).Files
-	if !reflect.DeepEqual(files, []changepayload.File{want}) {
-		t.Fatalf("files = %+v, want %+v", files, want)
-	}
-}
-
-func TestUncommittedListsTheUncommittedPathsInOrder(t *testing.T) {
-	w := newWorld()
-	w.summaries = []diffsummary.Summary{
-		{Path: "a", Status: diffsummary.StatusModified, Uncommitted: true},
-		{Path: "b", Status: diffsummary.StatusModified},
-		{Path: "c", Status: diffsummary.StatusUntracked, Uncommitted: true},
-	}
-	if got := read(t, w, childKey).Merge.Uncommitted; !reflect.DeepEqual(got, []string{"a", "c"}) {
-		t.Fatalf("uncommitted = %v", got)
-	}
-}
-
 type blockedCase struct {
-	name      string
-	summaries []diffsummary.Summary
-	threads   []discussion.Thread
-	conflict  bool
-	clashes   bool
-	locked    bool
-	orphan    bool
-	want      string
+	name     string
+	dirty    int
+	same     bool
+	threads  []discussion.Thread
+	conflict bool
+	clashes  bool
+	locked   bool
+	orphan   bool
+	want     string
 }
 
 func TestBlockedReasonFollowsDevelopsPriority(t *testing.T) {
-	changed := []diffsummary.Summary{{Path: "a", Status: diffsummary.StatusModified}}
-	dirty := []diffsummary.Summary{
-		{Path: "a", Status: diffsummary.StatusModified, Uncommitted: true},
-		{Path: "b", Status: diffsummary.StatusModified, Uncommitted: true},
-	}
 	open := []discussion.Thread{{ID: "1", FilePath: "a", Status: discussion.StatusOpen}}
 	cases := []blockedCase{
-		{name: "mergeable", summaries: changed, want: "<nil>"},
-		{name: "nothing", want: "Nothing to merge yet — this branch has no changes."},
-		{name: "uncommitted", summaries: dirty, want: "2 uncommitted changes — commit them first."},
-		{name: "no parent", summaries: changed, orphan: true, want: "This branch has no parent to merge into."},
-		{name: "conflicts", summaries: changed, conflict: true, want: "Conflicts with main — resolve them first."},
-		{name: "conflicts with what the parent holds now", summaries: changed, clashes: true, want: "Conflicts with main — resolve them first."},
-		{name: "protected", summaries: changed, locked: true, want: "main is protected — open a pull request instead."},
-		{name: "open thread", summaries: changed, threads: open, want: "1 open thread must be resolved before merging."},
-		{name: "changes first", summaries: dirty, threads: open, locked: true, want: "2 uncommitted changes — commit them first."},
-		{name: "parent before threads", summaries: changed, threads: open, locked: true, want: "main is protected — open a pull request instead."},
+		{name: "mergeable", want: "<nil>"},
+		{name: "nothing", same: true, want: "Nothing to merge yet — this branch has no changes."},
+		{name: "uncommitted", dirty: 2, want: "2 uncommitted changes — commit them first."},
+		{name: "no parent", orphan: true, want: "This branch has no parent to merge into."},
+		{name: "conflicts", conflict: true, want: "Conflicts with main — resolve them first."},
+		{name: "conflicts with what the parent holds now", clashes: true, want: "Conflicts with main — resolve them first."},
+		{name: "protected", locked: true, want: "main is protected — open a pull request instead."},
+		{name: "open thread", threads: open, want: "1 open thread must be resolved before merging."},
+		{name: "changes first", dirty: 2, threads: open, locked: true, want: "2 uncommitted changes — commit them first."},
+		{name: "parent before threads", threads: open, locked: true, want: "main is protected — open a pull request instead."},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { requireBlocked(t, c) })
@@ -517,12 +437,11 @@ func requireBlocked(
 ) {
 	t.Helper()
 	w := newWorld()
-	w.summaries = c.summaries
+	w.changed = !c.same
+	w.work.Uncommitted = c.dirty
+	w.work.Conflicted = c.conflict
 	w.threads = c.threads
 	w.clashes = c.clashes
-	if c.conflict {
-		w.snap = porcelain.Snapshot{Branch: childName, Conflicts: []string{"a"}}
-	}
 	if c.locked {
 		w.parents[childKey] = lockedParent(w.parents[childKey])
 	}
@@ -569,7 +488,7 @@ func TestTheConflictCheckAnswersForTheStrategyThatWillRun(t *testing.T) {
 
 func TestAParentThatIsGoneIsNotAskedForConflicts(t *testing.T) {
 	w := newWorld()
-	w.summaries = []diffsummary.Summary{{Path: "a", Status: diffsummary.StatusModified}}
+	w.changed = true
 	w.point = porcelain.ForkPoint{HasCommits: true}
 	w.clashes = true
 	w.faults["revision"] = fmt.Errorf("rev-parse: %w", status.ErrRevisionNotFound)

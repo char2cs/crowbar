@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
@@ -22,7 +23,7 @@ type Fixture interface {
 type fixtureImpl struct {
 	t       assertion.Reporter
 	repo    *fake.Repo
-	git     execGit
+	git     gitport.Git
 	service merge.Service
 	child   string
 }
@@ -32,7 +33,7 @@ func NewFixture(
 	repo *fake.Repo,
 ) Fixture {
 	t.Helper()
-	git := execGit{exec: repo.Process()}
+	git := gitport.Git{Exec: repo.Process()}
 	child := filepath.Join(t.TempDir(), "child")
 	repo.Git("worktree", "add", "-q", "-b", mergescript.FeatBranch, child)
 	return &fixtureImpl{

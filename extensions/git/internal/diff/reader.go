@@ -3,10 +3,10 @@ package diff
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/excerpt"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
@@ -15,36 +15,32 @@ type Reader interface {
 		refs arg.Refs,
 		sides port.Sides,
 	) map[string]route.ActionFunc
-	Files(
+	Page(
 		dir string,
 		ref string,
+		from scan.Position,
+		limit int,
 	) (
-		files []summary.Summary,
+		page scan.Page,
 		err error,
 	)
-	RangeFiles(
+	Window(
 		dir string,
 		ref string,
+		offset int,
+		limit int,
 	) (
-		files []summary.Summary,
+		files []scan.ChangedFile,
+		total int,
 		err error,
 	)
-	Head(dir string) (
-		head string,
-		ok bool,
-	)
-	Outline(
+	File(
 		dir string,
 		ref string,
+		path string,
 	) (
-		files []scan.FileOutline,
-		err error,
-	)
-	RangeOutline(
-		dir string,
-		ref string,
-	) (
-		files []scan.FileOutline,
+		file scan.ChangedFile,
+		found bool,
 		err error,
 	)
 	Log(
@@ -63,6 +59,16 @@ type Reader interface {
 		span hunk.Span,
 	) (
 		patch hunk.Patch,
+		err error,
+	)
+	Excerpt(
+		dir string,
+		ref string,
+		path string,
+		oldPath string,
+		place excerpt.Place,
+	) (
+		lines excerpt.Excerpt,
 		err error,
 	)
 }

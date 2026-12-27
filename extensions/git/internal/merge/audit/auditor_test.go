@@ -2,6 +2,7 @@ package audit_test
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -206,7 +207,7 @@ func (diskStat) Read(
 }
 
 type rewordedGit struct {
-	git   dep.Git
+	dep.Git
 	words string
 }
 
@@ -217,11 +218,27 @@ func (g rewordedGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	result, err = g.git.Run(dir, args...)
+	result, err = g.Git.Run(dir, args...)
+	return g.reworded(result), err
+}
+
+func (g rewordedGit) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.Git.Stream(dir, out, args...)
+	return g.reworded(result), err
+}
+
+func (g rewordedGit) reworded(result cli.Result) cli.Result {
 	if result.ExitCode != 0 {
 		result.Stderr = g.words
 	}
-	return result, err
+	return result
 }
 
 type wordingCase struct {
@@ -236,7 +253,7 @@ func (tc wordingCase) run(t *testing.T) {
 	if err := os.RemoveAll(admin); err != nil {
 		t.Fatal(err)
 	}
-	auditor := audit.New(runner.New(rewordedGit{git: f.Git(), words: tc.words}, diskStat{}))
+	auditor := audit.New(runner.New(rewordedGit{Git: f.Git(), words: tc.words}, diskStat{}))
 	risk, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
 	if err != nil || risk != (audit.Risk{}) {
 		t.Fatalf("risk = %+v, err = %v", risk, err)

@@ -14,7 +14,7 @@ func TestActionsExposeTheirIds(t *testing.T) {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	want := []string{"git.commit", "git.merge", "git.reparent", "git.set-merge-strategy"}
+	want := []string{"git.commit", "git.merge", "git.reparent", "git.set-merge-strategy", "git.stage"}
 	if len(ids) != len(want) {
 		t.Fatalf("ids = %v, want %v", ids, want)
 	}

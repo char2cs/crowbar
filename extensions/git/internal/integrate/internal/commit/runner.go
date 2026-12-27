@@ -7,7 +7,15 @@ import (
 
 type Runner interface {
 	Commit(req Request) error
+	Stage(req Request) error
 	CommitAction(
+		call invocation.Call,
+		raw string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
+	StageAction(
 		call invocation.Call,
 		raw string,
 	) (

@@ -1,11 +1,13 @@
 package mergescript
 
 import (
+	"io"
 	"io/fs"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 const (
@@ -17,6 +19,22 @@ const (
 type Git interface {
 	Run(
 		dir string,
+		args ...string,
+	) (
+		result cli.Result,
+		err error,
+	)
+	Stream(
+		dir string,
+		out io.Writer,
+		args ...string,
+	) (
+		result cli.Result,
+		err error,
+	)
+	Feed(
+		dir string,
+		input []byte,
 		args ...string,
 	) (
 		result cli.Result,
@@ -55,6 +73,29 @@ func NewScript(sc Script) (git Git) {
 
 func (g *scriptedGit) Calls() []string {
 	return g.calls
+}
+
+func (g *scriptedGit) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.Run(dir, args...)
+	return gitport.Replay(out, result, err)
+}
+
+func (g *scriptedGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	return g.Run(dir, args...)
 }
 
 func (g *scriptedGit) Run(

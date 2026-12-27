@@ -15,24 +15,25 @@ type reviewScopeCase struct {
 	name    string
 	scope   filescope.Scope
 	scopeEr error
+	args    string
 	want    string
 	wantErr bool
 }
 
 func (tc reviewScopeCase) run(t *testing.T) {
 	built := newRig()
-	built.scopes.scope = tc.scope
-	built.scopes.err = tc.scopeEr
+	built.scopes.Held = tc.scope
+	built.scopes.Err = tc.scopeEr
 	router := guest.NewRouter(guest.Routes{Actions: tool.New(port.Deps{Scopes: built.scopes}).Actions()})
-	result, err := router.Action(invoke.ActionScope, worktreeCall(), "")
+	result, err := router.Action(invoke.ActionScope, worktreeCall(), tc.args)
 	if (err != nil) != tc.wantErr {
 		t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
 	}
 	if result.Value != tc.want {
 		t.Fatalf("value = %s, want %s", result.Value, tc.want)
 	}
-	if built.scopes.owner != "worktree" {
-		t.Fatalf("owner = %q, want worktree", built.scopes.owner)
+	if tc.args == "" && built.scopes.Owner != "worktree" {
+		t.Fatalf("owner = %q, want worktree", built.scopes.Owner)
 	}
 }
 
@@ -46,8 +47,9 @@ func TestReviewScopeActionReturnsTheScopeAsJSON(t *testing.T) {
 				Outline: []filescope.FileOutline{{Path: "a.go", Hunks: []filescope.Hunk{{OldStart: 1, OldLines: 2, NewStart: 1, NewLines: 3}}}},
 			},
 			want: `{"base":"origin/main","files":[{"path":"a.go","oldPath":"","status":"M","additions":3,"deletions":1}],` +
-				`"outline":[{"path":"a.go","oldPath":"","hunks":[{"oldStart":1,"oldLines":2,"newStart":1,"newLines":3}],"isPartial":false}]}`,
+				`"outline":[{"path":"a.go","oldPath":"","hunks":[{"oldStart":1,"oldLines":2,"newStart":1,"newLines":3}],"isPartial":false}],"total":1}`,
 		},
+		{name: "arguments that cannot be read", args: "[", wantErr: true},
 		{name: "scope failure", scopeEr: errPort, wantErr: true},
 	}
 	for _, tc := range tests {

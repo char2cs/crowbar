@@ -32,7 +32,7 @@ func requireBranch(
 ) {
 	t.Helper()
 	w := newWorld()
-	w.snap.Branch = want
+	w.work.Branch = want
 	call.SpaceID = space
 	result, err := w.service().Actions()[change.ActionStatus](call, "")
 	if err != nil {
