@@ -78,6 +78,7 @@ pub(crate) fn common_attributes<'a>(
         .with_url(&config.url)
         .with_bounds(to_rect(config.bounds))
         .with_visible(config.visibility == Visibility::Shown)
+        .with_focused(false)
         .with_ipc_handler(move |request| on_ipc(request.into_body()));
     let builder = match &config.on_page {
         Some(handler) => watch_pages(builder, handler),

@@ -10,6 +10,15 @@ fn main() -> Result<(), String> {
 fn main() {}
 
 #[cfg(target_os = "macos")]
+#[path = "support/agent/page.rs"]
+mod agent_page;
+#[cfg(target_os = "macos")]
+#[path = "support/agent/appkit.rs"]
+mod agent_page_appkit;
+#[cfg(target_os = "macos")]
+#[path = "support/real_infra/agent_site.rs"]
+mod agent_site;
+#[cfg(target_os = "macos")]
 #[path = "support/alert_level.rs"]
 mod alert_level;
 
@@ -36,8 +45,8 @@ mod appkit {
     const PATIENCE: f64 = 20.0;
     const TURN: f64 = 0.02;
     const SIDE: f64 = 300.0;
-    const APP_PAGE: &str = "crowbar://test/page";
-    const FIRST_SITE: &str = "about:blank";
+    pub(crate) const APP_PAGE: &str = "crowbar://test/page";
+    pub(crate) const FIRST_SITE: &str = "about:blank";
     const SECOND_SITE: &str = "data:text/html,second";
     const BODY: &str = "<input id=field>";
     const FROM_A_WORKER: &str = "crowbar://test/from-a-worker";
@@ -71,8 +80,8 @@ mod appkit {
         }
     }
 
-    struct Shown {
-        view: Handle,
+    pub(crate) struct Shown {
+        pub(crate) view: Handle,
         loaded: mpsc::Receiver<String>,
     }
 
@@ -107,7 +116,7 @@ mod appkit {
             .map_err(|error| format!("loading {url}: {error}"))
     }
 
-    fn ask(
+    pub(crate) fn ask(
         shown: &Shown,
         script: &str,
     ) -> Result<String, String> {
@@ -119,7 +128,7 @@ mod appkit {
         until(|| answers.try_recv().ok())
     }
 
-    fn square() -> Bounds {
+    pub(crate) fn square() -> Bounds {
         Bounds {
             x: 0.0,
             y: 0.0,
@@ -128,7 +137,7 @@ mod appkit {
         }
     }
 
-    fn show(
+    pub(crate) fn show(
         host: &Host,
         window: &NSWindow,
         (kind, page): (Kind, &str),
@@ -323,7 +332,7 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         )
     }
 
-    fn parent_of(window: &NSWindow) -> Result<(ParentWindow, Retained<NSView>), String> {
+    pub(crate) fn parent_of(window: &NSWindow) -> Result<(ParentWindow, Retained<NSView>), String> {
         let content = window.contentView().ok_or("the window has no content")?;
         Ok((
             ParentWindow::AppKit(Retained::as_ptr(&content).addr()),
@@ -449,6 +458,7 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         a_request_nobody_answers_fails_instead_of_hanging(&host, &window)?;
         a_see_through_page_is_pictured_whole_with_its_clear_ground(&host, &window)?;
         backspace_still_deletes_in_a_field(&host, &window)?;
+        crate::agent_page_appkit::an_agent_s_page_never_takes_the_keyboard(&host, &window)?;
         a_page_moved_to_another_window_lives_on_there(&host, main_thread)?;
         an_app_page_stays_while_a_browser_page_goes_back(&host, &window)
     }
