@@ -20,7 +20,9 @@ pub(super) use pane::{
 };
 pub(crate) use pane::{in_modal, register};
 pub(super) use rig::shell_rig;
+#[cfg(feature = "automation")]
+pub(crate) use space::connected;
 pub(super) use space::{
     OTHER, SPACE, drop_row, empty_space, list_tabs, open_chats, strip, switch_to, tab_of, tabs,
 };
-pub(crate) use space::{connected, listed, with_changes_panel};
+pub(crate) use space::{listed, with_changes_panel};
