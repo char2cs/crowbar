@@ -111,7 +111,7 @@ pub(crate) fn preferences(providers: &[Provider]) -> Value {
 
 impl SettingsCore {
     pub(crate) fn agent_records(&self) -> Records {
-        let host = self.engine_host_name();
+        let host = self.engine_place();
         let reports = locked(&self.descriptors);
         let checked = reports.ready().map_or_default(Vec::as_slice);
         locked(&self.agents).records(|all| of((all, checked), &host))

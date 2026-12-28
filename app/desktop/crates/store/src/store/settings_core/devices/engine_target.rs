@@ -2,6 +2,8 @@ use crate::model::live::LinkState;
 use crate::model::live::State;
 use crate::store::settings_core::SettingsCore;
 
+const THIS_COMPUTER: &str = "this computer";
+
 #[derive(Debug, Clone)]
 pub(crate) struct EngineTarget {
     chosen: Option<String>,
@@ -56,10 +58,12 @@ impl SettingsCore {
         self.hub.read(EngineTarget::of)
     }
 
-    pub(crate) fn engine_host_name(&self) -> String {
+    pub(crate) fn engine_place(&self) -> String {
         self.hub.read(|state| {
-            let slot = state.engine_slot();
-            slot.map_or_default(|slot| slot.spec.name.clone())
+            let remote = state
+                .engine_slot()
+                .filter(|slot| slot.spec.endpoint.is_some());
+            remote.map_or_else(|| THIS_COMPUTER.to_owned(), |slot| slot.spec.name.clone())
         })
     }
 
@@ -114,7 +118,9 @@ mod tests {
         rig.core
             .hub
             .edit(|state| state.link("box", LinkState::Connecting));
+        assert_eq!(rig.core.engine_place(), "this computer");
         rig.core.choose_engine_host("box").unwrap();
+        assert_eq!(rig.core.engine_place(), "box", "a remote host by its name");
         tokio::task::yield_now().await;
         assert_eq!(rig.core.records("agents"), Records::Loading);
         rig.core

@@ -71,7 +71,7 @@ impl SettingsCore {
             },
             Source::Section(section, id) => {
                 let row = listed(&extensions, id);
-                section_records(section, row.as_ref(), &self.engine_host_name())
+                section_records(section, row.as_ref(), &self.engine_place())
             },
         }))
     }

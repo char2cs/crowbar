@@ -54,7 +54,7 @@ mod tests {
             (off, Some(None)),
         ];
         for (extension, disabled) in cases {
-            let record = uninstall(&extension, "This Mac");
+            let record = uninstall(&extension, "this computer");
             let action = record.as_ref().and_then(Record::offered_action);
             let found = action.map(RecordAction::disabled_reason);
             assert_eq!(found, disabled, "{} {:?}", extension.id, extension.desired);
@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn it_says_where_the_data_goes_from_and_asks_first() {
-        let record = uninstall(&row("dw", RunState::Running), "This Mac").unwrap();
+        let record = uninstall(&row("dw", RunState::Running), "this computer").unwrap();
         let line = record.lines().first().map(Line::text);
         let asked = record.offered_action().and_then(RecordAction::confirmation);
         let question = Confirm::new(
@@ -72,7 +72,7 @@ mod tests {
             "Uninstall",
         );
         assert_eq!(record.title(), "DW");
-        assert_eq!(line, Some("Removes it and all its data from This Mac"));
+        assert_eq!(line, Some("Removes it and all its data from this computer"));
         assert_eq!(asked, Some(&question));
     }
 }

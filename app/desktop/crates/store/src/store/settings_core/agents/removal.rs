@@ -60,7 +60,7 @@ impl SettingsCore {
 
 #[cfg(test)]
 mod tests {
-    use settings::{Change, RecordCommand, Records};
+    use settings::{Change, Confirm, RecordCommand, Records};
 
     use super::*;
     use crate::test_support::SettingsRig;
@@ -89,6 +89,14 @@ mod tests {
         rig.core.apply("agents", "mine", command).unwrap();
     }
 
+    fn question(rig: &SettingsRig) -> Option<Confirm> {
+        let Records::Ready(listed) = rig.core.records("agents") else {
+            return None;
+        };
+        let mine = listed.iter().find(|record| record.id() == "mine")?;
+        mine.offered_action()?.confirmation().cloned()
+    }
+
     fn ids(rig: &SettingsRig) -> Vec<String> {
         let Records::Ready(listed) = rig.core.records("agents") else {
             return Vec::new();
@@ -100,6 +108,12 @@ mod tests {
     async fn a_removed_agent_leaves_the_list_and_its_card_once_the_daemon_dropped_it() {
         let rig = opened().await;
         assert_eq!(ids(&rig), ["a", "mine"]);
+        let here = Confirm::new(
+            "Remove In-house agent?",
+            "Its descriptor is deleted from this computer. The CLI itself stays installed. Chats that used it stay readable, but can't continue.",
+            "Remove",
+        );
+        assert_eq!(question(&rig), Some(here));
         rig.daemon.answer(("DELETE", MINE), 204, "");
         rig.daemon
             .ok("GET", PROVIDERS, r#"[{"id":"a","enabled":true}]"#);
