@@ -4,7 +4,7 @@ use gpui::{
 use settings::{Card, Fact, Line, Tone};
 use ui::{Surface, Theme, radius, text_size};
 
-use crate::screen::pages::records::tone_ink;
+use crate::screen::pages::records::{tone_ink, written};
 
 const INSET: Pixels = px(14.0);
 const ENDS: Pixels = px(12.0);
@@ -67,7 +67,7 @@ fn fact_view(
         .min_w_0()
         .text_right()
         .text_color(ink(fact.value(), theme))
-        .child(fact.value().text().to_owned());
+        .child(written(fact.value(), theme));
     let row = div()
         .debug_selector(move || selector)
         .flex()
@@ -92,7 +92,7 @@ fn note_view(
         .text_size(SMALL)
         .line_height(SMALL_LINE)
         .text_color(ink(line, theme))
-        .child(line.text().to_owned())
+        .child(written(line, theme))
 }
 
 fn ink(

@@ -25,8 +25,8 @@ impl ShownRow {
     }
 
     pub(in crate::settings_view) fn of_record(record: &Record) -> Vec<Self> {
-        let tags = record.tags().iter().map(String::as_str);
-        let said: Vec<&str> = tags.chain(record.lines().iter().map(Line::text)).collect();
+        let tags = record.tags().iter().cloned();
+        let said: Vec<String> = tags.chain(record.lines().iter().map(Line::told)).collect();
         let row = Self {
             key: record.id().to_owned(),
             label: record.title().to_owned(),
@@ -50,8 +50,8 @@ impl ShownRow {
     }
 
     pub(in crate::settings_view) fn of_fact(fact: &Fact) -> Self {
-        let notes = fact.notes().iter().map(Line::text);
-        let said: Vec<&str> = std::iter::once(fact.value().text()).chain(notes).collect();
+        let notes = fact.notes().iter().map(Line::told);
+        let said: Vec<String> = std::iter::once(fact.value().told()).chain(notes).collect();
         Self {
             key: fact.label().to_owned(),
             label: fact.label().to_owned(),
@@ -63,7 +63,7 @@ impl ShownRow {
         Self {
             key: String::new(),
             label: String::new(),
-            value: line.text().to_owned(),
+            value: line.told(),
         }
     }
 

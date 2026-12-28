@@ -33,30 +33,25 @@ fn verdict(report: &DescriptorReport) -> Line {
 }
 
 fn notes(finding: &DescriptorFinding) -> impl Iterator<Item = Line> + use<> {
-    let told = Line::plain(finding_text(finding));
-    let told = match finding.severity.as_str() {
-        ERROR => told.toned(Tone::Error),
-        _ => told,
-    };
     let hint = Some(finding.hint.as_str()).filter(|hint| !hint.is_empty());
     let fix = hint.map(|hint| Line::plain(format!("Fix: {hint}")));
-    std::iter::once(told).chain(fix)
+    std::iter::once(finding_line(finding)).chain(fix)
 }
 
-pub(crate) fn finding_text(finding: &DescriptorFinding) -> String {
-    let DescriptorFinding {
-        rule,
-        severity,
-        message,
-        ..
-    } = finding;
+pub(crate) fn finding_line(finding: &DescriptorFinding) -> Line {
     let place = Some(finding.path.as_str())
         .filter(|path| !path.is_empty())
         .unwrap_or("(document)");
     let at = Some(finding.line)
         .filter(|line| *line > 0)
         .map_or_else(|| place.to_owned(), |line| format!("{place}, line {line}"));
-    format!("{at}: {message} ({severity} {rule})")
+    let told = Line::plain(format!("{at}: {}", finding.message));
+    let rule = Some(finding.rule.as_str()).filter(|rule| !rule.is_empty());
+    let told = rule.into_iter().fold(told, Line::aside);
+    match finding.severity.as_str() {
+        ERROR => told.toned(Tone::Error),
+        _ => told,
+    }
 }
 
 #[cfg(test)]
@@ -87,8 +82,8 @@ mod tests {
 
     #[test]
     fn a_descriptor_says_how_it_was_judged_with_its_file_and_findings_under_it() {
-        let warned = Line::plain("models, line 12: unknown field (warning r)");
-        let failed = Line::plain("a.b, line 3: m (error r)").toned(Tone::Error);
+        let warned = Line::plain("models, line 12: unknown field").aside("r");
+        let failed = Line::plain("a.b, line 3: m").aside("r").toned(Tone::Error);
         let fix = Line::plain("Fix: h");
         let warning = |text: &str| Line::plain(text).toned(Tone::Warning);
         let blocked = Line::plain("Blocked").toned(Tone::Error);
@@ -123,9 +118,24 @@ mod tests {
     }
 
     #[test]
-    fn a_finding_without_a_place_is_about_the_document() {
-        let finding: DescriptorFinding =
-            serde_json::from_str(r#"{"rule":"r","severity":"error","message":"m"}"#).unwrap();
-        assert_eq!(finding_text(&finding), "(document): m (error r)");
+    fn a_finding_keeps_the_daemon_s_words_and_says_only_what_it_was_given() {
+        const CASES: &[(&str, &str)] = &[
+            (
+                r#"{"rule":"yaml.strict","severity":"warning","path":"models","line":12,"message":"Unknown Field"}"#,
+                "models, line 12: Unknown Field · yaml.strict",
+            ),
+            (
+                r#"{"rule":"r","severity":"error","message":"m"}"#,
+                "(document): m · r",
+            ),
+            (
+                r#"{"severity":"error","path":"a.b","message":"m"}"#,
+                "a.b: m",
+            ),
+        ];
+        for (json, told) in CASES {
+            let finding: DescriptorFinding = serde_json::from_str(json).unwrap();
+            assert_eq!(finding_line(&finding).told(), *told, "{json}");
+        }
     }
 }

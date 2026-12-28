@@ -10,6 +10,7 @@ use ui::{ScaledText, Surface, Theme};
 use crate::frame::Frame;
 use crate::frame::spacing;
 use crate::screen::pages::block::banner_block::trouble::trouble;
+use crate::screen::pages::records::written;
 
 pub(crate) fn banner_block(
     frame: &Frame<'_>,
@@ -38,7 +39,7 @@ fn caution(
     let lines = notice
         .lines()
         .iter()
-        .map(|line| div().child(line.text().to_owned()));
+        .map(|line| div().child(written(line, theme)));
     div()
         .flex()
         .flex_col()

@@ -3,7 +3,7 @@ use settings::Record;
 use ui::{Icon, IconName, ScaledText, Surface, Theme, text_size};
 
 use crate::interaction::Sink;
-use crate::screen::pages::records::action_buttons;
+use crate::screen::pages::records::{action_buttons, written};
 
 const GAP: Pixels = px(10.0);
 const INSET: Pixels = px(12.0);
@@ -26,7 +26,7 @@ pub(super) fn trouble(
             .debug_selector(move || selector)
             .text_size(ScaledText::Sm.size(theme))
             .text_color(palette.muted_foreground())
-            .child(line.text().to_owned())
+            .child(written(line, theme))
     });
     let text = div()
         .flex_grow(1.0)

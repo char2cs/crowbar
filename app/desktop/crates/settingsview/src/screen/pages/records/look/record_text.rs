@@ -8,7 +8,7 @@ use ui::text_size;
 use ui::{ScaledText, Surface, Theme};
 
 use crate::frame::spacing;
-use crate::screen::pages::records::look::tone_ink;
+use crate::screen::pages::records::look::{tone_ink, written};
 use crate::screen::pages::tag::tag;
 
 const TITLE: gpui::Rems = text_size::of(13.0);
@@ -91,7 +91,7 @@ fn line_text(
         .line_height(gpui::relative(LINE_LEADING))
         .text_color(tone_ink(line.tone(), theme))
         .when(!line.is_wrapping(), gpui::Styled::truncate)
-        .child(line.text().to_owned())
+        .child(written(line, theme))
 }
 
 #[cfg(test)]

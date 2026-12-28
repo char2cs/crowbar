@@ -1,11 +1,11 @@
 use daemonapi::Switch;
 use serde_json::{Value, json};
-use settings::{Confirm, Line, Record, RecordAction, RecordFlag, Records, Tone};
+use settings::{Confirm, Record, RecordAction, RecordFlag, Records};
 
 use crate::model::live::Provider;
 use crate::model::live::fleet::catalog;
 use crate::store::settings_core::agents::artwork;
-use crate::store::settings_core::agents::descriptor::descriptor_fact::finding_text;
+use crate::store::settings_core::agents::descriptor::descriptor_fact::finding_line;
 use crate::store::settings_core::agents::descriptor::descriptor_report::{DescriptorReport, ERROR};
 use crate::store::settings_core::{SettingsCore, locked};
 
@@ -55,10 +55,9 @@ fn blocked(
 ) -> Option<Record> {
     let mut findings = report.findings.iter();
     let first = findings.find(|finding| finding.severity == ERROR)?;
-    let why = Line::plain(finding_text(first)).toned(Tone::Error);
     let record = Record::new(report.id.as_str(), report.id.as_str())
         .icon(ICON)
-        .line(why.wrapping());
+        .line(finding_line(first).wrapping());
     Some(removable(record, host))
 }
 
@@ -118,6 +117,8 @@ impl SettingsCore {
 
 #[cfg(test)]
 mod tests {
+    use settings::{Line, Tone};
+
     use super::*;
 
     fn provider(
@@ -226,7 +227,8 @@ mod tests {
             ]
         );
         let row = &records[1];
-        let why = Line::plain("models, line 12: m (error r)")
+        let why = Line::plain("models, line 12: m")
+            .aside("r")
             .toned(Tone::Error)
             .wrapping();
         assert_eq!((row.title(), row.lines()), ("mine", [why].as_slice()));

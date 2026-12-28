@@ -7,7 +7,7 @@ pub(crate) mod test_support;
 mod view;
 
 pub(crate) use controls::{action_buttons, flag_switch};
-pub(crate) use look::{RowShape, note_text, record_text, row_shell, tone_ink};
+pub(crate) use look::{RowShape, note_text, record_text, row_shell, tone_ink, written};
 
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,

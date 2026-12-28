@@ -187,7 +187,7 @@ mod tests {
     fn a_record_of_a_shown_list_is_a_row_and_each_of_its_switches_another(cx: &mut TestAppContext) {
         let agent = Record::new("mine", "Mine")
             .tag("Custom")
-            .line(Line::plain("models, line 12: unknown field"))
+            .line(Line::plain("models, line 12: unknown field").aside("strict"))
             .flag(RecordFlag::new("mcp", "Tools").on())
             .flag(RecordFlag::new("enabled", "Enabled"));
         let backend = backend().with_records(AGENT_RECORDS, Records::Ready(vec![agent]));
@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(
             found,
             [
-                row("Mine", "Custom\nmodels, line 12: unknown field"),
+                row("Mine", "Custom\nmodels, line 12: unknown field · strict"),
                 row("Tools", "on"),
                 row("Enabled", "off"),
             ]
