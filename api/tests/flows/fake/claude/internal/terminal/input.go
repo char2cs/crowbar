@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"strings"
+	"sync/atomic"
 )
 
 const queueDepth = 64
@@ -12,6 +13,8 @@ const queueDepth = 64
 type Input struct {
 	line       *InputLine
 	lines      chan string
+	kept       []string
+	listener   atomic.Pointer[func(line string)]
 	interrupts chan struct{}
 }
 
@@ -31,12 +34,41 @@ func (i *Input) Next(
 	line string,
 	ok bool,
 ) {
+	if len(i.kept) > 0 {
+		line, i.kept = i.kept[0], i.kept[1:]
+		return line, true
+	}
 	select {
 	case line, ok = <-i.lines:
 		return strings.TrimSpace(line), ok
 	case <-ctx.Done():
 		return "", false
 	}
+}
+
+func (i *Input) NextIf(
+	wanted func(line string) bool,
+) (
+	line string,
+	ok bool,
+) {
+	line, ok = i.nextQueued()
+	line = strings.TrimSpace(line)
+	if ok && !wanted(line) {
+		i.kept = append(i.kept, line)
+		return "", false
+	}
+	return line, ok
+}
+
+func (i *Input) Waiting() bool {
+	return len(i.kept)+len(i.lines) > 0
+}
+
+func (i *Input) Listen(
+	listener func(line string),
+) {
+	i.listener.Store(&listener)
 }
 
 func (i *Input) pump(

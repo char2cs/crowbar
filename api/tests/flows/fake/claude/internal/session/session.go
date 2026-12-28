@@ -35,6 +35,7 @@ type Session struct {
 	Drafted     utter.Draft
 	joining     bool
 	quitReply   *string
+	handover    handover
 }
 
 func NewSession(
@@ -112,22 +113,46 @@ func (s *Session) runTurn(
 	ctx context.Context,
 	prompt string,
 ) error {
-	if !s.started {
-		s.Start(ctx)
-	}
-	if err := s.config.Home.WriteSession(s.config.Cwd, s.config.ID); err != nil {
+	current, err := s.begin(ctx, prompt)
+	if err != nil {
 		return err
 	}
-	s.joining = false
-	s.Wire.PromptID = uuid.NewString()
-	s.Drafted = utter.Draft{}
-	s.config.Screen.Line("> " + prompt)
-	current := &turn{session: s, id: uuid.NewString(), prompt: prompt}
 	if isCompactCommand(prompt) {
 		return current.compactManually(ctx)
 	}
 	s.acknowledge(ctx, prompt)
 	return s.perform(ctx, current)
+}
+
+func (s *Session) runHanded(
+	ctx context.Context,
+	prompt string,
+) error {
+	current, err := s.begin(ctx, prompt)
+	if err != nil {
+		return err
+	}
+	return s.perform(ctx, current)
+}
+
+func (s *Session) begin(
+	ctx context.Context,
+	prompt string,
+) (
+	*turn,
+	error,
+) {
+	if !s.started {
+		s.Start(ctx)
+	}
+	if err := s.config.Home.WriteSession(s.config.Cwd, s.config.ID); err != nil {
+		return nil, err
+	}
+	s.joining = false
+	s.Wire.PromptID = uuid.NewString()
+	s.Drafted = utter.Draft{}
+	s.config.Screen.Line("> " + prompt)
+	return &turn{session: s, id: uuid.NewString(), prompt: prompt}, nil
 }
 
 func isCompactCommand(
@@ -155,6 +180,11 @@ func (s *Session) perform(
 	current *turn,
 ) error {
 	s.config.Input.DiscardInterrupt()
+	if s.config.Script.Composer.Announces(current.prompt) {
+		s.handover.begin(s.Wire)
+		s.config.Line.Work()
+		defer s.handover.end()
+	}
 	turnCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var interrupted atomic.Bool

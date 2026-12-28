@@ -73,8 +73,9 @@ func converse(
 		return exitFailure
 	}
 	startSession(ctx, launch)
+	launch.Input.Listen(func(line string) { launch.Session.Overhear(ctx, line) })
 	if launch.Line != nil && launch.Refused == nil {
-		screen.Paint(terminal.EnableBracketed)
+		screen.Paint(terminal.EnableBracketed + terminal.FooterRow)
 		launch.Line.Leave(utter.Draft{})
 		screen.Mute()
 	}
@@ -118,7 +119,7 @@ func serve(
 		if err := launch.Heard(line); err != nil {
 			return err
 		}
-		if err := launch.Session.Prompt(ctx, line); err != nil {
+		if err := launch.Session.Take(ctx, line); err != nil {
 			return err
 		}
 		repaint(launch)
@@ -130,8 +131,12 @@ func serve(
 func repaint(
 	launch Launch,
 ) {
-	if launch.Line != nil {
-		launch.Line.Leave(launch.Session.Drafted)
+	if launch.Line == nil {
+		return
+	}
+	launch.Line.Leave(launch.Session.Drafted)
+	if !launch.Input.Waiting() {
+		launch.Line.Rest()
 	}
 }
 

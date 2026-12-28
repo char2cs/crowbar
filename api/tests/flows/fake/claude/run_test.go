@@ -261,7 +261,7 @@ func TestRepaint(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var out strings.Builder
 			line := openLine(fake.Script{Composer: tc.typing}, terminal.NewScreen(&out))
-			repaint(Launch{Session: &session.Session{Drafted: tc.drafted}, Line: line})
+			repaint(Launch{Session: &session.Session{Drafted: tc.drafted}, Line: line, Input: terminal.NewInput(strings.NewReader(""))})
 			require.Equal(t, tc.want, out.String())
 		})
 	}

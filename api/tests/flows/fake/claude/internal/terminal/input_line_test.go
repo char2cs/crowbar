@@ -36,3 +36,17 @@ func TestInputLineShowsWhatIsTypedUntilItIsTaken(t *testing.T) {
 		})
 	}
 }
+
+func TestInputLineSaysItWorksUntilItRests(t *testing.T) {
+	always := ""
+	var out strings.Builder
+	line := NewInputLine(NewScreen(&out), fake.Composer{AnnouncesOn: &always})
+	line.Work()
+	require.Contains(t, out.String(), workingFooter)
+	out.Reset()
+	line.Rest()
+	require.NotContains(t, out.String(), workingFooter)
+	out.Reset()
+	line.Rest()
+	require.Empty(t, out.String())
+}

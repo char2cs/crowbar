@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 
@@ -16,6 +17,10 @@ const (
 	shellSigil  = "!"
 	shellPrefix = "[shell] "
 	newLineKey  = "\\"
+
+	workingFooter = "esc to interrupt"
+	footerFmt     = "\x1b7\x1b[B\r\x1b[2K  %s\x1b8"
+	FooterRow     = "\r\n\x1b[A"
 )
 
 type InputLine struct {
@@ -24,6 +29,7 @@ type InputLine struct {
 	composer fake.Composer
 	typed    string
 	draft    utter.Draft
+	working  bool
 }
 
 func NewInputLine(
@@ -40,6 +46,22 @@ func (l *InputLine) Leave(
 	defer l.mutex.Unlock()
 	l.draft = draft
 	l.paint()
+}
+
+func (l *InputLine) Work() {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	l.working = true
+	l.paint()
+}
+
+func (l *InputLine) Rest() {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if l.working {
+		l.working = false
+		l.paint()
+	}
 }
 
 func (l *InputLine) Type(
@@ -78,6 +100,16 @@ func (l *InputLine) paint() {
 		draft = utter.Draft{Text: folded(l.typed)}
 	}
 	PaintComposer(l.screen, l.composer.Ghost, draft)
+	if l.composer.AnnouncesOn != nil {
+		l.screen.Paint(l.footer())
+	}
+}
+
+func (l *InputLine) footer() string {
+	if l.working {
+		return fmt.Sprintf(footerFmt, workingFooter)
+	}
+	return fmt.Sprintf(footerFmt, "")
 }
 
 func folded(

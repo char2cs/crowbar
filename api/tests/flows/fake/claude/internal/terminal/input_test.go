@@ -60,3 +60,18 @@ func TestInputDrainFoldsEveryLineAlreadyTyped(t *testing.T) {
 	}, time.Second, time.Millisecond)
 	require.Empty(t, input.Drain())
 }
+
+func TestInputNextIfLeavesWhatIsNotWantedForNext(t *testing.T) {
+	input := NewInput(strings.NewReader("one\ntwo\n"))
+	first, open := input.Next(t.Context())
+	require.True(t, open)
+	require.Equal(t, "one", first)
+	require.Eventually(t, input.Waiting, time.Second, time.Millisecond)
+
+	_, ok := input.NextIf(func(string) bool { return false })
+	require.False(t, ok)
+	require.True(t, input.Waiting())
+	kept, open := input.Next(t.Context())
+	require.True(t, open)
+	require.Equal(t, "two", kept)
+}

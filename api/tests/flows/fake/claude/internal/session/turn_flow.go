@@ -115,6 +115,7 @@ func (t *turn) announceStop(
 	ctx context.Context,
 	reply string,
 ) hook.Answer {
+	t.session.handover.announcing.Wait()
 	return t.emit(ctx, wire.EventStop, "", t.wire().Stop(reply, t.session.background.Running()))
 }
 

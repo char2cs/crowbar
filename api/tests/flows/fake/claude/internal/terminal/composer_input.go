@@ -60,9 +60,14 @@ func (i *Input) enter(
 	if reader.Buffered() > 0 {
 		return
 	}
-	if line, taken := i.line.Enter(); taken {
-		i.lines <- line
+	line, taken := i.line.Enter()
+	if !taken {
+		return
 	}
+	if listener := i.listener.Load(); listener != nil {
+		(*listener)(line)
+	}
+	i.lines <- line
 }
 
 func pasteBody(
