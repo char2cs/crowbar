@@ -62,7 +62,7 @@ describe('extensionRows', () => {
 
     expect(row({ staged, stagedVersion: '2.0.0' }).update).toEqual({
       version: '2.0.0',
-      adds: ['A Prune command'],
+      adds: ['Prune command'],
       asks: [{ label: 'run rm', sentence: expect.stringContaining('on build-box') }],
       tools: [],
       commands: ['rm -rf build'],
@@ -87,7 +87,7 @@ describe('extensionRows', () => {
 
   it('lists what a review shows, naming the tools agents get and the host', () => {
     const shown = row({}, [grantOf('git', 'mcp'), grantOf('git', 'process:git')])
-    expect(shown.adds).toEqual(['A Review tab'])
+    expect(shown.adds).toEqual(['Review tab'])
     expect(shown.asks.map((ask) => ask.label)).toEqual(['give agents its tools: run', 'run git'])
     expect(shown.asks[1].sentence).toContain('on build-box')
   })

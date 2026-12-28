@@ -89,7 +89,7 @@ mod tests {
             version: "0.9.0".to_owned(),
             author: String::new(),
             host: None,
-            adds: vec!["A Workflows tab".to_owned()],
+            adds: vec!["Workflows tab".to_owned()],
             asks: vec![run_git()],
             tools: vec![undescribed()],
             commands: Vec::new(),

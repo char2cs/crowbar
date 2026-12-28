@@ -63,17 +63,17 @@ describe('permissionSentence', () => {
 describe('addSentence', () => {
   it.each([
     ['folder', 'owner', 'Folders it owns'],
-    ['decoration', 'Branch', 'A Branch decoration'],
-    ['action', 'Pull', 'A Pull action'],
-    ['ide-tab', 'Workflows', 'A Workflows tab'],
-    ['view', 'graph', 'A graph view'],
-    ['sidebar', 'Git', 'A Git sidebar panel'],
-    ['modal', 'Remove', 'A Remove dialog'],
-    ['command', 'Sync', 'A Sync command'],
-    ['attachment-type', 'Diff', 'A Diff attachment type'],
-    ['block-renderer', 'mermaid', 'A mermaid block renderer'],
-    ['setting', 'Font', 'A Font setting'],
-    ['setting-page', 'Git', 'A Git settings page'],
+    ['decoration', 'Branch', 'Branch decoration'],
+    ['action', 'Pull', 'Pull action'],
+    ['ide-tab', 'Workflows', 'Workflows tab'],
+    ['view', 'graph', 'graph view'],
+    ['sidebar', 'Git', 'Git sidebar panel'],
+    ['modal', 'Remove', 'Remove dialog'],
+    ['command', 'Sync', 'Sync command'],
+    ['attachment-type', 'Diff', 'Diff attachment type'],
+    ['block-renderer', 'mermaid', 'mermaid block renderer'],
+    ['setting', 'Font', 'Font setting'],
+    ['setting-page', 'Git', 'Git settings page'],
     ['later', 'Thing', 'Thing'],
   ])('reads a %s addition', (kind, title, sentence) => {
     expect(addSentence({ kind, title })).toBe(sentence)

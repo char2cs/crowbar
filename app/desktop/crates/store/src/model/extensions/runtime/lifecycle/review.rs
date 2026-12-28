@@ -198,7 +198,7 @@ mod tests {
     fn an_update_lists_only_what_the_waiting_version_adds() {
         let review = registry(WAITING, GRANTS).review("dw", None).unwrap();
         let tools: Vec<&str> = review.tools.iter().map(|tool| tool.name.as_str()).collect();
-        assert_eq!(review.adds, ["A Prune command"]);
+        assert_eq!(review.adds, ["Prune command"]);
         assert_eq!(tools, ["prune"]);
         assert_eq!(review.commands, ["rm -rf build"]);
     }
@@ -215,7 +215,7 @@ mod tests {
             &Some("build-box".to_owned()),
         );
         assert_eq!(identity, named);
-        assert_eq!(review.adds, ["A Workflows tab"]);
+        assert_eq!(review.adds, ["Workflows tab"]);
         let tools: Vec<(&str, &str)> = review
             .tools
             .iter()

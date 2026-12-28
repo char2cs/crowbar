@@ -88,7 +88,7 @@ mod tests {
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),
-            adds: vec!["A Workflows tab".to_owned()],
+            adds: vec!["Workflows tab".to_owned()],
             asks: vec![run_git()],
             tools: Vec::new(),
             commands: Vec::new(),
@@ -103,7 +103,7 @@ mod tests {
             rows,
             [
                 ("", "", "0.9.0 · Ada\nOn build-box"),
-                ("Adds", "A Workflows tab", ""),
+                ("Adds", "Workflows tab", ""),
                 ("Asks for", "Run git", "It wants to."),
             ]
         );
