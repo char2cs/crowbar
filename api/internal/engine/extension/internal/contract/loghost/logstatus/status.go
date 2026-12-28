@@ -1,4 +1,4 @@
-package loghost
+package logstatus
 
 import (
 	"context"
@@ -6,16 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type LogStatusBook interface {
-	LogStatus
-	Lines(
-		owner extension.ID,
-	) []LogStatusLine
-	Facts(
-		owner extension.ID,
-	) LogFacts
-	Clear(
+type Status interface {
+	Replace(
 		ctx context.Context,
 		owner extension.ID,
+		lines []Line,
+	) error
+	ReplaceFacts(
+		ctx context.Context,
+		owner extension.ID,
+		facts Facts,
 	) error
 }

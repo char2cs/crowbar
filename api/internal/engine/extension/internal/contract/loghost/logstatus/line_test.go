@@ -1,4 +1,4 @@
-package loghost_test
+package logstatus_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -25,7 +25,7 @@ func TestLogStatusLineIsNamedAsTheWITNamesIt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {
-			named := loghost.LogStatusLine{Tone: tt.tone, Text: "x"}.Named()
+			named := logstatus.Line{Tone: tt.tone, Text: "x"}.Named()
 
 			require.Equal(t, notice.StatusLine{Tone: tt.want, Text: "x"}, named)
 		})

@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
@@ -90,7 +90,7 @@ type engine struct {
 	operations    supplier.Ledger
 	gate          gate.Gate
 	replays       idempotency.Store
-	statusLines   loghost.LogStatusBook
+	statusLines   logstatus.Book
 	opened        space.Set
 	imports       contract.ImportPorts
 	clock         clock.Clock
@@ -100,7 +100,7 @@ type engine struct {
 	spaces        portspace.Reader
 	folders       portfolder.Lister
 	threads       portthread.Reader
-	retirer       portspace.SettingRetirer
+	retire        func(ctx context.Context, held *registry.Record, next registry.Offer) error
 	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
@@ -195,7 +195,7 @@ func New(
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(ports.Storage, ports.Registry.Accepting),
 		operations:    ledger,
-		statusLines:   loghost.NewLogStatuses(ports.Signals),
+		statusLines:   logstatus.New(ports.Signals),
 		replays:       replays,
 		opened:        space.NewSet(),
 		clock:         timer,
@@ -205,7 +205,6 @@ func New(
 		spaces:        ports.Spaces,
 		folders:       ports.Folders.Lister,
 		threads:       ports.Threads.Reader,
-		retirer:       ports.Retirer,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),
@@ -233,6 +232,7 @@ func New(
 	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll, ports.Logger)
+	impl.retire = startup.Retiring(ports.Logger, impl.currentOffer, ports.Retirer)
 	impl.startup = startup.New(startup.Ports{
 		Home:      ports.Home,
 		Logger:    ports.Logger,
@@ -240,7 +240,7 @@ func New(
 		Records:   ports.Registry.Records,
 		Failing:   ports.Registry.Accepting,
 		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
-		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, startup.Retiring(ports.Logger, impl.currentOffer, impl.retire)),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, impl.retire),
 		Bundled:   ports.Bundled,
 		Declare:   impl.declare,
 		Live:      impl.goLive,

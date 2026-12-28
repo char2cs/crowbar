@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
@@ -35,7 +35,7 @@ type ImportPorts struct {
 	Broker      broker.Broker
 	Random      io.Reader
 	Logger      *slog.Logger
-	Status      loghost.LogStatus
+	Status      logstatus.Status
 	Handoff     migrationhost.HandoffStore
 	Hosts       networkhost.NetimportHosts
 	Settings    space.SettingReader

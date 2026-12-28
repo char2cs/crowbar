@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/confighost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storagehost"
@@ -315,21 +316,21 @@ func newCalls(
 func newLog(
 	out *bytes.Buffer,
 	clock scope.ContextClock,
-	status loghost.LogStatus,
+	status logstatus.Status,
 ) witlog.Host {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	return loghost.New(owner, logger, clock, status)
 }
 
 type recordedStatus struct {
-	lines   map[extension.ID][]loghost.LogStatusLine
+	lines   map[extension.ID][]logstatus.Line
 	failure error
 }
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
 	owner extension.ID,
-	lines []loghost.LogStatusLine,
+	lines []logstatus.Line,
 ) error {
 	r.lines[owner] = lines
 	return r.failure
@@ -338,7 +339,7 @@ func (r *recordedStatus) Replace(
 func (r *recordedStatus) ReplaceFacts(
 	context.Context,
 	extension.ID,
-	loghost.LogFacts,
+	logstatus.Facts,
 ) error {
 	return r.failure
 }

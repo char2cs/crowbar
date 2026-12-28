@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
@@ -32,7 +32,7 @@ type Parts struct {
 	Operations  supplier.Ledger
 	Constraints constraint.Store
 	Decorations decoration.Store
-	Status      loghost.LogStatus
+	Status      logstatus.Status
 	Handoff     migrationhost.HandoffStore
 	Opener      callhost.CallsOpener
 	Settler     callhost.CallsSettler

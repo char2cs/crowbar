@@ -1229,21 +1229,31 @@ func (tt reportCase) check(t *testing.T) {
 	require.Zero(t, r.ext.Registry.Facts(demoID))
 }
 
+func uninstallDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	disableDemo(t, r)
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
+}
+
+func updateDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	_, err := r.installAt(t, nextVersion, identity)
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+}
+
 func TestWhatAnExtensionReportsIsShownUntilItStops(t *testing.T) {
 	tests := []reportCase{
 		{"off", disableDemo},
-		{"uninstalled", func(t *testing.T, r *rig) {
-			t.Helper()
-			disableDemo(t, r)
-			require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
-		}},
+		{"uninstalled", uninstallDemo},
 		{"crashed", crashDemo},
-		{"updated", func(t *testing.T, r *rig) {
-			t.Helper()
-			_, err := r.installAt(t, nextVersion, identity)
-			require.NoError(t, err)
-			require.Equal(t, nextVersion, r.held(t).Current.Version.String())
-		}},
+		{"updated", updateDemo},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)

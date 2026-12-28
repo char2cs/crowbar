@@ -2311,31 +2311,69 @@ func accepts(
 	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
 }
 
+func liveDemoWithAStagedUpdate(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.stageWidened(t, identity)
+}
+
+func wantedOnButNotStarted(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.restart(t, nil)
+}
+
+func installedButOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+}
+
+func stagesForReview(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.stageWidened(t, identity)
+}
+
 func TestRegression_AnAppliedUpdateTellsALiveExtensionItIsActiveAgain(t *testing.T) {
 	tests := []updateActivationCase{
 		{name: "installed over a live one", prepare: liveDemo, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
-		{name: "accepted over a live one", prepare: func(t *testing.T, r *rig) {
-			t.Helper()
-			r.turnOn(t)
-			r.stageWidened(t, identity)
-		}, update: accepts, want: activationsIn(spaceOne, spaceTwo)},
-		{name: "starting one that should be on and is not", prepare: func(t *testing.T, r *rig) {
-			t.Helper()
-			r.turnOn(t)
-			r.restart(t, nil)
-		}, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
-		{name: "one that is off", prepare: func(t *testing.T, r *rig) {
-			t.Helper()
-			r.install(t)
-		}, update: updatesTo(identity)},
-		{name: "one still waiting for review", prepare: liveDemo, update: func(t *testing.T, r *rig) {
-			t.Helper()
-			r.stageWidened(t, identity)
-		}},
+		{name: "accepted over a live one", prepare: liveDemoWithAStagedUpdate, update: accepts, want: activationsIn(spaceOne, spaceTwo)},
+		{name: "starting one that should be on and is not", prepare: wantedOnButNotStarted, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
+		{name: "one that is off", prepare: installedButOff, update: updatesTo(identity)},
+		{name: "one still waiting for review", prepare: liveDemo, update: stagesForReview},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
 	}
+}
+
+func installsGrownStorage(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	_, err := r.installAt(t, nextVersion, grownStorage)
+	return err
+}
+
+func acceptsGrownStorage(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	r.stageWidened(t, grownStorage)
+	return r.ext.Decision.Accept(t.Context(), demoID, decision())
 }
 
 func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testing.T) {
@@ -2343,16 +2381,8 @@ func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testin
 		name   string
 		update func(t *testing.T, r *rig) error
 	}{
-		{"installed", func(t *testing.T, r *rig) error {
-			t.Helper()
-			_, err := r.installAt(t, nextVersion, grownStorage)
-			return err
-		}},
-		{"accepted", func(t *testing.T, r *rig) error {
-			t.Helper()
-			r.stageWidened(t, grownStorage)
-			return r.ext.Decision.Accept(t.Context(), demoID, decision())
-		}},
+		{"installed", installsGrownStorage},
+		{"accepted", acceptsGrownStorage},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

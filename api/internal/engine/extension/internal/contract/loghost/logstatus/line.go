@@ -1,16 +1,16 @@
-package loghost
+package logstatus
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type LogStatusLine struct {
+type Line struct {
 	Tone wittypes.Tone
 	Text string
 }
 
-func (l LogStatusLine) Named() notice.StatusLine {
+func (l Line) Named() notice.StatusLine {
 	return notice.StatusLine{Tone: toneName(l.Tone), Text: l.Text}
 }
 

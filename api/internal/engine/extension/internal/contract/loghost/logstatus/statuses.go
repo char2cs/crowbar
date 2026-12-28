@@ -1,4 +1,4 @@
-package loghost
+package logstatus
 
 import (
 	"context"
@@ -10,63 +10,66 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
-type logStatuses struct {
+type statuses struct {
 	signals signal.Sender
 	mu      sync.Mutex
-	lines   map[extension.ID][]LogStatusLine
-	facts   map[extension.ID]LogFacts
+	lines   map[extension.ID][]Line
+	facts   map[extension.ID]Facts
 }
 
-func NewLogStatuses(
+func New(
 	signals signal.Sender,
-) LogStatusBook {
-	return &logStatuses{
+) Book {
+	return &statuses{
 		signals: signals,
-		lines:   map[extension.ID][]LogStatusLine{},
-		facts:   map[extension.ID]LogFacts{},
+		lines:   map[extension.ID][]Line{},
+		facts:   map[extension.ID]Facts{},
 	}
 }
 
-func (s *logStatuses) Replace(
+func (s *statuses) Replace(
 	_ context.Context,
 	owner extension.ID,
-	lines []LogStatusLine,
+	lines []Line,
 ) error {
-	s.announce(owner, s.keep(owner, lines))
+	if s.keep(owner, lines) {
+		s.announce(owner)
+	}
 	return nil
 }
 
-func (s *logStatuses) ReplaceFacts(
+func (s *statuses) ReplaceFacts(
 	_ context.Context,
 	owner extension.ID,
-	facts LogFacts,
+	facts Facts,
 ) error {
-	s.announce(owner, s.keepFacts(owner, facts))
+	if s.keepFacts(owner, facts) {
+		s.announce(owner)
+	}
 	return nil
 }
 
-func (s *logStatuses) Clear(
+func (s *statuses) Clear(
 	_ context.Context,
 	owner extension.ID,
 ) error {
 	lines := s.keep(owner, nil)
-	facts := s.keepFacts(owner, LogFacts{})
-	s.announce(owner, lines || facts)
+	facts := s.keepFacts(owner, Facts{})
+	if lines || facts {
+		s.announce(owner)
+	}
 	return nil
 }
 
-func (s *logStatuses) announce(
+func (s *statuses) announce(
 	owner extension.ID,
-	changed bool,
 ) {
-	if changed {
-		s.signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: owner.String()})
-	}
+	s.signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: owner.String()})
 }
 
-func (s *logStatuses) keep(
+func (s *statuses) keep(
 	owner extension.ID,
-	lines []LogStatusLine,
+	lines []Line,
 ) (
 	changed bool,
 ) {
@@ -83,19 +86,19 @@ func (s *logStatuses) keep(
 	return true
 }
 
-func (s *logStatuses) Lines(
+func (s *statuses) Lines(
 	owner extension.ID,
 ) (
-	lines []LogStatusLine,
+	lines []Line,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.lines[owner])
 }
 
-func (s *logStatuses) keepFacts(
+func (s *statuses) keepFacts(
 	owner extension.ID,
-	facts LogFacts,
+	facts Facts,
 ) (
 	changed bool,
 ) {
@@ -112,9 +115,9 @@ func (s *logStatuses) keepFacts(
 	return true
 }
 
-func (s *logStatuses) Facts(
+func (s *statuses) Facts(
 	owner extension.ID,
-) LogFacts {
+) Facts {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.facts[owner].clone()

@@ -1,4 +1,4 @@
-package loghost
+package logstatus
 
 import (
 	"slices"
@@ -7,22 +7,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type LogFacts struct {
+type Facts struct {
 	Title string
-	Rows  []LogFact
+	Rows  []Fact
 }
 
-type LogFact struct {
-	Label string
-	Value string
-	Tone  wittypes.Tone
-	Note  string
-}
-
-func (f LogFacts) Named() (
+func (f Facts) Named() (
 	named notice.Facts,
 ) {
 	named.Title = f.Title
@@ -32,21 +24,21 @@ func (f LogFacts) Named() (
 	return named
 }
 
-func (f LogFacts) equal(
-	other LogFacts,
+func (f Facts) equal(
+	other Facts,
 ) bool {
 	return f.Title == other.Title && slices.Equal(f.Rows, other.Rows)
 }
 
-func (f LogFacts) clone() LogFacts {
-	return LogFacts{Title: f.Title, Rows: slices.Clone(f.Rows)}
+func (f Facts) clone() Facts {
+	return Facts{Title: f.Title, Rows: slices.Clone(f.Rows)}
 }
 
-func boundedFacts(
+func Bounded(
 	title string,
 	rows []witlog.Fact,
 ) (
-	facts LogFacts,
+	facts Facts,
 ) {
 	if len(rows) == 0 {
 		return facts
@@ -57,7 +49,7 @@ func boundedFacts(
 		if row.Note != nil {
 			note = cut(*row.Note, quota.MaxFactTextBytes)
 		}
-		facts.Rows = append(facts.Rows, LogFact{
+		facts.Rows = append(facts.Rows, Fact{
 			Label: cut(row.Label, quota.MaxFactNameBytes),
 			Value: cut(row.Value, quota.MaxFactTextBytes),
 			Tone:  row.Tone,
