@@ -66,6 +66,14 @@ func (nothingHanded) Owed(
 	return false
 }
 
+func (nothingHanded) Owes(
+	context.Context,
+	string,
+	modelledger.State,
+) bool {
+	return false
+}
+
 func (nothingHanded) Await(
 	context.Context,
 	string,

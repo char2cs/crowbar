@@ -24,14 +24,14 @@ func linkDelivery(
 	built.Compact = relocate.NewCompactStages(
 		built.Capabilities.Context.Of, ports.Ledger, built.Live.Table, built.Live.Conns, relay.NewSubmit(&built.Send),
 	)
-	handed := finish.New(ports.Ledger, built.Live.Table.ByThread, built.Lookup, built.Terminal.Screens)
+	built.Handed = finish.New(ports.Ledger, built.Live.Table.ByThread, built.Lookup, built.Terminal.Screens)
 	built.Moves = relocate.NewMoveStages(
 		ports.Ledger, ports.LedgerSweep, built.Records, ports.Emitter, ports.DB, built.Live.Holds, built.Live.Table,
 		built.Live.Background, built.Runner.Closing.Quit, built.Thread, relay.NewSnapshotTouch(&built.Changes),
 		built.Descriptors, lookup.NewOverrideCheck(built.Descriptors), built.Stop.Stale.Settle, built.Runner.Dirs,
-		ports.Paths, ports.Home, handed,
+		ports.Paths, ports.Home, built.Handed,
 	)
-	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, handed.Await)
+	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await)
 	built.Prompt = dispatch.NewPromptStages(
 		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,

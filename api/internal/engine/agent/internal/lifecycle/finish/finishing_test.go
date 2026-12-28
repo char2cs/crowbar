@@ -22,8 +22,9 @@ var errDown = errors.New("down")
 
 type handedLedger struct {
 	ledgerport.Ledger
-	joined bool
-	err    error
+	joined  bool
+	typedTo string
+	err     error
 }
 
 func (l handedLedger) State(
@@ -33,12 +34,14 @@ func (l handedLedger) State(
 	st ledger.State,
 	err error,
 ) {
-	if !l.joined {
+	if !l.joined && l.typedTo == "" {
 		return ledger.State{}, l.err
 	}
-	message, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "U-1", "", ledgerprompt.UserMessage{RequestID: "r1", Text: "next", Origin: ledgerprompt.OriginCrowbar})
-	if err != nil {
-		return ledger.State{}, err
+	message, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "U-1", "", ledgerprompt.UserMessage{
+		RequestID: "r1", Text: "next", Origin: ledgerprompt.OriginCrowbar, Delivery: ledgerprompt.DeliveryType, RunnerID: l.typedTo,
+	})
+	if err != nil || !l.joined {
+		return ledger.Fold("t1", []ledgerrow.Row{message}), err
 	}
 	settled, err := ledgerrow.NewRow(ledgerrow.KindPromptSettled, "", "", ledgerprompt.Settled{RequestID: "r1", Consumed: true, Reason: ledgerprompt.ReasonJoinedTurn})
 	return ledger.Fold("t1", []ledgerrow.Row{message, settled}), err
@@ -105,6 +108,8 @@ func TestFinish_WaitsOnlyForACLIThatWasHandedSomething(t *testing.T) {
 		wantErr error
 	}{
 		{name: "handed a message", ledger: handedLedger{joined: true}, runner: inTerminal, owed: true, awaited: 1},
+		{name: "typed a message it has not told of yet", ledger: handedLedger{typedTo: "r1"}, runner: inTerminal, owed: true, awaited: 1},
+		{name: "a message typed to the CLI before it", ledger: handedLedger{typedTo: "r0"}, runner: inTerminal},
 		{name: "handed nothing", runner: inTerminal},
 		{name: "no CLI in a terminal", ledger: handedLedger{joined: true}},
 		{name: "the CLI ends meanwhile", ledger: handedLedger{joined: true}, runner: inTerminal, screen: terminal.ErrSessionNotFound, owed: true, awaited: 1},

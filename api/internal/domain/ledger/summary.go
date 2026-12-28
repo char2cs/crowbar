@@ -6,7 +6,6 @@ import (
 )
 
 type Summary struct {
-	Busy         bool
 	LiveRunnerID string
 	LastTurn     *turn.Turn
 	Reply        string
@@ -17,7 +16,7 @@ type Summary struct {
 func (s State) Summary() (summary Summary) {
 	live, _ := s.LiveRunner()
 	failed, _ := s.FailedMove()
-	summary = Summary{Busy: s.Busy(), LiveRunnerID: live.RunnerID, MoveFailed: failed.Reason}
+	summary = Summary{LiveRunnerID: live.RunnerID, MoveFailed: failed.Reason}
 	if last, found := s.LastTurn(); found {
 		summary.LastTurn = &last
 		_, summary.Reply, _ = s.Reply(last.ID)

@@ -491,7 +491,6 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 
 const (
 	midTurnSession = "session-1"
-	awaitEnd       = 5 * time.Second
 )
 
 func midTurnWorld(
@@ -517,7 +516,17 @@ func (w world) record(
 	body any,
 ) {
 	t.Helper()
-	row, err := modelledger.NewRow(kind, "T-1", "", body)
+	w.recordIn(t, "T-1", kind, body)
+}
+
+func (w world) recordIn(
+	t *testing.T,
+	turn string,
+	kind modelledger.Kind,
+	body any,
+) {
+	t.Helper()
+	row, err := modelledger.NewRow(kind, turn, "", body)
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", row)
 	require.NoError(t, err)
@@ -656,6 +665,10 @@ func handedWorld(
 	w, _ := midTurnWorld(t)
 	w.terminal.showFooter(atWork)
 	require.NoError(t, w.sendMidTurn(t, "do this next", nil))
+	select {
+	case <-w.terminal.watching:
+	default:
+	}
 	return w
 }
 
@@ -663,10 +676,9 @@ func (w world) requireEndedOnlyAtRest(
 	t *testing.T,
 ) {
 	t.Helper()
-	require.Eventually(t, w.terminal.watchedOrEnded, awaitEnd, time.Millisecond)
+	<-w.terminal.watching
 	w.terminal.showFooter(atRest)
-	require.Eventually(t, func() bool { return len(w.terminal.endedSessions()) > 0 }, awaitEnd, time.Millisecond)
-	assert.Equal(t, []string{midTurnSession + ": " + atRest}, w.terminal.endedSessions())
+	assert.Equal(t, midTurnSession+": "+atRest, <-w.terminal.stopped)
 }
 
 func TestRegression_ACLIStillAtWorkOnWhatItWasHandedIsNotRestarted(t *testing.T) {
@@ -683,6 +695,79 @@ func TestRegression_ACLIStillAtWorkOnWhatItWasHandedIsNotRestarted(t *testing.T)
 	_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", sonnet)
 	require.NoError(t, err)
 	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
+func (w world) working(
+	t *testing.T,
+) (
+	seen map[string]bool,
+) {
+	t.Helper()
+	snapshot, err := w.agent.Feed.Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	return map[string]bool{
+		"chat":    snapshot.Ledger.Busy,
+		"sidebar": info.State == threadview.Running,
+		"tree":    w.agent.ThreadReader.IsWorking("t1"),
+	}
+}
+
+func (w world) start(
+	t *testing.T,
+) {
+	t.Helper()
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+}
+
+func (w world) changes() (told chan event.Fact) {
+	told = make(chan event.Fact, 16)
+	hook := func(fact event.Fact) {
+		if fact.Name == event.ThreadChanged {
+			told <- fact
+		}
+	}
+	w.onEmit.Store(&hook)
+	return told
+}
+
+func atWorkEverywhere() map[string]bool {
+	return map[string]bool{"chat": true, "sidebar": true, "tree": true}
+}
+
+func atRestEverywhere() map[string]bool {
+	return map[string]bool{"chat": false, "sidebar": false, "tree": false}
+}
+
+func TestRegression_AChatIsWorkingUntilTheCLIRestsFromWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.start(t)
+	require.Equal(t, atWorkEverywhere(), w.working(t))
+	changes := w.changes()
+
+	w.endTurn(t)
+	assert.Equal(t, atWorkEverywhere(), w.working(t), "between two turns")
+	w.recordIn(t, "T-2", modelledger.KindTurnStarted, session.TurnStarted{Provider: claude})
+	assert.Equal(t, atWorkEverywhere(), w.working(t))
+	w.recordIn(t, "T-2", modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	assert.Equal(t, atWorkEverywhere(), w.working(t), "after the last turn, before the CLI rests")
+	assert.Empty(t, changes, "nobody is told of a change")
+
+	w.terminal.showFooter(atRest)
+
+	<-changes
+	assert.Equal(t, atRestEverywhere(), w.working(t))
+}
+
+func TestRegression_AChatThatWasHandedNothingRestsWithItsTurn(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	w.terminal.showFooter(atWork)
+
+	w.endTurn(t)
+
+	assert.Equal(t, atRestEverywhere(), w.working(t))
 }
 
 func TestRegression_ACLIStillAtWorkOnWhatItWasHandedOutlivesItsViewer(t *testing.T) {

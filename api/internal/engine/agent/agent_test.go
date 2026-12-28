@@ -506,7 +506,7 @@ func newPorts(
 		preferences: &fakePreferences{},
 		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
 		ledger:      &fakeLedger{states: map[string]modelledger.State{}, rows: map[string][]modelledger.Row{}},
-		terminal:    &fakeTerminal{},
+		terminal:    &fakeTerminal{watching: make(chan struct{}, 1), stopped: make(chan string, 1)},
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
 		operations:  &fakeOperations{},
@@ -1074,7 +1074,8 @@ type fakeTerminal struct {
 	ended    []string
 	lines    map[string]*fakeInputLine
 	moved    chan struct{}
-	watched  int
+	watching chan struct{}
+	stopped  chan string
 	written  map[string][]byte
 	exits    map[string]func(code int, screen string)
 	sessions int
@@ -1119,8 +1120,10 @@ func (t *fakeTerminal) TerminateGraceful(
 ) error {
 	t.mu.Lock()
 	exit := t.exits[sessionID]
-	t.ended = append(t.ended, sessionID+": "+t.lineLocked(sessionID).footer)
+	ending := sessionID + ": " + t.lineLocked(sessionID).footer
+	t.ended = append(t.ended, ending)
 	t.mu.Unlock()
+	told(t.stopped, ending)
 	if exit != nil {
 		exit(0, "")
 	}
@@ -1158,9 +1161,7 @@ func (t *fakeTerminal) watch(
 	ctx context.Context,
 	moved <-chan struct{},
 ) error {
-	t.mu.Lock()
-	t.watched++
-	t.mu.Unlock()
+	told(t.watching, struct{}{})
 	select {
 	case <-moved:
 		return nil
@@ -1169,10 +1170,14 @@ func (t *fakeTerminal) watch(
 	}
 }
 
-func (t *fakeTerminal) watchedOrEnded() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.watched > 0 || len(t.ended) > 0
+func told[T any](
+	signal chan T,
+	value T,
+) {
+	select {
+	case signal <- value:
+	default:
+	}
 }
 
 func (t *fakeTerminal) endedSessions() []string {

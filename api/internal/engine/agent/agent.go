@@ -91,6 +91,9 @@ func New(
 		stage.Unviewed,
 		stage.Moves.Watch,
 		stage.Live.Running,
+		stage.Handed,
+		ports.LedgerReader,
+		stage.Live.Background,
 		ports.Emitter,
 		ports.DB,
 	))

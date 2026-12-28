@@ -47,6 +47,12 @@ func (absent) Get(
 	return record.Record{}, errors.New("no such thread")
 }
 
+func (absent) IsWorking(
+	domainthread.ID,
+) bool {
+	return false
+}
+
 func (absent) State(
 	context.Context,
 	string,
