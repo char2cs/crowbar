@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 )
 
 const (
@@ -64,15 +65,30 @@ func (d *threadHandlers) createThread(
 		ID      string            `json:"id"`
 		Folder  string            `json:"folder"`
 		Footers []json.RawMessage `json:"footers"`
+		Level   string            `json:"permissionLevel"`
 	}](r)
 	if err != nil {
 		return err
+	}
+	if body.Level == world.UnknownLevel {
+		return d.refuseThread(held, body.ID)
 	}
 	d.createIn(held, body.ID, body.Folder, body.Footers)
 	if err = d.Store.Commit(); err != nil {
 		return err
 	}
 	return wire.Ack(w)
+}
+
+func (d *threadHandlers) refuseThread(
+	held *model.Space,
+	id string,
+) error {
+	held.Refused = append(held.Refused, id)
+	if err := d.Store.Commit(); err != nil {
+		return err
+	}
+	return serving.ErrInvalid
 }
 
 func (d *threadHandlers) prompt(

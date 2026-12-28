@@ -7,10 +7,11 @@ import (
 )
 
 const (
-	BusyKind      = "busy"
-	stateAccepted = "accepted"
-	stateRunning  = "running"
-	stateDone     = "succeeded"
+	BusyKind       = "busy"
+	stateAccepted  = "accepted"
+	stateRunning   = "running"
+	stateDone      = "succeeded"
+	stateCancelled = "cancelled"
 )
 
 var (
@@ -124,6 +125,17 @@ func (s Snapshot) inFlight(
 	}
 	record, found := s.Record(operation.Thread)
 	return operation.Kind != kindThreadCreate || !found || !record.Pending()
+}
+
+func (s Snapshot) Create(
+	thread string,
+) (
+	Operation,
+	bool,
+) {
+	return find(s.Operations, func(candidate Operation) bool {
+		return candidate.Thread == thread && candidate.Kind == kindThreadCreate
+	})
 }
 
 func (s Snapshot) Provisioned(

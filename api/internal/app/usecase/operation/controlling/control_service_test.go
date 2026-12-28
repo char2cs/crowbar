@@ -53,6 +53,17 @@ func (f *fake) Fail(
 	return domainoperation.Operation{}, nil
 }
 
+func (f *fake) Reject(
+	context.Context,
+	string,
+	error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return domainoperation.Operation{}, nil
+}
+
 func (f *fake) Run(
 	_ context.Context,
 	_ string,

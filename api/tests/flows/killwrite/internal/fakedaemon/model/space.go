@@ -9,6 +9,7 @@ type Space struct {
 	Folders []Folder `json:"folders"`
 	Threads []Thread `json:"threads"`
 	Records []Record `json:"records"`
+	Refused []string `json:"refused"`
 }
 
 func (s *Space) DropFolders(

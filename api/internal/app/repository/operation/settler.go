@@ -29,4 +29,12 @@ type Settler interface {
 		domainoperation.Operation,
 		error,
 	)
+	Reject(
+		ctx context.Context,
+		id string,
+		cause error,
+	) (
+		domainoperation.Operation,
+		error,
+	)
 }

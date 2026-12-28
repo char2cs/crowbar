@@ -100,6 +100,17 @@ func (f *fake) Fail(
 	return domainoperation.Operation{}, nil
 }
 
+func (f *fake) Reject(
+	context.Context,
+	string,
+	error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return domainoperation.Operation{}, nil
+}
+
 func (f *fake) Dismiss(
 	_ context.Context,
 	id string,

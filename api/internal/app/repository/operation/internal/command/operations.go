@@ -105,6 +105,17 @@ func (r *Operations) Cancel(
 	return dismiss.Cancel(ctx, r.rows, r.clock, id)
 }
 
+func (r *Operations) Reject(
+	ctx context.Context,
+	id string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return dismiss.Reject(ctx, r.rows, r.clock, id, cause)
+}
+
 func (r *Operations) Dismiss(
 	ctx context.Context,
 	id string,

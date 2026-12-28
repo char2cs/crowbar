@@ -177,6 +177,17 @@ func (s flowSettler) Fail(
 	return domainoperation.Operation{ID: id}, nil
 }
 
+func (s flowSettler) Reject(
+	_ context.Context,
+	id string,
+	_ error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return domainoperation.Operation{ID: id}, nil
+}
+
 type flowProgress struct{}
 
 func (flowProgress) Progress(

@@ -21,4 +21,10 @@ type BootMoveThreads interface {
 		requestID string,
 		note string,
 	) error
+	FailMove(
+		ctx context.Context,
+		id string,
+		requestID string,
+		reason string,
+	) error
 }

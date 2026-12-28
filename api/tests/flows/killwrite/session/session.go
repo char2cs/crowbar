@@ -24,8 +24,6 @@ const (
 	commitKey     = "commit"
 )
 
-var ErrStatus = errors.New("killwrite: unexpected response status")
-
 type Session struct {
 	spec    engine.Spec
 	process *engine.Process
@@ -108,7 +106,7 @@ func (s *Session) Send(
 		return err
 	}
 	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
-		return fmt.Errorf("%s %s: status %d: %s: %w", method, path, response.Status, response.Body, ErrStatus)
+		return &StatusError{Method: method, Path: path, Status: response.Status, Body: response.Body}
 	}
 	if out == nil {
 		return nil

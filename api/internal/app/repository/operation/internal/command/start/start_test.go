@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -88,6 +89,29 @@ func TestStartAfterSettledReplaysTheRecord(t *testing.T) {
 	assert.Equal(t, finished, replayed)
 	_, err = start.Start(context.Background(), ops, clock, SpecOf(OtherID))
 	require.NoError(t, err)
+}
+
+func TestStartAfterARejectionBeginsAgain(t *testing.T) {
+	t.Parallel()
+
+	const id = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d004"
+	ops, _ := NewOps(t)
+	clock := NewClock()
+	MustStart(t, ops, clock, SpecOf(id))
+	rejected, err := dismiss.Reject(context.Background(), ops, clock, id, problem.New(problem.InvalidArgument, "x"))
+	require.NoError(t, err)
+	corrected := SpecOf(id)
+	corrected.Subject.Folder = "elsewhere"
+
+	again, err := start.Start(context.Background(), ops, clock, corrected)
+
+	require.NoError(t, err)
+	assert.Equal(t, domainoperation.Running, again.State)
+	assert.Equal(t, 1, again.Attempt)
+	assert.Nil(t, again.Error)
+	assert.Equal(t, "elsewhere", again.Folder)
+	assert.Greater(t, again.Version, rejected.Version)
+	assert.Equal(t, again, MustFind(t, ops, id))
 }
 
 func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {

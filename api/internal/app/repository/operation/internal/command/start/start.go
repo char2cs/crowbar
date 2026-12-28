@@ -55,13 +55,17 @@ func start(
 	if err != nil {
 		return domainoperation.Operation{}, err
 	}
-	if found != nil {
+	if found != nil && !found.Rejected() {
 		return known(*found, spec)
 	}
 	if err := refuseBusy(ctx, tx, spec); err != nil {
 		return domainoperation.Operation{}, fmt.Errorf("repository/operation: start: %w", err)
 	}
-	running, err := created(id, spec, now).Start(now)
+	accepted := created(id, spec, now)
+	if found != nil {
+		accepted.Version = found.Version
+	}
+	running, err := accepted.Start(now)
 	if err != nil {
 		return domainoperation.Operation{}, fmt.Errorf("repository/operation: start: %w", err)
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile/repair"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -19,6 +20,7 @@ type reconcileMovesCase struct {
 	ApplyErr    error
 	wantApplied []string
 	wantNotes   []string
+	wantFailed  []string
 	wantErr     string
 }
 
@@ -35,6 +37,7 @@ func (c reconcileMovesCase) run(
 	repair.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantApplied, applier.Applied)
 	require.Equal(t, c.wantNotes, applier.Notes)
+	require.Equal(t, c.wantFailed, applier.Failed)
 }
 
 func TestReconcileMovesRepair(t *testing.T) {
@@ -45,6 +48,10 @@ func TestReconcileMovesRepair(t *testing.T) {
 		},
 		{name: "a move still requested is left alone", phase: runner.MoveRequested},
 		{name: "a thread without a move is left alone"},
+		{
+			name: "a move that is refused is closed with its reason", phase: runner.MoveApplying, ApplyErr: problem.New(problem.NotFound, "no such folder"),
+			wantApplied: []string{"t1/m1"}, wantNotes: []string{"on branch x"}, wantFailed: []string{"t1/m1/no such folder"},
+		},
 		{
 			name: "a failing repair is reported", phase: runner.MoveApplying, ApplyErr: errors.New("path gone"),
 			wantApplied: []string{"t1/m1"}, wantNotes: []string{"on branch x"}, wantErr: "path gone",
