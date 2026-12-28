@@ -1,5 +1,6 @@
 use std::fmt;
 
+const EXTENSIONS: &str = "extensions";
 const EXTENSION_PREFIX: &str = "extension-";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -12,6 +13,14 @@ impl PageId {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    pub(crate) fn extensions() -> Self {
+        Self::new(EXTENSIONS)
+    }
+
+    pub(crate) fn parent(&self) -> Option<Self> {
+        self.extension().map(|_| Self::extensions())
     }
 
     #[must_use]
@@ -59,5 +68,7 @@ mod tests {
         assert_eq!(page, PageId::from("extension-git"));
         assert_eq!(page.extension(), Some("git"));
         assert_eq!(PageId::from("extensions").extension(), None);
+        assert_eq!(page.parent(), Some(PageId::extensions()));
+        assert_eq!(PageId::extensions().parent(), None);
     }
 }

@@ -14,6 +14,7 @@ use crate::schema::BannerBlock;
 use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
+use crate::schema::PageId;
 
 pub(in crate::schema::catalog) const EXTENSIONS: &str = "extensions";
 
@@ -28,7 +29,7 @@ pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
 }
 
 fn overview() -> Page {
-    Page::new(EXTENSIONS, TITLE, "books")
+    Page::new(PageId::extensions(), TITLE, "books")
         .in_group(PageGroup::Extensions)
         .block(BannerBlock::new(SAFE_MODE))
         .block(ListBlock::new(EXTENSIONS, "No extensions yet").states(

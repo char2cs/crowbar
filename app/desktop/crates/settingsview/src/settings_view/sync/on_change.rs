@@ -64,4 +64,30 @@ mod tests {
         view.update(cx, |view, cx| view.on_change(&Change::Extensions, cx));
         assert!(view.update(cx, opens_dw));
     }
+
+    #[gpui::test]
+    fn an_open_extension_that_is_uninstalled_anywhere_leaves_all_extensions_open(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let backend = FakeBackend::new(Snapshot::new(Values::default()));
+        let git = || ExtensionSpec::new("git", "Git");
+        let both = [git(), ExtensionSpec::new("dw", "Workflows")];
+        let settings: Rc<FakeBackend> = Rc::new(backend.clone());
+        let config = ViewConfig::new(
+            schema_with_extensions(&both).unwrap(),
+            settings,
+            Rc::new(backend.clone()),
+        )
+        .page(PageId::from("extension-dw"))
+        .schemas(Rc::new(move || schema_with_extensions(&[git()]).ok()));
+        let (view, cx) = cx.add_window_view(|window, cx| SettingsView::new(config, window, cx));
+        let open = |view: &mut SettingsView, _: &mut gpui::Context<'_, SettingsView>| {
+            view.state.page().map(|page| page.id().to_string())
+        };
+        assert_eq!(view.update(cx, open).as_deref(), Some("extension-dw"));
+        backend.notify(&Change::Extensions);
+        cx.run_until_parked();
+        assert_eq!(view.update(cx, open).as_deref(), Some("extensions"));
+    }
 }
