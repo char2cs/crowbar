@@ -32,7 +32,8 @@ impl Review {
 
     #[must_use]
     pub fn sections(&self) -> Vec<ReviewSection> {
-        let adds = self.adds.iter().map(|add| item(Line::plain(add), ""));
+        let adds = self.adds.iter();
+        let adds = adds.map(|add| item(Line::plain(add.kind), &add.names.join(", ")));
         let asks = self.asks.iter();
         let asks = asks.map(|ask| item(Line::plain(&ask.label), &ask.sentence));
         let commands = self.commands.iter();
@@ -40,10 +41,10 @@ impl Review {
         let tools = self.tools.iter();
         let tools = tools.map(|tool| item(Line::plain(&tool.name).mono(), &tool.description));
         let sections = [
-            ("Adds", adds.collect::<Vec<_>>()),
-            ("Asks for", asks.collect()),
+            ("Asks for", asks.collect::<Vec<_>>()),
             ("Commands", commands.collect()),
             ("Agent tools", tools.collect()),
+            ("Adds", adds.collect()),
         ];
         sections
             .into_iter()
@@ -66,12 +67,19 @@ fn item(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::records::{ReviewAsk, ReviewTool};
+    use crate::state::records::{ReviewAdd, ReviewAsk, ReviewTool};
 
     fn run_git() -> ReviewAsk {
         ReviewAsk {
             label: "Run git".to_owned(),
             sentence: "Workflows wants to run git.".to_owned(),
+        }
+    }
+
+    fn two_tabs() -> ReviewAdd {
+        ReviewAdd {
+            kind: "Tabs",
+            names: vec!["Board".to_owned(), "Task".to_owned()],
         }
     }
 
@@ -89,7 +97,7 @@ mod tests {
             version: "0.9.0".to_owned(),
             author: String::new(),
             host: None,
-            adds: vec!["Workflows tab".to_owned()],
+            adds: vec![two_tabs()],
             asks: vec![run_git()],
             tools: vec![undescribed()],
             commands: Vec::new(),
@@ -126,16 +134,21 @@ mod tests {
             let sections = review.sections().into_iter();
             sections.map(|section| section.heading).collect()
         };
-        assert_eq!(headings(turn_on()), ["Adds", "Asks for", "Agent tools"]);
+        assert_eq!(headings(turn_on()), ["Asks for", "Agent tools", "Adds"]);
         assert_eq!(
             headings(update()),
-            ["Adds", "Asks for", "Commands", "Agent tools"]
+            ["Asks for", "Commands", "Agent tools", "Adds"]
         );
         let sections = turn_on().sections();
         assert_eq!(
-            sections[1].items,
+            sections[0].items,
             [item(Line::plain("Run git"), "Workflows wants to run git.")]
         );
-        assert_eq!(sections[2].items[0].text, None, "nothing is said of it");
+        assert_eq!(sections[1].items[0].text, None, "nothing is said of it");
+        assert_eq!(
+            sections[2].items,
+            [item(Line::plain("Tabs"), "Board, Task")],
+            "one entry says all of a kind"
+        );
     }
 }

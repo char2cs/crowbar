@@ -1,6 +1,6 @@
 use settings::{Review, ReviewAsk, ReviewPurpose, ReviewTool};
 
-use crate::extensions::declaration::permissions::add_sentence::add_sentence;
+use crate::extensions::declaration::permissions::additions::additions;
 use crate::extensions::declaration::permissions::permission_label::permission_label;
 use crate::extensions::declaration::permissions::permission_sentence::permission_sentence;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
@@ -48,7 +48,7 @@ fn turn_on(
         purpose: ReviewPurpose::TurnOn,
         asks: asks(grants, &record.tools, (&row.name, host)),
         tools: tools(&record.tools),
-        adds: record.adds.iter().map(add_sentence).collect(),
+        adds: additions(&record.adds),
         commands: Vec::new(),
         name: row.name.clone(),
         version: row.version.clone(),
@@ -67,7 +67,7 @@ fn update(
         purpose: ReviewPurpose::Update,
         asks: asks(grants, &staged.tools, (&row.name, host)),
         tools: tools(&staged.tools),
-        adds: staged.adds.iter().map(add_sentence).collect(),
+        adds: additions(&staged.adds),
         commands: staged.templates.clone(),
         name: row.name.clone(),
         version: staged.version.clone(),
@@ -150,6 +150,11 @@ mod tests {
         review.asks.iter().map(|ask| ask.label.as_str()).collect()
     }
 
+    fn added(review: &Review) -> Vec<(&'static str, String)> {
+        let adds = review.adds.iter();
+        adds.map(|add| (add.kind, add.names.join(", "))).collect()
+    }
+
     type Listed = (ReviewPurpose, &'static str, Vec<&'static str>);
     type Case = (&'static str, &'static str, &'static str, Option<Listed>);
 
@@ -198,7 +203,7 @@ mod tests {
     fn an_update_lists_only_what_the_waiting_version_adds() {
         let review = registry(WAITING, GRANTS).review("dw", None).unwrap();
         let tools: Vec<&str> = review.tools.iter().map(|tool| tool.name.as_str()).collect();
-        assert_eq!(review.adds, ["Prune command"]);
+        assert_eq!(added(&review), [("Command palette", "Prune".to_owned())]);
         assert_eq!(tools, ["prune"]);
         assert_eq!(review.commands, ["rm -rf build"]);
     }
@@ -215,7 +220,7 @@ mod tests {
             &Some("build-box".to_owned()),
         );
         assert_eq!(identity, named);
-        assert_eq!(review.adds, ["Workflows tab"]);
+        assert_eq!(added(&review), [("Tabs", "Workflows".to_owned())]);
         let tools: Vec<(&str, &str)> = review
             .tools
             .iter()

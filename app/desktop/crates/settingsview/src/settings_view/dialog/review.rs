@@ -59,7 +59,7 @@ mod tests {
     };
     use settings::{
         Change, EXTENSION_RECORDS, ExtensionSection, PageId, Record, RecordAction, RecordCommand,
-        Review, ReviewAsk, ReviewPurpose, ReviewTool,
+        Review, ReviewAdd, ReviewAsk, ReviewPurpose, ReviewTool,
     };
 
     use crate::interaction::Intent;
@@ -73,10 +73,20 @@ mod tests {
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),
-            adds: vec!["Workflows tab".to_owned()],
+            adds: vec![added("Tabs", &["Board", "Task"])],
             asks: vec![asked("Run git")],
             tools: vec![run_one()],
             commands: Vec::new(),
+        }
+    }
+
+    fn added(
+        kind: &'static str,
+        names: &[&str],
+    ) -> ReviewAdd {
+        ReviewAdd {
+            kind,
+            names: names.iter().map(|name| (*name).to_owned()).collect(),
         }
     }
 
@@ -104,9 +114,9 @@ mod tests {
     }
 
     fn huge() -> Review {
-        let adds = (0..60).map(|at| format!("A command {at}"));
+        let asks = (0..60).map(|at| asked(&format!("Run {at}")));
         Review {
-            adds: adds.collect(),
+            asks: asks.collect(),
             ..turn_on()
         }
     }
@@ -193,6 +203,35 @@ mod tests {
             assert_eq!(sent(&harness), [command], "{page}");
             assert!(!shown(cx), "{page}");
         }
+    }
+
+    #[gpui::test]
+    fn what_it_may_do_stands_first_and_what_it_adds_last_with_one_entry_for_each_kind(
+        cx: &mut TestAppContext
+    ) {
+        let actions = added("Actions", &["Detach", "Retry", "Lock"]);
+        let review = Review {
+            adds: vec![actions, added("Settings", &["Badges"])],
+            ..update()
+        };
+        let (_harness, cx) = opened(cx, review);
+        let order = [
+            "review-section-Asks for",
+            "review-item-Run git",
+            "review-section-Commands",
+            "review-section-Agent tools",
+            "review-section-Adds",
+            "review-item-Actions",
+            "review-item-Settings",
+        ];
+        let tops = order.map(|name| cx.debug_bounds(name).expect(name).top());
+        assert!(tops.is_sorted(), "{tops:?}");
+        let list = cx.debug_bounds("review-list").unwrap();
+        let first = cx.debug_bounds("review-item-Run git").unwrap();
+        assert!(first.bottom() < list.bottom(), "seen without scrolling");
+        let heights = ["review-item-Actions", "review-item-Settings"]
+            .map(|name| cx.debug_bounds(name).unwrap().size.height);
+        assert_eq!(heights[0], heights[1], "three names take one line");
     }
 
     type Close = fn(&Harness, &mut VisualTestContext);
@@ -345,14 +384,14 @@ mod tests {
             assert!(go.bottom() <= px(height), "{height}: {go:?}");
         }
         let list = cx.debug_bounds("review-list").unwrap();
-        let before = cx.debug_bounds("review-section-Adds").unwrap().top();
+        let before = cx.debug_bounds("review-section-Asks for").unwrap().top();
         cx.simulate_event(gpui::ScrollEvent {
             position: list.center(),
             delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(-200.0))),
             ..Default::default()
         });
         cx.run_until_parked();
-        let after = cx.debug_bounds("review-section-Adds").unwrap().top();
+        let after = cx.debug_bounds("review-section-Asks for").unwrap().top();
         assert_eq!(before - after, px(200.0));
         press(cx, "review-go");
         assert_eq!(sent(&harness), [enable()], "its button works there");

@@ -14,7 +14,9 @@ pub use fake_backend::FakeBackend;
 pub use permission_sheet::PermissionSheet;
 pub use record::{Line, Record, RecordAction, RecordCommand, RecordFlag, Tone};
 pub use record_backend::RecordBackend;
-pub use review::{Review, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection, ReviewTool};
+pub use review::{
+    Review, ReviewAdd, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection, ReviewTool,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Records {

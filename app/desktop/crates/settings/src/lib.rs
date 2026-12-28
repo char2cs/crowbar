@@ -26,8 +26,8 @@ pub use state::Effect;
 pub use state::records::FakeBackend;
 pub use state::records::{
     Card, Fact, Line, PermissionSheet, Record, RecordAction, RecordBackend, RecordCommand,
-    RecordFlag, Records, Review, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection, ReviewTool,
-    Tone,
+    RecordFlag, Records, Review, ReviewAdd, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection,
+    ReviewTool, Tone,
 };
 pub use state::{Prompt, RailMove, State};
 pub use values::{

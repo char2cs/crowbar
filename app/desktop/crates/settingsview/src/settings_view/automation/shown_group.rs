@@ -47,7 +47,7 @@ impl ShownGroup {
 
 #[cfg(test)]
 mod tests {
-    use settings::{Fact, ReviewAsk, ReviewPurpose};
+    use settings::{Fact, ReviewAdd, ReviewAsk, ReviewPurpose};
 
     use super::*;
 
@@ -73,6 +73,14 @@ mod tests {
             ]
         );
     }
+
+    fn two_tabs() -> ReviewAdd {
+        ReviewAdd {
+            kind: "Tabs",
+            names: vec!["Board".to_owned(), "Task".to_owned()],
+        }
+    }
+
     fn run_git() -> ReviewAsk {
         ReviewAsk {
             label: "Run git".to_owned(),
@@ -88,7 +96,7 @@ mod tests {
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),
-            adds: vec!["Workflows tab".to_owned()],
+            adds: vec![two_tabs()],
             asks: vec![run_git()],
             tools: Vec::new(),
             commands: Vec::new(),
@@ -103,8 +111,8 @@ mod tests {
             rows,
             [
                 ("", "", "0.9.0 · Ada\nOn build-box"),
-                ("Adds", "Workflows tab", ""),
                 ("Asks for", "Run git", "It wants to."),
+                ("Adds", "Tabs", "Board, Task"),
             ]
         );
     }
