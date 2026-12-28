@@ -4,6 +4,7 @@ import {
   useDisplayRows,
   useLiveTail,
 } from '@/features/agent/hooks/chat/use-chat-feed'
+import { useFollowingSend } from '@/features/agent/hooks/chat/use-following-send'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import { openingPrompt } from '@/features/agent/stores/outbox/outbox'
@@ -30,6 +31,7 @@ interface PlacesQuery extends RowsQuery {
 interface UnsentQuery {
   outbox: OutboxItem[]
   opening: string | undefined
+  following: string[]
   items: ItemMap | undefined
 }
 
@@ -43,10 +45,11 @@ const asUser = (item: OutboxItem): UserItem => ({
   requestId: item.requestId,
 })
 
-function unsentUsers({ outbox, opening, items }: UnsentQuery): Map<string, UserItem> {
+function unsentUsers({ outbox, opening, following, items }: UnsentQuery): Map<string, UserItem> {
   const byId = new Map<string, UserItem>()
+  const next = new Set([opening, ...following])
   for (const item of outbox) {
-    const onItsWay = item.state === 'sending' || item.requestId === opening
+    const onItsWay = item.state === 'sending' || next.has(item.requestId)
     const user = asUser(item)
     if (onItsWay && !items?.has(user.id)) byId.set(user.id, user)
   }
@@ -56,7 +59,11 @@ function unsentUsers({ outbox, opening, items }: UnsentQuery): Map<string, UserI
 function useUnsent(chatId: string, items: ItemMap | undefined): Map<string, UserItem> {
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_OUTBOX)
   const opening = useChatStore((s) => openingPrompt(s.outbox[chatId], s.feeds[chatId])?.requestId)
-  return useMemo(() => unsentUsers({ outbox, opening, items }), [outbox, opening, items])
+  const following = useFollowingSend(chatId)
+  return useMemo(
+    () => unsentUsers({ outbox, opening, following, items }),
+    [outbox, opening, following, items],
+  )
 }
 
 const keepOrTake = (prev: RowPlace | undefined, place: RowPlace) =>

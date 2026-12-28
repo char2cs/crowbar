@@ -21,14 +21,18 @@ import {
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
-import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import { entityKey } from '@/core/stream/scope/host-scope'
+import {
+  providersOf,
+  useAgentProvidersStore,
+} from '@/features/settings/stores/agent-providers-store'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
 import {
   mayBeHeld,
+  momentsOf,
   newestRetractable,
   nextToSend,
   onCarriedShown,
@@ -161,7 +165,8 @@ function drain(chatId: string) {
   const hostId = chatHostOf(chatId)
   const chat = hostId ? entityOf(entityStore.getState(), 'chat', hostId, chatId) : undefined
   if (chat?.terminalWait !== undefined) return
-  const head = nextToSend(itemsOf(chatId), feed)
+  const providers = providersOf(useAgentProvidersStore.getState(), hostId)
+  const head = nextToSend(itemsOf(chatId), feed, momentsOf(providers, chat?.activeProviderId))
   if (head) void send(chatId, head)
 }
 
@@ -194,6 +199,7 @@ async function send(chatId: string, item: OutboxItem) {
     await submitAgentPrompt(promptOptions(chatId, item))
     rememberPick(chatId, item)
     update(chatId, (items) => onSent(items, item.requestId))
+    drain(chatId)
   } catch (error) {
     failure = error
     update(chatId, (items) => onSendFailed(items, item.requestId, failureOf(error)))
@@ -282,6 +288,10 @@ function redrainOnChatChange(s: EntityState, prev: EntityState) {
   }
 }
 
+function redrainOnProvidersChange() {
+  for (const chatId of Object.keys(chatStore.getState().outbox)) drain(chatId)
+}
+
 function once(run: () => void): () => void {
   let done = false
   return () => {
@@ -294,6 +304,7 @@ function once(run: () => void): () => void {
 const watch = once(() => {
   chatStore.subscribe(redrainOnFeedChange)
   entityStore.subscribe(redrainOnChatChange)
+  useAgentProvidersStore.subscribe(redrainOnProvidersChange)
 })
 
 export function sendPrompt(wsId: string, chatId: string, input: PromptInput): SendResult {
@@ -322,7 +333,6 @@ export function recordCarriedPrompt(chatId: string, text: string): void {
     text,
     state: SENDING,
     carried: true,
-    acceptsDuring: [],
   }
   update(chatId, (items) => [...items, item])
 }
@@ -373,21 +383,11 @@ export function stopTurn(wsId: string, chatId: string): Promise<void> {
   )
 }
 
-function freshItem(
-  wsId: string,
-  requestId: string,
-  text: string,
-  acceptsDuring: readonly PromptMoment[],
-): OutboxItem {
-  return { requestId, wsId, text, state: QUEUED, acceptsDuring }
+function freshItem(wsId: string, requestId: string, text: string): OutboxItem {
+  return { requestId, wsId, text, state: QUEUED }
 }
 
-export function retryPrompt(
-  wsId: string,
-  chatId: string,
-  requestId: string,
-  acceptsDuring: readonly PromptMoment[],
-) {
+export function retryPrompt(wsId: string, chatId: string, requestId: string) {
   const freshId = mintRequestId()
   const feed = chatStore.getState().feeds[chatId]
   const found = feed?.items.get(`p:${requestId}`)
@@ -395,7 +395,7 @@ export function retryPrompt(
   watch()
   const retryFromRow = (items: OutboxItem[]) => {
     if (!feed || !row) return items
-    return retryRow(items, feed.facts, row, freshItem(wsId, freshId, row.text, acceptsDuring))
+    return retryRow(items, feed.facts, row, freshItem(wsId, freshId, row.text))
   }
   update(chatId, (items) => {
     const retried = retryFailed(items, requestId, freshId)

@@ -16,7 +16,6 @@ const sendingEntry = {
   wsId: 'ws-1',
   text: 'hi',
   state: 'sending' as const,
-  acceptsDuring: [],
   enteredAt: '2026-10-01T12:00:00Z',
 }
 

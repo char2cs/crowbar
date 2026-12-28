@@ -9,7 +9,6 @@ const item = (requestId: string, state: OutboxItem['state'] = 'sending'): Outbox
   wsId: 'ws-1',
   text: requestId,
   state,
-  acceptsDuring: [],
 })
 
 const outboxOf = (...items: OutboxItem[]) => chatStore.setState({ outbox: { 'chat-1': items } })

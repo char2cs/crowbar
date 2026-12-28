@@ -9,7 +9,6 @@ import { offeredStopShell } from '@/features/agent/chat/keyboard/offered-stop-sh
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import { declaredModel } from '@/features/agent/lib/selection/staged-selection'
 import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
-import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
 import { useChatSend } from '@/features/agent/chat/send/use-chat-send'
@@ -28,8 +27,6 @@ import { useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
 import { getScrollPosition } from '@/features/agent/stores/chat-store'
 import { usePromptHistory } from '@/features/agent/hooks/prompt-assist/use-prompt-history'
 
-const NO_MOMENTS: readonly PromptMoment[] = []
-
 function useChatFeedState(chatId: string) {
   useChatFeed(chatId)
   const facts = useComposerFacts(chatId)
@@ -46,7 +43,7 @@ function useChatFeedState(chatId: string) {
 }
 
 export function useChatDraft(props: AgentChatViewProps) {
-  const { wsId, chatId, providerId, providers, active, visible } = props
+  const { wsId, chatId, providerId, active, visible } = props
   const [promptTexts] = useState(promptTextsMemo)
   const readPrompts = useCallback(() => promptTexts(chatId), [chatId, promptTexts])
   const history = usePromptHistory(readPrompts)
@@ -62,9 +59,7 @@ export function useChatDraft(props: AgentChatViewProps) {
     },
     [editInstead, setError, resetHistory],
   )
-  const acceptsDuring =
-    providers.find((candidate) => candidate.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS
-  const prompts = useChatSend(wsId, chatId, acceptsDuring, editPrompt)
+  const prompts = useChatSend(wsId, chatId, editPrompt)
   return { history, composer, editPrompt, prompts }
 }
 

@@ -56,7 +56,7 @@ afterEach(() => {
 })
 
 const outbox = () => chatStore.getState().outbox.c1 ?? []
-const send = (text: string) => sendPrompt('w1', 'c1', { text, acceptsDuring: [] })
+const send = (text: string) => sendPrompt('w1', 'c1', { text })
 const sentId = (call = 0) => String(submit.mock.calls[call]?.[0].clientRequestId)
 const flush = () => act(async () => {})
 
@@ -373,7 +373,7 @@ describe('chat outbox', () => {
     expect(reported).toHaveBeenCalledTimes(1)
     expect(outbox()[0]?.error).toMatch(/session was lost/i)
     expect(stashed()).toEqual(['two'])
-    retryPrompt('w1', 'c1', outbox()[0]?.requestId ?? '', [])
+    retryPrompt('w1', 'c1', outbox()[0]?.requestId ?? '')
     await flush()
     expect(stashed()).toEqual([])
   })
@@ -457,7 +457,7 @@ describe('chat outbox', () => {
   it('commits a staged pick only once the daemon took the prompt', async () => {
     seedFeed('c1', [])
     writeChat({ id: 'c1', model: 'old', effort: 'low' })
-    sendPrompt('w1', 'c1', { text: 'go', acceptsDuring: [], model: 'big', effort: '' })
+    sendPrompt('w1', 'c1', { text: 'go', model: 'big', effort: '' })
     expect(submit.mock.calls[0]?.[0]).toMatchObject({ provider: '', model: 'big', effort: '' })
     await flush()
     expect(readSelect((s) => selectAgentChat(s, 'c1'))).toMatchObject({ model: 'big', effort: '' })
@@ -467,7 +467,7 @@ describe('chat outbox', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r1', 'again'), l.settle('r1', false, 'not_acknowledged')])
 
-    retryPrompt('w1', 'c1', 'r1', [])
+    retryPrompt('w1', 'c1', 'r1')
 
     expect(submit).toHaveBeenCalledTimes(1)
     expect(submit.mock.calls[0]?.[0].text).toBe('again')
@@ -482,8 +482,8 @@ describe('chat outbox', () => {
     const busyTurn = deferred<typeof accepted>()
     submit.mockReturnValue(busyTurn.promise)
 
-    retryPrompt('w1', 'c1', 'r1', [])
-    retryPrompt('w1', 'c1', 'r1', [])
+    retryPrompt('w1', 'c1', 'r1')
+    retryPrompt('w1', 'c1', 'r1')
 
     expect(submit).toHaveBeenCalledTimes(1)
     expect(outbox()).toHaveLength(1)
@@ -586,7 +586,7 @@ describe('chat outbox', () => {
     const release = holdForTerminal('c1')
     holdForTerminal('c2')()
     send('waits for the terminal')
-    sendPrompt('w1', 'c2', { text: 'waits for its feed', acceptsDuring: [] })
+    sendPrompt('w1', 'c2', { text: 'waits for its feed' })
     expect(attach.mock.calls.map(([, chatId]) => chatId)).toEqual(['c1', 'c2'])
 
     discardUnsent('c2')

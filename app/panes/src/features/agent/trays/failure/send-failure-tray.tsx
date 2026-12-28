@@ -20,7 +20,7 @@ function SendFailureButtons({
     onEdit(item.text)
   }
   const discard = () => discardPrompt(chatId, item.requestId)
-  const retry = () => retryPrompt(item.wsId, chatId, item.requestId, item.acceptsDuring)
+  const retry = () => retryPrompt(item.wsId, chatId, item.requestId)
   return (
     <>
       <Button size="sm" variant="outline" className="bg-background" onClick={edit}>

@@ -84,7 +84,7 @@ function sendFromPane(chatId: string): void {
 describe('finishDraftThread', () => {
   it('sends the first prompt as it is, leaving the level to the create', async () => {
     await finishDraftThread('c1', { ...prompt, permissionLevel: 'trusted' })
-    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
+    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', prompt)
   })
 
   it('moves the pane to the new chat even when the hand-over throws', async () => {
@@ -113,7 +113,7 @@ describe('finishDraftThread', () => {
 
   it('keeps the placement out of the first prompt', async () => {
     await finishDraftThread('c1', { ...prompt, placement: 'pip' })
-    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', { ...prompt, acceptsDuring: [] })
+    expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', prompt)
   })
 
   it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {
@@ -127,7 +127,6 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', {
       ...prompt,
       text: 'hello\n\n[a.txt](ref)',
-      acceptsDuring: [],
     })
     expect(calls).toEqual(['upload', 'send', 'leave'])
     expect(readDraft('c1')).toBe('and more')

@@ -41,6 +41,7 @@ interface AgentComposerProps {
   live: boolean
   offline?: boolean
   working: boolean
+  takesMidTurn?: boolean
   compacting: boolean
   sending: boolean
   locked?: boolean
@@ -154,7 +155,9 @@ function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {
 
 function placeholderOf(props: AgentComposerProps): string {
   if (isDocument(props)) return props.greeting
-  if (props.working || props.sending) return 'Queue a follow-up…'
+  if (props.working || props.sending) {
+    return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
+  }
   return IS_MOBILE ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
 }
 
@@ -186,6 +189,7 @@ function ComposerFooter({
         controls={props.controls}
         attach={plusButton}
         working={props.working}
+        takesMidTurn={props.takesMidTurn}
         canStop={props.canStop}
         sending={props.sending}
         locked={locked}
@@ -201,6 +205,7 @@ function ComposerFooter({
     <ComposerHandle
       hasText={!shape.empty && !locked}
       working={props.working}
+      takesMidTurn={props.takesMidTurn}
       canStop={props.canStop}
       sending={props.sending || locked}
       sendBlockedReason={sendBlockedReason}

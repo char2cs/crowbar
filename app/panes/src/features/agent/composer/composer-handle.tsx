@@ -4,6 +4,7 @@ import { ComposerActionButton } from '@/features/agent/composer/field/composer-a
 interface ComposerHandleProps {
   hasText: boolean
   working: boolean
+  takesMidTurn?: boolean
   canStop: boolean
   sending: boolean
   sendBlockedReason?: string
@@ -15,6 +16,7 @@ interface ComposerHandleProps {
 export function ComposerHandle({
   hasText,
   working,
+  takesMidTurn,
   canStop,
   sending,
   sendBlockedReason,
@@ -28,6 +30,7 @@ export function ComposerHandle({
       <ComposerActionButton
         hasText={hasText}
         working={working}
+        takesMidTurn={takesMidTurn}
         canStop={canStop}
         sending={sending}
         sendBlockedReason={sendBlockedReason}

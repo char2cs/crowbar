@@ -1,7 +1,14 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import {
+  provider,
+  resetChatStore,
+  setChatTerminalWait,
+  setProviders,
+  writeChat,
+} from '@/__tests__/__fixtures__/chat/agent-chat'
+import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { useChatSend } from '@/features/agent/chat/send/use-chat-send'
@@ -16,7 +23,6 @@ const underWay = {
   wsId: 'w1',
   text: 'first',
   state: 'sending' as const,
-  acceptsDuring: [],
 }
 
 beforeEach(() => {
@@ -39,7 +45,7 @@ describe('useChatSend — sending', () => {
     },
   ])('$name', ({ record, sending }) => {
     record()
-    const send = renderHook(() => useChatSend('w1', 'c1', [], () => {})).result
+    const send = renderHook(() => useChatSend('w1', 'c1', () => {})).result
     expect(send.current.queued).toBe(1)
     expect(send.current.sending).toBe(sending)
   })
@@ -50,7 +56,7 @@ describe('useChatSend — withdraw', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('t0', 'r0'), l.end('t0')])
     seedFeed('c1', [l.prompt('r1', 'never mind')])
-    return renderHook(() => useChatSend('w1', 'c1', [], () => {})).result
+    return renderHook(() => useChatSend('w1', 'c1', () => {})).result
   }
 
   it('takes back a prompt its provider does not have yet, and stops nothing', async () => {
@@ -74,5 +80,65 @@ describe('useChatSend — withdraw', () => {
     await act(async () => expect(await send.current.withdraw()).toBeNull())
 
     expect(stop).toHaveBeenCalledWith('w1', 'c1')
+  })
+})
+
+describe('useChatSend — while a turn runs', () => {
+  const MID_TURN: PromptMoment[] = ['turn', 'compaction']
+
+  const listed = (moments: PromptMoment[]) =>
+    setProviders([provider('agent', 'Agent', { promptAcceptsDuring: moments })])
+
+  function working(moments: PromptMoment[]) {
+    writeChat({ id: 'c1', activeProviderId: 'agent' })
+    listed(moments)
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('t0', 'r0')])
+    return vi
+      .spyOn(commands, 'submitAgentPrompt')
+      .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })
+  }
+
+  async function sendTwo() {
+    const send = renderHook(() => useChatSend('w1', 'c1', () => {})).result
+    await act(async () => {
+      send.current.send({ text: 'one' })
+      send.current.send({ text: 'two' })
+    })
+  }
+
+  it.each([
+    {
+      name: 'posts both without waiting for either row',
+      moments: MID_TURN,
+      posted: ['one', 'two'],
+    },
+    { name: 'holds both for a CLI that takes none then', moments: [], posted: [] },
+  ])('$name', async ({ moments, posted }) => {
+    const submit = working(moments)
+
+    await sendTwo()
+
+    expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(posted)
+  })
+
+  it('hands over what it held once the provider list says the CLI takes it', async () => {
+    const submit = working([])
+    await sendTwo()
+
+    await act(async () => listed(MID_TURN))
+
+    expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(['one', 'two'])
+  })
+
+  it('keeps a message while a terminal question waits, mid-turn CLI or not', async () => {
+    const submit = working(MID_TURN)
+    setChatTerminalWait('c1', { kind: 'trust' } as never)
+    await sendTwo()
+    expect(submit).not.toHaveBeenCalled()
+
+    await act(async () => setChatTerminalWait('c1', null))
+
+    expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(['one', 'two'])
   })
 })

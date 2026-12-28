@@ -4,6 +4,8 @@ import { applyDelta } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import {
   deliveryPending,
+  followingASend,
+  momentsOf,
   pendingPromptMemo,
   newestRetractable,
   nextToSend,
@@ -18,6 +20,8 @@ import {
   SESSION_LOST_TEXT,
 } from '@/features/agent/stores/outbox/outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
+import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 
 const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem => ({
@@ -25,9 +29,11 @@ const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem =>
   wsId: 'w1',
   text: `text of ${requestId}`,
   state: 'queued',
-  acceptsDuring: [],
   ...extra,
 })
+
+const NONE: PromptMoment[] = []
+const TURN: PromptMoment[] = ['turn']
 
 const idle = () => emptyFeed().facts
 
@@ -39,13 +45,13 @@ function running(requestId = 'r0') {
 describe('nextToSend', () => {
   it('sends the head only when no turn runs and no prompt is pending', () => {
     const items = [item('a'), item('b')]
-    expect(nextToSend(items, emptyFeed())?.requestId).toBe('a')
-    expect(nextToSend(items, running())).toBeUndefined()
+    expect(nextToSend(items, emptyFeed(), NONE)?.requestId).toBe('a')
+    expect(nextToSend(items, running(), NONE)).toBeUndefined()
 
     const l = ledger()
     const pending = applyRows(emptyFeed(), [l.prompt('r0', 'held')])
-    expect(nextToSend(items, pending)).toBeUndefined()
-    expect(nextToSend(onSending(items, 'a'), emptyFeed())).toBeUndefined()
+    expect(nextToSend(items, pending, NONE)).toBeUndefined()
+    expect(nextToSend(onSending(items, 'a'), emptyFeed(), NONE)).toBeUndefined()
   })
 
   it.each([
@@ -55,24 +61,23 @@ describe('nextToSend', () => {
     ],
     ['a reply streams ahead of its rows', () => ({ ...emptyFeed(), liveTail: ['m:turn-1:m1'] })],
   ])('holds the head while %s', (_name, busyFeed) => {
-    expect(nextToSend([item('a')], busyFeed())).toBeUndefined()
+    expect(nextToSend([item('a')], busyFeed(), NONE)).toBeUndefined()
   })
 
   it('hands a prompt over while a reply streams ahead of its rows, to a CLI that takes one then', () => {
     const streaming = { ...emptyFeed(), liveTail: ['m:turn-1:m1'] }
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], streaming)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], streaming, TURN)?.requestId).toBe('a')
   })
 
   it('hands a prompt over at once while a turn runs, to a CLI that takes one then', () => {
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], running())?.requestId).toBe('a')
+    expect(nextToSend([item('a')], running(), TURN)?.requestId).toBe('a')
   })
 
   it('hands a prompt over at once while the chat compacts, to a CLI that takes one then', () => {
     const l = ledger()
     const compacting = applyRows(emptyFeed(), [l.row('marker', { kind: 'compaction_started' })])
-    const during = item('a', { acceptsDuring: ['compaction'] })
-    expect(nextToSend([during], compacting)?.requestId).toBe('a')
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], compacting)).toBeUndefined()
+    expect(nextToSend([item('a')], compacting, ['compaction'])?.requestId).toBe('a')
+    expect(nextToSend([item('a')], compacting, TURN)).toBeUndefined()
   })
 
   it('hands the next prompt over while the CLI holds the last, to a CLI that takes them', () => {
@@ -82,30 +87,39 @@ describe('nextToSend', () => {
       l.start('turn-1', 'r0'),
       l.sentInto('s1', 'then this', 'turn-s1'),
     ])
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed)?.requestId).toBe('a')
-    expect(nextToSend([item('a')], handed)).toBeUndefined()
+    expect(nextToSend([item('a')], handed, TURN)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], handed, NONE)).toBeUndefined()
+  })
+
+  it.each([
+    { name: 'the daemon answered the POST', acked: true, moments: TURN, next: 'b' },
+    { name: 'the POST is in flight', acked: false, moments: TURN, next: undefined },
+    { name: 'the CLI takes none mid-turn', acked: true, moments: NONE, next: undefined },
+  ])('goes past a prompt whose row is not back when $name', ({ acked, moments, next }) => {
+    const items = [item('a', { state: 'sending', acked }), item('b')]
+    expect(nextToSend(items, running(), moments)?.requestId).toBe(next)
   })
 
   it('never hands a prompt to the turn Stop was pressed on: the prompt is the next turn', () => {
     const feed = running()
     const stopping = { ...feed, facts: { ...feed.facts, stopping: 'turn-1' } }
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], stopping)).toBeUndefined()
+    expect(nextToSend([item('a')], stopping, TURN)).toBeUndefined()
   })
 
   it('never sends a prompt Esc is taking back', () => {
-    expect(nextToSend([item('a', { retractOnAck: true })], emptyFeed())).toBeUndefined()
+    expect(nextToSend([item('a', { retractOnAck: true })], emptyFeed(), NONE)).toBeUndefined()
   })
 
   it('sends past a head the daemon refused, but never past one it may hold', () => {
     const refused = onSendFailed([item('a'), item('b')], 'a', { status: 422, message: 'no' })
-    expect(nextToSend(refused, emptyFeed())?.requestId).toBe('b')
+    expect(nextToSend(refused, emptyFeed(), NONE)?.requestId).toBe('b')
     for (const failure of [
       { message: 'offline' },
       { status: 502, message: 'bad gateway' },
       { status: 409, code: 'request_outcome_uncertain' as const, message: 'unsure' },
     ]) {
       const held = onSendFailed([item('a'), item('b')], 'a', failure)
-      expect(nextToSend(held, emptyFeed())).toBeUndefined()
+      expect(nextToSend(held, emptyFeed(), NONE)).toBeUndefined()
     }
   })
 
@@ -113,9 +127,41 @@ describe('nextToSend', () => {
     const l = ledger()
     const rows = [l.prompt('r0', 'earlier'), l.start('turn-1', 'r0')]
     const busy = applyRows(emptyFeed(), rows)
-    expect(nextToSend([item('a')], busy)).toBeUndefined()
+    expect(nextToSend([item('a')], busy, NONE)).toBeUndefined()
     const done = applyRows(busy, [l.end('turn-1')])
-    expect(nextToSend([item('a')], done)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], done, NONE)?.requestId).toBe('a')
+  })
+})
+
+describe('followingASend', () => {
+  const posting = item('a', { state: 'sending' })
+  const feed = running()
+  const stopping = { ...feed, facts: { ...feed.facts, stopping: 'turn-1' } }
+  const follow = [posting, item('b'), item('c')]
+
+  it.each([
+    { name: 'behind a POST', items: follow, at: feed, moments: TURN, ids: ['b', 'c'] },
+    { name: 'to a CLI that takes none', items: follow, at: feed, moments: NONE, ids: [] },
+    { name: 'while the turn stops', items: follow, at: stopping, moments: TURN, ids: [] },
+    { name: 'with no POST', items: [item('b')], at: feed, moments: TURN, ids: [] },
+    {
+      name: 'up to the one Esc takes back',
+      items: [posting, item('b'), item('c', { retractOnAck: true })],
+      at: feed,
+      moments: TURN,
+      ids: ['b'],
+    },
+  ])('$name', ({ items, at, moments, ids }) => {
+    expect(followingASend(items, at, moments)).toEqual(ids)
+  })
+})
+
+describe('momentsOf', () => {
+  it('reads when the provider takes a prompt, and nothing for one it does not list', () => {
+    const listed = [provider('agent', 'Agent', { promptAcceptsDuring: TURN })]
+    expect(momentsOf(listed, 'agent')).toEqual(TURN)
+    expect(momentsOf(listed, 'other')).toEqual([])
+    expect(momentsOf([], undefined)).toEqual([])
   })
 })
 

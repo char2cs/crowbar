@@ -131,7 +131,7 @@ function sendOrKeep(
   if (!message.text && links.length === 0) return []
   if (presentation === TERMINAL) return links
   const text = [message.text, ...links].join('\n\n')
-  const sent = sendPrompt(chatId, chatId, { ...message, text, acceptsDuring: [] })
+  const sent = sendPrompt(chatId, chatId, { ...message, text })
   if (sent.ok) return []
   const refused = new UserFacingError(sent.error ?? 'This prompt could not be sent.')
   report(refused, { action: 'Could not send that prompt' })

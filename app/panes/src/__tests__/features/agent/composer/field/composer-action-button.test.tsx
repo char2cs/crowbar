@@ -34,6 +34,12 @@ describe('ComposerActionButton', () => {
       false,
     ],
     [
+      'typed text while a turn that takes messages works',
+      { hasText: true, working: true, takesMidTurn: true },
+      'Send prompt',
+      false,
+    ],
+    [
       'typed text while sending a stoppable turn',
       { hasText: true, sending: true, canStop: true },
       'Queue this message',

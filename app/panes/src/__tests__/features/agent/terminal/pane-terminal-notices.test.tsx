@@ -20,7 +20,6 @@ const prompt = (state: OutboxItem['state']): OutboxItem => ({
   wsId: 'w1',
   text: 'held back',
   state,
-  acceptsDuring: [],
 })
 
 describe('PaneTerminalNotices', () => {
