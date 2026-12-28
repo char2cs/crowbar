@@ -1,33 +1,17 @@
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import {
-  listGlobalProviders,
-  uploadDescriptor,
-} from '@/features/agent/api/provider/agent-providers-api'
-import {
-  beginProviderWrite,
-  isLatestProviderWrite,
-  useAgentProvidersStore,
-} from '@/features/settings/stores/agent-providers-store'
+import { uploadDescriptor } from '@/features/agent/api/provider/agent-providers-api'
+import { refreshProviders } from '@/features/settings/hooks/device/refresh-providers'
+import { beginProviderWrite } from '@/features/settings/stores/agent-providers-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { report } from '@/lib/errors/report'
-
-async function refreshProviders(seq: number) {
-  try {
-    const resolved = await listGlobalProviders()
-    if (isLatestProviderWrite(seq)) useAgentProvidersStore.getState().setProviders(resolved)
-  } catch {
-    if (isLatestProviderWrite(seq)) useAgentProvidersStore.getState().markUnavailable()
-    toast.error('Could not refresh agents', 'Reopen this tab to load the new provider.')
-  }
-}
 
 async function addDescriptor(file: File, onAdded: () => void) {
   const added = await uploadDescriptor(file)
   const seq = beginProviderWrite()
   onAdded()
   toast.success('Agent added', `${added.id} is now available as a provider.`)
-  await refreshProviders(seq)
+  await refreshProviders(seq, 'Reopen this tab to load the new provider.')
 }
 
 async function uploadAndRefresh(
@@ -49,8 +33,8 @@ export function useDescriptorUpload() {
   const [uploading, setUploading] = useState(false)
   const [descriptorRefresh, setDescriptorRefresh] = useState(0)
 
-  const upload = (file: File) =>
-    uploadAndRefresh(file, setUploading, () => setDescriptorRefresh((n) => n + 1))
+  const recheckDescriptors = () => setDescriptorRefresh((n) => n + 1)
+  const upload = (file: File) => uploadAndRefresh(file, setUploading, recheckDescriptors)
 
-  return { uploading, descriptorRefresh, upload }
+  return { uploading, descriptorRefresh, upload, recheckDescriptors }
 }

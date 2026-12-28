@@ -1,6 +1,8 @@
 import { DotsSixVertical } from '@phosphor-icons/react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Badge } from '@/components/ui/badge/badge'
+import { Button } from '@/components/ui/button/button'
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import { Switch } from '@/components/ui/toggle/switch'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
@@ -9,6 +11,7 @@ import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import type { RemovalTarget } from '@/features/settings/types/removal-target'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 interface ReorderHandleProps {
@@ -20,6 +23,7 @@ interface SortableProviderRowProps {
   provider: AgentProvider
   onToggle: (change: ProviderToggle) => void
   onToggleTools: (change: ProviderToggle) => void
+  onRemove: (target: RemovalTarget) => void
 }
 
 interface ProviderSwitchCellProps {
@@ -79,10 +83,39 @@ function ReorderHandle({ provider, dragProps }: ReorderHandleProps) {
   )
 }
 
+function ProviderName({
+  provider,
+  onRemove,
+}: Pick<SortableProviderRowProps, 'provider' | 'onRemove'>) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+      <Label className="ui-font ui-text-sm min-w-0 cursor-default truncate font-normal text-foreground">
+        {provider.displayName}
+      </Label>
+      {provider.custom && (
+        <>
+          <Badge variant="outline" size="sm">
+            Custom
+          </Badge>
+          <Button
+            size="xs"
+            variant="ghost"
+            aria-label={`Remove ${provider.displayName}`}
+            onClick={() => onRemove({ id: provider.id, name: provider.displayName })}
+          >
+            Remove
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}
+
 export function SortableProviderRow({
   provider,
   onToggle,
   onToggleTools,
+  onRemove,
 }: SortableProviderRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: provider.id,
@@ -100,16 +133,18 @@ export function SortableProviderRow({
     >
       <ReorderHandle provider={provider} dragProps={{ ...attributes, ...listeners }} />
       <ProviderIcon svg={provider.icon} className="text-foreground" />
-      <Label className="ui-font ui-text-sm min-w-0 flex-1 cursor-default truncate font-normal text-foreground">
-        {provider.displayName}
-      </Label>
+      <ProviderName provider={provider} onRemove={onRemove} />
       <ProviderConnectedCell provider={provider} />
-      <ProviderSwitchCell
-        testId={`provider-tools-toggle-${provider.id}`}
-        label={`Let ${provider.displayName} use Crowbar's tools`}
-        checked={provider.mcpEnabled}
-        onChange={(checked) => onToggleTools({ id: provider.id, enabled: checked })}
-      />
+      {provider.mcpSupported === false ? (
+        <span className={PROVIDER_COLUMN_CELL} />
+      ) : (
+        <ProviderSwitchCell
+          testId={`provider-tools-toggle-${provider.id}`}
+          label={`Let ${provider.displayName} use Crowbar's tools`}
+          checked={provider.mcpEnabled}
+          onChange={(checked) => onToggleTools({ id: provider.id, enabled: checked })}
+        />
+      )}
       <ProviderSwitchCell
         testId={`provider-toggle-${provider.id}`}
         label={`Enable ${provider.displayName}`}

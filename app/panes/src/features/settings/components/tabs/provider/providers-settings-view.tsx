@@ -4,6 +4,7 @@ import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
 import { ProvidersListNotice } from '@/features/settings/components/tabs/provider/providers-list-notice'
 import { SortableProviderList } from '@/features/settings/components/tabs/provider-order/sortable-provider-list'
+import type { RemovalTarget } from '@/features/settings/types/removal-target'
 import type { AgentProvidersStatus } from '@/features/settings/types/agent-providers-status'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/shell/platform'
@@ -15,6 +16,7 @@ interface ProvidersSettingsViewProps {
   onToggle: (change: ProviderToggle) => void
   onToggleTools: (change: ProviderToggle) => void
   onReorder: (orderedIds: string[]) => void
+  onRemove: (target: RemovalTarget) => void
   permission: ReactNode
   descriptor?: ReactNode
   footer?: ReactNode
@@ -44,6 +46,7 @@ export function ProvidersSettingsView({
   onToggle,
   onToggleTools,
   onReorder,
+  onRemove,
   permission,
   descriptor,
   footer,
@@ -62,6 +65,7 @@ export function ProvidersSettingsView({
           onToggle={onToggle}
           onToggleTools={onToggleTools}
           onReorder={onReorder}
+          onRemove={onRemove}
         />
       )}
       {footer}

@@ -26,7 +26,12 @@ function renderRow(subject: AgentProvider, onToggle = vi.fn(), onToggleTools = v
   render(
     <DndContext>
       <SortableContext items={[subject.id]}>
-        <SortableProviderRow provider={subject} onToggle={onToggle} onToggleTools={onToggleTools} />
+        <SortableProviderRow
+          provider={subject}
+          onToggle={onToggle}
+          onToggleTools={onToggleTools}
+          onRemove={vi.fn()}
+        />
       </SortableContext>
     </DndContext>,
   )

@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
+import { useBlockedDescriptors } from '@/features/settings/hooks/device/use-blocked-descriptors'
+import { useDescriptorRemoval } from '@/features/settings/hooks/device/use-descriptor-removal'
 import { useDefaultPermissionLevel } from '@/features/settings/hooks/provider/use-default-permission-level'
 import { useProvidersSettings } from '@/features/settings/hooks/provider/use-providers-settings'
 import {
@@ -16,10 +18,20 @@ export function NativeAgentsSettingsFeed({
 }) {
   const { providers, status, toggle, toggleTools, reorder } = useProvidersSettings(hostId)
   const { level, change } = useDefaultPermissionLevel(hostId)
+  const { blocked, recheck } = useBlockedDescriptors(hostId)
+  const { remove, refusal } = useDescriptorRemoval({ hostId, hostName, onRemoved: recheck })
 
   useEffect(() => {
-    setNativeAgentsSettings({ hostId, hostName, status, providers, permissionLevel: level })
-  }, [hostId, hostName, status, providers, level])
+    setNativeAgentsSettings({
+      hostId,
+      hostName,
+      status,
+      providers,
+      permissionLevel: level,
+      blockedDescriptors: blocked,
+      refusal,
+    })
+  }, [hostId, hostName, status, providers, level, blocked, refusal])
 
   const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
     switch (intent.type) {
@@ -32,6 +44,11 @@ export function NativeAgentsSettingsFeed({
       case 'reorderProviders':
         reorder(intent.ids)
         return
+      case 'removeProvider': {
+        const name = providers.find((p) => p.id === intent.id)?.displayName ?? intent.id
+        void remove({ id: intent.id, name })
+        return
+      }
       case 'setDefaultPermission':
         change(intent.level)
         return

@@ -20,6 +20,7 @@ import { reorderProviderIds } from '@/features/settings/components/tabs/provider
 import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/shell/platform'
+import type { RemovalTarget } from '@/features/settings/types/removal-target'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 const DRAG_ACTIVATION_DISTANCE = 6
@@ -29,6 +30,7 @@ interface SortableProviderListProps {
   onToggle: (change: ProviderToggle) => void
   onToggleTools: (change: ProviderToggle) => void
   onReorder: (orderedIds: string[]) => void
+  onRemove: (target: RemovalTarget) => void
 }
 
 function useDragReorder(providers: AgentProvider[], onReorder: (orderedIds: string[]) => void) {
@@ -55,6 +57,7 @@ export function SortableProviderList({
   onToggle,
   onToggleTools,
   onReorder,
+  onRemove,
 }: SortableProviderListProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } }),
@@ -82,6 +85,7 @@ export function SortableProviderList({
                 provider={provider}
                 onToggle={onToggle}
                 onToggleTools={onToggleTools}
+                onRemove={onRemove}
               />
             ))}
           </SettingsCard>

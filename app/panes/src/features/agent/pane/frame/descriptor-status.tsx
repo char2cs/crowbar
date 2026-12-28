@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge/badge'
+import { Button } from '@/components/ui/button/button'
 import { getDescriptorReports } from '@/features/agent/api/provider/agent-providers-api'
-import type { DescriptorReport } from '@/features/agent/api/provider/descriptor-report'
+import {
+  isBlockedCustom,
+  type DescriptorReport,
+} from '@/features/agent/api/provider/descriptor-report'
+import type { RemovalTarget } from '@/features/settings/types/removal-target'
 
 const LOADING = 'loading'
 const FAILED = 'failed'
@@ -29,7 +34,9 @@ function useDescriptorLoad(): Load {
   return load
 }
 
-function LoadStatus({ load }: { load: Load }) {
+type Remove = (target: RemovalTarget) => void
+
+function LoadStatus({ load, onRemove }: { load: Load; onRemove: Remove }) {
   if (load.state === LOADING) {
     return <p className="ui-font ui-text-sm text-muted-foreground">Checking descriptors…</p>
   }
@@ -40,16 +47,38 @@ function LoadStatus({ load }: { load: Load }) {
       </p>
     )
   }
-  return load.reports.map((report) => <DescriptorReportRow key={report.id} report={report} />)
+  return <ReportRows reports={load.reports} onRemove={onRemove} />
 }
 
-export function DescriptorStatus() {
-  const load = useDescriptorLoad()
+function ReportRows({ reports, onRemove }: { reports: DescriptorReport[]; onRemove: Remove }) {
+  return reports.map((report) => (
+    <DescriptorReportRow key={report.id} report={report} onRemove={onRemove} />
+  ))
+}
+
+function ChecksSection({ children }: { children: ReactNode }) {
   return (
     <div data-testid="descriptor-status" className="space-y-2 px-1 pt-3">
       <h4 className="ui-font ui-text-sm font-medium text-foreground">Descriptor checks</h4>
-      <LoadStatus load={load} />
+      {children}
     </div>
+  )
+}
+
+export function DescriptorStatus({ onRemove }: { onRemove: Remove }) {
+  const load = useDescriptorLoad()
+  return (
+    <ChecksSection>
+      <LoadStatus load={load} onRemove={onRemove} />
+    </ChecksSection>
+  )
+}
+
+export function DescriptorChecks(props: { reports: DescriptorReport[]; onRemove: Remove }) {
+  return (
+    <ChecksSection>
+      <ReportRows {...props} />
+    </ChecksSection>
   )
 }
 
@@ -95,7 +124,7 @@ function FindingList({ findings }: { findings: Finding[] }) {
   )
 }
 
-function DescriptorReportRow({ report }: { report: DescriptorReport }) {
+function DescriptorReportRow({ report, onRemove }: { report: DescriptorReport; onRemove: Remove }) {
   const errors = report.findings.filter((f) => f.severity === ERROR).length
   const warnings = report.findings.length - errors
   return (
@@ -106,6 +135,16 @@ function DescriptorReportRow({ report }: { report: DescriptorReport }) {
           {report.source ?? 'shipped'}
         </span>
         <ReportBadge report={report} errors={errors} warnings={warnings} />
+        {isBlockedCustom(report) && (
+          <Button
+            size="xs"
+            variant="outline"
+            aria-label={`Remove ${report.id}`}
+            onClick={() => onRemove({ id: report.id, name: report.id })}
+          >
+            Remove
+          </Button>
+        )}
       </div>
       {report.findings.length > 0 && <FindingList findings={report.findings} />}
     </div>

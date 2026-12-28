@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DescriptorStatus } from '@/features/agent/pane/frame/descriptor-status'
 
@@ -86,7 +87,7 @@ const reports = [
 describe('DescriptorStatus', () => {
   it.each(reports)('$name', async ({ reports: served, rows }) => {
     getDescriptorReportsFn.mockResolvedValue(served)
-    render(<DescriptorStatus />)
+    render(<DescriptorStatus onRemove={vi.fn()} />)
 
     for (const [id, { has, lacks }] of Object.entries(rows)) {
       const row = await screen.findByTestId(`descriptor-${id}`)
@@ -95,9 +96,24 @@ describe('DescriptorStatus', () => {
     }
   })
 
+  it('offers Remove only on a custom descriptor blocked by errors', async () => {
+    const onRemove = vi.fn()
+    getDescriptorReportsFn.mockResolvedValue([
+      { id: 'broken', custom: true, findings: [failedGlob] },
+      { id: 'fine', custom: true, findings: [unverifiedResume] },
+      { id: 'shipped', findings: [failedGlob] },
+    ])
+    render(<DescriptorStatus onRemove={onRemove} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove broken' }))
+
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith({ id: 'broken', name: 'broken' })
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
   it('says so when the daemon cannot be reached', async () => {
     getDescriptorReportsFn.mockRejectedValue(new Error('offline'))
-    render(<DescriptorStatus />)
+    render(<DescriptorStatus onRemove={vi.fn()} />)
 
     expect(await screen.findByText(/could not check the descriptors/i)).toBeInTheDocument()
   })

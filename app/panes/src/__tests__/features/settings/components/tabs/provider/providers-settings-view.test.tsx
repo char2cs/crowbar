@@ -25,6 +25,7 @@ const view = (providers: AgentProvider[], status: 'ready' | 'loading' | 'failed'
     onToggle={vi.fn()}
     onToggleTools={vi.fn()}
     onReorder={vi.fn()}
+    onRemove={vi.fn()}
     permission={<span>permission-slot</span>}
     descriptor={<span>descriptor-slot</span>}
     footer={<span>footer-slot</span>}
@@ -48,6 +49,24 @@ describe('ProvidersSettingsView', () => {
 
     expect(screen.getByTestId(id)).toBeInTheDocument()
     expect(screen.queryByTestId('provider-columns-header')).toBeNull()
+  })
+
+  it('shows no tools switch for an agent that cannot use them', () => {
+    render(view([{ ...provider, mcpSupported: false }], 'ready'))
+
+    expect(screen.queryByTestId('provider-tools-toggle-codex')).not.toBeInTheDocument()
+    expect(screen.getByTestId('provider-toggle-codex')).toBeInTheDocument()
+  })
+
+  it.each([
+    [true, 1],
+    [false, 0],
+    [undefined, 0],
+  ])('with custom=%s shows %i Custom tag and Remove button', (custom, count) => {
+    render(view([{ ...provider, custom }], 'ready'))
+
+    expect(screen.queryAllByText('Custom')).toHaveLength(count)
+    expect(screen.queryAllByRole('button', { name: 'Remove Codex' })).toHaveLength(count)
   })
 
   it('labels the tools switch for what it does, not for the protocol behind it', () => {

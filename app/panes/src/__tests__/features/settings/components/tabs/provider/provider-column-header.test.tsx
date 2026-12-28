@@ -26,6 +26,7 @@ const renderList = (providers: AgentProvider[]) =>
       providers={providers}
       onToggle={vi.fn()}
       onToggleTools={vi.fn()}
+      onRemove={vi.fn()}
       onReorder={vi.fn()}
     />,
   )
@@ -83,6 +84,7 @@ describe('ProviderColumnHeader', () => {
         status="ready"
         onToggle={vi.fn()}
         onToggleTools={vi.fn()}
+        onRemove={vi.fn()}
         onReorder={vi.fn()}
         permission={null}
       />,

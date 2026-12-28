@@ -11,6 +11,7 @@ const {
   toastErrorFn,
   toastSuccessFn,
   getDefaultPermissionLevelFn,
+  removeDescriptorFn,
 } = vi.hoisted(() => ({
   updateProviderPreferencesFn: vi.fn(),
   listProvidersFn: vi.fn(),
@@ -19,6 +20,7 @@ const {
   toastErrorFn: vi.fn(),
   toastSuccessFn: vi.fn(),
   getDefaultPermissionLevelFn: vi.fn(),
+  removeDescriptorFn: vi.fn(),
 }))
 
 vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
@@ -29,6 +31,7 @@ vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   getDefaultPermissionLevel: (...a: unknown[]) => getDefaultPermissionLevelFn(...a),
   updateDefaultPermissionLevel: vi.fn(),
   getDescriptorReports: vi.fn().mockResolvedValue([]),
+  removeDescriptor: (...a: unknown[]) => removeDescriptorFn(...a),
   PERMISSION_LEVEL_OPTIONS: [
     { value: 'guarded', label: 'Guarded' },
     { value: 'trusted', label: 'Trusted' },
@@ -47,6 +50,7 @@ if (typeof window.PointerEvent !== 'function') {
   vi.stubGlobal('PointerEvent', class PointerEventShim extends MouseEvent {})
 }
 
+import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import { ProvidersSettings } from '@/features/settings/components/tabs/provider/providers-settings'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import {
@@ -128,6 +132,7 @@ beforeEach(() => {
   listProvidersFn.mockReset()
   listGlobalProvidersFn.mockReset()
   uploadDescriptorFn.mockReset()
+  removeDescriptorFn.mockReset().mockResolvedValue(undefined)
   toastErrorFn.mockReset()
   toastSuccessFn.mockReset()
   getDefaultPermissionLevelFn.mockReset().mockResolvedValue('guarded')
@@ -478,6 +483,26 @@ describe('ProvidersSettings', () => {
       expect(enabledById()).toEqual({ codex: true })
       expect(screen.getByTestId('provider-toggle-codex')).toHaveAttribute('aria-checked', 'true')
     })
+  })
+})
+
+describe('removing a custom agent', () => {
+  it('deletes it once confirmed and reads the list again', async () => {
+    const shipped = provider('codex', 'Codex', { connected: true, enabled: true })
+    const mine = provider('mine', 'My Agent', { connected: true, enabled: true })
+    seedProviders([shipped, { ...mine, custom: true }])
+    render(
+      <PrimitiveDialogProvider>
+        <ProvidersSettings />
+      </PrimitiveDialogProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove My Agent' }))
+    listGlobalProvidersFn.mockResolvedValue([shipped])
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => expect(screen.queryByText('My Agent')).not.toBeInTheDocument())
+    expect(removeDescriptorFn).toHaveBeenCalledExactlyOnceWith('mine', undefined)
   })
 })
 

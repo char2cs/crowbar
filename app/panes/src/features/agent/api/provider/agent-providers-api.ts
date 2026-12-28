@@ -80,8 +80,13 @@ export const PERMISSION_LEVEL_OPTIONS: ReadonlyArray<{
   },
 ]
 
-export async function getDescriptorReports(): Promise<DescriptorReport[]> {
-  const raw = await apiFetch<DescriptorReport[]>(`/v1/providers/descriptors`)
+export async function getDescriptorReports(hostId?: string): Promise<DescriptorReport[]> {
+  const raw = await apiFetch<DescriptorReport[]>(
+    `/v1/providers/descriptors`,
+    undefined,
+    undefined,
+    hostId,
+  )
   return (raw ?? []).map((r) => ({ ...r, findings: r.findings ?? [] }))
 }
 
@@ -92,6 +97,15 @@ export async function uploadDescriptor(file: File): Promise<DescriptorReport> {
     headers: { [CONTENT_TYPE]: 'application/yaml' },
     body,
   })
+}
+
+export async function removeDescriptor(id: string, hostId?: string): Promise<void> {
+  await apiFetch(
+    `/v1/providers/descriptors/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+    undefined,
+    hostId,
+  )
 }
 
 export async function getDefaultPermissionLevel(hostId?: string): Promise<PermissionLevel> {

@@ -16,6 +16,7 @@ export type PageIntent = Extract<
       | 'toggleProvider'
       | 'toggleProviderTools'
       | 'reorderProviders'
+      | 'removeProvider'
       | 'setDefaultPermission'
       | 'setExtensionEnabled'
       | 'approveGrant'
