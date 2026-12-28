@@ -77,3 +77,20 @@ func TestAnExcerptHoldsTheLinesAndALittleBefore(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestTheLinesPassedOnTheWayAreNotCopied(t *testing.T) {
+	const passed, mostAllocations = 20000, 200
+	text := []byte(longFile(passed))
+	place := excerpt.Place{Side: "new", Start: passed, Line: passed}
+
+	allocations := testing.AllocsPerRun(1, func() {
+		reading := excerpt.New(place)
+		if _, err := reading.Write(text); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	if allocations > mostAllocations {
+		t.Fatalf("%v allocations to pass %d lines, want at most %d", allocations, passed, mostAllocations)
+	}
+}

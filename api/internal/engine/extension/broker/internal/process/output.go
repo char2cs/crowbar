@@ -1,7 +1,6 @@
 package process
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -18,7 +17,9 @@ const (
 
 type output struct {
 	log     *slog.Logger
-	chunks  chan stream.Chunk
+	waiting [streams]*backlog
+	news    chan struct{}
+	ended   chan struct{}
 	done    chan struct{}
 	release sync.Once
 	readers [streams]*os.File
@@ -33,11 +34,13 @@ func newOutput(
 	err error,
 ) {
 	out = &output{
-		log:    log,
-		chunks: make(chan stream.Chunk, max(childBuffer/readSize-streams, 1)),
-		done:   make(chan struct{}),
+		log:   log,
+		news:  make(chan struct{}, 1),
+		ended: make(chan struct{}),
+		done:  make(chan struct{}),
 	}
 	for index := range streams {
+		out.waiting[index] = newBacklog(childBuffer / streams)
 		out.readers[index], out.writers[index], err = os.Pipe()
 		if err != nil {
 			out.shut(out.readers[:index]...)
@@ -65,7 +68,7 @@ func (o *output) run() {
 	}
 	go func() {
 		group.Wait()
-		close(o.chunks)
+		close(o.ended)
 	}()
 }
 
@@ -97,10 +100,37 @@ func (o *output) deliver(
 ) (
 	open bool,
 ) {
+	for {
+		data = o.waiting[source].add(data)
+		signal(o.news)
+		if len(data) == 0 {
+			return true
+		}
+		select {
+		case <-o.waiting[source].room:
+		case <-o.done:
+			return false
+		}
+	}
+}
+
+func (o *output) take() (
+	chunk stream.Chunk,
+	found bool,
+) {
+	for source, waiting := range o.waiting {
+		if piece := waiting.take(); len(piece) > 0 {
+			return stream.Chunk{Stream: stream.Source(source), Data: piece}, true
+		}
+	}
+	return stream.Chunk{}, false
+}
+
+func (o *output) over() bool {
 	select {
-	case o.chunks <- stream.Chunk{Stream: source, Data: bytes.Clone(data)}:
+	case <-o.ended:
 		return true
-	case <-o.done:
+	default:
 		return false
 	}
 }

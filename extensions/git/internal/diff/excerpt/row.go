@@ -3,15 +3,15 @@ package excerpt
 import "github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 
 type row struct {
-	text    string
+	text    []byte
 	oldLine int
 	newLine int
 	oldRows int
 	newRows int
 }
 
-func (r row) holding(line []byte) (held row) {
-	held = row{text: string(line), oldLine: r.oldLine, newLine: r.newLine, oldRows: 1, newRows: 1}
+func (r row) starting(line []byte) (held row) {
+	held = row{oldLine: r.oldLine, newLine: r.newLine, oldRows: 1, newRows: 1}
 	if len(line) == 0 {
 		return held
 	}

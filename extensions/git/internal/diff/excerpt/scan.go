@@ -1,6 +1,7 @@
 package excerpt
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
@@ -55,14 +56,14 @@ func (s *Scan) Excerpt() Excerpt {
 	text.WriteString(s.head.String())
 	fmt.Fprintf(&text, hunkFormat, rows[0].oldLine, oldRows, rows[0].newLine, newRows)
 	for _, shown := range rows {
-		text.WriteString(shown.text + scan.LineFeed)
+		text.WriteString(string(shown.text) + scan.LineFeed)
 	}
 	return Excerpt{Text: text.String()}
 }
 
 func (s *Scan) line(line []byte) error {
-	if header, isHunk := strings.CutPrefix(string(line), scan.HunkPrefix); isHunk {
-		return s.enter(header)
+	if header, isHunk := bytes.CutPrefix(line, []byte(scan.HunkPrefix)); isHunk {
+		return s.enter(string(header))
 	}
 	if !s.inHunk {
 		s.head.WriteString(string(line) + scan.LineFeed)
@@ -85,24 +86,29 @@ func (s *Scan) enter(header string) error {
 }
 
 func (s *Scan) row(line []byte) error {
-	shown := s.next.holding(line)
+	shown := s.next.starting(line)
 	if s.found && shown.isPart() {
 		return output.ErrEnough
 	}
 	s.begun = s.begun || shown.isAt(s.place.Side, s.place.Start)
 	s.found = s.found || shown.isAt(s.place.Side, s.place.Line)
-	s.keep(shown)
+	s.keep(shown, line)
 	s.next = shown.after()
 	return nil
 }
 
-func (s *Scan) keep(shown row) {
+func (s *Scan) keep(
+	shown row,
+	line []byte,
+) {
 	most := mostRows
 	if !s.begun {
 		most = rowsBefore
 	}
-	s.rows = append(s.rows, shown)
-	if extra := len(s.rows) - most; extra > 0 {
+	if extra := len(s.rows) + 1 - most; extra > 0 {
+		shown.text = s.rows[0].text[:0]
 		s.rows = slices.Delete(s.rows, 0, extra)
 	}
+	shown.text = append(shown.text, line...)
+	s.rows = append(s.rows, shown)
 }
