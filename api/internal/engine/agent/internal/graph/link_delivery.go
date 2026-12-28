@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/relocate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -23,13 +24,14 @@ func linkDelivery(
 	built.Compact = relocate.NewCompactStages(
 		built.Capabilities.Context.Of, ports.Ledger, built.Live.Table, built.Live.Conns, relay.NewSubmit(&built.Send),
 	)
+	handed := finish.New(ports.Ledger, built.Live.Table.ByThread, built.Lookup, built.Terminal.Screens)
 	built.Moves = relocate.NewMoveStages(
 		ports.Ledger, ports.LedgerSweep, built.Records, ports.Emitter, ports.DB, built.Live.Holds, built.Live.Table,
 		built.Live.Background, built.Runner.Closing.Quit, built.Thread, relay.NewSnapshotTouch(&built.Changes),
 		built.Descriptors, lookup.NewOverrideCheck(built.Descriptors), built.Stop.Stale.Settle, built.Runner.Dirs,
-		ports.Paths, ports.Home,
+		ports.Paths, ports.Home, handed,
 	)
-	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending)
+	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, handed.Await)
 	built.Prompt = dispatch.NewPromptStages(
 		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,

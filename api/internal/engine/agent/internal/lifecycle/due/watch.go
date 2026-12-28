@@ -11,6 +11,10 @@ type Watch interface {
 		threadID string,
 		st ledger.State,
 	)
+	Later(
+		ctx context.Context,
+		threadID string,
+	)
 	Resume(
 		ctx context.Context,
 	) error

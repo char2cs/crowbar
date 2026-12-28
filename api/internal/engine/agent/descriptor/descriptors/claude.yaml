@@ -363,6 +363,7 @@ presentation:
       composer:
         row_prefix: "❯ "
         ghost: faint
+        at_work: "esc to interrupt"
   slash_catalog:
     completeness: plugin_only
     timeout_ms: 10000

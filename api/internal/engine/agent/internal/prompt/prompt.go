@@ -40,6 +40,7 @@ func New(
 		ByThread: deps.Runners.ByThread,
 		ByRunner: deps.Runners.ByRunner,
 		Orphaned: settling.Orphaned,
+		AtWork:   deps.Screens.AtWork,
 		Commands: deps.Commands.Settle,
 		Target:   deps.Agents.Resolve,
 		Prior:    entry.Prior,
@@ -73,7 +74,7 @@ func New(
 		Fail:        settling.Fail,
 		Displace:    displacer.Displace,
 	})
-	typing := newTypist(deps, restarter, dispatcher, recorder, settling, carrying)
+	typing := newTypist(deps, pending, restarter, dispatcher, recorder, settling, carrying)
 	relaying := relay.NewSender(relay.Deps{
 		Ledger:          deps.Ledger,
 		Connected:       deps.API.Connected,
@@ -117,6 +118,7 @@ func New(
 
 func newTypist(
 	deps Deps,
+	pending guard.Guard,
 	restarter launch.Restarter,
 	dispatcher reference.Dispatcher,
 	recorder entry.Recorder,
@@ -142,7 +144,7 @@ func newTypist(
 		Fail:            settling.Fail,
 		Commit:          carrying.Commit,
 
-		TakesWhileWorking: guard.TakesWhileWorking,
+		TakesWhileWorking: pending.TakesWhileWorking,
 	})
 }
 

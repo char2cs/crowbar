@@ -28,6 +28,7 @@ type memoryLedger struct {
 	mu     sync.Mutex
 	states map[string]ledger.State
 	seq    int64
+	atWork bool
 }
 
 func newLedger() *memoryLedger {
@@ -124,6 +125,12 @@ func newGuard(
 			return runner, id == runnerID
 		},
 		Orphaned: l.State,
+		AtWork: func(
+			*mapping.AliasDescriptor,
+			string,
+		) bool {
+			return l.atWork
+		},
 		Commands: l.settleCommands,
 		Target: func(
 			context.Context,
@@ -282,6 +289,16 @@ func TestGuardRequireNotBusy_AnIdleCLIHasRunTheCommandsItWasGiven(t *testing.T) 
 
 	require.NoError(t, newGuard(l).RequireNotBusy(t.Context(), threadID))
 	require.NoError(t, newGuard(l).RequireNoPending(t.Context(), threadID))
+}
+
+func TestGuardRequireNotBusy_ACLIAtWorkOnWhatItWasHandedIsBusy(t *testing.T) {
+	l := newLedger()
+	handed(t, l)
+
+	require.NoError(t, newGuard(l).RequireNotBusy(t.Context(), threadID))
+	l.atWork = true
+	require.ErrorIs(t, newGuard(l).RequireNotBusy(t.Context(), threadID), submission.ErrBusy)
+	require.NoError(t, newGuard(l, "turn").RequireAccepting(t.Context(), threadID))
 }
 
 func untouched(

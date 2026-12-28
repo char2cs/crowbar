@@ -57,6 +57,22 @@ func (m *memoryLedger) State(
 	return ledger.Fold(chatID, m.rows), nil
 }
 
+type nothingHanded struct{}
+
+func (nothingHanded) Owed(
+	context.Context,
+	string,
+) bool {
+	return false
+}
+
+func (nothingHanded) Await(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
 type untouched struct{}
 
 func (untouched) Touch(
@@ -69,7 +85,7 @@ func TestMoveStages_RequestingAMoveRecordsItInTheLedger(t *testing.T) {
 	history := &memoryLedger{}
 	stages := relocate.NewMoveStages(
 		history, nil, nil, nil, nil, nil, table.NewTable[runnerexit.Exit](), presence.NewBackground(), nil, nil,
-		untouched{}, nil, nil, nil, nil, nil, "",
+		untouched{}, nil, nil, nil, nil, nil, "", nothingHanded{},
 	)
 
 	_, err := stages.Request.Request(t.Context(), "t1", runner.Move{RequestID: "req-1", To: "f2", ToDir: "/space/wt2"})

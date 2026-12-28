@@ -25,6 +25,7 @@ type unviewingEnding struct {
 	ender      RunnerEnder
 	background presence.Background
 	unviewed   ViewedState
+	finished   func(ctx context.Context, threadID string) error
 }
 
 func NewUnviewing(
@@ -34,9 +35,10 @@ func NewUnviewing(
 	ender RunnerEnder,
 	background presence.Background,
 	unviewed ViewedState,
+	finished func(ctx context.Context, threadID string) error,
 ) Unviewing {
 	return &unviewingEnding{
-		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed,
+		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed, finished: finished,
 	}
 }
 
@@ -72,6 +74,10 @@ func (e *unviewingEnding) ending(
 	ctx context.Context,
 	threadID string,
 ) {
+	if err := e.finished(ctx, threadID); err != nil {
+		slog.WarnContext(ctx, "lifecycle: end an unviewed agent: await its work", "thread_id", threadID, "err", err)
+		return
+	}
 	runner, retiring := e.decide(ctx, threadID)
 	if !retiring {
 		return

@@ -54,7 +54,20 @@ func (g *guarding) takes(
 		return false
 	}
 	target, err := g.deps.Target(ctx, threadID, live.ProviderID)
-	return err == nil && TakesWhileWorking(st, target.Descriptor)
+	return err == nil && g.TakesWhileWorking(st, live, target.Descriptor)
+}
+
+func (g *guarding) owed(
+	ctx context.Context,
+	threadID string,
+	st ledger.State,
+) bool {
+	live, ok := g.deps.ByThread(threadID)
+	if !ok || len(st.JoinedPrompts()) == 0 {
+		return false
+	}
+	target, err := g.deps.Target(ctx, threadID, live.ProviderID)
+	return err == nil && g.owes(st, live, target.Descriptor)
 }
 
 func (g *guarding) RequireNotBusy(
@@ -65,7 +78,7 @@ func (g *guarding) RequireNotBusy(
 	if err != nil {
 		return fmt.Errorf("prompt: thread work: %w", err)
 	}
-	if st.Busy() {
+	if st.Busy() || g.owed(ctx, threadID, st) {
 		return submission.ErrBusy
 	}
 	g.deps.Commands(ctx, threadID)

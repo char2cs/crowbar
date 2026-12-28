@@ -65,6 +65,7 @@ func NewPromptStages(
 	screens interface {
 		Screen(sessionID string) (modelterminal.ScreenState, error)
 		Await(ctx context.Context, sessionID string, ready func(modelterminal.ScreenState) bool) error
+		AtWork(d *mapping.AliasDescriptor, sessionID string) bool
 	},
 	desk *promptanswer.Desk,
 	sigils typed.Marks,

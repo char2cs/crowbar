@@ -489,7 +489,10 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
 }
 
-const midTurnSession = "session-1"
+const (
+	midTurnSession = "session-1"
+	awaitEnd       = 5 * time.Second
+)
 
 func midTurnWorld(
 	t *testing.T,
@@ -639,6 +642,65 @@ func TestRegression_AnotherChoiceIsTakenOnceTheCommandBeforeItHasRun(t *testing.
 	require.NoError(t, err)
 	require.Len(t, w.terminal.created, 2)
 	assert.Subset(t, w.terminal.created[1], []string{"--model", "sonnet", "and now?"})
+}
+
+const (
+	atWork = "auto mode on · esc to interrupt"
+	atRest = "auto mode on"
+)
+
+func handedWorld(
+	t *testing.T,
+) world {
+	t.Helper()
+	w, _ := midTurnWorld(t)
+	w.terminal.showFooter(atWork)
+	require.NoError(t, w.sendMidTurn(t, "do this next", nil))
+	return w
+}
+
+func (w world) requireEndedOnlyAtRest(
+	t *testing.T,
+) {
+	t.Helper()
+	require.Eventually(t, w.terminal.watchedOrEnded, awaitEnd, time.Millisecond)
+	w.terminal.showFooter(atRest)
+	require.Eventually(t, func() bool { return len(w.terminal.endedSessions()) > 0 }, awaitEnd, time.Millisecond)
+	assert.Equal(t, []string{midTurnSession + ": " + atRest}, w.terminal.endedSessions())
+}
+
+func TestRegression_ACLIStillAtWorkOnWhatItWasHandedIsNotRestarted(t *testing.T) {
+	w := handedWorld(t)
+	w.endTurn(t)
+	sonnet := &agent.ChatSelection{Model: "sonnet"}
+
+	require.NoError(t, w.sendMidTurn(t, "and this", sonnet))
+
+	assert.Equal(t, []string{"do this next", "and this"}, w.terminal.firstLine().taken)
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(atRest)
+	w.endTurn(t)
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", sonnet)
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
+func TestRegression_ACLIStillAtWorkOnWhatItWasHandedOutlivesItsViewer(t *testing.T) {
+	w := handedWorld(t)
+	w.agent.Runs.Unviewed(t.Context(), "t1")
+
+	w.endTurn(t)
+
+	w.requireEndedOnlyAtRest(t)
+}
+
+func TestRegression_AMoveWaitsForTheCLIStillAtWorkOnWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.requestMove(t)
+
+	w.endTurn(t)
+
+	w.requireEndedOnlyAtRest(t)
 }
 
 func TestRegression_AnInputLineThatIsNotOursIsNeverTypedInto(t *testing.T) {

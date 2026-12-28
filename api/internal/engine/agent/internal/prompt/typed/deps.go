@@ -36,5 +36,5 @@ type Deps struct {
 	Fail            func(ctx context.Context, threadID, requestID string, cause error) error
 	Commit          func(ctx context.Context, threadID, requestID, runnerID string) (submission.Submission, error)
 
-	TakesWhileWorking func(st ledger.State, d *mapping.AliasDescriptor) bool
+	TakesWhileWorking func(st ledger.State, live model.Runner, d *mapping.AliasDescriptor) bool
 }

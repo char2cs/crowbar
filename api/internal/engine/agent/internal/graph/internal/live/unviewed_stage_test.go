@@ -74,6 +74,13 @@ func (endedRunners) EndMarked(
 	return nil
 }
 
+func nothingOwed(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
 func TestUnviewedStage_UnviewedThreadAtRestHasItsRunnerEnded(t *testing.T) {
 	running := live.NewLive(untouched{})
 	require.NoError(t, running.Table.Add(model.Runner{
@@ -82,7 +89,7 @@ func TestUnviewedStage_UnviewedThreadAtRestHasItsRunnerEnded(t *testing.T) {
 	}))
 	ender := endedRunners{ids: make(chan string, 1)}
 
-	live.NewUnviewedEnd(idleLedger{}, running, ender).Unviewed(t.Context(), "t1")
+	live.NewUnviewedEnd(idleLedger{}, running, ender, nothingOwed).Unviewed(t.Context(), "t1")
 
 	assert.Eventually(t, func() bool { return len(ender.ids) == 1 }, 5*time.Second, time.Millisecond)
 	running.Background.Stop()

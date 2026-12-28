@@ -262,9 +262,14 @@ func (f *typing) sender() typed.Sender {
 		) bool {
 			return false
 		},
-		Ledger:            f.ledger,
-		TakesWhileWorking: guard.TakesWhileWorking,
-		GuardSigils:       typed.NewMarks().Guard,
+		Ledger: f.ledger,
+		TakesWhileWorking: guard.New(guard.Deps{AtWork: func(
+			*mapping.AliasDescriptor,
+			string,
+		) bool {
+			return false
+		}}).TakesWhileWorking,
+		GuardSigils: typed.NewMarks().Guard,
 		RecordInjection: func(
 			_ string,
 			docs ...string,

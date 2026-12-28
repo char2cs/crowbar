@@ -1010,6 +1010,7 @@ type fakeInputLine struct {
 	dialog    string
 	afterRead string
 	popup     map[string]string
+	footer    string
 	taken     []string
 	answered  int
 }
@@ -1062,7 +1063,7 @@ func (l *fakeInputLine) state() modelterminal.ScreenState {
 	}
 	rows := strings.Split("❯\u00a0"+strings.ReplaceAll(l.shown, "\n", "\n  "), "\n")
 	return modelterminal.ScreenState{
-		Text: strings.Join(rows, "\n"), CursorRow: len(rows) - 1, CursorCol: utf8.RuneCountInString(rows[len(rows)-1]),
+		Text: strings.Join(rows, "\n") + "\n----\n  " + l.footer, CursorRow: len(rows) - 1, CursorCol: utf8.RuneCountInString(rows[len(rows)-1]),
 		BracketedPaste: true,
 	}
 }
@@ -1070,7 +1071,10 @@ func (l *fakeInputLine) state() modelterminal.ScreenState {
 type fakeTerminal struct {
 	mu       sync.Mutex
 	created  [][]string
+	ended    []string
 	lines    map[string]*fakeInputLine
+	moved    chan struct{}
+	watched  int
 	written  map[string][]byte
 	exits    map[string]func(code int, screen string)
 	sessions int
@@ -1115,6 +1119,7 @@ func (t *fakeTerminal) TerminateGraceful(
 ) error {
 	t.mu.Lock()
 	exit := t.exits[sessionID]
+	t.ended = append(t.ended, sessionID+": "+t.lineLocked(sessionID).footer)
 	t.mu.Unlock()
 	if exit != nil {
 		exit(0, "")
@@ -1147,6 +1152,45 @@ func (t *fakeTerminal) lineLocked(
 		t.lines[sessionID] = &fakeInputLine{}
 	}
 	return t.lines[sessionID]
+}
+
+func (t *fakeTerminal) watch(
+	ctx context.Context,
+	moved <-chan struct{},
+) error {
+	t.mu.Lock()
+	t.watched++
+	t.mu.Unlock()
+	select {
+	case <-moved:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (t *fakeTerminal) watchedOrEnded() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.watched > 0 || len(t.ended) > 0
+}
+
+func (t *fakeTerminal) endedSessions() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.ended)
+}
+
+func (t *fakeTerminal) showFooter(
+	footer string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.lineLocked(midTurnSession).footer = footer
+	if t.moved != nil {
+		close(t.moved)
+		t.moved = nil
+	}
 }
 
 func (t *fakeTerminal) firstLine() *fakeInputLine {
@@ -1182,13 +1226,19 @@ func (t *fakeTerminal) AwaitScreen(
 		if unread {
 			line.read()
 		}
+		if t.moved == nil {
+			t.moved = make(chan struct{})
+		}
+		moved := t.moved
 		t.mu.Unlock()
 		if ready(state) {
 			return nil
 		}
-		if !unread {
-			<-ctx.Done()
-			return ctx.Err()
+		if unread {
+			continue
+		}
+		if err := t.watch(ctx, moved); err != nil {
+			return err
 		}
 	}
 }

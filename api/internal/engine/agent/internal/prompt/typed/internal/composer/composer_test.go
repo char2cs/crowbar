@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
 
@@ -137,6 +138,27 @@ func TestDrafted_FollowsTheInputLineUpFromTheCursor(t *testing.T) {
 			screen := terminal.ScreenState{Text: tc.text, CursorRow: tc.row, CursorCol: 2, BracketedPaste: true}
 
 			assert.Equal(t, tc.drafted, composer.Drafted(claude(t), screen))
+		})
+	}
+}
+
+func TestAtWork_ReadsTheMarkerBelowTheInputLineOnly(t *testing.T) {
+	const marker = "  auto mode on · esc to interrupt"
+	cases := []struct {
+		name string
+		text string
+		want bool
+	}{
+		{"working", "answer\n❯\u00a0\n----\n" + marker, true},
+		{"idle", "answer\n❯\u00a0\n----\n  auto mode on", false},
+		{"someone wrote about it", marker + "\n❯\u00a0\n----\n  auto mode on", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			screen := terminal.ScreenState{Text: tc.text, CursorRow: 1, CursorCol: 2}
+
+			assert.Equal(t, tc.want, composer.AtWork(claude(t), screen))
+			assert.False(t, composer.AtWork(&mapping.AliasDescriptor{}, screen))
 		})
 	}
 }

@@ -45,10 +45,18 @@ func (w fakeDueWaiting) Threads(
 }
 
 type dueChangedCase struct {
-	name string
-	Rows []ledger.Row
-	want bool
-	Err  error
+	name    string
+	Rows    []ledger.Row
+	want    bool
+	Err     error
+	owedErr error
+}
+
+func (c dueChangedCase) finished(
+	context.Context,
+	string,
+) error {
+	return c.owedErr
 }
 
 func (c dueChangedCase) run(
@@ -59,7 +67,7 @@ func (c dueChangedCase) run(
 	require.NoError(t, err)
 	executor := fakeDueExecutor{executed: make(chan string, 2), Err: c.Err}
 	background := presence.NewBackground()
-	due.NewWatch(executor.Execute, fakeDueWaiting{}.Threads, background).Changed("t1", st)
+	due.NewWatch(executor.Execute, fakeDueWaiting{}.Threads, c.finished, background).Changed("t1", st)
 	if c.want {
 		require.Equal(t, "t1", <-executor.executed)
 	}
@@ -74,6 +82,7 @@ func TestDueWatchChanged(t *testing.T) {
 		{name: "a failing move is logged and not fatal", Rows: []ledger.Row{requested}, want: true, Err: errors.New("boom")},
 		{name: "a move already applying is left to boot reconcile", Rows: []ledger.Row{due.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})}},
 		{name: "a thread without a move is ignored"},
+		{name: "a CLI that never finishes keeps its move", Rows: []ledger.Row{requested}, owedErr: errors.New("shutting down")},
 		{name: "a busy thread keeps its move queued", Rows: append(due.RunningTurnRows(t, "r1"), requested)},
 	}
 	for _, tc := range tests {
@@ -94,7 +103,7 @@ func (c dueResumeCase) run(
 	t.Helper()
 	executor := fakeDueExecutor{executed: make(chan string, 4)}
 	background := presence.NewBackground()
-	err := due.NewWatch(executor.Execute, c.waiting.Threads, background).Resume(context.Background())
+	err := due.NewWatch(executor.Execute, c.waiting.Threads, dueChangedCase{}.finished, background).Resume(context.Background())
 	due.RequireFailure(t, err, c.wantErr)
 	var got []string
 	for range c.want {

@@ -139,7 +139,7 @@ func (s *typist) wording(
 	if err := requireTypeable(st, sending); err != nil {
 		return "", err
 	}
-	if s.deps.TakesWhileWorking(st, sending.Target.Descriptor) {
+	if s.deps.TakesWhileWorking(st, sending.Live, sending.Target.Descriptor) {
 		return written.whileWorking(st)
 	}
 	return written.whileIdle(st)
@@ -151,7 +151,7 @@ func (s *typist) awaitLine(
 	sending submission.Request[*mapping.AliasDescriptor],
 ) error {
 	d := sending.Target.Descriptor
-	if s.deps.TakesWhileWorking(st, d) {
+	if s.deps.TakesWhileWorking(st, sending.Live, d) {
 		return s.deps.Parks.Err(ctx, s.line.Free(ctx, sending.Live.TerminalSession, d))
 	}
 	screen, err := s.deps.Screen(sending.Live.TerminalSession)

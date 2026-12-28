@@ -79,6 +79,19 @@ func Shown(
 	})
 }
 
+func AtWork(
+	d *mapping.AliasDescriptor,
+	screen terminal.ScreenState,
+) bool {
+	typing, declared := Typing(d)
+	if !declared || typing.Composer.AtWork == "" {
+		return false
+	}
+	rows := strings.Split(screen.Text, "\n")
+	below := min(max(screen.CursorRow, 0)+1, len(rows))
+	return strings.Contains(strings.Join(rows[below:], "\n"), typing.Composer.AtWork)
+}
+
 func inputLine(
 	rows []string,
 	cursor int,

@@ -267,6 +267,13 @@ func (s *stub) Await(
 	return nil
 }
 
+func (s *stub) AtWork(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
+}
+
 func (s *stub) DialogShowing(
 	*mapping.AliasDescriptor,
 	string,

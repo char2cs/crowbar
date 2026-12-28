@@ -3,13 +3,15 @@ package guard_test
 import (
 	"testing"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,18 +54,45 @@ func workingInBackground(
 	require.NoError(t, err)
 }
 
-func stateAfter(
+func handed(
+	t *testing.T,
+	l *memoryLedger,
+) {
+	t.Helper()
+	message, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
+		RequestID: requestID, Text: "next", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryType, RunnerID: runnerID,
+	})
+	require.NoError(t, err)
+	joined, err := ledger.NewRow(ledgerrow.KindPromptSettled, "", "", ledgerprompt.Settled{
+		RequestID: requestID, Consumed: true, Reason: ledgerprompt.ReasonJoinedTurn,
+	})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, message, joined)
+	require.NoError(t, err)
+}
+
+func atWork(
+	_ *testing.T,
+	l *memoryLedger,
+) {
+	l.atWork = true
+}
+
+func after(
 	t *testing.T,
 	prepare ...func(*testing.T, *memoryLedger),
-) ledger.State {
+) (
+	l *memoryLedger,
+	st ledger.State,
+) {
 	t.Helper()
-	l := newLedger()
+	l = newLedger()
 	for _, step := range prepare {
 		step(t, l)
 	}
 	st, err := l.State(t.Context(), threadID)
 	require.NoError(t, err)
-	return st
+	return l, st
 }
 
 func TestTakesWhileWorking_OnlyDuringTheMomentsTheProviderAccepts(t *testing.T) {
@@ -80,13 +109,16 @@ func TestTakesWhileWorking_OnlyDuringTheMomentsTheProviderAccepts(t *testing.T) 
 		{"a compaction it accepts", []string{"compaction"}, []func(*testing.T, *memoryLedger){compacting}, true},
 		{"a compaction it refuses", []string{"turn"}, []func(*testing.T, *memoryLedger){compacting}, false},
 		{"both and it refuses one", []string{"turn"}, []func(*testing.T, *memoryLedger){runningTurn, compacting}, false},
+		{"at work on what it was handed", []string{"turn"}, []func(*testing.T, *memoryLedger){handed, atWork}, true},
+		{"done with what it was handed", []string{"turn"}, []func(*testing.T, *memoryLedger){handed}, false},
+		{"at work on nothing it was handed", []string{"turn"}, []func(*testing.T, *memoryLedger){atWork}, false},
 		{"a provider nothing is typed into", nil, []func(*testing.T, *memoryLedger){runningTurn}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			st := stateAfter(t, tc.prepare...)
+			l, st := after(t, tc.prepare...)
 
-			assert.Equal(t, tc.want, guard.TakesWhileWorking(st, typing(tc.accepted...)))
+			assert.Equal(t, tc.want, newGuard(l).TakesWhileWorking(st, model.Runner{TerminalSession: terminal}, typing(tc.accepted...)))
 		})
 	}
 }

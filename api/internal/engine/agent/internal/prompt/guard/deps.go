@@ -17,6 +17,7 @@ type Deps struct {
 	ByThread func(threadID string) (model.Runner, bool)
 	ByRunner func(runnerID string) (model.Runner, bool)
 	Orphaned func(ctx context.Context, threadID string) (ledger.State, error)
+	AtWork   func(d *mapping.AliasDescriptor, sessionID string) bool
 	Commands func(ctx context.Context, threadID string)
 	Target   func(ctx context.Context, threadID, providerID string) (submission.Target[*mapping.AliasDescriptor], error)
 	Prior    func(st ledger.State, requestID, text string) (prompt.Prompt, bool, error)

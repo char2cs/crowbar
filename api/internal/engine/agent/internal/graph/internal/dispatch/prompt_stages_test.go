@@ -81,6 +81,13 @@ func (idleHost) Await(
 	return nil
 }
 
+func (idleHost) AtWork(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
+}
+
 func (idleHost) LoseAPISession(
 	context.Context,
 	string,

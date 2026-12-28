@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due/notice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
@@ -58,6 +59,7 @@ func NewMoveStages(
 	dirs runnerdep.Dirs,
 	paths env.Paths,
 	home string,
+	handed finish.Finish,
 ) MoveStages {
 	dueValue := notice.NewEmit(records, notice.NewFacts(emitter, db).MoveDue)
 	execute := move.NewExecute(move.Deps{
@@ -70,9 +72,10 @@ func NewMoveStages(
 		Applier:  applier,
 		Touch:    touch,
 	})
+	watch := due.NewWatch(execute.Execute, move.NewWaiter(sweep, history).Threads, handed.Await, background)
 	return MoveStages{
-		Request: command.NewRequest(history, touch),
-		Watch:   due.NewWatch(execute.Execute, move.NewWaiter(sweep, history).Threads, background),
+		Request: command.NewRequest(history, touch, handed.Owed, watch.Later),
+		Watch:   watch,
 		Reconcile: reconcile.NewBoot(
 			mcpLeftovers{registry: descriptors, accept: accept, home: home}.Sweep,
 			sweep,

@@ -16,13 +16,17 @@ const replacedMoveReason = "replaced by a newer move"
 type requesting struct {
 	store ledgerport.Ledger
 	touch progress.Snapshots
+	owed  func(ctx context.Context, threadID string) bool
+	later func(ctx context.Context, threadID string)
 }
 
 func NewRequest(
 	store ledgerport.Ledger,
 	touch progress.Snapshots,
+	owed func(ctx context.Context, threadID string) bool,
+	later func(ctx context.Context, threadID string),
 ) Request {
-	return &requesting{store: store, touch: touch}
+	return &requesting{store: store, touch: touch, owed: owed, later: later}
 }
 
 func (r *requesting) Request(
@@ -47,6 +51,10 @@ func (r *requesting) Request(
 		return false, fmt.Errorf("lifecycle: request move: %w", err)
 	}
 	r.touch.Touch(ctx, threadID)
+	if ready && r.owed(ctx, threadID) {
+		r.later(ctx, threadID)
+		return false, nil
+	}
 	return ready, nil
 }
 

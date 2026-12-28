@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
@@ -58,6 +59,16 @@ func firstAwaited(
 		return true
 	})
 	return seen, err
+}
+
+func TestTerminalScreens_TellWhetherTheCLIIsAtWork(t *testing.T) {
+	working := composer.NewReader(screenSource{state: terminal.ScreenState{Text: "❯\u00a0\n  esc to interrupt"}})
+	gone := composer.NewReader(screenSource{err: errors.New("session gone")})
+
+	assert.True(t, working.AtWork(claude(t), "term-1"))
+	assert.False(t, gone.AtWork(claude(t), "term-1"))
+	require.NoError(t, working.AwaitRest(t.Context(), claude(t), "term-1"))
+	require.Error(t, gone.AwaitRest(t.Context(), claude(t), "term-1"))
 }
 
 func TestTerminalScreensScreen(t *testing.T) {
