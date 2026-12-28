@@ -1,9 +1,9 @@
 package turn
 
 import (
+	"cmp"
 	"slices"
 	"strings"
-	"unicode"
 
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -30,6 +30,37 @@ func pendingFor(
 	return modelprompt.Prompt{}, false
 }
 
+func takenBy(
+	st modelledger.State,
+	src ingest.Source,
+) []modelprompt.Prompt {
+	if taken := receivedFor(st, src); len(taken) > 0 {
+		return taken
+	}
+	heard := unspaced(src.Prompt.Text)
+	for _, joined := range st.JoinedPrompts() {
+		if joined.RunnerID == src.RunnerID && unspaced(joined.Text) == heard {
+			return []modelprompt.Prompt{joined}
+		}
+	}
+	return nil
+}
+
+func settleRunBefore(
+	st modelledger.State,
+	src ingest.Source,
+	opening modelprompt.Prompt,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return modelprompt.SettleConsumed(st, func(pending modelprompt.Prompt) bool {
+		ahead := pending.RunnerID == src.RunnerID && pending.At.Before(opening.At)
+		command := src.Command != nil && src.Command(cmp.Or(pending.Dispatch, pending.Text))
+		return ahead && command
+	}, ledgerprompt.ReasonProviderBuiltin)
+}
+
 func receivedFor(
 	st modelledger.State,
 	src ingest.Source,
@@ -37,23 +68,32 @@ func receivedFor(
 	if pending, ok := pendingFor(st, src); ok {
 		return []modelprompt.Prompt{pending}
 	}
-	rest := strings.TrimSpace(src.Prompt.Text)
+	rest := unspaced(src.Prompt.Text)
 	var run []modelprompt.Prompt
 	for _, pending := range st.PendingPrompts() {
 		if pending.RunnerID != src.RunnerID || pending.Delivery != modelprompt.DeliveryType {
 			continue
 		}
-		text := strings.TrimSpace(pending.Text)
+		text := unspaced(pending.Text)
 		continues := rest != "" && text != "" && strings.HasPrefix(rest, text)
+		if !continues && len(run) == 0 {
+			continue
+		}
 		if !continues {
 			break
 		}
 		run = append(run, pending)
-		if rest = strings.TrimLeftFunc(rest[len(text):], unicode.IsSpace); rest == "" {
+		if rest = rest[len(text):]; rest == "" {
 			return run
 		}
 	}
 	return nil
+}
+
+func unspaced(
+	text string,
+) string {
+	return strings.Join(strings.Fields(text), "")
 }
 
 func settleJoined(

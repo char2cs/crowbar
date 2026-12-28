@@ -451,13 +451,14 @@ func SettleUntaken(
 func SettleOvertaken(
 	st State,
 	runnerID string,
+	command func(text string) bool,
 ) (
 	[]ledgerrow.Row,
 	error,
 ) {
-	return Settle(st, func(p prompt.Prompt) bool {
+	return SettleUntaken(st, func(p prompt.Prompt) bool {
 		return p.RunnerID == runnerID && p.Delivery == prompt.DeliveryType
-	}, prompt.ReasonNotAcknowledged)
+	}, command)
 }
 
 func SettleOrphaned(

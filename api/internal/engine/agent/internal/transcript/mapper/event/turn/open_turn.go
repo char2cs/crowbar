@@ -30,9 +30,10 @@ func OpenProviderTurn(
 		SessionID: src.SessionID, Persists: src.Persists,
 	}
 	_, known := st.ProviderTurn(providerTurnID)
-	_, running := st.RunningTurn()
+	current, running := st.RunningTurn()
+	unnamed := running && current.ProviderTurnID == "" && current.RunnerID == src.RunnerID
 	switch {
-	case known && running:
+	case known && running, unnamed && awaitsWords(st, src):
 		return handOver(st, src)
 	case known && !awaitsWords(st, src):
 		return nil, nil
@@ -72,24 +73,40 @@ func openProviderPrompt(
 	[]modelledger.Row,
 	error,
 ) {
-	if taken := receivedFor(st, src); len(taken) > 0 {
-		started.RequestID = taken[0].RequestID
-		row, err := modelledger.NewRow(modelledger.KindTurnStarted, taken[0].TurnID, "", started)
-		if err != nil {
-			return nil, err
-		}
-		joined, err := settleJoined(st, taken[1:])
-		return append([]modelledger.Row{row}, joined...), err
+	if taken := takenBy(st, src); len(taken) > 0 {
+		return openCrowbarPrompts(st, started, src, taken)
 	}
 	if src.Prompt.Text == "" {
 		return bareTurn(started)
 	}
-	overtaken, err := ledger.SettleOvertaken(st, src.RunnerID)
+	overtaken, err := ledger.SettleOvertaken(st, src.RunnerID, src.Command)
 	if err != nil {
 		return nil, err
 	}
 	opened, err := providerPromptTurn(started, src)
 	return append(overtaken, opened...), err
+}
+
+func openCrowbarPrompts(
+	st modelledger.State,
+	started session.TurnStarted,
+	src ingest.Source,
+	taken []prompt.Prompt,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	started.RequestID = taken[0].RequestID
+	row, err := modelledger.NewRow(modelledger.KindTurnStarted, taken[0].TurnID, "", started)
+	if err != nil {
+		return nil, err
+	}
+	joined, err := settleJoined(st, taken[1:])
+	if err != nil {
+		return nil, err
+	}
+	ran, err := settleRunBefore(st, src, taken[0])
+	return append(append([]modelledger.Row{row}, joined...), ran...), err
 }
 
 func providerPromptTurn(

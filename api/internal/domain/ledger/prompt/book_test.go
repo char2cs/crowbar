@@ -138,3 +138,55 @@ func TestPromptBook_CloneIsIndependentOfTheOriginal(t *testing.T) {
 	assert.Equal(t, ledgerprompt.StatusPending, got.Status)
 	assert.Len(t, clone.Pending(), 1)
 }
+
+func TestPromptBook_AJoinedMessageMayStillOpenATurnOfItsOwn(t *testing.T) {
+	var b ledgerprompt.Book
+	for _, id := range []string{"r1", "r2", "r3", "r4"} {
+		b.Receive(crowbar(t, id, id, "T"+id))
+		b.Settle(settle(t, ledgerprompt.Settled{RequestID: id, Consumed: true, Reason: ledgerprompt.ReasonJoinedTurn}))
+	}
+	before := b.Clone()
+
+	b.Deliver("r2")
+
+	assert.Equal(t, []string{"r3", "r4"}, requestIDs(b.Joined()), "the CLI runs them in order")
+	assert.Equal(t, []string{"r1", "r2", "r3", "r4"}, requestIDs(before.Joined()))
+	opened, _ := b.Receipt("r2")
+	assert.Equal(t, ledgerprompt.StatusDelivered, opened.Status)
+	assert.False(t, opened.Consumed)
+	assert.Empty(t, opened.Reason)
+}
+
+func TestPromptBook_NothingStaysJoinedOnceANewerMessageRuns(t *testing.T) {
+	newer := map[string]func(b *ledgerprompt.Book){
+		"one crowbar sent": func(b *ledgerprompt.Book) {
+			b.Receive(crowbar(t, "r2", "next", "T2"))
+			b.Deliver("r2")
+		},
+		"one typed into the CLI": func(b *ledgerprompt.Book) {
+			b.Receive(message(t, "T2", ledgerprompt.UserMessage{Text: "typed", Origin: ledgerprompt.OriginProvider}))
+		},
+	}
+	for name, run := range newer {
+		t.Run(name, func(t *testing.T) {
+			var b ledgerprompt.Book
+			b.Receive(crowbar(t, "r1", "first", "T1"))
+			b.Settle(settle(t, ledgerprompt.Settled{RequestID: "r1", Consumed: true, Reason: ledgerprompt.ReasonJoinedTurn}))
+
+			run(&b)
+
+			assert.Empty(t, b.Joined())
+		})
+	}
+}
+
+func requestIDs(
+	prompts []ledgerprompt.Prompt,
+) (
+	ids []string,
+) {
+	for _, p := range prompts {
+		ids = append(ids, p.RequestID)
+	}
+	return ids
+}
