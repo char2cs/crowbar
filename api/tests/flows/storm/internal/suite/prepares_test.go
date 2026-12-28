@@ -83,6 +83,7 @@ func TestPreparesBuildTheWorldEachRouteNeeds(t *testing.T) {
 		{action: "home.folder.delete", wantFields: map[string]string{"FolderID": "folder-1"}},
 		{action: "home.folder.update", wantFields: map[string]string{"FolderID": "folder-1"}},
 		{action: "home.terminal.delete", wantFields: map[string]string{"SessionID": "session-1"}},
+		{action: "settings.chat.descriptor.delete"},
 		{action: "home.thread.attachment.complete"},
 		{action: "home.thread.choice-answer", wantFields: map[string]string{"ChoiceID": "ask-1"}},
 		{action: "home.thread.compact"},

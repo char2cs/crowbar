@@ -1,0 +1,110 @@
+id: UF-PRV-14
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: settings.chat.descriptor.add
+      args: &agent
+        {
+          id: flowagent,
+          display_name: Flow agent,
+          spawn: {cmd: claude, interactive_required: true},
+          session: {resume: {arg: "--resume {id}"}, assign: {arg: "--session-id {id}"}, persists: turn_start},
+          presentation: {prompt_submit: {strategy: restart_tui, fresh: [{pass_arg: {positional: "--"}}, {pass_arg: {positional: "{message}"}}], resume: [{pass_arg: {positional: "--"}}, {pass_arg: {positional: "{message}"}}]}},
+          hooks_injection: [
+            {write_file: {path: "{tmp}/settings.json", content: '{"hooks":{"SessionStart":[{"hooks":[{"type":"http","url":"{hook_url}/session_start","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],"UserPromptSubmit":[{"hooks":[{"type":"http","url":"{hook_url}/user_prompt","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],"Stop":[{"hooks":[{"type":"http","url":"{hook_url}/turn_stop","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}]}}'}},
+            {pass_arg: {arg: "--settings", value: "{tmp}/settings.json"}}
+          ],
+          mcp_wire: {kind: json_file, file: mcp.json, flag: --mcp-config, transport: http, allow_prefix: "mcp__", allow_suffix: "__*", tool_timeout_sec: 600},
+          events: {
+            session_start: {in: SessionStart, map: {session_id: session_id}},
+            user_prompt: {in: UserPromptSubmit, map: {session_id: session_id, message: prompt, turn_id: prompt_id}},
+            turn_stop: {in: Stop, opens_turn: true, map: {session_id: session_id, message: last_assistant_message, turn_id: prompt_id}}
+          },
+          runtime: {transport: hooks, hotswap: true, hooks: {format: json, delivery: http}},
+          surfaces: {chat: {channel: hooks, start_here: true}, terminal: {channel: hooks, start_here: true}}
+        }
+      expect: {status: 200, id: flowagent, custom: true}
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: flowagent, disabled: false}, {id: claude, disabled: false}, {id: codex, disabled: false}, {id: hermes, disabled: false}]}
+      expect: {status: 200, /0/id: flowagent, /0/custom: true, /1/id: claude, /1/custom: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014, provider: flowagent}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014, text: hello, clientRequestId: 7a120000-0000-4000-8000-a00000000014}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000014, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {text: hello}}, {kind: assistant_text, body: {text: "you said: hello"}}, {kind: turn_ended}]}
+  - post:
+      action: settings.chat.descriptor.delete
+      args: {id: flowagent}
+      expect: {status: 409, /error: "This agent has running chats. Stop them, then remove it."}
+  - post:
+      action: settings.chat.descriptor.delete
+      args: {id: claude}
+      expect: {status: 403, /error: "This agent comes with Crowbar. It can be turned off, not removed."}
+  - post:
+      action: settings.chat.descriptor.delete
+      args: {id: flownobody}
+      expect: {status: 404, /error: "There is no agent with this id."}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014}
+      expect: {status: 204}
+  - post:
+      action: settings.chat.descriptor.delete
+      args: {id: flowagent}
+      expect: {status: 200, id: flowagent}
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: claude, disabled: false}, {id: codex, disabled: false}, {id: hermes, disabled: false}]}
+      expect: {status: 200, /0/id: claude, /1/id: codex, /2/id: hermes, /3: null}
+  - get:
+      action: home.thread.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: 7a120000-0000-4000-8000-000000000014, /0/activeProviderId: flowagent}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000014, before: 1000, bytes: 262144}
+      expect: {status: 200}
+      contains: {/rows: [{kind: user_message, body: {text: hello}}, {kind: assistant_text, body: {text: "you said: hello"}}]}
+  - post:
+      action: home.thread.rename
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014, title: Kept}
+      expect: {status: 204}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014, text: are you there, clientRequestId: 7a120000-0000-4000-8000-b00000000014}
+      expect: {status: 422, /error: "This agent was removed. Add it again to continue."}
+  - post:
+      action: home.thread.resume
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014}
+      expect: {status: 422, /error: "This agent was removed. Add it again to continue."}
+  - post:
+      action: settings.chat.descriptor.add
+      args: *agent
+      expect: {status: 200, id: flowagent, custom: true}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014, text: welcome back, clientRequestId: 7a120000-0000-4000-8000-c00000000014}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000014, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {text: hello}}, {kind: turn_ended}, {kind: user_message, body: {text: welcome back}}, {kind: assistant_text, body: {text: "you said: welcome back"}}, {kind: turn_ended}]}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000014}
+      expect: {id: 7a120000-0000-4000-8000-000000000014, activeProviderId: flowagent, title: Kept}
