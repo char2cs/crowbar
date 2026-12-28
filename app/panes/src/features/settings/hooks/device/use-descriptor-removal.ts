@@ -24,16 +24,16 @@ export function useDescriptorRemoval({
   hostId = LOCAL_HOST.id,
   hostName = 'this computer',
 }: DescriptorRemovalOptions) {
-  const [refusal, setRefusal] = useState<string | null>(null)
+  const [refused, setRefused] = useState<{ hostId: string; message: string | null } | null>(null)
 
   const remove = async ({ id, name }: RemovalTarget) => {
     if (!(await confirmRemoval(name, hostName))) return
-    setRefusal(null)
+    setRefused(null)
     try {
       await removeDescriptor(id, hostId === LOCAL_HOST.id ? undefined : hostId)
     } catch (error) {
       report(error, { action: 'Could not remove agent' })
-      setRefusal(userWords(error) ?? null)
+      setRefused({ hostId, message: userWords(error) ?? null })
       return
     }
     const seq = beginProviderWrite()
@@ -41,5 +41,5 @@ export function useDescriptorRemoval({
     await refreshProviders(seq, 'Reopen this tab to update the list.', hostId)
   }
 
-  return { remove, refusal }
+  return { remove, refusal: refused?.hostId === hostId ? refused.message : null }
 }

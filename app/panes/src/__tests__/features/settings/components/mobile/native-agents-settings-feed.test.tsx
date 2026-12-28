@@ -169,4 +169,67 @@ describe('NativeAgentsSettingsFeed removal', () => {
     await waitFor(() => expect(last().refusal).toBe('This agent has running chats.'))
     expect(last().providers).toHaveLength(2)
   })
+
+  describe('when the host changes under a mounted feed', () => {
+    const other = <NativeAgentsSettingsFeed hostId="h2" hostName="buildbox" />
+
+    async function mountOnFirstHost() {
+      useHostConfigStore.setState({
+        hosts: [{ id: 'h1', name: 'dockerlab' } as never, { id: 'h2', name: 'buildbox' } as never],
+      })
+      const view = render(<NativeAgentsSettingsFeed hostId="h1" hostName="dockerlab" />)
+      await waitFor(() => expect(last().providers).toHaveLength(2))
+      await waitFor(() => expect(last().blockedDescriptors).toHaveLength(1))
+      return view
+    }
+
+    const shownForSecond = () => chrome.pushed.filter((s) => s.hostId === 'h2')
+
+    it('lists none of the first host’s blocked agents while the second is still reading', async () => {
+      const view = await mountOnFirstHost()
+      api.reports.mockReturnValue(new Promise(() => {}))
+
+      await act(async () => view.rerender(other))
+
+      expect(shownForSecond().length).toBeGreaterThan(0)
+      expect(shownForSecond().flatMap((s) => s.blockedDescriptors)).toEqual([])
+    })
+
+    it('lists none of them when the second host cannot be read', async () => {
+      const view = await mountOnFirstHost()
+      api.reports.mockRejectedValue(new Error('down'))
+
+      await act(async () => view.rerender(other))
+
+      expect(api.reports).toHaveBeenLastCalledWith('h2')
+      expect(shownForSecond().flatMap((s) => s.blockedDescriptors)).toEqual([])
+    })
+
+    it('does not show the first host’s refusal for the second', async () => {
+      api.remove.mockRejectedValue(new ApiError('This agent has running chats.', 409, 'conflict'))
+      const view = await mountOnFirstHost()
+      await remove('codex')
+      await waitFor(() => expect(last().refusal).toBe('This agent has running chats.'))
+
+      await act(async () => view.rerender(other))
+
+      expect(shownForSecond().map((s) => s.refusal)).not.toContain('This agent has running chats.')
+      expect(last().refusal).toBeNull()
+    })
+
+    it('deletes on the host the confirm named, even if the host changed meanwhile', async () => {
+      let accept!: (confirmed: boolean) => void
+      chrome.confirm.mockReturnValue(new Promise<boolean>((resolve) => (accept = resolve)))
+      const view = await mountOnFirstHost()
+      await remove('codex')
+
+      await act(async () => view.rerender(other))
+      await act(async () => accept(true))
+
+      expect(chrome.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringContaining('dockerlab') }),
+      )
+      expect(api.remove).toHaveBeenCalledExactlyOnceWith('codex', 'h1')
+    })
+  })
 })
