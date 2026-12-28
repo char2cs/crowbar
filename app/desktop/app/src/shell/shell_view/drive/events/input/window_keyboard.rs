@@ -76,7 +76,7 @@ impl ShellView {
     }
 
     fn return_keyboard(
-        &self,
+        &mut self,
         window: &Window,
         cx: &App,
     ) {

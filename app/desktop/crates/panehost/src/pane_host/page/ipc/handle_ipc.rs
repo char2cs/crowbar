@@ -41,6 +41,7 @@ impl PaneHost {
     ) -> Result<Vec<HostEvent>> {
         let IpcMessage { pane, text } = message;
         if is_focus_frame(&text) {
+            self.page_took_keys(&pane);
             return Ok(vec![HostEvent::PageFocused { pane }]);
         }
         if let Some(hovered) = parse_hover(&text) {
@@ -62,7 +63,10 @@ impl PaneHost {
         report: HostReport,
     ) -> Result<Vec<HostEvent>> {
         match report {
-            HostReport::Pressed => Ok(vec![HostEvent::PageFocused { pane }]),
+            HostReport::Pressed => {
+                self.page_took_keys(&pane);
+                Ok(vec![HostEvent::PageFocused { pane }])
+            },
             HostReport::PointerMoved { x, y } => Ok(vec![HostEvent::PointerMoved { pane, x, y }]),
             HostReport::FilesDropped { paths, x, y } => self.hand_drop(pane, paths, (x, y)),
             HostReport::Browser(update) if self.is_browser_pane(&pane) => {

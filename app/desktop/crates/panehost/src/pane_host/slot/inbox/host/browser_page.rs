@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use browser::{BROWSER_PANE_TYPE, PageUpdate, PageUrl};
 use protocol::{PaneState, PaneTypeId};
@@ -28,8 +27,7 @@ pub(crate) fn page_handler(
     owner: Owner,
     sink: async_channel::Sender<Inbound>,
 ) -> PageHandler {
-    let pressed = AtomicBool::new(false);
-    Arc::new(move |event| on_page((&owner, &pressed), &sink, event))
+    Arc::new(move |event| on_page(&owner, &sink, event))
 }
 
 pub(crate) fn pick_handler(
@@ -71,12 +69,12 @@ fn send_report(
 }
 
 fn on_page(
-    (owner, pressed): (&Owner, &AtomicBool),
+    owner: &Owner,
     sink: &async_channel::Sender<Inbound>,
     event: PageEvent,
 ) -> bool {
     if let PageEvent::Loading(_) = event {
-        pressed.store(false, Ordering::Relaxed);
+        owner.take_press();
     }
     let update = match event {
         PageEvent::Navigating(url) => return PageUrl::is_loadable(&url),
@@ -85,12 +83,10 @@ fn on_page(
         PageEvent::Moved(url) if PageUrl::is_loadable(&url) => PageUpdate::Moved { url },
         PageEvent::Title(title) => PageUpdate::title(&title),
         PageEvent::Pressed => {
-            pressed.store(true, Ordering::Relaxed);
+            owner.press();
             return true;
         },
-        PageEvent::NewWindow(url)
-            if PageUrl::is_loadable(&url) && pressed.swap(false, Ordering::Relaxed) =>
-        {
+        PageEvent::NewWindow(url) if PageUrl::is_loadable(&url) && owner.take_press() => {
             send_report(owner, sink, HostReport::NewWindow(url));
             return true;
         },

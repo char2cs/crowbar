@@ -7,7 +7,6 @@ use protocol::PaneId;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::page::page_document::page_document;
 use crate::shell::shell_state::seat::FloatingWindows;
-use layout::Command;
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_state::bridge::host::event::event_commands::commands_for;
@@ -41,7 +40,7 @@ impl ShellState {
         self.react(report.events)
     }
 
-    pub(crate) fn apply_keyboard(&self) {
+    pub(crate) fn apply_keyboard(&mut self) {
         if let Err(error) = self.host.apply_keyboard() {
             tracing::warn!(%error, "giving the keyboard back to its owner failed");
         }
@@ -176,7 +175,7 @@ impl ShellState {
     ) {
         let saved = serde_json::json!({ "url": url });
         if let Ok(state) = protocol::PaneState::new(saved) {
-            self.apply(vec![Command::SetPaneState { pane, state }]);
+            self.keep_state(pane, state);
         }
     }
 }
@@ -232,6 +231,7 @@ fn log_failure<E: std::fmt::Display>(served: Result<(), E>) {
 
 #[cfg(test)]
 mod tests {
+    use layout::Command;
     use panehost::IpcMessage;
     use protocol::{PaneFrame, PaneState, PaneTitle, encode};
     use serde_json::json;

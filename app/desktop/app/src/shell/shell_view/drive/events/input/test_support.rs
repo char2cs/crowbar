@@ -1,3 +1,7 @@
+pub(super) mod agent;
+pub(super) mod spot;
+pub(super) mod users;
+
 use gpui::{Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, point, px};
 use keymap::ContextualCommand;
 
@@ -133,5 +137,16 @@ pub(super) fn press_into_the_page(opened: &mut Opened) {
     opened.window.update(|window, cx| {
         shell.update(cx, |shell, cx| shell.on_ipc(pressed, window, cx));
     });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn press_address_bar(
+    opened: &mut Opened,
+    browser: &protocol::PaneId,
+) {
+    let selector: &'static str = format!("pane-part-{browser}").leak();
+    let part = opened.window.debug_bounds(selector).expect(selector);
+    let at = point(part.center().x, part.top() + px(20.0));
+    opened.window.simulate_click(at, gpui::Modifiers::none());
     opened.window.run_until_parked();
 }

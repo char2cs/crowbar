@@ -43,6 +43,14 @@ impl Owner {
         self.lock().pane.clone()
     }
 
+    pub(crate) fn press(&self) {
+        self.lock().pressed = true;
+    }
+
+    pub(crate) fn take_press(&self) -> bool {
+        std::mem::take(&mut self.lock().pressed)
+    }
+
     pub(crate) fn resolve(
         &self,
         (token, generation): (&str, u64),
@@ -63,7 +71,6 @@ impl Owner {
 mod tests {
     use super::*;
 
-    #[test]
     fn assignment_is_shared_between_clones() {
         let owner = Owner::default();
         let reader = owner.clone();
@@ -74,7 +81,14 @@ mod tests {
         assert_eq!(reader.current(), None, "cleared");
     }
 
-    #[test]
+    fn a_press_is_taken_once_by_whoever_shares_the_view() {
+        let owner = Owner::default();
+        let reader = owner.clone();
+        assert!(!reader.take_press(), "nobody pressed");
+        owner.press();
+        assert_eq!([reader.take_press(), owner.take_press()], [true, false]);
+    }
+
     fn only_the_current_generation_resolves_for_the_view_token() {
         let owner = Owner::new(Token::random().unwrap());
         let token = owner.token().as_str().to_owned();
@@ -87,5 +101,18 @@ mod tests {
         assert_eq!(owner.resolve(("", second)), None, "no token");
         owner.clear();
         assert_eq!(found(second), None, "nobody owns it");
+    }
+
+    const CASES: [fn(); 3] = [
+        assignment_is_shared_between_clones,
+        a_press_is_taken_once_by_whoever_shares_the_view,
+        only_the_current_generation_resolves_for_the_view_token,
+    ];
+
+    #[test]
+    fn whoever_shares_a_view_knows_its_pane_and_its_press() {
+        for case in CASES {
+            case();
+        }
     }
 }

@@ -1,5 +1,4 @@
 use gpui::{App, Context, Window};
-use layout::Command;
 use protocol::{PaneId, PaneState};
 use ptysession::Report;
 use ui::{ToastContent, ToastKind};
@@ -112,9 +111,7 @@ impl ShellView {
         let Ok(state) = PaneState::new(serde_json::Value::Object(fields)) else {
             return;
         };
-        let pane = pane.clone();
-        self.state
-            .apply(vec![Command::SetPaneState { pane, state }]);
+        self.state.keep_state(pane.clone(), state);
     }
 }
 

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use browseragent::Replies;
 use panehost::PaneHost;
-use protocol::PaneId;
+use protocol::{PaneId, PaneState};
 
 use crate::error::{Error, Result};
 use crate::panes::strip::ide::closed::closed_history::ClosedHistory;
@@ -140,7 +140,7 @@ impl ShellState {
         self.keyboard.give_to_pane();
     }
 
-    fn focused_pane(&self) -> Option<PaneId> {
+    pub(in crate::shell::shell_state) fn focused_pane(&self) -> Option<PaneId> {
         self.showing().and_then(layout::Tab::focused).cloned()
     }
 
@@ -150,6 +150,14 @@ impl ShellState {
     ) {
         self.run(commands);
         self.keyboard.keep_in_shell();
+    }
+
+    pub(super) fn keep_state(
+        &mut self,
+        pane: PaneId,
+        state: PaneState,
+    ) {
+        self.run(vec![Command::SetPaneState { pane, state }]);
     }
 
     pub(super) fn close_web_views(&mut self) {

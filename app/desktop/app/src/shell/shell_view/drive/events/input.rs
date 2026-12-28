@@ -1,3 +1,4 @@
+mod agent_at_work;
 mod native;
 mod new_thread_footer;
 #[cfg(test)]
