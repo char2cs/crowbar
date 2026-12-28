@@ -24,11 +24,13 @@ export async function drawRunningWithStashes(...words: string[]) {
   await focusBox()
 }
 
-export async function openStashes() {
+export async function pickFromAddMenu(name: RegExp) {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /add to this message/i }))
-  await user.click(await screen.findByRole('menuitem', { name: /restore stash/i }))
+  await user.click(await screen.findByRole('menuitem', { name }))
 }
+
+export const openStashes = () => pickFromAddMenu(/restore stash/i)
 
 export const stashPicker = () => screen.queryByRole('menu', { name: 'Stashed prompts' })
 export const stashEntry = (name: RegExp) => screen.getByRole('menuitem', { name })

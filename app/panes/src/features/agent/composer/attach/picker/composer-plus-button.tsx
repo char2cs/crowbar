@@ -4,9 +4,12 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ComponentProps,
   type ReactElement,
   type RefObject,
+  type MouseEvent,
 } from 'react'
+import type { BaseUIEvent } from '@base-ui/react/types'
 import {
   ArrowCounterClockwiseIcon,
   AtIcon,
@@ -54,6 +57,7 @@ interface PlusItem {
   checked?: boolean
   hint?: string
   disabled?: boolean
+  takesKeyboard?: boolean
   divider?: boolean
   run: () => void
 }
@@ -132,6 +136,7 @@ function stashItems({ onRestoreStash }: ComposerPlusButtonProps): PlusItem[] {
       label: 'Restore stash…',
       icon: <ArrowCounterClockwiseIcon size={ITEM_ICON_PX} />,
       divider: true,
+      takesKeyboard: true,
       run: onRestoreStash,
     },
   ]
@@ -155,6 +160,7 @@ function plusItems(
       icon: <AtIcon size={ITEM_ICON_PX} />,
       hint: '@',
       divider: true,
+      takesKeyboard: true,
       run: props.onMentionFile,
     },
     {
@@ -163,6 +169,7 @@ function plusItems(
       label: 'Run a command',
       icon: <TerminalWindowIcon size={ITEM_ICON_PX} />,
       hint: '/',
+      takesKeyboard: true,
       run: props.onStartCommand,
     },
     ...stashItems(props),
@@ -215,11 +222,20 @@ function PhotoInputs({ refs, onFiles }: { refs: PhotoRefs; onFiles: (files: File
   )
 }
 
-function PlusMenuItem({ item }: { item: PlusItem }) {
+interface PlusMenuItemProps {
+  item: PlusItem
+  onPick: (item: PlusItem, event: BaseUIEvent<MouseEvent>) => void
+}
+
+function PlusMenuItem({ item, onPick }: PlusMenuItemProps) {
   return (
     <Fragment>
       {item.divider && <DropdownMenuSeparator className="plus-rule" />}
-      <DropdownMenuItem className="plus-item" disabled={item.disabled} onClick={item.run}>
+      <DropdownMenuItem
+        className="plus-item"
+        disabled={item.disabled}
+        onClick={(event) => onPick(item, event)}
+      >
         {item.icon}
         <span className="plus-label">{item.label}</span>
         {item.hint && <span className="plus-hint">{item.hint}</span>}
@@ -262,10 +278,29 @@ function NativePlus({ items }: { items: PlusItem[] }) {
   )
 }
 
+function keepKeyboard(
+  event: BaseUIEvent<MouseEvent>,
+  took: RefObject<boolean>,
+  close: () => void,
+): void {
+  took.current = true
+  event.preventBaseUIHandler()
+  close()
+}
+
 function MenuPlus({ items }: { items: PlusItem[] }) {
   const [open, setOpen] = useState(false)
+  const took = useRef(false)
+  const onOpenChange: ComponentProps<typeof DropdownMenu>['onOpenChange'] = (next) => {
+    took.current &&= !next
+    setOpen(next)
+  }
+  const onPick = (item: PlusItem, event: BaseUIEvent<MouseEvent>) => {
+    if (item.takesKeyboard) keepKeyboard(event, took, () => setOpen(false))
+    item.run()
+  }
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon-xs" />}
         {...TRIGGER}
@@ -273,9 +308,15 @@ function MenuPlus({ items }: { items: PlusItem[] }) {
       >
         <PlusIcon size={ITEM_ICON_PX} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" sideOffset={MENU_OFFSET_PX} className="plus-menu">
+      <DropdownMenuContent
+        align="end"
+        side="top"
+        sideOffset={MENU_OFFSET_PX}
+        className="plus-menu"
+        finalFocus={() => !took.current}
+      >
         {items.map((item) => (
-          <PlusMenuItem key={item.id} item={item} />
+          <PlusMenuItem key={item.id} item={item} onPick={onPick} />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
