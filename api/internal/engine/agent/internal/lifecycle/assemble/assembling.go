@@ -117,6 +117,7 @@ func (a *assembling) contextOf(
 		WorkDir:         prepared.Site.WorkDir,
 		LaunchSessionID: prepared.Launch.ResumeID,
 		RelayID:         prepared.Launch.RelayID,
+		Tools:           prepared.Pre.MCPOn && d.MCPWire.Supported(),
 		Threads:         prepared.Pre.Threads,
 		Conversation:    prepared.Conversation,
 		PromptMessage:   prepared.PromptMessage,

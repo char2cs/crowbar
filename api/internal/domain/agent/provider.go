@@ -9,6 +9,8 @@ type Provider struct {
 	Enabled     bool
 	MCPEnabled  bool
 
+	MCPSupported bool
+
 	SignIn string
 
 	Compaction bool

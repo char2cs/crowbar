@@ -198,9 +198,14 @@ func TestInjectorInject(t *testing.T) {
 			err:      boom,
 		},
 		{
-			name:     "descriptor without an mcp wire",
+			name:     "descriptor without an mcp wire injects nothing",
 			provider: "claude",
-			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{}}),
+			injector: newInjector(fakeServers{err: boom}, fakeSwitch{on: true}, fakeListener{err: boom}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{}}),
+		},
+		{
+			name:     "descriptor with a wire nothing renders",
+			provider: "claude",
+			injector: newInjector(fakeServers{}, fakeSwitch{on: true}, fakeListener{}, &fakeRelays{}, fixedWires{found: &descriptor.Descriptor{MCPWire: descriptor.MCPWireSpec{Kind: "tarball"}}}),
 			err:      mcpspec.ErrUnsupported,
 		},
 		{

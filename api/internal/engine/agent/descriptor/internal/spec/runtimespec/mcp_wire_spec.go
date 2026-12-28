@@ -20,6 +20,10 @@ type MCPWireSpec struct {
 	ToolTimeoutSec int      `yaml:"tool_timeout_sec"`
 }
 
+func (w MCPWireSpec) Supported() bool {
+	return KnownWireKind(w.Kind)
+}
+
 func KnownWireKind(kind string) bool {
 	return kind == WireKindJSONFile || kind == WireKindConfigFlags || kind == WireKindRelay
 }

@@ -17,6 +17,7 @@ func TestMCPWire_RejectsWhatCannotBeRendered(t *testing.T) {
 		wire    runtimespec.MCPWireSpec
 		wantMsg string
 	}{
+		{"a block without a kind", runtimespec.MCPWireSpec{File: "m.json", Flag: "--f", Transport: "http"}, "mcp_wire.kind"},
 		{"unknown kind", runtimespec.MCPWireSpec{Kind: "tarball"}, "mcp_wire.kind"},
 		{"json file without a file", runtimespec.MCPWireSpec{Kind: runtimespec.WireKindJSONFile, Flag: "--f", Transport: "http"}, "mcp_wire.file"},
 		{"json file without a flag", runtimespec.MCPWireSpec{Kind: runtimespec.WireKindJSONFile, File: "m.json", Transport: "http"}, "mcp_wire.flag"},

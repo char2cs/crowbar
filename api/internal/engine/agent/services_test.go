@@ -1495,14 +1495,13 @@ func (w world) uploadMine(
 	require.NoError(t, err)
 }
 
-func (w world) createOn(
+func (w world) createOnMine(
 	t *testing.T,
 	id string,
-	providerID string,
 ) {
 	t.Helper()
 	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
-		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: providerID, Surface: agent.SurfaceChat,
+		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: mine, Surface: agent.SurfaceChat,
 	})
 	require.NoError(t, err)
 }
@@ -1559,8 +1558,8 @@ func withARemovedAgent(
 	t.Helper()
 	w = newWorld(t)
 	w.uploadMine(t)
-	w.createOn(t, "t1", mine)
-	w.createOn(t, "pending", mine)
+	w.createOnMine(t, "t1")
+	w.createOnMine(t, "pending")
 	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
 	require.NoError(t, err)
 	state, err := w.ledger.State(t.Context(), "t1")
@@ -1623,7 +1622,7 @@ func TestProvidersRemoveDescriptor_ACustomAgentBlockedByErrorsIsReportedAndRemov
 func TestProvidersRemoveDescriptor_WaitsForItsChatsToStop(t *testing.T) {
 	w := newWorld(t)
 	w.uploadMine(t)
-	w.createOn(t, "t1", mine)
+	w.createOnMine(t, "t1")
 	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
 	require.NoError(t, err)
 
@@ -1757,4 +1756,124 @@ func TestRunsSend_AChatOfARemovedAgentContinuesWithAnotherAgent(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, sent.RunnerID)
 	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+const toolsInstruction = "capabilities"
+
+func withoutAnMCPWire(
+	t *testing.T,
+) string {
+	t.Helper()
+	shipped, found := descriptor.New("").EmbeddedSource(claude)
+	require.True(t, found)
+	before, wired, found := strings.Cut(string(shipped.Raw), "mcp_wire:\n")
+	require.True(t, found)
+	_, after, found := strings.Cut(wired, "add_dirs:\n")
+	require.True(t, found)
+	return strings.Replace(before+"add_dirs:\n"+after, "id: "+claude, "id: "+mine, 1)
+}
+
+func (w world) offered(
+	t *testing.T,
+	id string,
+) domainagent.Provider {
+	t.Helper()
+	listed, err := w.agent.Providers.Choices(t.Context())
+	require.NoError(t, err)
+	for _, p := range listed {
+		if p.ID == id {
+			return p
+		}
+	}
+	require.Fail(t, "not offered", id)
+	return domainagent.Provider{}
+}
+
+func TestRegression_AnAgentWithoutAnMCPWireStartsWithoutCrowbarTools(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	require.NoError(t, err)
+	w.createOnMine(t, "t1")
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	require.Len(t, w.terminal.created, 1)
+	argv := strings.Join(w.terminal.created[0], " ")
+	assert.Contains(t, argv, "hi")
+	assert.NotContains(t, argv, "--mcp-config")
+	assert.NotContains(t, argv, toolsInstruction)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+type brokenServers struct{}
+
+func (brokenServers) Names(
+	context.Context,
+	string,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return nil, assert.AnError
+}
+
+func TestRegression_AStartThatFailsBeforeTheCLIRunsSaysTheAgentDidNotStart(t *testing.T) {
+	w, ports := newPorts(t, fakeBin{})
+	ports.Servers = brokenServers{}
+	var err error
+	w.agent, err = agent.New(t.Context(), ports)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
+	w.create(t, "t1")
+	sentID := uuid.NewString()
+
+	_, err = w.agent.Runs.Send(t.Context(), "t1", "hi", sentID, "", nil)
+
+	require.Equal(t, problem.Problem{
+		Code: problem.AgentNotStarted, Message: "The agent could not be started. The log has the details.",
+	}, problem.Of(err))
+	assert.Empty(t, w.terminal.created)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	receipt, found := state.Receipt(sentID)
+	require.True(t, found)
+	assert.Equal(t, prompt.ReasonNotStarted, receipt.Reason)
+}
+
+func TestProvidersChoices_SayWhichAgentsTakeCrowbarTools(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	require.NoError(t, err)
+	assert.False(t, w.offered(t, mine).MCPSupported)
+	assert.True(t, w.offered(t, claude).MCPSupported)
+	for _, off := range []bool{true, false} {
+		require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+			{ProviderID: mine, MCPDisabled: off}, {ProviderID: claude, Priority: 1},
+		}))
+
+		saved := w.offered(t, mine)
+
+		assert.Equal(t, !off, saved.MCPEnabled)
+		assert.False(t, saved.MCPSupported)
+	}
+}
+
+func TestProvidersUploadDescriptor_RefusesABrokenMCPWire(t *testing.T) {
+	for name, wire := range map[string]string{
+		"an unknown kind":        "{kind: tarball}",
+		"a block without a kind": "{file: mcp.json, flag: --mcp-config, transport: http}",
+		"a missing field":        "{kind: json_file, file: mcp.json}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+
+			_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)+"mcp_wire: "+wire+"\n"))
+
+			require.Equal(t, problem.Unprocessable, problem.CodeOf(err))
+			require.ErrorContains(t, err, "mcp_wire")
+		})
+	}
 }

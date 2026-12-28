@@ -12,6 +12,7 @@ type View struct {
 	Connected           bool                `json:"connected"`
 	Enabled             bool                `json:"enabled"`
 	MCPEnabled          bool                `json:"mcpEnabled"`
+	MCPSupported        bool                `json:"mcpSupported"`
 	Compaction          bool                `json:"compaction"`
 	ShellStop           bool                `json:"shellStop"`
 	Hotswap             bool                `json:"hotswap"`
@@ -40,6 +41,7 @@ func ViewOf(
 		Connected:           source.Connected,
 		Enabled:             source.Enabled,
 		MCPEnabled:          source.MCPEnabled,
+		MCPSupported:        source.MCPSupported,
 		Compaction:          source.Compaction,
 		ShellStop:           source.ShellStop,
 		Hotswap:             source.Hotswap,

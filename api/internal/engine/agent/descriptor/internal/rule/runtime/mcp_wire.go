@@ -1,6 +1,8 @@
 package runtime
 
 import (
+	"reflect"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/runtimespec"
@@ -8,8 +10,11 @@ import (
 
 func CheckMCPWire(d *spec.Descriptor) error {
 	wire := d.MCPWire
-	if wire.Kind == "" {
+	if reflect.ValueOf(wire).IsZero() {
 		return nil
+	}
+	if wire.Kind == "" {
+		return text.Invalid(d.ID, "mcp_wire.kind is required: json_file, config_flags or relay")
 	}
 	if !runtimespec.KnownWireKind(wire.Kind) {
 		return text.Invalid(d.ID, "mcp_wire.kind %q is not json_file, config_flags or relay", wire.Kind)

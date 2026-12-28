@@ -31,6 +31,18 @@ func TestListAnswers(t *testing.T) {
 			wantBody:   `"custom":true`,
 		},
 		{
+			name:       "a provider that takes tools says so",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "claude", MCPSupported: true}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"mcpSupported":true`,
+		},
+		{
+			name:       "a provider that takes none says so",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "mine"}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"mcpSupported":false`,
+		},
+		{
 			name:       "a shipped provider says it is not",
 			fake:       &fakeEngine{choices: []agent.Provider{{ID: "claude"}}},
 			wantStatus: http.StatusOK,

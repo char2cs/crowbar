@@ -119,6 +119,7 @@ func TestOffers_Providers_DescribesEachDescriptor(t *testing.T) {
 	assert.Equal(t, claude.SurfaceStartHere(descriptor.SurfaceTerminal), got[0].TerminalStartHere)
 	assert.False(t, got[0].Enabled)
 	assert.False(t, got[0].Custom)
+	assert.True(t, got[0].MCPSupported)
 }
 
 func TestOffers_Providers_SaysWhichTheUserAdded(t *testing.T) {

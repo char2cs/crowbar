@@ -53,6 +53,7 @@ func TestKnownWireKind(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.kind, func(t *testing.T) {
 			assert.Equal(t, testCase.want, runtimespec.KnownWireKind(testCase.kind))
+			assert.Equal(t, testCase.want, runtimespec.MCPWireSpec{Kind: testCase.kind}.Supported())
 		})
 	}
 }

@@ -67,6 +67,7 @@ func (o *sourcing) offer(
 		Connected:           o.installed(d.Spawn.Cmd),
 		Compaction:          sends(d, compactEvent),
 		ShellStop:           sends(d, shellStopEvent),
+		MCPSupported:        d.MCPWire.Supported(),
 		ModelSelect:         d.Model != nil,
 		EffortSelect:        d.Effort != nil,
 		ActivityEvents:      d.DeclaredEvents(),
