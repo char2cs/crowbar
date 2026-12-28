@@ -1,5 +1,6 @@
 mod banner_block;
 mod button_spec;
+mod column;
 mod heading;
 mod list_block;
 mod section;
@@ -7,8 +8,9 @@ mod webview_section;
 
 pub use banner_block::BannerBlock;
 pub use button_spec::{Action, ButtonSpec, Confirm};
+pub use column::Column;
 pub use heading::Heading;
-pub use list_block::{Column, ListBlock};
+pub use list_block::ListBlock;
 pub use section::Section;
 pub use webview_section::WebviewSection;
 

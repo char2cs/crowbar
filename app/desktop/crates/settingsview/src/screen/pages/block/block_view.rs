@@ -8,7 +8,7 @@ use crate::screen::pages::block::empty_block;
 use crate::screen::pages::block::page_note;
 use crate::screen::pages::block::webview_block;
 use crate::screen::pages::records::list_view;
-use crate::screen::pages::section_view::section_view;
+use crate::screen::pages::rows::section_view;
 use crate::screen::pages::shortcuts::shortcuts_view;
 
 pub(crate) fn block_view(

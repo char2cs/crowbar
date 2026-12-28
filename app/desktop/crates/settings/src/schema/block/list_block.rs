@@ -1,6 +1,4 @@
-mod column;
-
-pub use column::Column;
+use crate::schema::block::Column;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListBlock {

@@ -1,7 +1,7 @@
 mod block;
+mod card_view;
 pub(crate) mod records;
 mod rows;
-mod section_view;
 pub(crate) mod shortcuts;
 mod side;
 mod tag;

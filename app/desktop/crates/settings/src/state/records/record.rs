@@ -4,14 +4,15 @@ mod line;
 mod record_action;
 mod record_command;
 mod record_flag;
+mod tone;
 
 pub use line::Line;
 pub use record_action::RecordAction;
 pub use record_command::RecordCommand;
 pub use record_flag::RecordFlag;
+pub use tone::Tone;
 
 use crate::schema::PageId;
-use crate::state::records::Tone;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Record {

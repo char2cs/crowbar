@@ -1,5 +1,8 @@
 mod controls;
 mod reset_button;
+mod section_view;
+
+pub(super) use section_view::section_view;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{

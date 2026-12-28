@@ -1,7 +1,4 @@
-mod fact;
-
-pub use fact::Fact;
-
+use crate::state::records::Fact;
 use crate::state::records::Line;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

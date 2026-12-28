@@ -1,11 +1,9 @@
-mod card_view;
-
 use gpui::{Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, div, px};
 use settings::Card;
 use ui::Theme;
 
 use crate::frame::COLUMN;
-use crate::screen::pages::side::card_view::card_view;
+use crate::screen::pages::card_view::card_view;
 
 const WIDTH: Pixels = px(220.0);
 const BESIDE: Pixels = px(28.0);

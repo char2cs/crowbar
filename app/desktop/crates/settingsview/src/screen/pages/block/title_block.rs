@@ -1,5 +1,3 @@
-pub(super) mod title_control;
-
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, Window,
     div, px,
