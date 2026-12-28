@@ -25,6 +25,7 @@ import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
 import {
   resetChatStore,
   setChatTerminalWait,
+  takingMidTurn,
   writeChat,
 } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
@@ -329,8 +330,9 @@ describe('chat outbox', () => {
   it.each(['turn end', 'answer'])('resends a busy prompt on the next %s', async (next) => {
     const l = busy()
     seedFeed('c1', [l.ask('ask-1', 'turn-0')])
+    takingMidTurn('c1')
     submit.mockRejectedValueOnce(new ApiError('busy: conflict', 409, 'chat_busy'))
-    sendPrompt('w1', 'c1', { text: 'patience', acceptsDuring: ['turn'] })
+    send('patience')
     await flush()
     expect(outbox()).toMatchObject([{ text: 'patience', state: 'queued' }])
     expect(submit).toHaveBeenCalledTimes(1)
