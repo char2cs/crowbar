@@ -97,8 +97,24 @@ func (t *turn) compact(
 	if action.Hold {
 		return t.hold(ctx)
 	}
-	t.pause(ctx, orDefault(action.MS, defaultCompactMS))
+	if err := t.compacting(ctx, action); err != nil {
+		return err
+	}
+	if err := t.showLine(ctx); err != nil {
+		return err
+	}
 	t.emit(ctx, wire.EventPostCompact, "", t.wire().PostCompact(trigger, compactSummary))
+	return nil
+}
+
+func (t *turn) compacting(
+	ctx context.Context,
+	action disrupt.Compact,
+) error {
+	if action.Until != "" {
+		return t.session.config.Input.Await(ctx, action.Until)
+	}
+	t.pause(ctx, orDefault(action.MS, defaultCompactMS))
 	return nil
 }
 

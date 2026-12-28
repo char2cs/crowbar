@@ -5,7 +5,6 @@ import (
 	"io"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -53,11 +52,8 @@ func TestInputDrainFoldsEveryLineAlreadyTyped(t *testing.T) {
 	first, open := input.Next(t.Context())
 	require.True(t, open)
 	require.Equal(t, "a", first)
-	var queued string
-	require.Eventually(t, func() bool {
-		queued += input.Drain()
-		return queued == "bc"
-	}, time.Second, time.Millisecond)
+	require.NoError(t, input.Await(t.Context(), "c"))
+	require.Equal(t, "bc", input.Drain())
 	require.Empty(t, input.Drain())
 }
 
@@ -66,7 +62,7 @@ func TestInputNextIfLeavesWhatIsNotWantedForNext(t *testing.T) {
 	first, open := input.Next(t.Context())
 	require.True(t, open)
 	require.Equal(t, "one", first)
-	require.Eventually(t, input.Waiting, time.Second, time.Millisecond)
+	require.NoError(t, input.Await(t.Context(), "two"))
 
 	_, ok := input.NextIf(func(string) bool { return false })
 	require.False(t, ok)

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
 )
 
 func (h *harness) stopReplies() (
@@ -62,7 +63,7 @@ func (h *harness) handOver(
 	h.t.Helper()
 	reader, writer := io.Pipe()
 	h.t.Cleanup(func() { _ = writer.Close() })
-	line := terminal.NewInputLine(terminal.NewScreen(io.Discard), *h.session.config.Script.Composer)
+	line := terminal.NewInputLine(terminal.NewScreen(testkit.AnsweringTerminal{Out: io.Discard, Keys: writer}), *h.session.config.Script.Composer)
 	input := terminal.NewComposerInput(reader, line)
 	h.session.config.Input, h.session.config.Line = input, line
 	input.Listen(h.overhear)

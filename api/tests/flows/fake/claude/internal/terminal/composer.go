@@ -17,22 +17,21 @@ const (
 	clearRow        = "\r\x1b[2K"
 )
 
-func PaintComposer(
-	screen *Screen,
+func composerRow(
 	ghost string,
 	draft utter.Draft,
-) {
+) string {
 	if draft.Text != "" {
 		ghost = ""
 	}
-	screen.Paint(clearRow + composerPrefix + draft.Text)
+	row := clearRow + composerPrefix + draft.Text
 	if ghost != "" {
-		screen.Paint(faintOn + ghost + faintOff)
+		row += faintOn + ghost + faintOff
 	}
-	back := composerBack(ghost, draft)
-	if back > 0 {
-		screen.Paint(fmt.Sprintf(cursorBackFmt, back))
+	if back := composerBack(ghost, draft); back > 0 {
+		row += fmt.Sprintf(cursorBackFmt, back)
 	}
+	return row
 }
 
 func composerBack(

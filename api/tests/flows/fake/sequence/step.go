@@ -122,6 +122,7 @@ func payloads() map[contract.Kind]func() contract.Action {
 		contract.KindReason:      func() contract.Action { return &utter.Text{} },
 		contract.KindSleep:       func() contract.Action { return &disrupt.Sleep{} },
 		contract.KindHang:        func() contract.Action { return nil },
+		contract.KindHold:        func() contract.Action { return &disrupt.Hold{} },
 		contract.KindGarbage:     func() contract.Action { return &disrupt.Garbage{} },
 		contract.KindPost:        func() contract.Action { return &utter.Post{} },
 		contract.KindTool:        func() contract.Action { return &toolcall.Tool{} },

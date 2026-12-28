@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
-func TestPaintComposer(t *testing.T) {
+func TestComposerRow(t *testing.T) {
 	tests := []struct {
 		name  string
 		ghost string
@@ -25,9 +24,7 @@ func TestPaintComposer(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var out strings.Builder
-			PaintComposer(NewScreen(&out), tc.ghost, tc.draft)
-			require.Equal(t, tc.want, out.String())
+			require.Equal(t, tc.want, composerRow(tc.ghost, tc.draft))
 		})
 	}
 }

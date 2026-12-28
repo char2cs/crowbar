@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
@@ -21,6 +22,9 @@ const (
 	workingFooter = "esc to interrupt"
 	footerFmt     = "\x1b7\x1b[B\r\x1b[2K  %s\x1b8"
 	FooterRow     = "\r\n\x1b[A"
+
+	StatusQuery  = "\x1b[5n"
+	StatusReport = "\x1b[?0n"
 )
 
 type InputLine struct {
@@ -30,6 +34,8 @@ type InputLine struct {
 	typed    string
 	draft    utter.Draft
 	working  bool
+	shown    string
+	settling settling
 }
 
 func NewInputLine(
@@ -37,6 +43,23 @@ func NewInputLine(
 	composer fake.Composer,
 ) *InputLine {
 	return &InputLine{screen: screen, composer: composer}
+}
+
+func (l *InputLine) Settle(
+	ctx context.Context,
+) error {
+	answered := l.settling.ask()
+	l.screen.Paint(StatusQuery)
+	select {
+	case <-answered:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (l *InputLine) reported() {
+	l.settling.answer()
 }
 
 func (l *InputLine) Leave(
@@ -99,10 +122,15 @@ func (l *InputLine) paint() {
 	if l.typed != "" {
 		draft = utter.Draft{Text: folded(l.typed)}
 	}
-	PaintComposer(l.screen, l.composer.Ghost, draft)
+	row := composerRow(l.composer.Ghost, draft)
 	if l.composer.AnnouncesOn != nil {
-		l.screen.Paint(l.footer())
+		row += l.footer()
 	}
+	if row == l.shown {
+		return
+	}
+	l.shown = row
+	l.screen.Paint(row)
 }
 
 func (l *InputLine) footer() string {

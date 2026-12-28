@@ -8,12 +8,9 @@ import (
 	"sync/atomic"
 )
 
-const queueDepth = 64
-
 type Input struct {
 	line       *InputLine
-	lines      chan string
-	kept       []string
+	typed      *backlog
 	listener   atomic.Pointer[func(line string)]
 	interrupts chan struct{}
 }
@@ -23,7 +20,7 @@ func NewInput(
 ) (
 	input *Input,
 ) {
-	input = &Input{lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
+	input = &Input{typed: newBacklog(), interrupts: make(chan struct{}, 1)}
 	go input.pump(bufio.NewScanner(source))
 	return input
 }
@@ -34,16 +31,7 @@ func (i *Input) Next(
 	line string,
 	ok bool,
 ) {
-	if len(i.kept) > 0 {
-		line, i.kept = i.kept[0], i.kept[1:]
-		return line, true
-	}
-	select {
-	case line, ok = <-i.lines:
-		return strings.TrimSpace(line), ok
-	case <-ctx.Done():
-		return "", false
-	}
+	return i.typed.next(ctx)
 }
 
 func (i *Input) NextIf(
@@ -52,17 +40,18 @@ func (i *Input) NextIf(
 	line string,
 	ok bool,
 ) {
-	line, ok = i.nextQueued()
-	line = strings.TrimSpace(line)
-	if ok && !wanted(line) {
-		i.kept = append(i.kept, line)
-		return "", false
-	}
-	return line, ok
+	return i.typed.takeIf(wanted)
+}
+
+func (i *Input) Await(
+	ctx context.Context,
+	words string,
+) error {
+	return i.typed.await(ctx, holds(words))
 }
 
 func (i *Input) Waiting() bool {
-	return len(i.kept)+len(i.lines) > 0
+	return i.typed.waiting()
 }
 
 func (i *Input) Listen(
@@ -74,9 +63,9 @@ func (i *Input) Listen(
 func (i *Input) pump(
 	scanner *bufio.Scanner,
 ) {
-	defer close(i.lines)
+	defer i.typed.end()
 	for scanner.Scan() {
-		i.lines <- scanner.Text()
+		i.typed.push(scanner.Text())
 	}
 }
 
@@ -93,20 +82,12 @@ func (i *Input) DiscardInterrupt() {
 
 func (i *Input) Drain() string {
 	var queued strings.Builder
-	for line, ok := i.nextQueued(); ok; line, ok = i.nextQueued() {
-		queued.WriteString(strings.TrimSpace(line))
+	for line, ok := i.NextIf(anyLine); ok; line, ok = i.NextIf(anyLine) {
+		queued.WriteString(line)
 	}
 	return queued.String()
 }
 
-func (i *Input) nextQueued() (
-	line string,
-	ok bool,
-) {
-	select {
-	case next, open := <-i.lines:
-		return next, open
-	default:
-		return "", false
-	}
+func anyLine(string) bool {
+	return true
 }

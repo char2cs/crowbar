@@ -38,6 +38,33 @@ func TestComposerInputNext(t *testing.T) {
 	}
 }
 
+func TestComposerInputKeepsWhatIsTypedAroundAStatusReport(t *testing.T) {
+	tests := []struct {
+		name   string
+		writes []string
+	}{
+		{name: "before the text", writes: []string{StatusReport, "\x1b[200~one\x1b[201~", "\r"}},
+		{name: "between the text and the key", writes: []string{"\x1b[200~one\x1b[201~", StatusReport, "\r"}},
+		{name: "right behind the key", writes: []string{"\x1b[200~one\x1b[201~", "\r" + StatusReport}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			keyboard, keys := io.Pipe()
+			line := anInputLine()
+			input := NewComposerInput(keyboard, line)
+			reported := line.settling.ask()
+			pressEach(t, keys, tc.writes)
+
+			typed, open := input.Next(t.Context())
+
+			require.True(t, open)
+			require.Equal(t, "one", typed)
+			<-reported
+			require.Empty(t, input.Interrupts())
+		})
+	}
+}
+
 func TestComposerInputReportsALoneEscapeAsAnInterrupt(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -63,5 +90,17 @@ func TestComposerInputReportsALoneEscapeAsAnInterrupt(t *testing.T) {
 			require.Len(t, input.Interrupts(), tc.wantStops)
 			require.NoError(t, writer.Close())
 		})
+	}
+}
+
+func pressEach(
+	t *testing.T,
+	keys io.Writer,
+	writes []string,
+) {
+	t.Helper()
+	for _, write := range writes {
+		_, err := io.WriteString(keys, write)
+		require.NoError(t, err)
 	}
 }

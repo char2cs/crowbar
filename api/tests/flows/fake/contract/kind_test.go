@@ -12,7 +12,7 @@ import (
 
 func TestKindsAreAccepted(t *testing.T) {
 	kinds := []contract.Kind{
-		contract.KindText, contract.KindEcho, contract.KindReason, contract.KindSleep, contract.KindHang,
+		contract.KindText, contract.KindEcho, contract.KindReason, contract.KindSleep, contract.KindHang, contract.KindHold,
 		contract.KindGarbage, contract.KindPost, contract.KindTool, contract.KindAsk, contract.KindElicit,
 		contract.KindSubagent, contract.KindPlan, contract.KindPlanStep, contract.KindTelemetry, contract.KindDiff,
 		contract.KindCompact, contract.KindRepeat, contract.KindSlowExit, contract.KindLoseSession, contract.KindStop,

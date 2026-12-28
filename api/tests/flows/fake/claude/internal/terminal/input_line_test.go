@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -28,11 +29,11 @@ func TestInputLineShowsWhatIsTypedUntilItIsTaken(t *testing.T) {
 			line.Type(tc.typed)
 			require.Equal(t, tc.want, out.String())
 			line.Leave(utter.Draft{Text: "half"})
-			require.Equal(t, tc.want+tc.want, out.String())
+			require.Equal(t, tc.want, out.String(), "nothing changed on the line")
 			taken, ok := line.Enter()
 			require.True(t, ok)
 			require.Equal(t, tc.typed, taken)
-			require.Equal(t, tc.want+tc.want+box+"half", out.String())
+			require.Equal(t, tc.want+box+"half", out.String())
 		})
 	}
 }
@@ -49,4 +50,37 @@ func TestInputLineSaysItWorksUntilItRests(t *testing.T) {
 	out.Reset()
 	line.Rest()
 	require.Empty(t, out.String())
+}
+
+type writes []string
+
+func (w *writes) Write(
+	data []byte,
+) (
+	int,
+	error,
+) {
+	*w = append(*w, string(data))
+	return len(data), nil
+}
+
+func TestInputLineIsPaintedInOneStroke(t *testing.T) {
+	always := ""
+	var strokes writes
+	line := NewInputLine(NewScreen(&strokes), fake.Composer{Ghost: "run", AnnouncesOn: &always})
+
+	line.Leave(utter.Draft{})
+	line.Leave(utter.Draft{})
+
+	require.Len(t, strokes, 1)
+}
+
+func TestInputLineSettleStopsWithItsContext(t *testing.T) {
+	var out strings.Builder
+	line := NewInputLine(NewScreen(&out), fake.Composer{})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.ErrorIs(t, line.Settle(ctx), context.Canceled)
+	require.Equal(t, StatusQuery, out.String())
 }

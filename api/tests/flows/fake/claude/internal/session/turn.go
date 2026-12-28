@@ -82,6 +82,7 @@ func (t *turn) handlers() map[contract.Kind]func(
 		contract.KindReason:      t.reason,
 		contract.KindSleep:       t.sleep,
 		contract.KindHang:        t.hang,
+		contract.KindHold:        t.holdUntil,
 		contract.KindGarbage:     t.garbage,
 		contract.KindPost:        t.Post,
 		contract.KindTool:        t.tool,

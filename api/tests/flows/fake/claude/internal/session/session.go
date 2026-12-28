@@ -182,8 +182,11 @@ func (s *Session) perform(
 	s.config.Input.DiscardInterrupt()
 	if s.config.Script.Composer.Announces(current.prompt) {
 		s.handover.begin(s.Wire)
-		s.config.Line.Work()
 		defer s.handover.end()
+		s.config.Line.Work()
+		if err := s.config.Line.Settle(ctx); err != nil {
+			return err
+		}
 	}
 	turnCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -204,10 +207,10 @@ func (s *Session) perform(
 	if err != nil {
 		return err
 	}
-	if !current.ended {
-		current.stop(ctx, current.lastText)
+	if current.ended {
+		return nil
 	}
-	return nil
+	return current.stop(ctx, current.lastText)
 }
 
 func (s *Session) Joining() bool {

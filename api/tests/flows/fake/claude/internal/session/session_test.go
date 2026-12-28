@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
@@ -328,9 +327,66 @@ func TestSessionPlaysAStepOnlyForItsPrompt(t *testing.T) {
 	}
 }
 
+func (h *harness) typeInto(
+	screen io.Writer,
+	keyboard io.Reader,
+) {
+	h.session.config.Line = terminal.NewInputLine(terminal.NewScreen(screen), *h.session.config.Script.Composer)
+	h.session.config.Input = terminal.NewComposerInput(keyboard, h.session.config.Line)
+}
+
+type lateTerminal struct {
+	asked chan struct{}
+}
+
+func (l lateTerminal) Write(
+	data []byte,
+) (
+	int,
+	error,
+) {
+	if strings.Contains(string(data), terminal.StatusQuery) {
+		l.asked <- struct{}{}
+	}
+	return len(data), nil
+}
+
+func TestSessionReportsTheEndOfATurnOnceItsTerminalShowsTheLine(t *testing.T) {
+	ends := map[string]string{
+		"Stop":        "steps:\n  - {do: echo}\n",
+		"StopFailure": "steps:\n  - {do: fail, reason: broken}\n",
+		"PostCompact": "steps:\n  - {do: compact, until: go}\n",
+	}
+	for end, steps := range ends {
+		t.Run(end, func(t *testing.T) {
+			h := newHarness(t, "composer: {ghost: run}\n"+steps, nil, "")
+			keyboard, keys := io.Pipe()
+			t.Cleanup(func() { require.NoError(t, keys.Close()) })
+			screen := lateTerminal{asked: make(chan struct{})}
+			h.typeInto(screen, keyboard)
+			h.typeKeys(keys, "go", "\r")
+			done := make(chan error, 1)
+			go func() { done <- h.session.Prompt(t.Context(), "hello") }()
+
+			<-screen.asked
+			require.NotContains(t, h.Events(), end)
+			h.typeKeys(keys, terminal.StatusReport)
+			if end == "PostCompact" {
+				<-screen.asked
+				h.typeKeys(keys, terminal.StatusReport)
+			}
+
+			require.NoError(t, <-done)
+			require.Contains(t, h.Events(), end)
+		})
+	}
+}
+
 func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
 	h := newHarness(t, "composer: {ghost: run}\nsteps:\n  - {do: draft, text: half, caret_home: true, on: leave}\n", nil, "")
-	h.session.config.Line = terminal.NewInputLine(h.session.config.Screen, *h.session.config.Script.Composer)
+	keyboard, keys := io.Pipe()
+	t.Cleanup(func() { require.NoError(t, keys.Close()) })
+	h.typeInto(testkit.AnsweringTerminal{Out: h.out, Keys: keys}, keyboard)
 	require.NoError(t, h.session.Prompt(context.Background(), "leave a draft"))
 	require.Equal(t, utter.Draft{Text: "half", CaretHome: true}, h.session.Drafted)
 	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\x1b[4D")
@@ -374,9 +430,12 @@ func TestSessionIdleEscapeDoesNotInterruptTheNextTurn(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, writer.Close()) })
 	input := terminal.NewComposerInput(reader, terminal.NewInputLine(terminal.NewScreen(io.Discard), fake.Composer{}))
 	h.session.config.Input = input
-	_, err := io.WriteString(writer, "\x1b")
-	require.NoError(t, err)
-	require.Eventually(t, func() bool { return len(input.Interrupts()) == 1 }, time.Second, time.Millisecond)
+	for _, keys := range []string{"\x1b", "later", "\r"} {
+		_, err := io.WriteString(writer, keys)
+		require.NoError(t, err)
+	}
+	require.NoError(t, input.Await(t.Context(), "later"))
+	require.Len(t, input.Interrupts(), 1)
 	require.NoError(t, h.session.Prompt(context.Background(), "hi"))
 	require.Contains(t, h.Events(), "Stop")
 	require.NotContains(t, h.out.String(), interruptNotice)

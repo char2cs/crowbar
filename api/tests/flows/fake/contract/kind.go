@@ -12,6 +12,7 @@ const (
 	KindReason      Kind = "reason"
 	KindSleep       Kind = "sleep"
 	KindHang        Kind = "hang"
+	KindHold        Kind = "hold"
 	KindGarbage     Kind = "garbage"
 	KindPost        Kind = "post"
 	KindTool        Kind = "tool"
