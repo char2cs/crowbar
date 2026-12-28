@@ -396,7 +396,7 @@ func TestSet_NamedLists(t *testing.T) {
 	declared := got.Entry.Contributions
 
 	assert.Equal(t, []string{"row.subtitle", "row.badges", "thread-header.chips", "thread.notices"}, declared.Decorations)
-	assert.Len(t, declared.Handlers, 27)
+	assert.Len(t, declared.Handlers, 28)
 	assert.Equal(t, []string{"new-thread.footer"}, declared.Slots)
 	assert.Equal(t, []string{"move", "file-write"}, declared.Constraints)
 	assert.Equal(t, "ui/index.html#settings", declared.SettingsPage)

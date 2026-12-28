@@ -151,7 +151,7 @@ func (p *instances) admit(
 	openable := !full && p.canOpen(demand.Lane)
 	delay := openable && p.shares(demand.Lane)
 	if openable && !delay {
-		return seat.Admission{Member: p.reserve(demand), Fresh: true}, nil
+		return seat.Admission{Member: p.reserve(demand)}, nil
 	}
 	if overflow == poolmodel.Refuse && !openable {
 		return a, busy()
@@ -251,7 +251,7 @@ func (p *instances) promote(
 	if !openable || !state.Dequeue(w) {
 		return a, false
 	}
-	return seat.Admission{Member: p.reserve(Demand{Lane: lane, Kind: w.Kind}), Fresh: true}, true
+	return seat.Admission{Member: p.reserve(Demand{Lane: lane, Kind: w.Kind})}, true
 }
 
 func (p *instances) abandon(
@@ -265,8 +265,30 @@ func (p *instances) abandon(
 	if queued {
 		return
 	}
-	if m := <-w.Ready; m != nil {
-		p.release(ctx, m)
+	p.giveBack(ctx, <-w.Ready)
+}
+
+func (p *instances) giveBack(
+	ctx context.Context,
+	m *seat.Member,
+) {
+	if m == nil {
+		return
+	}
+	if m.Instance == nil {
+		p.vacate(ctx, m)
+		return
+	}
+	p.release(ctx, m)
+}
+
+func (p *instances) vacate(
+	ctx context.Context,
+	m *seat.Member,
+) {
+	p.forget(m)
+	if err := p.gone(ctx); err != nil {
+		p.reporter.Report(ctx, err)
 	}
 }
 
@@ -308,14 +330,23 @@ func (p *instances) forget(
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.lanes[m.Lane].Remove(m)
-	p.wake()
+	p.refill()
 }
 
-func (p *instances) wake() {
+func (p *instances) refill() {
 	for i := range p.lanes {
-		if w := p.lanes[i].PopWaiter(); w != nil {
-			w.Ready <- nil
-		}
+		p.handPlace(Lane(i))
+	}
+}
+
+func (p *instances) handPlace(
+	lane Lane,
+) {
+	if !p.canOpen(lane) {
+		return
+	}
+	if w := p.lanes[lane].PopWaiter(); w != nil {
+		w.Ready <- p.reserve(Demand{Lane: lane, Kind: w.Kind})
 	}
 }
 

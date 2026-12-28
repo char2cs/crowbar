@@ -153,7 +153,7 @@ func (p *instances) acquire(
 		if a.Member == nil {
 			continue
 		}
-		if !a.Fresh {
+		if a.Member.Instance != nil {
 			return a.Member, nil
 		}
 		return p.instantiate(ctx, a.Member)
@@ -354,7 +354,7 @@ func (p *instances) unload(
 	}
 	m.Busy = true
 	p.lanes[m.Lane].Remove(m)
-	p.wake()
+	p.refill()
 	p.mu.Unlock()
 	if _, err := m.Instance.Call(ctx, deactivateExport); err != nil {
 		p.reporter.Report(ctx, err)

@@ -1,8 +1,11 @@
 package pool_test
 
 import (
+	"context"
 	"errors"
+	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
@@ -197,17 +200,92 @@ func TestAServedCallOfAFullKindIsRefused(t *testing.T) {
 	finish(t, held[1], done[1])
 }
 
-func TestACrashLetsTheNextCallOfItsKindRun(t *testing.T) {
-	r := newRig()
-	held, done := r.holdTwoDiffs(t)
-	third := r.ask(diff())
+func trapped() error {
+	return &crash.Error{Action: actionExport, Cause: errors.New("unreachable")}
+}
 
-	held[0].finish <- &crash.Error{Action: actionExport, Cause: errors.New("unreachable")}
+func (r *rig) closed(
+	t *testing.T,
+) {
+	t.Helper()
+	require.NoError(t, r.pool.Lifecycle.Close(t.Context()))
+}
 
-	require.Error(t, (<-done[0]).err)
-	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
-	next := <-r.opener.started
-	require.NotEqual(t, held[0].instance, next.instance)
-	finish(t, next, third)
-	finish(t, held[1], done[1])
+func TestACrashGivesItsPlaceToTheFirstInLine(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig()
+		defer r.closed(t)
+		held, done := r.holdTwoDiffs(t)
+		first := r.ask(diff(), "first")
+		synctest.Wait()
+		second := r.ask(diff(), "second")
+		synctest.Wait()
+
+		held[0].finish <- trapped()
+
+		require.Error(t, (<-done[0]).err)
+		synctest.Wait()
+		require.Empty(t, r.clock.armed, "the first in line waited before, it does not wait again")
+		next := <-r.opener.started
+		require.Equal(t, []any{"first"}, next.args)
+		require.NotEqual(t, held[0].instance, next.instance)
+		finish(t, next, first)
+		finish(t, <-r.opener.started, second)
+		finish(t, held[1], done[1])
+	})
+}
+
+func (r *rig) askUntilLeft(
+	ctx context.Context,
+) (
+	left chan outcome,
+) {
+	left = make(chan outcome, 1)
+	go func() {
+		results, err := r.pool.Caller.Call(ctx, anyOn(pool.Slot), actionExport, "left")
+		left <- outcome{results: results, err: err}
+	}()
+	return left
+}
+
+func (r *rig) startedWith(
+	arg string,
+) (
+	rec record,
+) {
+	for rec = range r.opener.started {
+		if slices.Contains(rec.args, any(arg)) {
+			return rec
+		}
+	}
+	return rec
+}
+
+func (r *rig) crashWhileTheFirstInLineLeaves(
+	t *testing.T,
+) {
+	t.Helper()
+	held, done := r.hold(pool.Slot)
+	ctx, leave := context.WithCancel(t.Context())
+	left := r.askUntilLeft(ctx)
+	synctest.Wait()
+	next := r.call(pool.Slot, "next")
+	synctest.Wait()
+
+	held.finish <- trapped()
+	leave()
+
+	require.Error(t, (<-done).err)
+	require.ErrorIs(t, (<-left).err, context.Canceled)
+	finish(t, r.startedWith("next"), next)
+}
+
+func TestAPlaceHandedToACallThatLeavesGoesToTheNext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig()
+		defer r.closed(t)
+		for range 50 {
+			r.crashWhileTheFirstInLineLeaves(t)
+		}
+	})
 }
