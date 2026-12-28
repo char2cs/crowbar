@@ -17,19 +17,9 @@ pub(crate) fn permissions(row: &Row) -> PermissionSheet {
         .collect();
     PermissionSheet {
         name: row.name.clone(),
-        note: usual.map(|usual| note(&usual, &permissions)),
+        note: usual.map(|usual| format!("{usual}.")),
         permissions,
     }
-}
-
-fn note(
-    usual: &str,
-    permissions: &[Record],
-) -> String {
-    if permissions.iter().all(|record| record.lines().is_empty()) {
-        return format!("{usual}.");
-    }
-    format!("{usual}, unless a row says otherwise.")
 }
 
 fn permission(
@@ -108,7 +98,7 @@ mod tests {
             decided("net:github.com", "2026-12-01T12:00:00Z"),
             grant("agents:start", GrantState::Revoked, ""),
         ]);
-        let wanted = "Approved when Crowbar was installed, unless a row says otherwise.";
+        let wanted = "Approved when Crowbar was installed.";
         assert_eq!(note.as_deref(), Some(wanted));
         assert_eq!(
             rows.into_iter().skip(3).collect::<Vec<_>>(),
@@ -121,6 +111,13 @@ mod tests {
                 of("Start and move agents", Some("Needs approval"), "approve"),
             ]
         );
+    }
+
+    fn a_day_they_share_is_said_the_same_way() {
+        const DEC_1: &str = "2026-12-01T12:00:00Z";
+        let missing = grant("agents:start", GrantState::NeedsApproval, "");
+        let (note, _) = shown(vec![decided("mcp", DEC_1), missing]);
+        assert_eq!(note.as_deref(), Some("Approved Dec 1, 2026."));
     }
 
     fn with_no_usual_basis_each_row_says_its_own_and_nothing_stands_above() {
@@ -139,8 +136,10 @@ mod tests {
             ]
         );
     }
-    const CASES: [fn(); 3] = [
+
+    const CASES: [fn(); 4] = [
         rows_that_share_their_basis_say_it_once_above_them,
+        a_day_they_share_is_said_the_same_way,
         only_the_rows_that_differ_say_why,
         with_no_usual_basis_each_row_says_its_own_and_nothing_stands_above,
     ];
