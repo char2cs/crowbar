@@ -114,6 +114,65 @@ func TestRegression_OpenProviderTurn_AMessageTypedAsATurnEndsKeepsItsTurnWhenAno
 	assert.Equal(t, map[string]string{ids[1]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
 }
 
+func TestRegression_UnannouncedTurn_ACLIThatMovesOnToWhatItWasHandedEndsTheTurnItLeft(
+	t *testing.T,
+) {
+	said := canonical.Event{Kind: canonical.HookMessageDelta, TurnID: "pt-2", Delta: &canonical.MessageDelta{TurnID: "pt-2", MessageID: "m-1", Final: true, Text: "MIKE"}}
+	stopped := canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2", Message: "MIKE"}
+	for name, events := range map[string][]canonical.Event{"speaking first": {said, stopped}, "only stopping": {stopped}} {
+		t.Run(name, func(t *testing.T) {
+			c := LiveChatRows(t)
+			left := c.Typed("tell a story")
+			Queued(c, "say MIKE")
+			c.Mapped(Received("say MIKE", "pt-1"))
+
+			c.Reported(events...)
+
+			_, running := c.St.RunningTurn()
+			assert.False(t, running)
+			last, _ := c.St.LastTurn()
+			assert.NotEqual(t, left, last.ID)
+			assert.Equal(t, "pt-2", last.ProviderTurnID)
+			_, spoke := c.St.LastMessage(last.ID)
+			assert.True(t, spoke, "the answer sits in the turn that gave it")
+		})
+	}
+}
+
+func TestRegression_UnannouncedTurn_ACLIThatMovesOnFromAMessageItJustTookEndsItsTurn(
+	t *testing.T,
+) {
+	src := HooksSource()
+	src.OpensTurn = true
+	c := LiveChatRows(t)
+	c.Typed("tell a story")
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, src)
+	Queued(c, "say NOVEMBER")
+	c.Mapped(Received("say NOVEMBER", "pt-2"))
+
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-3", Message: "NOVEMBER"}, src)
+
+	_, running := c.St.RunningTurn()
+	assert.False(t, running)
+	last, _ := c.St.LastTurn()
+	assert.Equal(t, "pt-3", last.ProviderTurnID)
+}
+
+func TestUnannouncedTurn_AnotherTurnsEventLeavesARunningTurnThatWasHandedNothing(
+	t *testing.T,
+) {
+	src := HooksSource()
+	src.OpensTurn = true
+	c := LiveChatRows(t)
+	left := c.Typed("tell a story")
+
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2"}, src)
+
+	still, running := c.St.RunningTurn()
+	assert.True(t, running)
+	assert.Equal(t, left, still.ID)
+}
+
 func TestRegression_OpenProviderTurn_ACommandAnotherMessageOvertookHasRun(
 	t *testing.T,
 ) {
@@ -210,6 +269,17 @@ func (c *ChatRows) Mapped(
 	require.NoError(c.T, err)
 	c.Commit(rows...)
 	return rows, fx
+}
+
+func (c *ChatRows) Reported(
+	events ...canonical.Event,
+) {
+	c.T.Helper()
+	src := HooksSource()
+	src.OpensTurn = true
+	for _, ev := range events {
+		c.Mapped(ev, src)
+	}
 }
 
 func (c *ChatRows) Typed(

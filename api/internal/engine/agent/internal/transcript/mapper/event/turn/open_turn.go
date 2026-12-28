@@ -150,13 +150,31 @@ func UnannouncedTurn(
 	}
 	_, known := st.ProviderTurn(providerTurnID)
 	_, compactingIn := st.Compaction()
-	_, running := st.RunningTurn()
-	announced := known || running
+	current, running := st.RunningTurn()
+	stays := running && !movedOn(st, current, providerTurnID, src)
+	announced := known || stays
 	if announced || compactingIn == providerTurnID {
 		return nil, nil
 	}
-	return bareTurn(session.TurnStarted{
+	left, err := prompt.EndTurn(st, prompt.TurnStatusDone, ledgerturn.ReasonSuperseded)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := bareTurn(session.TurnStarted{
 		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
 		SessionID: src.SessionID, Persists: src.Persists,
 	})
+	return append(left, opened...), err
+}
+
+func movedOn(
+	st modelledger.State,
+	current ledgerturn.Turn,
+	providerTurnID string,
+	src ingest.Source,
+) bool {
+	elsewhere := current.RunnerID == src.RunnerID && !current.Names(providerTurnID)
+	opening, _ := st.Receipt(current.RequestID)
+	typed := opening.Delivery == ledgerprompt.DeliveryType || len(st.JoinedPrompts()) > 0
+	return elsewhere && typed
 }
