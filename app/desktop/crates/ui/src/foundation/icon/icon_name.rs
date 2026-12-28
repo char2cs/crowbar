@@ -110,7 +110,7 @@ icon_names! {
     "text-t" { TextT: regular },
     "brackets-curly" { BracketsCurly: regular },
     "skull" { Skull: regular },
-    "robot" { RobotDuotone: duotone },
+    "robot" { Robot: regular, RobotDuotone: duotone },
     "pulse" { PulseDuotone: duotone },
     "keyboard" { Keyboard: regular, KeyboardDuotone: duotone },
     "hard-drives" { HardDrives: regular, HardDrivesDuotone: duotone },
