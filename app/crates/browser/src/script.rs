@@ -4,6 +4,7 @@ const REPORT: &str = include_str!("script/agent_report.js");
 const PAGE_AGENT: &str = include_str!("../../../panes/src/features/browser/lib/dom/page-agent.js");
 const POINTER_AGENT: &str =
     include_str!("../../../panes/src/features/browser/lib/dom/pointer-agent.js");
+const EXPORTED: &str = "export ";
 
 #[must_use]
 pub fn agent_script(
@@ -46,14 +47,17 @@ fn reporting(
     format!("({REPORT})({id}, async () => {{ {body}\n}});")
 }
 
+fn function_in(module: &str) -> &str {
+    module.strip_prefix(EXPORTED).unwrap_or(module)
+}
+
 fn op_body(
     op: &str,
     args: &str,
 ) -> String {
     let op = Value::from(op);
-    format!(
-        "const base = ({PAGE_AGENT})(); const run = ({POINTER_AGENT})(base); return run({op}, {args});"
-    )
+    let (page, pointer) = (function_in(PAGE_AGENT), function_in(POINTER_AGENT));
+    format!("const base = ({page})(); const run = ({pointer})(base); return run({op}, {args});")
 }
 
 #[cfg(test)]
@@ -82,6 +86,14 @@ mod tests {
         ];
         for (script, expected) in cases {
             assert!(script.contains(expected), "{expected}: {script}");
+        }
+        for (name, module) in [("page", PAGE_AGENT), ("pointer", POINTER_AGENT)] {
+            assert!(function_in(module).starts_with("function "), "{name}");
+            assert_eq!(module.matches("export ").count(), 1, "{name}");
+            assert!(
+                !pick_script().contains("export "),
+                "{name} is an expression"
+            );
         }
         assert!(
             !cancel_pick_script().contains("postMessage"),
