@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -49,6 +50,45 @@ func TestSpawnRunnerStartFailures(t *testing.T) {
 			require.Error(t, err)
 			_, live := h.Live.View("t1")
 			require.False(t, live)
+		})
+	}
+}
+
+func TestSpawnRunnerSpawn_OnlyAFailureBeforeTheLaunchIsKnownNotToHaveStarted(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name           string
+		prepare        error
+		assemble       error
+		launch         error
+		wantNotStarted bool
+	}{
+		{name: "preparing fails", prepare: boom, wantNotStarted: true},
+		{name: "assembling fails", assemble: boom, wantNotStarted: true},
+		{name: "launching fails", launch: boom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var recorded error
+			runner := spawnrun.NewRunner(spawnrun.Deps{
+				Prepare: func(context.Context, string, string, string, step.Input) (flow.Prepared, error) {
+					return flow.Prepared{}, tc.prepare
+				},
+				Assemble: func(context.Context, flow.Prepared) (flow.Assembled, error) {
+					return flow.Assembled{}, tc.assemble
+				},
+				Launch: func(context.Context, flow.Prepared, flow.Assembled) (string, error) {
+					return "", tc.launch
+				},
+				Failure: func(_ context.Context, _ string, _ string, err error) { recorded = err },
+			})
+
+			_, err := runner.Spawn(context.Background(), "t1", "codex", step.Input{})
+
+			var notStarted *flow.NotStarted
+			require.Equal(t, tc.wantNotStarted, errors.As(err, &notStarted))
+			require.ErrorContains(t, err, "boom")
+			require.Equal(t, err, recorded)
 		})
 	}
 }

@@ -1,6 +1,7 @@
 package failure
 
 import (
+	"context"
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
@@ -25,4 +26,16 @@ func Detail(
 		return said
 	}
 	return notStartedDetail
+}
+
+func BeforeLaunch(
+	err error,
+) error {
+	var neverStarted *flow.NotStarted
+	kept := err == nil || errors.As(err, &neverStarted) ||
+		errors.Is(err, context.Canceled) || errors.Is(err, protocol.ErrApidriverSessionLost)
+	if kept {
+		return err
+	}
+	return flow.NewNotStarted(problem.AgentNotStarted, Detail(err), err)
 }

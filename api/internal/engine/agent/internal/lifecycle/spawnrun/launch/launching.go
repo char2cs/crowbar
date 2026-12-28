@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -55,7 +56,7 @@ func (l *launching) Run(
 ) {
 	if err = l.bind(ctx, prepared); err != nil {
 		l.abandon(ctx, prepared.RunnerID, prepared.Site)
-		return "", err
+		return "", failure.BeforeLaunch(err)
 	}
 	terminalSessionID, carried, err := l.fork(ctx, l.request(prepared, assembled), assembled.AttachArgv)
 	if err != nil {
