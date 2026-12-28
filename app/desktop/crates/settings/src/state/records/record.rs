@@ -10,7 +10,8 @@ pub use record_action::RecordAction;
 pub use record_command::RecordCommand;
 pub use record_flag::RecordFlag;
 
-use crate::state::records::look::Tone;
+use crate::schema::PageId;
+use crate::state::records::Tone;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Record {
@@ -20,12 +21,11 @@ pub struct Record {
     pub(crate) artwork: Option<String>,
     pub(crate) status: Option<Tone>,
     pub(crate) lines: Vec<Line>,
-    pub(crate) aside: Option<Line>,
-    pub(crate) badge: Option<Line>,
+    pub(crate) tags: Vec<String>,
     pub(crate) flags: Vec<RecordFlag>,
     pub(crate) actions: Vec<RecordAction>,
     pub(crate) movable: bool,
-    pub(crate) update_waiting: Option<Line>,
+    pub(crate) opens: Option<PageId>,
 }
 
 impl Record {
@@ -40,12 +40,11 @@ impl Record {
             artwork: None,
             status: None,
             lines: Vec::new(),
-            aside: None,
-            badge: None,
+            tags: Vec::new(),
             flags: Vec::new(),
             actions: Vec::new(),
             movable: false,
-            update_waiting: None,
+            opens: None,
         }
     }
 
@@ -59,26 +58,17 @@ impl Record {
     }
 
     #[must_use]
-    pub fn aside(
+    pub fn tag(
         mut self,
-        aside: Line,
+        tag: impl Into<String>,
     ) -> Self {
-        self.aside = Some(aside);
+        self.tags.push(tag.into());
         self
     }
 
     #[must_use]
-    pub fn aside_line(&self) -> Option<&Line> {
-        self.aside.as_ref()
-    }
-
-    #[must_use]
-    pub fn badge(
-        mut self,
-        badge: Line,
-    ) -> Self {
-        self.badge = Some(badge);
-        self
+    pub fn tags(&self) -> &[String] {
+        &self.tags
     }
 
     #[must_use]
@@ -95,11 +85,6 @@ impl Record {
     pub fn lines(&self) -> &[Line] {
         &self.lines
     }
-
-    #[must_use]
-    pub fn badge_line(&self) -> Option<&Line> {
-        self.badge.as_ref()
-    }
 }
 
 #[cfg(test)]
@@ -107,16 +92,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn detail_lines_append_in_order_and_the_badge_follows_the_title() {
+    fn detail_lines_and_tags_append_in_order() {
         let record = Record::new("claude", "Claude Code")
             .line(Line::plain("v2.1"))
             .line(Line::plain("~/.claude"))
-            .aside(Line::plain("shipped"))
-            .badge(Line::plain("OK").toned(Tone::Success));
+            .tag("Default")
+            .tag("Custom");
         assert_eq!((record.id(), record.title()), ("claude", "Claude Code"));
         let texts: Vec<&str> = record.lines().iter().map(Line::text).collect();
         assert_eq!(texts, ["v2.1", "~/.claude"]);
-        assert_eq!(record.badge_line().map(Line::tone), Some(Tone::Success));
-        assert_eq!(record.aside_line().map(Line::text), Some("shipped"));
+        assert_eq!(record.tags(), ["Default", "Custom"]);
     }
 }

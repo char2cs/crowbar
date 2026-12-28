@@ -5,6 +5,9 @@ mod values;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::schema::CardSource;
+use crate::state::records::Card;
+use crate::state::records::PermissionSheet;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
 use crate::state::records::Review;
@@ -57,6 +60,37 @@ impl FakeBackend {
         self
     }
 
+    #[must_use]
+    pub fn with_cards(
+        self,
+        source: CardSource,
+        cards: Vec<Card>,
+    ) -> Self {
+        self.state.borrow_mut().cards.insert(source, cards);
+        self
+    }
+
+    #[must_use]
+    pub fn with_permissions(
+        self,
+        extension: &str,
+        sheet: PermissionSheet,
+    ) -> Self {
+        self.state
+            .borrow_mut()
+            .permissions
+            .insert(extension.to_owned(), sheet);
+        self
+    }
+
+    pub fn uninstall(
+        &self,
+        extension: &str,
+    ) {
+        self.state.borrow_mut().permissions.remove(extension);
+        self.notify(&Change::Extensions);
+    }
+
     pub fn refuse_writes(&self) {
         self.state.borrow_mut().refusing = true;
     }
@@ -90,7 +124,7 @@ impl FakeBackend {
         self.notify(&Change::Cleared(key.clone()));
     }
 
-    pub(crate) fn notify(
+    pub fn notify(
         &self,
         change: &Change,
     ) {

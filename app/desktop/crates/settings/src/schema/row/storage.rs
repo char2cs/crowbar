@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FlagLook {
-    Switch,
-    Dot,
+pub enum Storage {
+    App,
+    Host,
 }

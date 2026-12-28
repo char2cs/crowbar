@@ -1,16 +1,21 @@
+mod card_source;
 mod empty_notice;
 mod page_group;
 mod page_id;
 mod search_entry;
+mod title_control;
 
+pub use card_source::CardSource;
 pub use empty_notice::EmptyNotice;
 pub use page_group::PageGroup;
 pub use page_id::PageId;
 pub(crate) use search_entry::SearchEntry;
+pub use title_control::TitleControl;
 
 use crate::keys::ShortcutGroup;
 use crate::schema::block::Block;
 use crate::schema::row::Row;
+use crate::schema::row::Storage;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Page {
@@ -18,6 +23,8 @@ pub struct Page {
     pub(crate) label: String,
     pub(crate) icon: String,
     pub(crate) group: PageGroup,
+    title_control: Option<TitleControl>,
+    cards: Option<CardSource>,
     pub(crate) blocks: Vec<Block>,
     pub(crate) index: Vec<SearchEntry>,
 }
@@ -43,6 +50,8 @@ impl Page {
             label: label.into(),
             icon: icon.into(),
             group: PageGroup::default(),
+            title_control: None,
+            cards: None,
             blocks: Vec::new(),
             index: Vec::new(),
         }
@@ -59,6 +68,34 @@ impl Page {
 
     pub fn group(&self) -> PageGroup {
         self.group
+    }
+
+    #[must_use]
+    pub(crate) fn titled_with(
+        mut self,
+        control: TitleControl,
+    ) -> Self {
+        self.title_control = Some(control);
+        self
+    }
+
+    #[must_use]
+    pub fn title_control(&self) -> Option<&TitleControl> {
+        self.title_control.as_ref()
+    }
+
+    #[must_use]
+    pub(crate) fn informed_by(
+        mut self,
+        cards: CardSource,
+    ) -> Self {
+        self.cards = Some(cards);
+        self
+    }
+
+    #[must_use]
+    pub fn cards(&self) -> Option<&CardSource> {
+        self.cards.as_ref()
     }
 
     #[must_use]
@@ -84,6 +121,15 @@ impl Page {
             Block::Section(section) => section.rows.as_slice(),
             _ => &[],
         })
+    }
+
+    #[must_use]
+    pub fn stored_elsewhere(
+        &self,
+        row: &Row,
+    ) -> Option<Storage> {
+        let home = self.group.home()?;
+        row.stored_in().filter(|stored| *stored != home)
     }
 
     pub(crate) fn shortcut_groups(&self) -> impl Iterator<Item = &ShortcutGroup> {
@@ -118,6 +164,43 @@ mod tests {
         let moved = page.clone().in_group(PageGroup::Engine);
         assert_eq!(moved.group(), PageGroup::Engine);
         assert_eq!(page.blocks.len(), 2);
+    }
+
+    type Away = [Option<Storage>; 3];
+
+    const AWAY: &[(PageGroup, Away)] = &[
+        (PageGroup::Client, [None, Some(Storage::Host), None]),
+        (PageGroup::Engine, [Some(Storage::App), None, None]),
+        (PageGroup::Extensions, [None, None, None]),
+    ];
+
+    #[test]
+    fn a_row_is_stored_elsewhere_only_when_its_page_group_keeps_its_settings_in_another_place() {
+        use crate::schema::block::{Action, ButtonSpec};
+        use crate::schema::control::Control;
+        let held = |key: &str| Row::new(key, key, Control::switch());
+        let press = ButtonSpec::new("Go", Action::backend("go"));
+        let rows = [
+            held("app"),
+            held("host").host_stored(),
+            Row::new("button", "Button", Control::Button(press)),
+        ];
+        for (group, expected) in AWAY {
+            let page = Page::new("p", "P", "gear").in_group(*group);
+            let found = rows.each_ref().map(|row| page.stored_elsewhere(row));
+            assert_eq!(found, *expected, "{group:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_has_a_title_control_and_cards_only_when_given() {
+        let bare = Page::new("git", "Git", "git-branch");
+        assert_eq!((bare.title_control(), bare.cards()), (None, None));
+        let switch = TitleControl::ExtensionSwitch("git".to_owned());
+        let cards = CardSource::Extension("git".to_owned());
+        let page = bare.titled_with(switch.clone()).informed_by(cards.clone());
+        assert_eq!(page.title_control(), Some(&switch));
+        assert_eq!(page.cards(), Some(&cards));
     }
 
     #[test]

@@ -2,12 +2,14 @@ mod condition;
 mod label_style;
 mod reset_offer;
 mod scope;
+mod storage;
 mod wording;
 
 pub(crate) use condition::Condition;
 pub use label_style::LabelStyle;
 pub(crate) use reset_offer::ResetOffer;
 pub(crate) use scope::Scope;
+pub use storage::Storage;
 
 use crate::schema::control::Control;
 use crate::values::Key;
@@ -98,6 +100,16 @@ impl Row {
         self.host_stored
     }
 
+    pub(crate) fn stored_in(&self) -> Option<Storage> {
+        if matches!(self.control, Control::Button(_)) {
+            return None;
+        }
+        if self.host_stored {
+            return Some(Storage::Host);
+        }
+        Some(Storage::App)
+    }
+
     #[must_use]
     pub(crate) fn when(
         mut self,
@@ -151,6 +163,9 @@ mod tests {
     fn a_row_follows_the_host_only_once_told_to() {
         let row = Row::new("level", "Level", Control::switch());
         assert!(!row.is_host_stored());
-        assert!(row.host_stored().is_host_stored());
+        assert_eq!(row.stored_in(), Some(Storage::App));
+        let held = row.host_stored();
+        assert!(held.is_host_stored());
+        assert_eq!(held.stored_in(), Some(Storage::Host));
     }
 }

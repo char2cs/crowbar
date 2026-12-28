@@ -6,7 +6,7 @@ mod section;
 mod webview_section;
 
 pub use banner_block::BannerBlock;
-pub use button_spec::{Action, ButtonFace, ButtonSpec, Confirm};
+pub use button_spec::{Action, ButtonSpec, Confirm};
 pub use heading::Heading;
 pub use list_block::ListBlock;
 pub use section::Section;

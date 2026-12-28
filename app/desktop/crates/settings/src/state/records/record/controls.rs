@@ -1,4 +1,4 @@
-use crate::state::records::Line;
+use crate::schema::PageId;
 use crate::state::records::Record;
 use crate::state::records::RecordAction;
 use crate::state::records::RecordFlag;
@@ -23,17 +23,17 @@ impl Record {
     }
 
     #[must_use]
-    pub fn update_waiting(
+    pub fn opening(
         mut self,
-        line: Line,
+        page: PageId,
     ) -> Self {
-        self.update_waiting = Some(line);
+        self.opens = Some(page);
         self
     }
 
     #[must_use]
-    pub fn update_waiting_line(&self) -> Option<&Line> {
-        self.update_waiting.as_ref()
+    pub fn opens(&self) -> Option<&PageId> {
+        self.opens.as_ref()
     }
 
     #[must_use]
@@ -83,11 +83,8 @@ mod tests {
             .collect();
         assert_eq!(columns, [("enabled", true), ("default", false)]);
         assert!(record.offered_action().is_some() && record.is_movable());
-        assert!(record.update_waiting_line().is_none());
-        let waiting = record.update_waiting(Line::plain("0.9.1 waits for review"));
-        assert_eq!(
-            waiting.update_waiting_line().map(Line::text),
-            Some("0.9.1 waits for review")
-        );
+        assert!(record.opens().is_none());
+        let page = PageId::of_extension("dw");
+        assert_eq!(record.opening(page.clone()).opens(), Some(&page));
     }
 }

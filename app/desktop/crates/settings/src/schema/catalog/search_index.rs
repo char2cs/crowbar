@@ -39,10 +39,15 @@ Layout|Sidebar follows focus|Show Chats, Files or Git when you focus or open som
 Layout|Build readout|Show the build and daemon connection at the foot of the sidebar|build, readout, version, daemon, connection, sidebar";
 
 pub(super) const AGENTS: &str = "\
-Agents|Agent Priority|Drag to set which agent a new chat opens first|provider, providers, agent, agents, cli, claude, codex, priority, order, reorder, default\n\
-Agents|Enable Agent|Turn an agent off to hide it from every New chat surface|provider, providers, agent, agents, cli, claude, codex, enable, disable, off, hide\n\
-Agents|Crowbar Tools|Let an agent use Crowbar itself — your workspaces and review comments|provider, providers, agent, agents, cli, claude, codex, tools, mcp, access, permission\n\
-Chat|Chat By Default|Open a chat on Chat rather than Terminal — both stay available either way|chat, terminal, default, presentation, surface, landing, agent, agents, provider";
+Agents|Agent order|New chats open with the first agent. Drag to reorder|provider, providers, agent, agents, cli, claude, codex, priority, order, reorder, default\n\
+Agents|Enabled|Turn an agent off to hide it from every New chat surface|provider, providers, agent, agents, cli, claude, codex, enable, disable, off, hide\n\
+Agents|Tools|Let an agent read your workspaces and leave review comments|provider, providers, agent, agents, cli, claude, codex, crowbar tools, mcp, access, permission\n\
+Agents|Add agent|Add an agent from its descriptor|provider, agent, add, custom, upload, descriptor, yaml\n\
+Agents|Remove agent|Delete the descriptor of a custom agent|provider, agent, remove, delete, custom, descriptor\n\
+Agents|Command-line tools|Which agents have their command-line tool installed|provider, agent, cli, installed, not found, missing\n\
+Agents|Descriptors|What the check of each agent's descriptor found|provider, agent, descriptor, check, checks, warning, blocked, override refused\n\
+New chats|Permission level|How much of a new chat's tool-call approval is answered automatically|default permission level, guarded, trusted, full auto, approval, agent, agents\n\
+New chats|Open in chat view|Start on Chat rather than Terminal. Both stay in every chat|chat by default, chat, terminal, default, presentation, surface, landing, agent, agents, provider";
 
 pub(super) const TERMINAL: &str = "\
 Typography|Terminal Font Family|Font family for the integrated terminal|terminal, font, family, monospace, nerd font\n\

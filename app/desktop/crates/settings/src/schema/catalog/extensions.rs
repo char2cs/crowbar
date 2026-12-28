@@ -11,7 +11,6 @@ pub use setting_kind::SettingKind;
 pub use setting_spec::SettingSpec;
 
 use crate::schema::BannerBlock;
-use crate::schema::Heading;
 use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
@@ -32,9 +31,6 @@ fn overview() -> Page {
     Page::new(EXTENSIONS, TITLE, "books")
         .in_group(PageGroup::Extensions)
         .block(BannerBlock::new(SAFE_MODE))
-        .block(Heading::new(
-            "Extensions you install add their settings here, one page each",
-        ))
         .block(ListBlock::new(EXTENSIONS, "No extensions yet").states(
             "Loading extensions…",
             "Crowbar could not load the extensions — it could not reach the daemon.",
@@ -55,21 +51,14 @@ mod tests {
         let pages = pages(&specs);
         let ids: Vec<&str> = pages.iter().map(|page| page.id().as_str()).collect();
         assert_eq!(ids, ["extensions", "extension-git", "extension-dw"]);
-        let Some(
-            [
-                Block::Banner(banner),
-                Block::Heading(heading),
-                Block::List(list),
-            ],
-        ) = pages.first().map(Page::blocks)
+        let Some([Block::Banner(banner), Block::List(list)]) = pages.first().map(Page::blocks)
         else {
-            panic!("a heading, then the extension list");
+            panic!("the safe mode banner, then the extension list");
         };
         assert_eq!(banner.source(), SAFE_MODE);
-        assert!(heading.description().starts_with("Extensions you install"));
         assert_eq!(
-            (list.source(), list.empty()),
-            (EXTENSIONS, "No extensions yet")
+            (list.source(), list.empty(), list.is_columned()),
+            (EXTENSIONS, Some("No extensions yet"), false)
         );
     }
 

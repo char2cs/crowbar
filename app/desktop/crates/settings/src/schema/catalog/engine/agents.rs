@@ -1,6 +1,6 @@
 use crate::schema::Action;
-use crate::schema::ButtonFace;
 use crate::schema::ButtonSpec;
+use crate::schema::CardSource;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Heading;
@@ -8,38 +8,38 @@ use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
+use crate::schema::TitleControl;
 use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
 pub(in crate::schema::catalog) const AGENTS: &str = "agents";
-pub(in crate::schema::catalog) const DESCRIPTORS: &str = "descriptors";
 
-const TITLE: &str = "Agents";
-const INTRO: &str = "Agents are the coding CLIs Crowbar runs your chats on — Claude Code, Codex, and any others you add. Crowbar starts one for you when you open a chat, and each keeps its own session and login.";
-const REORDER_HINT: &str = "Drag to set which agent a new chat opens first, and turn one off to hide it from every New chat surface. Tools lets that agent use Crowbar itself — reading your workspaces and leaving review comments; turn it off and the agent still runs, with no way in.";
+const NOTE: &str = "New chats open with the first agent. Drag to reorder. Tools lets an agent read your workspaces and leave review comments.";
+const LOADING: &str = "Loading agents…";
+const FAILED: &str = "Crowbar could not load the agent list — it could not reach the daemon.";
 
 pub(super) fn page() -> Page {
-    Page::new("providers", TITLE, "robot")
-        .indexed(crate::schema::catalog::search_index::entries(crate::schema::catalog::search_index::AGENTS))
-        .block(Heading::new(INTRO))
-        .block(Section::new(TITLE).headerless().row(permission()))
-        .block(upload())
+    Page::new("providers", "Agents", "robot")
+        .indexed(crate::schema::catalog::search_index::entries(
+            crate::schema::catalog::search_index::AGENTS,
+        ))
+        .titled_with(TitleControl::Button(Box::new(add())))
+        .informed_by(CardSource::Agents)
+        .block(Heading::new(NOTE))
         .block(
             ListBlock::new(AGENTS, "No agents available.")
-                .intro(REORDER_HINT)
-                .states("Loading agents…", "Crowbar could not load the agent list — it could not reach the daemon."),
+                .columned()
+                .states(LOADING, FAILED),
         )
         .block(
-            ListBlock::new(DESCRIPTORS, "No descriptors.")
-                .titled("Descriptor checks")
-                .states("Checking descriptors…", "Crowbar could not check the descriptors — it could not reach the daemon."),
+            Section::new("New chats")
+                .row(permission())
+                .row(presentation()),
         )
-        .block(Section::new("Chat").row(row(
-            ("chatIsDefaultPresentation", "Chat By Default"),
-            "Open a chat on Chat rather than Terminal. Both surfaces stay in every chat either way — this only picks the one you land on.",
-            Control::switch(),
-            Value::Bool(true),
-        )))
+}
+
+fn add() -> ButtonSpec {
+    ButtonSpec::new("Add agent…", Action::backend("agents.uploadDescriptor"))
 }
 
 fn permission() -> Row {
@@ -51,19 +51,17 @@ fn permission() -> Row {
         ],
         ControlWidth::Default,
     );
-    Row::new("defaultPermissionLevel", "Default permission level", levels)
+    Row::new("defaultPermissionLevel", "Permission level", levels)
         .describe("How much of a new chat's tool-call approval is answered automatically.")
         .host_stored()
 }
 
-fn upload() -> ButtonSpec {
-    ButtonSpec::new(
-        "Upload agent descriptor",
-        Action::backend("agents.uploadDescriptor"),
-    )
-    .faced(ButtonFace::Label)
-    .noted(
-        "Upload a YAML descriptor with a unique provider ID. Its CLI must be installed separately.",
+fn presentation() -> Row {
+    row(
+        ("chatIsDefaultPresentation", "Open in chat view"),
+        "Start on Chat rather than Terminal. Both stay in every chat.",
+        Control::switch(),
+        Value::Bool(true),
     )
 }
 
@@ -73,22 +71,65 @@ mod tests {
     use crate::schema::Block;
 
     #[test]
-    fn the_page_lists_agents_then_descriptor_checks_then_the_chat_section() {
+    fn the_page_notes_lists_the_agents_and_ends_with_what_a_new_chat_starts_with() {
         let page = page();
-        let lists: Vec<&str> = page
-            .blocks
-            .iter()
-            .filter_map(|block| match block {
-                Block::List(list) => Some(list.source.as_str()),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(lists, [AGENTS, DESCRIPTORS]);
-        assert!(matches!(page.blocks.first(), Some(Block::Heading(_))));
-        assert!(
-            page.rows()
-                .any(|row| row.key().as_str() == "defaultPermissionLevel")
+        let [
+            Block::Heading(note),
+            Block::List(list),
+            Block::Section(chats),
+        ] = page.blocks()
+        else {
+            panic!(
+                "a note, the agents, then the new chats: {:?}",
+                page.blocks()
+            );
+        };
+        assert_eq!(note.description(), NOTE);
+        assert_eq!((list.source(), list.is_columned()), (AGENTS, true));
+        assert_eq!(chats.title(), "New chats");
+        let keys: Vec<&str> = page.rows().map(|row| row.key().as_str()).collect();
+        assert_eq!(
+            keys,
+            ["defaultPermissionLevel", "chatIsDefaultPresentation"]
         );
+        let Some(TitleControl::Button(add)) = page.title_control() else {
+            panic!("the title holds the add button");
+        };
+        assert_eq!(add.label(), "Add agent…");
+        assert_eq!(page.cards(), Some(&CardSource::Agents));
+    }
+
+    #[test]
+    fn a_search_finds_the_page_by_every_word_on_it() {
+        let words = [
+            "reorder",
+            "default",
+            "tools",
+            "enabled",
+            "add agent",
+            "upload",
+            "custom",
+            "remove",
+            "command-line tools",
+            "installed",
+            "not found",
+            "descriptors",
+            "blocked",
+            "new chats",
+            "permission level",
+            "full auto",
+            "open in chat view",
+            "chat by default",
+        ];
+        let snapshot = crate::Snapshot::default();
+        let schema = crate::default_schema().unwrap();
+        let mut state = crate::State::new(schema, snapshot, None, chord::Primary::Control);
+        for query in words {
+            state.set_query(query);
+            let found = state.visible_pages();
+            let found = found.iter().any(|page| page.id().as_str() == "providers");
+            assert!(found, "{query}");
+        }
     }
 
     #[test]

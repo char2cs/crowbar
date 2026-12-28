@@ -51,8 +51,10 @@ impl Visibility {
             .iter()
             .map(|block| self.slot(block, scope, query))
             .collect();
+        let rows_missed = !query.is_blank() && !slots.contains(&Slot::Shown);
         let shown = (0..slots.len())
-            .filter(|&index| slots.get(index) == Some(&Slot::Plain) && owner_shown(&slots, index))
+            .filter(|&index| slots.get(index) == Some(&Slot::Plain))
+            .filter(|&index| rows_missed || owner_shown(&slots, index))
             .map(|index| (page.id.clone(), index));
         self.blocks.extend(shown);
     }
@@ -159,22 +161,25 @@ mod tests {
 
     fn agents() -> Page {
         Page::new("providers", "Agents", "robot")
-            .indexed([SearchEntry::new(
-                "Chat",
-                "Chat By Default",
-                "Open a chat on Chat rather than Terminal",
-            )])
+            .indexed([
+                SearchEntry::new(
+                    "New chats",
+                    "Open in chat view",
+                    "Start on Chat rather than Terminal",
+                ),
+                SearchEntry::new("Agents", "Remove agent", "Delete a custom agent"),
+            ])
             .block(Heading::new("The coding CLIs."))
             .block(Section::new("Agents").row(Row::new(
                 "permission",
-                "Default permission level",
+                "Permission level",
                 Control::switch(),
             )))
             .block(Heading::new("Drag to reorder."))
             .block(
                 Section::new("Chat").row(
-                    Row::new("chatDefault", "Chat By Default", Control::switch())
-                        .describe("Open a chat on Chat rather than Terminal")
+                    Row::new("chatDefault", "Open in chat view", Control::switch())
+                        .describe("Start on Chat rather than Terminal")
                         .when(Condition::capability("chat")),
                 ),
             )
@@ -271,5 +276,14 @@ mod tests {
         assert!(!chat.block(&agents, 2), "so does the list under it");
         let all = compute(&schema, "", None);
         assert!(all.block(&agents, 0) && all.block(&agents, 2));
+    }
+
+    #[test]
+    fn what_no_row_answers_shows_the_blocks_the_index_found() {
+        let schema = schema();
+        let agents = PageId::from("providers");
+        let removing = compute(&schema, "remove agent", Some("chat"));
+        assert_eq!(page_ids(&removing), ["providers"]);
+        assert!(removing.block(&agents, 0) && removing.block(&agents, 2));
     }
 }

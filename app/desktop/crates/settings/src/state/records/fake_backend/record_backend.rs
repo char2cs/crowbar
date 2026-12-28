@@ -1,4 +1,7 @@
+use crate::schema::CardSource;
+use crate::state::records::Card;
 use crate::state::records::FakeBackend;
+use crate::state::records::PermissionSheet;
 use crate::state::records::RecordBackend;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
@@ -24,6 +27,21 @@ impl RecordBackend for FakeBackend {
         extension: &str,
     ) -> Option<Review> {
         self.state.borrow().reviews.get(extension).cloned()
+    }
+
+    fn permissions(
+        &self,
+        extension: &str,
+    ) -> Option<PermissionSheet> {
+        self.state.borrow().permissions.get(extension).cloned()
+    }
+
+    fn cards(
+        &self,
+        source: &CardSource,
+    ) -> Vec<Card> {
+        let state = self.state.borrow();
+        state.cards.get(source).cloned().unwrap_or_default()
     }
 
     fn apply(

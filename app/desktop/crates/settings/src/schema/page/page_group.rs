@@ -1,3 +1,5 @@
+use crate::schema::row::Storage;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PageGroup {
     #[default]
@@ -7,6 +9,14 @@ pub enum PageGroup {
 }
 
 impl PageGroup {
+    pub(crate) fn home(self) -> Option<Storage> {
+        match self {
+            Self::Client => Some(Storage::App),
+            Self::Engine => Some(Storage::Host),
+            Self::Extensions => None,
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Client => "Client",

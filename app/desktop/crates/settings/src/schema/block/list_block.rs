@@ -1,11 +1,11 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListBlock {
-    pub(crate) source: String,
-    pub(crate) title: Option<String>,
-    pub(crate) intro: Option<String>,
-    pub(crate) empty: String,
-    pub(crate) loading: String,
-    pub(crate) failed: String,
+    source: String,
+    title: Option<String>,
+    empty: Option<String>,
+    loading: Option<String>,
+    failed: Option<String>,
+    columned: bool,
 }
 
 impl ListBlock {
@@ -20,23 +20,23 @@ impl ListBlock {
     }
 
     #[must_use]
-    pub fn loading(&self) -> &str {
-        &self.loading
+    pub fn loading(&self) -> Option<&str> {
+        self.loading.as_deref()
     }
 
     #[must_use]
-    pub fn intro_text(&self) -> Option<&str> {
-        self.intro.as_deref()
+    pub fn failed(&self) -> Option<&str> {
+        self.failed.as_deref()
     }
 
     #[must_use]
-    pub fn failed(&self) -> &str {
-        &self.failed
+    pub fn empty(&self) -> Option<&str> {
+        self.empty.as_deref()
     }
 
     #[must_use]
-    pub fn empty(&self) -> &str {
-        &self.empty
+    pub fn is_columned(&self) -> bool {
+        self.columned
     }
 
     pub(crate) fn new(
@@ -44,12 +44,19 @@ impl ListBlock {
         empty: impl Into<String>,
     ) -> Self {
         Self {
+            empty: Some(empty.into()),
+            ..Self::quiet(source).states("Loading...", "Could not load this list.")
+        }
+    }
+
+    pub(crate) fn quiet(source: impl Into<String>) -> Self {
+        Self {
             source: source.into(),
             title: None,
-            intro: None,
-            empty: empty.into(),
-            loading: "Loading...".to_owned(),
-            failed: "Could not load this list.".to_owned(),
+            empty: None,
+            loading: None,
+            failed: None,
+            columned: false,
         }
     }
 
@@ -63,11 +70,8 @@ impl ListBlock {
     }
 
     #[must_use]
-    pub(crate) fn intro(
-        mut self,
-        text: impl Into<String>,
-    ) -> Self {
-        self.intro = Some(text.into());
+    pub(crate) fn columned(mut self) -> Self {
+        self.columned = true;
         self
     }
 
@@ -77,8 +81,8 @@ impl ListBlock {
         loading: impl Into<String>,
         failed: impl Into<String>,
     ) -> Self {
-        self.loading = loading.into();
-        self.failed = failed.into();
+        self.loading = Some(loading.into());
+        self.failed = Some(failed.into());
         self
     }
 }
@@ -90,15 +94,31 @@ mod tests {
     #[test]
     fn builders_override_the_defaults() {
         let list = ListBlock::new("agents", "No agents available.")
-            .titled("Descriptor checks")
-            .intro("Drag to reorder.")
+            .titled("Paired devices")
+            .columned()
             .states("Loading agents...", "Could not load agents.");
-        assert_eq!(list.source, "agents");
-        assert_eq!(list.title.as_deref(), Some("Descriptor checks"));
-        assert_eq!(list.intro.as_deref(), Some("Drag to reorder."));
+        assert_eq!(list.source(), "agents");
+        assert_eq!(list.title(), Some("Paired devices"));
+        assert_eq!(list.empty(), Some("No agents available."));
+        assert!(list.is_columned());
         assert_eq!(
-            (list.loading.as_str(), list.failed.as_str()),
-            ("Loading agents...", "Could not load agents.")
+            (list.loading(), list.failed()),
+            (Some("Loading agents..."), Some("Could not load agents."))
+        );
+    }
+
+    #[test]
+    fn a_quiet_list_says_nothing_until_it_is_given_words() {
+        let quiet = ListBlock::quiet("notices");
+        assert_eq!(
+            (quiet.empty(), quiet.loading(), quiet.failed()),
+            (None, None, None)
+        );
+        assert!(!quiet.is_columned());
+        let spoken = quiet.states("Loading", "Failed");
+        assert_eq!(
+            (spoken.empty(), spoken.loading(), spoken.failed()),
+            (None, Some("Loading"), Some("Failed"))
         );
     }
 }
