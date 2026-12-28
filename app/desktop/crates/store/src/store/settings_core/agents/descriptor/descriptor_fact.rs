@@ -39,13 +39,17 @@ fn notes(finding: &DescriptorFinding) -> impl Iterator<Item = Line> + use<> {
 }
 
 pub(crate) fn finding_line(finding: &DescriptorFinding) -> Line {
-    let place = Some(finding.path.as_str())
-        .filter(|path| !path.is_empty())
-        .unwrap_or("(document)");
-    let at = Some(finding.line)
-        .filter(|line| *line > 0)
-        .map_or_else(|| place.to_owned(), |line| format!("{place}, line {line}"));
-    let told = Line::plain(format!("{at}: {}", finding.message));
+    let path = Some(finding.path.clone()).filter(|path| !path.is_empty());
+    let line = Some(finding.line).filter(|line| *line > 0);
+    let place: Vec<String> = path
+        .into_iter()
+        .chain(line.map(|line| format!("line {line}")))
+        .collect();
+    let message = finding.message.as_str();
+    let told = match place.as_slice() {
+        [] => Line::plain(message),
+        place => Line::plain(format!("{}: {message}", place.join(", "))),
+    };
     let rule = Some(finding.rule.as_str()).filter(|rule| !rule.is_empty());
     let told = rule.into_iter().fold(told, Line::aside);
     match finding.severity.as_str() {
@@ -125,8 +129,12 @@ mod tests {
                 "models, line 12: Unknown Field · yaml.strict",
             ),
             (
-                r#"{"rule":"r","severity":"error","message":"m"}"#,
-                "(document): m · r",
+                r#"{"rule":"r","severity":"error","message":"agents: invalid descriptor"}"#,
+                "agents: invalid descriptor · r",
+            ),
+            (
+                r#"{"severity":"error","line":3,"message":"m"}"#,
+                "line 3: m",
             ),
             (
                 r#"{"severity":"error","path":"a.b","message":"m"}"#,
