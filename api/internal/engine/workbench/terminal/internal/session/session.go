@@ -44,6 +44,7 @@ type Session struct {
 	loops                  sync.WaitGroup
 	dirty                  bool
 	screenGen              uint64
+	screenMoved            chan struct{}
 	exitCode               int
 	cwd                    string
 	shell                  string

@@ -1,6 +1,8 @@
 package session
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
@@ -59,6 +61,45 @@ func (s *Session) ScreenState() (
 		return terminal.ScreenState{}, false
 	}
 	return reader.ScreenState(), true
+}
+
+func (s *Session) AwaitScreen(
+	ctx context.Context,
+	ready func(terminal.ScreenState) bool,
+) error {
+	for {
+		state, moved, ok := s.watchScreen()
+		if !ok {
+			return terminal.ErrSessionNotFound
+		}
+		if ready(state) {
+			return nil
+		}
+		select {
+		case <-moved:
+		case <-s.done:
+			return terminal.ErrSessionNotFound
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		}
+	}
+}
+
+func (s *Session) watchScreen() (
+	state terminal.ScreenState,
+	moved <-chan struct{},
+	ok bool,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	reader, ok := s.model.Input.(capability.ScreenStateReader)
+	if !ok {
+		return terminal.ScreenState{}, nil, false
+	}
+	if s.screenMoved == nil {
+		s.screenMoved = make(chan struct{})
+	}
+	return reader.ScreenState(), s.screenMoved, true
 }
 
 func (s *Session) header() string {

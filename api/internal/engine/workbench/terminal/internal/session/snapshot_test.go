@@ -2,6 +2,8 @@ package session
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"runtime"
 	"strings"
 	"sync"
@@ -387,4 +389,48 @@ func TestModelBytes(t *testing.T) {
 	s.lastBlob = make([]byte, 10)
 
 	assert.GreaterOrEqual(t, s.ModelBytes(), int64(10))
+}
+
+func shows(
+	text string,
+) func(terminal.ScreenState) bool {
+	return func(shown terminal.ScreenState) bool { return strings.Contains(shown.Text, text) }
+}
+
+func looking(
+	looked chan<- struct{},
+	ready func(terminal.ScreenState) bool,
+) func(terminal.ScreenState) bool {
+	return func(shown terminal.ScreenState) bool {
+		select {
+		case looked <- struct{}{}:
+		default:
+		}
+		return ready(shown)
+	}
+}
+
+func TestAwaitScreen_ReturnsOnceTheScreenShowsWhatIsAwaited(t *testing.T) {
+	s := newLiveBareSession(t, "await-shown", 0)
+	looked := make(chan struct{}, 1)
+	waited := make(chan error, 1)
+	go func() { waited <- s.AwaitScreen(t.Context(), looking(looked, shows("second"))) }()
+
+	<-looked
+	s.pumpStep([]byte("first "))
+	s.pumpStep([]byte("second"))
+
+	require.NoError(t, <-waited)
+}
+
+func TestAwaitScreen_EndsWithTheContextOrTheSession(t *testing.T) {
+	stopped := errors.New("stopped")
+	ended, end := context.WithCancelCause(t.Context())
+	end(stopped)
+	s := newLiveBareSession(t, "await-ended", 0)
+	require.ErrorIs(t, s.AwaitScreen(ended, shows("never")), stopped)
+
+	close(s.done)
+
+	require.ErrorIs(t, s.AwaitScreen(t.Context(), shows("never")), terminal.ErrSessionNotFound)
 }

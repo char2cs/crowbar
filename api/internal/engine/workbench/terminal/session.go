@@ -98,6 +98,21 @@ func (e *Engine) ScreenState(
 	return read, nil
 }
 
+func (e *Engine) AwaitScreen(
+	ctx context.Context,
+	sessionID string,
+	ready func(domainterminal.ScreenState) bool,
+) error {
+	s := e.reg.LiveSession(sessionID)
+	if s == nil {
+		return fmt.Errorf("terminal: await screen: %w: %s", ErrSessionNotFound, sessionID)
+	}
+	if err := s.AwaitScreen(ctx, ready); err != nil {
+		return fmt.Errorf("terminal: await screen: %w", err)
+	}
+	return nil
+}
+
 func (e *Engine) Write(
 	ctx context.Context,
 	sessionID string,

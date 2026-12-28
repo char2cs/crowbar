@@ -114,6 +114,20 @@ func TestEngine_ScreenState(t *testing.T) {
 	assert.True(t, engine.SessionLive(context.Background(), id))
 }
 
+func TestEngine_AwaitScreen(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.CreateCommand(
+		context.Background(), domainterminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(),
+		[]string{"/bin/sh", "-c", "cat"}, os.Environ(), nil,
+	)
+	require.NoError(t, err)
+	require.NoError(t, engine.Write(t.Context(), id, []byte("typed-text")))
+	typed := func(screen domainterminal.ScreenState) bool { return strings.Contains(screen.Text, "typed-text") }
+
+	require.NoError(t, engine.AwaitScreen(t.Context(), id, typed))
+	require.ErrorIs(t, engine.AwaitScreen(t.Context(), "missing", typed), terminal.ErrSessionNotFound)
+}
+
 func TestEngine_Screen(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(

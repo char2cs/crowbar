@@ -94,7 +94,7 @@ func (s *Session) resetModelLocked() {
 	s.emitter.Invalidate()
 	s.dirty = true
 	s.lastBlob = nil
-	s.screenGen++
+	s.screenMovedLocked()
 	if old.Live() {
 		s.closeCorrupt(old)
 	}
@@ -213,7 +213,7 @@ func (s *Session) writeModelLocked(chunk []byte) {
 	defer s.resetOnPanicLocked()
 	if s.model.Live() {
 		s.model.Write(chunk)
-		s.screenGen++
+		s.screenMovedLocked()
 	}
 }
 
@@ -241,7 +241,15 @@ func (s *Session) trySerializeLocked() (
 func (s *Session) mutateModelLocked(fn func()) {
 	defer s.resetOnPanicLocked()
 	fn()
+	s.screenMovedLocked()
+}
+
+func (s *Session) screenMovedLocked() {
 	s.screenGen++
+	if s.screenMoved != nil {
+		close(s.screenMoved)
+		s.screenMoved = nil
+	}
 }
 
 func (s *Session) resetOnPanicLocked() {
