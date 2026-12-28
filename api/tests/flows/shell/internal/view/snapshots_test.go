@@ -57,6 +57,26 @@ func TestSnapshotsDecodeTheDriversState(t *testing.T) {
 				{ID: "modal-field:name", Text: "logs", States: []string{}},
 			},
 		},
+		{
+			name: "an open settings dialog",
+			reply: `{"id":1,"status":"snapshot","screen":"workbench","theme":"light",
+				"targets":["record-action-mcp-approve"],
+				"settings":{"page":"extension-workflow","search":"",
+				"rows":[{"key":"workflow","label":"1 needs your approval","value":"Give agents its tools"}],"cards":[],
+				"dialog":{"title":"Workflow permissions","rows":[{"key":"mcp","label":"Give agents its tools","value":"Needs approval"}]}}}`,
+			want: []observe.Element{
+				{ID: "screen", Text: "workbench", States: []string{}},
+				{ID: "theme", Text: "light", States: []string{}},
+				{ID: "target:record-action-mcp-approve", Text: "record-action-mcp-approve", States: []string{}},
+				{ID: "settings", Text: "extension-workflow", States: []string{}},
+				{ID: "settings-search", Text: "", States: []string{}},
+				{ID: "settings-row:workflow", Text: "Give agents its tools", States: []string{}},
+				{ID: "settings-label:workflow", Text: "1 needs your approval", States: []string{}},
+				{ID: "settings-dialog", Text: "Workflow permissions", States: []string{}},
+				{ID: "settings-dialog-row:mcp", Text: "Needs approval", States: []string{}},
+				{ID: "settings-dialog-label:mcp", Text: "Give agents its tools", States: []string{}},
+			},
+		},
 		{name: "refused", err: double.ErrDriver, wantErr: true},
 	}
 	for _, tc := range tests {

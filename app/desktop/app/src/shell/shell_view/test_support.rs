@@ -23,4 +23,4 @@ pub(super) use rig::shell_rig;
 pub(super) use space::{
     OTHER, SPACE, drop_row, empty_space, list_tabs, open_chats, strip, switch_to, tab_of, tabs,
 };
-pub(crate) use space::{listed, with_changes_panel};
+pub(crate) use space::{connected, listed, with_changes_panel};
