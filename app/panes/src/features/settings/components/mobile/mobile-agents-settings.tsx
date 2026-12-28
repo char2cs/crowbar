@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
-import { DescriptorChecks } from '@/features/agent/pane/frame/descriptor-status'
+import { DescriptorChecks } from '@/features/agent/pane/frame/descriptor-checks'
 import { PermissionLevelRow } from '@/features/settings/components/tabs/chat/permission-level-row'
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/provider/providers-settings-view'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/settings/native-agents-settings'

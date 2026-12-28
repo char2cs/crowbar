@@ -58,23 +58,17 @@ describe('useDescriptorRemoval', () => {
     expect(removeDescriptor).not.toHaveBeenCalled()
   })
 
-  it('removes, rechecks and reloads the providers once confirmed', async () => {
+  it.each([
+    { answered: 'Remove', deletes: [['mine', undefined]], status: 'ready' },
+    { answered: 'Cancel', deletes: [], status: 'idle' },
+  ])('after $answered deletes, rechecks and reloads accordingly', async (row) => {
     const { answer } = askToRemove()
 
-    await answer('Remove')
+    await answer(row.answered)
 
-    expect(removeDescriptor).toHaveBeenCalledExactlyOnceWith('mine', undefined)
-    expect(onRemoved).toHaveBeenCalledOnce()
-    await waitFor(() => expect(useAgentProvidersStore.getState().status).toBe('ready'))
-  })
-
-  it('does nothing when cancelled', async () => {
-    const { answer } = askToRemove()
-
-    await answer('Cancel')
-
-    expect(removeDescriptor).not.toHaveBeenCalled()
-    expect(onRemoved).not.toHaveBeenCalled()
+    expect(vi.mocked(removeDescriptor).mock.calls).toEqual(row.deletes)
+    expect(onRemoved).toHaveBeenCalledTimes(row.deletes.length)
+    await waitFor(() => expect(useAgentProvidersStore.getState().status).toBe(row.status))
   })
 
   it('shows the daemon’s sentence when it refuses', async () => {

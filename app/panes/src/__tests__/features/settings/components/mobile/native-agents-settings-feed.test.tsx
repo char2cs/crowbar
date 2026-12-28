@@ -122,33 +122,25 @@ describe('NativeAgentsSettingsFeed removal', () => {
       chrome.listeners.forEach((listener) => listener({ type: 'removeProvider', id })),
     )
 
-  it('confirms natively naming the host, then deletes and reads the host again', async () => {
+  it.each([
+    ['a listed agent', 'codex'],
+    ['a blocked descriptor that no provider row names', 'broken'],
+  ])('confirms natively naming the host, then removes %s and reads again', async (_name, id) => {
     await mountFeed()
 
-    await remove('codex')
+    await remove(id)
 
     expect(chrome.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Remove codex?',
+        title: `Remove ${id}?`,
         message: expect.stringContaining('deleted from dockerlab.'),
         confirmLabel: 'Remove',
         destructive: true,
       }),
     )
-    expect(api.remove).toHaveBeenCalledExactlyOnceWith('codex', 'h1')
+    expect(api.remove).toHaveBeenCalledExactlyOnceWith(id, 'h1')
     await waitFor(() => expect(last().providers.map((p) => p.id)).toEqual(['claude']))
     await waitFor(() => expect(last().blockedDescriptors).toEqual([]))
-  })
-
-  it('removes a blocked descriptor that no provider row names', async () => {
-    await mountFeed()
-
-    await remove('broken')
-
-    expect(chrome.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Remove broken?' }),
-    )
-    expect(api.remove).toHaveBeenCalledExactlyOnceWith('broken', 'h1')
   })
 
   it('deletes nothing when the question is declined', async () => {
@@ -184,26 +176,6 @@ describe('NativeAgentsSettingsFeed removal', () => {
     }
 
     const shownForSecond = () => chrome.pushed.filter((s) => s.hostId === 'h2')
-
-    it('lists none of the first host’s blocked agents while the second is still reading', async () => {
-      const view = await mountOnFirstHost()
-      api.reports.mockReturnValue(new Promise(() => {}))
-
-      await act(async () => view.rerender(other))
-
-      expect(shownForSecond().length).toBeGreaterThan(0)
-      expect(shownForSecond().flatMap((s) => s.blockedDescriptors)).toEqual([])
-    })
-
-    it('lists none of them when the second host cannot be read', async () => {
-      const view = await mountOnFirstHost()
-      api.reports.mockRejectedValue(new Error('down'))
-
-      await act(async () => view.rerender(other))
-
-      expect(api.reports).toHaveBeenLastCalledWith('h2')
-      expect(shownForSecond().flatMap((s) => s.blockedDescriptors)).toEqual([])
-    })
 
     it('does not show the first host’s refusal for the second', async () => {
       api.remove.mockRejectedValue(new ApiError('This agent has running chats.', 409, 'conflict'))

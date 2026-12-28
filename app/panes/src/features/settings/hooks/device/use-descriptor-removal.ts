@@ -13,6 +13,21 @@ interface DescriptorRemovalOptions {
   hostName?: string
 }
 
+interface Refusal {
+  hostId: string
+  message: string | null
+}
+
+async function requestRemoval(id: string, hostId: string): Promise<Refusal | null> {
+  try {
+    await removeDescriptor(id, hostId === LOCAL_HOST.id ? undefined : hostId)
+    return null
+  } catch (error) {
+    report(error, { action: 'Could not remove agent' })
+    return { hostId, message: userWords(error) ?? null }
+  }
+}
+
 const confirmRemoval = (name: string, host: string) =>
   primitiveConfirm(
     `Its descriptor is deleted from ${host}. The CLI itself stays installed. Chats that used it stay readable, but can't continue.`,
@@ -24,18 +39,13 @@ export function useDescriptorRemoval({
   hostId = LOCAL_HOST.id,
   hostName = 'this computer',
 }: DescriptorRemovalOptions) {
-  const [refused, setRefused] = useState<{ hostId: string; message: string | null } | null>(null)
+  const [refused, setRefused] = useState<Refusal | null>(null)
 
   const remove = async ({ id, name }: RemovalTarget) => {
     if (!(await confirmRemoval(name, hostName))) return
     setRefused(null)
-    try {
-      await removeDescriptor(id, hostId === LOCAL_HOST.id ? undefined : hostId)
-    } catch (error) {
-      report(error, { action: 'Could not remove agent' })
-      setRefused({ hostId, message: userWords(error) ?? null })
-      return
-    }
+    const refusal = await requestRemoval(id, hostId)
+    if (refusal) return setRefused(refusal)
     const seq = beginProviderWrite()
     onRemoved()
     await refreshProviders(seq, 'Reopen this tab to update the list.', hostId)
