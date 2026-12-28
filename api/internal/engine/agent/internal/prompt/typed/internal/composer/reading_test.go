@@ -1,6 +1,7 @@
 package composer_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -36,6 +37,29 @@ func (s screenSource) ScreenState(
 	return s.state, s.err
 }
 
+func (s screenSource) AwaitScreen(
+	_ context.Context,
+	_ string,
+	ready func(terminal.ScreenState) bool,
+) error {
+	ready(s.state)
+	return s.err
+}
+
+func firstAwaited(
+	ctx context.Context,
+	source screenSource,
+) (
+	seen terminal.ScreenState,
+	err error,
+) {
+	err = composer.NewReader(source).Await(ctx, "term-1", func(screen terminal.ScreenState) bool {
+		seen = screen
+		return true
+	})
+	return seen, err
+}
+
 func TestTerminalScreensScreen(t *testing.T) {
 	errGone := errors.New("session gone")
 	cases := []struct {
@@ -61,6 +85,9 @@ func TestTerminalScreensScreen(t *testing.T) {
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)
+			awaited, err := firstAwaited(t.Context(), tc.source)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.want, awaited)
 		})
 	}
 }

@@ -259,6 +259,27 @@ func (s *stub) Screen(
 	return screen, err
 }
 
+func (s *stub) Await(
+	context.Context,
+	string,
+	func(terminal.ScreenState) bool,
+) error {
+	return nil
+}
+
+func (s *stub) DialogShowing(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
+}
+
+func (s *stub) Settle(
+	context.Context,
+	string,
+) {
+}
+
 func (s *stub) Attached(
 	runnerID string,
 ) (
@@ -524,6 +545,8 @@ func newPrompt(
 		API:           s,
 		Losses:        s,
 		Screens:       s,
+		Dialogs:       s,
+		Commands:      s,
 		Attached:      s,
 		Sigils:        s,
 		Offers:        s,

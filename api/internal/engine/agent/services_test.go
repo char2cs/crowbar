@@ -489,6 +489,212 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
 }
 
+const midTurnSession = "session-1"
+
+func midTurnWorld(
+	t *testing.T,
+) (
+	w world,
+	line *fakeInputLine,
+) {
+	t.Helper()
+	w = newWorld(t)
+	w.create(t, "t1")
+	first := uuid.NewString()
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "start up", first, "", nil)
+	require.NoError(t, err)
+	require.Equal(t, midTurnSession, sent.TerminalSessionID)
+	w.record(t, modelledger.KindTurnStarted, session.TurnStarted{RequestID: first, RunnerID: sent.RunnerID, Provider: claude})
+	return w, w.terminal.firstLine()
+}
+
+func (w world) record(
+	t *testing.T,
+	kind modelledger.Kind,
+	body any,
+) {
+	t.Helper()
+	row, err := modelledger.NewRow(kind, "T-1", "", body)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", row)
+	require.NoError(t, err)
+}
+
+func (w world) endTurn(
+	t *testing.T,
+) {
+	t.Helper()
+	joined := func(prompt.Prompt) bool { return true }
+	_, _, err := w.ledger.Do(t.Context(), "t1", func(st modelledger.State) (
+		[]modelledger.Row,
+		error,
+	) {
+		return prompt.SettleConsumed(st, joined, "joined_turn")
+	})
+	require.NoError(t, err)
+	w.record(t, modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+}
+
+func (w world) sendMidTurn(
+	t *testing.T,
+	text string,
+	selection *agent.ChatSelection,
+) error {
+	t.Helper()
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", text, uuid.NewString(), "", selection)
+	if err == nil {
+		assert.Equal(t, midTurnSession, sent.TerminalSessionID)
+	}
+	return err
+}
+
+func TestRegression_ABurstDuringATurnReachesTheCLIMessageByMessage(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	burst := []string{"one", "two\nin two lines", "three", "four"}
+
+	for _, text := range burst {
+		require.NoError(t, w.sendMidTurn(t, text, nil))
+	}
+
+	assert.Equal(t, burst, w.terminal.firstLine().taken)
+}
+
+func TestRegression_EveryTextReachesTheCLIDuringATurnAsItWasWritten(t *testing.T) {
+	tests := []struct {
+		name  string
+		text  string
+		popup map[string]string
+		want  string
+	}{
+		{name: "a shell sigil", text: "!ls", want: "!ls"},
+		{name: "an image first", text: "![shot](a.png) an image", want: "![shot](a.png) an image"},
+		{name: "a trailing backslash", text: "the path C:\\", want: "the path C:\\"},
+		{name: "a tab arrives as the spaces the CLI makes of it", text: "a\tb", want: "a    b"},
+		{name: "a command", text: "/context", want: "/context"},
+		{name: "a command its popup would replace", text: "/con", popup: map[string]string{"/con": "/config"}, want: "/con"},
+		{name: "a command ending in a backslash", text: "/review C:\\", want: "/review C:\\"},
+		{name: "a path on several lines", text: "/usr/bin/env\nis a path", want: "/usr/bin/env\nis a path"},
+		{name: "a mention its popup would replace", text: "see @RE", popup: map[string]string{"see @RE": "see @README.md"}, want: "see @RE"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, line := midTurnWorld(t)
+			line.popup = tc.popup
+
+			require.NoError(t, w.sendMidTurn(t, tc.text, nil))
+
+			assert.Equal(t, []string{tc.want}, w.terminal.firstLine().taken)
+		})
+	}
+}
+
+func TestRegression_AnotherChoiceDuringATurnJoinsItAndRestartsOnlyOnceIdle(t *testing.T) {
+	level := func(
+		t *testing.T,
+		w world,
+	) {
+		t.Helper()
+		require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", "guarded"))
+	}
+	unchanged := func(
+		*testing.T,
+		world,
+	) {
+	}
+	tests := []struct {
+		name      string
+		choose    func(t *testing.T, w world)
+		selection *agent.ChatSelection
+		flags     []string
+	}{
+		{"another model", unchanged, &agent.ChatSelection{Model: "sonnet"}, []string{"--model", "sonnet"}},
+		{"another effort", unchanged, &agent.ChatSelection{Model: "sonnet", Effort: "high"}, []string{"--effort", "high"}},
+		{"another permission level", level, nil, []string{"--permission-mode", "manual"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, _ := midTurnWorld(t)
+			tc.choose(t, w)
+
+			require.NoError(t, w.sendMidTurn(t, "join this turn", tc.selection))
+
+			assert.Equal(t, []string{"join this turn"}, w.terminal.firstLine().taken)
+			assert.Len(t, w.terminal.created, 1)
+			w.endTurn(t)
+			_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", tc.selection)
+			require.NoError(t, err)
+			require.Len(t, w.terminal.created, 2)
+			assert.Subset(t, w.terminal.created[1], append(tc.flags, "and now?"))
+		})
+	}
+}
+
+func TestRegression_AnotherChoiceIsTakenOnceTheCommandBeforeItHasRun(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	require.NoError(t, w.sendMidTurn(t, "/context", nil))
+	w.record(t, modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", &agent.ChatSelection{Model: "sonnet"})
+
+	require.NoError(t, err)
+	require.Len(t, w.terminal.created, 2)
+	assert.Subset(t, w.terminal.created[1], []string{"--model", "sonnet", "and now?"})
+}
+
+func TestRegression_AnInputLineThatIsNotOursIsNeverTypedInto(t *testing.T) {
+	asks := func(
+		t *testing.T,
+		w world,
+		_ *fakeInputLine,
+	) {
+		t.Helper()
+		w.record(t, modelledger.KindAsk, session.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true})
+	}
+	tests := []struct {
+		name  string
+		taken func(t *testing.T, w world, line *fakeInputLine)
+	}{
+		{"a dialog is showing", func(
+			_ *testing.T,
+			_ world,
+			line *fakeInputLine,
+		) {
+			line.dialog = "Do you want to proceed?\n❯ 1. Yes\n  2. No\nEsc to cancel"
+		}},
+		{"a question is open", asks},
+		{"a person left a draft", func(
+			_ *testing.T,
+			_ world,
+			line *fakeInputLine,
+		) {
+			line.shown = "half a thought"
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, line := midTurnWorld(t)
+			tc.taken(t, w, line)
+
+			err := w.sendMidTurn(t, "hello", nil)
+
+			var refusal *problem.Error
+			require.ErrorAs(t, err, &refusal)
+			assert.Equal(t, problem.ChatBusy, refusal.Code)
+			assert.Empty(t, w.terminal.wrote(midTurnSession))
+		})
+	}
+}
+
+func TestRegression_ADialogThatOpensUnderAMessageIsNotAnswered(t *testing.T) {
+	w, line := midTurnWorld(t)
+	line.afterRead = "Do you want to proceed?\n❯ 1. Yes\n  2. No\nEsc to cancel"
+
+	err := w.sendMidTurn(t, "hello", nil)
+
+	require.Error(t, err)
+	assert.Zero(t, w.terminal.firstLine().answered)
+}
+
 func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")

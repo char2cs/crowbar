@@ -39,11 +39,10 @@ import (
 )
 
 type PromptStages struct {
-	Prompt           *prompt.Prompt
-	Answer           promptanswer.Responder
-	TermwaitAnswer   termanswer.Answerer
-	TermwaitCommands termcommand.Commands
-	Revive           *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
+	Prompt         *prompt.Prompt
+	Answer         promptanswer.Responder
+	TermwaitAnswer termanswer.Answerer
+	Revive         *revive.Launcher[modeldelivery.Plan[*mapping.AliasDescriptor]]
 }
 
 func NewPromptStages(
@@ -65,6 +64,7 @@ func NewPromptStages(
 	displacing process.Displacing,
 	screens interface {
 		Screen(sessionID string) (modelterminal.ScreenState, error)
+		Await(ctx context.Context, sessionID string, ready func(modelterminal.ScreenState) bool) error
 	},
 	desk *promptanswer.Desk,
 	sigils typed.Marks,
@@ -114,6 +114,8 @@ func NewPromptStages(
 		API:           promptAPI{conns: conns},
 		Losses:        losses,
 		Screens:       screens,
+		Dialogs:       plans,
+		Commands:      termcommand.NewCommands(live.ByThread, agents, history),
 		Attached:      promptAttached{attached: attached},
 		Sigils:        sigils,
 		Offers:        lookup.NewSelectionCatalog(),
@@ -135,8 +137,7 @@ func NewPromptStages(
 			Ledger:   history,
 			Agents:   agents,
 		}),
-		TermwaitAnswer:   termanswer.NewAnswerer(waiting, live.ByThread, terminal),
-		TermwaitCommands: termcommand.NewCommands(live.ByThread, agents, history),
-		Revive:           revive.NewLauncher(live, phases, lastActive, carrier(sending)),
+		TermwaitAnswer: termanswer.NewAnswerer(waiting, live.ByThread, terminal),
+		Revive:         revive.NewLauncher(live, phases, lastActive, carrier(sending)),
 	}
 }

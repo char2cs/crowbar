@@ -1,6 +1,7 @@
 package live_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -30,6 +31,15 @@ func (bracketedScreen) ScreenState(
 	error,
 ) {
 	return terminal.ScreenState{BracketedPaste: true}, nil
+}
+
+func (bracketedScreen) AwaitScreen(
+	_ context.Context,
+	_ string,
+	ready func(terminal.ScreenState) bool,
+) error {
+	ready(terminal.ScreenState{BracketedPaste: true})
+	return nil
 }
 
 func TestTerminalStages_ReadTheScreenPort(t *testing.T) {

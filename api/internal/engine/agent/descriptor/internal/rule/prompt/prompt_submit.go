@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt"
 )
 
+const literalPadding = " \n"
+
 func CheckPromptSubmit(d *spec.Descriptor) error {
 	ps := d.Presentation.PromptSubmit
 	if ps == nil {
@@ -64,6 +66,21 @@ func checkPromptType(
 	}
 	if slices.Contains(typing.SkipSuffixes, "") {
 		return text.Invalid(id, "presentation.prompt_submit.type.skip_suffixes holds an empty entry")
+	}
+	return checkLiteral(id, typing.Literal)
+}
+
+func checkLiteral(
+	id string,
+	literal []prompt.LiteralSpec,
+) error {
+	for _, rule := range literal {
+		if rule.Match == nil {
+			return text.Invalid(id, "presentation.prompt_submit.type.literal.match is required")
+		}
+		if strings.Trim(rule.Before+rule.After, literalPadding) != "" {
+			return text.Invalid(id, "presentation.prompt_submit.type.literal may only add spaces and newlines")
+		}
 	}
 	return nil
 }

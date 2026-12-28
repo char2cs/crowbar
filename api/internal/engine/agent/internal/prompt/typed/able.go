@@ -15,7 +15,6 @@ import (
 func requireTypeable(
 	st ledger.State,
 	sending submission.Request[*mapping.AliasDescriptor],
-	write []byte,
 ) error {
 	typing, _ := composer.Typing(sending.Target.Descriptor)
 	_, running := st.RunningTurn()
@@ -33,10 +32,7 @@ func requireTypeable(
 	)
 	refused := refusedDuringTurn || refusedDuringCompaction
 	blocked := moving || elsewhere
-	if len(write) == 0 || blocked {
-		return submission.ErrNotTypeable
-	}
-	if refused {
+	if refused || blocked {
 		return submission.ErrNotTypeable
 	}
 	return nil

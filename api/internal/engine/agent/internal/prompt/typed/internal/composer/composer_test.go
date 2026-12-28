@@ -91,6 +91,65 @@ func TestEmpty_ReadsEachRecordedClaudeScreen(t *testing.T) {
 	}
 }
 
+func TestDrafted_ReadsEachRecordedClaudeScreen(t *testing.T) {
+	cases := []struct {
+		state   string
+		drafted bool
+		shown   bool
+	}{
+		{"idle-fresh-80x24", false, true},
+		{"idle-ghost-120x40", false, true},
+		{"midturn-80x24", false, true},
+		{"draft-80x24", true, true},
+		{"draft-home-120x40", true, true},
+		{"ghost-draft-home-80x24", true, true},
+		{"paste-escaped-bang-80x24", true, true},
+		{"paste-multiline-80x24", true, true},
+		{"slash-typed-80x24", true, true},
+		{"help-dialog-80x24", false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.state, func(t *testing.T) {
+			screen := recording(t, tc.state)
+
+			assert.Equal(t, tc.drafted, composer.Drafted(claude(t), screen))
+			assert.Equal(t, tc.shown, composer.Shown(claude(t), screen))
+		})
+	}
+}
+
+func TestDrafted_FollowsTheInputLineUpFromTheCursor(t *testing.T) {
+	cases := []struct {
+		name    string
+		text    string
+		row     int
+		drafted bool
+	}{
+		{"a command and its closing new line", "out\n❯\u00a0/context\n", 2, true},
+		{"a blank line inside the text", "❯\u00a0one\n\n  three", 2, true},
+		{"only blank lines", "❯\u00a0\n", 1, false},
+		{"a cursor below another row", "❯\u00a0one\n----\n  status", 2, false},
+		{"a cursor past the last row", "❯\u00a0", 4, false},
+		{"no input line at all", "  1. Yes\n  2. No", 1, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			screen := terminal.ScreenState{Text: tc.text, CursorRow: tc.row, CursorCol: 2, BracketedPaste: true}
+
+			assert.Equal(t, tc.drafted, composer.Drafted(claude(t), screen))
+		})
+	}
+}
+
+func TestFree_NeedsATerminalThatTakesAPaste(t *testing.T) {
+	screen := recording(t, "idle-fresh-80x24")
+	assert.True(t, composer.Free(claude(t), screen))
+
+	screen.BracketedPaste = false
+
+	assert.False(t, composer.Free(claude(t), screen))
+}
+
 func TestEmpty_NeverMatchesAPlainSpacePrefixAgainstTheNoBreakSpaceRecording(t *testing.T) {
 	d := claude(t)
 	d.Presentation.PromptSubmit.Type.Composer.RowPrefix = "❯ "

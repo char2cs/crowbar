@@ -44,7 +44,8 @@ func (c *commanding) Settle(
 	runsCommand := func(
 		p prompt.Prompt,
 	) bool {
-		return p.RunnerID == runner.ID && agent.Prompts.PromptIsCommand(cmp.Or(p.Dispatch, p.Text))
+		typedHere := p.RunnerID == runner.ID && p.Delivery == prompt.DeliveryType
+		return typedHere && agent.Prompts.PromptIsCommand(cmp.Or(p.Dispatch, p.Text))
 	}
 	_, _, err = c.ledger.Do(ctx, threadID, func(
 		st modelledger.State,

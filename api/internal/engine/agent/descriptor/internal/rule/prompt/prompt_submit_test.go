@@ -21,6 +21,7 @@ func withType(d *spec.Descriptor) *spec.Descriptor {
 		Submit:        "\r",
 		AcceptsDuring: []string{prompt.DuringTurn, prompt.DuringCompaction},
 		SkipPrefixes:  []string{"!"},
+		Literal:       []prompt.LiteralSpec{{Match: &prompt.Match{}, Before: " ", After: "\n"}},
 		Composer:      prompt.ComposerSpec{RowPrefix: "❯ "},
 	}
 	return d
@@ -57,6 +58,12 @@ func TestPromptSubmit_RejectsTheBrokenTypeShapes(t *testing.T) {
 		{"an unknown ghost", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.Ghost = "grey" }, "type.composer.ghost"},
 		{"an empty skip prefix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.SkipPrefixes = []string{""} }, "type.skip_prefixes"},
 		{"an empty skip suffix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.SkipSuffixes = []string{""} }, "type.skip_suffixes"},
+		{"a literal rule that matches nothing", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Literal = []prompt.LiteralSpec{{After: " "}}
+		}, "type.literal.match"},
+		{"a literal rule that presses a key", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Literal = []prompt.LiteralSpec{{Match: &prompt.Match{}, After: "\r"}}
+		}, "type.literal may only add"},
 		{"no restart fallback", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Strategy = "" }, "unsupported strategy"},
 		{"no resume fallback", func(d *spec.Descriptor) { d.Session.Resume = nil }, "requires session.resume"},
 		{"no fresh fallback", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Fresh = nil }, "fresh is empty"},

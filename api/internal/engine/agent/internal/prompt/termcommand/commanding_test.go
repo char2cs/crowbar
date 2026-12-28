@@ -1,6 +1,7 @@
 package termcommand_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"sync"
@@ -129,6 +130,7 @@ type settleCase struct {
 	name        string
 	text        string
 	runnerID    string
+	delivery    string
 	agentErr    error
 	noRunner    bool
 	wantPending int
@@ -140,7 +142,7 @@ func (tc settleCase) check(
 	ledger := newLedger()
 	row, err := modelledger.NewRow(modelledger.KindUserMessage, "U-1", "", prompt.UserMessage{
 		RequestID: requestA, Text: tc.text, Origin: prompt.OriginCrowbar,
-		Delivery: prompt.DeliveryRestart, RunnerID: tc.runnerID,
+		Delivery: cmp.Or(tc.delivery, prompt.DeliveryType), RunnerID: tc.runnerID,
 	})
 	require.NoError(t, err)
 	_, _, err = ledger.Append(t.Context(), threadID, row)
@@ -160,6 +162,7 @@ func (tc settleCase) check(
 func TestSettleOnlyThePendingCommandsOfTheRunner(t *testing.T) {
 	cases := []settleCase{
 		{name: "a command of this runner", text: "/model", runnerID: runnerOne},
+		{name: "a command this runner is still being launched with", text: "/model", runnerID: runnerOne, delivery: prompt.DeliveryRestart, wantPending: 1},
 		{name: "a plain prompt", text: "hello", runnerID: runnerOne, wantPending: 1},
 		{name: "a command of another runner", text: "/model", runnerID: "r-other", wantPending: 1},
 		{name: "a provider with no descriptor", text: "/model", runnerID: runnerOne, agentErr: errNoDescriptor, wantPending: 1},

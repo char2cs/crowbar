@@ -73,6 +73,14 @@ func (idleHost) Screen(
 	return terminal.ScreenState{}, nil
 }
 
+func (idleHost) Await(
+	context.Context,
+	string,
+	func(terminal.ScreenState) bool,
+) error {
+	return nil
+}
+
 func (idleHost) LoseAPISession(
 	context.Context,
 	string,

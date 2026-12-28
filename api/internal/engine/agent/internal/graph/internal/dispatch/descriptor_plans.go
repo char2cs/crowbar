@@ -3,6 +3,7 @@ package dispatch
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -15,6 +16,7 @@ type descriptorPlans struct {
 	assign   func(*descriptor.Descriptor) (string, bool)
 	pins     func(*descriptor.Descriptor) bool
 	restart  func(*descriptor.Descriptor, discovery.Selection, discovery.Selection) bool
+	dialog   func(*descriptor.Descriptor, string) (provider.TerminalPrompt, bool)
 }
 
 func newDescriptorPlans() descriptorPlans {
@@ -25,6 +27,7 @@ func newDescriptorPlans() descriptorPlans {
 		assign:   spawn.SessionAssignArg,
 		pins:     spawn.SessionPinsRelay,
 		restart:  discovery.RestartRequired,
+		dialog:   spawn.MatchTerminalPrompt,
 	}
 }
 
@@ -76,4 +79,12 @@ func (p descriptorPlans) RestartRequired(
 	desired selection.Selection,
 ) bool {
 	return p.restart(d, discovery.Selection(launched), discovery.Selection(desired))
+}
+
+func (p descriptorPlans) DialogShowing(
+	d *descriptor.Descriptor,
+	screen string,
+) bool {
+	_, showing := p.dialog(d, screen)
+	return showing
 }
