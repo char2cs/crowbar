@@ -51,7 +51,7 @@ func (d delivery) after(err error) error {
 			err = errors.Join(err, d.deliver(errand.Name, errand.Space, errand.Folders))
 		}
 	}
-	return err
+	return errors.Join(err, checkDeclared(d.host.Events.Emitted()))
 }
 
 func (d delivery) deliver(

@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import { onePiece, partPiece } from '@/__tests__/__fixtures__/piece'
 import { PieceList } from '@/review/piece/piece-list'
@@ -23,167 +24,193 @@ function patch(line: string) {
 }
 
 function setup() {
-  const events = { loaded: vi.fn(), failed: vi.fn(), measured: vi.fn() }
-  return { events, loader: new PieceLoader(events) }
+  const events = { loaded: vi.fn(), failed: vi.fn(), measured: vi.fn(), freed: vi.fn() }
+  const loader = new PieceLoader(events)
+  const load = (...missing: ReviewPiece[]) => act(async () => loader.load(SCOPE, missing))
+  return { events, loader, load }
 }
 
 function answerLater() {
-  let answer: (loaded: ReturnType<typeof patch>) => void = () => undefined
-  loadMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-  return (loaded: ReturnType<typeof patch>) => act(async () => answer(loaded))
+  const { promise, resolve } = deferred<ReturnType<typeof patch>>()
+  loadMock.mockReturnValueOnce(promise)
+  return (loaded: ReturnType<typeof patch>) => act(async () => resolve(loaded))
 }
 
 function listOf(...pieces: ReviewPiece[]) {
   return new PieceList(pieces)
 }
 
-const settled = () => act(async () => undefined)
-
 beforeEach(() => {
   loadMock.mockReset()
   loadMock.mockResolvedValue(patch('TWO'))
 })
 
-describe('PieceLoader', () => {
-  it('holds a piece from the moment it is asked for and has its diff once loaded', async () => {
-    const { loader, events } = setup()
+function numbered(count: number): ReviewPiece[] {
+  return Array.from({ length: count }, (_, at) => onePiece(listed(`f${at}`)))
+}
 
-    const loading = loader.load(SCOPE, A)
+describe('PieceLoader', () => {
+  it('holds a piece from the moment it is read and has its diff once loaded', async () => {
+    const { loader, load, events } = setup()
+    const answer = answerLater()
+
+    await load(A)
     expect(loader.ids()).toEqual(['a.ts'])
     expect(loader.isReady('a.ts')).toBe(false)
-    await loading
+    await answer(patch('TWO'))
 
     expect(loader.isReady('a.ts')).toBe(true)
     expect(loader.diffOf('a.ts')?.additionLines).toEqual(['one\n', 'TWO\n'])
     expect(events.loaded).toHaveBeenCalledWith('a.ts')
   })
 
-  it('asks once for a piece that is already on its way', async () => {
-    const { loader } = setup()
-    loader.ensure(SCOPE, A)
-    loader.ensure(SCOPE, A)
-    await settled()
-    loader.ensure(SCOPE, A)
+  it('reads the first four and says when it has room for more', async () => {
+    const { loader, load, events } = setup()
+    const answer = answerLater()
+    loadMock.mockReturnValue(new Promise(() => undefined))
+    await load(...numbered(6))
+    expect(loader.ids()).toEqual(['f0', 'f1', 'f2', 'f3'])
+    await load(...numbered(6).slice(4))
+    expect(loadMock).toHaveBeenCalledTimes(4)
 
-    expect(loadMock).toHaveBeenCalledTimes(1)
+    await answer(patch('TWO'))
+    expect(events.freed).toHaveBeenCalledTimes(1)
+    await load(...numbered(6).slice(4))
+
+    expect(loader.ids()).toEqual(['f0', 'f1', 'f2', 'f3', 'f4'])
   })
 
   it.each([
-    { name: 'cannot be read', load: () => Promise.reject(new Error('git')) },
-    { name: 'is not a patch', load: () => Promise.resolve({ text: 'garbage', whole: false }) },
-  ])('says so when a piece $name, and keeps what it had', async ({ load }) => {
-    const { loader, events } = setup()
-    await loader.load(SCOPE, A)
+    { name: 'cannot be read', answer: () => Promise.reject(new Error('git')) },
+    { name: 'is not a patch', answer: () => Promise.resolve({ text: 'garbage', whole: false }) },
+  ])('says so when a piece $name, and keeps what it had', async ({ answer }) => {
+    const { loader, load, events } = setup()
+    await load(A)
     const before = loader.diffOf('a.ts')
-    loadMock.mockImplementationOnce(load)
+    loadMock.mockImplementationOnce(answer)
+    loader.expire('a.ts')
 
-    await loader.load(SCOPE, A)
+    await load()
 
     expect(events.failed).toHaveBeenCalledWith('a.ts')
     expect(loader.diffOf('a.ts')).toBe(before)
   })
 
   it('hands over a file that turned out to be long and reads its part once it is cut', async () => {
-    const { loader, events } = setup()
+    const { loader, load, events } = setup()
     const measured = listed('a.ts', { parts: [PART] })
     loadMock.mockResolvedValueOnce({ measured })
 
-    await loader.load(SCOPE, A)
+    await load(A)
 
     expect(events.measured).toHaveBeenCalledWith(measured)
     expect(loader.isReady('a.ts')).toBe(false)
-    loader.ensure(SCOPE, A)
+    await load()
     expect(loadMock).toHaveBeenCalledTimes(1)
     const cut = { ...onePiece(measured), part: PART }
-    loader.follow(SCOPE, listOf(cut))
+    loader.follow(listOf(cut))
+    await load()
     expect(loadMock).toHaveBeenLastCalledWith(SCOPE, cut)
   })
 
   it('ignores the answer for a piece that was dropped meanwhile', async () => {
-    const { loader, events } = setup()
+    const { loader, load, events } = setup()
     const answer = answerLater()
-    void loader.load(SCOPE, A)
+    await load(A)
     loader.drop('a.ts')
 
     await answer(patch('TWO'))
 
     expect(events.loaded).not.toHaveBeenCalled()
+    expect(events.freed).toHaveBeenCalledTimes(1)
     expect(loader.diffOf('a.ts')).toBeUndefined()
   })
 
-  it('keeps the same diff when a refresh brings the same text, and takes a new one', async () => {
-    const { loader } = setup()
-    await loader.load(SCOPE, A)
+  it('keeps the same diff when the same text comes again, and takes a new one', async () => {
+    const { loader, load } = setup()
+    await load(A)
     const before = loader.diffOf('a.ts')
 
-    loader.refreshWhole(SCOPE)
-    await settled()
+    loader.expireWhole()
+    expect(loader.isReady('a.ts')).toBe(false)
+    await load()
     expect(loader.diffOf('a.ts')).toBe(before)
     loadMock.mockResolvedValueOnce(patch('2WO'))
-    loader.refreshWhole(SCOPE)
-    await settled()
+    loader.expireWhole()
+    await load()
 
     expect(loader.diffOf('a.ts')?.additionLines).toEqual(['one\n', '2WO\n'])
   })
 
   it('reads once more when the file changed while it was being read', async () => {
-    const { loader } = setup()
+    const { loader, load } = setup()
     const answer = answerLater()
-    void loader.load(SCOPE, A)
-    loader.refreshWhole(SCOPE)
-    loader.refreshWhole(SCOPE)
+    await load(A)
+    loader.expireWhole()
+    await load()
     expect(loadMock).toHaveBeenCalledTimes(1)
 
     await answer(patch('old'))
+    await load()
 
     expect(loadMock).toHaveBeenCalledTimes(2)
     expect(loader.diffOf('a.ts')?.additionLines).toEqual(['one\n', 'TWO\n'])
   })
 
   it('reads the parts of a long file again only once the list has their new places', async () => {
-    const { loader } = setup()
+    const { loader, load } = setup()
     const part = partPiece(PART, 1)
     const piece = { ...part, id: part.file.path }
-    await loader.load(SCOPE, piece)
+    await load(piece)
 
-    loader.refreshWhole(SCOPE)
-    loader.follow(SCOPE, listOf(piece))
+    loader.expireWhole()
+    loader.follow(listOf(piece))
+    await load()
     expect(loadMock).toHaveBeenCalledTimes(1)
     const moved = { ...piece, file: { ...piece.file }, part: { ...PART, lines: 12 } }
-    loader.follow(SCOPE, listOf(moved))
+    loader.follow(listOf(moved))
+    await load()
 
     expect(loadMock).toHaveBeenLastCalledWith(SCOPE, moved)
     expect(loadMock).toHaveBeenCalledTimes(2)
   })
 
-  it('does not read a whole file again because the list was read again', async () => {
-    const { loader } = setup()
-    await loader.load(SCOPE, A)
+  it('ignores the old place of a part that moved while it was being read', async () => {
+    const { loader, load, events } = setup()
+    const answer = answerLater()
+    const piece = { ...partPiece(PART, 1), id: 'long.json' }
+    await load(piece)
+    loader.follow(listOf({ ...piece, file: { ...piece.file }, part: { ...PART, lines: 12 } }))
 
-    loader.follow(SCOPE, listOf(onePiece(listed('a.ts'))))
+    await answer(patch('old'))
 
-    expect(loadMock).toHaveBeenCalledTimes(1)
-    expect(loader.ids()).toEqual(['a.ts'])
+    expect(events.loaded).not.toHaveBeenCalled()
+    await load()
+    expect(loader.isReady('long.json')).toBe(true)
   })
 
-  it('reads a file again that got another former name', async () => {
-    const { loader } = setup()
-    await loader.load(SCOPE, A)
-    const renamed = onePiece(listed('a.ts', { status: 'renamed', oldPath: 'was.ts' }))
+  it.each([
+    { name: 'leaves a whole file alone', over: {}, reads: 1 },
+    { name: 'reads a renamed file again', over: { oldPath: 'was.ts' }, reads: 2 },
+  ])('$name when the list was read again', async ({ over, reads }) => {
+    const { loader, load } = setup()
+    await load(A)
 
-    loader.follow(SCOPE, listOf(renamed))
+    loader.follow(listOf(onePiece(listed('a.ts', over))))
+    await load()
 
-    expect(loadMock).toHaveBeenLastCalledWith(SCOPE, renamed)
+    expect(loadMock).toHaveBeenCalledTimes(reads)
+    expect(loader.ids()).toEqual(['a.ts'])
   })
 
   it.each([
     { name: 'are no longer listed', list: listOf() },
     { name: 'were viewed', list: listOf({ ...A, viewed: true }) },
   ])('lets go of pieces that $name', async ({ list }) => {
-    const { loader } = setup()
-    await loader.load(SCOPE, A)
+    const { loader, load } = setup()
+    await load(A)
 
-    loader.follow(SCOPE, list)
+    loader.follow(list)
 
     expect(loader.ids()).toEqual([])
   })

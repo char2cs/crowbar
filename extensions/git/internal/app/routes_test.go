@@ -219,6 +219,26 @@ func TestReviewThreadsPostedThroughTheRouterAreStoredAndListed(t *testing.T) {
 	}
 }
 
+func TestViewedMarksChangedThroughTheRouterAreStoredAndAnnounced(t *testing.T) {
+	w := world.New(t)
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
+	for _, values := range []string{
+		`{"workspace":"o1","mark":[{"path":"a.go","signature":"M||1|0"},{"path":"b.go","signature":"A||1|0"}]}`,
+		`{"workspace":"o1","clear":["b.go"]}`,
+	} {
+		if _, err := w.Router.Action("git.viewed", call, values); err != nil {
+			t.Fatalf("change %s: %v", values, err)
+		}
+	}
+	result, err := w.Router.Action("git.viewed", call, `{"workspace":"o1"}`)
+	if err != nil || !strings.Contains(result.Value, `"marks":{"a.go":"M||1|0"}`) {
+		t.Fatalf("marks = %s, %v", result.Value, err)
+	}
+	if announced := len(w.Host.Events.Emitted()); announced != 2 {
+		t.Fatalf("announced %d changes, want 2", announced)
+	}
+}
+
 func TestAddRepoRefusesAFolderOutsideTheSpace(t *testing.T) {
 	w := world.New(t)
 	_, err := w.Router.Action("git.add-repo", invocation.Call{SpaceID: world.Space}, `{"path":"/elsewhere"}`)

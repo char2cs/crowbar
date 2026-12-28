@@ -55,6 +55,7 @@ export class ReviewPatchWindow {
     loaded: (id) => this.loaded(id),
     failed: (id) => this.failed(id),
     measured: (file) => this.events.onMeasured(file),
+    freed: () => this.load(),
   })
 
   constructor(
@@ -63,10 +64,10 @@ export class ReviewPatchWindow {
   ) {}
 
   update(inputs: PatchWindowInputs): void {
-    const { list, scope } = inputs
+    const { list } = inputs
     const from = this.range.from + this.shiftIn(list)
     this.inputs = inputs
-    this.loader.follow(scope, list)
+    this.loader.follow(list)
     this.feed(rangeFrom(from, list.pieces.length))
     this.comeBack()
     this.pursue()
@@ -88,23 +89,25 @@ export class ReviewPatchWindow {
   }
 
   refresh(): void {
-    this.loader.refreshWhole(this.inputs.scope)
+    this.loader.expireWhole()
+    this.load()
   }
 
   retry(id: string): void {
-    const piece = this.inputs.list.get(id)
-    if (!piece) return
     this.setState(id, LOADING)
-    void this.loader.load(this.inputs.scope, piece)
+    this.loader.expire(id)
+    this.load()
   }
 
   reveal(place: PiecePlace): void {
     this.wanted = place
     this.pursue()
+    this.load()
   }
 
   dispose(): void {
     this.wanted = null
+    this.inputs = NOTHING
     this.loader.clear()
   }
 
@@ -125,10 +128,8 @@ export class ReviewPatchWindow {
       isViewed: (id) => list.get(id)?.viewed === true,
     })
     plan.evict.forEach((id) => this.evict(id))
-    for (const id of plan.fetch) {
-      const piece = list.get(id)
-      if (piece) this.loader.ensure(scope, piece)
-    }
+    const missing = plan.fetch.map((id) => list.get(id)).filter((piece) => piece !== undefined)
+    this.loader.load(scope, missing)
   }
 
   private visibleIn(viewer: Viewer): ReturnType<typeof visibleBand> {
@@ -185,13 +186,11 @@ export class ReviewPatchWindow {
     this.setState(id, undefined)
     this.show(id)
     this.pursue()
-    this.load()
   }
 
   private failed(id: string): void {
     this.setState(id, 'failed')
     if (this.wanted && this.inputs.list.at(this.wanted)?.id === id) this.wanted = null
-    this.load()
   }
 
   private evict(id: string): void {
@@ -236,9 +235,9 @@ export class ReviewPatchWindow {
 
   private approach(piece: ReviewPiece): void {
     if (this.states.get(piece.id) === LOADING) return
+    if (this.states.has(piece.id)) this.loader.expire(piece.id)
     this.setState(piece.id, LOADING)
     this.scrollTo(topOf(piece.id))
-    this.loader.ensure(this.inputs.scope, piece)
   }
 
   private arrive(target: JumpTarget): void {

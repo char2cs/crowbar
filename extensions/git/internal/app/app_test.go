@@ -847,31 +847,6 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 	if !slices.Equal(announced, want) {
 		t.Fatalf("announced = %v, want %v", announced, want)
 	}
-	requireDeclared(t, "status-changed", announced[0])
-}
-
-func requireDeclared(
-	t *testing.T,
-	event string,
-	payload string,
-) {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "events", event+".schema.json"))
-	if err != nil {
-		t.Fatalf("read schema: %v", err)
-	}
-	var schema struct {
-		Properties map[string]json.RawMessage `json:"properties"`
-	}
-	var sent map[string]json.RawMessage
-	if err = errors.Join(json.Unmarshal(raw, &schema), json.Unmarshal([]byte(payload), &sent)); err != nil {
-		t.Fatalf("decode %s: %v", event, err)
-	}
-	for field := range sent {
-		if _, declared := schema.Properties[field]; !declared {
-			t.Fatalf("%s sends %q, which its schema does not declare", event, field)
-		}
-	}
 }
 
 type vacantCase struct {

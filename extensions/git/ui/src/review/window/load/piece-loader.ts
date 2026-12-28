@@ -11,6 +11,7 @@ interface LoaderEvents {
   loaded(id: string): void
   failed(id: string): void
   measured(file: ListedFile): void
+  freed(): void
 }
 
 interface HeldPiece {
@@ -23,12 +24,15 @@ interface HeldPiece {
 
 type Loaded = Awaited<ReturnType<typeof loadPiece>> | null
 
+const MOST_AT_ONCE = 4
+
 function cacheKeyOf({ wsId, commit = '' }: DiffScope, id: string, text: string): string {
   return `${wsId}:${commit}:${id}:${textHash(text)}`
 }
 
 export class PieceLoader {
   private readonly held = new Map<string, HeldPiece>()
+  private running = 0
 
   constructor(private readonly events: LoaderEvents) {}
 
@@ -42,7 +46,8 @@ export class PieceLoader {
 
   isReady(id: string): boolean {
     const held = this.held.get(id)
-    return held?.diff !== undefined && !held.loading
+    if (!held?.diff) return false
+    return !held.loading && !held.outdated
   }
 
   drop(id: string): void {
@@ -53,48 +58,51 @@ export class PieceLoader {
     this.held.clear()
   }
 
-  ensure(scope: DiffScope, piece: ReviewPiece): void {
-    if (!this.held.has(piece.id)) void this.load(scope, piece)
+  load(scope: DiffScope, missing: readonly ReviewPiece[]): void {
+    const again = [...this.held.values()].filter((held) => held.outdated && !held.loading)
+    const due = [...missing, ...again.map((held) => held.piece)]
+    due.slice(0, MOST_AT_ONCE - this.running).forEach((piece) => void this.read(scope, piece))
   }
 
-  async load(scope: DiffScope, piece: ReviewPiece): Promise<void> {
-    const { diff, cacheKey } = this.held.get(piece.id) ?? {}
-    const held: HeldPiece = { piece, diff, cacheKey, loading: true, outdated: false }
-    this.held.set(piece.id, held)
-    const loaded: Loaded = await loadPiece(scope, piece).catch(() => null)
-    if (this.held.get(piece.id) !== held) return
-    held.loading = false
-    this.settle(scope, held, loaded)
-    if (held.outdated) await this.load(scope, held.piece)
+  expire(id: string): void {
+    const held = this.held.get(id)
+    if (held) held.outdated = true
   }
 
-  refreshWhole(scope: DiffScope): void {
-    for (const held of [...this.held.values()]) {
-      if (!held.piece.part) this.refresh(scope, held)
+  expireWhole(): void {
+    for (const held of this.held.values()) {
+      held.outdated ||= !held.piece.part
     }
   }
 
-  follow(scope: DiffScope, list: PieceList): void {
+  follow(list: PieceList): void {
     for (const held of [...this.held.values()]) {
-      this.followPiece(scope, held, list.get(held.piece.id))
+      this.followPiece(held, list.get(held.piece.id))
     }
   }
 
-  private followPiece(scope: DiffScope, held: HeldPiece, piece: ReviewPiece | undefined): void {
+  private followPiece(held: HeldPiece, piece: ReviewPiece | undefined): void {
     if (!piece || piece.viewed) return this.drop(held.piece.id)
-    if (piece.file !== held.piece.file) this.renew(scope, held, piece)
+    if (piece.file !== held.piece.file) this.renew(held, piece)
   }
 
-  private refresh(scope: DiffScope, held: HeldPiece): void {
-    held.outdated = held.loading
-    if (!held.loading) void this.load(scope, held.piece)
-  }
-
-  private renew(scope: DiffScope, held: HeldPiece, piece: ReviewPiece): void {
+  private renew(held: HeldPiece, piece: ReviewPiece): void {
     const isCut = Boolean(piece.part ?? held.piece.part)
     const isMoved = piece.file.oldPath !== held.piece.file.oldPath
     held.piece = piece
-    if (isCut || isMoved) void this.load(scope, piece)
+    if (isCut || isMoved) this.held.set(piece.id, { ...held, loading: false, outdated: true })
+  }
+
+  private async read(scope: DiffScope, piece: ReviewPiece): Promise<void> {
+    const { diff, cacheKey } = this.held.get(piece.id) ?? {}
+    const held: HeldPiece = { piece, diff, cacheKey, loading: true, outdated: false }
+    this.held.set(piece.id, held)
+    this.running++
+    const loaded: Loaded = await loadPiece(scope, piece).catch(() => null)
+    this.running--
+    held.loading = false
+    if (this.held.get(piece.id) === held) this.settle(scope, held, loaded)
+    this.events.freed()
   }
 
   private settle(scope: DiffScope, held: HeldPiece, loaded: Loaded): void {

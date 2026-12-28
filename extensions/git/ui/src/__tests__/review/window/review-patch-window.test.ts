@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { FakeViewer, ITEM_HEIGHT } from '@/__tests__/__fixtures__/fake-viewer'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import type { ListedFile } from '@/listing/listed-file'
@@ -109,6 +110,35 @@ describe('ReviewPatchWindow', () => {
 
     expect(viewer.diffOf('f60').additionLines).toHaveLength(2)
     expect(viewer.diffOf('f0').additionLines).toEqual([])
+  })
+
+  it('loads a few diffs at a time, always the ones nearest to the screen by then', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(200)) })
+    const first = deferred<typeof PATCH>()
+    loadMock.mockReturnValueOnce(first.promise)
+    loadMock.mockReturnValue(new Promise(() => undefined))
+    await update()
+    for (const row of [30, 60, 90, 120]) {
+      viewer.scrollTop = row * ITEM_HEIGHT
+      patchWindow.scrolled()
+    }
+    expect(asked()).toEqual(['f0', 'f1', 'f2', 'f3'])
+
+    await act(async () => first.resolve(PATCH))
+
+    expect(asked().slice(4)).toEqual(['f120'])
+  })
+
+  it('loads nothing more once it is disposed', async () => {
+    const { patchWindow, update } = setup({ list: listOf(manyFiles(50)) })
+    const first = deferred<typeof PATCH>()
+    loadMock.mockReturnValue(first.promise)
+    await update()
+
+    patchWindow.dispose()
+    await act(async () => first.resolve(PATCH))
+
+    expect(asked()).toHaveLength(4)
   })
 
   it('gives the viewer a bounded part of a very long list and moves it with the screen', async () => {
@@ -339,6 +369,16 @@ describe('a jump in the review', () => {
     await act(async () => patchWindow.reveal({ path: 'long.json', line }))
     await update()
     expect(viewer.scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads a diff again that could not be loaded before', async () => {
+    loadMock.mockRejectedValueOnce(new Error('git'))
+    const { viewer, patchWindow, update } = setup()
+    await update()
+    await act(async () => patchWindow.reveal({ path: 'a.ts', line: { number: 2, side: 'new' } }))
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'line', id: 'a.ts' }),
+    )
   })
 
   it('only follows the last request', async () => {
