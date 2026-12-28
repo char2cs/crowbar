@@ -68,16 +68,11 @@ fn section_command(
 ) -> Option<Command> {
     let extension = id.to_owned();
     let capability = record.to_owned();
-    if section == ExtensionSection::Header
-        && let Some(switch) = switched(id, command)
-    {
-        return Some(switch);
-    }
     match (section, command) {
-        (ExtensionSection::Header, RecordCommand::Run { action }) if action == UNINSTALL => {
+        (ExtensionSection::Uninstall, RecordCommand::Run { action }) if action == UNINSTALL => {
             Some(Command::Uninstall(extension))
         },
-        (ExtensionSection::Activity, RecordCommand::Run { action }) if action == RESTART => {
+        (ExtensionSection::Trouble, RecordCommand::Run { action }) if action == RESTART => {
             Some(Command::Restart(extension))
         },
         (ExtensionSection::Permissions, RecordCommand::Run { action }) => {
@@ -134,13 +129,18 @@ mod tests {
     }
 
     #[test]
-    fn the_switch_and_the_header_commands_reach_the_extension() {
-        let header = Source::Section(ExtensionSection::Header, "dw");
+    fn the_switch_and_the_uninstall_reach_the_extension() {
+        let removal = Source::Section(ExtensionSection::Uninstall, "dw");
         let cases = [
             (&Source::Overview, enable(), Some(Command::Enable(id("dw")))),
-            (&header, disable(), Some(Command::Disable(id("dw")))),
             (
-                &header,
+                &Source::Overview,
+                disable(),
+                Some(Command::Disable(id("dw"))),
+            ),
+            (&removal, disable(), None),
+            (
+                &removal,
                 run("uninstall"),
                 Some(Command::Uninstall(id("dw"))),
             ),
@@ -166,8 +166,8 @@ mod tests {
     }
 
     #[test]
-    fn the_activity_and_permission_commands_reach_the_extension() {
-        let activity = Source::Section(ExtensionSection::Activity, "dw");
+    fn the_restart_and_permission_commands_reach_the_extension() {
+        let trouble = Source::Section(ExtensionSection::Trouble, "dw");
         let permissions = Source::Section(ExtensionSection::Permissions, "dw");
         let (extension, capability) = (id("dw"), id("mcp"));
         let approve = Command::Approve {
@@ -179,7 +179,7 @@ mod tests {
             capability,
         };
         assert_eq!(
-            extension_command(&activity, "dw", &run("restart")),
+            extension_command(&trouble, "dw", &run("restart")),
             Some(Command::Restart(id("dw")))
         );
         assert_eq!(

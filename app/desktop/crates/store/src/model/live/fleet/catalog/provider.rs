@@ -13,9 +13,16 @@ pub(crate) struct Provider {
     pub(crate) enabled: Switch,
     pub(crate) has_terminal: Switch,
     pub(crate) terminal_start_here: Switch,
+    pub(crate) custom: Switch,
 }
 
 impl Provider {
+    pub(crate) fn name(&self) -> &str {
+        Some(self.display_name.as_str())
+            .filter(|name| !name.is_empty())
+            .unwrap_or(&self.id)
+    }
+
     pub(crate) fn offers_terminal(&self) -> bool {
         self.enabled.is_on() && self.has_terminal.is_on()
     }
@@ -31,6 +38,19 @@ mod tests {
 
     fn provider(json: &str) -> Provider {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn a_provider_is_named_by_its_display_name_or_its_id_and_is_custom_only_when_told() {
+        const NAMED: [(&str, &str, bool); 3] = [
+            (r#"{"id":"a","displayName":"Agent A"}"#, "Agent A", false),
+            (r#"{"id":"a","custom":true}"#, "a", true),
+            (r#"{"id":"a","custom":false}"#, "a", false),
+        ];
+        for (json, name, custom) in NAMED {
+            let provider = provider(json);
+            assert_eq!((provider.name(), provider.custom.is_on()), (name, custom));
+        }
     }
 
     const CASES: [(&str, bool); 4] = [

@@ -16,6 +16,16 @@ pub(crate) async fn upload(
     Ok(client.fetch(Call::post(PATH).yaml(text)).await?)
 }
 
+pub(crate) async fn remove(
+    client: &daemonapi::Client,
+    id: &str,
+) -> Result<()> {
+    match client.send(Call::delete(format!("{PATH}/{id}"))).await {
+        Ok(_) | Err(daemonapi::Error::Body { .. }) => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,6 +48,28 @@ mod tests {
                 .iter()
                 .any(|(name, value)| name == "content-type" && value == "application/yaml")
         );
+    }
+
+    async fn removed(
+        status: u16,
+        body: &str,
+    ) -> std::result::Result<(), String> {
+        let (state, daemon) = state();
+        daemon.answer(("DELETE", "/v1/providers/descriptors/mine"), status, body);
+        let client = state.hosts[0].client.clone();
+        remove(&client, "mine")
+            .await
+            .map_err(|error| error.reason())
+    }
+
+    #[tokio::test]
+    async fn a_removal_is_done_by_any_success_and_refused_in_the_daemon_s_words() {
+        assert_eq!(removed(204, "").await, Ok(()));
+        assert_eq!(removed(200, r#"{"success":true}"#).await, Ok(()));
+        assert_eq!(removed(202, "removed").await, Ok(()));
+        let shipped = r#"{"success":false,"error":"this agent ships with Crowbar"}"#;
+        let refused = Err("this agent ships with Crowbar".to_owned());
+        assert_eq!(removed(409, shipped).await, refused);
     }
 
     #[tokio::test]

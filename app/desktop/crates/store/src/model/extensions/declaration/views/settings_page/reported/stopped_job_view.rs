@@ -1,5 +1,4 @@
 use serde::Deserialize;
-use settings::{Line, Tone};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct StoppedJobView {
@@ -8,10 +7,9 @@ pub struct StoppedJobView {
 }
 
 impl StoppedJobView {
-    pub(crate) fn line(&self) -> Line {
+    pub(crate) fn sentence(&self) -> String {
         let Self { name, reason } = self;
-        let text = format!("Switched off after crashing 3 times: {name} ({reason})");
-        Line::plain(text).toned(Tone::Warning)
+        format!("Switched off after crashing 3 times: {name} ({reason})")
     }
 }
 
@@ -24,13 +22,9 @@ mod tests {
         let job: StoppedJobView =
             serde_json::from_str(r#"{"name":"fs.changed in /one","reason":"out of CPU time"}"#)
                 .unwrap();
-        let line = job.line();
         assert_eq!(
-            (line.text(), line.tone()),
-            (
-                "Switched off after crashing 3 times: fs.changed in /one (out of CPU time)",
-                Tone::Warning
-            )
+            job.sentence(),
+            "Switched off after crashing 3 times: fs.changed in /one (out of CPU time)"
         );
     }
 }

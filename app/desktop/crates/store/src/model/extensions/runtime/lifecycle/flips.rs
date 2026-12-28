@@ -215,6 +215,17 @@ mod tests {
         registry
     }
 
+    fn reviewable(
+        version: &str,
+        refused: Option<&str>,
+    ) -> WaitingUpdate {
+        WaitingUpdate::Reviewable {
+            version: version.to_owned(),
+            asks: Vec::new(),
+            refused: refused.map(str::to_owned),
+        }
+    }
+
     fn update(registry: &Registry) -> (WaitingUpdate, Option<String>) {
         let row = registry.rows().remove(0);
         (row.update, row.last_error)
@@ -228,11 +239,8 @@ mod tests {
         assert_eq!(update(&registry), (WaitingUpdate::Absent, None));
         assert_eq!(registry.rows()[0].desired, desired);
         registry.fail(&accept, (undo, "no disk".to_owned()));
-        let refused = Some("no disk".to_owned());
-        assert_eq!(
-            update(&registry),
-            (WaitingUpdate::Reviewable { refused }, None)
-        );
+        let refused = reviewable("2", Some("no disk"));
+        assert_eq!(update(&registry), (refused, None));
         assert_eq!(loaded().flip(&accept), None);
     }
 
@@ -243,8 +251,7 @@ mod tests {
         registry.records[0].staged_version = "2".to_owned();
         registry.records[0].staged = Some(StagedView::default());
         registry.fail(&accept, (undo, "no".to_owned()));
-        let refused = Some("no".to_owned());
-        assert_eq!(update(&registry).0, WaitingUpdate::Reviewable { refused });
+        assert_eq!(update(&registry).0, reviewable("2", Some("no")));
     }
 
     fn a_refusal_never_puts_an_older_update_over_one_read_meanwhile() {
@@ -255,10 +262,7 @@ mod tests {
         registry.records[0].staged = Some(StagedView::default());
         registry.fail(&accept, (undo, "no".to_owned()));
         assert_eq!(registry.records[0].staged_version, "3");
-        assert_eq!(
-            update(&registry).0,
-            WaitingUpdate::Reviewable { refused: None }
-        );
+        assert_eq!(update(&registry).0, reviewable("3", None));
     }
 
     fn a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing() {

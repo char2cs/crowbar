@@ -21,6 +21,13 @@ impl<T> Loadable<T> {
         }
     }
 
+    pub(crate) fn ready(&self) -> Option<&T> {
+        match self {
+            Self::Ready(held) => Some(held),
+            Self::Loading | Self::Failed => None,
+        }
+    }
+
     pub(crate) fn records(
         &self,
         of: impl FnOnce(&T) -> Vec<Record>,
@@ -41,6 +48,8 @@ mod tests {
     fn each_state_reads_as_its_records_state() {
         let ready = Loadable::Ready(2).records(|count| vec![Record::new("a", "a"); *count]);
         assert!(matches!(ready, Records::Ready(rows) if rows.len() == 2));
+        assert_eq!(Loadable::Ready(2).ready(), Some(&2));
+        assert_eq!(Loadable::<u8>::Failed.ready(), None);
         assert!(matches!(
             Loadable::<u8>::Loading.records(|_| Vec::new()),
             Records::Loading

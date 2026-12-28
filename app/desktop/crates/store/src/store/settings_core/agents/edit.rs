@@ -33,9 +33,6 @@ fn change_agent(
         RecordCommand::SetFlag { flag, on } if flag == TOOLS => {
             enable_tools(all.get_mut(at), Some(on).into())
         },
-        RecordCommand::SetFlag { .. } => Err(Error::Unavailable(
-            "whether an agent is installed is detected by the daemon".to_owned(),
-        )),
         RecordCommand::Move { to } => {
             let moved = all.remove(at);
             all.insert(to.min(all.len()), moved);
@@ -202,8 +199,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_installed_flag_and_an_unknown_agent_cannot_be_changed_and_a_refused_save_is_a_toast()
-     {
+    async fn an_unknown_flag_and_an_unknown_agent_cannot_be_changed_and_a_refused_save_is_a_toast()
+    {
         let rig = SettingsRig::open(&[AGENTS]);
         rig.agents_ready().await;
         let installed = RecordCommand::SetFlag {
@@ -213,7 +210,7 @@ mod tests {
         assert!(rig.core.apply("agents", "codex", installed).is_err());
         assert!(
             rig.core
-                .apply("agents", "ghost", RecordCommand::Refresh)
+                .apply("agents", "ghost", RecordCommand::Move { to: 0 })
                 .is_err()
         );
         let disable = RecordCommand::SetFlag {

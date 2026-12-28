@@ -161,4 +161,18 @@ mod tests {
         silent.agents_ready().await;
         assert_eq!(silent.core.records("agents"), Records::Failed);
     }
+
+    #[tokio::test]
+    async fn a_retry_reads_the_agents_again_after_they_could_not_be_listed() {
+        let rig = SettingsRig::open(&[]);
+        rig.agents_ready().await;
+        assert_eq!(rig.core.records("agents"), Records::Failed);
+        let (method, path, agents) = AGENTS;
+        rig.daemon.ok(method, path, agents);
+        rig.core
+            .apply("agents", "", settings::RecordCommand::Refresh)
+            .unwrap();
+        rig.agents_ready().await;
+        assert!(matches!(rig.core.records("agents"), Records::Ready(list) if list.len() == 2));
+    }
 }

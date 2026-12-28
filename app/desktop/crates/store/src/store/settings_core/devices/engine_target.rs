@@ -56,6 +56,13 @@ impl SettingsCore {
         self.hub.read(EngineTarget::of)
     }
 
+    pub(crate) fn engine_host_name(&self) -> String {
+        self.hub.read(|state| {
+            let slot = state.engine_slot();
+            slot.map_or_default(|slot| slot.spec.name.clone())
+        })
+    }
+
     pub(crate) fn keep(
         &self,
         target: &EngineTarget,

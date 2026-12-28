@@ -17,6 +17,7 @@ pub(super) fn row(
         name: id.to_uppercase(),
         version: "1.0.0".to_owned(),
         author: "Crowbar".to_owned(),
+        description: String::new(),
         desired: Desired::Enabled,
         state,
         last_error: None,
@@ -24,6 +25,8 @@ pub(super) fn row(
         update: WaitingUpdate::Absent,
         grants: Vec::new(),
         keychain: Keychain::Unneeded,
+        tools: 0,
+        facts: None,
         status: Vec::new(),
         stopped: Vec::new(),
         hermes_left_out: false,
@@ -43,5 +46,27 @@ pub(super) fn grant(
         state,
         basis: basis.to_owned(),
         decided_at: None,
+    }
+}
+
+pub(super) fn decided(
+    capability: &str,
+    at: &str,
+) -> GrantView {
+    GrantView {
+        decided_at: Some(at.to_owned()),
+        ..grant(capability, GrantState::Approved, "turn-on")
+    }
+}
+
+pub(super) fn reviewable(
+    version: &str,
+    asks: &[&str],
+    refused: Option<&str>,
+) -> WaitingUpdate {
+    WaitingUpdate::Reviewable {
+        version: version.to_owned(),
+        asks: asks.iter().map(|&ask| ask.to_owned()).collect(),
+        refused: refused.map(str::to_owned),
     }
 }
