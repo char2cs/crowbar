@@ -31,8 +31,8 @@
     linear-gradient(
       to left,
       black 0,
-      black var(--agent-scrollbar-w, 0px),
-      transparent var(--agent-scrollbar-w, 0px)
+      black var(--agent-scrollbar-lane),
+      transparent var(--agent-scrollbar-lane)
     );
   -webkit-mask-image:
     linear-gradient(
@@ -45,8 +45,8 @@
     linear-gradient(
       to left,
       black 0,
-      black var(--agent-scrollbar-w, 0px),
-      transparent var(--agent-scrollbar-w, 0px)
+      black var(--agent-scrollbar-lane),
+      transparent var(--agent-scrollbar-lane)
     );
 }
 .agent-chat .center {

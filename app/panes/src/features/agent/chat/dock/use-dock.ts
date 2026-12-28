@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { layoutHeight } from '@/lib/styling/layout-size'
 import { playArrival } from '@/features/agent/chat/view/arrival-animation'
-import { measureScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
+import { watchScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
 
 const noop = () => undefined
 
@@ -43,7 +43,7 @@ export function useDock() {
   const [dockHeight, setDockHeight] = useState(0)
   const [dockTop, setDockTop] = useState(0)
   const [scrollbarWidth, setScrollbarWidth] = useState(0)
-  useEffect(() => setScrollbarWidth(measureScrollbarWidth()), [])
+  useEffect(() => watchScrollbarWidth(setScrollbarWidth), [])
   const observer = useRef<ResizeObserver | null>(null)
   const arrivalOrigin = useRef<DOMRect | null>(null)
   const measure = useRef<() => void>(noop)
