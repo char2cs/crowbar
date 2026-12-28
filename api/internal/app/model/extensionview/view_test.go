@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 )
 
 const bare = `{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null}`
@@ -26,11 +27,11 @@ func TestViewJSON(t *testing.T) {
 			extensionview.View{
 				ID:          "git",
 				Description: "Branches.",
-				Facts: &extensionview.Facts{Title: "Programs", Rows: []extensionview.Fact{
+				Facts: &activityview.Facts{Title: "Programs", Rows: []activityview.Fact{
 					{Label: "Git", Value: "2.54.0", Tone: "positive"},
 					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
 				}},
-				Status:        []extensionview.StatusLine{{Tone: "warning", Text: "offline"}},
+				Status:        []activityview.StatusLine{{Tone: "warning", Text: "offline"}},
 				HermesLeftOut: true,
 				Outcome:       "awaiting-review",
 				Staged: &extensionview.StagedView{
@@ -40,7 +41,7 @@ func TestViewJSON(t *testing.T) {
 					Grants:    []string{"secret"},
 					Templates: []string{"feature"},
 				},
-				Stopped:       []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}},
+				Stopped:       []activityview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}},
 				NeedsKeychain: true,
 				SettingsDeclaration: &contributioncatalog.SettingsDeclaration{
 					Settings:     []contributionview.Setting{},

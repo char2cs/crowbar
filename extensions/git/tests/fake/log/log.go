@@ -60,6 +60,14 @@ func levelOf(level witlog.Level) Level {
 	return LevelInfo
 }
 
+func factOf(row witlog.Fact) Fact {
+	note := ""
+	if held := row.Note.Some(); held != nil {
+		note = *held
+	}
+	return Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note}
+}
+
 func Table(sink *Log) hostlog.Imports {
 	return hostlog.Imports{
 		Write: func(
@@ -74,11 +82,7 @@ func Table(sink *Log) hostlog.Imports {
 		) {
 			var mapped []Fact
 			for _, row := range rows.Slice() {
-				note := ""
-				if held := row.Note.Some(); held != nil {
-					note = *held
-				}
-				mapped = append(mapped, Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note})
+				mapped = append(mapped, factOf(row))
 			}
 			sink.Facts(title, mapped)
 		},

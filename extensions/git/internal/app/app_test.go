@@ -737,7 +737,8 @@ func (tc toolsCase) run(t *testing.T) {
 		t.Fatalf("%s: %v", tc.event, err)
 	}
 	facts := w.Host.Log.CurrentFacts()
-	if w.Host.Log.FactsTitle() != "Programs" || len(facts) != 3 || facts[0].Tone != "positive" {
+	complete := w.Host.Log.FactsTitle() == "Programs" && len(facts) == 3
+	if !complete || facts[0].Tone != "positive" {
 		t.Fatalf("facts = %+v", facts)
 	}
 }

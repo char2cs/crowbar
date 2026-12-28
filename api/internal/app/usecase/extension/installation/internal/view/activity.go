@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -25,7 +26,7 @@ func Apply(
 	activity Activity,
 ) {
 	for _, line := range activity.Status {
-		view.Status = append(view.Status, extensionview.StatusLine{Tone: line.Tone, Text: line.Text})
+		view.Status = append(view.Status, activityview.StatusLine{Tone: line.Tone, Text: line.Text})
 	}
 	view.Facts = facts(activity.Facts)
 	view.HermesLeftOut = activity.HermesLeftOut
@@ -34,7 +35,7 @@ func Apply(
 		return
 	}
 	for _, job := range activity.Health.Stopped {
-		view.Stopped = append(view.Stopped, extensionview.StoppedJob{Name: job.Name, Reason: job.Reason})
+		view.Stopped = append(view.Stopped, activityview.StoppedJob{Name: job.Name, Reason: job.Reason})
 	}
 	if activity.Health.State != domainhealth.StateCrashed {
 		return
@@ -45,13 +46,15 @@ func Apply(
 
 func facts(
 	held notice.Facts,
-) *extensionview.Facts {
+) (
+	shown *activityview.Facts,
+) {
 	if len(held.Rows) == 0 {
 		return nil
 	}
-	shown := &extensionview.Facts{Title: held.Title}
+	shown = &activityview.Facts{Title: held.Title}
 	for _, row := range held.Rows {
-		shown.Rows = append(shown.Rows, extensionview.Fact{Label: row.Label, Value: row.Value, Tone: row.Tone, Note: row.Note})
+		shown.Rows = append(shown.Rows, activityview.Fact{Label: row.Label, Value: row.Value, Tone: row.Tone, Note: row.Note})
 	}
 	return shown
 }

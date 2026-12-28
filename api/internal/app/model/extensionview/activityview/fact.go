@@ -1,9 +1,4 @@
-package extensionview
-
-type Facts struct {
-	Title string `json:"title"`
-	Rows  []Fact `json:"rows"`
-}
+package activityview
 
 type Fact struct {
 	Label string `json:"label"`

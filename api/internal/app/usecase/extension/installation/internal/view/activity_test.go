@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
@@ -41,7 +42,7 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			desired:  "enabled",
 			activity: view.Activity{Status: []notice.StatusLine{{Tone: "warn", Text: "slow"}}},
 			want: func(v *extensionview.View) {
-				v.Status = []extensionview.StatusLine{{Tone: "warn", Text: "slow"}}
+				v.Status = []activityview.StatusLine{{Tone: "warn", Text: "slow"}}
 			},
 		},
 		{
@@ -52,7 +53,7 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 				{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
 			}}},
 			want: func(v *extensionview.View) {
-				v.Facts = &extensionview.Facts{Title: "Programs", Rows: []extensionview.Fact{
+				v.Facts = &activityview.Facts{Title: "Programs", Rows: []activityview.Fact{
 					{Label: "Git", Value: "2.54.0", Tone: "positive"},
 					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
 				}}
@@ -70,7 +71,7 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			desired:  "enabled",
 			activity: view.Activity{Health: jobOff},
 			want: func(v *extensionview.View) {
-				v.Stopped = []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}
+				v.Stopped = []activityview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}
 			},
 		},
 		{

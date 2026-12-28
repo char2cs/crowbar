@@ -25,6 +25,14 @@ func levelOf(level witlog.Level) fakelog.Level {
 	return fakelog.LevelInfo
 }
 
+func factOf(row witlog.Fact) fakelog.Fact {
+	note := ""
+	if held := row.Note.Some(); held != nil {
+		note = *held
+	}
+	return fakelog.Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note}
+}
+
 func tableOf(sink *fakelog.Log) log.Imports {
 	return log.Imports{
 		Write: func(
@@ -39,11 +47,7 @@ func tableOf(sink *fakelog.Log) log.Imports {
 		) {
 			var mapped []fakelog.Fact
 			for _, row := range rows.Slice() {
-				note := ""
-				if held := row.Note.Some(); held != nil {
-					note = *held
-				}
-				mapped = append(mapped, fakelog.Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note})
+				mapped = append(mapped, factOf(row))
 			}
 			sink.Facts(title, mapped)
 		},

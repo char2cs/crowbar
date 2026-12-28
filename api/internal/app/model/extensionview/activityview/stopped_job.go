@@ -1,4 +1,4 @@
-package extensionview
+package activityview
 
 type StoppedJob struct {
 	Name   string `json:"name"`

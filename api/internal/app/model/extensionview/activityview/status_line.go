@@ -1,4 +1,4 @@
-package extensionview
+package activityview
 
 type StatusLine struct {
 	Tone string `json:"tone"`
