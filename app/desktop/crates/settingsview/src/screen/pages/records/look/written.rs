@@ -1,67 +1,103 @@
-use std::ops::Range;
-
-use gpui::{HighlightStyle, StyledText};
+use gpui::{
+    AnyElement, InteractiveElement as _, IntoElement as _, ParentElement as _, Rems, Styled as _,
+    StyledText, div,
+};
 use settings::Line;
-use ui::{Surface, Theme};
+use ui::{Surface, Theme, text_size};
 
-const KEPT_TOGETHER: &str = " \u{b7}\u{a0}";
+const DOT: &str = "\u{b7}";
+const BETWEEN: Rems = text_size::of(11.0);
 
 pub(crate) fn written(
     line: &Line,
     theme: &Theme,
-) -> StyledText {
-    let (text, aside) = laid_out(line);
-    let muted = HighlightStyle {
-        color: Some(theme.palette(Surface::Window).muted_foreground()),
-        ..HighlightStyle::default()
-    };
-    StyledText::new(text).with_highlights(aside.map(|aside| (aside, muted)))
-}
-
-fn laid_out(line: &Line) -> (String, Option<Range<usize>>) {
-    let text = line.text();
+) -> AnyElement {
+    let text = StyledText::new(line.text().to_owned());
     let Some(aside) = line.aside_text() else {
-        return (text.to_owned(), None);
+        return text.into_any_element();
     };
-    let whole = format!("{text}{KEPT_TOGETHER}{aside}");
-    let muted = text.len()..whole.len();
-    (whole, Some(muted))
+    let muted = theme.palette(Surface::Window).muted_foreground();
+    let part = |name: &'static str| div().debug_selector(move || name.to_owned());
+    let dot = part("line-dot")
+        .absolute()
+        .left_0()
+        .w(BETWEEN)
+        .text_center()
+        .child(DOT);
+    let aside = div()
+        .relative()
+        .min_w_0()
+        .pl(BETWEEN)
+        .text_color(muted)
+        .child(dot)
+        .child(part("line-aside").child(aside.to_owned()));
+    let text = div()
+        .min_w_0()
+        .pl(BETWEEN)
+        .child(part("line-text").child(text));
+    let parts = div().flex().flex_wrap().ml(-BETWEEN);
+    div()
+        .overflow_hidden()
+        .child(parts.child(text).child(aside))
+        .into_any_element()
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{ParentElement as _, Pixels, Styled as _, TestAppContext, div, px};
+    use gpui::{Bounds, Pixels, TestAppContext, px};
 
     use super::*;
-    use crate::test_support::measure;
+    use crate::test_support::drawn;
 
-    #[test]
-    fn only_the_aside_is_muted_and_its_dot_never_ends_a_line_without_it() {
-        let (text, muted) = laid_out(&Line::plain("unknown field").aside("strict"));
-        assert_eq!(text, "unknown field \u{b7}\u{a0}strict");
-        assert_eq!(
-            muted.and_then(|muted| text.get(muted)),
-            Some(" \u{b7}\u{a0}strict")
-        );
-        let bare = laid_out(&Line::plain("unknown field"));
-        assert_eq!(bare, ("unknown field".to_owned(), None));
+    const REASON: &str = "events: no session_start event: the CLI never says it began";
+    const CODE: &str = "events.lifecycle_missing";
+
+    struct Laid {
+        whole: Bounds<Pixels>,
+        text: Bounds<Pixels>,
+        aside: Bounds<Pixels>,
+        dot: Bounds<Pixels>,
     }
 
-    fn height(
+    fn laid(
         cx: &mut TestAppContext,
-        line: Line,
-    ) -> Pixels {
-        let bounds = measure(cx, move |window, cx| {
+        (reason, width): (&'static str, f32),
+    ) -> Laid {
+        let cx = drawn(cx, move |window, cx| {
+            let line = Line::plain(reason).aside(CODE);
             let text = written(&line, &Theme::of(window, cx));
-            div().w(px(400.0)).child(text)
+            div().w(px(width)).text_size(px(12.0)).child(text)
         });
-        bounds.size.height
+        let [whole, text, aside, dot] = ["probe", "line-text", "line-aside", "line-dot"]
+            .map(|name| cx.debug_bounds(name).unwrap());
+        Laid {
+            whole,
+            text,
+            aside,
+            dot,
+        }
     }
 
     #[gpui::test]
-    fn the_aside_runs_on_in_the_line_of_the_text(cx: &mut TestAppContext) {
-        let bare = height(cx, Line::plain("unknown field"));
-        let with = height(cx, Line::plain("unknown field").aside("strict"));
-        assert_eq!(with, bare);
+    fn an_aside_that_fits_runs_on_in_the_line_of_the_text_after_a_dot(cx: &mut TestAppContext) {
+        let laid = laid(cx, ("unknown field", 600.0));
+        assert_eq!(laid.aside.top(), laid.text.top());
+        assert_eq!(laid.whole.size.height, laid.text.size.height);
+        assert!(laid.dot.left() >= laid.text.right());
+        assert!(laid.dot.right() <= laid.aside.left());
+        assert!(laid.whole.contains(&laid.dot.center()));
+    }
+
+    #[gpui::test]
+    fn an_aside_that_does_not_fit_starts_a_line_of_its_own_without_the_dot(
+        cx: &mut TestAppContext
+    ) {
+        for width in [400.0, 200.0] {
+            let laid = laid(cx, (REASON, width));
+            assert_eq!(laid.whole.size.width, px(width));
+            assert_eq!(laid.aside.top(), laid.text.bottom(), "{width}");
+            assert_eq!(laid.aside.left(), laid.whole.left(), "{width}");
+            assert!(laid.dot.right() <= laid.whole.left(), "{width}: clipped");
+        }
     }
 }

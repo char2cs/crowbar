@@ -40,7 +40,7 @@ impl Line {
 
     #[must_use]
     pub fn is_wrapping(&self) -> bool {
-        self.wrapping
+        self.wrapping || self.aside.is_some()
     }
 
     pub fn plain(text: impl Into<String>) -> Self {
@@ -107,5 +107,6 @@ mod tests {
         assert_eq!(line.aside_text(), Some("strict"));
         assert_eq!(line.told(), "models, line 12: unknown field · strict");
         assert_eq!(Line::plain("OK").told(), "OK");
+        assert!(line.is_wrapping(), "it is never cut short");
     }
 }
