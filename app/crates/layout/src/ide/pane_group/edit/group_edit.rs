@@ -63,6 +63,9 @@ impl PaneGroup {
         &mut self,
         pane: PaneId,
     ) {
+        if !self.editor_open() {
+            self.active.get_or_insert_with(|| pane.clone());
+        }
         self.tabs.push(pane);
     }
 

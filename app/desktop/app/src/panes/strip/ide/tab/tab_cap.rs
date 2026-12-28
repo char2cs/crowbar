@@ -39,10 +39,10 @@ fn visible(
     let Some(tab) = layout.tab_of(pane) else {
         return false;
     };
-    let showing = tab
+    let selected = tab
         .group_of(pane)
-        .is_some_and(|group| group.shown() == Some(pane));
-    showing || tab.focused() == Some(pane)
+        .is_some_and(|group| group.active_tab() == Some(pane));
+    selected || tab.focused() == Some(pane)
 }
 
 fn evictable(
@@ -237,6 +237,26 @@ mod tests {
             evictions(&layout, &incoming, 5, &flags).is_empty(),
             "room left"
         );
+    }
+
+    #[test]
+    fn the_tab_shown_beside_the_chat_in_use_is_never_evicted() {
+        let mut layout = layout_of(&[
+            listed("c", CHAT, "t"),
+            listed("e1", EDITOR, "t"),
+            listed("e2", EDITOR, "t"),
+        ]);
+        for name in ["e1", "c"] {
+            let pane = PaneId::new(name).unwrap();
+            layout.apply(Command::FocusPane { pane }).unwrap();
+        }
+        let behind = Command::OpenPaneBehind {
+            instance: instance("b1", EDITOR, "t"),
+            onto: PaneId::new("c").unwrap(),
+        };
+        let gone = evictions(&layout, &[behind], 2, &DirtyPanes::default());
+        let names: Vec<&str> = gone.iter().map(PaneId::as_str).collect();
+        assert_eq!(names, ["e2"], "e1 is the selected tab");
     }
 
     #[test]

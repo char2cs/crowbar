@@ -45,13 +45,10 @@ fn open_behind(
     instance: PaneInstance,
     onto: &PaneId,
 ) -> Result<()> {
-    let Home::Tab(home) = Home::of(layout, &instance, onto)? else {
-        return Ok(());
-    };
-    let pane = instance.pane_id.clone();
-    tab_at(layout, home, onto)?.open_in_group_behind(instance, onto)?;
-    tab_at(layout, home, &pane)?.surface(&pane);
-    Ok(())
+    match Home::of(layout, &instance, onto)? {
+        Home::Held(_) => Ok(()),
+        Home::Tab(home) => tab_at(layout, home, onto)?.open_in_group_behind(instance, onto),
+    }
 }
 
 fn tab_at<'a>(
@@ -92,7 +89,7 @@ mod tests {
     use crate::layout::tree::edge::Edge;
     use crate::layout::tree::placement::Placement;
     use crate::test_support::group_fixtures::{
-        SCREEN, add_tab, apply, chat, fixture, focus, focused, open_cmd, open_in, refuses,
+        SCREEN, add_tab, apply, chat, close, fixture, focus, focused, open_cmd, open_in, refuses,
         reorder_cmd, shown_tab, split, stack, strips,
     };
     use crate::test_support::tab_fixtures::{at, editor as pane, id};
@@ -205,52 +202,81 @@ mod tests {
     }
 
     #[test]
-    fn a_pane_opened_behind_is_the_shown_tab_of_its_strip_in_the_tab_it_joins() {
-        let cases = [
-            ("a", 1, "a b c n*", "n"),
-            ("d", 1, "d n*", "c"),
-            ("z", 3, "z n*", "c"),
-        ];
-        for (onto, tab, strip, focus) in cases {
+    fn a_pane_opened_behind_joins_the_end_of_its_strip_and_selects_nothing() {
+        let cases = [("a", 1, "a b c* n"), ("d", 1, "d* n"), ("z", 3, "z* n")];
+        for (onto, tab, strip) in cases {
             let layout = opened_behind(onto);
             let all = strips(&layout, tab);
             let joined = all.iter().find(|written| written.contains('n'));
             assert_eq!(joined.map(String::as_str), Some(strip), "{onto}");
-            assert_eq!(focused(&layout), focus, "{onto}: focus");
+            assert_eq!(focused(&layout), "c", "{onto}: focus kept");
             assert_eq!(shown_tab(&layout), Some(TabId(1)), "{onto}: tab kept");
         }
     }
 
-    #[test]
-    fn a_pane_opened_behind_a_chat_in_use_leaves_the_chat_focused() {
-        let mut layout = chat_with_editor_tab();
-        apply(&mut layout, Command::FocusPane { pane: id("chat") });
+    fn opens_and_closes_behind(layout: &mut Layout) -> Layout {
         let behind = Command::OpenPaneBehind {
             instance: pane("n"),
             onto: id("chat"),
         };
-        apply(&mut layout, behind);
-        let group = layout.tabs[0].group_of(&id("n")).unwrap();
-        assert_eq!(group.active_tab(), Some(&id("n")), "selected");
-        assert!(group.chat_selected(), "the chat keeps the keyboard");
-        assert_eq!(focused(&layout), "chat");
+        apply(layout, behind);
+        let opened = layout.clone();
+        close(layout, "n");
+        opened
+    }
+
+    fn view(view: EditorView) -> Command {
+        Command::SetEditorView {
+            pane: id("chat"),
+            view,
+        }
+    }
+
+    fn arranged(commands: &[Command]) -> Layout {
+        let mut layout = chat_with_editor_tab();
+        for command in commands {
+            apply(&mut layout, command.clone());
+        }
+        layout
+    }
+
+    fn shown(tab: &Tab) -> (Option<PaneId>, Option<PaneId>, bool) {
+        let group = tab.group_of(&id("chat")).unwrap();
+        let open = group.editor_open();
+        (group.active_tab().cloned(), group.shown().cloned(), open)
     }
 
     #[test]
-    fn a_pane_opened_behind_leaves_a_closed_editor_closed() {
+    fn a_pane_opened_behind_and_closed_again_leaves_everything_as_the_user_had_it() {
+        let cases: [(&str, &[Command]); 4] = [
+            ("in the editor tab", &[]),
+            ("in the chat", &[Command::FocusPane { pane: id("chat") }]),
+            ("with the editor shut", &[view(EditorView::Closed)]),
+            ("on the menu", &[Command::ShowIdeMenu { pane: id("chat") }]),
+        ];
+        for (name, arrange) in cases {
+            let mut layout = arranged(arrange);
+            let before = layout.clone();
+            let opened = opens_and_closes_behind(&mut layout);
+            assert_eq!(layout, before, "{name}");
+            let (was, is) = (&before.tabs[0], &opened.tabs[0]);
+            assert_eq!(is.focused(), was.focused(), "{name}");
+            assert_eq!(shown(is), shown(was), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_first_tab_of_an_editor_that_is_shut_is_the_one_it_will_open_on() {
         let mut layout = chat_with_editor_tab();
-        let view = EditorView::Closed;
-        let chat = id("chat");
-        apply(&mut layout, Command::SetEditorView { pane: chat, view });
-        let before = focused(&layout);
-        let behind = Command::OpenPaneBehind {
-            instance: pane("n"),
-            onto: id("chat"),
-        };
-        apply(&mut layout, behind);
-        let group = layout.tabs[0].group_of(&id("n")).unwrap();
-        assert!(!group.editor_open());
-        assert_eq!(focused(&layout), before);
+        close(&mut layout, "e");
+        apply(&mut layout, view(EditorView::Closed));
+        let before = layout.clone();
+        let opened = opens_and_closes_behind(&mut layout);
+        let group = opened.tabs[0].group_of(&id("n")).unwrap();
+        assert_eq!(group.active_tab(), Some(&id("n")));
+        assert!(!group.editor_open() && group.chat_selected());
+        assert_eq!(focused(&opened), "chat");
+        assert_eq!(layout, before, "and it leaves no trace");
     }
 
     fn chat_with_editor_tab() -> Layout {
@@ -274,18 +300,6 @@ mod tests {
         };
         apply(&mut layout, tab);
         layout
-    }
-
-    #[test]
-    fn surfacing_a_pane_shows_it_in_its_strip_without_moving_it() {
-        let mut layout = fixture();
-        apply(&mut layout, Command::SurfacePane { pane: id("a") });
-        assert_eq!(strips(&layout, 1)[0], "a* b c");
-        assert_eq!(focused(&layout), "a", "it was the strip in use");
-        assert_eq!(
-            layout.apply(Command::SurfacePane { pane: id("zz") }),
-            Err(Error::PaneNotFound(id("zz")))
-        );
     }
 
     struct Refused {

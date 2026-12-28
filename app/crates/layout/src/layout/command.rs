@@ -65,9 +65,6 @@ pub enum Command {
         instance: PaneInstance,
         onto: PaneId,
     },
-    SurfacePane {
-        pane: PaneId,
-    },
     ReorderPane {
         pane: PaneId,
         index: usize,
@@ -298,7 +295,6 @@ mod tests {
                 view: EditorView::Open,
             },
             Command::ShowIdeMenu { pane: pane.clone() },
-            Command::SurfacePane { pane: pane.clone() },
             Command::PlaceIde {
                 pane: pane.clone(),
                 edge: Edge::Top,
