@@ -1,29 +1,38 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    App, Div, ElementId, FocusHandle, InteractiveElement as _, Pixels, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{ClickTarget as _, HoverFill, Modality, Surface, Theme, focus_ring, radius};
 
 use crate::interaction::Intent;
 use crate::interaction::Sink;
 
+const PAST_THE_TEXT: Pixels = px(8.0);
+
 pub(crate) fn opening_row(
     placed: (ElementId, Div),
     opens: (&Sink, Intent),
     (window, cx): (&mut Window, &mut App),
-) -> impl IntoElement + use<> {
+) -> Stateful<Div> {
     let ((id, row), (sink, intent)) = (placed, opens);
+    let selector = format!("fill-{id}");
     let palette = Theme::of(window, cx).palette(Surface::Window);
     let focus = kept_focus(&id, window, cx);
     let rung = Modality::rings(&focus, window, cx);
+    let fill = div()
+        .debug_selector(move || selector)
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .left(-PAST_THE_TEXT)
+        .right(-PAST_THE_TEXT)
+        .rounded(radius::MD)
+        .when(rung, |fill| fill.shadow(focus_ring(&palette)));
     HoverFill::new(id, palette.muted())
-        .apply(row, (window, cx))
+        .apply_to_part(row.relative(), fill, (window, cx))
         .cursor_pointer()
         .track_focus(&focus)
-        .when(rung, |row| {
-            row.rounded(radius::SM).shadow(focus_ring(&palette))
-        })
         .on_click(sink.send(intent))
         .click_target()
 }
@@ -40,7 +49,7 @@ fn kept_focus(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Keystroke, Modifiers, TestAppContext, VisualTestContext};
+    use gpui::{Keystroke, Modifiers, TestAppContext, VisualTestContext, px};
     use settings::{EXTENSION_RECORDS, PageId, Record, RecordAction, RecordCommand, RecordFlag};
 
     use crate::interaction::Intent;
@@ -90,6 +99,28 @@ mod tests {
             let opened = page(&harness, cx);
             assert_eq!(opened.as_deref(), Some("extension-dw"), "{selector}");
         }
+    }
+
+    #[gpui::test]
+    fn the_fill_runs_8_past_the_row_while_its_text_and_line_stay_with_the_page(
+        cx: &mut TestAppContext
+    ) {
+        let (_harness, cx) = open_extension_page(cx, "extensions", listed());
+        let fill = cx.debug_bounds("fill-record-extensions-dw").unwrap();
+        let row = cx.debug_bounds("record-extensions-dw").unwrap();
+        let page = cx.debug_bounds("page-title").unwrap();
+        let text = cx.debug_bounds("record-title-extensions-dw").unwrap();
+        let chevron = cx.debug_bounds("record-chevron-extensions-dw").unwrap();
+        assert_eq!((row.left(), row.right()), (page.left(), page.right()));
+        assert_eq!((text.left(), chevron.right()), (row.left(), row.right()));
+        assert_eq!(row.left() - fill.left(), px(8.0));
+        assert_eq!(fill.right() - row.right(), px(8.0));
+        assert_eq!(fill.top(), row.top());
+        assert_eq!(
+            row.bottom() - fill.bottom(),
+            px(1.0),
+            "the line shows under it"
+        );
     }
 
     #[gpui::test]

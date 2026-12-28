@@ -25,14 +25,16 @@ pub(crate) fn record_view(
 ) -> AnyElement {
     let ListedRecord { source, record, .. } = entry;
     let theme = Theme::of(window, cx);
-    let row = row_shell((source, record.id()), entry.shape(), &theme)
-        .child(identity(entry, &theme))
-        .children(controls(frame, entry, &theme));
+    let row = row_shell((source, record.id()), entry.shape(), &theme);
+    let text = identity(entry, &theme);
+    let held = controls(frame, entry, &theme);
     let id = element_id("record", &format!("{source}-{}", record.id()));
     if let Some(page) = record.opens() {
         let opens = (frame.sink, Intent::Select(page.clone()));
-        return opening_row((id, row), opens, (window, cx)).into_any_element();
+        let row = opening_row((id, row), opens, (window, cx));
+        return row.child(text).children(held).into_any_element();
     }
+    let row = row.child(text).children(held);
     if record.is_movable() {
         return sortable(row.id(id), frame, entry).into_any_element();
     }
