@@ -77,7 +77,10 @@ func (r *Reader) Read(
 		return porcelain.Snapshot{}, err
 	}
 	snap.HasCommits = point.HasCommits
-	snap.Added, snap.Deleted, err = r.totals(dir, point.Commit)
+	if point.Commit == "" {
+		return snap, nil
+	}
+	snap.Added, snap.Deleted, err = r.totals(dir, comparing(point.Commit, snap))
 	if err != nil {
 		return porcelain.Snapshot{}, err
 	}
@@ -124,18 +127,28 @@ func (r *Reader) Changed(
 	return false, cli.RequireSuccess(diffOp, out)
 }
 
+func comparing(
+	commit string,
+	snap porcelain.Snapshot,
+) (
+	sides []string,
+) {
+	if snap.Uncommitted {
+		return []string{commit}
+	}
+	return []string{commit, headRevision}
+}
+
 func (r *Reader) totals(
 	dir string,
-	commit string,
+	sides []string,
 ) (
 	added int,
 	deleted int,
 	err error,
 ) {
-	if commit == "" {
-		return 0, 0, nil
-	}
-	out, err := r.git.Run(dir, diffOp, "--shortstat", commit)
+	args := append([]string{diffOp, "--shortstat"}, sides...)
+	out, err := r.git.Run(dir, append(args, "--")...)
 	if err != nil {
 		return 0, 0, err
 	}

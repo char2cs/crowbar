@@ -110,7 +110,7 @@ func (s *SnapshotScan) ordinary(record string) {
 	if len(parts) < ordinaryFields {
 		return
 	}
-	s.each(Entry{Path: parts[ordinaryPath], Kind: kindOf(parts[statusCodeField])})
+	s.changed(Entry{Path: parts[ordinaryPath], Kind: kindOf(parts[statusCodeField])})
 }
 
 func (s *SnapshotScan) renamed(record string) {
@@ -118,7 +118,7 @@ func (s *SnapshotScan) renamed(record string) {
 	if len(parts) < renamedFields {
 		return
 	}
-	s.each(Entry{Path: parts[renamedPath], Kind: KindRenamed})
+	s.changed(Entry{Path: parts[renamedPath], Kind: KindRenamed})
 }
 
 func (s *SnapshotScan) unmerged(record string) {
@@ -126,7 +126,12 @@ func (s *SnapshotScan) unmerged(record string) {
 	if len(parts) < unmergedFields {
 		return
 	}
-	s.each(Entry{Path: parts[unmergedPath], Kind: KindModified, Conflicted: true})
+	s.changed(Entry{Path: parts[unmergedPath], Kind: KindModified, Conflicted: true})
+}
+
+func (s *SnapshotScan) changed(entry Entry) {
+	s.snap.Uncommitted = true
+	s.each(entry)
 }
 
 func kindOf(xy string) Kind {

@@ -151,14 +151,26 @@ func TestReadCountsAgainstTheForkPoint(t *testing.T) {
 	repo.Git("checkout", "--quiet", "-b", "feature")
 	repo.Write("a.txt", "a\nb\nc\n")
 	repo.Git("commit", "--quiet", "-am", "grow")
+	reader := status.New(status.NewExecGit(repo), &status.Notes{})
+	requireCounted(t, reader, repo.Dir(), 2)
 	repo.Write("a.txt", "a\nb\n")
-	snap, _, err := status.ReadAll(status.New(status.NewExecGit(repo), &status.Notes{}), repo.Dir(), "main")
+	requireCounted(t, reader, repo.Dir(), 1)
+}
+
+func requireCounted(
+	t *testing.T,
+	reader *status.Reader,
+	dir string,
+	added int,
+) {
+	t.Helper()
+	snap, _, err := status.ReadAll(reader, dir, "main")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	got := [...]any{snap.Added, snap.Deleted, snap.HasCommits, snap.Branch}
-	if got != [...]any{1, 0, true, "feature"} {
-		t.Fatalf("snapshot = %+v", snap)
+	if got != [...]any{added, 0, true, "feature"} {
+		t.Fatalf("snapshot = %+v, want %d added", snap, added)
 	}
 }
 
@@ -242,7 +254,8 @@ const (
 	originMainKey = "rev-list --count origin/main..HEAD"
 	mainKey       = "rev-list --count main..HEAD"
 	mergeBaseKey  = "merge-base origin/main HEAD"
-	totalsKey     = "diff --shortstat " + forkCommit
+	filesKey      = "diff --shortstat " + forkCommit + " --"
+	commitsKey    = "diff --shortstat " + forkCommit + " HEAD --"
 )
 
 type totalsCase struct {
@@ -257,7 +270,7 @@ func (tc totalsCase) run(t *testing.T) {
 		statusKey:     porcelainOutput("# branch.head feature"),
 		originMainKey: {Stdout: "2\n"},
 		mergeBaseKey:  {Stdout: forkCommit + "\n"},
-		totalsKey:     tc.totals,
+		commitsKey:    tc.totals,
 	}), &status.Notes{})
 	snap, _, err := status.ReadAll(reader, "/repo", "main")
 	if err != nil {
@@ -279,6 +292,44 @@ func TestReadCountsTheLinesOfTheWholeDiff(t *testing.T) {
 		{name: "a changed mode", totals: cli.Result{Stdout: " 1 file changed, 0 insertions(+), 0 deletions(-)\n"}},
 		{name: "nothing changed"},
 		{name: "failing diff counts nothing", totals: cli.Result{ExitCode: 128}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type comparedCase struct {
+	name      string
+	record    string
+	wantAdded int
+}
+
+func (tc comparedCase) run(t *testing.T) {
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
+		statusKey:     porcelainOutput("# branch.head feature", tc.record),
+		originMainKey: {Stdout: "2\n"},
+		mergeBaseKey:  {Stdout: forkCommit + "\n"},
+		commitsKey:    {Stdout: " 1 file changed, 5 insertions(+)\n"},
+		filesKey:      {Stdout: " 1 file changed, 9 insertions(+)\n"},
+	}), &status.Notes{})
+	snap, _, err := status.ReadAll(reader, "/repo", "main")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if snap.Added != tc.wantAdded {
+		t.Fatalf("added = %d, want %d", snap.Added, tc.wantAdded)
+	}
+}
+
+func TestReadOpensTheFilesOnlyForUncommittedChanges(t *testing.T) {
+	const committed, onDisk = 5, 9
+	cases := []comparedCase{
+		{name: "nothing changed", record: "# branch.ab +0 -0", wantAdded: committed},
+		{name: "a file git does not track", record: "? new.txt", wantAdded: committed},
+		{name: "an ignored file", record: "! build/", wantAdded: committed},
+		{name: "a changed file", record: "1 .M N... 100644 100644 100644 a b f.txt", wantAdded: onDisk},
+		{name: "a renamed file", record: "2 R. N... 100644 100644 100644 a b R100 f.txt\x00g.txt", wantAdded: onDisk},
+		{name: "a conflict", record: "u UU N... 100644 100644 100644 100644 a b c f.txt", wantAdded: onDisk},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
