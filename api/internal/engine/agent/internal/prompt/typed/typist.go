@@ -39,8 +39,8 @@ func NewSender(
 		) bool {
 			return !composer.Shown(d, screen) && deps.Dialog(d, screen.Text)
 		},
-		Submit:   composer.Submit,
-		Patience: deps.Patience,
+		Submit: composer.Submit,
+		Limit:  inputline.Patience,
 	})}
 }
 

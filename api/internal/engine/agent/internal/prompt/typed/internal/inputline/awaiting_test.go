@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
@@ -22,7 +21,6 @@ const (
 	sessionID = "pty-1"
 	dialog    = "Esc to cancel"
 	prefix    = "> "
-	impatient = time.Millisecond
 )
 
 type cli struct {
@@ -31,6 +29,7 @@ type cli struct {
 	onEnter []terminal.ScreenState
 	keys    []string
 	broken  error
+	expire  context.CancelFunc
 }
 
 func (c *cli) Write(
@@ -53,13 +52,22 @@ func (c *cli) await(
 			return nil
 		}
 	}
+	c.expire()
 	<-ctx.Done()
 	return context.Cause(ctx)
 }
 
-func (c *cli) line(
-	patience time.Duration,
-) inputline.Line {
+func (c *cli) limit(
+	ctx context.Context,
+) (
+	limited context.Context,
+	cancel context.CancelFunc,
+) {
+	limited, c.expire = context.WithCancel(ctx)
+	return limited, c.expire
+}
+
+func (c *cli) line() inputline.Line {
 	return inputline.New(inputline.Deps{
 		Await:    c.await,
 		Terminal: c,
@@ -67,7 +75,7 @@ func (c *cli) line(
 		Drafted:  drafted,
 		Covered:  hasDialog,
 		Submit:   func(*mapping.AliasDescriptor) []byte { return []byte("\r") },
-		Patience: patience,
+		Limit:    c.limit,
 	})
 }
 
@@ -120,7 +128,7 @@ func TestFree_WaitsForAnEmptyLineAndRefusesOneThatIsNotOurs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &cli{screens: tc.screens}
 
-			err := c.line(impatient).Free(t.Context(), sessionID, &mapping.AliasDescriptor{})
+			err := c.line().Free(t.Context(), sessionID, &mapping.AliasDescriptor{})
 
 			require.ErrorIs(t, err, tc.want)
 			assert.Empty(t, c.keys)
@@ -128,12 +136,21 @@ func TestFree_WaitsForAnEmptyLineAndRefusesOneThatIsNotOurs(t *testing.T) {
 	}
 }
 
+func TestPatience_IsALimitOfItsOwn(t *testing.T) {
+	limited, cancel := inputline.Patience(t.Context())
+
+	_, bounded := limited.Deadline()
+	assert.True(t, bounded)
+	cancel()
+	assert.ErrorIs(t, limited.Err(), context.Canceled)
+}
+
 func TestFree_EndsWithTheRequest(t *testing.T) {
 	stopped := errors.New("stopped")
 	ctx, stop := context.WithCancelCause(t.Context())
 	stop(stopped)
 
-	err := (&cli{}).line(time.Hour).Free(ctx, sessionID, &mapping.AliasDescriptor{})
+	err := (&cli{}).line().Free(ctx, sessionID, &mapping.AliasDescriptor{})
 
 	require.ErrorIs(t, err, stopped)
 }
@@ -156,7 +173,7 @@ func TestSubmit_PressesEnterOnlyOnceTheTextShowsAndWaitsUntilItIsTaken(t *testin
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := tc.cli.line(impatient).Submit(t.Context(), sessionID, &mapping.AliasDescriptor{})
+			err := tc.cli.line().Submit(t.Context(), sessionID, &mapping.AliasDescriptor{})
 
 			assert.Equal(t, tc.fail, err != nil, "%v", err)
 			assert.Equal(t, tc.keys, tc.cli.keys)
@@ -169,7 +186,7 @@ func TestSubmit_FinishesWhatWasPastedEvenIfTheClientLeaves(t *testing.T) {
 	leave()
 	c := &cli{screens: []terminal.ScreenState{showing("hello")}, onEnter: []terminal.ScreenState{showing("")}}
 
-	require.NoError(t, c.line(time.Hour).Submit(ctx, sessionID, &mapping.AliasDescriptor{}))
+	require.NoError(t, c.line().Submit(ctx, sessionID, &mapping.AliasDescriptor{}))
 
 	assert.Equal(t, []string{"\r"}, c.keys)
 }

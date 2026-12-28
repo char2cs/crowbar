@@ -67,20 +67,24 @@ func (c *discovering) Close() {
 func (c *discovering) fork(
 	ctx context.Context,
 	run func(ctx context.Context),
-) {
+) (over <-chan struct{}) {
+	done := make(chan struct{})
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return
+		close(done)
+		return done
 	}
 	c.inflight.Add(1)
 	c.mu.Unlock()
 	go func() {
 		defer c.inflight.Done()
+		defer close(done)
 		runCtx, cancel := c.withQuit(ctx)
 		defer cancel()
 		run(runCtx)
 	}()
+	return done
 }
 
 func (c *discovering) withQuit(ctx context.Context) (
@@ -132,12 +136,12 @@ func (c *discovering) Refresh(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	home string,
-) {
+) (over <-chan struct{}) {
 	if !declaresDiscovery(d) {
-		return
+		return c.fork(ctx, func(context.Context) {})
 	}
 	c.seedDiscoverFromDisk(d.ID, home)
-	c.fork(ctx, func(runCtx context.Context) { c.attemptRefresh(runCtx, d, home) })
+	return c.fork(ctx, func(runCtx context.Context) { c.attemptRefresh(runCtx, d, home) })
 }
 
 func (c *discovering) RefreshManifest(

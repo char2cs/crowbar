@@ -2,7 +2,6 @@ package inputline
 
 import (
 	"context"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
@@ -16,5 +15,5 @@ type Deps struct {
 	Drafted  func(d *mapping.AliasDescriptor, screen terminal.ScreenState) bool
 	Covered  func(d *mapping.AliasDescriptor, screen terminal.ScreenState) bool
 	Submit   func(d *mapping.AliasDescriptor) []byte
-	Patience time.Duration
+	Limit    func(ctx context.Context) (context.Context, context.CancelFunc)
 }

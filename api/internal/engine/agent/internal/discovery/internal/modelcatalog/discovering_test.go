@@ -415,7 +415,7 @@ func TestDiscovering_ForgetDropsTheCatalogueAndItsCacheSoTheNextRefreshProbesAga
 	home := t.TempDir()
 	cached := filepath.Join(home, "model-discover-cache", "codex.json")
 	var probes atomic.Int32
-	d := newCatalog(func(
+	probe := func(
 		ctx context.Context,
 		found *descriptor.Descriptor,
 		opts spawn.ProbeOptions,
@@ -427,18 +427,19 @@ func TestDiscovering_ForgetDropsTheCatalogueAndItsCacheSoTheNextRefreshProbesAga
 			return twoModels(ctx, found, opts)
 		}
 		return []modelshape.Shape{{ID: "m3"}}, nil
-	})
-	d.Refresh(context.Background(), discovering(), home)
-	awaitModels(t, d, []string{"m1", "m2"})
-	require.Eventually(t, func() bool { _, err := os.Stat(cached); return err == nil }, awaitFor, awaitTick)
+	}
+	d := newCatalog(probe)
+	t.Cleanup(d.Close)
+	<-d.Refresh(context.Background(), discovering(), home)
+	require.Equal(t, []string{"m1", "m2"}, d.Models("codex"))
+	require.FileExists(t, cached)
 
 	require.NoError(t, d.Forget("codex", home))
 
 	assert.Empty(t, d.Models("codex"))
 	assert.NoFileExists(t, cached)
-	d.Refresh(context.Background(), discovering(), home)
-	awaitModels(t, d, []string{"m3"})
-	d.Close()
+	<-d.Refresh(context.Background(), discovering(), home)
+	assert.Equal(t, []string{"m3"}, d.Models("codex"))
 }
 
 func TestDiscovering_ForgettingWhatWasNeverDiscoveredIsNotAFailure(t *testing.T) {

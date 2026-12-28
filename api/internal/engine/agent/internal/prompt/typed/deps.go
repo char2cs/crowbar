@@ -2,7 +2,6 @@ package typed
 
 import (
 	"context"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
@@ -26,7 +25,6 @@ type Deps struct {
 	Screen          func(sessionID string) (terminal.ScreenState, error)
 	Await           func(ctx context.Context, sessionID string, ready func(terminal.ScreenState) bool) error
 	Dialog          func(d *mapping.AliasDescriptor, screen string) bool
-	Patience        time.Duration
 	Ledger          ledgerport.Ledger
 	GuardSigils     func(chars []string, escape, threadID, text string) string
 	RecordInjection func(runnerID string, docs ...string)

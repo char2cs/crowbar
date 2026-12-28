@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 )
 
-const defaultPatience = 5 * time.Second
+const patience = 5 * time.Second
 
 var (
 	errCovered  = errors.New("a dialog covers the input line")
@@ -29,12 +29,21 @@ func New(
 	return &awaiting{deps: deps}
 }
 
+func Patience(
+	ctx context.Context,
+) (
+	context.Context,
+	context.CancelFunc,
+) {
+	return context.WithTimeout(ctx, patience)
+}
+
 func (a *awaiting) Free(
 	ctx context.Context,
 	sessionID string,
 	d *mapping.AliasDescriptor,
 ) error {
-	patient, cancel := context.WithTimeout(ctx, a.patience())
+	patient, cancel := a.deps.Limit(ctx)
 	defer cancel()
 	free := false
 	err := a.deps.Await(patient, sessionID, func(screen terminal.ScreenState) bool {
@@ -55,7 +64,7 @@ func (a *awaiting) Submit(
 	sessionID string,
 	d *mapping.AliasDescriptor,
 ) error {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), a.patience())
+	ctx, cancel := a.deps.Limit(context.WithoutCancel(ctx))
 	defer cancel()
 	if err := a.shown(ctx, sessionID, d); err != nil {
 		return err
@@ -96,8 +105,4 @@ func (a *awaiting) taken(
 		return cmp.Or(err, errNotTaken)
 	}
 	return nil
-}
-
-func (a *awaiting) patience() time.Duration {
-	return cmp.Or(a.deps.Patience, defaultPatience)
 }

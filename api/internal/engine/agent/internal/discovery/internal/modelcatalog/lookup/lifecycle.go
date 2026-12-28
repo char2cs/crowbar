@@ -11,7 +11,7 @@ type Lifecycle interface {
 		ctx context.Context,
 		d *descriptor.Descriptor,
 		home string,
-	)
+	) <-chan struct{}
 	RefreshManifest(
 		ctx context.Context,
 		d *descriptor.Descriptor,

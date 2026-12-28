@@ -49,9 +49,9 @@ func TestInventorying_ForgetEmptiesTheLiveCatalogueOfOneProvider(t *testing.T) {
 	live := newCatalog(twoModels)
 	codex := discovering()
 	inventory := modelcatalog.NewInventory(live, home, nil)
-	inventory.Refresh(context.Background(), codex)
-	awaitModels(t, live, []string{"m1", "m2"})
-	live.Close()
+	t.Cleanup(live.Close)
+	<-live.Refresh(context.Background(), codex, home)
+	require.NotEmpty(t, inventory.Models(codex))
 
 	require.NoError(t, inventory.Forget("codex"))
 
