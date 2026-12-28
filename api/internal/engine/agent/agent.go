@@ -22,6 +22,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/installation"
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
@@ -41,6 +42,7 @@ type Agent struct {
 	Attachments      attachment.Attachment
 	Runners          runner.Runner
 	Providers        providers.Provider
+	Descriptors      installation.Descriptors
 	Feed             feed.Feed
 	ChatReader       feed.ChatReader
 	Recover          recovery.Recover

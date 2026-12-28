@@ -114,7 +114,7 @@ func newRunner(
 		Exits:         deps.Exits,
 	})
 	launched := launch.NewLaunch(
-		deps.Ledger, deps.Plan, forked.Run, recorded.Record, abandoning, deps.Injections,
+		deps.Ledger, deps.Plan, forked.Run, recorded.Record, abandoning, deps.Injections, failure.BeforeLaunch,
 	)
 	failed := failure.NewFailure(deps.Ledger, deps.Live, deps.ClaimEnd, deps.Losses, deps.Touch)
 	return spawnrun.NewRunner(spawnrun.Deps{

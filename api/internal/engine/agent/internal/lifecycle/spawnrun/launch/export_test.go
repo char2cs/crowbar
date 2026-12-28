@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -190,7 +191,7 @@ func (h *spawnHarness) Wire(
 		Teardown:      teardown,
 		Exits:         h.Exits,
 	})
-	h.Launcher = NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection, failure.BeforeLaunch)
 }
 
 func (h *spawnHarness) serveFork() func(

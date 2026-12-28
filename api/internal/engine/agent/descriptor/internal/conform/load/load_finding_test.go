@@ -59,11 +59,7 @@ func TestLoadFinding_AYAMLFailureSendsTheAuthorToTheYAML(t *testing.T) {
 
 			assert.Empty(t, finding.Path)
 			assert.Equal(t, tc.hint, finding.Hint)
-			want := 0
-			if tc.at != "" {
-				want = lineOf(t, doc, tc.at)
-			}
-			assert.Equal(t, want, finding.Line)
+			assert.Equal(t, namedLine(t, doc, tc.at), finding.Line)
 		})
 	}
 }
@@ -101,6 +97,18 @@ func TestLoadFinding_AMessageLeavesOutTheDescriptorItBelongsTo(t *testing.T) {
 	assert.Contains(t, finding.Hint, "set mcp_wire.kind")
 }
 
+func namedLine(
+	t *testing.T,
+	raw []byte,
+	prefix string,
+) int {
+	t.Helper()
+	if prefix == "" {
+		return 0
+	}
+	return lineOf(t, raw, prefix)
+}
+
 func lineOf(
 	t *testing.T,
 	raw []byte,
@@ -119,10 +127,10 @@ func lineOf(
 func findingFor(
 	t *testing.T,
 	reportValue report.Summary,
-	rule string,
+	name string,
 ) report.Finding {
 	t.Helper()
-	index := slices.IndexFunc(reportValue.Findings, func(finding report.Finding) bool { return finding.Rule == rule })
-	require.GreaterOrEqual(t, index, 0, "no %s finding in %+v", rule, reportValue.Findings)
+	index := slices.IndexFunc(reportValue.Findings, func(finding report.Finding) bool { return finding.Rule == name })
+	require.GreaterOrEqual(t, index, 0, "no %s finding in %+v", name, reportValue.Findings)
 	return reportValue.Findings[index]
 }

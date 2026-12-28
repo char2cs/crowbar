@@ -175,7 +175,7 @@ func (h *spawnHarness) Wire(
 		Teardown:      teardown,
 		Exits:         h.Exits,
 	})
-	h.Launcher = launch.NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = launch.NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection, failure.BeforeLaunch)
 	h.Failure = failure.NewFailure(h.Store, h.Live, closing.ClaimEnd, losses, FakeSnapshots{})
 	h.Runner = NewRunner(Deps{
 		Holds:       lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),

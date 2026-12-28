@@ -54,42 +54,78 @@ func TestSpawnRunnerStartFailures(t *testing.T) {
 	}
 }
 
+type failingStages struct {
+	name           string
+	prepareErr     error
+	assembleErr    error
+	launchErr      error
+	wantNotStarted bool
+	recorded       error
+}
+
+func (f *failingStages) prepare(
+	context.Context,
+	string,
+	string,
+	string,
+	step.Input,
+) (
+	flow.Prepared,
+	error,
+) {
+	return flow.Prepared{}, f.prepareErr
+}
+
+func (f *failingStages) assemble(
+	context.Context,
+	flow.Prepared,
+) (
+	flow.Assembled,
+	error,
+) {
+	return flow.Assembled{}, f.assembleErr
+}
+
+func (f *failingStages) launch(
+	context.Context,
+	flow.Prepared,
+	flow.Assembled,
+) (
+	string,
+	error,
+) {
+	return "", f.launchErr
+}
+
+func (f *failingStages) record(
+	_ context.Context,
+	_ string,
+	_ string,
+	err error,
+) {
+	f.recorded = err
+}
+
+func (f *failingStages) check(t *testing.T) {
+	runner := spawnrun.NewRunner(spawnrun.Deps{Prepare: f.prepare, Assemble: f.assemble, Launch: f.launch, Failure: f.record})
+
+	_, err := runner.Spawn(context.Background(), "t1", "codex", step.Input{})
+
+	var notStarted *flow.NotStarted
+	require.Equal(t, f.wantNotStarted, errors.As(err, &notStarted))
+	require.ErrorContains(t, err, "boom")
+	require.Equal(t, err, f.recorded)
+}
+
 func TestSpawnRunnerSpawn_OnlyAFailureBeforeTheLaunchIsKnownNotToHaveStarted(t *testing.T) {
 	boom := errors.New("boom")
-	tests := []struct {
-		name           string
-		prepare        error
-		assemble       error
-		launch         error
-		wantNotStarted bool
-	}{
-		{name: "preparing fails", prepare: boom, wantNotStarted: true},
-		{name: "assembling fails", assemble: boom, wantNotStarted: true},
-		{name: "launching fails", launch: boom},
+	tests := []*failingStages{
+		{name: "preparing fails", prepareErr: boom, wantNotStarted: true},
+		{name: "assembling fails", assembleErr: boom, wantNotStarted: true},
+		{name: "launching fails", launchErr: boom},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			var recorded error
-			runner := spawnrun.NewRunner(spawnrun.Deps{
-				Prepare: func(context.Context, string, string, string, step.Input) (flow.Prepared, error) {
-					return flow.Prepared{}, tc.prepare
-				},
-				Assemble: func(context.Context, flow.Prepared) (flow.Assembled, error) {
-					return flow.Assembled{}, tc.assemble
-				},
-				Launch: func(context.Context, flow.Prepared, flow.Assembled) (string, error) {
-					return "", tc.launch
-				},
-				Failure: func(_ context.Context, _ string, _ string, err error) { recorded = err },
-			})
-
-			_, err := runner.Spawn(context.Background(), "t1", "codex", step.Input{})
-
-			var notStarted *flow.NotStarted
-			require.Equal(t, tc.wantNotStarted, errors.As(err, &notStarted))
-			require.ErrorContains(t, err, "boom")
-			require.Equal(t, err, recorded)
-		})
+		t.Run(tc.name, tc.check)
 	}
 }
 

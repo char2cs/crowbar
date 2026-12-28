@@ -1491,7 +1491,7 @@ func (w world) uploadMine(
 	t.Helper()
 	shipped, found := descriptor.New("").EmbeddedSource(claude)
 	require.True(t, found)
-	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(strings.Replace(string(shipped.Raw), "id: "+claude, "id: "+mine, 1)))
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(strings.Replace(string(shipped.Raw), "id: "+claude, "id: "+mine, 1)))
 	require.NoError(t, err)
 }
 
@@ -1531,7 +1531,7 @@ func (w world) reported(
 	found bool,
 ) {
 	t.Helper()
-	reports, err := w.agent.Providers.Descriptors(t.Context())
+	reports, err := w.agent.Descriptors.Descriptors(t.Context())
 	require.NoError(t, err)
 	for _, report := range reports {
 		if report.ID == id {
@@ -1573,7 +1573,7 @@ func withARemovedAgent(
 	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
 	require.NoError(t, err)
 	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
-	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
 	return w, conversation.SessionID
 }
 
@@ -1587,7 +1587,7 @@ func TestProvidersRemoveDescriptor_TheNextAgentBecomesTheDefaultAndTheOrderStill
 	require.Equal(t, []string{mine, codex, claude, "hermes"}, before)
 	require.Equal(t, map[string]bool{mine: true, codex: false, claude: false, "hermes": false}, custom)
 
-	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
 
 	after, _ := w.order(t)
 	assert.Equal(t, []string{codex, claude, "hermes"}, after)
@@ -1612,7 +1612,7 @@ func TestProvidersRemoveDescriptor_ACustomAgentBlockedByErrorsIsReportedAndRemov
 	require.True(t, found)
 	require.True(t, custom)
 
-	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), "broken"))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), "broken"))
 
 	_, found = w.reported(t, "broken")
 	assert.False(t, found)
@@ -1626,7 +1626,7 @@ func TestProvidersRemoveDescriptor_WaitsForItsChatsToStop(t *testing.T) {
 	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
 	require.NoError(t, err)
 
-	err = w.agent.Providers.RemoveDescriptor(t.Context(), mine)
+	err = w.agent.Descriptors.RemoveDescriptor(t.Context(), mine)
 
 	require.Equal(t, problem.Problem{
 		Code: problem.Conflict, Message: "This agent has running chats. Stop them, then remove it.",
@@ -1634,7 +1634,7 @@ func TestProvidersRemoveDescriptor_WaitsForItsChatsToStop(t *testing.T) {
 	listed, _ := w.order(t)
 	assert.Contains(t, listed, mine)
 	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
-	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
 }
 
 func TestRegression_ChatsOfARemovedAgentStayReadable(t *testing.T) {
@@ -1668,49 +1668,49 @@ func TestRegression_ChatsOfARemovedAgentStayReadable(t *testing.T) {
 }
 
 func TestRegression_ARemovedAgentRefusesWorkInPlainWords(t *testing.T) {
+	w, _ := withARemovedAgent(t)
 	tests := []struct {
 		name string
-		ask  func(ctx context.Context, w world) error
+		ask  func(ctx context.Context) error
 	}{
-		{"send", func(ctx context.Context, w world) error {
+		{"send", func(ctx context.Context) error {
 			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", nil)
 			return err
 		}},
-		{"send with a model", func(ctx context.Context, w world) error {
+		{"send with a model", func(ctx context.Context) error {
 			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", &agent.ChatSelection{Model: "sonnet"})
 			return err
 		}},
-		{"resume", func(ctx context.Context, w world) error {
+		{"resume", func(ctx context.Context) error {
 			_, err := w.agent.Runs.Resume(ctx, "t1")
 			return err
 		}},
-		{"switch to it", func(ctx context.Context, w world) error {
+		{"switch to it", func(ctx context.Context) error {
 			_, err := w.agent.Runs.Switch(ctx, "t1", mine, agent.SurfaceChat)
 			return err
 		}},
-		{"compact", func(ctx context.Context, w world) error { return w.agent.Runs.Compact(ctx, "t1") }},
-		{"choose a model", func(ctx context.Context, w world) error {
+		{"compact", func(ctx context.Context) error { return w.agent.Runs.Compact(ctx, "t1") }},
+		{"choose a model", func(ctx context.Context) error {
 			return w.agent.ThreadEditor.SetSelection(ctx, "t1", "sonnet", "")
 		}},
-		{"choose a permission level", func(ctx context.Context, w world) error {
+		{"choose a permission level", func(ctx context.Context) error {
 			return w.agent.ThreadEditor.SetPermissionLevel(ctx, "t1", "trusted")
 		}},
-		{"list its commands", func(ctx context.Context, w world) error {
+		{"list its commands", func(ctx context.Context) error {
 			_, err := w.agent.Providers.SlashCatalog(ctx, "t1")
 			return err
 		}},
-		{"create another chat on it", func(ctx context.Context, w world) error {
+		{"create another chat on it", func(ctx context.Context) error {
 			_, err := w.agent.ThreadEditor.Create(ctx, agent.ThreadSpec{
 				ID: "t9", SpaceID: spaceID, Folder: folderKey, ProviderID: mine, Surface: agent.SurfaceChat,
 			})
 			return err
 		}},
 	}
-	w, _ := withARemovedAgent(t)
 	launched, rows := len(w.terminal.created), w.rowCount("t1")
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := tt.ask(t.Context(), w)
+			err := tt.ask(t.Context())
 
 			require.Equal(t, problem.Problem{Code: problem.AgentNotStarted, Message: removedAnswer}, problem.Of(err))
 			assert.Len(t, w.terminal.created, launched)
@@ -1791,7 +1791,7 @@ func (w world) offered(
 
 func TestRegression_AnAgentWithoutAnMCPWireStartsWithoutCrowbarTools(t *testing.T) {
 	w := newWorld(t)
-	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
 	require.NoError(t, err)
 	w.createOnMine(t, "t1")
 
@@ -1845,7 +1845,7 @@ func TestRegression_AStartThatFailsBeforeTheCLIRunsSaysTheAgentDidNotStart(t *te
 
 func TestProvidersChoices_SayWhichAgentsTakeCrowbarTools(t *testing.T) {
 	w := newWorld(t)
-	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
 	require.NoError(t, err)
 	assert.False(t, w.offered(t, mine).MCPSupported)
 	assert.True(t, w.offered(t, claude).MCPSupported)
@@ -1870,7 +1870,7 @@ func TestProvidersUploadDescriptor_RefusesABrokenMCPWire(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
 
-			_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)+"mcp_wire: "+wire+"\n"))
+			_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)+"mcp_wire: "+wire+"\n"))
 
 			require.Equal(t, problem.Unprocessable, problem.CodeOf(err))
 			require.ErrorContains(t, err, "mcp_wire")

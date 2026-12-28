@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 )
 
@@ -50,23 +49,6 @@ type Provider interface {
 	DisableManifestFetch(
 		ctx context.Context,
 	) error
-	Descriptors(
-		ctx context.Context,
-	) (
-		[]descriptor.Report,
-		error,
-	)
-	UploadDescriptor(
-		ctx context.Context,
-		raw []byte,
-	) (
-		string,
-		error,
-	)
-	RemoveDescriptor(
-		ctx context.Context,
-		id string,
-	) error
 	SlashCatalog(
 		ctx context.Context,
 		threadID string,
@@ -83,10 +65,7 @@ func New(
 		offers:   deps.Offers,
 		choices:  deps.Choices,
 		defaults: deps.Defaults,
-		gate:     deps.Gate,
 		live:     deps.Live,
-		models:   deps.Models,
-		runners:  deps.Runners,
 		manifest: deps.Manifest,
 		slash:    slashCatalogs{records: deps.Records, lookup: deps.Descriptors, prober: deps.Slash},
 	}

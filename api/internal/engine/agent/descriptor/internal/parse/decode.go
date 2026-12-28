@@ -11,18 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/decode"
 )
 
-type YAMLError struct {
-	Err error
-}
-
-func (e *YAMLError) Error() string {
-	return e.Err.Error()
-}
-
-func (e *YAMLError) Unwrap() error {
-	return e.Err
-}
-
 func decodeDescriptor(raw []byte) (
 	*spec.Descriptor,
 	error,
@@ -32,7 +20,7 @@ func decodeDescriptor(raw []byte) (
 		return nil, decodeFailure(raw, err)
 	}
 	if d.ID == "" {
-		return nil, text.ErrMissingID
+		return nil, text.MissingID()
 	}
 	return &d, nil
 }

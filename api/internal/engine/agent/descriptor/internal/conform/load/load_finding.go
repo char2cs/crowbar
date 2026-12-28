@@ -13,12 +13,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 )
 
-const eventNamePattern = `event "([^"]+)"`
+const (
+	eventNamePattern = `event "([^"]+)"`
+	identityRuleName = "identity"
+)
 
 func loadRules() map[string]loadRule {
 	return map[string]loadRule{
 		"parse":                 {"events", "the event table must match Crowbar's vocabulary"},
-		"identity":              {"id", "set a non-empty id matching the file name"},
+		identityRuleName:        {"id", "set a non-empty id matching the file name"},
 		"spawn_command":         {"spawn", "set spawn.cmd and spawn.interactive_required: true"},
 		"mcp_wire":              {"mcp_wire", "set mcp_wire.kind to json_file, config_flags or relay with the fields that kind needs, or leave mcp_wire out for an agent without Crowbar tools"},
 		"prompt_submit":         {"presentation.prompt_submit", "prompt_submit needs strategy restart_tui and a session.resume; type needs input: paste, a submit key, a composer.row_prefix and accepts_during moments among turn and compaction"},
@@ -49,33 +52,54 @@ func loadRules() map[string]loadRule {
 func Finding(
 	doc document.YAML,
 	failure ruleFailure,
-) report.Finding {
-	found := report.Finding{
+) (
+	found report.Finding,
+) {
+	message, event := explained(failure.err)
+	found = report.Finding{
 		Rule:     "load." + failure.name,
 		Severity: report.SeverityError,
-		Message:  failure.err.Error(),
+		Message:  message,
 	}
-	entry := loadRules()[failure.name]
-	event := ""
-	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(found.Message); match != nil {
-		event = match[1]
-	}
-	var invalid *text.InvalidError
-	if errors.As(failure.err, &invalid) {
-		found.Message = invalid.Reason
-		event = cmp.Or(invalid.Event, event)
-	}
-	if errors.Is(failure.err, text.ErrMissingID) {
-		entry = loadRules()["identity"]
-	} else if brokenYAML(failure.err, event) {
+	if brokenYAML(failure.err, event) {
 		return atYAMLLine(found)
 	}
+	entry := entryOf(failure)
 	found.Path, found.Hint = entry.path, entry.hint
 	if event != "" {
 		found.Path = "events." + event
 	}
 	found.Line = doc.Line(found.Path)
 	return found
+}
+
+func explained(
+	err error,
+) (
+	message string,
+	event string,
+) {
+	message = err.Error()
+	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(message); match != nil {
+		event = match[1]
+	}
+	if errors.Is(err, text.ErrMissingID) {
+		return text.ErrMissingID.Error(), event
+	}
+	var invalid *text.InvalidError
+	if !errors.As(err, &invalid) {
+		return message, event
+	}
+	return invalid.Reason, cmp.Or(invalid.Event, event)
+}
+
+func entryOf(
+	failure ruleFailure,
+) loadRule {
+	if errors.Is(failure.err, text.ErrMissingID) {
+		return loadRules()[identityRuleName]
+	}
+	return loadRules()[failure.name]
 }
 
 func brokenYAML(

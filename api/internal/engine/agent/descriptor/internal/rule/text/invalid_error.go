@@ -7,7 +7,7 @@ import (
 
 var (
 	ErrInvalidDescriptor = errors.New("agents: invalid descriptor")
-	ErrMissingID         = Invalid("", "missing id")
+	ErrMissingID         = errors.New("missing id")
 )
 
 type InvalidError struct {
@@ -33,6 +33,10 @@ func Invalid(
 	args ...any,
 ) error {
 	return &InvalidError{ID: id, Reason: fmt.Sprintf(format, args...)}
+}
+
+func MissingID() error {
+	return fmt.Errorf("%w: %w", ErrInvalidDescriptor, ErrMissingID)
 }
 
 func AtEvent(

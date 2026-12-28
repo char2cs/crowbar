@@ -7,7 +7,7 @@ import (
 
 func CheckIdentity(d *spec.Descriptor) error {
 	if d.ID == "" {
-		return text.ErrMissingID
+		return text.MissingID()
 	}
 	return nil
 }

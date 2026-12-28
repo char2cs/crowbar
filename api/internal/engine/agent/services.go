@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/installation"
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/recovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
@@ -50,10 +51,16 @@ func newServices(
 		Attachments:     attachment.New(attachment.Deps{Files: stage.Spawn.Attachments}),
 		Runners:         newRunners(ports, stage),
 		Providers:       newProviders(stage),
-		Feed:            newFeed(stage),
-		ChatReader:      feed.NewChatReader(stage.Records, stage.Transcript.Turns),
-		Recover:         newRecover(stage, parked),
-		DueMoves:        due.New(due.Deps{Ledger: ports.Ledger, Sweep: ports.LedgerSweep, Records: stage.Records}),
+		Descriptors: installation.New(installation.Deps{
+			Gate:    stage.Provider.Gate,
+			Choices: stage.Provider.Choices,
+			Models:  stage.Discovery.Inventory,
+			Runners: stage.Live.Table,
+		}),
+		Feed:       newFeed(stage),
+		ChatReader: feed.NewChatReader(stage.Records, stage.Transcript.Turns),
+		Recover:    newRecover(stage, parked),
+		DueMoves:   due.New(due.Deps{Ledger: ports.Ledger, Sweep: ports.LedgerSweep, Records: stage.Records}),
 		ExtensionThreads: extension.New(extension.Deps{
 			Reader:    reader,
 			Writer:    writer,
@@ -107,10 +114,7 @@ func newProviders(
 		Offers:      stage.Provider.Offers,
 		Choices:     stage.Provider.Choices,
 		Defaults:    stage.Provider.Defaults,
-		Gate:        stage.Provider.Gate,
 		Live:        stage.Discovery.Live,
-		Models:      stage.Discovery.Inventory,
-		Runners:     stage.Live.Table,
 		Manifest:    stage.Discovery.Manifest,
 		Records:     stage.Records,
 		Descriptors: stage.Lookup,
