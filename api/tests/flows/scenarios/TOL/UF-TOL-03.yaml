@@ -85,11 +85,12 @@ when:
     get:
       action: git.action
       args:
-        actionId: git.status
+        actionId: git.diff
         origin: user
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000000000003
+        values: {view: files, uncommitted: true}
       expect: {status: 200, /value/@json/files/0/path: notes.txt, /value/@json/files/1: null}
   - only-in: [engine-kill9-branch]
     post:

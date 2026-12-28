@@ -109,5 +109,5 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000002
-        values: {view: outline}
-      expect: {status: 200}
+        values: {view: files}
+      expect: {status: 200, "/value/@json/files/[path=blob.bin]/isBinary": true}

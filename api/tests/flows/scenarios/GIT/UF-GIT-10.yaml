@@ -89,7 +89,7 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-001000000002
         values: {view: files}
-      expect: {status: 200, "/value/@json/[path=merged.txt]/uncommitted": false}
+      expect: {status: 200, "/value/@json/files/[path=merged.txt]/status": added}
   - id: merge
     post:
       action: git.action

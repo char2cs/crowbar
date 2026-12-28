@@ -138,7 +138,7 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000001
         values: {view: files}
-      expect: {status: 200}
+      expect: {status: 200, /value/@json/files/0/path: notes.txt, /value/@json/next: null}
   - get:
       action: git.action
       args:
@@ -147,8 +147,8 @@ then:
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000001
-        values: {view: outline}
-      expect: {status: 200}
+        values: {view: file, path: notes.txt}
+      expect: {status: 200, /value/@json/files/0/path: notes.txt}
   - get:
       action: git.action
       args:

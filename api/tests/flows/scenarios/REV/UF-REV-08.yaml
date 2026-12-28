@@ -61,8 +61,8 @@ then:
         spaceId: "${bigSpace}"
         folderId: "${largeFolder}"
         threadId: 7a140000-0000-4000-8000-000800000002
-        values: {view: outline}
-      expect: {status: 200, /value/@json/0/hunks/0/newLines: 51, /value/@json/1999/hunks/0/newLines: 51, /value/@json/2000: null}
+        values: {view: files}
+      expect: {status: 200, /value/@json/files/0/hunks/0/newLines: 51, /value/@json/files/1999/hunks/0/newLines: 51, /value/@json/files/2000: null, /value/@json/next: null}
   - get:
       action: git.action
       args:
