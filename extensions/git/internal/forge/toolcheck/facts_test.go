@@ -10,30 +10,27 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
-func positive(text string) toolcheck.StatusLine {
-	return toolcheck.StatusLine{Tone: view.TonePositive, Text: text}
+func gitVersion(version string) toolcheck.Fact {
+	return toolcheck.Fact{Label: "Git", Value: version, Tone: view.TonePositive}
 }
 
-func warning(text string) toolcheck.StatusLine {
-	return toolcheck.StatusLine{Tone: view.ToneWarning, Text: text}
+func signedIn(label string) toolcheck.Fact {
+	return toolcheck.Fact{Label: label, Value: "Signed in", Tone: view.TonePositive}
 }
 
-func negative(text string) toolcheck.StatusLine {
-	return toolcheck.StatusLine{Tone: view.ToneNegative, Text: text}
-}
-
-type linesCase struct {
+type factsCase struct {
 	name  string
 	setup func(e *double.Exec)
-	want  []toolcheck.StatusLine
+	want  []toolcheck.Fact
 }
 
-func (tc linesCase) run(t *testing.T) {
+func (tc factsCase) run(t *testing.T) {
 	exec := double.NewExec()
 	tc.setup(exec)
-	sink := &recordedStatus{}
+	sink := &recordedFacts{}
 	toolcheck.NewChecker(exec, sink).Publish(double.Repo)
-	expect.Equal(t, sink.published, [][]toolcheck.StatusLine{tc.want})
+	expect.Equal(t, sink.titles, []string{"Programs"})
+	expect.Equal(t, sink.published, [][]toolcheck.Fact{tc.want})
 }
 
 func refuse(
@@ -44,32 +41,39 @@ func refuse(
 	e.Errs[key] = problem.Error{Kind: kind}
 }
 
-func TestStatusLinesUseDevelopsOnboardingStrings(t *testing.T) {
-	const (
-		noGit  = "Not found — install from git-scm.com"
-		noHub  = "Not installed — optional, enables GitHub features"
-		noLab  = "Not installed — optional, enables GitLab features"
-		ghOut  = "Not signed in — run: gh auth login"
-		labOut = "Not signed in — run: glab auth login"
-		authed = "Authenticated"
-	)
-	ready := func(e *double.Exec) {
-		e.Ok("git --version", "git version 2.45.1\n")
-		e.Ok("gh --version", "")
-		e.Ok("gh auth status", "")
-		e.Ok("glab --version", "")
-		e.Ok("glab auth status", "")
+func ready(e *double.Exec) {
+	e.Ok("git --version", "git version 2.45.1\n")
+	e.Ok("gh --version", "")
+	e.Ok("gh auth status", "")
+	e.Ok("glab --version", "")
+	e.Ok("glab auth status", "")
+}
+
+func onlyGit(output string) func(e *double.Exec) {
+	return func(e *double.Exec) {
+		e.Ok("git --version", output)
+		refuse(e, "gh --version", problem.KindRefused)
+		refuse(e, "glab --version", problem.KindRefused)
 	}
-	cases := []linesCase{
-		{name: "everything ready", setup: ready, want: []toolcheck.StatusLine{positive("2.45.1"), positive(authed), positive(authed)}},
+}
+
+func TestFactsNameEveryProgram(t *testing.T) {
+	absentHub := toolcheck.Fact{Label: "GitHub CLI", Value: "Not installed", Tone: view.ToneNeutral, Note: "Optional. Adds GitHub features."}
+	absentLab := toolcheck.Fact{Label: "GitLab CLI", Value: "Not installed", Tone: view.ToneNeutral, Note: "Optional. Adds GitLab features."}
+	noGit := toolcheck.Fact{Label: "Git", Value: "Not found", Tone: view.ToneNegative, Note: "Install it from git-scm.com"}
+	cases := []factsCase{
+		{name: "everything ready", setup: ready, want: []toolcheck.Fact{gitVersion("2.45.1"), signedIn("GitHub CLI"), signedIn("GitLab CLI")}},
+		{name: "a vendor suffix is dropped", setup: onlyGit("git version 2.54.0 (Apple Git-157)\n"), want: []toolcheck.Fact{gitVersion("2.54.0")}},
+		{name: "a platform suffix is dropped", setup: onlyGit("git version 2.45.1.windows.1\n"), want: []toolcheck.Fact{gitVersion("2.45.1")}},
+		{name: "output without a version", setup: onlyGit("git version unknown\n"), want: []toolcheck.Fact{gitVersion("Installed")}},
 		{
-			name: "git version missing from output",
+			name: "no output and no forge clis",
 			setup: func(e *double.Exec) {
 				e.Ok("git --version", "")
 				e.Missing("gh --version")
 				e.Missing("glab --version")
 			},
-			want: []toolcheck.StatusLine{positive("Installed"), warning(noHub), warning(noLab)},
+			want: []toolcheck.Fact{gitVersion("Installed"), absentHub, absentLab},
 		},
 		{
 			name: "git missing and clis signed out",
@@ -80,7 +84,11 @@ func TestStatusLinesUseDevelopsOnboardingStrings(t *testing.T) {
 				e.Ok("glab --version", "")
 				e.Exit("glab auth status", "")
 			},
-			want: []toolcheck.StatusLine{negative(noGit), warning(ghOut), warning(labOut)},
+			want: []toolcheck.Fact{
+				noGit,
+				{Label: "GitHub CLI", Value: "Signed out", Tone: view.ToneWarning, Note: "Run gh auth login"},
+				{Label: "GitLab CLI", Value: "Signed out", Tone: view.ToneWarning, Note: "Run glab auth login"},
+			},
 		},
 		{
 			name: "version probe exiting non zero counts as missing",
@@ -89,25 +97,25 @@ func TestStatusLinesUseDevelopsOnboardingStrings(t *testing.T) {
 				e.Exit("gh --version", "")
 				e.Exit("glab --version", "")
 			},
-			want: []toolcheck.StatusLine{negative(noGit), warning(noHub), warning(noLab)},
+			want: []toolcheck.Fact{noGit, absentHub, absentLab},
 		},
 		{
-			name: "a probe awaiting approval has no line",
+			name: "a probe awaiting approval has no row",
 			setup: func(e *double.Exec) {
 				ready(e)
 				refuse(e, "git --version", problem.KindNeedsApproval)
 				refuse(e, "gh auth status", problem.KindNeedsApproval)
 			},
-			want: []toolcheck.StatusLine{positive(authed)},
+			want: []toolcheck.Fact{signedIn("GitLab CLI")},
 		},
 		{
-			name: "refused probes leave no line",
+			name: "refused probes leave no row",
 			setup: func(e *double.Exec) {
 				refuse(e, "git --version", problem.KindRefused)
 				refuse(e, "gh --version", problem.KindRefused)
 				refuse(e, "glab --version", problem.KindRefused)
 			},
-			want: []toolcheck.StatusLine{},
+			want: []toolcheck.Fact{},
 		},
 	}
 	for _, tc := range cases {

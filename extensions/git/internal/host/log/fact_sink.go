@@ -9,20 +9,27 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 )
 
-type statusSink struct {
+type factSink struct {
 	imports Imports
 }
 
-func NewStatusSink(imports Imports) toolcheck.StatusSink {
-	return statusSink{imports: imports}
+func NewFactSink(imports Imports) toolcheck.FactSink {
+	return factSink{imports: imports}
 }
 
-func (s statusSink) Status(lines []toolcheck.StatusLine) {
-	encoded := make([]cm.Tuple[witlog.Tone, string], 0, len(lines))
-	for _, line := range lines {
-		encoded = append(encoded, cm.Tuple[witlog.Tone, string]{F0: toneOf(line.Tone), F1: line.Text})
+func (s factSink) Facts(
+	title string,
+	facts []toolcheck.Fact,
+) {
+	encoded := make([]witlog.Fact, 0, len(facts))
+	for _, fact := range facts {
+		note := cm.None[string]()
+		if fact.Note != "" {
+			note = cm.Some(fact.Note)
+		}
+		encoded = append(encoded, witlog.Fact{Label: fact.Label, Value: fact.Value, Tone: toneOf(fact.Tone), Note: note})
 	}
-	s.imports.Status(cm.ToList(encoded))
+	s.imports.Facts(title, cm.ToList(encoded))
 }
 
 func toneOf(tone view.Tone) witlog.Tone {

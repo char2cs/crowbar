@@ -2,7 +2,6 @@ package toolcheck
 
 import (
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
@@ -16,12 +15,12 @@ const (
 
 type probingChecker struct {
 	cli  run.Caller
-	sink StatusSink
+	sink FactSink
 }
 
 func NewChecker(
 	exec run.Exec,
-	sink StatusSink,
+	sink FactSink,
 ) Checker {
 	return probingChecker{cli: run.NewCLIRunner(exec), sink: sink}
 }
@@ -30,38 +29,37 @@ func (c probingChecker) Publish(cwd string) {
 	if cwd == "" {
 		return
 	}
-	lines := []StatusLine{}
-	for _, probe := range []func(string) (StatusLine, error){c.git, c.forgeCLI(run.ToolGH), c.forgeCLI(run.ToolGlab)} {
-		line, err := probe(cwd)
+	facts := []Fact{}
+	for _, probe := range []func(string) (Fact, error){c.git, c.forgeCLI(run.ToolGH), c.forgeCLI(run.ToolGlab)} {
+		fact, err := probe(cwd)
 		if !unapproved(err) {
-			lines = append(lines, line)
+			facts = append(facts, fact)
 		}
 	}
-	c.sink.Status(lines)
+	c.sink.Facts(factsTitle, facts)
 }
 
 func (c probingChecker) git(cwd string) (
-	line StatusLine,
+	fact Fact,
 	err error,
 ) {
 	out, err := c.cli.Run(probeCall(run.ToolGit, cwd, "--version"))
 	if err != nil {
-		return gitLine(toolReport{}), err
+		return gitFact(toolReport{}), err
 	}
-	version := strings.TrimPrefix(strings.TrimSpace(out), gitVersionPrefix)
-	return gitLine(toolReport{installed: true, version: version}), nil
+	return gitFact(toolReport{installed: true, version: versionNumber(out)}), nil
 }
 
-func (c probingChecker) forgeCLI(tool string) func(string) (StatusLine, error) {
+func (c probingChecker) forgeCLI(tool string) func(string) (Fact, error) {
 	return func(cwd string) (
-		line StatusLine,
+		fact Fact,
 		err error,
 	) {
 		if _, err = c.cli.Run(probeCall(tool, cwd, "--version")); err != nil {
-			return cliLine(tool, toolReport{}), err
+			return cliFact(tool, toolReport{}), err
 		}
 		_, err = c.cli.Run(probeCall(tool, cwd, "auth", "status"))
-		return cliLine(tool, toolReport{installed: true, authed: err == nil}), err
+		return cliFact(tool, toolReport{installed: true, authed: err == nil}), err
 	}
 }
 

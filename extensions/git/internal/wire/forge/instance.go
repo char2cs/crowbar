@@ -54,7 +54,7 @@ func (i *Instance) Pulls() forge.Forge {
 	return i.forge
 }
 
-func (i *Instance) ToolCheck(sink toolcheck.StatusSink) toolcheck.Checker {
+func (i *Instance) ToolCheck(sink toolcheck.FactSink) toolcheck.Checker {
 	return toolcheck.NewChecker(i.exec, sink)
 }
 

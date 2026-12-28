@@ -11,5 +11,8 @@ type Imports struct {
 		level witlog.Level,
 		msg string,
 	)
-	Status func(lines cm.List[cm.Tuple[witlog.Tone, string]])
+	Facts func(
+		title string,
+		rows cm.List[witlog.Fact],
+	)
 }

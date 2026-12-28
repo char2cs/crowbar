@@ -132,8 +132,8 @@ func fsImports() fs.Imports {
 
 func logImports() log.Imports {
 	return log.Imports{
-		Write:  witlog.Write,
-		Status: witlog.Status,
+		Write: witlog.Write,
+		Facts: witlog.Facts,
 	}
 }
 

@@ -9,12 +9,17 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
-type recordedStatus struct {
-	published [][]toolcheck.StatusLine
+type recordedFacts struct {
+	titles    []string
+	published [][]toolcheck.Fact
 }
 
-func (s *recordedStatus) Status(lines []toolcheck.StatusLine) {
-	s.published = append(s.published, lines)
+func (s *recordedFacts) Facts(
+	title string,
+	facts []toolcheck.Fact,
+) {
+	s.titles = append(s.titles, title)
+	s.published = append(s.published, facts)
 }
 
 func TestCheckerProbesEachToolWithAShortDeadline(t *testing.T) {
@@ -23,7 +28,7 @@ func TestCheckerProbesEachToolWithAShortDeadline(t *testing.T) {
 	exec.Ok("gh --version", "")
 	exec.Exit("gh auth status", "")
 	exec.Missing("glab --version")
-	sink := &recordedStatus{}
+	sink := &recordedFacts{}
 	toolcheck.NewChecker(exec, sink).Publish(double.Repo)
 	var keys []string
 	for _, call := range exec.Calls {
@@ -37,7 +42,7 @@ func TestCheckerProbesEachToolWithAShortDeadline(t *testing.T) {
 
 func TestCheckerNeedsASpaceRoot(t *testing.T) {
 	exec := double.NewExec()
-	sink := &recordedStatus{}
+	sink := &recordedFacts{}
 	toolcheck.NewChecker(exec, sink).Publish("")
 	expect.Equal(t, len(exec.Calls), 0)
 	expect.Equal(t, len(sink.published), 0)

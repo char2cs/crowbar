@@ -1,6 +1,8 @@
 package log
 
-type StatusLine struct {
-	Tone string
-	Text string
+type Fact struct {
+	Label string
+	Value string
+	Tone  string
+	Note  string
 }

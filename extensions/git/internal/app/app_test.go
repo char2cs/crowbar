@@ -736,9 +736,9 @@ func (tc toolsCase) run(t *testing.T) {
 	if err := w.Router.Event(call, invocation.Event{Name: tc.event}); err != nil {
 		t.Fatalf("%s: %v", tc.event, err)
 	}
-	lines := w.Host.Log.CurrentStatus()
-	if len(lines) != 3 || lines[0].Tone != "positive" {
-		t.Fatalf("status = %+v", lines)
+	facts := w.Host.Log.CurrentFacts()
+	if w.Host.Log.FactsTitle() != "Programs" || len(facts) != 3 || facts[0].Tone != "positive" {
+		t.Fatalf("facts = %+v", facts)
 	}
 }
 

@@ -9,35 +9,36 @@ import (
 	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
 )
 
-type statusCase struct {
+type factsCase struct {
 	name  string
-	lines []toolcheck.StatusLine
-	want  []fakelog.StatusLine
+	facts []toolcheck.Fact
+	want  []fakelog.Fact
 }
 
-func TestStatusSinkReplacesLinesAndMapsTones(t *testing.T) {
-	cases := []statusCase{
+func TestFactSinkReplacesFactsAndMapsThem(t *testing.T) {
+	cases := []factsCase{
 		{
 			"every tone",
-			[]toolcheck.StatusLine{
-				{Tone: view.TonePositive, Text: "Authenticated"},
-				{Tone: view.ToneWarning, Text: "Not installed"},
-				{Tone: view.ToneNegative, Text: "Not found"},
-				{Tone: "other", Text: "plain"},
+			[]toolcheck.Fact{
+				{Label: "Git", Value: "2.54.0", Tone: view.TonePositive},
+				{Label: "GitHub CLI", Value: "Signed out", Tone: view.ToneWarning, Note: "Run gh auth login"},
+				{Label: "a", Value: "b", Tone: view.ToneNegative},
+				{Label: "c", Value: "d", Tone: "other"},
 			},
-			[]fakelog.StatusLine{
-				{Tone: "positive", Text: "Authenticated"},
-				{Tone: "warning", Text: "Not installed"},
-				{Tone: "negative", Text: "Not found"},
-				{Tone: "neutral", Text: "plain"},
+			[]fakelog.Fact{
+				{Label: "Git", Value: "2.54.0", Tone: "positive"},
+				{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+				{Label: "a", Value: "b", Tone: "negative"},
+				{Label: "c", Value: "d", Tone: "neutral"},
 			},
 		},
 		{"cleared", nil, nil},
 	}
 	sink := fakelog.NewLog()
-	status := log.NewStatusSink(tableOf(sink))
+	facts := log.NewFactSink(tableOf(sink))
 	for _, tc := range cases {
-		status.Status(tc.lines)
-		requireEqual(t, sink.CurrentStatus(), tc.want)
+		facts.Facts("Programs", tc.facts)
+		requireEqual(t, sink.FactsTitle(), "Programs")
+		requireEqual(t, sink.CurrentFacts(), tc.want)
 	}
 }

@@ -1,5 +1,5 @@
 package toolcheck
 
-type StatusSink interface {
-	Status(lines []StatusLine)
+type FactSink interface {
+	Facts(title string, facts []Fact)
 }

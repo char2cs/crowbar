@@ -19,12 +19,13 @@ func TestLogWriteKeepsEntriesInOrder(t *testing.T) {
 	})
 }
 
-func TestLogStatusReplacesThePreviousLines(t *testing.T) {
+func TestLogFactsReplaceThePreviousFacts(t *testing.T) {
 	log := fakelog.NewLog()
-	log.Status([]fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}, {Tone: "warning", Text: "glab missing"}})
-	log.Status([]fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}})
-	want := []fakelog.StatusLine{{Tone: "positive", Text: "gh ready"}}
-	if !reflect.DeepEqual(log.CurrentStatus(), want) {
-		t.Fatalf("status = %v", log.CurrentStatus())
+	log.Facts("Programs", []fakelog.Fact{{Label: "gh", Value: "ready"}, {Label: "glab", Value: "missing"}})
+	log.Facts("Tools", []fakelog.Fact{{Label: "gh", Value: "ready"}})
+	want := []fakelog.Fact{{Label: "gh", Value: "ready"}}
+	expect.Equal(t, log.FactsTitle(), "Tools")
+	if !reflect.DeepEqual(log.CurrentFacts(), want) {
+		t.Fatalf("facts = %v", log.CurrentFacts())
 	}
 }

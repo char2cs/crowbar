@@ -67,7 +67,7 @@ type Set struct {
 	Seen            drift.Seen
 	Settings        setting.Reader
 	Logger          log.Writer
-	ToolStatus      toolcheck.StatusSink
+	ToolFacts       toolcheck.FactSink
 	Events          event.Emitter
 	Errands         errand.Spreader
 	Waits           call.Waits
@@ -111,7 +111,7 @@ func New(host Imports) Set {
 		Seen:            rowstore.NewMarks(host.Storage),
 		Settings:        setting.New(host.Setting),
 		Logger:          log.NewWriter(host.Log),
-		ToolStatus:      log.NewStatusSink(host.Log),
+		ToolFacts:       log.NewFactSink(host.Log),
 		Events:          event.New(host.Event),
 		Errands:         event.NewSpreader(host.Event),
 		Waits:           call.New(host.Call),

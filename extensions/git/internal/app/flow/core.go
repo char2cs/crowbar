@@ -45,7 +45,7 @@ func (c Core) ForgetPlaces() {
 	c.removals.Forget()
 }
 
-func (c Core) ToolCheck(sink toolcheck.StatusSink) toolcheck.Checker {
+func (c Core) ToolCheck(sink toolcheck.FactSink) toolcheck.Checker {
 	return c.forge.ToolCheck(sink)
 }
 
