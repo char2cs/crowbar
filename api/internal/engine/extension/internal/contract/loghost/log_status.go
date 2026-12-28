@@ -12,4 +12,9 @@ type LogStatus interface {
 		owner extension.ID,
 		lines []LogStatusLine,
 	) error
+	ReplaceFacts(
+		ctx context.Context,
+		owner extension.ID,
+		facts LogFacts,
+	) error
 }

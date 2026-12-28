@@ -111,7 +111,7 @@ func (e *engine) Remove(
 	}
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
-		wrapRemoval(id, e.statusLines.Replace(ctx, id, nil)),
+		wrapRemoval(id, e.statusLines.Clear(ctx, id)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
 		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
 	)
@@ -190,6 +190,9 @@ func (e *engine) apply(
 	staged unpack.Result,
 ) error {
 	if err := e.Drain(ctx, staged.ID); err != nil {
+		return err
+	}
+	if err := e.statusLines.Clear(ctx, staged.ID); err != nil {
 		return err
 	}
 	if err := e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {

@@ -91,6 +91,68 @@ func TestLogStatusesSignalOnlyAChange(t *testing.T) {
 	}
 }
 
+func TestLogStatusesKeepFactsAndSignalOnlyAChange(t *testing.T) {
+	one := loghost.LogFacts{Title: "Programs", Rows: []loghost.LogFact{{Label: "Git", Value: "2"}}}
+	renamed := loghost.LogFacts{Title: "Tools", Rows: one.Rows}
+	noted := loghost.LogFacts{Title: "Programs", Rows: []loghost.LogFact{{Label: "Git", Value: "2", Note: "n"}}}
+	tests := []struct {
+		name  string
+		steps []loghost.LogFacts
+		want  loghost.LogFacts
+		sent  int
+	}{
+		{name: "nothing yet"},
+		{name: "new facts", steps: []loghost.LogFacts{one}, want: one, sent: 1},
+		{name: "the same facts again", steps: []loghost.LogFacts{one, one}, want: one, sent: 1},
+		{name: "another title", steps: []loghost.LogFacts{one, renamed}, want: renamed, sent: 2},
+		{name: "another note", steps: []loghost.LogFacts{one, noted}, want: noted, sent: 2},
+		{name: "cleared", steps: []loghost.LogFacts{one, {}}, sent: 2},
+		{name: "clearing nothing", steps: []loghost.LogFacts{{}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sent := &signals{}
+			statuses := loghost.NewLogStatuses(sent)
+
+			for _, facts := range tt.steps {
+				require.NoError(t, statuses.ReplaceFacts(context.Background(), "git", facts))
+			}
+
+			require.Equal(t, tt.want, statuses.Facts("git"))
+			require.Zero(t, statuses.Facts("deploy"))
+			require.Len(t, sent.sent, tt.sent)
+			requireChanged(t, sent.sent)
+		})
+	}
+}
+
+func TestLogStatusesCopyTheFactsTheyKeep(t *testing.T) {
+	statuses := loghost.NewLogStatuses(&signals{})
+	rows := []loghost.LogFact{{Label: "Git"}}
+	require.NoError(t, statuses.ReplaceFacts(context.Background(), "git", loghost.LogFacts{Rows: rows}))
+	rows[0].Label = "changed"
+
+	statuses.Facts("git").Rows[0].Label = "changed"
+
+	require.Equal(t, "Git", statuses.Facts("git").Rows[0].Label)
+}
+
+func TestLogStatusesClearEverythingWithOneSignal(t *testing.T) {
+	sent := &signals{}
+	statuses := loghost.NewLogStatuses(sent)
+	require.NoError(t, statuses.Replace(context.Background(), "git", []loghost.LogStatusLine{{Text: "a"}}))
+	require.NoError(t, statuses.ReplaceFacts(context.Background(), "git", loghost.LogFacts{Rows: []loghost.LogFact{{Label: "Git"}}}))
+	sent.sent = nil
+
+	require.NoError(t, statuses.Clear(context.Background(), "git"))
+	require.NoError(t, statuses.Clear(context.Background(), "git"))
+
+	require.Empty(t, statuses.Lines("git"))
+	require.Zero(t, statuses.Facts("git"))
+	require.Len(t, sent.sent, 1)
+	requireChanged(t, sent.sent)
+}
+
 func requireChanged(
 	t *testing.T,
 	sent []event.Signal,

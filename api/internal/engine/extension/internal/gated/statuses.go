@@ -30,3 +30,13 @@ func (s *statuses) Replace(
 		return s.status.Replace(ctx, owner, lines)
 	})
 }
+
+func (s *statuses) ReplaceFacts(
+	ctx context.Context,
+	owner extension.ID,
+	facts loghost.LogFacts,
+) error {
+	return s.gate.Write(owner, func() error {
+		return s.status.ReplaceFacts(ctx, owner, facts)
+	})
+}

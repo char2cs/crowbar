@@ -30,6 +30,7 @@ type fakeLife struct {
 
 	Records   []*registry.Record
 	Lines     []notice.StatusLine
+	Reported  notice.Facts
 	Left      bool
 	LeftFail  error
 	Sick      domainhealth.Health
@@ -60,6 +61,12 @@ func (f *fakeLife) StatusLines(
 	extension.ID,
 ) []notice.StatusLine {
 	return f.Lines
+}
+
+func (f *fakeLife) Facts(
+	extension.ID,
+) notice.Facts {
+	return f.Reported
 }
 
 func (f *fakeLife) LeftOutOfHermes(
@@ -329,18 +336,21 @@ func TestListReadsWhatEachExtensionIsDoing(t *testing.T) {
 	t.Parallel()
 	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Staged: &registry.Release{Version: "2.0.0"}}
 	life := &fakeLife{
-		Record:  record,
-		Lines:   []notice.StatusLine{{Tone: "info", Text: "ready"}},
-		Left:    true,
-		Sick:    domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
-		Review:  &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
-		Granted: []registry.Grant{{Capability: registry.SecretCapability}},
+		Record:   record,
+		Lines:    []notice.StatusLine{{Tone: "info", Text: "ready"}},
+		Reported: notice.Facts{Title: "Programs", Rows: []notice.Fact{{Label: "Git", Value: "2"}}},
+		Left:     true,
+		Sick:     domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
+		Review:   &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
+		Granted:  []registry.Grant{{Capability: registry.SecretCapability}},
 	}
 
 	views, err := newInstalls(life).List(context.Background())
 
 	require.NoError(t, err)
 	assert.Len(t, views[0].Status, 1)
+	require.NotNil(t, views[0].Facts)
+	assert.Equal(t, "Programs", views[0].Facts.Title)
 	assert.True(t, views[0].HermesLeftOut)
 	assert.Equal(t, "crashed", views[0].State)
 	assert.True(t, views[0].NeedsKeychain)

@@ -113,6 +113,12 @@ func (f *fakeLife) StatusLines(
 	return nil
 }
 
+func (f *fakeLife) Facts(
+	domainextension.ID,
+) notice.Facts {
+	return notice.Facts{}
+}
+
 func (f *fakeLife) LeftOutOfHermes(
 	context.Context,
 	domainextension.ID,

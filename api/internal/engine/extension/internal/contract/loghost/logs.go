@@ -73,6 +73,19 @@ func (l *logs) Status(
 	return nil
 }
 
+func (l *logs) Facts(
+	ctx context.Context,
+	title string,
+	rows []witlog.Fact,
+) (
+	err error,
+) {
+	if err = l.status.ReplaceFacts(ctx, l.owner, boundedFacts(title, rows)); err != nil {
+		return fmt.Errorf("log: facts %s: %w", l.owner, err)
+	}
+	return nil
+}
+
 func slogLevel(
 	level witlog.Level,
 ) slog.Level {

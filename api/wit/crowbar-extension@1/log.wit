@@ -5,4 +5,6 @@ interface log {
   enum level { debug, info, warn, error }
   write:  func(level: level, msg: string);
   status: func(lines: list<tuple<tone, string>>);
+  record fact { label: string, value: string, tone: tone, note: option<string> }
+  facts:  func(title: string, rows: list<fact>);
 }

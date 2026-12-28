@@ -24,9 +24,17 @@ const (
 	LevelError
 )
 
+type Fact struct {
+	Label string
+	Value string
+	Tone  types.Tone
+	Note  *string
+}
+
 type Host interface {
 	Write(ctx context.Context, level Level, msg string) error
 	Status(ctx context.Context, lines []abi.Tuple2[types.Tone, string]) error
+	Facts(ctx context.Context, title string, rows []Fact) error
 }
 
 type logState struct {
@@ -41,6 +49,8 @@ func NewBinding(ctx context.Context, engine *wacogo.Engine) (*Binding, error) {
 	_ = tTone
 	tLogLevel := builder.AddType("level", host.Enum{Cases: []string{"debug", "info", "warn", "error"}})
 	_ = tLogLevel
+	tLogFact := builder.AddType("fact", host.Record{Fields: []host.Field{{Name: "label", Type: host.String}, {Name: "value", Type: host.String}, {Name: "tone", Type: tTone}, {Name: "note", Type: host.Option{Inner: host.String}}}})
+	_ = tLogFact
 	builder.AddFunction("write", &host.FuncType{
 		Params:  []host.Param{{Name: "level", Type: tLogLevel}, {Name: "msg", Type: host.String}},
 		Results: []host.ResultDecl{},
@@ -49,6 +59,10 @@ func NewBinding(ctx context.Context, engine *wacogo.Engine) (*Binding, error) {
 		Params:  []host.Param{{Name: "lines", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{tTone, host.String}}}}},
 		Results: []host.ResultDecl{},
 	}, wrapLogStatus)
+	builder.AddFunction("facts", &host.FuncType{
+		Params:  []host.Param{{Name: "title", Type: host.String}, {Name: "rows", Type: host.List{Elem: tLogFact}}},
+		Results: []host.ResultDecl{},
+	}, wrapLogFacts)
 	comp, err := builder.Build(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("build %s: %w", ID, err)
@@ -108,6 +122,28 @@ func wrapLogStatus(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	err = state.impl.Status(ctx, p0)
 	if err != nil {
 		return fmt.Errorf("status: %w", err)
+	}
+	return nil
+}
+
+func wrapLogFacts(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	defer abi.EnterHost(ctx)()
+	a := abi.NewCtx(ctx, cc, h)
+	_ = a
+	var err error
+	state := h.UserState().(*logState)
+	in := abi.NewIn(stack)
+	p0, err := abi.LiftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := LiftFlatListLogFact(a, in)
+	if err != nil {
+		return err
+	}
+	err = state.impl.Facts(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("facts: %w", err)
 	}
 	return nil
 }

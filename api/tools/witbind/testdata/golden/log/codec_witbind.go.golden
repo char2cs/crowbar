@@ -10,6 +10,38 @@ import (
 	"example.com/bindings/types/lift"
 )
 
+func LiftFlatLogFact(a *abi.Ctx, in *abi.In) (v Fact, err error) {
+	if v.Label, err = abi.LiftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Value, err = abi.LiftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Tone, err = LiftFlatTone(a, in); err != nil {
+		return v, err
+	}
+	if v.Note, err = LiftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func LoadMemLogFact(a *abi.Ctx, ptr uint32) (v Fact, err error) {
+	if v.Label, err = abi.LoadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Value, err = abi.LoadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Tone, err = LoadMemTone(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Note, err = LoadMemOptString(a, ptr+20); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
 func LiftFlatTup2ToneString(a *abi.Ctx, in *abi.In) (v abi.Tuple2[types.Tone, string], err error) {
 	if v.F0, err = LiftFlatTone(a, in); err != nil {
 		return v, err
@@ -26,6 +58,45 @@ func LoadMemTup2ToneString(a *abi.Ctx, ptr uint32) (v abi.Tuple2[types.Tone, str
 	}
 	if v.F1, err = abi.LoadMemString(a, ptr+4); err != nil {
 		return v, err
+	}
+	return v, nil
+}
+
+func LiftFlatOptString(a *abi.Ctx, in *abi.In) (v *string, err error) {
+	start := in.Position()
+	disc := uint32(in.Next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := abi.LiftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptString: invalid case %d", disc)
+	}
+	in.Seek(start + 3)
+	return v, nil
+}
+
+func LoadMemOptString(a *abi.Ctx, ptr uint32) (v *string, err error) {
+	raw, err := a.Read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := abi.LoadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptString: invalid case %d", raw)
 	}
 	return v, nil
 }
@@ -47,6 +118,39 @@ func LoadMemLogLevel(a *abi.Ctx, ptr uint32) (v Level, err error) {
 		return v, fmt.Errorf("LogLevel: invalid case %d", raw)
 	}
 	return Level(raw), nil
+}
+
+func LiftFlatListLogFact(a *abi.Ctx, in *abi.In) (v []Fact, err error) {
+	base := uint32(in.Next())
+	count := uint32(in.Next())
+	return readListListLogFact(a, base, count)
+}
+
+func LoadMemListLogFact(a *abi.Ctx, ptr uint32) (v []Fact, err error) {
+	base, err := a.Read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.Read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListLogFact(a, base, count)
+}
+
+func readListListLogFact(a *abi.Ctx, base uint32, count uint32) (v []Fact, err error) {
+	if err = a.Span(base, count, 32); err != nil {
+		return nil, err
+	}
+	v = make([]Fact, 0, count)
+	for index := range count {
+		item, err := LoadMemLogFact(a, base+index*32)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
 }
 
 func LiftFlatListTup2ToneString(a *abi.Ctx, in *abi.In) (v []abi.Tuple2[types.Tone, string], err error) {

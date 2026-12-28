@@ -23,6 +23,9 @@ type Reads interface {
 	) (
 		lines []notice.StatusLine,
 	)
+	Facts(
+		id extension.ID,
+	) notice.Facts
 	LeftOutOfHermes(
 		ctx context.Context,
 		id extension.ID,

@@ -45,6 +45,21 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			},
 		},
 		{
+			name:    "facts",
+			desired: "enabled",
+			activity: view.Activity{Facts: notice.Facts{Title: "Programs", Rows: []notice.Fact{
+				{Label: "Git", Value: "2.54.0", Tone: "positive"},
+				{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+			}}},
+			want: func(v *extensionview.View) {
+				v.Facts = &extensionview.Facts{Title: "Programs", Rows: []extensionview.Fact{
+					{Label: "Git", Value: "2.54.0", Tone: "positive"},
+					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+				}}
+			},
+		},
+		{name: "a title without rows", desired: "enabled", activity: view.Activity{Facts: notice.Facts{Title: "Programs"}}, want: unchanged},
+		{
 			name:     "left out of hermes",
 			desired:  "enabled",
 			activity: view.Activity{HermesLeftOut: true},

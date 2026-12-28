@@ -335,6 +335,14 @@ func (r *recordedStatus) Replace(
 	return r.failure
 }
 
+func (r *recordedStatus) ReplaceFacts(
+	context.Context,
+	extension.ID,
+	loghost.LogFacts,
+) error {
+	return r.failure
+}
+
 func newMemoryRecords() *memoryRecords {
 	return &memoryRecords{records: map[string]migrationhost.MigrationRecord{}}
 }

@@ -13,9 +13,11 @@ type View struct {
 	InstallID     string       `json:"installId"`
 	StagedVersion string       `json:"stagedVersion,omitempty"`
 	Author        string       `json:"author"`
+	Description   string       `json:"description,omitempty"`
 	Adds          []Add        `json:"adds"`
 	Tools         []Tool       `json:"tools"`
 	Status        []StatusLine `json:"status,omitempty"`
+	Facts         *Facts       `json:"facts,omitempty"`
 	HermesLeftOut bool         `json:"hermesLeftOut,omitempty"`
 	Outcome       string       `json:"outcome,omitempty"`
 	Staged        *StagedView  `json:"staged,omitempty"`

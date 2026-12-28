@@ -20,7 +20,19 @@ import (
 
 type recordedStatus struct {
 	lines   map[extension.ID][]loghost.LogStatusLine
+	facts   map[extension.ID]loghost.LogFacts
 	failure error
+}
+
+func (r *recordedStatus) ReplaceFacts(
+	_ context.Context,
+	owner extension.ID,
+	facts loghost.LogFacts,
+) error {
+	if r.facts != nil {
+		r.facts[owner] = facts
+	}
+	return r.failure
 }
 
 func (r *recordedStatus) Replace(
@@ -129,6 +141,14 @@ func TestLogStatusSurfacesBoardFailure(t *testing.T) {
 	status := &recordedStatus{lines: map[extension.ID][]loghost.LogStatusLine{}, failure: errors.New("disk")}
 
 	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Status(callContext(), nil)
+
+	require.ErrorIs(t, err, status.failure)
+}
+
+func TestLogFactsSurfaceBoardFailure(t *testing.T) {
+	status := &recordedStatus{failure: errors.New("disk")}
+
+	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Facts(callContext(), "", nil)
 
 	require.ErrorIs(t, err, status.failure)
 }

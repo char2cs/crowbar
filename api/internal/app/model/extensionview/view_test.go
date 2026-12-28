@@ -24,7 +24,12 @@ func TestViewJSON(t *testing.T) {
 		{
 			"every new field",
 			extensionview.View{
-				ID:            "git",
+				ID:          "git",
+				Description: "Branches.",
+				Facts: &extensionview.Facts{Title: "Programs", Rows: []extensionview.Fact{
+					{Label: "Git", Value: "2.54.0", Tone: "positive"},
+					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+				}},
 				Status:        []extensionview.StatusLine{{Tone: "warning", Text: "offline"}},
 				HermesLeftOut: true,
 				Outcome:       "awaiting-review",
@@ -43,6 +48,8 @@ func TestViewJSON(t *testing.T) {
 				},
 			},
 			`{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null,
+			"description":"Branches.","facts":{"title":"Programs","rows":[{"label":"Git","value":"2.54.0","tone":"positive"},
+			{"label":"GitHub CLI","value":"Signed out","tone":"warning","note":"Run gh auth login"}]},
 			"status":[{"tone":"warning","text":"offline"}],"hermesLeftOut":true,"outcome":"awaiting-review",
 			"staged":{"version":"2.0.0","adds":[{"kind":"tool","title":"Branches"}],
 			"tools":[{"name":"branch_out","description":"new branch"}],"grants":["secret"],"templates":["feature"]},

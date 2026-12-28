@@ -105,7 +105,7 @@ func (e *engine) teardown(
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(stopped, e.gate.Clear(func() error {
 		return errors.Join(
-			e.statusLines.Replace(ctx, id, nil),
+			e.statusLines.Clear(ctx, id),
 			e.operations.End(ctx, id, name),
 			withdraw(ctx, id),
 			e.ignores.Clear(ctx, id),
@@ -342,6 +342,12 @@ func (e *engine) StatusLines(
 		lines = append(lines, line.Named())
 	}
 	return lines
+}
+
+func (e *engine) Facts(
+	id domainextension.ID,
+) notice.Facts {
+	return e.statusLines.Facts(id).Named()
 }
 
 func (e *engine) Waiting(

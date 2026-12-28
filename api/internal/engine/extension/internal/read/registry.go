@@ -26,6 +26,9 @@ type Registry interface {
 	) (
 		lines []notice.StatusLine,
 	)
+	Facts(
+		id extension.ID,
+	) notice.Facts
 	KeychainAvailable(
 		ctx context.Context,
 	) (

@@ -775,9 +775,24 @@ func requireRecordState(
 	}
 }
 
+func requireAdopted(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	held, err := r.reg.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.NotNil(t, held.Previous)
+	require.NotEqual(t, held.Previous.Digest, held.Current.Digest)
+	manifest, err := os.ReadFile(filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml"))
+	require.NoError(t, err)
+	require.NotContains(t, string(manifest), "Demo Two")
+}
+
 func TestBoot_BundledGitAcrossRestarts(t *testing.T) {
 	tests := []restartCase{
 		{name: "the same version leaves the install untouched", first: "1.0.0", firstEdit: identity, change: revokeFirstGrant, second: "1.0.0", wantVersion: "1.0.0", check: requireGrantState("revoked")},
+		{name: "another build of the same version replaces the install", first: "1.0.0", firstEdit: renamed, change: nothingChanged, second: "1.0.0", wantVersion: "1.0.0", check: requireAdopted},
 		{name: "a higher version moves forward and stays approved", first: "1.0.0", firstEdit: identity, change: nothingChanged, second: "1.1.0", wantVersion: "1.1.0", check: requireGrantState("approved")},
 		{name: "a higher version keeps it off when it was turned off", first: "1.0.0", firstEdit: identity, change: turnGitOff, second: "1.1.0", wantVersion: "1.1.0", check: requireRecordState("off")},
 		{name: "a binary with older storage than the install needs a newer Crowbar", first: "1.1.0", firstEdit: grownStorage, change: nothingChanged, second: "1.0.0", wantVersion: "1.0.0", check: requireRecordState("needs-newer-crowbar")},

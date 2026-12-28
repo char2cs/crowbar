@@ -24,6 +24,15 @@ func (s *statusBook) Replace(
 	return nil
 }
 
+func (s *statusBook) ReplaceFacts(
+	context.Context,
+	extension.ID,
+	loghost.LogFacts,
+) error {
+	s.writes++
+	return nil
+}
+
 func TestStatuses(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -41,7 +50,8 @@ func TestStatuses(t *testing.T) {
 			err := gated.NewStatuses(gateForDemo(), held).Replace(t.Context(), tt.owner, nil)
 
 			require.ErrorIs(t, err, tt.want)
-			require.Equal(t, tt.made, held.writes)
+			require.ErrorIs(t, gated.NewStatuses(gateForDemo(), held).ReplaceFacts(t.Context(), tt.owner, loghost.LogFacts{}), tt.want)
+			require.Equal(t, 2*tt.made, held.writes)
 		})
 	}
 }

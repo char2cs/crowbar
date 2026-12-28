@@ -66,6 +66,7 @@ func (s *installService) listed(
 	}
 	listed = s.described(record)
 	activity.Status = s.reads.StatusLines(record.ID)
+	activity.Facts = s.reads.Facts(record.ID)
 	activity.HermesLeftOut = left
 	activity.Health = s.reads.Health(record.ID)
 	activity.Grants = grants
