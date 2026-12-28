@@ -30,7 +30,52 @@ func TestLoadFinding_AnEventOutsideTheVocabularyPointsAtTheEvent(t *testing.T) {
 
 	assert.Equal(t, "events.turn_stopped", finding.Path)
 	assert.Equal(t, lineOf(t, doc, "  turn_stopped:"), finding.Line)
-	assert.NotEmpty(t, finding.Hint)
+	assert.Equal(t, "the event table must match Crowbar's vocabulary", finding.Hint)
+}
+
+func TestLoadFinding_AMissingIDPointsAtTheID(t *testing.T) {
+	finding := findingFor(t, validate([]byte("spawn:\n  cmd: mini\n")), "load.parse")
+
+	assert.Equal(t, "id", finding.Path)
+	assert.Equal(t, "missing id", finding.Message)
+	assert.Equal(t, "set a non-empty id matching the file name", finding.Hint)
+}
+
+func TestLoadFinding_AYAMLFailureSendsTheAuthorToTheYAML(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		extra string
+		at    string
+		hint  string
+	}{
+		{"a field of the wrong type", "display_name: [a]\n", "display_name:", "fix the YAML at that line"},
+		{"a wrong type inside an event", "events:\n  turn_stop:\n    in: Stop\n    surfaces: 5\n", "    surfaces:", "fix the YAML at that line"},
+		{"a failure without a line", "events: nope\n", "", "fix the YAML"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := minimal(tc.extra)
+
+			finding := findingFor(t, validate(doc), "load.parse")
+
+			assert.Empty(t, finding.Path)
+			assert.Equal(t, tc.hint, finding.Hint)
+			want := 0
+			if tc.at != "" {
+				want = lineOf(t, doc, tc.at)
+			}
+			assert.Equal(t, want, finding.Line)
+		})
+	}
+}
+
+func TestLoadFinding_ARichMappingPointsAtItsEvent(t *testing.T) {
+	doc := minimal("events:\n  session_start:\n    in: SessionStart\n    map: { session_id: session_id }\n" +
+		"  turn_stop:\n    in: Stop\n    map: { message: last }\n    kind_map: { sh: teleport }\n")
+
+	finding := findingFor(t, validate(doc), "load.rich event mappings")
+
+	assert.Equal(t, "events.turn_stop", finding.Path)
+	assert.Equal(t, lineOf(t, doc, "  turn_stop:"), finding.Line)
 }
 
 func TestLoadFinding_EveryRuleHasAPathAndAHint(t *testing.T) {

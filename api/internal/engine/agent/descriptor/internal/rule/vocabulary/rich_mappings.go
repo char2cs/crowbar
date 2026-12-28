@@ -29,7 +29,7 @@ func CheckRichMappings(d *spec.Descriptor) error {
 	sort.Strings(names)
 	for _, name := range names {
 		if err := checkRichEvent(d.ID, name, d.Events[name], kinds, statuses); err != nil {
-			return err
+			return text.AtEvent(name, err)
 		}
 	}
 	return nil

@@ -11,6 +11,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/decode"
 )
 
+type YAMLError struct {
+	Err error
+}
+
+func (e *YAMLError) Error() string {
+	return e.Err.Error()
+}
+
+func (e *YAMLError) Unwrap() error {
+	return e.Err
+}
+
 func decodeDescriptor(raw []byte) (
 	*spec.Descriptor,
 	error,
@@ -20,7 +32,7 @@ func decodeDescriptor(raw []byte) (
 		return nil, decodeFailure(raw, err)
 	}
 	if d.ID == "" {
-		return nil, text.Invalid(d.ID, "missing id")
+		return nil, text.ErrMissingID
 	}
 	return &d, nil
 }
@@ -31,7 +43,7 @@ func decodeFailure(
 ) error {
 	var glyph *decode.AlternationGlyphError
 	if !errors.As(err, &glyph) {
-		return fmt.Errorf("descriptor: parse: %w", err)
+		return &YAMLError{Err: fmt.Errorf("descriptor: parse: %w", err)}
 	}
 	id, idErr := probeID(raw)
 	return errors.Join(fmt.Errorf("descriptor %q: %w", id, glyph), idErr)

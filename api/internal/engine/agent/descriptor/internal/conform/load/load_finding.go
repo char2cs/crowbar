@@ -1,11 +1,15 @@
 package load
 
 import (
+	"cmp"
 	"errors"
 	"regexp"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/document"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 )
 
@@ -13,7 +17,7 @@ const eventNamePattern = `event "([^"]+)"`
 
 func loadRules() map[string]loadRule {
 	return map[string]loadRule{
-		"parse":                 {"events", "the event table must match Crowbar's vocabulary; see the message for the event and field"},
+		"parse":                 {"events", "the event table must match Crowbar's vocabulary"},
 		"identity":              {"id", "set a non-empty id matching the file name"},
 		"spawn_command":         {"spawn", "set spawn.cmd and spawn.interactive_required: true"},
 		"mcp_wire":              {"mcp_wire", "set mcp_wire.kind to json_file, config_flags or relay with the fields that kind needs, or leave mcp_wire out for an agent without Crowbar tools"},
@@ -46,26 +50,51 @@ func Finding(
 	doc document.YAML,
 	failure ruleFailure,
 ) report.Finding {
-	entry := loadRules()[failure.name]
-	message := reason(failure.err)
-	path := entry.path
-	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(message); match != nil {
-		path = "events." + match[1]
-	}
-	return report.Finding{
+	found := report.Finding{
 		Rule:     "load." + failure.name,
 		Severity: report.SeverityError,
-		Path:     path,
-		Line:     doc.Line(path),
-		Message:  message,
-		Hint:     entry.hint,
+		Message:  failure.err.Error(),
 	}
+	entry := loadRules()[failure.name]
+	event := ""
+	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(found.Message); match != nil {
+		event = match[1]
+	}
+	var invalid *text.InvalidError
+	if errors.As(failure.err, &invalid) {
+		found.Message = invalid.Reason
+		event = cmp.Or(invalid.Event, event)
+	}
+	if errors.Is(failure.err, text.ErrMissingID) {
+		entry = loadRules()["identity"]
+	} else if brokenYAML(failure.err, event) {
+		return atYAMLLine(found)
+	}
+	found.Path, found.Hint = entry.path, entry.hint
+	if event != "" {
+		found.Path = "events." + event
+	}
+	found.Line = doc.Line(found.Path)
+	return found
 }
 
-func reason(err error) string {
-	var invalid *text.InvalidError
-	if errors.As(err, &invalid) {
-		return invalid.Reason
+func brokenYAML(
+	err error,
+	event string,
+) bool {
+	var failed *parse.YAMLError
+	if !errors.As(err, &failed) {
+		return false
 	}
-	return err.Error()
+	var mistyped *yaml.TypeError
+	return event == "" || errors.As(err, &mistyped)
+}
+
+func atYAMLLine(found report.Finding) report.Finding {
+	found.Line = document.ErrorLine(found.Message)
+	found.Hint = "fix the YAML at that line"
+	if found.Line == 0 {
+		found.Hint = "fix the YAML"
+	}
+	return found
 }

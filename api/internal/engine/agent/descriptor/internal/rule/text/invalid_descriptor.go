@@ -5,10 +5,14 @@ import (
 	"fmt"
 )
 
-var ErrInvalidDescriptor = errors.New("agents: invalid descriptor")
+var (
+	ErrInvalidDescriptor = errors.New("agents: invalid descriptor")
+	ErrMissingID         = Invalid("", "missing id")
+)
 
 type InvalidError struct {
 	ID     string
+	Event  string
 	Reason string
 }
 
@@ -29,4 +33,15 @@ func Invalid(
 	args ...any,
 ) error {
 	return &InvalidError{ID: id, Reason: fmt.Sprintf(format, args...)}
+}
+
+func AtEvent(
+	event string,
+	err error,
+) error {
+	var invalid *InvalidError
+	if errors.As(err, &invalid) {
+		invalid.Event = event
+	}
+	return err
 }
