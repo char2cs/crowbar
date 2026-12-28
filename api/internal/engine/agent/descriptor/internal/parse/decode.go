@@ -20,7 +20,7 @@ func decodeDescriptor(raw []byte) (
 		return nil, decodeFailure(raw, err)
 	}
 	if d.ID == "" {
-		return nil, fmt.Errorf("%w: missing id", text.ErrInvalidDescriptor)
+		return nil, text.Invalid(d.ID, "missing id")
 	}
 	return &d, nil
 }

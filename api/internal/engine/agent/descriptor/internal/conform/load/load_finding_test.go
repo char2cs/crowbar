@@ -8,7 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/load"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 )
 
 func TestLoadFinding_ALoadRuleIsReportedWithItsRuleAndPath(t *testing.T) {
@@ -31,13 +33,27 @@ func TestLoadFinding_AnEventOutsideTheVocabularyPointsAtTheEvent(t *testing.T) {
 	assert.NotEmpty(t, finding.Hint)
 }
 
-func TestLoadFinding_ARuleWithoutAHintSaysToSeeTheMessage(t *testing.T) {
-	summary := validate([]byte(websocketProvider + "    serve: [agent-cli, serve]\n"))
+func TestLoadFinding_EveryRuleHasAPathAndAHint(t *testing.T) {
+	entries := load.RuleEntries()
 
-	finding := findingFor(t, summary, "load.api_transport")
+	for _, candidate := range rule.All() {
+		entry, known := entries[candidate.Name()]
 
-	assert.Equal(t, "see the message", finding.Hint)
-	assert.NotEmpty(t, finding.Message)
+		require.True(t, known, "rule %q has no load entry", candidate.Name())
+		assert.NotEmpty(t, entry[0], "rule %q has no path", candidate.Name())
+		assert.NotEmpty(t, entry[1], "rule %q has no hint", candidate.Name())
+	}
+}
+
+func TestLoadFinding_AMessageLeavesOutTheDescriptorItBelongsTo(t *testing.T) {
+	doc := minimal("mcp_wire:\n  kind: tarball\n")
+
+	finding := findingFor(t, validate(doc), "load.mcp_wire")
+
+	assert.Equal(t, `mcp_wire.kind "tarball" is not json_file, config_flags or relay`, finding.Message)
+	assert.Equal(t, "mcp_wire", finding.Path)
+	assert.Equal(t, lineOf(t, doc, "mcp_wire:"), finding.Line)
+	assert.Contains(t, finding.Hint, "set mcp_wire.kind")
 }
 
 func lineOf(
@@ -65,9 +81,3 @@ func findingFor(
 	require.GreaterOrEqual(t, index, 0, "no %s finding in %+v", rule, reportValue.Findings)
 	return reportValue.Findings[index]
 }
-
-const websocketProvider = apiProvider + "  api:\n" +
-	"    protocol: jsonrpc\n    delivery: websocket\n    format: jsonrpc_text\n    connect: [agent-cli, ws-ticket, --json]\n" +
-	"    connect_map: { url: url }\n    handshake: { call: hello }\n"
-
-const apiProvider = "id: api\nspawn:\n  cmd: api\n  interactive_required: true\nruntime:\n  transport: api\n"

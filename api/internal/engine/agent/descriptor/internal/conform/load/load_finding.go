@@ -1,26 +1,27 @@
 package load
 
 import (
+	"errors"
 	"regexp"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/document"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 )
 
-const (
-	eventNamePattern = `event "([^"]+)"`
-	noLoadHint       = "see the message"
-)
+const eventNamePattern = `event "([^"]+)"`
 
 func loadRules() map[string]loadRule {
 	return map[string]loadRule{
 		"parse":                 {"events", "the event table must match Crowbar's vocabulary; see the message for the event and field"},
 		"identity":              {"id", "set a non-empty id matching the file name"},
 		"spawn_command":         {"spawn", "set spawn.cmd and spawn.interactive_required: true"},
+		"mcp_wire":              {"mcp_wire", "set mcp_wire.kind to json_file, config_flags or relay with the fields that kind needs, or leave mcp_wire out for an agent without Crowbar tools"},
 		"prompt_submit":         {"presentation.prompt_submit", "prompt_submit needs strategy restart_tui and a session.resume; type needs input: paste, a submit key, a composer.row_prefix and accepts_during moments among turn and compaction"},
 		"catalog_bounds":        {"presentation.slash_catalog", "keep the slash catalog's limits within Crowbar's bounds"},
 		"catalog_command":       {"presentation.slash_catalog", "declare a runnable catalog command"},
 		"catalog_item_mapping":  {"presentation.slash_catalog", "map every catalog item field Crowbar reads"},
+		"catalog_static":        {"presentation.slash_catalog", "give each builtin a bare command name, and each workspace entry a clean relative dir and a plain file name"},
 		"catalog_adapter":       {"presentation.slash_catalog", "name a catalog adapter Crowbar ships"},
 		"telemetry":             {"telemetry", "declare a telemetry probe Crowbar can run"},
 		"selection_strategy":    {"model", "declare how a model/effort selection reaches the CLI"},
@@ -35,7 +36,9 @@ func loadRules() map[string]loadRule {
 		"terminal_notices":      {"terminal_notices", "each terminal notice needs a needle and a known kind"},
 		"injected_prompts":      {"injected_prompts", "each injected prompt needs a valid match"},
 		"surfaces":              {"surfaces", "surfaces must name a channel the runtime declares"},
+		"api_transport":         {"runtime.api", "pick delivery stdio, websocket or http and give runtime.api the fields that delivery needs"},
 		"event_surfaces":        {"events", "an event's surfaces must be ones the descriptor declares"},
+		"rich event mappings":   {"events", "map each event onto Crowbar's own kinds and statuses, with every field its block needs"},
 	}
 }
 
@@ -43,11 +46,8 @@ func Finding(
 	doc document.YAML,
 	failure ruleFailure,
 ) report.Finding {
-	entry, known := loadRules()[failure.name]
-	if !known {
-		entry = loadRule{hint: noLoadHint}
-	}
-	message := failure.err.Error()
+	entry := loadRules()[failure.name]
+	message := reason(failure.err)
 	path := entry.path
 	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(message); match != nil {
 		path = "events." + match[1]
@@ -60,4 +60,12 @@ func Finding(
 		Message:  message,
 		Hint:     entry.hint,
 	}
+}
+
+func reason(err error) string {
+	var invalid *text.InvalidError
+	if errors.As(err, &invalid) {
+		return invalid.Reason
+	}
+	return err.Error()
 }
