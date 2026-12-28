@@ -36,6 +36,13 @@ func (i *inventorying) Refresh(
 	i.live.RefreshManifest(detached, d, i.home, i.manifest)
 }
 
+func (i *inventorying) Forget(id string) error {
+	if i.live.Lifecycle == nil {
+		return nil
+	}
+	return i.live.Forget(id, i.home)
+}
+
 func (i *inventorying) Models(
 	d *descriptor.Descriptor,
 ) []string {

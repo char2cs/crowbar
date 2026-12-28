@@ -294,6 +294,46 @@ func (t *tabling[X]) AwaitDormant(
 	}
 }
 
+func (t *tabling[X]) AwaitUnused(
+	ctx context.Context,
+	providerID string,
+) (
+	used bool,
+	err error,
+) {
+	for {
+		exited, used := t.usage(providerID)
+		if used || exited == nil {
+			return used, nil
+		}
+		select {
+		case <-exited:
+		case <-ctx.Done():
+			return false, ctx.Err()
+		}
+	}
+}
+
+func (t *tabling[X]) usage(
+	providerID string,
+) (
+	exited <-chan struct{},
+	used bool,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, tracked := range t.byRunner {
+		if tracked.runner.ProviderID != providerID {
+			continue
+		}
+		if !tracked.exiting {
+			return nil, true
+		}
+		exited = tracked.exited
+	}
+	return exited, false
+}
+
 func (t *tabling[X]) BeginLaunch(
 	runnerID string,
 ) (

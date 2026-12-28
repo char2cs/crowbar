@@ -45,3 +45,31 @@ func TestEmbeddedDescriptors_ShipThreeProviders(t *testing.T) {
 	}
 	require.Equal(t, []string{"claude", "codex", "hermes"}, ids)
 }
+
+func TestRegistryCustom_IsWhatTheUserAddedUnderAnInstallableID(t *testing.T) {
+	home := t.TempDir()
+	writeOverride(t, home, "claude", renamedClaude(t, "claude"))
+	writeOverride(t, home, "mine", renamedClaude(t, "mine"))
+	writeOverride(t, home, "broken", malformedOverride)
+	writeOverride(t, home, "Odd.Name", renamedClaude(t, "Odd.Name"))
+	tests := []struct {
+		name string
+		id   string
+		want bool
+	}{
+		{"added by the user", "mine", true},
+		{"added but malformed", "broken", true},
+		{"shipped", "codex", false},
+		{"shipped with a user override", "claude", false},
+		{"an id no upload accepts", "Odd.Name", false},
+		{"unknown", "nope", false},
+		{"unsafe", "../mine", false},
+		{"empty", "", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, descriptor.New(home).Custom(tc.id))
+		})
+	}
+	require.False(t, descriptor.New("").Custom("mine"))
+}

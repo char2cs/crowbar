@@ -11,4 +11,5 @@ type Refresher interface {
 		ctx context.Context,
 		d *descriptor.Descriptor,
 	)
+	Forget(id string) error
 }

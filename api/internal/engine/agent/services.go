@@ -109,6 +109,8 @@ func newProviders(
 		Defaults:    stage.Provider.Defaults,
 		Gate:        stage.Provider.Gate,
 		Live:        stage.Discovery.Live,
+		Models:      stage.Discovery.Inventory,
+		Runners:     stage.Live.Table,
 		Manifest:    stage.Discovery.Manifest,
 		Records:     stage.Records,
 		Descriptors: stage.Lookup,

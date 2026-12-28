@@ -85,6 +85,7 @@ func newRunner(
 		Transport:  transport,
 		Injections: deps.Injections,
 		Live:       deps.Live,
+		Require:    deps.Providers.RequireEnabled,
 		Surfaces:   deps.Surfaces,
 		Divide:     divide,
 		Abandon:    abandoning,

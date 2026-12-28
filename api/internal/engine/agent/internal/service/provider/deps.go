@@ -15,6 +15,12 @@ type Deps struct {
 	Defaults providers.Level
 	Gate     providers.Descriptors
 	Live     discovery.Discovery
+	Models   interface {
+		Forget(id string) error
+	}
+	Runners interface {
+		AwaitUnused(ctx context.Context, providerID string) (used bool, err error)
+	}
 	Manifest discovery.ManifestFetch
 	Records  interface {
 		Get(ctx context.Context, id string) (record.Record, error)

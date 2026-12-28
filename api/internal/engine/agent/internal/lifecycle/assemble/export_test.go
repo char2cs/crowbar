@@ -104,9 +104,12 @@ func (h *spawnHarness) Wire(
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
-		Surfaces:   surfaces,
-		Divide:     divide,
-		Abandon:    abandonValue,
+		Require: func(ctx context.Context, providerID string) error {
+			return h.Providers.RequireEnabled(ctx, providerID)
+		},
+		Surfaces: surfaces,
+		Divide:   divide,
+		Abandon:  abandonValue,
 	})
 }
 

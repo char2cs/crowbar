@@ -24,6 +24,7 @@ type fakeEngine struct {
 	manifest bool
 	reports  []descriptor.Report
 	uploaded []byte
+	removed  []string
 	saved    []domainagent.ProviderPreference
 	err      error
 }
@@ -118,6 +119,14 @@ func (f *fakeEngine) UploadDescriptor(
 ) {
 	f.uploaded = raw
 	return "mine", f.err
+}
+
+func (f *fakeEngine) RemoveDescriptor(
+	_ context.Context,
+	id string,
+) error {
+	f.removed = append(f.removed, id)
+	return f.err
 }
 
 func (f *fakeEngine) SlashCatalog(

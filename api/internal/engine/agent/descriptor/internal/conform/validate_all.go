@@ -26,6 +26,7 @@ func ValidateAll(
 		}
 		summary.Source = source.Path
 		summary.FellBack = fallsBack(catalog, source, summary)
+		summary.Custom = catalog.Custom(summary.ID)
 		reports = append(reports, summary)
 	}
 	return reports, nil

@@ -153,6 +153,23 @@ func (c *discovering) RefreshManifest(
 	c.fork(ctx, func(runCtx context.Context) { c.attemptManifestRefresh(runCtx, d, home, embedded) })
 }
 
+func (c *discovering) Forget(
+	id string,
+	home string,
+) error {
+	c.mu.Lock()
+	delete(c.entries, id)
+	c.mu.Unlock()
+	if home == "" {
+		return nil
+	}
+	err := os.Remove(discoverCachePath(home, id))
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("discovery: forget discover cache: %w", err)
+	}
+	return nil
+}
+
 func (c *discovering) seedDiscoverFromDisk(
 	id string,
 	home string,

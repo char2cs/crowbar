@@ -3,6 +3,7 @@ package provider_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
@@ -53,6 +54,14 @@ func (c *choices) Replace(
 	prefs []agent.ProviderPreference,
 ) error {
 	c.prefs = prefs
+	return nil
+}
+
+func (c *choices) Forget(
+	_ context.Context,
+	id string,
+) error {
+	c.prefs = slices.DeleteFunc(c.prefs, func(p agent.ProviderPreference) bool { return p.ProviderID == id })
 	return nil
 }
 
@@ -163,6 +172,52 @@ func (reportedDescriptors) Install(
 	error,
 ) {
 	return "", errors.New("refused upload")
+}
+
+func (reportedDescriptors) Require(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
+func (reportedDescriptors) Remove(
+	ctx context.Context,
+	id string,
+	inUse func(ctx context.Context, id string) (bool, error),
+	forget func(ctx context.Context, id string) error,
+) error {
+	if used, err := inUse(ctx, id); used || err != nil {
+		return errors.Join(errInUse, err)
+	}
+	return forget(ctx, id)
+}
+
+var (
+	errInUse  = errors.New("in use")
+	errModels = errors.New("cache is not writable")
+)
+
+type discovered struct {
+	forgotten []string
+	err       error
+}
+
+func (d *discovered) Forget(id string) error {
+	d.forgotten = append(d.forgotten, id)
+	return d.err
+}
+
+type usedProviders []string
+
+func (u usedProviders) AwaitUnused(
+	_ context.Context,
+	providerID string,
+) (
+	used bool,
+	err error,
+) {
+	return slices.Contains(u, providerID), nil
 }
 
 type undiscovered struct{}
@@ -276,6 +331,40 @@ func TestProvidersDescriptors_ReportsTheShippedOnesAndRefusesAnUpload(t *testing
 	require.NoError(t, err)
 	assert.NotEmpty(t, reports)
 	require.Error(t, uploadErr)
+}
+
+func TestProvidersRemoveDescriptor(t *testing.T) {
+	stored := []agent.ProviderPreference{{ProviderID: "mine"}, {ProviderID: claudeID}}
+	tests := []struct {
+		name          string
+		used          usedProviders
+		models        *discovered
+		wantErr       error
+		wantForgotten []string
+		wantLeft      []string
+	}{
+		{name: "forgets its models and its preference", models: &discovered{}, wantForgotten: []string{"mine"}, wantLeft: []string{claudeID}},
+		{name: "a running session keeps everything", used: usedProviders{"mine"}, models: &discovered{}, wantErr: errInUse, wantLeft: []string{"mine", claudeID}},
+		{name: "a failure to forget its models keeps its preference", models: &discovered{err: errModels}, wantErr: errModels, wantForgotten: []string{"mine"}, wantLeft: []string{"mine", claudeID}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			chosen := &choices{prefs: slices.Clone(stored)}
+			offering := provider.New(provider.Deps{
+				Choices: providers.Choices{Listing: chosen, Enabling: chosen}, Gate: reportedDescriptors{}, Models: tt.models, Runners: tt.used,
+			})
+
+			err := offering.RemoveDescriptor(t.Context(), "mine")
+
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantForgotten, tt.models.forgotten)
+			left := make([]string, 0, len(chosen.prefs))
+			for _, pref := range chosen.prefs {
+				left = append(left, pref.ProviderID)
+			}
+			assert.Equal(t, tt.wantLeft, left)
+		})
+	}
 }
 
 func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {

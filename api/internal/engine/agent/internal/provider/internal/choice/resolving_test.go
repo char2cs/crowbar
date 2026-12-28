@@ -40,6 +40,13 @@ func (s staticGate) Blocked(
 	return s, nil
 }
 
+func (s staticGate) Require(
+	_ context.Context,
+	id string,
+) error {
+	return s[id]
+}
+
 func threeProviders() staticCatalog {
 	return staticCatalog{
 		{ID: "gamma", Connected: true},
@@ -256,6 +263,26 @@ func TestChoicesReplace(t *testing.T) {
 	}
 }
 
+func TestChoicesForget_DropsOneProviderAndTheNextBecomesTheDefault(t *testing.T) {
+	prefs := memory.NewProviderPreferences(
+		agent.ProviderPreference{ProviderID: "gamma", Priority: 0},
+		agent.ProviderPreference{ProviderID: "alpha", Priority: 1},
+	)
+	before, err := newChoices(prefs, threeProviders(), staticGate{}).Default(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, "gamma", before)
+	left := newChoices(prefs, threeProviders()[1:], staticGate{})
+
+	require.NoError(t, left.Forget(t.Context(), "gamma"))
+
+	after, err := left.Default(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, "alpha", after)
+	require.Equal(t, []string{"alpha"}, storedIDs(t, prefs))
+	require.NoError(t, left.Forget(t.Context(), "gamma"))
+	require.NoError(t, left.Replace(t.Context(), []agent.ProviderPreference{{ProviderID: "beta"}, {ProviderID: "alpha", Priority: 1}}))
+}
+
 func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
 	prefs := memory.NewProviderPreferences()
@@ -267,8 +294,9 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	requireErr := choices.RequireEnabled(t.Context(), "alpha")
 	_, mcpErr := choices.MCPEnabled(t.Context(), "alpha")
 	replaceErr := choices.Replace(t.Context(), nil)
+	forgetErr := choices.Forget(t.Context(), "alpha")
 
-	for _, err := range []error{listErr, defaultErr, requireErr, mcpErr, replaceErr} {
+	for _, err := range []error{listErr, defaultErr, requireErr, mcpErr, replaceErr, forgetErr} {
 		require.ErrorIs(t, err, boom)
 	}
 }
@@ -278,7 +306,7 @@ func newChoices(
 	catalog choice.Catalog,
 	gate staticGate,
 ) choice.Resolver {
-	return choice.NewResolver(prefs, catalog, gate.Blocked, mcpEnabledOf(prefs))
+	return choice.NewResolver(prefs, catalog, gate.Blocked, gate.Require, mcpEnabledOf(prefs))
 }
 
 func mcpEnabledOf(

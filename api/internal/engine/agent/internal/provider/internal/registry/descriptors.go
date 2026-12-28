@@ -26,4 +26,14 @@ type Descriptors interface {
 		string,
 		error,
 	)
+	Require(
+		ctx context.Context,
+		id string,
+	) error
+	Remove(
+		ctx context.Context,
+		id string,
+		inUse func(ctx context.Context, id string) (bool, error),
+		forget func(ctx context.Context, id string) error,
+	) error
 }

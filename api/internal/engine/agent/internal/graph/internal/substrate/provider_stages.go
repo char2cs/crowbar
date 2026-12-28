@@ -26,7 +26,7 @@ func NewProviderStages(
 	tools provider.ToolSwitch,
 ) ProviderStages {
 	gate := provider.NewDescriptors(registry)
-	offers := provider.NewOffers(registry.List, inventory, inventory, bin)
+	offers := provider.NewOffers(registry.List, inventory, inventory, bin, registry.Custom)
 	return ProviderStages{
 		Defaults: provider.NewLevel(defaults),
 		Gate:     gate,

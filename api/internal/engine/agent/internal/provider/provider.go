@@ -21,7 +21,7 @@ func NewChoices(
 	descriptors Descriptors,
 	tools ToolSwitch,
 ) Choices {
-	return choice.NewResolver(prefs, catalog, descriptors.Blocked, tools.MCPEnabled)
+	return choice.NewResolver(prefs, catalog, descriptors.Blocked, descriptors.Require, tools.MCPEnabled)
 }
 
 func NewDescriptors(
@@ -41,8 +41,9 @@ func NewOffers(
 	models offer.ModelInventory,
 	efforts offer.EffortInventory,
 	bin env.BinPath,
+	custom func(id string) bool,
 ) Offers {
-	return offer.NewSource(list, models, efforts, bin)
+	return offer.NewSource(list, models, efforts, bin, custom)
 }
 
 func NewToolSwitch(

@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog/lookup"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestInventorying_AProviderThatDiscoversAnswersFromTheLiveCatalogue(t *testing.T) {
@@ -41,4 +42,19 @@ func TestInventorying_WithoutALiveCatalogueEveryProviderAnswersFromItsDescriptor
 
 	assert.Equal(t, modelcatalog.Models(codex), inventory.Models(codex))
 	assert.Empty(t, inventory.DefaultModel(codex))
+}
+
+func TestInventorying_ForgetEmptiesTheLiveCatalogueOfOneProvider(t *testing.T) {
+	home := t.TempDir()
+	live := newCatalog(twoModels)
+	codex := discovering()
+	inventory := modelcatalog.NewInventory(live, home, nil)
+	inventory.Refresh(context.Background(), codex)
+	awaitModels(t, live, []string{"m1", "m2"})
+	live.Close()
+
+	require.NoError(t, inventory.Forget("codex"))
+
+	assert.Empty(t, inventory.Models(codex))
+	require.NoError(t, modelcatalog.NewInventory(lookup.Discovery{}, home, nil).Forget("codex"))
 }

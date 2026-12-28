@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -408,4 +409,41 @@ func TestDiscovering_ModelsEffortsAndDefaultsComeFromTheStoredCatalogue(t *testi
 	assert.Equal(t, []string{"high", "max"}, d.Efforts("codex", "b"))
 	assert.Equal(t, "high", d.DefaultEffort("codex", "a"))
 	assert.Equal(t, "b", d.DefaultModel("codex"))
+}
+
+func TestDiscovering_ForgetDropsTheCatalogueAndItsCacheSoTheNextRefreshProbesAgain(t *testing.T) {
+	home := t.TempDir()
+	cached := filepath.Join(home, "model-discover-cache", "codex.json")
+	var probes atomic.Int32
+	d := newCatalog(func(
+		ctx context.Context,
+		found *descriptor.Descriptor,
+		opts spawn.ProbeOptions,
+	) (
+		[]modelshape.Shape,
+		error,
+	) {
+		if probes.Add(1) == 1 {
+			return twoModels(ctx, found, opts)
+		}
+		return []modelshape.Shape{{ID: "m3"}}, nil
+	})
+	d.Refresh(context.Background(), discovering(), home)
+	awaitModels(t, d, []string{"m1", "m2"})
+	require.Eventually(t, func() bool { _, err := os.Stat(cached); return err == nil }, awaitFor, awaitTick)
+
+	require.NoError(t, d.Forget("codex", home))
+
+	assert.Empty(t, d.Models("codex"))
+	assert.NoFileExists(t, cached)
+	d.Refresh(context.Background(), discovering(), home)
+	awaitModels(t, d, []string{"m3"})
+	d.Close()
+}
+
+func TestDiscovering_ForgettingWhatWasNeverDiscoveredIsNotAFailure(t *testing.T) {
+	d := newCatalog(twoModels)
+
+	require.NoError(t, d.Forget("nope", t.TempDir()))
+	require.NoError(t, d.Forget("nope", ""))
 }

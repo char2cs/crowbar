@@ -74,6 +74,10 @@ func (b binPathStub) Resolve(name string) string {
 	return name
 }
 
+func addedByUser(id string) bool {
+	return id == "mine"
+}
+
 func shipped(
 	t *testing.T,
 	id string,
@@ -94,7 +98,7 @@ func TestOffers_Providers_DescribesEachDescriptor(t *testing.T) {
 		defaultModel:   "m1",
 		defaultEfforts: map[string]string{"m1": "low"},
 	}
-	offers := offer.NewSource(listingStub{listed: []*descriptor.Descriptor{claude}}.List, inventory, inventory, binPathStub{claude.Spawn.Cmd: installed})
+	offers := offer.NewSource(listingStub{listed: []*descriptor.Descriptor{claude}}.List, inventory, inventory, binPathStub{claude.Spawn.Cmd: installed}, addedByUser)
 
 	got, err := offers.Providers(t.Context())
 
@@ -114,6 +118,19 @@ func TestOffers_Providers_DescribesEachDescriptor(t *testing.T) {
 	assert.Equal(t, claude.Effort != nil, got[0].EffortSelect)
 	assert.Equal(t, claude.SurfaceStartHere(descriptor.SurfaceTerminal), got[0].TerminalStartHere)
 	assert.False(t, got[0].Enabled)
+	assert.False(t, got[0].Custom)
+}
+
+func TestOffers_Providers_SaysWhichTheUserAdded(t *testing.T) {
+	listed := []*descriptor.Descriptor{{ID: "codex"}, {ID: "mine"}}
+	offers := offer.NewSource(listingStub{listed: listed}.List, inventoryStub{}, inventoryStub{}, binPathStub{}, addedByUser)
+
+	got, err := offers.Providers(t.Context())
+
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.False(t, got[0].Custom)
+	assert.True(t, got[1].Custom)
 }
 
 func TestOffers_Providers_OfferedAbilities(t *testing.T) {
@@ -167,7 +184,7 @@ func TestOffers_Providers_OfferedAbilities(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			offers := offer.NewSource(listingStub{listed: []*descriptor.Descriptor{onAPI(tc.d)}}.List, inventoryStub{}, inventoryStub{}, binPathStub{})
+			offers := offer.NewSource(listingStub{listed: []*descriptor.Descriptor{onAPI(tc.d)}}.List, inventoryStub{}, inventoryStub{}, binPathStub{}, addedByUser)
 
 			got, err := offers.Providers(t.Context())
 
@@ -195,7 +212,7 @@ func onAPI(
 
 func TestOffers_Providers_ListingFailure(t *testing.T) {
 	boom := errors.New("boom")
-	offers := offer.NewSource(listingStub{err: boom}.List, inventoryStub{}, inventoryStub{}, binPathStub{})
+	offers := offer.NewSource(listingStub{err: boom}.List, inventoryStub{}, inventoryStub{}, binPathStub{}, addedByUser)
 
 	_, err := offers.Providers(t.Context())
 

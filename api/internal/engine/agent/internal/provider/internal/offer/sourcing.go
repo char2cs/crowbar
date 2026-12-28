@@ -23,6 +23,7 @@ type sourcing struct {
 	models  ModelInventory
 	efforts EffortInventory
 	bin     env.BinPath
+	custom  func(id string) bool
 }
 
 func NewSource(
@@ -30,8 +31,9 @@ func NewSource(
 	models ModelInventory,
 	efforts EffortInventory,
 	bin env.BinPath,
+	custom func(id string) bool,
 ) Source {
-	return &sourcing{list: list, models: models, efforts: efforts, bin: bin}
+	return &sourcing{list: list, models: models, efforts: efforts, bin: bin, custom: custom}
 }
 
 func (o *sourcing) Providers(
@@ -60,6 +62,7 @@ func (o *sourcing) offer(
 		ID:                  d.ID,
 		DisplayName:         d.DisplayName,
 		Icon:                d.Icon,
+		Custom:              o.custom(d.ID),
 		SignIn:              d.SignIn,
 		Connected:           o.installed(d.Spawn.Cmd),
 		Compaction:          sends(d, compactEvent),

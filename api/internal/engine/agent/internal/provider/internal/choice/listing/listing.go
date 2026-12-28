@@ -23,4 +23,8 @@ type Listing interface {
 		ctx context.Context,
 		prefs []agent.ProviderPreference,
 	) error
+	Forget(
+		ctx context.Context,
+		id string,
+	) error
 }

@@ -162,6 +162,7 @@ func (h *spawnHarness) Wire(
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
+		Require:    h.Providers.RequireEnabled,
 		Surfaces:   surfaces,
 		Divide:     divide,
 		Abandon:    abandonValue,

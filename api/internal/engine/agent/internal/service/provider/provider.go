@@ -63,6 +63,10 @@ type Provider interface {
 		string,
 		error,
 	)
+	RemoveDescriptor(
+		ctx context.Context,
+		id string,
+	) error
 	SlashCatalog(
 		ctx context.Context,
 		threadID string,
@@ -81,6 +85,8 @@ func New(
 		defaults: deps.Defaults,
 		gate:     deps.Gate,
 		live:     deps.Live,
+		models:   deps.Models,
+		runners:  deps.Runners,
 		manifest: deps.Manifest,
 		slash:    slashCatalogs{records: deps.Records, lookup: deps.Descriptors, prober: deps.Slash},
 	}

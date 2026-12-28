@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -92,6 +93,21 @@ func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.Error(t, err)
 	require.NotEmpty(t, h.Dirs.Reaped)
+}
+
+func TestSpawnAssembleRunRefusesAnAgentRemovedWhileItsChatWasStarting(t *testing.T) {
+	h := assemble.NewSpawnHarness(t)
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
+	require.NoError(t, err)
+	h.Providers.RequireErr = descriptor.ErrUnknown
+
+	_, err = h.Assemble.Run(context.Background(), prepared)
+
+	require.ErrorIs(t, err, descriptor.ErrUnknown)
+	require.NotEmpty(t, h.Dirs.Reaped)
+	used, err := h.Live.AwaitUnused(context.Background(), "codex")
+	require.NoError(t, err)
+	require.True(t, used)
 }
 
 func TestSpawnAssembleRunWarnsWhenAMovedChatNarrowsItsLevel(t *testing.T) {

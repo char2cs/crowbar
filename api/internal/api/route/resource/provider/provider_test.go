@@ -27,6 +27,7 @@ type fakeEngine struct {
 	manifest bool
 	reports  []descriptor.Report
 	uploaded []byte
+	removed  []string
 	saved    []domainagent.ProviderPreference
 	err      error
 }
@@ -123,6 +124,14 @@ func (f *fakeEngine) UploadDescriptor(
 	return "mine", f.err
 }
 
+func (f *fakeEngine) RemoveDescriptor(
+	_ context.Context,
+	id string,
+) error {
+	f.removed = append(f.removed, id)
+	return f.err
+}
+
 func (f *fakeEngine) SlashCatalog(
 	_ context.Context,
 	_ string,
@@ -176,6 +185,7 @@ func TestRegisterMountsProviderRoutes(t *testing.T) {
 		{name: "put level", method: http.MethodPut, path: "/providers/permission-level", body: `{"level":"ask"}`, wantStatus: http.StatusOK},
 		{name: "get manifest", method: http.MethodGet, path: "/providers/model-manifest-fetch", wantStatus: http.StatusOK},
 		{name: "put manifest", method: http.MethodPut, path: "/providers/model-manifest-fetch", body: `{"enabled":true}`, wantStatus: http.StatusOK},
+		{name: "remove descriptor", method: http.MethodDelete, path: "/providers/descriptors/mine", wantStatus: http.StatusOK},
 		{name: "delete is not served", method: http.MethodDelete, path: "/providers", wantStatus: http.StatusNotFound},
 	}
 	for _, tt := range tests {

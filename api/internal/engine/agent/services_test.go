@@ -26,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -1477,4 +1478,283 @@ func TestExtensionThreadsDelete_RemovesAnIdleThreadAndRefusesAWorkingOne(t *test
 	require.Error(t, gone)
 	_, kept := w.agent.ThreadReader.Get(t.Context(), "working")
 	require.NoError(t, kept)
+}
+
+const (
+	mine          = "mine"
+	removedAnswer = "This agent was removed. Add it again to continue."
+)
+
+func (w world) uploadMine(
+	t *testing.T,
+) {
+	t.Helper()
+	shipped, found := descriptor.New("").EmbeddedSource(claude)
+	require.True(t, found)
+	_, err := w.agent.Providers.UploadDescriptor(t.Context(), []byte(strings.Replace(string(shipped.Raw), "id: "+claude, "id: "+mine, 1)))
+	require.NoError(t, err)
+}
+
+func (w world) createOn(
+	t *testing.T,
+	id string,
+	providerID string,
+) {
+	t.Helper()
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: providerID, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+}
+
+func (w world) order(
+	t *testing.T,
+) (
+	ids []string,
+	custom map[string]bool,
+) {
+	t.Helper()
+	listed, err := w.agent.Providers.Choices(t.Context())
+	require.NoError(t, err)
+	custom = map[string]bool{}
+	for _, p := range listed {
+		ids = append(ids, p.ID)
+		custom[p.ID] = p.Custom
+	}
+	return ids, custom
+}
+
+func (w world) reported(
+	t *testing.T,
+	id string,
+) (
+	custom bool,
+	found bool,
+) {
+	t.Helper()
+	reports, err := w.agent.Providers.Descriptors(t.Context())
+	require.NoError(t, err)
+	for _, report := range reports {
+		if report.ID == id {
+			return report.Custom, true
+		}
+	}
+	return false, false
+}
+
+func (w world) rowCount(
+	id string,
+) int {
+	w.ledger.mu.Lock()
+	defer w.ledger.mu.Unlock()
+	return len(w.ledger.rows[id])
+}
+
+func withARemovedAgent(
+	t *testing.T,
+) (
+	w world,
+	sessionID string,
+) {
+	t.Helper()
+	w = newWorld(t)
+	w.uploadMine(t)
+	w.createOn(t, "t1", mine)
+	w.createOn(t, "pending", mine)
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	conversation, assigned := state.Conversation(mine)
+	require.True(t, assigned)
+	turned, err := modelledger.NewRow(modelledger.KindTurnStarted, "", "turn-1", session.TurnStarted{
+		Provider: mine, SessionID: conversation.SessionID,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
+	require.NoError(t, err)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+	return w, conversation.SessionID
+}
+
+func TestProvidersRemoveDescriptor_TheNextAgentBecomesTheDefaultAndTheOrderStillSaves(t *testing.T) {
+	w := newWorld(t)
+	w.uploadMine(t)
+	require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+		{ProviderID: mine}, {ProviderID: codex, Priority: 1}, {ProviderID: claude, Priority: 2},
+	}))
+	before, custom := w.order(t)
+	require.Equal(t, []string{mine, codex, claude, "hermes"}, before)
+	require.Equal(t, map[string]bool{mine: true, codex: false, claude: false, "hermes": false}, custom)
+
+	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+
+	after, _ := w.order(t)
+	assert.Equal(t, []string{codex, claude, "hermes"}, after)
+	assert.NotContains(t, w.preferences.rows, mine)
+	_, found := w.reported(t, mine)
+	assert.False(t, found)
+	require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+		{ProviderID: claude}, {ProviderID: codex, Priority: 1}, {ProviderID: "hermes", Priority: 2},
+	}))
+	saved, _ := w.order(t)
+	assert.Equal(t, []string{claude, codex, "hermes"}, saved)
+}
+
+func TestProvidersRemoveDescriptor_ACustomAgentBlockedByErrorsIsReportedAndRemovable(t *testing.T) {
+	w := newWorld(t)
+	dir := filepath.Join(w.home, "descriptors")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.yaml"), []byte("id: broken\nspawn: {cmd: broken}\n"), 0o600))
+	listed, _ := w.order(t)
+	require.NotContains(t, listed, "broken")
+	custom, found := w.reported(t, "broken")
+	require.True(t, found)
+	require.True(t, custom)
+
+	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), "broken"))
+
+	_, found = w.reported(t, "broken")
+	assert.False(t, found)
+	assert.NoFileExists(t, filepath.Join(dir, "broken.yaml"))
+}
+
+func TestProvidersRemoveDescriptor_WaitsForItsChatsToStop(t *testing.T) {
+	w := newWorld(t)
+	w.uploadMine(t)
+	w.createOn(t, "t1", mine)
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+
+	err = w.agent.Providers.RemoveDescriptor(t.Context(), mine)
+
+	require.Equal(t, problem.Problem{
+		Code: problem.Conflict, Message: "This agent has running chats. Stop them, then remove it.",
+	}, problem.Of(err))
+	listed, _ := w.order(t)
+	assert.Contains(t, listed, mine)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Providers.RemoveDescriptor(t.Context(), mine))
+}
+
+func TestRegression_ChatsOfARemovedAgentStayReadable(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+	ctx := t.Context()
+
+	listed, err := w.agent.ThreadReader.List(ctx, spaceID)
+	require.NoError(t, err)
+	assert.Len(t, listed, 2)
+	shown, err := w.agent.ChatReader.List(ctx, spaceID)
+	require.NoError(t, err)
+	assert.Len(t, shown, 2)
+	opened, err := w.agent.Feed.Snapshot(ctx, "t1")
+	require.NoError(t, err)
+	assert.Equal(t, mine, opened.Record.ProviderID)
+	assert.True(t, w.agent.Feed.TelemetryOnSurface(ctx, "t1"))
+	following, stop := context.WithCancel(ctx)
+	defer stop()
+	_, err = w.agent.Feed.Subscribe(following, "t1", 0, 1<<20)
+	require.NoError(t, err)
+	_, err = w.agent.ThreadEditor.SetSurface(ctx, "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
+	require.NoError(t, w.agent.ThreadEditor.Rename(ctx, "t1", "kept", "user"))
+	require.NoError(t, w.agent.Runs.Stop(ctx, "t1"))
+	require.NoError(t, w.agent.Recover.Run(ctx))
+	renamed, err := w.agent.ThreadReader.Get(ctx, "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "kept", renamed.Title)
+	_, err = w.agent.ThreadEditor.Delete(ctx, "t1")
+	require.NoError(t, err)
+}
+
+func TestRegression_ARemovedAgentRefusesWorkInPlainWords(t *testing.T) {
+	tests := []struct {
+		name string
+		ask  func(ctx context.Context, w world) error
+	}{
+		{"send", func(ctx context.Context, w world) error {
+			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", nil)
+			return err
+		}},
+		{"send with a model", func(ctx context.Context, w world) error {
+			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", &agent.ChatSelection{Model: "sonnet"})
+			return err
+		}},
+		{"resume", func(ctx context.Context, w world) error {
+			_, err := w.agent.Runs.Resume(ctx, "t1")
+			return err
+		}},
+		{"switch to it", func(ctx context.Context, w world) error {
+			_, err := w.agent.Runs.Switch(ctx, "t1", mine, agent.SurfaceChat)
+			return err
+		}},
+		{"compact", func(ctx context.Context, w world) error { return w.agent.Runs.Compact(ctx, "t1") }},
+		{"choose a model", func(ctx context.Context, w world) error {
+			return w.agent.ThreadEditor.SetSelection(ctx, "t1", "sonnet", "")
+		}},
+		{"choose a permission level", func(ctx context.Context, w world) error {
+			return w.agent.ThreadEditor.SetPermissionLevel(ctx, "t1", "trusted")
+		}},
+		{"list its commands", func(ctx context.Context, w world) error {
+			_, err := w.agent.Providers.SlashCatalog(ctx, "t1")
+			return err
+		}},
+		{"create another chat on it", func(ctx context.Context, w world) error {
+			_, err := w.agent.ThreadEditor.Create(ctx, agent.ThreadSpec{
+				ID: "t9", SpaceID: spaceID, Folder: folderKey, ProviderID: mine, Surface: agent.SurfaceChat,
+			})
+			return err
+		}},
+	}
+	w, _ := withARemovedAgent(t)
+	launched, rows := len(w.terminal.created), w.rowCount("t1")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.ask(t.Context(), w)
+
+			require.Equal(t, problem.Problem{Code: problem.AgentNotStarted, Message: removedAnswer}, problem.Of(err))
+			assert.Len(t, w.terminal.created, launched)
+			assert.Equal(t, rows, w.rowCount("t1"))
+		})
+	}
+}
+
+func TestRegression_APendingChatOfARemovedAgentFailsWithTheReasonAndRetriesOnceItIsBack(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+
+	failed, err := w.agent.ThreadEditor.Start(t.Context(), "pending")
+
+	require.Equal(t, problem.Problem{Code: problem.AgentNotStarted, Message: removedAnswer}, problem.Of(err))
+	assert.Equal(t, "failed", failed.State)
+	assert.Equal(t, removedAnswer, failed.Reason)
+	w.uploadMine(t)
+	_, err = w.agent.ThreadEditor.Retry(t.Context(), "pending")
+	require.NoError(t, err)
+	started, err := w.agent.ThreadEditor.Start(t.Context(), "pending")
+	require.NoError(t, err)
+	assert.Equal(t, "ready", started.State)
+}
+
+func TestRunsSend_ContinuesTheConversationOnceTheRemovedAgentIsAddedAgain(t *testing.T) {
+	w, sessionID := withARemovedAgent(t)
+	w.uploadMine(t)
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), "", nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	resumed := strings.Join(w.terminal.created[len(w.terminal.created)-1], " ")
+	assert.Contains(t, resumed, "--resume "+sessionID)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+func TestRunsSend_AChatOfARemovedAgentContinuesWithAnotherAgent(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), claude, nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
 }

@@ -27,6 +27,7 @@ type Deps struct {
 	Transport  Transport
 	Injections supplier.Injections
 	Live       table.Table[runnerexit.Exit]
+	Require    func(ctx context.Context, providerID string) error
 	Surfaces   presence.Surfaces
 	Divide     func(ctx context.Context, threadID, kind, detail string)
 	Abandon    func(ctx context.Context, runnerID string, site environment.Paths)

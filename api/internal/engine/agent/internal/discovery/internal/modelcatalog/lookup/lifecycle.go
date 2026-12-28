@@ -18,5 +18,9 @@ type Lifecycle interface {
 		home string,
 		embedded []byte,
 	)
+	Forget(
+		id string,
+		home string,
+	) error
 	Close()
 }

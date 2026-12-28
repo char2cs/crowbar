@@ -16,6 +16,12 @@ type offering struct {
 	defaults providers.Level
 	gate     providers.Descriptors
 	live     discovery.Discovery
+	models   interface {
+		Forget(id string) error
+	}
+	runners interface {
+		AwaitUnused(ctx context.Context, providerID string) (used bool, err error)
+	}
 	manifest discovery.ManifestFetch
 	slash    slashCatalogs
 }
@@ -105,6 +111,23 @@ func (o offering) UploadDescriptor(
 	error,
 ) {
 	return o.gate.Install(ctx, raw)
+}
+
+func (o offering) RemoveDescriptor(
+	ctx context.Context,
+	id string,
+) error {
+	return o.gate.Remove(ctx, id, o.runners.AwaitUnused, o.forget)
+}
+
+func (o offering) forget(
+	ctx context.Context,
+	id string,
+) error {
+	if err := o.models.Forget(id); err != nil {
+		return err
+	}
+	return o.choices.Forget(ctx, id)
 }
 
 func (o offering) SlashCatalog(
