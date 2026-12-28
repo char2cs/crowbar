@@ -22,15 +22,17 @@ impl PermissionsRequested {
 mod tests {
     use super::*;
 
-    #[test]
-    fn only_the_permissions_action_of_a_record_asks_for_the_sheet() {
-        let run = |action: &str| Effect::Record {
+    fn run(action: &str) -> Effect {
+        let action = action.to_owned();
+        Effect::Record {
             source: "extension-approval:dw".to_owned(),
             record: "dw".to_owned(),
-            command: RecordCommand::Run {
-                action: action.to_owned(),
-            },
-        };
+            command: RecordCommand::Run { action },
+        }
+    }
+
+    #[test]
+    fn only_the_permissions_action_of_a_record_asks_for_the_sheet() {
         let wanted = Some(PermissionsRequested("dw".to_owned()));
         assert_eq!(PermissionsRequested::of(&run("permissions")), wanted);
         assert_eq!(PermissionsRequested::of(&run("revoke")), None);

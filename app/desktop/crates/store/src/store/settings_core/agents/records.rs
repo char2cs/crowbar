@@ -157,7 +157,6 @@ mod tests {
             .collect()
     }
 
-    #[test]
     fn each_provider_is_a_movable_record_and_the_body_lists_what_is_off() {
         let all = [provider("a", Switch::On), provider("b", Switch::Off)];
         let records = of((&all, &[]), "This Mac");
@@ -177,7 +176,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn the_agent_a_new_chat_opens_is_the_default_and_only_a_custom_one_can_be_removed() {
         let missing = Provider {
             connected: Switch::Off,
@@ -200,7 +198,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn removing_asks_first_and_names_the_host_the_descriptor_leaves() {
         let records = of((&[custom("mine")], &[]), "build-box");
         let asked = records[0]
@@ -214,7 +211,6 @@ mod tests {
         assert_eq!(asked, Some(&question));
     }
 
-    #[test]
     fn a_blocked_custom_descriptor_keeps_a_row_of_its_own_and_no_other_report_does() {
         let error = r#"{"rule":"r","severity":"error","path":"models","line":12,"message":"m"}"#;
         let warning = r#"{"rule":"r","severity":"warning","message":"w"}"#;
@@ -235,5 +231,18 @@ mod tests {
             .wrapping();
         assert_eq!((row.title(), row.lines()), ("mine", [why].as_slice()));
         assert!(row.flags().is_empty() && !row.is_movable());
+    }
+    const CASES: [fn(); 4] = [
+        each_provider_is_a_movable_record_and_the_body_lists_what_is_off,
+        the_agent_a_new_chat_opens_is_the_default_and_only_a_custom_one_can_be_removed,
+        removing_asks_first_and_names_the_host_the_descriptor_leaves,
+        a_blocked_custom_descriptor_keeps_a_row_of_its_own_and_no_other_report_does,
+    ];
+
+    #[test]
+    fn the_agents_are_listed_with_what_can_be_done_to_each() {
+        for case in CASES {
+            case();
+        }
     }
 }

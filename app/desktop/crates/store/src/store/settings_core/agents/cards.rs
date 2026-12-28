@@ -46,14 +46,19 @@ fn descriptors(
         Loadable::Failed => Some(card.line(Line::plain(UNCHECKED).toned(Tone::Warning))),
         Loadable::Ready(all) if all.is_empty() => None,
         Loadable::Ready(all) => {
-            let facts = all.iter().map(|report| {
-                let agent = known.iter().find(|provider| provider.id == report.id);
-                let name = agent.map_or(report.id.as_str(), Provider::name);
-                descriptor_fact::fact(report, name)
-            });
+            let facts = all.iter().map(|report| judged(report, known));
             Some(facts.fold(card, Card::fact))
         },
     }
+}
+
+fn judged(
+    report: &DescriptorReport,
+    known: &[Provider],
+) -> Fact {
+    let agent = known.iter().find(|provider| provider.id == report.id);
+    let name = agent.map_or(report.id.as_str(), Provider::name);
+    descriptor_fact::fact(report, name)
 }
 
 impl SettingsCore {

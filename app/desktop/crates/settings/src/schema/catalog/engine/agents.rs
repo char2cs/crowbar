@@ -99,32 +99,33 @@ mod tests {
         assert_eq!(page.cards(), Some(&CardSource::Agents));
     }
 
+    const CASES: &[&str] = &[
+        "reorder",
+        "default",
+        "tools",
+        "enabled",
+        "add agent",
+        "upload",
+        "custom",
+        "remove",
+        "command-line tools",
+        "installed",
+        "not found",
+        "descriptors",
+        "blocked",
+        "new chats",
+        "permission level",
+        "full auto",
+        "open in chat view",
+        "chat by default",
+    ];
+
     #[test]
     fn a_search_finds_the_page_by_every_word_on_it() {
-        let words = [
-            "reorder",
-            "default",
-            "tools",
-            "enabled",
-            "add agent",
-            "upload",
-            "custom",
-            "remove",
-            "command-line tools",
-            "installed",
-            "not found",
-            "descriptors",
-            "blocked",
-            "new chats",
-            "permission level",
-            "full auto",
-            "open in chat view",
-            "chat by default",
-        ];
         let snapshot = crate::Snapshot::default();
         let schema = crate::default_schema().unwrap();
         let mut state = crate::State::new(schema, snapshot, None, chord::Primary::Control);
-        for query in words {
+        for query in CASES {
             state.set_query(query);
             let found = state.visible_pages();
             let found = found.iter().any(|page| page.id().as_str() == "providers");

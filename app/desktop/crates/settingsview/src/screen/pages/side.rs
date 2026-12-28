@@ -136,26 +136,28 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_cards_stand_beside_a_pane_of_1040_and_under_a_narrower_one(cx: &mut TestAppContext) {
+    fn the_cards_stand_beside_a_pane_of_1040_or_more(cx: &mut TestAppContext) {
         let cx = informed(cx);
-        for (pane, beside) in [
-            (1200.0, true),
-            (1040.0, true),
-            (1039.0, false),
-            (500.0, false),
-        ] {
+        for pane in [1200.0, 1040.0] {
             resized(cx, pane);
             let main = at(cx, "settings-page-extension-git");
             let side = at(cx, "page-side");
-            if !beside {
-                assert_eq!(side.left(), main.left(), "{pane}");
-                assert_eq!(side.right(), main.right(), "{pane}");
-                assert!(side.top() >= main.bottom(), "{pane}: {side:?} {main:?}");
-                continue;
-            }
             assert_eq!(side.size.width, WIDTH, "{pane}");
             assert_eq!(side.left() - main.right(), BESIDE, "{pane}");
             assert_eq!(side.top(), main.top(), "{pane}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_cards_run_under_a_narrower_page_as_wide_as_it_is(cx: &mut TestAppContext) {
+        let cx = informed(cx);
+        for pane in [1039.0, 700.0, 500.0] {
+            resized(cx, pane);
+            let main = at(cx, "settings-page-extension-git");
+            let side = at(cx, "page-side");
+            assert_eq!(side.left(), main.left(), "{pane}");
+            assert_eq!(side.right(), main.right(), "{pane}");
+            assert_eq!(side.top() - main.bottom(), UNDER, "{pane}");
         }
     }
 

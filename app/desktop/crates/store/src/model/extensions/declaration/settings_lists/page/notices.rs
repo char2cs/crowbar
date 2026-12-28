@@ -101,7 +101,6 @@ mod tests {
         (title.to_owned(), lines.collect(), action.map(str::to_owned))
     }
 
-    #[test]
     fn a_healthy_extension_is_told_nothing_about() {
         assert_eq!(told(&row("dw", RunState::Running)), []);
         assert_eq!(
@@ -111,7 +110,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused() {
         const TITLE: &str = "Update waiting for review";
         let mut extension = row("dw", RunState::Running);
@@ -128,7 +126,6 @@ mod tests {
         assert_eq!(told(&extension), [announced], "nothing to review yet");
     }
 
-    #[test]
     fn an_unreviewed_extension_is_reviewed_once_and_its_records_keep_ids_of_their_own() {
         let mut extension = row("dw", RunState::Off);
         extension.unreviewed = true;
@@ -153,7 +150,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn a_missing_keychain_and_being_left_out_are_warned_about() {
         let mut extension = row("dw", RunState::Running);
         extension.keychain = Keychain::Needed;
@@ -165,5 +161,18 @@ mod tests {
                 notice(LEFT_OUT_OF_HERMES, &[(HERMES_LIMIT, Tone::Warning)], None),
             ]
         );
+    }
+    const CASES: [fn(); 4] = [
+        a_healthy_extension_is_told_nothing_about,
+        a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused,
+        an_unreviewed_extension_is_reviewed_once_and_its_records_keep_ids_of_their_own,
+        a_missing_keychain_and_being_left_out_are_warned_about,
+    ];
+
+    #[test]
+    fn only_what_needs_a_word_gets_a_row() {
+        for case in CASES {
+            case();
+        }
     }
 }

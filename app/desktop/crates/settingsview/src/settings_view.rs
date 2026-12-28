@@ -30,12 +30,12 @@ use crate::frame::Fields;
 use crate::frame::{COLUMN, PaneWidth};
 use crate::interaction::Intent;
 use crate::interaction::Lift;
+use crate::interaction::OpenedPermissions;
 use crate::interaction::Runner as _;
 use crate::interaction::Sink;
 use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::{notice_view, permissions_dialog, review_cover};
-use crate::settings_view::permissions::Opened;
+use crate::screen::{PermissionsDialog, notice_view, review_cover};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -54,7 +54,7 @@ pub struct SettingsView {
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
     pub(crate) reviewing: bool,
-    permissions: Option<Opened>,
+    permissions: Option<OpenedPermissions>,
     schemas: Option<SchemaSource>,
     leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
@@ -74,15 +74,7 @@ impl SettingsView {
             config.page.as_ref(),
             Primary::native(),
         );
-        let search =
-            cx.new(|cx| TextInput::new(SEARCH_PLACEHOLDER, cx).style(TextInputStyle::Bare));
-        let typing = cx.subscribe_in(
-            &search,
-            window,
-            |view, _, event: &TextInputEvent, window, cx| {
-                view.run(Intent::Search(event.clone()), window, cx);
-            },
-        );
+        let (search, typing) = search_field(window, cx);
         let changes = follow_backend(config.settings.as_ref(), cx);
         let mut view = Self {
             state,
@@ -175,6 +167,21 @@ impl SettingsView {
     }
 }
 
+fn search_field(
+    window: &Window,
+    cx: &mut Context<'_, SettingsView>,
+) -> (Entity<TextInput>, gpui::Subscription) {
+    let search = cx.new(|cx| TextInput::new(SEARCH_PLACEHOLDER, cx).style(TextInputStyle::Bare));
+    let typing = cx.subscribe_in(
+        &search,
+        window,
+        |view, _, event: &TextInputEvent, window, cx| {
+            view.run(Intent::Search(event.clone()), window, cx);
+        },
+    );
+    (search, typing)
+}
+
 fn sink_to(owner: Entity<SettingsView>) -> Sink {
     Sink::new(move |intent, window, cx| {
         owner.update(cx, |view, cx| view.run(intent, window, cx));
@@ -211,7 +218,7 @@ impl Render for SettingsView {
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
         let sheet = self.permissions_shown().map(|(extension, sheet)| {
-            permissions_dialog((extension, sheet), &sink_to(cx.entity()))
+            PermissionsDialog::new(extension, sheet, sink_to(cx.entity())).over_the_window()
         });
         walking(div())
             .debug_selector(|| "settings-view".to_owned())

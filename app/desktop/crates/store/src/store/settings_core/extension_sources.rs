@@ -1,22 +1,21 @@
 use std::sync::{Arc, Weak};
 
 use protocol::HostId;
-use settings::{
-    Card, Change, EXTENSION_RECORDS, Error, ExtensionSpec, PermissionSheet, RecordCommand, Records,
-    Review,
-};
+use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
 
 use self::commands::extension_command;
+use self::pages::listed;
 use self::source::{Source, section_records};
 use self::spec::spec_on;
 use self::values::held_value;
 use crate::extensions::declaration::settings_lists;
-use crate::extensions::{Command, HostExtensions, Row};
+use crate::extensions::{Command, HostExtensions};
 use crate::model::live::{Outcome, State};
 use crate::model::sidebar::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
 mod commands;
+mod pages;
 mod setting_values;
 mod source;
 mod space;
@@ -77,35 +76,6 @@ impl SettingsCore {
         }))
     }
 
-    pub(crate) fn extension_cards(
-        &self,
-        id: &str,
-    ) -> Vec<Card> {
-        let row = self.host_extensions().and_then(|held| listed(&held, id));
-        row.map_or_default(|row| settings_lists::cards(&row))
-    }
-
-    pub(crate) fn extension_permissions(
-        &self,
-        id: &str,
-    ) -> Option<PermissionSheet> {
-        let row = listed(self.host_extensions()?.as_ref(), id)?;
-        Some(settings_lists::permissions(&row))
-    }
-
-    pub(crate) fn extension_review(
-        &self,
-        id: &str,
-    ) -> Option<Review> {
-        let extensions = self.host_extensions()?;
-        let remote = self.hub.read(|state| {
-            let slot = state.engine_slot()?;
-            slot.spec.endpoint.as_ref()?;
-            Some(slot.spec.name.clone())
-        });
-        extensions.review(id, remote.as_deref())
-    }
-
     pub(crate) fn apply_extension(
         self: &Arc<Self>,
         (source, record): (&str, &str),
@@ -164,14 +134,6 @@ impl SettingsCore {
     }
 }
 
-fn listed(
-    extensions: &HostExtensions,
-    id: &str,
-) -> Option<Row> {
-    let mut rows = extensions.rows().into_iter();
-    rows.find(|row| row.id == id)
-}
-
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
@@ -208,48 +170,11 @@ mod tests {
     use super::{Command, Outcome, run_and_report};
     use crate::test_support::SettingsRig;
 
-    fn first_title(
-        rig: &SettingsRig,
-        source: &str,
-    ) -> Option<String> {
-        let settings::Records::Ready(all) = rig.core.extension_records(source)? else {
-            return Some("unread".to_owned());
-        };
-        all.first().map(|record| record.title().to_owned())
-    }
-
-    #[tokio::test]
-    async fn an_extension_page_gets_its_records_its_cards_and_its_permissions() {
-        const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","version":"1.0.0","author":"Crowbar","description":"Branches.","tools":[{"name":"run"}],"facts":{"title":"Programs","rows":[{"label":"One","value":"1"}]}}],"safeMode":{"active":false,"blamed":[]}}"#;
-        const GRANTS: &str =
-            r#"[{"extension":"git","capability":"mcp","state":"approved","basis":"install"}]"#;
-        let rig = rig_holding("[]").await;
-        rig.extensions.ok("GET", "/v1/permissions", GRANTS);
-        standing(&rig, (GIT, CONTRIBUTIONS)).await;
-        let sources = [
-            "extension-approval:git",
-            "extension-approval:gone",
-            "extension-notices:gone",
-            "extension-uninstall:git",
-        ];
-        let said = |title: &str| Some(title.to_owned());
-        assert_eq!(
-            sources.map(|source| first_title(&rig, source)),
-            [said("1 approved"), None, said("Not installed."), None]
-        );
-        let cards = rig.core.extension_cards("git");
-        let cards: Vec<&str> = cards.iter().map(settings::Card::title).collect();
-        assert_eq!(cards, ["Activity", "Programs", "About"]);
-        let sheet = rig.core.extension_permissions("git").unwrap();
-        assert_eq!((sheet.name.as_str(), sheet.permissions.len()), ("Git", 1));
-        assert_eq!(rig.core.extension_permissions("gone"), None);
-    }
-
     pub(super) const DENSE: &str = "git.dense";
     pub(super) const WIDE: &str = "git.wide";
     pub(super) const DENSE_PATH: &str = "/v1/settings/git.dense";
     pub(super) const WIDE_PATH: &str = "/v1/settings/git.wide";
-    const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
+    pub(super) const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git"}]}"#;
     const RECORDS: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]}],"safeMode":{"active":false,"blamed":[]}}"#;
     const HELD: &str =
         r#"[{"key":"git.dense","space":"p","value":"true"},{"key":"git.wide","value":"true"}]"#;
@@ -346,7 +271,7 @@ mod tests {
         ("both off", OFF, r#"{"extensions":[]}"#),
     ];
 
-    async fn standing(
+    pub(super) async fn standing(
         rig: &SettingsRig,
         (records, contributions): (&str, &str),
     ) {
@@ -357,7 +282,7 @@ mod tests {
         extensions.connect().await.unwrap();
     }
 
-    fn listed(rig: &SettingsRig) -> Vec<(String, String, usize)> {
+    fn pages(rig: &SettingsRig) -> Vec<(String, String, usize)> {
         let schema = settings::schema_with_extensions(&rig.core.extension_specs()).unwrap();
         let pages = schema.pages().iter();
         pages
@@ -388,7 +313,7 @@ mod tests {
         ];
         for (name, records, contributions) in CASES {
             runtime.block_on(standing(&rig, (records, contributions)));
-            assert_eq!(listed(&rig), wanted, "{name}");
+            assert_eq!(pages(&rig), wanted, "{name}");
         }
     }
 
@@ -401,7 +326,7 @@ mod tests {
         standing(&rig, (OFF_AT_START, r#"{"extensions":[]}"#)).await;
         rig.extensions.ok("PUT", WIDE_PATH, "{}");
         let wide = Key::new(WIDE);
-        assert_eq!(listed(&rig), [page_of("extension-git", "Git", 1)]);
+        assert_eq!(pages(&rig), [page_of("extension-git", "Git", 1)]);
         assert_eq!(rig.core.get(&wide), Some(Value::Bool(true)));
         rig.core.set(&wide, Value::Bool(false));
         rig.called(WIDE_PATH).await;

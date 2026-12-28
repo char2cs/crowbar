@@ -45,10 +45,7 @@ fn list_body(
 ) -> Option<AnyElement> {
     match frame.records.records(list.source()) {
         Records::Loading => said(list.loading(), window, cx),
-        Records::Failed => {
-            let text = list.failed()?;
-            Some(failed(frame, (list.source(), text), window, cx).into_any_element())
-        },
+        Records::Failed => failed(frame, list, window, cx),
         Records::Ready(records) if records.is_empty() => said(list.empty(), window, cx),
         Records::Ready(records) => {
             Some(table(frame, (list, &records), (window, cx)).into_any_element())
@@ -66,11 +63,13 @@ fn said(
 
 fn failed(
     frame: &Frame<'_>,
-    (source, text): (&str, &str),
+    list: &ListBlock,
     window: &Window,
     cx: &App,
-) -> impl IntoElement {
-    div()
+) -> Option<AnyElement> {
+    let text = list.failed()?;
+    let retry = Intent::Retry(list.source().to_owned());
+    let row = div()
         .flex()
         .flex_wrap()
         .items_center()
@@ -80,15 +79,17 @@ fn failed(
             Button::new("list-retry", "Retry")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
-                .on_click(frame.sink.send(Intent::Retry(source.to_owned()))),
-        )
+                .on_click(frame.sink.send(retry)),
+        );
+    Some(row.into_any_element())
 }
 
 fn table(
     frame: &Frame<'_>,
-    (list, records): (&ListBlock, &[Record]),
+    listed: (&ListBlock, &[Record]),
     (window, cx): (&mut Window, &mut App),
 ) -> Div {
+    let (list, records) = listed;
     let source = list.source();
     let shape = shape_of(list);
     let rows: Vec<AnyElement> = arranged(frame.lift, source, records)

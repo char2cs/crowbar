@@ -50,7 +50,6 @@ fn missing(section: ExtensionSection) -> Option<Record> {
 mod tests {
     use super::*;
 
-    #[test]
     fn each_extension_list_is_recognised_by_its_source_name() {
         assert!(matches!(
             Source::of(EXTENSION_RECORDS),
@@ -63,7 +62,6 @@ mod tests {
         assert!(Source::of("hosts").is_none());
         assert!(Source::of("other:dw").is_none());
     }
-    #[test]
     fn every_section_is_recognised_with_the_extension_it_is_of() {
         let found = ExtensionSection::ALL.map(|section| {
             let source = section.source("dw");
@@ -72,7 +70,6 @@ mod tests {
         assert_eq!(found, [true; 5]);
     }
 
-    #[test]
     fn a_page_whose_extension_is_gone_says_so_once() {
         let told: Vec<(ExtensionSection, String)> = ExtensionSection::ALL
             .into_iter()
@@ -84,5 +81,17 @@ mod tests {
             .collect();
         let said = "Not installed.".to_owned();
         assert_eq!(told, [(ExtensionSection::Notices, said)]);
+    }
+    const CASES: [fn(); 3] = [
+        each_extension_list_is_recognised_by_its_source_name,
+        every_section_is_recognised_with_the_extension_it_is_of,
+        a_page_whose_extension_is_gone_says_so_once,
+    ];
+
+    #[test]
+    fn each_source_finds_its_list() {
+        for case in CASES {
+            case();
+        }
     }
 }

@@ -162,17 +162,25 @@ mod tests {
         }
     }
 
+    fn title_lefts(
+        harness: &Harness,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Vec<gpui::Pixels> {
+        let pages = page_ids(harness, cx);
+        let left_on = |page: PageId| {
+            run(harness, Intent::Select(page), cx);
+            cx.debug_bounds("page-title").unwrap().left()
+        };
+        pages.into_iter().map(left_on).collect()
+    }
+
     #[gpui::test]
     fn the_title_keeps_its_place_between_pages_with_and_without_cards(cx: &mut TestAppContext) {
         let backend = backend().with_cards(CardSource::Agents, vec![Card::new("Descriptors")]);
         let (harness, cx) = open_with(cx, "general", backend);
         for pane in [1400.0, 1040.0, 900.0, 500.0] {
             cx.simulate_resize(gpui::size(gpui::px(pane), gpui::px(900.0)));
-            let mut lefts = Vec::new();
-            for page in page_ids(&harness, cx) {
-                run(&harness, Intent::Select(page), cx);
-                lefts.push(cx.debug_bounds("page-title").unwrap().left());
-            }
+            let mut lefts = title_lefts(&harness, cx);
             lefts.dedup();
             assert_eq!(lefts.len(), 1, "{pane}: {lefts:?}");
         }

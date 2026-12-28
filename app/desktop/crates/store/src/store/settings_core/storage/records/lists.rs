@@ -51,14 +51,12 @@ impl SettingsCore {
             return done;
         }
         match (source, command) {
-            (AGENTS, RecordCommand::Refresh) => {
-                self.refresh();
-                Ok(())
-            },
             (AGENTS, RecordCommand::Run { action }) if action == REMOVE => {
                 self.remove_agent(record)
             },
-            (AGENTS, command) => self.edit_agents(record, command),
+            (AGENTS, command) if command != RecordCommand::Refresh => {
+                self.edit_agents(record, command)
+            },
             (SESSIONS, RecordCommand::Run { action }) if action == KILL => self.kill(record),
             (HOSTS, RecordCommand::Run { action }) if action == REVOKE => {
                 self.roster.revoke(&self.handle, record);

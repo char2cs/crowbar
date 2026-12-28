@@ -3,18 +3,17 @@ use gpui::{
     App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
-use settings::PageId;
 use ui::{ClickTarget as _, HoverFill, Modality, Surface, Theme, focus_ring, radius};
 
-use crate::frame::Frame;
 use crate::interaction::Intent;
+use crate::interaction::Sink;
 
 pub(crate) fn opening_row(
-    frame: &Frame<'_>,
-    (id, row): (ElementId, Div),
-    page: &PageId,
+    placed: (ElementId, Div),
+    opens: (&Sink, Intent),
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement + use<> {
+    let ((id, row), (sink, intent)) = (placed, opens);
     let palette = Theme::of(window, cx).palette(Surface::Window);
     let focus = kept_focus(&id, window, cx);
     let rung = Modality::rings(&focus, window, cx);
@@ -25,7 +24,7 @@ pub(crate) fn opening_row(
         .when(rung, |row| {
             row.rounded(radius::SM).shadow(focus_ring(&palette))
         })
-        .on_click(frame.sink.send(Intent::Select(page.clone())))
+        .on_click(sink.send(intent))
         .click_target()
 }
 
@@ -110,30 +109,28 @@ mod tests {
         assert_eq!(harness.backend.commands(), [sent(off), sent(approve)]);
     }
 
+    fn enter_after(
+        tabs: &str,
+        harness: &Harness,
+        cx: &mut VisualTestContext,
+    ) -> (Option<String>, usize) {
+        let view = &harness.view;
+        view.update_in(cx, |view, window, cx| view.focus(window, cx));
+        cx.simulate_keystrokes(tabs);
+        cx.simulate_keystrokes("enter");
+        let keystroke = Keystroke::parse("enter").unwrap();
+        cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        cx.run_until_parked();
+        (page(harness, cx), harness.backend.commands().len())
+    }
+
     #[gpui::test]
     fn a_focused_row_opens_with_enter_and_its_focused_switch_only_flips(cx: &mut TestAppContext) {
         let (harness, cx) = open_extension_page(cx, "extensions", listed());
-        harness
-            .view
-            .update_in(cx, |view, window, cx| view.focus(window, cx));
-        cx.run_until_parked();
-        let mut enter_after = |tabs: usize| {
-            run(&harness, Intent::Select("extensions".into()), cx);
-            harness
-                .view
-                .update_in(cx, |view, window, cx| view.focus(window, cx));
-            for _ in 0..tabs {
-                cx.simulate_keystrokes("tab");
-            }
-            cx.simulate_keystrokes("enter");
-            let keystroke = Keystroke::parse("enter").unwrap();
-            cx.simulate_event(gpui::KeyUpEvent { keystroke });
-            cx.run_until_parked();
-            (page(&harness, cx), harness.backend.commands().len())
-        };
-        let opened = enter_after(1);
+        let opened = enter_after("tab", &harness, cx);
         assert_eq!(opened, (Some("extension-git".to_owned()), 0));
-        let flipped = enter_after(2);
+        run(&harness, Intent::Select("extensions".into()), cx);
+        let flipped = enter_after("tab tab", &harness, cx);
         assert_eq!(flipped, (Some("extensions".to_owned()), 1));
     }
 }

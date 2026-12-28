@@ -135,6 +135,17 @@ mod tests {
         }
     }
 
+    fn drawn(
+        cx: &mut TestAppContext,
+        card: Card,
+    ) -> gpui::Size<Pixels> {
+        let bounds = measure(cx, move |window, cx| {
+            let card = card_view(&card, &Theme::of(window, cx));
+            div().w(px(220.0)).child(card)
+        });
+        bounds.size
+    }
+
     #[gpui::test]
     fn each_fact_adds_a_25_pixel_row_and_its_note_a_line_under_it(cx: &mut TestAppContext) {
         let fact = |label: &str| Fact::new(label, Line::plain("OK"));
@@ -142,28 +153,17 @@ mod tests {
         let noted = Card::new("Descriptors")
             .fact(fact("One"))
             .fact(fact("Two").note(Line::plain("Fix")));
-        let heights = [two, noted].map(|card| {
-            let bounds = measure(cx, move |window, cx| {
-                div()
-                    .w(px(220.0))
-                    .child(card_view(&card, &Theme::of(window, cx)))
-            });
-            f32::from(bounds.size.height)
-        });
-        let frame = 2.0 + 24.0 + 16.0 + 6.0;
-        assert_eq!(heights, [frame + 50.0, frame + 50.0 + 20.0]);
+        let frame = px(2.0 + 24.0 + 16.0 + 6.0);
+        assert_eq!(drawn(cx, two).height, frame + px(50.0));
+        assert_eq!(drawn(cx, noted).height, frame + px(50.0 + 20.0));
     }
 
     #[gpui::test]
     fn a_long_value_wraps_inside_the_card(cx: &mut TestAppContext) {
         let words = "a value with far more words than one line of the card can hold at once";
         let long = Card::new("Programs").fact(Fact::new("GitLab CLI", Line::plain(words)));
-        let bounds = measure(cx, move |window, cx| {
-            div()
-                .w(px(220.0))
-                .child(card_view(&long, &Theme::of(window, cx)))
-        });
-        assert_eq!(bounds.size.width, px(220.0));
-        assert!(bounds.size.height > px(48.0 + 25.0), "{bounds:?}");
+        let size = drawn(cx, long);
+        assert_eq!(size.width, px(220.0));
+        assert!(size.height > px(48.0 + 25.0), "{size:?}");
     }
 }

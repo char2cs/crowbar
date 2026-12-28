@@ -87,7 +87,6 @@ mod tests {
         grant(capability, GrantState::Approved, "install")
     }
 
-    #[test]
     fn rows_that_share_their_basis_say_it_once_above_them() {
         let (note, rows) = shown(vec![installed("process:git"), installed("mcp")]);
         let wanted = "Approved when Crowbar was installed.";
@@ -101,7 +100,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn only_the_rows_that_differ_say_why() {
         let (note, rows) = shown(vec![
             installed("process:git"),
@@ -125,7 +123,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn with_no_usual_basis_each_row_says_its_own_and_nothing_stands_above() {
         let bare = grant("mcp", GrantState::Approved, "turn-on");
         let (note, rows) = shown(vec![installed("process:git"), bare]);
@@ -141,5 +138,17 @@ mod tests {
                 of("Give agents its tools", Some("Approved"), "revoke"),
             ]
         );
+    }
+    const CASES: [fn(); 3] = [
+        rows_that_share_their_basis_say_it_once_above_them,
+        only_the_rows_that_differ_say_why,
+        with_no_usual_basis_each_row_says_its_own_and_nothing_stands_above,
+    ];
+
+    #[test]
+    fn the_sheet_says_how_each_permission_was_approved() {
+        for case in CASES {
+            case();
+        }
     }
 }

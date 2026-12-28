@@ -1,11 +1,9 @@
-mod opened;
 mod permissions_requested;
-
-pub(super) use opened::Opened;
 
 use gpui::{Context, Window};
 use settings::{Effect, PermissionSheet};
 
+use crate::interaction::OpenedPermissions;
 use crate::settings_view::SettingsView;
 use crate::settings_view::permissions::permissions_requested::PermissionsRequested;
 
@@ -20,7 +18,7 @@ impl SettingsView {
         let Some(PermissionsRequested(extension)) = asked else {
             return effect;
         };
-        self.permissions = Some(Opened {
+        self.permissions = Some(OpenedPermissions {
             extension,
             host: self.host(),
             back: window.focused(cx),

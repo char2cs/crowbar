@@ -1,5 +1,5 @@
 use gpui::{Context, Window};
-use settings::{Control, Effect, Key, RecordCommand, Value};
+use settings::{Control, Effect, Key, Value};
 use ui::TextInputEvent;
 
 use crate::interaction::Intent;
@@ -126,10 +126,7 @@ impl SettingsView {
             Intent::ClearChord(command) => self.state.clear_chord(&command),
             Intent::Key(pressed) => self.state.press_key(&pressed),
             Intent::Accept => self.state.accept_prompt(),
-            Intent::Dismiss => {
-                self.state.dismiss_prompt();
-                None
-            },
+            Intent::Dismiss => self.dismiss(),
             Intent::ClosePermissions => self.close_permissions(window, cx),
             Intent::Lift(lift) => self.hold(lift),
             record => {
@@ -139,6 +136,11 @@ impl SettingsView {
                 self.state.confirm_or_run(confirm.as_ref(), effect)
             },
         }
+    }
+
+    fn dismiss(&mut self) -> Option<Effect> {
+        self.state.dismiss_prompt();
+        None
     }
 
     fn hold(
@@ -208,43 +210,6 @@ impl SettingsView {
             _ => {},
         }
         None
-    }
-
-    fn record_confirm(intent: &Intent) -> Option<settings::Confirm> {
-        let Intent::RunRecord { action, .. } = intent else {
-            return None;
-        };
-        action.confirmation().cloned()
-    }
-
-    fn record_effect(intent: Intent) -> Option<Effect> {
-        let (source, record, command) = match intent {
-            Intent::Flag {
-                source,
-                record,
-                flag,
-                on,
-            } => (source, record, RecordCommand::SetFlag { flag, on }),
-            Intent::Reorder { source, record, to } => (source, record, RecordCommand::Move { to }),
-            Intent::RunRecord {
-                source,
-                record,
-                action,
-            } => (
-                source,
-                record,
-                RecordCommand::Run {
-                    action: action.id().to_owned(),
-                },
-            ),
-            Intent::Retry(source) => (source, String::new(), RecordCommand::Refresh),
-            _ => return None,
-        };
-        Some(Effect::Record {
-            source,
-            record,
-            command,
-        })
     }
 }
 

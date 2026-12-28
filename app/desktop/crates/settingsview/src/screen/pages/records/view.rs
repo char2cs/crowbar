@@ -6,6 +6,7 @@ use ui::{Icon, IconName, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
+use crate::interaction::Intent;
 use crate::screen::pages::records::controls::{action_buttons, flag_switch};
 use crate::screen::pages::records::drag::ListedRecord;
 use crate::screen::pages::records::drag::sortable;
@@ -28,7 +29,8 @@ pub(crate) fn record_view(
         .children(controls(frame, entry, &theme));
     let id = element_id("record", &format!("{source}-{}", record.id()));
     if let Some(page) = record.opens() {
-        return opening_row(frame, (id, row), page, (window, cx)).into_any_element();
+        let opens = (frame.sink, Intent::Select(page.clone()));
+        return opening_row((id, row), opens, (window, cx)).into_any_element();
     }
     if record.is_movable() {
         return sortable(row.id(id), frame, entry).into_any_element();

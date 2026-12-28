@@ -38,6 +38,8 @@ mod tests {
         daemon.ok("GET", PATH, r#"[{"id":"claude"}]"#);
         daemon.ok("POST", PATH, r#"{"id":"mine","findings":[]}"#);
         assert_eq!(list(&client).await.unwrap().len(), 1);
+        daemon.ok("GET", PATH, "null");
+        assert_eq!(list(&client).await.unwrap().len(), 0, "null lists nothing");
         let report = upload(&client, b"id: mine\n".to_vec()).await.unwrap();
         assert_eq!(report.id, "mine");
         let seen = daemon.seen();
@@ -70,13 +72,5 @@ mod tests {
         let shipped = r#"{"success":false,"error":"this agent ships with Crowbar"}"#;
         let refused = Err("this agent ships with Crowbar".to_owned());
         assert_eq!(removed(409, shipped).await, refused);
-    }
-
-    #[tokio::test]
-    async fn a_null_answer_lists_no_descriptors() {
-        let (state, daemon) = state();
-        let client = state.hosts[0].client.clone();
-        daemon.ok("GET", PATH, "null");
-        assert_eq!(list(&client).await.unwrap().len(), 0);
     }
 }

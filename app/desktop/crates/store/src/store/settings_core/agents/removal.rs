@@ -27,19 +27,24 @@ impl SettingsCore {
         target: &EngineTarget,
         id: &str,
     ) {
-        let name = self.agent_name(id);
         match descriptors::remove(&target.client, id).await {
             Ok(()) => self.agents_saved(),
-            Err(error) => {
-                tracing::warn!(%error, "an agent was not removed");
-                (self.outcome)(Outcome::Refused {
-                    title: format!("Couldn't remove {name}"),
-                    reason: error.reason(),
-                });
-            },
+            Err(error) => self.removal_refused(id, &error),
         }
         self.read_agents(target).await;
         self.read_descriptors(target).await;
+    }
+
+    fn removal_refused(
+        &self,
+        id: &str,
+        error: &crate::error::Error,
+    ) {
+        tracing::warn!(%error, "an agent was not removed");
+        (self.outcome)(Outcome::Refused {
+            title: format!("Couldn't remove {}", self.agent_name(id)),
+            reason: error.reason(),
+        });
     }
 
     fn agent_name(

@@ -3,6 +3,7 @@ mod empty_notice;
 mod page_group;
 mod page_id;
 mod search_entry;
+mod surroundings;
 mod title_control;
 
 pub use card_source::CardSource;
@@ -68,34 +69,6 @@ impl Page {
 
     pub fn group(&self) -> PageGroup {
         self.group
-    }
-
-    #[must_use]
-    pub(crate) fn titled_with(
-        mut self,
-        control: TitleControl,
-    ) -> Self {
-        self.title_control = Some(control);
-        self
-    }
-
-    #[must_use]
-    pub fn title_control(&self) -> Option<&TitleControl> {
-        self.title_control.as_ref()
-    }
-
-    #[must_use]
-    pub(crate) fn informed_by(
-        mut self,
-        cards: CardSource,
-    ) -> Self {
-        self.cards = Some(cards);
-        self
-    }
-
-    #[must_use]
-    pub fn cards(&self) -> Option<&CardSource> {
-        self.cards.as_ref()
     }
 
     #[must_use]
@@ -168,7 +141,7 @@ mod tests {
 
     type Away = [Option<Storage>; 3];
 
-    const AWAY: &[(PageGroup, Away)] = &[
+    const CASES: &[(PageGroup, Away)] = &[
         (PageGroup::Client, [None, Some(Storage::Host), None]),
         (PageGroup::Engine, [Some(Storage::App), None, None]),
         (PageGroup::Extensions, [None, None, None]),
@@ -185,22 +158,11 @@ mod tests {
             held("host").host_stored(),
             Row::new("button", "Button", Control::Button(press)),
         ];
-        for (group, expected) in AWAY {
+        for (group, expected) in CASES {
             let page = Page::new("p", "P", "gear").in_group(*group);
             let found = rows.each_ref().map(|row| page.stored_elsewhere(row));
             assert_eq!(found, *expected, "{group:?}");
         }
-    }
-
-    #[test]
-    fn a_page_has_a_title_control_and_cards_only_when_given() {
-        let bare = Page::new("git", "Git", "git-branch");
-        assert_eq!((bare.title_control(), bare.cards()), (None, None));
-        let switch = TitleControl::ExtensionSwitch("git".to_owned());
-        let cards = CardSource::Extension("git".to_owned());
-        let page = bare.titled_with(switch.clone()).informed_by(cards.clone());
-        assert_eq!(page.title_control(), Some(&switch));
-        assert_eq!(page.cards(), Some(&cards));
     }
 
     #[test]
