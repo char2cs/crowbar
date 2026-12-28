@@ -1,3 +1,7 @@
+mod column;
+
+pub use column::Column;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListBlock {
     source: String,
@@ -5,7 +9,7 @@ pub struct ListBlock {
     empty: Option<String>,
     loading: Option<String>,
     failed: Option<String>,
-    columned: bool,
+    columns: Vec<Column>,
 }
 
 impl ListBlock {
@@ -35,8 +39,8 @@ impl ListBlock {
     }
 
     #[must_use]
-    pub fn is_columned(&self) -> bool {
-        self.columned
+    pub fn columns(&self) -> &[Column] {
+        &self.columns
     }
 
     pub(crate) fn new(
@@ -56,7 +60,7 @@ impl ListBlock {
             empty: None,
             loading: None,
             failed: None,
-            columned: false,
+            columns: Vec::new(),
         }
     }
 
@@ -70,8 +74,11 @@ impl ListBlock {
     }
 
     #[must_use]
-    pub(crate) fn columned(mut self) -> Self {
-        self.columned = true;
+    pub(crate) fn column(
+        mut self,
+        column: Column,
+    ) -> Self {
+        self.columns.push(column);
         self
     }
 
@@ -95,12 +102,14 @@ mod tests {
     fn builders_override_the_defaults() {
         let list = ListBlock::new("agents", "No agents available.")
             .titled("Paired devices")
-            .columned()
+            .column(Column::new("mcp", "Tools"))
+            .column(Column::new("enabled", "Enabled"))
             .states("Loading agents...", "Could not load agents.");
         assert_eq!(list.source(), "agents");
         assert_eq!(list.title(), Some("Paired devices"));
         assert_eq!(list.empty(), Some("No agents available."));
-        assert!(list.is_columned());
+        let flags: Vec<&str> = list.columns().iter().map(Column::flag).collect();
+        assert_eq!(flags, ["mcp", "enabled"]);
         assert_eq!(
             (list.loading(), list.failed()),
             (Some("Loading agents..."), Some("Could not load agents."))
@@ -114,7 +123,7 @@ mod tests {
             (quiet.empty(), quiet.loading(), quiet.failed()),
             (None, None, None)
         );
-        assert!(!quiet.is_columned());
+        assert_eq!(quiet.columns(), []);
         let spoken = quiet.states("Loading", "Failed");
         assert_eq!(
             (spoken.empty(), spoken.loading(), spoken.failed()),

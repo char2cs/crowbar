@@ -57,8 +57,8 @@ mod tests {
         };
         assert_eq!(banner.source(), SAFE_MODE);
         assert_eq!(
-            (list.source(), list.empty(), list.is_columned()),
-            (EXTENSIONS, Some("No extensions yet"), false)
+            (list.source(), list.empty(), list.columns().len()),
+            (EXTENSIONS, Some("No extensions yet"), 0)
         );
     }
 

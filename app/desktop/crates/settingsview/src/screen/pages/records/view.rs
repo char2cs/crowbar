@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use settings::RecordFlag;
 use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::frame::Frame;
@@ -10,7 +11,7 @@ use crate::interaction::Intent;
 use crate::screen::pages::records::controls::{action_buttons, flag_switch};
 use crate::screen::pages::records::drag::ListedRecord;
 use crate::screen::pages::records::drag::sortable;
-use crate::screen::pages::records::look::{GRIP, RowShape, artwork_image, grip, leading_icon};
+use crate::screen::pages::records::look::{GRIP, artwork_image, grip, leading_icon};
 use crate::screen::pages::records::look::{controls_box, identity_box, record_text, row_shell};
 use crate::screen::pages::records::opening_row::opening_row;
 
@@ -24,7 +25,7 @@ pub(crate) fn record_view(
 ) -> AnyElement {
     let ListedRecord { source, record, .. } = entry;
     let theme = Theme::of(window, cx);
-    let row = row_shell((source, record.id()), entry.shape, &theme)
+    let row = row_shell((source, record.id()), entry.shape(), &theme)
         .child(identity(entry, &theme))
         .children(controls(frame, entry, &theme));
     let id = element_id("record", &format!("{source}-{}", record.id()));
@@ -60,7 +61,7 @@ fn handle(
     if entry.record.is_movable() {
         return Some(place.child(grip(palette)));
     }
-    (entry.shape == RowShape::Columned).then_some(place)
+    (!entry.columns.is_empty()).then_some(place)
 }
 
 fn controls(
@@ -90,17 +91,19 @@ fn switches(
     entry: ListedRecord<'_>,
 ) -> Option<AnyElement> {
     let ListedRecord { source, record, .. } = entry;
-    let cells: Vec<Div> = record
-        .flags()
-        .iter()
-        .map(|flag| {
-            let switch = flag_switch(frame.sink, (source, record), flag);
-            match entry.shape {
-                RowShape::Columned => div().flex().justify_center().w(FLAG_COLUMN).child(switch),
-                RowShape::Tall | RowShape::Slim => div().child(switch),
-            }
-        })
-        .collect();
+    let switch = |flag: &RecordFlag| flag_switch(frame.sink, (source, record), flag);
+    let flags = record.flags();
+    let cells: Vec<Div> = match entry.columns {
+        [] => flags.iter().map(|flag| div().child(switch(flag))).collect(),
+        columns => columns
+            .iter()
+            .filter(|_| !flags.is_empty())
+            .map(|column| {
+                let held = flags.iter().find(|flag| flag.id() == column.flag());
+                cell((record.id(), column.flag())).children(held.map(switch))
+            })
+            .collect(),
+    };
     (!cells.is_empty()).then(|| {
         div()
             .flex()
@@ -109,6 +112,15 @@ fn switches(
             .children(cells)
             .into_any_element()
     })
+}
+
+fn cell((record, column): (&str, &str)) -> Div {
+    let selector = format!("cell-{record}-{column}");
+    div()
+        .debug_selector(move || selector)
+        .flex()
+        .justify_center()
+        .w(FLAG_COLUMN)
 }
 
 fn chevron(
@@ -216,6 +228,38 @@ mod tests {
         let remove = cx.debug_bounds("record-action-mine-remove").unwrap();
         let tools = cx.debug_bounds("flag-mine-mcp").unwrap();
         assert!(remove.right() < tools.left(), "{remove:?} {tools:?}");
+    }
+
+    #[gpui::test]
+    fn an_agent_without_a_tools_switch_leaves_that_cell_empty_under_its_heading(
+        cx: &mut TestAppContext
+    ) {
+        let enabled = || RecordFlag::new("enabled", "Enabled").on();
+        let without = Record::new("bare", "Bare").flag(enabled()).movable();
+        let with = Record::new("full", "Full")
+            .flag(RecordFlag::new("mcp", "Tools"))
+            .flag(enabled())
+            .movable();
+        let backend = backend().with_records(AGENT_RECORDS, Records::Ready(vec![without, with]));
+        let (harness, cx) = open_with(cx, "providers", backend);
+        let middle = |cx: &mut VisualTestContext, selector| {
+            let bounds = cx.debug_bounds(selector);
+            bounds.map(|bounds| bounds.center().x)
+        };
+        let tools = middle(cx, "column-Tools");
+        assert!(
+            tools.is_some(),
+            "the first agent does not decide the headings"
+        );
+        assert_eq!(middle(cx, "cell-bare-mcp"), tools);
+        assert_eq!(middle(cx, "flag-bare-mcp"), None);
+        assert_eq!(middle(cx, "flag-full-mcp"), tools);
+        let ends = ["column-Enabled", "flag-bare-enabled", "flag-full-enabled"];
+        let [heading, bare, full] = ends.map(|selector| middle(cx, selector));
+        assert_eq!((bare, full), (heading, heading));
+        let empty = cx.debug_bounds("cell-bare-mcp").unwrap();
+        cx.simulate_click(empty.center(), gpui::Modifiers::none());
+        assert_eq!(harness.backend.commands(), [], "nothing to switch there");
     }
 
     #[gpui::test]

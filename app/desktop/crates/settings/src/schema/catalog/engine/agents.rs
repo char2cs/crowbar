@@ -1,6 +1,7 @@
 use crate::schema::Action;
 use crate::schema::ButtonSpec;
 use crate::schema::CardSource;
+use crate::schema::Column;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Heading;
@@ -13,6 +14,8 @@ use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
 pub(in crate::schema::catalog) const AGENTS: &str = "agents";
+pub(in crate::schema::catalog) const TOOLS: &str = "mcp";
+pub(in crate::schema::catalog) const ENABLED: &str = "enabled";
 
 const NOTE: &str = "New chats open with the first agent. Drag to reorder. Tools lets an agent read your workspaces and leave review comments.";
 const LOADING: &str = "Loading agents…";
@@ -28,7 +31,8 @@ pub(super) fn page() -> Page {
         .block(Heading::new(NOTE))
         .block(
             ListBlock::new(AGENTS, "No agents available.")
-                .columned()
+                .column(Column::new(TOOLS, "Tools"))
+                .column(Column::new(ENABLED, "Enabled"))
                 .states(LOADING, FAILED),
         )
         .block(
@@ -85,7 +89,8 @@ mod tests {
             );
         };
         assert_eq!(note.description(), NOTE);
-        assert_eq!((list.source(), list.is_columned()), (AGENTS, true));
+        let columns: Vec<&str> = list.columns().iter().map(Column::label).collect();
+        assert_eq!((list.source(), columns), (AGENTS, vec!["Tools", "Enabled"]));
         assert_eq!(chats.title(), "New chats");
         let keys: Vec<&str> = page.rows().map(|row| row.key().as_str()).collect();
         assert_eq!(

@@ -14,6 +14,7 @@ pub(crate) struct Provider {
     pub(crate) has_terminal: Switch,
     pub(crate) terminal_start_here: Switch,
     pub(crate) custom: Switch,
+    pub(crate) mcp_supported: Option<bool>,
 }
 
 impl Provider {
@@ -21,6 +22,10 @@ impl Provider {
         Some(self.display_name.as_str())
             .filter(|name| !name.is_empty())
             .unwrap_or(&self.id)
+    }
+
+    pub(crate) fn takes_tools(&self) -> bool {
+        self.mcp_supported != Some(false)
     }
 
     pub(crate) fn offers_terminal(&self) -> bool {
@@ -50,6 +55,19 @@ mod tests {
         for (json, name, custom) in NAMED {
             let provider = provider(json);
             assert_eq!((provider.name(), provider.custom.is_on()), (name, custom));
+        }
+    }
+
+    #[test]
+    fn a_provider_takes_tools_unless_the_daemon_says_it_cannot() {
+        const TAKES: [(&str, bool); 4] = [
+            (r"{}", true),
+            (r#"{"mcpSupported":null}"#, true),
+            (r#"{"mcpSupported":true}"#, true),
+            (r#"{"mcpSupported":false}"#, false),
+        ];
+        for (json, takes) in TAKES {
+            assert_eq!(provider(json).takes_tools(), takes, "{json}");
         }
     }
 

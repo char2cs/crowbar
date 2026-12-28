@@ -5,7 +5,8 @@ mod page;
 pub(crate) mod row;
 
 pub use block::{
-    Action, BannerBlock, Block, ButtonSpec, Confirm, Heading, ListBlock, Section, WebviewSection,
+    Action, BannerBlock, Block, ButtonSpec, Column, Confirm, Heading, ListBlock, Section,
+    WebviewSection,
 };
 pub(crate) use control::OnLoad;
 pub use control::{ChoiceSource, Control, ControlWidth, Issue, Nudge, NumberRange, Validator};

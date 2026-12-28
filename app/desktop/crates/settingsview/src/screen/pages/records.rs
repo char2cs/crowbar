@@ -91,44 +91,34 @@ fn table(
 ) -> Div {
     let (list, records) = listed;
     let source = list.source();
-    let shape = shape_of(list);
+    let columns = list.columns();
     let rows: Vec<AnyElement> = arranged(frame.lift, source, records)
         .into_iter()
         .enumerate()
         .map(|placed| {
-            let entry = ListedRecord::new(source, placed, shape);
+            let entry = ListedRecord::new((source, columns), placed);
             record_view(frame, entry, (&mut *window, &mut *cx))
         })
         .collect();
-    let header = list
-        .is_columned()
-        .then(|| flag_header((source, records), window, cx));
+    let header = (!columns.is_empty()).then(|| column_header(list, window, cx));
     div().flex().flex_col().children(header).children(rows)
 }
 
-fn shape_of(list: &ListBlock) -> RowShape {
-    if list.is_columned() {
-        return RowShape::Columned;
-    }
-    RowShape::Tall
-}
-
-fn flag_header(
-    (source, records): (&str, &[Record]),
+fn column_header(
+    list: &ListBlock,
     window: &Window,
     cx: &App,
 ) -> Div {
-    let flags = records.first().map_or_default(Record::flags);
-    let cells = flags.iter().map(|flag| {
-        let selector = format!("column-{}", flag.label());
+    let cells = list.columns().iter().map(|column| {
+        let selector = format!("column-{}", column.label());
         div()
             .debug_selector(move || selector)
             .w(FLAG_COLUMN)
             .flex()
             .justify_center()
-            .child(note_text(flag.label(), window, cx))
+            .child(note_text(column.label(), window, cx))
     });
-    let selector = format!("list-columns-{source}");
+    let selector = format!("list-columns-{}", list.source());
     div()
         .debug_selector(move || selector)
         .flex()

@@ -2,15 +2,12 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use daemonapi::{Call, Switch};
-use settings::{Change, Error, RecordCommand};
+use settings::{AGENT_ENABLED, AGENT_TOOLS, Change, Error, RecordCommand};
 
 use crate::model::live::Outcome;
 use crate::model::live::Provider;
 use crate::model::live::State;
-use crate::store::settings_core::agents::{
-    records as agent_records,
-    records::{ENABLED, TOOLS},
-};
+use crate::store::settings_core::agents::records as agent_records;
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::storage::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
@@ -27,10 +24,10 @@ fn change_agent(
     command: RecordCommand,
 ) -> Result<(), Error> {
     match command {
-        RecordCommand::SetFlag { flag, on } if flag == ENABLED => {
+        RecordCommand::SetFlag { flag, on } if flag == AGENT_ENABLED => {
             enable(all.get_mut(at), Some(on).into())
         },
-        RecordCommand::SetFlag { flag, on } if flag == TOOLS => {
+        RecordCommand::SetFlag { flag, on } if flag == AGENT_TOOLS => {
             enable_tools(all.get_mut(at), Some(on).into())
         },
         RecordCommand::Move { to } => {
@@ -152,8 +149,14 @@ mod tests {
 
     use super::*;
     use crate::store::settings_core::agents::descriptor::descriptors;
-    use crate::test_support::{AGENTS, AGENTS_PUT, SettingsRig, agents_ready};
+    use crate::test_support::{AGENTS, AGENTS_PUT, Route, SettingsRig, agents_ready};
     use settings::Change;
+
+    const TOOLLESS: Route = (
+        "GET",
+        PROVIDERS_PATH,
+        r#"[{"id":"claude","enabled":true,"mcpEnabled":true},{"id":"codex","enabled":true,"mcpEnabled":true,"mcpSupported":false}]"#,
+    );
 
     fn two_agent_updates(all: &[Change]) -> bool {
         all.iter()
@@ -163,9 +166,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn agent_flags_and_order_are_put_as_the_whole_preference_list() {
+    async fn the_flags_and_order_of_every_agent_are_put_even_of_one_that_takes_no_tools() {
         let upload = ("POST", descriptors::PATH, r#"{"id":"mine","findings":[]}"#);
-        let rig = SettingsRig::open(&[AGENTS, AGENTS_PUT, upload]);
+        let rig = SettingsRig::open(&[TOOLLESS, AGENTS_PUT, upload]);
         rig.agents_ready().await;
         assert_eq!(rig.core.agents_revision(), 0, "reading changes nothing");
         let disable = RecordCommand::SetFlag {
@@ -190,6 +193,8 @@ mod tests {
             puts[0].body.clone().unwrap()["providers"][1],
             json!({"id": "codex", "disabled": true, "mcpDisabled": false})
         );
+        let moved = puts[1].body.clone().unwrap();
+        assert_eq!(moved["providers"][0]["id"], "codex", "the new order");
     }
 
     async fn until_told(rig: &SettingsRig) {

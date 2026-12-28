@@ -1,6 +1,6 @@
 use daemonapi::Switch;
 use serde_json::{Value, json};
-use settings::{Confirm, Record, RecordAction, RecordFlag, Records};
+use settings::{AGENT_ENABLED, AGENT_TOOLS, Confirm, Record, RecordAction, RecordFlag, Records};
 
 use crate::model::live::Provider;
 use crate::model::live::fleet::catalog;
@@ -9,8 +9,6 @@ use crate::store::settings_core::agents::descriptor::descriptor_fact::finding_li
 use crate::store::settings_core::agents::descriptor::descriptor_report::{DescriptorReport, ERROR};
 use crate::store::settings_core::{SettingsCore, locked};
 
-pub(crate) const TOOLS: &str = "mcp";
-pub(crate) const ENABLED: &str = "enabled";
 pub(crate) const REMOVE: &str = "remove";
 const ICON: &str = "robot";
 const DEFAULT: &str = "Default";
@@ -37,9 +35,14 @@ fn agent(
     first: Option<&str>,
     host: &str,
 ) -> Record {
-    let record = drawn(Record::new(provider.id.as_str(), provider.name()), provider)
-        .flag(flag((TOOLS, "Tools"), provider.mcp_enabled))
-        .flag(flag((ENABLED, "Enabled"), provider.enabled))
+    let tools = provider
+        .takes_tools()
+        .then(|| flag((AGENT_TOOLS, "Tools"), provider.mcp_enabled));
+    let record = drawn(Record::new(provider.id.as_str(), provider.name()), provider);
+    let record = tools
+        .into_iter()
+        .fold(record, Record::flag)
+        .flag(flag((AGENT_ENABLED, "Enabled"), provider.enabled))
         .movable();
     let opens = (first == Some(provider.id.as_str())).then_some(DEFAULT);
     let record = opens.into_iter().fold(record, Record::tag);
@@ -199,6 +202,32 @@ mod tests {
         );
     }
 
+    fn an_agent_that_takes_no_tools_has_no_switch_for_them_and_keeps_its_preference() {
+        let without = |mcp_enabled| Provider {
+            mcp_supported: Some(false),
+            mcp_enabled,
+            ..provider("bare", Switch::On)
+        };
+        let all = [without(Switch::On), provider("full", Switch::On)];
+        let records = of((&all, &[]), "This Mac");
+        let columns = |record: &Record| -> Vec<String> {
+            let flags = record.flags().iter();
+            flags.map(|flag| flag.label().to_owned()).collect()
+        };
+        assert_eq!(columns(&records[0]), ["Enabled"]);
+        assert_eq!(columns(&records[1]), ["Tools", "Enabled"]);
+        assert!(records[0].is_movable());
+        for (held, disabled) in [(Switch::On, false), (Switch::Off, true)] {
+            let body =
+                json!({"providers": [{"id": "bare", "disabled": false, "mcpDisabled": disabled}]});
+            assert_eq!(
+                preferences(&[without(held)]),
+                body,
+                "sent back as it was read"
+            );
+        }
+    }
+
     fn removing_asks_first_and_names_the_host_the_descriptor_leaves() {
         let records = of((&[custom("mine")], &[]), "build-box");
         let asked = records[0]
@@ -234,7 +263,8 @@ mod tests {
         assert_eq!((row.title(), row.lines()), ("mine", [why].as_slice()));
         assert!(row.flags().is_empty() && !row.is_movable());
     }
-    const CASES: [fn(); 4] = [
+    const CASES: [fn(); 5] = [
+        an_agent_that_takes_no_tools_has_no_switch_for_them_and_keeps_its_preference,
         each_provider_is_a_movable_record_and_the_body_lists_what_is_off,
         the_agent_a_new_chat_opens_is_the_default_and_only_a_custom_one_can_be_removed,
         removing_asks_first_and_names_the_host_the_descriptor_leaves,

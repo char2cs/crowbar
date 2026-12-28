@@ -11,6 +11,8 @@ use crate::schema::Schema;
 use crate::values::Error;
 
 pub const AGENT_RECORDS: &str = engine::agents::AGENTS;
+pub const AGENT_TOOLS: &str = engine::agents::TOOLS;
+pub const AGENT_ENABLED: &str = engine::agents::ENABLED;
 pub const SESSION_RECORDS: &str = engine::sessions::SESSIONS;
 pub const HOST_RECORDS: &str = client::hosts::HOSTS;
 pub const DEVICE_RECORDS: &str = engine::devices::DEVICES;
