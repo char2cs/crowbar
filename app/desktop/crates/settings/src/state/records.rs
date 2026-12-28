@@ -13,7 +13,7 @@ pub use fake_backend::FakeBackend;
 pub use permission_sheet::PermissionSheet;
 pub use record::{Line, Record, RecordAction, RecordCommand, RecordFlag};
 pub use record_backend::RecordBackend;
-pub use review::{Review, ReviewAsk, ReviewPurpose, ReviewTool};
+pub use review::{Review, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection, ReviewTool};
 pub use tone::Tone;
 
 #[derive(Debug, Clone, PartialEq)]

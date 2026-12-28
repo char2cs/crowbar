@@ -1,0 +1,360 @@
+use gpui::{Context, Window};
+use settings::{EXTENSION_RECORDS, Effect, RecordCommand, Review, ReviewPurpose};
+
+use crate::interaction::DialogContent;
+use crate::interaction::ShownReview;
+use crate::settings_view::SettingsView;
+
+const ENABLED_FLAG: &str = "enabled";
+const ACCEPT_ACTION: &str = "accept";
+
+fn confirmed(
+    purpose: ReviewPurpose,
+    extension: &str,
+) -> Effect {
+    let command = match purpose {
+        ReviewPurpose::TurnOn => RecordCommand::SetFlag {
+            flag: ENABLED_FLAG.to_owned(),
+            on: true,
+        },
+        ReviewPurpose::Update => RecordCommand::Run {
+            action: ACCEPT_ACTION.to_owned(),
+        },
+    };
+    Effect::Record {
+        source: EXTENSION_RECORDS.to_owned(),
+        record: extension.to_owned(),
+        command,
+    }
+}
+
+impl SettingsView {
+    pub(in crate::settings_view) fn review_shown(&self) -> Option<&ShownReview> {
+        match &self.dialog.as_ref()?.content {
+            DialogContent::Review(shown) => Some(shown),
+            DialogContent::Permissions => None,
+        }
+    }
+
+    pub(in crate::settings_view) fn accept_review(
+        &mut self,
+        seen: &Review,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<Effect> {
+        let extension = self.dialog.as_ref()?.extension.as_str();
+        if self.records.review(extension).as_ref() != Some(seen) {
+            return None;
+        }
+        let go = confirmed(seen.purpose, extension);
+        self.close_dialog(window, cx);
+        Some(go)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{
+        Keystroke, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px, size,
+    };
+    use settings::{
+        Change, EXTENSION_RECORDS, ExtensionSection, PageId, Record, RecordAction, RecordCommand,
+        Review, ReviewAsk, ReviewPurpose, ReviewTool,
+    };
+
+    use crate::interaction::Intent;
+    use crate::screen::pages::records::test_support::{extension_backend, open_backed};
+    use crate::test_support::{Harness, run};
+
+    fn turn_on() -> Review {
+        Review {
+            purpose: ReviewPurpose::TurnOn,
+            name: "Workflows".to_owned(),
+            version: "0.9.0".to_owned(),
+            author: "Ada".to_owned(),
+            host: Some("build-box".to_owned()),
+            adds: vec!["A Workflows tab".to_owned()],
+            asks: vec![asked("Run git")],
+            tools: vec![run_one()],
+            commands: Vec::new(),
+        }
+    }
+
+    fn run_one() -> ReviewTool {
+        ReviewTool {
+            name: "run".to_owned(),
+            description: "Run one".to_owned(),
+        }
+    }
+
+    fn asked(label: &str) -> ReviewAsk {
+        ReviewAsk {
+            label: label.to_owned(),
+            sentence: format!("Workflows wants to: {label}."),
+        }
+    }
+
+    fn update() -> Review {
+        Review {
+            purpose: ReviewPurpose::Update,
+            version: "1.3.0".to_owned(),
+            commands: vec!["git clean -fd".to_owned()],
+            ..turn_on()
+        }
+    }
+
+    fn huge() -> Review {
+        let adds = (0..60).map(|at| format!("A command {at}"));
+        Review {
+            adds: adds.collect(),
+            ..turn_on()
+        }
+    }
+
+    fn listed<'a>(
+        cx: &'a mut TestAppContext,
+        (page, review): (&str, Review),
+    ) -> (Harness, &'a mut VisualTestContext) {
+        let notices = ExtensionSection::Notices.source("dw");
+        let asking = Record::new("dw", "Workflows").action(RecordAction::text("review", "Review"));
+        let lists = vec![
+            (EXTENSION_RECORDS, vec![asking.clone()]),
+            (notices.as_str(), vec![asking]),
+        ];
+        let backend = extension_backend(lists).with_review("dw", review);
+        open_backed(cx, page, (backend, None))
+    }
+
+    fn press(
+        cx: &mut VisualTestContext,
+        selector: &'static str,
+    ) {
+        let button = cx.debug_bounds(selector).unwrap();
+        cx.simulate_click(button.center(), Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    fn shown(cx: &mut VisualTestContext) -> bool {
+        cx.run_until_parked();
+        cx.debug_bounds("review-list").is_some()
+    }
+
+    fn opened(
+        cx: &mut TestAppContext,
+        review: Review,
+    ) -> (Harness, &mut VisualTestContext) {
+        let (harness, cx) = listed(cx, ("extensions", review));
+        assert!(!shown(cx), "closed until asked for");
+        press(cx, "record-action-dw-review");
+        assert!(shown(cx), "opened by its button");
+        (harness, cx)
+    }
+
+    fn sent(harness: &Harness) -> Vec<RecordCommand> {
+        let commands = harness.backend.commands().into_iter();
+        commands
+            .map(|(source, record, command)| {
+                assert_eq!(
+                    (source.as_str(), record.as_str()),
+                    (EXTENSION_RECORDS, "dw")
+                );
+                command
+            })
+            .collect()
+    }
+
+    fn enable() -> RecordCommand {
+        RecordCommand::SetFlag {
+            flag: "enabled".to_owned(),
+            on: true,
+        }
+    }
+
+    fn accept() -> RecordCommand {
+        RecordCommand::Run {
+            action: "accept".to_owned(),
+        }
+    }
+
+    #[gpui::test]
+    fn the_list_and_the_page_both_open_it_and_its_button_does_what_it_says(
+        cx: &mut TestAppContext
+    ) {
+        for (page, review, command) in [
+            ("extensions", turn_on(), enable()),
+            ("extension-dw", turn_on(), enable()),
+            ("extensions", update(), accept()),
+            ("extension-dw", update(), accept()),
+        ] {
+            let (harness, cx) = listed(cx, (page, review));
+            press(cx, "record-action-dw-review");
+            assert_eq!(sent(&harness), [], "{page}: opening it changes nothing");
+            press(cx, "review-go");
+            assert_eq!(sent(&harness), [command], "{page}");
+            assert!(!shown(cx), "{page}");
+        }
+    }
+
+    type Close = fn(&Harness, &mut VisualTestContext);
+
+    const CLOSES: [(&str, Close); 7] = [
+        ("escape", |_, cx| cx.simulate_keystrokes("escape")),
+        ("the scrim", |_, cx| {
+            cx.simulate_click(point(px(2.0), px(2.0)), Modifiers::none());
+        }),
+        ("not now", |_, cx| press(cx, "review-not-now")),
+        ("the extension is gone", |harness, _| {
+            harness.backend.uninstall("dw");
+        }),
+        ("another host", |harness, cx| {
+            run(harness, Intent::ChooseEngineHost("local".to_owned()), cx);
+        }),
+        ("another page", |harness, cx| {
+            let general = PageId::from("general");
+            harness
+                .view
+                .update(cx, |view, cx| view.show_page(&general, cx));
+        }),
+        ("return on opening", |_, cx| {
+            enter(cx);
+            assert!(shown(cx), "Return neither accepts nor closes");
+            cx.simulate_keystrokes("escape");
+        }),
+    ];
+
+    #[gpui::test]
+    fn every_other_way_out_means_not_now_and_uncovers_the_webviews(cx: &mut TestAppContext) {
+        for (name, close) in CLOSES {
+            let (harness, cx) = opened(cx, turn_on());
+            assert!(ui::testing::covered(cx).0, "{name}: webviews are covered");
+            close(&harness, cx);
+            assert!(!shown(cx), "{name}");
+            assert!(!ui::testing::covered(cx).0, "{name}: webviews are back");
+            assert_eq!(sent(&harness), [], "{name}: nothing is granted");
+        }
+    }
+
+    fn enter(cx: &mut VisualTestContext) {
+        cx.simulate_keystrokes("enter");
+        let keystroke = Keystroke::parse("enter").unwrap();
+        cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn return_accepts_only_from_the_button_that_does(cx: &mut TestAppContext) {
+        for (tabs, granted) in [("tab", vec![]), ("tab tab", vec![enable()])] {
+            let (harness, cx) = opened(cx, turn_on());
+            cx.simulate_keystrokes(tabs);
+            enter(cx);
+            assert_eq!(sent(&harness), granted, "after {tabs}");
+            assert!(!shown(cx), "after {tabs}: it was answered");
+        }
+    }
+
+    fn wants_more() -> Review {
+        Review {
+            asks: vec![asked("Run git"), asked("Run rm")],
+            ..turn_on()
+        }
+    }
+
+    #[gpui::test]
+    fn what_changed_unseen_is_not_accepted_but_shown_and_then_can_be(cx: &mut TestAppContext) {
+        let (harness, cx) = opened(cx, turn_on());
+        assert!(cx.debug_bounds("review-item-Run rm").is_none());
+        drop(harness.backend.clone().with_review("dw", wants_more()));
+        press(cx, "review-go");
+        assert_eq!(sent(&harness), [], "it asks for more than was shown");
+        assert!(shown(cx), "it stays open");
+        assert!(cx.debug_bounds("review-item-Run rm").is_some());
+        assert!(cx.debug_bounds("review-changed").is_some());
+        press(cx, "review-go");
+        assert_eq!(sent(&harness), [enable()], "now it was shown");
+    }
+
+    #[gpui::test]
+    fn a_change_heard_while_it_is_open_is_drawn_and_what_is_drawn_is_accepted(
+        cx: &mut TestAppContext
+    ) {
+        let (harness, cx) = opened(cx, turn_on());
+        let backend = harness.backend.clone().with_review("dw", update());
+        backend.notify(&Change::Records(EXTENSION_RECORDS.to_owned()));
+        assert!(shown(cx));
+        assert!(cx.debug_bounds("review-section-Commands").is_some());
+        assert!(cx.debug_bounds("review-changed").is_some());
+        press(cx, "review-go");
+        assert_eq!(sent(&harness), [accept()]);
+    }
+
+    fn swapped() -> Review {
+        Review {
+            asks: vec![asked("Run rm")],
+            ..turn_on()
+        }
+    }
+
+    fn swap(harness: &Harness) {
+        let backend = harness.backend.clone().with_review("dw", swapped());
+        backend.notify(&Change::Records(EXTENSION_RECORDS.to_owned()));
+    }
+
+    #[gpui::test]
+    fn a_press_begun_on_the_old_content_does_not_end_on_the_new(cx: &mut TestAppContext) {
+        let (harness, cx) = opened(cx, turn_on());
+        swap(&harness);
+        assert!(shown(cx));
+        let settled = cx.debug_bounds("review-go").unwrap().center();
+        let backend = harness.backend.clone().with_review("dw", turn_on());
+        cx.simulate_mouse_down(settled, MouseButton::Left, Modifiers::none());
+        backend.notify(&Change::Records(EXTENSION_RECORDS.to_owned()));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("review-go").unwrap().contains(&settled));
+        cx.simulate_mouse_up(settled, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(sent(&harness), [], "released over a new question");
+        assert!(shown(cx));
+        press(cx, "review-go");
+        assert_eq!(sent(&harness), [enable()], "a whole press answers it");
+    }
+
+    #[gpui::test]
+    fn a_change_takes_return_away_from_the_button_that_accepts(cx: &mut TestAppContext) {
+        let (harness, cx) = opened(cx, turn_on());
+        cx.simulate_keystrokes("tab tab");
+        swap(&harness);
+        assert!(shown(cx));
+        enter(cx);
+        assert_eq!(sent(&harness), [], "it was focused for the old content");
+        assert!(shown(cx));
+        cx.simulate_keystrokes("tab tab");
+        enter(cx);
+        assert_eq!(sent(&harness), [enable()]);
+    }
+
+    #[gpui::test]
+    fn a_long_review_scrolls_with_its_buttons_in_reach_in_a_short_window(cx: &mut TestAppContext) {
+        let (harness, cx) = opened(cx, huge());
+        for height in [1080.0, 600.0, 320.0] {
+            cx.simulate_resize(size(px(700.0), px(height)));
+            cx.run_until_parked();
+            let list = cx.debug_bounds("review-list").unwrap();
+            let go = cx.debug_bounds("review-go").unwrap();
+            assert!(list.size.height > px(40.0), "{height}: {list:?}");
+            assert!(list.bottom() <= go.top(), "{height}: {list:?} {go:?}");
+            assert!(go.bottom() <= px(height), "{height}: {go:?}");
+        }
+        let list = cx.debug_bounds("review-list").unwrap();
+        let before = cx.debug_bounds("review-section-Adds").unwrap().top();
+        cx.simulate_event(gpui::ScrollEvent {
+            position: list.center(),
+            delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(-200.0))),
+            ..Default::default()
+        });
+        cx.run_until_parked();
+        let after = cx.debug_bounds("review-section-Adds").unwrap().top();
+        assert_eq!(before - after, px(200.0));
+        press(cx, "review-go");
+        assert_eq!(sent(&harness), [enable()], "its button works there");
+    }
+}

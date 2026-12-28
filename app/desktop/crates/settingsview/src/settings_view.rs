@@ -1,9 +1,9 @@
 #[cfg(feature = "automation")]
 mod automation;
+mod dialog;
 mod fitted;
 mod input;
-mod permissions;
-mod review;
+mod native_prompt;
 mod sync;
 mod view_config;
 
@@ -30,12 +30,12 @@ use crate::frame::Fields;
 use crate::frame::{COLUMN, PaneWidth};
 use crate::interaction::Intent;
 use crate::interaction::Lift;
-use crate::interaction::OpenedPermissions;
+use crate::interaction::OpenedDialog;
 use crate::interaction::Runner as _;
 use crate::interaction::Sink;
 use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::{PermissionsDialog, notice_view, review_cover};
+use crate::screen::{PermissionsDialog, ReviewDialog, notice_view};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -53,8 +53,7 @@ pub struct SettingsView {
     pub(crate) lift: Option<Lift>,
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
-    pub(crate) reviewing: bool,
-    permissions: Option<OpenedPermissions>,
+    dialog: Option<OpenedDialog>,
     schemas: Option<SchemaSource>,
     leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
@@ -90,8 +89,7 @@ impl SettingsView {
             lift: None,
             webviews: config.webviews,
             webview: None,
-            reviewing: false,
-            permissions: None,
+            dialog: None,
             schemas: config.schemas,
             leaving: ui::WindowBound::default(),
             _subscriptions: vec![typing],
@@ -217,9 +215,12 @@ impl Render for SettingsView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
-        let sheet = self.permissions_shown().map(|(extension, sheet)| {
+        let permissions = self.permissions_shown().map(|(extension, sheet)| {
             PermissionsDialog::new(extension, sheet, sink_to(cx.entity())).over_the_window()
         });
+        let review = self
+            .review_shown()
+            .map(|shown| ReviewDialog::new(shown.clone(), sink_to(cx.entity())).over_the_window());
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
             .relative()
@@ -228,8 +229,8 @@ impl Render for SettingsView {
             .font_family(theme.ui_family())
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
-            .children(self.reviewing.then(review_cover))
-            .children(sheet)
+            .children(permissions)
+            .children(review)
     }
 }
 

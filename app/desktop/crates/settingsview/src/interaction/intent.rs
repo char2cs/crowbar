@@ -7,7 +7,7 @@ pub(crate) use sink::Sink;
 use ui::TextInputEvent;
 
 use crate::interaction::Lift;
-use settings::{ButtonSpec, Nudge, PageId, Pressed, RailMove, RecordAction, Row};
+use settings::{ButtonSpec, Nudge, PageId, Pressed, RailMove, RecordAction, Review, Row};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Intent {
@@ -45,7 +45,8 @@ pub(crate) enum Intent {
     Lift(Lift),
     Land,
     Retry(String),
-    ClosePermissions,
+    CloseDialog,
+    AcceptReview(Box<Review>),
     Accept,
     Dismiss,
 }

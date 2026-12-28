@@ -45,7 +45,7 @@ impl ScrollArea {
     }
 
     #[must_use]
-    pub(crate) fn marking_overflow(mut self) -> Self {
+    pub fn marking_overflow(mut self) -> Self {
         self.resting = 1.0;
         self
     }
@@ -68,7 +68,10 @@ impl RenderOnce for ScrollArea {
         div()
             .id(self.id.clone())
             .relative()
+            .flex()
+            .flex_col()
             .size_full()
+            .min_h_0()
             .on_hover(hover::listener(&state))
             .child(
                 div()
@@ -126,6 +129,26 @@ mod tests {
             f32::from(handle.max_offset().y) > 400.0,
             "content is taller than the viewport"
         );
+    }
+
+    fn under_a_ceiling(
+        cx: &mut TestAppContext,
+        content: f32,
+    ) -> (f32, f32) {
+        let handle = ScrollHandle::new();
+        let probe = handle.clone();
+        let bounds = measure(cx, move |_, _| {
+            let area = ScrollArea::new("sa", &probe, div().h(px(content)));
+            let column = div().flex().flex_col().w(px(100.0)).max_h(px(100.0));
+            column.child(div().flex().flex_col().min_h_0().child(area))
+        });
+        (bounds.size.height.into(), handle.max_offset().y.into())
+    }
+
+    #[gpui::test]
+    fn it_is_as_tall_as_its_content_until_a_ceiling_makes_it_scroll(cx: &mut TestAppContext) {
+        assert_eq!(under_a_ceiling(cx, 60.0), (60.0, 0.0));
+        assert_eq!(under_a_ceiling(cx, 600.0), (100.0, 500.0));
     }
 
     #[gpui::test]

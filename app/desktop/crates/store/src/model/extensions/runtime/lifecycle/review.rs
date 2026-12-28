@@ -28,7 +28,8 @@ impl Registry {
         id: &str,
         host: Option<&str>,
     ) -> Option<Review> {
-        let row = self.rows().into_iter().find(|row| row.id == id)?;
+        let mut rows = self.rows().into_iter();
+        let row = rows.find(|row| row.id == id && row.reviewable())?;
         let record = self.records.iter().find(|record| record.id == id)?;
         Some(match record.staged.as_ref().filter(|_| !row.unreviewed) {
             Some(staged) => update(&row, staged, host),
@@ -102,7 +103,7 @@ fn label(
     capability: &str,
     tools: &[ToolView],
 ) -> String {
-    let label = permission_label(capability).to_lowercase();
+    let label = permission_label(capability);
     if capability != MCP || tools.is_empty() {
         return label;
     }
@@ -136,6 +137,9 @@ mod tests {
 
     const OFF: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","author":"Ada","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run","description":"Run one"},{"name":"stop","description":"Stop one"}]}]"#;
     const WAITING: &str = r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0","author":"Ada","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run"},{"name":"stop"}],"stagedVersion":"1.3.0","staged":{"version":"1.3.0","adds":[{"kind":"command","title":"Prune"}],"tools":[{"name":"prune","description":"Prune all"}],"grants":["mcp","process:rm"],"templates":["rm -rf build"]}}]"#;
+    const RUNNING: &str =
+        r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0"}]"#;
+    const ANNOUNCED: &str = r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0","stagedVersion":"1.3.0"}]"#;
     const GRANTS: &str = r#"[
         {"extension":"dw","capability":"process:git","state":"needs-approval"},
         {"extension":"dw","capability":"mcp","state":"needs-approval"},
@@ -154,20 +158,22 @@ mod tests {
             ReviewPurpose::TurnOn,
             "1.2.0",
             vec![
-                "run git",
-                "give agents its tools: run, stop",
-                "connect to github.com",
+                "Run git",
+                "Give agents its tools: run, stop",
+                "Connect to github.com",
             ],
         );
         let update = (
             ReviewPurpose::Update,
             "1.3.0",
-            vec!["give agents its tools: prune", "run rm"],
+            vec!["Give agents its tools: prune", "Run rm"],
         );
-        let cases: [Case; 3] = [
+        let cases: [Case; 5] = [
             ("a new extension", OFF, "dw", Some(fresh)),
             ("an update", WAITING, "dw", Some(update)),
             ("an unknown extension", OFF, "gone", None),
+            ("one that runs with nothing waiting", RUNNING, "dw", None),
+            ("one whose update is not here yet", ANNOUNCED, "dw", None),
         ];
         for (what, records, id, expected) in cases {
             let review = registry(records, GRANTS).review(id, None);

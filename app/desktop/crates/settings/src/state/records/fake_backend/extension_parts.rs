@@ -30,7 +30,10 @@ impl FakeBackend {
         &self,
         extension: &str,
     ) {
-        self.state.borrow_mut().permissions.remove(extension);
+        let mut state = self.state.borrow_mut();
+        state.permissions.remove(extension);
+        state.reviews.remove(extension);
+        drop(state);
         self.notify(&Change::Extensions);
     }
 }

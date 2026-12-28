@@ -1,20 +1,11 @@
-use gpui::{
-    App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
-};
+use gpui::{App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Window, div};
 use settings::{ExtensionSection, PermissionSheet, Record};
-use ui::{Button, Dialog, DialogSize, DialogStyle, Float, Portal, Theme};
+use ui::{Button, Dialog, Float, Portal, Theme};
 
 use crate::interaction::Intent;
 use crate::interaction::Sink;
+use crate::screen::cover::sheet::Sheet;
 use crate::screen::pages::records::{RowShape, action_buttons, note_text, record_text, row_shell};
-
-const INSET: Pixels = px(24.0);
-const TITLE_PULL: Pixels = px(-10.0);
-const NOTE_FOOT: Pixels = px(6.0);
-const LIST_FOOT: Pixels = px(18.0);
-const AROUND_THE_LIST: Pixels = px(250.0);
-const LIST_MIN: Pixels = px(88.0);
 
 pub(crate) struct PermissionsDialog {
     source: String,
@@ -44,51 +35,31 @@ impl PermissionsDialog {
 
     fn dialog(
         &self,
-        window: &Window,
-        cx: &App,
+        window: &mut Window,
+        cx: &mut App,
     ) -> Dialog {
-        let close = self.sink.clone();
-        let done = Button::new("settings-permissions-done", "Done")
-            .on_click(self.sink.send(Intent::ClosePermissions));
-        Dialog::new("settings-permissions")
-            .title(format!("{} permissions", self.sheet.name))
-            .style(DialogStyle::Plain)
-            .size(DialogSize::Base)
-            .body(self.body(window, cx))
-            .footer(
-                div()
-                    .debug_selector(|| "permissions-done".to_owned())
-                    .child(done),
-            )
-            .on_close(move |window, cx| close.deliver(Intent::ClosePermissions, (window, cx)))
-    }
-
-    fn body(
-        &self,
-        window: &Window,
-        cx: &App,
-    ) -> Div {
         let theme = Theme::of(window, cx);
-        let room = window.viewport_size().height - AROUND_THE_LIST;
         let note = self.sheet.note.as_deref().map(|text| {
             div()
                 .debug_selector(|| "permissions-note".to_owned())
-                .pb(NOTE_FOOT)
                 .child(note_text(text, window, cx))
+                .into_any_element()
         });
         let permissions = self.sheet.permissions.iter();
-        let list = div()
-            .id("settings-permissions-list")
-            .debug_selector(|| "permissions-list".to_owned())
-            .max_h(room.max(LIST_MIN))
-            .overflow_y_scroll()
-            .children(permissions.map(|record| self.row(record, &theme)));
-        div()
-            .mt(TITLE_PULL)
-            .px(INSET)
-            .pb(LIST_FOOT)
-            .children(note)
-            .child(list)
+        let done = Button::new("settings-permissions-done", "Done")
+            .on_click(self.sink.send(Intent::CloseDialog));
+        let sheet = Sheet {
+            name: "permissions",
+            title: format!("{} permissions", self.sheet.name),
+            lead: note,
+            content: permissions
+                .map(|record| self.row(record, &theme).into_any_element())
+                .collect(),
+            footer: div()
+                .debug_selector(|| "permissions-done".to_owned())
+                .child(done),
+        };
+        sheet.dialog(&self.sink, (window, cx))
     }
 
     fn row(
@@ -109,7 +80,7 @@ impl PermissionsDialog {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Pixels, Styled as _, TestAppContext, px};
     use settings::{Line, RecordAction, Tone};
 
     use super::*;

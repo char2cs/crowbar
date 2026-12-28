@@ -107,9 +107,12 @@ fn of_group(
 
 impl SettingsView {
     pub fn shown(&self) -> Shown {
-        let sheet = self.permissions_shown().map(|(_, sheet)| sheet);
+        let permissions = self.permissions_shown();
+        let permissions = permissions.map(|(_, sheet)| ShownGroup::of_permissions(&sheet));
+        let review = self.review_shown();
+        let review = review.map(|shown| ShownGroup::of_review(&shown.review));
         Shown {
-            dialog: sheet.as_ref().map(ShownGroup::of_permissions),
+            dialog: permissions.or(review),
             ..Shown::of(&self.state, self.records.as_ref())
         }
     }

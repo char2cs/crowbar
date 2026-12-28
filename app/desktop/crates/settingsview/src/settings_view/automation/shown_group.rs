@@ -1,4 +1,4 @@
-use settings::{Card, PermissionSheet};
+use settings::{Card, Line, PermissionSheet, Review};
 
 use crate::settings_view::automation::ShownRow;
 
@@ -28,11 +28,26 @@ impl ShownGroup {
                 .collect(),
         }
     }
+
+    pub(super) fn of_review(review: &Review) -> Self {
+        let identity = Line::plain(review.identity().join("\n"));
+        let sections = review.sections().into_iter();
+        let items = sections.flat_map(|section| {
+            let items = section.items.into_iter();
+            items.map(move |item| ShownRow::of_item(section.heading, item))
+        });
+        Self {
+            title: review.question(),
+            rows: std::iter::once(ShownRow::of_line(&identity))
+                .chain(items)
+                .collect(),
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use settings::{Fact, Line};
+    use settings::{Fact, ReviewAsk, ReviewPurpose};
 
     use super::*;
 
@@ -55,6 +70,41 @@ mod tests {
             [
                 ("GitLab CLI", "Not installed\nAdds GitLab features."),
                 ("", "2 repositories"),
+            ]
+        );
+    }
+    fn run_git() -> ReviewAsk {
+        ReviewAsk {
+            label: "Run git".to_owned(),
+            sentence: "It wants to.".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_review_reads_as_whose_it_is_then_each_item_under_its_heading() {
+        let review = Review {
+            purpose: ReviewPurpose::TurnOn,
+            name: "Workflows".to_owned(),
+            version: "0.9.0".to_owned(),
+            author: "Ada".to_owned(),
+            host: Some("build-box".to_owned()),
+            adds: vec!["A Workflows tab".to_owned()],
+            asks: vec![run_git()],
+            tools: Vec::new(),
+            commands: Vec::new(),
+        };
+        let shown = ShownGroup::of_review(&review);
+        let rows = shown.rows.iter();
+        let rows: Vec<(&str, &str, &str)> = rows
+            .map(|row| (row.key.as_str(), row.label.as_str(), row.value.as_str()))
+            .collect();
+        assert_eq!(shown.title, "Turn on Workflows?");
+        assert_eq!(
+            rows,
+            [
+                ("", "", "0.9.0 · Ada\nOn build-box"),
+                ("Adds", "A Workflows tab", ""),
+                ("Asks for", "Run git", "It wants to."),
             ]
         );
     }

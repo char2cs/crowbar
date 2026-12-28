@@ -1,4 +1,6 @@
-use settings::{Control, Fact, Line, Record, RecordFlag, Row, Shortcut, ShortcutGroup, State};
+use settings::{
+    Control, Fact, Line, Record, RecordFlag, ReviewItem, Row, Shortcut, ShortcutGroup, State,
+};
 
 use crate::screen::pages::shortcuts::row::chord_text;
 
@@ -64,6 +66,17 @@ impl ShownRow {
             key: String::new(),
             label: String::new(),
             value: line.told(),
+        }
+    }
+
+    pub(in crate::settings_view) fn of_item(
+        heading: &str,
+        item: ReviewItem,
+    ) -> Self {
+        Self {
+            key: heading.to_owned(),
+            label: item.title.told(),
+            value: item.text.unwrap_or_default(),
         }
     }
 

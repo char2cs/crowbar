@@ -1,59 +1,16 @@
-mod permissions_requested;
+use settings::PermissionSheet;
 
-use gpui::{Context, Window};
-use settings::{Effect, PermissionSheet};
-
-use crate::interaction::OpenedPermissions;
+use crate::interaction::DialogContent;
 use crate::settings_view::SettingsView;
-use crate::settings_view::permissions::permissions_requested::PermissionsRequested;
 
 impl SettingsView {
-    pub(super) fn open_permissions(
-        &mut self,
-        effect: Option<Effect>,
-        window: &Window,
-        cx: &Context<'_, Self>,
-    ) -> Option<Effect> {
-        let asked = effect.as_ref().and_then(PermissionsRequested::of);
-        let Some(PermissionsRequested(extension)) = asked else {
-            return effect;
-        };
-        self.permissions = Some(OpenedPermissions {
-            extension,
-            host: self.host(),
-            back: window.focused(cx),
-        });
-        None
-    }
-
-    pub(super) fn close_permissions(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Effect> {
-        let back = self.permissions.take()?.back?;
-        window.focus(&back, cx);
-        None
-    }
-
-    pub(super) fn permissions_shown(&self) -> Option<(&str, PermissionSheet)> {
-        let opened = self.permissions.as_ref()?;
+    pub(in crate::settings_view) fn permissions_shown(&self) -> Option<(&str, PermissionSheet)> {
+        let opened = self.dialog.as_ref()?;
         let extension = opened.extension.as_str();
-        let here = self.state.page()?.id().extension() == Some(extension);
-        let same_host = opened.host == self.host();
-        let sheet = self.records.permissions(extension)?;
-        (here && same_host).then_some((extension, sheet))
-    }
-
-    pub(super) fn settle(&mut self) {
-        if self.permissions_shown().is_none() {
-            self.permissions = None;
+        match opened.content {
+            DialogContent::Permissions => Some((extension, self.records.permissions(extension)?)),
+            DialogContent::Review(_) => None,
         }
-        self.sync_webview();
-    }
-
-    fn host(&self) -> Option<String> {
-        self.state.engine_host().map(|host| host.id.clone())
     }
 }
 

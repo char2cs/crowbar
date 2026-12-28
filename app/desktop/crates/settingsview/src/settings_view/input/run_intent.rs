@@ -6,7 +6,6 @@ use crate::interaction::Intent;
 use crate::interaction::Lift;
 use crate::interaction::Runner;
 use crate::settings_view::SettingsView;
-use crate::settings_view::review::ReviewRequested;
 
 impl Runner for SettingsView {
     fn run(
@@ -18,8 +17,7 @@ impl Runner for SettingsView {
         self.notice = None;
         let asking = self.state.prompt().is_some();
         let effect = self.apply(intent, window, cx);
-        let effect = self.announce_review(effect, window, cx);
-        let effect = self.open_permissions(effect, window, cx);
+        let effect = self.open_dialog(effect, window, cx);
         self.perform(effect);
         if !asking {
             self.ask_natively(window, cx);
@@ -31,19 +29,6 @@ impl Runner for SettingsView {
 }
 
 impl SettingsView {
-    fn announce_review(
-        &mut self,
-        effect: Option<Effect>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Effect> {
-        let Some(ReviewRequested(extension)) = effect.as_ref().and_then(ReviewRequested::of) else {
-            return effect;
-        };
-        self.ask_review(&extension, window, cx);
-        None
-    }
-
     pub(in crate::settings_view) fn perform(
         &mut self,
         effect: Option<Effect>,
@@ -127,7 +112,8 @@ impl SettingsView {
             Intent::Key(pressed) => self.state.press_key(&pressed),
             Intent::Accept => self.state.accept_prompt(),
             Intent::Dismiss => self.dismiss(),
-            Intent::ClosePermissions => self.close_permissions(window, cx),
+            Intent::CloseDialog => self.close_dialog(window, cx),
+            Intent::AcceptReview(shown) => self.accept_review(&shown, window, cx),
             Intent::Lift(lift) => self.hold(lift),
             record => {
                 self.lift = None;
