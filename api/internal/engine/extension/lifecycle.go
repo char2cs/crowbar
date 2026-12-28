@@ -133,6 +133,7 @@ func (e *engine) Accept(
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
+	e.reactivate(id)
 	return nil
 }
 
@@ -192,13 +193,13 @@ func (e *engine) apply(
 	if err := e.Drain(ctx, staged.ID); err != nil {
 		return err
 	}
-	if err := e.statusLines.Clear(ctx, staged.ID); err != nil {
-		return err
-	}
 	if err := e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {
 		return err
 	}
 	if err := e.finish(ctx, staged); err != nil {
+		return err
+	}
+	if err := e.statusLines.Clear(ctx, staged.ID); err != nil {
 		return err
 	}
 	return e.startIfLive(ctx, staged.ID)
@@ -327,7 +328,18 @@ func (e *engine) update(
 		result, err = e.stageUpdate(ctx, unpacked)
 		return err
 	})
+	if err == nil && result == domainextension.Updated {
+		e.reactivate(unpacked.ID)
+	}
 	return result, err
+}
+
+func (e *engine) reactivate(
+	id domainextension.ID,
+) {
+	if e.enabled(id) && !e.crashed(id) {
+		e.activate(id)
+	}
 }
 
 func (e *engine) stageUpdate(

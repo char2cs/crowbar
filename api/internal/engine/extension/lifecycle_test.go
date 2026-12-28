@@ -34,6 +34,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
@@ -2258,6 +2259,117 @@ func TestInstall_AnUpdateStartsAnExtensionThatShouldBeOnAndIsNot(t *testing.T) {
 
 			require.NoError(t, err)
 			require.True(t, r.ext.Registry.On(demoID))
+		})
+	}
+}
+
+type updateActivationCase struct {
+	name    string
+	prepare func(t *testing.T, r *rig)
+	update  func(t *testing.T, r *rig)
+	want    []courier.Errand
+}
+
+func (tt updateActivationCase) check(t *testing.T) {
+	r := newRig(t)
+	tt.prepare(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	errands := extension.RecordErrands(t, r.ext)
+
+	tt.update(t, r)
+
+	require.ElementsMatch(t, tt.want, errands.Sent)
+}
+
+func liveDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func updatesTo(
+	edit func(manifest string) string,
+) func(t *testing.T, r *rig) {
+	return func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		_, err := r.installAt(t, nextVersion, edit)
+		require.NoError(t, err)
+	}
+}
+
+func accepts(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+}
+
+func TestRegression_AnAppliedUpdateTellsALiveExtensionItIsActiveAgain(t *testing.T) {
+	tests := []updateActivationCase{
+		{name: "installed over a live one", prepare: liveDemo, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
+		{name: "accepted over a live one", prepare: func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			r.stageWidened(t, identity)
+		}, update: accepts, want: activationsIn(spaceOne, spaceTwo)},
+		{name: "starting one that should be on and is not", prepare: func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			r.restart(t, nil)
+		}, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
+		{name: "one that is off", prepare: func(t *testing.T, r *rig) {
+			t.Helper()
+			r.install(t)
+		}, update: updatesTo(identity)},
+		{name: "one still waiting for review", prepare: liveDemo, update: func(t *testing.T, r *rig) {
+			t.Helper()
+			r.stageWidened(t, identity)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testing.T) {
+	tests := []struct {
+		name   string
+		update func(t *testing.T, r *rig) error
+	}{
+		{"installed", func(t *testing.T, r *rig) error {
+			t.Helper()
+			_, err := r.installAt(t, nextVersion, grownStorage)
+			return err
+		}},
+		{"accepted", func(t *testing.T, r *rig) error {
+			t.Helper()
+			r.stageWidened(t, grownStorage)
+			return r.ext.Decision.Accept(t.Context(), demoID, decision())
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.ext.Space.SpaceOpened(spaceOne)
+			errands := extension.RecordErrands(t, r.ext)
+			r.report(t)
+			shown := r.ext.Registry.Facts(demoID)
+			r.guest.migrated = badSchema()
+
+			err := tt.update(t, r)
+
+			require.ErrorContains(t, err, "bad schema")
+			require.Empty(t, errands.Sent)
+			require.Equal(t, shown, r.ext.Registry.Facts(demoID))
+			require.NotZero(t, shown)
 		})
 	}
 }
