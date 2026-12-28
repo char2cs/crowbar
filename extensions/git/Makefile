@@ -11,7 +11,7 @@ WIT_BINDGEN_GO_VERSION := v0.7.0
 
 WIT_VERSION := 1.0.0
 EXTKIT_VERSION := 1.0.0
-PANE_SDK_VERSION := 1.0.0
+PANE_SDK_VERSION := 1.1.0
 WIT_WORLD := crowbar:extension/extension@$(WIT_VERSION)
 BUILD_WORLD := crowbar:fetch/fetch@0.0.0
 WASI_CLI := wasi:cli/imports@0.2.0
@@ -35,12 +35,13 @@ WORK := $(ARTIFACT_DIR)/.work/git
 CROWBAR ?= $(WORK)/crowbar
 ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
+WASM_MOST_MEMORY := --max-memory=67108864
 WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
-WASM_BOUNDARY_PACKAGES := guest/... change/payload
-WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder change/payload cli decorate decorate/mark diff/arg diff/cache diff/commit diff/hunk diff/scan diff/tree diff/untracked discard discard/fault discard/plan discard/request discard/risk discard/submission folder folder/drift folder/failure folder/owner folder/record folder/repo forge forge/avatar forge/cache forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/toolcheck guest/... ignore/... integrate/... lock/... merge merge/internal/settle migrate/... repoimport/... review/... rowaction/... schedule/... side/fault side/source status/porcelain tool/... worktree/checkout worktree/fault
+WASM_BOUNDARY_PACKAGES := guest/...
+WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder cli cli/output decorate decorate/mark diff/arg diff/command diff/commit diff/excerpt diff/hunk diff/part diff/scan diff/untracked discard discard/fault discard/plan discard/request discard/risk discard/submission folder folder/drift folder/failure folder/owner folder/record folder/repo forge forge/avatar forge/cache forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/toolcheck guest/... ignore/... integrate integrate/combine integrate/internal/commit integrate/internal/input integrate/internal/retry integrate/internal/strategy integrate/lifecycle integrate/refuse integrate/reparent integrate/retrystate integrate/run lock/... merge merge/internal/settle migrate/... repoimport/... review/... rowaction/... schedule/... side/fault side/source status/porcelain tool/... worktree/checkout worktree/fault
 WASM_GITLESS_PACKAGES := branchout diff provision/... search/...
-NATIVE_PACKAGES := app/... merge/audit merge/move merge/save merge/internal/fault merge/internal/join merge/internal/runner side status workingside worktree
+NATIVE_PACKAGES := app/... diff/listing integrate/internal/selection merge/audit merge/move merge/save merge/internal/fault merge/internal/join merge/internal/runner side status workingside worktree
 WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
@@ -103,7 +104,7 @@ test-lists:
 
 wasm-target: bindings
 	mkdir -p $(WORK)
-	printf '{"inherits":["wasip1"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
+	printf '{"inherits":["wasip1"],"ldflags":["$(WASM_MOST_MEMORY)"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
 
 wasm-test: wasm-target
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) . $(addprefix ./internal/,$(WASM_BOUNDARY_PACKAGES))

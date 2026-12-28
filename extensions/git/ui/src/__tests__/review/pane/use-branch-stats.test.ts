@@ -1,23 +1,27 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { useBranchStats } from '@/review/pane/use-branch-stats'
-import type { GitDiff } from '@/review/file/git-diff'
 
-function diff(additions?: number, deletions?: number): GitDiff {
-  return { additions, deletions } as GitDiff
-}
+const FILES = [
+  listed('a.ts', { additions: 3, deletions: 1 }),
+  listed('logo.png', { additions: -1, deletions: -1 }),
+  listed('b.ts', { additions: 2, deletions: 5 }),
+]
 
 describe('useBranchStats', () => {
   it.each([
-    { files: [], expected: { files: 0, additions: 0, deletions: 0 } },
-    { files: [diff(3, 1), diff(2, 5)], expected: { files: 2, additions: 5, deletions: 6 } },
+    { name: 'nothing before the first files', loaded: false, complete: false, stats: undefined },
+    { name: 'only the files so far', loaded: true, complete: false, stats: { files: '3+' } },
     {
-      files: [diff(undefined, -1), diff(4, undefined)],
-      expected: { files: 2, additions: 4, deletions: 0 },
+      name: 'the files and lines of a finished list',
+      loaded: true,
+      complete: true,
+      stats: { files: '3', lines: { additions: 5, deletions: 6 } },
     },
-  ])('totals $expected for the changed files', ({ files, expected }) => {
-    const { result } = renderHook(() => useBranchStats(files))
-
-    expect(result.current).toEqual(expected)
+  ])('counts $name', ({ loaded, complete, stats }) => {
+    const listing = { files: FILES, loaded, complete, failed: false }
+    const { result } = renderHook(() => useBranchStats(listing))
+    expect(result.current).toEqual(stats)
   })
 })

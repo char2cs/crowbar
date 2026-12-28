@@ -18,7 +18,7 @@ const (
 )
 
 const (
-	genWrapHead     = "func %s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\ta := abi.NewCtx(ctx, cc, h)\n\t_ = a\n\tvar err error\n"
+	genWrapHead     = "func %s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {\n\tdefer abi.EnterHost(ctx)()\n\ta := abi.NewCtx(ctx, cc, h)\n\t_ = a\n\tvar err error\n"
 	genWrapState    = "\tstate := h.UserState().(*%s)\n"
 	genWrapFlatIn   = "\tin := abi.NewIn(stack)\n"
 	genWrapMemIn    = "\tbase := uint32(stack[0])\n"

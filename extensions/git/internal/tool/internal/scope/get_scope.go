@@ -22,14 +22,12 @@ func (s *Scope) Tool(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call))
+	size := invoke.PageSize(in.Limit, invoke.DefaultScopeFiles, invoke.MaxScopeFiles)
+	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call), max(in.Offset, 0), size)
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(scopeFailed, err)
 	}
-	page := invoke.ForwardWindow(len(scope.Files), in.Offset, in.Limit, invoke.DefaultScopeFiles, invoke.MaxScopeFiles)
+	page := invoke.ForwardWindow(scope.Total, in.Offset, len(scope.Files))
 	note := invoke.ForwardNote("changed files", invoke.NameScope, page)
-	if page.Empty() {
-		return invoke.Done(render.Scope(scope.Base, nil, nil, page.Start, note)), nil
-	}
-	return invoke.Done(render.Scope(scope.Base, scope.Files[page.Start:page.End], scope.Outline, page.Start, note)), nil
+	return invoke.Done(render.Scope(scope.Base, scope.Files, scope.Outline, page.Start, note)), nil
 }

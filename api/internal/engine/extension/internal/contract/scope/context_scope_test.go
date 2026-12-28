@@ -28,3 +28,21 @@ func TestMigratingKnowsOnlyTheMigrateCall(t *testing.T) {
 		})
 	}
 }
+
+func TestAScopeNamesWhereItIs(t *testing.T) {
+	cases := []struct {
+		name  string
+		scope scope.ContextScope
+		want  string
+	}{
+		{name: "a folder", scope: scope.ContextScope{SpaceID: "s1", SpaceRoot: "/one", Cwd: "/one/repo"}, want: "/one/repo"},
+		{name: "a space", scope: scope.ContextScope{SpaceID: "s1", SpaceRoot: "/one"}, want: "/one"},
+		{name: "a space without a root", scope: scope.ContextScope{SpaceID: "s1"}, want: "s1"},
+		{name: "a thread", scope: scope.ContextScope{SpaceRoot: "/one", ThreadID: "t1"}, want: "/one (thread t1)"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, tt.scope.Place())
+		})
+	}
+}

@@ -11,7 +11,7 @@ import (
 
 func TestServiceSurfacesGitFailures(t *testing.T) {
 	failure := errors.New("process gone")
-	git := mergescript.NewScript(mergescript.Script{Failures: map[string]error{"add -- a.txt": failure}})
+	git := mergescript.NewScript(mergescript.Script{Failures: map[string]error{"update-index --add --remove --replace -z --stdin": failure}})
 	service := merge.New(git, git, mergescript.NewRecorder())
 	err := service.Commit(save.CommitRequest{Dir: mergescript.Dir, Chosen: []string{"a.txt"}, Subject: "s"})
 	if !errors.Is(err, failure) {

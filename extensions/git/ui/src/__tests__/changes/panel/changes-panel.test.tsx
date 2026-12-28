@@ -1,6 +1,7 @@
 import { events, open, panel, request } from '@crowbar/pane-sdk'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { revealParams } from '@/review/session/reveal-params'
 import { ChangesPanel } from '@/changes/panel/changes-panel'
 
@@ -18,7 +19,7 @@ const MERGE = {
   merged: false,
   strategy: 'merge',
   blocked: null,
-  uncommitted: [],
+  uncommitted: 0,
   work: 'idle',
   working: null,
   error: null,
@@ -28,7 +29,6 @@ function status(overrides: object = {}) {
   return {
     branch: 'feature',
     parent: 'main',
-    files: [{ path: 'src/a.ts', status: 'modified', added: 2, deleted: 1, signature: 'M||2|1' }],
     threads: {},
     merge: MERGE,
     error: null,
@@ -36,8 +36,32 @@ function status(overrides: object = {}) {
   }
 }
 
-function serve(answer: object) {
-  requestMock.mockImplementation(async (action) => (action === 'git.status' ? answer : null))
+interface Answers {
+  status?: object
+  files?: object
+  viewed?: object
+}
+
+const FILES = [listed('src/a.ts', { additions: 2, deletions: 1 })]
+
+function serve(answers: Answers = {}) {
+  const { status: state = status(), files = { files: FILES, next: null } } = answers
+  const { viewed = { workspace: 'owner', marks: {}, next: null } } = answers
+  const byAction: Record<string, object> = {
+    'git.status': state,
+    'git.diff': files,
+    'git.viewed': viewed,
+  }
+  requestMock.mockImplementation(async (action) => byAction[action])
+}
+
+function refuse(refused: string) {
+  serve()
+  const answer = requestMock.getMockImplementation()
+  requestMock.mockImplementation(async (action, args) => {
+    if (action === refused) throw new Error('boom')
+    return answer?.(action, args)
+  })
 }
 
 beforeEach(() => {
@@ -50,18 +74,18 @@ beforeEach(() => {
 
 describe('ChangesPanel', () => {
   it('shows the branch, the merge card, the count and the changed files of the pane thread', async () => {
-    serve(status())
+    serve()
     render(<ChangesPanel compact={false} />)
 
     expect(await screen.findByText('feature')).toBeTruthy()
     expect(screen.getByText('Merge into main')).toBeTruthy()
-    expect(screen.getByText('Changed — 1 file')).toBeTruthy()
+    expect(await screen.findByText('Changed — 1 file')).toBeTruthy()
     expect(screen.getByText('a.ts')).toBeTruthy()
     expect(requestMock).toHaveBeenCalledWith('git.status', { workspace: 'f1' })
   })
 
   it('opens the review at the clicked file', async () => {
-    serve(status())
+    serve()
     render(<ChangesPanel compact={false} />)
     fireEvent.click(await screen.findByText('a.ts'))
     expect(open).toHaveBeenCalledWith('review', revealParams('src/a.ts'))
@@ -77,14 +101,10 @@ describe('ChangesPanel', () => {
   it.each([
     [
       'git cannot read the workspace',
-      () => serve(status({ error: 'not a git repository' })),
+      () => serve({ status: status({ error: 'not a git repository' }) }),
       'not a git repository',
     ],
-    [
-      'the read fails',
-      () => requestMock.mockRejectedValue(new Error('boom')),
-      'The changes could not be read.',
-    ],
+    ['the read fails', () => refuse('git.status'), 'The changes could not be read.'],
   ])('when %s it shows the reason', async (_name, arrange, reason) => {
     arrange()
     render(<ChangesPanel compact={false} />)
@@ -93,7 +113,7 @@ describe('ChangesPanel', () => {
   })
 
   it('follows the active pane to another thread', async () => {
-    serve(status())
+    serve()
     let push: (ctx: { threadId?: string; folderId?: string }) => void = () => {}
     vi.mocked(panel.onContextChange).mockImplementation((handler) => {
       push = handler
@@ -102,7 +122,7 @@ describe('ChangesPanel', () => {
     render(<ChangesPanel compact={false} />)
     await screen.findByText('feature')
 
-    serve(status({ branch: 'other' }))
+    serve({ status: status({ branch: 'other' }) })
     act(() => push({ threadId: 't2', folderId: 'f2' }))
 
     expect(await screen.findByText('other')).toBeTruthy()
@@ -110,9 +130,53 @@ describe('ChangesPanel', () => {
   })
 
   it('has no merge card for a folder without one', async () => {
-    serve(status({ merge: null }))
+    serve({ status: status({ merge: null }) })
     render(<ChangesPanel compact={false} />)
     await screen.findByText('feature')
     expect(screen.queryByRole('region', { name: 'Merge' })).toBeNull()
+  })
+
+  it('counts what it has while more files are still to come', async () => {
+    const first = { files: FILES, next: { path: 'b.ts', untracked: false } }
+    serve({ files: first })
+    const answer = requestMock.getMockImplementation()
+    requestMock.mockImplementation((action, args) =>
+      Object(args).from ? new Promise(() => undefined) : Promise.resolve(answer?.(action, args)),
+    )
+    render(<ChangesPanel compact={false} />)
+    expect(await screen.findByText('Changed — 1+ files')).toBeTruthy()
+  })
+
+  it.each([
+    { name: 'files', action: 'git.diff', said: 'Not all of the changed files could be loaded.' },
+    {
+      name: 'viewed marks',
+      action: 'git.viewed',
+      said: 'The files marked as viewed could not be loaded.',
+    },
+  ])('says when the $name could not be loaded, and tries again', async ({ action, said }) => {
+    refuse(action)
+    render(<ChangesPanel compact={false} />)
+    expect(await screen.findByText(said)).toBeTruthy()
+
+    serve()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(screen.queryByText(said)).toBeNull())
+    expect(await screen.findByText('a.ts')).toBeTruthy()
+  })
+
+  it('ticks a file as viewed and stores it', async () => {
+    serve()
+    render(<ChangesPanel compact={false} />)
+    const box = await screen.findByRole<HTMLInputElement>('checkbox', { name: 'Viewed src/a.ts' })
+
+    fireEvent.click(box)
+
+    expect(box.checked).toBe(true)
+    expect(requestMock).toHaveBeenLastCalledWith('git.viewed', {
+      workspace: 'f1',
+      mark: [{ path: 'src/a.ts', signature: 'M||2|1' }],
+    })
   })
 })

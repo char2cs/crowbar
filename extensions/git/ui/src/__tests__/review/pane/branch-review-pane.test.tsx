@@ -1,6 +1,8 @@
 import { events, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 import { BranchReviewPane } from '@/review/pane/branch-review-pane'
 import type { ReviewThread } from '@/review/thread/review-thread'
 
@@ -24,23 +26,21 @@ vi.mock('@/review/thread/conversation/review-conversation-view', () => ({
 }))
 
 vi.mock('@/review/tab/review-diff-tab', () => ({
-  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string }) => (
-    <div data-testid="diff-tab">{`${props.diffStyle} ${JSON.stringify(props.lineRequest ?? null)}`}</div>
+  ReviewDiffTab: (props: { lineRequest?: object; diffStyle: string; listing: FollowedListing }) => (
+    <div>
+      <div data-testid="diff-tab">{`${props.diffStyle} ${JSON.stringify(props.lineRequest ?? null)}`}</div>
+      <button onClick={props.listing.refresh}>
+        {props.listing.files.length} files, read again
+      </button>
+    </div>
   ),
 }))
 
 const requestMock = vi.mocked(request)
 
 const FILES = [
-  {
-    path: 'a.ts',
-    status: 'modified',
-    additions: 5,
-    deletions: 2,
-    uncommitted: false,
-    staged: false,
-  },
-  { path: 'b.ts', status: 'added', additions: 3, deletions: 0, uncommitted: false, staged: false },
+  listed('a.ts', { additions: 5, deletions: 2 }),
+  listed('b.ts', { status: 'added', additions: 3, deletions: 0 }),
 ]
 
 function renderPane(view: 'conversation' | 'files') {
@@ -66,7 +66,7 @@ beforeEach(() => {
     if (action === 'git.review-list')
       return [{ ...THREAD, side: 'right', status: 'open', messages: [] }]
     if (action === 'git.status') return { title: '', branch: 'feature/tax', parent: 'main' }
-    return (args as { view?: string }).view === 'files' ? FILES : []
+    return (args as { view?: string }).view === 'files' ? { files: FILES, next: null } : []
   })
 })
 
@@ -103,5 +103,16 @@ describe('BranchReviewPane', () => {
     expect(screen.getByTestId('diff-tab').textContent).toBe(
       'unified {"path":"a.ts","lineNumber":8,"side":"new","nonce":1}',
     )
+  })
+
+  it('reads the changed files once for the title, the tabs and the diff', async () => {
+    const reads = () =>
+      requestMock.mock.calls.filter(([, args]) => (args as { view?: string }).view === 'files')
+    renderPane('files')
+
+    fireEvent.click(await screen.findByRole('button', { name: '2 files, read again' }))
+    await screen.findByRole('button', { name: '2 files, read again' })
+
+    expect(reads()).toHaveLength(2)
   })
 })

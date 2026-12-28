@@ -1,316 +1,393 @@
-import type { FileDiffMetadata } from '@pierre/diffs'
+import { act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewPatch } from '@/review/gitcall/review-window-api'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
+import { FakeViewer, ITEM_HEIGHT } from '@/__tests__/__fixtures__/fake-viewer'
+import { listed } from '@/__tests__/__fixtures__/listed'
+import type { ListedFile } from '@/listing/listed-file'
+import type { FilePart } from '@/listing/shape/file-part'
+import { PieceList } from '@/review/piece/piece-list'
+import { piecesOf } from '@/review/piece/pieces-of'
+import { loadPiece } from '@/review/window/load/load-piece'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
-import type { PatchState } from '@/review/window/plan/patch-state'
+import { MOST_FED } from '@/review/window/plan/feed-range'
 import { ReviewPatchWindow } from '@/review/window/review-patch-window'
-import { PATCH_LINE_CAP } from '@/review/window/plan/patch-window'
+import type { ScrollPlace } from '@/review/scroll/scroll-place'
 
-vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewPatch: vi.fn() }))
+vi.mock('@/review/window/load/load-piece', () => ({ loadPiece: vi.fn() }))
 
-const patchMock = vi.mocked(getReviewPatch)
+const loadMock = vi.mocked(loadPiece)
 
-const PATCH = [
-  'diff --git a/a.ts b/a.ts',
-  '--- a/a.ts',
-  '+++ b/a.ts',
-  '@@ -1,2 +1,2 @@',
-  ' one',
-  '-two',
-  '+TWO',
-  '',
-].join('\n')
+const HEAD = 'diff --git a/a b/a\n--- a/a\n+++ b/a\n'
 
-const TOPS: Record<string, number> = { 'a.ts': 0, 'b.ts': 100 }
+const PATCH = { text: `${HEAD}@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n`, whole: false }
 
-interface TestItem {
-  id: string
-  type: string
-  collapsed?: boolean
-  annotations?: unknown
+const HUNKS = [{ oldStart: 1, oldLines: 9, newStart: 1, newLines: 9 }]
+
+function part(at: number): FilePart {
+  const start = at * 100 + 1
+  return {
+    offset: at,
+    lines: 1,
+    oldStart: start,
+    newStart: start,
+    context: 9,
+    added: 1,
+    removed: 1,
+  }
 }
 
-function placeholder(lines: number): FileDiffMetadata {
-  return { unifiedLineCount: lines, splitLineCount: lines } as FileDiffMetadata
+function listOf(files: readonly ListedFile[], viewed: readonly string[] = []) {
+  return new PieceList(
+    files.flatMap((file) => piecesOf({ file, viewed: viewed.includes(file.path) })),
+  )
 }
 
-function setup(overrides: Partial<PatchWindowInputs> = {}) {
-  const items: Record<string, TestItem> = {
-    'a.ts': { id: 'a.ts', type: 'diff' },
-    'b.ts': { id: 'b.ts', type: 'diff' },
-  }
-  const viewer = {
-    getScrollTop: () => 0,
-    getHeight: () => 50,
-    getTopForItem: (id: string) => TOPS[id],
-    render: vi.fn(),
-  }
-  const handle = {
-    getInstance: () => viewer,
-    getItem: (id: string) => items[id],
-    updateItem: vi.fn((item: TestItem) => Object.assign(items[item.id], item)),
-    scrollTo: vi.fn(),
-    getSelectedLines: vi.fn<() => { id: string } | null>(() => null),
-    clearSelectedLines: vi.fn(),
-  }
+function manyFiles(count: number): ListedFile[] {
+  return Array.from({ length: count }, (_, at) => listed(`f${at}`))
+}
+
+const TWO = [listed('a.ts', { hunks: HUNKS }), listed('b.ts', { hunks: HUNKS })]
+
+const LONG = listed('long.json', { parts: Array.from({ length: 30 }, (_, at) => part(at)) })
+
+function setup(over: Partial<PatchWindowInputs> = {}, left?: ScrollPlace) {
+  const viewer = new FakeViewer()
+  const events = { onStates: vi.fn(), onMeasured: vi.fn(), onPlace: vi.fn() }
+  const patchWindow = new ReviewPatchWindow(events, left)
+  patchWindow.handle = viewer.handle() as never
   const inputs: PatchWindowInputs = {
-    scope: { wsId: 'ws-1' },
+    scope: { wsId: 'w' },
     active: true,
-    placeholders: new Map([
-      ['a.ts', placeholder(10)],
-      ['b.ts', placeholder(10)],
-    ]),
-    paths: ['a.ts', 'b.ts'],
-    lineCounts: { 'a.ts': 10, 'b.ts': 10 },
-    viewedPaths: new Set(),
+    list: listOf(TWO),
+    complete: true,
     annotationsByPath: new Map(),
-    ...overrides,
+    ...over,
   }
-  const states: Record<string, PatchState>[] = []
-  const patchWindow = new ReviewPatchWindow(inputs, (next) => states.push(next))
-  patchWindow.handle = handle as never
-  return { patchWindow, handle, viewer, states, inputs }
+  const update = (next: Partial<PatchWindowInputs> = {}) =>
+    act(async () => patchWindow.update(Object.assign(inputs, next)))
+  return { viewer, events, patchWindow, update }
 }
 
-function lastState(states: Record<string, PatchState>[]): Record<string, PatchState> | undefined {
-  return states.at(-1)
+function asked(): string[] {
+  return loadMock.mock.calls.map(([, piece]) => piece.id)
 }
 
 beforeEach(() => {
-  patchMock.mockReset()
-  patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole: false })
+  loadMock.mockReset()
+  loadMock.mockResolvedValue(PATCH)
 })
 
 describe('ReviewPatchWindow', () => {
-  it('fetches the patches around the viewport and swaps them in for the placeholders', async () => {
-    const { patchWindow, handle } = setup()
+  it('shows every file at once and swaps in the diffs near the screen as they load', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(50)) })
+    loadMock.mockReturnValueOnce(new Promise(() => undefined))
 
-    patchWindow.runWindow()
+    await update()
 
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
-    expect(patchMock.mock.calls.map(([, path]) => path).sort()).toEqual(['a.ts', 'b.ts'])
-    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({ type: 'diff', collapsed: false })
+    expect(viewer.items).toHaveLength(50)
+    expect(asked()).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6'])
+    expect(viewer.diffOf('f0').additionLines).toEqual([])
+    expect(viewer.diffOf('f1').additionLines).toEqual(['one\n', 'TWO\n'])
+    patchWindow.dispose()
   })
 
   it.each([
-    { name: 'inactive', overrides: { active: false } },
-    { name: 'without paths', overrides: { paths: [] } },
-    { name: 'all viewed', overrides: { viewedPaths: new Set(['a.ts', 'b.ts']) } },
-  ])('fetches nothing while $name', async ({ overrides }) => {
-    const { patchWindow } = setup(overrides)
+    { name: 'inactive', over: { active: false } },
+    { name: 'without files', over: { list: listOf([]) } },
+    { name: 'all viewed', over: { list: listOf(TWO, ['a.ts', 'b.ts']) } },
+  ])('loads nothing while $name', async ({ over }) => {
+    const { update } = setup(over)
+    await update()
+    expect(loadMock).not.toHaveBeenCalled()
+  })
 
-    patchWindow.runWindow()
-    await Promise.resolve()
+  it('loads what comes near the screen and lets go of what is far from it', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(100)) })
+    await update()
+    viewer.scrollTop = 60 * ITEM_HEIGHT
 
-    expect(patchMock).not.toHaveBeenCalled()
+    await act(async () => patchWindow.scrolled())
+
+    expect(viewer.diffOf('f60').additionLines).toHaveLength(2)
+    expect(viewer.diffOf('f0').additionLines).toEqual([])
+  })
+
+  it('loads a few diffs at a time, always the ones nearest to the screen by then', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(200)) })
+    const first = deferred<typeof PATCH>()
+    loadMock.mockReturnValueOnce(first.promise)
+    loadMock.mockReturnValue(new Promise(() => undefined))
+    await update()
+    for (const row of [30, 60, 90, 120]) {
+      viewer.scrollTop = row * ITEM_HEIGHT
+      patchWindow.scrolled()
+    }
+    expect(asked()).toEqual(['f0', 'f1', 'f2', 'f3'])
+
+    await act(async () => first.resolve(PATCH))
+
+    expect(asked().slice(4)).toEqual(['f120'])
+  })
+
+  it('loads nothing more once it is disposed', async () => {
+    const { patchWindow, update } = setup({ list: listOf(manyFiles(50)) })
+    const first = deferred<typeof PATCH>()
+    loadMock.mockReturnValue(first.promise)
+    await update()
+
+    patchWindow.dispose()
+    await act(async () => first.resolve(PATCH))
+
+    expect(asked()).toHaveLength(4)
+  })
+
+  it('gives the viewer a bounded part of a very long list and moves it with the screen', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(10_000)) })
+    await update()
+    expect(viewer.ids()).toHaveLength(MOST_FED)
+    viewer.scrollTop = 3_800 * ITEM_HEIGHT
+
+    await act(async () => patchWindow.scrolled())
+
+    expect(viewer.ids()).toHaveLength(MOST_FED)
+    expect(viewer.ids()[0]).toBe('f1800')
+    expect(viewer.scrollTop).toBe(2_000 * ITEM_HEIGHT)
+  })
+
+  it('remembers the file at the top of the screen and how far into it the screen is', async () => {
+    const { viewer, events, patchWindow, update } = setup({ list: listOf(manyFiles(50)) })
+    await update()
+    viewer.scrollTop = 3 * ITEM_HEIGHT + 40
+
+    await act(async () => patchWindow.scrolled())
+
+    expect(events.onPlace).toHaveBeenLastCalledWith({ id: 'f3', offset: -40 })
   })
 
   it.each([
-    { name: 'a failing fetch', result: () => Promise.reject(new Error('x')), state: 'failed' },
-    {
-      name: 'a truncated patch',
-      result: () => Promise.resolve({ patch: PATCH, truncated: true, whole: false }),
-      state: 'truncated',
-    },
-    {
-      name: 'an unreadable patch',
-      result: () => Promise.resolve({ patch: 'garbage', truncated: false, whole: false }),
-      state: 'failed',
-    },
-  ])('marks the file for $name as $state', async ({ result, state }) => {
-    patchMock.mockImplementation(result)
-    const { patchWindow, states } = setup()
-
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(lastState(states)).toEqual({ 'a.ts': state, 'b.ts': state }))
+    { name: 'comes back to where it was left', id: 'f5000', jumps: 1 },
+    { name: 'starts at the top when that file is gone', id: 'gone', jumps: 0 },
+  ])('$name', async ({ id, jumps }) => {
+    const left = { id, offset: -40 }
+    const { viewer, update } = setup({ list: listOf(manyFiles(10_000)) }, left)
+    await update()
+    await update()
+    expect(viewer.scrollTo).toHaveBeenCalledTimes(jumps)
+    expect(viewer.scrollTop).toBe(jumps * (2_000 * ITEM_HEIGHT + 40))
   })
 
-  it('asks for a capped patch and lifts the cap only to show all of a file', async () => {
-    const { patchWindow } = setup()
+  it('keeps showing the same files when others appear above them', async () => {
+    const files = manyFiles(10_000)
+    const { viewer, update } = setup({ list: listOf(files) }, { id: 'f5000', offset: 0 })
+    await update()
+    expect(viewer.ids()[0]).toBe('f3000')
 
-    patchWindow.runWindow()
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
-    patchWindow.expandTruncated('a.ts')
+    await update({ list: listOf([listed('a'), listed('b'), ...files]) })
 
-    expect(patchMock.mock.calls.map(([, , maxLines]) => maxLines)).toEqual([
-      PATCH_LINE_CAP,
-      PATCH_LINE_CAP,
-      0,
+    expect(viewer.ids()[0]).toBe('f3000')
+    expect(viewer.scrollTop).toBe(2_000 * ITEM_HEIGHT)
+  })
+
+  it('leaves the items alone that did not change', async () => {
+    const { viewer, update } = setup()
+    await update()
+    const before = viewer.items
+
+    await update({ list: listOf(TWO.map((file) => ({ ...file }))) })
+
+    expect(viewer.items.map((item, at) => item === before[at])).toEqual([true, true])
+  })
+
+  it('collapses the files that became viewed and opens the ones that no longer are', async () => {
+    const { viewer, update } = setup({ list: listOf(TWO, ['a.ts']) })
+    await update()
+    expect(viewer.items.map((item) => item.collapsed)).toEqual([true, false])
+
+    await update({ list: listOf(TWO, ['b.ts']) })
+
+    expect(viewer.items.map((item) => item.collapsed)).toEqual([false, true])
+    expect(asked()).toEqual(['b.ts', 'a.ts'])
+  })
+
+  it('shows a comment on the part of the file that holds its line', async () => {
+    const { viewer, update } = setup({ list: listOf([LONG]) })
+    await update()
+    const metadata = { id: 't', filePath: 'long.json', lineNumber: 250, side: 'new' } as never
+    const comment = { side: 'additions' as const, lineNumber: 250, metadata }
+
+    await update({ annotationsByPath: new Map([['long.json', [comment]]]) })
+
+    const held = viewer.items.filter((item) => item.annotations?.length)
+    expect(held.map((item) => item.id)).toEqual([LONG.path + '\u00003'])
+    const before = viewer.items
+    await update({ annotationsByPath: new Map([['long.json', [{ ...comment }]]]) })
+    expect(viewer.items.every((item, at) => item === before[at])).toBe(true)
+  })
+
+  it('says that a diff could not be loaded and loads it again when asked', async () => {
+    loadMock.mockRejectedValueOnce(new Error('git'))
+    const { viewer, events, patchWindow, update } = setup({ list: listOf([TWO[0]]) })
+    await update()
+    expect(events.onStates).toHaveBeenLastCalledWith({ 'a.ts': 'failed' })
+
+    await act(async () => {
+      patchWindow.retry('a.ts')
+      expect(events.onStates).toHaveBeenLastCalledWith({ 'a.ts': 'loading' })
+    })
+
+    expect(events.onStates).toHaveBeenLastCalledWith({})
+    expect(viewer.diffOf('a.ts').additionLines).toHaveLength(2)
+  })
+
+  it('hands over the measure of a file that turned out to be long', async () => {
+    loadMock.mockResolvedValueOnce({ measured: LONG })
+    const { events, update } = setup({ list: listOf([listed('long.json')]) })
+    await update()
+    expect(events.onMeasured).toHaveBeenCalledWith(LONG)
+    expect(loadMock).toHaveBeenCalledTimes(1)
+
+    await update({ list: listOf([LONG]) })
+
+    expect(asked().slice(1)).toContain('long.json')
+  })
+
+  it('reads the shown diffs again when the branch changed', async () => {
+    const { patchWindow, update } = setup()
+    await update()
+
+    await act(async () => patchWindow.refresh())
+
+    expect(asked()).toEqual(['a.ts', 'b.ts', 'a.ts', 'b.ts'])
+  })
+
+  it.each([
+    { name: 'drops a line selection with the diff that held it', selected: 'a.ts', cleared: 1 },
+    { name: 'leaves a line selection in another file alone', selected: 'z.ts', cleared: 0 },
+  ])('$name', async ({ selected, cleared }) => {
+    const { viewer, update } = setup({ list: listOf([TWO[0]]) })
+    viewer.getSelectedLines.mockReturnValue({ id: selected })
+    await update()
+    expect(viewer.clearSelectedLines).toHaveBeenCalledTimes(cleared)
+  })
+})
+
+describe('a jump in the review', () => {
+  const line = { number: 2_950, side: 'new' } as const
+
+  it('goes to a file', async () => {
+    const { viewer, patchWindow, update } = setup()
+    await update()
+    patchWindow.reveal({ path: 'b.ts' })
+    expect(viewer.scrollTo.mock.calls).toEqual([[{ type: 'item', id: 'b.ts', align: 'start' }]])
+  })
+
+  it('goes straight to a line that is loaded', async () => {
+    const { viewer, patchWindow, update } = setup()
+    await update()
+    patchWindow.reveal({ path: 'a.ts', line: { number: 2, side: 'old' } })
+    expect(viewer.scrollTo.mock.calls).toEqual([
+      [{ type: 'line', id: 'a.ts', lineNumber: 2, side: 'deletions', align: 'center' }],
     ])
   })
 
-  it('asks for a renamed file under both of its names', async () => {
-    const renamed = { ...placeholder(10), prevName: 'was.ts' }
-    const { patchWindow } = setup({ placeholders: new Map([['a.ts', renamed]]), paths: ['a.ts'] })
+  it('goes to the part with the line first, and to the line once that part is loaded', async () => {
+    const { viewer, events, patchWindow, update } = setup({ list: listOf([LONG]) })
+    await update()
+    loadMock.mockClear()
 
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalled())
-    expect(patchMock.mock.calls[0][3]).toBe('was.ts')
-  })
-
-  it('names a diff after the file, not after the quoted name git writes in the patch', async () => {
-    patchMock.mockResolvedValue({
-      patch: PATCH.replaceAll('a/a.ts', '"a/caf\\303\\251"').replaceAll(
-        'b/a.ts',
-        '"b/caf\\303\\251"',
-      ),
-      truncated: false,
-      whole: false,
+    await act(async () => {
+      patchWindow.reveal({ path: 'long.json', line })
+      expect(events.onStates).toHaveBeenLastCalledWith({ 'long.json\u000030': 'loading' })
     })
-    const { patchWindow, handle } = setup()
 
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
-    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({ fileDiff: { name: 'a.ts' } })
-  })
-
-  it('keeps showing all of a file when the file is read again', async () => {
-    const { patchWindow } = setup({ paths: ['a.ts'] })
-    patchWindow.expandTruncated('a.ts')
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
-    await Promise.resolve()
-
-    patchWindow.refreshReady()
-
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
-    expect(patchMock.mock.calls[1][2]).toBe(0)
-  })
-
-  it('drops a line selection before it replaces the diff that holds it', async () => {
-    const { patchWindow, handle } = setup({ paths: ['a.ts'] })
-    handle.getSelectedLines.mockReturnValue({ id: 'a.ts' })
-
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    expect(handle.clearSelectedLines.mock.invocationCallOrder[0]).toBeLessThan(
-      handle.updateItem.mock.invocationCallOrder[0],
-    )
-  })
-
-  it('leaves a line selection in another file alone', async () => {
-    const { patchWindow, handle } = setup({ paths: ['a.ts'] })
-    handle.getSelectedLines.mockReturnValue({ id: 'b.ts' })
-
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    expect(handle.clearSelectedLines).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    { name: 'a patch holding the whole file leaves nothing to reveal', whole: true },
-    { name: 'a patch holding part of the file can reveal more', whole: false },
-  ])('$name', async ({ whole }) => {
-    patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole })
-    const { patchWindow, handle } = setup()
-
-    patchWindow.runWindow()
-
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
-    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({
-      fileDiff: { isPartial: !whole },
-    })
-  })
-
-  it('retries a failed file and expands a truncated one without a line limit', async () => {
-    const { patchWindow, states } = setup()
-
-    patchWindow.retry('a.ts')
-    expect(lastState(states)).toEqual({ 'a.ts': 'loading' })
-    await vi.waitFor(() => expect(lastState(states)).toEqual({}))
-    patchWindow.expandTruncated('b.ts')
-
-    await vi.waitFor(() =>
-      expect(patchMock).toHaveBeenLastCalledWith({ wsId: 'ws-1' }, 'b.ts', 0, undefined),
-    )
-  })
-
-  it('forgets the states of a previous review when reset', () => {
-    const { patchWindow, states } = setup()
-    patchWindow.retry('a.ts')
-
-    patchWindow.reset()
-
-    expect(lastState(states)).toEqual({})
-  })
-
-  it('never shows a diff of the previous review again after a reset', async () => {
-    const { patchWindow, handle, inputs } = setup()
-    patchWindow.runWindow()
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
-    patchWindow.reset()
-    inputs.placeholders = new Map([['a.ts', placeholder(7)]])
-    patchMock.mockReturnValue(new Promise(() => {}))
-    handle.updateItem.mockClear()
-
-    patchWindow.retry('a.ts')
-
-    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({
-      fileDiff: { unifiedLineCount: 7 },
-    })
-  })
-
-  it('collapses the files that became viewed and expands the ones that no longer are', () => {
-    const { patchWindow, handle, inputs } = setup({ viewedPaths: new Set(['a.ts']) })
-    patchWindow.syncCollapsed()
-    patchWindow.inputs = { ...inputs, viewedPaths: new Set(['b.ts']) }
-
-    patchWindow.syncCollapsed()
-
-    expect(handle.updateItem.mock.calls.map(([item]) => [item.id, item.collapsed])).toEqual([
-      ['a.ts', true],
-      ['a.ts', false],
-      ['b.ts', true],
+    const id = 'long.json\u000030'
+    expect(asked()[0]).toBe(id)
+    expect(viewer.scrollTo.mock.calls).toEqual([
+      [{ type: 'item', id, align: 'start' }],
+      [{ type: 'line', id, lineNumber: 2_950, side: 'additions', align: 'center' }],
     ])
   })
 
-  it('updates the annotations of a file only when they changed', () => {
-    const thread = { id: 't1' } as never
-    const annotations = [{ side: 'additions' as const, lineNumber: 1, metadata: thread }]
-    const { patchWindow, handle, inputs } = setup()
+  it('holds while the viewer has not drawn anything yet', async () => {
+    const { viewer, patchWindow, update } = setup({ active: false, list: listOf(manyFiles(100)) })
+    viewer.scrollTo.mockImplementation(() => undefined)
+    await update()
+    patchWindow.reveal({ path: 'f60', line: { number: 2, side: 'new' } })
 
-    patchWindow.inputs = { ...inputs, annotationsByPath: new Map([['a.ts', annotations]]) }
-    patchWindow.syncAnnotations()
-    patchWindow.syncAnnotations()
+    await update({ active: true })
 
-    expect(handle.updateItem).toHaveBeenCalledTimes(1)
-    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({ id: 'a.ts', annotations })
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'line', id: 'f60' }),
+    )
+    expect(viewer.diffOf('f60').additionLines).toHaveLength(2)
+    expect(asked()).not.toContain('f0')
   })
 
-  it('scrolls to a line after loading its file, and only to the file when it is viewed', async () => {
-    const loaded = setup()
-    const viewed = setup({ viewedPaths: new Set(['a.ts']) })
-
-    await loaded.patchWindow.revealLine('a.ts', 2, 'new')
-    await viewed.patchWindow.revealLine('a.ts', 2, 'new')
-
-    expect(loaded.handle.scrollTo).toHaveBeenCalledWith({
-      type: 'line',
-      id: 'a.ts',
-      lineNumber: 2,
-      side: 'additions',
-      align: 'center',
-    })
-    expect(viewed.handle.scrollTo).toHaveBeenCalledWith({
-      type: 'item',
-      id: 'a.ts',
-      align: 'start',
-    })
-    expect(patchMock).toHaveBeenCalledTimes(1)
+  it('goes to a viewed file without loading it', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf([LONG], ['long.json']) })
+    await update()
+    await act(async () => patchWindow.reveal({ path: 'long.json', line }))
+    expect(viewer.scrollTo.mock.calls).toEqual([
+      [{ type: 'item', id: 'long.json', align: 'start' }],
+    ])
+    expect(loadMock).not.toHaveBeenCalled()
   })
 
-  it('refreshes only the files it holds a finished patch for', async () => {
-    const { patchWindow, handle } = setup()
-    patchWindow.runWindow()
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
-    patchMock.mockClear()
+  it('brings a file into the viewer that is far down a very long list', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf(manyFiles(10_000)) })
+    await update()
+    await act(async () => patchWindow.reveal({ path: 'f9000' }))
+    expect(viewer.getItem('f9000')).toBeDefined()
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith({ type: 'item', id: 'f9000', align: 'start' })
+  })
 
-    patchWindow.refreshReady()
+  it('waits for a file while the list is still loading', async () => {
+    const { viewer, patchWindow, update } = setup({ complete: false })
+    await update()
+    patchWindow.reveal({ path: 'long.json' })
+    expect(viewer.scrollTo).not.toHaveBeenCalled()
 
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
+    await update({ list: listOf([...TWO, LONG]) })
+
+    expect(viewer.scrollTo).toHaveBeenCalledTimes(1)
+    await update({ list: listOf([...TWO, LONG]) })
+    expect(viewer.scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('is forgotten when the file is not in the finished list', async () => {
+    const { viewer, patchWindow, update } = setup()
+    await update()
+    patchWindow.reveal({ path: 'long.json' })
+    await update({ list: listOf([...TWO, LONG]) })
+    expect(viewer.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('stays at the file when its diff cannot be loaded', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf([LONG]) })
+    await update()
+    loadMock.mockRejectedValueOnce(new Error('git'))
+    await act(async () => patchWindow.reveal({ path: 'long.json', line }))
+    await update()
+    expect(viewer.scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads a diff again that could not be loaded before', async () => {
+    loadMock.mockRejectedValueOnce(new Error('git'))
+    const { viewer, patchWindow, update } = setup()
+    await update()
+    await act(async () => patchWindow.reveal({ path: 'a.ts', line: { number: 2, side: 'new' } }))
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'line', id: 'a.ts' }),
+    )
+  })
+
+  it('only follows the last request', async () => {
+    const { viewer, patchWindow, update } = setup({ list: listOf([LONG, ...TWO]) })
+    await update()
+    await act(async () => {
+      patchWindow.reveal({ path: 'long.json', line })
+      patchWindow.reveal({ path: 'b.ts' })
+    })
+    expect(viewer.scrollTo).toHaveBeenLastCalledWith({ type: 'item', id: 'b.ts', align: 'start' })
   })
 })

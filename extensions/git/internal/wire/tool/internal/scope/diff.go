@@ -2,22 +2,26 @@ package scope
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 )
 
 type Diff interface {
-	Files(
+	Window(
 		dir string,
 		ref string,
+		offset int,
+		limit int,
 	) (
-		files []summary.Summary,
+		files []scan.ChangedFile,
+		total int,
 		err error,
 	)
-	Outline(
+	File(
 		dir string,
 		ref string,
+		path string,
 	) (
-		files []scan.FileOutline,
+		file scan.ChangedFile,
+		found bool,
 		err error,
 	)
 }

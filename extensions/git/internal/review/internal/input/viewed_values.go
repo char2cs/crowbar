@@ -7,4 +7,5 @@ import (
 type ViewedValues struct {
 	Mark  []change.ViewedMark `json:"mark"`
 	Clear []string            `json:"clear"`
+	From  string              `json:"from"`
 }

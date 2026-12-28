@@ -4,18 +4,29 @@ use crate::extensions::declaration::settings_lists::RESTART;
 use crate::extensions::declaration::settings_lists::overview::state_line;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
+use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 pub(crate) fn activity(row: &Row) -> Vec<Record> {
     let record = Record::new(row.id.as_str(), "State").line(state_line(row));
     let record = row.status.iter().map(reported).fold(record, Record::line);
-    let record = match (row.state, row.last_error.as_deref()) {
-        (RunState::Crashed, _) => record
-            .action(RecordAction::new(RESTART, "arrows-clockwise", "Restart").labelled("Restart")),
-        (_, Some(error)) => record.line(Line::plain(error).toned(Tone::Error)),
-        _ => record,
-    };
-    vec![record]
+    let record = row
+        .stopped
+        .iter()
+        .map(StoppedJobView::line)
+        .fold(record, Record::line);
+    let crashed = row.state == RunState::Crashed;
+    let late = row.last_error.as_deref().filter(|_| !crashed);
+    let record = late
+        .map(|error| Line::plain(error).toned(Tone::Error))
+        .into_iter()
+        .fold(record, Record::line);
+    let restart = (crashed || !row.stopped.is_empty()).then(restart);
+    vec![restart.into_iter().fold(record, Record::action)]
+}
+
+fn restart() -> RecordAction {
+    RecordAction::new(RESTART, "arrows-clockwise", "Restart").labelled("Restart")
 }
 
 fn reported(status: &StatusLineView) -> Line {
@@ -37,7 +48,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn what_the_extension_reports_follows_its_state_in_the_daemons_tone() {
         let mut extension = row("git", RunState::Running);
         extension.status = vec![
@@ -62,7 +72,27 @@ mod tests {
         );
     }
 
-    #[test]
+    fn a_job_that_was_switched_off_is_named_and_a_restart_offered_while_the_rest_stays_on() {
+        let mut extension = row("git", RunState::Running);
+        extension.stopped = vec![StoppedJobView {
+            name: "fs.changed in /one".to_owned(),
+            reason: "out of CPU time".to_owned(),
+        }];
+        let shown = activity(&extension).remove(0);
+        let lines: Vec<&str> = shown.lines().iter().map(Line::text).collect();
+        assert_eq!(
+            lines,
+            [
+                "On",
+                "Switched off after crashing 3 times: fs.changed in /one (out of CPU time)"
+            ]
+        );
+        assert_eq!(
+            shown.offered_action().map(RecordAction::id),
+            Some("restart")
+        );
+    }
+
     fn a_crashed_extension_offers_restart_and_a_failed_one_shows_its_error() {
         let crashed = activity(&row("dw", RunState::Crashed)).remove(0);
         assert_eq!(
@@ -75,5 +105,18 @@ mod tests {
         assert!(shown.offered_action().is_none());
         assert_eq!(shown.lines().last().map(Line::text), Some("no space"));
         assert_eq!(activity(&row("dw", RunState::Idle))[0].lines().len(), 1);
+    }
+
+    const CASES: [fn(); 3] = [
+        what_the_extension_reports_follows_its_state_in_the_daemons_tone,
+        a_job_that_was_switched_off_is_named_and_a_restart_offered_while_the_rest_stays_on,
+        a_crashed_extension_offers_restart_and_a_failed_one_shows_its_error,
+    ];
+
+    #[test]
+    fn the_state_page_tells_how_an_extension_stands() {
+        for case in CASES {
+            case();
+        }
     }
 }

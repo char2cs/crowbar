@@ -5,12 +5,10 @@ import type { Ref } from 'react'
 import { useThemeType } from '@/review/use-theme-type'
 
 type DiffCodeViewProps<Annotation> = CodeViewProps<Annotation, undefined> & {
-  viewKey?: string
   ref?: Ref<CodeViewHandle<Annotation, undefined>>
 }
 
 export function DiffCodeView<Annotation = undefined>({
-  viewKey,
   ref,
   options,
   ...props
@@ -19,7 +17,7 @@ export function DiffCodeView<Annotation = undefined>({
   const themed = useMemo(() => ({ ...options, themeType }), [options, themeType])
   return (
     <div className="rv-contents">
-      <CodeView<Annotation> key={viewKey} ref={ref} options={themed} {...props} />
+      <CodeView<Annotation> ref={ref} options={themed} {...props} />
     </div>
   )
 }

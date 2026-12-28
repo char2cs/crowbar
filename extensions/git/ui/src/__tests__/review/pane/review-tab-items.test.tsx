@@ -9,7 +9,7 @@ function badgeText(item: ReturnType<typeof reviewTabItems>[number]): string | nu
 
 describe('reviewTabItems', () => {
   it.each([
-    { threads: 2, files: 5, conversation: '2', changed: '5' },
+    { threads: 2, files: '5+', conversation: '2', changed: '5+' },
     { threads: 0, files: undefined, conversation: '0', changed: null },
   ])('badges the tabs with $threads threads and $files files', (scenario) => {
     const [conversation, changed] = reviewTabItems(scenario.threads, scenario.files)

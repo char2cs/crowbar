@@ -4,7 +4,6 @@ import {
   deleteMessage,
   deleteThread,
   editMessage,
-  getReviewFiles,
   listThreads,
   openThread,
   reopenThread,
@@ -136,22 +135,6 @@ describe('review-api requests', () => {
 
     requestMock.mockResolvedValueOnce(null)
     expect(await listThreads('ws-1')).toEqual([])
-  })
-
-  it('getReviewFiles asks git.diff for the files, scoped to a commit when given', async () => {
-    requestMock.mockResolvedValueOnce([{ path: 'a.ts', status: 'modified' }])
-    await expect(getReviewFiles({ wsId: 'ws-1' })).resolves.toEqual([
-      { path: 'a.ts', status: 'modified' },
-    ])
-    expect(requestMock).toHaveBeenLastCalledWith('git.diff', { workspace: 'ws-1', view: 'files' })
-
-    requestMock.mockResolvedValueOnce(null)
-    await expect(getReviewFiles({ wsId: 'ws-1', commit: 'abc' })).resolves.toEqual([])
-    expect(requestMock).toHaveBeenLastCalledWith('git.diff', {
-      workspace: 'ws-1',
-      commit: 'abc',
-      view: 'files',
-    })
   })
 
   it('openThread posts the anchor with the wire side and returns the mapped thread', async () => {

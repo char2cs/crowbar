@@ -43,7 +43,7 @@ func noted(
 }
 
 func liveStates() []string {
-	return []string{"idle", "running", "backoff", "crashed"}
+	return []string{"idle", "running", "crashed"}
 }
 
 func wrapFinish(

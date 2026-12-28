@@ -15,6 +15,7 @@ func (s *service) Actions() (
 	routes = map[string]route.ActionFunc{
 		combine.MergeKind: s.merger.MergeAction,
 		commit.Kind:       s.committer.CommitAction,
+		commit.StageKind:  s.committer.StageAction,
 		strategy.Kind:     s.strategist.StrategyAction,
 		reparent.Kind:     s.reparenter.ReparentAction,
 	}

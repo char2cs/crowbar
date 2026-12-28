@@ -2,6 +2,7 @@ package runner
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -32,10 +33,41 @@ func (m *session) Run(
 	err error,
 ) {
 	result, err = m.git.Run(dir, args...)
-	if err != nil {
-		return cli.Result{}, fmt.Errorf("merge: %s: %w", args[0], err)
+	return result, failed(args[0], err)
+}
+
+func (m *session) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = m.git.Stream(dir, out, args...)
+	return result, failed(args[0], err)
+}
+
+func (m *session) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = m.git.Feed(dir, input, args...)
+	return result, failed(args[0], err)
+}
+
+func failed(
+	op string,
+	err error,
+) error {
+	if err == nil {
+		return nil
 	}
-	return result, nil
+	return fmt.Errorf("merge: %s: %w", op, err)
 }
 
 func (m *session) Require(

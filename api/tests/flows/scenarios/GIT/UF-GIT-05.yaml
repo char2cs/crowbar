@@ -122,4 +122,14 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000500000002
         values: {view: files}
-      expect: {status: 200, "/value/@json/[path=kept.txt]/uncommitted": false, "/value/@json/[path=left-out.txt]/uncommitted": true}
+      expect: {status: 200, "/value/@json/files/[path=kept.txt]/status": added, "/value/@json/files/[path=left-out.txt]/status": untracked}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-000500000002
+        values: {view: files, uncommitted: true}
+      expect: {status: 200, /value/@json/files/0/path: left-out.txt, /value/@json/files/1: null}

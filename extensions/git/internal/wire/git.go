@@ -1,6 +1,8 @@
 package wire
 
 import (
+	"io"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 )
@@ -22,6 +24,17 @@ func (g *git) Feed(
 	err error,
 ) {
 	return g.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: dir, Args: args, Stdin: input})
+}
+
+func (g *git) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	return g.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: dir, Args: args, Stdout: out})
 }
 
 func (g *git) Run(

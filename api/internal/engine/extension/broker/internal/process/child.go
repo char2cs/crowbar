@@ -54,22 +54,34 @@ func (p *child) Read(
 	chunk stream.Chunk,
 	err error,
 ) {
-	select {
-	case <-p.stopped:
-		return stream.Chunk{}, p.cause
-	default:
-	}
-	select {
-	case next, open := <-p.out.chunks:
-		if open {
+	for {
+		if err = p.interrupted(); err != nil {
+			return stream.Chunk{}, err
+		}
+		over := p.out.over()
+		if next, found := p.out.take(); found {
 			return next, nil
 		}
-		return stream.Chunk{}, p.finished()
-	case <-p.stopped:
-		return stream.Chunk{}, p.cause
-	case <-ctx.Done():
-		return stream.Chunk{}, fmt.Errorf("process: read: %w", ctx.Err())
+		if over {
+			return stream.Chunk{}, p.finished()
+		}
+		if err = p.await(ctx); err != nil {
+			return stream.Chunk{}, err
+		}
 	}
+}
+
+func (p *child) await(
+	ctx context.Context,
+) error {
+	select {
+	case <-p.out.news:
+	case <-p.out.ended:
+	case <-p.stopped:
+	case <-ctx.Done():
+		return fmt.Errorf("process: read: %w", ctx.Err())
+	}
+	return nil
 }
 
 func (p *child) Wait(
@@ -98,12 +110,19 @@ func (p *child) Drop() {
 	<-p.exited
 }
 
-func (p *child) finished() (err error) {
+func (p *child) finished() error {
+	if err := p.interrupted(); err != nil {
+		return err
+	}
+	return io.EOF
+}
+
+func (p *child) interrupted() error {
 	select {
 	case <-p.stopped:
 		return p.cause
 	default:
-		return io.EOF
+		return nil
 	}
 }
 

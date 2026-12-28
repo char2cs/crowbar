@@ -49,7 +49,7 @@ func pageOfThreads(
 	threads []thread.Thread,
 	in listArgs,
 ) string {
-	page := invoke.ForwardWindow(len(threads), in.Offset, in.Limit, invoke.DefaultThreadPage, invoke.MaxThreadPage)
+	page := invoke.ForwardWindow(len(threads), in.Offset, invoke.PageSize(in.Limit, invoke.DefaultThreadPage, invoke.MaxThreadPage))
 	note := invoke.ForwardNote("threads", invoke.NameList, page)
 	if page.Total == 0 {
 		return render.Threads(nil)

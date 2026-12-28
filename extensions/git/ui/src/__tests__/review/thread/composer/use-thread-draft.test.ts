@@ -35,7 +35,7 @@ describe('useThreadDraft', () => {
 
     act(() =>
       hook.result.current.onSelectedLinesChange({
-        id: 'b.ts',
+        id: 'b.ts\u00003',
         range: { start: 2, end: 2, side: 'additions' },
       } as never),
     )

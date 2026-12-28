@@ -7,6 +7,7 @@ import (
 
 type Member struct {
 	Lane     model.Lane
+	Kind     string
 	Instance instance.Instance
 	Busy     bool
 	Parked   chan struct{}
@@ -18,4 +19,11 @@ func (m *Member) Claim() {
 		m.Parked = nil
 	}
 	m.Busy = true
+}
+
+func (m *Member) Grant(
+	kind string,
+) {
+	m.Claim()
+	m.Kind = kind
 }

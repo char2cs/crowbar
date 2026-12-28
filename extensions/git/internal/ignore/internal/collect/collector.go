@@ -14,7 +14,6 @@ import (
 
 const (
 	gitDir        = ".git"
-	ignoreFile    = ".gitignore"
 	excludeFile   = "info/exclude"
 	commentMark   = "#"
 	lineTrim      = "\r "
@@ -91,7 +90,7 @@ func (c *collector) readListed(
 		if dir != "" && c.ignored(dir) {
 			continue
 		}
-		if err = c.read(filepath.Join(c.root, dir, ignoreFile), dir); err != nil {
+		if err = c.read(filepath.Join(c.root, dir, listing.RulesFile), dir); err != nil {
 			return err
 		}
 	}
@@ -112,7 +111,7 @@ func (c *collector) readIgnored(entries []string) error {
 		if dir == entry || c.settled(dir) {
 			continue
 		}
-		if err := c.read(filepath.Join(c.root, dir, ignoreFile), dir); err != nil {
+		if err := c.read(filepath.Join(c.root, dir, listing.RulesFile), dir); err != nil {
 			return err
 		}
 	}

@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
@@ -73,7 +75,7 @@ func BenchmarkColdActivation(b *testing.B) {
 	ctx := context.Background()
 	for range b.N {
 		p := pool.New(instantOpener{}, neverClock{}, discardReporter{})
-		if _, err := p.Caller.Call(ctx, pool.User, actionExport); err != nil {
+		if _, err := p.Caller.Call(ctx, anyOn(pool.User), actionExport); err != nil {
 			b.Fatal(err)
 		}
 		if err := p.Lifecycle.Close(ctx); err != nil {
@@ -86,7 +88,7 @@ func BenchmarkWarmCall(b *testing.B) {
 	ctx := context.Background()
 	p := pool.New(instantOpener{}, neverClock{}, discardReporter{})
 	for range b.N {
-		if _, err := p.Caller.Call(ctx, pool.User, actionExport); err != nil {
+		if _, err := p.Caller.Call(ctx, anyOn(pool.User), actionExport); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -185,7 +187,7 @@ func (r *rig) callTraced(
 	done = make(chan outcome, 1)
 	ctx := trace.With(context.Background(), id)
 	go func() {
-		results, err := r.pool.Caller.Call(ctx, lane, actionExport)
+		results, err := r.pool.Caller.Call(ctx, anyOn(lane), actionExport)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -246,7 +248,7 @@ func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	ctx := trace.With(context.Background(), "named")
 	done := make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Caller.Call(ctx, pool.Slot, actionExport)
+		results, err := r.pool.Caller.Call(ctx, anyOn(pool.Slot), actionExport)
 		done <- outcome{results: results, err: err}
 	}()
 	<-r.opener.started
@@ -286,7 +288,7 @@ func TestCallReportsOpenFailures(t *testing.T) {
 			r := newRig()
 			r.opener.err = tt.err
 
-			_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
+			_, err := r.pool.Caller.Call(context.Background(), anyOn(pool.User), actionExport)
 
 			tt.check(t, err)
 		})
@@ -296,7 +298,7 @@ func TestCallReportsOpenFailures(t *testing.T) {
 func TestFailedOpenFreesTheLaneForTheNextCall(t *testing.T) {
 	r := newRig()
 	r.opener.err = errOpen
-	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), anyOn(pool.User), actionExport)
 	require.Error(t, err)
 	r.opener.err = nil
 
@@ -356,6 +358,28 @@ func TestBackgroundCallsForOneTargetShareTheirOutcome(t *testing.T) {
 		require.NoError(t, out.err)
 		require.Equal(t, []any{eventExport}, out.results)
 	}
+}
+
+func TestAFailedBackgroundRunBelongsToTheCallThatRanIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig()
+		running, runningDone := r.hold(pool.Background)
+		first := r.background("folder-1", 1)
+		synctest.Wait()
+		second := r.background("folder-1", 2)
+		synctest.Wait()
+		finish(t, running, runningDone)
+		failure := &crash.Error{Action: eventExport, Cause: errors.New("unreachable")}
+
+		shared := <-r.opener.started
+		shared.finish <- failure
+
+		ran, joined := (<-first).err, (<-second).err
+		require.ErrorIs(t, ran, failure)
+		require.NotErrorIs(t, ran, instance.ErrJoined)
+		require.ErrorIs(t, joined, failure)
+		require.ErrorIs(t, joined, instance.ErrJoined)
+	})
 }
 
 func TestBackgroundCallsForOtherTargetsRunSeparately(t *testing.T) {

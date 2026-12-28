@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
@@ -57,9 +58,12 @@ func (tt endingCase) check(t *testing.T) {
 		return tt.ending
 	})
 
-	_, err := c.Runner.Run(ctx, git, unreachableCall)
+	var err error
+	for range ceiling.FailuresInARow {
+		_, err = c.Runner.Job("refresh")(ctx, git, unreachableCall)
+	}
 
-	require.Equal(t, []string{"ended", "told"}, log.steps)
+	require.Equal(t, []string{"ended", "ended", "ended", "told"}, log.steps)
 	require.ErrorContains(t, err, "call crashed: trapped")
 	if tt.ending != nil {
 		require.ErrorIs(t, err, tt.ending)

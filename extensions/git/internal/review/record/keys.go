@@ -23,6 +23,10 @@ func ViewedKey(owner string) string {
 	return ownerPrefix(owner) + viewedSegment
 }
 
+func ViewedPrefix(owner string) string {
+	return ViewedKey(owner) + keySeparator
+}
+
 func IsThreadID(id string) bool {
 	reserved := id == "" || id == viewedSegment
 	return !reserved && !strings.Contains(id, keySeparator)

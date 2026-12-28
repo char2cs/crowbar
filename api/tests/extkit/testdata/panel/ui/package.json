@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@crowbar/pane-sdk": "file:.deps/crowbar-pane-sdk-1.0.0.tgz"
+    "@crowbar/pane-sdk": "file:.deps/crowbar-pane-sdk-1.1.0.tgz"
   }
 }

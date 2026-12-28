@@ -9,7 +9,7 @@ type MergeBox struct {
 	Merged      bool           `json:"merged"`
 	Strategy    scope.Strategy `json:"strategy"`
 	Blocked     *string        `json:"blocked"`
-	Uncommitted []string       `json:"uncommitted"`
+	Uncommitted int            `json:"uncommitted"`
 	Work        Work           `json:"work"`
 	Working     *string        `json:"working"`
 	Error       *string        `json:"error"`

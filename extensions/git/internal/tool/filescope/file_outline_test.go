@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 func TestOutlineMatchesFilesByEitherNameAndHunkBounds(t *testing.T) {
@@ -48,7 +49,7 @@ func TestOutlineMatchesFilesByEitherNameAndHunkBounds(t *testing.T) {
 
 func outlineRig(files ...filescope.FileOutline) *rig {
 	built := newRig()
-	built.scopes.scope.Outline = files
+	built.scopes.Held.Outline = files
 	built.threads.stored = thread.Thread{ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 1, Side: thread.SideRight}
 	return built
 }
@@ -76,7 +77,7 @@ func equal(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }
@@ -107,7 +108,7 @@ func (r *rig) failure(
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -173,23 +174,6 @@ func (f *fakeThreads) Resolve(
 	f.owner = owner
 	f.resolved = append(f.resolved, id)
 	return f.writeErr
-}
-
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
 }
 
 type fakePending struct {

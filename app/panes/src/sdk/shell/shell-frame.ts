@@ -3,7 +3,8 @@ import type { FileDrop } from '../payload/file-drop.js'
 import type { LifecycleMessage } from '../pane/lifecycle-message.js'
 import type { PairedHost } from '../payload/paired-host.js'
 import type { PanelContext } from '../payload/panel-context.js'
-import type { RpcFailure } from '../payload/rpc-failure.js'
+import type { RpcAnswer } from '../payload/rpc/rpc-answer.js'
+import type { RpcAnswerPart } from '../payload/rpc/rpc-answer-part.js'
 import type { SettingValues } from '../payload/setting-values.js'
 import type { SlotAttachmentType } from '../slot/slot-attachment-type.js'
 import type { SlotBlockRenderer } from '../slot/feed/slot-block-renderer.js'
@@ -17,7 +18,8 @@ import type { WindowHeader } from '../layout/window-header.js'
 
 export type ShellFrame =
   | ({ kind: 'lifecycle' } & LifecycleMessage)
-  | { kind: 'response'; id: number; result?: unknown; error?: RpcFailure }
+  | ({ kind: 'response' } & RpcAnswer)
+  | ({ kind: 'response.part' } & RpcAnswerPart)
   | {
       kind: 'extension.event'
       extensionId: string

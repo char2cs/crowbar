@@ -1,6 +1,9 @@
 package scope
 
 import (
+	"cmp"
+	"fmt"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
@@ -17,6 +20,16 @@ type ContextScope struct {
 	OwnedFolder model.FolderKey
 	Cwd         string
 	TraceID     trace.ID
+}
+
+const threadPlace = "%s (thread %s)"
+
+func (s ContextScope) Place() string {
+	at := cmp.Or(s.Cwd, s.SpaceRoot, s.SpaceID)
+	if s.ThreadID == "" {
+		return at
+	}
+	return fmt.Sprintf(threadPlace, at, s.ThreadID)
 }
 
 const MigrateOrigin = "migrate"

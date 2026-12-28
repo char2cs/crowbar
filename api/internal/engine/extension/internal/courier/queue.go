@@ -6,11 +6,9 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )
 
 type queue struct {
-	sleeper clock.Sleeper
 	carrier Carrier
 	sent    chan struct{}
 	mu      sync.Mutex
@@ -85,28 +83,12 @@ func (q *queue) serve(
 	ctx context.Context,
 	owner extension.ID,
 ) {
-	for q.rested(ctx, owner) {
+	for ctx.Err() == nil {
 		errand, found := q.take(owner)
 		if !found {
 			return
 		}
 		q.carrier.Carry(ctx, errand)
-	}
-}
-
-func (q *queue) rested(
-	ctx context.Context,
-	owner extension.ID,
-) bool {
-	pause := q.carrier.Pause(owner)
-	if pause <= 0 {
-		return ctx.Err() == nil
-	}
-	select {
-	case <-q.sleeper.After(pause):
-		return true
-	case <-ctx.Done():
-		return false
 	}
 }
 
@@ -129,11 +111,9 @@ func (q *queue) take(
 }
 
 func New(
-	sleeper clock.Sleeper,
 	carrier Carrier,
 ) Courier {
 	line := &queue{
-		sleeper: sleeper,
 		carrier: carrier,
 		sent:    make(chan struct{}, 1),
 		waiting: map[extension.ID][]Errand{},

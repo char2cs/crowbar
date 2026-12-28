@@ -3,7 +3,7 @@ import type { ActionCall } from '@/lib/api/extension/action-call'
 import { runAction } from '@/lib/api/extension/run-action'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { problemOf } from '@/lib/errors/problem/problem'
-import type { RpcFailure } from '@/sdk/payload/rpc-failure'
+import type { RpcFailure } from '@/sdk/payload/rpc/rpc-failure'
 
 const UNREADABLE = 'the answer could not be read'
 const UNAVAILABLE = 'Unavailable'

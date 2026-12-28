@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::control::call::EventName;
-use crate::control::call::RpcResponse;
+use crate::control::call::{ResponsePart, RpcResponse};
 use crate::control::config::KeyBinding;
 use crate::control::config::SettingValues;
 use crate::control::config::ThemeTokens;
@@ -23,6 +23,7 @@ use crate::control::payload::PanelContext;
 use crate::control::payload::Params;
 use crate::control::payload::SlotItems;
 use crate::control::payload::WindowHeader;
+use crate::error::Result;
 use crate::identity::ExtensionId;
 use crate::identity::PaneId;
 use crate::identity::SpaceId;
@@ -45,6 +46,8 @@ pub enum ShellFrame {
     #[serde(rename = "shell.pressed")]
     ShellPressed,
     Response(RpcResponse),
+    #[serde(rename = "response.part")]
+    ResponsePart(ResponsePart),
     #[serde(rename = "extension.event")]
     ExtensionEvent {
         extension_id: ExtensionId,
@@ -133,9 +136,21 @@ pub enum ShellFrame {
     WindowHeader(WindowHeader),
 }
 
+impl ShellFrame {
+    pub fn answering(response: RpcResponse) -> Result<Vec<Self>> {
+        let parts = ResponsePart::split(response.id(), &serde_json::to_string(&response)?);
+        if parts.len() == 1 {
+            return Ok(vec![Self::Response(response)]);
+        }
+        Ok(parts.into_iter().map(Self::ResponsePart).collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::control::call::{RequestId, RpcOutcome};
+    use crate::protocol::MAX_FRAME_BYTES;
 
     #[test]
     fn the_shell_frames_have_the_shape_the_pane_sdk_reads() {
@@ -145,6 +160,18 @@ mod tests {
         for text in cases {
             let frame: ShellFrame = serde_json::from_str(&text).unwrap();
             assert_eq!(serde_json::to_string(&frame).unwrap(), text);
+        }
+    }
+
+    #[test]
+    fn an_answer_is_one_frame_until_it_no_longer_fits() {
+        let cases = [("small", 1, true), ("large", MAX_FRAME_BYTES, false)];
+        for (name, size, whole) in cases {
+            let outcome = RpcOutcome::Ok("x".repeat(size).into());
+            let response = RpcResponse::new(RequestId::new(1), outcome);
+            let frames = ShellFrame::answering(response.clone()).unwrap();
+            assert_eq!(frames == [ShellFrame::Response(response)], whole, "{name}");
+            assert_eq!(frames.len() == 1, whole, "{name}");
         }
     }
 }

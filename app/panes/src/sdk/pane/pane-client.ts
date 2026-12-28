@@ -1,5 +1,6 @@
 import { dialogEscape } from '../dialog/escape-dismissal.js'
 import { fitDisplayText, fitTitle } from '../layout/fit-title.js'
+import { AnswerParts } from './answer-parts.js'
 import type { LifecycleMessage } from './lifecycle-message.js'
 import type { PaneChannel } from './pane-channel.js'
 import type { PaneFrame } from './pane-frame.js'
@@ -8,6 +9,7 @@ import type { OpenTarget } from '../payload/open-target.js'
 import type { PanelContext } from '../payload/panel-context.js'
 import type { ModalBusy } from '../dialog/modal-busy.js'
 import type { ModalResult } from '../dialog/modal-result.js'
+import type { RpcAnswer } from '../payload/rpc/rpc-answer.js'
 import type { PaneToast } from '../toast/pane-toast.js'
 import type { SettingValues } from '../payload/setting-values.js'
 import type { ShellFrame } from '../shell/shell-frame.js'
@@ -80,6 +82,7 @@ type DocumentTextListener = (text: string, revision: number) => void
 export class PaneClient {
   private nextId = 1
   private readonly pending = new Map<number, Pending>()
+  private readonly parts = new AnswerParts()
   private readonly lifecycle = new Set<Listener<LifecycleMessage>>()
   private readonly themes = new StateFeed<ThemeTokens>()
   private readonly breakpoints = new StateFeed<Breakpoint[]>()
@@ -416,6 +419,7 @@ export class PaneClient {
     }
     if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
     if (frame.kind === 'response') this.answer(frame)
+    if (frame.kind === 'response.part') this.answer(this.parts.join(frame))
     if (frame.kind === 'extension.event') {
       this.events.get(frame.name)?.listeners.forEach((listener) => listener(frame.payload))
     }
@@ -481,14 +485,14 @@ export class PaneClient {
       )
   }
 
-  private answer(frame: Extract<ShellFrame, { kind: 'response' }>): void {
-    const waiter = this.pending.get(frame.id)
+  private answer(answer: RpcAnswer | null): void {
+    const waiter = answer && this.pending.get(answer.id)
     if (!waiter) return
-    this.pending.delete(frame.id)
-    if (!frame.error) {
-      waiter.resolve(frame.result)
+    this.pending.delete(answer.id)
+    if (!answer.error) {
+      waiter.resolve(answer.result)
       return
     }
-    waiter.reject(new PaneRequestError(frame.error))
+    waiter.reject(new PaneRequestError(answer.error))
   }
 }

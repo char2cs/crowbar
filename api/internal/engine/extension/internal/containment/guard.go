@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
@@ -35,22 +36,36 @@ func guarded(
 
 func isCrash(
 	err error,
-	call crashCall,
+	kind crashCall,
 ) bool {
 	var trap *wasmcrash.Error
 	if !errors.As(err, &trap) {
 		return false
 	}
-	pulledTimeout := call == callPulled && budget.Expired(err)
+	pulledTimeout := kind == callPulled && budget.Expired(err)
 	return !pulledTimeout
 }
 
 func spared(
+	ctx context.Context,
 	err error,
 ) bool {
+	if callerLeft(ctx, err) || errors.Is(err, instance.ErrJoined) {
+		return true
+	}
 	var missing verdict.Unapproved
 	var off verdict.Off
 	return errors.As(err, &missing) || errors.As(err, &off)
+}
+
+func callerLeft(
+	ctx context.Context,
+	err error,
+) bool {
+	if limitHit(err) != crash.LimitNone {
+		return false
+	}
+	return ctx.Err() != nil && errors.Is(err, context.Canceled)
 }
 
 func told(
@@ -61,6 +76,16 @@ func told(
 		return cause.Error()
 	}
 	return trap.Summary()
+}
+
+func kindOf(
+	cause error,
+) string {
+	var trap *wasmcrash.Error
+	if !errors.As(cause, &trap) {
+		return cause.Error()
+	}
+	return trap.Kind()
 }
 
 func limitHit(

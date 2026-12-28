@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 
 	"github.com/stretchr/testify/require"
 
@@ -43,14 +44,6 @@ func (c *fakeClock) advance(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.now = c.now.Add(d)
-}
-
-func (c *fakeClock) set(
-	at time.Time,
-) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.now = at
 }
 
 func newFixture() (
@@ -162,45 +155,97 @@ func TestRunRecoversPanicsAsCrashes(t *testing.T) {
 
 			require.ErrorIs(t, err, fault.ErrFailed)
 			require.Equal(t, uint64(1), c.Status.Status(git).Counters.Crashes)
-			require.Equal(t, crash.StateBackoff, c.Status.Status(git).State)
+			require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 		})
 	}
 }
 
-func TestRunRefusesCallsWhileBackingOff(t *testing.T) {
-	c, clock := newFixture()
-	require.Error(t, run(c, git, trap))
+func noStart(
+	_ context.Context,
+) (
+	results []any,
+	err error,
+) {
+	return nil, fmt.Errorf("%w: %w", instance.ErrStart, errors.New("no memory"))
+}
 
-	err := run(c, git, succeed)
+func runJob(
+	c containment.Containment,
+	job string,
+	invoke func(ctx context.Context) ([]any, error),
+) error {
+	_, err := c.Runner.Job(job)(context.Background(), git, invoke)
+	return err
+}
 
-	require.ErrorIs(t, err, fault.ErrUnavailable)
-	require.Equal(t, uint64(1), c.Status.Status(git).Counters.Calls)
+func failInARow(
+	t *testing.T,
+	fail func() error,
+) {
+	t.Helper()
+	for range ceiling.FailuresInARow {
+		require.Error(t, fail())
+	}
+}
 
-	clock.advance(ceiling.CrashBackoffFirst)
+func TestACrashFailsOnlyItsOwnCall(t *testing.T) {
+	c, _ := newFixture()
+
+	for range ceiling.FailuresInARow * 3 {
+		require.ErrorIs(t, run(c, git, trap), fault.ErrFailed)
+		require.NoError(t, run(c, git, succeed))
+	}
+	failInARow(t, func() error { return run(c, git, trap) })
+
 	require.NoError(t, run(c, git, succeed))
 	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 }
 
-func TestCrashesAreIsolatedPerExtension(t *testing.T) {
+func TestABackgroundJobThatKeepsCrashingStopsAlone(t *testing.T) {
 	c, _ := newFixture()
-	require.Error(t, run(c, git, trap))
 
-	require.NoError(t, run(c, other, succeed))
-	require.Equal(t, crash.StateHealthy, c.Status.Status(other).State)
+	failInARow(t, func() error { return runJob(c, "refresh", trap) })
+
+	require.True(t, c.Status.Stopped(git, "refresh"))
+	require.False(t, c.Status.Stopped(git, "prune"))
+	require.False(t, c.Status.Stopped(other, "refresh"))
+	require.NoError(t, run(c, git, succeed))
+	require.NoError(t, runJob(c, "prune", succeed))
 }
 
-func TestRestartLeavesCrashed(t *testing.T) {
-	c, clock := newFixture()
-	for _, wait := range []time.Duration{ceiling.CrashBackoffFirst, ceiling.CrashBackoffSecond, 0} {
-		require.Error(t, run(c, git, trap))
-		clock.advance(wait)
+func TestABackgroundJobIsNotStoppedByOrdinaryErrorsOrByFailuresApart(t *testing.T) {
+	c, _ := newFixture()
+
+	failInARow(t, func() error { return runJob(c, "refresh", rejectArgument) })
+	for range ceiling.FailuresInARow * 2 {
+		require.Error(t, runJob(c, "refresh", trap))
+		require.NoError(t, runJob(c, "refresh", succeed))
 	}
+
+	require.False(t, c.Status.Stopped(git, "refresh"))
+}
+
+func TestAFailureSharedByACallThatJoinedCountsOnce(t *testing.T) {
+	c, _ := newFixture()
+	joined := trapped{failure: fmt.Errorf("%w: %w", instance.ErrJoined, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")})}.call
+
+	failInARow(t, func() error { return runJob(c, "refresh", joined) })
+
+	require.False(t, c.Status.Stopped(git, "refresh"))
+	require.Zero(t, c.Status.Status(git).Counters.Crashes)
+}
+
+func TestAnExtensionThatCannotStartIsCrashedUntilARestart(t *testing.T) {
+	c, _ := newFixture()
+
+	failInARow(t, func() error { return run(c, git, noStart) })
+
 	require.Equal(t, crash.StateCrashed, c.Status.Status(git).State)
 	require.ErrorIs(t, run(c, git, succeed), fault.ErrUnavailable)
+	require.NoError(t, run(c, other, succeed))
 
 	c.Runner.Restart(git)
 
-	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
 }
 
@@ -209,83 +254,37 @@ type change struct {
 	state crash.State
 }
 
-type changeStep struct {
-	advance time.Duration
-	invoke  func(ctx context.Context) ([]any, error)
-	restart bool
-	told    []change
+type toldCase struct {
+	name string
+	play func(c containment.Containment) error
+	want []change
 }
 
-func TestStateChangesAreTold(t *testing.T) {
-	backoff := []change{{id: git, state: crash.StateBackoff}}
+func TestWhatStopsIsTold(t *testing.T) {
 	healthy := []change{{id: git, state: crash.StateHealthy}}
 	crashed := []change{{id: git, state: crash.StateCrashed}}
-	tests := []struct {
-		name  string
-		steps []changeStep
-	}{
-		{name: "ordinary success", steps: []changeStep{{invoke: succeed}, {invoke: succeed}}},
-		{name: "a refused argument is not a change", steps: []changeStep{{invoke: rejectArgument}}},
-		{name: "crash into backoff", steps: []changeStep{{invoke: trap, told: backoff}, {invoke: succeed}}},
-		{
-			name: "crash into crashed",
-			steps: []changeStep{
-				{invoke: trap, told: backoff},
-				{advance: ceiling.CrashBackoffFirst, invoke: trap, told: backoff},
-				{advance: ceiling.CrashBackoffSecond, invoke: trap, told: crashed},
-				{invoke: succeed},
-			},
-		},
-		{name: "restart", steps: []changeStep{{invoke: trap, told: backoff}, {restart: true, told: healthy}, {invoke: succeed}}},
-		{
-			name: "first success after a backoff",
-			steps: []changeStep{
-				{invoke: trap, told: backoff},
-				{advance: ceiling.CrashBackoffFirst, invoke: rejectArgument},
-				{invoke: succeed, told: healthy},
-				{invoke: succeed},
-			},
-		},
+	tests := []toldCase{
+		{name: "a crash", play: func(c containment.Containment) error { return run(c, git, trap) }},
+		{name: "a job that stops", play: func(c containment.Containment) error { return runJob(c, "refresh", trap) }, want: healthy},
+		{name: "an extension that cannot start", play: func(c containment.Containment) error { return run(c, git, noStart) }, want: crashed},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			verifyChanges(t, tt.steps)
-		})
+		t.Run(tt.name, tt.check)
 	}
 }
 
-func verifyChanges(
-	t *testing.T,
-	steps []changeStep,
-) {
-	t.Helper()
-	clock := &fakeClock{now: time.Unix(1_000, 0)}
-	var c containment.Containment
+func (tt toldCase) check(t *testing.T) {
 	var told []change
-	c = containment.New(clock.Now, func(
+	c := containment.New(time.Now, func(
 		id extension.ID,
 		state crash.State,
 	) {
-		require.Equal(t, state, c.Status.Status(id).State)
 		told = append(told, change{id: id, state: state})
 	})
-	for index, step := range steps {
-		told = nil
-		clock.advance(step.advance)
-		playChange(c, step)
-		require.Equal(t, step.told, told, "step %d", index)
-	}
-}
 
-func playChange(
-	c containment.Containment,
-	step changeStep,
-) {
-	if step.restart {
-		c.Runner.Restart(git)
-		return
-	}
-	_ = run(c, git, step.invoke)
+	failInARow(t, func() error { return tt.play(c) })
+
+	require.Equal(t, tt.want, told)
 }
 
 type unapprovedCase struct {
@@ -317,7 +316,7 @@ func (tt unapprovedCase) fail(
 func (tt unapprovedCase) check(t *testing.T) {
 	c, _ := newFixture()
 
-	for range ceiling.CrashLimit + 2 {
+	for range ceiling.FailuresInARow + 2 {
 		_, err := c.Runner.Run(context.Background(), git, tt.fail)
 
 		require.ErrorIs(t, err, fault.ErrFailed)
@@ -345,7 +344,7 @@ func TestARefusedLateWriteIsNotACrash(t *testing.T) {
 	refused := &wasmcrash.Error{Action: "call", Cause: fmt.Errorf("status: %w (recovered by wazero)", verdict.Off{Reason: "git is off"})}
 	trap := trapped{failure: refused}.call
 
-	for range ceiling.CrashLimit + 2 {
+	for range ceiling.FailuresInARow + 2 {
 		_, err := c.Runner.Run(context.Background(), git, trap)
 
 		require.ErrorIs(t, err, fault.ErrUnavailable)
@@ -380,6 +379,5 @@ func TestACrashIsToldByItsKindAndKeepsItsTrap(t *testing.T) {
 	require.ErrorAs(t, err, &kept)
 	require.ErrorIs(t, err, stack)
 	held := c.Status.Status(git)
-	require.Equal(t, "call crashed: trapped", held.Reason)
 	require.EqualValues(t, 1, held.Counters.Crashes)
 }

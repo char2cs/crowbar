@@ -28,6 +28,10 @@ const (
 	jsonNibble      = 0xf
 	jsonNibbleBits  = 4
 	jsonTopShift    = 12
+	jsonQuotes      = `""`
+	jsonLongestRune = 6
+	jsonGrowth      = 2
+	jsonFollows     = 256
 )
 
 func isJSONTime(t reflect.Type) bool {
@@ -38,14 +42,14 @@ func EncodeJSON(value any) (
 	encoded []byte,
 	err error,
 ) {
-	encoded, err = appendJSON(nil, reflect.ValueOf(value))
+	encoded, err = newJSONTypes().append(nil, reflect.ValueOf(value))
 	if err != nil {
 		return nil, fmt.Errorf("encode json: %w", err)
 	}
 	return encoded, nil
 }
 
-func appendJSON(
+func (t *jsonTypes) append(
 	out []byte,
 	v reflect.Value,
 ) (
@@ -55,7 +59,7 @@ func appendJSON(
 	if !v.IsValid() {
 		return append(out, jsonNull...), nil
 	}
-	if hasJSONMethods(v.Type()) {
+	if t.hasMethods(v.Type()) {
 		return nil, fmt.Errorf("%w: %s has custom JSON methods", tag.ErrJSON, v.Type())
 	}
 	kind := v.Kind()
@@ -71,13 +75,13 @@ func appendJSON(
 	case kind == reflect.String:
 		return appendJSONString(out, v.String()), nil
 	case kind == reflect.Pointer || kind == reflect.Interface:
-		return appendJSONIndirect(out, v)
+		return t.appendIndirect(out, v)
 	case kind == reflect.Slice || kind == reflect.Array:
-		return appendJSONList(out, v)
+		return t.appendList(out, v)
 	case kind == reflect.Map:
-		return appendJSONMap(out, v)
+		return t.appendMap(out, v)
 	case kind == reflect.Struct:
-		return appendJSONStruct(out, v)
+		return t.appendStruct(out, v)
 	}
 	return nil, fmt.Errorf("%w: cannot encode %s", tag.ErrJSON, v.Type())
 }
@@ -117,7 +121,7 @@ func appendJSONFloat(
 	return strconv.AppendFloat(out, number, 'f', -1, bits), nil
 }
 
-func appendJSONIndirect(
+func (t *jsonTypes) appendIndirect(
 	out []byte,
 	v reflect.Value,
 ) (
@@ -127,10 +131,10 @@ func appendJSONIndirect(
 	if v.IsNil() {
 		return append(out, jsonNull...), nil
 	}
-	return appendJSON(out, v.Elem())
+	return t.append(out, v.Elem())
 }
 
-func appendJSONList(
+func (t *jsonTypes) appendList(
 	out []byte,
 	v reflect.Value,
 ) (
@@ -147,7 +151,7 @@ func appendJSONList(
 	for i := range v.Len() {
 		var err error
 		out = appendJSONSeparator(out, i)
-		if out, err = appendJSON(out, v.Index(i)); err != nil {
+		if out, err = t.append(out, v.Index(i)); err != nil {
 			return nil, err
 		}
 	}
@@ -173,7 +177,7 @@ func appendJSONSeparator(
 	return append(out, ',')
 }
 
-func appendJSONMap(
+func (t *jsonTypes) appendMap(
 	out []byte,
 	v reflect.Value,
 ) (
@@ -197,7 +201,7 @@ func appendJSONMap(
 		out = appendJSONSeparator(out, i)
 		out = appendJSONString(out, key)
 		out = append(out, ':')
-		if out, err = appendJSON(out, v.MapIndex(jsonKey(v.Type().Key(), key))); err != nil {
+		if out, err = t.append(out, v.MapIndex(jsonKey(v.Type().Key(), key))); err != nil {
 			return nil, err
 		}
 	}
@@ -213,19 +217,19 @@ func jsonKey(
 	return value
 }
 
-func appendJSONStruct(
+func (t *jsonTypes) appendStruct(
 	out []byte,
 	v reflect.Value,
 ) (
 	[]byte,
 	error,
 ) {
-	if moment, isTime := v.Interface().(time.Time); isTime {
-		return appendJSONString(out, moment.Format(time.RFC3339Nano)), nil
+	if isJSONTime(v.Type()) {
+		return appendJSONString(out, v.Interface().(time.Time).Format(time.RFC3339Nano)), nil
 	}
 	out = append(out, '{')
 	written := 0
-	fields, err := tag.JsonFields(v.Type())
+	fields, err := t.fieldsOf(v.Type())
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +241,7 @@ func appendJSONStruct(
 		out = appendJSONSeparator(out, written)
 		out = appendJSONString(out, field.Name)
 		out = append(out, ':')
-		if out, err = appendJSON(out, member); err != nil {
+		if out, err = t.append(out, member); err != nil {
 			return nil, err
 		}
 		written++
@@ -249,11 +253,32 @@ func appendJSONString(
 	out []byte,
 	text string,
 ) []byte {
-	out = append(out, '"')
+	out = append(roomFor(out, jsonStringSize(text)), '"')
 	for _, r := range text {
 		out = appendJSONRune(out, r)
 	}
 	return append(out, '"')
+}
+
+func roomFor(
+	out []byte,
+	size int,
+) (grown []byte) {
+	if cap(out)-len(out) >= size {
+		return out
+	}
+	grown = make([]byte, len(out), max(len(out)+size+jsonFollows, jsonGrowth*cap(out)))
+	copy(grown, out)
+	return grown
+}
+
+func jsonStringSize(text string) (size int) {
+	var escaped [jsonLongestRune]byte
+	size = len(jsonQuotes)
+	for _, r := range text {
+		size += len(appendJSONRune(escaped[:0], r))
+	}
+	return size
 }
 
 func appendJSONRune(

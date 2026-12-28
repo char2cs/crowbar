@@ -33,6 +33,7 @@ type StopStages struct {
 
 func NewStopStages(
 	history ledgerport.Ledger,
+	sweep ledgerport.Sweep,
 	live table.Table[runnerexit.Exit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	descriptors supplier.Descriptors,
@@ -65,7 +66,7 @@ func NewStopStages(
 		return plan.NewPlan(liveDiff, moves.CancelPending, threadID, runnerID, kept)
 	}
 	runner := shutdown.NewRunner(history, plans, ending.MarkEnding, background)
-	end := halt.NewEnd(parks, locks, phases, live, stale.Settle, runner.Stop, ending.Retire)
+	end := halt.NewEnd(parks, locks, phases, live, settle.NewOpen(sweep, stale).Settle, runner.Stop, ending.Retire)
 	return StopStages{
 		Interrupter: interrupter,
 		Moves:       moves,

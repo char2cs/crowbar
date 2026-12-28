@@ -1,0 +1,75 @@
+id: UF-REV-08
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: big, commits: 1, folders: 2000, files: 4000, changed: 2000, lines: 50}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: big, path: "${repo.big.path}"}
+      expect: {status: 201}
+    capture: {bigSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${bigSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${bigSpace}"
+        values: {path: "${repo.big.path}", name: big}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${bigSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${bigSpace}"
+        id: 7a140000-0000-4000-8000-000800000001
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${bigSpace}"
+        id: 7a140000-0000-4000-8000-000800000002
+        folder: "${repoFolder}"
+        parentThreadId: 7a140000-0000-4000-8000-000800000001
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/large}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 60s, match: {/data/kind: git.worktree-add, /data/threadId: 7a140000-0000-4000-8000-000800000002, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${bigSpace}"}
+      expect: {status: 200}
+    capture: {largeFolder: "/folders/[forThread=7a140000-0000-4000-8000-000800000002]/id"}
+then:
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${bigSpace}"
+        folderId: "${largeFolder}"
+        threadId: 7a140000-0000-4000-8000-000800000002
+        values: {view: files}
+      expect: {status: 200, /value/@json/files/0/hunks/0/newLines: 51, /value/@json/files/1999/hunks/0/newLines: 51, /value/@json/files/2000: null, /value/@json/next: null}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${bigSpace}"
+        folderId: "${largeFolder}"
+        threadId: 7a140000-0000-4000-8000-000800000002
+        values: {view: patch, path: g000/d01/f0.txt}
+      expect: {status: 200, /value/@json/next: 0}

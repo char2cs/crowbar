@@ -1,12 +1,14 @@
 package fault_test
 
 import (
+	"io"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
@@ -31,14 +33,15 @@ type replyGit struct {
 	reply cli.Result
 }
 
-func (g *replyGit) Run(
-	dir string,
-	args ...string,
+func (g *replyGit) Stream(
+	_ string,
+	out io.Writer,
+	_ ...string,
 ) (
 	result cli.Result,
 	err error,
 ) {
-	return g.reply, nil
+	return gitport.Replay(out, g.reply, nil)
 }
 
 func TestCommitClassifiesFailures(t *testing.T) {

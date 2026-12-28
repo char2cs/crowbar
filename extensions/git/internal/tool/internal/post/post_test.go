@@ -10,7 +10,7 @@ import (
 
 func TestNewPosterReportsAPortFailureFromItsDeps(t *testing.T) {
 	built := newRig()
-	built.scopes.err = errPort
+	built.scopes.Err = errPort
 	_, err := post.New(port.Deps{Scopes: built.scopes, Writer: built.threads}).Handle(worktreeCall(), postArgsFor("a.go", 1, 1, "right", "b"))
 	if err == nil {
 		t.Fatal("a failing port produced no error")

@@ -1,15 +1,14 @@
 import type { MergeBox } from './merge-box'
+import type { CommitDraft } from '@/changes/commit/commit-draft'
 import type { MergeNote } from '@/changes/merge/note/merge-note'
 import type { MergeStrategy } from '@/changes/merge/strategy/merge-strategy'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 
-export interface MergeCardState {
+export interface MergeCardState extends Omit<CommitDraft, 'clear'> {
   box: MergeBox
-  message: string
-  skipped: ReadonlySet<string>
-  paths: string[]
+  uncommitted: FollowedListing
+  ticked: number | null
   notes: MergeNote[]
-  setMessage(message: string): void
-  togglePath(path: string): void
   commit(): void
   merge(): void
   chooseStrategy(strategy: MergeStrategy): void

@@ -91,5 +91,5 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000004
         values: {workspace: "${wsKey}"}
-      expect: {status: 200, /value/@json/notes.txt: sig-1}
+      expect: {status: 200, /value/@json/marks/notes.txt: sig-1}
   - pane.check: {label: Review changes, script: "({shown: document.querySelector('[aria-label=\"Review changes\"]') !== null})", expect: {/shown: true}, deadline: 30s}

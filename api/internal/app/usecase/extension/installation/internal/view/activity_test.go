@@ -2,7 +2,6 @@ package view_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -12,10 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
-
-func retryAt() time.Time {
-	return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-}
 
 func held(
 	desired string,
@@ -30,7 +25,7 @@ func unchanged(
 
 func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 	t.Parallel()
-	backoff := domainhealth.Health{State: domainhealth.StateBackoff, Reason: "trapped", RetryAt: retryAt()}
+	jobOff := domainhealth.Health{State: domainhealth.StateHealthy, Stopped: []domainhealth.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}}
 	crashed := domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"}
 	secret := []registry.Grant{{Capability: registry.SecretCapability}}
 	other := []registry.Grant{{Capability: "mcp"}}
@@ -56,11 +51,11 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			want:     func(v *extensionview.View) { v.HermesLeftOut = true },
 		},
 		{
-			name:     "backing off",
+			name:     "a background job that was switched off",
 			desired:  "enabled",
-			activity: view.Activity{Health: backoff},
+			activity: view.Activity{Health: jobOff},
 			want: func(v *extensionview.View) {
-				v.State, v.Reason, v.RetryAt = "backoff", "trapped", retryAt()
+				v.Stopped = []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}
 			},
 		},
 		{
@@ -70,6 +65,7 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			want:     func(v *extensionview.View) { v.State, v.Reason = "crashed", "gave up" },
 		},
 		{name: "a disabled extension keeps its record", desired: "disabled", activity: view.Activity{Health: crashed}, want: unchanged},
+		{name: "a disabled extension runs no jobs", desired: "disabled", activity: view.Activity{Health: jobOff}, want: unchanged},
 		{
 			name:     "healthy keeps the record",
 			desired:  "enabled",

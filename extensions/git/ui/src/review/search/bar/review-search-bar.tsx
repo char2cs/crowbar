@@ -10,17 +10,10 @@ interface ReviewSearchBarProps {
   commit?: string
   onSelectHit(hit: SearchHit): void
   onClose?(): void
-  limit?: number
 }
 
-export function ReviewSearchBar({
-  wsId,
-  commit,
-  onSelectHit,
-  onClose,
-  limit,
-}: ReviewSearchBarProps) {
-  const search = useDiffSearch({ wsId, commit }, limit, onSelectHit)
+export function ReviewSearchBar({ wsId, commit, onSelectHit, onClose }: ReviewSearchBarProps) {
+  const search = useDiffSearch({ wsId, commit }, onSelectHit)
   const { state, hits, toggles } = search
   const position = state.activeIndex >= 0 ? `${state.activeIndex + 1}/${hits.length}` : ''
 

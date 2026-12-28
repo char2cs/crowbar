@@ -1,12 +1,25 @@
 import { useCallback, useMemo } from 'react'
 import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
-import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
+import { useReviewThreads } from '@/review/thread/use-review-threads'
 import { AnnotationView } from './annotation-view'
 import { GutterCommentButton } from '@/review/header/gutter-comment-button'
+import { pathOfPiece } from '@/review/piece/pieces-of'
 import type { ReviewAnnotation } from './review-annotation'
 import type { ReviewAnnotationLayer } from './review-annotation-layer'
-import { useAnnotationGroups } from './use-annotation-groups'
+import { useAnnotationsByPath } from './use-annotations-by-path'
 import { useThreadDraft } from '@/review/thread/composer/use-thread-draft'
+
+type StartDraft = ReturnType<typeof useThreadDraft>['startDraft']
+
+function gutterRenderer(onStart: StartDraft): ReviewAnnotationLayer['renderGutterUtility'] {
+  return (getHoveredLine, item) => (
+    <GutterCommentButton
+      path={pathOfPiece(item.id)}
+      getHoveredLine={getHoveredLine}
+      onStart={onStart}
+    />
+  )
+}
 
 export function useReviewAnnotations({ wsId }: { wsId: string }): ReviewAnnotationLayer {
   const threads = useReviewThreads(wsId)
@@ -17,7 +30,7 @@ export function useReviewAnnotations({ wsId }: { wsId: string }): ReviewAnnotati
     postThread,
     clearError,
   )
-  const groups = useAnnotationGroups(threads, draft)
+  const annotationsByPath = useAnnotationsByPath(threads, draft)
 
   const actions = useMemo(
     () => ({ reply, resolve, reopen, edit, removeMessage, removeThread }),
@@ -37,12 +50,7 @@ export function useReviewAnnotations({ wsId }: { wsId: string }): ReviewAnnotati
     [identity, actions, submitDraft, cancelDraft],
   )
 
-  const renderGutterUtility = useCallback<ReviewAnnotationLayer['renderGutterUtility']>(
-    (getHoveredLine, item) => (
-      <GutterCommentButton path={item.id} getHoveredLine={getHoveredLine} onStart={startDraft} />
-    ),
-    [startDraft],
-  )
+  const renderGutterUtility = useMemo(() => gutterRenderer(startDraft), [startDraft])
 
-  return { ...groups, onSelectedLinesChange, renderAnnotation, renderGutterUtility }
+  return { annotationsByPath, onSelectedLinesChange, renderAnnotation, renderGutterUtility }
 }

@@ -1,6 +1,7 @@
 import { events, followTheme, panel, request } from '@crowbar/pane-sdk'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ChangesEntry } from '@/changes/changes-entry'
 
 vi.mock('@crowbar/pane-sdk', () => ({
@@ -13,15 +14,20 @@ vi.mock('@crowbar/pane-sdk', () => ({
 const STATUS = {
   branch: 'feature',
   parent: null,
-  files: [{ path: 'a.ts', status: 'added', added: 2, deleted: 1, signature: 'A||2|1' }],
   threads: {},
   merge: null,
   error: null,
 }
 
+const ANSWERS: Record<string, object> = {
+  'git.status': STATUS,
+  'git.diff': { files: [listed('a.ts', { additions: 2, deletions: 1 })], next: null },
+  'git.viewed': { workspace: 'owner', marks: {}, next: null },
+}
+
 beforeEach(() => {
   vi.mocked(request).mockReset()
-  vi.mocked(request).mockImplementation(async (action) => (action === 'git.status' ? STATUS : null))
+  vi.mocked(request).mockImplementation(async (action) => ANSWERS[action])
   vi.mocked(events.on).mockReturnValue(() => {})
   vi.mocked(panel.onContextChange).mockReturnValue(() => {})
   vi.mocked(panel.context).mockReturnValue({ folderId: 'f1' })

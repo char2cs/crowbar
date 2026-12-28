@@ -85,7 +85,7 @@ describe('PaneClient', () => {
     [
       'registers its pane type with the SDK version',
       (client: PaneClient) => client.register(),
-      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.0' },
+      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.1' },
     ],
     [
       'sends the title cleaned for the shell tab',
@@ -351,6 +351,23 @@ describe('PaneClient', () => {
     await expect(ok).resolves.toBeNull()
     await expect(bad).rejects.toMatchObject({ code: 'denied', message: 'no' })
     await expect(bad).rejects.toBeInstanceOf(PaneRequestError)
+  })
+
+  it('puts an answer that came in parts back together', async () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const ok = client.request('files')
+    const bad = client.request('boom')
+    const [first, second] = pane.posted as { id: number }[]
+    const parts = [
+      { id: first!.id, text: `{"id":${first!.id},"res`, last: false },
+      { id: second!.id, text: `{"id":${second!.id},"error":{"code":"denied",`, last: false },
+      { id: first!.id, text: 'ult":["a","é"', last: false },
+      { id: second!.id, text: '"message":"no"}}', last: true },
+      { id: first!.id, text: ']}', last: true },
+    ]
+    parts.forEach((part) => pane.deliver({ sdk: 1, kind: 'response.part', ...part }))
+    await expect(ok).resolves.toEqual(['a', 'é'])
+    await expect(bad).rejects.toMatchObject({ code: 'denied', message: 'no' })
   })
 
   it('subscribes once per event and unsubscribes with the id it subscribed under', () => {

@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
-	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/internal/block"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/internal/wrap"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
 const (
@@ -18,9 +15,7 @@ const (
 )
 
 type clockRunner struct {
-	clock   Clock
-	mu      sync.Mutex
-	current *budgetMeter
+	clock Clock
 }
 
 func New(clock Clock) (runner Runner) {
@@ -47,41 +42,11 @@ func (budget *clockRunner) Run(
 		return fmt.Errorf(threadCPUFailure, ErrThreadCPU, err)
 	}
 	defer meter.stop()
-	budget.attach(meter)
-	defer budget.attach(nil)
 	if limits.Wall > 0 {
 		wall := budget.clock.AfterFunc(limits.Wall, func() { cancel(ErrWallClock) })
 		defer wall.Stop()
 	}
-	return budgetFailure(callCtx, call(callCtx))
-}
-
-func (budget *clockRunner) Suspend(name string) (resume func()) {
-	if !block.Is(name) {
-		return func() {}
-	}
-	meter := budget.attached()
-	if meter == nil {
-		return func() {}
-	}
-	meter.pause()
-	return meter.resume
-}
-
-func (budget *clockRunner) Wrap(imports wit.Imports) (wrapped wit.Imports) {
-	return wrap.Imports(imports, budget)
-}
-
-func (budget *clockRunner) attach(meter *budgetMeter) {
-	budget.mu.Lock()
-	defer budget.mu.Unlock()
-	budget.current = meter
-}
-
-func (budget *clockRunner) attached() (meter *budgetMeter) {
-	budget.mu.Lock()
-	defer budget.mu.Unlock()
-	return budget.current
+	return budgetFailure(callCtx, call(witabi.OnHostCall(callCtx, meter.enterHost)))
 }
 
 func budgetFailure(

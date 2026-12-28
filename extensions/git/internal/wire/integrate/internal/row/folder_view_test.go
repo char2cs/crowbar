@@ -18,7 +18,6 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -30,8 +29,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 func TestFolderViewListDescribesEveryFolder(t *testing.T) {
@@ -126,7 +125,7 @@ func newRig(t *testing.T) (r *rig) {
 	t.Helper()
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
-	git := execGit{exec: repo.Process()}
+	git := gitport.Git{Exec: repo.Process()}
 	log := &warnings{}
 	r = &rig{
 		t:         t,
@@ -169,7 +168,7 @@ type rig struct {
 	t         *testing.T
 	repo      *fake.Repo
 	host      *fake.Host
-	git       execGit
+	git       gitport.Git
 	locks     lockChecker
 	threads   idleThreads
 	listing   storedFolders
@@ -226,26 +225,6 @@ func (r *rig) setup() {
 }
 
 const mainBranch = "main"
-
-type execGit struct {
-	exec *process.Exec
-}
-
-func (g execGit) Run(
-	dir string,
-	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
-	if err != nil {
-		return cli.Result{}, err
-	}
-	stdout, stderr := child.Output()
-	exit, err := child.Wait()
-	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
-}
 
 type warnings struct {
 	messages []string
@@ -341,7 +320,7 @@ func (h hostFolders) Move(
 }
 
 type worktreeRunner struct {
-	git execGit
+	git gitport.Git
 }
 
 func (r worktreeRunner) Run(req port.Request) (
@@ -450,8 +429,6 @@ func (fixedStrategy) SetStrategy(
 	return nil
 }
 
-const gitTemplate = "git"
-
 func hostFolderOf(entry domainfolder.Folder) spec.Folder {
 	item := entry.Spec
 	return spec.Folder{
@@ -479,15 +456,4 @@ func outcomeOf(outcome witoperations.Outcome) domainoperation.Outcome {
 		return domainoperation.Outcome{Succeeded: true, Text: *note}
 	}
 	return domainoperation.Outcome{Succeeded: true}
-}
-
-func (fed execGit) Feed(
-	dir string,
-	_ []byte,
-	args ...string,
-) (
-	cli.Result,
-	error,
-) {
-	return fed.Run(dir, args...)
 }

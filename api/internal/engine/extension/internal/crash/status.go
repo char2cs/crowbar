@@ -1,10 +1,8 @@
 package crash
 
-import "time"
-
 type Status struct {
 	State    State
 	Reason   string
-	RetryAt  time.Time
+	Stopped  map[string]string
 	Counters Counters
 }

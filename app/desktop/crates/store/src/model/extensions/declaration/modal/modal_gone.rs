@@ -34,7 +34,7 @@ fn stopped(row: &Row) -> Option<&'static str> {
     match row.state {
         RunState::Running | RunState::Idle | RunState::Unknown => None,
         RunState::Off => Some("is off"),
-        RunState::Crashed | RunState::Backoff => Some("crashed"),
+        RunState::Crashed => Some("crashed"),
         RunState::NeedsNewerCrowbar => Some("needs a newer Crowbar"),
         RunState::QueueFailed => Some("could not be started"),
     }
@@ -64,7 +64,6 @@ mod tests {
             ("off", "enabled", Some("Git is off")),
             ("running", "disabled", Some("Git was turned off")),
             ("crashed", "enabled", Some("Git crashed")),
-            ("backoff", "enabled", Some("Git crashed")),
             ("queue-failed", "enabled", Some("Git could not be started")),
         ];
         let wanted: Vec<_> = cases.iter().map(|case| case.2).collect();

@@ -15,5 +15,10 @@ type Merging interface {
 		outcome plan.Outcome,
 		err error,
 	)
+	Stage(
+		dir string,
+		chosen []string,
+		leaving []string,
+	) error
 	Commit(req save.CommitRequest) error
 }

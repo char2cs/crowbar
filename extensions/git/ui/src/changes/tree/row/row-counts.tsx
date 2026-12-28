@@ -5,7 +5,7 @@ interface RowCountsProps {
 }
 
 export function RowCounts({ added, deleted, compact }: RowCountsProps) {
-  if (added + deleted === 0) return null
+  if (Math.max(added, deleted) <= 0) return null
   return (
     <span className="ch-counts" data-compact={compact}>
       {added > 0 && <span data-tone="positive">+{added}</span>}

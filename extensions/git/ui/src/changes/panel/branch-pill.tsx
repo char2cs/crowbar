@@ -1,5 +1,5 @@
 import { GitBranch } from '@phosphor-icons/react'
-import { ICON_HEADER } from '@/changes/tree/status/icon-size'
+import { ICON_HEADER } from '@/changes/tree/icon-size'
 
 interface BranchPillProps {
   branch: string

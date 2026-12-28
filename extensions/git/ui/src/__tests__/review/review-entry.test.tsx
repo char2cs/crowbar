@@ -96,10 +96,11 @@ describe('ReviewEntry', () => {
     expect(screen.getByRole('button').textContent).toBe(shown)
   })
 
-  it('asks git.log on load and again when the review changes', async () => {
+  it('asks git.log on load and again when the branch changes', async () => {
     const changed: (() => void)[] = []
     vi.mocked(events.on).mockImplementation((name, handler) => {
-      if (name === 'git.review-changed') changed.push(() => handler(undefined))
+      if (name !== 'git.status-changed') return vi.fn()
+      changed.push(() => handler({ folderId: 'f', threadIds: ['ws-1'] }))
       return vi.fn()
     })
     const { client, send } = fakeClient()

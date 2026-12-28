@@ -19,17 +19,7 @@ vi.mock('@pierre/diffs/react', async () => {
 
 const requestMock = vi.mocked(request)
 
-const PATCH = [
-  'diff --git a/a.ts b/a.ts',
-  '--- a/a.ts',
-  '+++ b/a.ts',
-  '@@ -1,3 +1,3 @@',
-  ' one',
-  '-two',
-  '+TWO',
-  ' three',
-  '',
-].join('\n')
+const EXCERPT = '@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n'
 
 function thread(overrides: Partial<ReviewThread>): ReviewThread {
   return {
@@ -51,7 +41,7 @@ beforeEach(() => {
 
 describe('ReviewThreadSnippet', () => {
   it('shows the lines the thread is about', async () => {
-    requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
+    requestMock.mockResolvedValue({ text: EXCERPT })
 
     render(<ReviewThreadSnippet wsId="ws-1" thread={thread({})} />)
 
@@ -59,8 +49,11 @@ describe('ReviewThreadSnippet', () => {
     expect(shown.textContent).toContain('+TWO')
     expect(requestMock).toHaveBeenCalledWith('git.diff', {
       workspace: 'ws-1',
-      view: 'patch',
+      view: 'excerpt',
       path: 'a.ts',
+      side: 'new',
+      startLine: 2,
+      line: 2,
     })
   })
 
@@ -70,7 +63,7 @@ describe('ReviewThreadSnippet', () => {
   ] as const)(
     'selects the $selected side for a comment on the $side file',
     async ({ side, selected }) => {
-      requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
+      requestMock.mockResolvedValue({ text: EXCERPT })
 
       render(<ReviewThreadSnippet wsId="ws-1" thread={thread({ side })} />)
 
@@ -88,7 +81,7 @@ describe('ReviewThreadSnippet', () => {
   })
 
   it('shows nothing when the line is no longer part of the patch', async () => {
-    requestMock.mockResolvedValue({ text: PATCH, lines: 7, truncated: false })
+    requestMock.mockResolvedValue({ text: '' })
 
     const { container } = render(
       <ReviewThreadSnippet wsId="ws-1" thread={thread({ lineNumber: 99, startLine: 99 })} />,

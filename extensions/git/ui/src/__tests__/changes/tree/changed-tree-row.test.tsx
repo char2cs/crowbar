@@ -1,25 +1,30 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ChangedTreeRow } from '@/changes/tree/changed-tree-row'
 import type { ChangeRow } from '@/changes/tree/node/change-row'
 
 const FILE: ChangeRow = {
   kind: 'file',
-  file: { path: 'src/a.ts', status: 'added', added: 1, deleted: 0, signature: 's' },
-  name: 'a.ts',
+  path: 'src/a.ts',
   depth: 1,
-  threads: 0,
-  viewed: false,
+  entry: { label: 'a.ts', file: listed('src/a.ts') },
 }
 
 const FOLDER: ChangeRow = {
   kind: 'folder',
   path: 'src',
-  label: 'src',
   depth: 0,
+  folder: { path: 'src', label: 'src', folders: [], files: [], total: 1 },
   expanded: true,
-  marks: [{ path: 'src/a.ts', signature: 's' }],
-  viewed: 0,
+}
+
+function show(row: ChangeRow) {
+  const handlers = { onToggle: vi.fn(), onOpen: vi.fn(), onFold: vi.fn() }
+  const { container } = render(
+    <ChangedTreeRow row={row} viewed={0} total={1} threads={0} compact={false} {...handlers} />,
+  )
+  return { container, handlers }
 }
 
 describe('ChangedTreeRow', () => {
@@ -29,28 +34,18 @@ describe('ChangedTreeRow', () => {
   ] as const)(
     '%s opens or folds by its path, and carries a viewed box',
     (_n, row, name, call, path) => {
-      const handlers = { onOpen: vi.fn(), onFold: vi.fn() }
-      const toggle = { mark: vi.fn(), unmark: vi.fn() }
-      render(<ChangedTreeRow row={row} compact={false} toggle={toggle} {...handlers} />)
+      const { handlers } = show(row)
 
       fireEvent.click(screen.getByText(name))
       expect(handlers[call]).toHaveBeenCalledWith(path)
 
       fireEvent.click(screen.getByRole('checkbox'))
-      expect(toggle.mark).toHaveBeenCalledTimes(1)
+      expect(handlers.onToggle).toHaveBeenCalledWith(row)
     },
   )
 
   it.each([0, 1, 3])('insets a row %i folders deep and guides each level', (depth) => {
-    const { container } = render(
-      <ChangedTreeRow
-        row={{ ...FILE, depth }}
-        compact={false}
-        toggle={{ mark: vi.fn(), unmark: vi.fn() }}
-        onOpen={vi.fn()}
-        onFold={vi.fn()}
-      />,
-    )
+    const { container } = show({ ...FILE, depth })
 
     expect((container.firstElementChild as HTMLElement).style.paddingLeft).toBe(
       `${6 + depth * 14}px`,

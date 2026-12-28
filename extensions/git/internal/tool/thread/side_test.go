@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 func TestRejectionPointsAtTheOtherSide(t *testing.T) {
@@ -34,7 +35,7 @@ func TestRejectionPointsAtTheOtherSide(t *testing.T) {
 
 func outlineRig(files ...filescope.FileOutline) *rig {
 	built := newRig()
-	built.scopes.scope.Outline = files
+	built.scopes.Held.Outline = files
 	built.threads.stored = thread.Thread{ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 1, Side: thread.SideRight}
 	return built
 }
@@ -62,7 +63,7 @@ func postArgsFor(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }

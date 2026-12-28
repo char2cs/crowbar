@@ -4,9 +4,10 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/excerpt"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
@@ -18,6 +19,7 @@ import (
 const (
 	ActionDiff = "git.diff"
 	ActionLog  = "git.log"
+	pageFiles  = 5000
 )
 
 type actions struct {
@@ -65,17 +67,19 @@ func (a *actions) diff(
 	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return answer.ActionResult{}, err
 	}
-	ref, err := arg.Resolve(a.refs, call, req.Commit)
+	ref, err := req.Ref(a.refs, call)
 	if err != nil {
 		return answer.ActionResult{}, arg.GuestError(err)
 	}
 	switch req.View {
 	case arg.ViewFiles:
-		return reply(a.files(call.CWD, ref, req.Commit))
-	case arg.ViewOutline:
-		return reply(a.outline(call.CWD, ref, req.Commit))
+		return reply(a.reader.Page(call.CWD, ref, req.From, pageFiles))
+	case arg.ViewFile:
+		return reply(a.file(call.CWD, ref, req.Path))
 	case arg.ViewPatch:
-		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.OldPath, req.MaxLines))
+		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.OldPath, hunk.Span{Offset: req.Offset, MaxLines: req.MaxLines}))
+	case arg.ViewExcerpt:
+		return reply(a.reader.Excerpt(call.CWD, ref, req.Path, req.OldPath, excerpt.Place{Side: req.Side, Start: req.StartLine, Line: req.Line}))
 	case arg.ViewSides:
 		return reply(a.sides.Read(call.CWD, ref, req.Path, req.OldPath))
 	case arg.ViewImages:
@@ -98,30 +102,21 @@ func (a *actions) log(
 	return reply(a.reader.Log(call.CWD, req.Limit, req.Skip))
 }
 
-func (a *actions) files(
+func (a *actions) file(
 	dir string,
 	ref string,
-	commit string,
+	path string,
 ) (
-	files []summary.Summary,
+	page scan.Page,
 	err error,
 ) {
-	if commit != "" {
-		return a.reader.RangeFiles(dir, ref)
+	file, found, err := a.reader.File(dir, ref, path)
+	if err != nil {
+		return scan.Page{}, err
 	}
-	return a.reader.Files(dir, ref)
-}
-
-func (a *actions) outline(
-	dir string,
-	ref string,
-	commit string,
-) (
-	files []scan.FileOutline,
-	err error,
-) {
-	if commit != "" {
-		return a.reader.RangeOutline(dir, ref)
+	page.Files = []scan.ChangedFile{}
+	if found {
+		page.Files = append(page.Files, file)
 	}
-	return a.reader.Outline(dir, ref)
+	return page, nil
 }

@@ -13,9 +13,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/excerpt"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
@@ -166,12 +170,39 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 		{
 			name: "files of the working tree", action: diff.ActionDiff,
 			values: `{"workspace":"ws-1","view":"files"}`,
-			want:   `"path":"a.txt","status":"modified","additions":1,"deletions":0`,
+			want: `{"path":"a.txt","status":"modified","additions":1,"deletions":0,` +
+				`"hunks":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":2}],"isPartial":false,"isBinary":false}`,
 		},
 		{
-			name: "outline of the working tree", action: diff.ActionDiff,
-			values: `{"workspace":"ws-1","view":"outline"}`,
-			want:   `"hunks":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":2}]`,
+			name: "only what is not committed yet", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"files","uncommitted":true}`,
+			refs:   func(string) fixedRefs { return fixedRefs{err: errBase} },
+			want:   `{"files":[`,
+		},
+		{
+			name: "the files after a place", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"files","from":{"path":"b.txt"}}`,
+			want:   `{"files":[{"path":"b.txt"`,
+		},
+		{
+			name: "the new files after a place", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"files","from":{"path":"b.txt","untracked":true}}`,
+			want:   `{"files":[],"next":null}`,
+		},
+		{
+			name: "one file", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"file","path":"b.txt"}`,
+			want:   `{"files":[{"path":"b.txt"`,
+		},
+		{
+			name: "one file that did not change", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"file","path":"c.txt"}`,
+			want:   `{"files":[],"next":null}`,
+		},
+		{
+			name: "the lines around a place", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"excerpt","path":"a.txt","side":"new","startLine":2,"line":2}`,
+			want:   `@@ -1,1 +1,2 @@\n a\n+b\n`,
 		},
 		{
 			name: "patch with a line limit", action: diff.ActionDiff,
@@ -268,39 +299,39 @@ func TestFailuresMapToGuestKinds(t *testing.T) {
 	}
 }
 
-func readFiles(
+func readPage(
 	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.Files(dir, ref)
+	_, err := reader.Page(dir, ref, scan.Position{}, 1)
 	return err
 }
 
-func readRangeFiles(
+func readWindow(
 	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.RangeFiles(dir, ref)
+	_, _, err := reader.Window(dir, ref, 0, 1)
 	return err
 }
 
-func readOutline(
+func readFile(
 	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.Outline(dir, ref)
+	_, _, err := reader.File(dir, ref, "a.txt")
 	return err
 }
 
-func readRangeOutline(
+func readExcerpt(
 	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.RangeOutline(dir, ref)
+	_, err := reader.Excerpt(dir, ref, "a.txt", "", excerpt.Place{})
 	return err
 }
 
@@ -309,7 +340,7 @@ func readPatch(
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.Patch(dir, ref, "a.txt", "", 0)
+	_, err := reader.Patch(dir, ref, "a.txt", "", hunk.Span{})
 	return err
 }
 
@@ -326,11 +357,11 @@ type namedRead struct {
 
 func namedReads() []namedRead {
 	return []namedRead{
-		{name: "files", read: readFiles},
-		{name: "range files", read: readRangeFiles},
-		{name: "outline", read: readOutline},
-		{name: "range outline", read: readRangeOutline},
+		{name: "page", read: readPage},
+		{name: "window", read: readWindow},
+		{name: "file", read: readFile},
 		{name: "patch", read: readPatch},
+		{name: "excerpt", read: readExcerpt},
 	}
 }
 
@@ -440,13 +471,32 @@ func TestCommitScopeReadsTheCommitRange(t *testing.T) {
 			values: `{"workspace":"ws-1","commit":"HEAD","view":"files"}`,
 			want:   `"path":"b.txt","status":"added"`,
 		},
-		{
-			name: "outline of a commit", action: diff.ActionDiff,
-			values: `{"workspace":"ws-1","commit":"HEAD","view":"outline"}`,
-			want:   `"path":"b.txt"`,
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func largeAnswer(
+	t *testing.T,
+	routes map[string]route.ActionFunc,
+	branch string,
+	values string,
+) {
+	t.Helper()
+	result, err := routes[diff.ActionDiff](invocation.Call{CWD: branch}, values)
+	if err != nil {
+		t.Fatalf("%s %s: %v", branch, values, err)
+	}
+	if len(result.Value) < diff.LargeFiles {
+		t.Fatalf("%s %s: the answer has %d bytes", branch, values, len(result.Value))
+	}
+}
+
+func TestDiffActionCodecAnswersLargeDiffsOfManyBranchesInItsMemory(t *testing.T) {
+	routes := diff.New(diff.LargeGit{}).Actions(fixedRefs{ref: "base"}, &fixedSides{})
+	for _, branch := range strings.Split("abcdefgh", "") {
+		largeAnswer(t, routes, branch, `{"view":"files"}`)
+		largeAnswer(t, routes, branch, `{"view":"patch","path":"`+diff.LargePath+`"}`)
 	}
 }

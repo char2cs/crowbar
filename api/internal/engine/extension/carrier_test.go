@@ -9,15 +9,19 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -171,18 +175,75 @@ func TestCarryReportsAnEventThatFailedButNotOneCrowbarStopped(t *testing.T) {
 	}
 }
 
-func TestPauseLastsUntilACrashedExtensionMayRunAgain(t *testing.T) {
-	r := carrying(t)
+func signalFolder(
+	ctx context.Context,
+	r *rig,
+	call scope.ContextCall,
+) error {
+	return r.ext.Dispatch.Signal(ctx, demoID, "fs.changed", call.Cwd, "{}", call)
+}
+
+func tellFolder(
+	ctx context.Context,
+	r *rig,
+	call scope.ContextCall,
+) error {
+	return r.ext.Dispatch.Event(ctx, demoID, "e1", "fs.changed", "{}", call)
+}
+
+type jobCase struct {
+	name string
+	fail func(ctx context.Context, r *rig, call scope.ContextCall) error
+}
+
+func callAt(
+	path string,
+) (
+	call scope.ContextCall,
+) {
+	call = inSpaceOne()
+	call.Cwd = path
+	return call
+}
+
+func TestABackgroundJobThatKeepsCrashingIsSwitchedOffAlone(t *testing.T) {
+	tests := []jobCase{
+		{name: "a signal", fail: signalFolder},
+		{name: "an event", fail: tellFolder},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt jobCase) check(t *testing.T) {
+	r := newRig(t)
 	r.turnOn(t)
-	carrier := extension.NewCarrier(t, r.ext)
-	require.Zero(t, carrier.Pause(demoID))
-	r.guest.failure = &crash.Error{Action: "action", Cause: context.DeadlineExceeded}
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.guest.failure = &crash.Error{Action: "on-event", Cause: budget.ErrCPUBudget}
+	for range ceiling.FailuresInARow {
+		require.ErrorIs(t, tt.fail(t.Context(), r, callAt("/spaces/one/big")), fault.ErrFailed)
+	}
+	r.guest.failure = nil
 
-	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+	require.NoError(t, tt.fail(t.Context(), r, callAt("/spaces/one/big")), "a job that is off is passed over")
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow)
+	require.NoError(t, tt.fail(t.Context(), r, callAt("/spaces/one/small")))
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow+1)
+	require.NoError(t, r.callTimes(t, 1))
+	stopped := []domainhealth.StoppedJob{{Name: "fs.changed in /spaces/one/big", Reason: "out of CPU time"}}
+	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy, Stopped: stopped}, r.ext.Registry.Health(demoID))
+	require.Contains(t, r.signals.named(event.ExtensionChanged), event.Signal{Name: event.ExtensionChanged, Target: demoID.String()})
 
-	pause := carrier.Pause(demoID)
-	require.Positive(t, pause)
-	require.LessOrEqual(t, pause, ceiling.CrashBackoffFirst)
+	timers := extension.RecordTimers(t, r.ext)
+	errands := extension.RecordErrands(t, r.ext)
+	r.ext.Power.Restart(demoID)
+
+	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy}, r.ext.Registry.Health(demoID))
+	require.Empty(t, timers.Events(), "its timers were never stopped")
+	require.Equal(t, activationsIn(spaceOne), errands.Sent)
+	require.NoError(t, tt.fail(t.Context(), r, callAt("/spaces/one/big")))
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow+2)
 }
 
 func TestAnExtensionIsEnabledWithoutWaitingForItsActivation(t *testing.T) {

@@ -1,12 +1,10 @@
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
 import type { OpenThreadInput } from '@/review/thread/open-thread-input'
 import type { ReplyToThreadInput } from '@/review/thread/action/reply-to-thread-input'
-import type { ReviewFileSummary } from '@/review/file/review-file-summary'
 import type { ReviewMessage } from '@/review/thread/review-message'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { ReviewSubject } from '@/review/pane/title/review-subject'
 import { callGit, GIT_ACTION } from './git-call'
-import { DIFF_VIEW, diffArgs } from './review-window-api'
 
 type WireSide = 'left' | 'right'
 
@@ -65,14 +63,6 @@ function mapThread(thread: WireThread): ReviewThread {
 
 async function amendThread(action: string, args: object): Promise<ReviewThread> {
   return mapThread(await callGit<WireThread>(action, args))
-}
-
-export async function getReviewFiles(scope: DiffScope): Promise<ReviewFileSummary[]> {
-  const raw = await callGit<ReviewFileSummary[] | null>(
-    GIT_ACTION.diff,
-    diffArgs(scope, DIFF_VIEW.files),
-  )
-  return raw ?? []
 }
 
 export async function listThreads(wsId: string): Promise<ReviewThread[]> {

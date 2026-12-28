@@ -71,9 +71,8 @@ func (s *reader) compose(
 	}
 	open := blocker.CountOpen(read.Threads)
 	payload = changepayload.Payload{
-		Branch:  read.Snap.Branch,
+		Branch:  read.Work.Branch,
 		Parent:  parent.Branch(),
-		Files:   changepayload.ChangedFiles(read.Summaries),
 		Threads: open.ByPath,
 	}
 	if folder.Kind == changefolder.KindRepo {
@@ -94,18 +93,17 @@ func (s *reader) gather(
 	read blocker.Facts,
 	err error,
 ) {
-	base := parent.Base()
-	read.Snap, err = s.deps.Status.Read(folder.Path, base)
+	read.Work, err = s.deps.Status.Work(folder.Path)
 	if err != nil {
 		return blocker.Facts{}, fmt.Errorf("changes: status %s: %w", folder.Key, err)
 	}
-	point, err := s.deps.Status.ForkPoint(folder.Path, base)
+	point, err := s.deps.Status.ForkPoint(folder.Path, parent.Base())
 	if err != nil {
 		return blocker.Facts{}, fmt.Errorf("changes: fork point %s: %w", folder.Key, err)
 	}
-	read.Summaries, err = s.deps.Diff.Files(folder.Path, cmp.Or(point.Commit, headRef))
+	read.Changed, err = s.deps.Status.Changed(folder.Path, cmp.Or(point.Commit, headRef))
 	if err != nil {
-		return blocker.Facts{}, fmt.Errorf("changes: files %s: %w", folder.Key, err)
+		return blocker.Facts{}, fmt.Errorf("changes: against the fork point %s: %w", folder.Key, err)
 	}
 	read.Threads, err = s.deps.Threads.List(folder.Key)
 	if err != nil {
@@ -162,12 +160,11 @@ func (s *reader) mergeBox(
 	if err != nil {
 		return changepayload.MergeBox{}, err
 	}
-	uncommitted := changepayload.UncommittedPaths(read.Summaries)
 	blocked := blocker.Obstacles{
-		Files:       len(read.Summaries),
-		Uncommitted: len(uncommitted),
+		Changed:     read.Changed,
+		Uncommitted: read.Work.Uncommitted,
 		OpenThreads: open.Total,
-		Conflicted:  clashes || len(read.Snap.Conflicts) > 0,
+		Conflicted:  clashes || read.Work.Conflicted,
 		Parent:      parent,
 	}
 	return changepayload.MergeBox{
@@ -175,7 +172,7 @@ func (s *reader) mergeBox(
 		Merged:      s.merged(folder),
 		Strategy:    strategy,
 		Blocked:     blocked.Reason(),
-		Uncommitted: uncommitted,
+		Uncommitted: read.Work.Uncommitted,
 		Work:        workOf(folder),
 	}, nil
 }
@@ -207,7 +204,6 @@ func unreadable(
 	reason := cause.Error()
 	return changepayload.Payload{
 		Branch:  folder.Branch,
-		Files:   []changepayload.File{},
 		Threads: map[string]int{},
 		Error:   &reason,
 	}

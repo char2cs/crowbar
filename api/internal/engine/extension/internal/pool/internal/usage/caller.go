@@ -7,7 +7,7 @@ import (
 )
 
 type Caller interface {
-	Call(ctx context.Context, lane model.Lane, export string, args ...any) (results []any, err error)
-	Serve(ctx context.Context, lane model.Lane, export string, args ...any) (results []any, err error)
+	Call(ctx context.Context, demand model.Demand, export string, args ...any) (results []any, err error)
+	Serve(ctx context.Context, demand model.Demand, export string, args ...any) (results []any, err error)
 	Background(ctx context.Context, target, export string, args ...any) (results []any, err error)
 }

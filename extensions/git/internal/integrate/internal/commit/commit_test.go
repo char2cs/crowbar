@@ -22,7 +22,9 @@ type commitCase struct {
 
 func (tc commitCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.Script("/w/a", "M\x00a.txt\x00M\x00b.txt\x00", "diff", "--cached", "--name-status", "-M", "-z")
+	w.Script("/w/a", "", "diff", "--cached", "--no-renames", "--diff-filter=D", "--name-only", "-z")
+	w.Script("/w/a", "a.txt\x00b.txt\x00", "diff", "--cached", "--no-renames", "--name-only", "-z")
+	w.Script("/w/a", "", "diff", "--cached", "--diff-filter=U", "--quiet")
 	if tc.setup != nil {
 		tc.setup(w)
 	}
@@ -74,8 +76,8 @@ func requireCommitted(
 	}
 	want := save.CommitRequest{
 		Dir:     "/w/a",
-		Chosen:  []string{":(top,literal)a.txt"},
-		Staged:  []string{":(top,literal)b.txt"},
+		Chosen:  []string{"a.txt"},
+		Leaving: []string{"b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}

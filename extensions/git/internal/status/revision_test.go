@@ -3,6 +3,7 @@ package status_test
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 func TestMergeBase(t *testing.T) {
@@ -382,6 +384,18 @@ func (g anonymousGit) Run(
 	return g.Feed(dir, nil, args...)
 }
 
+func (g anonymousGit) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.Run(dir, args...)
+	return gitport.Replay(out, result, err)
+}
+
 func (g anonymousGit) Feed(
 	dir string,
 	input []byte,
@@ -425,7 +439,7 @@ func TestARebaseIsReadWithoutAConfiguredIdentity(t *testing.T) {
 }
 
 type oldGit struct {
-	git      *status.ExecGit
+	*status.ExecGit
 	refusal  cli.Result
 	versions *int
 }
@@ -444,18 +458,7 @@ func (g oldGit) Run(
 	if args[0] == "merge-tree" {
 		return g.refusal, nil
 	}
-	return g.git.Run(dir, args...)
-}
-
-func (g oldGit) Feed(
-	dir string,
-	input []byte,
-	args ...string,
-) (
-	cli.Result,
-	error,
-) {
-	return g.git.Feed(dir, input, args...)
+	return g.ExecGit.Run(dir, args...)
 }
 
 type oldGitCase struct {
@@ -470,7 +473,7 @@ func (tc oldGitCase) run(t *testing.T) {
 	tip := repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
 	versions := 0
-	reader := status.New(oldGit{git: status.NewExecGit(repo), refusal: tc.refusal, versions: &versions}, &status.Notes{})
+	reader := status.New(oldGit{ExecGit: status.NewExecGit(repo), refusal: tc.refusal, versions: &versions}, &status.Notes{})
 	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
 	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
 		t.Fatal(err)

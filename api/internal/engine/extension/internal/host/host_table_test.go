@@ -118,7 +118,7 @@ func TestHosts_Usage(t *testing.T) {
 		return running, nil
 	})
 	require.NoError(t, err)
-	_, err = running.Pool.Caller.Call(context.Background(), pool.User, "action")
+	_, err = running.Pool.Caller.Call(context.Background(), pool.Demand{Lane: pool.User, Kind: "act"}, "action")
 	require.NoError(t, err)
 
 	instances, memory := held.Usage("demo")

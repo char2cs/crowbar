@@ -1,10 +1,12 @@
 package search
 
 import (
+	"io"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
@@ -34,6 +36,18 @@ func (g *ExecGit) Run(
 	stdout, stderr := child.Output()
 	exit, err := child.Wait()
 	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+}
+
+func (g *ExecGit) Stream(
+	dir string,
+	out io.Writer,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.Run(dir, args...)
+	return gitport.Replay(out, result, err)
 }
 
 func (g *ExecGit) Calls() []string {

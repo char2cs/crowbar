@@ -20,13 +20,22 @@ func TestMember_ClaimMarksBusyAndReleasesTheParkedWaiter(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			member := &seat.Member{Parked: tt.parked}
 
-			member.Claim()
+			member.Grant("diff")
 
 			require.True(t, member.Busy)
 			require.Nil(t, member.Parked)
 			requireClosed(t, tt.parked)
 		})
 	}
+}
+
+func TestMember_GrantHandsAFreedMemberToTheNextKind(t *testing.T) {
+	member := &seat.Member{Kind: "diff"}
+
+	member.Grant("status")
+
+	require.True(t, member.Busy)
+	require.Equal(t, "status", member.Kind)
 }
 
 func requireClosed(

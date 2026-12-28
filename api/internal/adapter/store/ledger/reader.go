@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -14,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
 
 type reader struct {
@@ -151,120 +149,6 @@ func (s *reader) SessionOwner(
 		return "", false, nil
 	}
 	return owners[0], true, nil
-}
-
-func (s *reader) BlobRefs(
-	ctx context.Context,
-	chatID string,
-) (
-	refs []string,
-	err error,
-) {
-	rows, err := s.Read(ctx, chatID, 0, 0)
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		refs = append(refs, toolCallRefs(r)...)
-	}
-	return refs, nil
-}
-
-func toolCallRefs(r ledgerrow.Row) (refs []string) {
-	if r.Kind != ledgerrow.KindToolCall {
-		return nil
-	}
-	body, err := ledgerrow.DecodeBody[tool.Call](r)
-	if err != nil {
-		return nil
-	}
-	for _, ref := range []string{body.InputRef, body.ResultRef} {
-		if ref != "" {
-			refs = append(refs, ref)
-		}
-	}
-	return refs
-}
-
-func (s *reader) RefsInUse(
-	ctx context.Context,
-	refs []string,
-) (
-	inUse map[string]bool,
-	err error,
-) {
-	inUse = make(map[string]bool, len(refs))
-	if len(refs) == 0 {
-		return inUse, nil
-	}
-	cur, err := s.db.WithContext(ctx).Raw(
-		`SELECT body FROM chat_ledger WHERE kind = ?`, string(ledgerrow.KindToolCall),
-	).Rows()
-	if err != nil {
-		return nil, fmt.Errorf("ledger: refs in use: %w", err)
-	}
-	defer func() {
-		if closeErr := cur.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("ledger: refs in use: close: %w", closeErr)
-		}
-	}()
-	want := wanted(refs)
-	for cur.Next() {
-		if ctx.Err() != nil {
-			return inUse, fmt.Errorf("ledger: refs in use: %w", ctx.Err())
-		}
-		for _, ref := range usedRefs(cur, want) {
-			inUse[ref] = true
-		}
-	}
-	if err := cur.Err(); err != nil {
-		return nil, fmt.Errorf("ledger: refs in use: %w", err)
-	}
-	return inUse, nil
-}
-
-func wanted(refs []string) (want map[string]struct{}) {
-	want = make(map[string]struct{}, len(refs))
-	for _, ref := range refs {
-		if ref != "" {
-			want[ref] = struct{}{}
-		}
-	}
-	return want
-}
-
-func usedRefs(
-	cur *sql.Rows,
-	want map[string]struct{},
-) (used []string) {
-	var body []byte
-	if err := cur.Scan(&body); err != nil {
-		return nil
-	}
-	tc, err := ledgerrow.DecodeBody[tool.Call](ledgerrow.Row{Kind: ledgerrow.KindToolCall, Body: body})
-	if err != nil {
-		return namedIn(body, want)
-	}
-	for _, ref := range []string{tc.InputRef, tc.ResultRef} {
-		if _, ok := want[ref]; ok {
-			used = append(used, ref)
-		}
-	}
-	return used
-}
-
-func namedIn(
-	body []byte,
-	want map[string]struct{},
-) (
-	named []string,
-) {
-	for ref := range want {
-		if bytes.Contains(body, []byte(ref)) {
-			named = append(named, ref)
-		}
-	}
-	return named
 }
 
 func (s *reader) RunnerStart(

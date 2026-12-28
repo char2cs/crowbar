@@ -69,11 +69,12 @@ when:
     get:
       action: git.action
       args:
-        actionId: git.status
+        actionId: git.diff
         origin: user
         spaceId: "${appSpace}"
         folderId: "${repoFolder}"
         threadId: 7a130000-0000-4000-8000-000000000004
+        values: {view: files, uncommitted: true}
       expect: {status: 200, /value/@json/files/0: null}
   - only-in: [engine-kill9-branchout]
     post:

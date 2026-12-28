@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -209,6 +210,41 @@ func TestCheck4TimeBlockedInImportIsNotCharged(t *testing.T) {
 	clock.Advance(10 * cpuLimit)
 	close(child.release)
 	require.NoError(t, <-finished)
+}
+
+type busyFolders struct {
+	witfolders.Host
+	clock *fakeClock
+}
+
+func (folders busyFolders) AllocatePath(
+	context.Context,
+	string,
+	string,
+) (
+	result witabi.Result[string, wittypes.Error],
+	err error,
+) {
+	folders.clock.Advance(10 * cpuLimit)
+	result.Ok = "/allocated"
+	return result, nil
+}
+
+func TestCheck4WorkCrowbarDoesForAGuestIsNotCharged(t *testing.T) {
+	for _, fixture := range guestFixtures() {
+		t.Run(fixture.name, func(t *testing.T) {
+			ctx := context.Background()
+			clock := newFakeClock()
+			engine := newEngine(ctx, t, cpuConfig(sharedCache(), clock))
+			host := benchHost()
+			host.Folders = busyFolders{clock: clock}
+			live := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
+
+			_, err := act(ctx, live, "allocate", "")
+
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestCheck4WallTimeWithoutCPUDoesNotTrap(t *testing.T) {

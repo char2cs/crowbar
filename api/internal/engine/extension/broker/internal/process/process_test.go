@@ -163,9 +163,8 @@ func openGate(
 }
 
 type collected struct {
-	stdout    string
-	stderr    string
-	truncated bool
+	stdout string
+	stderr string
 }
 
 func collect(
@@ -187,7 +186,6 @@ func collect(
 			target = &stderr
 		}
 		target.Write(chunk.Data)
-		got.truncated = got.truncated || chunk.Truncated
 	}
 	got.stdout, got.stderr = stdout.String(), stderr.String()
 	return got

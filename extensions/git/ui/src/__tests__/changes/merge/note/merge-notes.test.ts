@@ -7,7 +7,7 @@ const BOX: MergeBox = {
   merged: false,
   strategy: 'merge',
   blocked: null,
-  uncommitted: [],
+  uncommitted: 0,
   work: 'idle',
   working: null,
   error: null,

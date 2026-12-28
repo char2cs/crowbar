@@ -1,9 +1,12 @@
 package hunk
 
 import (
+	"bytes"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
 )
 
 const (
@@ -11,16 +14,20 @@ const (
 	hunkHeader  = "@@ "
 	oldHeader   = "--- "
 	newHeader   = "+++ "
-	lineBreak   = "\n"
 	carriage    = "\r"
 	addedLine   = '+'
 	removedLine = '-'
 	contextLine = ' '
 )
 
+const (
+	MostHits    = 2000
+	longestLine = 4 << 20
+)
+
 type Scan struct {
-	Match     func(string) bool
-	Limit     int
+	lines     *output.Lines
+	match     func(line []byte) bool
 	path      string
 	oldPath   string
 	inHunk    bool
@@ -30,25 +37,37 @@ type Scan struct {
 	Truncated bool
 }
 
-func (s *Scan) Run(output string) {
-	for line := range strings.SplitSeq(output, lineBreak) {
-		if s.Truncated {
-			return
-		}
-		s.consume(strings.TrimSuffix(line, carriage))
-	}
+func NewScan(match func(line []byte) bool) (scan *Scan) {
+	scan = &Scan{match: match}
+	scan.lines = output.NewLines(longestLine, scan.line)
+	return scan
 }
 
-func (s *Scan) consume(line string) {
+func (s *Scan) Write(data []byte) (
+	taken int,
+	err error,
+) {
+	return s.lines.Write(data)
+}
+
+func (s *Scan) line(line []byte) error {
+	s.consume(bytes.TrimSuffix(line, []byte(carriage)))
+	if s.Truncated {
+		return output.ErrEnough
+	}
+	return nil
+}
+
+func (s *Scan) consume(line []byte) {
 	switch {
-	case strings.HasPrefix(line, fileHeader):
+	case bytes.HasPrefix(line, []byte(fileHeader)):
 		s.startFile()
-	case strings.HasPrefix(line, hunkHeader):
-		s.startHunk(line)
+	case bytes.HasPrefix(line, []byte(hunkHeader)):
+		s.startHunk(string(line))
 	case s.inHunk:
 		s.body(line)
 	default:
-		s.header(line)
+		s.header(string(line))
 	}
 }
 
@@ -83,8 +102,8 @@ func (s *Scan) startHunk(line string) {
 	s.newLine = newStart
 }
 
-func (s *Scan) body(line string) {
-	if line == "" {
+func (s *Scan) body(line []byte) {
+	if len(line) == 0 {
 		s.oldLine++
 		s.newLine++
 		return
@@ -104,15 +123,15 @@ func (s *Scan) body(line string) {
 }
 
 func (s *Scan) record(
-	content string,
+	content []byte,
 	side string,
 	number int,
 ) {
-	if !s.Match(content) {
+	if !s.match(content) {
 		return
 	}
 	s.Hits = append(s.Hits, Hit{Path: s.path, Side: side, LineNumber: number, Preview: preview(content)})
-	s.Truncated = s.Limit > 0 && len(s.Hits) >= s.Limit
+	s.Truncated = len(s.Hits) >= MostHits
 }
 
 const (
@@ -180,13 +199,13 @@ func unquote(quoted string) string {
 
 const previewBytes = 200
 
-func preview(content string) string {
+func preview(content []byte) string {
 	if len(content) <= previewBytes {
-		return content
+		return string(content)
 	}
 	cut := previewBytes
 	for cut > 0 && !utf8.RuneStart(content[cut]) {
 		cut--
 	}
-	return content[:cut]
+	return string(content[:cut])
 }

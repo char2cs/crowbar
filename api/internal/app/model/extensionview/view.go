@@ -1,10 +1,6 @@
 package extensionview
 
-import (
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
-)
+import "github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 
 type View struct {
 	ID            string       `json:"id"`
@@ -23,7 +19,7 @@ type View struct {
 	HermesLeftOut bool         `json:"hermesLeftOut,omitempty"`
 	Outcome       string       `json:"outcome,omitempty"`
 	Staged        *StagedView  `json:"staged,omitempty"`
-	RetryAt       time.Time    `json:"retryAt,omitzero"`
+	Stopped       []StoppedJob `json:"stopped,omitempty"`
 	NeedsKeychain bool         `json:"needsKeychain,omitempty"`
 
 	*contributioncatalog.SettingsDeclaration

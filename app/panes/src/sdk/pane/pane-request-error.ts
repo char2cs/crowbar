@@ -1,4 +1,4 @@
-import type { RpcFailure } from '../payload/rpc-failure.js'
+import type { RpcFailure } from '../payload/rpc/rpc-failure.js'
 
 const NEEDS_APPROVAL = 'NeedsApproval'
 

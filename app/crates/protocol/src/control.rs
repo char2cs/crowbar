@@ -4,7 +4,9 @@ mod frame;
 mod lifecycle;
 mod payload;
 
-pub use call::{ErrorCode, EventName, MethodName, RequestId, RpcError, RpcOutcome, RpcResponse};
+pub use call::{
+    ErrorCode, EventName, MethodName, RequestId, ResponsePart, RpcError, RpcOutcome, RpcResponse,
+};
 pub use config::{
     KeyBinding, KeyChord, PANE_SETTING_KEYS, SETTINGS_FRAME_VERSION, SettingKey, SettingValues,
     ThemeTokens,

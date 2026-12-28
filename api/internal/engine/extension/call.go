@@ -36,6 +36,7 @@ const (
 	spaceSeparator  = "/"
 	signalPayload   = "{}"
 	targetSeparator = "/"
+	jobPlace        = " in "
 	maxWait         = time.Duration(math.MaxInt64)
 	unexpectedTool  = "guest returned an unexpected tool outcome"
 	decodeWaitError = "extension: decode awaited result: %w"
@@ -56,7 +57,7 @@ func (e *engine) Action(
 	result wittypes.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -74,7 +75,7 @@ func (e *engine) Prepare(
 	result wittypes.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -90,7 +91,7 @@ func (e *engine) Slot(
 	items [][]wittypes.SlotItem,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.Slot), e.pulled)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.Slot, Kind: surface}), e.pulled)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +117,7 @@ func (e *engine) Tool(
 	result wittypes.ToolResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: name}), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -184,7 +185,7 @@ func (e *engine) Event(
 	payload string,
 	call scope.ContextCall,
 ) error {
-	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
+	return e.deliver(ctx, id, host.CallRoute(pool.Demand{Lane: pool.Background, Kind: name}), eventID, name, payload, call)
 }
 
 func (e *engine) Signal(
@@ -207,7 +208,11 @@ func (e *engine) deliver(
 	payload string,
 	call scope.ContextCall,
 ) error {
-	exports, err := e.exports(ctx, id, delivery, e.standard)
+	job := name + jobPlace + call.Place()
+	if e.containment.Status.Stopped(id, job) {
+		return nil
+	}
+	exports, err := e.exports(ctx, id, delivery, e.job(job))
 	if err != nil {
 		return err
 	}
@@ -308,7 +313,6 @@ func (e *engine) Crash(
 	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
-	e.restart(context.WithoutCancel(ctx), id)
 	return nil
 }
 

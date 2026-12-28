@@ -12,13 +12,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
 func engineOf(
@@ -29,18 +27,6 @@ func engineOf(
 	impl, ok := ext.Process.(*engine)
 	require.True(t, ok)
 	return impl
-}
-
-func UseContainmentClock(
-	t *testing.T,
-	ext Extension,
-	now func() time.Time,
-	signals signal.Sender,
-) {
-	t.Helper()
-	impl := engineOf(t, ext)
-	impl.signals = signals
-	impl.containment = containment.New(now, impl.crashObserver(context.Background()))
 }
 
 func CrashTeardownLocked(

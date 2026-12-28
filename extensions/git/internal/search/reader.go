@@ -1,6 +1,7 @@
 package search
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
 	"strings"
@@ -51,19 +52,15 @@ func (r *Reader) Search(
 	if err != nil {
 		return nil, false, err
 	}
-	out, err := r.git.Run(dir, configFlag, quotePathOff, diffOp, renameFlag, noPrefixFlag, contextFlag, ref, pathsFollow)
+	found := hunk.NewScan(match)
+	out, err := r.git.Stream(dir, found, configFlag, quotePathOff, diffOp, renameFlag, noPrefixFlag, contextFlag, ref, pathsFollow)
 	if err != nil {
 		return nil, false, fmt.Errorf("%s: %w", searchFailure, err)
-	}
-	parsed := &hunk.Scan{Match: match, Limit: opts.Limit}
-	parsed.Run(out.Stdout)
-	if parsed.Truncated {
-		return parsed.Hits, true, nil
 	}
 	if err = cli.RequireSuccess(searchFailure, out); err != nil {
 		return nil, false, err
 	}
-	return parsed.Hits, false, nil
+	return found.Hits, found.Truncated, nil
 }
 
 func checkRef(ref string) error {
@@ -82,11 +79,11 @@ func newMatcher(
 	query string,
 	opts hunk.Options,
 ) (
-	match func(string) bool,
+	match func(line []byte) bool,
 	err error,
 ) {
 	if !opts.Regex && opts.CaseSensitive {
-		return func(line string) bool { return strings.Contains(line, query) }, nil
+		return func(line []byte) bool { return bytes.Contains(line, []byte(query)) }, nil
 	}
 	pattern := query
 	if !opts.Regex {
@@ -99,5 +96,5 @@ func newMatcher(
 	if err != nil {
 		return nil, InvalidError{Reason: "pattern " + query + ": " + err.Error()}
 	}
-	return compiled.MatchString, nil
+	return compiled.Match, nil
 }

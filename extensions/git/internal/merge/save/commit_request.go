@@ -3,7 +3,7 @@ package save
 type CommitRequest struct {
 	Dir     string
 	Chosen  []string
-	Staged  []string
+	Leaving []string
 	Subject string
 	Body    string
 }

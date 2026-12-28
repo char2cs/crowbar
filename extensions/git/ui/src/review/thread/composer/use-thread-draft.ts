@@ -2,6 +2,7 @@ import type { CodeViewLineSelection, SelectedLineRange } from '@pierre/diffs'
 import { useCallback, useState } from 'react'
 import type { NewThreadInput } from '@/review/thread/action/new-thread-input'
 import type { ReviewThread } from '@/review/thread/review-thread'
+import { pathOfPiece } from '@/review/piece/pieces-of'
 import { toThreadSide } from '@/review/annotation/thread-annotation'
 import type { ThreadActions } from '@/review/thread/action/thread-actions'
 
@@ -64,7 +65,7 @@ export function useThreadDraft(postThread: ThreadActions['postThread'], clearErr
   const onSelectedLinesChange = useCallback(
     (selection: CodeViewLineSelection | null) => {
       if (selection == null) return setDraft(null)
-      startDraft(selection.id, selection.range)
+      startDraft(pathOfPiece(selection.id), selection.range)
     },
     [startDraft],
   )

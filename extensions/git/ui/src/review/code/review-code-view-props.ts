@@ -1,13 +1,12 @@
 import type { Ref } from 'react'
-import type { FileOutline } from '@/review/file/file-outline'
-import type { GitDiff } from '@/review/file/git-diff'
-import type { ReviewCodeViewHandle } from './review-code-view-handle'
+import type { ListedFile } from '@/listing/listed-file'
 import type { ScrollMemory } from '@/review/scroll/scroll-memory'
+import type { ReviewCodeViewHandle } from './review-code-view-handle'
 
 export interface ReviewCodeViewProps {
   wsId: string
-  files: readonly GitDiff[]
-  outline: readonly FileOutline[]
+  files: readonly ListedFile[]
+  complete: boolean
   scrollMemory: ScrollMemory
   commit?: string
   isActivePane?: boolean

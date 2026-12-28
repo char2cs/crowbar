@@ -1,12 +1,16 @@
 package cli
 
-import "time"
+import (
+	"io"
+	"time"
+)
 
 type Request struct {
 	Template string
 	Cwd      string
 	Args     []string
 	Stdin    []byte
+	Stdout   io.Writer
 	Timeout  time.Duration
 }
 

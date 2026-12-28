@@ -1,19 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { ChangedFileLine } from '@/changes/tree/row/changed-file-line'
-import type { ChangedFileRow } from '@/changes/tree/node/changed-file-row'
-import type { ChangedStatus } from '@/changes/tree/status/changed-status'
+import type { ListedFile } from '@/listing/listed-file'
 
-function row(status: ChangedStatus, overrides: Partial<ChangedFileRow> = {}): ChangedFileRow {
-  return {
-    kind: 'file',
-    file: { path: 'src/a.ts', status, added: 3, deleted: 1, signature: 's' },
-    name: 'a.ts',
-    depth: 1,
-    threads: 0,
-    viewed: false,
-    ...overrides,
-  }
+function show(over: Partial<ListedFile>, viewed = false) {
+  const onOpen = vi.fn()
+  const entry = { label: 'a.ts', file: listed('src/a.ts', over) }
+  render(
+    <ChangedFileLine
+      row={{ kind: 'file', path: 'src/a.ts', depth: 1, entry }}
+      viewed={viewed}
+      threads={2}
+      compact
+      onOpen={onOpen}
+    />,
+  )
+  return onOpen
 }
 
 function toneOf(element: HTMLElement): string | undefined {
@@ -23,28 +26,24 @@ function toneOf(element: HTMLElement): string | undefined {
 describe('ChangedFileLine', () => {
   it.each([
     ['added', 'A', 'positive'],
-    ['untracked', 'U', 'positive'],
+    ['untracked', 'A', 'positive'],
     ['modified', 'M', 'warning'],
-    ['conflicted', 'M', 'negative'],
     ['deleted', 'D', 'negative'],
     ['renamed', 'R', 'accent'],
   ] as const)('a %s file shows %s in its tone token', (status, letter, tone) => {
-    render(<ChangedFileLine row={row(status)} compact={false} onOpen={vi.fn()} />)
+    show({ status })
     expect(toneOf(screen.getByText(letter))).toBe(tone)
     expect(toneOf(screen.getByText('a.ts'))).toBe(tone)
   })
 
   it('a viewed file mutes its name and keeps the tone of its letter', () => {
-    render(
-      <ChangedFileLine row={row('added', { viewed: true })} compact={false} onOpen={vi.fn()} />,
-    )
+    show({ status: 'added' }, true)
     expect(toneOf(screen.getByText('a.ts'))).toBe('muted')
     expect(toneOf(screen.getByText('A'))).toBe('positive')
   })
 
   it('opens the review at its path when clicked, and shows counts and open threads', () => {
-    const onOpen = vi.fn()
-    render(<ChangedFileLine row={row('modified', { threads: 2 })} compact onOpen={onOpen} />)
+    const onOpen = show({ additions: 3, deletions: 1 })
 
     expect(screen.getByText('+3')).toBeTruthy()
     expect(screen.getByText('-1')).toBeTruthy()

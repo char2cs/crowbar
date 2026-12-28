@@ -1,19 +1,25 @@
 import { request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { MergeCard } from '@/changes/merge/card/merge-card'
 import type { MergeBox } from '@/changes/merge/card/merge-box'
 
-vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn() }))
+vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: () => () => {} } }))
 
 const requestMock = vi.mocked(request)
+
+function serve(answer: object | null) {
+  const page = { files: [listed('a.ts')], next: null }
+  requestMock.mockImplementation(async (action) => (action === 'git.diff' ? page : answer))
+}
 
 const BOX: MergeBox = {
   parent: 'main',
   merged: false,
   strategy: 'merge',
   blocked: null,
-  uncommitted: [],
+  uncommitted: 0,
   work: 'idle',
   working: null,
   error: null,
@@ -27,7 +33,7 @@ function mount(overrides: Partial<MergeBox> = {}) {
 
 beforeEach(() => {
   requestMock.mockReset()
-  requestMock.mockResolvedValue(null)
+  serve(null)
 })
 
 describe('MergeCard', () => {
@@ -42,7 +48,7 @@ describe('MergeCard', () => {
   })
 
   it('has no Stop and merge and no delete-branch option', () => {
-    mount({ uncommitted: ['a.ts'], working: 'The agent is working' })
+    mount({ uncommitted: 1, working: 'The agent is working' })
     expect(screen.queryByText(/stop and merge/i)).toBeNull()
     expect(screen.queryByText(/delete this branch/i)).toBeNull()
     expect(screen.getByText('The agent is working')).toBeTruthy()
@@ -64,7 +70,7 @@ describe('MergeCard', () => {
   })
 
   it('keeps no conflict note of its own after a merge that ran into one', async () => {
-    requestMock.mockResolvedValue({ conflictsPending: true })
+    serve({ conflictsPending: true })
     const refresh = mount()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create merge commit' }))
@@ -73,14 +79,14 @@ describe('MergeCard', () => {
     expect(screen.queryByText(/Conflicts with/)).toBeNull()
   })
 
-  it('offers no merge into a parent that is on no branch and says so', () => {
-    mount({ parent: '', uncommitted: ['a.ts'] })
+  it('offers no merge into a parent that is on no branch and says so', async () => {
+    mount({ parent: '', uncommitted: 1 })
     expect(screen.getByText('Merge')).toBeTruthy()
     expect(
       screen.getByText('The parent is not on a branch. Check one out there, then merge again.'),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Create merge commit' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Commit 1 change' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Commit 1 change' })).toBeTruthy()
   })
 
   it('a merged branch shows only its title', () => {
@@ -99,7 +105,17 @@ describe('MergeCard', () => {
   })
 
   it('offers the commit form only while there are uncommitted files', () => {
-    mount({ uncommitted: ['a.ts'] })
+    mount()
+    expect(screen.queryByPlaceholderText('Describe the change…')).toBeNull()
+    expect(requestMock).not.toHaveBeenCalled()
+
+    mount({ uncommitted: 1 })
+
     expect(screen.getByPlaceholderText('Describe the change…')).toBeTruthy()
+    expect(requestMock).toHaveBeenCalledWith('git.diff', {
+      workspace: 'f1',
+      uncommitted: true,
+      view: 'files',
+    })
   })
 })

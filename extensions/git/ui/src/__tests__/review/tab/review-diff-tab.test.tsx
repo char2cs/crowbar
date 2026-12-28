@@ -2,6 +2,8 @@ import { events, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
 import { ReviewDiffTab } from '@/review/tab/review-diff-tab'
 import type { SearchHit } from '@/review/search/search-hit'
@@ -32,17 +34,14 @@ vi.mock('@/review/search/bar/review-search-bar', () => ({
 
 const requestMock = vi.mocked(request)
 
-function serve(files: object[]) {
-  requestMock.mockImplementation(async (_action, args) => {
-    const view = (args as { view?: string }).view
-    if (view === 'files') return files
-    return []
-  })
+function listingOf(overrides: Partial<FollowedListing> = {}) {
+  const read = { files: [], loaded: true, complete: true, failed: false }
+  return { ...read, refresh: vi.fn(), ...overrides }
 }
 
 function renderTab(overrides: Partial<Parameters<typeof ReviewDiffTab>[0]> = {}) {
   const props = {
-    onRetry: vi.fn(),
+    listing: listingOf(),
     wsId: 'ws-1',
     diffStyle: 'split' as const,
     onDiffStyleChange: vi.fn(),
@@ -54,19 +53,11 @@ function renderTab(overrides: Partial<Parameters<typeof ReviewDiffTab>[0]> = {})
   return props
 }
 
-const ONE_FILE = [
-  {
-    path: 'a.ts',
-    status: 'modified',
-    additions: 1,
-    deletions: 0,
-    uncommitted: false,
-    staged: false,
-  },
-]
+const ONE_FILE = listed('a.ts')
 
 beforeEach(() => {
   requestMock.mockReset()
+  requestMock.mockResolvedValue([])
   vi.mocked(events.on).mockReturnValue(vi.fn())
   vi.mocked(surface.revealLine).mockReset()
 })
@@ -76,27 +67,57 @@ describe('ReviewDiffTab', () => {
     { commit: undefined, label: 'Loading branch diff' },
     { commit: 'abc', label: 'Loading commit diff' },
   ])('says "$label" until the files are known', ({ commit, label }) => {
-    requestMock.mockReturnValue(new Promise(() => undefined))
-
-    renderTab({ commit })
+    renderTab({ commit, listing: listingOf({ loaded: false, complete: false }) })
 
     expect(screen.getByRole('status').textContent).toBe(label)
   })
 
-  it('offers a refresh when the branch has no changes', async () => {
-    serve([])
-    const { onRetry } = renderTab()
+  it.each([
+    {
+      state: 'has no changes',
+      listing: listingOf(),
+      said: 'No changes between this branch and its parent.',
+      action: 'Refresh',
+    },
+    {
+      state: 'could not be read',
+      listing: listingOf({ loaded: false, complete: false, failed: true }),
+      said: 'Could not load the changes on this branch.',
+      action: 'Try again',
+    },
+  ])('offers to read again when the branch $state', ({ listing, said, action }) => {
+    renderTab({ listing })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: action }))
 
-    expect(screen.getByText('No changes between this branch and its parent.')).toBeTruthy()
-    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(said)).toBeTruthy()
+    expect(listing.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { complete: true, said: 'Could not update the list of changed files.' },
+    { complete: false, said: 'Could not load all changed files.' },
+  ])('keeps the files on screen when a later read failed: $said', async ({ complete, said }) => {
+    const listing = listingOf({ files: [ONE_FILE], complete, failed: true })
+    renderTab({ listing })
+
+    expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
+    expect(screen.getByRole('alert').textContent).toContain(said)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(listing.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the first files while the others are still loading', async () => {
+    renderTab({ listing: listingOf({ files: [ONE_FILE], complete: false }) })
+
+    expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('shows the changed files and reveals a search hit in the code view', async () => {
-    serve(ONE_FILE)
     const host = document.body.appendChild(document.createElement('div'))
-    const { onDiffStyleChange } = renderTab({ toolbarHost: host })
+    const listing = listingOf({ files: [ONE_FILE] })
+    const { onDiffStyleChange } = renderTab({ toolbarHost: host, listing })
     expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
 
     fireEvent.click(screen.getByRole('button', { name: 'Inline diff' }))
@@ -109,8 +130,7 @@ describe('ReviewDiffTab', () => {
   })
 
   it('opens the search with Ctrl+F and closes it again', async () => {
-    serve(ONE_FILE)
-    renderTab()
+    renderTab({ listing: listingOf({ files: [ONE_FILE] }) })
     const code = await screen.findByTestId('code-view')
 
     fireEvent.keyDown(code, { key: 'f', ctrlKey: true })

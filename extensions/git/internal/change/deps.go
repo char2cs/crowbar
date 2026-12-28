@@ -9,7 +9,6 @@ import (
 type Deps struct {
 	Folders    folder.Store
 	Status     port.StatusReader
-	Diff       port.DiffReader
 	Threads    conversation.Threads
 	Titles     conversation.Titles
 	Strategies port.Strategies

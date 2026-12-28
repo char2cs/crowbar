@@ -1,5 +1,5 @@
 import { GitMerge } from '@phosphor-icons/react'
-import { ICON_HEADER } from '@/changes/tree/status/icon-size'
+import { ICON_HEADER } from '@/changes/tree/icon-size'
 import { useMergeCard } from './use-merge-card'
 import {
   canMerge,

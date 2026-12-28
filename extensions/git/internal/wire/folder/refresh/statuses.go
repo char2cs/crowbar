@@ -9,10 +9,11 @@ type Statuses interface {
 		flag string,
 		err error,
 	)
-	ReadWith(
+	Read(
 		dir string,
 		base string,
 		ignored string,
+		each func(entry porcelain.Entry),
 	) (
 		snap porcelain.Snapshot,
 		err error,

@@ -213,7 +213,7 @@ func New(
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
 	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx)))
 	impl.gate = gate.New(impl.On, impl.refusedWrite)
-	impl.errands = courier.New(timer, carrier{engine: impl})
+	impl.errands = courier.New(carrier{engine: impl})
 	cover := wiring.Cover(ports)
 	impl.imports = wiring.Imports(ports, wiring.Parts{
 		Gate:        impl.gate,
@@ -291,7 +291,7 @@ func (e *engine) serve(
 	result string,
 	err error,
 ) {
-	exports, err := e.exports(ctx, provider, host.ServeRoute(poolLane(lane)), e.standard)
+	exports, err := e.exports(ctx, provider, host.ServeRoute(pool.Demand{Lane: poolLane(lane), Kind: iface + targetSeparator + function}), e.standard)
 	if err != nil {
 		return "", err
 	}
@@ -441,6 +441,22 @@ func (e *engine) pulled(
 	err error,
 ) {
 	return e.marked(ctx, id, e.containment.Runner.RunPulled, invoke)
+}
+
+func (e *engine) job(
+	name string,
+) host.Runner {
+	run := e.containment.Runner.Job(name)
+	return func(
+		ctx context.Context,
+		id domainextension.ID,
+		invoke func(ctx context.Context) ([]any, error),
+	) (
+		results []any,
+		err error,
+	) {
+		return e.marked(ctx, id, run, invoke)
+	}
 }
 
 func (e *engine) marked(

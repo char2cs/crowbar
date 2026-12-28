@@ -1,37 +1,28 @@
 package crash
 
-import (
-	"slices"
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-)
-
 type crashLog struct {
-	crashedAt []time.Time
-	crashed   bool
-	retryAt   time.Time
-	backedOff bool
-	reason    string
-	counters  Counters
+	starts   streak
+	jobs     map[string]*streak
+	counters Counters
 }
 
-func (r *crashLog) State(
-	now time.Time,
-) State {
-	if r.crashed {
-		return StateCrashed
+func (r *crashLog) Status() (status Status) {
+	status = Status{State: StateHealthy, Counters: r.counters}
+	if r.starts.broken() {
+		status.State, status.Reason = StateCrashed, r.starts.reason
 	}
-	if now.Before(r.retryAt) {
-		return StateBackoff
-	}
-	return StateHealthy
+	status.Stopped = r.stopped()
+	return status
 }
 
-func (r *crashLog) Status(
-	now time.Time,
-) Status {
-	return Status{State: r.State(now), Reason: r.reason, RetryAt: r.retryAt, Counters: r.counters}
+func (r *crashLog) stopped() (reasons map[string]string) {
+	reasons = map[string]string{}
+	for job, failures := range r.jobs {
+		if failures.broken() {
+			reasons[job] = failures.reason
+		}
+	}
+	return reasons
 }
 
 func (r *crashLog) Called() {
@@ -52,55 +43,54 @@ func (r *crashLog) Limited(
 	r.counters.LastLimit = limit
 }
 
-func (r *crashLog) Crash(
-	now time.Time,
-	reason string,
-) {
-	r.reason = reason
+func (r *crashLog) Crashed() {
 	r.counters.Crashes++
-	r.crashedAt = slices.DeleteFunc(r.crashedAt, func(at time.Time) bool {
-		return now.Sub(at) >= ceiling.CrashWindow
-	})
-	r.crashedAt = append(r.crashedAt, now)
-	if len(r.crashedAt) >= ceiling.CrashLimit {
-		r.crashed = true
-		return
-	}
-	r.backedOff = true
-	r.retryAt = now.Add(backoffFor(len(r.crashedAt)))
 }
 
-func (r *crashLog) Succeeded(
-	now time.Time,
+func (r *crashLog) Started() {
+	r.starts = streak{}
+}
+
+func (r *crashLog) StartFailed(
+	reason string,
 ) (
-	recovered bool,
+	crashed bool,
 ) {
-	if !r.backedOff || r.State(now) != StateHealthy {
-		return false
-	}
-	r.backedOff = false
-	return true
+	return r.starts.fail(reason)
 }
 
-func (r *crashLog) Restart(
-	now time.Time,
+func (r *crashLog) JobDone(
+	job string,
 ) {
-	r.crashed = false
-	r.retryAt = now
-	r.crashedAt = nil
-	r.backedOff = false
-	r.reason = ""
+	delete(r.jobs, job)
 }
 
-func backoffFor(
-	crashes int,
-) time.Duration {
-	if crashes <= 1 {
-		return ceiling.CrashBackoffFirst
+func (r *crashLog) JobFailed(
+	job string,
+	reason string,
+) (
+	stopped bool,
+) {
+	failures, found := r.jobs[job]
+	if !found {
+		failures = &streak{}
+		r.jobs[job] = failures
 	}
-	return ceiling.CrashBackoffSecond
+	return failures.fail(reason)
+}
+
+func (r *crashLog) Stopped(
+	job string,
+) bool {
+	failures, found := r.jobs[job]
+	return found && failures.broken()
+}
+
+func (r *crashLog) Restart() {
+	r.starts = streak{}
+	r.jobs = map[string]*streak{}
 }
 
 func NewRecord() Record {
-	return &crashLog{}
+	return &crashLog{jobs: map[string]*streak{}}
 }

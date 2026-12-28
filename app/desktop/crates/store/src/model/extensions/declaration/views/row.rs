@@ -4,6 +4,7 @@ use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
+use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
@@ -22,6 +23,7 @@ pub struct Row {
     pub grants: Vec<GrantView>,
     pub keychain: Keychain,
     pub status: Vec<StatusLineView>,
+    pub stopped: Vec<StoppedJobView>,
     pub hermes_left_out: bool,
     pub settings: Vec<SettingDecl>,
     pub settings_page: String,
@@ -56,6 +58,7 @@ impl Row {
             grants,
             keychain: Keychain::of(record),
             status: record.status.clone(),
+            stopped: record.stopped.clone(),
             hermes_left_out: record.hermes_left_out,
             settings: record.settings.clone(),
             settings_page: record.settings_page.clone(),
@@ -71,7 +74,8 @@ impl Row {
     }
 
     pub fn needs_attention(&self) -> bool {
-        self.unreviewed || self.update.is_waiting()
+        let asks = self.unreviewed || self.update.is_waiting();
+        asks || !self.stopped.is_empty()
     }
 }
 
@@ -112,6 +116,12 @@ mod tests {
         let waiting = row(&record("enabled", "0.9.1", ""), "approved");
         assert!(waiting.update.is_waiting() && waiting.needs_attention());
         assert!(!row(&on, "approved").needs_attention());
+        let mut stopped = record("enabled", "", "");
+        stopped.stopped = vec![StoppedJobView {
+            name: "fs.changed in /one".to_owned(),
+            reason: "trapped".to_owned(),
+        }];
+        assert!(row(&stopped, "approved").needs_attention());
     }
 
     fn a_row_carries_the_status_lines_and_an_update_it_can_review() {

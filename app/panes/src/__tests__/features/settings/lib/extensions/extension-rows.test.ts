@@ -18,7 +18,11 @@ describe('extensionRows', () => {
     [{ state: 'crashed', reason: 'boom' }, 'error', 'Crashed: boom'],
     [{ state: 'queue-failed', reason: 'no disk' }, 'error', 'queue-failed: no disk'],
     [{ state: 'needs-newer-crowbar' }, 'warning', 'Needs a newer Crowbar'],
-    [{ state: 'backoff' }, 'pending', 'Restarting'],
+    [
+      { state: 'idle', stopped: [{ name: 'fs.changed in /one', reason: 'trapped' }] },
+      'warning',
+      'Switched off after crashing 3 times: fs.changed in /one (trapped)',
+    ],
     [{ state: 'running' }, 'success', 'On'],
     [{ state: 'idle' }, 'success', 'On'],
     [{ state: 'off', reason: 'no space left' }, 'error', 'Off: no space left'],

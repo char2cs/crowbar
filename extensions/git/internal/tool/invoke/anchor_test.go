@@ -23,7 +23,7 @@ func postArgsFor(
 
 func outlineRig(files ...filescope.FileOutline) *rig {
 	built := newRig()
-	built.scopes.scope.Outline = files
+	built.scopes.Held.Outline = files
 	built.threads.stored = thread.Thread{ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 1, Side: thread.SideRight}
 	return built
 }

@@ -1,164 +1,127 @@
 import { events } from '@crowbar/pane-sdk'
 import { act, renderHook } from '@testing-library/react'
-import { createRef, type Ref } from 'react'
+import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewPatch } from '@/review/gitcall/review-window-api'
+import { FakeViewer, ITEM_HEIGHT } from '@/__tests__/__fixtures__/fake-viewer'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
+import { PieceList } from '@/review/piece/piece-list'
+import { piecesOf } from '@/review/piece/pieces-of'
+import { ScrollMemory } from '@/review/scroll/scroll-memory'
+import { loadPiece } from '@/review/window/load/load-piece'
 import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
 
 vi.mock('@crowbar/pane-sdk', () => ({ events: { on: vi.fn() } }))
-vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewPatch: vi.fn() }))
+vi.mock('@/review/window/load/load-piece', () => ({ loadPiece: vi.fn() }))
 
-const patchMock = vi.mocked(getReviewPatch)
+const loadMock = vi.mocked(loadPiece)
 const onMock = vi.mocked(events.on)
 
-const PATCH = [
-  'diff --git a/a.ts b/a.ts',
-  '--- a/a.ts',
-  '+++ b/a.ts',
-  '@@ -1,2 +1,2 @@',
-  ' one',
-  '-two',
-  '+TWO',
-  '',
-].join('\n')
+const TEXT = 'diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n'
 
-const FAKE_ITEM = {
-  id: 'a.ts',
-  type: 'diff',
-  fileDiff: { unifiedLineCount: 5, splitLineCount: 5 },
-}
+const FILES = [listed('a.ts'), listed('b.ts')]
 
-function fakeHandle() {
-  const viewer = {
-    getScrollTop: () => 0,
-    getHeight: () => 50,
-    getTopForItem: () => 0,
-    render: vi.fn(),
-  }
-  return {
-    getInstance: () => viewer,
-    getItem: () => FAKE_ITEM,
-    updateItem: vi.fn(),
-    scrollTo: vi.fn(),
-    getSelectedLines: () => null,
-  }
-}
+const LIST = new PieceList(FILES.flatMap((file) => piecesOf({ file, viewed: false })))
 
-function options(commit?: string, surfaceRef?: Ref<ReviewCodeViewHandle>) {
-  return {
+async function setup({ commit, scrollMemory = new ScrollMemory() }: SetupOptions = {}) {
+  const viewer = new FakeViewer()
+  const surfaceRef = createRef<ReviewCodeViewHandle>()
+  const options = {
     scope: { wsId: 'ws-1', commit },
     active: true,
-    placeholders: new Map([['a.ts', { unifiedLineCount: 5, splitLineCount: 5 } as never]]),
-    paths: ['a.ts'],
-    lineCounts: { 'a.ts': 5 },
-    viewedPaths: new Set<string>(),
+    list: LIST,
+    complete: true,
     annotationsByPath: new Map(),
-    signature: 'sig',
-    items: [] as unknown[],
+    scrollMemory,
     surfaceRef,
+    onMeasured: vi.fn(),
   }
+  const hook = renderHook(() => {
+    const patchWindow = useReviewPatchWindow(options)
+    patchWindow.handleRef(viewer.handle() as never)
+    return patchWindow
+  })
+  await act(async () => undefined)
+  return { viewer, surfaceRef, hook }
+}
+
+interface SetupOptions {
+  commit?: string
+  scrollMemory?: ScrollMemory
+}
+
+function announce(threadIds: string[]) {
+  const heard = onMock.mock.calls.filter(([name]) => name === 'git.status-changed')
+  return act(async () => heard.forEach(([, handler]) => handler({ folderId: 'f', threadIds })))
 }
 
 beforeEach(() => {
-  patchMock.mockReset()
-  patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole: false })
+  loadMock.mockReset()
+  loadMock.mockResolvedValue({ text: TEXT, whole: false })
   onMock.mockReset()
   onMock.mockReturnValue(vi.fn())
 })
 
 describe('useReviewPatchWindow', () => {
-  it('loads the patches around the viewport once the viewer is attached', async () => {
-    const handle = fakeHandle()
-    const { result } = renderHook(() => useReviewPatchWindow(options()))
-
-    act(() => result.current.handleRef(handle as never))
-    act(() => result.current.runWindow())
-
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    expect(patchMock).toHaveBeenCalledWith(
-      { wsId: 'ws-1', commit: undefined },
-      'a.ts',
-      20000,
-      undefined,
-    )
+  it('gives the files to the viewer and loads the diffs on screen', async () => {
+    const { viewer } = await setup()
+    expect(viewer.ids()).toEqual(['a.ts', 'b.ts'])
+    expect(viewer.diffOf('a.ts').additionLines).toHaveLength(2)
   })
 
-  it('reloads finished patches when git announces a review change on the branch', async () => {
-    const handle = fakeHandle()
-    const { result } = renderHook(() => useReviewPatchWindow(options()))
-    act(() => result.current.handleRef(handle as never))
-    act(() => result.current.runWindow())
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    patchMock.mockClear()
+  it('loads the shown diffs again when its own branch changes, not another', async () => {
+    await setup()
+    await announce(['ws-2'])
+    expect(loadMock).toHaveBeenCalledTimes(2)
 
-    const [, announce] = onMock.mock.calls[0]
-    act(() => announce({}))
+    await announce(['ws-1'])
 
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
+    expect(loadMock).toHaveBeenCalledTimes(4)
   })
 
-  it('reloads finished patches when its own branch changes, not another', async () => {
-    const handle = fakeHandle()
-    const { result } = renderHook(() => useReviewPatchWindow(options()))
-    act(() => result.current.handleRef(handle as never))
-    act(() => result.current.runWindow())
-    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    patchMock.mockClear()
-
-    const announce = (threadIds: string[]) =>
-      act(() =>
-        onMock.mock.calls
-          .filter(([name]) => name === 'git.status-changed')
-          .forEach(([, handler]) => handler({ folderKey: 'k', folderId: 'f', threadIds })),
-      )
-
-    announce(['ws-2'])
-    expect(patchMock).not.toHaveBeenCalled()
-    announce(['ws-1'])
-
-    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
-  })
-
-  it('does not follow review changes while one commit is shown', () => {
-    renderHook(() => useReviewPatchWindow(options('abc')))
-
+  it('follows no branch while one commit is shown', async () => {
+    await setup({ commit: 'abc' })
     expect(onMock).not.toHaveBeenCalled()
+  })
+
+  it('opens where the same review was left', async () => {
+    const scrollMemory = new ScrollMemory()
+    const first = await setup({ scrollMemory })
+    first.viewer.scrollTop = ITEM_HEIGHT + 30
+    await act(async () => first.hook.result.current.scrolled())
+    first.hook.unmount()
+
+    const again = await setup({ scrollMemory })
+    const other = await setup({ scrollMemory, commit: 'abc' })
+
+    expect(again.viewer.scrollTop).toBe(ITEM_HEIGHT + 30)
+    expect(other.viewer.scrollTop).toBe(0)
   })
 
   it.each([
     {
       name: 'file',
-      reveal: (surface: ReviewCodeViewHandle) => surface.revealFile('a.ts'),
-      target: { type: 'item', id: 'a.ts' },
+      reveal: (surface: ReviewCodeViewHandle) => surface.revealFile('b.ts'),
+      target: { type: 'item', id: 'b.ts' },
     },
     {
-      name: 'thread line',
-      reveal: (surface: ReviewCodeViewHandle) => surface.revealLine('a.ts', 2, 'new'),
-      target: { type: 'line', lineNumber: 2 },
+      name: 'line',
+      reveal: (surface: ReviewCodeViewHandle) => surface.revealLine('b.ts', 2, 'new'),
+      target: { type: 'line', id: 'b.ts', lineNumber: 2 },
     },
-  ])('lets the parent reveal a $name through the surface handle', async ({ reveal, target }) => {
-    const handle = fakeHandle()
-    const surfaceRef = createRef<ReviewCodeViewHandle>()
-    const { result } = renderHook(() => useReviewPatchWindow(options(undefined, surfaceRef)))
-    act(() => result.current.handleRef(handle as never))
-
-    const surface = surfaceRef.current
-    expect(surface).not.toBeNull()
-    await act(async () => reveal(surface!))
-
-    await vi.waitFor(() => expect(handle.scrollTo).toHaveBeenCalledTimes(1))
-    expect(handle.scrollTo.mock.calls[0][0]).toMatchObject(target)
+  ])('lets the page reveal a $name', async ({ reveal, target }) => {
+    const { viewer, surfaceRef } = await setup()
+    if (surfaceRef.current) reveal(surfaceRef.current)
+    expect(viewer.scrollTo).toHaveBeenCalledWith(expect.objectContaining(target))
   })
 
-  it('reports files whose patch cannot be loaded', async () => {
-    patchMock.mockRejectedValue(new Error('x'))
-    const handle = fakeHandle()
-    const { result } = renderHook(() => useReviewPatchWindow(options()))
-    act(() => result.current.handleRef(handle as never))
+  it('reports the diffs that cannot be loaded and loads them again when asked', async () => {
+    loadMock.mockRejectedValueOnce(new Error('git'))
+    const { hook } = await setup()
+    expect(hook.result.current.patchStates).toEqual({ 'a.ts': 'failed' })
 
-    act(() => result.current.runWindow())
+    await act(async () => hook.result.current.retry('a.ts'))
 
-    await vi.waitFor(() => expect(result.current.patchStates).toEqual({ 'a.ts': 'failed' }))
+    expect(hook.result.current.patchStates).toEqual({})
   })
 })

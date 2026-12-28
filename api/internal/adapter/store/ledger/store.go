@@ -61,6 +61,9 @@ func schema() []string {
 		body BLOB NOT NULL,
 		PRIMARY KEY (chat_id, seq)) WITHOUT ROWID`,
 		`CREATE INDEX IF NOT EXISTS chat_ledger_by_turn ON chat_ledger (chat_id, turn_id, seq)`,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_call_inputs ON chat_ledger (` + callInput + `) WHERE ` + isCall,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_call_results ON chat_ledger (` + callResult + `) WHERE ` + isCall,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_torn_calls ON chat_ledger (chat_id) WHERE ` + isTornCall,
 		`CREATE TABLE IF NOT EXISTS chat_ledger_heads (
 		chat_id TEXT PRIMARY KEY, last_seq INTEGER NOT NULL, open INTEGER NOT NULL)`,
 		`CREATE INDEX IF NOT EXISTS chat_ledger_open_heads ON chat_ledger_heads (chat_id) WHERE open = 1`,

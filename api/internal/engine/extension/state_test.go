@@ -45,7 +45,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -883,7 +882,7 @@ func TestAFolderMayLieInAnAllocationUnderALinkedHome(t *testing.T) {
 
 type crashCase struct {
 	name     string
-	crashes  int
+	failures int
 	want     domainhealth.State
 	reason   string
 	tornDown bool
@@ -891,8 +890,8 @@ type crashCase struct {
 
 func TestACrashedExtensionIsLikeOneThatIsOff(t *testing.T) {
 	tests := []crashCase{
-		{name: "backing off changes only the health", crashes: 1, want: domainhealth.StateBackoff, reason: "action crashed: trapped"},
-		{name: "the third crash tears it down", crashes: 3, want: domainhealth.StateCrashed, reason: "action crashed: trapped", tornDown: true},
+		{name: "one that failed to start twice may still run", failures: ceiling.FailuresInARow - 1, want: domainhealth.StateHealthy},
+		{name: "the third failure to start tears it down", failures: ceiling.FailuresInARow, want: domainhealth.StateCrashed, reason: "bad module", tornDown: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -918,18 +917,12 @@ func (tt crashCase) check(
 	decorate(t, r, "/spaces/one")
 	opID, err := extension.StartOperation(t.Context(), t, r.ext, demoID)
 	require.NoError(t, err)
-	now := time.Unix(1_000, 0)
-	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
 	timers := extension.RecordTimers(t, r.ext)
 	waitID := r.ext.Wait.Pending(demoID, 1<<40, []byte(`{}`), "topic")
 	var locked []bool
 	r.ignore.during = func() { locked = append(locked, extension.CrashTeardownLocked(t, r.ext)) }
 
-	for range tt.crashes {
-		now = now.Add(ceiling.CrashBackoffSecond)
-		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
-		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-	}
+	r.failToStart(t, tt.failures)
 
 	held := r.ext.Registry.Health(demoID)
 	require.Equal(t, tt.want, held.State)
@@ -947,10 +940,8 @@ func (tt crashCase) check(
 	require.NoError(t, err)
 	require.NotEmpty(t, snapshot.Entries, "nor hide what shows it")
 	if !tt.tornDown {
-		require.Equal(t, now.Add(ceiling.CrashBackoffFirst), held.RetryAt)
 		return
 	}
-	r.guest.failure = nil
 	_, err = r.installAt(t, nextVersion, identity)
 	require.NoError(t, err)
 	require.NotContains(t, timers.Events(), "register demo")
@@ -977,16 +968,11 @@ func TestARestartedExtensionIsNotTornDownByAnOlderCrash(t *testing.T) {
 	require.Empty(t, r.ignore.calls)
 }
 
-func TestTheThirdCrashStopsItsProcesses(t *testing.T) {
+func TestAnExtensionThatCannotStartStopsItsProcesses(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	now := time.Unix(1_000, 0)
-	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
-	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
-	for range ceiling.CrashLimit - 1 {
-		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-		now = now.Add(ceiling.CrashBackoffSecond)
-	}
+	r.failToStart(t, ceiling.FailuresInARow-1)
+	r.guest.openErr = errors.New("bad module")
 	proc, _ := r.hold(t)
 	r.clock.forget()
 	third := make(chan error, 1)
@@ -1000,7 +986,7 @@ func TestTheThirdCrashStopsItsProcesses(t *testing.T) {
 
 	_, err := proc.Wait(t.Context())
 	require.ErrorIs(t, err, fault.ErrCancelled)
-	require.ErrorIs(t, <-third, fault.ErrFailed)
+	require.ErrorIs(t, <-third, r.guest.openErr)
 }
 
 type lateWrites struct {
@@ -1047,29 +1033,35 @@ func unavailableText(
 func disableDemo(
 	t *testing.T,
 	r *rig,
-	_ *time.Time,
 ) {
 	t.Helper()
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 }
 
+func (r *rig) failToStart(
+	t *testing.T,
+	times int,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Process.Drain(t.Context(), demoID))
+	r.guest.openErr = errors.New("bad module")
+	for range times {
+		require.ErrorIs(t, r.callTimes(t, 1), r.guest.openErr)
+	}
+	r.guest.openErr = nil
+}
+
 func crashDemo(
 	t *testing.T,
 	r *rig,
-	now *time.Time,
 ) {
 	t.Helper()
-	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
-	for range ceiling.CrashLimit {
-		*now = now.Add(ceiling.CrashBackoffSecond)
-		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-	}
-	r.guest.failure = nil
+	r.failToStart(t, ceiling.FailuresInARow)
 }
 
 type lateWriteCase struct {
 	name string
-	stop func(t *testing.T, r *rig, now *time.Time)
+	stop func(t *testing.T, r *rig)
 	want string
 }
 
@@ -1113,15 +1105,13 @@ func (tt lateWriteCase) check(t *testing.T) {
 	r.turnOnEdited(t, readsAndConstrainsMoves)
 	approveAll(t, r)
 	r.ext.Space.SpaceOpened(spaceOne)
-	now := time.Unix(1_000, 0)
-	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
 	writer := &parkedWriter{parked: make(chan struct{}), release: make(chan struct{})}
 	r.guest.within = func(ctx context.Context) { writer.park(ctx, r.guest) }
 	done := make(chan error, 1)
 	go func() { done <- r.callTimes(t, 1) }()
 	<-writer.parked
 
-	tt.stop(t, r, &now)
+	tt.stop(t, r)
 	r.ignore.calls = nil
 	close(writer.release)
 	require.NoError(t, <-done)
@@ -1152,9 +1142,7 @@ func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 	r.ext.Space.SpaceOpened(spaceOne)
-	now := time.Unix(1_000, 0)
-	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
-	crashDemo(t, r, &now)
+	crashDemo(t, r)
 	timers := extension.RecordTimers(t, r.ext)
 	errands := extension.RecordErrands(t, r.ext)
 

@@ -1,8 +1,7 @@
-import { FileDashed } from '@phosphor-icons/react'
-import { lazy, Suspense, useState, type Ref } from 'react'
+import { FileDashed, Warning } from '@phosphor-icons/react'
+import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { useReviewFilesSummary } from '@/review/file/summary/use-review-files-summary'
-import { useReviewOutline } from '@/review/file/summary/use-review-outline'
+import type { FollowedListing } from '@/listing/feed/followed-listing'
 import type { SearchHit } from '@/review/search/search-hit'
 import { CenteredState } from '@/review/pane/centered-state'
 import { LoadingSpinner } from '@/review/control/loading-spinner'
@@ -26,7 +25,7 @@ const ReviewSearchBarLazy = lazy(() =>
 )
 
 interface ReviewDiffTabProps {
-  onRetry(): void
+  listing: FollowedListing
   wsId: string
   diffStyle: DiffLayout
   onDiffStyleChange(next: DiffLayout): void
@@ -38,15 +37,44 @@ interface ReviewDiffTabProps {
   commit?: string
 }
 
-function EmptyDiff({ onRetry }: { onRetry(): void }) {
+interface NoDiffProps {
+  icon: ReactNode
+  said: string
+  action: string
+  onAction(): void
+}
+
+function NoDiff({ icon, said, action, onAction }: NoDiffProps) {
   return (
     <CenteredState>
-      <FileDashed className="rv-icon-lg" />
-      <span className="rv-text-sm">No changes between this branch and its parent.</span>
-      <button type="button" onClick={onRetry} className="rv-link-button">
-        Refresh
+      {icon}
+      <span className="rv-text-sm">{said}</span>
+      <button type="button" onClick={onAction} className="rv-link-button">
+        {action}
       </button>
     </CenteredState>
+  )
+}
+
+function FailedDiff({ onRetry }: { onRetry(): void }) {
+  return (
+    <NoDiff
+      icon={<Warning className="rv-icon-lg" />}
+      said="Could not load the changes on this branch."
+      action="Try again"
+      onAction={onRetry}
+    />
+  )
+}
+
+function EmptyDiff({ onRefresh }: { onRefresh(): void }) {
+  return (
+    <NoDiff
+      icon={<FileDashed className="rv-icon-lg" />}
+      said="No changes between this branch and its parent."
+      action="Refresh"
+      onAction={onRefresh}
+    />
   )
 }
 
@@ -56,6 +84,19 @@ function LoadingDiff({ commit }: { commit: string | undefined }) {
     <CenteredState>
       <LoadingSpinner label={label} />
     </CenteredState>
+  )
+}
+
+function IncompleteNote({ complete, refresh }: FollowedListing) {
+  return (
+    <div role="alert" className="rv-incomplete">
+      {complete
+        ? 'Could not update the list of changed files.'
+        : 'Could not load all changed files.'}
+      <button type="button" onClick={refresh} className="rv-link-button">
+        Try again
+      </button>
+    </div>
   )
 }
 
@@ -75,16 +116,14 @@ function DiffSearch(
 }
 
 function DiffBody(props: ReviewDiffTabProps & { attachSurface: Ref<ReviewCodeViewHandle> }) {
-  const { files } = useReviewFilesSummary(props.wsId, props.commit)
-  const { outline } = useReviewOutline(props.wsId, props.commit)
   return (
     <div className="rv-diff-body">
       <Suspense fallback={<LoadingSpinner />}>
         <ReviewCodeViewLazy
           wsId={props.wsId}
           commit={props.commit}
-          files={files}
-          outline={outline}
+          files={props.listing.files}
+          complete={props.listing.complete}
           isActivePane={props.isActivePane}
           surfaceRef={props.attachSurface}
           diffStyle={props.diffStyle}
@@ -119,14 +158,16 @@ function LoadedDiffTab(props: ReviewDiffTabProps) {
       {searchOpen && (
         <DiffSearch {...props} onSelectHit={selectHit} onClose={() => setSearchOpen(false)} />
       )}
+      {props.listing.failed && <IncompleteNote {...props.listing} />}
       <DiffBody {...props} attachSurface={attachSurface} />
     </div>
   )
 }
 
 export function ReviewDiffTab(props: ReviewDiffTabProps) {
-  const { files, loaded } = useReviewFilesSummary(props.wsId, props.commit)
-  if (!loaded) return <LoadingDiff commit={props.commit} />
-  if (files.length === 0) return <EmptyDiff onRetry={props.onRetry} />
-  return <LoadedDiffTab {...props} />
+  const { files, complete, failed, refresh } = props.listing
+  if (files.length > 0) return <LoadedDiffTab {...props} />
+  if (failed) return <FailedDiff onRetry={refresh} />
+  if (!complete) return <LoadingDiff commit={props.commit} />
+  return <EmptyDiff onRefresh={refresh} />
 }

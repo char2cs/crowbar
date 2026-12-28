@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 type fakeBranch struct{}
@@ -90,23 +91,6 @@ func (f *fakeThreads) Resolve(
 	return f.writeErr
 }
 
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
-}
-
 type pendingCall struct {
 	timeoutMS uint64
 	onTimeout answer.ToolResult
@@ -133,7 +117,7 @@ func (f *fakePending) Pending(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }
@@ -141,7 +125,7 @@ type rig struct {
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -254,7 +238,7 @@ func TestToolsRoutesEveryToolAndRefusesUnknown(t *testing.T) {
 	})
 	t.Run("post_review_comment", func(t *testing.T) {
 		built := newRig()
-		built.scopes.scope.Outline = []filescope.FileOutline{{Path: "a.go", Hunks: []filescope.Hunk{{NewStart: 1, NewLines: 3}}}}
+		built.scopes.Held.Outline = []filescope.FileOutline{{Path: "a.go", Hunks: []filescope.Hunk{{NewStart: 1, NewLines: 3}}}}
 		built.threads.stored = thread.Thread{ID: "t9", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: thread.SideRight}
 		got := built.text(t, invoke.NamePost, `{"filePath":"a.go","startLine":1,"endLine":2,"side":"right","body":"b"}`)
 		equal(t, "Posted review comment t9 on a.go:1-2 (right side).", got)

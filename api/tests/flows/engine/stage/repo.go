@@ -22,7 +22,8 @@ const (
 	hookMode      = 0o700
 	linkedHookFmt = `#!/bin/sh
 [ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] || exit 0
-git ls-files -- 'g*/f*.txt' | head -n %d | while IFS= read -r file; do echo changed >>"$file"; done
+added=$(yes 'one changed line, as long as the lines of an ordinary source file usually are, or a bit longer' | head -n %d)
+git ls-files -- 'g*/f*.txt' | head -n %d | while IFS= read -r file; do printf '%%s\n' "$added" >>"$file"; done
 `
 )
 
@@ -90,18 +91,19 @@ func populate(
 	if err := bigtree.PlantUntracked(dir); err != nil {
 		return err
 	}
-	return changeLinkedWorktrees(dir, spec.Changed)
+	return changeLinkedWorktrees(dir, spec.Changed, max(spec.Lines, 1))
 }
 
 func changeLinkedWorktrees(
 	dir string,
-	count int,
+	files int,
+	lines int,
 ) error {
-	if count == 0 {
+	if files == 0 {
 		return nil
 	}
 	hook := filepath.Join(dir, linkedHook)
-	if err := os.WriteFile(hook, []byte(fmt.Sprintf(linkedHookFmt, count)), hookMode); err != nil {
+	if err := os.WriteFile(hook, []byte(fmt.Sprintf(linkedHookFmt, lines, files)), hookMode); err != nil {
 		return fmt.Errorf("build repo: write %s: %w", hook, err)
 	}
 	return nil

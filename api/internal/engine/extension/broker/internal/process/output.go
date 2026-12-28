@@ -17,31 +17,30 @@ const (
 
 type output struct {
 	log     *slog.Logger
-	chunks  chan stream.Chunk
+	waiting [streams]*backlog
+	news    chan struct{}
+	ended   chan struct{}
 	done    chan struct{}
 	release sync.Once
 	readers [streams]*os.File
 	writers [streams]*os.File
-	mu      sync.Mutex
-	room    int
-	cut     bool
 }
 
 func newOutput(
 	log *slog.Logger,
 	childBuffer int,
-	callOutput int,
 ) (
 	out *output,
 	err error,
 ) {
 	out = &output{
-		log:    log,
-		chunks: make(chan stream.Chunk, max(childBuffer/readSize-streams, 1)),
-		done:   make(chan struct{}),
-		room:   callOutput,
+		log:   log,
+		news:  make(chan struct{}, 1),
+		ended: make(chan struct{}),
+		done:  make(chan struct{}),
 	}
 	for index := range streams {
+		out.waiting[index] = newBacklog(childBuffer / streams)
 		out.readers[index], out.writers[index], err = os.Pipe()
 		if err != nil {
 			out.shut(out.readers[:index]...)
@@ -69,7 +68,7 @@ func (o *output) run() {
 	}
 	go func() {
 		group.Wait()
-		close(o.chunks)
+		close(o.ended)
 	}()
 }
 
@@ -101,38 +100,39 @@ func (o *output) deliver(
 ) (
 	open bool,
 ) {
-	allowed, truncated := o.admit(len(data))
-	if allowed == 0 && !truncated {
-		return true
-	}
-	chunk := stream.Chunk{Stream: source, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
-	select {
-	case o.chunks <- chunk:
-		return true
-	case <-o.done:
-		return false
+	for {
+		data = o.waiting[source].add(data)
+		signal(o.news)
+		if len(data) == 0 {
+			return true
+		}
+		select {
+		case <-o.waiting[source].room:
+		case <-o.done:
+			return false
+		}
 	}
 }
 
-func (o *output) admit(
-	size int,
-) (
-	allowed int,
-	truncated bool,
+func (o *output) take() (
+	chunk stream.Chunk,
+	found bool,
 ) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.cut {
-		return 0, false
+	for source, waiting := range o.waiting {
+		if piece := waiting.take(); len(piece) > 0 {
+			return stream.Chunk{Stream: stream.Source(source), Data: piece}, true
+		}
 	}
-	if size <= o.room {
-		o.room -= size
-		return size, false
+	return stream.Chunk{}, false
+}
+
+func (o *output) over() bool {
+	select {
+	case <-o.ended:
+		return true
+	default:
+		return false
 	}
-	allowed = o.room
-	o.room = 0
-	o.cut = true
-	return allowed, true
 }
 
 func (o *output) shut(

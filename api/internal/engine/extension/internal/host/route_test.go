@@ -80,9 +80,9 @@ func TestRoutes(t *testing.T) {
 		name string
 		via  Route
 	}{
-		{"call on the user lane", CallRoute(pool.User)},
-		{"call on the slot lane", CallRoute(pool.Slot)},
-		{"serve on the background lane", ServeRoute(pool.Background)},
+		{"call on the user lane", CallRoute(pool.Demand{Lane: pool.User, Kind: "act"})},
+		{"call on the slot lane", CallRoute(pool.Demand{Lane: pool.Slot, Kind: "act"})},
+		{"serve on the background lane", ServeRoute(pool.Demand{Lane: pool.Background, Kind: "act"})},
 		{"coalesced background call", CoalesceRoute("folder-1")},
 	}
 	for _, tt := range tests {
@@ -144,8 +144,8 @@ func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
 		name string
 		via  Route
 	}{
-		{"call", CallRoute(pool.User)},
-		{"serve", ServeRoute(pool.User)},
+		{"call", CallRoute(pool.Demand{Lane: pool.User, Kind: "act"})},
+		{"serve", ServeRoute(pool.Demand{Lane: pool.User, Kind: "act"})},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { requireFailCallEndsRoute(t, tt.via) })

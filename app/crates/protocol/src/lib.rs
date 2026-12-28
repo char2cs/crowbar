@@ -10,9 +10,9 @@ pub use control::{
     FieldKind, Footer, FooterState, FsPath, KeyBinding, KeyChord, Lifecycle, MethodName,
     ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PANE_SETTING_KEYS, PairedHost,
     PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext, Params, RequestId,
-    RpcError, RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, Segment,
-    SettingKey, SettingValues, ShellFrame, SlotItems, SlotTone, StatusKind, ThemeTokens, ToastTone,
-    Unanswered, WindowHeader,
+    ResponsePart, RpcError, RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION,
+    SdkVersion, Segment, SettingKey, SettingValues, ShellFrame, SlotItems, SlotTone, StatusKind,
+    ThemeTokens, ToastTone, Unanswered, WindowHeader,
 };
 pub use error::{Error, Result};
 pub use identity::{

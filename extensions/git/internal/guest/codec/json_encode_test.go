@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,5 +120,23 @@ func requireEncoded(
 	got, err := codec.EncodeJSON(value)
 	if err != nil || string(got) != want {
 		t.Fatalf("EncodeJSON() = %s, %v; want %s", got, err, want)
+	}
+}
+
+func TestEncodeJSONSizesTheAnswerOnceForALongText(t *testing.T) {
+	text := strings.Repeat("a \"quoted\" line\n", 1<<16)
+
+	encoded, err := codec.EncodeJSON(map[string]string{"text": text})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const envelope = len(`{"text":""}`)
+	want := envelope + len(text) + 3<<16
+	if len(encoded) != want {
+		t.Fatalf("encoded %d bytes, want %d", len(encoded), want)
+	}
+	if spare := cap(encoded) - len(encoded); spare > len(text)/16 {
+		t.Fatalf("the answer holds %d unused bytes", spare)
 	}
 }

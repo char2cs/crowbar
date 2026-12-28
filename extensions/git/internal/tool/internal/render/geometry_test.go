@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 func TestScopeSilencesFilesPastTheRangeBudget(t *testing.T) {
@@ -21,7 +22,7 @@ func TestScopeSilencesFilesPastTheRangeBudget(t *testing.T) {
 	for index := range scope.Outline {
 		scope.Outline[index].Hunks = []filescope.Hunk{{OldStart: 1, OldLines: 1, NewStart: 1, NewLines: 1}}
 	}
-	built.scopes.scope = scope
+	built.scopes.Held = scope
 	got := built.text(t, invoke.NameScope, `{"limit":160,"offset":0}`)
 	contains(t, got, "Showing all 160 changed files.\nChanged line ranges are listed for the first 150 files below; the last 10 have none listed — call get_review_scope with offset=150 for theirs.\n")
 }
@@ -32,7 +33,7 @@ func TestScopeCapsRangesPerFile(t *testing.T) {
 		hunks = append(hunks, filescope.Hunk{NewStart: 10*index + 1, NewLines: 2})
 	}
 	built := newRig()
-	built.scopes.scope = filescope.Scope{
+	built.scopes.Held = filescope.Scope{
 		Base:    "b",
 		Files:   []filescope.ScopeFile{{Path: "a.go", Status: "M"}},
 		Outline: []filescope.FileOutline{{Path: "a.go", Hunks: hunks}},
@@ -43,7 +44,7 @@ func TestScopeCapsRangesPerFile(t *testing.T) {
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -87,7 +88,7 @@ func contains(
 
 type rig struct {
 	threads *fakeThreads
-	scopes  *fakeScopes
+	scopes  *double.Scopes
 	pending *fakePending
 	router  guest.Router
 }
@@ -168,23 +169,6 @@ func (f *fakeThreads) Resolve(
 	f.owner = owner
 	f.resolved = append(f.resolved, id)
 	return f.writeErr
-}
-
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
 }
 
 type fakePending struct {

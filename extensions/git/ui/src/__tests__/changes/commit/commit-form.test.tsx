@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { listed } from '@/__tests__/__fixtures__/listed'
 import { CommitForm } from '@/changes/commit/commit-form'
 import type { MergeBox } from '@/changes/merge/card/merge-box'
 import type { MergeCardState } from '@/changes/merge/card/merge-card-state'
@@ -9,10 +10,18 @@ const BOX: MergeBox = {
   merged: false,
   strategy: 'merge',
   blocked: null,
-  uncommitted: ['a.ts', 'b.ts'],
+  uncommitted: 2,
   work: 'idle',
   working: null,
   error: null,
+}
+
+const COMPLETE = {
+  files: [listed('a.ts'), listed('b.ts')],
+  loaded: true,
+  complete: true,
+  failed: false,
+  refresh: vi.fn(),
 }
 
 function card(overrides: Partial<MergeCardState> = {}): MergeCardState {
@@ -20,7 +29,8 @@ function card(overrides: Partial<MergeCardState> = {}): MergeCardState {
     box: BOX,
     message: '',
     skipped: new Set(),
-    paths: ['a.ts', 'b.ts'],
+    uncommitted: COMPLETE,
+    ticked: 2,
     notes: [],
     setMessage: vi.fn(),
     togglePath: vi.fn(),
@@ -35,8 +45,9 @@ describe('CommitForm', () => {
   it.each([
     ['nothing written', { message: '' }, 'Commit 2 changes', true],
     ['a message', { message: 'fix' }, 'Commit 2 changes', false],
-    ['one ticked', { message: 'fix', paths: ['a.ts'] }, 'Commit 1 change', false],
-    ['none ticked', { message: 'fix', paths: [] }, 'Commit 0 changes', true],
+    ['one ticked', { message: 'fix', ticked: 1 }, 'Commit 1 change', false],
+    ['none ticked', { message: 'fix', ticked: 0 }, 'Commit 0 changes', true],
+    ['files still to come', { message: 'fix', ticked: null }, 'Commit', true],
     [
       'a commit running',
       { message: 'fix', box: { ...BOX, work: 'committing' as const } },
@@ -50,13 +61,30 @@ describe('CommitForm', () => {
     expect(button.disabled).toBe(disabled)
   })
 
-  it('lists the uncommitted paths with the skipped ones unticked and toggles on click', () => {
+  it('lists the uncommitted files with the skipped ones unticked and toggles on click', () => {
     const togglePath = vi.fn()
     render(<CommitForm card={card({ skipped: new Set(['b.ts']), togglePath })} />)
     const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
     expect(boxes.map((box) => box.checked)).toEqual([true, false])
     fireEvent.click(boxes[1])
     expect(togglePath).toHaveBeenCalledWith('b.ts')
+  })
+
+  it('says when more files are still to come', () => {
+    render(<CommitForm card={card({ uncommitted: { ...COMPLETE, complete: false } })} />)
+    expect(screen.getByText('Loading the rest of the uncommitted files…')).toBeTruthy()
+  })
+
+  it('says when the files could not be loaded, and tries again', () => {
+    const refresh = vi.fn()
+    const uncommitted = { ...COMPLETE, complete: false, failed: true, refresh }
+    render(<CommitForm card={card({ uncommitted })} />)
+    expect(screen.getByText('Not all of the uncommitted files could be loaded.')).toBeTruthy()
+    expect(screen.queryByText(/^Loading/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
   it.each([

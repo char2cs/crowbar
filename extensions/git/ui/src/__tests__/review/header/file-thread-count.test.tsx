@@ -4,7 +4,7 @@ import { FileThreadCount } from '@/review/header/file-thread-count'
 
 describe('FileThreadCount', () => {
   it.each([0, -1])('shows nothing for %s threads', (count) => {
-    const { container } = render(<FileThreadCount path="a.ts" count={count} onReveal={vi.fn()} />)
+    const { container } = render(<FileThreadCount count={count} onReveal={vi.fn()} />)
 
     expect(container.textContent).toBe('')
   })
@@ -14,10 +14,10 @@ describe('FileThreadCount', () => {
     { count: 4, label: '4 comments' },
   ])('labels $count threads "$label" and reveals the file threads', ({ count, label }) => {
     const onReveal = vi.fn()
-    render(<FileThreadCount path="a.ts" count={count} onReveal={onReveal} />)
+    render(<FileThreadCount count={count} onReveal={onReveal} />)
 
     fireEvent.click(screen.getByRole('button', { name: label }))
 
-    expect(onReveal).toHaveBeenCalledWith('a.ts')
+    expect(onReveal).toHaveBeenCalledTimes(1)
   })
 })

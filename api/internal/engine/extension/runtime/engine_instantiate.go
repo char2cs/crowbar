@@ -27,11 +27,10 @@ func (runtime *Engine) Instantiate(
 	if err != nil {
 		return nil, fmt.Errorf(admitFailure, err)
 	}
-	metered := budget.New(runtime.config.Clock)
-	inner, err := instance.New(ctx, runtime.linker, module, metered.Wrap(imports), account)
+	inner, err := instance.New(ctx, runtime.linker, module, imports, account)
 	if err != nil {
 		account.Close()
 		return nil, err
 	}
-	return guest.New(inner, metered, runtime.config.Limits, limits.CPU, account), nil
+	return guest.New(inner, budget.New(runtime.config.Clock), runtime.config.Limits, limits.CPU, account), nil
 }

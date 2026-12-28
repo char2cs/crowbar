@@ -109,7 +109,6 @@ func TestDefaultLimits(t *testing.T) {
 	require.Equal(t, 4, limits.PerOwner)
 	require.Equal(t, 16, limits.Total)
 	require.Equal(t, 1<<20, limits.ChildBuffer)
-	require.Equal(t, 8<<20, limits.CallOutput)
 	require.Equal(t, 10*time.Minute, limits.DefaultTimeout)
 	require.Equal(t, 30*time.Minute, limits.MaxTimeout)
 	require.Equal(t, 5*time.Second, limits.Grace)

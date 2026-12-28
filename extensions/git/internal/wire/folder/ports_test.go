@@ -360,7 +360,8 @@ func refreshing(
 	})
 	locking := lock.New(locks, wire.NewListing(source), unoffered{})
 	run := &recorder{
-		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
+		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2},
+		entries:  []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
 		pull:     pr.Record{Branch: "feat", Status: pr.PullOpen},
 	}

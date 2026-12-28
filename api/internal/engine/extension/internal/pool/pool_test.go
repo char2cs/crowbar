@@ -183,6 +183,19 @@ type rig struct {
 	pool   pool.Pool
 	clock  *fakeClock
 	opener *fakeOpener
+	kinds  atomic.Int64
+}
+
+func (r *rig) distinct(
+	lane pool.Lane,
+) pool.Demand {
+	return pool.Demand{Lane: lane, Kind: fmt.Sprintf("kind-%d", r.kinds.Add(1))}
+}
+
+func anyOn(
+	lane pool.Lane,
+) pool.Demand {
+	return pool.Demand{Lane: lane, Kind: "any"}
 }
 
 func newRig() *rig {
@@ -198,9 +211,18 @@ func (r *rig) call(
 ) (
 	done chan outcome,
 ) {
+	return r.ask(r.distinct(lane), args...)
+}
+
+func (r *rig) ask(
+	demand pool.Demand,
+	args ...any,
+) (
+	done chan outcome,
+) {
 	done = make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Caller.Call(context.Background(), lane, actionExport, args...)
+		results, err := r.pool.Caller.Call(context.Background(), demand, actionExport, args...)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -214,7 +236,7 @@ func (r *rig) serve(
 ) {
 	done = make(chan outcome, 1)
 	go func() {
-		results, err := r.pool.Caller.Serve(context.Background(), lane, export)
+		results, err := r.pool.Caller.Serve(context.Background(), r.distinct(lane), export)
 		done <- outcome{results: results, err: err}
 	}()
 	return done
@@ -270,7 +292,7 @@ func TestCloseUnloadsIdleInstancesAndRefusesCalls(t *testing.T) {
 	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
 
 	require.Equal(t, 1, <-r.opener.closed)
-	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), anyOn(pool.User), actionExport)
 	require.Equal(t, "closed", reason(t, err))
 }
 
@@ -465,7 +487,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
 
-			_, err := r.pool.Caller.Call(context.Background(), tt.lane, actionExport)
+			_, err := r.pool.Caller.Call(context.Background(), anyOn(tt.lane), actionExport)
 
 			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.Zero(t, r.opener.opened())
@@ -477,7 +499,7 @@ func TestMemoryRefusalIsUnavailableMemory(t *testing.T) {
 	r := newRig()
 	r.opener.err = fmt.Errorf("admit: %w", wasmmemory.ErrUnavailable)
 
-	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), anyOn(pool.User), actionExport)
 
 	require.Equal(t, "memory", reason(t, err))
 }
@@ -486,7 +508,7 @@ func TestClosedPoolIsUnavailableClosed(t *testing.T) {
 	r := newRig()
 	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
 
-	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
+	_, err := r.pool.Caller.Call(context.Background(), anyOn(pool.User), actionExport)
 
 	require.Equal(t, "closed", reason(t, err))
 }
@@ -510,7 +532,7 @@ func TestCancelledWaiterLeavesWithoutHoldingAnInstance(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	failed := make(chan error, 1)
 	go func() {
-		_, err := r.pool.Caller.Call(ctx, pool.Slot, actionExport)
+		_, err := r.pool.Caller.Call(ctx, anyOn(pool.Slot), actionExport)
 		failed <- err
 	}()
 
@@ -588,11 +610,11 @@ func admitVia(
 ) {
 	switch path {
 	case "serve":
-		_, err = r.pool.Caller.Serve(ctx, pool.Slot, actionExport)
+		_, err = r.pool.Caller.Serve(ctx, anyOn(pool.Slot), actionExport)
 	case "background":
 		_, err = r.pool.Caller.Background(ctx, "target", actionExport)
 	default:
-		_, err = r.pool.Caller.Call(ctx, pool.Slot, actionExport)
+		_, err = r.pool.Caller.Call(ctx, anyOn(pool.Slot), actionExport)
 	}
 	return err
 }

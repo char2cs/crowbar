@@ -40,7 +40,7 @@ func (a *actions) search(
 	if err != nil {
 		return answer.ActionResult{}, guestError(err)
 	}
-	opts := hunk.Options{Regex: req.Regex, CaseSensitive: req.CaseSensitive, Limit: req.Limit}
+	opts := hunk.Options{Regex: req.Regex, CaseSensitive: req.CaseSensitive}
 	hits, truncated, err := a.reader.Search(call.CWD, ref, req.Query, opts)
 	if err != nil {
 		return answer.ActionResult{}, guestError(err)

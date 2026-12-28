@@ -1,6 +1,7 @@
 package status
 
 import (
+	"io"
 	"strconv"
 	"strings"
 
@@ -21,26 +22,20 @@ func New(
 	return &Reader{git: git, logger: logger}
 }
 
-func (r *Reader) Read(
-	dir string,
-	base string,
-) (
-	snap porcelain.Snapshot,
-	err error,
-) {
-	ignored, err := r.IgnoredFlag(dir)
-	if err != nil {
-		return porcelain.Snapshot{}, err
-	}
-	return r.ReadWith(dir, base, ignored)
-}
-
 const (
 	untrackedSetting = "status.showUntrackedFiles"
 	untrackedAll     = "all"
 	ignoredFlag      = "--ignored"
 	matchingFlag     = "--ignored=matching"
 	unsetExitCode    = 1
+
+	statusOp           = "status"
+	diffOp             = "diff"
+	headRevision       = "HEAD"
+	everyUntrackedFlag = "--untracked-files=all"
+	differsExitCode    = 1
+	insertionNoun      = "insertion"
+	deletionNoun       = "deletion"
 )
 
 func (r *Reader) IgnoredFlag(repo string) (
@@ -63,76 +58,116 @@ func (r *Reader) IgnoredFlag(repo string) (
 	return ignoredFlag, nil
 }
 
-func (r *Reader) ReadWith(
+func (r *Reader) Read(
 	dir string,
 	base string,
 	ignored string,
+	each func(entry porcelain.Entry),
 ) (
 	snap porcelain.Snapshot,
 	err error,
 ) {
-	out, err := r.git.Run(dir, "status", "--porcelain=v2", "--branch", ignored, "-z")
-	if err != nil {
+	scan := porcelain.NewSnapshotScan(each)
+	if err = r.scanStatus(dir, scan, ignored); err != nil {
 		return porcelain.Snapshot{}, err
 	}
-	if err := cli.RequireSuccess("status", out); err != nil {
-		return porcelain.Snapshot{}, err
-	}
-	snap = porcelain.ParseStatus(out.Stdout)
+	snap = scan.Snapshot()
 	point, err := r.ForkPoint(dir, base)
 	if err != nil {
 		return porcelain.Snapshot{}, err
 	}
 	snap.HasCommits = point.HasCommits
-	snap.Added, snap.Deleted, err = r.numstat(dir, point.Commit)
+	if point.Commit == "" {
+		return snap, nil
+	}
+	snap.Added, snap.Deleted, err = r.totals(dir, comparing(point.Commit, snap))
 	if err != nil {
 		return porcelain.Snapshot{}, err
 	}
 	return snap, nil
 }
 
-func (r *Reader) numstat(
+func (r *Reader) Work(dir string) (
+	work porcelain.Work,
+	err error,
+) {
+	scan := porcelain.NewWorkScan()
+	if err = r.scanStatus(dir, scan, everyUntrackedFlag); err != nil {
+		return porcelain.Work{}, err
+	}
+	return scan.Work(), nil
+}
+
+func (r *Reader) scanStatus(
+	dir string,
+	scan io.Writer,
+	untracked string,
+) error {
+	out, err := r.git.Stream(dir, scan, statusOp, "--porcelain=v2", "--branch", untracked, "-z")
+	if err != nil {
+		return err
+	}
+	return cli.RequireSuccess(statusOp, out)
+}
+
+func (r *Reader) Changed(
 	dir string,
 	commit string,
+) (
+	changed bool,
+	err error,
+) {
+	out, err := r.git.Run(dir, diffOp, "--quiet", commit, headRevision, "--")
+	if err != nil {
+		return false, err
+	}
+	if out.ExitCode == differsExitCode {
+		return true, nil
+	}
+	return false, cli.RequireSuccess(diffOp, out)
+}
+
+func comparing(
+	commit string,
+	snap porcelain.Snapshot,
+) (
+	sides []string,
+) {
+	if snap.Uncommitted {
+		return []string{commit}
+	}
+	return []string{commit, headRevision}
+}
+
+func (r *Reader) totals(
+	dir string,
+	sides []string,
 ) (
 	added int,
 	deleted int,
 	err error,
 ) {
-	if commit == "" {
-		return 0, 0, nil
-	}
-	out, err := r.git.Run(dir, "diff", "--numstat", commit)
+	args := append([]string{diffOp, "--shortstat"}, sides...)
+	out, err := r.git.Run(dir, append(args, "--")...)
 	if err != nil {
 		return 0, 0, err
 	}
-	if out.ExitCode != 0 {
-		return 0, 0, nil
+	for part := range strings.SplitSeq(out.Stdout, ",") {
+		count, noun, _ := strings.Cut(strings.TrimSpace(part), " ")
+		switch {
+		case strings.HasPrefix(noun, insertionNoun):
+			added = countOf(count)
+		case strings.HasPrefix(noun, deletionNoun):
+			deleted = countOf(count)
+		}
 	}
-	added, deleted = sumNumstat(out.Stdout)
 	return added, deleted, nil
 }
 
-func sumNumstat(output string) (
-	added int,
-	deleted int,
-) {
-	for line := range strings.SplitSeq(output, "\n") {
-		insertions, rest, counted := strings.Cut(line, "\t")
-		if !counted {
-			continue
-		}
-		deletions, _, _ := strings.Cut(rest, "\t")
-		added += numstatCount(insertions)
-		deleted += numstatCount(deletions)
-	}
-	return added, deleted
-}
-
-func numstatCount(field string) int {
-	n, err := strconv.Atoi(field)
-	if err != nil || n < 0 {
+func countOf(field string) int {
+	count, err := strconv.Atoi(field)
+	if err != nil {
 		return 0
 	}
-	return n
+	return count
 }

@@ -1,12 +1,12 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getReviewFileSides } from '@/review/gitcall/review-window-api'
+import { getFileSides } from '@/review/gitcall/patch-api'
 import { useLoadDiffFiles } from '@/review/surface/use-load-diff-files'
 
-vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewFileSides: vi.fn() }))
+vi.mock('@/review/gitcall/patch-api', () => ({ getFileSides: vi.fn() }))
 
-const sidesMock = vi.mocked(getReviewFileSides)
+const sidesMock = vi.mocked(getFileSides)
 
 function fileDiff(name: string, prevName?: string): FileDiffMetadata {
   return { name, prevName } as FileDiffMetadata
@@ -23,7 +23,10 @@ describe('useLoadDiffFiles', () => {
 
     const files = await result.current(fileDiff('new.ts', 'old.ts'))
 
-    expect(sidesMock).toHaveBeenCalledWith({ wsId: 'ws-1', commit: 'abc' }, 'new.ts', 'old.ts')
+    expect(sidesMock).toHaveBeenCalledWith(
+      { wsId: 'ws-1', commit: 'abc' },
+      { path: 'new.ts', oldPath: 'old.ts' },
+    )
     expect(files).toEqual({
       oldFile: { name: 'old.ts', contents: 'before' },
       newFile: { name: 'new.ts', contents: 'after' },

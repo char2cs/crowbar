@@ -1,59 +1,45 @@
 import type { CodeViewItem } from '@pierre/diffs'
 import { useCallback, useMemo } from 'react'
-import type { ReviewThread } from '@/review/thread/review-thread'
-import { FileHeaderMeta } from '@/review/header/file-header-meta'
+import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
 import { reviewCodeViewOptions } from '@/review/code/review-code-view-options'
 import type { ReviewCodeViewProps } from '@/review/code/review-code-view-props'
-import { useLoadDiffFiles } from './use-load-diff-files'
-import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
-import { useReviewItems } from './use-review-items'
+import { FileHeader } from '@/review/header/file-header'
+import type { FileHeaderActions } from '@/review/header/file-header-actions'
+import type { PieceList } from '@/review/piece/piece-list'
+import { isDraftThread } from '@/review/thread/composer/use-thread-draft'
+import type { ReviewThread } from '@/review/thread/review-thread'
+import type { PatchState } from '@/review/window/plan/patch-state'
 import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
-import { useReviewSurfaceModel } from './use-review-surface-model'
-import { useSurfaceScroller } from './use-surface-scroller'
+import { useLoadDiffFiles } from './use-load-diff-files'
+import { useReviewPieces } from './use-review-pieces'
 
-type Model = ReturnType<typeof useReviewSurfaceModel>
-type Annotations = ReturnType<typeof useReviewAnnotations>
-type PatchWindow = ReturnType<typeof useReviewPatchWindow>
-
-function modesOf(item: CodeViewItem<ReviewThread>) {
-  if (item.type !== 'diff') return {}
-  return { prevMode: item.fileDiff.prevMode, mode: item.fileDiff.mode }
+interface HeaderSource extends FileHeaderActions {
+  list: PieceList
+  patchStates: Readonly<Record<string, PatchState>>
 }
 
-function useHeaderRenderer(model: Model, annotations: Annotations, patchWindow: PatchWindow) {
-  const { viewedPaths, toggleViewed } = model
-  const { threadCounts, threadsFor } = annotations
-  const { patchStates, expandTruncated, retryPatch, revealThread } = patchWindow
-  const revealFirstThread = useCallback(
-    (path: string) => {
-      const [first] = threadsFor(path)
-      if (first != null) void revealThread(first)
-    },
-    [revealThread, threadsFor],
-  )
+function threadsIn(item: CodeViewItem<ReviewThread>): ReviewThread[] {
+  const threads = (item.annotations ?? []).map((annotation) => annotation.metadata)
+  return threads.filter((thread) => !isDraftThread(thread))
+}
+
+function useHeaderRenderer({ list, patchStates, toggleViewed, reveal, retry }: HeaderSource) {
+  const actions = useMemo(() => ({ toggleViewed, reveal, retry }), [toggleViewed, reveal, retry])
   return useCallback(
-    (item: CodeViewItem<ReviewThread>) => (
-      <FileHeaderMeta
-        {...modesOf(item)}
-        path={item.id}
-        viewed={viewedPaths.has(item.id)}
-        threadCount={threadCounts[item.id] ?? 0}
-        state={patchStates[item.id]}
-        onToggleViewed={toggleViewed}
-        onRevealThread={revealFirstThread}
-        onExpand={expandTruncated}
-        onRetry={retryPatch}
-      />
-    ),
-    [
-      viewedPaths,
-      threadCounts,
-      patchStates,
-      toggleViewed,
-      revealFirstThread,
-      expandTruncated,
-      retryPatch,
-    ],
+    (item: CodeViewItem<ReviewThread>) => {
+      const piece = list.get(item.id)
+      if (!piece || item.type !== 'diff') return null
+      return (
+        <FileHeader
+          piece={piece}
+          diff={item.fileDiff}
+          threads={threadsIn(item)}
+          state={patchStates[item.id]}
+          actions={actions}
+        />
+      )
+    },
+    [list, patchStates, actions],
   )
 }
 
@@ -67,42 +53,24 @@ function useSurfaceOptions(
 }
 
 export function useReviewSurface(props: ReviewCodeViewProps) {
-  const { wsId, commit, files, outline, scrollMemory, surfaceRef } = props
+  const { wsId, commit, files, complete, scrollMemory, surfaceRef } = props
   const { isActivePane = true, diffStyle = 'split' } = props
-  const model = useReviewSurfaceModel(wsId, files, outline)
+  const scope = { wsId, commit }
+  const { binaries, list, measure, toggleViewed } = useReviewPieces(scope, files)
   const annotations = useReviewAnnotations({ wsId })
   const { annotationsByPath } = annotations
-  const { viewedPaths, placeholders } = model
-  const { items, paths, signature, lineCounts } = useReviewItems(
-    placeholders,
-    annotationsByPath,
-    viewedPaths,
-  )
   const patchWindow = useReviewPatchWindow({
-    scope: { wsId, commit },
+    scope,
     active: isActivePane,
-    placeholders,
-    paths,
-    lineCounts,
-    viewedPaths,
+    list,
+    complete,
     annotationsByPath,
-    signature,
-    items,
+    scrollMemory,
     surfaceRef,
+    onMeasured: measure,
   })
-  const scrollKey = `${wsId}\u0000${commit ?? ''}`
-  const markScroller = useSurfaceScroller(scrollKey, items.length, scrollMemory)
+  const { patchStates, reveal, retry } = patchWindow
   const options = useSurfaceOptions(wsId, commit, diffStyle)
-  const renderHeaderMetadata = useHeaderRenderer(model, annotations, patchWindow)
-
-  return {
-    model,
-    annotations,
-    items,
-    signature,
-    patchWindow,
-    markScroller,
-    options,
-    renderHeaderMetadata,
-  }
+  const renderHeader = useHeaderRenderer({ list, patchStates, toggleViewed, reveal, retry })
+  return { binaries, annotations, patchWindow, options, renderHeader }
 }

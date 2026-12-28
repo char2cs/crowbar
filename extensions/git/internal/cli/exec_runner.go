@@ -95,7 +95,7 @@ func (r *execRunner) exec(req Request) (
 	if err != nil {
 		return Result{}, fmt.Errorf("cli: run %s: %w", req.Template, err)
 	}
-	return collect(req.Template, child)
+	return collect(req, child)
 }
 
 func commandOf(req Request) (cmd spawn.Command) {

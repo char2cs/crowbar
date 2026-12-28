@@ -4,6 +4,7 @@ use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::permission_label::permission_label;
 use crate::extensions::declaration::settings_lists::{APPROVE_GRANT, ENABLED, REVIEW};
 use crate::extensions::declaration::views::row::Row;
+use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
 pub(crate) fn overview(rows: &[Row]) -> Vec<Record> {
@@ -14,6 +15,11 @@ fn entry(row: &Row) -> Record {
     let record = Record::new(row.id.as_str(), row.name.as_str())
         .line(Line::plain(identity(row)))
         .line(state_line(row));
+    let record = row
+        .stopped
+        .iter()
+        .map(StoppedJobView::line)
+        .fold(record, Record::line);
     let review = row
         .reviewable()
         .then(|| RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
@@ -67,7 +73,6 @@ pub(super) fn state_line(row: &Row) -> Line {
         RunState::Crashed => Line::plain(format!("Crashed: {reason}")).toned(Tone::Error),
         RunState::QueueFailed => Line::plain(format!("queue-failed: {reason}")).toned(Tone::Error),
         RunState::NeedsNewerCrowbar => Line::plain("Needs a newer Crowbar").toned(Tone::Warning),
-        RunState::Backoff => Line::plain("Restarting").toned(Tone::Pending),
         RunState::Running | RunState::Idle => Line::plain("On").toned(Tone::Success),
         RunState::Off | RunState::Unknown => off_line(row),
     }

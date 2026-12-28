@@ -143,21 +143,15 @@
 }
 
 .ch-paths {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   max-height: 160px;
-  margin: 0;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
 }
 
 .ch-path {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: calc(16px * var(--app-ui-scale, 1));
+  height: calc(16px * var(--app-ui-scale, 1) + 4px);
   font-size: calc(12px * var(--app-ui-scale, 1));
   line-height: calc(16px * var(--app-ui-scale, 1));
 }
@@ -259,6 +253,28 @@
 
 .ch-note-negative {
   color: var(--ch-negative);
+}
+
+.ch-problem {
+  margin: 0;
+  padding: 4px 14px;
+  color: var(--ch-negative);
+  font-size: calc(12px * var(--app-ui-scale, 1));
+}
+
+.ch-commit .ch-problem {
+  padding: 0;
+}
+
+.ch-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .ch-row {

@@ -23,17 +23,22 @@ func (w window) Empty() bool {
 	return w.Start >= w.End
 }
 
-func ForwardWindow(
-	total int,
-	offset int,
+func PageSize(
 	limit int,
 	fallback int,
 	ceiling int,
-) window {
-	size := fallback
+) int {
 	if limit > 0 {
-		size = min(limit, ceiling)
+		return min(limit, ceiling)
 	}
+	return fallback
+}
+
+func ForwardWindow(
+	total int,
+	offset int,
+	size int,
+) window {
 	start := min(max(offset, 0), total)
 	return window{Start: start, End: min(start+size, total), Total: total}
 }

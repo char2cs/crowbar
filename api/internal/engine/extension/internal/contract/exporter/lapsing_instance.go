@@ -19,7 +19,7 @@ const (
 	timedOutReason   = "timed out"
 	unapprovedReason = "%s needs approval in Settings › Extensions"
 	offReason        = "%s is off"
-	crashedReason    = "%s crashed: %s"
+	crashedReason    = "%s could not finish this request: %s"
 	stoppedRecord    = "extension call stopped"
 	lapseFailure     = "contract: lapse operation %s: %w"
 )

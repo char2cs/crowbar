@@ -14,7 +14,6 @@ import (
 	invoke "github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -115,33 +114,34 @@ func (m *sequentialMinter) Mint() string {
 }
 
 type scriptedDiff struct {
-	files   []summary.Summary
-	outline []scan.FileOutline
-	err     error
-	dirs    []string
-	refs    []string
+	file scan.ChangedFile
+	dirs []string
 }
 
-func (d *scriptedDiff) Files(
+func (d *scriptedDiff) Window(
 	dir string,
-	ref string,
+	_ string,
+	_ int,
+	_ int,
 ) (
-	files []summary.Summary,
+	files []scan.ChangedFile,
+	total int,
 	err error,
 ) {
-	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
-	return d.files, d.err
+	d.dirs = append(d.dirs, dir)
+	return []scan.ChangedFile{d.file}, 1, nil
 }
 
-func (d *scriptedDiff) Outline(
-	dir string,
-	ref string,
+func (d *scriptedDiff) File(
+	_ string,
+	_ string,
+	path string,
 ) (
-	files []scan.FileOutline,
+	file scan.ChangedFile,
+	found bool,
 	err error,
 ) {
-	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
-	return d.outline, d.err
+	return d.file, d.file.Path == path, nil
 }
 
 type fixedRefs struct {
@@ -247,8 +247,10 @@ func (r *rig) call(
 }
 
 func (r *rig) withChangedFile() {
-	r.diff.files = []summary.Summary{{Path: "a.go", Status: "M", Additions: 4, Deletions: 1}}
-	r.diff.outline = []scan.FileOutline{{Path: "a.go", Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 5}}}}
+	r.diff.file = scan.ChangedFile{
+		Path: "a.go", Status: scan.StatusModified, Additions: 4, Deletions: 1,
+		Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 5}},
+	}
 }
 
 type flowStep struct {
@@ -305,7 +307,7 @@ func TestScopeReadsTheDiffOfTheWorktree(t *testing.T) {
 	if !strings.Contains(got, baseCommit) || !strings.Contains(got, "a.go") {
 		t.Fatalf("scope = %q", got)
 	}
-	if !slices.Equal(r.diff.dirs, []string{"/work/wt/feat", "/work/wt/feat"}) {
+	if !slices.Equal(r.diff.dirs, []string{"/work/wt/feat"}) {
 		t.Fatalf("dirs = %v", r.diff.dirs)
 	}
 }

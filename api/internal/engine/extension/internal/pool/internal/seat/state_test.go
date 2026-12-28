@@ -31,7 +31,7 @@ func TestState_IdleSkipsBusyMembers(t *testing.T) {
 }
 
 func TestState_WaitersAreServedInOrder(t *testing.T) {
-	first, second := seat.NewWaiter(), seat.NewWaiter()
+	first, second := seat.NewWaiter("a"), seat.NewWaiter("b")
 	state := seat.State{Waiters: []*seat.Waiter{first, second}}
 
 	require.True(t, state.Dequeue(second))
@@ -40,10 +40,60 @@ func TestState_WaitersAreServedInOrder(t *testing.T) {
 	require.Nil(t, state.PopWaiter())
 }
 
+func busyWith(
+	kind string,
+) *seat.Member {
+	return &seat.Member{Busy: true, Kind: kind}
+}
+
+func TestState_AKindIsFullOnceItHoldsItsShareOfBusyMembers(t *testing.T) {
+	tests := []struct {
+		name    string
+		members []*seat.Member
+		want    bool
+	}{
+		{name: "nothing runs"},
+		{name: "one runs", members: []*seat.Member{busyWith("diff"), busyWith("status")}},
+		{name: "an idle member counts for nobody", members: []*seat.Member{busyWith("diff"), {Kind: "diff"}}},
+		{name: "two run", members: []*seat.Member{busyWith("diff"), busyWith("diff")}, want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := seat.State{Members: tt.members}
+
+			require.Equal(t, tt.want, state.Full("diff"))
+		})
+	}
+}
+
+func TestState_AWaiterOfAFullKindLetsOthersPass(t *testing.T) {
+	blocked, free := seat.NewWaiter("diff"), seat.NewWaiter("status")
+	state := seat.State{
+		Members: []*seat.Member{busyWith("diff"), busyWith("diff")},
+		Waiters: []*seat.Waiter{blocked, free},
+	}
+
+	require.Same(t, free, state.PopWaiter())
+	require.Nil(t, state.PopWaiter())
+
+	state.Members[0].Busy = false
+	require.Same(t, blocked, state.PopWaiter())
+}
+
+func TestState_DrainReleasesTheWaitersOfAFullKindToo(t *testing.T) {
+	waiter := seat.NewWaiter("diff")
+	state := seat.State{Members: []*seat.Member{busyWith("diff"), busyWith("diff")}, Waiters: []*seat.Waiter{waiter}}
+
+	require.Empty(t, state.Drain())
+
+	require.Nil(t, <-waiter.Ready)
+	require.Empty(t, state.Waiters)
+}
+
 func TestState_DrainClaimsIdleMembersAndReleasesWaiters(t *testing.T) {
 	idle := &seat.Member{Parked: make(chan struct{})}
 	busy := &seat.Member{Busy: true}
-	waiter := seat.NewWaiter()
+	waiter := seat.NewWaiter("a")
 	state := seat.State{Members: []*seat.Member{idle, busy}, Waiters: []*seat.Waiter{waiter}}
 
 	claimed := state.Drain()

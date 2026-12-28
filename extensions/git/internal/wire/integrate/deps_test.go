@@ -24,7 +24,6 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -38,14 +37,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 const (
-	spaceID     = "space-1"
-	gitTemplate = "git"
-	mainBranch  = "main"
+	spaceID    = "space-1"
+	mainBranch = "main"
 )
 
 type (
@@ -182,28 +180,8 @@ func outcomeOf(outcome witoperations.Outcome) operation.Outcome {
 	return operation.Outcome{Succeeded: true}
 }
 
-type execGit struct {
-	exec *process.Exec
-}
-
-func (g execGit) Run(
-	dir string,
-	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
-	if err != nil {
-		return cli.Result{}, err
-	}
-	stdout, stderr := child.Output()
-	exit, err := child.Wait()
-	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
-}
-
 type worktreeRunner struct {
-	git execGit
+	git gitport.Git
 }
 
 func (r worktreeRunner) Run(req port.Request) (
@@ -317,7 +295,7 @@ type rig struct {
 	t         *testing.T
 	repo      *fake.Repo
 	host      *fake.Host
-	git       execGit
+	git       gitport.Git
 	locks     lockChecker
 	threads   idleThreads
 	listing   storedFolders
@@ -330,7 +308,7 @@ func newRig(t *testing.T) (r *rig) {
 	t.Helper()
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
-	git := execGit{exec: repo.Process()}
+	git := gitport.Git{Exec: repo.Process()}
 	log := &warnings{}
 	r = &rig{
 		t:         t,
@@ -463,6 +441,7 @@ func TestReparentThroughTheWiredDepsReplaysTheChildOntoTheNewParent(t *testing.T
 type selectionCase struct {
 	name    string
 	setup   func(*fake.Repo)
+	before  [][]string
 	chosen  []string
 	skipped []string
 	refusal string
@@ -476,6 +455,11 @@ func (tc selectionCase) run(t *testing.T) {
 	r.repo.Git("add", "b.txt")
 	r.repo.Git("commit", "--quiet", "-m", "b")
 	tc.setup(r.repo)
+	for _, piece := range tc.before {
+		if err := r.act("git.stage", r.repoKey(), map[string]any{"paths": piece}); err != nil {
+			t.Fatalf("stage: %v", err)
+		}
+	}
 	err := r.commit(r.repoKey(), tc.chosen, tc.skipped)
 	if tc.refusal != "" {
 		requireRefusal(t, err, tc.refusal)
@@ -498,12 +482,21 @@ func (r *rig) commit(
 	skipped []string,
 ) error {
 	r.t.Helper()
-	values, err := json.Marshal(map[string]any{"message": "chosen", "paths": chosen, "skipped": skipped})
+	return r.act("git.commit", key, map[string]any{"message": "chosen", "paths": chosen, "skipped": skipped})
+}
+
+func (r *rig) act(
+	name string,
+	key string,
+	request map[string]any,
+) error {
+	r.t.Helper()
+	values, err := json.Marshal(request)
 	if err != nil {
-		r.t.Fatalf("encode the commit: %v", err)
+		r.t.Fatalf("encode %s: %v", name, err)
 	}
 	actions, _ := integrate.New(r.deps()).Actions()
-	_, err = actions["git.commit"](invocation.Call{SpaceID: spaceID, OwnedFolder: key}, string(values))
+	_, err = actions[name](invocation.Call{SpaceID: spaceID, OwnedFolder: key}, string(values))
 	return err
 }
 
@@ -567,8 +560,42 @@ func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 			name:    "a rename that was not chosen stays out whole",
 			setup:   func(r *fake.Repo) { edit(r); r.Git("mv", "b.txt", "moved.txt") },
 			chosen:  []string{"a.txt"},
-			skipped: []string{"moved.txt"},
+			skipped: []string{"moved.txt", "b.txt"},
 			want:    []string{"M a.txt"},
+		},
+		{
+			name:   "files sent in pieces are one commit",
+			setup:  func(r *fake.Repo) { edit(r); r.Write("c.txt", "c\n"); r.Write("d.txt", "d\n") },
+			before: [][]string{{"a.txt"}, {"c.txt"}},
+			chosen: []string{"d.txt"},
+			want:   []string{"A c.txt", "A d.txt", "M a.txt"},
+		},
+		{
+			name: "an ignored file stays on disk when its removal is committed",
+			setup: func(r *fake.Repo) {
+				r.Write(".git/info/exclude", "b.txt\n")
+				r.Git("rm", "--quiet", "--cached", "b.txt")
+			},
+			chosen: []string{"b.txt"},
+			want:   []string{"D b.txt"},
+		},
+		{
+			name: "a folder in the place of a file",
+			setup: func(r *fake.Repo) {
+				r.Git("rm", "--quiet", "b.txt")
+				r.Write("b.txt/new", "n\n")
+			},
+			chosen: []string{"b.txt/new"},
+			want:   []string{"A b.txt/new", "D b.txt"},
+		},
+		{
+			name: "a repository inside the folder is taken as a link to its commit",
+			setup: func(r *fake.Repo) {
+				r.Git("init", "--quiet", "nest")
+				r.Git("-C", "nest", "-c", "user.name=n", "-c", "user.email=n@example.com", "commit", "--quiet", "--allow-empty", "-m", "n")
+			},
+			chosen: []string{"nest/"},
+			want:   []string{"A nest"},
 		},
 		{
 			name:   "a staged change nobody was offered stays staged",
@@ -615,15 +642,4 @@ func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
-}
-
-func (fed execGit) Feed(
-	dir string,
-	_ []byte,
-	args ...string,
-) (
-	cli.Result,
-	error,
-) {
-	return fed.Run(dir, args...)
 }

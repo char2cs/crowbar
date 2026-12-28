@@ -1,34 +1,37 @@
 import { FileArchive, Image as ImageIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import type { ReviewFileEntry } from '@/review/file/review-file-entry'
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
+import type { ListedFile } from '@/listing/listed-file'
+import { isImagePath } from './image-path'
 import { ImagePreview } from './image-preview'
 
 const MUTED = 'rv-muted'
 
+const SHOWN_AT_ONCE = 100
+
 interface ReviewBinaryFilesProps {
-  entries: readonly ReviewFileEntry[]
+  files: readonly ListedFile[]
   scope: DiffScope
 }
 
-function BinaryRowLabel({ entry }: { entry: ReviewFileEntry }) {
-  const image = entry.kind === 'image'
+function BinaryRowLabel({ path }: ListedFile) {
+  const image = isImagePath(path)
   return (
     <>
       {image ? <ImageIcon className={MUTED} /> : <FileArchive className={MUTED} />}
-      <span className="rv-truncate rv-mono">{entry.path}</span>
+      <span className="rv-truncate rv-mono">{path}</span>
       <span className={MUTED}>{image ? 'Image' : 'Binary file'}</span>
     </>
   )
 }
 
-function ReviewBinaryFile({ entry, scope }: { entry: ReviewFileEntry; scope: DiffScope }) {
+function ReviewBinaryFile({ file, scope }: { file: ListedFile; scope: DiffScope }) {
   const [open, setOpen] = useState(false)
-  if (entry.kind !== 'image') {
+  if (!isImagePath(file.path)) {
     return (
       <div className="rv-binary-file">
         <div className="rv-binary-row">
-          <BinaryRowLabel entry={entry} />
+          <BinaryRowLabel {...file} />
         </div>
       </div>
     )
@@ -41,23 +44,34 @@ function ReviewBinaryFile({ entry, scope }: { entry: ReviewFileEntry; scope: Dif
         className="rv-binary-row rv-binary-toggle"
         onClick={() => setOpen((current) => !current)}
       >
-        <BinaryRowLabel entry={entry} />
+        <BinaryRowLabel {...file} />
       </button>
       {open && (
         <div className="rv-binary-preview">
-          <ImagePreview file={entry.file} fileName={entry.path} scope={scope} />
+          <ImagePreview file={file} scope={scope} />
         </div>
       )}
     </div>
   )
 }
 
-export function ReviewBinaryFiles({ entries, scope }: ReviewBinaryFilesProps) {
+export function ReviewBinaryFiles({ files, scope }: ReviewBinaryFilesProps) {
+  const [shown, setShown] = useState(SHOWN_AT_ONCE)
+  const hidden = files.length - shown
   return (
     <section aria-label="Binary files" className="rv-binary-files">
-      {entries.map((entry) => (
-        <ReviewBinaryFile key={entry.path} entry={entry} scope={scope} />
+      {files.slice(0, shown).map((file) => (
+        <ReviewBinaryFile key={file.path} file={file} scope={scope} />
       ))}
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="rv-binary-row rv-link-button"
+          onClick={() => setShown((current) => current + SHOWN_AT_ONCE)}
+        >
+          Show more ({hidden})
+        </button>
+      )}
     </section>
   )
 }

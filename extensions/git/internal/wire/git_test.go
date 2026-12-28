@@ -28,7 +28,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -225,13 +225,12 @@ func TestStatusAndSideRunOverRealRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := status.New(git, &warnings{}).Read(repo.Dir(), "")
+	kinds := map[string]porcelain.Kind{}
+	snap, err := status.New(git, &warnings{}).Read(repo.Dir(), "", "--ignored", func(listed porcelain.Entry) {
+		kinds[listed.Path] = listed.Kind
+	})
 	if err != nil {
 		t.Fatalf("status: %v", err)
-	}
-	kinds := map[string]porcelain.Kind{}
-	for _, item := range snap.Entries {
-		kinds[item.Path] = item.Kind
 	}
 	want := map[string]porcelain.Kind{"a.txt": porcelain.KindModified, "b.txt": porcelain.KindUntracked}
 	if !maps.Equal(kinds, want) || snap.Branch != "main" {
@@ -270,16 +269,16 @@ func TestDiffRunsOverRealRepository(t *testing.T) {
 	git, _ := gitOver(repo)
 	reader := diff.New(git)
 
-	files, err := reader.RangeFiles(repo.Dir(), base+"..HEAD")
+	page, err := reader.Page(repo.Dir(), base+"..HEAD", scan.Position{}, 10)
 	if err != nil {
 		t.Fatalf("files: %v", err)
 	}
-	if len(files) != 1 {
-		t.Fatalf("files = %+v", files)
-	}
-	want := summary.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
-	if files[0] != want {
-		t.Fatalf("files = %+v, want %+v", files, want)
+	want := []scan.ChangedFile{{
+		Path: "a.txt", Status: scan.StatusModified, Additions: 1,
+		Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 1, NewStart: 1, NewLines: 2}},
+	}}
+	if !reflect.DeepEqual(page, scan.Page{Files: want}) {
+		t.Fatalf("page = %+v, want %+v", page, want)
 	}
 	log, err := reader.Log(repo.Dir(), 10, 0)
 	if err != nil || len(log) != 2 {

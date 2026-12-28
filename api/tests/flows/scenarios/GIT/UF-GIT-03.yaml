@@ -63,11 +63,12 @@ when:
   - post:
       action: git.action
       args:
-        actionId: git.status
+        actionId: git.diff
         origin: user
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
+        values: {view: files, uncommitted: true}
       expect: {status: 200, /value/@json/files/0/path: file-1.txt}
   - post:
       action: git.action
@@ -78,7 +79,7 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
         values: {view: files}
-      expect: {status: 200, /value/@json/0/path: file-1.txt}
+      expect: {status: 200, /value/@json/files/0/path: file-1.txt}
   - only-in: [steady]
     post:
       action: permission.revoke
@@ -180,9 +181,10 @@ then:
   - get:
       action: git.action
       args:
-        actionId: git.status
+        actionId: git.diff
         origin: user
         spaceId: "${appSpace}"
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000300000002
+        values: {view: files, uncommitted: true}
       expect: {status: 200, /value/@json/files/0/path: file-1.txt}

@@ -1,247 +1,260 @@
-import type { FileDiffMetadata } from '@pierre/diffs'
 import type { CodeViewHandle } from '@pierre/diffs/react'
-import { getReviewPatch } from '@/review/gitcall/review-window-api'
-import { PATCH_LINE_CAP, planWindow } from '@/review/window/plan/patch-window'
-import { parseSingleFilePatch, patchCacheKey } from './review-placeholder'
-import type { ReviewThread } from '@/review/thread/review-thread'
-import type { PatchState } from '@/review/window/plan/patch-state'
-import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
+import type { ListedFile } from '@/listing/listed-file'
 import { toAnnotationSide } from '@/review/annotation/thread-annotation'
-import { visibleBand } from '@/review/window/plan/visible-band'
+import { annotationsOf } from '@/review/piece/piece-annotations'
+import { PieceList } from '@/review/piece/piece-list'
+import type { PiecePlace } from '@/review/piece/piece-place'
+import type { ReviewPiece } from '@/review/piece/review-piece'
+import { placeholderDiff } from '@/review/placeholder/placeholder-diff'
+import type { ScrollPlace } from '@/review/scroll/scroll-place'
+import type { ReviewThread } from '@/review/thread/review-thread'
+import { PieceLoader } from './load/piece-loader'
+import { pieceItem, showsDiff, type PieceItem } from './piece-item'
+import { feedRange, MOST_FED, rangeFrom, type FeedRange } from './plan/feed-range'
+import type { PatchState } from './plan/patch-state'
+import { planWindow } from './plan/patch-window'
+import type { PatchWindowInputs } from './plan/patch-window-inputs'
+import { visibleBand } from './plan/visible-band'
 
 type Handle = CodeViewHandle<ReviewThread, undefined>
 
-type ScrollTarget = Parameters<Handle['scrollTo']>[0]
+type Viewer = NonNullable<ReturnType<Handle['getInstance']>>
 
-const LOADING = 'loading'
-const READY = 'ready'
-const FAILED = 'failed'
-const DIFF_ITEM = 'diff'
+type JumpTarget = Exclude<Parameters<Handle['scrollTo']>[0], { type: 'position' }>
 
-type FetchedPatch = Awaited<ReturnType<typeof getReviewPatch>>
+interface PatchWindowEvents {
+  onStates(states: Record<string, PatchState>): void
+  onMeasured(file: ListedFile): void
+  onPlace(place: ScrollPlace): void
+}
 
-interface HeldPatch {
-  token: number
-  state: typeof LOADING | typeof READY | typeof FAILED
+const LOADING: PatchState = 'loading'
+
+const NOTHING: PatchWindowInputs = {
+  scope: { wsId: '' },
+  active: false,
+  list: new PieceList([]),
+  complete: false,
+  annotationsByPath: new Map(),
+}
+
+function topOf(id: string) {
+  return { type: 'item', id, align: 'start' } as const
 }
 
 export class ReviewPatchWindow {
   handle: Handle | null = null
-  private readonly held = new Map<string, HeldPatch>()
-  private readonly published = new Map<string, FileDiffMetadata>()
-  private readonly states = new Map<string, PatchState>()
-  private readonly uncapped = new Set<string>()
-  private collapsed: ReadonlySet<string> = new Set()
-  private token = 0
+  private inputs = NOTHING
+  private range: FeedRange = { from: 0, to: 0 }
+  private ids: string[] = []
+  private wanted: PiecePlace | null = null
+  private jumpedTo: string | null = null
   private version = 0
+  private readonly states = new Map<string, PatchState>()
+  private readonly loader = new PieceLoader({
+    loaded: (id) => this.loaded(id),
+    failed: (id) => this.failed(id),
+    measured: (file) => this.events.onMeasured(file),
+    freed: () => this.load(),
+  })
 
   constructor(
-    public inputs: PatchWindowInputs,
-    private readonly onStates: (states: Record<string, PatchState>) => void,
+    private readonly events: PatchWindowEvents,
+    private left: ScrollPlace | undefined,
   ) {}
 
-  runWindow(): void {
+  update(inputs: PatchWindowInputs): void {
+    const { list } = inputs
+    const from = this.range.from + this.shiftIn(list)
+    this.inputs = inputs
+    this.loader.follow(list)
+    this.feed(rangeFrom(from, list.pieces.length))
+    this.comeBack()
+    this.pursue()
+    this.load()
+  }
+
+  scrolled(): void {
     const viewer = this.handle?.getInstance()
-    const { active, paths, lineCounts, viewedPaths } = this.inputs
-    const idle = !active || viewer == null
-    if (idle || paths.length === 0) return
-    const plan = planWindow({
-      visible: visibleBand(viewer, paths),
-      total: paths.length,
-      materialized: [...this.held.keys()],
-      paths,
-      lineCounts,
-      viewed: viewedPaths,
-    })
-    plan.evict.forEach((path) => this.evict(path))
-    plan.fetch.forEach((path) => void this.materialize(path))
+    if (!viewer || !this.isShown()) return
+    this.jumpedTo = null
+    const { from } = this.range
+    const { first, last } = visibleBand(viewer, this.ids)
+    const id = this.ids[first]
+    this.events.onPlace({ id, offset: (viewer.getTopForItem(id) ?? 0) - viewer.getScrollTop() })
+    const visible = { first: from + first, last: from + last }
+    const next = feedRange(this.range, visible, this.inputs.list.pieces.length)
+    if (next !== this.range) this.feed(next)
+    this.load()
   }
 
-  expandTruncated(path: string): void {
-    this.uncapped.add(path)
-    this.setState(path, LOADING)
-    void this.materialize(path)
+  refresh(): void {
+    this.loader.expireWhole()
+    this.load()
   }
 
-  retry(path: string): void {
-    this.setState(path, LOADING)
-    void this.materialize(path)
+  retry(id: string): void {
+    this.setState(id, LOADING)
+    this.loader.expire(id)
+    this.load()
   }
 
-  revealLine(path: string, lineNumber: number, side: ReviewThread['side']): Promise<void> {
-    const target = { type: 'line', id: path, lineNumber, side: toAnnotationSide(side) } as const
-    return this.reveal(path, { ...target, align: 'center' })
-  }
-
-  revealFile(path: string): Promise<void> {
-    return this.reveal(path, { type: 'item', id: path, align: 'start' })
-  }
-
-  reset(): void {
-    this.held.clear()
-    this.published.clear()
-    this.uncapped.clear()
-    if (this.states.size === 0) return
-    this.states.clear()
-    this.onStates({})
+  reveal(place: PiecePlace): void {
+    this.wanted = place
+    this.pursue()
+    this.load()
   }
 
   dispose(): void {
-    this.held.clear()
+    this.wanted = null
+    this.inputs = NOTHING
+    this.loader.clear()
   }
 
-  refreshReady(): void {
-    for (const [path, held] of this.held) {
-      if (held.state === READY) void this.materialize(path)
-    }
+  private isShown(): boolean {
+    return this.inputs.active && this.ids.length > 0
   }
 
-  syncPlaceholders(): void {
-    for (const [path, placeholder] of this.inputs.placeholders) {
-      if (this.held.get(path)?.state === READY) continue
-      const current = this.handle?.getItem(path)
-      if (current?.type !== DIFF_ITEM || sameShape(current.fileDiff, placeholder)) continue
-      this.publish(path, placeholder)
-    }
-  }
-
-  syncAnnotations(): void {
-    for (const path of this.inputs.paths) {
-      const current = this.handle?.getItem(path)
-      if (current?.type !== DIFF_ITEM) continue
-      const next = this.inputs.annotationsByPath.get(path)
-      if (sameAnnotations(current.annotations, next)) continue
-      this.handle?.updateItem({ ...current, annotations: next, version: ++this.version })
-    }
-  }
-
-  syncCollapsed(): void {
-    const previous = this.collapsed
-    const viewed = this.inputs.viewedPaths
-    this.collapsed = viewed
-    for (const path of [...previous, ...viewed]) {
-      const collapsed = viewed.has(path)
-      const current = this.handle?.getItem(path)
-      if (previous.has(path) === collapsed || current?.type !== DIFF_ITEM) continue
-      this.handle?.updateItem({ ...current, collapsed, version: ++this.version })
-    }
-  }
-
-  private publish(path: string, fileDiff: FileDiffMetadata): void {
-    if (this.handle?.getSelectedLines()?.id === path) this.handle.clearSelectedLines()
-    this.published.set(path, fileDiff)
-    this.handle?.updateItem({
-      id: path,
-      type: DIFF_ITEM,
-      fileDiff,
-      annotations: this.inputs.annotationsByPath.get(path),
-      collapsed: this.inputs.viewedPaths.has(path),
-      version: ++this.version,
+  private load(): void {
+    const viewer = this.handle?.getInstance()
+    if (!viewer || !this.isShown()) return
+    const { list, scope } = this.inputs
+    const plan = planWindow({
+      visible: this.visibleIn(viewer),
+      total: this.ids.length,
+      materialized: this.loader.ids(),
+      paths: this.ids,
+      linesOf: (id) => this.linesOf(id),
+      isViewed: (id) => list.get(id)?.viewed === true,
     })
+    plan.evict.forEach((id) => this.evict(id))
+    const missing = plan.fetch.map((id) => list.get(id)).filter((piece) => piece !== undefined)
+    this.loader.load(scope, missing)
   }
 
-  private setState(path: string, state: PatchState | undefined): void {
-    if (this.states.get(path) === state) return
-    this.record(path, state)
-    this.onStates(Object.fromEntries(this.states))
-    const current = this.published.get(path) ?? this.inputs.placeholders.get(path)
-    if (current != null) this.publish(path, current)
+  private visibleIn(viewer: Viewer): ReturnType<typeof visibleBand> {
+    const at = this.jumpedTo === null ? -1 : this.ids.indexOf(this.jumpedTo)
+    return at < 0 ? visibleBand(viewer, this.ids) : { first: at, last: at }
   }
 
-  private record(path: string, state: PatchState | undefined): void {
-    if (state === undefined) {
-      this.states.delete(path)
-      return
-    }
-    this.states.set(path, state)
+  private shiftIn(next: PieceList): number {
+    const viewer = this.handle?.getInstance()
+    if (!viewer || this.ids.length === 0) return 0
+    const { first } = this.visibleIn(viewer)
+    const at = next.indexOf(this.ids[first])
+    return at === undefined ? 0 : at - (this.range.from + first)
   }
 
-  private evict(path: string): void {
-    this.held.delete(path)
-    const placeholder = this.inputs.placeholders.get(path)
-    if (placeholder != null) this.publish(path, placeholder)
-    this.setState(path, undefined)
+  private feed(range: FeedRange): void {
+    const viewer = this.handle?.getInstance()
+    this.range = range
+    const pieces = this.inputs.list.pieces.slice(range.from, range.to)
+    this.ids = pieces.map((piece) => piece.id)
+    viewer?.setItems(pieces.map((piece) => this.itemOf(piece)))
+    viewer?.render(true)
   }
 
-  private async materialize(path: string): Promise<void> {
-    if (this.inputs.viewedPaths.has(path)) return
-    try {
-      await this.load(path)
-    } finally {
-      this.runWindow()
-    }
+  private itemOf(piece: ReviewPiece): PieceItem {
+    const { list, annotationsByPath } = this.inputs
+    const { id, viewed: collapsed } = piece
+    const shown = this.handle?.getItem(id)
+    const fileDiff = this.loader.diffOf(id) ?? placeholderDiff(piece)
+    const annotations = annotationsOf(piece, list, annotationsByPath)
+    const replaced = shown !== undefined && !showsDiff(shown, fileDiff)
+    if (replaced) this.dropSelectionIn(id)
+    return pieceItem(shown, { id, fileDiff, annotations, collapsed }, ++this.version)
   }
 
-  private async load(path: string): Promise<void> {
-    const maxLines = this.uncapped.has(path) ? 0 : PATCH_LINE_CAP
-    const token = ++this.token
-    this.held.set(path, { token, state: LOADING })
-    try {
-      const { scope } = this.inputs
-      const fetched = await getReviewPatch(scope, path, maxLines, this.previousName(path))
-      if (this.held.get(path)?.token !== token) return
-      this.settle(path, token, fetched)
-    } catch {
-      if (this.held.get(path)?.token !== token) return
-      this.held.set(path, { token, state: FAILED })
-      this.setState(path, FAILED)
-    }
+  private dropSelectionIn(id: string): void {
+    if (this.handle?.getSelectedLines()?.id === id) this.handle.clearSelectedLines()
   }
 
-  private settle(path: string, token: number, { patch, truncated, whole }: FetchedPatch): void {
-    if (this.inputs.viewedPaths.has(path)) return this.evict(path)
-    const { wsId, commit } = this.inputs.scope
-    const fileDiff = parseSingleFilePatch(patch, patchCacheKey(wsId, commit, path, patch))
-    const truncatedState = truncated ? 'truncated' : undefined
-    if (fileDiff == null) {
-      this.held.set(path, { token, state: FAILED })
-      return this.setState(path, truncatedState ?? FAILED)
-    }
-    this.held.set(path, { token, state: READY })
-    this.publish(path, {
-      ...fileDiff,
-      name: path,
-      prevName: this.previousName(path),
-      isPartial: !whole,
-    })
-    this.setState(path, truncatedState)
+  private show(id: string): void {
+    const piece = this.inputs.list.get(id)
+    const shown = this.handle?.getItem(id)
+    if (!piece || !shown) return
+    const next = this.itemOf(piece)
+    if (next !== shown) this.handle?.updateItem(next)
   }
 
-  private previousName(path: string): string | undefined {
-    return this.inputs.placeholders.get(path)?.prevName
+  private linesOf(id: string): number {
+    const item = this.handle?.getItem(id)
+    return item?.type === 'diff' ? item.fileDiff.unifiedLineCount : 0
   }
 
-  private async reveal(path: string, target: ScrollTarget): Promise<void> {
-    if (this.inputs.viewedPaths.has(path)) {
-      this.handle?.scrollTo({ type: 'item', id: path, align: 'start' })
-      return
-    }
-    if (this.held.get(path)?.state !== READY) {
-      this.setState(path, LOADING)
-      await this.load(path)
-    }
-    this.handle?.getInstance()?.render(true)
+  private loaded(id: string): void {
+    this.setState(id, undefined)
+    this.show(id)
+    this.pursue()
+  }
+
+  private failed(id: string): void {
+    this.setState(id, 'failed')
+    if (this.wanted && this.inputs.list.at(this.wanted)?.id === id) this.wanted = null
+  }
+
+  private evict(id: string): void {
+    this.loader.drop(id)
+    this.setState(id, undefined)
+    this.show(id)
+  }
+
+  private comeBack(): void {
+    const { left } = this
+    if (!left || this.ids.length === 0) return
+    this.left = undefined
+    if (!this.inputs.list.get(left.id)) return
+    this.bringIn(left.id)
+    this.scrollTo({ ...topOf(left.id), offset: left.offset })
+  }
+
+  private pursue(): void {
+    const { wanted } = this
+    const { list, complete } = this.inputs
+    if (!wanted) return
+    const piece = list.at(wanted)
+    if (piece) return this.goTo(piece, wanted)
+    if (complete) this.wanted = null
+  }
+
+  private goTo(piece: ReviewPiece, { line }: PiecePlace): void {
+    const { id } = piece
+    this.bringIn(id)
+    if (!line || piece.viewed) return this.arrive(topOf(id))
+    if (!this.loader.isReady(id)) return this.approach(piece)
+    const side = toAnnotationSide(line.side)
+    this.arrive({ type: 'line', id, lineNumber: line.number, side, align: 'center' })
+  }
+
+  private bringIn(id: string): void {
+    const { list } = this.inputs
+    const index = list.indexOf(id) ?? 0
+    const isFed = index >= this.range.from && index < this.range.to
+    if (!isFed) this.feed(rangeFrom(index - MOST_FED / 2, list.pieces.length))
+  }
+
+  private approach(piece: ReviewPiece): void {
+    if (this.states.get(piece.id) === LOADING) return
+    if (this.states.has(piece.id)) this.loader.expire(piece.id)
+    this.setState(piece.id, LOADING)
+    this.scrollTo(topOf(piece.id))
+  }
+
+  private arrive(target: JumpTarget): void {
+    this.wanted = null
+    this.scrollTo(target)
+  }
+
+  private scrollTo(target: JumpTarget): void {
+    this.jumpedTo = target.id
     this.handle?.scrollTo(target)
+    this.handle?.getInstance()?.render(true)
   }
-}
 
-function sameShape(current: FileDiffMetadata, next: FileDiffMetadata): boolean {
-  return (
-    current.unifiedLineCount === next.unifiedLineCount &&
-    current.splitLineCount === next.splitLineCount
-  )
-}
-
-function sameAnnotations(
-  a: readonly { side: string; lineNumber: number; metadata: unknown }[] | undefined,
-  b: readonly { side: string; lineNumber: number; metadata: unknown }[] | undefined,
-): boolean {
-  if (a === b) return true
-  if (a == null || b == null) return (a?.length ?? 0) === (b?.length ?? 0)
-  if (a.length !== b.length) return false
-  return a.every((annotation, index) => {
-    const other = b[index]
-    const same = annotation.side === other.side && annotation.lineNumber === other.lineNumber
-    return same && annotation.metadata === other.metadata
-  })
+  private setState(id: string, state: PatchState | undefined): void {
+    if (this.states.get(id) === state) return
+    this.states.delete(id)
+    if (state) this.states.set(id, state)
+    this.events.onStates(Object.fromEntries(this.states))
+  }
 }

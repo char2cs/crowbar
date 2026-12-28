@@ -1,10 +1,8 @@
-import type { ChangedFile } from './changed-file'
+import type { ChangedEntry } from '@/changes/tree/folder/changed-entry'
 
 export interface ChangedFileRow {
   kind: 'file'
-  file: ChangedFile
-  name: string
+  path: string
   depth: number
-  threads: number
-  viewed: boolean
+  entry: ChangedEntry
 }

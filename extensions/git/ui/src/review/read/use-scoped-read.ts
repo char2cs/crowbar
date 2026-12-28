@@ -1,10 +1,8 @@
-import { events } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
 import { deliverRead } from './deliver-read'
 import { loadedSink } from './loaded-sink'
 import { followStatus } from '@/frame/follow-status'
-import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
-import type { DiffScope } from '@/review/file/diff-scope'
+import type { DiffScope } from '@/listing/diff-scope'
 import type { ReadSink } from './read-sink'
 
 interface ScopedRead<T> {
@@ -22,10 +20,10 @@ function followScope<T>(
   const watch = { cancelled: false }
   const load = () => void deliverRead(read(scope), sink, watch)
   load()
-  const stops = [events.on(REVIEW_CHANGED_EVENT, load), followStatus(scope.wsId, load)]
+  const stop = followStatus(scope.wsId, load)
   return () => {
     watch.cancelled = true
-    stops.forEach((stop) => stop())
+    stop()
   }
 }
 

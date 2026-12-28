@@ -1,9 +1,5 @@
 package crash
 
-import (
-	"time"
-)
-
 type Record interface {
 	Called()
 
@@ -15,26 +11,32 @@ type Record interface {
 		limit Limit,
 	)
 
-	Crash(
-		now time.Time,
+	Crashed()
+
+	Started()
+
+	StartFailed(
 		reason string,
-	)
-
-	Succeeded(
-		now time.Time,
 	) (
-		recovered bool,
+		crashed bool,
 	)
 
-	Restart(
-		now time.Time,
+	JobDone(
+		job string,
 	)
 
-	State(
-		now time.Time,
-	) State
+	JobFailed(
+		job string,
+		reason string,
+	) (
+		stopped bool,
+	)
 
-	Status(
-		now time.Time,
-	) Status
+	Stopped(
+		job string,
+	) bool
+
+	Restart()
+
+	Status() Status
 }

@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
-import type { GitDiff } from '@/review/file/git-diff'
+import type { ListedFile } from '@/listing/listed-file'
+import type { Listing } from '@/listing/feed/listing'
+import type { BranchStats } from './branch-stats'
 
-function totalOf(files: readonly GitDiff[], key: 'additions' | 'deletions'): number {
-  return files.reduce((sum, file) => sum + Math.max(file[key] ?? 0, 0), 0)
+function totalOf(files: readonly ListedFile[], key: 'additions' | 'deletions'): number {
+  return files.reduce((sum, file) => sum + Math.max(file[key], 0), 0)
 }
 
-export function useBranchStats(files: readonly GitDiff[]) {
-  return useMemo(
-    () => ({
-      files: files.length,
-      additions: totalOf(files, 'additions'),
-      deletions: totalOf(files, 'deletions'),
-    }),
-    [files],
-  )
+export function useBranchStats({ files, loaded, complete }: Listing): BranchStats | undefined {
+  return useMemo(() => {
+    if (!loaded) return undefined
+    if (!complete) return { files: `${files.length}+` }
+    const lines = { additions: totalOf(files, 'additions'), deletions: totalOf(files, 'deletions') }
+    return { files: String(files.length), lines }
+  }, [files, loaded, complete])
 }

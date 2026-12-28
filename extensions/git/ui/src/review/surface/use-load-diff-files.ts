@@ -1,11 +1,8 @@
 import type { FileDiffLoadedFiles, FileDiffMetadata } from '@pierre/diffs'
 import { useCallback } from 'react'
-import { getReviewFileSides } from '@/review/gitcall/review-window-api'
+import { getFileSides } from '@/review/gitcall/patch-api'
 
-interface FileSides {
-  old: string | null | undefined
-  new: string | null | undefined
-}
+type FileSides = Awaited<ReturnType<typeof getFileSides>>
 
 function toLoadedFiles(fileDiff: FileDiffMetadata, sides: FileSides): FileDiffLoadedFiles {
   if (sides.old == null || sides.new == null) {
@@ -19,11 +16,10 @@ function toLoadedFiles(fileDiff: FileDiffMetadata, sides: FileSides): FileDiffLo
 
 export function useLoadDiffFiles(wsId: string, commit: string | undefined) {
   return useCallback(
-    async (fileDiff: FileDiffMetadata): Promise<FileDiffLoadedFiles> =>
-      toLoadedFiles(
-        fileDiff,
-        await getReviewFileSides({ wsId, commit }, fileDiff.name, fileDiff.prevName),
-      ),
+    async (fileDiff: FileDiffMetadata): Promise<FileDiffLoadedFiles> => {
+      const target = { path: fileDiff.name, oldPath: fileDiff.prevName }
+      return toLoadedFiles(fileDiff, await getFileSides({ wsId, commit }, target))
+    },
     [wsId, commit],
   )
 }

@@ -3,6 +3,6 @@ export interface WindowInput {
   total: number
   materialized: readonly string[]
   paths: readonly string[]
-  lineCounts: Readonly<Record<string, number>>
-  viewed?: ReadonlySet<string>
+  linesOf(path: string): number
+  isViewed(path: string): boolean
 }

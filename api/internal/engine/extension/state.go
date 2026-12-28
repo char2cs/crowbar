@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"slices"
 	"time"
@@ -132,14 +133,7 @@ func keepShown(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
-	e.restart(context.Background(), id)
-}
-
-func (e *engine) restart(
-	ctx context.Context,
-	id domainextension.ID,
-) {
-	if !e.revive(ctx, id) {
+	if !e.revive(context.Background(), id) {
 		return
 	}
 	e.activate(id)
@@ -153,10 +147,13 @@ func (e *engine) revive(
 ) {
 	e.crashing.Lock()
 	defer e.crashing.Unlock()
-	crashed := e.crashed(id)
+	held := e.containment.Status.Status(id)
 	e.containment.Runner.Restart(id)
-	if !crashed || !e.enabled(id) {
+	if !e.enabled(id) {
 		return false
+	}
+	if held.State != crash.StateCrashed {
+		return len(held.Stopped) > 0
 	}
 	if err := e.register(id); err != nil {
 		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
@@ -287,12 +284,9 @@ func (e *engine) Health(
 ) {
 	status := e.containment.Status.Status(id)
 	held.State = domainhealth.State(status.State)
-	if status.State == crash.StateHealthy {
-		return held
-	}
 	held.Reason = status.Reason
-	if status.State == crash.StateBackoff {
-		held.RetryAt = status.RetryAt
+	for _, name := range slices.Sorted(maps.Keys(status.Stopped)) {
+		held.Stopped = append(held.Stopped, domainhealth.StoppedJob{Name: name, Reason: status.Stopped[name]})
 	}
 	return held
 }

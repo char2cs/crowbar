@@ -1,84 +1,76 @@
-import { events } from '@crowbar/pane-sdk'
 import type { CodeViewHandle } from '@pierre/diffs/react'
-import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type Ref,
+} from 'react'
 import { followStatus } from '@/frame/follow-status'
-import { REVIEW_CHANGED_EVENT } from '@/frame/review-changed-event'
+import type { ListedFile } from '@/listing/listed-file'
+import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
+import type { ScrollMemory } from '@/review/scroll/scroll-memory'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
-import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
 import { ReviewPatchWindow } from './review-patch-window'
 
 interface ReviewPatchWindowOptions extends PatchWindowInputs {
-  signature: string
-  items: readonly unknown[]
+  scrollMemory: ScrollMemory
   surfaceRef?: Ref<ReviewCodeViewHandle>
+  onMeasured(file: ListedFile): void
 }
 
-function inputsOf(options: ReviewPatchWindowOptions): PatchWindowInputs {
-  const { scope, active, placeholders, paths, lineCounts, viewedPaths, annotationsByPath } = options
-  return { scope, active, placeholders, paths, lineCounts, viewedPaths, annotationsByPath }
+type PatchStates = Record<string, PatchState>
+
+function createPatchWindow(
+  { scope, scrollMemory, onMeasured }: ReviewPatchWindowOptions,
+  onStates: (states: PatchStates) => void,
+): ReviewPatchWindow {
+  const key = `${scope.wsId}\u0000${scope.commit ?? ''}`
+  const onPlace = scrollMemory.remember.bind(scrollMemory, key)
+  return new ReviewPatchWindow({ onStates, onMeasured, onPlace }, scrollMemory.recall(key))
 }
 
-function usePatchWindowEffects(
-  patchWindow: ReviewPatchWindow,
-  options: ReviewPatchWindowOptions,
-): void {
-  const { signature, items } = options
-  const inputs = inputsOf(options)
-  const { wsId, commit } = inputs.scope
-  useEffect(() => patchWindow.reset(), [patchWindow, signature])
+function usePatchWindowInputs(patchWindow: ReviewPatchWindow, options: PatchWindowInputs): void {
+  const { active, list, complete, annotationsByPath } = options
+  const { wsId, commit } = options.scope
+  useLayoutEffect(() => {
+    patchWindow.update({ scope: { wsId, commit }, active, list, complete, annotationsByPath })
+  }, [patchWindow, wsId, commit, active, list, complete, annotationsByPath])
   useEffect(() => () => patchWindow.dispose(), [patchWindow])
-  useEffect(() => patchWindow.syncPlaceholders(), [patchWindow, inputs.placeholders])
-  useEffect(() => patchWindow.syncAnnotations(), [patchWindow, inputs.annotationsByPath])
-  useEffect(() => patchWindow.syncCollapsed(), [patchWindow, inputs.viewedPaths])
-  useEffect(() => patchWindow.runWindow(), [patchWindow, items, inputs.active])
   useEffect(() => {
-    if (commit) return
-    const refresh = () => patchWindow.refreshReady()
-    const stops = [events.on(REVIEW_CHANGED_EVENT, refresh), followStatus(wsId, refresh)]
-    return () => stops.forEach((stop) => stop())
+    if (!commit) return followStatus(wsId, () => patchWindow.refresh())
   }, [patchWindow, wsId, commit])
 }
 
-function usePatchWindowActions(patchWindow: ReviewPatchWindow) {
-  const runWindow = useCallback(() => patchWindow.runWindow(), [patchWindow])
-  const expandTruncated = useCallback(
-    (path: string) => patchWindow.expandTruncated(path),
-    [patchWindow],
-  )
-  const retryPatch = useCallback((path: string) => patchWindow.retry(path), [patchWindow])
-  const revealThread = useCallback(
-    (thread: ReviewThread) =>
-      patchWindow.revealLine(thread.filePath, thread.lineNumber, thread.side),
-    [patchWindow],
-  )
-  return { runWindow, expandTruncated, retryPatch, revealThread }
-}
-
 export function useReviewPatchWindow(options: ReviewPatchWindowOptions) {
-  const { surfaceRef } = options
-  const inputs = inputsOf(options)
-  const [patchStates, setPatchStates] = useState<Record<string, PatchState>>({})
-  const [patchWindow] = useState(() => new ReviewPatchWindow(inputs, setPatchStates))
-  patchWindow.inputs = inputs
-
+  const [patchStates, setPatchStates] = useState<PatchStates>({})
+  const [patchWindow] = useState(() => createPatchWindow(options, setPatchStates))
+  const actions = useMemo(
+    () => ({
+      scrolled: () => patchWindow.scrolled(),
+      retry: (id: string) => patchWindow.retry(id),
+      reveal: patchWindow.reveal.bind(patchWindow),
+    }),
+    [patchWindow],
+  )
   const handleRef = useCallback(
     (handle: CodeViewHandle<ReviewThread, undefined> | null) => {
       patchWindow.handle = handle
     },
     [patchWindow],
   )
-
   useImperativeHandle(
-    surfaceRef,
+    options.surfaceRef,
     () => ({
-      revealLine: (path, lineNumber, side) => void patchWindow.revealLine(path, lineNumber, side),
-      revealFile: (path) => void patchWindow.revealFile(path),
+      revealLine: (path, number, side) => actions.reveal({ path, line: { number, side } }),
+      revealFile: (path) => actions.reveal({ path }),
     }),
-    [patchWindow],
+    [actions],
   )
-
-  usePatchWindowEffects(patchWindow, options)
-  return { handleRef, patchStates, ...usePatchWindowActions(patchWindow) }
+  usePatchWindowInputs(patchWindow, options)
+  return { handleRef, patchStates, ...actions }
 }

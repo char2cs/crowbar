@@ -1,5 +1,6 @@
 import type { CodeViewItem, CodeViewLineSelection } from '@pierre/diffs'
 import type { ReactNode } from 'react'
+import type { AnnotationsByPath } from '@/review/annotation/annotations-by-path'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { ReviewAnnotation } from './review-annotation'
 
@@ -8,9 +9,7 @@ interface HoveredLineReader {
 }
 
 export interface ReviewAnnotationLayer {
-  annotationsByPath: ReadonlyMap<string, ReviewAnnotation[]>
-  threadCounts: Readonly<Record<string, number>>
-  threadsFor(path: string): ReviewThread[]
+  annotationsByPath: AnnotationsByPath
   onSelectedLinesChange(selection: CodeViewLineSelection | null): void
   renderAnnotation(annotation: ReviewAnnotation): ReactNode
   renderGutterUtility(

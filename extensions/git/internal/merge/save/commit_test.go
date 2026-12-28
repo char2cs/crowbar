@@ -16,7 +16,7 @@ type commitCase struct {
 	Name       string
 	setup      func(f mergedisk.Fixture)
 	chosen     []string
-	staged     []string
+	leaving    []string
 	body       string
 	WantErr    error
 	wantFiles  []string
@@ -29,7 +29,7 @@ func (tc commitCase) Run(t *testing.T) {
 	err := f.Service().Commit(save.CommitRequest{
 		Dir:     f.Parent(),
 		Chosen:  tc.chosen,
-		Staged:  tc.staged,
+		Leaving: tc.leaving,
 		Subject: "subject",
 		Body:    tc.body,
 	})
@@ -85,7 +85,7 @@ func TestCommit(t *testing.T) {
 			Name:       "stages chosen paths and unstages the rest",
 			setup:      stageUnchosen,
 			chosen:     []string{"a.txt", "b.txt"},
-			staged:     []string{"c.txt"},
+			leaving:    []string{"c.txt"},
 			wantFiles:  []string{"a.txt", "b.txt"},
 			wantStatus: "?? c.txt",
 		},
@@ -93,7 +93,6 @@ func TestCommit(t *testing.T) {
 			Name:      "keeps a staged path that is chosen",
 			setup:     stageChosen,
 			chosen:    []string{"b.txt"},
-			staged:    []string{"b.txt"},
 			wantFiles: []string{"b.txt"},
 		},
 		{

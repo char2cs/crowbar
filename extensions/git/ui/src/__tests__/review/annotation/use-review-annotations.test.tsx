@@ -1,11 +1,11 @@
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReviewThreadActions } from '@/review/thread/action/use-review-thread-actions'
-import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
+import { useReviewThreads } from '@/review/thread/use-review-threads'
 import { useReviewAnnotations } from '@/review/annotation/use-review-annotations'
 import type { ReviewThread } from '@/review/thread/review-thread'
 
-vi.mock('@/review/thread/feed/use-review-threads', () => ({ useReviewThreads: vi.fn() }))
+vi.mock('@/review/thread/use-review-threads', () => ({ useReviewThreads: vi.fn() }))
 vi.mock('@/review/thread/action/use-review-thread-actions', () => ({
   useReviewThreadActions: vi.fn(),
 }))
@@ -29,6 +29,8 @@ const THREAD: ReviewThread = {
   ],
 }
 
+const partOfA = 'a.ts\u00002'
+
 function setup() {
   const postThread = vi.fn().mockResolvedValue(true)
   vi.mocked(useReviewThreads).mockReturnValue([THREAD])
@@ -49,7 +51,7 @@ function setup() {
 function startComment(hook: ReturnType<typeof setup>['hook']): void {
   const button = hook.result.current.renderGutterUtility(
     () => ({ lineNumber: 9, side: 'additions' }),
-    { id: 'a.ts' } as never,
+    { id: partOfA } as never,
   )
   render(<>{button}</>)
   fireEvent.click(screen.getByRole('button', { name: 'Comment on a line in a.ts' }))
@@ -67,7 +69,6 @@ describe('useReviewAnnotations', () => {
     const [annotation] = hook.result.current.annotationsByPath.get('a.ts') ?? []
     render(<>{hook.result.current.renderAnnotation(annotation)}</>)
 
-    expect(hook.result.current.threadCounts).toEqual({ 'a.ts': 1 })
     expect(screen.getByText('existing')).toBeTruthy()
   })
 

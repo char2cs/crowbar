@@ -3,7 +3,6 @@ package extensionview_test
 import (
 	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +35,7 @@ func TestViewJSON(t *testing.T) {
 					Grants:    []string{"secret"},
 					Templates: []string{"feature"},
 				},
-				RetryAt:       time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+				Stopped:       []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}},
 				NeedsKeychain: true,
 				SettingsDeclaration: &contributioncatalog.SettingsDeclaration{
 					Settings:     []contributionview.Setting{},
@@ -47,7 +46,7 @@ func TestViewJSON(t *testing.T) {
 			"status":[{"tone":"warning","text":"offline"}],"hermesLeftOut":true,"outcome":"awaiting-review",
 			"staged":{"version":"2.0.0","adds":[{"kind":"tool","title":"Branches"}],
 			"tools":[{"name":"branch_out","description":"new branch"}],"grants":["secret"],"templates":["feature"]},
-			"retryAt":"2026-01-02T03:04:05Z","needsKeychain":true,"settings":[],"settingsPage":"ui/index.html#settings"}`,
+			"stopped":[{"name":"fs.changed in /one","reason":"out of CPU time"}],"needsKeychain":true,"settings":[],"settingsPage":"ui/index.html#settings"}`,
 		},
 	}
 	for _, tc := range tests {

@@ -5,7 +5,7 @@ use protocol::{
 };
 use serde_json::Value;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
@@ -14,7 +14,6 @@ use crate::pane_host::panel::sidebar_panel::{FOLDER_ID, THREAD_ID, instance_of};
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::slot::HostEvent;
 
-const BYTES_PER_KIBIBYTE: usize = 1024;
 const MODAL_FOLDER: &str = "folder";
 const MODAL_THREAD: &str = "thread";
 
@@ -33,18 +32,6 @@ fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
         thread_id: either(THREAD_ID, MODAL_THREAD)?,
         folder_id: either(FOLDER_ID, MODAL_FOLDER)?,
     })
-}
-
-fn too_large(
-    id: RequestId,
-    limit: usize,
-) -> Result<ShellFrame> {
-    let kibibytes = limit / BYTES_PER_KIBIBYTE;
-    let said = DisplayText::new(format!(
-        "This answer is too large to show here (the limit is {kibibytes} KiB)."
-    ))?;
-    let refused = RpcOutcome::Err(RpcError::new(ErrorCode::Rejected, said));
-    Ok(ShellFrame::Response(RpcResponse::new(id, refused)))
 }
 
 pub(crate) fn context_change(
@@ -174,12 +161,8 @@ impl PaneHost {
             _ => Vec::new(),
         };
         let outcome = answer.map_or_else(RpcOutcome::Err, RpcOutcome::Ok);
-        let frame = ShellFrame::Response(RpcResponse::new(id, outcome));
-        match self.send(pane, &frame) {
-            Err(Error::Frame(protocol::Error::FrameTooLarge { limit, .. })) => {
-                self.send(pane, &too_large(id, limit)?)?;
-            },
-            sent => sent?,
+        for frame in ShellFrame::answering(RpcResponse::new(id, outcome))? {
+            self.send(pane, &frame)?;
         }
         Ok(events)
     }
@@ -210,7 +193,7 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{EventName, ExtensionId, MethodName, encode};
+    use protocol::{EventName, ExtensionId, MethodName, ResponsePart, encode};
     use serde_json::json;
 
     use super::*;
@@ -387,19 +370,27 @@ mod tests {
         }
     }
 
+    fn joined(f: &Fixture) -> Value {
+        let parts: Vec<ResponsePart> = frames_sent(&f.mock)
+            .into_iter()
+            .filter_map(|frame| match frame {
+                ShellFrame::ResponsePart(part) => Some(part),
+                _ => None,
+            })
+            .collect();
+        let whole: String = parts.iter().map(ResponsePart::text).collect();
+        serde_json::from_str(&whole).unwrap()
+    }
+
     #[test]
-    fn an_answer_over_the_frame_limit_is_refused_in_plain_words() {
+    fn an_answer_over_the_frame_limit_reaches_the_page_whole() {
         let f = review(&[]);
-        let huge = json!("x".repeat(protocol::MAX_FRAME_BYTES));
+        let huge = json!("\"é".repeat(protocol::MAX_FRAME_BYTES));
         f.host
-            .answer(&pane("r"), RequestId::new(3), Ok(huge))
+            .answer(&pane("r"), RequestId::new(3), Ok(huge.clone()))
             .unwrap();
-        let said = "This answer is too large to show here (the limit is 256 KiB).";
-        assert!(matches!(
-            responses(&f).as_slice(),
-            [(_, RpcOutcome::Err(error))]
-                if error.code() == ErrorCode::Rejected && error.message().as_str() == said
-        ));
+        assert_eq!(responses(&f), [], "never refused");
+        assert_eq!(joined(&f), json!({"id": 3, "result": huge}));
     }
 
     #[test]

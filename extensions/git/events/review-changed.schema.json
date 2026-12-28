@@ -4,13 +4,19 @@
     "workspace": {
       "type": "string"
     },
-    "viewed": {
+    "marked": {
       "type": "object",
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "cleared": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
-  "required": ["workspace", "viewed"],
+  "required": ["workspace"],
   "additionalProperties": false
 }

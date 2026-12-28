@@ -28,14 +28,21 @@ describe('BranchReviewHeader', () => {
   })
 
   it.each([
-    { files: 1, shown: '1 file' },
-    { files: 3, shown: '3 files' },
-    { files: 0, shown: '0 files' },
+    { files: '1', shown: '1 file' },
+    { files: '3', shown: '3 files' },
+    { files: '0', shown: '0 files' },
+    { files: '5000+', shown: '5000+ files' },
   ])('shows $shown with the line totals', ({ files, shown }) => {
-    render(<BranchReviewHeader subject={SUBJECT} stats={{ files, additions: 12, deletions: 4 }} />)
+    const stats = { files, lines: { additions: 12, deletions: 4 } }
+    render(<BranchReviewHeader subject={SUBJECT} stats={stats} />)
 
     expect(screen.getByText(shown)).toBeTruthy()
     expect(screen.getByText('+12')).toBeTruthy()
     expect(screen.getByText('-4')).toBeTruthy()
+  })
+
+  it('leaves the line totals out until they are known', () => {
+    const { container } = render(<BranchReviewHeader subject={SUBJECT} stats={{ files: '9+' }} />)
+    expect(container.textContent).not.toMatch(/[+-]\d/)
   })
 })

@@ -2,6 +2,7 @@ package search_test
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -9,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 )
 
 var errBase = errors.New("no base")
@@ -72,7 +75,7 @@ func TestSearchAction(t *testing.T) {
 			want: `"hits":[{"path":"a.txt","side":"new","lineNumber":3,"preview":"second needle"}`,
 		},
 		{
-			name: "options", values: `{"workspace":"ws-1","query":"ALPHA","regex":true,"caseSensitive":true,"limit":20}`,
+			name: "options", values: `{"workspace":"ws-1","query":"ALPHA","regex":true,"caseSensitive":true}`,
 			want: `"truncated":false`,
 		},
 		{
@@ -96,14 +99,15 @@ type cannedGit struct {
 	stdout string
 }
 
-func (c cannedGit) Run(
+func (c cannedGit) Stream(
 	_ string,
+	out io.Writer,
 	_ ...string,
 ) (
 	result cli.Result,
 	err error,
 ) {
-	return cli.Result{Stdout: c.stdout}, nil
+	return gitport.Replay(out, cli.Result{Stdout: c.stdout}, nil)
 }
 
 func TestSearchActionCodec(t *testing.T) {
@@ -116,6 +120,22 @@ func TestSearchActionCodec(t *testing.T) {
 	const want = `{"hits":[{"path":"a.txt","side":"new","lineNumber":2,"preview":"needle"}],"truncated":false}`
 	if result.Value != want {
 		t.Fatalf("value = %s, want %s", result.Value, want)
+	}
+}
+
+func TestSearchForAWordOnEveryLineOfALargeDiffAnswersItsFirstMatches(t *testing.T) {
+	patch := "diff --git a b\n+++ b\n@@ -0,0 +1,100000 @@\n" + strings.Repeat("+compute\n", 100_000)
+	routes := search.New(cannedGit{stdout: patch}).Actions(fixedRefs{ref: "HEAD"})
+
+	result, err := routes[search.ActionSearch](invocation.Call{CWD: "/repo"}, `{"query":"compute"}`)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if got := strings.Count(result.Value, `"lineNumber"`); got != hunk.MostHits {
+		t.Fatalf("matches = %d, want %d", got, hunk.MostHits)
+	}
+	if !strings.HasSuffix(result.Value, `"truncated":true}`) {
+		t.Fatal("the answer does not say there are more matches")
 	}
 }
 

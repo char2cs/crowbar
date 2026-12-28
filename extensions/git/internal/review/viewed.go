@@ -1,113 +1,62 @@
 package review
 
 import (
-	"fmt"
-	"maps"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
 )
 
-func readViewed(
-	rec record.Store,
-	owner string,
-) (
-	marks map[string]string,
-	err error,
-) {
-	key := record.ViewedKey(owner)
-	entry, found, err := rec.Reader.Get(key)
-	if err != nil {
-		return nil, fmt.Errorf("review: get %s: %w", key, err)
-	}
-	if !found {
-		return map[string]string{}, nil
-	}
-	decoded, err := record.Decode[map[string]string](key, entry.Value)
-	if err != nil {
-		return nil, err
-	}
-	return *decoded, nil
-}
+const markAndClear = "review: viewed takes marks or clears, not both"
 
-func (s *reviewService) Viewed(owner string) (
-	marks map[string]string,
+func (s *reviewService) Viewed(
+	owner string,
+	from string,
+) (
+	page viewed.Page,
 	err error,
 ) {
-	return readViewed(s.records, owner)
+	return s.viewed.Page(owner, from)
 }
 
 func (s *reviewService) MarkViewed(
 	owner string,
 	marks []change.ViewedMark,
-) (
-	viewed map[string]string,
-	err error,
-) {
-	return s.changeViewed(owner, func(current map[string]string) {
-		for _, mark := range marks {
-			current[mark.Path] = mark.Signature
-		}
-	})
+) error {
+	if err := requireOwner(owner); err != nil {
+		return err
+	}
+	if err := s.viewed.Mark(owner, marks); err != nil {
+		return err
+	}
+	marked := make(map[string]string, len(marks))
+	for _, mark := range marks {
+		marked[mark.Path] = mark.Signature
+	}
+	return announced(s.emitChanged(render.ChangedFrame{Workspace: owner, Marked: marked}))
 }
 
 func (s *reviewService) ClearViewed(
 	owner string,
 	paths []string,
-) (
-	viewed map[string]string,
-	err error,
-) {
-	return s.changeViewed(owner, func(current map[string]string) {
-		for _, path := range paths {
-			delete(current, path)
-		}
-	})
+) error {
+	if err := requireOwner(owner); err != nil {
+		return err
+	}
+	if err := s.viewed.Clear(owner, paths); err != nil {
+		return err
+	}
+	return announced(s.emitChanged(render.ChangedFrame{Workspace: owner, Cleared: paths}))
 }
 
-func (s *reviewService) changeViewed(
-	owner string,
-	apply func(current map[string]string),
-) (
-	viewed map[string]string,
-	err error,
-) {
-	if err = requireOwner(owner); err != nil {
-		return nil, err
+func announced(err error) error {
+	if err == nil {
+		return nil
 	}
-	viewed, err = record.Modify(s.records, record.ViewedKey(owner), func(
-		current *map[string]string,
-	) (
-		map[string]string,
-		error,
-	) {
-		return applied(current, apply), nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if err = s.emitChanged(owner, viewed); err != nil {
-		return viewed, fault.AnnounceError{Err: err}
-	}
-	return viewed, nil
+	return fault.AnnounceError{Err: err}
 }
-
-func applied(
-	current *map[string]string,
-	apply func(marks map[string]string),
-) (marks map[string]string) {
-	marks = map[string]string{}
-	if current != nil {
-		maps.Copy(marks, *current)
-	}
-	apply(marks)
-	return marks
-}
-
-const markAndClear = "review: viewed takes marks or clears, not both"
 
 func (s *reviewService) touchViewed(
 	owner string,
@@ -122,9 +71,9 @@ func (s *reviewService) touchViewed(
 	case marking && clearing:
 		return nil, problem.Invalid(markAndClear)
 	case marking:
-		return s.MarkViewed(owner, values.Mark)
+		return nil, s.MarkViewed(owner, values.Mark)
 	case clearing:
-		return s.ClearViewed(owner, values.Clear)
+		return nil, s.ClearViewed(owner, values.Clear)
 	}
-	return s.Viewed(owner)
+	return s.Viewed(owner, values.From)
 }

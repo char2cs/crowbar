@@ -27,7 +27,7 @@ func TestPoolInstance_Call(t *testing.T) {
 		observed = append(observed, id)
 		return invoke(ctx)
 	}
-	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User), run: around}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.Demand{Lane: pool.User, Kind: "act"}), run: around}
 
 	results, err := instance.Call(context.Background(), "action", "a")
 
@@ -40,7 +40,7 @@ func TestPoolInstance_Call(t *testing.T) {
 func TestPoolInstance_Usage(t *testing.T) {
 	instances, _ := newEchoPool()
 	closeAfter(t, instances)
-	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User)}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.Demand{Lane: pool.User, Kind: "act"})}
 	tests := []struct {
 		name    string
 		prepare func(t *testing.T)
@@ -51,7 +51,7 @@ func TestPoolInstance_Usage(t *testing.T) {
 		}, guest.Usage{}},
 		{"an open instance is held and counted", func(t *testing.T) {
 			t.Helper()
-			_, err := instances.Caller.Call(context.Background(), pool.User, "action")
+			_, err := instances.Caller.Call(context.Background(), pool.Demand{Lane: pool.User, Kind: "act"}, "action")
 			require.NoError(t, err)
 		}, guest.Usage{Held: true, Memory: 512}},
 	}
@@ -66,10 +66,10 @@ func TestPoolInstance_Usage(t *testing.T) {
 
 func TestPoolInstance_Close(t *testing.T) {
 	instances, _ := newEchoPool()
-	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.User)}
+	instance := routedInstance{id: "demo", instances: instances, route: CallRoute(pool.Demand{Lane: pool.User, Kind: "act"})}
 
 	require.NoError(t, instance.Close(context.Background()))
 
-	_, err := instances.Caller.Call(context.Background(), pool.User, "action")
+	_, err := instances.Caller.Call(context.Background(), pool.Demand{Lane: pool.User, Kind: "act"}, "action")
 	require.Error(t, err)
 }

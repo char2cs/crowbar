@@ -9,10 +9,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/double"
 )
 
 func TestOnlyUnresolvedThreadsEndedByTheUserNeedAttention(t *testing.T) {
@@ -44,7 +44,7 @@ func TestOnlyUnresolvedThreadsEndedByTheUserNeedAttention(t *testing.T) {
 func newRig() (built *rig) {
 	built = &rig{
 		threads: &fakeThreads{},
-		scopes:  &fakeScopes{},
+		scopes:  &double.Scopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
 	service := tool.New(port.Deps{
@@ -121,23 +121,6 @@ func (f *fakeThreads) Resolve(
 	f.owner = owner
 	f.resolved = append(f.resolved, id)
 	return f.writeErr
-}
-
-type fakeScopes struct {
-	scope filescope.Scope
-	err   error
-	owner string
-}
-
-func (f *fakeScopes) Scope(
-	_ string,
-	owner string,
-) (
-	scope filescope.Scope,
-	err error,
-) {
-	f.owner = owner
-	return f.scope, f.err
 }
 
 type fakePending struct {

@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
@@ -32,8 +33,10 @@ func TestStorageFailuresSurface(t *testing.T) {
 		{name: "get while replying", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Reply(ownerOne, r.id, userComment("x"))) }},
 		{name: "delete", fault: domainfault.CallStorageDelete, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
 		{name: "get while deleting", fault: domainfault.CallStorageGet, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
-		{name: "get viewed", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne)) }},
-		{name: "set viewed", fault: domainfault.CallStorageSet, call: func(r *rig) error { return errOnly(r.service.MarkViewed(ownerOne, nil)) }},
+		{name: "get viewed", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne, "")) }},
+		{name: "set viewed", fault: domainfault.CallStorageSet, call: func(r *rig) error {
+			return r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "1"}})
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -57,8 +60,10 @@ func TestCorruptRecordsSurface(t *testing.T) {
 	cases := []corruptCase{
 		{name: "list", key: "review/o1/bad", call: func(r *rig) error { return errOnly(r.service.List(ownerOne)) }},
 		{name: "reply", key: "review/o1/bad", call: func(r *rig) error { return errOnly(r.service.Reply(ownerOne, "bad", userComment("x"))) }},
-		{name: "viewed", key: "review/o1/viewed", call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne)) }},
-		{name: "mark viewed", key: "review/o1/viewed", call: func(r *rig) error { return errOnly(r.service.MarkViewed(ownerOne, nil)) }},
+		{name: "viewed", key: "review/o1/viewed", call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne, "")) }},
+		{name: "mark viewed", key: "review/o1/viewed", call: func(r *rig) error {
+			return r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "1"}})
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

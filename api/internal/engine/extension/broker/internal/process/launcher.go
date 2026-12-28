@@ -123,7 +123,6 @@ func DefaultLimits() (limits launch.Limits) {
 		PerOwner:       quota.ProcessesPerExtension,
 		Total:          quota.ProcessesTotal,
 		ChildBuffer:    quota.ProcessChildBuffer,
-		CallOutput:     quota.ProcessCallOutput,
 		DefaultTimeout: quota.DefaultProcessTimeout,
 		MaxTimeout:     quota.MaxProcessTimeout,
 		Grace:          stopGrace,
@@ -283,7 +282,7 @@ func (r *launcher) launch(
 	proc *child,
 	err error,
 ) {
-	out, err := newOutput(r.log, r.limits.ChildBuffer, r.limits.CallOutput)
+	out, err := newOutput(r.log, r.limits.ChildBuffer)
 	if err != nil {
 		return nil, err
 	}
