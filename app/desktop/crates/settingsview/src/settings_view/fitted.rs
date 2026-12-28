@@ -22,16 +22,15 @@ impl SettingsView {
         (window, cx): (&mut Window, &mut App),
     ) {
         let width = PaneWidth::of(pane);
-        if self.width == width {
+        self.room = width.room(pane);
+        let left = std::mem::replace(&mut self.width, width);
+        if left.is_narrow() == width.is_narrow() {
             return;
         }
-        self.width = width;
-        let typed = match width {
-            PaneWidth::Wide => self.search.read(cx).text().to_owned(),
-            PaneWidth::Narrow => String::new(),
-        };
+        let typed = Some(self.search.read(cx).text().to_owned());
+        let typed = typed.filter(|_| !width.is_narrow()).unwrap_or_default();
         self.state.set_query(&typed);
-        if width == PaneWidth::Narrow && self.search.focus_handle(cx).is_focused(window) {
+        if width.is_narrow() && self.search.focus_handle(cx).is_focused(window) {
             window.focus(&self.focus, cx);
         }
     }
@@ -52,6 +51,7 @@ impl SettingsView {
             scroll: &self.scroll,
             lift: self.lift.as_ref(),
             width: self.width,
+            room: self.room,
             search: &self.search,
             webviews: self.webviews.as_ref(),
         };

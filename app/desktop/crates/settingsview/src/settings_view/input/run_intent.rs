@@ -19,12 +19,13 @@ impl Runner for SettingsView {
         let asking = self.state.prompt().is_some();
         let effect = self.apply(intent, window, cx);
         let effect = self.announce_review(effect, window, cx);
+        let effect = self.open_permissions(effect, window, cx);
         self.perform(effect);
         if !asking {
             self.ask_natively(window, cx);
         }
         self.fields.sync(&self.state, cx);
-        self.sync_webview();
+        self.settle();
         cx.notify();
     }
 }
@@ -129,6 +130,7 @@ impl SettingsView {
                 self.state.dismiss_prompt();
                 None
             },
+            Intent::ClosePermissions => self.close_permissions(window, cx),
             Intent::Lift(lift) => self.hold(lift),
             record => {
                 self.lift = None;

@@ -20,6 +20,7 @@ pub(crate) fn sortable(
         source,
         record,
         index,
+        ..
     } = entry;
     let drag = DragRecord {
         source: source.to_owned(),

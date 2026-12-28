@@ -10,7 +10,6 @@ use ui::{
 };
 
 use crate::frame::Frame;
-use crate::frame::PaneWidth;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::interaction::Intent;
@@ -265,7 +264,7 @@ fn chord_box(
         .items_center()
         .justify_center()
         .h(px(CHORD_HEIGHT))
-        .when(face.width == PaneWidth::Wide, |chord| {
+        .when(!face.width.is_narrow(), |chord| {
             chord.min_w(px(CHORD_MIN_WIDTH))
         })
         .max_w_full()

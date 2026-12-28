@@ -53,7 +53,7 @@ mod tests {
     use crate::interaction::Intent;
     use crate::interaction::Runner as _;
     use crate::interaction::WebviewHost;
-    use crate::screen::pages::records::test_support::open_hosted;
+    use crate::screen::pages::records::test_support::{extension_backend, open_backed};
 
     #[derive(Default)]
     struct Journal(RefCell<Vec<String>>);
@@ -95,7 +95,9 @@ mod tests {
         let journal = Rc::new(Journal::default());
         let host: Rc<dyn WebviewHost> = Rc::<Journal>::clone(&journal);
         let lists = vec![(settings::EXTENSION_RECORDS, vec![workflows()])];
-        let (view, cx) = open_hosted(cx, "extension-dw", lists, Some(host));
+        let backend = extension_backend(lists);
+        let (harness, cx) = open_backed(cx, "extension-dw", (backend, Some(host)));
+        let view = harness.view;
         assert_eq!(
             *journal.0.borrow(),
             ["open dw ui/index.html#settings".to_owned()]

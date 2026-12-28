@@ -1,50 +1,61 @@
+mod trouble;
+
 use gpui::{
-    App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, Window,
-    div,
+    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    Styled as _, Window, div,
 };
-use settings::{BannerBlock, Records};
+use settings::{BannerBlock, Record, Records, Tone};
 use ui::{ScaledText, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::spacing;
+use crate::screen::pages::block::banner_block::trouble::trouble;
 
 pub(crate) fn banner_block(
     frame: &Frame<'_>,
     banner: &BannerBlock,
     window: &Window,
     cx: &App,
-) -> Option<impl IntoElement + use<>> {
+) -> Option<AnyElement> {
     let Records::Ready(notices) = frame.records.records(banner.source()) else {
         return None;
     };
     let notice = notices.into_iter().next()?;
     let theme = Theme::of(window, cx);
-    let palette = theme.palette(Surface::Window);
     let selector = format!("banner-{}", banner.source());
+    let banner = match notice.status_tone() {
+        Some(Tone::Error) => trouble(frame.sink, (banner.source(), &notice), &theme),
+        _ => caution(&notice, &theme),
+    };
+    Some(banner.debug_selector(move || selector).into_any_element())
+}
+
+fn caution(
+    notice: &Record,
+    theme: &Theme,
+) -> gpui::Div {
+    let palette = theme.palette(Surface::Window);
     let lines = notice
         .lines()
         .iter()
         .map(|line| div().child(line.text().to_owned()));
-    Some(
-        div()
-            .debug_selector(move || selector)
-            .flex()
-            .flex_col()
-            .gap(spacing::HAIRLINE)
-            .p(spacing::COMFORTABLE)
-            .rounded_md()
-            .border_1()
-            .border_color(palette.warning())
-            .font_family(theme.ui_family())
-            .text_size(ScaledText::Sm.size(&theme))
-            .text_color(palette.foreground())
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(notice.title().to_owned()),
-            )
-            .children(lines),
-    )
+    div()
+        .flex()
+        .flex_col()
+        .gap(spacing::HAIRLINE)
+        .p(spacing::COMFORTABLE)
+        .rounded_md()
+        .border_1()
+        .border_color(palette.warning())
+        .font_family(theme.ui_family())
+        .text_size(ScaledText::Sm.size(theme))
+        .text_color(palette.foreground())
+        .child(
+            div()
+                .font_weight(FontWeight::MEDIUM)
+                .child(notice.title().to_owned()),
+        )
+        .children(lines)
 }
 
 #[cfg(test)]

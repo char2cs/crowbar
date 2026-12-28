@@ -1,4 +1,4 @@
-use settings::{Control, Line, Record, Row, Shortcut, ShortcutGroup, State};
+use settings::{Control, Fact, Line, Record, RecordFlag, Row, Shortcut, ShortcutGroup, State};
 
 use crate::screen::pages::shortcuts::row::chord_text;
 
@@ -24,18 +24,46 @@ impl ShownRow {
         }
     }
 
-    pub(in crate::settings_view) fn of_record(record: &Record) -> Self {
-        let waiting = record.update_waiting_line();
-        let lines: Vec<&str> = record
-            .lines()
-            .iter()
-            .chain(waiting)
-            .map(Line::text)
-            .collect();
-        Self {
+    pub(in crate::settings_view) fn of_record(record: &Record) -> Vec<Self> {
+        let tags = record.tags().iter().map(String::as_str);
+        let said: Vec<&str> = tags.chain(record.lines().iter().map(Line::text)).collect();
+        let row = Self {
             key: record.id().to_owned(),
             label: record.title().to_owned(),
-            value: lines.join("\n"),
+            value: said.join("\n"),
+        };
+        let flags = record.flags().iter();
+        std::iter::once(row)
+            .chain(flags.map(|flag| Self::of_flag(record.id(), flag)))
+            .collect()
+    }
+
+    pub(in crate::settings_view) fn of_flag(
+        record: &str,
+        flag: &RecordFlag,
+    ) -> Self {
+        Self {
+            key: format!("{record}.{}", flag.id()),
+            label: flag.label().to_owned(),
+            value: position(flag).to_owned(),
+        }
+    }
+
+    pub(in crate::settings_view) fn of_fact(fact: &Fact) -> Self {
+        let notes = fact.notes().iter().map(Line::text);
+        let said: Vec<&str> = std::iter::once(fact.value().text()).chain(notes).collect();
+        Self {
+            key: fact.label().to_owned(),
+            label: fact.label().to_owned(),
+            value: said.join("\n"),
+        }
+    }
+
+    pub(in crate::settings_view) fn of_line(line: &Line) -> Self {
+        Self {
+            key: String::new(),
+            label: String::new(),
+            value: line.text().to_owned(),
         }
     }
 
@@ -50,6 +78,13 @@ impl ShownRow {
             value: chord_text(state, (shortcut.command(), chord.as_ref())).to_string(),
         }
     }
+}
+
+fn position(flag: &RecordFlag) -> &'static str {
+    if flag.is_on() {
+        return ON;
+    }
+    OFF
 }
 
 fn value_of(

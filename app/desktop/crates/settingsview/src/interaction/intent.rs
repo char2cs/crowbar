@@ -45,6 +45,7 @@ pub(crate) enum Intent {
     Lift(Lift),
     Land,
     Retry(String),
+    ClosePermissions,
     Accept,
     Dismiss,
 }

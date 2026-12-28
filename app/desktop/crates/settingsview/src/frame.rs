@@ -9,11 +9,11 @@ pub(crate) use element_id::element_id;
 pub(crate) use field::Field;
 pub(crate) use fields::Fields;
 pub(crate) use icon_stem::{icon_named, rail_icon};
-pub(crate) use pane_width::PaneWidth;
+pub(crate) use pane_width::{COLUMN, PaneWidth};
 
 use std::rc::Rc;
 
-use gpui::{Entity, FocusHandle, ScrollHandle};
+use gpui::{Entity, FocusHandle, Pixels, ScrollHandle};
 use settings::RecordBackend;
 use ui::TextInput;
 
@@ -31,6 +31,7 @@ pub(crate) struct Frame<'a> {
     pub(crate) scroll: &'a ScrollHandle,
     pub(crate) lift: Option<&'a Lift>,
     pub(crate) width: PaneWidth,
+    pub(crate) room: Pixels,
     pub(crate) search: &'a Entity<TextInput>,
     pub(crate) webviews: Option<&'a Rc<dyn WebviewHost>>,
 }

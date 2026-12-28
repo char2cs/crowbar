@@ -26,7 +26,7 @@ pub(super) fn group_heading(
 ) -> AnyElement {
     let palette = theme.palette(Surface::Window);
     let key = group.label().to_lowercase();
-    if width == PaneWidth::Narrow {
+    if width.is_narrow() {
         return div()
             .debug_selector(move || format!("rail-divider-{key}"))
             .flex_none()

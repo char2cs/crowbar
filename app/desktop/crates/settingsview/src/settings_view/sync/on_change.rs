@@ -17,7 +17,7 @@ impl SettingsView {
             _ => {},
         }
         self.fields.sync(&self.state, cx);
-        self.sync_webview();
+        self.settle();
         cx.notify();
     }
 

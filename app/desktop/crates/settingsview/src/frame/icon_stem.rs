@@ -25,7 +25,7 @@ mod tests {
                     Some(IconName::PaintBrushDuotone),
                 ],
             ),
-            ("robot", [None, Some(IconName::RobotDuotone)]),
+            ("pulse", [None, Some(IconName::PulseDuotone)]),
             ("trash", [Some(IconName::Trash), None]),
             ("not-an-icon", [None, None]),
         ];

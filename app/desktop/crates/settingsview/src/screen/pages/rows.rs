@@ -6,9 +6,9 @@ use gpui::{
     App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
-use settings::{LabelStyle, Row};
+use settings::{LabelStyle, Row, Storage};
 use ui::text_size;
-use ui::{ClickTarget as _, ScaledText, Surface, Theme, radius};
+use ui::{ClickTarget as _, ScaledText, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -16,6 +16,7 @@ use crate::frame::spacing;
 use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::control_view;
 use crate::screen::pages::rows::reset_button::reset_button;
+use crate::screen::pages::tag::tag;
 
 const MIN_HEIGHT: f32 = 52.0;
 const TEXT_BASIS: f32 = 96.0;
@@ -28,11 +29,7 @@ const HELP_TOP: f32 = 2.0;
 const WASH: f32 = 0.5;
 const DISABLED_OPACITY: f32 = 0.64;
 const TAG_GAP: Pixels = px(8.0);
-const TAG_INSET: Pixels = px(7.0);
-const TAG_PAD: Pixels = px(1.0);
-const TAG_TEXT: gpui::Rems = text_size::of(10.5);
-const TAG_LINE: gpui::Rems = text_size::of(15.0);
-const TAG_TINT: f32 = 0.16;
+const THIS_APP: &str = "This app";
 
 pub(crate) fn row_view(
     frame: &Frame<'_>,
@@ -146,36 +143,24 @@ fn label_line(
                         .debug_selector(move || format!("row-label-{key}"))
                         .child(row.label().to_owned()),
                 )
-                .children(host_tag(frame, row, window, cx)),
+                .children(storage_tag(frame, row, window, cx)),
         )
         .child(reset_button(frame, row, window, cx))
         .into_any_element()
 }
 
-fn host_tag(
+fn storage_tag(
     frame: &Frame<'_>,
     row: &Row,
     window: &Window,
     cx: &App,
 ) -> Option<gpui::Div> {
-    let host = frame.state.engine_host().filter(|_| row.is_host_stored())?;
+    let text = match frame.state.page()?.stored_elsewhere(row)? {
+        Storage::App => THIS_APP.to_owned(),
+        Storage::Host => format!("on {}", frame.state.engine_host()?.name),
+    };
     let theme = Theme::of(window, cx);
-    let palette = theme.palette(Surface::Window);
-    let text = format!("on {}", host.name);
-    let selector = format!("row-tag-{}-{text}", row.key().as_str());
-    let tag = div()
-        .debug_selector(move || selector)
-        .ml(TAG_GAP)
-        .px(TAG_INSET)
-        .py(TAG_PAD)
-        .rounded(radius::FULL)
-        .bg(palette.primary().opacity(TAG_TINT))
-        .font_family(theme.mono_family())
-        .text_size(TAG_TEXT)
-        .line_height(TAG_LINE)
-        .text_color(palette.foreground())
-        .child(text);
-    Some(tag)
+    Some(tag((row.key().as_str(), text), &theme).ml(TAG_GAP))
 }
 
 fn label_text(
@@ -302,21 +287,23 @@ mod tests {
     }
 
     #[gpui::test]
-    fn host_held_rows_are_tagged_with_the_chosen_host(cx: &mut TestAppContext) {
+    fn an_engine_page_tags_only_the_row_this_app_keeps(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "providers");
         assert!(
-            cx.debug_bounds("row-tag-defaultPermissionLevel-on box")
+            cx.debug_bounds("tag-chatIsDefaultPresentation-This app")
                 .is_some()
         );
         assert!(
-            cx.debug_bounds("row-tag-chatIsDefaultPresentation-on box")
-                .is_none()
+            cx.debug_bounds("tag-defaultPermissionLevel-on box")
+                .is_none(),
+            "the page says it is the engine's"
         );
-        run(&harness, Intent::ChooseEngineHost("local".to_owned()), cx);
-        assert!(
-            cx.debug_bounds("row-tag-defaultPermissionLevel-on This computer")
-                .is_some()
-        );
+        run(&harness, Intent::Select("devices".into()), cx);
+        for key in ["tag-deviceConnections-on box", "tag-devicePairing-This app"] {
+            assert!(cx.debug_bounds(key).is_none(), "{key}");
+        }
+        run(&harness, Intent::Select("general".into()), cx);
+        assert!(cx.debug_bounds("tag-tabListScope-This app").is_none());
     }
 
     #[gpui::test]

@@ -2,12 +2,15 @@
 mod automation;
 mod fitted;
 mod input;
+mod permissions;
 mod review;
 mod sync;
 mod view_config;
 
 #[cfg(feature = "automation")]
 pub use automation::Shown;
+#[cfg(feature = "automation")]
+pub use automation::ShownGroup;
 #[cfg(feature = "automation")]
 pub use automation::ShownRow;
 use view_config::SchemaSource;
@@ -18,20 +21,21 @@ use std::rc::Rc;
 use chord::Primary;
 use gpui::{
     App, AppContext as _, AsyncApp, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
+    IntoElement, ParentElement, Pixels, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
 };
 use settings::{Change, PageId, RecordBackend, Subscription};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
-use crate::frame::PaneWidth;
+use crate::frame::{COLUMN, PaneWidth};
 use crate::interaction::Intent;
 use crate::interaction::Lift;
 use crate::interaction::Runner as _;
 use crate::interaction::Sink;
 use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::{notice_view, review_cover};
+use crate::screen::{notice_view, permissions_dialog, review_cover};
+use crate::settings_view::permissions::Opened;
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -44,11 +48,13 @@ pub struct SettingsView {
     pub(crate) scroll: ScrollHandle,
     pub(crate) focus: FocusHandle,
     pub(crate) width: PaneWidth,
+    room: Pixels,
     pub(crate) notice: Option<String>,
     pub(crate) lift: Option<Lift>,
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
     pub(crate) reviewing: bool,
+    permissions: Option<Opened>,
     schemas: Option<SchemaSource>,
     leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
@@ -87,11 +93,13 @@ impl SettingsView {
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             width: PaneWidth::default(),
+            room: COLUMN,
             notice: None,
             lift: None,
             webviews: config.webviews,
             webview: None,
             reviewing: false,
+            permissions: None,
             schemas: config.schemas,
             leaving: ui::WindowBound::default(),
             _subscriptions: vec![typing],
@@ -106,12 +114,11 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut App,
     ) {
-        match self.width {
-            PaneWidth::Wide => self
-                .search
-                .update(cx, |search, cx| search.focus(window, cx)),
-            PaneWidth::Narrow => window.focus(&self.focus, cx),
+        if self.width.is_narrow() {
+            return window.focus(&self.focus, cx);
         }
+        self.search
+            .update(cx, |search, cx| search.focus(window, cx));
     }
 
     pub fn show_page(
@@ -124,7 +131,7 @@ impl SettingsView {
         self.state.set_query("");
         self.state.select_page(page);
         self.fields.sync(&self.state, cx);
-        self.sync_webview();
+        self.settle();
         cx.notify();
     }
 
@@ -203,6 +210,9 @@ impl Render for SettingsView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
+        let sheet = self.permissions_shown().map(|(extension, sheet)| {
+            permissions_dialog((extension, sheet), &sink_to(cx.entity()))
+        });
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
             .relative()
@@ -212,6 +222,7 @@ impl Render for SettingsView {
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
             .children(self.reviewing.then(review_cover))
+            .children(sheet)
     }
 }
 

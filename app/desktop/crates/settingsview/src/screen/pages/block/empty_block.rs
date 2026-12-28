@@ -25,7 +25,7 @@ pub(crate) fn empty_block(
     cx: &App,
 ) -> Div {
     let side = match width {
-        PaneWidth::Wide => SIDE,
+        PaneWidth::Broad | PaneWidth::Wide => SIDE,
         PaneWidth::Narrow => NARROW_SIDE,
     };
     let theme = Theme::of(window, cx);
