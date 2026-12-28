@@ -29,7 +29,7 @@ type Launch struct {
 	Input   *terminal.Input
 	Resumed bool
 	Prompt  string
-	Typing  *fake.Composer
+	Line    *terminal.InputLine
 	Dialog  string
 	Heard   func(line string) error
 	Refused error
@@ -69,7 +69,8 @@ func OpenLaunch(
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
 		return Launch{Dialog: selected.RefusalDialog}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
 	}
-	input, err := openInput(env, selected, screen)
+	line := openLine(selected, screen)
+	input, err := openInput(env, line, screen)
 	if err != nil {
 		return Launch{}, err
 	}
@@ -82,11 +83,12 @@ func OpenLaunch(
 		Screen:  screen,
 		Sleeper: env.Sleeper,
 		Input:   input,
+		Line:    line,
 		MCP:     mcp.NewMCPClient(servers),
 	})
 	heard := func(line string) error { return home.RecordInput(id, line, time.Now()) }
 	ready := func() error { return home.RecordReady(id, time.Now()) }
-	launch = Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard, Ready: ready}
+	launch = Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Line: line, Heard: heard, Ready: ready}
 	if selected.Refuses(invocation.Prompt) {
 		launch.Refused = fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
@@ -105,20 +107,30 @@ func sessionID(
 	return uuid.NewString()
 }
 
+func openLine(
+	selected fake.Script,
+	screen *terminal.Screen,
+) *terminal.InputLine {
+	if selected.Composer == nil {
+		return nil
+	}
+	return terminal.NewInputLine(screen, *selected.Composer)
+}
+
 func openInput(
 	env host.Environment,
-	selected fake.Script,
+	line *terminal.InputLine,
 	screen *terminal.Screen,
 ) (
 	*terminal.Input,
 	error,
 ) {
-	if selected.Composer == nil {
+	if line == nil {
 		return terminal.NewInput(env.Stdin), nil
 	}
 	if err := terminal.EnterRawMode(env.Stdin); err != nil {
 		return nil, err
 	}
 	screen.UseRawLines()
-	return terminal.NewComposerInput(env.Stdin), nil
+	return terminal.NewComposerInput(env.Stdin, line), nil
 }

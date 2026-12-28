@@ -1,5 +1,5 @@
 description: a CLI with a composer that repeats what it was typed, then stays in its turn for a moment
-composer: {ghost: run the tests}
+composer: {ghost: run the tests, suggests: {/co: /cost}}
 steps:
   - do: receipt
     on: rename the helper
@@ -13,6 +13,9 @@ steps:
   - do: receipt
     on: then say MANGO
     none: true
+  - do: receipt
+    on: /co
+    none: true
   - do: refuse-launch
     on: no CLI will ever see
   - do: telemetry
@@ -20,6 +23,8 @@ steps:
     context: {used_tokens: 1000, capacity_tokens: 10000, used_percent: 10}
   - do: ignore
     on: are you there
+  - do: ignore
+    on: /co
   - do: draft
     on: count to ten
     text: half
@@ -30,6 +35,11 @@ steps:
     on: leave a caret draft
     text: half
     caret_home: true
+  - do: ask
+    on: may I
+    message: Allow running ls?
+    tool_name: Bash
+    tool_target: ls
   - do: echo
     stream: false
   - do: compact

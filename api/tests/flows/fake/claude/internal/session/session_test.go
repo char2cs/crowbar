@@ -330,6 +330,7 @@ func TestSessionPlaysAStepOnlyForItsPrompt(t *testing.T) {
 
 func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
 	h := newHarness(t, "composer: {ghost: run}\nsteps:\n  - {do: draft, text: half, caret_home: true, on: leave}\n", nil, "")
+	h.session.config.Line = terminal.NewInputLine(h.session.config.Screen, *h.session.config.Script.Composer)
 	require.NoError(t, h.session.Prompt(context.Background(), "leave a draft"))
 	require.Equal(t, utter.Draft{Text: "half", CaretHome: true}, h.session.Drafted)
 	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\x1b[4D")
@@ -350,7 +351,7 @@ func TestSessionInterruptEndsTheRunningTurnWithoutAStop(t *testing.T) {
 	h := newHarness(t, "steps:\n  - {do: hang}\n", nil, "")
 	reader, writer := io.Pipe()
 	t.Cleanup(func() { require.NoError(t, writer.Close()) })
-	h.session.config.Input = terminal.NewComposerInput(reader)
+	h.session.config.Input = terminal.NewComposerInput(reader, terminal.NewInputLine(terminal.NewScreen(io.Discard), fake.Composer{}))
 	done := make(chan error, 1)
 	go func() { done <- h.session.Prompt(context.Background(), "count to 600") }()
 	<-h.out.Held
@@ -371,7 +372,7 @@ func TestSessionIdleEscapeDoesNotInterruptTheNextTurn(t *testing.T) {
 	h := newHarness(t, "steps:\n  - {do: text, text: hello}\n", nil, "")
 	reader, writer := io.Pipe()
 	t.Cleanup(func() { require.NoError(t, writer.Close()) })
-	input := terminal.NewComposerInput(reader)
+	input := terminal.NewComposerInput(reader, terminal.NewInputLine(terminal.NewScreen(io.Discard), fake.Composer{}))
 	h.session.config.Input = input
 	_, err := io.WriteString(writer, "\x1b")
 	require.NoError(t, err)

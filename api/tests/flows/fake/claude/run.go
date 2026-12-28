@@ -73,12 +73,12 @@ func converse(
 		return exitFailure
 	}
 	startSession(ctx, launch)
-	if launch.Typing != nil && launch.Refused == nil {
+	if launch.Line != nil && launch.Refused == nil {
 		screen.Paint(terminal.EnableBracketed)
-		terminal.PaintComposer(screen, launch.Typing.Ghost, utter.Draft{})
+		launch.Line.Leave(utter.Draft{})
 		screen.Mute()
 	}
-	err := serve(ctx, launch, screen)
+	err := serve(ctx, launch)
 	var exit host.ExitError
 	if errors.As(err, &exit) {
 		return exit.Code
@@ -94,7 +94,6 @@ func converse(
 func serve(
 	ctx context.Context,
 	launch Launch,
-	screen *terminal.Screen,
 ) error {
 	if launch.Refused != nil {
 		return launch.Refused
@@ -103,7 +102,7 @@ func serve(
 		if err := launch.Session.Prompt(ctx, launch.Prompt); err != nil {
 			return err
 		}
-		repaint(screen, launch)
+		repaint(launch)
 	}
 	for {
 		line, open := launch.Input.Next(ctx)
@@ -122,18 +121,17 @@ func serve(
 		if err := launch.Session.Prompt(ctx, line); err != nil {
 			return err
 		}
-		repaint(screen, launch)
+		repaint(launch)
 	}
 	<-ctx.Done()
 	return ctx.Err()
 }
 
 func repaint(
-	screen *terminal.Screen,
 	launch Launch,
 ) {
-	if launch.Typing != nil {
-		terminal.PaintComposer(screen, launch.Typing.Ghost, launch.Session.Drafted)
+	if launch.Line != nil {
+		launch.Line.Leave(launch.Session.Drafted)
 	}
 }
 

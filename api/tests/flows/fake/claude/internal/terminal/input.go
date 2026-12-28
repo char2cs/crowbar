@@ -10,6 +10,7 @@ import (
 const queueDepth = 64
 
 type Input struct {
+	line       *InputLine
 	lines      chan string
 	interrupts chan struct{}
 }

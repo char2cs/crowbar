@@ -15,10 +15,11 @@ const (
 
 func NewComposerInput(
 	source io.Reader,
+	line *InputLine,
 ) (
 	input *Input,
 ) {
-	input = &Input{lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
+	input = &Input{line: line, lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
 	go input.pumpComposer(bufio.NewReader(source))
 	return input
 }
@@ -41,14 +42,26 @@ func (i *Input) pumpComposer(
 		text := typed.String()
 		if strings.HasSuffix(text, pasteClose) {
 			typed.Reset()
-			typed.WriteString(pasteBody(text))
+			i.line.Type(pasteBody(text))
 			continue
 		}
 		pasting := strings.Contains(text, pasteOpen)
 		if r == submitKey && !pasting {
-			i.lines <- strings.TrimSuffix(text, string(submitKey))
 			typed.Reset()
+			i.line.Type(strings.TrimSuffix(text, string(submitKey)))
+			i.enter(reader)
 		}
+	}
+}
+
+func (i *Input) enter(
+	reader *bufio.Reader,
+) {
+	if reader.Buffered() > 0 {
+		return
+	}
+	if line, taken := i.line.Enter(); taken {
+		i.lines <- line
 	}
 }
 

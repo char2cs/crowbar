@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
@@ -186,8 +185,8 @@ func (t *turn) draft(
 	_ payload.Scope,
 ) error {
 	t.session.Drafted = actionOf[utter.Draft](step)
-	if composer := t.session.config.Script.Composer; composer != nil {
-		terminal.PaintComposer(t.screen(), composer.Ghost, t.session.Drafted)
+	if line := t.session.config.Line; line != nil {
+		line.Leave(t.session.Drafted)
 	}
 	return nil
 }

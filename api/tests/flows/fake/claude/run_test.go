@@ -260,7 +260,8 @@ func TestRepaint(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var out strings.Builder
-			repaint(terminal.NewScreen(&out), Launch{Session: &session.Session{Drafted: tc.drafted}, Typing: tc.typing})
+			line := openLine(fake.Script{Composer: tc.typing}, terminal.NewScreen(&out))
+			repaint(Launch{Session: &session.Session{Drafted: tc.drafted}, Line: line})
 			require.Equal(t, tc.want, out.String())
 		})
 	}
