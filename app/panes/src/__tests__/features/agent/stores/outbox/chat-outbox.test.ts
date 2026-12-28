@@ -326,16 +326,15 @@ describe('chat outbox', () => {
     expect(submit).toHaveBeenCalledTimes(1)
   })
 
-  it('sends a prompt the daemon called busy again on the next row, under the same id', async () => {
-    const l = ledger('c1')
-    seedFeed('c1', [])
+  it.each(['turn end', 'answer'])('resends a busy prompt on the next %s', async (next) => {
+    const l = busy()
+    seedFeed('c1', [l.ask('ask-1', 'turn-0')])
     submit.mockRejectedValueOnce(new ApiError('busy: conflict', 409, 'chat_busy'))
-    send('patience')
+    sendPrompt('w1', 'c1', { text: 'patience', acceptsDuring: ['turn'] })
     await flush()
-    expect(outbox()[0]).toMatchObject({ state: 'queued' })
+    expect(outbox()).toMatchObject([{ text: 'patience', state: 'queued' }])
     expect(submit).toHaveBeenCalledTimes(1)
-
-    seedFeed('c1', [l.start('turn-x'), l.end('turn-x')])
+    seedFeed('c1', next === 'turn end' ? [l.end('turn-0')] : [l.answer('ask-1', 'y')])
     expect(submit).toHaveBeenCalledTimes(2)
     expect(sentId(1)).toBe(sentId(0))
     expect(reported).not.toHaveBeenCalled()
