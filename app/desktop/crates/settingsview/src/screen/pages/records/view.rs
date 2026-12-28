@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use ui::{Icon, IconName, Surface, Theme};
+use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -10,7 +10,7 @@ use crate::interaction::Intent;
 use crate::screen::pages::records::controls::{action_buttons, flag_switch};
 use crate::screen::pages::records::drag::ListedRecord;
 use crate::screen::pages::records::drag::sortable;
-use crate::screen::pages::records::look::{RowShape, artwork_image, grip, leading_icon};
+use crate::screen::pages::records::look::{GRIP, RowShape, artwork_image, grip, leading_icon};
 use crate::screen::pages::records::look::{controls_box, identity_box, record_text, row_shell};
 use crate::screen::pages::records::opening_row::opening_row;
 
@@ -46,10 +46,21 @@ fn identity(
     let palette = &theme.palette(Surface::Window);
     let artwork = record.artwork_svg();
     identity_box()
-        .children(record.is_movable().then(|| grip(palette)))
+        .children(handle(entry, palette))
         .children(leading_icon(record, palette))
         .children(artwork.map(|markup| artwork_image(markup, palette)))
         .child(record_text(source, record, theme))
+}
+
+fn handle(
+    entry: ListedRecord<'_>,
+    palette: &Palette,
+) -> Option<Div> {
+    let place = div().flex_none().size(GRIP);
+    if entry.record.is_movable() {
+        return Some(place.child(grip(palette)));
+    }
+    (entry.shape == RowShape::Columned).then_some(place)
 }
 
 fn controls(
@@ -212,10 +223,12 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let working = Record::new("claude", "Claude Code")
+            .icon("robot")
             .tag("Default")
             .flag(RecordFlag::new("enabled", "Enabled").on())
             .movable();
         let blocked = Record::new("mine", "mine")
+            .icon("robot")
             .tag("Custom")
             .line(Line::plain("models, line 12: unknown field").wrapping())
             .action(RecordAction::text("remove", "Remove"));
@@ -225,6 +238,10 @@ mod tests {
         assert!(cx.debug_bounds("tag-mine-Custom").is_some());
         assert!(cx.debug_bounds("record-line-agents-mine-0").is_some());
         assert!(cx.debug_bounds("flag-mine-enabled").is_none());
+        let left = |cx: &mut VisualTestContext, selector| cx.debug_bounds(selector).unwrap().left();
+        let names = ["record-title-agents-claude", "record-title-agents-mine"];
+        let [working, broken] = names.map(|name| left(cx, name));
+        assert_eq!(working, broken, "with no handle its name keeps its place");
         let row = cx.debug_bounds("record-title-agents-mine").unwrap();
         let over = cx.debug_bounds("record-agents-claude").unwrap();
         let none = gpui::Modifiers::none();

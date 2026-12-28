@@ -10,6 +10,7 @@ use crate::interaction::Sink;
 use crate::screen::pages::records::{RowShape, action_buttons, note_text, record_text, row_shell};
 
 const INSET: Pixels = px(24.0);
+const TITLE_PULL: Pixels = px(-10.0);
 const NOTE_FOOT: Pixels = px(6.0);
 const LIST_FOOT: Pixels = px(18.0);
 const AROUND_THE_LIST: Pixels = px(250.0);
@@ -82,7 +83,12 @@ impl PermissionsDialog {
             .max_h(room.max(LIST_MIN))
             .overflow_y_scroll()
             .children(permissions.map(|record| self.row(record, &theme)));
-        div().px(INSET).pb(LIST_FOOT).children(note).child(list)
+        div()
+            .mt(TITLE_PULL)
+            .px(INSET)
+            .pb(LIST_FOOT)
+            .children(note)
+            .child(list)
     }
 
     fn row(

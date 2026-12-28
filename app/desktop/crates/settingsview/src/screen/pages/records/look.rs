@@ -5,7 +5,7 @@ mod row_shape;
 mod row_shell;
 mod tone_color;
 
-pub(super) use marks::{artwork_image, grip, leading_icon};
+pub(super) use marks::{GRIP, artwork_image, grip, leading_icon};
 pub(crate) use note_text::note_text;
 pub(crate) use record_text::record_text;
 pub(crate) use row_shape::RowShape;
