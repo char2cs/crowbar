@@ -13,6 +13,7 @@ export function pageAgent() {
     setTimeout,
   } = globalThis
   const VERSION = 1
+  const HANDS_OFF_KEY = Symbol.for('crowbar.handsOff')
   const STATE_KEY = Symbol.for('crowbar.browserAgent')
   const state = (window[STATE_KEY] ??= { next: 1, ids: new WeakMap(), refs: new Map() })
 
@@ -179,15 +180,31 @@ export function pageAgent() {
     return `${roleOf(el) ?? el.tagName.toLowerCase()}${name ? ` ${JSON.stringify(name)}` : ''}`
   }
 
+  function keptShut() {
+    const kept = window[HANDS_OFF_KEY]?.kept
+    return kept ? `; ${kept}` : ''
+  }
+
+  function moveTo(el) {
+    state.at = new WeakRef(el)
+    if (!document.hasFocus()) el.focus?.()
+  }
+
+  function current() {
+    if (!document.hasFocus()) return document.activeElement ?? document.body
+    const at = state.at?.deref()
+    return at?.isConnected ? at : document.body
+  }
+
   function click({ ref }) {
     const el = resolve(ref)
     el.scrollIntoView({ block: 'center', inline: 'center' })
-    el.focus?.()
+    moveTo(el)
     const init = { bubbles: true, cancelable: true }
     el.dispatchEvent(new MouseEvent('mousedown', init))
     el.dispatchEvent(new MouseEvent('mouseup', init))
     el.click()
-    return `clicked ${describeTarget(el)}`
+    return `clicked ${describeTarget(el)}${keptShut()}`
   }
 
   function setValue(el, text) {
@@ -214,7 +231,7 @@ export function pageAgent() {
         ...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),
       ].filter((el) => !el.disabled && el.tabIndex >= 0 && !hidden(el))
       const next = order[(order.indexOf(target) + 1) % Math.max(order.length, 1)]
-      next?.focus()
+      if (next) moveTo(next)
     }
   }
 
@@ -224,7 +241,7 @@ export function pageAgent() {
       throw new Error('this is a checkbox or radio; use browser_click')
     }
     el.scrollIntoView({ block: 'center' })
-    el.focus()
+    moveTo(el)
     if (el.tagName === 'SELECT') {
       const option = [...el.options].find((o) => o.value === text || o.text.trim() === text)
       if (!option) throw new Error(`no option ${JSON.stringify(text)} in this select`)
@@ -241,8 +258,8 @@ export function pageAgent() {
   }
 
   function press_key({ key }) {
-    pressKey(document.activeElement ?? document.body, key)
-    return `pressed ${key}`
+    pressKey(current(), key)
+    return `pressed ${key}${keptShut()}`
   }
 
   function scroll({ ref, direction = 'down' }) {

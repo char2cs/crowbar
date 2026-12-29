@@ -1,6 +1,8 @@
 use serde_json::Value;
 
 const REPORT: &str = include_str!("script/agent_report.js");
+const HANDS_OFF: &str =
+    include_str!("../../../panes/src/features/browser/lib/dom/guard/hands-off-agent.js");
 const PAGE_AGENT: &str = include_str!("../../../panes/src/features/browser/lib/dom/page-agent.js");
 const POINTER_AGENT: &str =
     include_str!("../../../panes/src/features/browser/lib/dom/pointer-agent.js");
@@ -43,8 +45,8 @@ fn reporting(
     id: &str,
     body: &str,
 ) -> String {
-    let id = Value::from(id);
-    format!("({REPORT})({id}, async () => {{ {body}\n}});")
+    let (id, hands_off) = (Value::from(id), function_in(HANDS_OFF));
+    format!("({REPORT})({id}, async () => {{ ({hands_off})(); {body}\n}});")
 }
 
 fn function_in(module: &str) -> &str {
@@ -74,11 +76,10 @@ mod tests {
             (click.clone(), r#"run("click", {"ref":"e3"})"#),
             (click.clone(), r#")("12", async () => {"#),
             (click.clone(), "function pageAgent"),
-            (click, "function pointerAgent"),
-            (
-                eval_script("3", "return 1 + 1"),
-                "async () => { return 1 + 1\n});",
-            ),
+            (click.clone(), "function pointerAgent"),
+            (click, "function handsOffAgent"),
+            (eval_script("3", "return 1 + 1"), "(); return 1 + 1\n});"),
+            (eval_script("3", "return 1 + 1"), "function handsOffAgent"),
             (hostile, r#")("a\"};alert(1);//", async"#),
             (pick_script(), r#"run("pick", {})"#),
             (pick_script(), "crowbarPick"),
@@ -87,7 +88,11 @@ mod tests {
         for (script, expected) in cases {
             assert!(script.contains(expected), "{expected}: {script}");
         }
-        for (name, module) in [("page", PAGE_AGENT), ("pointer", POINTER_AGENT)] {
+        for (name, module) in [
+            ("guard", HANDS_OFF),
+            ("page", PAGE_AGENT),
+            ("pointer", POINTER_AGENT),
+        ] {
             assert!(function_in(module).starts_with("function "), "{name}");
             assert_eq!(module.matches("export ").count(), 1, "{name}");
             assert!(
@@ -95,6 +100,10 @@ mod tests {
                 "{name} is an expression"
             );
         }
+        assert!(
+            !pick_script().contains("function handsOffAgent"),
+            "the user picks"
+        );
         assert!(
             !cancel_pick_script().contains("postMessage"),
             "a cancel does not report back"

@@ -86,6 +86,7 @@ fn on_page(
             owner.press();
             return true;
         },
+        PageEvent::DialogAsked => return owner.take_press(),
         PageEvent::NewWindow(url) if PageUrl::is_loadable(&url) && owner.take_press() => {
             send_report(owner, sink, HostReport::NewWindow(url));
             return true;
@@ -149,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_opens_one_window_for_each_press_and_none_without_one() {
+    fn a_page_opens_one_window_or_dialog_for_each_press_and_none_without_one() {
         let (sink, inbox) = async_channel::bounded(8);
         let owner = Owner::default();
         owner.assign(PaneId::new("p1").unwrap());
@@ -162,6 +163,10 @@ mod tests {
         ask();
         let opened = std::iter::from_fn(|| inbox.try_recv().ok()).count();
         assert_eq!(opened, 1, "one window for one press");
+        let shown = || handler(PageEvent::DialogAsked);
+        assert!(!shown(), "nobody pressed again");
+        handler(PageEvent::Pressed);
+        assert_eq!([shown(), shown()], [true, false], "nor two dialogs");
     }
 
     #[test]

@@ -124,7 +124,7 @@ impl GtkState {
             view::view_ops::paint_background(&view, color);
         }
         view::view_ops::write_console_when_asked(&view);
-        let parent = file_chooser::choose_over(&view.webview(), window);
+        let parent = file_chooser::choose_over(&view.webview(), window, config.on_page.clone());
         let wanted = to_rect(config.bounds);
         let window_of_page = view
             .webview()

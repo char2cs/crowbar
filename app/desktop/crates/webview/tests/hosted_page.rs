@@ -474,7 +474,7 @@ fn native_views_on_x11() -> TestResult {
         &host,
         parent,
     )?;
-    agent_page_x11::an_agent_s_page_never_takes_the_keyboard(&connection, &screen, &host, parent)?;
+    agent_page_x11::an_agent_s_page_takes_nothing(&connection, &screen, &host, parent)?;
     moving::a_page_moved_to_another_window_lives_on_there(&connection, &screen, &host)?;
     the_caret_follows_the_desktop_settings_manager(&host)
 }

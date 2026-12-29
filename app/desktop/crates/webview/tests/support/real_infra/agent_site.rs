@@ -5,7 +5,14 @@ const SITE: &str = "<title>site</title>\
 <input id=first autofocus><input id=second type=password>\
 <a href='#there'>go</a>\
 <button onclick='window.focus();second.select()'>ask</button>\
-<input type=file>";
+<input type=file>\
+<select><option>a<option>b</select>\
+<input list=known><datalist id=known><option>x</datalist>\
+<button onclick='choose()'>unseen</button>\
+<button onclick='setTimeout(() => (choose(), late.append(\"late\")))'>later</button>\
+<button onclick='print()'>print</button><p id=late></p>\
+<script>function choose() {\
+ Object.assign(document.createElement(\"input\"), {type: \"file\"}).click() }</script>";
 const REQUEST_ROOM: usize = 4096;
 
 fn answer(mut request: TcpStream) -> io::Result<()> {
