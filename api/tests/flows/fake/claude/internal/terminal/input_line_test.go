@@ -12,15 +12,17 @@ import (
 )
 
 func TestInputLineShowsWhatIsTypedUntilItIsTaken(t *testing.T) {
-	const box = "\r\x1b[2K❯\u00a0"
+	box := func(words string) string {
+		return composerFrame("", utter.Draft{Text: words}, restingFooter)
+	}
 	tests := []struct {
 		name  string
 		typed string
 		want  string
 	}{
-		{name: "short text", typed: "hello", want: box + "hello"},
-		{name: "several lines are folded", typed: "one\ntwo", want: box + foldedPaste},
-		{name: "long text is folded", typed: strings.Repeat("a", 61), want: box + foldedPaste},
+		{name: "short text", typed: "hello", want: box("hello")},
+		{name: "several lines are folded", typed: "one\ntwo", want: box(foldedPaste)},
+		{name: "long text is folded", typed: strings.Repeat("a", 61), want: box(foldedPaste)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -33,7 +35,7 @@ func TestInputLineShowsWhatIsTypedUntilItIsTaken(t *testing.T) {
 			taken, ok := line.Enter()
 			require.True(t, ok)
 			require.Equal(t, tc.typed, taken)
-			require.Equal(t, tc.want+box+"half", out.String())
+			require.Equal(t, tc.want+box("half"), out.String())
 		})
 	}
 }
@@ -64,7 +66,7 @@ func (w *writes) Write(
 	return len(data), nil
 }
 
-func TestInputLineIsPaintedInOneStroke(t *testing.T) {
+func TestInputLineIsPaintedOnceForEachChange(t *testing.T) {
 	always := ""
 	var strokes writes
 	line := NewInputLine(NewScreen(&strokes), fake.Composer{Ghost: "run", AnnouncesOn: &always})
@@ -75,6 +77,19 @@ func TestInputLineIsPaintedInOneStroke(t *testing.T) {
 	require.Len(t, strokes, 1)
 }
 
+func TestInputLineIsPaintedInThePiecesItsScriptAsksFor(t *testing.T) {
+	always := ""
+	var strokes writes
+	line := NewInputLine(NewScreen(&strokes), fake.Composer{AnnouncesOn: &always, Pieces: &fake.Pieces{Seed: 1, Cuts: 4}})
+
+	line.Work()
+
+	line.brush.End()
+	require.Len(t, strokes, 5)
+	drawn := strings.ReplaceAll(strings.Join(strokes, ""), StatusQuery, "")
+	require.Equal(t, composerFrame("", utter.Draft{}, workingFooter), drawn)
+}
+
 func TestInputLineSettleStopsWithItsContext(t *testing.T) {
 	var out strings.Builder
 	line := NewInputLine(NewScreen(&out), fake.Composer{})
@@ -83,21 +98,4 @@ func TestInputLineSettleStopsWithItsContext(t *testing.T) {
 
 	require.ErrorIs(t, line.Settle(ctx), context.Canceled)
 	require.Equal(t, StatusQuery, out.String())
-}
-
-func TestInputLineSettlingAnswersEachQuestionInTurn(t *testing.T) {
-	var asked settling
-	asked.answer()
-	first, second := asked.ask(), asked.ask()
-
-	asked.answer()
-
-	<-first
-	select {
-	case <-second:
-		require.Fail(t, "the report of the first question answered the second")
-	default:
-	}
-	asked.answer()
-	<-second
 }

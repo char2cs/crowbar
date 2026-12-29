@@ -400,7 +400,7 @@ func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
 	h.typeInto(testkit.AnsweringTerminal{Out: h.out, Keys: keys}, keyboard)
 	require.NoError(t, h.session.Prompt(context.Background(), "leave a draft"))
 	require.Equal(t, utter.Draft{Text: "half", CaretHome: true}, h.session.Drafted)
-	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\x1b[4D")
+	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\r\n────────\r\n  ? for shortcuts\x1b[2A\r\x1b[2C")
 	require.NoError(t, h.session.Prompt(context.Background(), "hello"))
 	require.Equal(t, utter.Draft{}, h.session.Drafted)
 }

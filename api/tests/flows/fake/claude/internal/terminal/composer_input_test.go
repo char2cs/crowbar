@@ -52,7 +52,7 @@ func TestComposerInputKeepsWhatIsTypedAroundAStatusReport(t *testing.T) {
 			keyboard, keys := io.Pipe()
 			line := anInputLine()
 			input := NewComposerInput(keyboard, line)
-			reported := line.settling.ask()
+			reported := line.brush.Settle()
 			pressEach(t, keys, tc.writes)
 
 			typed, open := input.Next(t.Context())

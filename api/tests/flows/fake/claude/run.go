@@ -75,7 +75,7 @@ func converse(
 	startSession(ctx, launch)
 	launch.Input.Listen(func(line string) { launch.Session.Overhear(ctx, line) })
 	if launch.Line != nil && launch.Refused == nil {
-		screen.Paint(terminal.EnableBracketed + terminal.FooterRow)
+		screen.Paint(terminal.EnableBracketed + terminal.FooterRows)
 		launch.Line.Leave(utter.Draft{})
 		screen.Mute()
 	}

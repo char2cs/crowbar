@@ -1057,6 +1057,109 @@ when:
       contains: {/rows: [{kind: runner_exited, body: {runnerId: "${runner}", reason: displaced}}, {kind: user_message, body: {text: "and now?", delivery: restart, requestId: 7a110000-0000-4000-8000-f00000000419}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-f00000000419}}]}
   - post:
       action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000420
+        text: start up
+        clientRequestId: 7a110000-0000-4000-8000-a00000000420
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000420, before: 80}
+      deadline: 60s
+      ordered: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-a00000000420}}, {kind: turn_ended}]}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000420, before: 80}
+      expect: {/rows/2/kind: runner_started}
+    capture: {queueing: /rows/2/body/runnerId}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000420
+        text: hand me the jobs to queue
+        clientRequestId: 7a110000-0000-4000-8000-b00000000420
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000420, before: 80}
+      deadline: 60s
+      ordered: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-b00000000420}}, {kind: assistant_text, body: {text: hand me the jobs to queue}}]}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000420
+        text: a queued job hand me first
+        clientRequestId: 7a110000-0000-4000-8000-c00000000420
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000420
+        text: a queued job hand me second
+        clientRequestId: 7a110000-0000-4000-8000-d00000000420
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000420, before: 80}
+      deadline: 60s
+      ordered: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-b00000000420}}, {kind: turn_ended, body: {status: done}}]}
+  - post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420, provider: claude}
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420}
+      expect: {working: true}
+  - post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420, provider: claude}
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420}
+      expect: {working: true}
+  - post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420, provider: claude}
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420}
+      expect: {working: true}
+  - post:
+      action: home.thread.switch
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420, provider: claude}
+      expect: {status: 409}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000420}
+      expect: {working: true}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000420
+        text: a queued job hand me third
+        clientRequestId: 7a110000-0000-4000-8000-e00000000420
+        model: sonnet
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000420, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: user_message, body: {text: a queued job hand me third, delivery: type, requestId: 7a110000-0000-4000-8000-e00000000420, runnerId: "${queueing}"}}]}
+      ordered: {/rows: [{kind: turn_ended}, {kind: assistant_text, body: {text: "a queued job hand me first\na queued job hand me second\na queued job hand me third"}}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000004, provider: claude}
       expect: {status: 201}
   - post:

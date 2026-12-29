@@ -13,34 +13,28 @@ const (
 	EnableBracketed = "\x1b[?2004h"
 	faintOn         = "\x1b[2m"
 	faintOff        = "\x1b[0m"
-	cursorBackFmt   = "\x1b[%dD"
 	clearRow        = "\r\x1b[2K"
+
+	workingFooter = "esc to interrupt"
+	restingFooter = "? for shortcuts"
+	footerRule    = "────────"
+	eraseFooter   = "\x1b[2B\r\x1b[2K\x1b[A\x1b[2K\x1b[A"
+	backToLineFmt = "\x1b[2A\r\x1b[%dC"
+	FooterRows    = "\r\n\r\n\x1b[2A"
 )
 
-func composerRow(
+func composerFrame(
 	ghost string,
 	draft utter.Draft,
+	footer string,
 ) string {
-	if draft.Text != "" {
-		ghost = ""
+	words, column := draft.Text, uniseg.StringWidth(composerPrefix)
+	if !draft.CaretHome {
+		column += uniseg.StringWidth(words)
 	}
-	row := clearRow + composerPrefix + draft.Text
-	if ghost != "" {
-		row += faintOn + ghost + faintOff
+	if words == "" && ghost != "" {
+		words = faintOn + ghost + faintOff
 	}
-	if back := composerBack(ghost, draft); back > 0 {
-		row += fmt.Sprintf(cursorBackFmt, back)
-	}
-	return row
-}
-
-func composerBack(
-	ghost string,
-	draft utter.Draft,
-) int {
-	back := uniseg.StringWidth(ghost)
-	if draft.CaretHome {
-		back += uniseg.StringWidth(draft.Text)
-	}
-	return back
+	rows := clearRow + composerPrefix + words + "\r\n" + footerRule + "\r\n  " + footer
+	return eraseFooter + rows + fmt.Sprintf(backToLineFmt, column)
 }

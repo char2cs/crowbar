@@ -1,5 +1,5 @@
 description: a CLI with a composer that repeats what it was typed, and stays in its turn until a named message or a stop ends it
-composer: {ghost: run the tests, suggests: {/co: /cost}, announces_on: hand me}
+composer: {ghost: run the tests, suggests: {/co: /cost}, announces_on: hand me, pieces: {seed: 318, cuts: 3, redraws: true}}
 steps:
   - do: receipt
     on: rename the helper
@@ -62,6 +62,14 @@ steps:
   - do: hold
     on: a job hand me first
     until: a job hand me third
+  - do: hold
+    on: hand me the jobs to queue
+    until: a queued job hand me second
+  - do: stop
+    on: hand me the jobs to queue
+    after:
+      - do: hold
+        until: a queued job hand me third
   - do: hang
     on: count to ten
   - do: hang

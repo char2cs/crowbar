@@ -28,6 +28,7 @@ func (i *Input) pumpComposer(
 	reader *bufio.Reader,
 ) {
 	defer i.typed.end()
+	defer i.line.brush.End()
 	var typed strings.Builder
 	for {
 		r, _, err := reader.ReadRune()

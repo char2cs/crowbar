@@ -1,5 +1,5 @@
 description: starts background shells that outlive the turn and ends them when told
-composer: {ghost: run the tests}
+composer: {ghost: run the tests, pieces: {seed: 8, cuts: 3}}
 steps:
   - do: tool
     on: start a background server

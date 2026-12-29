@@ -2,13 +2,13 @@ package terminal
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"sync"
 
 	"github.com/rivo/uniseg"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/brush"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/utter"
 )
 
@@ -19,39 +19,32 @@ const (
 	shellPrefix = "[shell] "
 	newLineKey  = "\\"
 
-	workingFooter = "esc to interrupt"
-	footerFmt     = "\x1b7\x1b[B\r\x1b[2K  %s\x1b8"
-	FooterRow     = "\r\n\x1b[A"
-
-	StatusQuery  = "\x1b[5n"
-	StatusReport = "\x1b[?0n"
+	StatusQuery  = brush.StatusQuery
+	StatusReport = brush.StatusReport
 )
 
 type InputLine struct {
 	mutex    sync.Mutex
-	screen   *Screen
+	brush    *brush.Brush
 	composer fake.Composer
 	typed    string
 	draft    utter.Draft
 	working  bool
 	shown    string
-	settling settling
 }
 
 func NewInputLine(
 	screen *Screen,
 	composer fake.Composer,
 ) *InputLine {
-	return &InputLine{screen: screen, composer: composer}
+	return &InputLine{brush: brush.New(screen.Paint, composer.Pieces), composer: composer}
 }
 
 func (l *InputLine) Settle(
 	ctx context.Context,
 ) error {
-	answered := l.settling.ask()
-	l.screen.Paint(StatusQuery)
 	select {
-	case <-answered:
+	case <-l.brush.Settle():
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
@@ -59,7 +52,7 @@ func (l *InputLine) Settle(
 }
 
 func (l *InputLine) reported() {
-	l.settling.answer()
+	l.brush.Answer()
 }
 
 func (l *InputLine) Leave(
@@ -122,22 +115,23 @@ func (l *InputLine) paint() {
 	if l.typed != "" {
 		draft = utter.Draft{Text: folded(l.typed)}
 	}
-	row := composerRow(l.composer.Ghost, draft)
-	if l.composer.AnnouncesOn != nil {
-		row += l.footer()
-	}
-	if row == l.shown {
+	frame := composerFrame(l.composer.Ghost, draft, l.footer())
+	if frame == l.shown {
 		return
 	}
-	l.shown = row
-	l.screen.Paint(row)
+	l.shown = frame
+	if l.working {
+		l.brush.Redraw(frame)
+		return
+	}
+	l.brush.Paint(frame)
 }
 
 func (l *InputLine) footer() string {
 	if l.working {
-		return fmt.Sprintf(footerFmt, workingFooter)
+		return workingFooter
 	}
-	return fmt.Sprintf(footerFmt, "")
+	return restingFooter
 }
 
 func folded(
@@ -147,27 +141,4 @@ func folded(
 		return foldedPaste
 	}
 	return text
-}
-
-type settling struct {
-	mutex   sync.Mutex
-	waiting []chan struct{}
-}
-
-func (s *settling) ask() (answered <-chan struct{}) {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	asked := make(chan struct{})
-	s.waiting = append(s.waiting, asked)
-	return asked
-}
-
-func (s *settling) answer() {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	if len(s.waiting) == 0 {
-		return
-	}
-	close(s.waiting[0])
-	s.waiting = s.waiting[1:]
 }
