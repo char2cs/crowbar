@@ -75,6 +75,20 @@ func TestBootOperationsFinishesTheCreateOfAStartedThread(t *testing.T) {
 	}
 }
 
+func TestRegression_ACreateWhoseSetupWasDoneIsFinishedAtBoot(t *testing.T) {
+	fake := &bootOpFake{
+		unfinished: []domainoperation.Operation{createOperation("t1"), createOperation("t2")},
+		threads:    map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}, "t2": {ID: "t2", State: "pending"}},
+		setUp:      map[string]bool{"t1": true},
+	}
+
+	require.NoError(t, fake.boot().Run(t.Context()))
+
+	assert.Equal(t, []string{"t1"}, fake.finished)
+	assert.Equal(t, []string{"t1"}, fake.begun)
+	assert.Empty(t, fake.failedThrd)
+}
+
 func TestBootOperationsClosesACreateThatIsRefused(t *testing.T) {
 	refusal := problem.New(problem.InvalidArgument, "no such permission level")
 	tests := []struct {

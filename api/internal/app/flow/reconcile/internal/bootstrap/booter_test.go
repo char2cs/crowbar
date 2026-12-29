@@ -281,7 +281,7 @@ func (w *bootWorld) bootWith(
 		lease.New(w.leases, w.leases),
 		relocation.New(w.recovery, fakeSpaces{}, nil, nil, nil),
 		placement.New(fakeSpaces{ids: []string{spaceID}}, w.placements, fakePlaceThreads{world: w.placements}, w.placements, w.placements, w.placements, nil),
-		operation.New(w.operations, nil, nil, nil, nil, nil, nil, nil, nil, nil, w.operations),
+		operation.New(w.operations, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, w.operations),
 		stopped,
 		paths,
 		extensions,

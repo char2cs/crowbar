@@ -106,6 +106,7 @@ func newBoot(
 		deps.Settler,
 		deps.Deletions,
 		deps.Threads,
+		deps.Setup,
 		deps.Minter,
 		deps.LapseFolders,
 		deps.Owners,

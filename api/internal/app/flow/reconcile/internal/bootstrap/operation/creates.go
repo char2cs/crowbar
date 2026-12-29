@@ -21,6 +21,7 @@ var errNoIntent = problem.New(problem.Unprocessable, "the operation holds no int
 type creates struct {
 	settling settling
 	threads  settlement.BootOpThreads
+	setup    settlement.BootOpSetup
 	minter   interface {
 		Create(
 			ctx context.Context,
@@ -92,10 +93,32 @@ func (c creates) finishStarted(
 	op domainoperation.Operation,
 	held agent.Thread,
 ) error {
-	if !domainthread.Started(held.State) || op.State == domainoperation.Failed {
+	if op.State == domainoperation.Failed {
 		return nil
 	}
+	started, err := c.started(ctx, op, held)
+	if err != nil || !started {
+		return err
+	}
 	return c.settling.finish(ctx, op.ID)
+}
+
+func (c creates) started(
+	ctx context.Context,
+	op domainoperation.Operation,
+	held agent.Thread,
+) (
+	bool,
+	error,
+) {
+	if domainthread.Started(held.State) {
+		return true, nil
+	}
+	started, err := c.setup.Restore(ctx, op, held)
+	if err != nil {
+		return false, fmt.Errorf("reconcile: operations %s: complete the setup of %s: %w", op.ID, op.Thread, err)
+	}
+	return started, nil
 }
 
 func threadSpecOf(

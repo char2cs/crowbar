@@ -337,6 +337,60 @@ func ownedFolder(
 	return held
 }
 
+type startRestoreCase struct {
+	name        string
+	folder      domainfolder.State
+	thread      agent.Thread
+	mutate      func(*domainoperation.Operation)
+	configure   func(*startRig)
+	wantLog     []string
+	wantStarted bool
+	wantErr     error
+}
+
+func TestStartRestore(t *testing.T) {
+	t.Parallel()
+	pending := agent.Thread{ID: threadID, State: thread.PendingState}
+	started := []string{"start:" + threadID}
+	tests := []startRestoreCase{
+		{name: "a thread whose folder stands ready only had to start", folder: domainfolder.Ready(), thread: pending, wantLog: started, wantStarted: true},
+		{name: "a thread at the top of its space has no folder to wait for", folder: domainfolder.Ready(), thread: pending, configure: atTheTop, wantLog: started, wantStarted: true},
+		{name: "a thread started meanwhile counts as started", folder: domainfolder.Ready(), thread: pending, configure: func(r *startRig) { r.startErr = agent.ErrThreadStarted }, wantLog: started, wantStarted: true},
+		{name: "a folder still being made is not ready", folder: domainfolder.Busy("op"), thread: pending},
+		{name: "a folder that failed is not ready", folder: domainfolder.Failed(failedReason), thread: pending},
+		{name: "a thread that is placed nowhere is left", folder: domainfolder.Ready(), thread: agent.Thread{ID: "nowhere", State: thread.PendingState}},
+		{name: "submits that have not all returned are not done", folder: domainfolder.Ready(), thread: pending, mutate: func(op *domainoperation.Operation) { op.Items = nil }},
+		{name: "a first prompt is still to be delivered", folder: domainfolder.Ready(), thread: agent.Thread{ID: threadID, State: thread.PendingState, Prompt: "hello"}},
+		{name: "a failed thread keeps Retry", folder: domainfolder.Ready(), thread: agent.Thread{ID: threadID, State: thread.FailedState}},
+		{name: "an unreadable layout is an error", folder: domainfolder.Ready(), thread: pending, configure: func(r *startRig) { r.treeErr = errStore }, wantErr: errStore},
+		{name: "a thread that cannot start is an error", folder: domainfolder.Ready(), thread: pending, configure: func(r *startRig) { r.startErr = errStore }, wantLog: started, wantErr: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c startRestoreCase) check(t *testing.T) {
+	t.Parallel()
+	rig := &startRig{tree: startTree(t, c.folder)}
+	if c.configure != nil {
+		c.configure(rig)
+	}
+	start := launch.New(rig, rig, rig, rig, rig, rig, everyAttempt{})
+
+	started, err := start.Restore(t.Context(), awaiting(threadID, c.mutate), c.thread)
+
+	require.ErrorIs(t, err, c.wantErr)
+	assert.Equal(t, c.wantStarted, started)
+	assert.Equal(t, c.wantLog, rig.log)
+}
+
+func atTheTop(
+	rig *startRig,
+) {
+	rig.tree = tree.Load(spaceID, nil, map[thread.ID]domainfolder.Placement{threadID: {}})
+}
+
 type heldDelivery struct {
 	mu         sync.Mutex
 	started    bool

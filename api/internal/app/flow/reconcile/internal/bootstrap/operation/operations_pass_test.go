@@ -90,6 +90,7 @@ type bootOpFake struct {
 	standingErr error
 	resumeErr   error
 	recoverErr  error
+	restoreErr  error
 
 	steps      []string
 	begun      []string
@@ -99,6 +100,7 @@ type bootOpFake struct {
 	rejected   map[string]error
 	created    []agent.ThreadSpec
 	failedThrd map[string]string
+	setUp      map[string]bool
 }
 
 func (f *bootOpFake) Unfinished(
@@ -251,6 +253,17 @@ func (f *bootOpFake) Standing(
 	return f.standing, f.standingErr
 }
 
+func (f *bootOpFake) Restore(
+	_ context.Context,
+	op domainoperation.Operation,
+	held agent.Thread,
+) (
+	bool,
+	error,
+) {
+	return op.ID == held.ID && f.setUp[held.ID], f.restoreErr
+}
+
 func (f *bootOpFake) Resume(
 	context.Context,
 ) error {
@@ -303,7 +316,7 @@ func (b bootOpThreads) Fail(
 }
 
 func (f *bootOpFake) boot() operation.BootOperations {
-	return operation.New(f, f, f, f, f, bootOpThreads{fake: f}, bootOpThreads{fake: f}, f, f, f, f)
+	return operation.New(f, f, f, f, f, bootOpThreads{fake: f}, f, bootOpThreads{fake: f}, f, f, f, f)
 }
 
 func createOperation(
@@ -548,6 +561,9 @@ func TestBootOperationsReportsFailures(t *testing.T) {
 		}},
 		{name: "reading a thread", setup: func(f *bootOpFake) {
 			f.unfinished, f.threadErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "completing a thread's setup", setup: func(f *bootOpFake) {
+			f.unfinished, f.threads, f.restoreErr = []domainoperation.Operation{createOperation("t1")}, map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}}, boom
 		}},
 		{name: "creating a thread", setup: func(f *bootOpFake) {
 			f.unfinished, f.createErr = []domainoperation.Operation{createOperation("t1")}, boom

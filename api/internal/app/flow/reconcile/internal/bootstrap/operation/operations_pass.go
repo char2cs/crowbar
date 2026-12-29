@@ -35,6 +35,7 @@ func New(
 	settler settlement.BootOpSettler,
 	deletions settlement.BootOpDeletions,
 	threads settlement.BootOpThreads,
+	setup settlement.BootOpSetup,
 	minter interface {
 		Create(
 			ctx context.Context,
@@ -62,7 +63,7 @@ func New(
 		unfinished: unfinished,
 		reader:     reader,
 		settling:   closing,
-		creates:    creates{settling: closing, threads: threads, minter: minter},
+		creates:    creates{settling: closing, threads: threads, setup: setup, minter: minter},
 		deletions:  deletions,
 		folders:    folders,
 		owners:     owners,

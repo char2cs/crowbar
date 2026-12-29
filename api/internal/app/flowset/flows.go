@@ -39,6 +39,6 @@ func New(
 	flows.Extension = newExtension(in)
 	flows.Structure = newStructure(in)
 	flows.Newthread = newNewthread(in, life.background)
-	flows.Reconcile = newReconcile(in, flows.Structure, flows.Newthread.Reprovision)
+	flows.Reconcile = newReconcile(in, flows.Structure, flows.Newthread)
 	return flows
 }

@@ -113,6 +113,51 @@ func (s *start) Heard(
 	return errors.Join(failures...)
 }
 
+func (s *start) Restore(
+	ctx context.Context,
+	op domainoperation.Operation,
+	held agent.Thread,
+) (
+	started bool,
+	err error,
+) {
+	onlyToStart := held.State == thread.PendingState && held.Prompt == "" && submitted(op)
+	if !onlyToStart {
+		return false, nil
+	}
+	ready, err := s.standsReady(ctx, op.Space, thread.ID(held.ID))
+	if err != nil || !ready {
+		return false, err
+	}
+	_, err = s.threads.Start(ctx, held.ID)
+	if err != nil && !errors.Is(err, agent.ErrThreadStarted) {
+		return false, fmt.Errorf("newthread: restore %s: %w", held.ID, err)
+	}
+	return true, nil
+}
+
+func (s *start) standsReady(
+	ctx context.Context,
+	space string,
+	subject thread.ID,
+) (
+	bool,
+	error,
+) {
+	at, placed, err := s.folders.PlacedFolder(ctx, subject)
+	if err != nil {
+		return false, fmt.Errorf("newthread: restore %s: placement: %w", subject, err)
+	}
+	if !placed || at == "" {
+		return placed, nil
+	}
+	held, found, err := s.folders.Folder(ctx, space, at)
+	if err != nil {
+		return false, fmt.Errorf("newthread: restore %s: read folder %s: %w", subject, at, err)
+	}
+	return found && held.State.Kind == domainfolder.StateReady, nil
+}
+
 func (s *start) resume(
 	ctx context.Context,
 	in input.Launch,
