@@ -84,3 +84,20 @@ func TestInputLineSettleStopsWithItsContext(t *testing.T) {
 	require.ErrorIs(t, line.Settle(ctx), context.Canceled)
 	require.Equal(t, StatusQuery, out.String())
 }
+
+func TestInputLineSettlingAnswersEachQuestionInTurn(t *testing.T) {
+	var asked settling
+	asked.answer()
+	first, second := asked.ask(), asked.ask()
+
+	asked.answer()
+
+	<-first
+	select {
+	case <-second:
+		require.Fail(t, "the report of the first question answered the second")
+	default:
+	}
+	asked.answer()
+	<-second
+}

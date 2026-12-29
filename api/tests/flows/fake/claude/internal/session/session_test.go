@@ -351,34 +351,45 @@ func (l lateTerminal) Write(
 	return len(data), nil
 }
 
-func TestSessionReportsTheEndOfATurnOnceItsTerminalShowsTheLine(t *testing.T) {
-	ends := map[string]string{
-		"Stop":        "steps:\n  - {do: echo}\n",
-		"StopFailure": "steps:\n  - {do: fail, reason: broken}\n",
-		"PostCompact": "steps:\n  - {do: compact, until: go}\n",
+type lateReport struct {
+	name  string
+	steps string
+	end   string
+	later int
+}
+
+func (tc lateReport) run(
+	t *testing.T,
+) {
+	h := newHarness(t, "composer: {ghost: run}\n"+tc.steps, nil, "")
+	keyboard, keys := io.Pipe()
+	t.Cleanup(func() { require.NoError(t, keys.Close()) })
+	screen := lateTerminal{asked: make(chan struct{})}
+	h.typeInto(screen, keyboard)
+	h.typeKeys(keys, "go", "\r")
+	done := make(chan error, 1)
+	go func() { done <- h.session.Prompt(t.Context(), "hello") }()
+
+	<-screen.asked
+	require.NotContains(t, h.Events(), tc.end)
+	h.typeKeys(keys, terminal.StatusReport)
+	for range tc.later {
+		<-screen.asked
+		h.typeKeys(keys, terminal.StatusReport)
 	}
-	for end, steps := range ends {
-		t.Run(end, func(t *testing.T) {
-			h := newHarness(t, "composer: {ghost: run}\n"+steps, nil, "")
-			keyboard, keys := io.Pipe()
-			t.Cleanup(func() { require.NoError(t, keys.Close()) })
-			screen := lateTerminal{asked: make(chan struct{})}
-			h.typeInto(screen, keyboard)
-			h.typeKeys(keys, "go", "\r")
-			done := make(chan error, 1)
-			go func() { done <- h.session.Prompt(t.Context(), "hello") }()
 
-			<-screen.asked
-			require.NotContains(t, h.Events(), end)
-			h.typeKeys(keys, terminal.StatusReport)
-			if end == "PostCompact" {
-				<-screen.asked
-				h.typeKeys(keys, terminal.StatusReport)
-			}
+	require.NoError(t, <-done)
+	require.Contains(t, h.Events(), tc.end)
+}
 
-			require.NoError(t, <-done)
-			require.Contains(t, h.Events(), end)
-		})
+func TestSessionReportsTheEndOfATurnOnceItsTerminalShowsTheLine(t *testing.T) {
+	tests := []lateReport{
+		{name: "a finished turn", steps: "steps:\n  - {do: echo}\n", end: "Stop"},
+		{name: "a failed turn", steps: "steps:\n  - {do: fail, reason: broken}\n", end: "StopFailure"},
+		{name: "a finished compaction, then its turn", steps: "steps:\n  - {do: compact, until: go}\n", end: "PostCompact", later: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.run)
 	}
 }
 
