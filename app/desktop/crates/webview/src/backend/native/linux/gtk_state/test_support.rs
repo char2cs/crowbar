@@ -1,12 +1,10 @@
-use std::cell::Cell;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use gtk::gdk;
-use gtk::glib::{self, Cast as _};
-use gtk::prelude::{WidgetExt as _, WidgetExtManual as _};
+use gtk::glib;
+use gtk::prelude::WidgetExt as _;
 use platform::{InputFocus, PageParent, PageShape};
 use wry::WebViewExtUnix as _;
 use x11rb::connection::Connection as _;
@@ -28,6 +26,7 @@ use crate::hosted_page::scheme::{
     ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
 };
 use crate::hosted_page::view::{Bounds, Config, Id, Kind, ParentWindow, Visibility};
+use crate::test_support::real_infra::x11_windows::xid;
 
 const LEFT_BUTTON: u8 = 1;
 const MOVE: u32 = 8;
@@ -122,23 +121,19 @@ pub(super) fn pump_until_save(requests: &mpsc::Receiver<ProtocolRequest>) -> Pro
 
 pub(super) fn x11_parent() -> (gtk::Window, u32) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
-    let viewable = Rc::new(Cell::new(false));
-    let seen = Rc::clone(&viewable);
-    window.add_events(gdk::EventMask::VISIBILITY_NOTIFY_MASK);
-    window.connect_event(move |_, event| {
-        seen.set(seen.get() || event.event_type() == gdk::EventType::VisibilityNotify);
-        glib::Propagation::Proceed
-    });
+    window.realize();
+    let parent = xid(&window.window().unwrap());
+    gdk::Display::default().unwrap().sync();
+    let (connection, _) = RustConnection::connect(None).unwrap();
+    let watch = ChangeWindowAttributesAux::new().event_mask(WatchedEvents::VISIBILITY_CHANGE);
+    let watched = connection.change_window_attributes(parent, &watch).unwrap();
+    watched.check().unwrap();
     window.show_all();
-    while !viewable.get() {
-        gtk::main_iteration_do(true);
-    }
-    let xid = window
-        .window()
-        .and_then(|window| window.downcast::<gdkx11::X11Window>().ok())
-        .and_then(|window| u32::try_from(window.xid()).ok())
+    gdk::Display::default().unwrap().sync();
+    std::iter::repeat_with(|| connection.wait_for_event().unwrap())
+        .find(|event| matches!(event, Event::VisibilityNotify(_)))
         .unwrap();
-    (window, xid)
+    (window, parent)
 }
 
 fn mapped_within(parent: u32) -> usize {
