@@ -9,7 +9,7 @@ use platform::{AppkitParent, DragProbe, PageClip};
 const PRESS: NSPoint = NSPoint::new(20.0, 170.0);
 const BESIDE: NSPoint = NSPoint::new(250.0, 170.0);
 
-fn made_current(
+pub(crate) fn made_current(
     main_thread: MainThreadMarker,
     (kind, at): (NSEventType, NSPoint),
 ) -> Result<(), String> {

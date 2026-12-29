@@ -12,11 +12,11 @@ vi.mock('@/features/agent/controls/chat-view-switch', () => ({
   ),
 }))
 
-const stateOf = ({ hotswap }: { hotswap: boolean }) =>
+const stateOf = ({ hotswap, bar = 9 }: { hotswap: boolean; bar?: number }) =>
   ({
     view: { provider: { hotswap } },
     feed: { facts: { working: false } },
-    blank: { dock: { dockHeight: 120.4, scrollbarWidth: 9 } },
+    blank: { dock: { dockHeight: 120.4, scrollbarWidth: bar } },
   }) as unknown as ChatState
 
 const propsOf = ({ splitEnabled }: { splitEnabled: boolean }) =>
@@ -43,6 +43,17 @@ describe('ChatSurface', () => {
     expect(surface.style.getPropertyValue('--agent-dock-h')).toBe('120px')
     expect(surface.style.getPropertyValue('--agent-scrollbar-w')).toBe('9px')
     expect(screen.getByText('body')).toBeInTheDocument()
+  })
+
+  it.each([
+    { name: 'an overlay scrollbar, which takes no width', bar: 0, lane: '14px' },
+    { name: 'a scrollbar narrower than the overlay one', bar: 9, lane: '14px' },
+    { name: 'a wider scrollbar', bar: 16, lane: '16px' },
+  ])('keeps a lane for $name', ({ bar, lane }) => {
+    const state = stateOf({ hotswap: true, bar })
+    render(<ChatSurface props={propsOf({ splitEnabled: false })} state={state} input={input} />)
+    const surface = screen.getByRole('region', { name: 'Agent chat' })
+    expect(surface.style.getPropertyValue('--agent-scrollbar-lane')).toBe(lane)
   })
 
   it.each([

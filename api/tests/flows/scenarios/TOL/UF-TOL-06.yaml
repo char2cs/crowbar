@@ -75,7 +75,11 @@ when:
         text: wait for the review
         clientRequestId: 7a130000-0000-4000-8000-a00000000006
       expect: {status: 200}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000006, /data/state: running}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      deadline: 60s
+      contains: {/rows: [{kind: tool_call, body: {mcpTool: wait_for_review_comments, phase: pre}}]}
   - id: thread
     post:
       action: git.action

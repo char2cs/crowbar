@@ -3,8 +3,10 @@ use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
-use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
-use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
+use crate::extensions::declaration::views::settings_page::reported::agent_limit_view::AgentLimitView;
+use crate::extensions::declaration::views::settings_page::reported::facts_view::FactsView;
+use crate::extensions::declaration::views::settings_page::reported::status_line_view::StatusLineView;
+use crate::extensions::declaration::views::settings_page::reported::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
@@ -15,6 +17,7 @@ pub struct Row {
     pub name: String,
     pub version: String,
     pub author: String,
+    pub description: String,
     pub desired: Desired,
     pub state: RunState,
     pub last_error: Option<String>,
@@ -22,9 +25,11 @@ pub struct Row {
     pub update: WaitingUpdate,
     pub grants: Vec<GrantView>,
     pub keychain: Keychain,
+    pub tools: usize,
+    pub facts: Option<FactsView>,
     pub status: Vec<StatusLineView>,
     pub stopped: Vec<StoppedJobView>,
-    pub hermes_left_out: bool,
+    pub left_out_by: Vec<AgentLimitView>,
     pub settings: Vec<SettingDecl>,
     pub settings_page: String,
 }
@@ -50,6 +55,7 @@ impl Row {
                 .to_owned(),
             version: record.version.clone(),
             author: record.author.clone(),
+            description: record.description.clone(),
             desired: record.desired,
             state: record.state,
             last_error: failure.or(reported).cloned(),
@@ -57,9 +63,11 @@ impl Row {
             update: WaitingUpdate::of(record),
             grants,
             keychain: Keychain::of(record),
+            tools: record.tools.len(),
+            facts: record.facts.clone(),
             status: record.status.clone(),
             stopped: record.stopped.clone(),
-            hermes_left_out: record.hermes_left_out,
+            left_out_by: record.left_out_by.clone(),
             settings: record.settings.clone(),
             settings_page: record.settings_page.clone(),
         }
@@ -126,14 +134,15 @@ mod tests {
 
     fn a_row_carries_the_status_lines_and_an_update_it_can_review() {
         let listed: RecordView = serde_json::from_str(
-            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"muted","text":"a"}],"hermesLeftOut":true,"staged":{"version":"2"}}"#,
+            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"muted","text":"a"}],"leftOutBy":[{"agent":"Hermes","extensions":15}],"staged":{"version":"2"}}"#,
         )
         .unwrap();
         let shown = Row::of(&listed, None, Vec::new(), None);
-        assert!(shown.update.is_reviewable() && shown.hermes_left_out);
+        assert!(shown.update.is_reviewable() && shown.left_out_by == listed.left_out_by);
         assert_eq!(shown.status.len(), 1);
         let unwaited = Row::of(&record("enabled", "2", ""), None, Vec::new(), None);
-        assert_eq!(unwaited.update, WaitingUpdate::Announced);
+        let version = "2".to_owned();
+        assert_eq!(unwaited.update, WaitingUpdate::Announced { version });
     }
 
     fn a_row_shows_the_failure_then_the_engines_reason_and_is_named_by_its_entry_or_its_id() {

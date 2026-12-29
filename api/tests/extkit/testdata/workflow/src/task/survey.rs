@@ -1,8 +1,8 @@
 use crate::crowbar::extension::types::{ActionResult, Context, Error, Target, ThreadSpec, Tone};
 use crate::crowbar::extension::{calls, decorations, folders, log, spaces, storage, threads};
 use crate::codec::keys::{
-    ICON_BYTES, IGNORE_PATTERN, NOTE_PREFIX, POST_TEXT, SURFACE_CHIPS, SURVEY_BLOB, SURVEY_FAILURE,
-    SURVEY_STATUS, WAIT_TOPIC,
+    FACT_FOLDER, FACT_IGNORED, FACT_IGNORED_NOTE, ICON_BYTES, IGNORE_PATTERN, NOTE_PREFIX,
+    POST_TEXT, SURFACE_CHIPS, SURVEY_BLOB, SURVEY_FACTS, SURVEY_FAILURE, SURVEY_STATUS, WAIT_TOPIC,
 };
 use crate::tasks;
 use crate::codec::wire::{done, outcomes, report, require};
@@ -48,7 +48,23 @@ pub fn owned(ctx: &Context) -> Result<ActionResult, Error> {
         ),
     ];
     log::status(&[(Tone::Muted, SURVEY_STATUS.to_string())]);
+    log::facts(
+        SURVEY_FACTS,
+        &[
+            fact(FACT_FOLDER, &folder, Tone::Neutral, None),
+            fact(FACT_IGNORED, IGNORE_PATTERN, Tone::Muted, Some(FACT_IGNORED_NOTE)),
+        ],
+    );
     done(outcomes(&steps), None)
+}
+
+fn fact(label: &str, value: &str, tone: Tone, note: Option<&str>) -> log::Fact {
+    log::Fact {
+        label: label.to_string(),
+        value: value.to_string(),
+        tone,
+        note: note.map(str::to_string),
+    }
 }
 
 pub fn stored() -> Result<ActionResult, Error> {

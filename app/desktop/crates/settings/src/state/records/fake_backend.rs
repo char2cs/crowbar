@@ -1,3 +1,4 @@
+mod extension_parts;
 mod record_backend;
 mod state;
 mod values;
@@ -90,7 +91,7 @@ impl FakeBackend {
         self.notify(&Change::Cleared(key.clone()));
     }
 
-    pub(crate) fn notify(
+    pub fn notify(
         &self,
         change: &Change,
     ) {

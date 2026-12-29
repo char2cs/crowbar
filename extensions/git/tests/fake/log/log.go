@@ -11,7 +11,8 @@ import (
 
 type Log struct {
 	entries []Entry
-	status  []StatusLine
+	title   string
+	facts   []Fact
 }
 
 func NewLog() *Log {
@@ -25,12 +26,20 @@ func (l *Log) Write(
 	l.entries = append(l.entries, Entry{Level: level, Message: message})
 }
 
-func (l *Log) Status(lines []StatusLine) {
-	l.status = slices.Clone(lines)
+func (l *Log) Facts(
+	title string,
+	facts []Fact,
+) {
+	l.title = title
+	l.facts = slices.Clone(facts)
 }
 
-func (l *Log) CurrentStatus() []StatusLine {
-	return slices.Clone(l.status)
+func (l *Log) FactsTitle() string {
+	return l.title
+}
+
+func (l *Log) CurrentFacts() []Fact {
+	return slices.Clone(l.facts)
 }
 
 func (l *Log) Entries() []Entry {
@@ -51,6 +60,14 @@ func levelOf(level witlog.Level) Level {
 	return LevelInfo
 }
 
+func factOf(row witlog.Fact) Fact {
+	note := ""
+	if held := row.Note.Some(); held != nil {
+		note = *held
+	}
+	return Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note}
+}
+
 func Table(sink *Log) hostlog.Imports {
 	return hostlog.Imports{
 		Write: func(
@@ -59,12 +76,15 @@ func Table(sink *Log) hostlog.Imports {
 		) {
 			sink.Write(levelOf(level), msg)
 		},
-		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
-			var mapped []StatusLine
-			for _, line := range lines.Slice() {
-				mapped = append(mapped, StatusLine{Tone: line.F0.String(), Text: line.F1})
+		Facts: func(
+			title string,
+			rows cm.List[witlog.Fact],
+		) {
+			var mapped []Fact
+			for _, row := range rows.Slice() {
+				mapped = append(mapped, factOf(row))
 			}
-			sink.Status(mapped)
+			sink.Facts(title, mapped)
 		},
 	}
 }

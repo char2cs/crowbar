@@ -135,12 +135,16 @@ func (s *storedRemovals) settle(
 		return fmt.Errorf("reconcile: stored %s: read tree: %w", op.ID, err)
 	}
 	blocked, err := s.release(ctx, op, snapshot.Tree)
-	if err != nil || blocked {
+	refused := problem.Refused(err)
+	if blocked && !refused {
 		return err
 	}
-	key, err := s.attempts.BeginAttempt(ctx, op.ID)
-	if err != nil {
-		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, err)
+	key, beginErr := s.attempts.BeginAttempt(ctx, op.ID)
+	if beginErr != nil {
+		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, beginErr)
+	}
+	if refused {
+		return s.refuse(ctx, op.ID, err)
 	}
 	run := owned.Task{Operation: op, Key: key, Consent: consent(op), State: carriedState(snapshot.Tree, op, unfinished)}
 	return s.conclude(ctx, op.ID, s.runner.Run(ctx, run))
@@ -293,7 +297,7 @@ func (s *storedRemovals) attempt(
 		return s.abandon(ctx, op.ID, err)
 	}
 	if blocked {
-		return problem.New(problem.Conflict, busyMessage)
+		return s.abandon(ctx, op.ID, problem.New(problem.Conflict, busyMessage))
 	}
 	runErr := s.runner.Run(ctx, owned.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
 	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))

@@ -16,7 +16,14 @@ pub(in super::super) fn report_page(
         return;
     };
     report_pointer(view, Arc::clone(on_page));
+    let printing = Arc::clone(on_page);
+    view.webview()
+        .connect_print(move |_, _| !may_show_a_dialog(Some(&printing)));
     follow_address(view, Arc::clone(on_page));
+}
+
+pub(in super::super) fn may_show_a_dialog(on_page: Option<&PageHandler>) -> bool {
+    on_page.is_none_or(|on_page| on_page(PageEvent::DialogAsked))
 }
 
 fn report_pointer(

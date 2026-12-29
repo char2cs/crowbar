@@ -5,6 +5,13 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import { useTopTray } from '@/features/agent/trays/use-top-tray'
+import {
+  provider,
+  setChatTerminalWait,
+  setProviders,
+  writeChat,
+} from '@/__tests__/__fixtures__/chat/agent-chat'
+import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
@@ -13,7 +20,6 @@ const item = (requestId: string, state: OutboxItem['state']): OutboxItem => ({
   wsId: 'ws',
   text: requestId,
   state,
-  acceptsDuring: [],
 })
 
 const setOutbox = (items: OutboxItem[]) => void chatStore.setState({ outbox: { 'chat-1': items } })
@@ -60,6 +66,34 @@ describe('useTopTray', () => {
     const { result } = renderHook(() => useTopTray('chat-1', undefined))
 
     expect(result.current.queued.map((i) => i.requestId)).toEqual(['b'])
+  })
+
+  it.each<{
+    name: string
+    moments: PromptMoment[]
+    acked: boolean
+    wait: boolean
+    queued: string[]
+  }>([
+    {
+      name: 'a POST ahead, mid-turn CLI',
+      moments: ['turn'],
+      acked: false,
+      wait: false,
+      queued: [],
+    },
+    { name: 'a POST ahead, other CLI', moments: [], acked: false, wait: false, queued: ['q'] },
+    { name: 'nothing in flight', moments: ['turn'], acked: true, wait: false, queued: ['q'] },
+    { name: 'a terminal question', moments: ['turn'], acked: false, wait: true, queued: ['q'] },
+  ])('lists as queued only what is held: $name', ({ moments, acked, wait, queued }) => {
+    writeChat({ id: 'chat-1', activeProviderId: 'agent' })
+    setProviders([provider('agent', 'Agent', { promptAcceptsDuring: moments })])
+    if (wait) setChatTerminalWait('chat-1', { kind: 'trust' } as never)
+    const { result } = renderHook(() => useTopTray('chat-1', undefined))
+
+    act(() => setOutbox([{ ...item('s', 'sending'), acked }, item('q', 'queued')]))
+
+    expect(result.current.queued.map((i) => i.requestId)).toEqual(queued)
   })
 
   const plainAsk = (l: ReturnType<typeof ledger>) => push(l.ask('a1'))

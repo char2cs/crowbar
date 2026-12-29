@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/substrate"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
@@ -33,6 +34,7 @@ func linkSubstrate(
 	)
 	built.Transcript = substrate.NewTranscriptStages(ports.Ledger, ports.LedgerReader, ports.Blobs, built.Live.Locks)
 	built.Terminal = live.NewTerminalStages(ports.TerminalScreen)
+	built.Handed = finish.New(ports.Ledger, built.Live.Table.ByThread, built.Lookup, built.Terminal.Screens)
 	built.Following = record.NewFollowingRecords(built.Records, built.Provider.Defaults)
 	built.Thread = record.NewThreadStage(
 		built.Records, built.Live.Running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,

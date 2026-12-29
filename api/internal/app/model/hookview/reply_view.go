@@ -1,6 +1,6 @@
 package hookview
 
 type ReplyView struct {
-	Body  []byte
-	AskID string
+	Body []byte
+	Held Waiter
 }

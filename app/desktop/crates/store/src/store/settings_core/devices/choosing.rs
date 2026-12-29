@@ -81,7 +81,7 @@ fn moved_from(
 
 #[cfg(test)]
 mod tests {
-    use settings::{Change, Key, Records, Value};
+    use settings::{Card, CardSource, Change, Key, Line, Records, Value};
 
     use crate::model::live::State;
     use crate::test_support::{FakeDaemon, SettingsRig, box_daemon, ids, level};
@@ -104,11 +104,11 @@ mod tests {
         let rig = SettingsRig::with_box(&daemon).await;
         drop(rig.core.take_changes());
         rig.core.choose_engine_host("box").unwrap();
-        let listed = ["agents", "descriptors", "devices"].map(|source| rig.core.records(source));
-        assert_eq!(
-            listed,
-            [Records::Loading, Records::Loading, Records::Loading]
-        );
+        let listed = ["agents", "devices"].map(|source| rig.core.records(source));
+        assert_eq!(listed, [Records::Loading, Records::Loading]);
+        let cards = rig.core.cards(&CardSource::Agents);
+        let card = Card::new("Descriptors").line(Line::plain("Checking descriptors…"));
+        assert_eq!(cards, [card], "the old host's checks are forgotten");
         assert_eq!(level(&rig.core), None);
         let told = rig.core.take_changes();
         assert!(told.contains(&Change::EngineHost), "{told:?}");

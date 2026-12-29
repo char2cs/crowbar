@@ -2,13 +2,12 @@ use std::io;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::time::Duration;
 
 use rustix::process::{Pid, Signal, kill_process_group};
-use supervisor::{Config, DaemonEvent, Supervisor, Timings};
+use supervisor::{Config, DaemonEvent, Supervisor};
 use tokio::net::UnixListener;
 
-use crate::support::{fast_timings, within_budget};
+use crate::support::within_budget;
 
 pub(crate) struct Leftover(Child);
 
@@ -80,13 +79,6 @@ pub(crate) fn claim_of(config: &Config) -> PathBuf {
         .socket
         .with_file_name("shell")
         .join("backend.lock")
-}
-
-pub(crate) fn quick() -> Timings {
-    Timings {
-        sigterm_grace: Duration::from_secs(1),
-        ..fast_timings()
-    }
 }
 
 pub(crate) async fn ready_pid(

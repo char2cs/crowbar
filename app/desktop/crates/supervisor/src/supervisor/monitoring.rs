@@ -11,7 +11,7 @@ pub(crate) use stale_daemon::refuse;
 use std::process::ExitStatus;
 
 use rustix::process::Signal;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::fault::error::Error;
 use crate::health::SocketDial;
@@ -64,7 +64,7 @@ async fn watch_once(
     tokio::select! {
         status = running.child.wait() => Some(exited(supervision, &status)),
         command = commands.recv() => on_command(supervision, running, command).await,
-        Some(()) = running.wedged.recv() => on_wedged(supervision, running, commands).await,
+        Some(done) = running.wedged.recv() => on_wedged(supervision, running, commands, done).await,
         Some(()) = running.healthy.recv() => answered(supervision, running).await,
     }
 }
@@ -97,9 +97,13 @@ async fn on_wedged(
     supervision: &Supervision,
     running: &mut Running,
     commands: &mut Commands,
+    done: oneshot::Sender<()>,
 ) -> Option<Phase> {
     match kill_unless_stopped(supervision, running, commands).await {
-        Ok(()) => None,
+        Ok(()) => {
+            reply(done, ());
+            None
+        },
         Err(stop) => Some(stop_running(supervision, running, stop).await),
     }
 }
@@ -194,8 +198,6 @@ async fn kill_wedged(
 
 #[cfg(test)]
 mod tests {
-    use tokio::sync::oneshot;
-
     use super::*;
 
     #[test]

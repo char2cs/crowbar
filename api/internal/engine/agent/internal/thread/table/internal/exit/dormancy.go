@@ -15,4 +15,11 @@ type Dormancy interface {
 		live bool,
 		err error,
 	)
+	AwaitUnused(
+		ctx context.Context,
+		providerID string,
+	) (
+		used bool,
+		err error,
+	)
 }

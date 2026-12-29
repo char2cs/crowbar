@@ -12,21 +12,35 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type recordedStatus struct {
-	lines   map[extension.ID][]loghost.LogStatusLine
+	lines   map[extension.ID][]logstatus.Line
+	facts   map[extension.ID]logstatus.Facts
 	failure error
+}
+
+func (r *recordedStatus) ReplaceFacts(
+	_ context.Context,
+	owner extension.ID,
+	facts logstatus.Facts,
+) error {
+	if r.facts != nil {
+		r.facts[owner] = facts
+	}
+	return r.failure
 }
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
 	owner extension.ID,
-	lines []loghost.LogStatusLine,
+	lines []logstatus.Line,
 ) error {
 	r.lines[owner] = lines
 	return r.failure
@@ -35,7 +49,7 @@ func (r *recordedStatus) Replace(
 func newLog(
 	out *bytes.Buffer,
 	clock scope.ContextClock,
-	status loghost.LogStatus,
+	status logstatus.Status,
 ) witlog.Host {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	return loghost.New(owner, logger, clock, status)
@@ -92,12 +106,12 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 	tests := []struct {
 		name    string
 		batches [][]witabi.Tuple2[wittypes.Tone, string]
-		want    []loghost.LogStatusLine
+		want    []logstatus.Line
 	}{
 		{
 			name:    "one line",
 			batches: [][]witabi.Tuple2[wittypes.Tone, string]{{{F0: wittypes.ToneWarning, F1: "Not signed in"}}},
-			want:    []loghost.LogStatusLine{{Tone: wittypes.ToneWarning, Text: "Not signed in"}},
+			want:    []logstatus.Line{{Tone: wittypes.ToneWarning, Text: "Not signed in"}},
 		},
 		{
 			name: "a later call replaces the earlier lines",
@@ -105,17 +119,17 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 				{{F0: wittypes.ToneWarning, F1: "old"}},
 				{{F0: wittypes.TonePositive, F1: "ok"}},
 			},
-			want: []loghost.LogStatusLine{{Tone: wittypes.TonePositive, Text: "ok"}},
+			want: []logstatus.Line{{Tone: wittypes.TonePositive, Text: "ok"}},
 		},
 		{
 			name:    "an empty list clears them",
 			batches: [][]witabi.Tuple2[wittypes.Tone, string]{{{F0: wittypes.ToneWarning, F1: "old"}}, {}},
-			want:    []loghost.LogStatusLine{},
+			want:    []logstatus.Line{},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status := &recordedStatus{lines: map[extension.ID][]loghost.LogStatusLine{}}
+			status := &recordedStatus{lines: map[extension.ID][]logstatus.Line{}}
 			log := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status)
 
 			require.NoError(t, reportAll(log, tt.batches))
@@ -126,9 +140,75 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 }
 
 func TestLogStatusSurfacesBoardFailure(t *testing.T) {
-	status := &recordedStatus{lines: map[extension.ID][]loghost.LogStatusLine{}, failure: errors.New("disk")}
+	status := &recordedStatus{lines: map[extension.ID][]logstatus.Line{}, failure: errors.New("disk")}
 
 	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Status(callContext(), nil)
+
+	require.ErrorIs(t, err, status.failure)
+}
+
+func TestLogFactsAreHandedOnWithinTheirLimits(t *testing.T) {
+	note := "Run gh auth login"
+	long := strings.Repeat("x", 4096)
+	accented := "x" + strings.Repeat("é", 4096)
+	many := make([]witlog.Fact, quota.MaxFactRows+1)
+	kept := make([]logstatus.Fact, quota.MaxFactRows)
+	tests := []struct {
+		name  string
+		title string
+		rows  []witlog.Fact
+		want  logstatus.Facts
+	}{
+		{
+			name:  "a row with and without a note",
+			title: "Programs",
+			rows: []witlog.Fact{
+				{Label: "GitHub CLI", Value: "Signed out", Tone: wittypes.ToneWarning, Note: &note},
+				{Label: "Git", Value: "2.54.0", Tone: wittypes.TonePositive},
+			},
+			want: logstatus.Facts{Title: "Programs", Rows: []logstatus.Fact{
+				{Label: "GitHub CLI", Value: "Signed out", Tone: wittypes.ToneWarning, Note: note},
+				{Label: "Git", Value: "2.54.0", Tone: wittypes.TonePositive},
+			}},
+		},
+		{name: "no rows carry no title", title: "Programs", want: logstatus.Facts{}},
+		{name: "rows past the limit are dropped", rows: many, want: logstatus.Facts{Rows: kept}},
+		{
+			name:  "long texts are cut",
+			title: long,
+			rows:  []witlog.Fact{{Label: long, Value: long, Note: &long}},
+			want: logstatus.Facts{
+				Title: long[:quota.MaxFactNameBytes],
+				Rows: []logstatus.Fact{{
+					Label: long[:quota.MaxFactNameBytes],
+					Value: long[:quota.MaxFactTextBytes],
+					Note:  long[:quota.MaxFactTextBytes],
+				}},
+			},
+		},
+		{
+			name:  "a cut never splits a character",
+			title: accented,
+			rows:  []witlog.Fact{{}},
+			want:  logstatus.Facts{Title: accented[:quota.MaxFactNameBytes-1], Rows: []logstatus.Fact{{}}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			status := &recordedStatus{facts: map[extension.ID]logstatus.Facts{}}
+			log := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status)
+
+			require.NoError(t, log.Facts(callContext(), tt.title, tt.rows))
+
+			require.Equal(t, tt.want, status.facts[owner])
+		})
+	}
+}
+
+func TestLogFactsSurfaceBoardFailure(t *testing.T) {
+	status := &recordedStatus{failure: errors.New("disk")}
+
+	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Facts(callContext(), "", nil)
 
 	require.ErrorIs(t, err, status.failure)
 }

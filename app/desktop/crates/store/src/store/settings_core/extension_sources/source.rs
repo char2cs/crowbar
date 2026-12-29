@@ -1,4 +1,4 @@
-use settings::{EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection};
+use settings::{EXTENSION_RECORDS, EXTENSION_SAFE_MODE, ExtensionSection, Record};
 
 use crate::extensions::Row;
 use crate::extensions::declaration::settings_lists;
@@ -17,39 +17,40 @@ impl<'a> Source<'a> {
             _ => {},
         }
         let (name, extension) = source.split_once(':')?;
-        [
-            ExtensionSection::Header,
-            ExtensionSection::Permissions,
-            ExtensionSection::Activity,
-        ]
-        .into_iter()
-        .find(|section| section.source("").strip_suffix(':') == Some(name))
-        .map(|section| Self::Section(section, extension))
+        ExtensionSection::ALL
+            .into_iter()
+            .find(|section| section.source("").strip_suffix(':') == Some(name))
+            .map(|section| Self::Section(section, extension))
     }
 }
 
 pub(super) fn section_records(
     section: ExtensionSection,
-    rows: &[Row],
-    id: &str,
-) -> Vec<settings::Record> {
-    let Some(row) = rows.iter().find(|row| row.id == id) else {
-        return Vec::new();
+    row: Option<&Row>,
+    host: &str,
+) -> Vec<Record> {
+    let Some(row) = row else {
+        return missing(section).into_iter().collect();
     };
-    match section {
-        ExtensionSection::Header => settings_lists::header(row),
-        ExtensionSection::Permissions => settings_lists::permissions(row),
-        ExtensionSection::Activity => settings_lists::activity(row),
-    }
+    let one = match section {
+        ExtensionSection::Notices => return settings_lists::notices(row),
+        ExtensionSection::Permissions => return settings_lists::permissions(row).permissions,
+        ExtensionSection::Trouble => settings_lists::trouble(row),
+        ExtensionSection::Approval => settings_lists::approval(row),
+        ExtensionSection::Uninstall => settings_lists::uninstall(row, host),
+    };
+    one.into_iter().collect()
+}
+
+fn missing(section: ExtensionSection) -> Option<Record> {
+    (section == ExtensionSection::Notices).then(|| Record::new("missing", "Not installed."))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
     fn each_extension_list_is_recognised_by_its_source_name() {
-        let header = ExtensionSection::Header.source("dw");
         assert!(matches!(
             Source::of(EXTENSION_RECORDS),
             Some(Source::Overview)
@@ -58,11 +59,39 @@ mod tests {
             Source::of(EXTENSION_SAFE_MODE),
             Some(Source::SafeMode)
         ));
-        assert!(matches!(
-            Source::of(&header),
-            Some(Source::Section(ExtensionSection::Header, "dw"))
-        ));
         assert!(Source::of("hosts").is_none());
         assert!(Source::of("other:dw").is_none());
+    }
+    fn every_section_is_recognised_with_the_extension_it_is_of() {
+        let found = ExtensionSection::ALL.map(|section| {
+            let source = section.source("dw");
+            matches!(Source::of(&source), Some(Source::Section(held, "dw")) if held == section)
+        });
+        assert_eq!(found, [true; 5]);
+    }
+
+    fn a_page_whose_extension_is_gone_says_so_once() {
+        let told: Vec<(ExtensionSection, String)> = ExtensionSection::ALL
+            .into_iter()
+            .flat_map(|section| {
+                let records = section_records(section, None, "This Mac");
+                let titles = records.into_iter();
+                titles.map(move |record| (section, record.title().to_owned()))
+            })
+            .collect();
+        let said = "Not installed.".to_owned();
+        assert_eq!(told, [(ExtensionSection::Notices, said)]);
+    }
+    const CASES: [fn(); 3] = [
+        each_extension_list_is_recognised_by_its_source_name,
+        every_section_is_recognised_with_the_extension_it_is_of,
+        a_page_whose_extension_is_gone_says_so_once,
+    ];
+
+    #[test]
+    fn each_source_finds_its_list() {
+        for case in CASES {
+            case();
+        }
     }
 }

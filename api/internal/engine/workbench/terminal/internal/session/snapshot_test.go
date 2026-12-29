@@ -2,6 +2,9 @@ package session
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"os"
 	"runtime"
 	"strings"
 	"sync"
@@ -11,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 
+	"github.com/creack/pty"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -387,4 +391,213 @@ func TestModelBytes(t *testing.T) {
 	s.lastBlob = make([]byte, 10)
 
 	assert.GreaterOrEqual(t, s.ModelBytes(), int64(10))
+}
+
+func shows(
+	text string,
+) func(terminal.ScreenState) bool {
+	return func(shown terminal.ScreenState) bool { return strings.Contains(shown.Text, text) }
+}
+
+func looking(
+	looked chan<- struct{},
+	ready func(terminal.ScreenState) bool,
+) func(terminal.ScreenState) bool {
+	return func(shown terminal.ScreenState) bool {
+		select {
+		case looked <- struct{}{}:
+		default:
+		}
+		return ready(shown)
+	}
+}
+
+func TestAwaitScreen_ReturnsOnceTheScreenShowsWhatIsAwaited(t *testing.T) {
+	s := newLiveBareSession(t, "await-shown", 0)
+	looked := make(chan struct{}, 1)
+	waited := make(chan error, 1)
+	go func() { waited <- s.AwaitScreen(t.Context(), looking(looked, shows("second"))) }()
+
+	<-looked
+	s.pumpStep([]byte("first "))
+	s.pumpStep([]byte("second"))
+
+	require.NoError(t, <-waited)
+}
+
+func TestAwaitScreen_EndsWithTheContextOrTheSession(t *testing.T) {
+	stopped := errors.New("stopped")
+	ended, end := context.WithCancelCause(t.Context())
+	end(stopped)
+	s := newLiveBareSession(t, "await-ended", 0)
+	require.ErrorIs(t, s.AwaitScreen(ended, shows("never")), stopped)
+
+	close(s.done)
+
+	require.ErrorIs(t, s.AwaitScreen(t.Context(), shows("never")), terminal.ErrSessionNotFound)
+}
+
+type cutFrame struct {
+	first, redraw string
+}
+
+func workingFrame() cutFrame {
+	const footer = "  ⏵⏵ auto mode on · esc to interrupt"
+	rows := func(answer string) string {
+		return strings.Join([]string{answer, strings.Repeat("─", 80), "❯\u00a0", strings.Repeat("─", 80), footer}, "\r\n") + "\x1b[2A\r\x1b[2C"
+	}
+	return cutFrame{
+		first:  rows("⏺ job 1"),
+		redraw: "\x1b[2B" + strings.Repeat("\x1b[2K\x1b[1A", 4) + "\x1b[2K\r" + rows("⏺ job 2 — naïve"),
+	}
+}
+
+func (f cutFrame) published(
+	t *testing.T,
+	pieces ...string,
+) (seen []terminal.ScreenState) {
+	t.Helper()
+	s := newLiveBareSession(t, "sid-cut", 0)
+	parkFrameClock(t, s)
+	s.pumpStep([]byte(f.first))
+	looked := make(chan terminal.ScreenState, len(pieces)+2)
+	waited := make(chan error, 1)
+	go func() {
+		waited <- s.AwaitScreen(t.Context(), func(shown terminal.ScreenState) bool {
+			looked <- shown
+			return strings.Contains(shown.Text, "the end")
+		})
+	}()
+	seen = append(seen, <-looked)
+	s.ptmx = openPTY(t)
+	for index, piece := range pieces {
+		s.outputReady = func(*os.File) bool { return index < len(pieces)-1 }
+		s.pumpStep([]byte(piece))
+		glance, ok := s.ScreenState()
+		require.True(t, ok)
+		require.Equal(t, index < len(pieces)-1, glance.Unfinished)
+	}
+	seen = append(seen, <-looked)
+	s.pumpStep([]byte("the end"))
+	require.NoError(t, <-waited)
+	return seen
+}
+
+func TestRegression_ARedrawThatArrivesInPiecesIsPublishedOnlyWhole(t *testing.T) {
+	frame := workingFrame()
+	whole := frame.published(t, frame.redraw)
+	require.Contains(t, whole[1].Text, "job 2")
+	for cut := 1; cut < len(frame.redraw); cut++ {
+		assert.Equal(t, whole, frame.published(t, frame.redraw[:cut], frame.redraw[cut:]), "cut after byte %d", cut)
+	}
+}
+
+func TestRegression_ARedrawInThreeFullReadsIsPublishedOnlyWhole(t *testing.T) {
+	const read = 1024
+	frame := workingFrame()
+	frame.redraw = "\x1b[H" + strings.Repeat("\x1b[38;5;12mwords\x1b[0m \x1b[K", 128)[:3*read-len(frame.redraw)-3] + frame.redraw
+	require.Len(t, frame.redraw, 3*read)
+	whole := frame.published(t, frame.redraw)
+
+	assert.Equal(t, whole, frame.published(t, frame.redraw[:read], frame.redraw[read:2*read], frame.redraw[2*read:]))
+}
+
+func TestScreenState_IsUnfinishedWhileSomethingIsOpen(t *testing.T) {
+	tests := []struct {
+		name, open, close string
+	}{
+		{name: "a control sequence", open: "\x1b[2", close: "K"},
+		{name: "a title", open: "\x1b]0;wor", close: "king\x07"},
+		{name: "a device string", open: "\x1bP+q54", close: "\x1b\\"},
+		{name: "a character set", open: "\x1b(", close: "B"},
+		{name: "an escape with an intermediate", open: "\x1b#", close: "8"},
+		{name: "a two byte character", open: "\xc3", close: "\xa9"},
+		{name: "a three byte character", open: "\xe2\x9d", close: "\xaf"},
+		{name: "a four byte character", open: "\xf0", close: "\x9f\x98\x80"},
+		{name: "a synchronized update", open: "\x1b[?2026h\x1b[2J", close: "words\x1b[?2026l"},
+		{name: "a synchronized update a reset ends", open: "\x1b[?2026h\x1b[2J", close: "\x1bc"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newLiveBareSession(t, "sid-open", 0)
+			parkFrameClock(t, s)
+			s.pumpStep([]byte("before"))
+			_, seen, _ := s.ScreenText(0)
+
+			s.pumpStep([]byte(tc.open))
+
+			half, _ := s.ScreenState()
+			assert.True(t, half.Unfinished)
+			text, gen, changed := s.ScreenText(seen)
+			assert.Empty(t, text)
+			assert.Equal(t, seen, gen)
+			assert.False(t, changed)
+			s.pumpStep([]byte(tc.close))
+			whole, _ := s.ScreenState()
+			assert.False(t, whole.Unfinished)
+			_, _, changed = s.ScreenText(seen)
+			assert.True(t, changed)
+		})
+	}
+}
+
+func TestRegression_AResizeThatCutsTheFooterIsNoPictureOfTheCLI(t *testing.T) {
+	frame := workingFrame()
+	tests := []struct {
+		name       string
+		cols, rows uint16
+		unfinished bool
+	}{
+		{name: "narrower than the footer", cols: 30, rows: 24, unfinished: true},
+		{name: "no room below the input line", cols: 80, rows: 4, unfinished: true},
+		{name: "wider", cols: 120, rows: 24},
+		{name: "higher", cols: 80, rows: 40},
+		{name: "only empty rows go", cols: 80, rows: 12},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newLiveBareSession(t, "sid-resized", 100)
+			parkFrameClock(t, s)
+			s.outputReady = nothingReady
+			s.ptmx = openPTY(t)
+			s.pumpStep([]byte(frame.first))
+
+			require.NoError(t, s.Resize(tc.cols, tc.rows))
+
+			resized, _ := s.ScreenState()
+			assert.Equal(t, tc.unfinished, resized.Unfinished, resized.Text)
+			s.pumpStep([]byte("\x1b[2J" + frame.first))
+			redrawn, _ := s.ScreenState()
+			assert.False(t, redrawn.Unfinished)
+		})
+	}
+}
+
+func TestLastScreenText_IsWhatThereIsEvenIfUnfinished(t *testing.T) {
+	s := newLiveBareSession(t, "sid-last", 0)
+	parkFrameClock(t, s)
+	assert.Empty(t, newBareSession(newRealRenderer(), "sid-none", "/bin/sh", t.TempDir(), "").LastScreenText())
+
+	s.pumpStep([]byte("refused: no such session\x1b["))
+
+	assert.Contains(t, s.LastScreenText(), "refused: no such session")
+}
+
+func nothingReady(
+	*os.File,
+) bool {
+	return false
+}
+
+func openPTY(
+	t *testing.T,
+) *os.File {
+	t.Helper()
+	ptmx, slave, err := pty.Open()
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, slave.Close())
+		assert.NoError(t, ptmx.Close())
+	})
+	return ptmx
 }

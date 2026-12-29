@@ -23,6 +23,7 @@ const TITLES: Partial<Record<Mode, string>> = {
 interface ComposerActionButtonProps {
   hasText: boolean
   working: boolean
+  takesMidTurn?: boolean
   canStop: boolean
   sending: boolean
   idleLabel?: string
@@ -37,11 +38,16 @@ function modeOf({
   working,
   canStop,
   sending,
-}: Pick<ComposerActionButtonProps, 'hasText' | 'working' | 'canStop' | 'sending'>): Mode {
+  takesMidTurn,
+}: Pick<
+  ComposerActionButtonProps,
+  'hasText' | 'working' | 'canStop' | 'sending' | 'takesMidTurn'
+>): Mode {
   const running = working || sending
   const stopping = running && canStop && !hasText
   if (stopping) return MODE.stop
-  const queueing = hasText && (working || (sending && canStop))
+  const busy = working || (sending && canStop)
+  const queueing = hasText && busy && !takesMidTurn
   if (queueing) return MODE.queue
   if (hasText) return MODE.send
   return sending ? MODE.sending : MODE.idle
@@ -63,6 +69,7 @@ function ActionIcon({ mode }: { mode: Mode }) {
 export function ComposerActionButton({
   hasText,
   working,
+  takesMidTurn,
   canStop,
   sending,
   idleLabel = 'Send prompt',
@@ -71,7 +78,7 @@ export function ComposerActionButton({
   onSend,
   onStop,
 }: ComposerActionButtonProps) {
-  const mode = modeOf({ hasText, working, canStop, sending })
+  const mode = modeOf({ hasText, working, canStop, sending, takesMidTurn })
   const blocked = sendBlockedReason !== undefined && hasText
   const inert = mode === MODE.idle || mode === MODE.sending || blocked
   const className = cn(

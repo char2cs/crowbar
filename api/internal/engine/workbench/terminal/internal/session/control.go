@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
@@ -116,7 +117,9 @@ func (s *Session) Resize(
 		return nil
 	}
 	s.cols, s.rows = int(cols), int(rows)
+	drawn := s.fromCursorLocked()
 	s.mutateModelLocked(func() { s.model.Resize(int(cols), int(rows)) })
+	s.unfinished = s.unfinished || drawn != s.fromCursorLocked()
 	s.emitter.Invalidate()
 	s.dirty = true
 	s.lastBlob = nil
@@ -124,4 +127,14 @@ func (s *Session) Resize(
 		s.settleEmitLocked()
 	}
 	return nil
+}
+
+func (s *Session) fromCursorLocked() string {
+	reader, ok := s.model.Input.(capability.ScreenStateReader)
+	if !ok {
+		return ""
+	}
+	shown := reader.ScreenState()
+	rows := strings.Split(shown.Text, "\n")
+	return strings.TrimRight(strings.Join(rows[min(shown.CursorRow, len(rows)):], "\n"), "\n")
 }

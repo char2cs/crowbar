@@ -111,15 +111,20 @@ when:
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b1}
       deadline: 30s
       expect: {working: true}
-  - get-until:
+  - capture: {finish: "/rows/[kind=ask]/body/askId"}
+    get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b1, before: 50}
       deadline: 30s
-      contains: {/rows: [{kind: assistant_text, body: {text: handed over}}, {kind: turn_ended}]}
+      contains: {/rows: [{kind: assistant_text, body: {text: handed over}}, {kind: turn_ended}, {kind: ask, body: {toolTarget: touch finished, answerable: true}}]}
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b1}
       expect: {working: true}
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b1, choiceId: "${finish}", optionIds: [allow]}
+      expect: {status: 200}
   - get-until:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b1}
@@ -229,11 +234,26 @@ when:
         text: a pair of watchers
         clientRequestId: 7a110000-0000-4000-8000-a000000019b4
       expect: {status: 200}
-  - get-until:
+  - capture: {firstWatcher: "/rows/[kind=ask]/body/askId"}
+    get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
       deadline: 30s
-      contains: {/rows: [{kind: subagent, scope: bg-a, body: {phase: stop}}]}
+      contains: {/rows: [{kind: turn_ended}, {kind: ask, body: {toolTarget: touch first, answerable: true}}]}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4}
+      expect: {working: true}
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4, choiceId: "${firstWatcher}", optionIds: [allow]}
+      expect: {status: 200}
+  - capture: {secondWatcher: /rows/-1/body/askId}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
+      deadline: 30s
+      ordered: {/rows: [{kind: subagent, scope: bg-a, body: {phase: stop}}, {kind: ask, body: {toolTarget: touch second, answerable: true}}]}
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4}
@@ -242,6 +262,10 @@ when:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000019b4, before: 50}
       ordered: {/rows: [{kind: subagent, scope: bg-a, body: {phase: start}}, {kind: tool_call, scope: bg-a, body: {toolId: a-done, phase: pre}}, {kind: tool_call, scope: bg-a, body: {toolId: a-done, phase: post, status: ok}}, {kind: tool_call, scope: bg-a, body: {toolId: a-running, phase: pre}}, {kind: subagent, scope: bg-b, body: {phase: start}}, {kind: tool_call, scope: bg-b, body: {toolId: b-running, phase: pre}}, {kind: turn_ended}, {kind: subagent, scope: bg-a, body: {phase: stop}}]}
+  - post:
+      action: home.thread.choice-answer
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4, choiceId: "${secondWatcher}", optionIds: [allow]}
+      expect: {status: 200}
   - get-until:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000019b4}

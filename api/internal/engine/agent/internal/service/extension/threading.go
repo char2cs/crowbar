@@ -27,6 +27,7 @@ import (
 type threading struct {
 	reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
+		IsWorking(id domainthread.ID) bool
 	}
 	writer interface {
 		Create(ctx context.Context, spec creator.Spec) (record.Record, error)
@@ -223,7 +224,7 @@ func (e threading) info(
 		CreatedBy:    extension.ID(found.CreatedBy),
 		CreatedAt:    found.CreatedAt,
 		LiveRunnerID: held.LiveRunnerID,
-		State:        state(found, held),
+		State:        e.state(found),
 		LastTurn:     lastTurn(held),
 		PendingMove:  pending,
 		MoveFailed:   held.MoveFailed,
@@ -260,12 +261,11 @@ func toKey(
 	return string(key)
 }
 
-func state(
+func (e threading) state(
 	found record.Record,
-	held modelledger.Summary,
 ) threadview.State {
 	stored := record.StateOf(found)
-	if stored == record.StateReady && held.Busy {
+	if stored == record.StateReady && e.reader.IsWorking(domainthread.ID(found.ID)) {
 		return threadview.Running
 	}
 	return threadview.State(stored)

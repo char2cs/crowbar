@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -121,44 +122,25 @@ func TestToolsFollowEnablement(t *testing.T) {
 	assert.Empty(t, e.registry.Cataloguing.Tools(gitID))
 }
 
-func (e *enrolment) hermes(
+func (e *enrolment) leftOut(
 	t *testing.T,
-) (
-	included bool,
-	left bool,
-) {
+	servers int,
+) bool {
 	t.Helper()
-	servers := registry.NewToolServers(e.registry)
-	listed, err := servers.Extensions(context.Background())
+	by, err := registry.NewToolServers(e.registry).LeftOut(context.Background(), gitID, []tool.Limits{{Servers: servers}})
 	require.NoError(t, err)
-	require.Len(t, listed, 1)
-	left, err = servers.LeftOut(context.Background(), gitID)
-	require.NoError(t, err)
-	return listed[0].Hermes, left
+	return len(by) == 1
 }
 
-func TestCatalogueHermes(t *testing.T) {
-	ctx := context.Background()
-	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.1.0"))
-	on, _ := e.hermes(t)
-
-	require.NoError(t, e.registry.Powering.Disable(ctx, gitID))
-	off, leftOff := e.hermes(t)
-
-	assert.True(t, on)
-	assert.False(t, off)
-	assert.False(t, leftOff)
-}
-
-func TestHermesLeavesWhatDoesNotFit(t *testing.T) {
+func TestAnExtensionIsLeftOutOnlyWhileItIsOnAndDoesNotFit(t *testing.T) {
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.1.0"))
 
-	included, left := e.hermes(t)
+	assert.False(t, e.leftOut(t, 2))
+	assert.True(t, e.leftOut(t, 1))
 
-	assert.True(t, included)
-	assert.False(t, left)
+	require.NoError(t, e.registry.Powering.Disable(context.Background(), gitID))
+	assert.False(t, e.leftOut(t, 1))
 }
 
 func registryDecision() registry.Decision {

@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
@@ -29,23 +30,98 @@ func Empty(
 	if !strings.HasPrefix(row, prefix) || screen.CursorCol != uniseg.StringWidth(prefix) {
 		return false
 	}
-	rest := row[len(prefix):]
-	if typing.Composer.Ghost == ghostFaint {
-		return restIsFaint(rest, screen)
-	}
-	return strings.TrimSpace(rest) == ""
+	return holdsNoWords(typing.Composer.Ghost, row[len(prefix):], screen.CursorRow, screen.CursorCol, screen)
 }
 
-func restIsFaint(
-	rest string,
+func Free(
+	d *mapping.AliasDescriptor,
 	screen terminal.ScreenState,
 ) bool {
-	col := screen.CursorCol
-	var faint []bool
-	if screen.CursorRow < len(screen.Faint) {
-		faint = screen.Faint[screen.CursorRow]
+	takesPaste := screen.BracketedPaste && !screen.Unfinished
+	drawn := !tellsWork(d) || unspaced(footer(strings.Split(screen.Text, "\n"), screen.CursorRow)) != ""
+	if !takesPaste || !drawn {
+		return false
 	}
-	for graphemes := uniseg.NewGraphemes(rest); graphemes.Next(); col += graphemes.Width() {
+	return Empty(d, screen)
+}
+
+func Drafted(
+	d *mapping.AliasDescriptor,
+	screen terminal.ScreenState,
+) bool {
+	typing, declared := Typing(d)
+	if !declared {
+		return false
+	}
+	prefix, rows := typing.Composer.RowPrefix, strings.Split(screen.Text, "\n")
+	width := uniseg.StringWidth(prefix)
+	first, inside := inputLine(rows, screen.CursorRow, prefix, strings.Repeat(" ", width))
+	if !inside {
+		return false
+	}
+	for index := first; index <= screen.CursorRow; index++ {
+		words := strings.TrimPrefix(rows[index], prefix)
+		if index > first {
+			words = strings.TrimPrefix(rows[index], strings.Repeat(" ", width))
+		}
+		if !holdsNoWords(typing.Composer.Ghost, words, index, width, screen) {
+			return true
+		}
+	}
+	return false
+}
+
+func Shown(
+	d *mapping.AliasDescriptor,
+	screen terminal.ScreenState,
+) bool {
+	typing, declared := Typing(d)
+	if !declared {
+		return false
+	}
+	return slices.ContainsFunc(strings.Split(screen.Text, "\n"), func(row string) bool {
+		return strings.HasPrefix(row, typing.Composer.RowPrefix)
+	})
+}
+
+func inputLine(
+	rows []string,
+	cursor int,
+	prefix string,
+	indent string,
+) (
+	first int,
+	inside bool,
+) {
+	if cursor >= len(rows) {
+		return 0, false
+	}
+	for index := cursor; index >= 0; index-- {
+		if strings.HasPrefix(rows[index], prefix) {
+			return index, true
+		}
+		if strings.TrimSpace(rows[index]) != "" && !strings.HasPrefix(rows[index], indent) {
+			return 0, false
+		}
+	}
+	return 0, false
+}
+
+func holdsNoWords(
+	ghost string,
+	text string,
+	row int,
+	col int,
+	screen terminal.ScreenState,
+) bool {
+	if ghost != ghostFaint {
+		return strings.TrimSpace(text) == ""
+	}
+	var faint []bool
+	if row < len(screen.Faint) {
+		faint = screen.Faint[row]
+	}
+	for graphemes := uniseg.NewGraphemes(text); graphemes.Next(); col += graphemes.Width() {
 		if strings.TrimSpace(graphemes.Str()) == "" {
 			continue
 		}

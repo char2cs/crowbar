@@ -5,6 +5,5 @@ steps:
     on: forget
   - do: echo
     prefix: "you said: "
-  - do: sleep
+  - do: hang
     on: hold
-    ms: 60000

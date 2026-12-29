@@ -16,5 +16,6 @@ type SessionConfig struct {
 	Screen  *terminal.Screen
 	Sleeper host.Sleeper
 	Input   *terminal.Input
+	Line    *terminal.InputLine
 	MCP     *mcp.MCPClient
 }

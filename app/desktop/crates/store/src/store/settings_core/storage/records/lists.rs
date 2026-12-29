@@ -5,14 +5,12 @@ use daemonapi::Call;
 use crate::model::live::{Outcome, OutcomeSink};
 use settings::{Error, RecordCommand, Records};
 
-use crate::store::settings_core::agents::{
-    descriptor::descriptor_records, records as agent_records,
-};
+use crate::store::settings_core::agents::records::REMOVE;
 use crate::store::settings_core::devices::device::{self, REVOKE_DEVICE};
 use crate::store::settings_core::storage::records::live_records::{
     self, KILL, REMOVE_ANYWAY, REVOKE,
 };
-use crate::store::settings_core::{AGENTS, DESCRIPTORS, HOSTS, SESSIONS, SettingsCore, locked};
+use crate::store::settings_core::{AGENTS, HOSTS, SESSIONS, SettingsCore, locked};
 
 async fn end_session(
     client: daemonapi::Client,
@@ -35,10 +33,9 @@ impl SettingsCore {
         source: &str,
     ) -> Records {
         match source {
-            AGENTS => locked(&self.agents).records(|all| agent_records::of(all)),
+            AGENTS => self.agent_records(),
             SESSIONS => Records::Ready(self.hub.read(live_records::sessions)),
             HOSTS => Records::Ready(self.hub.read(live_records::hosts)),
-            DESCRIPTORS => locked(&self.descriptors).records(|all| descriptor_records::of(all)),
             settings::DEVICE_RECORDS => locked(&self.devices).records(|all| device::records(all)),
             other => self.extension_records(other).unwrap_or(Records::Failed),
         }
@@ -54,7 +51,12 @@ impl SettingsCore {
             return done;
         }
         match (source, command) {
-            (AGENTS, command) => self.edit_agents(record, command),
+            (AGENTS, RecordCommand::Run { action }) if action == REMOVE => {
+                self.remove_agent(record)
+            },
+            (AGENTS, command) if command != RecordCommand::Refresh => {
+                self.edit_agents(record, command)
+            },
             (SESSIONS, RecordCommand::Run { action }) if action == KILL => self.kill(record),
             (HOSTS, RecordCommand::Run { action }) if action == REVOKE => {
                 self.roster.revoke(&self.handle, record);

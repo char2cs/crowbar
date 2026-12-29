@@ -13,6 +13,7 @@ type Context struct {
 	WorkDir         string
 	LaunchSessionID string
 	RelayID         string
+	Tools           bool
 	Threads         string
 	Conversation    string
 	PromptMessage   string

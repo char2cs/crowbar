@@ -28,12 +28,12 @@
 }
 @container chat (max-width: 460px) {
   .agent-chat .dock {
-    padding-inline: 10px;
+    padding-inline: max(10px, var(--agent-scrollbar-lane));
   }
 }
 @container chat (max-width: 220px) {
   .agent-chat .dock {
-    padding-inline: 4px;
+    padding-inline: max(4px, var(--agent-scrollbar-lane));
   }
 }
 .agent-chat-pane[data-touch] .agent-chat .dock {
@@ -76,10 +76,9 @@
 }
 .agent-chat .dissolve {
   --dissolve-h: calc(var(--agent-dock-h, 92px) + 24px);
-  --overlay-scrollbar-floor: 10px;
   position: absolute;
   left: 0;
-  right: max(var(--agent-scrollbar-w, 0px), var(--overlay-scrollbar-floor));
+  right: var(--agent-scrollbar-lane);
   bottom: 0;
   height: var(--dissolve-h);
   z-index: 1;

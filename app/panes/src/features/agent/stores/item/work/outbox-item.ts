@@ -1,5 +1,4 @@
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
-import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 
 export interface OutboxItem {
   requestId: string
@@ -14,7 +13,6 @@ export interface OutboxItem {
   retractOnAck?: boolean
   retryOf?: string
   carried?: true
-  acceptsDuring: readonly PromptMoment[]
   provider?: string
   model?: string
   effort?: string

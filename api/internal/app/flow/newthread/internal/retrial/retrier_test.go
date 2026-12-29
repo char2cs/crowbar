@@ -159,6 +159,17 @@ func (l *operationLog) Fail(
 	return l.settle(l.op.Fail(time.Now(), problem.Of(cause)))
 }
 
+func (l *operationLog) Reject(
+	_ context.Context,
+	_ string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return l.settle(l.op.Reject(time.Now(), problem.Of(cause)))
+}
+
 func (l *operationLog) settle(
 	op domainoperation.Operation,
 	err error,

@@ -66,6 +66,12 @@ func (w *writes) Delete(
 
 type madeBy string
 
+func (madeBy) IsWorking(
+	domainthread.ID,
+) bool {
+	return false
+}
+
 func (m madeBy) Get(
 	_ context.Context,
 	id string,

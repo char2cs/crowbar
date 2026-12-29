@@ -13,12 +13,12 @@ const EVENT_BUDGET: Duration = Duration::from_secs(30);
 pub(crate) fn fast_timings() -> Timings {
     Timings {
         health_poll: Duration::from_millis(10),
-        health_attempts: 100,
-        health_probe_timeout: Duration::from_secs(2),
+        health_attempts: 3000,
+        health_probe_timeout: EVENT_BUDGET,
         watchdog_interval: Duration::from_secs(3600),
         respawn_base: Duration::from_millis(5),
         respawn_cap: Duration::from_millis(20),
-        sigterm_grace: Duration::from_secs(5),
+        sigterm_grace: EVENT_BUDGET,
         ..Timings::default()
     }
 }

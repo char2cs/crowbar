@@ -40,6 +40,7 @@ type assembling struct {
 	transport  Transport
 	injections supplier.Injections
 	live       table.Table[runnerexit.Exit]
+	require    func(ctx context.Context, providerID string) error
 	surfaces   presence.Surfaces
 	divide     func(ctx context.Context, threadID, kind, detail string)
 	abandon    func(ctx context.Context, runnerID string, site environment.Paths)
@@ -50,7 +51,7 @@ func NewAssemble(
 ) Assemble {
 	return &assembling{
 		plan: deps.Plan, render: deps.Render, buildPlan: deps.BuildPlan, transport: deps.Transport, injections: deps.Injections,
-		live: deps.Live, surfaces: deps.Surfaces, divide: deps.Divide, abandon: deps.Abandon,
+		live: deps.Live, require: deps.Require, surfaces: deps.Surfaces, divide: deps.Divide, abandon: deps.Abandon,
 	}
 }
 
@@ -77,6 +78,10 @@ func (a *assembling) Run(
 	if err = a.live.Add(model.Runner{
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
 	}); err != nil {
+		a.abandon(ctx, prepared.RunnerID, prepared.Site)
+		return flow.Assembled{}, err
+	}
+	if err = a.require(ctx, prepared.ProviderID); err != nil {
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
 		return flow.Assembled{}, err
 	}
@@ -112,6 +117,7 @@ func (a *assembling) contextOf(
 		WorkDir:         prepared.Site.WorkDir,
 		LaunchSessionID: prepared.Launch.ResumeID,
 		RelayID:         prepared.Launch.RelayID,
+		Tools:           prepared.Pre.MCPOn && d.MCPWire.Supported(),
 		Threads:         prepared.Pre.Threads,
 		Conversation:    prepared.Conversation,
 		PromptMessage:   prepared.PromptMessage,

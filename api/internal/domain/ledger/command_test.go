@@ -691,7 +691,7 @@ func TestSettleOvertaken_SettlesOnlyTheTypedPromptsThatRunnerCarries(t *testing.
 		msg("elsewhere", "run-2", prompt.DeliveryType),
 	))
 
-	rows, err := ledger.SettleOvertaken(st, "run-1")
+	rows, err := ledger.SettleOvertaken(st, "run-1", nil)
 	require.NoError(t, err)
 	assert.Equal(t, []prompt.Settled{{RequestID: "typed", Reason: "not_acknowledged"}}, settled(t, rows),
 		"a launch is not handed to the composer the other prompt came through")

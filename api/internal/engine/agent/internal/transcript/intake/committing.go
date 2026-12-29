@@ -19,8 +19,9 @@ type Committing interface {
 		refs ingest.Refs,
 		asked answer.Prompt,
 	) (
-		ingest.Effects,
-		error,
+		fx ingest.Effects,
+		held answer.Waiter,
+		err error,
 	)
 	ArmManualCompaction(
 		chatID string,

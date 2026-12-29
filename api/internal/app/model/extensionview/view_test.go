@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 )
 
 const bare = `{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null}`
@@ -24,10 +25,15 @@ func TestViewJSON(t *testing.T) {
 		{
 			"every new field",
 			extensionview.View{
-				ID:            "git",
-				Status:        []extensionview.StatusLine{{Tone: "warning", Text: "offline"}},
-				HermesLeftOut: true,
-				Outcome:       "awaiting-review",
+				ID:          "git",
+				Description: "Branches.",
+				Facts: &activityview.Facts{Title: "Programs", Rows: []activityview.Fact{
+					{Label: "Git", Value: "2.54.0", Tone: "positive"},
+					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+				}},
+				Status:    []activityview.StatusLine{{Tone: "warning", Text: "offline"}},
+				LeftOutBy: []activityview.AgentLimit{{Agent: "Hermes", Extensions: 15}},
+				Outcome:   "awaiting-review",
 				Staged: &extensionview.StagedView{
 					Version:   "2.0.0",
 					Adds:      []extensionview.Add{{Kind: "tool", Title: "Branches"}},
@@ -35,7 +41,7 @@ func TestViewJSON(t *testing.T) {
 					Grants:    []string{"secret"},
 					Templates: []string{"feature"},
 				},
-				Stopped:       []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}},
+				Stopped:       []activityview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}},
 				NeedsKeychain: true,
 				SettingsDeclaration: &contributioncatalog.SettingsDeclaration{
 					Settings:     []contributionview.Setting{},
@@ -43,7 +49,9 @@ func TestViewJSON(t *testing.T) {
 				},
 			},
 			`{"id":"git","desired":"","state":"","version":"","digest":"","installId":"","author":"","adds":null,"tools":null,
-			"status":[{"tone":"warning","text":"offline"}],"hermesLeftOut":true,"outcome":"awaiting-review",
+			"description":"Branches.","facts":{"title":"Programs","rows":[{"label":"Git","value":"2.54.0","tone":"positive"},
+			{"label":"GitHub CLI","value":"Signed out","tone":"warning","note":"Run gh auth login"}]},
+			"status":[{"tone":"warning","text":"offline"}],"leftOutBy":[{"agent":"Hermes","extensions":15}],"outcome":"awaiting-review",
 			"staged":{"version":"2.0.0","adds":[{"kind":"tool","title":"Branches"}],
 			"tools":[{"name":"branch_out","description":"new branch"}],"grants":["secret"],"templates":["feature"]},
 			"stopped":[{"name":"fs.changed in /one","reason":"out of CPU time"}],"needsKeychain":true,"settings":[],"settingsPage":"ui/index.html#settings"}`,

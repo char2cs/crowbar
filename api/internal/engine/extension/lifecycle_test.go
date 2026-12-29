@@ -34,6 +34,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
@@ -775,9 +776,24 @@ func requireRecordState(
 	}
 }
 
+func requireAdopted(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	held, err := r.reg.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.NotNil(t, held.Previous)
+	require.NotEqual(t, held.Previous.Digest, held.Current.Digest)
+	manifest, err := os.ReadFile(filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml"))
+	require.NoError(t, err)
+	require.NotContains(t, string(manifest), "Demo Two")
+}
+
 func TestBoot_BundledGitAcrossRestarts(t *testing.T) {
 	tests := []restartCase{
 		{name: "the same version leaves the install untouched", first: "1.0.0", firstEdit: identity, change: revokeFirstGrant, second: "1.0.0", wantVersion: "1.0.0", check: requireGrantState("revoked")},
+		{name: "another build of the same version replaces the install", first: "1.0.0", firstEdit: renamed, change: nothingChanged, second: "1.0.0", wantVersion: "1.0.0", check: requireAdopted},
 		{name: "a higher version moves forward and stays approved", first: "1.0.0", firstEdit: identity, change: nothingChanged, second: "1.1.0", wantVersion: "1.1.0", check: requireGrantState("approved")},
 		{name: "a higher version keeps it off when it was turned off", first: "1.0.0", firstEdit: identity, change: turnGitOff, second: "1.1.0", wantVersion: "1.1.0", check: requireRecordState("off")},
 		{name: "a binary with older storage than the install needs a newer Crowbar", first: "1.1.0", firstEdit: grownStorage, change: nothingChanged, second: "1.0.0", wantVersion: "1.0.0", check: requireRecordState("needs-newer-crowbar")},
@@ -2243,6 +2259,147 @@ func TestInstall_AnUpdateStartsAnExtensionThatShouldBeOnAndIsNot(t *testing.T) {
 
 			require.NoError(t, err)
 			require.True(t, r.ext.Registry.On(demoID))
+		})
+	}
+}
+
+type updateActivationCase struct {
+	name    string
+	prepare func(t *testing.T, r *rig)
+	update  func(t *testing.T, r *rig)
+	want    []courier.Errand
+}
+
+func (tt updateActivationCase) check(t *testing.T) {
+	r := newRig(t)
+	tt.prepare(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	errands := extension.RecordErrands(t, r.ext)
+
+	tt.update(t, r)
+
+	require.ElementsMatch(t, tt.want, errands.Sent)
+}
+
+func liveDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func updatesTo(
+	edit func(manifest string) string,
+) func(t *testing.T, r *rig) {
+	return func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		_, err := r.installAt(t, nextVersion, edit)
+		require.NoError(t, err)
+	}
+}
+
+func accepts(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+}
+
+func liveDemoWithAStagedUpdate(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.stageWidened(t, identity)
+}
+
+func wantedOnButNotStarted(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.restart(t, nil)
+}
+
+func installedButOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+}
+
+func stagesForReview(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.stageWidened(t, identity)
+}
+
+func TestRegression_AnAppliedUpdateTellsALiveExtensionItIsActiveAgain(t *testing.T) {
+	tests := []updateActivationCase{
+		{name: "installed over a live one", prepare: liveDemo, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
+		{name: "accepted over a live one", prepare: liveDemoWithAStagedUpdate, update: accepts, want: activationsIn(spaceOne, spaceTwo)},
+		{name: "starting one that should be on and is not", prepare: wantedOnButNotStarted, update: updatesTo(identity), want: activationsIn(spaceOne, spaceTwo)},
+		{name: "one that is off", prepare: installedButOff, update: updatesTo(identity)},
+		{name: "one still waiting for review", prepare: liveDemo, update: stagesForReview},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func installsGrownStorage(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	_, err := r.installAt(t, nextVersion, grownStorage)
+	return err
+}
+
+func acceptsGrownStorage(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	r.stageWidened(t, grownStorage)
+	return r.ext.Decision.Accept(t.Context(), demoID, decision())
+}
+
+func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testing.T) {
+	tests := []struct {
+		name   string
+		update func(t *testing.T, r *rig) error
+	}{
+		{"installed", installsGrownStorage},
+		{"accepted", acceptsGrownStorage},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.ext.Space.SpaceOpened(spaceOne)
+			errands := extension.RecordErrands(t, r.ext)
+			r.report(t)
+			shown := r.ext.Registry.Facts(demoID)
+			r.guest.migrated = badSchema()
+
+			err := tt.update(t, r)
+
+			require.ErrorContains(t, err, "bad schema")
+			require.Empty(t, errands.Sent)
+			require.Equal(t, shown, r.ext.Registry.Facts(demoID))
+			require.NotZero(t, shown)
 		})
 	}
 }

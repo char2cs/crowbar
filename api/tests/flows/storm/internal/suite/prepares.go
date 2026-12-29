@@ -31,6 +31,8 @@ const (
 	uploadBody  = "hello world"
 	iconName    = "icon.png"
 	iconMode    = 0o600
+
+	removedID = "stormgone"
 )
 
 func seedFolder(
@@ -62,6 +64,18 @@ func seedTerminal(
 		return scene.World{}, err
 	}
 	world.SessionID, err = identifier(created, "sessionId")
+	return world, err
+}
+
+func seedDescriptor(
+	ctx context.Context,
+	env link.Env,
+	world scene.World,
+) (
+	scene.World,
+	error,
+) {
+	_, err := callOK(ctx, env, "settings.chat.descriptor.add", descriptor(removedID))
 	return world, err
 }
 

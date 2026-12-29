@@ -1,6 +1,7 @@
 package agent_test
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
@@ -504,7 +506,7 @@ func newPorts(
 		preferences: &fakePreferences{},
 		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
 		ledger:      &fakeLedger{states: map[string]modelledger.State{}, rows: map[string][]modelledger.Row{}},
-		terminal:    &fakeTerminal{},
+		terminal:    &fakeTerminal{watching: make(chan struct{}, 1), stopped: make(chan string, 1)},
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
 		operations:  &fakeOperations{},
@@ -542,7 +544,7 @@ func newPorts(
 		PlacementFolders:    fakeFolders{},
 		FooterDeclarer:      fakeFooters{},
 		PlacementTree:       w.subtrees,
-		TerminalScreen:      fakeScreen{state: modelterminal.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
+		TerminalScreen:      w.terminal,
 		Paths:               fakePaths{},
 		BinPath:             bin,
 		HookURL:             fakeHookURL{},
@@ -812,30 +814,6 @@ func (g gatedBin) Resolve(
 
 var errNotOwned = errors.New("fake: the extension owns no such folder")
 
-type fakeScreen struct {
-	state modelterminal.ScreenState
-}
-
-func (f fakeScreen) ScreenState(
-	string,
-) (
-	modelterminal.ScreenState,
-	error,
-) {
-	return f.state, nil
-}
-
-func (fakeScreen) Screen(
-	string,
-	uint64,
-) (
-	string,
-	uint64,
-	bool,
-) {
-	return "", 0, false
-}
-
 type fakePaths struct{}
 
 func (p fakePaths) AttachmentsDir(
@@ -884,7 +862,6 @@ type fakeServers struct{}
 
 func (fakeServers) Names(
 	context.Context,
-	string,
 	string,
 ) (
 	[]string,
@@ -1020,9 +997,84 @@ func (m *memoryManifest) Delete(
 	return nil
 }
 
+const (
+	pasteOpen  = "\x1b[200~"
+	pasteClose = "\x1b[201~"
+	enterKey   = "\r"
+)
+
+type fakeInputLine struct {
+	unread    string
+	shown     string
+	dialog    string
+	afterRead string
+	popup     map[string]string
+	footer    string
+	taken     []string
+	answered  int
+}
+
+func (l *fakeInputLine) read() {
+	chunk := l.unread
+	l.unread = ""
+	l.paste(chunk)
+	if !strings.HasSuffix(chunk, enterKey) {
+		l.dialog = cmp.Or(l.afterRead, l.dialog)
+		return
+	}
+	if l.dialog != "" {
+		l.answered++
+		return
+	}
+	l.enter()
+}
+
+func (l *fakeInputLine) paste(
+	chunk string,
+) {
+	for rest := chunk; l.dialog == ""; {
+		_, opened, found := strings.Cut(rest, pasteOpen)
+		if !found {
+			return
+		}
+		body, after, _ := strings.Cut(opened, pasteClose)
+		l.shown += strings.ReplaceAll(body, "\t", "    ")
+		rest = after
+	}
+}
+
+func (l *fakeInputLine) enter() {
+	if continued, found := strings.CutSuffix(l.shown, "\\"); found {
+		l.shown = continued + "\n"
+		return
+	}
+	text := cmp.Or(l.popup[l.shown], strings.TrimSpace(l.shown))
+	if command, shell := strings.CutPrefix(l.shown, "!"); shell {
+		text = "shell: " + command
+	}
+	l.shown = ""
+	l.taken = append(l.taken, text)
+}
+
+func (l *fakeInputLine) state() modelterminal.ScreenState {
+	if l.dialog != "" {
+		return modelterminal.ScreenState{Text: l.dialog, BracketedPaste: true}
+	}
+	rows := strings.Split("❯\u00a0"+strings.ReplaceAll(l.shown, "\n", "\n  "), "\n")
+	return modelterminal.ScreenState{
+		Text: strings.Join(rows, "\n") + "\n----\n  " + l.footer, CursorRow: len(rows) - 1, CursorCol: utf8.RuneCountInString(rows[len(rows)-1]),
+		BracketedPaste: true,
+	}
+}
+
 type fakeTerminal struct {
 	mu       sync.Mutex
 	created  [][]string
+	ended    []string
+	lines    map[string]*fakeInputLine
+	moved    chan struct{}
+	watching chan struct{}
+	stopped  chan string
 	written  map[string][]byte
 	exits    map[string]func(code int, screen string)
 	sessions int
@@ -1067,7 +1119,10 @@ func (t *fakeTerminal) TerminateGraceful(
 ) error {
 	t.mu.Lock()
 	exit := t.exits[sessionID]
+	ending := sessionID + ": " + t.lineLocked(sessionID).footer
+	t.ended = append(t.ended, ending)
 	t.mu.Unlock()
+	told(t.stopped, ending)
 	if exit != nil {
 		exit(0, "")
 	}
@@ -1085,7 +1140,122 @@ func (t *fakeTerminal) Write(
 		t.written = map[string][]byte{}
 	}
 	t.written[sessionID] = append(t.written[sessionID], data...)
+	t.lineLocked(sessionID).unread += string(data)
 	return nil
+}
+
+func (t *fakeTerminal) lineLocked(
+	sessionID string,
+) *fakeInputLine {
+	if t.lines == nil {
+		t.lines = map[string]*fakeInputLine{}
+	}
+	if t.lines[sessionID] == nil {
+		t.lines[sessionID] = &fakeInputLine{}
+	}
+	return t.lines[sessionID]
+}
+
+func (t *fakeTerminal) watch(
+	ctx context.Context,
+	moved <-chan struct{},
+) error {
+	told(t.watching, struct{}{})
+	select {
+	case <-moved:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func told[T any](
+	signal chan T,
+	value T,
+) {
+	select {
+	case signal <- value:
+	default:
+	}
+}
+
+func (t *fakeTerminal) endedSessions() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.ended)
+}
+
+func (t *fakeTerminal) showFooter(
+	footer string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.lineLocked(midTurnSession).footer = footer
+	if t.moved != nil {
+		close(t.moved)
+		t.moved = nil
+	}
+}
+
+func (t *fakeTerminal) firstLine() *fakeInputLine {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	line := t.lineLocked(midTurnSession)
+	if line.unread != "" {
+		line.read()
+	}
+	return line
+}
+
+func (t *fakeTerminal) ScreenState(
+	sessionID string,
+) (
+	modelterminal.ScreenState,
+	error,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.lineLocked(sessionID).state(), nil
+}
+
+func (t *fakeTerminal) AwaitScreen(
+	ctx context.Context,
+	sessionID string,
+	ready func(modelterminal.ScreenState) bool,
+) error {
+	for {
+		t.mu.Lock()
+		line := t.lineLocked(sessionID)
+		state, unread := line.state(), line.unread != ""
+		if unread {
+			line.read()
+		}
+		if t.moved == nil {
+			t.moved = make(chan struct{})
+		}
+		moved := t.moved
+		t.mu.Unlock()
+		if ready(state) {
+			return nil
+		}
+		if unread {
+			continue
+		}
+		if err := t.watch(ctx, moved); err != nil {
+			return err
+		}
+	}
+}
+
+func (*fakeTerminal) Screen(
+	string,
+	uint64,
+) (
+	string,
+	uint64,
+	bool,
+) {
+	return "", 0, false
 }
 
 func (t *fakeTerminal) wrote(

@@ -110,7 +110,7 @@ func (c switchLaunchCase) run(
 		Store:       store,
 		Clear:       gate.Clear,
 		HandoffOf:   handoff.NewHandoff(&fakeConversations{}).Of,
-		Displace:    displace.NewDisplace(live, orphans.Settle, ender).Displace,
+		Displace:    displace.NewDisplace(live, orphans.Settle, owesNothing, ender).Displace,
 		Start:       spawner.Spawn,
 		PlanLaunch:  prepare.PlanLaunch,
 	})
@@ -121,6 +121,14 @@ func (c switchLaunchCase) run(
 	require.Len(t, spawner.inputs, c.wantSpawns)
 	require.Equal(t, c.wantQuit, ender.Quit)
 	requireFreshLaunch(t, spawner.inputs)
+}
+
+func owesNothing(
+	context.Context,
+	string,
+	ledger.State,
+) bool {
+	return false
 }
 
 func requireFreshLaunch(

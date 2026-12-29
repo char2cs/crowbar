@@ -6,6 +6,9 @@ use gtk::glib::{Cast as _, IsA};
 use gtk::prelude::{DialogExt as _, FileChooserExt as _, GtkWindowExt as _, WidgetExt as _};
 use webkit2gtk::{FileChooserRequest, FileChooserRequestExt as _, WebViewExt as _};
 
+use crate::backend::native::linux::gtk_state::page::page_reports::may_show_a_dialog;
+use crate::hosted_page::view::PageHandler;
+
 const OPEN_ONE: &str = "Select File";
 const OPEN_MANY: &str = "Select Files";
 const CANCEL: &str = "_Cancel";
@@ -14,14 +17,26 @@ const OPEN: &str = "_Open";
 pub(crate) fn choose_over(
     view: &webkit2gtk::WebView,
     top: u32,
+    on_page: Option<PageHandler>,
 ) -> Rc<Cell<u32>> {
     let held = Rc::new(Cell::new(top));
     let over = Rc::clone(&held);
     view.connect_run_file_chooser(move |_, request| {
-        ask(request, over.get());
+        ask_when_asked_for(request, over.get(), on_page.as_ref());
         true
     });
     held
+}
+
+fn ask_when_asked_for(
+    request: &FileChooserRequest,
+    top: u32,
+    on_page: Option<&PageHandler>,
+) {
+    if may_show_a_dialog(on_page) {
+        return ask(request, top);
+    }
+    request.cancel();
 }
 
 fn ask(

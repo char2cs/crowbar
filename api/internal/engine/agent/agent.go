@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/installation"
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
@@ -41,12 +43,14 @@ type Agent struct {
 	Attachments      attachment.Attachment
 	Runners          runner.Runner
 	Providers        providers.Provider
+	Descriptors      installation.Descriptors
 	Feed             feed.Feed
 	ChatReader       feed.ChatReader
 	Recover          recovery.Recover
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
 	Importer         importer.Importer
+	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {
 		WarmCatalog(ctx context.Context)
 		Shutdown(ctx context.Context) error
@@ -89,6 +93,9 @@ func New(
 		stage.Unviewed,
 		stage.Moves.Watch,
 		stage.Live.Running,
+		stage.Handed,
+		ports.LedgerReader,
+		stage.Live.Background,
 		ports.Emitter,
 		ports.DB,
 	))

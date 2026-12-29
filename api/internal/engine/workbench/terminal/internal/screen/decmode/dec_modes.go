@@ -14,5 +14,6 @@ const (
 	DecModeMouseURXVT     = 1015
 	DecModeAltScreen1049  = 1049
 	DecModeBracketedPaste = 2004
+	DecModeSynchronized   = 2026
 	DecModeThemeNotify    = 2031
 )

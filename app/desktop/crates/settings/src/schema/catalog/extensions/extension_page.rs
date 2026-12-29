@@ -1,33 +1,34 @@
 use std::collections::HashSet;
 
+use crate::schema::BannerBlock;
+use crate::schema::CardSource;
 use crate::schema::EmptyNotice;
 use crate::schema::Heading;
 use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
+use crate::schema::PageId;
 use crate::schema::SearchEntry;
 use crate::schema::Section;
+use crate::schema::TitleControl;
 use crate::schema::WebviewSection;
 use crate::schema::catalog::extensions::extension_section::ExtensionSection;
 use crate::schema::catalog::extensions::extension_spec::ExtensionSpec;
 use crate::schema::catalog::extensions::setting_spec::SettingSpec;
 
 const ICON: &str = "books";
+const LOADING: &str = "Loading extension…";
+const FAILED: &str = "Crowbar could not load this extension — it could not reach the daemon.";
 
 pub(super) fn page(spec: &ExtensionSpec) -> Page {
-    let header = ListBlock::new(ExtensionSection::Header.source(&spec.id), "Not installed.")
-        .states(
-            "Loading extension…",
-            "Crowbar could not load this extension — it could not reach the daemon.",
-        );
-    let mut page = Page::new(
-        format!("extension-{}", spec.id).as_str(),
-        spec.name.as_str(),
-        ICON,
-    )
-    .in_group(PageGroup::Extensions)
-    .indexed(spec.settings.iter().map(|setting| entry(spec, setting)))
-    .block(header);
+    let source = |section: ExtensionSection| section.source(&spec.id);
+    let mut page = Page::new(PageId::of_extension(&spec.id), spec.name.as_str(), ICON)
+        .in_group(PageGroup::Extensions)
+        .titled_with(TitleControl::ExtensionSwitch(spec.id.clone()))
+        .informed_by(CardSource::Extension(spec.id.clone()))
+        .indexed(spec.settings.iter().map(|setting| entry(spec, setting)))
+        .block(BannerBlock::new(source(ExtensionSection::Trouble)))
+        .block(ListBlock::quiet(source(ExtensionSection::Notices)).states(LOADING, FAILED));
     if !spec.reset.is_empty() {
         page = page.block(Heading::new(reset_message(&spec.reset)));
     }
@@ -42,24 +43,14 @@ pub(super) fn page(spec: &ExtensionSpec) -> Page {
             entry.as_str(),
         ));
     }
-    page.block(listing(
-        spec,
-        ExtensionSection::Permissions,
-        ("Permissions", "Asks for no permissions."),
-    ))
-    .block(listing(
-        spec,
-        ExtensionSection::Activity,
-        ("Activity", "Nothing to report."),
-    ))
-}
-
-fn listing(
-    spec: &ExtensionSpec,
-    section: ExtensionSection,
-    (title, empty): (&str, &str),
-) -> ListBlock {
-    ListBlock::new(section.source(&spec.id), empty).titled(title)
+    page.block(
+        ListBlock::new(
+            source(ExtensionSection::Approval),
+            "Asks for no permissions.",
+        )
+        .titled("Permissions"),
+    )
+    .block(ListBlock::quiet(source(ExtensionSection::Uninstall)).titled("Uninstall"))
 }
 
 fn reset_message(titles: &[String]) -> String {
@@ -165,6 +156,7 @@ mod tests {
         page.blocks()
             .iter()
             .map(|block| match block {
+                Block::Banner(banner) => banner.source().to_owned(),
                 Block::List(list) => list.source().to_owned(),
                 Block::Section(section) => format!("{}:{}", section.title(), section.show_header()),
                 Block::Webview(section) => section.entry().to_owned(),
@@ -181,7 +173,12 @@ mod tests {
     }
 
     fn identity(page: &Page) -> Vec<String> {
-        vec![page.id().as_str().to_owned(), format!("{:?}", page.group())]
+        vec![
+            page.id().as_str().to_owned(),
+            format!("{:?}", page.group()),
+            format!("{:?}", page.title_control()),
+            format!("{:?}", page.cards()),
+        ]
     }
 
     fn index(page: &Page) -> Vec<String> {
@@ -201,15 +198,16 @@ mod tests {
 
     const CASES: &[Case] = &[
         (
-            "header, settings, permissions and activity",
+            "trouble, notices, settings, permissions and uninstall",
             git,
             shapes,
             &[
-                "extension-header:git",
+                "extension-trouble:git",
+                "extension-notices:git",
                 "Git View:false",
                 "File Tree:true",
-                "extension-permissions:git",
-                "extension-activity:git",
+                "extension-approval:git",
+                "extension-uninstall:git",
             ],
         ),
         (
@@ -217,10 +215,11 @@ mod tests {
             bare,
             shapes,
             &[
-                "extension-header:dw",
+                "extension-trouble:dw",
+                "extension-notices:dw",
                 "other",
-                "extension-permissions:dw",
-                "extension-activity:dw",
+                "extension-approval:dw",
+                "extension-uninstall:dw",
             ],
         ),
         (
@@ -228,12 +227,13 @@ mod tests {
             with_page,
             shapes,
             &[
-                "extension-header:git",
+                "extension-trouble:git",
+                "extension-notices:git",
                 "Git View:false",
                 "File Tree:true",
                 "ui/index.html#settings",
-                "extension-permissions:git",
-                "extension-activity:git",
+                "extension-approval:git",
+                "extension-uninstall:git",
             ],
         ),
         (
@@ -247,19 +247,25 @@ mod tests {
             reset,
             shapes,
             &[
-                "extension-header:git",
+                "extension-trouble:git",
+                "extension-notices:git",
                 "The update changed the type of Dense, Wide, so they went back to their defaults.",
                 "Git View:false",
                 "File Tree:true",
-                "extension-permissions:git",
-                "extension-activity:git",
+                "extension-approval:git",
+                "extension-uninstall:git",
             ],
         ),
         (
             "identity and group",
             git,
             identity,
-            &["extension-git", "Extensions"],
+            &[
+                "extension-git",
+                "Extensions",
+                "Some(ExtensionSwitch(\"git\"))",
+                "Some(Extension(\"git\"))",
+            ],
         ),
         (
             "an index entry per setting",

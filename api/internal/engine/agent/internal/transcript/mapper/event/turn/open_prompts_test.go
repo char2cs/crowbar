@@ -1,6 +1,7 @@
 package turn_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -39,6 +40,150 @@ func TestRegression_OpenProviderTurn_QueuedPromptsTheCLIJoinsIntoOneAreEachDeliv
 		p, _ := c.St.Receipt(id)
 		assert.True(t, p.Consumed, id)
 	}
+}
+
+func TestRegression_OpenProviderTurn_AMessageTheCLIRespacedIsTheOneThatWasSent(
+	t *testing.T,
+) {
+	tests := []struct {
+		name  string
+		sent  string
+		heard string
+	}{
+		{"a tab it turned into spaces", "if x:\n\treturn", "if x:\n    return"},
+		{"a space it was typed with", "!ls", " !ls"},
+		{"a new line it was typed with", "/usr/bin/env is a path", "/usr/bin/env is a path\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := LiveChatRows(t)
+			c.Typed("count")
+			ids := Queued(c, tc.sent)
+
+			rows, _ := c.Mapped(Received(tc.heard, "pt-1"))
+
+			assert.Equal(t, map[string]string{ids[0]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
+			assert.Empty(t, c.St.PendingPrompts())
+		})
+	}
+}
+
+func TestRegression_OpenProviderTurn_AMessageTheCLIAnnouncesAgainIsNotRecordedTwice(
+	t *testing.T,
+) {
+	c := LiveChatRows(t)
+	c.Typed("count")
+	ids := Queued(c, "one", "/context", "a\tb", "three")
+	for _, heard := range []string{"one", "a    b", "three"} {
+		c.Mapped(Received(heard, "pt-1"))
+	}
+	require.Len(t, c.St.PendingPrompts(), 1)
+
+	for i, heard := range []string{"a    b", "three"} {
+		ev, src := Received(heard, "pt-"+heard)
+		src.Command = func(text string) bool { return strings.HasPrefix(text, "/") }
+		rows, _ := c.Mapped(ev, src)
+
+		assert.NotContains(t, Kinds(rows), modelledger.KindUserMessage)
+		opened, ok := c.St.RunningTurn()
+		require.True(t, ok)
+		assert.Equal(t, ids[i+2], opened.RequestID)
+	}
+	ran, _ := c.St.Receipt(ids[1])
+	assert.True(t, ran.Consumed, "the command ahead of them has run")
+	assert.Equal(t, ledgerprompt.ReasonProviderBuiltin, ran.Reason)
+}
+
+func TestRegression_OpenProviderTurn_AMessageTypedAsATurnEndsKeepsItsTurnWhenAnotherJoins(
+	t *testing.T,
+) {
+	c := LiveChatRows(t)
+	c.Typed("count")
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, HooksSource())
+	ids := Queued(c, "right at the end", "and one more")
+	c.Mapped(Received("right at the end", "pt-1"))
+	opened, ok := c.St.RunningTurn()
+	require.True(t, ok)
+	require.Equal(t, ids[0], opened.RequestID)
+
+	rows, _ := c.Mapped(Received("and one more", "pt-2"))
+
+	still, ok := c.St.RunningTurn()
+	require.True(t, ok)
+	assert.Equal(t, opened.ID, still.ID)
+	assert.Equal(t, map[string]string{ids[1]: ledgerprompt.ReasonJoinedTurn}, SettledOf(t, rows))
+}
+
+func TestRegression_UnannouncedTurn_ACLIThatMovesOnToWhatItWasHandedEndsTheTurnItLeft(
+	t *testing.T,
+) {
+	said := canonical.Event{Kind: canonical.HookMessageDelta, TurnID: "pt-2", Delta: &canonical.MessageDelta{TurnID: "pt-2", MessageID: "m-1", Final: true, Text: "MIKE"}}
+	stopped := canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2", Message: "MIKE"}
+	for name, events := range map[string][]canonical.Event{"speaking first": {said, stopped}, "only stopping": {stopped}} {
+		t.Run(name, func(t *testing.T) {
+			c := LiveChatRows(t)
+			left := c.Typed("tell a story")
+			Queued(c, "say MIKE")
+			c.Mapped(Received("say MIKE", "pt-1"))
+
+			c.Reported(events...)
+
+			_, running := c.St.RunningTurn()
+			assert.False(t, running)
+			last, _ := c.St.LastTurn()
+			assert.NotEqual(t, left, last.ID)
+			assert.Equal(t, "pt-2", last.ProviderTurnID)
+			_, spoke := c.St.LastMessage(last.ID)
+			assert.True(t, spoke, "the answer sits in the turn that gave it")
+		})
+	}
+}
+
+func TestRegression_UnannouncedTurn_ACLIThatMovesOnFromAMessageItJustTookEndsItsTurn(
+	t *testing.T,
+) {
+	src := HooksSource()
+	src.OpensTurn = true
+	c := LiveChatRows(t)
+	c.Typed("tell a story")
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1"}, src)
+	Queued(c, "say NOVEMBER")
+	c.Mapped(Received("say NOVEMBER", "pt-2"))
+
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-3", Message: "NOVEMBER"}, src)
+
+	_, running := c.St.RunningTurn()
+	assert.False(t, running)
+	last, _ := c.St.LastTurn()
+	assert.Equal(t, "pt-3", last.ProviderTurnID)
+}
+
+func TestUnannouncedTurn_AnotherTurnsEventLeavesARunningTurnThatWasHandedNothing(
+	t *testing.T,
+) {
+	src := HooksSource()
+	src.OpensTurn = true
+	c := LiveChatRows(t)
+	left := c.Typed("tell a story")
+
+	c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-2"}, src)
+
+	still, running := c.St.RunningTurn()
+	assert.True(t, running)
+	assert.Equal(t, left, still.ID)
+}
+
+func TestRegression_OpenProviderTurn_ACommandAnotherMessageOvertookHasRun(
+	t *testing.T,
+) {
+	c := LiveChatRows(t)
+	ids := Queued(c, "/context", "hello")
+	ev, src := Received("typed by a person", "pt-2")
+	src.Command = func(text string) bool { return strings.HasPrefix(text, "/") }
+
+	rows, _ := c.Mapped(ev, src)
+
+	assert.Equal(t, map[string]string{ids[0]: ledgerprompt.ReasonProviderBuiltin, ids[1]: ledgerprompt.ReasonNotAcknowledged}, SettledOf(t, rows))
 }
 
 func TestOpenProviderTurn_AJoinedReceiptTakesOnlyThePromptsItHolds(
@@ -124,6 +269,17 @@ func (c *ChatRows) Mapped(
 	require.NoError(c.T, err)
 	c.Commit(rows...)
 	return rows, fx
+}
+
+func (c *ChatRows) Reported(
+	events ...canonical.Event,
+) {
+	c.T.Helper()
+	src := HooksSource()
+	src.OpensTurn = true
+	for _, ev := range events {
+		c.Mapped(ev, src)
+	}
 }
 
 func (c *ChatRows) Typed(

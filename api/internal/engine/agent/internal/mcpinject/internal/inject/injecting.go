@@ -80,6 +80,9 @@ func (i *injecting) renderFor(
 	if err != nil {
 		return nil, wire, fmt.Errorf("mcpinject: descriptor: %w", err)
 	}
+	if found.MCPWire.Kind == "" {
+		return nil, wire, nil
+	}
 	renderer, ok := i.renderers[found.MCPWire.Kind]
 	if !ok {
 		return nil, wire, mcpspec.ErrUnsupported
@@ -95,12 +98,15 @@ func (i *injecting) Inject(
 	err error,
 ) {
 	renderer, wire, err := i.renderFor(ctx, req.ProviderID)
-	if err != nil {
+	if err != nil || renderer == nil {
 		return mcpspec.Injection{}, err
 	}
 	names, err := render.ServerNames(ctx, i.servers, i.mcpEnabled, req.RunnerID, req.ProviderID)
 	if err != nil || len(names) == 0 {
 		return mcpspec.Injection{}, err
+	}
+	if limit := wire.ServerLimit(); limit > 0 {
+		names = names[:min(limit, len(names))]
 	}
 	return renderer(ctx, req, wire, names)
 }

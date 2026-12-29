@@ -52,7 +52,7 @@ func TestConstructorsBuild(t *testing.T) {
 	}{
 		{"choices", provider.NewChoices(memory.NewProviderPreferences(), nil, provider.NewDescriptors(descriptor.New(t.TempDir())), tools)},
 		{"descriptors", provider.NewDescriptors(descriptor.New(t.TempDir()))},
-		{"offers", provider.NewOffers(nil, nil, nil, nil)},
+		{"offers", provider.NewOffers(nil, nil, nil, nil, nil)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

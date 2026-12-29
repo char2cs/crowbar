@@ -24,6 +24,7 @@ describe('SortableProviderList', () => {
       <SortableProviderList
         providers={[provider('claude'), provider('codex')]}
         onToggle={vi.fn()}
+        onRemove={vi.fn()}
         onToggleTools={vi.fn()}
         onReorder={vi.fn()}
       />,

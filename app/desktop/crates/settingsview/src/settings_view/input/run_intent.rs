@@ -1,12 +1,11 @@
 use gpui::{Context, Window};
-use settings::{Control, Effect, Key, RecordCommand, Value};
+use settings::{Control, Effect, Key, Value};
 use ui::TextInputEvent;
 
 use crate::interaction::Intent;
 use crate::interaction::Lift;
 use crate::interaction::Runner;
 use crate::settings_view::SettingsView;
-use crate::settings_view::review::ReviewRequested;
 
 impl Runner for SettingsView {
     fn run(
@@ -18,31 +17,18 @@ impl Runner for SettingsView {
         self.notice = None;
         let asking = self.state.prompt().is_some();
         let effect = self.apply(intent, window, cx);
-        let effect = self.announce_review(effect, window, cx);
+        let effect = self.open_dialog(effect, window, cx);
         self.perform(effect);
         if !asking {
             self.ask_natively(window, cx);
         }
         self.fields.sync(&self.state, cx);
-        self.sync_webview();
+        self.settle();
         cx.notify();
     }
 }
 
 impl SettingsView {
-    fn announce_review(
-        &mut self,
-        effect: Option<Effect>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Effect> {
-        let Some(ReviewRequested(extension)) = effect.as_ref().and_then(ReviewRequested::of) else {
-            return effect;
-        };
-        self.ask_review(&extension, window, cx);
-        None
-    }
-
     pub(in crate::settings_view) fn perform(
         &mut self,
         effect: Option<Effect>,
@@ -125,10 +111,9 @@ impl SettingsView {
             Intent::ClearChord(command) => self.state.clear_chord(&command),
             Intent::Key(pressed) => self.state.press_key(&pressed),
             Intent::Accept => self.state.accept_prompt(),
-            Intent::Dismiss => {
-                self.state.dismiss_prompt();
-                None
-            },
+            Intent::Dismiss => self.dismiss(),
+            Intent::CloseDialog => self.close_dialog(window, cx),
+            Intent::AcceptReview(shown) => self.accept_review(&shown, window, cx),
             Intent::Lift(lift) => self.hold(lift),
             record => {
                 self.lift = None;
@@ -137,6 +122,11 @@ impl SettingsView {
                 self.state.confirm_or_run(confirm.as_ref(), effect)
             },
         }
+    }
+
+    fn dismiss(&mut self) -> Option<Effect> {
+        self.state.dismiss_prompt();
+        None
     }
 
     fn hold(
@@ -206,43 +196,6 @@ impl SettingsView {
             _ => {},
         }
         None
-    }
-
-    fn record_confirm(intent: &Intent) -> Option<settings::Confirm> {
-        let Intent::RunRecord { action, .. } = intent else {
-            return None;
-        };
-        action.confirmation().cloned()
-    }
-
-    fn record_effect(intent: Intent) -> Option<Effect> {
-        let (source, record, command) = match intent {
-            Intent::Flag {
-                source,
-                record,
-                flag,
-                on,
-            } => (source, record, RecordCommand::SetFlag { flag, on }),
-            Intent::Reorder { source, record, to } => (source, record, RecordCommand::Move { to }),
-            Intent::RunRecord {
-                source,
-                record,
-                action,
-            } => (
-                source,
-                record,
-                RecordCommand::Run {
-                    action: action.id().to_owned(),
-                },
-            ),
-            Intent::Retry(source) => (source, String::new(), RecordCommand::Refresh),
-            _ => return None,
-        };
-        Some(Effect::Record {
-            source,
-            record,
-            command,
-        })
     }
 }
 

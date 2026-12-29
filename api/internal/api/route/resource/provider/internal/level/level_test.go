@@ -122,6 +122,13 @@ func (f *fakeEngine) UploadDescriptor(
 	return "mine", f.err
 }
 
+func (f *fakeEngine) RemoveDescriptor(
+	_ context.Context,
+	_ string,
+) error {
+	return f.err
+}
+
 func (f *fakeEngine) SlashCatalog(
 	_ context.Context,
 	_ string,

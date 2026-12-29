@@ -1,22 +1,26 @@
 mod block;
+mod card_view;
 pub(crate) mod records;
 mod rows;
-mod section_view;
 pub(crate) mod shortcuts;
+mod side;
+mod tag;
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels, ScrollHandle,
-    Styled, Window, div, px,
+    AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement, Pixels,
+    ScrollHandle, Styled, Window, div, px,
 };
 use settings::{Block, Page};
-use ui::ScrollArea;
+use ui::{ScrollArea, Theme};
 
 use crate::frame::Frame;
+use crate::frame::PaneWidth;
 use crate::frame::spacing;
-use crate::screen::pages::block::block_view;
-use crate::screen::pages::block::{NOTE_FOOT, page_note, page_title, where_line};
+use crate::screen::pages::block::{NOTE_FOOT, page_title, where_line, where_note};
+use crate::screen::pages::block::{block_view, title_control};
+use crate::screen::pages::side::{above, beside};
 
-const COLUMN: Pixels = px(640.0);
+const TITLE_CLOSES: Pixels = px(14.0);
 
 pub(crate) fn content(
     frame: &Frame<'_>,
@@ -39,20 +43,15 @@ fn body_of(
     page: &Page,
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
-    let selector = format!("settings-page-{}", page.id());
-    let host = frame.state.engine_host().map(|host| host.name.as_str());
-    let column = div()
-        .debug_selector(move || selector)
-        .w_full()
-        .max_w(COLUMN)
-        .flex()
-        .flex_col()
-        .child(page_title(page.label(), window, cx))
-        .children(
-            where_line(page, host)
-                .map(|text| page_note(&text, window, cx).debug_selector(|| "page-note".to_owned())),
-        )
-        .child(blocks(frame, page.blocks(), (window, cx)));
+    let main = main_column(frame, page, (&mut *window, &mut *cx));
+    let cards = page
+        .cards()
+        .map_or_default(|source| frame.records.cards(source));
+    let theme = Theme::of(window, cx);
+    let laid = match frame.width {
+        PaneWidth::Broad => beside(main, &cards, &theme),
+        PaneWidth::Wide | PaneWidth::Narrow => above(main, (&cards, frame.room), &theme),
+    };
     div()
         .flex()
         .flex_col()
@@ -60,15 +59,36 @@ fn body_of(
         .pt(spacing::ROOMY)
         .px(frame.width.body_inset())
         .pb(frame.width.body_foot())
-        .child(column)
+        .child(laid)
         .into_any_element()
+}
+
+fn main_column(
+    frame: &Frame<'_>,
+    page: &Page,
+    (window, cx): (&mut Window, &mut App),
+) -> Div {
+    let selector = format!("settings-page-{}", page.id());
+    let host = frame.state.engine_host().map(|host| host.name.as_str());
+    let control = page
+        .title_control()
+        .and_then(|control| title_control(frame, control));
+    let place = where_line(page, host)
+        .map(|text| where_note(&text, window, cx).debug_selector(|| "page-note".to_owned()));
+    div()
+        .debug_selector(move || selector)
+        .flex()
+        .flex_col()
+        .child(page_title(page.label(), control, window, cx))
+        .children(place)
+        .child(blocks(frame, page.blocks(), (window, cx)))
 }
 
 fn blocks(
     frame: &Frame<'_>,
     blocks: &[Block],
     (window, cx): (&mut Window, &mut App),
-) -> gpui::Div {
+) -> Div {
     let drawn: Vec<(&Block, AnyElement)> = blocks
         .iter()
         .enumerate()
@@ -87,22 +107,27 @@ fn blocks(
     div().flex().flex_col().children(spaced)
 }
 
+fn is_titled(block: &Block) -> bool {
+    match block {
+        Block::Section(section) => section.show_header(),
+        Block::List(list) => list.title().is_some(),
+        Block::Shortcuts(_) => true,
+        _ => false,
+    }
+}
+
 fn gap(
     previous: Option<&Block>,
     block: &Block,
 ) -> Pixels {
-    let titled = match block {
-        Block::Section(section) => section.show_header(),
-        Block::Shortcuts(_) => true,
-        _ => false,
-    };
+    let spaces_itself = is_titled(block) || matches!(block, Block::Empty(_));
     match (previous, block) {
-        (None | Some(Block::Heading(_)), Block::Empty(_)) => -NOTE_FOOT,
-        (None | Some(Block::Heading(_)), _) if titled => -NOTE_FOOT,
-        (None | Some(Block::Heading(_)), _) | (Some(Block::Section(_)), Block::Section(_)) => {
-            px(0.0)
-        },
-        _ if titled => px(0.0),
+        (None, _) if spaces_itself => -TITLE_CLOSES,
+        (Some(Block::Heading(_)), _) if spaces_itself => -NOTE_FOOT,
+        (None | Some(Block::Heading(_)), _)
+        | (Some(Block::Section(_) | Block::List(_)), Block::Section(_)) => px(0.0),
+        _ if is_titled(block) => px(0.0),
+        (Some(Block::Banner(_)), _) => spacing::ROOMY,
         _ => spacing::GENEROUS,
     }
 }
@@ -112,14 +137,18 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::interaction::Intent;
-    use crate::test_support::{Harness, inspect, open, run};
-    use settings::{Block, Page, PageId, default_schema};
+    use crate::test_support::{Harness, backend, inspect, open, open_with, run};
+    use settings::{Block, Card, CardSource, Page, PageId, default_schema};
     use ui::TextInputEvent;
 
     #[gpui::test]
-    fn the_column_is_at_most_640_wide_and_centred_beside_the_rail(cx: &mut TestAppContext) {
+    fn the_column_is_at_most_640_wide_and_centred_with_the_side_it_leaves_room_for(
+        cx: &mut TestAppContext
+    ) {
         const CASES: &[(f32, f32, f32)] = &[
-            (1200.0, 208.0 + 176.0, 640.0),
+            (1200.0, 208.0 + 24.0 + 28.0, 640.0),
+            (1040.0, 208.0 + 24.0, 784.0 - 220.0 - 28.0),
+            (1000.0, 208.0 + 24.0 + 52.0, 640.0),
             (700.0, 208.0 + 24.0, 444.0),
             (500.0, 52.0 + 14.0, 420.0),
         ];
@@ -130,6 +159,30 @@ mod tests {
             let column = cx.debug_bounds("settings-page-appearance").unwrap();
             let placed = (f32::from(column.left()), f32::from(column.size.width));
             assert_eq!(placed, (left, width), "{pane}");
+        }
+    }
+
+    fn title_lefts(
+        harness: &Harness,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Vec<gpui::Pixels> {
+        let pages = page_ids(harness, cx);
+        let left_on = |page: PageId| {
+            run(harness, Intent::Select(page), cx);
+            cx.debug_bounds("page-title").unwrap().left()
+        };
+        pages.into_iter().map(left_on).collect()
+    }
+
+    #[gpui::test]
+    fn the_title_keeps_its_place_between_pages_with_and_without_cards(cx: &mut TestAppContext) {
+        let backend = backend().with_cards(CardSource::Agents, vec![Card::new("Descriptors")]);
+        let (harness, cx) = open_with(cx, "general", backend);
+        for pane in [1400.0, 1040.0, 900.0, 500.0] {
+            cx.simulate_resize(gpui::size(gpui::px(pane), gpui::px(900.0)));
+            let mut lefts = title_lefts(&harness, cx);
+            lefts.dedup();
+            assert_eq!(lefts.len(), 1, "{pane}: {lefts:?}");
         }
     }
 
@@ -153,6 +206,8 @@ mod tests {
         let title = cx.debug_bounds("page-title").unwrap();
         let note = cx.debug_bounds("page-note").unwrap();
         assert_eq!(f32::from(note.top() - title.bottom()), 4.0);
+        let heading = cx.debug_bounds("page-heading").unwrap();
+        assert_eq!(f32::from(heading.top() - note.bottom()), 10.0);
     }
 
     #[gpui::test]
@@ -297,7 +352,10 @@ mod tests {
         let controls = row_keys()
             .into_iter()
             .flat_map(|key| [format!("row-select-{key}"), format!("number-field-{key}")]);
-        let targets: Vec<String> = controls.chain(block_targets()).collect();
+        let targets: Vec<String> = controls
+            .chain(block_targets())
+            .chain(["page-control".to_owned()])
+            .collect();
         let mut faults = Vec::new();
         for page in page_ids(&harness, cx) {
             run(&harness, Intent::Select(page), cx);

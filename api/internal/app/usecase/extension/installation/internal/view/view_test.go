@@ -52,3 +52,10 @@ func TestListWithoutADeclaredEntryHasEmptyAuthorAddsAndTools(t *testing.T) {
 	assert.NotNil(t, got.Tools)
 	assert.Empty(t, got.Tools)
 }
+
+func TestListDescribesAnExtensionByItsManifest(t *testing.T) {
+	t.Parallel()
+	got := view.Of(&registry.Record{ID: "demo", Desired: "disabled", State: "off"}, registry.Entry{Description: "Does demo things."})
+
+	assert.Equal(t, "Does demo things.", got.Description)
+}

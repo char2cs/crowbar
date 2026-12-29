@@ -53,7 +53,7 @@ func (idleInjector) Release(
 
 func TestNewSpawnLifecycle_AMissingDependencyIsRefused(t *testing.T) {
 	_, err := launch.NewSpawnLifecycle(
-		environment.Config{}, nil, nil, nil, nil, nil, nil, nil, registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), table.NewTable[runnerexit.Exit](), nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, agentpermission.NewLevels(nil), mcpinject.Injector{Applier: idleInjector{}}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		environment.Config{}, nil, nil, nil, nil, nil, nil, nil, registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), table.NewTable[runnerexit.Exit](), nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, agentpermission.NewLevels(nil), mcpinject.Injector{Applier: idleInjector{}}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 	)
 
 	require.Error(t, err)

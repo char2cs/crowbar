@@ -72,6 +72,8 @@ func apply(
 		return o.Lapse(now, unapproved())
 	case "cancel":
 		return o.Cancel(now)
+	case "reject":
+		return o.Reject(now, unapproved())
 	default:
 		return o.Retry(now)
 	}
@@ -92,6 +94,9 @@ func TestOperation_Transitions(t *testing.T) {
 		{"fail running", operation.Running, "fail", operation.Failed},
 		{"lapse running", operation.Running, "lapse", operation.Lapsed},
 		{"cancel running", operation.Running, "cancel", operation.Cancelled},
+		{"reject running", operation.Running, "reject", operation.Cancelled},
+		{"reject failed", operation.Failed, "reject", operation.Cancelled},
+		{"reject lapsed", operation.Lapsed, "reject", operation.Cancelled},
 		{"retry failed", operation.Failed, "retry", operation.Running},
 		{"retry lapsed", operation.Lapsed, "retry", operation.Running},
 	}
@@ -114,6 +119,8 @@ func TestOperation_TransitionsRefused(t *testing.T) {
 		{"fail succeeded", operation.Succeeded, "fail", operation.Succeeded},
 		{"lapse failed", operation.Failed, "lapse", operation.Failed},
 		{"cancel cancelled", operation.Cancelled, "cancel", operation.Cancelled},
+		{"reject succeeded", operation.Succeeded, "reject", operation.Succeeded},
+		{"reject cancelled", operation.Cancelled, "reject", operation.Cancelled},
 		{"retry running", operation.Running, "retry", operation.Running},
 		{"retry cancelled", operation.Cancelled, "retry", operation.Cancelled},
 	}
@@ -125,6 +132,19 @@ func TestOperation_TransitionsRefused(t *testing.T) {
 			assert.Equal(t, before, got)
 		})
 	}
+}
+
+func TestOperation_RejectedKeepsItsReason(t *testing.T) {
+	running := inState(t, operation.Running)
+	rejected, err := running.Reject(epoch(), unapproved())
+	require.NoError(t, err)
+	cancelled, err := running.Cancel(epoch())
+	require.NoError(t, err)
+
+	assert.True(t, rejected.Rejected())
+	assert.Equal(t, unapproved(), *rejected.Error)
+	assert.False(t, cancelled.Rejected())
+	assert.False(t, running.Rejected())
 }
 
 func TestOperation_Attempts(t *testing.T) {

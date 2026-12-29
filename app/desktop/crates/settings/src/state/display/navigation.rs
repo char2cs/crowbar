@@ -58,8 +58,10 @@ impl Navigation {
         if visible.contains(&&self.active) {
             return;
         }
-        if let Some(first) = visible.first() {
-            self.active = (*first).clone();
+        let parent = self.active.parent();
+        let parent = visible.iter().find(|id| parent.as_ref() == Some(**id));
+        if let Some(next) = parent.or(visible.first()) {
+            self.active = (*next).clone();
         }
     }
 }
@@ -97,6 +99,25 @@ mod tests {
         ];
         for &(start, movement, expected) in CASES {
             assert_eq!(after(start, movement), expected, "{start} {movement:?}");
+        }
+    }
+
+    type Gone = (&'static str, [&'static str; 2], &'static str);
+
+    #[test]
+    fn a_page_that_is_gone_gives_way_to_the_one_it_was_under_or_the_first() {
+        const CASES: &[Gone] = &[
+            ("extension-dw", ["general", "extensions"], "extensions"),
+            ("extension-dw", ["general", "editor"], "general"),
+            ("editor", ["general", "extensions"], "general"),
+            ("extensions", ["general", "extensions"], "extensions"),
+        ];
+        for &(open, left, expected) in CASES {
+            let left = left.map(PageId::from);
+            let visible: Vec<&PageId> = left.iter().collect();
+            let mut navigation = Navigation::new(PageId::from(open));
+            navigation.reconcile(&visible);
+            assert_eq!(navigation.active().as_str(), expected, "{open}");
         }
     }
 

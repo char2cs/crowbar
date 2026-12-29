@@ -34,7 +34,6 @@ func TestSummary_AnIdleChatNamesItsLastTurnItsReplyAndItsFailedMove(t *testing.T
 	assert.Equal(t, "no room", summary.MoveFailed)
 	assert.Nil(t, summary.PendingMove)
 	assert.Empty(t, summary.LiveRunnerID)
-	assert.False(t, summary.Busy)
 }
 
 func TestSummary_AWorkingChatNamesItsRunnerAndTheMoveThatWaits(t *testing.T) {
@@ -44,7 +43,6 @@ func TestSummary_AWorkingChatNamesItsRunnerAndTheMoveThatWaits(t *testing.T) {
 		row(t, ledgerrow.KindMove, "", move.Move{Phase: move.Requested, RequestID: "m1", To: "f1"}),
 	)).Summary()
 
-	assert.True(t, summary.Busy)
 	assert.Equal(t, "run-1", summary.LiveRunnerID)
 	require.NotNil(t, summary.PendingMove)
 	assert.Equal(t, "f1", summary.PendingMove.To)

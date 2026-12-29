@@ -1,3 +1,4 @@
+import { handsOff } from './guard/hands-off'
 import { pageAgent } from './page-agent.js'
 import { pointerAgent } from './pointer-agent.js'
 import type { DomOp } from './dom-op'
@@ -14,5 +15,5 @@ export function domAgentBody(op: DomOp | PointerOp, args: Record<string, unknown
   if (POINTER_OPS.includes(op)) {
     return `const base = (${pageAgent})();\nconst run = (${pointerAgent})(base);\n${call}`
   }
-  return `const run = (${pageAgent})();\n${call}`
+  return handsOff(`const run = (${pageAgent})();\n${call}`)
 }

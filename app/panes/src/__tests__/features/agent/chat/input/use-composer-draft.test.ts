@@ -114,7 +114,7 @@ describe('useComposerDraft — taking a prompt in to edit', () => {
 
 describe('useComposerDraft — restoring the stash of an unsent message', () => {
   const outbox = () => chatStore.getState().outbox.c1 ?? []
-  const send = (text: string) => sendPrompt('w1', 'c1', { text, acceptsDuring: [] })
+  const send = (text: string) => sendPrompt('w1', 'c1', { text })
 
   beforeEach(() => {
     resetChatStore()

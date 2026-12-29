@@ -5,15 +5,15 @@ mod page;
 pub(crate) mod row;
 
 pub use block::{
-    Action, BannerBlock, Block, ButtonFace, ButtonSpec, Confirm, Heading, ListBlock, Section,
+    Action, BannerBlock, Block, ButtonSpec, Column, Confirm, Heading, ListBlock, Section,
     WebviewSection,
 };
 pub(crate) use control::OnLoad;
 pub use control::{ChoiceSource, Control, ControlWidth, Issue, Nudge, NumberRange, Validator};
 pub(crate) use page::SearchEntry;
-pub use page::{EmptyNotice, Page, PageGroup, PageId};
+pub use page::{CardSource, EmptyNotice, Page, PageGroup, PageId, TitleControl};
 pub(crate) use row::{Condition, Scope};
-pub use row::{LabelStyle, Row};
+pub use row::{LabelStyle, Row, Storage};
 
 use std::collections::BTreeSet;
 

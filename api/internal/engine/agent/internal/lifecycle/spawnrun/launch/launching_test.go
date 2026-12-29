@@ -5,9 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/launch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -37,6 +41,50 @@ func TestSpawnLauncherRunTerminalFailure(t *testing.T) {
 	_, err = h.Launcher.Run(context.Background(), prepared, assembled)
 	require.Error(t, err)
 	require.NotEmpty(t, h.Dirs.Reaped)
+}
+
+type refusingLedger struct {
+	*launch.FakeLedger
+}
+
+func (refusingLedger) Append(
+	context.Context,
+	string,
+	...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	return nil, ledger.State{}, errors.New("disk full")
+}
+
+type abandonedRunners []string
+
+func (a *abandonedRunners) abandon(
+	_ context.Context,
+	runnerID string,
+	_ environment.Paths,
+) {
+	*a = append(*a, runnerID)
+}
+
+func TestSpawnLauncherRun_AFailureBeforeTheCommandNeverStarted(t *testing.T) {
+	h := launch.NewSpawnHarness(t)
+	var abandoned abandonedRunners
+	launcher := launch.NewLaunch(
+		refusingLedger{}, launch.FakePlan{}, h.Fork.Run, h.Recorder.Record, abandoned.abandon, h.Injection, failure.BeforeLaunch,
+	)
+
+	_, err := launcher.Run(context.Background(), flow.Prepared{
+		ThreadID: "t1", RunnerID: "r1", Launch: delivery.SessionLaunch{Assign: &ledger.Row{}},
+	}, flow.Assembled{})
+
+	var notStarted *flow.NotStarted
+	require.ErrorAs(t, err, &notStarted)
+	require.ErrorContains(t, err, "disk full")
+	require.Equal(t, abandonedRunners{"r1"}, abandoned)
+	require.Empty(t, h.Terminal.Created)
 }
 
 func TestSpawnLaunchBind(t *testing.T) {

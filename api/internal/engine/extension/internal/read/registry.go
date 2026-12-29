@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 )
 
@@ -26,17 +27,20 @@ type Registry interface {
 	) (
 		lines []notice.StatusLine,
 	)
+	Facts(
+		id extension.ID,
+	) notice.Facts
 	KeychainAvailable(
 		ctx context.Context,
 	) (
 		available bool,
 		err error,
 	)
-	LeftOutOfHermes(
+	LeftOutBy(
 		ctx context.Context,
 		id extension.ID,
 	) (
-		left bool,
+		by []tool.Limits,
 		err error,
 	)
 	Health(

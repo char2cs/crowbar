@@ -50,7 +50,6 @@ type Access struct {
 	DocumentWriter     document.Writer
 	RunnerMCP          runner.MCP
 	RunnerHooks        runner.Hooks
-	RunnerAnswers      runner.Answers
 	Relay              relay.Access
 	ExtensionFiles     ext.Files
 	ExtensionActions   ext.Actions

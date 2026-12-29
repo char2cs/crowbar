@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -279,6 +280,34 @@ func TestTurnMCP(t *testing.T) {
 			require.Equal(t, tc.wantText, len(h.named("MessageDisplay")) > 0)
 		})
 	}
+}
+
+func TestTurnMCPOpensAPageServedUntilTheSessionEnds(t *testing.T) {
+	fake, server := testkit.NewMCPFake(t, testkit.ReplyJSON, "browser_open")
+	steps := "steps:\n  - {do: mcp, tool: crw/browser_open, page: <button>Press</button>, args: {newTab: true}}\n"
+	h := newHarness(t, steps, rpc.MCPConfig{"crw": {URL: server.URL}}, "")
+	require.NoError(t, h.session.Prompt(context.Background(), "go"))
+	require.Len(t, fake.Args, 1)
+	url, named := fake.Args[0]["url"].(string)
+	require.True(t, named)
+	require.Equal(t, map[string]any{"url": url, "newTab": true}, fake.Args[0])
+	require.NoError(t, visit(t, url))
+	h.session.Close(context.Background())
+	require.Error(t, visit(t, url))
+}
+
+func visit(
+	t *testing.T,
+	url string,
+) error {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
+	require.NoError(t, err)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return err
+	}
+	return response.Body.Close()
 }
 
 func TestTurnMCPReportsAFailure(t *testing.T) {

@@ -2,15 +2,16 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
+import { provider, setProviders, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const sending = (requestId: string): OutboxItem => ({
   requestId,
   wsId: 'ws-1',
   text: `prompt ${requestId}`,
   state: 'sending',
-  acceptsDuring: [],
 })
 
 beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
@@ -42,5 +43,21 @@ describe('useTranscriptRows', () => {
     act(() => chatStore.setState({ outbox: { 'chat-1': [sending('r2')] } }))
     expect(result.current.rows.at(-1)).toBe('p:r2')
     expect(result.current.itemOf('p:r2')).toMatchObject({ kind: 'user', text: 'prompt r2' })
+  })
+
+  it.each<{ name: string; moments: PromptMoment[]; tail: string[] }>([
+    { name: 'shows a follow-up behind a POST', moments: ['turn'], tail: ['p:r2', 'p:r3'] },
+    { name: 'leaves a follow-up to the tray', moments: [], tail: ['p:r1', 'p:r2'] },
+  ])('$name', ({ moments, tail }) => {
+    writeChat({ id: 'chat-1', activeProviderId: 'agent' })
+    setProviders([provider('agent', 'Agent', { promptAcceptsDuring: moments })])
+    const l = ledger()
+    seedFeed('chat-1', [l.prompt('r1', 'look'), l.start('turn-1', 'r1')])
+    const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: true }))
+    const next: OutboxItem = { ...sending('r3'), state: 'queued' }
+
+    act(() => chatStore.setState({ outbox: { 'chat-1': [sending('r2'), next] } }))
+
+    expect(result.current.rows.slice(-2)).toEqual(tail)
   })
 })

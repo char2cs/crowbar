@@ -76,7 +76,7 @@ export function permissionSentence(capability: string, subject: string, host?: s
 export function addSentence({ kind, title }: { kind: string; title: string }): string {
   if (kind === 'folder') return 'Folders it owns'
   const noun = own(ADDITIONS, kind)
-  return noun === undefined ? title : `A ${title} ${noun}`
+  return noun === undefined ? title : `${title} ${noun}`
 }
 
 export function approvedWhen({ basis, decidedAt }: { basis?: string; decidedAt?: string }): string {

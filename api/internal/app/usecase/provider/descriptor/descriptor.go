@@ -20,4 +20,8 @@ type Descriptor interface {
 		id string,
 		err error,
 	)
+	RemoveDescriptor(
+		ctx context.Context,
+		id string,
+	) error
 }

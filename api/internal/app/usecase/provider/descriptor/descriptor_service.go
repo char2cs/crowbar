@@ -42,6 +42,16 @@ func (s *descriptorService) UploadDescriptor(
 	return id, nil
 }
 
+func (s *descriptorService) RemoveDescriptor(
+	ctx context.Context,
+	id string,
+) error {
+	if err := s.descriptors.RemoveDescriptor(ctx, id); err != nil {
+		return fmt.Errorf("provider: remove descriptor: %w", err)
+	}
+	return nil
+}
+
 func New(
 	descriptors Descriptor,
 ) Descriptor {

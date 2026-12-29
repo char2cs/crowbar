@@ -7,6 +7,14 @@ import (
 )
 
 type CreateSettler interface {
+	Reject(
+		ctx context.Context,
+		id string,
+		cause error,
+	) (
+		domainoperation.Operation,
+		error,
+	)
 	Finish(
 		ctx context.Context,
 		id string,

@@ -235,6 +235,19 @@ describe('ChatMarkdownEditor imperative handle', () => {
     expect(editable()).toHaveFocus()
   })
 
+  it.each<{ name: string; take: (handle: ChatMarkdownEditorHandle) => void }>([
+    { name: 'loading markdown', take: (handle) => handle.setMarkdown('restored') },
+    { name: 'starting a command', take: (handle) => handle.startCommand() },
+  ])('has the keyboard as soon as $name returns, from elsewhere', async ({ take }) => {
+    const { ref, editable } = await renderEditor(vi.fn())
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+
+    act(() => {
+      take(ref.current!)
+      expect(editable()).toHaveFocus()
+    })
+  })
+
   it('empties the box through clear, with nothing left to undo', async () => {
     const onShapeChange = vi.fn()
     const { ref } = await renderEditor(onShapeChange)

@@ -35,19 +35,20 @@ func (r *ingester) Commit(
 	refs ingest.Refs,
 	asked answerport.Prompt,
 ) (
-	ingest.Effects,
-	error,
+	fx ingest.Effects,
+	held answerport.Waiter,
+	err error,
 ) {
 	var done commit.IngestCommitted
-	err := r.attempt(runnerID, ev, src, func(with ingest.Source) (err error) {
+	err = r.attempt(runnerID, ev, src, func(with ingest.Source) (err error) {
 		done, err = r.write(ctx, chatID, ev, with, refs, asked)
 		return err
 	})
 	if err != nil {
-		return ingest.Effects{}, err
+		return ingest.Effects{}, nil, err
 	}
 	r.settle(ctx, chatID, runnerID, ev, done)
-	return done.Fx, nil
+	return done.Fx, done.Held, nil
 }
 
 func (r *ingester) write(
@@ -61,7 +62,6 @@ func (r *ingester) write(
 	done commit.IngestCommitted,
 	err error,
 ) {
-	keep, withdraw := unheld, unheld
 	done.Rows, done.After, err = r.deps.Ledger.Do(ctx, chatID, func(
 		st modelledger.State,
 	) (
@@ -71,27 +71,25 @@ func (r *ingester) write(
 		rows, done.Fx, err = mapper.Map(st, ev, src, refs)
 		done.Fx.Bound = turn.BoundScope(rows)
 		if err == nil && done.Fx.HoldAsk != "" {
-			keep, withdraw = r.hold(asked, done.Fx.HoldAsk)
+			done.Held = r.hold(asked, done.Fx.HoldAsk)
 		}
 		return rows, err
 	})
-	if err != nil {
-		withdraw()
+	switch {
+	case done.Held == nil:
 		return done, err
+	case err != nil:
+		done.Held.Withdraw()
+		return commit.IngestCommitted{}, err
 	}
-	keep()
+	done.Held.Keep()
 	return done, nil
 }
-
-func unheld() {}
 
 func (r *ingester) hold(
 	asked answerport.Prompt,
 	choiceID string,
-) (
-	keep func(),
-	withdraw func(),
-) {
+) answerport.Delivery {
 	asked.ChoiceID = choiceID
 	asked.Raw = slices.Clone(asked.Raw)
 	return r.deps.Answers.Hold(asked)

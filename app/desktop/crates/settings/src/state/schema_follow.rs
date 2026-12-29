@@ -44,19 +44,20 @@ mod tests {
     }
 
     #[test]
-    fn the_open_page_falls_back_when_its_extension_is_gone() {
-        let specs = [ExtensionSpec::new("dw", "Workflows")];
-        let mut state = State::new(
-            schema_with_extensions(&specs).unwrap(),
-            Snapshot::default(),
-            Some(&PageId::from("extension-dw")),
-            Primary::Control,
-        );
-        state.follow_schema(default_schema().unwrap());
-        assert!(!pages(&state).contains(&"extension-dw".to_owned()));
-        assert_ne!(
-            state.page().map(|page| page.id().as_str()),
-            Some("extension-dw")
-        );
+    fn an_open_extension_that_is_gone_gives_way_to_the_list_it_was_in() {
+        let git = || ExtensionSpec::new("git", "Git");
+        let dw = ExtensionSpec::new("dw", "Workflows");
+        for left in [vec![git()], Vec::new()] {
+            let mut state = State::new(
+                schema_with_extensions(&[git(), dw.clone()]).unwrap(),
+                Snapshot::default(),
+                Some(&PageId::from("extension-dw")),
+                Primary::Control,
+            );
+            state.follow_schema(schema_with_extensions(&left).unwrap());
+            assert!(!pages(&state).contains(&"extension-dw".to_owned()));
+            let open = state.page().map(|page| page.id().as_str());
+            assert_eq!(open, Some("extensions"), "{left:?}");
+        }
     }
 }

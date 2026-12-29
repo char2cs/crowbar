@@ -20,7 +20,7 @@ func TestSwitchStages_SwitchingAThreadThatDoesNotExistFails(t *testing.T) {
 	stages := runner.NewSwitchStages(
 		&memoryLedger{}, nil, table.NewTable[runnerexit.Exit](),
 		lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()), progress.NewPhases(untouched{}),
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		func(
 			context.Context,
 			string,

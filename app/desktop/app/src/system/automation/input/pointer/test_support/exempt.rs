@@ -3,7 +3,7 @@ const SWALLOWS_PRESS: &str = "swallows the press; the element's own render regis
 const SHARED_HELPER: &str = "element comes from a shared helper that registers the target";
 const DISMISSING_SCRIM: &str = "scrim that dismisses on press; Escape closes the same surface";
 
-pub(crate) const EXEMPT: [(&str, &str); 35] = [
+pub(crate) const EXEMPT: [(&str, &str); 36] = [
     (
         "app/src/shell/dialogs/creation/new_thread_modal.rs",
         DISMISSING_SCRIM,
@@ -17,6 +17,10 @@ pub(crate) const EXEMPT: [(&str, &str); 35] = [
         DRAG_OR_MOVE,
     ),
     ("crates/oobe/src/view.rs", DRAG_OR_MOVE),
+    (
+        "crates/settingsview/src/screen/pages/records/view.rs",
+        SWALLOWS_PRESS,
+    ),
     (
         "crates/settingsview/src/screen/pages/rows.rs",
         SWALLOWS_PRESS,

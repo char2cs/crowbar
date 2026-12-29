@@ -1,5 +1,7 @@
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import { lastResult } from '@/features/agent/lib/last-result'
+import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
@@ -41,18 +43,49 @@ export function refusal(text: string): string | null {
 const refusedOutright = (item: OutboxItem) =>
   item.state === FAILED && !item.sameIdRetry && !recorded(item.code)
 
-export function nextToSend(items: OutboxItem[], feed: ChatFeed): OutboxItem | undefined {
-  const head = items.find((item) => !refusedOutright(item))
+const NO_MOMENTS: readonly PromptMoment[] = []
+const TURN: PromptMoment = 'turn'
+
+export const takesMidTurn = (moments: readonly PromptMoment[]) => moments.includes(TURN)
+
+export function momentsOf(providers: AgentProvider[], providerId: string | undefined) {
+  return providers.find((p) => p.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS
+}
+
+function heldByFeed(feed: ChatFeed, moments: readonly PromptMoment[]): boolean {
   const { facts } = feed
-  if (head?.state !== QUEUED || head.retractOnAck) return undefined
-  if (facts.compacting && !head.acceptsDuring.includes('compaction')) return undefined
+  if (facts.compacting && !moments.includes('compaction')) return true
   const busy = facts.running || feed.liveTail.length > 0
   const stopping = facts.stopping !== null && facts.stopping === facts.running?.turnId
-  const refusesTurn = !head.acceptsDuring.includes('turn') || stopping
-  if (busy && refusesTurn) return undefined
-  const typed = head.acceptsDuring.length > 0
+  const refusesTurn = !takesMidTurn(moments) || stopping
+  if (busy && refusesTurn) return true
   const blocking = Object.values(facts.prompts).some((fact) => fact.state === PENDING)
-  return blocking && !typed ? undefined : head
+  return blocking && moments.length === 0
+}
+
+const handedOver = (item: OutboxItem) => item.state === SENDING && item.acked === true
+
+const mustWait = (item: OutboxItem) => item.state !== QUEUED || item.retractOnAck === true
+
+export function nextToSend(items: OutboxItem[], feed: ChatFeed, moments: readonly PromptMoment[]) {
+  const midTurn = takesMidTurn(moments)
+  const head = items.find((item) => !refusedOutright(item) && !(midTurn && handedOver(item)))
+  if (!head || mustWait(head)) return undefined
+  return heldByFeed(feed, moments) ? undefined : head
+}
+
+export function followingASend(
+  items: OutboxItem[],
+  feed: ChatFeed,
+  moments: readonly PromptMoment[],
+): string[] {
+  const live = items.filter((item) => !refusedOutright(item))
+  const posting = live.some((item) => item.state === SENDING && !item.acked)
+  const onTheWay = posting && takesMidTurn(moments)
+  if (!onTheWay || heldByFeed(feed, moments)) return []
+  const behind = live.slice(live.map((item) => item.state).lastIndexOf(SENDING) + 1)
+  const stop = behind.findIndex(mustWait)
+  return behind.slice(0, stop < 0 ? behind.length : stop).map((item) => item.requestId)
 }
 
 export function openingPrompt(items: OutboxItem[] | undefined, feed: ChatFeed | undefined) {

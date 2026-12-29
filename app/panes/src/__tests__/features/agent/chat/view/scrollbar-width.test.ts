@@ -1,33 +1,56 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { measureScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
+import { scrollbarLane, watchScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
 
-afterEach(() => vi.restoreAllMocks())
+const reports: (() => void)[] = []
+const disconnect = vi.fn()
 
-function sizeProbes(offsetWidth: number, clientWidth: number) {
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(offsetWidth)
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth)
+function sizeProbes(gutter: () => number) {
+  reports.length = 0
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(report: () => void) {
+        reports.push(report)
+      }
+      observe() {}
+      disconnect = disconnect
+    },
+  )
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100 - gutter())
 }
 
-describe('measureScrollbarWidth', () => {
-  it.each([
-    { offsetWidth: 115, clientWidth: 100, width: 15 },
-    { offsetWidth: 100, clientWidth: 100, width: 0 },
-  ])('measures $width for a probe $offsetWidth wide with $clientWidth usable', (sizes) => {
-    sizeProbes(sizes.offsetWidth, sizes.clientWidth)
-    expect(measureScrollbarWidth()).toBe(sizes.width)
-  })
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
-  it('leaves nothing behind in the page', () => {
-    sizeProbes(115, 100)
-    measureScrollbarWidth()
+describe('watchScrollbarWidth', () => {
+  it.each([
+    { name: 'an overlay scrollbar', from: 0, to: 15 },
+    { name: 'a scrollbar with its own width', from: 15, to: 0 },
+  ])('follows $name changing style under the running app', ({ from, to }) => {
+    let gutter = from
+    sizeProbes(() => gutter)
+    const seen: number[] = []
+    const stop = watchScrollbarWidth((width) => seen.push(width))
+
+    gutter = to
+    reports.forEach((report) => report())
+    stop()
+
+    expect(seen).toEqual([from, to])
+    expect(disconnect).toHaveBeenCalled()
     expect(document.body.children).toHaveLength(0)
   })
+})
 
-  it('measures the current width on every call', () => {
-    sizeProbes(115, 100)
-    expect(measureScrollbarWidth()).toBe(15)
-    vi.restoreAllMocks()
-    sizeProbes(108, 100)
-    expect(measureScrollbarWidth()).toBe(8)
+describe('scrollbarLane', () => {
+  it.each([
+    { width: 0, lane: 14 },
+    { width: 11, lane: 14 },
+    { width: 16, lane: 16 },
+  ])('is $lane for a scrollbar $width wide', ({ width, lane }) => {
+    expect(scrollbarLane(width)).toBe(lane)
   })
 })

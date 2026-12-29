@@ -28,4 +28,17 @@ func TestLogReachesHost(t *testing.T) {
 		tones = append(tones, line.F0)
 	}
 	assert.Equal(t, fixture.AllTones(), tones)
+	assert.Equal(t, []string{"title"}, host.Log.Titles())
+	facts := host.Log.ReportedFacts()
+	require.Len(t, facts, 1)
+	note := "note"
+	want := make([]rtlog.Fact, 0, len(tones))
+	for index, tone := range fixture.AllTones() {
+		row := rtlog.Fact{Label: "label", Value: "value", Tone: tone}
+		if index%2 == 1 {
+			row.Note = &note
+		}
+		want = append(want, row)
+	}
+	assert.Equal(t, want, facts[0])
 }

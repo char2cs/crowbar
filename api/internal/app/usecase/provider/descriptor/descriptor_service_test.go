@@ -18,6 +18,7 @@ var errEngine = errors.New("engine failed")
 type fakeEngine struct {
 	reports  []enginedescriptor.Report
 	uploaded []byte
+	removed  []string
 	err      error
 }
 
@@ -39,6 +40,14 @@ func (f *fakeEngine) UploadDescriptor(
 ) {
 	f.uploaded = raw
 	return "uploaded", f.err
+}
+
+func (f *fakeEngine) RemoveDescriptor(
+	_ context.Context,
+	id string,
+) error {
+	f.removed = append(f.removed, id)
+	return f.err
 }
 
 func TestDescriptorsMapToTheEngine(t *testing.T) {
@@ -75,6 +84,17 @@ func TestUploadRefusesAnEmptyDescriptor(t *testing.T) {
 	assert.Nil(t, engine.uploaded)
 }
 
+func TestRemoveHandsTheIDToTheEngine(t *testing.T) {
+	t.Parallel()
+
+	engine := &fakeEngine{}
+
+	err := descriptor.New(engine).RemoveDescriptor(t.Context(), "mine")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"mine"}, engine.removed)
+}
+
 func TestEngineErrorsAreWrapped(t *testing.T) {
 	t.Parallel()
 
@@ -87,6 +107,7 @@ func TestEngineErrorsAreWrapped(t *testing.T) {
 			_, err := d.UploadDescriptor(t.Context(), []byte("x"))
 			return err
 		}},
+		{name: "remove", call: func(d descriptor.Descriptor) error { return d.RemoveDescriptor(t.Context(), "x") }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

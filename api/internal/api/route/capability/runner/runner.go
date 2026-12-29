@@ -12,8 +12,7 @@ func Register(
 	rg *gin.RouterGroup,
 	mcp MCP,
 	hooks Hooks,
-	answers Answers,
 ) {
 	mcproute.Register(rg, mcp)
-	rg.POST(HookPath, serveHook(hooks, answers))
+	rg.POST(HookPath, serveHook(hooks))
 }

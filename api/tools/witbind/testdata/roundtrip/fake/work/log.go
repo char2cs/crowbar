@@ -15,6 +15,8 @@ type Log struct {
 	mu       sync.Mutex
 	levels   []rtlog.Level
 	statuses [][]rtabi.Tuple2[rttypes.Tone, string]
+	titles   []string
+	facts    [][]rtlog.Fact
 }
 
 func (l *Log) Levels() []rtlog.Level {
@@ -47,5 +49,29 @@ func (l *Log) Status(
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.statuses = append(l.statuses, lines)
+	return nil
+}
+
+func (l *Log) Titles() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]string(nil), l.titles...)
+}
+
+func (l *Log) ReportedFacts() [][]rtlog.Fact {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([][]rtlog.Fact(nil), l.facts...)
+}
+
+func (l *Log) Facts(
+	_ context.Context,
+	title string,
+	rows []rtlog.Fact,
+) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.titles = append(l.titles, title)
+	l.facts = append(l.facts, rows)
 	return nil
 }

@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -45,7 +45,7 @@ func (s *countingStarter) Start(
 
 type importsRig struct {
 	starter  *countingStarter
-	statuses loghost.LogStatusBook
+	statuses logstatus.Book
 	host     wit.Imports
 	contract contract.Contract
 }
@@ -56,7 +56,7 @@ func newImportsRig(
 	rig *importsRig,
 ) {
 	t.Helper()
-	rig = &importsRig{starter: &countingStarter{}, statuses: loghost.NewLogStatuses(silentSignals{}), contract: newContract()}
+	rig = &importsRig{starter: &countingStarter{}, statuses: logstatus.New(silentSignals{}), contract: newContract()}
 	rig.host = rig.contract.Imports(gitOwner, contract.ImportPorts{
 		Operations: operationport.OperationsPorts{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
@@ -88,7 +88,7 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 	require.Equal(t, uint64(1), word)
 
 	require.NoError(t, rig.host.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F1: "Ready"}}))
-	require.Equal(t, []loghost.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
+	require.Equal(t, []logstatus.Line{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
 }
 
 type inspectingInstance struct {

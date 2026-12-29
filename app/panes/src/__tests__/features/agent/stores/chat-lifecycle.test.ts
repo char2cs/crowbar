@@ -20,7 +20,6 @@ const failedMessage = {
   requestId: 'r1',
   wsId: 'w',
   text: 'hi',
-  acceptsDuring: [],
   state: 'failed' as const,
 }
 

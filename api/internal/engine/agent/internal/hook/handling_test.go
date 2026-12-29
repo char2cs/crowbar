@@ -45,6 +45,17 @@ func (f *fakeIngest) Hook(
 	return f.reply, f.err
 }
 
+type givenAnswer string
+
+func (a givenAnswer) Await(
+	context.Context,
+) (
+	[]byte,
+	error,
+) {
+	return []byte(a), nil
+}
+
 func TestHandlerHandle(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -53,7 +64,7 @@ func TestHandlerHandle(t *testing.T) {
 		channel model.Channel
 	}{
 		{name: "reply body", reply: deadletter.IngestReply{Body: []byte(`{"ok":true}`)}, channel: model.ChannelHooks},
-		{name: "reply ask", reply: deadletter.IngestReply{Ask: "ask-1"}, channel: model.ChannelAPI},
+		{name: "reply ask", reply: deadletter.IngestReply{Held: givenAnswer("ask-1")}, channel: model.ChannelAPI},
 		{name: "empty reply", channel: model.ChannelHooks},
 		{name: "not recorded", err: hookport.ErrNotRecorded, channel: model.ChannelHooks},
 		{name: "other failure", err: errors.New("boom"), channel: model.ChannelHooks},
@@ -68,7 +79,7 @@ func TestHandlerHandle(t *testing.T) {
 			require.Equal(t, []ingestCall{{"seg", "claude", canonical.HookToolPre, raw, tc.channel}}, ingest.calls)
 			require.ErrorIs(t, err, tc.err)
 			require.Equal(t, tc.reply.Body, got.Body)
-			require.Equal(t, tc.reply.Ask, got.Ask)
+			require.Equal(t, tc.reply.Held, got.Held)
 		})
 	}
 }

@@ -64,13 +64,19 @@ func (idleHost) Spawn(
 	return "", nil
 }
 
-func (idleHost) Screen(
+func (idleHost) Await(
+	context.Context,
 	string,
-) (
-	terminal.ScreenState,
-	error,
-) {
-	return terminal.ScreenState{}, nil
+	func(terminal.ScreenState) bool,
+) error {
+	return nil
+}
+
+func (idleHost) AtWork(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
 }
 
 func (idleHost) LoseAPISession(

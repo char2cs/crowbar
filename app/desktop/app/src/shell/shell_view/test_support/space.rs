@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
 use protocol::PaneId;
@@ -38,19 +40,30 @@ pub(crate) fn listed(cx: &mut TestAppContext) -> Opened {
     opened
 }
 
+pub(crate) fn connected(
+    cx: &mut TestAppContext,
+    daemon: &Arc<FakeDaemon>,
+) -> Opened {
+    let (mut opened, extensions) = open_shell_to(cx, daemon);
+    let followed = extensions.on(&local());
+    opened.streams.block_on(followed.connect()).unwrap();
+    opened.shell.update(&mut opened.window, |shell, cx| {
+        shell.data.list_projects(&[SPACE]);
+        shell.on_data_changed(cx);
+    });
+    opened.window.run_until_parked();
+    opened
+}
+
 pub(crate) fn with_changes_panel(cx: &mut TestAppContext) -> (Opened, PaneId) {
     let daemon = FakeDaemon::shared();
     daemon.ok("GET", "/v1/extensions/contributions", PANELS);
     daemon.ok("GET", "/v1/permissions", "[]");
     daemon.ok("GET", "/v1/settings", "[]");
     daemon.ok("GET", "/v1/extensions", RUNNING);
-    let (mut opened, extensions) = open_shell_to(cx, &daemon);
-    let followed = extensions.on(&local());
-    opened.streams.block_on(followed.connect()).unwrap();
-    opened.window.run_until_parked();
+    let mut opened = connected(cx, &daemon);
     let shell = opened.shell.clone();
     shell.update(&mut opened.window, |shell, cx| {
-        shell.data.list_projects(&[SPACE]);
         shell.data.list_chat((SPACE, "t1"), "t1");
         shell.data.sync_projects();
         shell.on_data_changed(cx);

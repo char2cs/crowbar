@@ -139,12 +139,18 @@ func (stubproviderusecaseDescriptors) UploadDescriptor(
 	return "", nil
 }
 
+func (stubproviderusecaseDescriptors) RemoveDescriptor(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
 type (
 	stubproviderusecaseManifest     struct{ manifest.Manifest }
 	stubproviderusecaseSelection    struct{ selection.Selection }
 	stubproviderusecaseSlash        struct{ slash.Slash }
 	stubrelayAccess                 struct{ relay.Access }
-	stubrunnerAnswers               struct{ runner.Answers }
 	stubrunnerHooks                 struct{ runner.Hooks }
 	stubrunnerMCP                   struct{ runner.MCP }
 	stubsearchaccessAccess          struct{ searchaccess.Access }
@@ -478,7 +484,6 @@ func newFixtureAt(
 		DocumentWriter:     stubdocumentWriter{},
 		RunnerMCP:          stubrunnerMCP{},
 		RunnerHooks:        stubrunnerHooks{},
-		RunnerAnswers:      stubrunnerAnswers{},
 		Relay:              stubrelayAccess{},
 		ExtensionFiles:     stubextFiles{},
 		ExtensionActions:   stubextActions{},
@@ -565,6 +570,7 @@ func inventory() []route {
 		{http.MethodPut, "/v1/providers", guarded},
 		{http.MethodGet, "/v1/providers/descriptors", guarded},
 		{http.MethodPost, "/v1/providers/descriptors", guarded},
+		{http.MethodDelete, "/v1/providers/descriptors/:id", guarded},
 		{http.MethodGet, "/v1/providers/permission-level", guarded},
 		{http.MethodPut, "/v1/providers/permission-level", guarded},
 		{http.MethodGet, "/v1/providers/model-manifest-fetch", guarded},

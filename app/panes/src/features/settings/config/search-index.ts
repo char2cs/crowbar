@@ -254,9 +254,7 @@ export const settingsSearchIndex: SettingSearchRecord[] = [
     section: SECTION.AGENTS,
     label: 'Agent Priority',
     description: 'Drag to set which agent a new chat opens first',
-    keywords: words(
-      'provider, providers, agent, agents, cli, claude, codex, priority, order, reorder, default',
-    ),
+    keywords: words('provider, providers, agent, agents, cli, priority, order, reorder, default'),
   },
   {
     id: 'providers-enabled',
@@ -264,9 +262,7 @@ export const settingsSearchIndex: SettingSearchRecord[] = [
     section: SECTION.AGENTS,
     label: 'Enable Agent',
     description: 'Turn an agent off to hide it from every New chat surface',
-    keywords: words(
-      'provider, providers, agent, agents, cli, claude, codex, enable, disable, off, hide',
-    ),
+    keywords: words('provider, providers, agent, agents, cli, enable, disable, off, hide'),
   },
   {
     id: 'providers-tools',
@@ -274,9 +270,7 @@ export const settingsSearchIndex: SettingSearchRecord[] = [
     section: SECTION.AGENTS,
     label: 'Crowbar Tools',
     description: 'Let an agent use Crowbar itself — your workspaces and review comments',
-    keywords: words(
-      'provider, providers, agent, agents, cli, claude, codex, tools, mcp, access, permission',
-    ),
+    keywords: words('provider, providers, agent, agents, cli, tools, mcp, access, permission'),
   },
   {
     id: 'agents-chat-default-presentation',

@@ -267,6 +267,17 @@ func (s *scenarioOperations) Fail(
 	return s.set(s.held.Fail(time.Time{}, problem.Of(cause)))
 }
 
+func (s *scenarioOperations) Reject(
+	_ context.Context,
+	_ string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return s.set(s.held.Reject(time.Time{}, problem.Of(cause)))
+}
+
 func (s *scenarioOperations) Progress(
 	_ context.Context,
 	_ string,

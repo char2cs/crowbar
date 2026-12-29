@@ -10,6 +10,8 @@ import (
 
 type AliasDescriptor = descriptor.Descriptor
 
+type AliasDescriptorAtWorkSpec = descriptor.AtWorkSpec
+
 const AliasDescriptorDeliveryRestartTUI = descriptor.DeliveryRestartTUI
 
 const AliasDescriptorDuringCompaction = descriptor.DuringCompaction

@@ -13,6 +13,7 @@ use crate::values::EngineHost;
 use crate::values::Snapshot;
 use chord::Primary;
 
+mod agents_follow;
 mod display;
 mod edit;
 pub(crate) mod records;
@@ -35,6 +36,7 @@ pub struct State {
     engine_chosen: String,
     navigation: Navigation,
     query: String,
+    agents: Vec<String>,
     visibility: Visibility,
     capture: ChordCapture,
     prompt: Option<Prompt>,
@@ -57,6 +59,7 @@ impl State {
             engine_chosen: snapshot.engine_host,
             navigation: Navigation::new(page.cloned().unwrap_or_else(|| PageId::new(""))),
             query: String::new(),
+            agents: Vec::new(),
             visibility: Visibility::default(),
             capture: ChordCapture::default(),
             prompt: None,
@@ -76,7 +79,8 @@ impl State {
     }
 
     fn refresh(&mut self) {
-        self.visibility = Visibility::compute(&self.schema, &self.scope(), &self.query);
+        self.visibility =
+            Visibility::compute(&self.schema, &self.scope(), &self.query, &self.agents);
         let visible: Vec<&PageId> = self.visibility.pages().iter().collect();
         self.navigation.reconcile(&visible);
         if self.query.trim().is_empty() {

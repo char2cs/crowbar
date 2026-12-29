@@ -503,7 +503,7 @@ func TestExtensionsKeepInstallOrder(t *testing.T) {
 	}
 }
 
-func TestHermesTakesTheEarliestInstalled(t *testing.T) {
+func TestALimitedAgentTakesTheEarliestInstalled(t *testing.T) {
 	o := newOrdering(t)
 	ids := make([]extension.ID, 0, 16)
 	for index := 16; index > 0; index-- {
@@ -517,27 +517,14 @@ func TestHermesTakesTheEarliestInstalled(t *testing.T) {
 		o.add(t, ordered(id, index+3))
 	}
 
-	servers, err := registry.NewToolServers(o.registry).Extensions(context.Background())
+	servers := registry.NewToolServers(o.registry)
+	limits := []tool.Limits{{Servers: 16}}
 
-	require.NoError(t, err)
-	want := []string{gitID.String()}
-	for _, id := range ids[:14] {
-		want = append(want, id.String())
+	for _, id := range append([]extension.ID{gitID}, ids...) {
+		by, err := servers.LeftOut(context.Background(), id, limits)
+		require.NoError(t, err)
+		assert.Equal(t, slices.Contains(ids[14:], id), len(by) == 1, id)
 	}
-	assert.Equal(t, want, chosenForHermes(servers))
-}
-
-func chosenForHermes(
-	servers []tool.Server,
-) (
-	chosen []string,
-) {
-	for _, server := range servers {
-		if server.Hermes {
-			chosen = append(chosen, server.ID)
-		}
-	}
-	return chosen
 }
 
 func TestExtensionsWithoutAPlaceComeInIDOrder(t *testing.T) {

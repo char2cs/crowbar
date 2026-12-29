@@ -11,10 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 )
 
-func TestNew_TheBuiltServiceAnswersFromItsDesk(t *testing.T) {
-	assert.True(t, newRunners(heldDesk()).Holds("ask-1"))
-}
-
 type providerSwitch struct {
 	on  map[string]bool
 	err error

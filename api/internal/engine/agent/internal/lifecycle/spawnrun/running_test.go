@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -50,6 +51,81 @@ func TestSpawnRunnerStartFailures(t *testing.T) {
 			_, live := h.Live.View("t1")
 			require.False(t, live)
 		})
+	}
+}
+
+type failingStages struct {
+	name           string
+	prepareErr     error
+	assembleErr    error
+	launchErr      error
+	wantNotStarted bool
+	recorded       error
+}
+
+func (f *failingStages) prepare(
+	context.Context,
+	string,
+	string,
+	string,
+	step.Input,
+) (
+	flow.Prepared,
+	error,
+) {
+	return flow.Prepared{}, f.prepareErr
+}
+
+func (f *failingStages) assemble(
+	context.Context,
+	flow.Prepared,
+) (
+	flow.Assembled,
+	error,
+) {
+	return flow.Assembled{}, f.assembleErr
+}
+
+func (f *failingStages) launch(
+	context.Context,
+	flow.Prepared,
+	flow.Assembled,
+) (
+	string,
+	error,
+) {
+	return "", f.launchErr
+}
+
+func (f *failingStages) record(
+	_ context.Context,
+	_ string,
+	_ string,
+	err error,
+) {
+	f.recorded = err
+}
+
+func (f *failingStages) check(t *testing.T) {
+	runner := spawnrun.NewRunner(spawnrun.Deps{Prepare: f.prepare, Assemble: f.assemble, Launch: f.launch, Failure: f.record})
+
+	_, err := runner.Spawn(context.Background(), "t1", "codex", step.Input{})
+
+	var notStarted *flow.NotStarted
+	require.Equal(t, f.wantNotStarted, errors.As(err, &notStarted))
+	require.ErrorContains(t, err, "boom")
+	require.Equal(t, err, f.recorded)
+}
+
+func TestSpawnRunnerSpawn_OnlyAFailureBeforeTheLaunchIsKnownNotToHaveStarted(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []*failingStages{
+		{name: "preparing fails", prepareErr: boom, wantNotStarted: true},
+		{name: "assembling fails", assembleErr: boom, wantNotStarted: true},
+		{name: "launching fails", launchErr: boom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
 	}
 }
 

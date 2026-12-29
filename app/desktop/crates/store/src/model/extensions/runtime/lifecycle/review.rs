@@ -1,6 +1,6 @@
 use settings::{Review, ReviewAsk, ReviewPurpose, ReviewTool};
 
-use crate::extensions::declaration::permissions::add_sentence::add_sentence;
+use crate::extensions::declaration::permissions::additions::additions;
 use crate::extensions::declaration::permissions::permission_label::permission_label;
 use crate::extensions::declaration::permissions::permission_sentence::permission_sentence;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
@@ -28,7 +28,8 @@ impl Registry {
         id: &str,
         host: Option<&str>,
     ) -> Option<Review> {
-        let row = self.rows().into_iter().find(|row| row.id == id)?;
+        let mut rows = self.rows().into_iter();
+        let row = rows.find(|row| row.id == id && row.reviewable())?;
         let record = self.records.iter().find(|record| record.id == id)?;
         Some(match record.staged.as_ref().filter(|_| !row.unreviewed) {
             Some(staged) => update(&row, staged, host),
@@ -47,7 +48,7 @@ fn turn_on(
         purpose: ReviewPurpose::TurnOn,
         asks: asks(grants, &record.tools, (&row.name, host)),
         tools: tools(&record.tools),
-        adds: record.adds.iter().map(add_sentence).collect(),
+        adds: additions(&record.adds),
         commands: Vec::new(),
         name: row.name.clone(),
         version: row.version.clone(),
@@ -66,7 +67,7 @@ fn update(
         purpose: ReviewPurpose::Update,
         asks: asks(grants, &staged.tools, (&row.name, host)),
         tools: tools(&staged.tools),
-        adds: staged.adds.iter().map(add_sentence).collect(),
+        adds: additions(&staged.adds),
         commands: staged.templates.clone(),
         name: row.name.clone(),
         version: staged.version.clone(),
@@ -102,7 +103,7 @@ fn label(
     capability: &str,
     tools: &[ToolView],
 ) -> String {
-    let label = permission_label(capability).to_lowercase();
+    let label = permission_label(capability);
     if capability != MCP || tools.is_empty() {
         return label;
     }
@@ -136,6 +137,9 @@ mod tests {
 
     const OFF: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","author":"Ada","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run","description":"Run one"},{"name":"stop","description":"Stop one"}]}]"#;
     const WAITING: &str = r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0","author":"Ada","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run"},{"name":"stop"}],"stagedVersion":"1.3.0","staged":{"version":"1.3.0","adds":[{"kind":"command","title":"Prune"}],"tools":[{"name":"prune","description":"Prune all"}],"grants":["mcp","process:rm"],"templates":["rm -rf build"]}}]"#;
+    const RUNNING: &str =
+        r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0"}]"#;
+    const ANNOUNCED: &str = r#"[{"id":"dw","desired":"enabled","state":"running","version":"1.2.0","stagedVersion":"1.3.0"}]"#;
     const GRANTS: &str = r#"[
         {"extension":"dw","capability":"process:git","state":"needs-approval"},
         {"extension":"dw","capability":"mcp","state":"needs-approval"},
@@ -146,6 +150,11 @@ mod tests {
         review.asks.iter().map(|ask| ask.label.as_str()).collect()
     }
 
+    fn added(review: &Review) -> Vec<(&'static str, String)> {
+        let adds = review.adds.iter();
+        adds.map(|add| (add.kind, add.names.join(", "))).collect()
+    }
+
     type Listed = (ReviewPurpose, &'static str, Vec<&'static str>);
     type Case = (&'static str, &'static str, &'static str, Option<Listed>);
 
@@ -154,20 +163,22 @@ mod tests {
             ReviewPurpose::TurnOn,
             "1.2.0",
             vec![
-                "run git",
-                "give agents its tools: run, stop",
-                "connect to github.com",
+                "Run git",
+                "Give agents its tools: run, stop",
+                "Connect to github.com",
             ],
         );
         let update = (
             ReviewPurpose::Update,
             "1.3.0",
-            vec!["give agents its tools: prune", "run rm"],
+            vec!["Give agents its tools: prune", "Run rm"],
         );
-        let cases: [Case; 3] = [
+        let cases: [Case; 5] = [
             ("a new extension", OFF, "dw", Some(fresh)),
             ("an update", WAITING, "dw", Some(update)),
             ("an unknown extension", OFF, "gone", None),
+            ("one that runs with nothing waiting", RUNNING, "dw", None),
+            ("one whose update is not here yet", ANNOUNCED, "dw", None),
         ];
         for (what, records, id, expected) in cases {
             let review = registry(records, GRANTS).review(id, None);
@@ -192,7 +203,7 @@ mod tests {
     fn an_update_lists_only_what_the_waiting_version_adds() {
         let review = registry(WAITING, GRANTS).review("dw", None).unwrap();
         let tools: Vec<&str> = review.tools.iter().map(|tool| tool.name.as_str()).collect();
-        assert_eq!(review.adds, ["A Prune command"]);
+        assert_eq!(added(&review), [("Command palette", "Prune".to_owned())]);
         assert_eq!(tools, ["prune"]);
         assert_eq!(review.commands, ["rm -rf build"]);
     }
@@ -209,7 +220,7 @@ mod tests {
             &Some("build-box".to_owned()),
         );
         assert_eq!(identity, named);
-        assert_eq!(review.adds, ["A Workflows tab"]);
+        assert_eq!(added(&review), [("Tabs", "Workflows".to_owned())]);
         let tools: Vec<(&str, &str)> = review
             .tools
             .iter()

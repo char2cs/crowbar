@@ -119,7 +119,7 @@ impl SettingsCore {
 
 #[cfg(test)]
 mod tests {
-    use settings::Records;
+    use settings::{RecordCommand, Records};
 
     use super::*;
     use crate::model::live::LinkState;
@@ -160,5 +160,10 @@ mod tests {
         let silent = SettingsRig::open(&[]);
         silent.agents_ready().await;
         assert_eq!(silent.core.records("agents"), Records::Failed);
+        silent.daemon.ok(AGENTS.0, AGENTS.1, AGENTS.2);
+        let retried = silent.core.apply("agents", "", RecordCommand::Refresh);
+        assert!(retried.is_ok(), "{retried:?}");
+        silent.agents_ready().await;
+        assert!(matches!(silent.core.records("agents"), Records::Ready(list) if list.len() == 2));
     }
 }

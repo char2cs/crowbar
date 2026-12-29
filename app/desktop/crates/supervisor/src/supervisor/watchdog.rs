@@ -9,6 +9,8 @@ pub(crate) use watch::watch_context::WatchContext;
 
 use std::time::Duration;
 
+use tokio::sync::oneshot;
+
 use crate::health::{Probe, probe_ready};
 use crate::supervisor::event::daemon_event::DaemonEvent;
 use crate::supervisor::watchdog::failure::watchdog_event::WatchdogEvent;
@@ -149,7 +151,15 @@ async fn announce_wedge(ctx: &WatchContext) {
         return;
     }
     ctx.bus.emit(DaemonEvent::Unhealthy);
-    if ctx.wedged.send(()).await.is_err() {
+    tokio::select! {
+        () = ctx.cancel.cancelled() => {}
+        () = until_handled(ctx) => {}
+    }
+}
+
+async fn until_handled(ctx: &WatchContext) {
+    let (handled, over) = oneshot::channel();
+    if ctx.wedged.send(handled).await.is_err() || over.await.is_err() {
         crate::fault::journal_sink::emit(&WatchdogEvent::WedgeUnheard);
     }
 }
@@ -161,13 +171,13 @@ mod tests {
     use crate::supervisor::daemon::Bus;
     use crate::supervisor::daemon::adapters::system_clock::system_clock;
     use std::sync::Arc;
-    use tokio::sync::mpsc;
+    use tokio::sync::{broadcast, mpsc};
     use tokio_util::sync::CancellationToken;
 
     fn context(
         socket: std::path::PathBuf,
         cancel: CancellationToken,
-        wedged: mpsc::Sender<()>,
+        wedged: mpsc::Sender<oneshot::Sender<()>>,
     ) -> WatchContext {
         let timings = Timings {
             watchdog_interval: Duration::from_millis(1),
@@ -206,6 +216,43 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(events.recv().await.unwrap(), DaemonEvent::Unhealthy);
+        cancel.cancel();
+        task.await.unwrap();
+    }
+
+    async fn held_wedge(
+        asked: &mut mpsc::Receiver<oneshot::Sender<()>>,
+        events: &mut broadcast::Receiver<DaemonEvent>,
+    ) -> oneshot::Sender<()> {
+        let handling = asked.recv().await.unwrap();
+        assert_eq!(events.try_recv(), Ok(DaemonEvent::Unhealthy));
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert!(events.try_recv().is_err(), "it is still being handled");
+        assert!(asked.try_recv().is_err(), "nor is a second kill asked for");
+        handling
+    }
+
+    async fn assert_each_ending_is_waited_for(
+        asked: &mut mpsc::Receiver<oneshot::Sender<()>>,
+        events: &mut broadcast::Receiver<DaemonEvent>,
+    ) {
+        let cases = [("over", Some(())), ("given up", None)];
+        for (name, answer) in cases {
+            let handling = held_wedge(asked, events).await;
+            let answered = answer.map(|()| handling.send(()));
+            assert_ne!(answered, Some(Err(())), "{name}: the watch waits for it");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_wedge_is_reported_again_only_once_its_handling_is_over_or_given_up() {
+        let (wedged, mut asked) = mpsc::channel(1);
+        let cancel = CancellationToken::new();
+        let ctx = context("/definitely/absent.sock".into(), cancel.clone(), wedged);
+        let mut events = ctx.bus.subscribe();
+        let task = tokio::spawn(watch(ctx));
+        assert_each_ending_is_waited_for(&mut asked, &mut events).await;
+        let _handling = held_wedge(&mut asked, &mut events).await;
         cancel.cancel();
         task.await.unwrap();
     }

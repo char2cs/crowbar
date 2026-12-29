@@ -84,19 +84,23 @@ type bootOpFake struct {
 	deletedErr  error
 	threadErr   error
 	createErr   error
+	refusals    map[string]error
 	failThrdErr error
 	treeErr     error
 	standingErr error
 	resumeErr   error
 	recoverErr  error
+	restoreErr  error
 
 	steps      []string
 	begun      []string
 	cancelled  []string
 	finished   []string
 	failed     map[string]error
+	rejected   map[string]error
 	created    []agent.ThreadSpec
 	failedThrd map[string]string
+	setUp      map[string]bool
 }
 
 func (f *bootOpFake) Unfinished(
@@ -170,6 +174,21 @@ func (f *bootOpFake) Cancel(
 	return domainoperation.Operation{ID: id}, f.settleErr
 }
 
+func (f *bootOpFake) Reject(
+	_ context.Context,
+	id string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	if f.rejected == nil {
+		f.rejected = map[string]error{}
+	}
+	f.rejected[id] = cause
+	return domainoperation.Operation{ID: id}, f.settleErr
+}
+
 func (f *bootOpFake) Deleted(
 	_ context.Context,
 	id string,
@@ -204,7 +223,14 @@ func (f *bootOpFake) Create(
 	error,
 ) {
 	f.created = append(f.created, spec)
-	return agent.Thread{ID: spec.ID}, f.createErr
+	return agent.Thread{ID: spec.ID}, errors.Join(f.createErr, f.refusals[spec.ID])
+}
+
+func (f *bootOpFake) createdIDs() (ids []string) {
+	for _, spec := range f.created {
+		ids = append(ids, spec.ID)
+	}
+	return ids
 }
 
 func (f *bootOpFake) Tree(
@@ -225,6 +251,17 @@ func (f *bootOpFake) Standing(
 	error,
 ) {
 	return f.standing, f.standingErr
+}
+
+func (f *bootOpFake) Restore(
+	_ context.Context,
+	op domainoperation.Operation,
+	held agent.Thread,
+) (
+	bool,
+	error,
+) {
+	return op.ID == held.ID && f.setUp[held.ID], f.restoreErr
 }
 
 func (f *bootOpFake) Resume(
@@ -279,7 +316,7 @@ func (b bootOpThreads) Fail(
 }
 
 func (f *bootOpFake) boot() operation.BootOperations {
-	return operation.New(f, f, f, f, f, bootOpThreads{fake: f}, bootOpThreads{fake: f}, f, f, f, f)
+	return operation.New(f, f, f, f, f, bootOpThreads{fake: f}, f, bootOpThreads{fake: f}, f, f, f, f)
 }
 
 func createOperation(
@@ -329,39 +366,6 @@ func TestBootOperationsCancelsOperationsOfDeletedThreads(t *testing.T) {
 	assert.Equal(t, []string{"t1", "add"}, fake.begun)
 	assert.Empty(t, fake.created)
 	assert.Empty(t, fake.failedThrd)
-}
-
-func TestBootOperationsSettlesThreadCreates(t *testing.T) {
-	tests := []struct {
-		name        string
-		threads     map[string]agent.Thread
-		wantCreated []agent.ThreadSpec
-		wantFailed  map[string]string
-	}{
-		{
-			name:    "a thread that exists is left to the agent recovery",
-			threads: map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}},
-		},
-		{
-			name: "a missing thread is created from the intent as failed with Retry kept",
-			wantCreated: []agent.ThreadSpec{{
-				ID: "t1", SpaceID: spaceID, Folder: "wt", ParentThread: "p1", Prompt: "hi", ProviderID: "claude", Surface: "chat",
-			}},
-			wantFailed: map[string]string{"t1": "Crowbar restarted"},
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			fake := &bootOpFake{unfinished: []domainoperation.Operation{createOperation("t1")}, threads: tc.threads}
-
-			require.NoError(t, settleBoot(t, fake))
-
-			assert.Equal(t, tc.wantCreated, fake.created)
-			assert.Equal(t, tc.wantFailed, fake.failedThrd)
-			assert.Empty(t, fake.begun)
-			assert.Equal(t, []string{"recover"}, fake.steps)
-		})
-	}
 }
 
 func TestBootOperationsResumesConfirmedDeletes(t *testing.T) {
@@ -544,10 +548,6 @@ func TestBootOperationsReportsFailures(t *testing.T) {
 	removal := []domainoperation.Operation{storedOperation(domainoperation.Lapsed, "wt")}
 	owned := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
 	on := extension.BootOpStanding{On: true, Approved: true}
-	broken := createOperation("t1")
-	broken.Action = nil
-	badJSON := createOperation("t1")
-	badJSON.Action.Values = []byte(`{`)
 	tests := []struct {
 		name  string
 		setup func(f *bootOpFake)
@@ -562,10 +562,14 @@ func TestBootOperationsReportsFailures(t *testing.T) {
 		{name: "reading a thread", setup: func(f *bootOpFake) {
 			f.unfinished, f.threadErr = []domainoperation.Operation{createOperation("t1")}, boom
 		}},
-		{name: "an operation without an intent", setup: func(f *bootOpFake) { f.unfinished = []domainoperation.Operation{broken} }},
-		{name: "an unreadable intent", setup: func(f *bootOpFake) { f.unfinished = []domainoperation.Operation{badJSON} }},
+		{name: "completing a thread's setup", setup: func(f *bootOpFake) {
+			f.unfinished, f.threads, f.restoreErr = []domainoperation.Operation{createOperation("t1")}, map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}}, boom
+		}},
 		{name: "creating a thread", setup: func(f *bootOpFake) {
 			f.unfinished, f.createErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "closing a refused create", setup: func(f *bootOpFake) {
+			f.unfinished, f.createErr, f.settleErr = []domainoperation.Operation{createOperation("t1")}, problem.ErrNotFound, boom
 		}},
 		{name: "failing a thread", setup: func(f *bootOpFake) {
 			f.unfinished, f.failThrdErr = []domainoperation.Operation{createOperation("t1")}, boom
@@ -603,34 +607,4 @@ func settleBoot(
 	t.Helper()
 	boot := fake.boot()
 	return errors.Join(boot.Run(t.Context()), boot.Resume(t.Context()))
-}
-
-func TestBootOperationsFinishesTheCreateOfAStartedThread(t *testing.T) {
-	tests := []struct {
-		name         string
-		state        domainoperation.State
-		thread       string
-		wantFinished []string
-	}{
-		{name: "lapsed by the restart", state: domainoperation.Lapsed, thread: "ready", wantFinished: []string{"t1"}},
-		{name: "still running", state: domainoperation.Running, thread: "ready", wantFinished: []string{"t1"}},
-		{name: "already failed keeps its failure", state: domainoperation.Failed, thread: "ready"},
-		{name: "a pending thread is left", state: domainoperation.Lapsed, thread: "pending"},
-		{name: "a failed thread keeps Retry", state: domainoperation.Lapsed, thread: "failed"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			create := createOperation("t1")
-			create.State = tc.state
-			fake := &bootOpFake{
-				unfinished: []domainoperation.Operation{create},
-				threads:    map[string]agent.Thread{"t1": {ID: "t1", State: tc.thread}},
-			}
-
-			require.NoError(t, settleBoot(t, fake))
-
-			assert.Equal(t, tc.wantFinished, fake.finished)
-			assert.Equal(t, tc.wantFinished, fake.begun)
-		})
-	}
 }

@@ -1,16 +1,7 @@
 use settings::{EXTENSION_RECORDS, Record, RecordBackend, Records};
 
-const PAGE_PREFIX: &str = "extension-";
 const ENABLED: &str = "enabled";
 const REVIEW: &str = "review";
-
-pub(crate) fn page_of(extension: &str) -> String {
-    format!("{PAGE_PREFIX}{extension}")
-}
-
-pub(crate) fn extension_of(page: &str) -> Option<&str> {
-    page.strip_prefix(PAGE_PREFIX)
-}
 
 pub(crate) fn awaiting_review(
     records: &dyn RecordBackend,
@@ -35,7 +26,7 @@ pub(crate) fn is_on(
     })
 }
 
-fn listed(
+pub(crate) fn listed(
     records: &dyn RecordBackend,
     extension: &str,
 ) -> Option<Record> {
@@ -81,12 +72,5 @@ mod tests {
             .with_records(EXTENSION_RECORDS, Records::Loading);
         assert!(!is_on(&loading, "git"));
         assert!(!awaiting_review(&loading, "git"));
-    }
-
-    #[test]
-    fn page_ids_and_extension_ids_round_trip() {
-        assert_eq!(page_of("git"), "extension-git");
-        assert_eq!(extension_of("extension-git"), Some("git"));
-        assert_eq!(extension_of("extensions"), None);
     }
 }

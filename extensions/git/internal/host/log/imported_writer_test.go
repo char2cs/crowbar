@@ -25,6 +25,14 @@ func levelOf(level witlog.Level) fakelog.Level {
 	return fakelog.LevelInfo
 }
 
+func factOf(row witlog.Fact) fakelog.Fact {
+	note := ""
+	if held := row.Note.Some(); held != nil {
+		note = *held
+	}
+	return fakelog.Fact{Label: row.Label, Value: row.Value, Tone: row.Tone.String(), Note: note}
+}
+
 func tableOf(sink *fakelog.Log) log.Imports {
 	return log.Imports{
 		Write: func(
@@ -33,12 +41,15 @@ func tableOf(sink *fakelog.Log) log.Imports {
 		) {
 			sink.Write(levelOf(level), msg)
 		},
-		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
-			var mapped []fakelog.StatusLine
-			for _, line := range lines.Slice() {
-				mapped = append(mapped, fakelog.StatusLine{Tone: line.F0.String(), Text: line.F1})
+		Facts: func(
+			title string,
+			rows cm.List[witlog.Fact],
+		) {
+			var mapped []fakelog.Fact
+			for _, row := range rows.Slice() {
+				mapped = append(mapped, factOf(row))
 			}
-			sink.Status(mapped)
+			sink.Facts(title, mapped)
 		},
 	}
 }

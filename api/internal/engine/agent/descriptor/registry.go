@@ -44,4 +44,5 @@ type Registry interface {
 		bool,
 	)
 	OverridePath(id string) string
+	Custom(id string) bool
 }

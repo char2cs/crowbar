@@ -3,6 +3,7 @@ package extension
 import (
 	"context"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -15,6 +16,7 @@ import (
 type Deps struct {
 	Reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
+		IsWorking(id domainthread.ID) bool
 	}
 	Writer interface {
 		Create(ctx context.Context, spec creator.Spec) (record.Record, error)

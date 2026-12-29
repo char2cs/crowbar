@@ -4,9 +4,12 @@ type Provider struct {
 	ID          string
 	DisplayName string
 	Icon        string
+	Custom      bool
 	Connected   bool
 	Enabled     bool
 	MCPEnabled  bool
+
+	MCPSupported bool
 
 	SignIn string
 

@@ -12,7 +12,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
@@ -53,6 +52,13 @@ func (c *choices) Replace(
 	prefs []agent.ProviderPreference,
 ) error {
 	c.prefs = prefs
+	return nil
+}
+
+func (*choices) Forget(
+	context.Context,
+	string,
+) error {
 	return nil
 }
 
@@ -135,36 +141,6 @@ func (m *manifestSwitch) Disable(
 	return nil
 }
 
-type reportedDescriptors struct{}
-
-func (reportedDescriptors) Reports(
-	context.Context,
-) (
-	[]descriptor.Report,
-	error,
-) {
-	return []descriptor.Report{{}}, nil
-}
-
-func (reportedDescriptors) Blocked(
-	context.Context,
-) (
-	map[string]error,
-	error,
-) {
-	return nil, nil
-}
-
-func (reportedDescriptors) Install(
-	context.Context,
-	[]byte,
-) (
-	string,
-	error,
-) {
-	return "", errors.New("refused upload")
-}
-
 type undiscovered struct{}
 
 func (undiscovered) Models(
@@ -197,7 +173,6 @@ func newService() provider.Provider {
 		Offers:   offered{},
 		Choices:  providers.Choices{Listing: chosen, Enabling: chosen},
 		Defaults: &defaultLevel{level: setting.PermissionLevels()[0]},
-		Gate:     reportedDescriptors{},
 		Live:     discovery.Discovery{ModelLookup: undiscovered{}},
 		Manifest: discovery.ManifestFetch{Toggle: &manifestSwitch{}},
 		Records:  unknownThreads{},
@@ -265,17 +240,6 @@ func TestProvidersManifestFetch_FollowsTheSwitch(t *testing.T) {
 	assert.True(t, initial)
 	assert.False(t, off)
 	assert.True(t, on)
-}
-
-func TestProvidersDescriptors_ReportsTheShippedOnesAndRefusesAnUpload(t *testing.T) {
-	offering := newService()
-
-	reports, err := offering.Descriptors(t.Context())
-	_, uploadErr := offering.UploadDescriptor(t.Context(), []byte("junk"))
-
-	require.NoError(t, err)
-	assert.NotEmpty(t, reports)
-	require.Error(t, uploadErr)
 }
 
 func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {

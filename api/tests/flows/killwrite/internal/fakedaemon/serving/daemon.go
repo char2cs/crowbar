@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
 )
 
-var ErrRefused = errors.New("fake daemon: request refused")
+var (
+	ErrRefused = errors.New("fake daemon: request refused")
+	ErrInvalid = errors.New("fake daemon: request not valid")
+)
 
 type Daemon struct {
 	Mu        sync.Mutex
@@ -30,6 +33,8 @@ func (d *Daemon) Serve(
 		case err == nil:
 		case errors.Is(err, ErrRefused):
 			http.Error(w, err.Error(), http.StatusConflict)
+		case errors.Is(err, ErrInvalid):
+			http.Error(w, err.Error(), http.StatusBadRequest)
 		case errors.Is(err, model.ErrNoSpace):
 			http.Error(w, err.Error(), http.StatusNotFound)
 		default:

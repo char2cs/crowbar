@@ -1,0 +1,80 @@
+id: UF-TOL-10
+surfaces: [shell, api, pane]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-page
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001000000001, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001000000002, provider: claude}
+      expect: {status: 201}
+  - click: {target: row-7a130000-0000-4000-8000-001000000001}
+  - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
+  - key: mod+j
+  - shell-wait: {id: "pane-kind:p3", text: core.terminal, deadline: 30s}
+  - shell-wait: {id: "pane-strip:p3", state: selected, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-001000000002}
+  - shell-wait: {id: "pane:p4", state: selected, deadline: 30s}
+  - pane.check: {label: "Describe the change", script: "({ready: document.activeElement?.isContentEditable ?? false})", expect: {/ready: true}, deadline: 30s}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001000000001, text: open the page, clientRequestId: 7a130000-0000-4000-8000-001000000011}
+      expect: {status: 200}
+  - type: "while the agent opens, "
+  - type: "reuses, clicks, "
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-001000000001, before: 1000, bytes: 262144}
+      deadline: 60s
+      contains:
+        /rows:
+          - {kind: tool_call, body: {mcpTool: browser_open, phase: post, status: ok}}
+          - {kind: tool_call, body: {mcpTool: browser_snapshot, phase: post, status: ok}}
+          - {kind: tool_call, body: {mcpTool: browser_type, phase: post, status: ok}}
+          - {kind: tool_call, body: {mcpTool: browser_click, phase: post, status: ok}}
+          - {kind: assistant_text, body: {text: the page is open}}
+          - {kind: turn_ended, body: {status: done}}
+  - type: "types and "
+  - shell-wait: {id: "focus:tab", text: "2", deadline: 30s}
+  - shell-wait: {id: "focus:pane", text: p4, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-001000000001}
+  - shell-wait: {id: "focus:tab", text: "1", deadline: 30s}
+  - shell-wait: {id: "pane-kind:b5", text: core.browser, deadline: 30s}
+  - shell-wait: {id: "pane-strip:p3", state: selected, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-001000000002}
+  - shell-wait: {id: "focus:pane", text: p4, deadline: 30s}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001000000001, text: close the page, clientRequestId: 7a130000-0000-4000-8000-001000000012}
+      expect: {status: 200}
+  - type: "closes, "
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-001000000001, before: 1000, bytes: 262144}
+      deadline: 60s
+      ordered:
+        /rows:
+          - {kind: tool_call, body: {mcpTool: browser_close, phase: post, status: ok}}
+          - {kind: assistant_text, body: {text: the page is closed}}
+          - {kind: turn_ended, body: {status: done}}
+  - type: the user keeps typing
+  - shell-wait: {id: "focus:tab", text: "2", deadline: 30s}
+  - shell-wait: {id: "focus:pane", text: p4, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-001000000001}
+  - shell-wait: {id: "focus:tab", text: "1", deadline: 30s}
+  - shell-wait: {id: "pane-strip:p3", state: selected, deadline: 30s}
+  - shell-wait: {id: "pane-kind:b5", present: false, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-001000000002}
+then:
+  - shell: {id: "focus:tab", text: "2", deadline: 30s}
+  - shell: {id: "focus:pane", text: p4, deadline: 30s}
+  - pane.check: {label: "Describe the change", script: "({text: document.activeElement?.textContent ?? ''})", expect: {/text: "while the agent opens, reuses, clicks, types and closes, the user keeps typing"}, deadline: 30s}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001000000001}
+      expect: {id: 7a130000-0000-4000-8000-001000000001, working: false}

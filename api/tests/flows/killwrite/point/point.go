@@ -6,6 +6,7 @@ import (
 
 const (
 	NewThread      = "new thread"
+	RefusedThread  = "new thread, refused"
 	NewOwnedThread = "new thread, owner upsert to move"
 	DeletePending  = "delete of a pending thread, delete to cancel"
 	BranchOut      = "branch-out"
@@ -25,6 +26,7 @@ func All(
 ) []world.Point {
 	return []world.Point{
 		newThread(),
+		refusedThread(),
 		newOwnedThread(),
 		deletePending(),
 		branchOut(),

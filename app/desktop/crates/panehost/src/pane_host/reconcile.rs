@@ -1,4 +1,4 @@
-mod focus;
+pub(crate) mod focus;
 pub(crate) mod layout_snapshot;
 pub(crate) mod pane_window;
 pub(crate) mod probe;

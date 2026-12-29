@@ -7,6 +7,7 @@ import (
 type Compact struct {
 	Trigger string `yaml:"trigger"`
 	Hold    bool   `yaml:"hold"`
+	Until   string `yaml:"until"`
 	MS      int    `yaml:"ms"`
 }
 

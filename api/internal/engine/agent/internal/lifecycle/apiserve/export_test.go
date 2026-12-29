@@ -37,6 +37,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
@@ -87,7 +88,7 @@ func (h *spawnHarness) Wire(
 	divide := workdir.NewRunnerDivider(h.Store).Divide
 	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
-	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
+	pump := relay.NewPump(FakeHooks{}.Hook, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),
 		startup.NewSession(h.Conns, losses), pump, FakePlan{}, divide,
@@ -104,6 +105,7 @@ func (h *spawnHarness) Wire(
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
+		Require:    h.Providers.RequireEnabled,
 		Surfaces:   surfaces,
 		Divide:     divide,
 		Abandon:    abandonValue,
@@ -183,10 +185,10 @@ func (FakeHooks) Hook(
 	_ []byte,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
-	return nil, "", nil
+	return nil, nil, nil
 }
 
 type shippedDescriptors struct {
@@ -201,18 +203,6 @@ func (s shippedDescriptors) Get(
 	error,
 ) {
 	return s.source.Get(ctx, providerID, nil)
-}
-
-type FakeAnswers struct{}
-
-func (FakeAnswers) Await(
-	_ context.Context,
-	_ string,
-) (
-	[]byte,
-	error,
-) {
-	return nil, nil
 }
 
 type FakeInjector struct {

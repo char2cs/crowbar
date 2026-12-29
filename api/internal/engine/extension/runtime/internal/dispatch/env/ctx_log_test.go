@@ -37,6 +37,17 @@ func (spy *logSpy) Status(
 	return nil
 }
 
+func (spy *logSpy) Facts(
+	context.Context,
+	string,
+	[]witlog.Fact,
+) (
+	err error,
+) {
+	spy.calls = append(spy.calls, "Facts")
+	return nil
+}
+
 func TestCtxLogForwardsToTheImportsOnTheContext(t *testing.T) {
 	tests := []struct {
 		name string
@@ -47,6 +58,9 @@ func TestCtxLogForwardsToTheImportsOnTheContext(t *testing.T) {
 		}},
 		{name: "Status", call: func(ctx context.Context) error {
 			return ctxLog{resolve: scope.From}.Status(ctx, nil)
+		}},
+		{name: "Facts", call: func(ctx context.Context) error {
+			return ctxLog{resolve: scope.From}.Facts(ctx, "", nil)
 		}},
 	}
 	for _, tt := range tests {

@@ -1,6 +1,8 @@
 package problem_test
 
 import (
+	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
@@ -48,4 +50,9 @@ func TestProblemErrors(t *testing.T) {
 			assert.Equal(t, tt.code, got.Code)
 		})
 	}
+}
+
+func TestRefused_TellsADefiniteAnswerFromAFailure(t *testing.T) {
+	assert.True(t, problem.Refused(fmt.Errorf("move: %w", problem.ErrNotFound)))
+	assert.False(t, problem.Refused(errors.New("disk I/O error")))
 }

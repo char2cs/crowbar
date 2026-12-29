@@ -301,22 +301,6 @@ func (verifyingRunners) DeadLetterCount(
 	return 0, nil
 }
 
-func (verifyingRunners) Holds(
-	string,
-) bool {
-	return false
-}
-
-func (verifyingRunners) Await(
-	context.Context,
-	string,
-) (
-	stdout []byte,
-	err error,
-) {
-	return nil, nil
-}
-
 type noOpenSpaces struct{}
 
 func (noOpenSpaces) Open(

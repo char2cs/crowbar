@@ -10,6 +10,7 @@ import (
 const (
 	idSettings       = "settings"
 	idSettingsSearch = "settings-search"
+	idDialog         = "settings-dialog"
 	idFocusPane      = "focus:pane"
 	idFocusTab       = "focus:tab"
 	idFocusSection   = "focus:section"
@@ -17,6 +18,8 @@ const (
 	idWindowPosition = "window:position"
 	prefixSetting    = "settings-row:"
 	prefixSettingLbl = "settings-label:"
+	prefixDialog     = "settings-dialog-row:"
+	prefixDialogLbl  = "settings-dialog-label:"
 	sizeFormat       = "%dx%d"
 	positionFormat   = "%d,%d"
 )
@@ -45,6 +48,21 @@ func settingsListing(
 	}
 	for _, row := range e.Rows {
 		elements = append(elements, element(prefixSetting+row.Key, row.Value, nil), element(prefixSettingLbl+row.Key, row.Label, nil))
+	}
+	if e.Dialog != nil {
+		elements = append(elements, dialogListing(*e.Dialog)...)
+	}
+	return elements
+}
+
+func dialogListing(
+	e chrome.SettingsDialog,
+) (
+	elements []observe.Element,
+) {
+	elements = []observe.Element{element(idDialog, e.Title, nil)}
+	for _, row := range e.Rows {
+		elements = append(elements, element(prefixDialog+row.Key, row.Value, nil), element(prefixDialogLbl+row.Key, row.Label, nil))
 	}
 	return elements
 }

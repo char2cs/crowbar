@@ -18,7 +18,7 @@ export const extensionRow = (patch: Partial<Extension> = {}): Extension => ({
     { capability: 'process:git', label: 'Run git', status: 'Needs approval', approved: false },
     { capability: 'mcp', label: 'Give agents its tools', status: 'Approved', approved: true },
   ],
-  adds: ['A Review tab'],
+  adds: ['Review tab'],
   asks: [{ label: 'run git', sentence: 'Git wants to run git.' }],
   tools: [{ name: 'status', description: 'Shows status' }],
   settings: [],
@@ -29,7 +29,7 @@ export const onRow = (patch: Partial<Extension> = {}) => extensionRow({ enabled:
 
 export const waitingUpdate = {
   version: '2.0.0',
-  adds: ['A Prune command'],
+  adds: ['Prune command'],
   asks: [{ label: 'run rm', sentence: 'Git wants to run rm.' }],
   tools: [],
   commands: ['rm -rf build'],

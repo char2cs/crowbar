@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
@@ -38,6 +39,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
@@ -995,6 +997,7 @@ type lateWrites struct {
 	decorated   string
 	started     string
 	statused    error
+	reported    error
 }
 
 func writeEverything(
@@ -1017,6 +1020,7 @@ func writeEverything(
 	started, fourth := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
 	refused.started = unavailableText(started.Err)
 	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
+	refused.reported = hosts.Log.Facts(ctx, "late", []witlog.Fact{{Label: "late"}})
 	return refused, errors.Join(first, second, third, fourth)
 }
 
@@ -1120,8 +1124,10 @@ func (tt lateWriteCase) check(t *testing.T) {
 	refused := writer.refused
 	require.ErrorContains(t, errors.New(refused.ignored), tt.want)
 	refused.ignored = tt.want
-	require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused}, refused)
+	require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused, reported: refused.reported}, refused)
 	require.ErrorIs(t, refused.statused, fault.ErrUnavailable)
+	require.ErrorIs(t, refused.reported, fault.ErrUnavailable)
+	require.Zero(t, r.ext.Registry.Facts(demoID))
 	require.Empty(t, r.ignore.calls)
 	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
 	require.NoError(t, err)
@@ -1170,10 +1176,14 @@ func toolOwner(
 	}
 }
 
-func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
+func TestAnExtensionNamesTheAgentsWithNoRoomForIt(t *testing.T) {
 	r := newRig(t)
+	wide := tool.Limits{ProviderID: "wide", Servers: 4}
+	narrow := tool.Limits{ProviderID: "narrow", Servers: 3}
+	r.limits.held = []tool.Limits{narrow, {ProviderID: "unlimited"}, wide}
+	want := [][]tool.Limits{nil, nil, {narrow}, {narrow, wide}}
 	ids := []domainextension.ID{}
-	for index := range ceiling.MaxHermesServers {
+	for index := range want {
 		id := domainextension.ID(fmt.Sprintf("e%02d", index))
 		ids = append(ids, id)
 		_, err := r.installAt(t, demoVersion, toolOwner(id.String()))
@@ -1181,32 +1191,85 @@ func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
 		require.NoError(t, r.ext.Power.Enable(t.Context(), id, registry.Decision{Client: "local"}))
 	}
 
-	first, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[0])
-	require.NoError(t, err)
-	last, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[len(ids)-1])
-
-	require.NoError(t, err)
-	require.False(t, first)
-	require.True(t, last)
+	for index, id := range ids {
+		by, err := r.ext.Registry.LeftOutBy(t.Context(), id)
+		require.NoError(t, err)
+		require.Equal(t, want[index], by, id)
+	}
 }
 
-func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
+func TestLeftOutByTellsWhyTheLimitsCannotBeRead(t *testing.T) {
 	r := newRig(t)
-	r.turnOn(t)
-	said := []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "Not signed in"}}
+	r.limits.err = errors.New("no descriptors")
+
+	_, err := r.ext.Registry.LeftOutBy(t.Context(), demoID)
+
+	require.ErrorIs(t, err, r.limits.err)
+}
+
+func (r *rig) report(
+	t *testing.T,
+) {
+	t.Helper()
 	r.guest.within = func(ctx context.Context) {
-		assert.NoError(t, r.guest.hosts[0].Log.Status(ctx, said))
+		log := r.guest.hosts[0].Log
+		assert.NoError(t, log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "Not signed in"}}))
+		assert.NoError(t, log.Facts(ctx, "Programs", []witlog.Fact{{Label: "Git", Value: "2.54.0", Tone: wittypes.TonePositive}}))
 	}
-	r.signals.sent = nil
 	require.NoError(t, r.callTimes(t, 2))
 	r.guest.within = nil
+}
 
+type reportCase struct {
+	name string
+	stop func(t *testing.T, r *rig)
+}
+
+func (tt reportCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.signals.sent = nil
+	r.report(t)
+	changed := event.Signal{Name: event.ExtensionChanged, Target: demoID.String()}
 	require.Equal(t, []notice.StatusLine{{Tone: "warning", Text: "Not signed in"}}, r.ext.Registry.StatusLines(demoID))
-	require.Equal(t, []event.Signal{{Name: event.ExtensionChanged, Target: demoID.String()}}, r.signals.sent)
+	require.Equal(t, notice.Facts{Title: "Programs", Rows: []notice.Fact{{Label: "Git", Value: "2.54.0", Tone: "positive"}}}, r.ext.Registry.Facts(demoID))
+	require.Equal(t, []event.Signal{changed, changed}, r.signals.sent)
 
-	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	tt.stop(t, r)
 
 	require.Empty(t, r.ext.Registry.StatusLines(demoID))
+	require.Zero(t, r.ext.Registry.Facts(demoID))
+}
+
+func uninstallDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	disableDemo(t, r)
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
+}
+
+func updateDemo(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	_, err := r.installAt(t, nextVersion, identity)
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+}
+
+func TestWhatAnExtensionReportsIsShownUntilItStops(t *testing.T) {
+	tests := []reportCase{
+		{"off", disableDemo},
+		{"uninstalled", uninstallDemo},
+		{"crashed", crashDemo},
+		{"updated", updateDemo},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }
 
 func TestTheKeychainStateIsAskedAtEachRead(t *testing.T) {

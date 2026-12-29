@@ -31,6 +31,16 @@ func TestThreadRoutes_CreateAddsAThreadAndRecord(t *testing.T) {
 	require.Equal(t, []model.Record{{ID: "t", Phase: "live"}}, listed)
 }
 
+func TestThreadRoutes_CreateRefusesAnUnknownLevel(t *testing.T) {
+	d := spaceDaemon(t)
+
+	recorder := testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads", `{"id":"t","permissionLevel":"none-such"}`)
+
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	require.Equal(t, []string{"t"}, d.Store.State.Spaces[0].Refused)
+	require.Empty(t, d.Store.State.Spaces[0].Threads)
+}
+
 func TestThreadRoutes_CreateWithFootersBranchesIntoAWorktree(t *testing.T) {
 	d := spaceDaemon(t)
 

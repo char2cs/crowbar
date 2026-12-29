@@ -9,9 +9,10 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
+use crate::pane_host::reconcile::focus::key_holder::KeyHolder;
 use crate::pane_host::reconcile::{PaneWindow, VisiblePane};
+use crate::pane_host::slot::Id;
 use crate::pane_host::slot::{BLANK_URL, Request};
-use crate::pane_host::slot::{Id, Slot};
 use crate::pane_host::slot::{first_url, is_browser};
 use crate::scheme::Assignment;
 
@@ -30,8 +31,8 @@ impl PaneHost {
         let Some(slot) = self.pool.get(slot_id) else {
             return Ok(());
         };
-        let view = slot.handle.id();
-        let handed = self.hand_back_keys(pane, slot);
+        let (view, parent) = (slot.handle.id(), slot.parent);
+        let handed = self.hand_back_keys(slot_id, (view, parent));
         self.revoke_relay(view);
         self.origins.remove(view);
         self.dropped.revoke(pane);
@@ -40,15 +41,16 @@ impl PaneHost {
     }
 
     fn hand_back_keys(
-        &self,
-        pane: &PaneId,
-        slot: &Slot,
+        &mut self,
+        slot: Id,
+        (view, parent): (webview::Id, ParentWindow),
     ) -> Result<()> {
-        let holds = self.keyboard.page(self.focused.as_ref()) == Some(pane);
-        if !holds {
+        if self.handed != Some(KeyHolder::Page(view)) {
             return Ok(());
         }
-        Ok(slot.handle.focus_parent()?)
+        self.handed = Some(KeyHolder::Window(parent));
+        let slot = self.pool.get(slot);
+        Ok(slot.map_or(Ok(()), |slot| slot.handle.focus_parent())?)
     }
 
     fn revoke_relay(

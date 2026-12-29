@@ -23,6 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	deadletterport "github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 	hookport "github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
@@ -101,12 +102,23 @@ type dispatched struct {
 	Channel model.Channel
 }
 
+type givenAnswer string
+
+func (a givenAnswer) Await(
+	context.Context,
+) (
+	[]byte,
+	error,
+) {
+	return []byte(a), nil
+}
+
 type fakeTurns struct {
 	dispatched        []dispatched
 	marked            []modelledger.Row
 	RecordedTelemetry int
 	reply             []byte
-	ask               string
+	held              answer.Waiter
 	Err               error
 	during            func()
 }
@@ -143,14 +155,14 @@ func (t *fakeTurns) Dispatch(
 	channel model.Channel,
 ) (
 	reply []byte,
-	ask string,
+	held answer.Waiter,
 	err error,
 ) {
 	t.dispatched = append(t.dispatched, dispatched{Runner: runner, Ev: ev, Channel: channel})
 	if t.during != nil {
 		t.during()
 	}
-	return t.reply, t.ask, t.Err
+	return t.reply, t.held, t.Err
 }
 
 type recordingLetters struct {
@@ -339,17 +351,17 @@ func TestIngestHook_ForeignConversationIsAcknowledgedAndDeadLettered(
 	}
 }
 
-func TestIngestHook_AnAskIsHeldOnItsAskID(
+func TestIngestHook_AnAskIsHandedTheDeliveryThatHoldsIt(
 	t *testing.T,
 ) {
 	f := newHookFixture()
 	f.agents.parser.Parsed = canonical.Event{Kind: canonical.HookPermission}
-	f.Turns.ask = "choice-1"
+	f.Turns.held = givenAnswer("choice-1")
 
 	reply, err := f.hook.Hook(t.Context(), "runner-1", "p", "permission", []byte(`{}`), model.ChannelAPI)
 
 	require.NoError(t, err)
-	assert.Equal(t, deadletter.IngestReply{Ask: "choice-1"}, reply)
+	assert.Equal(t, deadletter.IngestReply{Held: givenAnswer("choice-1")}, reply)
 	require.Len(t, f.Turns.dispatched, 1)
 	assert.Equal(t, model.ChannelAPI, f.Turns.dispatched[0].Channel)
 	f.Hold(t)()

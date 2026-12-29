@@ -27,9 +27,9 @@ func linkDelivery(
 		ports.Ledger, ports.LedgerSweep, built.Records, ports.Emitter, ports.DB, built.Live.Holds, built.Live.Table,
 		built.Live.Background, built.Runner.Closing.Quit, built.Thread, relay.NewSnapshotTouch(&built.Changes),
 		built.Descriptors, lookup.NewOverrideCheck(built.Descriptors), built.Stop.Stale.Settle, built.Runner.Dirs,
-		ports.Paths, ports.Home,
+		ports.Paths, ports.Home, built.Handed,
 	)
-	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending)
+	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await)
 	built.Prompt = dispatch.NewPromptStages(
 		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,

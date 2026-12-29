@@ -12,7 +12,7 @@ import (
 
 func TestProviderViewOf(t *testing.T) {
 	full := agent.Provider{
-		ID: "claude", DisplayName: "Claude", Icon: "c", Connected: true, Enabled: true, MCPEnabled: true,
+		ID: "claude", DisplayName: "Claude", Icon: "c", Custom: true, Connected: true, Enabled: true, MCPEnabled: true, MCPSupported: true,
 		SignIn: "oauth", Compaction: true, ShellStop: true, Hotswap: true, HasTerminal: true,
 		PromptAcceptsDuring: []string{"turn"}, TerminalStartHere: true, ModelSelect: true, EffortSelect: true,
 		ActivityEvents: []string{"tool"}, Models: []string{"m1"}, Efforts: map[string][]string{"m1": {"low"}},
@@ -28,7 +28,7 @@ func TestProviderViewOf(t *testing.T) {
 			"every field",
 			full,
 			providerview.View{
-				ID: "claude", DisplayName: "Claude", Icon: "c", Connected: true, Enabled: true, MCPEnabled: true,
+				ID: "claude", DisplayName: "Claude", Icon: "c", Custom: true, Connected: true, Enabled: true, MCPEnabled: true, MCPSupported: true,
 				Compaction: true, ShellStop: true, Hotswap: true, SignIn: "oauth",
 				PromptAcceptsDuring: []string{"turn"}, HasTerminal: true, TerminalStartHere: true,
 				ModelSelect: true, EffortSelect: true, ActivityEvents: []string{"tool"}, Models: []string{"m1"},

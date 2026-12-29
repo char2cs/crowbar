@@ -121,3 +121,8 @@ export function slashCatalog(
     warnings: [],
   }
 }
+
+export function takingMidTurn(chatId: string): void {
+  writeChat({ id: chatId, activeProviderId: 'mid-turn' })
+  setProviders([provider('mid-turn', 'Mid-turn', { promptAcceptsDuring: ['turn'] })])
+}

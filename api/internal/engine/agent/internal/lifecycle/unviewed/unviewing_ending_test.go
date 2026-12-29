@@ -2,6 +2,7 @@ package unviewed_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
@@ -66,7 +67,15 @@ type unviewedCase struct {
 	viewed     bool
 	exiting    bool
 	noRunner   bool
+	owedErr    error
 	wantRetire bool
+}
+
+func (c unviewedCase) finished(
+	context.Context,
+	string,
+) error {
+	return c.owedErr
 }
 
 func (c unviewedCase) run(
@@ -91,7 +100,7 @@ func (c unviewedCase) run(
 		Live: live, Retired: make(chan string, 4), Marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
 	background := presence.NewBackground()
-	end := unviewed.NewUnviewing(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewViewedState())
+	end := unviewed.NewUnviewing(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewViewedState(), c.finished)
 	end.Unviewed(ctx, "t1")
 	if c.viewed {
 		end.Viewed("t1")
@@ -118,6 +127,7 @@ func TestUnviewedEnd(t *testing.T) {
 		{name: "a viewer returning keeps the agent", busy: true, viewed: true},
 		{name: "an agent already ending is left alone", exiting: true},
 		{name: "a thread without an agent has nothing to end", noRunner: true},
+		{name: "an agent whose work cannot be awaited is left alone", owedErr: errors.New("shutting down")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

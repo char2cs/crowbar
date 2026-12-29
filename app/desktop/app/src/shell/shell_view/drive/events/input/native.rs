@@ -1,13 +1,12 @@
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use gpui::{point, px};
 
     use layoutview::LayoutEvent;
 
     use super::super::test_support::{
-        Summon, centre, click_on, open_under_it, page_holds_keys, press_into_the_page, summon,
-        terminals, typed_into_search, with_a_page_typing,
+        Summon, centre, click_on, open_under_it, page_holds_keys, press_address_bar,
+        press_into_the_page, summon, terminals, typed_into_search, with_a_page_typing,
     };
 
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
@@ -101,17 +100,6 @@ mod tests {
             .shell
             .read_with(&opened.window, |shell, _| shell.state.dirty());
         assert!(dirty.contains(&editor), "{dirty:?}");
-    }
-
-    fn press_address_bar(
-        opened: &mut Opened,
-        browser: &protocol::PaneId,
-    ) {
-        let selector: &'static str = format!("pane-part-{browser}").leak();
-        let part = opened.window.debug_bounds(selector).expect(selector);
-        let at = point(part.center().x, part.top() + px(20.0));
-        opened.window.simulate_click(at, gpui::Modifiers::none());
-        opened.window.run_until_parked();
     }
 
     fn a_browser(opened: &mut Opened) {

@@ -2,9 +2,11 @@ package session
 
 import (
 	"context"
+	"io"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 
 	"github.com/stretchr/testify/require"
 )
@@ -231,4 +233,36 @@ func TestTurnRetryDeliversTheToolAndItsPermissionTwiceAndFinishesTheToolOnce(t *
 		"SessionStart", "UserPromptSubmit", "PreToolUse", "PreToolUse", "PermissionRequest", "PermissionRequest",
 		"MessageDisplay", "PostToolUse", "Stop",
 	}, h.Events())
+}
+
+func TestTurnHoldsUntilTheNamedMessageArrives(t *testing.T) {
+	for _, step := range []string{"{do: hold, on: start, until: go on}", "{do: compact, on: start, until: go on}"} {
+		t.Run(step, func(t *testing.T) {
+			h := newHarness(t, "steps:\n  - {do: echo, stream: false, on: start}\n  - "+step+"\n", nil, "")
+			keys := h.takeKeyboard()
+			done := h.promptInBackground("start")
+
+			_, err := io.WriteString(keys, "not yet\nnow go on\n")
+
+			require.NoError(t, err)
+			require.NoError(t, <-done)
+			require.Equal(t, []any{"start"}, h.stopReplies())
+			require.Equal(t, "not yetnow go on", h.session.config.Input.Drain(), "what was typed is still to be answered")
+		})
+	}
+}
+
+func (h *harness) takeKeyboard() (keys *io.PipeWriter) {
+	keyboard, keys := io.Pipe()
+	h.t.Cleanup(func() { _ = keys.Close() })
+	h.session.config.Input = terminal.NewInput(keyboard)
+	return keys
+}
+
+func (h *harness) promptInBackground(
+	text string,
+) (done chan error) {
+	done = make(chan error, 1)
+	go func() { done <- h.session.Prompt(context.Background(), text) }()
+	return done
 }

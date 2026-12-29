@@ -9,6 +9,10 @@ type Operation struct {
 	Thread string `json:"threadId"`
 }
 
+func (o Operation) Closed() bool {
+	return o.State == stateCancelled
+}
+
 func (o Operation) Unfinished() bool {
 	return o.State == stateAccepted || o.State == stateRunning
 }

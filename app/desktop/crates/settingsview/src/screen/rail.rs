@@ -11,7 +11,6 @@ use settings::PageGroup;
 use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, radius};
 
 use crate::frame::Frame;
-use crate::frame::PaneWidth;
 use crate::frame::spacing;
 use crate::screen::cover::empty_view;
 use crate::screen::rail::group_heading::group_heading;
@@ -27,7 +26,7 @@ pub(crate) fn rail(
     frame: &Frame<'_>,
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
-    let wide = frame.width == PaneWidth::Wide;
+    let wide = !frame.width.is_narrow();
     let entries = entries(frame, (window, &mut *cx));
     let empty = (wide && entries.is_empty()).then(|| empty_view(window, cx));
     let search = wide.then(|| search_field(frame, window, cx));
@@ -58,7 +57,7 @@ fn entries(
         .iter()
         .zip(before)
         .flat_map(|(page, previous)| {
-            let headed = frame.width == PaneWidth::Wide || previous.is_some();
+            let headed = !frame.width.is_narrow() || previous.is_some();
             let heading = (headed && previous != Some(page.group()))
                 .then(|| heading_of(frame, page.group(), window, cx));
             let item = rail_item(frame, page, (&mut *window, &mut *cx));

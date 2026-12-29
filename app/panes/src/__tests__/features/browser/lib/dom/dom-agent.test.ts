@@ -77,6 +77,53 @@ describe('dom agent', () => {
   })
 
   describe('actions', () => {
+    let userIsHere = false
+    beforeEach(() => {
+      userIsHere = false
+      vi.spyOn(document, 'hasFocus').mockImplementation(() => userIsHere)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it.each([
+      ['clicks', 'click', {}],
+      ['types', 'type', { text: 'x' }],
+    ] as const)(
+      'leaves the caret where the user types in the same page when it %s elsewhere',
+      async (_case, op, args) => {
+        document.body.innerHTML = `
+        <input id="mine" value="half a line">
+        <form><input aria-label="Other"><input id="next"></form>`
+        const mine = document.getElementById('mine') as HTMLInputElement
+        const submitted = vi.fn((event: Event) => event.preventDefault())
+        document.querySelector('form')?.addEventListener('submit', submitted)
+        mine.focus()
+        mine.setSelectionRange(2, 6)
+        userIsHere = true
+        const left = vi.fn()
+        const pressed = vi.fn()
+        mine.addEventListener('blur', left)
+        mine.addEventListener('keydown', pressed)
+        await run(op, { ref: refOf(await run('snapshot'), '"Other"'), ...args })
+        await run('press_key', { key: 'Enter' })
+        await run('press_key', { key: 'Tab' })
+        expect(submitted).toHaveBeenCalledOnce()
+        expect(left).not.toHaveBeenCalled()
+        expect(pressed).not.toHaveBeenCalled()
+        expect([mine.selectionStart, mine.selectionEnd]).toEqual([2, 6])
+      },
+    )
+
+    it('never presses a key in the field the user types in', async () => {
+      document.body.innerHTML = '<form><input id="mine"></form>'
+      const mine = document.getElementById('mine') as HTMLInputElement
+      const pressed = vi.fn()
+      mine.addEventListener('keydown', pressed)
+      mine.focus()
+      userIsHere = true
+      await run('press_key', { key: 'Enter' })
+      expect(pressed).not.toHaveBeenCalled()
+    })
+
     it('clicks the element a ref names', async () => {
       document.body.innerHTML = '<button id="b">Go</button>'
       let clicks = 0

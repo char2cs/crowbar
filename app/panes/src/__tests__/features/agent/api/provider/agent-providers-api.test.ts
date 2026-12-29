@@ -149,6 +149,35 @@ describe('agent-providers-api', () => {
   })
 })
 
+describe('descriptor removal and reports', () => {
+  beforeEach(() => apiFetch.mockReset())
+
+  it('deletes the descriptor on the host asked for, with the id escaped', async () => {
+    await api.removeDescriptor('my agent', 'host-1')
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/providers/descriptors/my%20agent',
+      { method: 'DELETE' },
+      undefined,
+      'host-1',
+    )
+  })
+
+  it('reads the reports of the host asked for', async () => {
+    apiFetch.mockResolvedValue([{ id: 'mine', custom: true }])
+
+    const reports = await api.getDescriptorReports('host-1')
+
+    expect(reports).toEqual([{ id: 'mine', custom: true, findings: [] }])
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/providers/descriptors',
+      undefined,
+      undefined,
+      'host-1',
+    )
+  })
+})
+
 describe('createSurfaceFor', () => {
   const CAN_START = {
     id: 'codex',

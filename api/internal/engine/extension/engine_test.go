@@ -48,6 +48,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
 	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
@@ -655,6 +656,21 @@ type rig struct {
 	signals *signaler
 	grants  portsignal.Emitter
 	retirer *settingRetirer
+	limits  *toolLimits
+}
+
+type toolLimits struct {
+	held []tool.Limits
+	err  error
+}
+
+func (l *toolLimits) List(
+	context.Context,
+) (
+	[]tool.Limits,
+	error,
+) {
+	return l.held, l.err
 }
 
 func newRig(
@@ -691,7 +707,9 @@ func newRig(
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	retirer := &settingRetirer{}
+	limits := &toolLimits{}
 	ports := wire.Ports{
+		ToolLimits:  limits,
 		Identifiers: mintedTrace{},
 		Registry:    reg,
 		Wasm:        fakeWasm{guest: taken, entries: 3},
@@ -743,7 +761,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{db: db, grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
+	r = &rig{db: db, grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer, limits: limits}
 	r.restart(t, nil)
 	return r
 }

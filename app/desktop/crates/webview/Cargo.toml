@@ -33,6 +33,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSString", "NSThread"] }
 
 [dev-dependencies]
+browser.workspace = true
 webview = { path = ".", features = ["mock"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

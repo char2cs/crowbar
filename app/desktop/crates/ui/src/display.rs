@@ -5,7 +5,6 @@ mod scroll_area;
 mod stage_panel;
 mod toast;
 
-pub use label::badge::{Badge, BadgeSize, BadgeVariant};
 pub use label::kbd::Kbd;
 pub(crate) use label::tracked_line::TrackedLine;
 pub use label::tracked_text::TrackedText;

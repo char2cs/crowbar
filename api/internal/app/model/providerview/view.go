@@ -8,9 +8,11 @@ type View struct {
 	ID                  string              `json:"id"`
 	DisplayName         string              `json:"displayName"`
 	Icon                string              `json:"icon"`
+	Custom              bool                `json:"custom"`
 	Connected           bool                `json:"connected"`
 	Enabled             bool                `json:"enabled"`
 	MCPEnabled          bool                `json:"mcpEnabled"`
+	MCPSupported        bool                `json:"mcpSupported"`
 	Compaction          bool                `json:"compaction"`
 	ShellStop           bool                `json:"shellStop"`
 	Hotswap             bool                `json:"hotswap"`
@@ -35,9 +37,11 @@ func ViewOf(
 		ID:                  source.ID,
 		DisplayName:         source.DisplayName,
 		Icon:                source.Icon,
+		Custom:              source.Custom,
 		Connected:           source.Connected,
 		Enabled:             source.Enabled,
 		MCPEnabled:          source.MCPEnabled,
+		MCPSupported:        source.MCPSupported,
 		Compaction:          source.Compaction,
 		ShellStop:           source.ShellStop,
 		Hotswap:             source.Hotswap,

@@ -228,7 +228,8 @@ func systemCases() map[string]scene.Args {
 		"permission.revoke":                func(scene.World) map[string]any { return map[string]any{"id": "git:process:git"} },
 		"pair.code":                        func(scene.World) map[string]any { return map[string]any{} },
 		"pair.redeem":                      func(scene.World) map[string]any { return map[string]any{"code": "000000", "name": "storm"} },
-		"settings.chat.descriptor.add":     func(scene.World) map[string]any { return descriptor() },
+		"settings.chat.descriptor.add":     func(scene.World) map[string]any { return descriptor("stormstub") },
+		"settings.chat.descriptor.delete":  func(scene.World) map[string]any { return map[string]any{"id": removedID} },
 		"settings.terminal.profile.create": func(scene.World) map[string]any { return profile() },
 	}
 }
@@ -251,9 +252,11 @@ func Rejections() map[string]int {
 	}
 }
 
-func descriptor() map[string]any {
+func descriptor(
+	id string,
+) map[string]any {
 	return map[string]any{
-		"id":              "stormstub",
+		"id":              id,
 		"spawn":           map[string]any{"cmd": "true", "interactive_required": true},
 		"hooks_injection": []map[string]any{{"set_env": map[string]any{"name": "H", "value": "{hook_curl} {hook_url}"}}},
 		"events": map[string]any{

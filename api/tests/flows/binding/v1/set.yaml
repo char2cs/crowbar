@@ -1,4 +1,5 @@
 settings.chat.descriptor.add: {method: POST, path: "/v1/providers/descriptors"}
+settings.chat.descriptor.delete: {method: DELETE, path: "/v1/providers/descriptors/{id}"}
 settings.chat.descriptors: {method: GET, path: "/v1/providers/descriptors"}
 settings.chat.model-manifest-fetch.get: {method: GET, path: "/v1/providers/model-manifest-fetch"}
 settings.chat.model-manifest-fetch.set: {method: PUT, path: "/v1/providers/model-manifest-fetch"}

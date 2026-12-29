@@ -20,7 +20,7 @@ func decodeDescriptor(raw []byte) (
 		return nil, decodeFailure(raw, err)
 	}
 	if d.ID == "" {
-		return nil, fmt.Errorf("%w: missing id", text.ErrInvalidDescriptor)
+		return nil, text.MissingID()
 	}
 	return &d, nil
 }
@@ -31,7 +31,7 @@ func decodeFailure(
 ) error {
 	var glyph *decode.AlternationGlyphError
 	if !errors.As(err, &glyph) {
-		return fmt.Errorf("descriptor: parse: %w", err)
+		return &YAMLError{Err: fmt.Errorf("descriptor: parse: %w", err)}
 	}
 	id, idErr := probeID(raw)
 	return errors.Join(fmt.Errorf("descriptor %q: %w", id, glyph), idErr)

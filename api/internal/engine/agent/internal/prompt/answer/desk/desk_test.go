@@ -227,17 +227,27 @@ func (w *deskWorld) hold(
 	threadID string,
 	choiceID string,
 	runnerID string,
-) {
+) answerport.Waiter {
 	w.t.Helper()
 	w.ask(threadID, choiceID)
-	keep, _ := w.desk.Hold(answerport.Prompt{
+	return w.holdAgain(threadID, choiceID, runnerID)
+}
+
+func (w *deskWorld) holdAgain(
+	threadID string,
+	choiceID string,
+	runnerID string,
+) answerport.Waiter {
+	w.t.Helper()
+	delivery := w.desk.Hold(answerport.Prompt{
 		ChoiceID: choiceID,
 		ChatID:   threadID,
 		RunnerID: runnerID,
 		Event:    canonical.HookPermission,
 		Keys:     answer.Capability{Wait: time.Minute, Keys: []string{allowKey}},
 	})
-	keep()
+	delivery.Keep()
+	return delivery
 }
 
 func (w *deskWorld) unresolved() bool {
@@ -257,14 +267,15 @@ type awaited struct {
 	err    error
 }
 
-func (w *deskWorld) await(
+func await(
 	ctx context.Context,
+	held answerport.Waiter,
 ) (
 	out chan awaited,
 ) {
 	out = make(chan awaited, 1)
 	go func() {
-		stdout, err := w.desk.Await(ctx, choiceOne)
+		stdout, err := held.Await(ctx)
 		out <- awaited{stdout: stdout, err: err}
 	}()
 	return out
@@ -272,6 +283,15 @@ func (w *deskWorld) await(
 
 func (w *deskWorld) answerOne() error {
 	return w.desk.Answer(w.t.Context(), threadID, choiceOne, []byte(answered), []string{allowOption})
+}
+
+func gone(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	return ctx
 }
 
 type pendingCase struct {
@@ -323,8 +343,8 @@ func TestAnswerDeskHoldsAPromptUntilItIsDropped(t *testing.T) {
 func TestAnswerDeskHoldingAPromptAgainReleasesTheRelayHoldingTheFirst(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
-		first := w.await(t.Context())
+		held := w.hold(threadID, choiceOne, runnerOne)
+		first := await(t.Context(), held)
 		synctest.Wait()
 
 		w.hold(threadID, choiceOne, runnerOne)
@@ -340,9 +360,9 @@ func TestAnswerDeskHoldingAPromptAgainReleasesTheRelayHoldingTheFirst(t *testing
 func TestAnswerDeskReleaseRunnerFreesOnlyThatRunnersPrompts(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
+		held := w.hold(threadID, choiceOne, runnerOne)
 		w.hold(threadTwo, choiceTwo, runnerTwo)
-		mine := w.await(t.Context())
+		mine := await(t.Context(), held)
 		synctest.Wait()
 
 		w.desk.ReleaseRunner(runnerOne)
@@ -372,7 +392,7 @@ func (tc withdrawCase) check(
 	if tc.earlier {
 		w.hold(threadID, choiceOne, runnerOne)
 	}
-	_, withdraw := w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerTwo})
+	delivery := w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerTwo})
 	if tc.released {
 		w.desk.ReleaseRunner(runnerTwo)
 	}
@@ -380,7 +400,7 @@ func (tc withdrawCase) check(
 		w.desk.ReleaseRunner(runnerOne)
 	}
 
-	withdraw()
+	delivery.Withdraw()
 
 	held, waiting := w.desk.Pending(choiceOne, threadID)
 	assert.Equal(t, tc.wantHeld, waiting)
@@ -408,15 +428,15 @@ func (tc earlierRelayCase) check(
 	t *testing.T,
 ) {
 	w := newDeskWorld(t)
-	w.hold(threadID, choiceOne, runnerOne)
-	waiting := w.await(t.Context())
+	held := w.hold(threadID, choiceOne, runnerOne)
+	waiting := await(t.Context(), held)
 	synctest.Wait()
-	_, withdraw := w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+	delivery := w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
 	if tc.answeredWithin {
 		require.NoError(t, w.answerOne())
 	}
 
-	withdraw()
+	delivery.Withdraw()
 	if !tc.answeredWithin {
 		require.NoError(t, w.answerOne())
 	}
@@ -436,146 +456,4 @@ func TestAnswerDeskWithdrawingAHoldKeepsTheEarlierRelayWaiting(t *testing.T) {
 			synctest.Test(t, tc.check)
 		})
 	}
-}
-
-type abandonCase struct {
-	name        string
-	decided     bool
-	released    bool
-	wantPending bool
-}
-
-func (tc abandonCase) check(
-	t *testing.T,
-) {
-	w := newDeskWorld(t)
-	w.hold(threadID, choiceOne, runnerOne)
-	if tc.decided {
-		require.NoError(t, w.answerOne())
-	}
-	if tc.released {
-		w.desk.ReleaseRunner(runnerOne)
-	}
-
-	w.desk.Abandon(t.Context(), choiceOne)
-
-	assert.False(t, w.desk.Holds(choiceOne))
-	assert.Equal(t, tc.wantPending, w.unresolved())
-}
-
-func TestAnswerDeskAbandon(t *testing.T) {
-	cases := []abandonCase{
-		{name: "an undecided prompt closes as proceeded"},
-		{name: "a decided prompt is already closed", decided: true},
-		{name: "a prompt nobody holds is left alone", released: true, wantPending: true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, tc.check)
-	}
-}
-
-func TestAnswerDeskAwaitReturnsAnAnswerThatCameFirst(t *testing.T) {
-	w := newDeskWorld(t)
-	w.hold(threadID, choiceOne, runnerOne)
-	require.NoError(t, w.answerOne())
-
-	stdout, err := w.desk.Await(t.Context(), choiceOne)
-
-	require.NoError(t, err)
-	assert.Equal(t, answered, string(stdout))
-	assert.False(t, w.desk.Holds(choiceOne))
-}
-
-func TestAnswerDeskAwaitWakesWhenTheAnswerArrives(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
-		waiting := w.await(t.Context())
-		synctest.Wait()
-
-		require.NoError(t, w.answerOne())
-
-		got := <-waiting
-		require.NoError(t, got.err)
-		assert.Equal(t, answered, string(got.stdout))
-	})
-}
-
-func TestAnswerDeskAwaitIsEmptyForAPromptNobodyHolds(t *testing.T) {
-	w := newDeskWorld(t)
-
-	stdout, err := w.desk.Await(t.Context(), choiceOne)
-
-	require.NoError(t, err)
-	assert.Empty(t, stdout)
-}
-
-func TestAnswerDeskAwaitForgetsAnAnswerOnceItsRetentionPassed(t *testing.T) {
-	w := newDeskWorld(t)
-	w.hold(threadID, choiceOne, runnerOne)
-	require.NoError(t, w.answerOne())
-	w.clock.advance(2 * time.Minute)
-
-	stdout, err := w.desk.Await(t.Context(), choiceOne)
-
-	require.NoError(t, err)
-	assert.Empty(t, stdout)
-}
-
-func TestAnswerDeskAwaitClosesThePromptAsProceededWhenItsBudgetRunsOut(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
-		waiting := w.await(t.Context())
-		synctest.Wait()
-
-		w.clock.expire()
-
-		got := <-waiting
-		require.NoError(t, got.err)
-		assert.Empty(t, got.stdout)
-		assert.False(t, w.desk.Holds(choiceOne))
-		assert.False(t, w.unresolved())
-	})
-}
-
-func TestAnswerDeskAwaitAbandonsThePromptWhenItsCallerGoesAway(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newDeskWorld(t)
-		w.hold(threadID, choiceOne, runnerOne)
-		ctx, cancel := context.WithCancel(t.Context())
-		waiting := w.await(ctx)
-		synctest.Wait()
-
-		cancel()
-
-		got := <-waiting
-		require.ErrorIs(t, got.err, context.Canceled)
-		assert.False(t, w.desk.Holds(choiceOne))
-		assert.False(t, w.unresolved())
-	})
-}
-
-func TestAnswerDeskAwaitWaitsForAnAnswerBeingRecordedWhenItsBudgetRunsOut(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		gate := newGatedLedger()
-		w := newDeskWorldOver(t, gate.over)
-		w.hold(threadID, choiceOne, runnerOne)
-		waiting := w.await(t.Context())
-		answering := make(chan error, 1)
-		go func() {
-			answering <- w.answerOne()
-		}()
-		gate.waitEntered()
-		synctest.Wait()
-
-		w.clock.expire()
-		synctest.Wait()
-		gate.open()
-
-		require.NoError(t, <-answering)
-		got := <-waiting
-		require.NoError(t, got.err)
-		assert.Equal(t, answered, string(got.stdout))
-	})
 }

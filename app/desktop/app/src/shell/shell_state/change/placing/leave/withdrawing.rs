@@ -24,8 +24,11 @@ impl ShellState {
         if commands.is_empty() {
             return;
         }
+        let focused = self.focused_pane();
         self.run(commands);
-        self.keyboard.yield_to_pane();
+        if self.focused_pane() != focused {
+            self.keyboard.yield_to_pane();
+        }
     }
 
     pub(crate) fn forget_page(

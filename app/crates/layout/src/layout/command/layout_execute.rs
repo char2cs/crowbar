@@ -60,8 +60,7 @@ impl Layout {
             | Command::PeekIde { .. }
             | Command::UnpeekIde { .. }
             | Command::ResizeChat { .. }
-            | Command::ShowIdeMenu { .. }
-            | Command::SurfacePane { .. }) => {
+            | Command::ShowIdeMenu { .. }) => {
                 view_commands::execute(self, viewing).map(none_removed)
             },
             pane_command => self.execute_pane(pane_command),

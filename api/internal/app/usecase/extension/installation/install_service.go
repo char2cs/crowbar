@@ -56,7 +56,7 @@ func (s *installService) listed(
 	listed extensionview.View,
 	err error,
 ) {
-	left, err := s.reads.LeftOutOfHermes(ctx, record.ID)
+	left, err := s.reads.LeftOutBy(ctx, record.ID)
 	if err != nil {
 		return listed, err
 	}
@@ -66,7 +66,8 @@ func (s *installService) listed(
 	}
 	listed = s.described(record)
 	activity.Status = s.reads.StatusLines(record.ID)
-	activity.HermesLeftOut = left
+	activity.Facts = s.reads.Facts(record.ID)
+	activity.LeftOutBy = left
 	activity.Health = s.reads.Health(record.ID)
 	activity.Grants = grants
 	view.Apply(&listed, activity)

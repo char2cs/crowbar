@@ -1,9 +1,7 @@
 mod action;
-mod button_face;
 mod confirm;
 
 pub use action::Action;
-pub use button_face::ButtonFace;
 pub use confirm::Confirm;
 
 use crate::schema::Condition;
@@ -16,8 +14,6 @@ pub struct ButtonSpec {
     pub(crate) confirm: Option<Confirm>,
     pub(crate) enabled: Option<Condition>,
     pub(crate) disabled_note: Option<String>,
-    pub(crate) note: Option<String>,
-    pub(crate) face: ButtonFace,
 }
 
 impl ButtonSpec {
@@ -47,8 +43,6 @@ impl ButtonSpec {
             confirm: None,
             enabled: None,
             disabled_note: None,
-            note: None,
-            face: ButtonFace::Button,
         }
     }
 
@@ -80,34 +74,6 @@ impl ButtonSpec {
     }
 
     #[must_use]
-    pub fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-
-    #[must_use]
-    pub fn face(&self) -> ButtonFace {
-        self.face
-    }
-
-    #[must_use]
-    pub(crate) fn faced(
-        mut self,
-        face: ButtonFace,
-    ) -> Self {
-        self.face = face;
-        self
-    }
-
-    #[must_use]
-    pub(crate) fn noted(
-        mut self,
-        text: impl Into<String>,
-    ) -> Self {
-        self.note = Some(text.into());
-        self
-    }
-
-    #[must_use]
     pub(crate) fn disabled_note(
         mut self,
         note: impl Into<String>,
@@ -127,13 +93,9 @@ mod tests {
             .icon("trash")
             .confirm(Confirm::new("Clear?", "Sure?", "Clear data"))
             .enabled_when(Condition::capability("browser.clearData"))
-            .disabled_note("Not available")
-            .noted("Help")
-            .faced(ButtonFace::Label);
+            .disabled_note("Not available");
         assert_eq!(spec.icon.as_deref(), Some("trash"));
         assert!(spec.confirm.is_some() && spec.enabled.is_some());
         assert_eq!(spec.disabled_note.as_deref(), Some("Not available"));
-        assert_eq!(spec.note(), Some("Help"));
-        assert_eq!(spec.face(), ButtonFace::Label);
     }
 }

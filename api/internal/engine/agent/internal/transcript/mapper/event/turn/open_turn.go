@@ -30,9 +30,10 @@ func OpenProviderTurn(
 		SessionID: src.SessionID, Persists: src.Persists,
 	}
 	_, known := st.ProviderTurn(providerTurnID)
-	_, running := st.RunningTurn()
+	current, running := st.RunningTurn()
+	unnamed := running && current.ProviderTurnID == "" && current.RunnerID == src.RunnerID
 	switch {
-	case known && running:
+	case known && running, unnamed && awaitsWords(st, src):
 		return handOver(st, src)
 	case known && !awaitsWords(st, src):
 		return nil, nil
@@ -72,24 +73,40 @@ func openProviderPrompt(
 	[]modelledger.Row,
 	error,
 ) {
-	if taken := receivedFor(st, src); len(taken) > 0 {
-		started.RequestID = taken[0].RequestID
-		row, err := modelledger.NewRow(modelledger.KindTurnStarted, taken[0].TurnID, "", started)
-		if err != nil {
-			return nil, err
-		}
-		joined, err := settleJoined(st, taken[1:])
-		return append([]modelledger.Row{row}, joined...), err
+	if taken := takenBy(st, src); len(taken) > 0 {
+		return openCrowbarPrompts(st, started, src, taken)
 	}
 	if src.Prompt.Text == "" {
 		return bareTurn(started)
 	}
-	overtaken, err := ledger.SettleOvertaken(st, src.RunnerID)
+	overtaken, err := ledger.SettleOvertaken(st, src.RunnerID, src.Command)
 	if err != nil {
 		return nil, err
 	}
 	opened, err := providerPromptTurn(started, src)
 	return append(overtaken, opened...), err
+}
+
+func openCrowbarPrompts(
+	st modelledger.State,
+	started session.TurnStarted,
+	src ingest.Source,
+	taken []prompt.Prompt,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	started.RequestID = taken[0].RequestID
+	row, err := modelledger.NewRow(modelledger.KindTurnStarted, taken[0].TurnID, "", started)
+	if err != nil {
+		return nil, err
+	}
+	joined, err := settleJoined(st, taken[1:])
+	if err != nil {
+		return nil, err
+	}
+	ran, err := settleRunBefore(st, src, taken[0])
+	return append(append([]modelledger.Row{row}, joined...), ran...), err
 }
 
 func providerPromptTurn(
@@ -133,13 +150,31 @@ func UnannouncedTurn(
 	}
 	_, known := st.ProviderTurn(providerTurnID)
 	_, compactingIn := st.Compaction()
-	_, running := st.RunningTurn()
-	announced := known || running
+	current, running := st.RunningTurn()
+	stays := running && !movedOn(st, current, providerTurnID, src)
+	announced := known || stays
 	if announced || compactingIn == providerTurnID {
 		return nil, nil
 	}
-	return bareTurn(session.TurnStarted{
+	left, err := prompt.EndTurn(st, prompt.TurnStatusDone, ledgerturn.ReasonSuperseded)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := bareTurn(session.TurnStarted{
 		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
 		SessionID: src.SessionID, Persists: src.Persists,
 	})
+	return append(left, opened...), err
+}
+
+func movedOn(
+	st modelledger.State,
+	current ledgerturn.Turn,
+	providerTurnID string,
+	src ingest.Source,
+) bool {
+	elsewhere := current.RunnerID == src.RunnerID && !current.Names(providerTurnID)
+	opening, _ := st.Receipt(current.RequestID)
+	typed := opening.Delivery == ledgerprompt.DeliveryType || len(st.JoinedPrompts()) > 0
+	return elsewhere && typed
 }

@@ -111,7 +111,7 @@ func (f *create) Create(
 	}
 	created, err := f.opener.Create(ctx, threadSpec(req))
 	if err != nil {
-		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, err)
+		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, f.refuse(ctx, req.ID, err))
 	}
 	thread, err := f.begin(ctx, req, created)
 	if err == nil {
@@ -161,6 +161,21 @@ func (f *create) record(
 		return fmt.Errorf("start operation: %w", err)
 	}
 	return nil
+}
+
+func (f *create) refuse(
+	ctx context.Context,
+	id string,
+	cause error,
+) error {
+	if !problem.Refused(cause) {
+		return cause
+	}
+	_, err := f.settler.Reject(ctx, id, cause)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
+		return errors.Join(cause, fmt.Errorf("close operation: %w", err))
+	}
+	return cause
 }
 
 func (f *create) begin(

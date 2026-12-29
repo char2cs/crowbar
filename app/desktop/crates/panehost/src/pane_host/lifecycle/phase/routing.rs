@@ -54,15 +54,12 @@ impl PaneHost {
         let instance = instance_of(&self.panels, layout, pane);
         let moved = context_change(runtime, instance)?;
         let frame = runtime.lifecycle_frame(pane, lifecycle_for(stage), instance);
-        let slot = runtime.slot;
         self.send(pane, &frame)?;
         moved.iter().try_for_each(|moved| self.send(pane, moved))?;
-        match (stage, slot.and_then(|id| self.pool.get(id))) {
-            (Stage::Active, Some(slot)) if self.keyboard == Keyboard::Pane => {
-                Ok(slot.handle.focus()?)
-            },
-            _ => Ok(()),
+        if stage == Stage::Active && self.keyboard == Keyboard::Pane {
+            return self.hand_focus_to_page(pane);
         }
+        Ok(())
     }
 }
 

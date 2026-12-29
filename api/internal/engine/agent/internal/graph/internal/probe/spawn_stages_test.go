@@ -68,7 +68,6 @@ type fakeServers struct{}
 func (fakeServers) Names(
 	context.Context,
 	string,
-	string,
 ) (
 	[]string,
 	error,

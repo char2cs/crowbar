@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -170,6 +171,7 @@ func orText(
 const (
 	mcpToolSeparator = "/"
 	resultPreviewMax = 2000
+	pageArgument     = "url"
 )
 
 func (t *turn) mcp(
@@ -180,17 +182,39 @@ func (t *turn) mcp(
 	action := actionOf[toolcall.MCP](step)
 	client := t.session.config.MCP
 	server, tool := splitMCPTool(action.Tool)
-	var err error
+	args, err := t.argumentsOf(ctx, action)
+	if err != nil {
+		return err
+	}
 	if server == "" {
 		server, err = client.Owner(ctx, tool)
 	}
-	call := payload.ToolCall{ID: payload.Identify(toolIDPrefix), Name: payload.McpNamePrefix + server + payload.McpNameJoiner + tool, Input: payload.Payload(action.Args), MCPServer: server, Scope: scope}
+	call := payload.ToolCall{ID: payload.Identify(toolIDPrefix), Name: payload.McpNamePrefix + server + payload.McpNameJoiner + tool, Input: payload.Payload(args), MCPServer: server, Scope: scope}
 	var result json.RawMessage
 	if err == nil {
 		t.emit(ctx, wire.EventPreToolUse, call.Name, t.wire().PreTool(call))
-		result, err = client.Call(ctx, server, tool, action.Args)
+		result, err = client.Call(ctx, server, tool, args)
 	}
 	return t.reportMCP(ctx, call, action, result, err)
+}
+
+func (t *turn) argumentsOf(
+	ctx context.Context,
+	action toolcall.MCP,
+) (
+	args map[string]any,
+	err error,
+) {
+	if action.Page == "" {
+		return action.Args, nil
+	}
+	url, err := t.session.pages.Serve(ctx, action.Page)
+	if err != nil {
+		return nil, err
+	}
+	args = map[string]any{pageArgument: url}
+	maps.Copy(args, action.Args)
+	return args, nil
 }
 
 func (t *turn) reportMCP(

@@ -1,13 +1,16 @@
 #[cfg(feature = "automation")]
 mod automation;
+mod dialog;
 mod fitted;
 mod input;
-mod review;
+mod native_prompt;
 mod sync;
 mod view_config;
 
 #[cfg(feature = "automation")]
 pub use automation::Shown;
+#[cfg(feature = "automation")]
+pub use automation::ShownGroup;
 #[cfg(feature = "automation")]
 pub use automation::ShownRow;
 use view_config::SchemaSource;
@@ -18,20 +21,21 @@ use std::rc::Rc;
 use chord::Primary;
 use gpui::{
     App, AppContext as _, AsyncApp, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
+    IntoElement, ParentElement, Pixels, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
 };
 use settings::{Change, PageId, RecordBackend, Subscription};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
-use crate::frame::PaneWidth;
+use crate::frame::{COLUMN, PaneWidth};
 use crate::interaction::Intent;
 use crate::interaction::Lift;
+use crate::interaction::OpenedDialog;
 use crate::interaction::Runner as _;
 use crate::interaction::Sink;
 use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::{notice_view, review_cover};
+use crate::screen::{PermissionsDialog, ReviewDialog, notice_view};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -44,11 +48,12 @@ pub struct SettingsView {
     pub(crate) scroll: ScrollHandle,
     pub(crate) focus: FocusHandle,
     pub(crate) width: PaneWidth,
+    room: Pixels,
     pub(crate) notice: Option<String>,
     pub(crate) lift: Option<Lift>,
     pub(crate) webviews: Option<Rc<dyn WebviewHost>>,
     pub(crate) webview: Option<String>,
-    pub(crate) reviewing: bool,
+    dialog: Option<OpenedDialog>,
     schemas: Option<SchemaSource>,
     leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
@@ -68,15 +73,7 @@ impl SettingsView {
             config.page.as_ref(),
             Primary::native(),
         );
-        let search =
-            cx.new(|cx| TextInput::new(SEARCH_PLACEHOLDER, cx).style(TextInputStyle::Bare));
-        let typing = cx.subscribe_in(
-            &search,
-            window,
-            |view, _, event: &TextInputEvent, window, cx| {
-                view.run(Intent::Search(event.clone()), window, cx);
-            },
-        );
+        let (search, typing) = search_field(window, cx);
         let changes = follow_backend(config.settings.as_ref(), cx);
         let mut view = Self {
             state,
@@ -87,16 +84,18 @@ impl SettingsView {
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             width: PaneWidth::default(),
+            room: COLUMN,
             notice: None,
             lift: None,
             webviews: config.webviews,
             webview: None,
-            reviewing: false,
+            dialog: None,
             schemas: config.schemas,
             leaving: ui::WindowBound::default(),
             _subscriptions: vec![typing],
             _changes: changes,
         };
+        view.follow_agents();
         view.sync_webview();
         view
     }
@@ -106,12 +105,11 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut App,
     ) {
-        match self.width {
-            PaneWidth::Wide => self
-                .search
-                .update(cx, |search, cx| search.focus(window, cx)),
-            PaneWidth::Narrow => window.focus(&self.focus, cx),
+        if self.width.is_narrow() {
+            return window.focus(&self.focus, cx);
         }
+        self.search
+            .update(cx, |search, cx| search.focus(window, cx));
     }
 
     pub fn show_page(
@@ -124,7 +122,7 @@ impl SettingsView {
         self.state.set_query("");
         self.state.select_page(page);
         self.fields.sync(&self.state, cx);
-        self.sync_webview();
+        self.settle();
         cx.notify();
     }
 
@@ -168,6 +166,21 @@ impl SettingsView {
     }
 }
 
+fn search_field(
+    window: &Window,
+    cx: &mut Context<'_, SettingsView>,
+) -> (Entity<TextInput>, gpui::Subscription) {
+    let search = cx.new(|cx| TextInput::new(SEARCH_PLACEHOLDER, cx).style(TextInputStyle::Bare));
+    let typing = cx.subscribe_in(
+        &search,
+        window,
+        |view, _, event: &TextInputEvent, window, cx| {
+            view.run(Intent::Search(event.clone()), window, cx);
+        },
+    );
+    (search, typing)
+}
+
 fn sink_to(owner: Entity<SettingsView>) -> Sink {
     Sink::new(move |intent, window, cx| {
         owner.update(cx, |view, cx| view.run(intent, window, cx));
@@ -203,6 +216,12 @@ impl Render for SettingsView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
+        let permissions = self.permissions_shown().map(|(extension, sheet)| {
+            PermissionsDialog::new(extension, sheet, sink_to(cx.entity())).over_the_window()
+        });
+        let review = self
+            .review_shown()
+            .map(|shown| ReviewDialog::new(shown.clone(), sink_to(cx.entity())).over_the_window());
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
             .relative()
@@ -211,7 +230,8 @@ impl Render for SettingsView {
             .font_family(theme.ui_family())
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
-            .children(self.reviewing.then(review_cover))
+            .children(permissions)
+            .children(review)
     }
 }
 

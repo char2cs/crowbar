@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/disrupt"
@@ -46,6 +45,14 @@ func (t *turn) hold(
 	t.screen().Line(holdNotice)
 	<-ctx.Done()
 	return ctx.Err()
+}
+
+func (t *turn) holdUntil(
+	ctx context.Context,
+	step sequence.Step,
+	_ payload.Scope,
+) error {
+	return t.session.config.Input.Await(ctx, actionOf[disrupt.Hold](step).Until)
 }
 
 func (t *turn) repeat(
@@ -99,8 +106,11 @@ func (t *turn) stopStep(
 	if action.Message != nil {
 		reply = *action.Message
 	}
-	answer := t.announceStop(ctx, reply)
-	err := t.play(ctx, action.After, scope)
+	answer, err := t.announceStop(ctx, reply)
+	if err != nil {
+		return err
+	}
+	err = t.play(ctx, action.After, scope)
 	t.settle(answer)
 	return err
 }
@@ -108,15 +118,37 @@ func (t *turn) stopStep(
 func (t *turn) stop(
 	ctx context.Context,
 	reply string,
-) {
-	t.settle(t.announceStop(ctx, reply))
+) error {
+	answer, err := t.announceStop(ctx, reply)
+	if err == nil {
+		t.settle(answer)
+	}
+	return err
 }
 
 func (t *turn) announceStop(
 	ctx context.Context,
 	reply string,
-) hook.Answer {
-	return t.emit(ctx, wire.EventStop, "", t.wire().Stop(reply, t.session.background.Running()))
+) (
+	hook.Answer,
+	error,
+) {
+	t.session.handover.announcing.Wait()
+	if err := t.showLine(ctx); err != nil {
+		return hook.Answer{}, err
+	}
+	return t.emit(ctx, wire.EventStop, "", t.wire().Stop(reply, t.session.background.Running())), nil
+}
+
+func (t *turn) showLine(
+	ctx context.Context,
+) error {
+	line := t.session.config.Line
+	if line == nil {
+		return nil
+	}
+	line.Leave(t.session.Drafted)
+	return line.Settle(ctx)
 }
 
 func (t *turn) settle(
@@ -137,6 +169,9 @@ func (t *turn) fail(
 	failure := action.Kind
 	if failure == "" {
 		failure = action.Reason
+	}
+	if err := t.showLine(ctx); err != nil {
+		return err
 	}
 	t.emit(ctx, wire.EventStopFailure, "", t.wire().StopFailure(failure, action.Detail, action.Message))
 	t.screen().Line("[turn failed: " + action.Reason + "]")
@@ -181,15 +216,12 @@ func (t *turn) Post(
 }
 
 func (t *turn) draft(
-	_ context.Context,
+	ctx context.Context,
 	step sequence.Step,
 	_ payload.Scope,
 ) error {
 	t.session.Drafted = actionOf[utter.Draft](step)
-	if composer := t.session.config.Script.Composer; composer != nil {
-		terminal.PaintComposer(t.screen(), composer.Ghost, t.session.Drafted)
-	}
-	return nil
+	return t.showLine(ctx)
 }
 
 func (t *turn) join(

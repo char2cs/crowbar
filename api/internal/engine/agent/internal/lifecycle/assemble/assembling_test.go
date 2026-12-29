@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/assemble"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
@@ -70,6 +71,7 @@ func TestSpawnAssembleRunRefusesAResumeTheProviderLost(t *testing.T) {
 
 func TestSpawnAssembleRun(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
+	h.Providers.Mcp = true
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{PromptMessage: "hi"})
 	require.NoError(t, err)
 	assembled, err := h.Assemble.Run(context.Background(), prepared)
@@ -83,6 +85,36 @@ func TestSpawnAssembleRun(t *testing.T) {
 	require.Equal(t, "r1", view.Runner.ID)
 }
 
+func TestSpawnAssembleRunTellsOfToolsOnlyWhenTheyReachTheAgent(t *testing.T) {
+	tests := []struct {
+		name    string
+		on      bool
+		wire    descriptor.MCPWireSpec
+		wantAny bool
+	}{
+		{name: "tools on", on: true, wire: descriptor.MCPWireSpec{Kind: descriptor.WireKindRelay}, wantAny: true},
+		{name: "tools off", wire: descriptor.MCPWireSpec{Kind: descriptor.WireKindRelay}},
+		{name: "an agent that takes no tools", on: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := assemble.NewSpawnHarness(t)
+			h.Providers.Mcp = tc.on
+			prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
+			require.NoError(t, err)
+			wired := *prepared.Descriptor
+			wired.MCPWire = tc.wire
+			prepared.Descriptor = &wired
+
+			assembled, err := h.Assemble.Run(context.Background(), prepared)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.wantAny, assembled.Template.Context != "")
+			require.Equal(t, tc.wantAny, len(h.Injection.Recorded) > 0)
+		})
+	}
+}
+
 func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
@@ -92,6 +124,21 @@ func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.Error(t, err)
 	require.NotEmpty(t, h.Dirs.Reaped)
+}
+
+func TestSpawnAssembleRunRefusesAnAgentRemovedWhileItsChatWasStarting(t *testing.T) {
+	h := assemble.NewSpawnHarness(t)
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
+	require.NoError(t, err)
+	h.Providers.RequireErr = descriptor.ErrUnknown
+
+	_, err = h.Assemble.Run(context.Background(), prepared)
+
+	require.ErrorIs(t, err, descriptor.ErrUnknown)
+	require.NotEmpty(t, h.Dirs.Reaped)
+	used, err := h.Live.AwaitUnused(context.Background(), "codex")
+	require.NoError(t, err)
+	require.True(t, used)
 }
 
 func TestSpawnAssembleRunWarnsWhenAMovedChatNarrowsItsLevel(t *testing.T) {

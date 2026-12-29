@@ -32,6 +32,26 @@ func TestStateListsTheSettingsFocusAndWindowAsElements(t *testing.T) {
 			},
 		},
 		{
+			name: "a dialog over the settings",
+			state: model.State{Settings: &chrome.SettingsEntry{
+				Page: "extension-notes",
+				Rows: []chrome.SettingRow{{Key: "notes", Label: "All 1 approved"}},
+				Dialog: &chrome.SettingsDialog{
+					Title: "Notes permissions",
+					Rows:  []chrome.SettingRow{{Key: "secret", Label: "Keep secrets", Value: "Needs approval"}},
+				},
+			}},
+			want: []observe.Element{
+				{ID: "settings", Text: "extension-notes", States: []string{}},
+				{ID: "settings-search", Text: "", States: []string{}},
+				{ID: "settings-row:notes", Text: "", States: []string{}},
+				{ID: "settings-label:notes", Text: "All 1 approved", States: []string{}},
+				{ID: "settings-dialog", Text: "Notes permissions", States: []string{}},
+				{ID: "settings-dialog-row:secret", Text: "Needs approval", States: []string{}},
+				{ID: "settings-dialog-label:secret", Text: "Keep secrets", States: []string{}},
+			},
+		},
+		{
 			name:  "focus",
 			state: model.State{Focus: &chrome.FocusEntry{Pane: &pane, Tab: &tab, Section: "files"}},
 			want: []observe.Element{

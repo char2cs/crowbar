@@ -1,16 +1,22 @@
+mod card_source;
 mod empty_notice;
 mod page_group;
 mod page_id;
 mod search_entry;
+mod surroundings;
+mod title_control;
 
+pub use card_source::CardSource;
 pub use empty_notice::EmptyNotice;
 pub use page_group::PageGroup;
 pub use page_id::PageId;
 pub(crate) use search_entry::SearchEntry;
+pub use title_control::TitleControl;
 
 use crate::keys::ShortcutGroup;
 use crate::schema::block::Block;
 use crate::schema::row::Row;
+use crate::schema::row::Storage;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Page {
@@ -18,6 +24,8 @@ pub struct Page {
     pub(crate) label: String,
     pub(crate) icon: String,
     pub(crate) group: PageGroup,
+    title_control: Option<TitleControl>,
+    cards: Option<CardSource>,
     pub(crate) blocks: Vec<Block>,
     pub(crate) index: Vec<SearchEntry>,
 }
@@ -43,6 +51,8 @@ impl Page {
             label: label.into(),
             icon: icon.into(),
             group: PageGroup::default(),
+            title_control: None,
+            cards: None,
             blocks: Vec::new(),
             index: Vec::new(),
         }
@@ -86,6 +96,15 @@ impl Page {
         })
     }
 
+    #[must_use]
+    pub fn stored_elsewhere(
+        &self,
+        row: &Row,
+    ) -> Option<Storage> {
+        let home = self.group.home()?;
+        row.stored_in().filter(|stored| *stored != home)
+    }
+
     pub(crate) fn shortcut_groups(&self) -> impl Iterator<Item = &ShortcutGroup> {
         self.blocks.iter().filter_map(|block| match block {
             Block::Shortcuts(group) => Some(group),
@@ -118,6 +137,32 @@ mod tests {
         let moved = page.clone().in_group(PageGroup::Engine);
         assert_eq!(moved.group(), PageGroup::Engine);
         assert_eq!(page.blocks.len(), 2);
+    }
+
+    type Away = [Option<Storage>; 3];
+
+    const CASES: &[(PageGroup, Away)] = &[
+        (PageGroup::Client, [None, Some(Storage::Host), None]),
+        (PageGroup::Engine, [Some(Storage::App), None, None]),
+        (PageGroup::Extensions, [None, None, None]),
+    ];
+
+    #[test]
+    fn a_row_is_stored_elsewhere_only_when_its_page_group_keeps_its_settings_in_another_place() {
+        use crate::schema::block::{Action, ButtonSpec};
+        use crate::schema::control::Control;
+        let held = |key: &str| Row::new(key, key, Control::switch());
+        let press = ButtonSpec::new("Go", Action::backend("go"));
+        let rows = [
+            held("app"),
+            held("host").host_stored(),
+            Row::new("button", "Button", Control::Button(press)),
+        ];
+        for (group, expected) in CASES {
+            let page = Page::new("p", "P", "gear").in_group(*group);
+            let found = rows.each_ref().map(|row| page.stored_elsewhere(row));
+            assert_eq!(found, *expected, "{group:?}");
+        }
     }
 
     #[test]

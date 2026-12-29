@@ -41,7 +41,7 @@ func newTransport(
 	return apiserve.NewTransport(
 		startup.NewStart(deps.Config, deps.Plan, deps.Conns, deps.Origin, forkApiserve(deps.BinPath)),
 		startup.NewSession(deps.Conns, deps.Losses),
-		relay.NewPump(deps.Hook, deps.Await, deps.Agents, conn.NewLossHandler(deps.Conns).Lost),
+		relay.NewPump(deps.Hook, deps.Agents, conn.NewLossHandler(deps.Conns).Lost),
 		deps.Plan,
 		workdir.NewRunnerDivider(deps.Ledger).Divide,
 	)
@@ -85,6 +85,7 @@ func newRunner(
 		Transport:  transport,
 		Injections: deps.Injections,
 		Live:       deps.Live,
+		Require:    deps.Providers.RequireEnabled,
 		Surfaces:   deps.Surfaces,
 		Divide:     divide,
 		Abandon:    abandoning,
@@ -113,7 +114,7 @@ func newRunner(
 		Exits:         deps.Exits,
 	})
 	launched := launch.NewLaunch(
-		deps.Ledger, deps.Plan, forked.Run, recorded.Record, abandoning, deps.Injections,
+		deps.Ledger, deps.Plan, forked.Run, recorded.Record, abandoning, deps.Injections, failure.BeforeLaunch,
 	)
 	failed := failure.NewFailure(deps.Ledger, deps.Live, deps.ClaimEnd, deps.Losses, deps.Touch)
 	return spawnrun.NewRunner(spawnrun.Deps{

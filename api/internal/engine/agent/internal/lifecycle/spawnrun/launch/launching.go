@@ -30,6 +30,7 @@ type launching struct {
 	record     func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error
 	abandon    func(ctx context.Context, runnerID string, site environment.Paths)
 	injections supplier.Injections
+	unlaunched func(err error) error
 }
 
 func NewLaunch(
@@ -39,9 +40,10 @@ func NewLaunch(
 	record func(ctx context.Context, runner model.Runner, resumeID string, staged *modelselection.Selection) error,
 	abandon func(ctx context.Context, runnerID string, site environment.Paths),
 	injections supplier.Injections,
+	unlaunched func(err error) error,
 ) Launch {
 	return &launching{
-		store: store, plan: plan, fork: fork, record: record, abandon: abandon, injections: injections,
+		store: store, plan: plan, fork: fork, record: record, abandon: abandon, injections: injections, unlaunched: unlaunched,
 	}
 }
 
@@ -55,7 +57,7 @@ func (l *launching) Run(
 ) {
 	if err = l.bind(ctx, prepared); err != nil {
 		l.abandon(ctx, prepared.RunnerID, prepared.Site)
-		return "", err
+		return "", l.unlaunched(err)
 	}
 	terminalSessionID, carried, err := l.fork(ctx, l.request(prepared, assembled), assembled.AttachArgv)
 	if err != nil {

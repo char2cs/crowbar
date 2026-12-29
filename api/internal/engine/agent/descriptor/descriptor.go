@@ -18,6 +18,10 @@ func New(homeDir string) Registry {
 	return registry.New(homeDir, embedded, svgicon.NewValidator())
 }
 
+func InstallableID(id string) bool {
+	return registry.InstallableID(id)
+}
+
 func CloneSteps(steps []InjectStep) []InjectStep {
 	return inject.CloneSteps(steps)
 }

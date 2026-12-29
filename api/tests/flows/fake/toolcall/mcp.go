@@ -7,6 +7,7 @@ import (
 type MCP struct {
 	Tool string         `yaml:"tool"`
 	Args map[string]any `yaml:"args"`
+	Page string         `yaml:"page"`
 	Show *bool          `yaml:"show"`
 }
 

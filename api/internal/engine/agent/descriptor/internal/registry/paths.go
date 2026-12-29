@@ -20,7 +20,22 @@ const (
 	yamlSuffix  = ".yaml"
 
 	modelManifestFile = embeddedDir + "/model-manifest.json"
+
+	idLetters    = "abcdefghijklmnopqrstuvwxyz"
+	idDigits     = "0123456789"
+	idSeparators = "_-"
 )
+
+func InstallableID(id string) bool {
+	if id == "" || !strings.ContainsRune(idLetters, rune(id[0])) {
+		return false
+	}
+	return !strings.ContainsFunc(id, notIDRune)
+}
+
+func notIDRune(r rune) bool {
+	return !strings.ContainsRune(idLetters+idDigits+idSeparators, r)
+}
 
 func (r *registry) Sources() (
 	[]report.Source,
@@ -48,6 +63,14 @@ func (r *registry) OverridePath(id string) string {
 		return ""
 	}
 	return filepath.Join(r.homeDir, overrideDir, id+yamlSuffix)
+}
+
+func (r *registry) Custom(id string) bool {
+	if !InstallableID(id) || r.hasEmbedded(id) {
+		return false
+	}
+	source, found := r.sourceOf(id)
+	return found && source.Path != ""
 }
 
 func (r *registry) ModelManifest() []byte {

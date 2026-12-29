@@ -40,6 +40,9 @@ func New(
 		ByThread: deps.Runners.ByThread,
 		ByRunner: deps.Runners.ByRunner,
 		Orphaned: settling.Orphaned,
+		AtWork:   deps.Screens.AtWork,
+		Commands: deps.Commands.Settle,
+		Target:   deps.Agents.Resolve,
 		Prior:    entry.Prior,
 	})
 	recorder := entry.NewRecorder(deps.Ledger)
@@ -71,22 +74,7 @@ func New(
 		Fail:        settling.Fail,
 		Displace:    displacer.Displace,
 	})
-	typing := typed.NewSender(typed.Deps{
-		Terminal:        deps.Terminal,
-		Parks:           deps.Parks,
-		Unending:        deps.Runners.Unending,
-		InTurnOrder:     deps.Order.InTurnOrder,
-		Connected:       deps.API.Connected,
-		Attached:        deps.Attached.Attached,
-		Screen:          deps.Screens.Screen,
-		GuardSigils:     deps.Sigils.Guard,
-		RecordInjection: deps.Injections.RecordInjection,
-		Selection:       restarter.Selection,
-		Dispatch:        dispatcher.Dispatch,
-		Record:          recorder.Record,
-		Fail:            settling.Fail,
-		Commit:          carrying.Commit,
-	})
+	typing := newTypist(deps, pending, restarter, dispatcher, recorder, settling, carrying)
 	relaying := relay.NewSender(relay.Deps{
 		Ledger:          deps.Ledger,
 		Connected:       deps.API.Connected,
@@ -110,10 +98,11 @@ func New(
 		Replay:           pending.Replay,
 		RequireIdle:      pending.RequireIdle,
 		RequireNoPending: pending.RequireNoPending,
-		SendTyped:        typing.Send,
-		SendRelay:        relaying.Send,
-		Resolve:          resolver.Resolve,
-		Launch:           carrying.Launch,
+
+		SendTyped: typing.Send,
+		SendRelay: relaying.Send,
+		Resolve:   resolver.Resolve,
+		Launch:    carrying.Launch,
 	})
 	selector := newSelector(deps, pending)
 	reviving := newReviver(deps, pending, resolver, carrying)
@@ -125,6 +114,37 @@ func New(
 		settler:   settling,
 		reviver:   reviving,
 	}
+}
+
+func newTypist(
+	deps Deps,
+	pending guard.Guard,
+	restarter launch.Restarter,
+	dispatcher reference.Dispatcher,
+	recorder entry.Recorder,
+	settling settler.Settler,
+	carrying carrier.Carrier,
+) typed.Sender {
+	return typed.NewSender(typed.Deps{
+		Terminal:        deps.Terminal,
+		Parks:           deps.Parks,
+		Unending:        deps.Runners.Unending,
+		InTurnOrder:     deps.Order.InTurnOrder,
+		Connected:       deps.API.Connected,
+		Attached:        deps.Attached.Attached,
+		Await:           deps.Screens.Await,
+		Dialog:          deps.Dialogs.DialogShowing,
+		Ledger:          deps.Ledger,
+		GuardSigils:     deps.Sigils.Guard,
+		RecordInjection: deps.Injections.RecordInjection,
+		Selection:       restarter.Selection,
+		Dispatch:        dispatcher.Dispatch,
+		Record:          recorder.Record,
+		Fail:            settling.Fail,
+		Commit:          carrying.Commit,
+
+		TakesWhileWorking: pending.TakesWhileWorking,
+	})
 }
 
 func newSelector(

@@ -31,10 +31,7 @@ func NewDesk(
 
 func (d *Desk) Hold(
 	asked answer.Prompt,
-) (
-	keep func(),
-	withdraw func(),
-) {
+) answer.Delivery {
 	fresh := &slot{prompt: asked, done: make(chan struct{})}
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -45,7 +42,7 @@ func (d *Desk) Hold(
 		fresh.displaced = stale
 	}
 	d.slots[asked.ChoiceID] = fresh
-	return func() { d.retire(fresh, stale) }, func() { d.withdraw(fresh, stale) }
+	return delivery{desk: d, held: fresh, stale: stale}
 }
 
 func (d *Desk) retire(
@@ -90,13 +87,6 @@ func (d *Desk) releaseLocked(
 	settle(held, nil)
 }
 
-func (d *Desk) Holds(
-	askID string,
-) bool {
-	_, held := d.held(askID)
-	return held
-}
-
 func (d *Desk) Pending(
 	choiceID string,
 	threadID string,
@@ -138,50 +128,15 @@ func (d *Desk) releaseRunnerLocked(
 	}
 }
 
-func (d *Desk) Abandon(
-	ctx context.Context,
-	askID string,
-) {
-	held, ok := d.held(askID)
-	if !ok {
-		return
-	}
-	if decided := d.discard(held); decided {
-		return
-	}
-	d.record(ctx, held, prompt.ResolutionProceeded, "agent: answer: choice resolved elsewhere")
-}
-
-func (d *Desk) held(
-	askID string,
-) (
-	held *slot,
-	ok bool,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.dropExpiredLocked()
-	held, ok = d.slots[askID]
-	return held, ok
-}
-
-func (d *Desk) discard(
-	held *slot,
-) bool {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	decided := d.claimableLocked(held)
-	d.releaseLocked(held)
-	return decided
-}
-
 func (d *Desk) record(
 	ctx context.Context,
 	held *slot,
 	resolution string,
 	what string,
 ) {
-	_, err := d.resolveAsk(ctx, held.prompt.ChatID, held.prompt.ChoiceID, resolution, nil, permitted)
+	_, err := d.resolveAsk(ctx, held.prompt.ChatID, held.prompt.ChoiceID, resolution, nil, func() bool {
+		return d.unheld(held.prompt.ChoiceID)
+	})
 	if err != nil && !errors.Is(err, context.Canceled) {
 		slog.WarnContext(ctx, what, "chat_id", held.prompt.ChatID, "choice_id", held.prompt.ChoiceID, "err", err)
 	}
@@ -210,10 +165,6 @@ func (d *Desk) resolveAsk(
 		return prompt.ResolveAsk(st, choiceID, resolution, optionIDs)
 	})
 	return len(rows) > 0, err
-}
-
-func permitted() bool {
-	return true
 }
 
 func settle(
@@ -280,121 +231,4 @@ func (d *Desk) claimableLocked(
 ) bool {
 	decided := !held.spent && !held.decidedAt.IsZero()
 	return decided && !d.expiredLocked(held)
-}
-
-const (
-	waitFallback = 120 * time.Second
-	waitCeiling  = 24 * time.Hour
-)
-
-func waitFor(
-	declared time.Duration,
-) time.Duration {
-	switch {
-	case declared <= 0:
-		return waitFallback
-	case declared > waitCeiling:
-		return waitCeiling
-	default:
-		return declared
-	}
-}
-
-func (d *Desk) Await(
-	ctx context.Context,
-	askID string,
-) (
-	stdout []byte,
-	err error,
-) {
-	stdout, err = d.await(ctx, askID)
-	if err != nil && ctx.Err() != nil {
-		d.Abandon(context.WithoutCancel(ctx), askID)
-	}
-	return stdout, err
-}
-
-func (d *Desk) await(
-	ctx context.Context,
-	askID string,
-) (
-	[]byte,
-	error,
-) {
-	held, ok := d.held(askID)
-	if !ok {
-		return nil, nil
-	}
-	if stdout, claimed := d.take(held); claimed {
-		return stdout, nil
-	}
-	select {
-	case <-held.done:
-		stdout, _ := d.take(held)
-		return stdout, nil
-	case <-d.clock.After(waitFor(held.prompt.Keys.Wait)):
-		return d.expire(ctx, held)
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-}
-
-func (d *Desk) expire(
-	ctx context.Context,
-	held *slot,
-) (
-	[]byte,
-	error,
-) {
-	for {
-		stdout, answering, released := d.lapse(held)
-		if released {
-			d.record(context.WithoutCancel(ctx), held, prompt.ResolutionProceeded, "agent: answer: budget ran out")
-		}
-		if answering == nil {
-			return stdout, nil
-		}
-		select {
-		case <-answering:
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
-}
-
-func (d *Desk) lapse(
-	held *slot,
-) (
-	stdout []byte,
-	answering <-chan struct{},
-	released bool,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	switch {
-	case d.claimableLocked(held):
-		d.forgetLocked(held)
-		return held.stdout, nil, false
-	case held.answering != nil:
-		return nil, held.answering.done, false
-	case held.spent:
-		return nil, nil, false
-	}
-	d.releaseLocked(held)
-	return nil, nil, true
-}
-
-func (d *Desk) take(
-	held *slot,
-) (
-	[]byte,
-	bool,
-) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if !d.claimableLocked(held) {
-		return nil, false
-	}
-	d.forgetLocked(held)
-	return held.stdout, true
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -486,6 +487,395 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	var refusal *problem.Error
 	require.ErrorAs(t, retractErr, &refusal)
 	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
+}
+
+const (
+	midTurnSession = "session-1"
+)
+
+func midTurnWorld(
+	t *testing.T,
+) (
+	w world,
+	line *fakeInputLine,
+) {
+	t.Helper()
+	w = newWorld(t)
+	w.create(t, "t1")
+	first := uuid.NewString()
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "start up", first, "", nil)
+	require.NoError(t, err)
+	require.Equal(t, midTurnSession, sent.TerminalSessionID)
+	w.record(t, modelledger.KindTurnStarted, session.TurnStarted{RequestID: first, RunnerID: sent.RunnerID, Provider: claude})
+	return w, w.terminal.firstLine()
+}
+
+func (w world) record(
+	t *testing.T,
+	kind modelledger.Kind,
+	body any,
+) {
+	t.Helper()
+	w.recordIn(t, "T-1", kind, body)
+}
+
+func (w world) recordIn(
+	t *testing.T,
+	turn string,
+	kind modelledger.Kind,
+	body any,
+) {
+	t.Helper()
+	row, err := modelledger.NewRow(kind, turn, "", body)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", row)
+	require.NoError(t, err)
+}
+
+func (w world) endTurn(
+	t *testing.T,
+) {
+	t.Helper()
+	joined := func(prompt.Prompt) bool { return true }
+	_, _, err := w.ledger.Do(t.Context(), "t1", func(st modelledger.State) (
+		[]modelledger.Row,
+		error,
+	) {
+		return prompt.SettleConsumed(st, joined, "joined_turn")
+	})
+	require.NoError(t, err)
+	w.record(t, modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+}
+
+func (w world) sendMidTurn(
+	t *testing.T,
+	text string,
+	selection *agent.ChatSelection,
+) error {
+	t.Helper()
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", text, uuid.NewString(), "", selection)
+	if err == nil {
+		assert.Equal(t, midTurnSession, sent.TerminalSessionID)
+	}
+	return err
+}
+
+func TestRegression_ABurstDuringATurnReachesTheCLIMessageByMessage(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	burst := []string{"one", "two\nin two lines", "three", "four"}
+
+	for _, text := range burst {
+		require.NoError(t, w.sendMidTurn(t, text, nil))
+	}
+
+	assert.Equal(t, burst, w.terminal.firstLine().taken)
+}
+
+func TestRegression_EveryTextReachesTheCLIDuringATurnAsItWasWritten(t *testing.T) {
+	tests := []struct {
+		name  string
+		text  string
+		popup map[string]string
+		want  string
+	}{
+		{name: "a shell sigil", text: "!ls", want: "!ls"},
+		{name: "an image first", text: "![shot](a.png) an image", want: "![shot](a.png) an image"},
+		{name: "a trailing backslash", text: "the path C:\\", want: "the path C:\\"},
+		{name: "a tab arrives as the spaces the CLI makes of it", text: "a\tb", want: "a    b"},
+		{name: "a command", text: "/context", want: "/context"},
+		{name: "a command its popup would replace", text: "/con", popup: map[string]string{"/con": "/config"}, want: "/con"},
+		{name: "a command ending in a backslash", text: "/review C:\\", want: "/review C:\\"},
+		{name: "a path on several lines", text: "/usr/bin/env\nis a path", want: "/usr/bin/env\nis a path"},
+		{name: "a mention its popup would replace", text: "see @RE", popup: map[string]string{"see @RE": "see @README.md"}, want: "see @RE"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, line := midTurnWorld(t)
+			line.popup = tc.popup
+
+			require.NoError(t, w.sendMidTurn(t, tc.text, nil))
+
+			assert.Equal(t, []string{tc.want}, w.terminal.firstLine().taken)
+		})
+	}
+}
+
+func TestRegression_AnotherChoiceDuringATurnJoinsItAndRestartsOnlyOnceIdle(t *testing.T) {
+	level := func(
+		t *testing.T,
+		w world,
+	) {
+		t.Helper()
+		require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", "guarded"))
+	}
+	unchanged := func(
+		*testing.T,
+		world,
+	) {
+	}
+	tests := []struct {
+		name      string
+		choose    func(t *testing.T, w world)
+		selection *agent.ChatSelection
+		flags     []string
+	}{
+		{"another model", unchanged, &agent.ChatSelection{Model: "sonnet"}, []string{"--model", "sonnet"}},
+		{"another effort", unchanged, &agent.ChatSelection{Model: "sonnet", Effort: "high"}, []string{"--effort", "high"}},
+		{"another permission level", level, nil, []string{"--permission-mode", "manual"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, _ := midTurnWorld(t)
+			tc.choose(t, w)
+
+			require.NoError(t, w.sendMidTurn(t, "join this turn", tc.selection))
+
+			assert.Equal(t, []string{"join this turn"}, w.terminal.firstLine().taken)
+			assert.Len(t, w.terminal.created, 1)
+			w.endTurn(t)
+			_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", tc.selection)
+			require.NoError(t, err)
+			require.Len(t, w.terminal.created, 2)
+			assert.Subset(t, w.terminal.created[1], append(tc.flags, "and now?"))
+		})
+	}
+}
+
+func TestRegression_AnotherChoiceIsTakenOnceTheCommandBeforeItHasRun(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	require.NoError(t, w.sendMidTurn(t, "/context", nil))
+	w.record(t, modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", &agent.ChatSelection{Model: "sonnet"})
+
+	require.NoError(t, err)
+	require.Len(t, w.terminal.created, 2)
+	assert.Subset(t, w.terminal.created[1], []string{"--model", "sonnet", "and now?"})
+}
+
+const (
+	atWork = "auto mode on · esc to interrupt"
+	atRest = "auto mode on"
+)
+
+func handedWorld(
+	t *testing.T,
+) world {
+	t.Helper()
+	w, _ := midTurnWorld(t)
+	w.terminal.showFooter(atWork)
+	require.NoError(t, w.sendMidTurn(t, "do this next", nil))
+	select {
+	case <-w.terminal.watching:
+	default:
+	}
+	return w
+}
+
+func (w world) requireEndedOnlyAtRest(
+	t *testing.T,
+) {
+	t.Helper()
+	<-w.terminal.watching
+	w.terminal.showFooter(atRest)
+	assert.Equal(t, midTurnSession+": "+atRest, <-w.terminal.stopped)
+}
+
+func TestRegression_ACLIStillAtWorkOnWhatItWasHandedIsNotRestarted(t *testing.T) {
+	w := handedWorld(t)
+	w.endTurn(t)
+	sonnet := &agent.ChatSelection{Model: "sonnet"}
+
+	require.NoError(t, w.sendMidTurn(t, "and this", sonnet))
+
+	assert.Equal(t, []string{"do this next", "and this"}, w.terminal.firstLine().taken)
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(atRest)
+	w.endTurn(t)
+	_, err := w.agent.Runs.Send(t.Context(), "t1", "and now?", uuid.NewString(), "", sonnet)
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
+func TestRegression_ASwitchDoesNotEndACLIStillAtWorkOnWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.endTurn(t)
+
+	_, err := w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+
+	require.Equal(t, problem.ChatBusy, problem.CodeOf(err))
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(atRest)
+	_, err = w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
+func TestRegression_ACutFooterStillHoldsBackTheEndOfACLIAtWork(t *testing.T) {
+	const (
+		cutAtWork = "auto mode on · PR #318 · esc to inter…"
+		cutAtRest = "auto mode on · PR #318 · 1 shell · ← …"
+	)
+	w := handedWorld(t)
+	w.terminal.showFooter(cutAtWork)
+	w.endTurn(t)
+
+	_, err := w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.Equal(t, problem.ChatBusy, problem.CodeOf(err))
+	require.NoError(t, w.sendMidTurn(t, "and this", nil))
+
+	assert.Equal(t, []string{"do this next", "and this"}, w.terminal.firstLine().taken)
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(cutAtRest)
+	w.endTurn(t)
+	_, err = w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
+func (w world) working(
+	t *testing.T,
+) (
+	seen map[string]bool,
+) {
+	t.Helper()
+	snapshot, err := w.agent.Feed.Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	return map[string]bool{
+		"chat":    snapshot.Ledger.Busy,
+		"sidebar": info.State == threadview.Running,
+		"tree":    w.agent.ThreadReader.IsWorking("t1"),
+	}
+}
+
+func (w world) start(
+	t *testing.T,
+) {
+	t.Helper()
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+}
+
+func (w world) changes() (told chan event.Fact) {
+	told = make(chan event.Fact, 16)
+	hook := func(fact event.Fact) {
+		if fact.Name == event.ThreadChanged {
+			told <- fact
+		}
+	}
+	w.onEmit.Store(&hook)
+	return told
+}
+
+func atWorkEverywhere() map[string]bool {
+	return map[string]bool{"chat": true, "sidebar": true, "tree": true}
+}
+
+func atRestEverywhere() map[string]bool {
+	return map[string]bool{"chat": false, "sidebar": false, "tree": false}
+}
+
+func TestRegression_AChatIsWorkingUntilTheCLIRestsFromWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.start(t)
+	require.Equal(t, atWorkEverywhere(), w.working(t))
+	changes := w.changes()
+
+	w.endTurn(t)
+	assert.Equal(t, atWorkEverywhere(), w.working(t), "between two turns")
+	w.recordIn(t, "T-2", modelledger.KindTurnStarted, session.TurnStarted{Provider: claude})
+	assert.Equal(t, atWorkEverywhere(), w.working(t))
+	w.recordIn(t, "T-2", modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+	assert.Equal(t, atWorkEverywhere(), w.working(t), "after the last turn, before the CLI rests")
+	assert.Empty(t, changes, "nobody is told of a change")
+
+	w.terminal.showFooter(atRest)
+
+	<-changes
+	assert.Equal(t, atRestEverywhere(), w.working(t))
+}
+
+func TestRegression_AChatThatWasHandedNothingRestsWithItsTurn(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	w.terminal.showFooter(atWork)
+
+	w.endTurn(t)
+
+	assert.Equal(t, atRestEverywhere(), w.working(t))
+}
+
+func TestRegression_ACLIStillAtWorkOnWhatItWasHandedOutlivesItsViewer(t *testing.T) {
+	w := handedWorld(t)
+	w.agent.Runs.Unviewed(t.Context(), "t1")
+
+	w.endTurn(t)
+
+	w.requireEndedOnlyAtRest(t)
+}
+
+func TestRegression_AMoveWaitsForTheCLIStillAtWorkOnWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.requestMove(t)
+
+	w.endTurn(t)
+
+	w.requireEndedOnlyAtRest(t)
+}
+
+func TestRegression_AnInputLineThatIsNotOursIsNeverTypedInto(t *testing.T) {
+	asks := func(
+		t *testing.T,
+		w world,
+		_ *fakeInputLine,
+	) {
+		t.Helper()
+		w.record(t, modelledger.KindAsk, session.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true})
+	}
+	tests := []struct {
+		name  string
+		taken func(t *testing.T, w world, line *fakeInputLine)
+	}{
+		{"a dialog is showing", func(
+			_ *testing.T,
+			_ world,
+			line *fakeInputLine,
+		) {
+			line.dialog = "Do you want to proceed?\n❯ 1. Yes\n  2. No\nEsc to cancel"
+		}},
+		{"a question is open", asks},
+		{"a person left a draft", func(
+			_ *testing.T,
+			_ world,
+			line *fakeInputLine,
+		) {
+			line.shown = "half a thought"
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w, line := midTurnWorld(t)
+			tc.taken(t, w, line)
+
+			err := w.sendMidTurn(t, "hello", nil)
+
+			var refusal *problem.Error
+			require.ErrorAs(t, err, &refusal)
+			assert.Equal(t, problem.ChatBusy, refusal.Code)
+			assert.Empty(t, w.terminal.wrote(midTurnSession))
+		})
+	}
+}
+
+func TestRegression_ADialogThatOpensUnderAMessageIsNotAnswered(t *testing.T) {
+	w, line := midTurnWorld(t)
+	line.afterRead = "Do you want to proceed?\n❯ 1. Yes\n  2. No\nEsc to cancel"
+
+	err := w.sendMidTurn(t, "hello", nil)
+
+	require.Error(t, err)
+	assert.Zero(t, w.terminal.firstLine().answered)
 }
 
 func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
@@ -1477,4 +1867,401 @@ func TestExtensionThreadsDelete_RemovesAnIdleThreadAndRefusesAWorkingOne(t *test
 	require.Error(t, gone)
 	_, kept := w.agent.ThreadReader.Get(t.Context(), "working")
 	require.NoError(t, kept)
+}
+
+const (
+	mine          = "mine"
+	removedAnswer = "This agent was removed. Add it again to continue."
+)
+
+func (w world) uploadMine(
+	t *testing.T,
+) {
+	t.Helper()
+	shipped, found := descriptor.New("").EmbeddedSource(claude)
+	require.True(t, found)
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(strings.Replace(string(shipped.Raw), "id: "+claude, "id: "+mine, 1)))
+	require.NoError(t, err)
+}
+
+func (w world) createOnMine(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: mine, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+}
+
+func (w world) order(
+	t *testing.T,
+) (
+	ids []string,
+	custom map[string]bool,
+) {
+	t.Helper()
+	listed, err := w.agent.Providers.Choices(t.Context())
+	require.NoError(t, err)
+	custom = map[string]bool{}
+	for _, p := range listed {
+		ids = append(ids, p.ID)
+		custom[p.ID] = p.Custom
+	}
+	return ids, custom
+}
+
+func (w world) reported(
+	t *testing.T,
+	id string,
+) (
+	custom bool,
+	found bool,
+) {
+	t.Helper()
+	reports, err := w.agent.Descriptors.Descriptors(t.Context())
+	require.NoError(t, err)
+	for _, report := range reports {
+		if report.ID == id {
+			return report.Custom, true
+		}
+	}
+	return false, false
+}
+
+func (w world) rowCount(
+	id string,
+) int {
+	w.ledger.mu.Lock()
+	defer w.ledger.mu.Unlock()
+	return len(w.ledger.rows[id])
+}
+
+func withARemovedAgent(
+	t *testing.T,
+) (
+	w world,
+	sessionID string,
+) {
+	t.Helper()
+	w = newWorld(t)
+	w.uploadMine(t)
+	w.createOnMine(t, "t1")
+	w.createOnMine(t, "pending")
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	conversation, assigned := state.Conversation(mine)
+	require.True(t, assigned)
+	turned, err := modelledger.NewRow(modelledger.KindTurnStarted, "", "turn-1", session.TurnStarted{
+		Provider: mine, SessionID: conversation.SessionID,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
+	require.NoError(t, err)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
+	return w, conversation.SessionID
+}
+
+func TestProvidersRemoveDescriptor_TheNextAgentBecomesTheDefaultAndTheOrderStillSaves(t *testing.T) {
+	w := newWorld(t)
+	w.uploadMine(t)
+	require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+		{ProviderID: mine}, {ProviderID: codex, Priority: 1}, {ProviderID: claude, Priority: 2},
+	}))
+	before, custom := w.order(t)
+	require.Equal(t, []string{mine, codex, claude, "hermes"}, before)
+	require.Equal(t, map[string]bool{mine: true, codex: false, claude: false, "hermes": false}, custom)
+
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
+
+	after, _ := w.order(t)
+	assert.Equal(t, []string{codex, claude, "hermes"}, after)
+	assert.NotContains(t, w.preferences.rows, mine)
+	_, found := w.reported(t, mine)
+	assert.False(t, found)
+	require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+		{ProviderID: claude}, {ProviderID: codex, Priority: 1}, {ProviderID: "hermes", Priority: 2},
+	}))
+	saved, _ := w.order(t)
+	assert.Equal(t, []string{claude, codex, "hermes"}, saved)
+}
+
+func TestProvidersRemoveDescriptor_ACustomAgentBlockedByErrorsIsReportedAndRemovable(t *testing.T) {
+	w := newWorld(t)
+	dir := filepath.Join(w.home, "descriptors")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.yaml"), []byte("id: broken\nspawn: {cmd: broken}\n"), 0o600))
+	listed, _ := w.order(t)
+	require.NotContains(t, listed, "broken")
+	custom, found := w.reported(t, "broken")
+	require.True(t, found)
+	require.True(t, custom)
+
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), "broken"))
+
+	_, found = w.reported(t, "broken")
+	assert.False(t, found)
+	assert.NoFileExists(t, filepath.Join(dir, "broken.yaml"))
+}
+
+func TestProvidersRemoveDescriptor_WaitsForItsChatsToStop(t *testing.T) {
+	w := newWorld(t)
+	w.uploadMine(t)
+	w.createOnMine(t, "t1")
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+
+	err = w.agent.Descriptors.RemoveDescriptor(t.Context(), mine)
+
+	require.Equal(t, problem.Problem{
+		Code: problem.Conflict, Message: "This agent has running chats. Stop them, then remove it.",
+	}, problem.Of(err))
+	listed, _ := w.order(t)
+	assert.Contains(t, listed, mine)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+	require.NoError(t, w.agent.Descriptors.RemoveDescriptor(t.Context(), mine))
+}
+
+func TestRegression_ChatsOfARemovedAgentStayReadable(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+	ctx := t.Context()
+
+	listed, err := w.agent.ThreadReader.List(ctx, spaceID)
+	require.NoError(t, err)
+	assert.Len(t, listed, 2)
+	shown, err := w.agent.ChatReader.List(ctx, spaceID)
+	require.NoError(t, err)
+	assert.Len(t, shown, 2)
+	opened, err := w.agent.Feed.Snapshot(ctx, "t1")
+	require.NoError(t, err)
+	assert.Equal(t, mine, opened.Record.ProviderID)
+	assert.True(t, w.agent.Feed.TelemetryOnSurface(ctx, "t1"))
+	following, stop := context.WithCancel(ctx)
+	defer stop()
+	_, err = w.agent.Feed.Subscribe(following, "t1", 0, 1<<20)
+	require.NoError(t, err)
+	_, err = w.agent.ThreadEditor.SetSurface(ctx, "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
+	require.NoError(t, w.agent.ThreadEditor.Rename(ctx, "t1", "kept", "user"))
+	require.NoError(t, w.agent.Runs.Stop(ctx, "t1"))
+	require.NoError(t, w.agent.Recover.Run(ctx))
+	renamed, err := w.agent.ThreadReader.Get(ctx, "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "kept", renamed.Title)
+	_, err = w.agent.ThreadEditor.Delete(ctx, "t1")
+	require.NoError(t, err)
+}
+
+func TestRegression_ARemovedAgentRefusesWorkInPlainWords(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+	tests := []struct {
+		name string
+		ask  func(ctx context.Context) error
+	}{
+		{"send", func(ctx context.Context) error {
+			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", nil)
+			return err
+		}},
+		{"send with a model", func(ctx context.Context) error {
+			_, err := w.agent.Runs.Send(ctx, "t1", "hi", uuid.NewString(), "", &agent.ChatSelection{Model: "sonnet"})
+			return err
+		}},
+		{"resume", func(ctx context.Context) error {
+			_, err := w.agent.Runs.Resume(ctx, "t1")
+			return err
+		}},
+		{"switch to it", func(ctx context.Context) error {
+			_, err := w.agent.Runs.Switch(ctx, "t1", mine, agent.SurfaceChat)
+			return err
+		}},
+		{"compact", func(ctx context.Context) error { return w.agent.Runs.Compact(ctx, "t1") }},
+		{"choose a model", func(ctx context.Context) error {
+			return w.agent.ThreadEditor.SetSelection(ctx, "t1", "sonnet", "")
+		}},
+		{"choose a permission level", func(ctx context.Context) error {
+			return w.agent.ThreadEditor.SetPermissionLevel(ctx, "t1", "trusted")
+		}},
+		{"list its commands", func(ctx context.Context) error {
+			_, err := w.agent.Providers.SlashCatalog(ctx, "t1")
+			return err
+		}},
+		{"create another chat on it", func(ctx context.Context) error {
+			_, err := w.agent.ThreadEditor.Create(ctx, agent.ThreadSpec{
+				ID: "t9", SpaceID: spaceID, Folder: folderKey, ProviderID: mine, Surface: agent.SurfaceChat,
+			})
+			return err
+		}},
+	}
+	launched, rows := len(w.terminal.created), w.rowCount("t1")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.ask(t.Context())
+
+			require.Equal(t, problem.Problem{Code: problem.AgentNotStarted, Message: removedAnswer}, problem.Of(err))
+			assert.Len(t, w.terminal.created, launched)
+			assert.Equal(t, rows, w.rowCount("t1"))
+		})
+	}
+}
+
+func TestRegression_APendingChatOfARemovedAgentFailsWithTheReasonAndRetriesOnceItIsBack(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+
+	failed, err := w.agent.ThreadEditor.Start(t.Context(), "pending")
+
+	require.Equal(t, problem.Problem{Code: problem.AgentNotStarted, Message: removedAnswer}, problem.Of(err))
+	assert.Equal(t, "failed", failed.State)
+	assert.Equal(t, removedAnswer, failed.Reason)
+	w.uploadMine(t)
+	_, err = w.agent.ThreadEditor.Retry(t.Context(), "pending")
+	require.NoError(t, err)
+	started, err := w.agent.ThreadEditor.Start(t.Context(), "pending")
+	require.NoError(t, err)
+	assert.Equal(t, "ready", started.State)
+}
+
+func TestRunsSend_ContinuesTheConversationOnceTheRemovedAgentIsAddedAgain(t *testing.T) {
+	w, sessionID := withARemovedAgent(t)
+	w.uploadMine(t)
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), "", nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	resumed := strings.Join(w.terminal.created[len(w.terminal.created)-1], " ")
+	assert.Contains(t, resumed, "--resume "+sessionID)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+func TestRunsSend_AChatOfARemovedAgentContinuesWithAnotherAgent(t *testing.T) {
+	w, _ := withARemovedAgent(t)
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), claude, nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+const toolsInstruction = "capabilities"
+
+func withoutAnMCPWire(
+	t *testing.T,
+) string {
+	t.Helper()
+	shipped, found := descriptor.New("").EmbeddedSource(claude)
+	require.True(t, found)
+	before, wired, found := strings.Cut(string(shipped.Raw), "mcp_wire:\n")
+	require.True(t, found)
+	_, after, found := strings.Cut(wired, "add_dirs:\n")
+	require.True(t, found)
+	return strings.Replace(before+"add_dirs:\n"+after, "id: "+claude, "id: "+mine, 1)
+}
+
+func (w world) offered(
+	t *testing.T,
+	id string,
+) domainagent.Provider {
+	t.Helper()
+	listed, err := w.agent.Providers.Choices(t.Context())
+	require.NoError(t, err)
+	for _, p := range listed {
+		if p.ID == id {
+			return p
+		}
+	}
+	require.Fail(t, "not offered", id)
+	return domainagent.Provider{}
+}
+
+func TestRegression_AnAgentWithoutAnMCPWireStartsWithoutCrowbarTools(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	require.NoError(t, err)
+	w.createOnMine(t, "t1")
+
+	sent, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
+
+	require.NoError(t, err)
+	assert.NotEmpty(t, sent.RunnerID)
+	require.Len(t, w.terminal.created, 1)
+	argv := strings.Join(w.terminal.created[0], " ")
+	assert.Contains(t, argv, "hi")
+	assert.NotContains(t, argv, "--mcp-config")
+	assert.NotContains(t, argv, toolsInstruction)
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+type brokenServers struct{}
+
+func (brokenServers) Names(
+	context.Context,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return nil, assert.AnError
+}
+
+func TestRegression_AStartThatFailsBeforeTheCLIRunsSaysTheAgentDidNotStart(t *testing.T) {
+	w, ports := newPorts(t, fakeBin{})
+	ports.Servers = brokenServers{}
+	var err error
+	w.agent, err = agent.New(t.Context(), ports)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
+	w.create(t, "t1")
+	sentID := uuid.NewString()
+
+	_, err = w.agent.Runs.Send(t.Context(), "t1", "hi", sentID, "", nil)
+
+	require.Equal(t, problem.Problem{
+		Code: problem.AgentNotStarted, Message: "The agent could not be started. The log has the details.",
+	}, problem.Of(err))
+	assert.Empty(t, w.terminal.created)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	receipt, found := state.Receipt(sentID)
+	require.True(t, found)
+	assert.Equal(t, prompt.ReasonNotStarted, receipt.Reason)
+}
+
+func TestProvidersChoices_SayWhichAgentsTakeCrowbarTools(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
+	require.NoError(t, err)
+	assert.False(t, w.offered(t, mine).MCPSupported)
+	assert.True(t, w.offered(t, claude).MCPSupported)
+	for _, off := range []bool{true, false} {
+		require.NoError(t, w.agent.Providers.SetChoices(t.Context(), []domainagent.ProviderPreference{
+			{ProviderID: mine, MCPDisabled: off}, {ProviderID: claude, Priority: 1},
+		}))
+
+		saved := w.offered(t, mine)
+
+		assert.Equal(t, !off, saved.MCPEnabled)
+		assert.False(t, saved.MCPSupported)
+	}
+}
+
+func TestProvidersUploadDescriptor_RefusesABrokenMCPWire(t *testing.T) {
+	for name, wire := range map[string]string{
+		"an unknown kind":        "{kind: tarball}",
+		"a block without a kind": "{file: mcp.json, flag: --mcp-config, transport: http}",
+		"a missing field":        "{kind: json_file, file: mcp.json}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+
+			_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)+"mcp_wire: "+wire+"\n"))
+
+			require.Equal(t, problem.Unprocessable, problem.CodeOf(err))
+			require.ErrorContains(t, err, "mcp_wire")
+		})
+	}
 }

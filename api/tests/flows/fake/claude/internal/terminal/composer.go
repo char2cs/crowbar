@@ -13,35 +13,28 @@ const (
 	EnableBracketed = "\x1b[?2004h"
 	faintOn         = "\x1b[2m"
 	faintOff        = "\x1b[0m"
-	cursorBackFmt   = "\x1b[%dD"
 	clearRow        = "\r\x1b[2K"
+
+	workingFooter = "esc to interrupt"
+	restingFooter = "? for shortcuts"
+	footerRule    = "────────"
+	eraseFooter   = "\x1b[2B\r\x1b[2K\x1b[A\x1b[2K\x1b[A"
+	backToLineFmt = "\x1b[2A\r\x1b[%dC"
+	FooterRows    = "\r\n\r\n\x1b[2A"
 )
 
-func PaintComposer(
-	screen *Screen,
+func composerFrame(
 	ghost string,
 	draft utter.Draft,
-) {
-	if draft.Text != "" {
-		ghost = ""
+	footer string,
+) string {
+	words, column := draft.Text, uniseg.StringWidth(composerPrefix)
+	if !draft.CaretHome {
+		column += uniseg.StringWidth(words)
 	}
-	screen.Paint(clearRow + composerPrefix + draft.Text)
-	if ghost != "" {
-		screen.Paint(faintOn + ghost + faintOff)
+	if words == "" && ghost != "" {
+		words = faintOn + ghost + faintOff
 	}
-	back := composerBack(ghost, draft)
-	if back > 0 {
-		screen.Paint(fmt.Sprintf(cursorBackFmt, back))
-	}
-}
-
-func composerBack(
-	ghost string,
-	draft utter.Draft,
-) int {
-	back := uniseg.StringWidth(ghost)
-	if draft.CaretHome {
-		back += uniseg.StringWidth(draft.Text)
-	}
-	return back
+	rows := clearRow + composerPrefix + words + "\r\n" + footerRule + "\r\n  " + footer
+	return eraseFooter + rows + fmt.Sprintf(backToLineFmt, column)
 }

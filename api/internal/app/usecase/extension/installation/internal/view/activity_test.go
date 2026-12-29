@@ -6,9 +6,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -41,21 +43,38 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 			desired:  "enabled",
 			activity: view.Activity{Status: []notice.StatusLine{{Tone: "warn", Text: "slow"}}},
 			want: func(v *extensionview.View) {
-				v.Status = []extensionview.StatusLine{{Tone: "warn", Text: "slow"}}
+				v.Status = []activityview.StatusLine{{Tone: "warn", Text: "slow"}}
 			},
 		},
 		{
-			name:     "left out of hermes",
+			name:    "facts",
+			desired: "enabled",
+			activity: view.Activity{Facts: notice.Facts{Title: "Programs", Rows: []notice.Fact{
+				{Label: "Git", Value: "2.54.0", Tone: "positive"},
+				{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+			}}},
+			want: func(v *extensionview.View) {
+				v.Facts = &activityview.Facts{Title: "Programs", Rows: []activityview.Fact{
+					{Label: "Git", Value: "2.54.0", Tone: "positive"},
+					{Label: "GitHub CLI", Value: "Signed out", Tone: "warning", Note: "Run gh auth login"},
+				}}
+			},
+		},
+		{name: "a title without rows", desired: "enabled", activity: view.Activity{Facts: notice.Facts{Title: "Programs"}}, want: unchanged},
+		{
+			name:     "left out by two agents",
 			desired:  "enabled",
-			activity: view.Activity{HermesLeftOut: true},
-			want:     func(v *extensionview.View) { v.HermesLeftOut = true },
+			activity: view.Activity{LeftOutBy: []tool.Limits{{DisplayName: "Hermes", Servers: 16}, {DisplayName: "Small", Servers: 3}}},
+			want: func(v *extensionview.View) {
+				v.LeftOutBy = []activityview.AgentLimit{{Agent: "Hermes", Extensions: 15}, {Agent: "Small", Extensions: 2}}
+			},
 		},
 		{
 			name:     "a background job that was switched off",
 			desired:  "enabled",
 			activity: view.Activity{Health: jobOff},
 			want: func(v *extensionview.View) {
-				v.Stopped = []extensionview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}
+				v.Stopped = []activityview.StoppedJob{{Name: "fs.changed in /one", Reason: "out of CPU time"}}
 			},
 		},
 		{

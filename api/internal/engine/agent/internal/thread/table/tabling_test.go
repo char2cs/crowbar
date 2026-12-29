@@ -41,6 +41,39 @@ func TestLiveTableAddAndLookups(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestLiveTableAwaitUnused_ALiveRunnerUsesItsProvider(t *testing.T) {
+	table := modeltable.NewTable[string]()
+	require.NoError(t, table.Add(liveRunner("r1", "t1")))
+	require.NoError(t, table.Add(liveRunner("r2", "t2")))
+	table.MarkExiting("r1", "stopped")
+
+	used, err := table.AwaitUnused(t.Context(), "claude")
+	require.NoError(t, err)
+	assert.True(t, used)
+	used, err = table.AwaitUnused(t.Context(), "codex")
+	require.NoError(t, err)
+	assert.False(t, used)
+}
+
+func TestLiveTableAwaitUnused_WaitsForAnExitingRunner(t *testing.T) {
+	table := modeltable.NewTable[string]()
+	require.NoError(t, table.Add(liveRunner("r1", "t1")))
+	table.MarkExiting("r1", "stopped")
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := table.AwaitUnused(cancelled, "claude")
+	require.ErrorIs(t, err, context.Canceled)
+	answered := make(chan bool, 1)
+	go func() {
+		used, awaitErr := table.AwaitUnused(context.Background(), "claude")
+		answered <- used || awaitErr != nil
+	}()
+
+	table.Remove("r1")
+
+	assert.False(t, <-answered)
+}
+
 func TestLiveTableStartedAndSettled(t *testing.T) {
 	table := modeltable.NewTable[string]()
 	require.NoError(t, table.Add(liveRunner("r1", "t1")))

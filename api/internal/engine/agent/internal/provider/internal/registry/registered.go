@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -16,11 +15,9 @@ import (
 
 const (
 	severityError = "error"
-	idLetters     = "abcdefghijklmnopqrstuvwxyz"
-	idDigits      = "0123456789"
-	idSeparators  = "_-"
 	dirMode       = 0o700
 	fileMode      = 0o600
+	parkedSuffix  = ".removed"
 )
 
 type registered struct {
@@ -58,10 +55,9 @@ func (d *registered) Blocked(
 	}
 	blocked = map[string]error{}
 	for _, report := range reports {
-		if report.OK() || report.FellBack {
-			continue
+		if err := blockReason(report); err != nil {
+			blocked[report.ID] = err
 		}
-		blocked[report.ID] = firstError(report)
 	}
 	return blocked, nil
 }
@@ -90,6 +86,76 @@ func (d *registered) Install(
 	return id, nil
 }
 
+func (d *registered) Require(
+	_ context.Context,
+	id string,
+) error {
+	reports, err := d.registry.ValidateAll()
+	if err != nil {
+		return fmt.Errorf("agent: descriptor gate: %w", err)
+	}
+	for _, report := range reports {
+		if report.ID == id {
+			return blockReason(report)
+		}
+	}
+	return fmt.Errorf("agent: descriptor gate: %q: %w", id, descriptor.ErrUnknown)
+}
+
+func (d *registered) Remove(
+	ctx context.Context,
+	id string,
+	inUse func(ctx context.Context, id string) (bool, error),
+	forget func(ctx context.Context, id string) error,
+) error {
+	if err := d.requireCustom(id); err != nil {
+		return fmt.Errorf("agent: remove descriptor %q: %w", id, err)
+	}
+	if err := requireUnused(ctx, id, inUse); err != nil {
+		return fmt.Errorf("agent: remove descriptor %q: %w", id, err)
+	}
+	err := remove(filepath.Clean(d.registry.OverridePath(id)), func() error {
+		if err := requireUnused(ctx, id, inUse); err != nil {
+			return err
+		}
+		return forget(ctx, id)
+	})
+	if err != nil {
+		return fmt.Errorf("agent: remove descriptor %q: %w", id, err)
+	}
+	return nil
+}
+
+func (d *registered) requireCustom(
+	id string,
+) error {
+	if err := requireInstallable(id); err != nil {
+		return err
+	}
+	if _, shipped := d.registry.EmbeddedSource(id); shipped {
+		return ErrShipped
+	}
+	if !d.registry.Custom(id) {
+		return ErrMissing
+	}
+	return nil
+}
+
+func requireUnused(
+	ctx context.Context,
+	id string,
+	inUse func(ctx context.Context, id string) (bool, error),
+) error {
+	used, err := inUse(ctx, id)
+	if err != nil {
+		return fmt.Errorf("wait for its chats to stop: %w", err)
+	}
+	if used {
+		return ErrInUse
+	}
+	return nil
+}
+
 func (d *registered) accept(
 	raw []byte,
 ) (
@@ -102,10 +168,19 @@ func (d *registered) accept(
 			return "", fmt.Errorf("agent: descriptor line %d: %s: %w", finding.Line, finding.Message, problem.ErrUnprocessable)
 		}
 	}
-	if !validID(report.ID) {
-		return "", fmt.Errorf("agent: descriptor id must start with a lowercase letter and contain only lowercase letters, digits, underscores or hyphens: %w", problem.ErrUnprocessable)
+	if err := requireInstallable(report.ID); err != nil {
+		return "", err
 	}
 	return report.ID, nil
+}
+
+func requireInstallable(
+	id string,
+) error {
+	if descriptor.InstallableID(id) {
+		return nil
+	}
+	return fmt.Errorf("agent: descriptor id must start with a lowercase letter and contain only lowercase letters, digits, underscores or hyphens: %w", problem.ErrUnprocessable)
 }
 
 func (d *registered) requireNew(
@@ -119,6 +194,32 @@ func (d *registered) requireNew(
 		return fmt.Errorf("%w: %q", ErrExists, id)
 	}
 	return nil
+}
+
+func remove(
+	path string,
+	settle func() error,
+) (
+	err error,
+) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return fmt.Errorf("open descriptor directory: %w", err)
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	name := filepath.Base(path)
+	parked := name + parkedSuffix
+	err = root.Rename(name, parked)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrMissing
+	}
+	if err != nil {
+		return err
+	}
+	if err = settle(); err != nil {
+		return errors.Join(err, root.Rename(parked, name))
+	}
+	return root.Remove(parked)
 }
 
 func write(
@@ -154,24 +255,16 @@ func write(
 	return nil
 }
 
-func firstError(
+func blockReason(
 	report descriptor.Report,
 ) error {
+	if report.OK() || report.FellBack {
+		return nil
+	}
 	for _, finding := range report.Findings {
 		if string(finding.Severity) == severityError {
 			return fmt.Errorf("%w: %s (line %d): %s", ErrBlocked, report.ID, finding.Line, finding.Message)
 		}
 	}
 	return fmt.Errorf("%w: %s", ErrBlocked, report.ID)
-}
-
-func validID(id string) bool {
-	if id == "" || !strings.ContainsRune(idLetters, rune(id[0])) {
-		return false
-	}
-	return !strings.ContainsFunc(id, notIDRune)
-}
-
-func notIDRune(r rune) bool {
-	return !strings.ContainsRune(idLetters+idDigits+idSeparators, r)
 }

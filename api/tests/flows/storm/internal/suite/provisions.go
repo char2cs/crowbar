@@ -30,5 +30,6 @@ func Provisions() map[string]prepare.Provision {
 		"home.thread.shell-stop":           {Provider: shellScript, Prepare: startShell},
 		"home.thread.switch":               {Provider: echoScript, Prepare: finishTurn},
 		"home.thread.terminal-wait-answer": {Provider: trustScript, Prepare: waitOnTrust},
+		"settings.chat.descriptor.delete":  {Prepare: seedDescriptor},
 	}
 }

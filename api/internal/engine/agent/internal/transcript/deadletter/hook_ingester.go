@@ -80,7 +80,7 @@ func (i *hookIngester) Dispatch(
 		return IngestReply{}, i.unmappable(ctx, call, runner, err)
 	}
 	err = i.record(ctx, call, runner, func() (err error) {
-		reply.Body, reply.Ask, err = i.deps.Turns.Dispatch(ctx, runner, agent, ev, call.Raw, channel)
+		reply.Body, reply.Held, err = i.deps.Turns.Dispatch(ctx, runner, agent, ev, call.Raw, channel)
 		return err
 	})
 	if err != nil {

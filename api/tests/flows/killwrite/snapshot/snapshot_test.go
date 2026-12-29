@@ -72,13 +72,18 @@ func TestSnapshot_Lookups(t *testing.T) {
 		Spaces:     []string{"s"},
 		Folders:    []snapshot.Folder{folder("a", "k"), {ID: "d", Owner: "git", Detached: true}},
 		Threads:    []snapshot.Placement{{Thread: "t", Folder: "a"}},
-		Operations: []snapshot.Operation{{State: "accepted"}},
+		Operations: []snapshot.Operation{{State: "accepted"}, {ID: "c", Kind: "thread.create", Thread: "t"}},
 		Extensions: []snapshot.Extension{{ID: "x", Version: "1"}},
 	}
 	placement, found := snap.Thread("t")
 	require.True(t, found)
 	require.Equal(t, "a", placement.Folder)
 	_, found = snap.Thread("missing")
+	require.False(t, found)
+	create, found := snap.Create("t")
+	require.True(t, found)
+	require.Equal(t, "c", create.ID)
+	_, found = snap.Create("missing")
 	require.False(t, found)
 	_, found = snap.Folder("a")
 	require.True(t, found)

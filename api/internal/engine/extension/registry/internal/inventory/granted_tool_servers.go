@@ -40,24 +40,36 @@ func (s *grantedToolServers) Extensions(
 			Tools:   toolsOf(s.registrations.Tools(id)),
 		})
 	}
-	selectHermes(servers)
 	return servers, nil
 }
 
 func (s *grantedToolServers) LeftOut(
 	ctx context.Context,
 	id extension.ID,
+	limits []domaintool.Limits,
 ) (
-	left bool,
+	by []domaintool.Limits,
 	err error,
 ) {
 	servers, err := s.Extensions(ctx)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	return slices.ContainsFunc(servers, func(held domaintool.Server) bool {
-		return held.ID == id.String() && eligible(held) && !held.Hermes
-	}), nil
+	place := slices.IndexFunc(slices.DeleteFunc(servers, ineligible), func(held domaintool.Server) bool {
+		return held.ID == id.String()
+	})
+	for _, limit := range limits {
+		if limit.LeavesOut(place) {
+			by = append(by, limit)
+		}
+	}
+	return by, nil
+}
+
+func ineligible(
+	server domaintool.Server,
+) bool {
+	return !server.Enabled || !server.Granted || len(server.Tools) == 0
 }
 
 func toolsOf(

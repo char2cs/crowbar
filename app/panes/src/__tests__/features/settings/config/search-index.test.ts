@@ -66,7 +66,7 @@ describe('settings search index', () => {
   })
 
   describe('the Agents tab is findable', () => {
-    it.each(['provider', 'providers', 'agents', 'claude', 'codex', 'cli', 'agent', 'priority'])(
+    it.each(['provider', 'providers', 'agents', 'cli', 'agent', 'priority'])(
       '"%s" narrows to the Agents tab',
       (query) => {
         expect([...tabsMatching(query)]).toContain('providers')

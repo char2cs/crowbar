@@ -55,6 +55,7 @@ import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
+import { scrollbarLane } from '@/features/agent/chat/view/scrollbar-width'
 import { pressOnEmptySpace } from '@/features/agent/pane/state/use-pane-actions'
 
 interface DraftChatPaneProps {
@@ -241,7 +242,8 @@ function DraftDocument({
   }
   const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
     const area = event.currentTarget
-    const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.clientWidth
+    const lane = scrollbarLane(area.offsetWidth - area.clientWidth)
+    const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.offsetWidth - lane
     if (onScrollbar) return
     const empty = [area, area.firstElementChild, area.querySelector('.thread-files')]
     pressOnEmptySpace(event, empty, () => editorRef.current?.focus())

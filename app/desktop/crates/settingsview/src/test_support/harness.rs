@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use settings::{
-    AGENT_RECORDS, DESCRIPTOR_RECORDS, EngineHost, FakeBackend, HOST_RECORDS, PageId, Record,
-    RecordFlag, Records, Row, SESSION_RECORDS, Snapshot, Values, default_schema,
+    AGENT_RECORDS, EngineHost, FakeBackend, HOST_RECORDS, PageId, Record, RecordFlag, Records, Row,
+    SESSION_RECORDS, Snapshot, Values, default_schema,
 };
 
 use crate::interaction::Intent;
@@ -33,7 +33,6 @@ pub(crate) fn backend() -> FakeBackend {
         .with_engine_hosts(hosts, "box");
     FakeBackend::new(snapshot)
         .with_records(AGENT_RECORDS, Records::Ready(vec![agent, second]))
-        .with_records(DESCRIPTOR_RECORDS, Records::Loading)
         .with_records(SESSION_RECORDS, Records::Failed)
         .with_records(HOST_RECORDS, Records::Ready(Vec::new()))
 }

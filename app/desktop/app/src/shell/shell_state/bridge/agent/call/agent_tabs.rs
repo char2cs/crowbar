@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use browser::{AgentAnswer, PageUrl};
-use browseragent::{PeerSession, TabCommands, TabSummary};
+use browseragent::{AgentOp, PeerSession, TabCommands, TabSummary};
 use layout::Command;
+use panehost::Keyboard;
 use protocol::PaneId;
 use serde_json::{Value, json};
 
 use crate::panes::strip::tracking::focus::focused_chat::chat_pane;
-use crate::panes::surface::browser::browser_tabs::{address_of, browser_tabs};
+use crate::panes::surface::browser::browser_tabs::{address_of, browser_tabs, chat_browser};
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 
@@ -36,6 +37,24 @@ impl ShellState {
             "title": state.and_then(|state| state.title()).unwrap_or_default(),
             "loading": false,
         })
+    }
+
+    pub(super) fn tab_to_reuse(
+        &self,
+        chat: &str,
+        op: &AgentOp,
+    ) -> Option<PaneId> {
+        let AgentOp::Open {
+            url,
+            new_tab: false,
+        } = op
+        else {
+            return None;
+        };
+        let open = chat_browser(self.history.layout(), chat)?;
+        let in_a_page = self.keyboard.held() == Keyboard::Pane;
+        let typed_in = in_a_page && self.focused_pane().as_ref() == Some(&open);
+        (url.is_none() || !typed_in).then_some(open)
     }
 
     pub(super) fn open_agent_browser(
@@ -193,7 +212,7 @@ mod tests {
             );
             assert_eq!(what_the_user_sees(&rig.shell), before, "{name}: unmoved");
             let keys = rig.shell.keyboard.held();
-            assert_eq!(keys, panehost::Keyboard::Shell, "{name}: keys stay");
+            assert_eq!(keys, Keyboard::Shell, "{name}: keys stay");
         }
     }
 

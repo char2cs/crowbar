@@ -128,8 +128,8 @@ func TestAnswerDeskAnswerGoesToThePromptHeldAfterAReopen(t *testing.T) {
 			answering <- w.answerOne()
 		}()
 		gate.waitEntered()
-		w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
-		waiting := w.await(t.Context())
+		reopened := w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+		waiting := await(t.Context(), reopened)
 		synctest.Wait()
 
 		gate.open()

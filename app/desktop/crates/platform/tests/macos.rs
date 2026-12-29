@@ -11,9 +11,13 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 pub(crate) fn run() -> Result<(), String> {
     let main_thread =
         MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
-    crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
     crate::page_keys::a_command_the_page_leaves_passes_the_view_holding_it(main_thread)?;
+    crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
     crate::page_keys::a_key_that_follows_a_link_is_reported_as_a_press(main_thread)?;
+    crate::key_gate::a_page_that_asks_is_refused_the_keys_another_view_holds(main_thread)?;
+    crate::key_gate::a_page_is_refused_the_keys_the_page_beside_it_holds(main_thread)?;
+    crate::key_gate::a_press_in_a_page_gives_it_the_keys_before_it_is_reported(main_thread)?;
+    crate::key_gate::only_a_visible_page_may_take_keys_nobody_holds(main_thread)?;
     crate::page_drags::a_hidden_page_takes_no_file_drag(main_thread)?;
     crate::page_drags::a_drop_is_read_at_its_point_on_the_page(main_thread)?;
     crate::page_moves::a_page_moves_its_window_from_the_press_that_hit_it_whatever_is_current_later(
@@ -192,12 +196,17 @@ const HOLE: [f64; 4] = [60.0, 0.0, 69.0, 20.0];
 
 pub(crate) type Clipped = (Retained<NSWindow>, Retained<NSView>, PageClip);
 
-pub(crate) fn clipped(main_thread: MainThreadMarker) -> Result<Clipped, String> {
+pub(crate) fn windowed(main_thread: MainThreadMarker) -> (Retained<NSWindow>, Retained<NSView>) {
     let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(300.0, 200.0));
     let content = NSView::initWithFrame(main_thread.alloc(), frame);
     let controller = NSViewController::new(main_thread);
     controller.setView(&content);
     let window = NSWindow::windowWithContentViewController(&controller);
+    (window, content)
+}
+
+pub(crate) fn clipped(main_thread: MainThreadMarker) -> Result<Clipped, String> {
+    let (window, content) = windowed(main_thread);
     let parent = AppkitParent::find(Retained::as_ptr(&content).addr(), main_thread)
         .ok_or("the content view was not found")?;
     let clip = PageClip::within(&parent, None).map_err(|error| error.to_string())?;

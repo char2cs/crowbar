@@ -9,6 +9,7 @@ type Summary struct {
 	Source   string    `json:"source,omitempty"`
 	Findings []Finding `json:"findings"`
 	FellBack bool      `json:"fellBack,omitempty"`
+	Custom   bool      `json:"custom"`
 }
 
 func (r Summary) OK() bool {

@@ -354,9 +354,19 @@ presentation:
       interrupt: "\e"
       skip_prefixes: ["/", "!"]
       skip_suffixes: ["\\"]
+      literal:
+        - { match: '^!', before: " " }
+        - { match: '\\$', after: " " }
+        - { match: '^/[^\n]{0,700}$', after: "\n" }
+        - { match: '^/[^\s/]*/' }
+        - { match: '(^|\s)@\S*$', after: "\n" }
       composer:
         row_prefix: "❯ "
         ghost: faint
+        at_work:
+          hint: "esc to interrupt"
+          separator: "·"
+          activity: '^[·✢✳✶✻✽*] [^·…]+…( \(.*)?$'
   slash_catalog:
     completeness: plugin_only
     timeout_ms: 10000

@@ -1,0 +1,75 @@
+id: UF-PRV-15
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: settings.chat.descriptor.add
+      args: {id: flowbroken, spawn: {cmd: "true", interactive_required: true}, hooks_injection: [{set_env: {name: H, value: "{hook_curl} {hook_url}"}}], events: {session_start: {in: s, map: {session_id: s}}, user_prompt: {in: u, map: {session_id: s, message: p}}, turn_stop: {in: t, map: {session_id: s, message: m}}}, runtime: {transport: hooks, hooks: {format: json}}, surfaces: {chat: {channel: hooks, start_here: true}, terminal: {channel: hooks, start_here: true}}, mcp_wire: {kind: tarball}}
+      expect: {status: 422}
+  - post:
+      action: settings.chat.descriptor.add
+      args: {id: flowbroken, spawn: {cmd: "true", interactive_required: true}, hooks_injection: [{set_env: {name: H, value: "{hook_curl} {hook_url}"}}], events: {session_start: {in: s, map: {session_id: s}}, user_prompt: {in: u, map: {session_id: s, message: p}}, turn_stop: {in: t, map: {session_id: s, message: m}}}, runtime: {transport: hooks, hooks: {format: json}}, surfaces: {chat: {channel: hooks, start_here: true}, terminal: {channel: hooks, start_here: true}}, mcp_wire: {file: mcp.json, flag: --mcp-config, transport: http}}
+      expect: {status: 422}
+  - post:
+      action: settings.chat.descriptor.add
+      args:
+        {
+          id: flowplain,
+          display_name: Flow plain agent,
+          spawn: {cmd: claude, interactive_required: true},
+          session: {resume: {arg: "--resume {id}"}, assign: {arg: "--session-id {id}"}, persists: turn_start},
+          presentation: {prompt_submit: {strategy: restart_tui, fresh: [{pass_arg: {positional: "--"}}, {pass_arg: {positional: "{message}"}}], resume: [{pass_arg: {positional: "--"}}, {pass_arg: {positional: "{message}"}}]}},
+          hooks_injection: [
+            {write_file: {path: "{tmp}/settings.json", content: '{"hooks":{"SessionStart":[{"hooks":[{"type":"http","url":"{hook_url}/session_start","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],"UserPromptSubmit":[{"hooks":[{"type":"http","url":"{hook_url}/user_prompt","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],"Stop":[{"hooks":[{"type":"http","url":"{hook_url}/turn_stop","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}]}}'}},
+            {pass_arg: {arg: "--settings", value: "{tmp}/settings.json"}}
+          ],
+          events: {
+            session_start: {in: SessionStart, map: {session_id: session_id}},
+            user_prompt: {in: UserPromptSubmit, map: {session_id: session_id, message: prompt, turn_id: prompt_id}},
+            turn_stop: {in: Stop, opens_turn: true, map: {session_id: session_id, message: last_assistant_message, turn_id: prompt_id}}
+          },
+          runtime: {transport: hooks, hotswap: true, hooks: {format: json, delivery: http}},
+          surfaces: {chat: {channel: hooks, start_here: true}, terminal: {channel: hooks, start_here: true}}
+        }
+      expect: {status: 200, id: flowplain}
+  - get:
+      action: settings.chat.providers.get
+      expect: {status: 200, "/[id=flowplain]/mcpSupported": false, "/[id=claude]/mcpSupported": true}
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: flowplain, mcpDisabled: true}, {id: claude}, {id: codex}, {id: hermes}]}
+      expect: {status: 200, /0/id: flowplain, /0/mcpEnabled: false, /0/mcpSupported: false}
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: flowplain, mcpDisabled: false}, {id: claude}, {id: codex}, {id: hermes}]}
+      expect: {status: 200, /0/id: flowplain, /0/mcpEnabled: true, /0/mcpSupported: false}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000015, provider: flowplain}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000015, text: hello, clientRequestId: 7a120000-0000-4000-8000-a00000000015}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000015, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: user_message, body: {text: hello}}, {kind: assistant_text, body: {text: "you said: hello"}}, {kind: turn_ended}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000015, text: once more, clientRequestId: 7a120000-0000-4000-8000-b00000000015}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a120000-0000-4000-8000-000000000015, before: 1000, bytes: 262144}
+      deadline: 30s
+      ordered: {/rows: [{kind: turn_ended}, {kind: user_message, body: {text: once more}}, {kind: assistant_text, body: {text: "you said: once more"}}, {kind: turn_ended}]}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000015}
+      expect: {id: 7a120000-0000-4000-8000-000000000015, activeProviderId: flowplain}

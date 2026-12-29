@@ -17,8 +17,9 @@ type ToolServers interface {
 	LeftOut(
 		ctx context.Context,
 		id extension.ID,
+		limits []domaintool.Limits,
 	) (
-		left bool,
+		by []domaintool.Limits,
 		err error,
 	)
 }

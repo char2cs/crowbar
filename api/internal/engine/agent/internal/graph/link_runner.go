@@ -46,7 +46,7 @@ func linkRunner(
 		relay.NewSnapshotTouch(&built.Changes), built.Records, built.Following, built.Provider.Choices, built.Lookup,
 		built.Feeds.Handoff, relay.NewInjectionRecords(built.Injections, built.Spawn.Injector, ports.LedgerOwners), built.Levels, built.Spawn.Injector,
 		built.Runner.Dirs, built.Runner.Losses, built.Runner.Exits, built.Runner.Retirer, built.Sessions.Origin,
-		built.Ingest.Hook, built.Desk.Await, built.Sigils.Guard, built.Runner.Closing.ClaimEnd,
+		built.Ingest.Hook, built.Sigils.Guard, built.Runner.Closing.ClaimEnd,
 		built.Termwait.Wake, built.Thread.SetSelection,
 	)
 	if err != nil {
@@ -54,7 +54,7 @@ func linkRunner(
 	}
 	built.Switching = runner.NewSwitchStages(
 		ports.Ledger, ports.LedgerReader, built.Live.Table, built.Live.Holds, built.Live.Phases, built.Stop.Stale.Settle,
-		built.Provider.Choices, built.Lookup, built.Feeds.Windowing, built.Runner.Displacing,
+		built.Provider.Choices, built.Lookup, built.Feeds.Windowing, built.Handed.Owes, built.Runner.Displacing,
 		built.Lifecycle.Runner.Spawn, built.Thread.SetSurface, built.Capabilities.Provider, built.Records,
 	)
 	return nil

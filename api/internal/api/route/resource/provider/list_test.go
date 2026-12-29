@@ -24,6 +24,30 @@ func TestListAnswers(t *testing.T) {
 			wantStatus: http.StatusOK,
 			wantBody:   `"displayName":"Claude"`,
 		},
+		{
+			name:       "a provider the user added says so",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "mine", Custom: true}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"custom":true`,
+		},
+		{
+			name:       "a provider that takes tools says so",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "claude", MCPSupported: true}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"mcpSupported":true`,
+		},
+		{
+			name:       "a provider that takes none says so",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "mine"}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"mcpSupported":false`,
+		},
+		{
+			name:       "a shipped provider says it is not",
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "claude"}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"custom":false`,
+		},
 		{name: "no providers is an empty list", fake: &fakeEngine{}, wantStatus: http.StatusOK, wantBody: `"data":[]`},
 		{name: "engine failure is reported", fake: &fakeEngine{err: errEngine}, wantStatus: http.StatusInternalServerError, wantBody: "engine failed"},
 	}

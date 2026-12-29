@@ -1,5 +1,5 @@
-description: a CLI with a composer that repeats what it was typed, then stays in its turn for a moment
-composer: {ghost: run the tests}
+description: a CLI with a composer that repeats what it was typed, and stays in its turn until a named message or a stop ends it
+composer: {ghost: run the tests, suggests: {/co: /cost}, announces_on: hand me, pieces: {seed: 318, cuts: 3, redraws: true}}
 steps:
   - do: receipt
     on: rename the helper
@@ -13,6 +13,9 @@ steps:
   - do: receipt
     on: then say MANGO
     none: true
+  - do: receipt
+    on: /co
+    none: true
   - do: refuse-launch
     on: no CLI will ever see
   - do: telemetry
@@ -20,6 +23,8 @@ steps:
     context: {used_tokens: 1000, capacity_tokens: 10000, used_percent: 10}
   - do: ignore
     on: are you there
+  - do: ignore
+    on: /co
   - do: draft
     on: count to ten
     text: half
@@ -30,23 +35,47 @@ steps:
     on: leave a caret draft
     text: half
     caret_home: true
+  - do: ask
+    on: may I
+    message: Allow running ls?
+    tool_name: Bash
+    tool_target: ls
   - do: echo
     stream: false
   - do: compact
-    on: compact
-    ms: 1500
+    on: compact now
+    until: say PLUM
+  - do: compact
+    on: compact and join
+    until: Then say MELON.
   - do: join
     on: and join
-  - do: sleep
+  - do: hold
+    on: tidy the helper
+    until: then say bye
+  - do: hold
+    on: count to three
+    until: then say MANGO
+  - do: hold
+    on: hand me the next jobs
+    until: a job hand me second
+  - do: hold
+    on: a job hand me first
+    until: a job hand me third
+  - do: hold
+    on: hand me the jobs to queue
+    until: a queued job hand me second
+  - do: stop
+    on: hand me the jobs to queue
+    after:
+      - do: hold
+        until: a queued job hand me third
+  - do: hang
     on: count to ten
-    ms: 4000
-  - do: sleep
+  - do: hang
     on: count to 600
-    ms: 20000
   - do: stop
     on: then say MANGO
     after:
       - do: text
         text: a late answer
-  - do: sleep
-    ms: 1500

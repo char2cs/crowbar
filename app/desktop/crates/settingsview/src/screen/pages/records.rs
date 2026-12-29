@@ -1,75 +1,64 @@
+mod controls;
 mod drag;
 pub(crate) mod extension_state;
 mod look;
-mod settings_link;
+mod opening_row;
 pub(crate) mod test_support;
-
-pub(crate) use look::note_text;
 mod view;
 
-use gpui::prelude::FluentBuilder as _;
+pub(crate) use controls::{action_buttons, flag_switch};
+pub(crate) use look::{RowShape, note_text, record_text, row_shell, tone_ink, written};
+
 use gpui::{
-    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Styled,
+    AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
     Window, div, px,
 };
-use settings::{ListBlock, Records};
-use ui::{Button, ButtonSize, ButtonVariant, ScaledText, Surface, Theme};
+use settings::{ListBlock, Record, Records};
+use ui::{Button, ButtonSize, ButtonVariant};
 
 use crate::frame::Frame;
 use crate::frame::spacing;
 use crate::interaction::Intent;
+use crate::interaction::arranged;
+use crate::screen::pages::block::section_title;
 use crate::screen::pages::records::drag::ListedRecord;
-use crate::screen::pages::records::look::FLAG_COLUMN;
-use crate::screen::pages::records::view::record_view;
+use crate::screen::pages::records::view::{FLAG_COLUMN, record_view};
+
+const COLUMN_HEADER: gpui::Pixels = px(22.0);
 
 pub(crate) fn list_view(
     frame: &Frame<'_>,
     list: &ListBlock,
     (window, cx): (&mut Window, &mut App),
-) -> impl IntoElement {
-    let header = list
+) -> Option<Div> {
+    let body = list_body(frame, list, (&mut *window, &mut *cx))?;
+    let title = list
         .title()
-        .map(|title| list_title(list.source(), title, window, cx));
-    let body = list_body(frame, list, (window, cx));
-    div()
-        .flex()
-        .flex_col()
-        .gap(spacing::COMFORTABLE)
-        .when(header.is_some(), |list| list.pt(spacing::ROOMY))
-        .children(header)
-        .child(body)
-}
-
-fn list_title(
-    source: &str,
-    title: &str,
-    window: &Window,
-    cx: &App,
-) -> gpui::Div {
-    let theme = Theme::of(window, cx);
-    let selector = format!("list-title-{source}");
-    div()
-        .debug_selector(move || selector)
-        .font_family(theme.ui_family())
-        .text_size(ScaledText::Sm.size(&theme))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(theme.palette(Surface::Window).foreground())
-        .child(title.to_owned())
+        .map(|title| section_title(title, None, window, cx));
+    Some(div().flex().flex_col().children(title).child(body))
 }
 
 fn list_body(
     frame: &Frame<'_>,
     list: &ListBlock,
     (window, cx): (&mut Window, &mut App),
-) -> AnyElement {
+) -> Option<AnyElement> {
     match frame.records.records(list.source()) {
-        Records::Loading => note_text(list.loading(), window, cx).into_any_element(),
-        Records::Failed => failed(frame, list, window, cx).into_any_element(),
-        Records::Ready(records) if records.is_empty() => {
-            note_text(list.empty(), window, cx).into_any_element()
+        Records::Loading => said(list.loading(), window, cx),
+        Records::Failed => failed(frame, list, window, cx),
+        Records::Ready(records) if records.is_empty() => said(list.empty(), window, cx),
+        Records::Ready(records) => {
+            Some(table(frame, (list, &records), (window, cx)).into_any_element())
         },
-        Records::Ready(records) => table(frame, (list, &records), (window, cx)).into_any_element(),
     }
+}
+
+fn said(
+    text: Option<&str>,
+    window: &Window,
+    cx: &App,
+) -> Option<AnyElement> {
+    text.map(|text| note_text(text, window, cx).into_any_element())
 }
 
 fn failed(
@@ -77,96 +66,78 @@ fn failed(
     list: &ListBlock,
     window: &Window,
     cx: &App,
-) -> impl IntoElement {
-    div()
+) -> Option<AnyElement> {
+    let text = list.failed()?;
+    let retry = Intent::Retry(list.source().to_owned());
+    let row = div()
         .flex()
         .flex_wrap()
         .items_center()
         .gap(spacing::COMFORTABLE)
-        .child(note_text(list.failed(), window, cx))
+        .child(note_text(text, window, cx))
         .child(
             Button::new("list-retry", "Retry")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
-                .on_click(frame.sink.send(Intent::Retry(list.source().to_owned()))),
-        )
+                .on_click(frame.sink.send(retry)),
+        );
+    Some(row.into_any_element())
 }
 
 fn table(
     frame: &Frame<'_>,
-    source: (&ListBlock, &[settings::Record]),
+    listed: (&ListBlock, &[Record]),
     (window, cx): (&mut Window, &mut App),
-) -> impl IntoElement {
-    let (list, records) = source;
-    let mut rows: Vec<AnyElement> = Vec::with_capacity(records.len());
-    let order = crate::interaction::arranged(frame.lift, list.source(), records);
-    for (index, record) in order.into_iter().enumerate() {
-        let row = record_view(
-            frame,
-            ListedRecord::new(list.source(), record, index),
-            (&mut *window, &mut *cx),
-        );
-        rows.push(row.into_any_element());
-    }
-    let intro = list.intro_text().map(|text| {
-        let selector = format!("list-intro-{}", list.source());
-        div()
-            .debug_selector(move || selector)
-            .pb(spacing::TIGHT)
-            .child(note_text(text, window, cx))
-    });
-    div()
-        .flex()
-        .flex_col()
-        .children(intro)
-        .child(flag_header(records, window, cx).debug_selector({
-            let selector = format!("list-columns-{}", list.source());
-            move || selector
-        }))
-        .children(rows)
-}
-
-fn flag_header(
-    records: &[settings::Record],
-    window: &Window,
-    cx: &App,
-) -> gpui::Div {
-    let labels = records.first().map(|record| {
-        record
-            .flags()
-            .iter()
-            .map(settings::RecordFlag::label)
-            .collect::<Vec<_>>()
-    });
-    let cells: Vec<AnyElement> = labels
-        .unwrap_or_default()
+) -> Div {
+    let (list, records) = listed;
+    let source = list.source();
+    let columns = list.columns();
+    let rows: Vec<AnyElement> = arranged(frame.lift, source, records)
         .into_iter()
-        .map(|label| {
-            let selector = format!("column-{label}");
-            div()
-                .debug_selector(move || selector)
-                .w(px(FLAG_COLUMN))
-                .flex()
-                .justify_center()
-                .child(note_text(label, window, cx))
-                .into_any_element()
+        .enumerate()
+        .map(|placed| {
+            let entry = ListedRecord::new((source, columns), placed);
+            record_view(frame, entry, (&mut *window, &mut *cx))
         })
         .collect();
+    let header = (!columns.is_empty()).then(|| column_header(list, window, cx));
+    div().flex().flex_col().children(header).children(rows)
+}
+
+fn column_header(
+    list: &ListBlock,
+    window: &Window,
+    cx: &App,
+) -> Div {
+    let cells = list.columns().iter().map(|column| {
+        let selector = format!("column-{}", column.label());
+        div()
+            .debug_selector(move || selector)
+            .w(FLAG_COLUMN)
+            .flex()
+            .justify_center()
+            .child(note_text(column.label(), window, cx))
+    });
+    let selector = format!("list-columns-{}", list.source());
     div()
+        .debug_selector(move || selector)
         .flex()
         .flex_wrap()
         .justify_end()
-        .gap(spacing::ROOMY)
-        .px(spacing::TIGHT)
+        .min_h(COLUMN_HEADER)
         .children(cells)
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use settings::{AGENT_RECORDS, RecordCommand, SESSION_RECORDS};
+    use settings::{
+        AGENT_RECORDS, EXTENSION_RECORDS, ExtensionSection, Record, RecordCommand, RecordFlag,
+        SESSION_RECORDS,
+    };
 
     use crate::interaction::Intent;
+    use crate::screen::pages::records::test_support::{open_extensions, open_with_lists};
     use crate::test_support::{open, run};
 
     #[gpui::test]
@@ -184,22 +155,40 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_agents_list_opens_with_its_hint_and_descriptor_checks_has_a_small_label(
-        cx: &mut TestAppContext
-    ) {
-        const LABEL_MAX_HEIGHT: f32 = 24.0;
+    fn the_agents_stand_under_their_columns_and_the_note_above_them(cx: &mut TestAppContext) {
         let (_harness, cx) = open(cx, "providers");
-        let hint = cx.debug_bounds("list-intro-agents");
+        let note = cx.debug_bounds("page-heading").unwrap();
         let header = cx.debug_bounds("list-columns-agents").unwrap();
-        assert!(
-            hint.is_some_and(|hint| hint.bottom() <= header.top()),
-            "hint {hint:?} over the columns {header:?}"
-        );
-        let label = cx.debug_bounds("list-title-descriptors");
-        assert!(
-            label.is_some_and(|label| label.size.height < gpui::px(LABEL_MAX_HEIGHT)),
-            "{label:?}"
-        );
+        let first = cx.debug_bounds("record-agents-claude").unwrap();
+        assert_eq!(header.top() - note.bottom(), gpui::px(10.0));
+        assert_eq!(header.size.height, gpui::px(22.0));
+        assert_eq!(first.top(), header.bottom());
+    }
+
+    #[gpui::test]
+    fn only_a_columned_list_heads_its_switches(cx: &mut TestAppContext) {
+        let on = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled").on());
+        let (_view, cx) = open_extensions(cx, "extensions", vec![on]);
+        assert!(cx.debug_bounds("record-extensions-git").is_some());
+        assert!(cx.debug_bounds("list-columns-extensions").is_none());
+        assert!(cx.debug_bounds("column-Enabled").is_none());
+    }
+
+    #[gpui::test]
+    fn a_quiet_list_with_nothing_to_say_leaves_no_title_behind(cx: &mut TestAppContext) {
+        let git = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled").on());
+        let quiet = ExtensionSection::Uninstall.source("git");
+        let lists = |held: Vec<Record>| {
+            vec![
+                (EXTENSION_RECORDS, vec![git.clone()]),
+                (quiet.as_str(), held),
+            ]
+        };
+        let (_view, bare) = open_with_lists(cx, "extension-git", lists(Vec::new()));
+        assert!(bare.debug_bounds("section-title-Uninstall").is_none());
+        let removable = vec![Record::new("git", "Git")];
+        let (_view, held) = open_with_lists(cx, "extension-git", lists(removable));
+        assert!(held.debug_bounds("section-title-Uninstall").is_some());
     }
 
     #[gpui::test]

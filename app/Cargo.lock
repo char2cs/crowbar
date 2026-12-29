@@ -9426,6 +9426,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "block2 0.6.2",
+ "browser",
  "gdkx11",
  "gtk",
  "objc2 0.6.5",

@@ -130,8 +130,7 @@ jobs:
           cd app && cargo test --locked --workspace --all-features --exclude webview --exclude platform -- --include-ignored --skip needs_display::
       - name: Rust GUI tests
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
-        continue-on-error: true
-        run: cd app && cargo test --locked --workspace --all-features -- --ignored
+        run: cd app && cargo test --locked --workspace --all-features --no-fail-fast -- --ignored
       - name: Build release binary (app/desktop/app)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust && !inputs.package }}
         run: cd app && cargo build --locked --release -p crowbar

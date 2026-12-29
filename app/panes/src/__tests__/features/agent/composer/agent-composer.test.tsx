@@ -502,3 +502,14 @@ describe('AgentComposer pill compaction rain', () => {
     expect(container.querySelector('svg.rain')).toBeNull()
   })
 })
+
+describe('the follow-up placeholder while a turn runs', () => {
+  it.each([
+    { name: 'says send to a CLI that takes messages then', takesMidTurn: true, verb: 'Send' },
+    { name: 'says queue to one that does not', takesMidTurn: false, verb: 'Queue' },
+  ])('$name', async ({ takesMidTurn, verb }) => {
+    draw({ working: true, takesMidTurn })
+
+    expect(await screen.findByText(`${verb} a follow-up…`)).toBeInTheDocument()
+  })
+})

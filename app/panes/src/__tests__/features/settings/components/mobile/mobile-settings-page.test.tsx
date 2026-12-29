@@ -86,6 +86,8 @@ describe('MobileSettingsPage', () => {
         status: 'ready',
         providers: [agent('claude', 'Claude Code'), agent('codex', 'Codex')],
         permissionLevel: 'trusted',
+        blockedDescriptors: [],
+        refusal: null,
       }),
     )
     expect(screen.getByText('Claude Code')).toBeInTheDocument()

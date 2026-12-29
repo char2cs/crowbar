@@ -14,6 +14,7 @@ type resolving struct {
 	prefs      Preferences
 	catalog    Catalog
 	blocked    func(ctx context.Context) (map[string]error, error)
+	require    func(ctx context.Context, id string) error
 	mcpEnabled func(ctx context.Context, id string) (bool, error)
 }
 
@@ -21,9 +22,10 @@ func NewResolver(
 	prefs Preferences,
 	catalog Catalog,
 	blocked func(ctx context.Context) (map[string]error, error),
+	require func(ctx context.Context, id string) error,
 	mcpEnabled func(ctx context.Context, id string) (bool, error),
 ) Resolver {
-	service := &resolving{prefs: prefs, catalog: catalog, blocked: blocked, mcpEnabled: mcpEnabled}
+	service := &resolving{prefs: prefs, catalog: catalog, blocked: blocked, require: require, mcpEnabled: mcpEnabled}
 	return Resolver{Listing: service, Enabling: service}
 }
 
@@ -84,12 +86,8 @@ func (c *resolving) RequireEnabled(
 	if pref != nil && pref.Disabled {
 		return fmt.Errorf("%w (%q)", ErrDisabled, id)
 	}
-	blocked, err := c.blocked(ctx)
-	if err != nil {
-		return fmt.Errorf("agent: provider %q: gate: %w", id, err)
-	}
-	if reason := blocked[id]; reason != nil {
-		return fmt.Errorf("agent: provider %q: %w", id, reason)
+	if err := c.require(ctx, id); err != nil {
+		return fmt.Errorf("agent: provider %q: %w", id, err)
 	}
 	return nil
 }
@@ -131,6 +129,16 @@ func (c *resolving) Replace(
 		if err := c.prefs.Save(ctx, pref); err != nil {
 			return fmt.Errorf("agent: replace provider preferences: save %q: %w", pref.ProviderID, err)
 		}
+	}
+	return nil
+}
+
+func (c *resolving) Forget(
+	ctx context.Context,
+	id string,
+) error {
+	if err := c.prefs.Delete(ctx, id); err != nil {
+		return fmt.Errorf("agent: forget provider preference %q: %w", id, err)
 	}
 	return nil
 }

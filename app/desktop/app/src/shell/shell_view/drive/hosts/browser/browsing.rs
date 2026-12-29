@@ -35,7 +35,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let parent = self.pane_area.placement.map(|(parent, _)| parent);
+        let typed_in = self.source.bars().typed_in(cx);
         self.state.run_agent(command, parent);
+        if typed_in.is_some_and(|pane| self.state.layout().pane(&pane).is_none()) {
+            self.state.give_keyboard_to_pane();
+        }
         self.refresh(cx);
     }
 

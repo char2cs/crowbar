@@ -1,6 +1,7 @@
 package paste_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -34,6 +35,15 @@ func (s screenSource) ScreenState(
 	error,
 ) {
 	return s.state, s.Err
+}
+
+func (s screenSource) AwaitScreen(
+	_ context.Context,
+	_ string,
+	ready func(terminal.ScreenState) bool,
+) error {
+	ready(s.state)
+	return s.Err
 }
 
 func TestStopBracketedPasteBracketedPaste(t *testing.T) {

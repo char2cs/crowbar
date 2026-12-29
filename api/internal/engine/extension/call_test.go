@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
@@ -892,10 +893,12 @@ type waitCase struct {
 	armed    time.Duration
 }
 
-func TestAWaitIsCappedForHermes(t *testing.T) {
+func TestAWaitIsCappedByWhatTheAgentDeclares(t *testing.T) {
 	tests := []waitCase{
 		{provider: "hermes", armed: 25 * time.Second},
+		{provider: "added", armed: 10 * time.Second},
 		{provider: "claude", armed: 50 * time.Second},
+		{provider: "unknown", armed: 50 * time.Second},
 	}
 	for _, tt := range tests {
 		t.Run(tt.provider, tt.check)
@@ -904,6 +907,11 @@ func TestAWaitIsCappedForHermes(t *testing.T) {
 
 func (tt waitCase) check(t *testing.T) {
 	r := newRig(t)
+	r.limits.held = []tool.Limits{
+		{ProviderID: "added", Wait: 10 * time.Second},
+		{ProviderID: "claude"},
+		{ProviderID: "hermes", Wait: 25 * time.Second},
+	}
 	r.turnOn(t)
 	clock := newFakeClock()
 	extension.UseContinuationClock(t, r.ext, clock)
@@ -916,4 +924,15 @@ func (tt waitCase) check(t *testing.T) {
 	held := <-answered
 	require.NoError(t, held.err)
 	require.Equal(t, "late", held.result.Text)
+}
+
+func TestAPendingToolFailsWhenTheLimitsCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.limits.err = errors.New("no descriptors")
+	r.turnOn(t)
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, 0, nil, "review")}
+
+	_, err := r.ext.Tool.Tool(t.Context(), demoID, "demo_tool", "{}", "added", inSpaceOne())
+
+	require.ErrorIs(t, err, r.limits.err)
 }

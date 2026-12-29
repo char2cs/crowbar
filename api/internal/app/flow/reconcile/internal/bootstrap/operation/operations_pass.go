@@ -2,11 +2,8 @@ package operation
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/bootstrap/operation/settlement"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/bootstrap/operation/survey"
@@ -19,36 +16,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-var errNoIntent = errors.New("operation holds no intent")
-
 type operationsPass struct {
 	unfinished survey.BootOpUnfinished
 	reader     survey.BootOpReader
-	attempts   lookup.StoredAttempts
-	settler    settlement.BootOpSettler
+	settling   settling
+	creates    creates
 	deletions  settlement.BootOpDeletions
-	threads    settlement.BootOpThreads
-	minter     interface {
-		Create(
-			ctx context.Context,
-			spec agent.ThreadSpec,
-		) (
-			agent.Thread,
-			error,
-		)
-		Fail(
-			ctx context.Context,
-			id string,
-			reason string,
-		) (
-			agent.Thread,
-			error,
-		)
-	}
-	folders  lookup.StoredFolders
-	owners   survey.BootOpOwners
-	resumer  settlement.BootOpResumer
-	recovery settlement.BootOpRecover
+	folders    lookup.StoredFolders
+	owners     survey.BootOpOwners
+	resumer    settlement.BootOpResumer
+	recovery   settlement.BootOpRecover
 }
 
 func New(
@@ -58,6 +35,7 @@ func New(
 	settler settlement.BootOpSettler,
 	deletions settlement.BootOpDeletions,
 	threads settlement.BootOpThreads,
+	setup settlement.BootOpSetup,
 	minter interface {
 		Create(
 			ctx context.Context,
@@ -80,14 +58,13 @@ func New(
 	resumer settlement.BootOpResumer,
 	recovery settlement.BootOpRecover,
 ) BootOperations {
+	closing := settling{attempts: attempts, settler: settler}
 	return &operationsPass{
 		unfinished: unfinished,
 		reader:     reader,
-		attempts:   attempts,
-		settler:    settler,
+		settling:   closing,
+		creates:    creates{settling: closing, threads: threads, setup: setup, minter: minter},
 		deletions:  deletions,
-		threads:    threads,
-		minter:     minter,
 		folders:    folders,
 		owners:     owners,
 		resumer:    resumer,
@@ -103,8 +80,8 @@ func (o *operationsPass) Run(
 		return fmt.Errorf("reconcile: operations: list unfinished: %w", err)
 	}
 	live, cancelErr := o.cancelDeleted(ctx, unfinished)
-	creates, _ := split(live, isCreate)
-	return errors.Join(cancelErr, o.settleCreates(ctx, creates))
+	started, _ := split(live, isCreate)
+	return errors.Join(cancelErr, o.creates.settle(ctx, started))
 }
 
 func (o *operationsPass) Resume(
@@ -147,56 +124,6 @@ func split(
 	return matched, rest
 }
 
-func (o *operationsPass) reopen(
-	ctx context.Context,
-	id string,
-) error {
-	if _, err := o.attempts.BeginAttempt(ctx, id); err != nil {
-		return fmt.Errorf("reconcile: operations %s: begin attempt: %w", id, err)
-	}
-	return nil
-}
-
-func (o *operationsPass) cancel(
-	ctx context.Context,
-	id string,
-) error {
-	if err := o.reopen(ctx, id); err != nil {
-		return err
-	}
-	if _, err := o.settler.Cancel(ctx, id); err != nil {
-		return fmt.Errorf("reconcile: operations %s: cancel: %w", id, err)
-	}
-	return nil
-}
-
-func (o *operationsPass) finish(
-	ctx context.Context,
-	id string,
-) error {
-	if err := o.reopen(ctx, id); err != nil {
-		return err
-	}
-	if _, err := o.settler.Finish(ctx, id); err != nil {
-		return fmt.Errorf("reconcile: operations %s: finish: %w", id, err)
-	}
-	return nil
-}
-
-func (o *operationsPass) fail(
-	ctx context.Context,
-	id string,
-	cause error,
-) error {
-	if err := o.reopen(ctx, id); err != nil {
-		return err
-	}
-	if _, err := o.settler.Fail(ctx, id, cause); err != nil {
-		return fmt.Errorf("reconcile: operations %s: fail: %w", id, err)
-	}
-	return nil
-}
-
 func (o *operationsPass) cancelDeleted(
 	ctx context.Context,
 	operations []domainoperation.Operation,
@@ -211,7 +138,7 @@ func (o *operationsPass) cancelDeleted(
 		case goneErr != nil:
 			failures = append(failures, goneErr)
 		case gone:
-			failures = append(failures, o.cancel(ctx, op.ID))
+			failures = append(failures, o.settling.cancel(ctx, op.ID))
 		default:
 			live = append(live, op)
 		}
@@ -254,79 +181,6 @@ func (o *operationsPass) namesDeletedThread(
 	return gone, nil
 }
 
-func (o *operationsPass) settleCreates(
-	ctx context.Context,
-	creates []domainoperation.Operation,
-) error {
-	var failures []error
-	for _, op := range creates {
-		failures = append(failures, o.restoreThread(ctx, op))
-	}
-	return errors.Join(failures...)
-}
-
-func (o *operationsPass) restoreThread(
-	ctx context.Context,
-	op domainoperation.Operation,
-) error {
-	held, err := o.threads.Get(ctx, op.Thread.String())
-	if err == nil {
-		return o.finishStarted(ctx, op, held)
-	}
-	if problem.CodeOf(err) != problem.NotFound {
-		return fmt.Errorf("reconcile: operations %s: read thread %s: %w", op.ID, op.Thread, err)
-	}
-	spec, err := threadSpecOf(op)
-	if err != nil {
-		return fmt.Errorf("reconcile: operations %s: %w", op.ID, err)
-	}
-	if _, err := o.minter.Create(ctx, spec); err != nil {
-		return fmt.Errorf("reconcile: operations %s: create thread %s: %w", op.ID, op.Thread, err)
-	}
-	if _, err := o.minter.Fail(ctx, op.Thread.String(), scope.RestartReason); err != nil {
-		return fmt.Errorf("reconcile: operations %s: fail thread %s: %w", op.ID, op.Thread, err)
-	}
-	return nil
-}
-
-func (o *operationsPass) finishStarted(
-	ctx context.Context,
-	op domainoperation.Operation,
-	held agent.Thread,
-) error {
-	if !domainthread.Started(held.State) || op.State == domainoperation.Failed {
-		return nil
-	}
-	return o.finish(ctx, op.ID)
-}
-
-func threadSpecOf(
-	op domainoperation.Operation,
-) (
-	spec agent.ThreadSpec,
-	err error,
-) {
-	if op.Action == nil {
-		return agent.ThreadSpec{}, errNoIntent
-	}
-	var intent bootIntent
-	if err := json.Unmarshal(op.Action.Values, &intent); err != nil {
-		return agent.ThreadSpec{}, fmt.Errorf("decode intent: %w", err)
-	}
-	return agent.ThreadSpec{
-		ID:              op.Thread.String(),
-		SpaceID:         op.Space,
-		Folder:          intent.Folder,
-		ParentThread:    intent.ParentThread,
-		Prompt:          intent.Prompt,
-		ProviderID:      intent.Provider,
-		Model:           intent.Model,
-		Effort:          intent.Effort,
-		PermissionLevel: intent.PermissionLevel,
-		Surface:         intent.Surface,
-	}, nil
-}
-
 func (o *operationsPass) resume(
 	ctx context.Context,
 	removals []domainoperation.Operation,
@@ -338,7 +192,7 @@ func (o *operationsPass) resume(
 	refused, resumable, err := o.vet(ctx, removals)
 	failures := []error{err}
 	for _, refusal := range refused {
-		failures = append(failures, o.fail(ctx, refusal.op.ID, refusal.cause))
+		failures = append(failures, o.settling.fail(ctx, refusal.op.ID, refusal.cause))
 		failures = append(failures, o.endInside(ctx, refusal, rest))
 	}
 	failures = append(failures, o.resumer.Resume(ctx))
@@ -401,7 +255,7 @@ func (o *operationsPass) endInside(
 	inner, err := o.insideOf(ctx, refusal.op, rest)
 	failures := []error{err}
 	for _, op := range inner {
-		failures = append(failures, o.fail(ctx, op.ID, refusal.cause))
+		failures = append(failures, o.settling.fail(ctx, op.ID, refusal.cause))
 	}
 	return errors.Join(failures...)
 }
@@ -432,12 +286,12 @@ func (o *operationsPass) mirror(
 	final domainoperation.Operation,
 ) error {
 	if final.State == domainoperation.Succeeded {
-		return o.finish(ctx, id)
+		return o.settling.finish(ctx, id)
 	}
 	if final.State == domainoperation.Cancelled {
-		return o.cancel(ctx, id)
+		return o.settling.cancel(ctx, id)
 	}
-	return o.fail(ctx, id, causeOf(final))
+	return o.settling.fail(ctx, id, causeOf(final))
 }
 
 func causeOf(

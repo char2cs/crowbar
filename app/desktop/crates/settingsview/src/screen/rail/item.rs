@@ -8,7 +8,6 @@ use ui::text_size;
 use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
-use crate::frame::PaneWidth;
 use crate::frame::rail_icon;
 use crate::frame::spacing;
 use crate::interaction::Intent;
@@ -33,7 +32,7 @@ pub(super) fn rail_item(
     let id = ElementId::from(SharedString::from(name.clone()));
     let base = shape(&theme).text_color(palette.foreground());
     let fill = palette.muted();
-    let wide = frame.width == PaneWidth::Wide;
+    let wide = !frame.width.is_narrow();
     let item = HoverFill::new(id, fill)
         .apply(base, (window, cx))
         .when(active, |item| item.bg(fill))

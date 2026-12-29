@@ -45,6 +45,7 @@ func extensionPorts(
 		Folders:     extensionFolders(in),
 		Threads:     extensionThreads(in),
 		Operations:  extensionOperations(in),
+		ToolLimits:  in.Agent.ToolLimits,
 	}
 	if ports.Storage, storage, err = extensionStorage(in); err != nil {
 		return ports, nil, err

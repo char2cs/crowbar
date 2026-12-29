@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
@@ -22,7 +23,7 @@ type logs struct {
 	owner  extension.ID
 	logger *slog.Logger
 	clock  scope.ContextClock
-	status LogStatus
+	status logstatus.Status
 	quota  logQuota
 }
 
@@ -30,7 +31,7 @@ func New(
 	owner extension.ID,
 	logger *slog.Logger,
 	clock scope.ContextClock,
-	status LogStatus,
+	status logstatus.Status,
 ) witlog.Host {
 	return &logs{owner: owner, logger: logger, clock: clock, status: status}
 }
@@ -63,12 +64,25 @@ func (l *logs) Status(
 ) (
 	err error,
 ) {
-	replaced := make([]LogStatusLine, 0, len(lines))
+	replaced := make([]logstatus.Line, 0, len(lines))
 	for _, line := range lines {
-		replaced = append(replaced, LogStatusLine{Tone: line.F0, Text: line.F1})
+		replaced = append(replaced, logstatus.Line{Tone: line.F0, Text: line.F1})
 	}
 	if err = l.status.Replace(ctx, l.owner, replaced); err != nil {
 		return fmt.Errorf("log: status %s: %w", l.owner, err)
+	}
+	return nil
+}
+
+func (l *logs) Facts(
+	ctx context.Context,
+	title string,
+	rows []witlog.Fact,
+) (
+	err error,
+) {
+	if err = l.status.ReplaceFacts(ctx, l.owner, logstatus.Bounded(title, rows)); err != nil {
+		return fmt.Errorf("log: facts %s: %w", l.owner, err)
 	}
 	return nil
 }

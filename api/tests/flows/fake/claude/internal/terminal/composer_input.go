@@ -15,10 +15,11 @@ const (
 
 func NewComposerInput(
 	source io.Reader,
+	line *InputLine,
 ) (
 	input *Input,
 ) {
-	input = &Input{lines: make(chan string, queueDepth), interrupts: make(chan struct{}, 1)}
+	input = &Input{line: line, typed: newBacklog(), interrupts: make(chan struct{}, 1)}
 	go input.pumpComposer(bufio.NewReader(source))
 	return input
 }
@@ -26,7 +27,8 @@ func NewComposerInput(
 func (i *Input) pumpComposer(
 	reader *bufio.Reader,
 ) {
-	defer close(i.lines)
+	defer i.typed.end()
+	defer i.line.brush.End()
 	var typed strings.Builder
 	for {
 		r, _, err := reader.ReadRune()
@@ -39,16 +41,55 @@ func (i *Input) pumpComposer(
 		}
 		typed.WriteRune(r)
 		text := typed.String()
+		if words, found := strings.CutSuffix(text, StatusReport); found {
+			typed.Reset()
+			typed.WriteString(words)
+			i.line.reported()
+			continue
+		}
 		if strings.HasSuffix(text, pasteClose) {
 			typed.Reset()
-			typed.WriteString(pasteBody(text))
+			i.line.Type(pasteBody(text))
 			continue
 		}
 		pasting := strings.Contains(text, pasteOpen)
 		if r == submitKey && !pasting {
-			i.lines <- strings.TrimSuffix(text, string(submitKey))
 			typed.Reset()
+			i.line.Type(strings.TrimSuffix(text, string(submitKey)))
+			i.enter(reader)
 		}
+	}
+}
+
+func (i *Input) enter(
+	reader *bufio.Reader,
+) {
+	i.skipReports(reader)
+	if reader.Buffered() > 0 {
+		return
+	}
+	line, taken := i.line.Enter()
+	if !taken {
+		return
+	}
+	if listener := i.listener.Load(); listener != nil {
+		(*listener)(line)
+	}
+	i.typed.push(line)
+}
+
+func (i *Input) skipReports(
+	reader *bufio.Reader,
+) {
+	for reader.Buffered() >= len(StatusReport) {
+		next, err := reader.Peek(len(StatusReport))
+		if err != nil || string(next) != StatusReport {
+			return
+		}
+		if _, err = reader.Discard(len(StatusReport)); err != nil {
+			return
+		}
+		i.line.reported()
 	}
 }
 

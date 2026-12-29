@@ -21,6 +21,22 @@ func TestNewThread_JudgesTheRestart(t *testing.T) {
 	})
 }
 
+func TestRefusedThread_JudgesTheRestart(t *testing.T) {
+	one := world.Scenario{Thread: "t"}
+	create := func(state string) []snapshot.Operation {
+		return []snapshot.Operation{{ID: "t", Kind: "thread.create", Thread: "t", State: state}}
+	}
+	judging.Judge(t, point.RefusedThread, []judging.Judgement{
+		{Name: "closed", Scenario: one, Applied: true, Snap: snapshot.Snapshot{Operations: create("cancelled")}},
+		{Name: "never recorded", Scenario: one},
+		{Name: "left to be tried again", Scenario: one, Intact: snapshot.ErrStuck, Snap: snapshot.Snapshot{Operations: create("lapsed")}},
+		{
+			Name: "shown all the same", Scenario: one, Applied: true, Intact: point.ErrRefusedShown,
+			Snap: snapshot.Snapshot{Operations: create("cancelled"), Threads: []snapshot.Placement{{Thread: "t"}}},
+		},
+	})
+}
+
 func TestNewOwnedThread_JudgesTheRestart(t *testing.T) {
 	counted := world.Scenario{Thread: "t", Threads: 1}
 	judging.Judge(t, point.NewOwnedThread, []judging.Judgement{

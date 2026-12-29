@@ -15,6 +15,7 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
@@ -31,6 +32,7 @@ const (
 	scheduleFailure   = "extension: schedule of %s: %w"
 	activateWarning   = "extension: activation failed"
 	notInstalled      = "extension %s"
+	limitsFailure     = "extension: tool limits for %s: %w"
 	waitingFailure    = "extension: waiting update of %s: %w"
 	unreadableCurrent = "extension: current version cannot be read, treated as declaring nothing"
 )
@@ -105,7 +107,7 @@ func (e *engine) teardown(
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(stopped, e.gate.Clear(func() error {
 		return errors.Join(
-			e.statusLines.Replace(ctx, id, nil),
+			e.statusLines.Clear(ctx, id),
 			e.operations.End(ctx, id, name),
 			withdraw(ctx, id),
 			e.ignores.Clear(ctx, id),
@@ -311,14 +313,18 @@ func (e *engine) Grants(
 	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
-func (e *engine) LeftOutOfHermes(
+func (e *engine) LeftOutBy(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
-	left bool,
+	by []tool.Limits,
 	err error,
 ) {
-	return registry.NewToolServers(e.registry).LeftOut(ctx, id)
+	limits, err := e.toolLimits.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf(limitsFailure, id, err)
+	}
+	return registry.NewToolServers(e.registry).LeftOut(ctx, id, limits)
 }
 
 func (e *engine) KeychainAvailable(
@@ -342,6 +348,12 @@ func (e *engine) StatusLines(
 		lines = append(lines, line.Named())
 	}
 	return lines
+}
+
+func (e *engine) Facts(
+	id domainextension.ID,
+) notice.Facts {
+	return e.statusLines.Facts(id).Named()
 }
 
 func (e *engine) Waiting(

@@ -2,8 +2,10 @@ package internal
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net"
@@ -11,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/pprof"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,10 +21,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	operationcall "github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -45,11 +57,11 @@ func TestRun_CancelledContext_Returns(t *testing.T) {
 }
 
 func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
-	home := t.TempDir()
-	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
+	root := t.TempDir()
+	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(root))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
-	url, err := hookurl.Read(home)
+	url, err := hookurl.Read(root)
 	require.NoError(t, err, "the daemon publishes where hooks are served")
 	require.True(t, strings.HasPrefix(url, "http://127.0.0.1:"), url)
 
@@ -493,4 +505,309 @@ func (noPublish) Publish(
 	string,
 ) error {
 	return nil
+}
+
+const (
+	keptThread    = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d201"
+	refusedThread = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d202"
+	missingID     = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d203"
+	customAgent   = "mine"
+	brokenAgent   = "broken"
+
+	blockedDescriptor = "id: broken\nruntime: [unterminated\n"
+)
+
+type rebooted struct {
+	*device
+	home  home.Home
+	root  string
+	space string
+	stop  func()
+}
+
+func (r *rebooted) boot() {
+	r.t.Helper()
+	sock := testutil.ShortSocket(r.t)
+	c, err := New(r.t.Context(), "unix://"+sock, nil, option.WithHomeDir(r.home.Root()))
+	require.NoError(r.t, err, "the daemon starts")
+	r.device, r.stop = &device{t: r.t, local: testutil.UnixClient(r.t, sock)}, c.Close
+	r.t.Cleanup(c.Close)
+}
+
+func (r *rebooted) restart() {
+	r.t.Helper()
+	r.stop()
+	r.boot()
+}
+
+func (r *rebooted) describe(
+	id string,
+	content string,
+) {
+	r.t.Helper()
+	testutil.WriteFile(r.t, r.home, filepath.Join("descriptors", id+".yaml"), content)
+}
+
+func (r *rebooted) create(
+	space string,
+	body map[string]any,
+) (
+	status int,
+	raw []byte,
+) {
+	r.t.Helper()
+	encoded, err := json.Marshal(body)
+	require.NoError(r.t, err)
+	return r.do(r.local, "http://daemon", http.MethodPost, "/v1/spaces/"+space+"/threads", "", string(encoded))
+}
+
+func (r *rebooted) threads() (ids []string) {
+	r.t.Helper()
+	var listed []struct {
+		ID string `json:"id"`
+	}
+	r.local200(http.MethodGet, "/v1/spaces/"+r.space+"/threads", "", &listed)
+	for _, thread := range listed {
+		ids = append(ids, thread.ID)
+	}
+	return ids
+}
+
+func (r *rebooted) operation(id string) *operationBody {
+	r.t.Helper()
+	var listed []operationBody
+	r.local200(http.MethodGet, "/v1/operations", "", &listed)
+	at := slices.IndexFunc(listed, func(op operationBody) bool { return op.ID == id })
+	require.GreaterOrEqual(r.t, at, 0, "the operation is kept with its reason")
+	return &listed[at]
+}
+
+type operationBody struct {
+	ID    string `json:"id"`
+	State string `json:"state"`
+	Error *struct {
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func homeWithOneThread(t *testing.T) (r *rebooted) {
+	t.Helper()
+	r = &rebooted{device: &device{t: t}, home: testutil.FixtureHome(t), root: t.TempDir()}
+	r.describe(customAgent, uninstalledAgent(t, customAgent))
+	r.boot()
+	var space struct {
+		ID string `json:"id"`
+	}
+	status, raw := r.do(r.local, "http://daemon", http.MethodPost, "/v1/spaces", "", `{"name":"space","path":"`+r.root+`"}`)
+	require.Equal(t, http.StatusCreated, status, string(raw))
+	r.decode(raw, &space)
+	r.space = space.ID
+	status, raw = r.create(r.space, map[string]any{"id": keptThread, "provider": customAgent})
+	require.Equal(t, http.StatusCreated, status, string(raw))
+	return r
+}
+
+func uninstalledAgent(
+	t *testing.T,
+	id string,
+) string {
+	t.Helper()
+	source, found := descriptor.New("").EmbeddedSource("claude")
+	require.True(t, found)
+	renamed := strings.Replace(string(source.Raw), "id: claude\n", "id: "+id+"\n", 1)
+	return strings.ReplaceAll(renamed, "cmd: claude\n", "cmd: crowbar-no-such-cli\n")
+}
+
+func TestRegression_Boot_StartsAfterACreateThatWasRefused(t *testing.T) {
+	footers := []map[string]any{{"ext": "ghost", "submit": "ghost.submit"}}
+	tests := []struct {
+		name   string
+		space  string
+		body   map[string]any
+		status int
+	}{
+		{name: "an unknown permission level", body: map[string]any{"provider": customAgent, "permissionLevel": "none-such"}, status: http.StatusBadRequest},
+		{name: "an unknown agent", body: map[string]any{"provider": "ghost"}, status: http.StatusUnprocessableEntity},
+		{name: "a blocked descriptor", body: map[string]any{"provider": brokenAgent}, status: http.StatusUnprocessableEntity},
+		{name: "a missing folder", body: map[string]any{"provider": customAgent, "folder": missingID}, status: http.StatusNotFound},
+		{name: "a missing parent thread", body: map[string]any{"provider": customAgent, "parentThreadId": missingID}, status: http.StatusNotFound},
+		{name: "an undeclared footer", body: map[string]any{"provider": customAgent, "footers": footers}, status: http.StatusBadRequest},
+		{name: "an unknown surface", body: map[string]any{"provider": customAgent, "surface": "none-such"}, status: http.StatusBadRequest},
+		{name: "a space that is gone", space: missingID, body: map[string]any{"provider": customAgent}, status: http.StatusNotFound},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := homeWithOneThread(t)
+			r.describe(brokenAgent, blockedDescriptor)
+			tc.body["id"] = refusedThread
+
+			status, raw := r.create(cmp.Or(tc.space, r.space), tc.body)
+
+			require.Equal(t, tc.status, status, string(raw))
+			assert.NotContains(t, r.open(), refusedThread, "the refusal leaves no open operation")
+			r.restart()
+			assert.Equal(t, []string{keptThread}, r.threads())
+			assert.NotContains(t, r.open(), refusedThread)
+		})
+	}
+}
+
+func TestRegression_Boot_ClosesACreateThatCanNoLongerBeCarriedOut(t *testing.T) {
+	tests := []struct {
+		name   string
+		space  string
+		folder string
+		intent string
+		reason string
+	}{
+		{name: "an unknown permission level", intent: `{"provider":"mine","permissionLevel":"none-such"}`, reason: "permission level"},
+		{name: "an agent removed since", intent: `{"provider":"ghost"}`, reason: "removed"},
+		{name: "a descriptor blocked since", intent: `{"provider":"broken"}`, reason: "descriptor"},
+		{name: "a folder that is gone", folder: missingID, intent: `{"provider":"mine","folder":"` + missingID + `"}`, reason: "no such folder"},
+		{name: "a parent thread that is gone", intent: `{"provider":"mine","parentThreadId":"` + missingID + `"}`, reason: "no such row"},
+		{name: "a space that is gone", space: missingID, intent: `{"provider":"mine"}`, reason: "not found"},
+		{name: "an unreadable intent", intent: `{"provider":7}`, reason: "intent"},
+		{name: "no intent", reason: "intent"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := homeWithOneThread(t)
+			r.describe(brokenAgent, blockedDescriptor)
+			r.interrupted(fact.Subject{Space: cmp.Or(tc.space, r.space), Folder: tc.folder, Thread: refusedThread}, tc.intent)
+
+			r.boot()
+
+			assert.Equal(t, []string{keptThread}, r.threads())
+			closed := r.operation(refusedThread)
+			assert.Equal(t, string(domainoperation.Cancelled), closed.State)
+			require.NotNil(t, closed.Error, "it keeps its reason")
+			assert.Contains(t, closed.Error.Message, tc.reason)
+			r.restart()
+			assert.Equal(t, []string{keptThread}, r.threads())
+		})
+	}
+}
+
+func TestRegression_Boot_ShowsACreateItCanStillCarryOut(t *testing.T) {
+	r := homeWithOneThread(t)
+	r.interrupted(fact.Subject{Space: r.space, Thread: refusedThread}, `{"provider":"mine","prompt":"hello"}`)
+
+	r.boot()
+
+	assert.ElementsMatch(t, []string{keptThread, refusedThread}, r.threads())
+}
+
+func TestRegression_Create_TakesACorrectedRequestUnderTheSameID(t *testing.T) {
+	r := homeWithOneThread(t)
+	status, raw := r.create(r.space, map[string]any{"id": refusedThread, "provider": customAgent, "permissionLevel": "none-such"})
+	require.Equal(t, http.StatusBadRequest, status, string(raw))
+
+	status, raw = r.create(r.space, map[string]any{"id": refusedThread, "provider": customAgent})
+
+	require.Equal(t, http.StatusCreated, status, string(raw))
+	assert.Equal(t, string(domainoperation.Succeeded), r.operation(refusedThread).State)
+	r.restart()
+	assert.ElementsMatch(t, []string{keptThread, refusedThread}, r.threads())
+}
+
+func (r *rebooted) open() (ids []string) {
+	r.t.Helper()
+	var listed []operationBody
+	r.local200(http.MethodGet, "/v1/operations", "", &listed)
+	for _, op := range listed {
+		if domainoperation.State(op.State).Open() || domainoperation.State(op.State).Retryable() {
+			ids = append(ids, op.ID)
+		}
+	}
+	return ids
+}
+
+func (r *rebooted) offline(
+	change func(repos *dependency.Repositories) error,
+) {
+	r.t.Helper()
+	r.stop()
+	adapters, err := adapter.New(adapter.WithHomeDir(r.home.Root()))
+	require.NoError(r.t, err)
+	repos, err := dependency.NewRepositories(r.t.Context(), adapters, stillClock{})
+	require.NoError(r.t, err)
+	require.NoError(r.t, change(repos))
+	repos.Close()
+	require.NoError(r.t, adapters.Close())
+}
+
+func (r *rebooted) interrupted(
+	subject fact.Subject,
+	intent string,
+) {
+	r.t.Helper()
+	spec := fact.Spec{ID: subject.Thread.String(), Kind: domainoperation.ThreadCreate, Label: "New thread", Subject: subject}
+	if intent != "" {
+		spec.Intent = &fact.Intent{Action: &operationcall.Action{ID: spec.Kind.String(), Target: spec.ID, Values: []byte(intent)}}
+	}
+	r.offline(func(repos *dependency.Repositories) error {
+		_, err := repos.Operation.Starter.Start(r.t.Context(), spec)
+		return err
+	})
+}
+
+func (r *rebooted) leaveFolder(
+	state folder.State,
+) {
+	r.t.Helper()
+	made := owned.Spec{SpaceID: r.space, Key: "worktree", Path: filepath.Join(r.root, "worktree"), State: state, ForThread: refusedThread}
+	r.offline(func(repos *dependency.Repositories) error {
+		_, err := repos.Folder.Extension.Folders.Upsert(r.t.Context(), "git", made, 0)
+		return err
+	})
+}
+
+type stillClock struct{}
+
+func (stillClock) Now() time.Time { return time.Now() }
+
+func (stillClock) After(time.Duration) <-chan time.Time { return nil }
+
+func TestRegression_Boot_StartsWithAThreadWhoseFolderIsNotReady(t *testing.T) {
+	tests := map[string]folder.State{
+		"its setup failed":             folder.Failed("the branch exists"),
+		"its setup was still going on": folder.Busy(refusedThread),
+		"its folder turns it away":     folder.Ready(),
+	}
+	for name, state := range tests {
+		t.Run(name, func(t *testing.T) {
+			r := homeWithOneThread(t)
+			status, raw := r.create(r.space, map[string]any{"id": refusedThread, "provider": customAgent, "prompt": "hello"})
+			require.Equal(t, http.StatusCreated, status, string(raw))
+			require.Contains(t, string(raw), `"state":"failed"`)
+			r.leaveFolder(state)
+
+			r.boot()
+			r.restart()
+
+			assert.ElementsMatch(t, []string{keptThread, refusedThread}, r.threads())
+		})
+	}
+}
+
+func TestRegression_Boot_KeepsTheThreadsOfAnAgentThatIsGone(t *testing.T) {
+	tests := map[string]func(r *rebooted){
+		"removed": func(r *rebooted) {
+			require.NoError(r.t, os.Remove(filepath.Join(r.home.Root(), "descriptors", customAgent+".yaml")))
+		},
+		"blocked": func(r *rebooted) { r.describe(customAgent, blockedDescriptor) },
+	}
+	for name, change := range tests {
+		t.Run(name, func(t *testing.T) {
+			r := homeWithOneThread(t)
+			status, raw := r.create(r.space, map[string]any{"id": refusedThread, "provider": customAgent, "prompt": "hello"})
+			require.Equal(t, http.StatusCreated, status, string(raw))
+			r.stop()
+			change(r)
+
+			r.boot()
+
+			assert.ElementsMatch(t, []string{keptThread, refusedThread}, r.threads())
+		})
+	}
 }

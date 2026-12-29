@@ -1,19 +1,31 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExtensionSection {
-    Header,
+    Trouble,
+    Notices,
+    Approval,
     Permissions,
-    Activity,
+    Uninstall,
 }
 
 impl ExtensionSection {
+    pub const ALL: [Self; 5] = [
+        Self::Trouble,
+        Self::Notices,
+        Self::Approval,
+        Self::Permissions,
+        Self::Uninstall,
+    ];
+
     pub fn source(
         self,
         extension: &str,
     ) -> String {
         let name = match self {
-            Self::Header => "extension-header",
+            Self::Trouble => "extension-trouble",
+            Self::Notices => "extension-notices",
+            Self::Approval => "extension-approval",
             Self::Permissions => "extension-permissions",
-            Self::Activity => "extension-activity",
+            Self::Uninstall => "extension-uninstall",
         };
         format!("{name}:{extension}")
     }
@@ -25,13 +37,16 @@ mod tests {
 
     #[test]
     fn every_section_names_its_own_record_source_per_extension() {
-        let cases = [
-            (ExtensionSection::Header, "extension-header:git"),
-            (ExtensionSection::Permissions, "extension-permissions:git"),
-            (ExtensionSection::Activity, "extension-activity:git"),
+        let named = [
+            "extension-trouble:git",
+            "extension-notices:git",
+            "extension-approval:git",
+            "extension-permissions:git",
+            "extension-uninstall:git",
         ];
-        for (section, source) in cases {
-            assert_eq!(section.source("git"), source);
-        }
+        assert_eq!(
+            ExtensionSection::ALL.map(|section| section.source("git")),
+            named
+        );
     }
 }

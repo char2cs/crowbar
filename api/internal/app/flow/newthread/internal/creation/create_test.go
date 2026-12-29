@@ -2,6 +2,7 @@ package creation_test
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/creation"
@@ -179,6 +180,7 @@ func TestCreate_OperationWrittenButThreadMissingIsRetriedByTheSameID(t *testing.
 	require.ErrorIs(t, err, errStore)
 	assert.Equal(t, []string{"operation.start", "thread.create"}, *r.order)
 	assert.NotNil(t, r.operations.started[0].Intent)
+	assert.Empty(t, r.operations.rejected, "nobody knows yet whether the thread was written")
 	assert.Empty(t, r.threads.records)
 
 	r.threads.failOn = ""
@@ -187,6 +189,31 @@ func TestCreate_OperationWrittenButThreadMissingIsRetriedByTheSameID(t *testing.
 	require.NoError(t, err)
 	assert.Equal(t, threadID, got.ID)
 	assert.Contains(t, r.threads.records, threadID)
+}
+
+func TestCreate_ARefusedThreadClosesTheOperation(t *testing.T) {
+	tests := []struct {
+		name    string
+		failOn  string
+		wantErr error
+	}{
+		{name: "with its reason"},
+		{name: "already closed by another caller", failOn: "settled"},
+		{name: "a close that fails is told", failOn: "reject", wantErr: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			r.threads.failOn, r.operations.failOn = "refuse", tc.failOn
+
+			_, err := r.flow.Create(t.Context(), createRequest(nil))
+
+			require.ErrorIs(t, err, errRefused)
+			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errStore))
+			assert.Equal(t, []error{errRefused}, r.operations.rejected)
+			assert.Empty(t, r.failer.causes)
+		})
+	}
 }
 
 func TestCreate_AnUndeliveredPromptAnswersTheFailedThreadAndKeepsTheOperationOpen(t *testing.T) {

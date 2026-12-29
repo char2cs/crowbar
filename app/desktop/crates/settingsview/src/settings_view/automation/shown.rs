@@ -1,13 +1,16 @@
-use settings::{Block, ListBlock, Page, RecordBackend, Records, ShortcutGroup, State};
+use settings::{Block, Page, RecordBackend, Records, ShortcutGroup, State, TitleControl};
 
+use crate::screen::pages::records::extension_state;
 use crate::settings_view::SettingsView;
-use crate::settings_view::automation::ShownRow;
+use crate::settings_view::automation::{ShownGroup, ShownRow};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
     pub page: String,
     pub search: String,
     pub rows: Vec<ShownRow>,
+    pub cards: Vec<ShownGroup>,
+    pub dialog: Option<ShownGroup>,
 }
 
 impl Shown {
@@ -16,10 +19,14 @@ impl Shown {
         records: &dyn RecordBackend,
     ) -> Self {
         let page = state.page();
+        let source = page.and_then(Page::cards);
+        let cards = source.map_or_default(|source| records.cards(source));
         Self {
             page: page.map_or_default(|page| page.id().as_str().to_owned()),
             search: state.query().to_owned(),
             rows: page.map_or_default(|page| listed(state, records, page)),
+            cards: cards.iter().map(ShownGroup::of_card).collect(),
+            dialog: None,
         }
     }
 }
@@ -33,47 +40,58 @@ fn listed(
         .rows()
         .filter(|row| state.row_visible(row))
         .map(|row| ShownRow::of_setting(state, row));
-    let shortcuts = shown_groups(state, page).flat_map(|group| of_group(state, group));
-    let listed = shown_lists(state, page).flat_map(|list| of_list(records, list));
-    settings.chain(shortcuts).chain(listed).collect()
-}
-
-fn shown_lists<'a>(
-    state: &'a State,
-    page: &'a Page,
-) -> impl Iterator<Item = &'a ListBlock> {
-    page.blocks()
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| state.block_visible(*index))
-        .filter_map(|(_, block)| match block {
-            Block::List(list) => Some(list),
-            _ => None,
-        })
-}
-
-fn of_list(
-    records: &dyn RecordBackend,
-    list: &ListBlock,
-) -> Vec<ShownRow> {
-    let Records::Ready(listed) = records.records(list.source()) else {
-        return Vec::new();
-    };
-    listed.iter().map(ShownRow::of_record).collect()
-}
-
-fn shown_groups<'a>(
-    state: &'a State,
-    page: &'a Page,
-) -> impl Iterator<Item = &'a ShortcutGroup> {
-    page.blocks()
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| state.block_visible(*index))
-        .filter_map(|(_, block)| match block {
+    let shortcuts = shown_blocks(state, page)
+        .filter_map(|block| match block {
             Block::Shortcuts(group) => Some(group),
             _ => None,
         })
+        .flat_map(|group| of_group(state, group));
+    let listed = shown_blocks(state, page)
+        .filter_map(|block| match block {
+            Block::List(list) => Some(list.source()),
+            Block::Banner(banner) => Some(banner.source()),
+            _ => None,
+        })
+        .flat_map(|source| of_source(records, source));
+    title_switch(records, page)
+        .into_iter()
+        .chain(settings)
+        .chain(shortcuts)
+        .chain(listed)
+        .collect()
+}
+
+fn title_switch(
+    records: &dyn RecordBackend,
+    page: &Page,
+) -> Option<ShownRow> {
+    let TitleControl::ExtensionSwitch(extension) = page.title_control()? else {
+        return None;
+    };
+    let record = extension_state::listed(records, extension)?;
+    let flag = record.flags().first()?;
+    Some(ShownRow::of_flag(record.id(), flag))
+}
+
+fn shown_blocks<'a>(
+    state: &'a State,
+    page: &'a Page,
+) -> impl Iterator<Item = &'a Block> {
+    page.blocks()
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| state.block_visible(*index))
+        .map(|(_, block)| block)
+}
+
+fn of_source(
+    records: &dyn RecordBackend,
+    source: &str,
+) -> Vec<ShownRow> {
+    let Records::Ready(listed) = records.records(source) else {
+        return Vec::new();
+    };
+    listed.iter().flat_map(ShownRow::of_record).collect()
 }
 
 fn of_group(
@@ -89,7 +107,14 @@ fn of_group(
 
 impl SettingsView {
     pub fn shown(&self) -> Shown {
-        Shown::of(&self.state, self.records.as_ref())
+        let permissions = self.permissions_shown();
+        let permissions = permissions.map(|(_, sheet)| ShownGroup::of_permissions(&sheet));
+        let review = self.review_shown();
+        let review = review.map(|shown| ShownGroup::of_review(&shown.review));
+        Shown {
+            dialog: permissions.or(review),
+            ..Shown::of(&self.state, self.records.as_ref())
+        }
     }
 }
 
@@ -97,11 +122,15 @@ impl SettingsView {
 mod tests {
     use gpui::TestAppContext;
 
-    use settings::{Line, Record};
+    use settings::{
+        AGENT_RECORDS, Card, CardSource, EXTENSION_RECORDS, ExtensionSection, Fact, Line,
+        PermissionSheet, Record, RecordAction, RecordFlag,
+    };
 
     use super::*;
-    use crate::screen::pages::records::test_support::open_extensions;
-    use crate::test_support::{inspect, open};
+    use crate::interaction::Intent;
+    use crate::screen::pages::records::test_support::{extension_backend, open_backed};
+    use crate::test_support::{backend, inspect, open, open_with, run};
 
     #[gpui::test]
     fn the_shown_page_lists_its_visible_rows_with_their_values(cx: &mut TestAppContext) {
@@ -158,14 +187,66 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_record_of_a_shown_list_is_a_row_saying_what_its_lines_say(cx: &mut TestAppContext) {
-        let grant = Record::new("mcp", "Give agents its tools")
-            .line(Line::plain("Needs approval"))
-            .line(Line::plain("Agents cannot call it"));
-        let (view, cx) = open_extensions(cx, "extensions", vec![grant]);
-        let shown = view.read_with(cx, |view, _| view.shown());
-        let row = shown.rows.iter().find(|row| row.key == "mcp").unwrap();
-        assert_eq!(row.label, "Give agents its tools");
-        assert_eq!(row.value, "Needs approval\nAgents cannot call it");
+    fn a_record_of_a_shown_list_is_a_row_and_each_of_its_switches_another(cx: &mut TestAppContext) {
+        let agent = Record::new("mine", "Mine")
+            .tag("Custom")
+            .line(Line::plain("models, line 12: unknown field").aside("strict"))
+            .flag(RecordFlag::new("mcp", "Tools").on())
+            .flag(RecordFlag::new("enabled", "Enabled"));
+        let backend = backend().with_records(AGENT_RECORDS, Records::Ready(vec![agent]));
+        let (harness, cx) = open_with(cx, "providers", backend);
+        let shown = inspect(&harness, cx, SettingsView::shown);
+        let found = ["mine", "mine.mcp", "mine.enabled"].map(|key| value_of_key(&shown, key));
+        let row = |label: &str, value: &str| Some((label.to_owned(), value.to_owned()));
+        assert_eq!(
+            found,
+            [
+                row("Mine", "Custom\nmodels, line 12: unknown field · strict"),
+                row("Tools", "on"),
+                row("Enabled", "off"),
+            ]
+        );
+    }
+
+    fn summary() -> Vec<Record> {
+        let manage = RecordAction::text("permissions", "Manage…");
+        vec![Record::new("git", "1 approved").action(manage)]
+    }
+
+    #[gpui::test]
+    fn an_extension_page_reports_its_switch_its_cards_and_its_open_dialog(cx: &mut TestAppContext) {
+        let source = ExtensionSection::Approval.source("git");
+        let git = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled").on());
+        let state = Fact::new("State", Line::plain("Running"));
+        let sheet = PermissionSheet {
+            name: "Git".to_owned(),
+            note: None,
+            permissions: vec![Record::new("mcp", "Give agents its tools")],
+        };
+        let lists = vec![(EXTENSION_RECORDS, vec![git]), (source.as_str(), summary())];
+        let backend = extension_backend(lists)
+            .with_cards(
+                CardSource::Extension("git".to_owned()),
+                vec![Card::new("Activity").fact(state)],
+            )
+            .with_permissions("git", sheet);
+        let (harness, cx) = open_backed(cx, "extension-git", (backend, None));
+        let shown = inspect(&harness, cx, SettingsView::shown);
+        assert_eq!(
+            value_of_key(&shown, "git.enabled").map(|(_, on)| on),
+            Some("on".to_owned())
+        );
+        assert_eq!(shown.cards[0].title, "Activity");
+        assert_eq!(shown.cards[0].rows[0].value, "Running");
+        assert_eq!(shown.dialog, None);
+        let open = Intent::RunRecord {
+            source,
+            record: "git".to_owned(),
+            action: RecordAction::text("permissions", "Manage…"),
+        };
+        run(&harness, open, cx);
+        let dialog = inspect(&harness, cx, SettingsView::shown).dialog.unwrap();
+        assert_eq!(dialog.title, "Git permissions");
+        assert_eq!(dialog.rows[0].label, "Give agents its tools");
     }
 }

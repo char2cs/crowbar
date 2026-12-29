@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -23,11 +24,14 @@ type Reads interface {
 	) (
 		lines []notice.StatusLine,
 	)
-	LeftOutOfHermes(
+	Facts(
+		id extension.ID,
+	) notice.Facts
+	LeftOutBy(
 		ctx context.Context,
 		id extension.ID,
 	) (
-		left bool,
+		by []tool.Limits,
 		err error,
 	)
 	Health(

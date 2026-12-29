@@ -24,7 +24,7 @@ describe('ExtensionReview', () => {
 
     for (const text of [
       'On dockerlab',
-      'A Review tab',
+      'Review tab',
       'run git: Git wants to run git.',
       'status: Shows status',
     ]) {
@@ -42,7 +42,7 @@ describe('ExtensionReview', () => {
 
     press('Review Git')
 
-    for (const text of ['Update Git to 2.0.0?', '2.0.0 · Ada', 'A Prune command', 'rm -rf build']) {
+    for (const text of ['Update Git to 2.0.0?', '2.0.0 · Ada', 'Prune command', 'rm -rf build']) {
       expect(screen.getByText(text)).toBeInTheDocument()
     }
     press('Update')

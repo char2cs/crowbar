@@ -373,6 +373,22 @@ func TestStoredRemovalsRefusedRunStopsTheOperation(t *testing.T) {
 	assert.Empty(t, fake.finished)
 }
 
+func TestStoredRemovalsRefusedSetupCancelStopsTheOperation(t *testing.T) {
+	working := problem.New(problem.TreeSubtreeWorking, "a chat in here is still working")
+	fake := &storedFake{
+		unfinished: []domainoperation.Operation{storedOperation(domainoperation.Lapsed, "wt")},
+		tree:       treeOf(withThread(ownedFolder(t, "wt", "/work/wt", domainfolder.Busy("create")), "t1")),
+		threads:    map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}},
+		deleteErr:  working,
+	}
+
+	require.NoError(t, fake.removals().Resume(t.Context()))
+
+	require.ErrorIs(t, fake.failed["rm"], working)
+	assert.Equal(t, 1, fake.attemptKeys)
+	assert.Empty(t, fake.runs)
+}
+
 func TestStoredRemovalsReportsFailures(t *testing.T) {
 	boom := errors.New("boom")
 	busy := withThread(ownedFolder(t, "wt", "/work/wt", domainfolder.Busy("create")), "t1")
@@ -478,7 +494,7 @@ func TestStoredRemovalsHold(t *testing.T) {
 		{
 			name: "a busy folder cancels its setup and refuses the removal", tree: busyTree,
 			fake: storedFake{threads: map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}}}, wantStored: 1, wantDeleted: []string{"t1"},
-			wantErr: errors.New("busy"),
+			wantErr: errors.New("busy"), wantFailed: true,
 		},
 		{name: "a replayed id runs nothing again", tree: readyTree, fake: storedFake{replayed: true}},
 		{name: "a start failure", tree: readyTree, fake: storedFake{startErr: errors.New("boom")}, wantErr: errors.New("boom")},

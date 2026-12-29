@@ -84,8 +84,10 @@ type fakeMoveThreads struct {
 	moveErr   error
 	applyErr  error
 	ready     bool
+	failErr   error
 	requested map[string]ledgermove.Move
 	applied   []string
+	failed    []string
 }
 
 func (f *fakeMoveThreads) Get(
@@ -127,6 +129,16 @@ func (f *fakeMoveThreads) ApplyMove(
 	return f.applyErr
 }
 
+func (f *fakeMoveThreads) FailMove(
+	_ context.Context,
+	id string,
+	requestID string,
+	reason string,
+) error {
+	f.failed = append(f.failed, id+"@"+requestID+": "+reason)
+	return f.failErr
+}
+
 type fakeMoveFolders struct {
 	tree tree.Tree
 	err  error
@@ -144,11 +156,9 @@ func (f fakeMoveFolders) Tree(
 
 func forThreadFolder(
 	t *testing.T,
-	id string,
-	member string,
 ) domainfolder.Folder {
 	t.Helper()
-	return domainfolder.Restore(ownedFolder(t, id, "/work/"+id, domainfolder.Ready()), domainfolder.ExtensionOwner(extension.ID(gitOwner)), thread.ID(member))
+	return domainfolder.Restore(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()), domainfolder.ExtensionOwner(extension.ID(gitOwner)), "t1")
 }
 
 func movedIntoWt() map[string]ledgermove.Move {
@@ -168,7 +178,7 @@ func placedAt(
 }
 
 func TestBootMovesRun(t *testing.T) {
-	wt := forThreadFolder(t, "wt", "t1")
+	wt := forThreadFolder(t)
 	owned := []domainfolder.Folder{wt}
 	tests := []struct {
 		name        string
@@ -209,6 +219,24 @@ func TestBootMovesRun(t *testing.T) {
 			held: threadIn("ready"),
 		},
 		{
+			name: "a member whose folder failed waits outside for its retry",
+			tree: tree.Load(spaceID, []domainfolder.Folder{inState(wt, domainfolder.Failed("the branch exists"))}, placedAt("repo")),
+			held: threadIn("failed"),
+		},
+		{
+			name: "a failed member waits outside a folder still being made",
+			tree: tree.Load(spaceID, []domainfolder.Folder{inState(wt, domainfolder.Busy("add"))}, placedAt("repo")),
+			held: threadIn("failed"),
+		},
+		{
+			name:        "a pending member moves into a folder still being made",
+			tree:        tree.Load(spaceID, []domainfolder.Folder{inState(wt, domainfolder.Busy("add"))}, placedAt("repo")),
+			held:        threadIn("pending"),
+			ready:       true,
+			wantMoved:   movedIntoWt(),
+			wantApplied: []string{"t1@boot/t1/wt"},
+		},
+		{
 			name: "a missing owning member is never minted",
 			tree: tree.Load(spaceID, owned, nil),
 		},
@@ -233,8 +261,29 @@ func TestBootMovesRun(t *testing.T) {
 	}
 }
 
+func inState(
+	held domainfolder.Folder,
+	state domainfolder.State,
+) domainfolder.Folder {
+	held.State = state
+	return held
+}
+
+func TestBootMovesRunClosesAMoveThatIsRefused(t *testing.T) {
+	refusal := problem.New(problem.FailedDependency, "move target failed")
+	wt := forThreadFolder(t)
+	threads := pendingThreads(nil, nil, refusal)
+	threads.ready = true
+	layout := tree.Load(spaceID, []domainfolder.Folder{wt}, nil)
+	moves := relocation.New(&fakeMoveRecovery{}, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: layout}, threads, threads)
+
+	require.NoError(t, moves.Run(t.Context()))
+
+	assert.Equal(t, []string{"t1@boot/t1/wt: move target failed"}, threads.failed)
+}
+
 func TestBootMovesRunSecondPassChangesNothing(t *testing.T) {
-	wt := forThreadFolder(t, "wt", "t1")
+	wt := forThreadFolder(t)
 	moved := tree.Load(spaceID, []domainfolder.Folder{wt}, placedAt("wt"))
 	threads := &fakeMoveThreads{held: map[string]agent.Thread{"t1": {ID: "t1", State: "failed"}}}
 	moves := relocation.New(&fakeMoveRecovery{}, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: moved}, threads, threads)
@@ -254,6 +303,7 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 		get       error
 		move      error
 		apply     error
+		fail      error
 		wantReady bool
 	}{
 		{name: "recovery", recovery: boom},
@@ -262,13 +312,14 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 		{name: "thread read", get: boom},
 		{name: "move request", move: boom},
 		{name: "move apply", apply: boom, wantReady: true},
+		{name: "closing a refused move", apply: problem.ErrNotFound, fail: boom, wantReady: true},
 	}
-	wt := forThreadFolder(t, "wt", "t1")
+	wt := forThreadFolder(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			recovery := &fakeMoveRecovery{err: tc.recovery}
 			threads := pendingThreads(tc.get, tc.move, tc.apply)
-			threads.ready = tc.wantReady
+			threads.ready, threads.failErr = tc.wantReady, tc.fail
 			layout := tree.Load(spaceID, []domainfolder.Folder{wt}, nil)
 			spaces := fakeSpaces{ids: []string{spaceID}, err: tc.spaces}
 			moves := relocation.New(recovery, spaces, fakeMoveFolders{tree: layout, err: tc.tree}, threads, threads)

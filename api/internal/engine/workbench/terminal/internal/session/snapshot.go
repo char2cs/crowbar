@@ -1,6 +1,8 @@
 package session
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
@@ -41,11 +43,24 @@ func (s *Session) ScreenText(since uint64) (
 	if s.screenGen == since {
 		return "", s.screenGen, false
 	}
+	if s.unfinished {
+		return "", since, false
+	}
 	reader, ok := s.model.Input.(capability.ScreenReader)
 	if !ok {
 		return "", s.screenGen, false
 	}
 	return reader.ScreenText(), s.screenGen, true
+}
+
+func (s *Session) LastScreenText() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	reader, ok := s.model.Input.(capability.ScreenReader)
+	if !ok {
+		return ""
+	}
+	return reader.ScreenText()
 }
 
 func (s *Session) ScreenState() (
@@ -58,7 +73,51 @@ func (s *Session) ScreenState() (
 	if !ok {
 		return terminal.ScreenState{}, false
 	}
-	return reader.ScreenState(), true
+	st = reader.ScreenState()
+	st.Unfinished = s.unfinished
+	return st, true
+}
+
+func (s *Session) AwaitScreen(
+	ctx context.Context,
+	ready func(terminal.ScreenState) bool,
+) error {
+	for {
+		state, moved, ok := s.watchScreen()
+		if !ok {
+			return terminal.ErrSessionNotFound
+		}
+		if !state.Unfinished && ready(state) {
+			return nil
+		}
+		select {
+		case <-moved:
+		case <-s.done:
+			return terminal.ErrSessionNotFound
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		}
+	}
+}
+
+func (s *Session) watchScreen() (
+	state terminal.ScreenState,
+	moved <-chan struct{},
+	ok bool,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	reader, ok := s.model.Input.(capability.ScreenStateReader)
+	if !ok {
+		return terminal.ScreenState{}, nil, false
+	}
+	if s.screenMoved == nil {
+		s.screenMoved = make(chan struct{})
+	}
+	if s.unfinished {
+		return terminal.ScreenState{Unfinished: true}, s.screenMoved, true
+	}
+	return reader.ScreenState(), s.screenMoved, true
 }
 
 func (s *Session) header() string {

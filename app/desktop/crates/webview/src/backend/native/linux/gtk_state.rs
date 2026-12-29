@@ -124,7 +124,7 @@ impl GtkState {
             view::view_ops::paint_background(&view, color);
         }
         view::view_ops::write_console_when_asked(&view);
-        let parent = file_chooser::choose_over(&view.webview(), window);
+        let parent = file_chooser::choose_over(&view.webview(), window, config.on_page.clone());
         let wanted = to_rect(config.bounds);
         let window_of_page = view
             .webview()
@@ -149,7 +149,7 @@ impl GtkState {
         };
         page::page_focus::give_keys([&live], page::page_focus::NOBODY);
         self.views.insert(id, live);
-        Ok(())
+        self.set_visibility(id, config.visibility)
     }
 
     pub(crate) fn clear_browsing_data(&mut self) -> Result<()> {
@@ -251,7 +251,7 @@ impl GtkState {
 mod tests {
     use std::sync::mpsc;
     use std::sync::{Arc, Mutex};
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use std::cell::Cell;
     use std::rc::Rc;
@@ -262,7 +262,7 @@ mod tests {
     use super::*;
     use crate::backend::native::linux::gtk_platform::outlive_webkit;
     use crate::backend::native::linux::gtk_state::test_support::{
-        PAGE_WAIT, Recording, config_at, pump_until_save, rect, state_serving, x11_parent,
+        Recording, config_at, pump_until_save, rect, state_serving, x11_parent,
     };
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::hosted_page::scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
@@ -379,42 +379,6 @@ mod tests {
         window.hide();
     }
 
-    fn finished_loading(state: &GtkState) -> bool {
-        use webkit2gtk::WebViewExt as _;
-        let view = state.live(Id(1)).unwrap().view.webview();
-        !view.is_loading() && view.estimated_load_progress() >= 1.0
-    }
-
-    fn a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused() {
-        let mut state = state_serving(Arc::new(Silent));
-        let (_window, parent) = x11_parent();
-        let config = config_at("data:text/html,<p>x</p>", rect(0.0, 0.0, 10.0, 10.0));
-        state
-            .create(Id(1), ParentWindow::X11(parent), &config)
-            .unwrap();
-        let loaded = Instant::now() + PAGE_WAIT;
-        while !finished_loading(&state) && Instant::now() < loaded {
-            gtk::main_iteration_do(false);
-        }
-        let (sink, answers) = mpsc::channel();
-        let reply = Box::new(move |text| sink.send(text).unwrap_or_default());
-        state.ask(Id(1), "1+1", reply).unwrap();
-        let deadline = Instant::now() + PAGE_WAIT;
-        let answer = std::iter::repeat_with(|| {
-            gtk::main_iteration_do(true);
-            answers.try_recv().ok()
-        })
-        .take_while(|_| Instant::now() < deadline)
-        .flatten()
-        .next();
-        assert_eq!(answer.as_deref(), Some("2"));
-        let refused = state.ask(Id(2), "1", Box::new(drop));
-        assert!(
-            matches!(refused, Err(Error::UnknownWebView(_))),
-            "{refused:?}"
-        );
-    }
-
     fn keys_holder() -> u32 {
         use x11rb::protocol::xproto::ConnectionExt as _;
         let (connection, _) = x11rb::rust_connection::RustConnection::connect(None).unwrap();
@@ -437,6 +401,10 @@ mod tests {
     type Case = (&'static str, fn());
 
     const CASES: &[Case] = &[
+        (
+            "a page created out of sight",
+            test_support::a_page_created_out_of_sight_covers_nothing_until_it_is_shown,
+        ),
         (
             "a hidden page holding the keyboard",
             a_page_hidden_while_it_holds_the_keyboard_gives_it_back,
@@ -475,7 +443,7 @@ mod tests {
         ),
         (
             "a script asked of a page",
-            a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused,
+            test_support::a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused,
         ),
     ];
 

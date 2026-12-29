@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -27,22 +28,10 @@ func (FakeHooks) Hook(
 	_ []byte,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
-	return nil, "", nil
-}
-
-type FakeAnswers struct{}
-
-func (FakeAnswers) Await(
-	_ context.Context,
-	_ string,
-) (
-	[]byte,
-	error,
-) {
-	return nil, nil
+	return nil, nil, nil
 }
 
 type FailingAgents struct{}

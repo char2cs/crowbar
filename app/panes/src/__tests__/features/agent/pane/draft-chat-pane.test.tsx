@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
@@ -151,7 +151,6 @@ describe('DraftChatPane', () => {
     await type('hello')
 
     await userEvent.hover(start())
-
     expect(await screen.findByText(`Send — ${formatChord('mod+enter')}`)).toBeInTheDocument()
     expect(screen.queryByText('Send — Enter')).toBeNull()
   })
@@ -167,9 +166,7 @@ describe('DraftChatPane', () => {
     const missing = { ...agent, id: 'missing', displayName: 'Missing', connected: false }
     const off = { ...agent, id: 'off', displayName: 'Off', enabled: false }
     catalog.providers = [missing, off, agent]
-
     render(pane())
-
     expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAccessibleName(/Agent A/)
   })
 
@@ -177,21 +174,24 @@ describe('DraftChatPane', () => {
     render(pane())
     expect(screen.queryByRole('term')).not.toBeInTheDocument()
     expect(start()).toBeDisabled()
-
     await type('fix the bug')
-
     expect(start()).toBeEnabled()
   })
 
   it.each([
-    ['the area below the text', '.thread-doc', 0, true],
-    ['the sheet around the text', '.thread-sheet', 0, true],
-    ['the scrollbar', '.thread-doc', -1, false],
-    ['the text', '[role="textbox"]', 0, false],
-  ])('takes the cursor to the message on a press on %s', (_name, at, width, taken) => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    ['the area below the text', '.thread-doc', 0, 300, true],
+    ['the sheet around the text', '.thread-sheet', 0, 300, true],
+    ['a scrollbar with its own width', '.thread-doc', 15, 590, false],
+    ['an overlay scrollbar', '.thread-doc', 0, 592, false],
+    ['the text', '[role="textbox"]', 0, 300, false],
+  ])('takes the cursor to the message on a press on %s', (_name, at, bar, x, taken) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(600)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600 - bar)
     render(pane({ isActive: false }))
-    expect(fireEvent.mouseDown(document.querySelector(at)!)).toBe(!taken)
+    const target = document.querySelector(at)!
+    const press = createEvent.mouseDown(target)
+    Object.defineProperty(press, 'offsetX', { value: x })
+    expect(fireEvent(target, press)).toBe(!taken)
     expect(document.activeElement === box()).toBe(taken)
   })
   it('keeps what was typed across a remount of the same draft', async () => {

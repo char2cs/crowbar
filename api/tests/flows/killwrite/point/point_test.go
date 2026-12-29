@@ -18,6 +18,7 @@ func TestAll_NameEveryDurableWriteOfTheList(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{
 		"new thread",
+		"new thread, refused",
 		"new thread, owner upsert to move",
 		"delete of a pending thread, delete to cancel",
 		"branch-out",

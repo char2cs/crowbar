@@ -9,12 +9,13 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
-var ErrUnknown = fmt.Errorf("agents: unknown provider")
+var ErrUnknown = problem.New(problem.AgentNotStarted, "This agent was removed. Add it again to continue.")
 
 func (r *registry) Get(
 	ctx context.Context,
@@ -83,14 +84,14 @@ func (r *registry) resolve(
 		return nil, err
 	}
 	if !validID(id) {
-		return nil, fmt.Errorf("%w: %q", ErrUnknown, id)
+		return nil, fmt.Errorf("agents: provider %q: %w", id, ErrUnknown)
 	}
 	if data, ok := r.acceptedOverride(id, accept); ok {
 		return r.load(data)
 	}
 	data, err := r.embeddedFile(id)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %q", ErrUnknown, id)
+		return nil, fmt.Errorf("agents: provider %q: %w", id, ErrUnknown)
 	}
 	return r.load(data)
 }

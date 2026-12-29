@@ -29,7 +29,10 @@ const (
 	submitID  = "git.new-thread"
 )
 
-var errStore = errors.New("store failed")
+var (
+	errStore   = errors.New("store failed")
+	errRefused = problem.New(problem.InvalidArgument, "no such permission level")
+)
 
 type fakeThreads struct {
 	records map[string]agent.Thread
@@ -74,6 +77,9 @@ func (f *fakeThreads) Create(
 	if f.failOn == "create" {
 		return agent.Thread{}, errStore
 	}
+	if f.failOn == "refuse" {
+		return agent.Thread{}, errRefused
+	}
 	f.created = append(f.created, spec)
 	record = agent.Thread{ID: spec.ID, State: "pending"}
 	f.records[spec.ID] = record
@@ -103,6 +109,7 @@ func (f *fakeThreads) Start(
 type fakeOperations struct {
 	started  []fact.Spec
 	finished []string
+	rejected []error
 	order    *[]string
 	failOn   string
 }
@@ -120,6 +127,24 @@ func (f *fakeOperations) Start(
 	}
 	f.started = append(f.started, spec)
 	return domainoperation.Operation{ID: spec.ID}, nil
+}
+
+func (f *fakeOperations) Reject(
+	_ context.Context,
+	id string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.rejected = append(f.rejected, cause)
+	if f.failOn == "settled" {
+		return domainoperation.Operation{}, problem.ErrConflict
+	}
+	if f.failOn == "reject" {
+		return domainoperation.Operation{}, errStore
+	}
+	return domainoperation.Operation{ID: id}, nil
 }
 
 func (f *fakeOperations) Finish(

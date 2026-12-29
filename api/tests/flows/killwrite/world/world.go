@@ -30,6 +30,8 @@ const (
 	footerValuesKey  = "values"
 	footersKey       = "footers"
 	IdKey            = "id"
+	levelKey         = "permissionLevel"
+	UnknownLevel     = "none-such"
 	whereKey         = "where"
 	whereNew         = "new-branch"
 	dirMode          = 0o700
@@ -43,6 +45,7 @@ var (
 	ErrNoOwnedFolder  = errors.New("killwrite: the extension owns no folder in the space")
 	ErrNotPending     = errors.New("killwrite: the seeded thread is not pending")
 	ErrNotProvisioned = errors.New("killwrite: the seeded thread was not provisioned")
+	ErrNotRefused     = errors.New("killwrite: a request that names no permission level of its provider was taken")
 )
 
 type World struct {
@@ -262,6 +265,24 @@ func (w *World) CreateThread(
 		body[folderIDKey] = folder
 	}
 	return w.Session.Send(ctx, http.MethodPost, fmt.Sprintf(session.ThreadsPathFmt, space), body, nil)
+}
+
+func (w *World) CreateRefusedThread(
+	ctx context.Context,
+	space string,
+	thread string,
+) error {
+	body := map[string]string{IdKey: thread, ProviderKey: ProviderClaude, levelKey: UnknownLevel}
+	err := w.Session.Send(ctx, http.MethodPost, fmt.Sprintf(session.ThreadsPathFmt, space), body, nil)
+	var answered *session.StatusError
+	switch {
+	case err == nil:
+		return ErrNotRefused
+	case errors.As(err, &answered) && answered.Status == http.StatusBadRequest:
+		return nil
+	default:
+		return fmt.Errorf("refused thread: %w", err)
+	}
 }
 
 func (w *World) StartBranch(

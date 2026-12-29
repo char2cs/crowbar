@@ -67,6 +67,7 @@ type Deps struct {
 	}
 	Relocator        relocation.BootMoveThreads
 	Recovery         settlement.BootOpRecover
+	Setup            settlement.BootOpSetup
 	ThreadOperations deleted.ThreadOperations
 	ThreadCancel     deleted.ThreadCancel
 	Decorations      trackingport.RemovedDecorations

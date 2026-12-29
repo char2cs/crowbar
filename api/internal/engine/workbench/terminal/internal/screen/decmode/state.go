@@ -30,6 +30,7 @@ type State struct {
 	G1                byte
 	GlLock            int
 	KeypadApplication bool
+	Synchronized      bool
 	Modes             ModeSet
 	Fg                color.Color
 	Bg                color.Color
@@ -139,5 +140,6 @@ func (s *State) ResetTransientModes() {
 	s.ResetCharsets()
 	s.ClearScrollRegion()
 	s.KeypadApplication = false
+	s.Synchronized = false
 	clear(s.Modes)
 }

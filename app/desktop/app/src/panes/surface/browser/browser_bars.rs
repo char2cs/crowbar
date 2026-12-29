@@ -65,6 +65,17 @@ impl BrowserBars {
         }
     }
 
+    pub(crate) fn typed_in(
+        &self,
+        cx: &App,
+    ) -> Option<PaneId> {
+        let bars = self.bars.borrow();
+        let typed = bars
+            .iter()
+            .find(|(pane, bar)| self.ids.contains(pane) && bar.read(cx).is_in_use());
+        typed.map(|(pane, _)| pane.clone())
+    }
+
     pub(crate) fn is_browser(
         &self,
         pane: &PaneId,

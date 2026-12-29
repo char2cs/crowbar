@@ -2,12 +2,14 @@ mod condition;
 mod label_style;
 mod reset_offer;
 mod scope;
+mod storage;
 mod wording;
 
 pub(crate) use condition::Condition;
 pub use label_style::LabelStyle;
 pub(crate) use reset_offer::ResetOffer;
 pub(crate) use scope::Scope;
+pub use storage::Storage;
 
 use crate::schema::control::Control;
 use crate::values::Key;
@@ -89,16 +91,6 @@ impl Row {
     }
 
     #[must_use]
-    pub(crate) fn host_stored(mut self) -> Self {
-        self.host_stored = true;
-        self
-    }
-
-    pub fn is_host_stored(&self) -> bool {
-        self.host_stored
-    }
-
-    #[must_use]
     pub(crate) fn when(
         mut self,
         condition: Condition,
@@ -145,12 +137,5 @@ mod tests {
         assert_eq!(row.frozen, Some(Condition::capability("tabs")));
         assert_eq!(row.label_style(), LabelStyle::Label);
         assert_eq!(row.captioned().label_style(), LabelStyle::Caption);
-    }
-
-    #[test]
-    fn a_row_follows_the_host_only_once_told_to() {
-        let row = Row::new("level", "Level", Control::switch());
-        assert!(!row.is_host_stored());
-        assert!(row.host_stored().is_host_stored());
     }
 }

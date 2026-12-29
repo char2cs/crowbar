@@ -4,10 +4,10 @@ use crate::schema::Confirm;
 pub struct RecordAction {
     pub(crate) id: String,
     pub(crate) label: Option<String>,
-    pub(crate) icon: String,
+    pub(crate) icon: Option<String>,
     pub(crate) tooltip: String,
     pub(crate) confirm: Option<Confirm>,
-    pub(crate) disabled: bool,
+    pub(crate) disabled: Option<String>,
 }
 
 impl RecordAction {
@@ -22,8 +22,23 @@ impl RecordAction {
     }
 
     #[must_use]
-    pub fn icon(&self) -> &str {
-        &self.icon
+    pub fn icon(&self) -> Option<&str> {
+        self.icon.as_deref()
+    }
+
+    pub fn text(
+        id: impl Into<String>,
+        label: impl Into<String>,
+    ) -> Self {
+        let label = label.into();
+        Self {
+            id: id.into(),
+            tooltip: label.clone(),
+            label: Some(label),
+            icon: None,
+            confirm: None,
+            disabled: None,
+        }
     }
 
     pub fn new(
@@ -34,10 +49,10 @@ impl RecordAction {
         Self {
             id: id.into(),
             label: None,
-            icon: icon.into(),
+            icon: Some(icon.into()),
             tooltip: tooltip.into(),
             confirm: None,
-            disabled: false,
+            disabled: None,
         }
     }
 
@@ -51,14 +66,17 @@ impl RecordAction {
     }
 
     #[must_use]
-    pub fn disabled(mut self) -> Self {
-        self.disabled = true;
+    pub fn disabled_because(
+        mut self,
+        reason: impl Into<String>,
+    ) -> Self {
+        self.disabled = Some(reason.into());
         self
     }
 
     #[must_use]
-    pub fn is_disabled(&self) -> bool {
-        self.disabled
+    pub fn disabled_reason(&self) -> Option<&str> {
+        self.disabled.as_deref()
     }
 
     #[must_use]
@@ -87,11 +105,18 @@ mod tests {
             .confirm(Confirm::new("Kill?", "Ends it.", "Kill"));
         assert_eq!(action.label.as_deref(), Some("Kill"));
         assert!(action.confirm.is_some());
-        assert!(!action.is_disabled());
-        assert!(action.clone().disabled().is_disabled());
+        assert_eq!(action.disabled_reason(), None);
+        assert_eq!((action.id(), action.icon()), ("kill", Some("skull")));
+        let waiting = action.disabled_because("Turn it off first");
+        assert_eq!(waiting.disabled_reason(), Some("Turn it off first"));
+    }
+
+    #[test]
+    fn a_text_action_is_its_label_alone() {
+        let action = RecordAction::text("remove", "Remove");
         assert_eq!(
-            (action.id.as_str(), action.icon.as_str()),
-            ("kill", "skull")
+            (action.id(), action.label(), action.icon()),
+            ("remove", Some("Remove"), None)
         );
     }
 }

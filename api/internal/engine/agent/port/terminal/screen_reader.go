@@ -1,6 +1,8 @@
 package terminal
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
@@ -11,6 +13,11 @@ type ScreenReader interface {
 		terminal.ScreenState,
 		error,
 	)
+	AwaitScreen(
+		ctx context.Context,
+		sessionID string,
+		ready func(terminal.ScreenState) bool,
+	) error
 	Screen(
 		sessionID string,
 		since uint64,

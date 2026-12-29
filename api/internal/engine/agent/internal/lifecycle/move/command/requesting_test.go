@@ -16,7 +16,9 @@ type moveRequestCase struct {
 	name      string
 	Rows      []ledger.Row
 	move      runner.Move
+	owed      bool
 	wantReady bool
+	wantLater []string
 	wantKinds int
 	wantID    string
 }
@@ -26,9 +28,23 @@ func (c moveRequestCase) run(
 ) {
 	t.Helper()
 	store := command.StoreWith(t, c.Rows)
-	ready, err := command.NewRequest(store, command.FakeSnapshots{}).Request(context.Background(), "t1", c.move)
+	var later []string
+	owed := func(
+		context.Context,
+		string,
+	) bool {
+		return c.owed
+	}
+	apply := func(
+		_ context.Context,
+		threadID string,
+	) {
+		later = append(later, threadID)
+	}
+	ready, err := command.NewRequest(store, command.FakeSnapshots{}, owed, apply).Request(context.Background(), "t1", c.move)
 	require.NoError(t, err)
 	require.Equal(t, c.wantReady, ready)
+	require.Equal(t, c.wantLater, later)
 	require.Len(t, store.Kinds(), c.wantKinds)
 	st, err := store.State(context.Background(), "t1")
 	require.NoError(t, err)
@@ -44,6 +60,7 @@ func TestMoveRequestRequest(t *testing.T) {
 	prior := command.MoveRow(t, runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: "f1"})
 	tests := []moveRequestCase{
 		{name: "an idle thread is ready at once", move: first, wantReady: true, wantKinds: 1, wantID: "m1"},
+		{name: "a CLI still at work on what it was handed applies it later", move: first, owed: true, wantLater: []string{"t1"}, wantKinds: 1, wantID: "m1"},
 		{name: "a running turn makes the move wait", Rows: command.RunningTurnRows(t, "r1"), move: first, wantKinds: 2, wantID: "m1"},
 		{
 			name: "a newer request replaces the pending one", Rows: []ledger.Row{prior}, move: second,

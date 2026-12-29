@@ -1,92 +1,94 @@
-use settings::{Line, Record, RecordAction, RecordFlag, Tone};
+use settings::{Line, PageId, Record, RecordAction, RecordFlag, Tone};
 
 use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::permission_label::permission_label;
 use crate::extensions::declaration::settings_lists::{APPROVE_GRANT, ENABLED, REVIEW};
 use crate::extensions::declaration::views::row::Row;
-use crate::extensions::declaration::views::settings_page::stopped_job_view::StoppedJobView;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
+
+const UNREVIEWED: &str = "Installed, not turned on. Review what it adds first.";
 
 pub(crate) fn overview(rows: &[Row]) -> Vec<Record> {
     rows.iter().map(entry).collect()
 }
 
 fn entry(row: &Row) -> Record {
-    let record = Record::new(row.id.as_str(), row.name.as_str())
-        .line(Line::plain(identity(row)))
-        .line(state_line(row));
-    let record = row
-        .stopped
-        .iter()
-        .map(StoppedJobView::line)
-        .fold(record, Record::line);
     let review = row
         .reviewable()
-        .then(|| RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
+        .then(|| RecordAction::text(REVIEW, "Review"));
+    let approve = unapproved(row)
+        .map(|capability| RecordAction::text(format!("{APPROVE_GRANT}{capability}"), "Approve"));
+    let record =
+        Record::new(row.id.as_str(), row.name.as_str()).opening(PageId::of_extension(&row.id));
+    let record = said(row).into_iter().fold(record, Record::line);
+    let record = review
+        .into_iter()
+        .chain(approve)
+        .fold(record, Record::action);
     let switch = (!row.unreviewed).then(|| switch(row));
-    let waiting = row
-        .update
-        .is_waiting()
-        .then(|| update_line(row).toned(Tone::Pending));
-    let record = review.into_iter().fold(record, Record::action);
-    let record = switch.into_iter().fold(record, Record::flag);
-    let record = waiting.into_iter().fold(record, Record::update_waiting);
-    with_approval(record, row)
+    switch.into_iter().fold(record, Record::flag)
 }
 
-fn with_approval(
-    record: Record,
-    row: &Row,
-) -> Record {
-    let wanted = row
-        .grants
-        .iter()
-        .find(|grant| grant.state == GrantState::NeedsApproval);
-    let Some(grant) = wanted.filter(|_| !row.unreviewed) else {
-        return record;
+fn said(row: &Row) -> Vec<Line> {
+    let problems: Vec<Line> = problems(row).into_iter().map(Line::wrapping).collect();
+    if !problems.is_empty() || row.description.is_empty() {
+        return problems;
+    }
+    vec![Line::plain(row.description.as_str()).wrapping()]
+}
+
+fn problems(row: &Row) -> Vec<Line> {
+    let stopped = row.stopped.iter().map(|job| warning(job.sentence()));
+    let unreviewed = row.unreviewed.then(|| Line::plain(UNREVIEWED));
+    let approval = unapproved(row).map(|capability| {
+        let asked = permission_label(capability);
+        warning(format!("Needs approval · {asked}"))
+    });
+    failure(row)
+        .into_iter()
+        .chain(stopped)
+        .chain(unreviewed)
+        .chain(approval)
+        .chain(update(row))
+        .collect()
+}
+
+fn warning(text: String) -> Line {
+    Line::plain(text).toned(Tone::Warning)
+}
+
+fn failure(row: &Row) -> Option<Line> {
+    let reason = row.last_error.as_deref().filter(|text| !text.is_empty());
+    let what = match row.state {
+        RunState::Crashed => "Crashed",
+        RunState::QueueFailed => "Could not be installed",
+        RunState::NeedsNewerCrowbar => return Some(warning("Needs a newer Crowbar".to_owned())),
+        RunState::Off | RunState::Unknown => reason.map(|_| "Off")?,
+        RunState::Running | RunState::Idle => return None,
     };
-    let asks = format!("Needs approval · {}", permission_label(&grant.capability));
-    let approve = format!("{APPROVE_GRANT}{}", grant.capability);
-    record
-        .line(Line::plain(asks).toned(Tone::Warning))
-        .action(RecordAction::new(approve, "check", "Approve").labelled("Approve"))
+    let text = reason.map_or_else(|| what.to_owned(), |reason| format!("{what}: {reason}"));
+    Some(Line::plain(text).toned(Tone::Error))
 }
 
-pub(super) fn update_line(row: &Row) -> Line {
+fn unapproved(row: &Row) -> Option<&str> {
+    let mut grants = row.grants.iter().filter(|_| !row.unreviewed);
+    let grant = grants.find(|grant| grant.state == GrantState::NeedsApproval)?;
+    Some(&grant.capability)
+}
+
+fn update(row: &Row) -> Option<Line> {
+    if !row.update.is_waiting() {
+        return None;
+    }
     let waiting = "Update waiting for review";
-    match row.update.refusal() {
-        Some(reason) => Line::plain(format!("{waiting}: {reason}")),
-        None => Line::plain(waiting),
-    }
+    Some(warning(match row.update.refusal() {
+        Some(reason) => format!("{waiting}: {reason}"),
+        None => waiting.to_owned(),
+    }))
 }
 
-pub(super) fn identity(row: &Row) -> String {
-    let author = Some(row.author.as_str())
-        .filter(|author| !author.is_empty())
-        .unwrap_or("unknown author");
-    format!("{} · {author}", row.version)
-}
-
-pub(super) fn state_line(row: &Row) -> Line {
-    let reason = row.last_error.as_deref().unwrap_or_default();
-    match row.state {
-        RunState::Crashed => Line::plain(format!("Crashed: {reason}")).toned(Tone::Error),
-        RunState::QueueFailed => Line::plain(format!("queue-failed: {reason}")).toned(Tone::Error),
-        RunState::NeedsNewerCrowbar => Line::plain("Needs a newer Crowbar").toned(Tone::Warning),
-        RunState::Running | RunState::Idle => Line::plain("On").toned(Tone::Success),
-        RunState::Off | RunState::Unknown => off_line(row),
-    }
-}
-
-fn off_line(row: &Row) -> Line {
-    match row.last_error.as_deref() {
-        Some(reason) => Line::plain(format!("Off: {reason}")).toned(Tone::Error),
-        None => Line::plain("Off"),
-    }
-}
-
-pub(super) fn switch(row: &Row) -> RecordFlag {
-    let flag = RecordFlag::new(ENABLED, "On");
+fn switch(row: &Row) -> RecordFlag {
+    let flag = RecordFlag::new(ENABLED, "Enabled");
     if row.enabled() {
         return flag.on();
     }
@@ -96,128 +98,182 @@ pub(super) fn switch(row: &Row) -> RecordFlag {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::declaration::settings_lists::test_support::{grant, row};
-    use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
+    use crate::extensions::declaration::settings_lists::test_support::{grant, reviewable, row};
+    use crate::extensions::declaration::views::settings_page::reported::stopped_job_view::StoppedJobView;
 
-    type Fact<'a> = (&'a str, Option<&'a str>, usize, bool);
-
-    fn a_listed_extension_shows_its_state_and_a_switch_or_review() {
-        let mut crashed = row("dw", RunState::Crashed);
-        crashed.last_error = Some("boom".to_owned());
-        let mut unreviewed = row("rv", RunState::Off);
-        unreviewed.unreviewed = true;
-        unreviewed.update = WaitingUpdate::Announced;
-        let listed = overview(&[row("git", RunState::Running), crashed, unreviewed]);
-        let facts: Vec<Fact<'_>> = listed
-            .iter()
-            .map(|record| {
-                (
-                    record.id(),
-                    record.lines().get(1).map(Line::text),
-                    record.flags().len(),
-                    record.offered_action().is_some(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            facts,
-            [
-                ("git", Some("On"), 1, false),
-                ("dw", Some("Crashed: boom"), 1, false),
-                ("rv", Some("Off"), 0, true),
-            ]
-        );
-        assert!(listed[2].update_waiting_line().is_some());
-        assert_eq!(listed[0].lines()[0].text(), "1.0.0 · Crowbar");
+    struct Case {
+        name: &'static str,
+        arrange: fn(&mut Row),
+        lines: &'static [(&'static str, Tone)],
+        actions: &'static [&'static str],
     }
 
-    type Asked = (Vec<String>, Option<String>);
+    const CASES: &[Case] = &[
+        Case {
+            name: "nothing to say",
+            arrange: |_| {},
+            lines: &[],
+            actions: &[],
+        },
+        Case {
+            name: "healthy",
+            arrange: described,
+            lines: &[("Branches and worktrees.", Tone::Neutral)],
+            actions: &[],
+        },
+        Case {
+            name: "crashed",
+            arrange: crashed,
+            lines: &[("Crashed: out of memory", Tone::Error)],
+            actions: &[],
+        },
+        Case {
+            name: "a package that did not install",
+            arrange: uninstallable,
+            lines: &[("Could not be installed: bad package", Tone::Error)],
+            actions: &[],
+        },
+        Case {
+            name: "off after a failure",
+            arrange: refused_to_start,
+            lines: &[("Off: no space left", Tone::Error)],
+            actions: &[],
+        },
+        Case {
+            name: "made for a newer Crowbar",
+            arrange: too_new,
+            lines: &[("Needs a newer Crowbar", Tone::Warning)],
+            actions: &[],
+        },
+        Case {
+            name: "a job switched off",
+            arrange: stopped,
+            lines: &[(
+                "Switched off after crashing 3 times: fs.changed (trapped)",
+                Tone::Warning,
+            )],
+            actions: &[],
+        },
+        Case {
+            name: "asking for a permission",
+            arrange: asking,
+            lines: &[("Needs approval · Start and move agents", Tone::Warning)],
+            actions: &["approve:agents:start"],
+        },
+        Case {
+            name: "an update waiting",
+            arrange: updating,
+            lines: &[("Update waiting for review", Tone::Warning)],
+            actions: &["review"],
+        },
+        Case {
+            name: "an update refused",
+            arrange: update_refused,
+            lines: &[("Update waiting for review: no disk", Tone::Warning)],
+            actions: &["review"],
+        },
+        Case {
+            name: "not reviewed",
+            arrange: unreviewed,
+            lines: &[(UNREVIEWED, Tone::Neutral)],
+            actions: &["review"],
+        },
+    ];
 
-    fn with_grants() -> Row {
-        let mut extension = row("dw", RunState::Running);
-        extension.grants = vec![
+    fn described(row: &mut Row) {
+        row.description = "Branches and worktrees.".to_owned();
+    }
+
+    fn crashed(row: &mut Row) {
+        described(row);
+        row.state = RunState::Crashed;
+        row.last_error = Some("out of memory".to_owned());
+    }
+
+    fn uninstallable(row: &mut Row) {
+        row.state = RunState::QueueFailed;
+        row.last_error = Some("bad package".to_owned());
+    }
+
+    fn refused_to_start(row: &mut Row) {
+        row.state = RunState::Off;
+        row.last_error = Some("no space left".to_owned());
+    }
+
+    fn too_new(row: &mut Row) {
+        described(row);
+        row.state = RunState::NeedsNewerCrowbar;
+    }
+
+    fn stopped(row: &mut Row) {
+        row.stopped = vec![StoppedJobView {
+            name: "fs.changed".to_owned(),
+            reason: "trapped".to_owned(),
+        }];
+    }
+
+    fn asking(row: &mut Row) {
+        described(row);
+        row.grants = vec![
             grant("mcp", GrantState::Revoked, ""),
             grant("process:git", GrantState::Approved, ""),
             grant("agents:start", GrantState::NeedsApproval, ""),
             grant("secret", GrantState::NeedsApproval, ""),
         ];
-        extension
     }
 
-    fn asked(extension: Row) -> Asked {
-        let record = overview(&[extension]).remove(0);
-        let lines = record.lines().iter().skip(2);
-        let lines = lines.map(|line| line.text().to_owned()).collect();
-        let action = record.offered_action().map(|held| held.id().to_owned());
-        (lines, action)
+    fn updating(row: &mut Row) {
+        described(row);
+        row.update = reviewable("2", &[], None);
     }
 
-    fn a_reviewed_extension_asks_for_its_first_unapproved_grant_and_an_unreviewed_one_only_for_review()
-     {
-        let reviewed = (
-            vec!["Needs approval · Start and move agents".to_owned()],
-            Some("approve:agents:start".to_owned()),
-        );
-        let unreviewed = (Vec::new(), Some("review".to_owned()));
-        let waiting = Row {
-            unreviewed: true,
-            ..with_grants()
-        };
-        assert_eq!([with_grants(), waiting].map(asked), [reviewed, unreviewed]);
+    fn update_refused(row: &mut Row) {
+        row.update = reviewable("2", &[], Some("no disk"));
     }
 
-    fn a_reviewable_update_offers_review_beside_the_switch_and_words_a_refusal() {
-        let mut waiting = row("dw", RunState::Running);
-        waiting.update = WaitingUpdate::Reviewable { refused: None };
-        let mut refused = waiting.clone();
-        refused.update = WaitingUpdate::Reviewable {
-            refused: Some("no disk".to_owned()),
-        };
-        let shown = [waiting, refused].map(|extension| {
-            let record = overview(&[extension]).remove(0);
-            let action = record.offered_action().map(RecordAction::id);
-            let line = record.update_waiting_line().map(Line::text);
-            (
-                action.map(str::to_owned),
-                record.flags().len(),
-                line.map(str::to_owned),
-            )
-        });
-        let review = Some("review".to_owned());
-        let lines = [
-            "Update waiting for review",
-            "Update waiting for review: no disk",
-        ];
-        assert_eq!(
-            shown,
-            lines.map(|line| (review.clone(), 1, Some(line.to_owned())))
-        );
+    fn unreviewed(row: &mut Row) {
+        asking(row);
+        row.state = RunState::Off;
+        row.unreviewed = true;
     }
-
-    fn states_read_as_the_page_words_them() {
-        let mut failed = row("dw", RunState::QueueFailed);
-        failed.last_error = Some("no disk".to_owned());
-        assert_eq!(state_line(&failed).text(), "queue-failed: no disk");
-        let mut refused = row("dw", RunState::Off);
-        refused.last_error = Some("no space left".to_owned());
-        assert_eq!(state_line(&refused).text(), "Off: no space left");
-        assert_eq!(state_line(&row("dw", RunState::Off)).text(), "Off");
-        let mut nameless = row("dw", RunState::Off);
-        nameless.author.clear();
-        assert_eq!(identity(&nameless), "1.0.0 · unknown author");
-    }
-
-    const CASES: [fn(); 4] = [
-        a_reviewable_update_offers_review_beside_the_switch_and_words_a_refusal,
-        a_listed_extension_shows_its_state_and_a_switch_or_review,
-        a_reviewed_extension_asks_for_its_first_unapproved_grant_and_an_unreviewed_one_only_for_review,
-        states_read_as_the_page_words_them,
-    ];
 
     #[test]
-    fn each_extension_is_listed_with_what_it_shows_and_asks() {
+    fn an_extension_says_what_it_is_or_what_is_wrong_with_it() {
         for case in CASES {
-            case();
+            let mut extension = row("dw", RunState::Running);
+            (case.arrange)(&mut extension);
+            let record = entry(&extension);
+            let lines = record.lines().iter();
+            let lines: Vec<(&str, Tone)> = lines.map(|line| (line.text(), line.tone())).collect();
+            let actions = record.offered_actions().iter();
+            let actions: Vec<&str> = actions.map(RecordAction::id).collect();
+            assert_eq!(lines, case.lines, "{}", case.name);
+            assert_eq!(actions, case.actions, "{}", case.name);
+            assert_eq!(
+                record.flags().is_empty(),
+                extension.unreviewed,
+                "{}",
+                case.name
+            );
         }
+    }
+
+    #[test]
+    fn every_problem_an_extension_has_is_told_and_its_row_opens_its_page() {
+        let mut extension = row("dw", RunState::Running);
+        crashed(&mut extension);
+        asking(&mut extension);
+        updating(&mut extension);
+        let listed = overview(&[extension]);
+        let lines: Vec<&str> = listed[0].lines().iter().map(Line::text).collect();
+        assert_eq!(
+            lines,
+            [
+                "Crashed: out of memory",
+                "Needs approval · Start and move agents",
+                "Update waiting for review",
+            ]
+        );
+        assert_eq!(listed[0].opens(), Some(&PageId::of_extension("dw")));
     }
 }

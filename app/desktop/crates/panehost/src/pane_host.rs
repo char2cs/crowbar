@@ -28,6 +28,7 @@ use crate::error::Result;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::page::picture::pictures::Pictures;
+use crate::pane_host::reconcile::focus::key_holder::KeyHolder;
 use crate::pane_host::reconcile::pane_window::looks::Looks;
 use crate::pane_host::reconcile::report::failures::Failures;
 use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
@@ -59,6 +60,7 @@ pub struct PaneHost {
     pub(crate) shown_clock: u64,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
+    pub(crate) handed: Option<KeyHolder>,
     pub(crate) inbox: async_channel::Receiver<Inbound>,
     pub(crate) gate: Arc<Gate>,
     pub(crate) pictures: Pictures,
@@ -86,15 +88,11 @@ impl PaneHost {
     ) -> Self {
         let (sink, inbox) = async_channel::unbounded();
         let gate = Arc::new(Gate::new(sink));
+        let dropped = tables.dropped.clone();
         Self {
             registry: PaneRegistry::default(),
             pool: Pool::default(),
-            factory: Factory::new(
-                webviews,
-                config.clone(),
-                Arc::clone(&gate),
-                tables.dropped.clone(),
-            ),
+            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped),
             origins: tables.origins,
             menus: tables.menus,
             installs: tables.installs,
@@ -117,6 +115,7 @@ impl PaneHost {
             shown_clock: 0,
             focused: None,
             keyboard: Keyboard::default(),
+            handed: None,
             inbox,
             gate,
             pictures: Pictures::default(),

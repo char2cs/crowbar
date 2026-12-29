@@ -24,6 +24,12 @@ func TestReportsAnswers(t *testing.T) {
 			wantStatus: http.StatusOK,
 			wantBody:   `"source":"embedded"`,
 		},
+		{
+			name:       "a report says whether the user added the descriptor",
+			fake:       &fakeEngine{reports: []descriptor.Report{{ID: "mine", Custom: true}}},
+			wantStatus: http.StatusOK,
+			wantBody:   `"custom":true`,
+		},
 		{name: "engine failure is reported", fake: &fakeEngine{err: errEngine}, wantStatus: http.StatusInternalServerError, wantBody: "engine failed"},
 	}
 	for _, tt := range tests {

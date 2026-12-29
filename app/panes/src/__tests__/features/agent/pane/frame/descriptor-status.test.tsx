@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DescriptorStatus } from '@/features/agent/pane/frame/descriptor-status'
 
@@ -12,93 +13,30 @@ beforeEach(() => {
   getDescriptorReportsFn.mockReset()
 })
 
-const failedGlob = {
-  rule: 'session.locate_glob',
-  severity: 'error',
-  path: 'session.locate.glob[0]',
-  line: 12,
-  message: 'glob must name the session id',
-  hint: 'put {id} in the file name',
+const BROKEN = {
+  id: 'broken',
+  custom: true,
+  findings: [{ rule: 'r', severity: 'error', path: '', line: 0, message: 'bad' }],
 }
-const unverifiedResume = {
-  rule: 'session.resume_unverified',
-  severity: 'warning',
-  path: 'session.resume',
-  line: 3,
-  message: 'unverified',
-}
-const misplacedHook = {
-  rule: 'hooks.in_config_injection',
-  severity: 'error',
-  path: 'config_injection[0]',
-  line: 40,
-  message: 'hooks belong in hooks_injection',
-}
-const OVERRIDES = '/home/me/.crowbar/descriptors'
-
-const reports = [
-  {
-    name: 'marks a clean descriptor OK and one with an error Blocked, with where and how to fix',
-    reports: [
-      { id: 'claude', findings: [] },
-      { id: 'codex', source: `${OVERRIDES}/codex.yaml`, findings: [failedGlob] },
-    ],
-    rows: {
-      claude: { has: ['OK', 'shipped'], lacks: ['Blocked'] },
-      codex: {
-        has: [
-          'Blocked',
-          `${OVERRIDES}/codex.yaml`,
-          'session.locate.glob[0] line 12: glob must name the session id',
-          'Fix: put {id} in the file name',
-        ],
-        lacks: ['OK'],
-      },
-    },
-  },
-  {
-    name: 'counts warnings without blocking',
-    reports: [{ id: 'mine', findings: [unverifiedResume] }],
-    rows: { mine: { has: ['1 warning'], lacks: ['Blocked'] } },
-  },
-  {
-    name: 'shows a refused override as falling back to the shipped descriptor, with why',
-    reports: [
-      {
-        id: 'claude',
-        source: `${OVERRIDES}/claude.yaml`,
-        fellBack: true,
-        findings: [misplacedHook],
-      },
-    ],
-    rows: {
-      claude: {
-        has: [
-          'Override refused — using shipped',
-          'config_injection[0] line 40: hooks belong in hooks_injection',
-        ],
-        lacks: ['Blocked'],
-      },
-    },
-  },
-]
 
 describe('DescriptorStatus', () => {
-  it.each(reports)('$name', async ({ reports: served, rows }) => {
-    getDescriptorReportsFn.mockResolvedValue(served)
-    render(<DescriptorStatus />)
+  it('lists what the daemon reports and passes Remove on', async () => {
+    const onRemove = vi.fn()
+    getDescriptorReportsFn.mockResolvedValue([BROKEN])
+    render(<DescriptorStatus onRemove={onRemove} />)
 
-    for (const [id, { has, lacks }] of Object.entries(rows)) {
-      const row = await screen.findByTestId(`descriptor-${id}`)
-      for (const text of has) expect(row).toHaveTextContent(text)
-      for (const text of lacks) expect(within(row).queryByText(text)).not.toBeInTheDocument()
-    }
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove broken' }))
+
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith({ id: 'broken', name: 'broken' })
   })
 
-  it('says so when the daemon cannot be reached', async () => {
-    getDescriptorReportsFn.mockRejectedValue(new Error('offline'))
-    render(<DescriptorStatus />)
+  it.each([
+    ['is still checking', () => new Promise(() => {}), /checking descriptors/i],
+    ['cannot reach the daemon', () => Promise.reject(new Error('offline')), /could not check/i],
+  ])('says so while it %s', async (_name, answer, sentence) => {
+    getDescriptorReportsFn.mockImplementation(answer)
+    render(<DescriptorStatus onRemove={vi.fn()} />)
 
-    expect(await screen.findByText(/could not check the descriptors/i)).toBeInTheDocument()
+    expect(await screen.findByText(sentence)).toBeInTheDocument()
   })
 })

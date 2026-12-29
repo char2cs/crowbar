@@ -259,6 +259,8 @@ injected_prompts:
 
 mcp_wire:
   kind: relay
+  max_servers: 16
+  tool_wait_sec: 25
 
 mcp_injection:
   - write_file: { path: "{relay_token_file}", content: "{relay_token}" }

@@ -83,7 +83,14 @@ type Deps struct {
 		LoseAPISession(ctx context.Context, threadID string, live model.Runner, sessionID string, cause error)
 	}
 	Screens interface {
-		Screen(sessionID string) (terminal.ScreenState, error)
+		Await(ctx context.Context, sessionID string, ready func(terminal.ScreenState) bool) error
+		AtWork(d *mapping.AliasDescriptor, sessionID string) bool
+	}
+	Dialogs interface {
+		DialogShowing(d *mapping.AliasDescriptor, screen string) bool
+	}
+	Commands interface {
+		Settle(ctx context.Context, threadID string)
 	}
 	Attached interface {
 		Attached(runnerID string) bool

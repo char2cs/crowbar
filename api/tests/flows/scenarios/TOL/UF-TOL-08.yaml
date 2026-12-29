@@ -141,7 +141,11 @@ when:
         text: final text on the way down
         clientRequestId: 7a130000-0000-4000-8000-a000000008b4
       expect: {status: 200}
-  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-0000000008b4, /data/state: running}}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b4, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: assistant_text, body: {text: LAST WORDS READY}}]}
   - post:
       action: home.thread.stop
       args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b4}
@@ -239,13 +243,16 @@ then:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-0000000008b4, before: 1000, bytes: 262144}
       expect:
-        /rows/4/kind: turn_ended
-        /rows/4/body/status: interrupted
-        /rows/6/kind: assistant_text
-        /rows/6/body/text: LATE
-        /rows/6/body/index: -1
-        /rows/7/kind: runner_exited
-        /rows/8: null
+        /rows/4/kind: assistant_text
+        /rows/4/body/messageId: msg-ready
+        /rows/4/body/text: LAST WORDS READY
+        /rows/5/kind: turn_ended
+        /rows/5/body/status: interrupted
+        /rows/7/kind: assistant_text
+        /rows/7/body/text: LATE
+        /rows/7/body/index: -1
+        /rows/8/kind: runner_exited
+        /rows/9: null
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-0000000008b4}

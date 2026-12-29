@@ -113,6 +113,25 @@ func (o Operation) Cancel(
 	return o.touch(now), nil
 }
 
+func (o Operation) Reject(
+	now time.Time,
+	reason problem.Problem,
+) (
+	Operation,
+	error,
+) {
+	if !o.State.Open() && !o.State.Retryable() {
+		return o, o.refuse("reject")
+	}
+	o.State = Cancelled
+	o.Error = &reason
+	return o.touch(now), nil
+}
+
+func (o Operation) Rejected() bool {
+	return o.State == Cancelled && o.Error != nil
+}
+
 func (o Operation) Retry(
 	now time.Time,
 ) (

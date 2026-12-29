@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
 
 	"github.com/stretchr/testify/assert"
@@ -32,6 +33,7 @@ const (
 	requestID  = "11111111-1111-4111-8111-111111111111"
 	runnerID   = "r1"
 	terminalID = "pty-1"
+	submitKey  = "\r"
 )
 
 type memoryLedger struct {
@@ -116,6 +118,10 @@ func (f *fakeTerminal) Write(
 	if f.err != nil {
 		return f.err
 	}
+	if string(data) == submitKey {
+		f.writes[len(f.writes)-1] += submitKey
+		return nil
+	}
 	f.writes = append(f.writes, string(data))
 	return nil
 }
@@ -174,6 +180,23 @@ func idleComposer(
 	return screen
 }
 
+func (f *typing) await(
+	ctx context.Context,
+	_ string,
+	ready func(terminal.ScreenState) bool,
+) error {
+	screen := f.screen
+	sent := f.term.writes
+	if len(sent) > 0 && !strings.HasSuffix(sent[len(sent)-1], submitKey) {
+		screen = terminal.ScreenState{Text: "❯\u00a0pasted", CursorCol: 8, BracketedPaste: true}
+	}
+	if ready(screen) {
+		return nil
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 func admitted(
 	entry ledger.Entry,
 	st ledger.State,
@@ -226,12 +249,20 @@ func (f *typing) sender() typed.Sender {
 		},
 		Connected: func(string) bool { return f.connected },
 		Attached:  func(string) bool { return f.attached },
-		Screen: func(string) (
-			terminal.ScreenState,
-			error,
-		) {
-			return f.screen, nil
+		Await:     f.await,
+		Dialog: func(
+			*mapping.AliasDescriptor,
+			string,
+		) bool {
+			return false
 		},
+		Ledger: f.ledger,
+		TakesWhileWorking: guard.New(guard.Deps{AtWork: func(
+			*mapping.AliasDescriptor,
+			string,
+		) bool {
+			return false
+		}}).TakesWhileWorking,
 		GuardSigils: typed.NewMarks().Guard,
 		RecordInjection: func(
 			_ string,

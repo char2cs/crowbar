@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render/site"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/fork"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -45,6 +46,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
@@ -145,7 +147,7 @@ func (h *spawnHarness) Wire(
 	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
-	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
+	pump := relay.NewPump(FakeHooks{}.Hook, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := apiserve.NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),
 		startup.NewSession(h.Conns, losses), pump, FakePlan{}, divide,
@@ -162,6 +164,7 @@ func (h *spawnHarness) Wire(
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
+		Require:    h.Providers.RequireEnabled,
 		Surfaces:   surfaces,
 		Divide:     divide,
 		Abandon:    abandonValue,
@@ -189,7 +192,7 @@ func (h *spawnHarness) Wire(
 		Teardown:      teardown,
 		Exits:         h.Exits,
 	})
-	h.Launcher = NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection)
+	h.Launcher = NewLaunch(h.Store, FakePlan{}, h.Fork.Run, h.Recorder.Record, abandonValue, h.Injection, failure.BeforeLaunch)
 }
 
 func (h *spawnHarness) serveFork() func(
@@ -255,18 +258,6 @@ func (fakeAttachments) Materialize(
 	return text
 }
 
-type FakeAnswers struct{}
-
-func (FakeAnswers) Await(
-	_ context.Context,
-	_ string,
-) (
-	[]byte,
-	error,
-) {
-	return nil, nil
-}
-
 type FakeHooks struct{}
 
 func (FakeHooks) Hook(
@@ -277,10 +268,10 @@ func (FakeHooks) Hook(
 	_ []byte,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
-	return nil, "", nil
+	return nil, nil, nil
 }
 
 type shippedDescriptors struct {

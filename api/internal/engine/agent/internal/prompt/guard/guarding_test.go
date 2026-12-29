@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -27,6 +28,7 @@ type memoryLedger struct {
 	mu     sync.Mutex
 	states map[string]ledger.State
 	seq    int64
+	atWork bool
 }
 
 func newLedger() *memoryLedger {
@@ -91,8 +93,21 @@ func (l *memoryLedger) appendLocked(
 	return state
 }
 
+func (l *memoryLedger) settleCommands(
+	ctx context.Context,
+	id string,
+) {
+	_, _, _ = l.Do(ctx, id, func(st ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		return prompt.SettleConsumed(st, func(p prompt.Prompt) bool { return p.Text == "/context" }, prompt.ReasonProviderBuiltin)
+	})
+}
+
 func newGuard(
 	l *memoryLedger,
+	accepted ...string,
 ) guard.Guard {
 	runner := model.Runner{ID: runnerID, TerminalSession: terminal}
 	return guard.New(guard.Deps{
@@ -110,6 +125,23 @@ func newGuard(
 			return runner, id == runnerID
 		},
 		Orphaned: l.State,
+		AtWork: func(
+			*mapping.AliasDescriptor,
+			string,
+		) bool {
+			return l.atWork
+		},
+		Commands: l.settleCommands,
+		Target: func(
+			context.Context,
+			string,
+			string,
+		) (
+			submission.Target[*mapping.AliasDescriptor],
+			error,
+		) {
+			return submission.Target[*mapping.AliasDescriptor]{Descriptor: typing(accepted...)}, nil
+		},
 		Prior: func(
 			st ledger.State,
 			request,
@@ -225,6 +257,7 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 		) {
 		}, nil},
 		{"busy", runningTurn, submission.ErrBusy},
+		{"compacting", compacting, nil},
 		{"pending", func(
 			t *testing.T,
 			l *memoryLedger,
@@ -243,6 +276,29 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestGuardRequireNotBusy_AnIdleCLIHasRunTheCommandsItWasGiven(t *testing.T) {
+	l := newLedger()
+	row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
+		RequestID: requestID, Text: "/context", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryType, RunnerID: runnerID,
+	})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+
+	require.NoError(t, newGuard(l).RequireNotBusy(t.Context(), threadID))
+	require.NoError(t, newGuard(l).RequireNoPending(t.Context(), threadID))
+}
+
+func TestGuardRequireNotBusy_ACLIAtWorkOnWhatItWasHandedIsBusy(t *testing.T) {
+	l := newLedger()
+	handed(t, l)
+
+	require.NoError(t, newGuard(l).RequireNotBusy(t.Context(), threadID))
+	l.atWork = true
+	require.ErrorIs(t, newGuard(l).RequireNotBusy(t.Context(), threadID), submission.ErrBusy)
+	require.NoError(t, newGuard(l, "turn").RequireAccepting(t.Context(), threadID))
 }
 
 func untouched(
@@ -274,4 +330,12 @@ func TestGuardRequireIdle(t *testing.T) {
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestGuardRequireAccepting_AProviderThatTakesMessagesWhileItWorksAcceptsOne(t *testing.T) {
+	l := newLedger()
+	runningTurn(t, l)
+
+	require.NoError(t, newGuard(l, "turn").RequireAccepting(t.Context(), threadID))
+	require.ErrorIs(t, newGuard(l, "compaction").RequireAccepting(t.Context(), threadID), submission.ErrBusy)
 }

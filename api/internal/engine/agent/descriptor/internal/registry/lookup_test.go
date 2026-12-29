@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
@@ -59,6 +60,9 @@ func TestRegistryGet_RejectsUnknownAndUnsafeIDs(t *testing.T) {
 	for _, id := range []string{"", "nope", "../claude", "a/b", `a\b`, ".."} {
 		_, err := descriptor.New(t.TempDir()).Get(context.Background(), id, nil)
 		require.ErrorIs(t, err, descriptor.ErrUnknown, id)
+		require.Equal(t, problem.Problem{
+			Code: problem.AgentNotStarted, Message: "This agent was removed. Add it again to continue.",
+		}, problem.Of(err), id)
 	}
 }
 

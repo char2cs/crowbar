@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
@@ -103,11 +104,11 @@ func (s *running) spawn(
 ) {
 	prepared, err := s.prepare(ctx, threadID, providerID, runnerID, in)
 	if err != nil {
-		return "", err
+		return "", failure.BeforeLaunch(err)
 	}
 	assembled, err := s.assemble(ctx, prepared)
 	if err != nil {
-		return "", err
+		return "", failure.BeforeLaunch(err)
 	}
 	return s.launch(ctx, prepared, assembled)
 }

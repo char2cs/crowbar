@@ -215,9 +215,9 @@ function useLoader(
 ) {
   return useCallback(
     (markdown: string) => {
+      editor.tf.focus()
       loadValue(editor, chatMarkdownToValue(markdown))
       loadedRef.current = editor.children as Value
-      editor.tf.focus()
       reportLoaded()
     },
     [editor, loadedRef, reportLoaded],
@@ -312,10 +312,10 @@ function ensureCommandLine(actions: Actions) {
 
 function startCommand(actions: Actions) {
   const { editor } = actions
+  editor.tf.focus()
   ensureCommandLine(actions)
   const end = editor.api.end([0])
   if (end) editor.tf.select(end)
-  editor.tf.focus()
   actions.report()
 }
 

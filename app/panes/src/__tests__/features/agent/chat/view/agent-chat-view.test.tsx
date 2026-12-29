@@ -24,6 +24,7 @@ import {
   drawRunningWithStashes,
   holdStashes,
   openStashes,
+  pickFromAddMenu,
   stashEntry,
   stashPicker,
 } from '@/__tests__/__fixtures__/composer/stash-picker'
@@ -452,6 +453,12 @@ describe('AgentChatView stashed prompts while a turn runs', () => {
 
     expect(stashPicker()).toBeNull()
     expect(markdown()).toBe('one')
+    expect(box()).toHaveFocus()
+  })
+
+  it.each([/mention a file/i, /run a command/i])('keeps the keyboard after %s', async (name) => {
+    await drawRunningWithStashes()
+    await pickFromAddMenu(name)
     expect(box()).toHaveFocus()
   })
 

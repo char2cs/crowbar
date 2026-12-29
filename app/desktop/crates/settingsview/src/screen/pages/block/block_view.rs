@@ -8,7 +8,7 @@ use crate::screen::pages::block::empty_block;
 use crate::screen::pages::block::page_note;
 use crate::screen::pages::block::webview_block;
 use crate::screen::pages::records::list_view;
-use crate::screen::pages::section_view::section_view;
+use crate::screen::pages::rows::section_view;
 use crate::screen::pages::shortcuts::shortcuts_view;
 
 pub(crate) fn block_view(
@@ -26,16 +26,14 @@ pub(crate) fn block_view(
                 .debug_selector(|| "page-heading".to_owned())
                 .into_any_element(),
         ),
-        Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
-        Block::Button(spec) => {
-            button_block(frame, spec, window, cx).map(IntoElement::into_any_element)
+        Block::List(list) => {
+            list_view(frame, list, (window, cx)).map(IntoElement::into_any_element)
         },
+        Block::Button(spec) => button_block(frame, spec).map(IntoElement::into_any_element),
         Block::Empty(notice) => {
             Some(empty_block(notice, frame.width, window, cx).into_any_element())
         },
-        Block::Banner(banner) => {
-            banner_block(frame, banner, window, cx).map(IntoElement::into_any_element)
-        },
+        Block::Banner(banner) => banner_block(frame, banner, window, cx),
         Block::Webview(section) => {
             Some(webview_block(frame, section, window, cx).into_any_element())
         },
@@ -68,23 +66,26 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_extensions_page_lists_the_extensions_under_its_heading(cx: &mut TestAppContext) {
+    fn the_extensions_page_is_its_list_with_no_sentence_over_it(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "extensions");
-        assert!(cx.debug_bounds("page-heading").is_some());
+        assert!(cx.debug_bounds("page-heading").is_none());
         assert!(cx.debug_bounds("page-empty").is_none());
         let kinds = inspect(&harness, cx, list_flags);
-        assert_eq!(kinds, Some(vec![false, false, true]));
+        assert_eq!(kinds, Some(vec![false, true]));
     }
 
     #[gpui::test]
-    fn the_agent_lists_show_with_the_permission_row_and_hide_without_it(cx: &mut TestAppContext) {
+    fn the_agent_list_shows_for_what_only_it_answers_and_beside_a_found_row(
+        cx: &mut TestAppContext
+    ) {
         let (harness, cx) = open(cx, "appearance");
         let mut shown = |query: &str| {
             let typed = Intent::Search(TextInputEvent::Changed(query.to_owned()));
             run(&harness, typed, cx);
             inspect(&harness, cx, visible_blocks)
         };
-        assert_eq!(shown("permission"), 4, "heading, upload and both lists");
-        assert_eq!(shown("chat by default"), 0);
+        assert_eq!(shown("permission"), 2, "the note and the list");
+        assert_eq!(shown("remove agent"), 2, "found by the index alone");
+        assert_eq!(shown("scrollback"), 0);
     }
 }

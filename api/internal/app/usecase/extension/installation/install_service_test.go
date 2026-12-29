@@ -10,11 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -30,7 +32,8 @@ type fakeLife struct {
 
 	Records   []*registry.Record
 	Lines     []notice.StatusLine
-	Left      bool
+	Reported  notice.Facts
+	Left      []tool.Limits
 	LeftFail  error
 	Sick      domainhealth.Health
 	Review    *notice.Review[registry.Entry]
@@ -62,11 +65,17 @@ func (f *fakeLife) StatusLines(
 	return f.Lines
 }
 
-func (f *fakeLife) LeftOutOfHermes(
+func (f *fakeLife) Facts(
+	extension.ID,
+) notice.Facts {
+	return f.Reported
+}
+
+func (f *fakeLife) LeftOutBy(
 	context.Context,
 	extension.ID,
 ) (
-	bool,
+	[]tool.Limits,
 	error,
 ) {
 	return f.Left, f.LeftFail
@@ -329,19 +338,22 @@ func TestListReadsWhatEachExtensionIsDoing(t *testing.T) {
 	t.Parallel()
 	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Staged: &registry.Release{Version: "2.0.0"}}
 	life := &fakeLife{
-		Record:  record,
-		Lines:   []notice.StatusLine{{Tone: "info", Text: "ready"}},
-		Left:    true,
-		Sick:    domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
-		Review:  &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
-		Granted: []registry.Grant{{Capability: registry.SecretCapability}},
+		Record:   record,
+		Lines:    []notice.StatusLine{{Tone: "info", Text: "ready"}},
+		Reported: notice.Facts{Title: "Programs", Rows: []notice.Fact{{Label: "Git", Value: "2"}}},
+		Left:     []tool.Limits{{DisplayName: "Hermes", Servers: 16}},
+		Sick:     domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
+		Review:   &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
+		Granted:  []registry.Grant{{Capability: registry.SecretCapability}},
 	}
 
 	views, err := newInstalls(life).List(context.Background())
 
 	require.NoError(t, err)
 	assert.Len(t, views[0].Status, 1)
-	assert.True(t, views[0].HermesLeftOut)
+	require.NotNil(t, views[0].Facts)
+	assert.Equal(t, "Programs", views[0].Facts.Title)
+	assert.Equal(t, []activityview.AgentLimit{{Agent: "Hermes", Extensions: 15}}, views[0].LeftOutBy)
 	assert.Equal(t, "crashed", views[0].State)
 	assert.True(t, views[0].NeedsKeychain)
 	require.NotNil(t, views[0].Staged)
@@ -454,7 +466,7 @@ func TestListFailsWhenAReadFails(t *testing.T) {
 		life *fakeLife
 	}{
 		{name: "keychain", life: &fakeLife{Record: staged, KeyFail: errBoom}},
-		{name: "hermes", life: &fakeLife{Record: staged, LeftFail: errBoom}},
+		{name: "tool limits", life: &fakeLife{Record: staged, LeftFail: errBoom}},
 		{name: "grants", life: &fakeLife{Record: staged, GrantFail: errBoom}},
 		{name: "waiting", life: &fakeLife{Record: staged, ReadFail: errBoom}},
 	}

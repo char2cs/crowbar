@@ -12,6 +12,7 @@ pub(crate) struct DescriptorReport {
     pub(crate) source: String,
     pub(crate) findings: Vec<DescriptorFinding>,
     pub(crate) fell_back: Switch,
+    pub(crate) custom: Switch,
 }
 
 impl DescriptorReport {
@@ -41,5 +42,6 @@ mod tests {
         let bare: DescriptorReport = serde_json::from_str(r#"{"id":"y","fellBack":true}"#).unwrap();
         assert_eq!(bare.findings.len(), 0);
         assert!(bare.fell_back.is_on());
+        assert!(!bare.custom.is_on(), "an older daemon does not say");
     }
 }

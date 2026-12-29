@@ -13,6 +13,7 @@ pub enum PageEvent {
     Failed(String),
     FilesDropped { paths: Vec<PathBuf>, x: f64, y: f64 },
     Pressed,
+    DialogAsked,
     PointerMoved { x: f64, y: f64 },
 }
 

@@ -4,6 +4,7 @@ import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
+import { scrollbarLane } from '@/features/agent/chat/view/scrollbar-width'
 import { ChatBody } from '@/features/agent/chat/view/chat-body'
 import type { PartProps } from '@/features/agent/chat/picker/part-props'
 import type { useDock } from '@/features/agent/chat/dock/use-dock'
@@ -14,6 +15,7 @@ function surfaceStyle(props: AgentChatViewProps, dock: ReturnType<typeof useDock
     '--agent-transcript-header-clearance': `${props.transcriptHeaderClearancePx ?? 0}px`,
     '--agent-dock-h': `${Math.round(dock.dockHeight)}px`,
     '--agent-scrollbar-w': `${dock.scrollbarWidth}px`,
+    '--agent-scrollbar-lane': `${scrollbarLane(dock.scrollbarWidth)}px`,
   } as CSSProperties
 }
 

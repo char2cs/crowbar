@@ -68,6 +68,12 @@ func (c memoryCatalog) EmbeddedSource(id string) (
 	return report.Source{ID: id, Raw: raw}, ok
 }
 
+func (c memoryCatalog) Custom(id string) bool {
+	_, added := c.overrides[id]
+	_, shipped := c.embedded[id]
+	return added && !shipped
+}
+
 func cleanDescriptor(id string) []byte {
 	doc := strings.Replace(string(complete("")), "events:\n", "events:\n  permission: { ask: PermissionRequest, map: { session_id: session_id } }\n", 1)
 	return []byte(strings.Replace(doc, "id: mini", "id: "+id, 1))
@@ -124,6 +130,25 @@ func TestValidateAll_AReportWithoutAnIDTakesTheSourceID(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "acme", reports[0].ID)
+}
+
+func TestValidateAll_SaysWhichDescriptorsTheUserAdded(t *testing.T) {
+	catalog := memoryCatalog{
+		embedded:  map[string][]byte{"claude": cleanDescriptor("claude"), "codex": cleanDescriptor("codex")},
+		overrides: map[string][]byte{"acme": []byte(blockedDescriptor), "broken": []byte("spawn: [\n"), "codex": cleanDescriptor("codex")},
+	}
+
+	reports, err := conform.ValidateAll(catalog, svgicon.NewValidator())
+
+	require.NoError(t, err)
+	custom := map[string]bool{}
+	for _, summary := range reports {
+		custom[summary.ID] = summary.Custom
+	}
+	assert.Equal(t, map[string]bool{"acme": true, "broken": true, "claude": false, "codex": false}, custom)
+	encoded, err := json.Marshal(reports[0])
+	require.NoError(t, err)
+	assert.Contains(t, string(encoded), `"custom":true`)
 }
 
 func TestValidateAll_ACatalogFailureIsReturned(t *testing.T) {

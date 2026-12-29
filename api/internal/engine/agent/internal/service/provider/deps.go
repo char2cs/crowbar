@@ -13,7 +13,6 @@ type Deps struct {
 	Offers   providers.Offers
 	Choices  providers.Choices
 	Defaults providers.Level
-	Gate     providers.Descriptors
 	Live     discovery.Discovery
 	Manifest discovery.ManifestFetch
 	Records  interface {

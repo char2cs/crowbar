@@ -2,6 +2,7 @@ package fixture_test
 
 import (
 	"bufio"
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -285,6 +286,32 @@ func start(
 	return launch(t, command, hooks, cwd)
 }
 
+const (
+	statusQuery  = "\x1b[5n"
+	statusReport = "\x1b[?0n"
+)
+
+type answering struct {
+	keys     io.Writer
+	shown    []byte
+	answered int
+}
+
+func (a *answering) Write(
+	data []byte,
+) (
+	int,
+	error,
+) {
+	a.shown = append(a.shown, data...)
+	for ; a.answered < bytes.Count(a.shown, []byte(statusQuery)); a.answered++ {
+		if _, err := io.WriteString(a.keys, statusReport); err != nil {
+			return 0, err
+		}
+	}
+	return len(data), nil
+}
+
 func launch(
 	t *testing.T,
 	command *exec.Cmd,
@@ -300,7 +327,7 @@ func launch(
 	lines := make(chan string, channelSize)
 	go func() {
 		defer close(lines)
-		scanner := bufio.NewScanner(stdout)
+		scanner := bufio.NewScanner(io.TeeReader(stdout, &answering{keys: stdin}))
 		for scanner.Scan() {
 			lines <- scanner.Text()
 		}
@@ -328,7 +355,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		absent  string
 	}{
 		{name: "claude-echo", until: "Stop", want: []string{"SessionStart", "UserPromptSubmit", "MessageDisplay", "Stop"}},
-		{name: "claude-long", until: "MessageDisplay", want: []string{"UserPromptSubmit", "MessageDisplay"}, absent: "Stop"},
+		{name: "claude-long", text: "count to ten", until: "MessageDisplay", want: []string{"UserPromptSubmit", "MessageDisplay"}, absent: "Stop"},
 		{name: "claude-telemetry", until: "Stop", want: []string{"MessageDisplay"}},
 		{name: "claude-compact", until: "Stop", want: []string{"PreCompact", "PostCompact"}},
 		{name: "claude-fail", until: "StopFailure", want: []string{"UserPromptSubmit", "StopFailure"}, absent: "Stop"},
@@ -343,6 +370,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-context", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-review", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-review-wait", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
+		{name: "claude-page", text: "open the page", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-browser", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"UserPromptSubmit", "PermissionRequest"}, absent: "Stop"},
 		{name: "claude-subagent-ask", text: "review the diff", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"SubagentStart", "PermissionRequest"}, absent: "Stop"},

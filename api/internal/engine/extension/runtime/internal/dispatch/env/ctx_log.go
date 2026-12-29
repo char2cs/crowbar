@@ -31,3 +31,13 @@ func (dispatch ctxLog) Status(
 ) {
 	return dispatch.resolve(ctx).Log.Status(ctx, lines)
 }
+
+func (dispatch ctxLog) Facts(
+	ctx context.Context,
+	title string,
+	rows []witlog.Fact,
+) (
+	err error,
+) {
+	return dispatch.resolve(ctx).Log.Facts(ctx, title, rows)
+}

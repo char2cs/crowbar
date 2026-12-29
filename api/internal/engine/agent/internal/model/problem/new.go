@@ -11,6 +11,12 @@ func New(
 	return problem.New(code, message)
 }
 
+func Refused(
+	err error,
+) bool {
+	return problem.Refused(err)
+}
+
 func Said(
 	err error,
 ) (

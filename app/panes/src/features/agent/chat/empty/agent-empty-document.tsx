@@ -25,6 +25,7 @@ interface AgentEmptyDocumentProps {
   controls: ReactNode
   attach: ReactNode
   working?: boolean
+  takesMidTurn?: boolean
   canStop?: boolean
   sending: boolean
   locked?: boolean
@@ -88,6 +89,7 @@ function DocumentControls({
   attach,
   hasText,
   working = false,
+  takesMidTurn,
   canStop = false,
   sending,
   locked = false,
@@ -104,6 +106,7 @@ function DocumentControls({
           sendKeys={formatChord(SEND_DOCUMENT_CHORD)}
           hasText={hasText && !locked}
           working={working}
+          takesMidTurn={takesMidTurn}
           canStop={canStop}
           sending={sending || locked}
           sendBlockedReason={sendBlockedReason}

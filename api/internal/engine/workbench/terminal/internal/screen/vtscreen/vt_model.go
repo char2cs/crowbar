@@ -51,6 +51,7 @@ var (
 	_ capability.ScreenReader      = (*vtModel)(nil)
 	_ capability.ScreenStateReader = (*vtModel)(nil)
 	_ capability.Observed          = (*vtModel)(nil)
+	_ capability.Unfinished        = (*vtModel)(nil)
 )
 
 func newVTModel(
@@ -121,6 +122,8 @@ func (m *vtModel) observeEnable(
 		m.shadow.KeypadApplication = true
 	case decmode.DecModeThemeNotify:
 		m.themeNotify = true
+	case decmode.DecModeSynchronized:
+		m.shadow.Synchronized = true
 	default:
 		m.shadow.EnableMode(dm.Mode())
 	}
@@ -138,6 +141,8 @@ func (m *vtModel) observeDisable(
 		m.shadow.KeypadApplication = false
 	case decmode.DecModeThemeNotify:
 		m.themeNotify = false
+	case decmode.DecModeSynchronized:
+		m.shadow.Synchronized = false
 	default:
 		m.shadow.DisableMode(dm.Mode())
 	}

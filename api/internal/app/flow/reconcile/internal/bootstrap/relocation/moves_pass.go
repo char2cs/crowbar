@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -111,13 +112,26 @@ func (m *movesPass) reissueFor(
 	if err != nil {
 		return fmt.Errorf("reconcile: moves: read thread %s: %w", id, err)
 	}
-	waiting := held.State == domainthread.PendingState || held.State == domainthread.FailedState
 	at, placed := layout.Placement(owned.ForThread())
 	inOwner := placed && at.Folder == owned.ID
-	if !waiting || inOwner {
+	if inOwner || !takesIn(owned, held) {
 		return nil
 	}
 	return m.move(ctx, id, owned.ID)
+}
+
+func takesIn(
+	owned domainfolder.Folder,
+	held agent.Thread,
+) bool {
+	switch held.State {
+	case domainthread.PendingState:
+		return owned.State.Kind != domainfolder.StateFailed
+	case domainthread.FailedState:
+		return owned.State.Kind == domainfolder.StateReady
+	default:
+		return false
+	}
 }
 
 func (m *movesPass) move(
@@ -133,8 +147,25 @@ func (m *movesPass) move(
 	if !ready {
 		return nil
 	}
-	if err := m.threads.ApplyMove(ctx, threadID, requestID, ""); err != nil {
+	err = m.threads.ApplyMove(ctx, threadID, requestID, "")
+	if problem.Refused(err) {
+		return m.turnBack(ctx, threadID, requestID, err)
+	}
+	if err != nil {
 		return fmt.Errorf("reconcile: moves: apply move of thread %s into %s: %w", threadID, target, err)
 	}
+	return nil
+}
+
+func (m *movesPass) turnBack(
+	ctx context.Context,
+	threadID string,
+	requestID string,
+	cause error,
+) error {
+	if err := m.threads.FailMove(ctx, threadID, requestID, problem.Of(cause).Message); err != nil {
+		return fmt.Errorf("reconcile: moves: close move %s of thread %s: %w", requestID, threadID, err)
+	}
+	slog.WarnContext(ctx, "reconcile: closed a move that can no longer be carried out", "thread", threadID, "move", requestID, "err", cause)
 	return nil
 }

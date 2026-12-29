@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
+import { takesMidTurn } from '@/features/agent/stores/outbox/outbox'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatInput } from '@/features/agent/chat/input/chat-input'
@@ -34,6 +35,11 @@ function mobileViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNod
   )
 }
 
+function terminalWaitOf(props: AgentChatViewProps) {
+  if (!props.terminalWaiting) return undefined
+  return { kind: props.terminalWaitKind ?? '', answers: props.terminalWaitAnswers }
+}
+
 export function composerProps(props: AgentChatViewProps, state: ChatState, input: ChatInput) {
   const { facts } = state.feed
   const { composer, prompts } = state.draft
@@ -47,13 +53,12 @@ export function composerProps(props: AgentChatViewProps, state: ChatState, input
     live: props.canSend,
     offline: props.offline ?? false,
     working: facts.working,
+    takesMidTurn: takesMidTurn(state.view.provider?.promptAcceptsDuring ?? []),
     compacting: facts.compacting,
     sending: prompts.sending,
     locked: state.feed.handingOver,
     submitUnavailable: prompts.unsupported,
-    terminalWait: props.terminalWaiting
-      ? { kind: props.terminalWaitKind ?? '', answers: props.terminalWaitAnswers }
-      : undefined,
+    terminalWait: terminalWaitOf(props),
     feedError: state.feed.unfollowed,
     canStop: input.canStop,
     slashOpen: input.picker.highlighted !== undefined,

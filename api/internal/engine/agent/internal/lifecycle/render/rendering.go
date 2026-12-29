@@ -69,8 +69,18 @@ func (r *rendering) Render(
 		Session:         in.LaunchSessionID,
 	}
 	tctx.ContextPointer = spawn.Expand(r.prompts.HandoffPointer(), tctx)
-	tctx.Context = composeContext(spawn.Expand(r.prompts.CapabilitiesInstruction(), tctx), in.Threads, in.Conversation)
-	return tctx, in.Conversation != "" || !in.Resuming
+	tctx.Context = composeContext(r.toolsContext(in, tctx), in.Conversation)
+	return tctx, tctx.Context != "" && (in.Conversation != "" || !in.Resuming)
+}
+
+func (r *rendering) toolsContext(
+	in environment.Context,
+	tctx template.Values,
+) string {
+	if !in.Tools {
+		return ""
+	}
+	return composeContext(spawn.Expand(r.prompts.CapabilitiesInstruction(), tctx), in.Threads)
 }
 
 func (r *rendering) relayToken(

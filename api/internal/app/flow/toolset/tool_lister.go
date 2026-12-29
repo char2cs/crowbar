@@ -23,7 +23,6 @@ func New(
 func (l *toolLister) Names(
 	ctx context.Context,
 	_ string,
-	providerID string,
 ) (
 	names []string,
 	err error,
@@ -34,7 +33,7 @@ func (l *toolLister) Names(
 	}
 	names = []string{CoreServer}
 	for _, extension := range extensions {
-		if served(extension) && endpoint.Listed(providerID, extension) {
+		if served(extension) {
 			names = append(names, endpoint.ExtensionServer(extension.ID))
 		}
 	}

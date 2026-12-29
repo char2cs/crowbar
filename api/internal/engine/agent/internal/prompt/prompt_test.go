@@ -250,13 +250,32 @@ func (s *stub) LoseAPISession(
 ) {
 }
 
-func (s *stub) Screen(
-	sessionID string,
-) (
-	screen terminal.ScreenState,
-	err error,
+func (s *stub) Await(
+	context.Context,
+	string,
+	func(terminal.ScreenState) bool,
+) error {
+	return nil
+}
+
+func (s *stub) AtWork(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
+}
+
+func (s *stub) DialogShowing(
+	*mapping.AliasDescriptor,
+	string,
+) bool {
+	return false
+}
+
+func (s *stub) Settle(
+	context.Context,
+	string,
 ) {
-	return screen, err
 }
 
 func (s *stub) Attached(
@@ -524,6 +543,8 @@ func newPrompt(
 		API:           s,
 		Losses:        s,
 		Screens:       s,
+		Dialogs:       s,
+		Commands:      s,
 		Attached:      s,
 		Sigils:        s,
 		Offers:        s,

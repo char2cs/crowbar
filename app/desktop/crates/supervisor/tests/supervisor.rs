@@ -10,7 +10,7 @@ mod script;
 mod support;
 
 use late_launch::{heard_until, launch_until_startup_is_spent, probing};
-use leftover::{Leftover, claim_of, quick, ready_pid};
+use leftover::{Leftover, claim_of, ready_pid};
 use rustix::process::{Pid, Signal, kill_process};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
@@ -183,16 +183,7 @@ async fn a_daemon_that_ignores_sigterm_is_killed_once_the_grace_runs_out() -> Te
 #[tokio::test]
 #[ignore = "real-infra: supervises a real fake_daemon child process over a real unix socket"]
 async fn the_watchdog_kills_a_daemon_that_stops_answering_and_it_is_recovered() -> TestResult {
-    let timings = Timings {
-        watchdog_interval: Duration::from_millis(20),
-        probe_timeout: Duration::from_millis(300),
-        grace_probe_timeout: Duration::from_millis(300),
-        failure_threshold: 2,
-        dump_timeout: Duration::from_millis(100),
-        sigquit_grace: Duration::from_secs(5),
-        ..fast_timings()
-    };
-    let (cfg, _home) = config("stall", timings)?;
+    let (cfg, _home) = config("stall", probing(KILLED_AFTER))?;
     let supervisor = Supervisor::start(cfg);
     let mut events = supervisor.events();
     next_matching(&mut events, is_ready).await?;
@@ -320,7 +311,7 @@ async fn a_failed_upgrade_reports_its_step_and_then_halts_on_it() -> TestResult 
     Ok(())
 }
 
-const NEVER_KILLED: u32 = 1000;
+const NEVER_KILLED: u32 = u32::MAX;
 const KILLED_AFTER: u32 = 2;
 
 #[derive(Debug, Clone, Copy)]
@@ -392,11 +383,15 @@ async fn a_launch_that_never_serves_is_killed_by_the_watchdog_and_charged_once()
 #[tokio::test]
 #[ignore = "real-infra: replaces a real leftover fake_daemon process over a real unix socket"]
 async fn a_leftover_backend_of_this_home_is_ended_and_replaced() -> TestResult {
+    let impatient = Timings {
+        sigterm_grace: Duration::from_secs(5),
+        ..fast_timings()
+    };
     let cases = [
-        ("ok", Signal::TERM),
-        ("deaf", Signal::KILL),
-        ("wedge", Signal::TERM),
-        ("migrating", Signal::TERM),
+        ("ok", fast_timings(), Signal::TERM),
+        ("deaf", impatient, Signal::KILL),
+        ("wedge", fast_timings(), Signal::TERM),
+        ("migrating", fast_timings(), Signal::TERM),
     ];
     for case in cases {
         replaced(case).await?;
@@ -404,10 +399,10 @@ async fn a_leftover_backend_of_this_home_is_ended_and_replaced() -> TestResult {
     Ok(())
 }
 
-async fn replaced((mode, ended_by): (&str, Signal)) -> TestResult {
-    let (old, _home) = config(mode, quick())?;
+async fn replaced((mode, timings, ended_by): (&str, Timings, Signal)) -> TestResult {
+    let (old, _home) = config(mode, timings)?;
     let mut leftover = Leftover::serving(&old).await?;
-    let (next, _kept) = config("ok", quick())?;
+    let (next, _kept) = config("ok", fast_timings())?;
     let old = Config {
         binary: next.binary,
         ..old
@@ -425,7 +420,7 @@ async fn replaced((mode, ended_by): (&str, Signal)) -> TestResult {
 #[tokio::test]
 #[ignore = "real-infra: replaces a real leftover fake_daemon whose home path is not ASCII"]
 async fn a_leftover_is_recognised_under_a_home_with_spaces_and_accents() -> TestResult {
-    let (mut cfg, home) = config("ok", quick())?;
+    let (mut cfg, home) = config("ok", fast_timings())?;
     let folder = home.path().join("Mateo Peña");
     std::fs::create_dir(&folder)?;
     cfg.paths.socket = folder.join("d.sock");
@@ -440,7 +435,7 @@ async fn a_leftover_is_recognised_under_a_home_with_spaces_and_accents() -> Test
 #[tokio::test]
 #[ignore = "real-infra: runs a real fake_daemon the app did not start"]
 async fn a_backend_no_app_started_is_left_running() -> TestResult {
-    let (cfg, _home) = config("ok", quick())?;
+    let (cfg, _home) = config("ok", fast_timings())?;
     let host = format!("unix://{}", cfg.paths.socket.display());
     let mut served = Leftover::started(&cfg, &["serve", "--host", &host, "--by-hand"]).await?;
     let claim = claim_of(&cfg);
@@ -454,7 +449,7 @@ async fn a_backend_no_app_started_is_left_running() -> TestResult {
 #[tokio::test]
 #[ignore = "real-infra: runs a real fake_daemon under a parent that is still alive"]
 async fn a_backend_whose_parent_is_still_running_is_left_alone() -> TestResult {
-    let (cfg, _home) = config("ok", quick())?;
+    let (cfg, _home) = config("ok", fast_timings())?;
     let _owned = Leftover::owned_by_a_running_parent(&cfg).await?;
     let claim = claim_of(&cfg);
     let socket = cfg.paths.socket.clone();
@@ -468,7 +463,7 @@ async fn a_backend_whose_parent_is_still_running_is_left_alone() -> TestResult {
 #[tokio::test]
 #[ignore = "real-infra: runs two supervisors over one real home"]
 async fn a_second_instance_serves_only_once_the_first_has_quit() -> TestResult {
-    let (cfg, _home) = config("ok", quick())?;
+    let (cfg, _home) = config("ok", fast_timings())?;
     let claim = claim_of(&cfg);
     let first = Supervisor::take_over(cfg.clone(), &claim).await;
     let mine = ready_pid(&first).await?;
@@ -489,7 +484,7 @@ async fn a_second_instance_serves_only_once_the_first_has_quit() -> TestResult {
 #[tokio::test]
 #[ignore = "real-infra: runs a real fake_daemon child process over a real unix socket"]
 async fn stopping_ends_the_backend_even_while_something_else_holds_the_supervisor() -> TestResult {
-    let (cfg, _home) = config("ok", quick())?;
+    let (cfg, _home) = config("ok", fast_timings())?;
     let socket = cfg.paths.socket.clone();
     let claim = claim_of(&cfg);
     let supervisor = Arc::new(Supervisor::take_over(cfg.clone(), &claim).await);

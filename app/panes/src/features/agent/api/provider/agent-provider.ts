@@ -5,6 +5,8 @@ export interface AgentProvider {
   id: string
   displayName: string
   icon: string
+  custom?: boolean
+  mcpSupported?: boolean
   connected: boolean
   enabled: boolean
   mcpEnabled: boolean

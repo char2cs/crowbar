@@ -12,7 +12,6 @@ const outboxItem = (requestId: string, text: string, state: 'failed' | 'queued')
   wsId: 'ws',
   text,
   state,
-  acceptsDuring: [],
 })
 const setOutbox = (items: OutboxItem[]) => chatStore.setState({ outbox: { 'chat-1': items } })
 

@@ -15,6 +15,7 @@ const (
 	routeOperations = "GET /v1/operations"
 	createKind      = "thread.create"
 	createState     = "succeeded"
+	refusedState    = "cancelled"
 	healthOK        = "ok"
 )
 
@@ -54,10 +55,20 @@ func created(
 	listed = []map[string]string{}
 	for _, held := range state.Spaces {
 		for _, record := range held.Records {
-			listed = append(listed, map[string]string{"id": record.ID, "kind": createKind, "state": createState, "threadId": record.ID})
+			listed = append(listed, create(record.ID, createState))
+		}
+		for _, refused := range held.Refused {
+			listed = append(listed, create(refused, refusedState))
 		}
 	}
 	return listed
+}
+
+func create(
+	thread string,
+	state string,
+) map[string]string {
+	return map[string]string{"id": thread, "kind": createKind, "state": state, "threadId": thread}
 }
 
 func arm(

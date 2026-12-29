@@ -6,7 +6,7 @@ use protocol::PaneId;
 use serde_json::{Value, json};
 use webview::ParentWindow;
 
-use crate::panes::surface::browser::browser_tabs::{chat_browser, chat_tab, owned_browser};
+use crate::panes::surface::browser::browser_tabs::{chat_tab, owned_browser};
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::call::agent_call::AgentCall;
@@ -80,16 +80,14 @@ impl ShellState {
         &mut self,
         call: &AgentCall<'_>,
     ) -> AgentProgress {
-        let AgentOp::Open { url, new_tab } = &call.command.op else {
+        let AgentOp::Open { url, .. } = &call.command.op else {
             return failed("not an open request");
         };
         let chat = call.command.chat_id.as_str();
         if chat_tab(self.history.layout(), chat).is_none() {
             return failed(CHAT_NOT_OPEN);
         }
-        let existing = chat_browser(self.history.layout(), chat).filter(|_| !*new_tab);
-        if let Some(pane) = existing {
-            self.run(vec![Command::SurfacePane { pane: pane.clone() }]);
+        if let Some(pane) = self.tab_to_reuse(chat, &call.command.op) {
             let answer = json!({ TAB: pane.as_str(), REUSED: true });
             return match url {
                 Some(url) => self.navigate_for_agent(call, &pane, NavigationTarget { url, answer }),
@@ -273,7 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn a_reused_browser_is_brought_back_to_the_front_of_its_strip() {
+    fn a_reused_browser_stays_behind_the_tab_the_user_selected() {
         let mut rig = chat_rig();
         run(&mut rig, &command("1", ("c1", ""), open_op(None)));
         let browser = PaneId::new(&rig.shell.browser_tabs()[0].id).unwrap();
@@ -281,8 +279,9 @@ mod tests {
             .open_spec(PaneSpec::editor("c1", "src/a.ts").unwrap());
         run(&mut rig, &command("2", ("c1", ""), open_op(None)));
         let tab = &rig.shell.layout().tabs()[0];
-        let shown = tab.group_of(&browser).and_then(|group| group.shown());
-        assert_eq!(shown, Some(&browser));
+        let strip = tab.group_of(&browser).expect("the strip");
+        assert_ne!(strip.active_tab(), Some(&browser));
+        assert_eq!(strip.active_tab(), tab.focused(), "still in the file");
     }
 
     #[test]

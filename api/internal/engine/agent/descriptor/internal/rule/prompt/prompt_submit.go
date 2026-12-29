@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt"
 )
 
+const literalPadding = " \n"
+
 func CheckPromptSubmit(d *spec.Descriptor) error {
 	ps := d.Presentation.PromptSubmit
 	if ps == nil {
@@ -59,11 +61,54 @@ func checkPromptType(
 	if g := typing.Composer.Ghost; g != "" && g != prompt.GhostFaint {
 		return text.Invalid(id, "presentation.prompt_submit.type.composer.ghost %q is not a known ghost style", g)
 	}
+	if err := checkAtWork(id, typing.Composer.AtWork); err != nil {
+		return err
+	}
 	if slices.Contains(typing.SkipPrefixes, "") {
 		return text.Invalid(id, "presentation.prompt_submit.type.skip_prefixes holds an empty entry")
 	}
 	if slices.Contains(typing.SkipSuffixes, "") {
 		return text.Invalid(id, "presentation.prompt_submit.type.skip_suffixes holds an empty entry")
+	}
+	return checkLiteral(id, typing.Literal)
+}
+
+func checkAtWork(
+	id string,
+	atWork *prompt.AtWorkSpec,
+) error {
+	if atWork == nil {
+		return nil
+	}
+	if atWork.Hint == "" && atWork.Activity == nil {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work needs a hint or an activity")
+	}
+	if atWork.Hint != "" && strings.TrimSpace(atWork.Hint) == "" {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work.hint is blank")
+	}
+	separator := atWork.Separator
+	misplaced := atWork.Hint == "" || strings.Contains(atWork.Hint, separator)
+	if separator != "" && misplaced {
+		return text.Invalid(id,
+			"presentation.prompt_submit.type.composer.at_work.separator %q must stand beside a hint and not inside it", separator)
+	}
+	if atWork.Activity != nil && !atWork.Activity.Anchored() {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work.activity must start with ^")
+	}
+	return nil
+}
+
+func checkLiteral(
+	id string,
+	literal []prompt.LiteralSpec,
+) error {
+	for _, rule := range literal {
+		if rule.Match == nil {
+			return text.Invalid(id, "presentation.prompt_submit.type.literal.match is required")
+		}
+		if strings.Trim(rule.Before+rule.After, literalPadding) != "" {
+			return text.Invalid(id, "presentation.prompt_submit.type.literal may only add spaces and newlines")
+		}
 	}
 	return nil
 }
