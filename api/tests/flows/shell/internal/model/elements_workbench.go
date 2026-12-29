@@ -7,11 +7,12 @@ import (
 )
 
 const (
-	prefixPane     = "pane:"
-	prefixPaneKind = "pane-kind:"
-	prefixPaneTab  = "pane-tab:"
-	prefixFile     = "file:"
-	prefixTarget   = "target:"
+	prefixPane      = "pane:"
+	prefixPaneKind  = "pane-kind:"
+	prefixPaneTab   = "pane-tab:"
+	prefixPaneStrip = "pane-strip:"
+	prefixFile      = "file:"
+	prefixTarget    = "target:"
 )
 
 func (s State) workbenchListing() (elements []observe.Element) {
@@ -34,6 +35,7 @@ func paneListing(
 		element(prefixPane+e.ID, e.Title, paneFocusStates(e)),
 		element(prefixPaneKind+e.ID, e.Kind, nil),
 		element(prefixPaneTab+e.ID, e.Tab, nil),
+		element(prefixPaneStrip+e.ID, e.Title, paneStripStates(e)),
 	}
 }
 
@@ -41,6 +43,15 @@ func paneFocusStates(
 	e workbench.PaneEntry,
 ) []string {
 	if !e.Focused {
+		return nil
+	}
+	return []string{gesture.StateSelected}
+}
+
+func paneStripStates(
+	e workbench.PaneEntry,
+) []string {
+	if !e.Selected {
 		return nil
 	}
 	return []string{gesture.StateSelected}

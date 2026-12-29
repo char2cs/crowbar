@@ -12,6 +12,7 @@ pub(crate) struct PaneEntry {
     kind: String,
     title: String,
     focused: bool,
+    selected: bool,
 }
 
 impl PaneEntry {
@@ -40,8 +41,17 @@ impl PaneEntry {
             kind: instance.type_id.as_str().to_owned(),
             title: tab_look(instance, reported.as_deref()).label.to_string(),
             focused: tab.focused() == Some(pane),
+            selected: selected_in(tab, pane),
         })
     }
+}
+
+fn selected_in(
+    tab: &Tab,
+    pane: &PaneId,
+) -> bool {
+    let strip = tab.group_of(pane);
+    strip.is_some_and(|strip| strip.active_tab() == Some(pane))
 }
 
 #[cfg(test)]
@@ -63,6 +73,8 @@ mod tests {
             (TERMINAL, "Terminal")
         );
         assert_eq!(listed.len(), 2, "the host chat and the terminal");
+        let selected: Vec<bool> = listed.iter().map(|pane| pane.selected).collect();
+        assert_eq!(selected, [false, true], "only a tab of the strip");
         titles.set(
             PaneId::new("t1").unwrap(),
             PaneTitle::new("cargo test").unwrap(),

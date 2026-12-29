@@ -280,6 +280,9 @@ flows:
   - id: UF-TOL-09
     area: TOL
     destination: "Engine"
+  - id: UF-TOL-10
+    area: TOL
+    destination: "shell"
   - id: UF-GIT-02
     area: GIT
     destination: "git ext"

@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/emission"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
@@ -36,6 +37,7 @@ type Session struct {
 	joining     bool
 	quitReply   *string
 	handover    handover
+	pages       host.Pages
 }
 
 func NewSession(
@@ -98,6 +100,7 @@ func (s *Session) Close(
 	}
 	s.config.Emitter.Emit(ctx, wire.EventSessionEnd, "", s.Wire.SessionEnd(endReason))
 	s.closeMCP()
+	s.closePages()
 }
 
 func (s *Session) closeMCP() {
@@ -105,6 +108,12 @@ func (s *Session) closeMCP() {
 		return
 	}
 	if err := s.config.MCP.Close(); err != nil {
+		s.config.Screen.Line(err.Error())
+	}
+}
+
+func (s *Session) closePages() {
+	if err := s.pages.Close(); err != nil {
 		s.config.Screen.Line(err.Error())
 	}
 }

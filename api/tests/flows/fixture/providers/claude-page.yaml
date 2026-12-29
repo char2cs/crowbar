@@ -1,0 +1,30 @@
+description: works in a browser tab of its own, opening it for one prompt and closing it for another
+steps:
+  - do: mcp
+    on: open the page
+    tool: browser_open
+    page: <title>Site</title><input autofocus><button>Press me</button>
+    args: {newTab: true}
+  - do: mcp
+    on: open the page
+    tool: browser_open
+  - do: mcp
+    on: open the page
+    tool: browser_snapshot
+  - do: mcp
+    on: open the page
+    tool: browser_type
+    args: {ref: e1, text: typed}
+  - do: mcp
+    on: open the page
+    tool: browser_click
+    args: {ref: e2}
+  - do: text
+    on: open the page
+    text: the page is open
+  - do: mcp
+    on: close the page
+    tool: browser_close
+  - do: text
+    on: close the page
+    text: the page is closed
