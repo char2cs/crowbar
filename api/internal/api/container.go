@@ -122,7 +122,7 @@ func mountOpen(
 	hello.New(options.Version).Register(base)
 	v1 = base.Group(v1Prefix)
 	pair.RegisterOpen(v1, cases.PairCodes, options.Now)
-	runner.Register(v1, access.RunnerMCP, access.RunnerHooks, access.RunnerAnswers)
+	runner.Register(v1, access.RunnerMCP, access.RunnerHooks)
 	relay.Register(v1, access.Relay)
 	return v1
 }

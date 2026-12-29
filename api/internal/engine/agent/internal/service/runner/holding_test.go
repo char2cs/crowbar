@@ -4,9 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
-
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,10 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	runnerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/runner"
 )
@@ -152,83 +147,18 @@ func (refusingHook) Refusals(
 	return 2, nil
 }
 
-func newRunners(
-	desk *answer.Desk,
-) runner.Runner {
+func newRunners() runner.Runner {
 	return runner.New(runner.Deps{
 		Injector: mcpinject.Injector{Verifier: tokens{}},
 		Hook:     refusingHook{},
-		Desk:     desk,
 		Lookup:   knownRunners{},
 		Owners:   noRelays{},
 		Records:  oneRecord{},
 	})
 }
 
-type silentLedger struct {
-	ledger.Ledger
-}
-
-func (silentLedger) Do(
-	context.Context,
-	string,
-	func(modelledger.State) ([]modelledger.Row, error),
-) (
-	[]modelledger.Row,
-	modelledger.State,
-	error,
-) {
-	return nil, modelledger.State{}, nil
-}
-
-func (silentLedger) State(
-	context.Context,
-	string,
-) (
-	modelledger.State,
-	error,
-) {
-	return modelledger.State{}, nil
-}
-
-func heldDesk() *answer.Desk {
-	desk := answer.NewDesk(silentLedger{}, time.Now, time.After)
-	desk.Hold(answerport.Prompt{ChoiceID: "ask-1", ChatID: "t1", RunnerID: "r1"})
-	return desk
-}
-
-func TestRunnersHolds_FollowsTheAnswerDesk(t *testing.T) {
-	runners := newRunners(heldDesk())
-
-	assert.True(t, runners.Holds("ask-1"))
-	assert.False(t, runners.Holds("ask-2"))
-}
-
-func TestRunnersAwait(t *testing.T) {
-	cancelled, cancel := context.WithCancel(t.Context())
-	cancel()
-	waits := map[bool]context.Context{false: t.Context(), true: cancelled}
-	tests := []struct {
-		name    string
-		cancel  bool
-		ask     string
-		wantErr error
-	}{
-		{"an ask nobody holds answers nothing", false, "ask-2", nil},
-		{"a cancelled wait is reported", true, "ask-1", context.Canceled},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			stdout, err := newRunners(heldDesk()).Await(waits[tc.cancel], tc.ask)
-
-			require.ErrorIs(t, err, tc.wantErr)
-			assert.Empty(t, stdout)
-		})
-	}
-}
-
 func TestRunnersVerify_NamesTheThreadSpaceAndProviderOfALiveRunner(t *testing.T) {
-	caller, err := newRunners(nil).Verify(t.Context(), "runner:r1", mcpServer)
+	caller, err := newRunners().Verify(t.Context(), "runner:r1", mcpServer)
 
 	require.NoError(t, err)
 	assert.Equal(t, agentdomain.Caller{ThreadID: "t1", SpaceID: "s1", ProviderID: "claude"}, caller)
@@ -245,7 +175,7 @@ func TestRunnersVerify_RefusesWhatItCannotAttribute(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := newRunners(nil).Verify(t.Context(), tc.token, mcpServer)
+			_, err := newRunners().Verify(t.Context(), tc.token, mcpServer)
 
 			assert.ErrorIs(t, err, tc.want)
 		})
@@ -265,7 +195,7 @@ func TestRunnersVerifyHook(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := newRunners(nil).VerifyHook(tc.token, tc.runner)
+			err := newRunners().VerifyHook(tc.token, tc.runner)
 
 			require.ErrorIs(t, err, tc.want)
 		})
@@ -283,7 +213,7 @@ func TestRunnersRefusalsAreProblems(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := newRunners(nil).Verify(t.Context(), tc.token, mcpServer)
+			_, err := newRunners().Verify(t.Context(), tc.token, mcpServer)
 
 			assert.ErrorIs(t, err, tc.want)
 		})
@@ -301,7 +231,7 @@ func TestRunnersVerifyRelay_RefusesWhatItCannotAttribute(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := newRunners(nil).VerifyRelay(t.Context(), tc.token, mcpServer)
+			_, err := newRunners().VerifyRelay(t.Context(), tc.token, mcpServer)
 
 			assert.ErrorIs(t, err, tc.want)
 		})
@@ -309,13 +239,13 @@ func TestRunnersVerifyRelay_RefusesWhatItCannotAttribute(t *testing.T) {
 }
 
 func TestRunnersHook_RefusesARunnerItDoesNotKnow(t *testing.T) {
-	_, err := newRunners(nil).Hook(t.Context(), "r-unknown", "claude", "SessionStart", []byte("{}"), model.ChannelHooks)
+	_, err := newRunners().Hook(t.Context(), "r-unknown", "claude", "SessionStart", []byte("{}"), model.ChannelHooks)
 
 	assert.ErrorIs(t, err, deadletter.ErrUnknownRunner)
 }
 
 func TestRunnersDeadLetterCount_ReadsTheLedgersRefusals(t *testing.T) {
-	count, err := newRunners(nil).DeadLetterCount(t.Context())
+	count, err := newRunners().DeadLetterCount(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)

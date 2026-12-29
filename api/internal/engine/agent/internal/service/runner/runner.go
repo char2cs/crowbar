@@ -53,16 +53,6 @@ type Runner interface {
 		int,
 		error,
 	)
-	Holds(
-		askID string,
-	) bool
-	Await(
-		ctx context.Context,
-		askID string,
-	) (
-		stdout []byte,
-		err error,
-	)
 }
 
 func New(
@@ -71,7 +61,6 @@ func New(
 	return holding{
 		injector: deps.Injector,
 		hook:     deps.Hook,
-		desk:     deps.Desk,
 		lookup:   deps.Lookup,
 		owners:   deps.Owners,
 		records:  deps.Records,

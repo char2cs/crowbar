@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -54,8 +55,7 @@ type Deps struct {
 	Exits         runnerdep.Exits
 	Retirer       runnerdep.TurnRetirer
 	Origin        func(threadID, providerID, relayID string) protocol.ApidriverOrigin
-	Hook          func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, ask string, err error)
-	Await         func(ctx context.Context, askID string) (stdout []byte, err error)
+	Hook          func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, held answer.Waiter, err error)
 	Guard         func(chars []string, escape, threadID, text string) string
 	Materialize   func(home, threadID, text string) string
 	Inject        func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)

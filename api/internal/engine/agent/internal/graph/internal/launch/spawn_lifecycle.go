@@ -62,13 +62,6 @@ func NewSpawnLifecycle(
 		relayID string,
 	) protocol.ApidriverOrigin,
 	ingest deadletter.IngestHook,
-	await func(
-		ctx context.Context,
-		askID string,
-	) (
-		stdout []byte,
-		err error,
-	),
 	guard func(
 		chars []string,
 		escape string,
@@ -122,7 +115,6 @@ func NewSpawnLifecycle(
 		Retirer:       retirer,
 		Origin:        origin,
 		Hook:          apiTurnHooks{hook: ingest}.Hook,
-		Await:         await,
 		Guard:         guard,
 		Materialize:   attachmentText{paths: paths}.Materialize,
 		Inject:        injector.Inject,

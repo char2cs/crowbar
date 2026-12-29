@@ -74,38 +74,27 @@ func (f *fakeHooks) Handle(
 	return f.reply, f.err
 }
 
-type fakeAnswers struct {
-	held   bool
+type givenAnswer struct {
 	stdout []byte
 	err    error
-	asked  []string
 }
 
-func (f *fakeAnswers) Holds(
-	_ string,
-) bool {
-	return f.held
-}
-
-func (f *fakeAnswers) Await(
-	_ context.Context,
-	askID string,
+func (a givenAnswer) Await(
+	context.Context,
 ) (
-	hookview.AnswerView,
+	[]byte,
 	error,
 ) {
-	f.asked = append(f.asked, askID)
-	return hookview.AnswerView{Stdout: f.stdout}, f.err
+	return a.stdout, a.err
 }
 
 func newRouter(
 	mcp runner.MCP,
 	hooks runner.Hooks,
-	answers runner.Answers,
 ) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	runner.Register(router.Group("/v1"), mcp, hooks, answers)
+	runner.Register(router.Group("/v1"), mcp, hooks)
 	return router
 }
 
@@ -142,7 +131,7 @@ func TestRegister_MountsBothRunnerRoutes(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newRouter(&fakeMCP{}, &fakeHooks{}, &fakeAnswers{})
+			router := newRouter(&fakeMCP{}, &fakeHooks{})
 
 			rec := send(t, router, tc.method, tc.url, `{"jsonrpc":"2.0"}`, tc.header)
 

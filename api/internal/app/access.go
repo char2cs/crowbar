@@ -57,7 +57,6 @@ type Access struct {
 	DocumentWriter     documentaccess.Access
 	RunnerMCP          mcpaccess.Access
 	RunnerHooks        hookaccess.Access
-	RunnerAnswers      hookaccess.Access
 	Relay              mcpaccess.Access
 	ExtensionFiles     extuiaccess.Access
 	ExtensionActions   extuiaccess.Access
@@ -135,8 +134,7 @@ func (a *Access) addRunner(
 	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
-	hooks := hookaccess.New(agents.Runners, agents.Runners)
-	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
+	a.RunnerHooks = hookaccess.New(agents.Runners)
 	return dispatch.Start, core.LogUsage
 }
 

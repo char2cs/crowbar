@@ -204,16 +204,28 @@ func raiseAsk(
 	raw []byte,
 	channel model.Channel,
 ) (
-	ask string,
+	held answerport.Waiter,
 ) {
 	t.Helper()
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
-	_, ask, err := f.DispatchRaw(t, canonical.Event{
+	return deliverAsk(t, f, raw, channel)
+}
+
+func deliverAsk(
+	t *testing.T,
+	f *IngestFixture,
+	raw []byte,
+	channel model.Channel,
+) (
+	held answerport.Waiter,
+) {
+	t.Helper()
+	_, held, err := f.DispatchRaw(t, canonical.Event{
 		Kind:   canonical.HookPermission,
 		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: raw},
 	}, raw, channel)
 	require.NoError(t, err)
-	return ask
+	return held
 }
 
 func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
@@ -223,12 +235,12 @@ func TestIngestPrepare_AHeldAskIsParkedOnTheDesk(
 	f.Agent.Capable = true
 	f.Agent.Capability = answer.Capability{Keys: []string{"allow", "deny"}}
 
-	ask := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
+	waiter := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
 
-	require.NotEmpty(t, ask)
+	require.NotNil(t, waiter)
 	require.Len(t, f.Answers.Prompts, 1)
 	held := f.Answers.Prompts[0]
-	assert.Equal(t, ask, held.ChoiceID)
+	assert.Equal(t, f.State(t).PendingAsks()[0].AskID, held.ChoiceID)
 	assert.Equal(t, TestRunner, held.RunnerID)
 	assert.Equal(t, canonical.HookPermission, held.Event)
 	assert.Equal(t, f.Agent.Capability, held.Keys)
@@ -251,15 +263,38 @@ func TestIngestCommit_AnAskIsAnswerableAsSoonAsItIsPublished(
 		}
 	}
 
-	_, ask, err := f.DispatchRaw(t, canonical.Event{
+	_, held, err := f.DispatchRaw(t, canonical.Event{
 		Kind:   canonical.HookPermission,
 		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{}`)},
 	}, []byte(`{}`), model.ChannelHooks)
 
 	require.NoError(t, err)
-	require.NotEmpty(t, ask)
+	require.NotNil(t, held)
 	require.Len(t, answered, 1)
 	require.NoError(t, answered[0])
+}
+
+func TestRegression_AnAskDeliveredTwiceIsAnsweredOnTheDeliveryThatStillWaits(
+	t *testing.T,
+) {
+	f := NewIngestFixture(t)
+	f.Agent.Capable = true
+	answers := desk.NewDesk(f.Ledger, desk.Clock{Now: time.Now, After: time.After})
+	f.Desk = answers
+	f.Build()
+	first := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
+	second := deliverAsk(t, f, []byte(`{}`), model.ChannelHooks)
+	pending := f.State(t).PendingAsks()
+	require.Len(t, pending, 1)
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+
+	_, _ = first.Await(gone)
+
+	require.NoError(t, answers.Answer(t.Context(), TestChat, pending[0].AskID, []byte("ok"), nil))
+	stdout, err := second.Await(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "ok", string(stdout))
 }
 
 func TestIngestCommit_AnAskThatCouldNotBeWrittenIsNotLeftHeld(
@@ -270,13 +305,13 @@ func TestIngestCommit_AnAskThatCouldNotBeWrittenIsNotLeftHeld(
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "go"})
 	f.Ledger.CommitErr = errors.New("disk full")
 
-	_, ask, err := f.DispatchRaw(t, canonical.Event{
+	_, held, err := f.DispatchRaw(t, canonical.Event{
 		Kind:   canonical.HookPermission,
 		Choice: &choice.Prompt{Kind: "tool_permission", ToolName: "Bash", ToolInput: []byte(`{}`)},
 	}, []byte(`{}`), model.ChannelHooks)
 
 	require.ErrorIs(t, err, f.Ledger.CommitErr)
-	assert.Empty(t, ask)
+	assert.Nil(t, held)
 	assert.Empty(t, f.Answers.Prompts)
 }
 
@@ -297,9 +332,9 @@ func TestIngestPrepare_AnAskThatCannotBeAnsweredIsNeverParked(
 			f.Agent.Capable = tc.Capable
 			f.Surface.Showing = tc.Showing
 
-			ask := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
+			waiter := raiseAsk(t, f, []byte(`{}`), model.ChannelHooks)
 
-			assert.Empty(t, ask)
+			assert.Nil(t, waiter)
 			assert.Empty(t, f.Answers.Prompts)
 			require.Len(t, f.State(t).PendingAsks(), 1)
 			assert.False(t, f.State(t).PendingAsks()[0].Answerable)
@@ -314,9 +349,9 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 	f.Agent.Capable = true
 	raw := []byte(`{"command":"` + strings.Repeat("x", answerport.MaxAnswerPayload) + `"}`)
 
-	ask := raiseAsk(t, f, raw, model.ChannelAPI)
+	waiter := raiseAsk(t, f, raw, model.ChannelAPI)
 
-	assert.Empty(t, ask, "nothing holds it")
+	assert.Nil(t, waiter, "nothing holds it")
 	assert.Empty(t, f.State(t).PendingAsks(), "no card waits on an answer its CLI was refused")
 	rows := f.Rows()
 	require.Equal(t, []modelledger.Kind{modelledger.KindAsk, modelledger.KindAskResolved}, Kinds(rows[len(rows)-2:]))
@@ -408,7 +443,7 @@ func (f *IngestFixture) DispatchRaw(
 	channel model.Channel,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
 	t.Helper()
@@ -826,15 +861,26 @@ type heldAnswers struct {
 	Prompts []answerport.Prompt
 }
 
+type parkedDelivery struct {
+	answerport.Waiter
+	desk   *heldAnswers
+	before []answerport.Prompt
+}
+
+func (parkedDelivery) Keep() {}
+
+func (d parkedDelivery) Withdraw() {
+	d.desk.Prompts = d.before
+}
+
 func (h *heldAnswers) Hold(
 	sentPrompt answerport.Prompt,
 ) (
-	keep func(),
-	withdraw func(),
+	delivery answerport.Delivery,
 ) {
-	before := h.Prompts
+	delivery = parkedDelivery{desk: h, before: h.Prompts}
 	h.Prompts = append(h.Prompts, sentPrompt)
-	return func() {}, func() { h.Prompts = before }
+	return delivery
 }
 
 type memoryTelemetry struct {
@@ -1052,7 +1098,7 @@ func (f *IngestFixture) Dispatch(
 	ev canonical.Event,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
 	t.Helper()

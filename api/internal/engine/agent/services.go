@@ -101,7 +101,6 @@ func newRunners(
 	return runner.New(runner.Deps{
 		Injector: stage.Spawn.Injector,
 		Hook:     stage.Ingest.Hook,
-		Desk:     stage.Desk,
 		Lookup:   lookup.NewRunners(stage.Live.Table, ports.LedgerOwners, lookup.NewPresence(stage.Records.Get)),
 		Owners:   ports.LedgerOwners,
 		Records:  stage.Records,

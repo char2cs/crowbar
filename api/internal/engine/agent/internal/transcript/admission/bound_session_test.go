@@ -130,7 +130,7 @@ func (f *IngestFixture) DispatchRaw(
 	channel model.Channel,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
 	t.Helper()
@@ -481,14 +481,19 @@ type heldAnswers struct {
 	Prompts []answerport.Prompt
 }
 
+type parkedDelivery struct {
+	answerport.Waiter
+}
+
+func (parkedDelivery) Keep() {}
+
+func (parkedDelivery) Withdraw() {}
+
 func (h *heldAnswers) Hold(
 	prompt answerport.Prompt,
-) (
-	keep func(),
-	withdraw func(),
-) {
+) answerport.Delivery {
 	h.Prompts = append(h.Prompts, prompt)
-	return func() {}, func() {}
+	return parkedDelivery{}
 }
 
 type memoryTelemetry struct {
@@ -701,7 +706,7 @@ func (f *IngestFixture) Dispatch(
 	ev canonical.Event,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
 	t.Helper()

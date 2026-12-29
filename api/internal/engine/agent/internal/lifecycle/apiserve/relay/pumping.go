@@ -14,6 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 const (
@@ -25,19 +26,17 @@ const (
 )
 
 type pumping struct {
-	hook   func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, ask string, err error)
-	await  func(ctx context.Context, askID string) (stdout []byte, err error)
+	hook   func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, held answerport.Waiter, err error)
 	agents port.HookAgents
 	lost   func(ctx context.Context, conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor], runnerID string)
 }
 
 func NewPump(
-	hook func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, ask string, err error),
-	await func(ctx context.Context, askID string) (stdout []byte, err error),
+	hook func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, held answerport.Waiter, err error),
 	agents port.HookAgents,
 	lost func(ctx context.Context, conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor], runnerID string),
 ) Pump {
-	return &pumping{hook: hook, await: await, agents: agents, lost: lost}
+	return &pumping{hook: hook, agents: agents, lost: lost}
 }
 
 func (p *pumping) Run(
@@ -68,7 +67,7 @@ func (p *pumping) handle(
 	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
 ) {
-	reply, ask, err := p.hook(ctx, runnerID, providerID, event.Canonical, event.Raw)
+	reply, held, err := p.hook(ctx, runnerID, providerID, event.Canonical, event.Raw)
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: api transport: place event", "err", err,
 			"runner_id", runnerID, "event", event.Canonical)
@@ -82,7 +81,11 @@ func (p *pumping) handle(
 		p.write(ctx, runnerID, conn, event, reply)
 		return
 	}
-	go p.awaitAndReply(ctx, runnerID, providerID, conn, event, ask)
+	if held == nil {
+		p.refuse(ctx, runnerID, providerID, conn, event, refusalNoAnswer)
+		return
+	}
+	go p.awaitAndReply(ctx, runnerID, providerID, conn, event, held)
 }
 
 func (p *pumping) refuseUnrecorded(
@@ -103,9 +106,9 @@ func (p *pumping) awaitAndReply(
 	providerID string,
 	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	event protocol.ApidriverEvent,
-	ask string,
+	held answerport.Waiter,
 ) {
-	stdout, err := p.await(ctx, ask)
+	stdout, err := held.Await(ctx)
 	if err != nil {
 		return
 	}

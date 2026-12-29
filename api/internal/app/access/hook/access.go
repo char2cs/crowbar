@@ -14,14 +14,4 @@ type Access interface {
 		reply hookview.ReplyView,
 		err error,
 	)
-	Holds(
-		askID string,
-	) bool
-	Await(
-		ctx context.Context,
-		askID string,
-	) (
-		answer hookview.AnswerView,
-		err error,
-	)
 }

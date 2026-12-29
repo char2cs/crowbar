@@ -13,9 +13,9 @@ import (
 
 func TestNewDesk_HoldsThePromptItIsGiven(t *testing.T) {
 	desk := answer.NewDesk(newLedger(), time.Now, time.After)
-	assert.False(t, desk.Holds(choiceOne))
 
 	desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
 
-	assert.True(t, desk.Holds(choiceOne))
+	_, waiting := desk.Pending(choiceOne, threadID)
+	assert.True(t, waiting)
 }

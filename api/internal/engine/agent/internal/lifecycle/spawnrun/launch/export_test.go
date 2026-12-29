@@ -46,6 +46,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
@@ -146,7 +147,7 @@ func (h *spawnHarness) Wire(
 	abandonValue := abandon.NewAbandon(h.Conns, h.Injection, surfaces, h.Dirs).Abandon
 	losses := resume.NewLosses(h.Store, h.Live, h.Conns)
 	teardown := abandon.NewTeardown(h.Terminal, h.Conns).Teardown
-	pump := relay.NewPump(FakeHooks{}.Hook, FakeAnswers{}.Await, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
+	pump := relay.NewPump(FakeHooks{}.Hook, FailingAgents{}, conn.NewLossHandler(h.Conns).Lost)
 	transport := apiserve.NewTransport(
 		startup.NewStart(cfg, FakePlan{}, h.Conns, FakeOrigins{}.Origin, h.serveFork()),
 		startup.NewSession(h.Conns, losses), pump, FakePlan{}, divide,
@@ -257,18 +258,6 @@ func (fakeAttachments) Materialize(
 	return text
 }
 
-type FakeAnswers struct{}
-
-func (FakeAnswers) Await(
-	_ context.Context,
-	_ string,
-) (
-	[]byte,
-	error,
-) {
-	return nil, nil
-}
-
 type FakeHooks struct{}
 
 func (FakeHooks) Hook(
@@ -279,10 +268,10 @@ func (FakeHooks) Hook(
 	_ []byte,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
-	return nil, "", nil
+	return nil, nil, nil
 }
 
 type shippedDescriptors struct {

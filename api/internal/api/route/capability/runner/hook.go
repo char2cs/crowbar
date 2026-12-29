@@ -24,7 +24,6 @@ const (
 
 func serveHook(
 	hooks Hooks,
-	answers Answers,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := c.GetHeader(tokenHeader)
@@ -48,21 +47,20 @@ func serveHook(
 			response.FailLive(c, err)
 			return
 		}
-		answerHook(c, reply, answers)
+		answerHook(c, reply)
 	}
 }
 
 func answerHook(
 	c *gin.Context,
 	reply hookview.ReplyView,
-	answers Answers,
 ) {
 	if len(reply.Body) > 0 {
 		c.Data(http.StatusOK, jsonContentType, reply.Body)
 		return
 	}
-	if reply.AskID != "" && answers.Holds(reply.AskID) {
-		holdForAnswer(c, answers, reply.AskID)
+	if reply.Held != nil {
+		holdForAnswer(c, reply.Held)
 		return
 	}
 	c.Status(http.StatusOK)
@@ -70,17 +68,16 @@ func answerHook(
 
 func holdForAnswer(
 	c *gin.Context,
-	answers Answers,
-	askID string,
+	held hookview.Waiter,
 ) {
-	answer, err := answers.Await(c.Request.Context(), askID)
+	stdout, err := held.Await(c.Request.Context())
 	if err != nil {
 		response.FailLive(c, err)
 		return
 	}
-	if len(answer.Stdout) == 0 {
+	if len(stdout) == 0 {
 		c.Status(http.StatusOK)
 		return
 	}
-	c.Data(http.StatusOK, jsonContentType, answer.Stdout)
+	c.Data(http.StatusOK, jsonContentType, stdout)
 }

@@ -10,14 +10,12 @@ import (
 
 type handler struct {
 	runners Runners
-	answers Answers
 }
 
 func New(
 	runners Runners,
-	answers Answers,
 ) Access {
-	return &handler{runners: runners, answers: answers}
+	return &handler{runners: runners}
 }
 
 func (a *handler) Handle(
@@ -34,25 +32,5 @@ func (a *handler) Handle(
 	if err != nil {
 		return hookview.ReplyView{}, err
 	}
-	return hookview.ReplyView{Body: raw.Body, AskID: raw.Ask}, nil
-}
-
-func (a *handler) Holds(
-	askID string,
-) bool {
-	return a.answers.Holds(askID)
-}
-
-func (a *handler) Await(
-	ctx context.Context,
-	askID string,
-) (
-	answer hookview.AnswerView,
-	err error,
-) {
-	stdout, err := a.answers.Await(ctx, askID)
-	if err != nil {
-		return hookview.AnswerView{}, err
-	}
-	return hookview.AnswerView{Stdout: stdout}, nil
+	return hookview.ReplyView{Body: raw.Body, Held: raw.Held}, nil
 }

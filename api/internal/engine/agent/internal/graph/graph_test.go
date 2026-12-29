@@ -90,5 +90,6 @@ func TestPromptBasics_InjectionsAndSigilsStartEmpty(t *testing.T) {
 	assert.False(t, found)
 	assert.Equal(t, "text", remainder)
 	assert.Equal(t, "text", built.Sigils.Guard(nil, "", "r1", "text"))
-	assert.False(t, built.Desk.Holds("ask-1"))
+	_, waiting := built.Desk.Pending("ask-1", "t1")
+	assert.False(t, waiting)
 }

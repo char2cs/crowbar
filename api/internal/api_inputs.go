@@ -64,7 +64,6 @@ func apiAccess(
 		DocumentWriter:     a.DocumentWriter,
 		RunnerMCP:          a.RunnerMCP,
 		RunnerHooks:        a.RunnerHooks,
-		RunnerAnswers:      a.RunnerAnswers,
 		Relay:              a.Relay,
 		ExtensionFiles:     a.ExtensionFiles,
 		ExtensionActions:   a.ExtensionActions,

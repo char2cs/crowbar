@@ -16,6 +16,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -28,7 +29,7 @@ func TestApiservePumpRunReportsALostConnection(t *testing.T) {
 	conns := relay.NewConns()
 	connValue := relay.NewConn(t)
 	conns.Set("r1", connValue)
-	pump := relay.NewPump(relay.FakeHooks{}.Hook, relay.FakeAnswers{}.Await, relay.FailingAgents{}, conn.NewLossHandler(conns).Lost)
+	pump := relay.NewPump(relay.FakeHooks{}.Hook, relay.FailingAgents{}, conn.NewLossHandler(conns).Lost)
 	pump.Run(context.Background(), "r1", "codex", connValue)
 	conns.Drop("r1")
 	require.Eventually(t, func() bool {
@@ -46,10 +47,10 @@ func (refusingHooks) Hook(
 	_ []byte,
 ) (
 	[]byte,
-	string,
+	answerport.Waiter,
 	error,
 ) {
-	return nil, "", errors.New("cannot record")
+	return nil, nil, errors.New("cannot record")
 }
 
 type keyRecorder struct {
@@ -132,7 +133,7 @@ func assertRefusalReply(
 	})
 	answers := keyRecorder{keys: make(chan string, 1)}
 	pump := relay.NewPump(
-		refusingHooks{}.Hook, relay.FakeAnswers{}.Await, recordingAgents{answers: answers}, conn.NewLossHandler(relay.NewConns()).Lost,
+		refusingHooks{}.Hook, recordingAgents{answers: answers}, conn.NewLossHandler(relay.NewConns()).Lost,
 	)
 
 	pump.Run(context.Background(), "r1", "codex", connValue)

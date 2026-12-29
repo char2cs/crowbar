@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 type IngestTurns interface {
@@ -32,7 +33,7 @@ type IngestTurns interface {
 		channel model.Channel,
 	) (
 		reply []byte,
-		ask string,
+		held answer.Waiter,
 		err error,
 	)
 }

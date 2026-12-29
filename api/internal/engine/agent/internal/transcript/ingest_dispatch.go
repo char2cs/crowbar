@@ -37,19 +37,19 @@ func (r *ingester) Dispatch(
 	channel model.Channel,
 ) (
 	reply []byte,
-	ask string,
+	held answer.Waiter,
 	err error,
 ) {
 	if r.surfaceGated(runner.ID, agent, ev.Kind) {
-		return nil, "", nil
+		return nil, nil, nil
 	}
 	chatID, st, err := r.chatState(ctx, runner)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 	ev = r.withRunnerDir(ctx, runner, ev)
 	if denial, ok := admission.LeftFolder(st, agent, ev, raw, channel); ok {
-		return denial, "", nil
+		return denial, nil, nil
 	}
 	src := ingest.Source{
 		RunnerID: runner.ID, Provider: runner.ProviderID, SessionID: admission.BoundSession(st, runner.ProviderID),
@@ -57,10 +57,10 @@ func (r *ingester) Dispatch(
 	}
 	frame := holdback.Frame{Runner: runner, Agent: agent, Ev: ev, Raw: raw, Channel: channel}
 	if parked, err := r.placeScope(ctx, chatID, st, frame, &src); parked || err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 	if handled, err := r.settleSession(ctx, runner, ev, st, src); handled || err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 	return r.record(ctx, chatID, frame, src)
 }
@@ -96,19 +96,19 @@ func (r *ingester) record(
 	src ingest.Source,
 ) (
 	reply []byte,
-	ask string,
+	held answer.Waiter,
 	err error,
 ) {
 	capability := r.prepare(ctx, chatID, frame, &src)
 	release := r.deps.Naming.Naming()
-	fx, err := r.Commit(ctx, chatID, frame.Runner.ID, frame.Ev, src, r.deps.Payloads.Put(ctx, frame.Ev.Tool), answer.Prompt{
+	fx, held, err := r.Commit(ctx, chatID, frame.Runner.ID, frame.Ev, src, r.deps.Payloads.Put(ctx, frame.Ev.Tool), answer.Prompt{
 		ChatID: chatID, RunnerID: frame.Runner.ID, Event: frame.Ev.Kind, Raw: frame.Raw, Keys: capability,
 	})
 	release()
 	if err != nil {
-		return nil, "", fmt.Errorf("transcript: hook: %s: %w", frame.Ev.Kind, err)
+		return nil, nil, fmt.Errorf("transcript: hook: %s: %w", frame.Ev.Kind, err)
 	}
-	return fx.Reply, fx.HoldAsk, nil
+	return fx.Reply, held, nil
 }
 
 func acknowledgedOnly(

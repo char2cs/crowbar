@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 type apiTurnHooks struct {
@@ -20,9 +21,9 @@ func (a apiTurnHooks) Hook(
 	raw []byte,
 ) (
 	reply []byte,
-	ask string,
+	held answer.Waiter,
 	err error,
 ) {
 	ingested, err := a.hook.Hook(ctx, runnerID, providerID, event, raw, model.ChannelAPI)
-	return ingested.Body, ingested.Ask, err
+	return ingested.Body, ingested.Held, err
 }

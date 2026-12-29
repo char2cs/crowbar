@@ -41,7 +41,7 @@ func newTransport(
 	return apiserve.NewTransport(
 		startup.NewStart(deps.Config, deps.Plan, deps.Conns, deps.Origin, forkApiserve(deps.BinPath)),
 		startup.NewSession(deps.Conns, deps.Losses),
-		relay.NewPump(deps.Hook, deps.Await, deps.Agents, conn.NewLossHandler(deps.Conns).Lost),
+		relay.NewPump(deps.Hook, deps.Agents, conn.NewLossHandler(deps.Conns).Lost),
 		deps.Plan,
 		workdir.NewRunnerDivider(deps.Ledger).Divide,
 	)

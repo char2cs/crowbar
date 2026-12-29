@@ -10,12 +10,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 func NewAPITurnHook(
 	hook deadletter.IngestHook,
-) func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, ask string, err error) {
+) func(ctx context.Context, runnerID, providerID, event string, raw []byte) (reply []byte, held answer.Waiter, err error) {
 	return apiTurnHooks{hook: hook}.Hook
 }
 

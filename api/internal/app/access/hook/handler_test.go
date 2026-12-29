@@ -26,9 +26,7 @@ type hookCall struct {
 type fakeRunners struct {
 	verifyErr error
 	hookErr   error
-	awaitErr  error
 	reply     agent.HookReply
-	held      map[string][]byte
 	verified  []string
 	hooks     []hookCall
 }
@@ -56,21 +54,18 @@ func (f *fakeRunners) Hook(
 	return f.reply, f.hookErr
 }
 
-func (f *fakeRunners) Holds(
-	askID string,
-) bool {
-	_, held := f.held[askID]
-	return held
+type givenAnswer struct {
+	stdout []byte
+	err    error
 }
 
-func (f *fakeRunners) Await(
-	_ context.Context,
-	askID string,
+func (a givenAnswer) Await(
+	context.Context,
 ) (
 	[]byte,
 	error,
 ) {
-	return f.held[askID], f.awaitErr
+	return a.stdout, a.err
 }
 
 func TestHandle(t *testing.T) {
@@ -91,9 +86,9 @@ func TestHandle(t *testing.T) {
 	}{
 		{
 			name:      "verified token forwards the event",
-			runners:   &fakeRunners{reply: agent.HookReply{Body: []byte("ok"), Ask: "ask-1"}},
+			runners:   &fakeRunners{reply: agent.HookReply{Body: []byte("ok"), Held: givenAnswer{stdout: []byte("yes")}}},
 			wantHooks: forwarded,
-			wantReply: hookview.ReplyView{Body: []byte("ok"), AskID: "ask-1"},
+			wantReply: hookview.ReplyView{Body: []byte("ok"), Held: givenAnswer{stdout: []byte("yes")}},
 		},
 		{
 			name:    "refused token never reaches the engine",
@@ -109,50 +104,12 @@ func TestHandle(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			reply, err := hook.New(tc.runners, tc.runners).Handle(t.Context(), req)
+			reply, err := hook.New(tc.runners).Handle(t.Context(), req)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, []string{"tok@r1"}, tc.runners.verified)
 			assert.Equal(t, tc.wantHooks, tc.runners.hooks)
 			assert.Equal(t, tc.wantReply, reply)
-		})
-	}
-}
-
-func TestAnswers(t *testing.T) {
-	tests := []struct {
-		name      string
-		runners   *fakeRunners
-		wantHeld  bool
-		wantErr   error
-		wantReply hookview.AnswerView
-	}{
-		{
-			name:      "held ask yields its answer",
-			runners:   &fakeRunners{held: map[string][]byte{"ask-1": []byte("yes")}},
-			wantHeld:  true,
-			wantReply: hookview.AnswerView{Stdout: []byte("yes")},
-		},
-		{
-			name:     "await failure is returned",
-			runners:  &fakeRunners{held: map[string][]byte{"ask-1": nil}, awaitErr: errRefused},
-			wantHeld: true,
-			wantErr:  errRefused,
-		},
-		{
-			name:    "unheld ask",
-			runners: &fakeRunners{},
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			access := hook.New(tc.runners, tc.runners)
-
-			answer, err := access.Await(t.Context(), "ask-1")
-
-			assert.Equal(t, tc.wantHeld, access.Holds("ask-1"))
-			require.ErrorIs(t, err, tc.wantErr)
-			assert.Equal(t, tc.wantReply, answer)
 		})
 	}
 }
