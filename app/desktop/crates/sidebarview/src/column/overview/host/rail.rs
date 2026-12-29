@@ -193,6 +193,10 @@ mod tests {
         cx.debug_bounds(selector).expect(selector)
     }
 
+    fn shell(cx: &mut VisualTestContext) -> [Bounds<Pixels>; 2] {
+        ["sidebar-header", "sidebar-content"].map(|part| bounds(cx, part))
+    }
+
     fn window_width(cx: &mut VisualTestContext) -> f32 {
         cx.update(|window, _| f32::from(window.viewport_size().width))
     }
@@ -205,12 +209,11 @@ mod tests {
             let (_, sidebar, cx) = still(&mut *cx, DemoShell::rich());
             sidebar.update(cx, |this, cx| this.dock_to(side, cx));
             cx.run_until_parked();
-            let before = bounds(cx, "sidebar-header");
+            let before = shell(cx);
             assert_eq!(cx.debug_bounds("overview-rail"), None, "{side:?}");
             press(cx, "space-button");
-            let after = bounds(cx, "sidebar-header");
-            assert_eq!(f32::from(after.left() - before.left()), by, "{side:?}");
-            assert_eq!(after.size, before.size, "{side:?}: never resized");
+            let moved = before.map(|part| part + point(px(by), px(0.0)));
+            assert_eq!(shell(cx), moved, "{side:?}: never resized");
             let rail = bounds(cx, "overview-rail");
             assert_eq!(rail.size.width, px(110.0), "{side:?}");
             let edge = match side {
@@ -218,20 +221,6 @@ mod tests {
                 DockSide::Right => window_width(cx) - f32::from(rail.right()),
             };
             assert_eq!(edge, 0.0, "{side:?}");
-        }
-    }
-
-    #[gpui::test]
-    fn the_shifted_shell_keeps_the_content_inside_the_window(cx: &mut TestAppContext) {
-        for side in [DockSide::Left, DockSide::Right] {
-            let (_, sidebar, cx) = still(&mut *cx, DemoShell::rich());
-            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
-            cx.run_until_parked();
-            press(cx, "space-button");
-            let content = bounds(cx, "sidebar-content");
-            assert!(f32::from(content.left()) >= 0.0, "{side:?}: {content:?}");
-            let right = f32::from(content.right());
-            assert!(right <= window_width(cx), "{side:?}: {content:?}");
         }
     }
 
@@ -272,11 +261,12 @@ mod tests {
     }
 
     #[gpui::test]
-    fn at_rest_the_view_asks_for_no_more_frames(cx: &mut TestAppContext) {
+    fn the_spring_carries_the_whole_shell_and_then_rests(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let time = Rc::new(Cell::new(Instant::now()));
         let seen = Rc::clone(&time);
         sidebar.update(cx, |this, _| this.clock = Rc::new(move || seen.get()));
+        let whole = bounds(cx, "sidebar-content");
         press(cx, "space-button");
         assert!(springing(&sidebar, cx), "springing");
         let mut between = false;
@@ -286,6 +276,9 @@ mod tests {
             cx.run_until_parked();
             let left = f32::from(bounds(cx, "sidebar-header").left());
             between |= left > 0.0 && left < 110.0;
+            let content = bounds(cx, "sidebar-content");
+            assert_eq!(f32::from(content.left() - whole.left()), left);
+            assert_eq!(content.size, whole.size, "carried whole at {left}");
         }
         assert!(between, "followed the spring");
         assert!(!springing(&sidebar, cx), "at rest");
