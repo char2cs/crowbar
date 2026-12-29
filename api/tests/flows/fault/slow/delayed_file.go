@@ -36,3 +36,10 @@ func (f *delayedFile) Write(
 	f.pause(ctx)
 	return f.LoopbackFile.Write(ctx, data, offset)
 }
+
+func (*delayedFile) PassthroughFd() (
+	fd int,
+	allowed bool,
+) {
+	return 0, false
+}
