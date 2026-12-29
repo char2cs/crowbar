@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -49,6 +50,7 @@ type Agent struct {
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
 	Importer         importer.Importer
+	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {
 		WarmCatalog(ctx context.Context)
 		Shutdown(ctx context.Context) error

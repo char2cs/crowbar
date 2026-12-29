@@ -27,7 +27,7 @@ func ServerNames(
 	if !enabled {
 		return nil, nil
 	}
-	extensions, err := servers.Names(ctx, runnerID, providerID)
+	extensions, err := servers.Names(ctx, runnerID)
 	if err != nil {
 		return nil, fmt.Errorf("mcpinject: server names: %w", err)
 	}

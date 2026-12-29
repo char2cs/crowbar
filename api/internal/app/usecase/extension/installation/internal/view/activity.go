@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview/activityview"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -15,7 +16,7 @@ const desiredEnabled = "enabled"
 type Activity struct {
 	Status            []notice.StatusLine
 	Facts             notice.Facts
-	HermesLeftOut     bool
+	LeftOutBy         []tool.Limits
 	Health            domainhealth.Health
 	Grants            []registry.Grant
 	KeychainAvailable bool
@@ -29,7 +30,9 @@ func Apply(
 		view.Status = append(view.Status, activityview.StatusLine{Tone: line.Tone, Text: line.Text})
 	}
 	view.Facts = facts(activity.Facts)
-	view.HermesLeftOut = activity.HermesLeftOut
+	for _, limit := range activity.LeftOutBy {
+		view.LeftOutBy = append(view.LeftOutBy, activityview.AgentLimit{Agent: limit.DisplayName, Extensions: limit.Extensions()})
+	}
 	view.NeedsKeychain = !activity.KeychainAvailable && slices.ContainsFunc(activity.Grants, secret)
 	if view.Desired != desiredEnabled {
 		return

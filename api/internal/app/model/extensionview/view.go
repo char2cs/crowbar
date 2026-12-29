@@ -21,7 +21,7 @@ type View struct {
 	Tools         []Tool                    `json:"tools"`
 	Status        []activityview.StatusLine `json:"status,omitempty"`
 	Facts         *activityview.Facts       `json:"facts,omitempty"`
-	HermesLeftOut bool                      `json:"hermesLeftOut,omitempty"`
+	LeftOutBy     []activityview.AgentLimit `json:"leftOutBy,omitempty"`
 	Outcome       string                    `json:"outcome,omitempty"`
 	Staged        *StagedView               `json:"staged,omitempty"`
 	Stopped       []activityview.StoppedJob `json:"stopped,omitempty"`

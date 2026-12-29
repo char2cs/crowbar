@@ -19,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
@@ -43,7 +42,7 @@ const (
 
 	encodeResultError = "extension: encode tool result: %w"
 	keySeparator      = "/"
-	hermesProvider    = "hermes"
+	readWaitError     = "extension: tool wait of agent %s: %w"
 )
 
 func (e *engine) Action(
@@ -235,13 +234,32 @@ func (e *engine) settleTool(
 	case wittypes.ToolOutcomeDone:
 		return settled.Value, nil
 	case wittypes.ToolOutcomePending:
-		limit := maxWait
-		if provider == hermesProvider {
-			limit = ceiling.HermesWait
+		limit, err := e.toolWait(ctx, provider)
+		if err != nil {
+			return result, err
 		}
 		return e.awaitTool(ctx, settled.Value, limit)
 	}
 	return result, fault.Failed{Reason: unexpectedTool}
+}
+
+func (e *engine) toolWait(
+	ctx context.Context,
+	provider string,
+) (
+	limit time.Duration,
+	err error,
+) {
+	limits, err := e.toolLimits.List(ctx)
+	if err != nil {
+		return 0, fmt.Errorf(readWaitError, provider, err)
+	}
+	for _, held := range limits {
+		if held.ProviderID == provider && held.Wait > 0 {
+			return held.Wait, nil
+		}
+	}
+	return maxWait, nil
 }
 
 func (e *engine) awaitTool(

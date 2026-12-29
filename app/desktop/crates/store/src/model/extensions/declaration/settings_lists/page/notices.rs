@@ -4,31 +4,56 @@ use crate::extensions::declaration::permissions::permission_label::permission_la
 use crate::extensions::declaration::settings_lists::REVIEW;
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
+use crate::extensions::declaration::views::settings_page::reported::agent_limit_view::AgentLimitView;
 
 const UPDATE: &str = "update";
 const KEYCHAIN: &str = "keychain";
 const LEFT_OUT: &str = "left-out";
 const NO_KEYCHAIN: &str = "It stores secrets, and there is no keychain to keep them in.";
-const LEFT_OUT_OF_HERMES: &str = "Not given to Hermes agents";
-const HERMES_LIMIT: &str = "Hermes takes at most 15 extensions with tools.";
 
 pub(crate) fn notices(row: &Row) -> Vec<Record> {
     let keychain = (row.keychain == Keychain::Needed)
         .then(|| warned((KEYCHAIN, "Needs a keychain"), NO_KEYCHAIN));
-    let left_out = row
-        .hermes_left_out
-        .then(|| warned((LEFT_OUT, LEFT_OUT_OF_HERMES), HERMES_LIMIT));
-    [unreviewed(row), update(row), keychain, left_out]
-        .into_iter()
-        .flatten()
-        .collect()
+    [
+        unreviewed(row),
+        update(row),
+        keychain,
+        left_out(&row.left_out_by),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 fn warned(
     (id, title): (&str, &str),
     why: &str,
 ) -> Record {
-    Record::new(id, title).line(Line::plain(why).toned(Tone::Warning).wrapping())
+    Record::new(id, title).line(warning(why))
+}
+
+fn warning(text: impl Into<String>) -> Line {
+    Line::plain(text).toned(Tone::Warning).wrapping()
+}
+
+fn left_out(by: &[AgentLimitView]) -> Option<Record> {
+    let names: Vec<&str> = by.iter().map(|limit| limit.agent.as_str()).collect();
+    let (last, before) = names.split_last()?;
+    let named = match before {
+        [] => (*last).to_owned(),
+        _ => format!("{} and {last}", before.join(", ")),
+    };
+    let record = Record::new(LEFT_OUT, format!("Not given to {named} agents"));
+    Some(by.iter().map(takes).fold(record, Record::line))
+}
+
+fn takes(limit: &AgentLimitView) -> Line {
+    let AgentLimitView { agent, extensions } = limit;
+    let counted = match extensions {
+        1 => "1 extension".to_owned(),
+        _ => format!("{extensions} extensions"),
+    };
+    warning(format!("{agent} takes at most {counted} with tools."))
 }
 
 fn review() -> RecordAction {
@@ -79,6 +104,16 @@ mod tests {
     use crate::extensions::declaration::settings_lists::test_support::{reviewable, row};
     use crate::extensions::runtime::lifecycle::state::run_state::RunState;
     use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
+
+    const HERMES: &str = "Hermes takes at most 15 extensions with tools.";
+
+    fn limit(
+        agent: &str,
+        extensions: usize,
+    ) -> AgentLimitView {
+        let agent = agent.to_owned();
+        AgentLimitView { agent, extensions }
+    }
 
     type Notice = (String, Vec<(String, Tone)>, Option<String>);
 
@@ -153,20 +188,40 @@ mod tests {
     fn a_missing_keychain_and_being_left_out_are_warned_about() {
         let mut extension = row("dw", RunState::Running);
         extension.keychain = Keychain::Needed;
-        extension.hermes_left_out = true;
+        extension.left_out_by = vec![limit("Hermes", 15)];
         assert_eq!(
             told(&extension),
             [
                 notice("Needs a keychain", &[(NO_KEYCHAIN, Tone::Warning)], None),
-                notice(LEFT_OUT_OF_HERMES, &[(HERMES_LIMIT, Tone::Warning)], None),
+                notice(
+                    "Not given to Hermes agents",
+                    &[(HERMES, Tone::Warning)],
+                    None
+                ),
             ]
         );
     }
-    const CASES: [fn(); 4] = [
+
+    fn every_agent_without_room_is_named_with_what_it_takes() {
+        const SMALL: &str = "Small takes at most 1 extension with tools.";
+        const ADDED: &str = "Added takes at most 3 extensions with tools.";
+        let mut extension = row("dw", RunState::Running);
+        extension.left_out_by = vec![limit("Hermes", 15), limit("Small", 1)];
+        let lines = [(HERMES, Tone::Warning), (SMALL, Tone::Warning)];
+        let two = notice("Not given to Hermes and Small agents", &lines, None);
+        assert_eq!(told(&extension), [two]);
+        extension.left_out_by.insert(0, limit("Added", 3));
+        let lines = [ADDED, HERMES, SMALL].map(|text| (text, Tone::Warning));
+        let three = notice("Not given to Added, Hermes and Small agents", &lines, None);
+        assert_eq!(told(&extension), [three]);
+    }
+
+    const CASES: [fn(); 5] = [
         a_healthy_extension_is_told_nothing_about,
         a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused,
         an_unreviewed_extension_is_reviewed_once_and_its_records_keep_ids_of_their_own,
         a_missing_keychain_and_being_left_out_are_warned_about,
+        every_agent_without_room_is_named_with_what_it_takes,
     ];
 
     #[test]

@@ -2,6 +2,7 @@ package runtimespec_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,6 +22,8 @@ mcp_wire:
   token_env: PROBE_TOKEN
   approval_mode: approve
   tool_timeout_sec: 30
+  max_servers: 16
+  tool_wait_sec: 25
   settings: ["a=b"]
 `)
 
@@ -31,12 +34,23 @@ mcp_wire:
 		TokenEnv:       "PROBE_TOKEN",
 		ApprovalMode:   "approve",
 		ToolTimeoutSec: 30,
+		MaxServers:     new(16),
+		ToolWaitSec:    new(25),
 		Settings:       []string{"a=b"},
 	}, descriptor.MCPWire)
 }
 
 func TestMCPWireSpec_AbsentBlockDecodesToNothing(t *testing.T) {
 	assert.Equal(t, runtimespec.MCPWireSpec{}, decodeDescriptor(t, "id: probe\n").MCPWire)
+}
+
+func TestMCPWireSpec_Limits(t *testing.T) {
+	limited := runtimespec.MCPWireSpec{MaxServers: new(16), ToolWaitSec: new(25)}
+
+	assert.Equal(t, 16, limited.ServerLimit())
+	assert.Equal(t, 25*time.Second, limited.ToolWait())
+	assert.Zero(t, runtimespec.MCPWireSpec{}.ServerLimit())
+	assert.Zero(t, runtimespec.MCPWireSpec{}.ToolWait())
 }
 
 func TestKnownWireKind(t *testing.T) {

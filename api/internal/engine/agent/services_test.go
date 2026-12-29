@@ -2179,7 +2179,6 @@ type brokenServers struct{}
 func (brokenServers) Names(
 	context.Context,
 	string,
-	string,
 ) (
 	[]string,
 	error,

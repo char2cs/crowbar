@@ -114,7 +114,6 @@ func serverFlags(
 }
 
 const (
-	relayMaxNames    = 16
 	relayCommand     = "mcp"
 	relayTokenSuffix = ".token"
 )
@@ -162,11 +161,10 @@ func (i *injecting) relayNames(
 	if len(stored) > 0 {
 		return stored, nil
 	}
-	names = computed[:min(len(computed), relayMaxNames)]
-	if err = i.bindRelay(ctx, relayID, names); err != nil {
+	if err = i.bindRelay(ctx, relayID, computed); err != nil {
 		return nil, fmt.Errorf("mcpinject: bind relay servers: %w", err)
 	}
-	return names, nil
+	return computed, nil
 }
 
 func relayShim(

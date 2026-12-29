@@ -10,7 +10,6 @@ type Lister interface {
 	Names(
 		ctx context.Context,
 		runnerID string,
-		providerID string,
 	) (
 		names []string,
 		err error,

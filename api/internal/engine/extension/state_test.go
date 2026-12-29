@@ -39,6 +39,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
@@ -1175,10 +1176,14 @@ func toolOwner(
 	}
 }
 
-func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
+func TestAnExtensionNamesTheAgentsWithNoRoomForIt(t *testing.T) {
 	r := newRig(t)
+	wide := tool.Limits{ProviderID: "wide", Servers: 4}
+	narrow := tool.Limits{ProviderID: "narrow", Servers: 3}
+	r.limits.held = []tool.Limits{narrow, {ProviderID: "unlimited"}, wide}
+	want := [][]tool.Limits{nil, nil, {narrow}, {narrow, wide}}
 	ids := []domainextension.ID{}
-	for index := range ceiling.MaxHermesServers {
+	for index := range want {
 		id := domainextension.ID(fmt.Sprintf("e%02d", index))
 		ids = append(ids, id)
 		_, err := r.installAt(t, demoVersion, toolOwner(id.String()))
@@ -1186,13 +1191,20 @@ func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
 		require.NoError(t, r.ext.Power.Enable(t.Context(), id, registry.Decision{Client: "local"}))
 	}
 
-	first, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[0])
-	require.NoError(t, err)
-	last, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[len(ids)-1])
+	for index, id := range ids {
+		by, err := r.ext.Registry.LeftOutBy(t.Context(), id)
+		require.NoError(t, err)
+		require.Equal(t, want[index], by, id)
+	}
+}
 
-	require.NoError(t, err)
-	require.False(t, first)
-	require.True(t, last)
+func TestLeftOutByTellsWhyTheLimitsCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.limits.err = errors.New("no descriptors")
+
+	_, err := r.ext.Registry.LeftOutBy(t.Context(), demoID)
+
+	require.ErrorIs(t, err, r.limits.err)
 }
 
 func (r *rig) report(

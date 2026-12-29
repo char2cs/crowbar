@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -61,10 +62,12 @@ func TestApplyShowsWhatTheExtensionDoes(t *testing.T) {
 		},
 		{name: "a title without rows", desired: "enabled", activity: view.Activity{Facts: notice.Facts{Title: "Programs"}}, want: unchanged},
 		{
-			name:     "left out of hermes",
+			name:     "left out by two agents",
 			desired:  "enabled",
-			activity: view.Activity{HermesLeftOut: true},
-			want:     func(v *extensionview.View) { v.HermesLeftOut = true },
+			activity: view.Activity{LeftOutBy: []tool.Limits{{DisplayName: "Hermes", Servers: 16}, {DisplayName: "Small", Servers: 3}}},
+			want: func(v *extensionview.View) {
+				v.LeftOutBy = []activityview.AgentLimit{{Agent: "Hermes", Extensions: 15}, {Agent: "Small", Extensions: 2}}
+			},
 		},
 		{
 			name:     "a background job that was switched off",

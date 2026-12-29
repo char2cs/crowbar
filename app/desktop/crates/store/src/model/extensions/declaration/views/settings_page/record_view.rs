@@ -3,6 +3,7 @@ use serde::Deserialize;
 use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::permissions::add_view::AddView;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
+use crate::extensions::declaration::views::settings_page::reported::agent_limit_view::AgentLimitView;
 use crate::extensions::declaration::views::settings_page::reported::facts_view::FactsView;
 use crate::extensions::declaration::views::settings_page::reported::status_line_view::StatusLineView;
 use crate::extensions::declaration::views::settings_page::reported::stopped_job_view::StoppedJobView;
@@ -43,7 +44,7 @@ pub(crate) struct RecordView {
     #[serde(default)]
     pub stopped: Vec<StoppedJobView>,
     #[serde(default)]
-    pub hermes_left_out: bool,
+    pub left_out_by: Vec<AgentLimitView>,
     #[serde(default)]
     pub staged: Option<StagedView>,
     #[serde(default)]
@@ -75,9 +76,9 @@ mod tests {
         assert_eq!((bare.description.as_str(), bare.facts), ("", None));
     }
 
-    fn a_record_carries_its_status_lines_hermes_note_and_waiting_update() {
+    fn a_record_carries_its_status_lines_the_agents_without_it_and_waiting_update() {
         let listed: RecordView = serde_json::from_str(
-            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"warning","text":"Not signed in"}],"hermesLeftOut":true,"staged":{"version":"2"}}"#,
+            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"warning","text":"Not signed in"}],"leftOutBy":[{"agent":"Hermes","extensions":15},{"agent":"Small","extensions":2}],"staged":{"version":"2"}}"#,
         )
         .unwrap();
         let lines: Vec<&str> = listed
@@ -86,7 +87,12 @@ mod tests {
             .map(|line| line.text.as_str())
             .collect();
         assert_eq!(lines, ["Not signed in"]);
-        assert!(listed.hermes_left_out);
+        let left: Vec<(&str, usize)> = listed
+            .left_out_by
+            .iter()
+            .map(|limit| (limit.agent.as_str(), limit.extensions))
+            .collect();
+        assert_eq!(left, [("Hermes", 15), ("Small", 2)]);
         assert_eq!(
             listed.staged.map(|staged| staged.version),
             Some("2".to_owned())
@@ -139,7 +145,7 @@ mod tests {
     const CASES: [fn(); 5] = [
         a_record_carries_its_description_and_the_facts_it_reports,
         a_record_decodes_with_its_optional_fields_missing,
-        a_record_carries_its_status_lines_hermes_note_and_waiting_update,
+        a_record_carries_its_status_lines_the_agents_without_it_and_waiting_update,
         a_record_carries_what_the_manifest_adds_and_its_tools,
         a_record_carries_its_declared_settings_and_settings_page,
     ];

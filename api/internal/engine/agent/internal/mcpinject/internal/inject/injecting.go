@@ -105,6 +105,9 @@ func (i *injecting) Inject(
 	if err != nil || len(names) == 0 {
 		return mcpspec.Injection{}, err
 	}
+	if limit := wire.ServerLimit(); limit > 0 {
+		names = names[:min(limit, len(names))]
+	}
 	return renderer(ctx, req, wire, names)
 }
 

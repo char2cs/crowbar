@@ -3,6 +3,7 @@ package inventory_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -111,7 +112,7 @@ func TestToolServersExtensions(t *testing.T) {
 			tools: fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}},
 			decls: fakeDeclarations{"alpha": declared("Alpha", ""), "beta": declaredUnavailable("Beta")},
 			want: []domaintool.Server{
-				{ID: "alpha", Enabled: true, Granted: true, Hermes: true, Tools: []domaintool.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
+				{ID: "alpha", Enabled: true, Granted: true, Tools: []domaintool.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
 				{ID: "beta"},
 			},
 		},
@@ -160,4 +161,85 @@ func (tt testToolServersExtensionsCase) run(
 	}
 	require.NoError(t, err)
 	assert.Equal(t, tt.want, got)
+}
+
+func crowd(
+	revoked domainextension.ID,
+) inventory.ToolServers {
+	installed := fakeInstalled{}
+	grants := map[domainextension.ID][]grant.Grant{}
+	tools := fakeTools{}
+	decls := fakeDeclarations{}
+	ids := []domainextension.ID{"git", "zed"}
+	for index := range 15 {
+		ids = append(ids, domainextension.ID(fmt.Sprintf("e%02d", index+1)))
+	}
+	for _, id := range ids {
+		installed = append(installed, id)
+		grants[id] = held(grant.Approved, grant.Approved)
+		tools[id] = []tool.Definition{{Name: "run"}}
+		decls[id] = declared(id.String(), "")
+	}
+	if revoked != "" {
+		grants[revoked] = held(grant.Revoked, grant.Approved)
+	}
+	return inventory.NewToolServers(fakeRegistrations{
+		fakeInstalled:    installed,
+		fakeDeclarations: decls,
+		fakeGrants:       fakeGrants{held: grants},
+		fakeTools:        tools,
+	})
+}
+
+type leftOutCase struct {
+	name    string
+	revoked domainextension.ID
+	want    map[domainextension.ID][]string
+}
+
+func TestLeftOut(t *testing.T) {
+	tests := []leftOutCase{
+		{
+			name: "each agent takes the first in installed order",
+			want: map[domainextension.ID][]string{"e13": {"small"}, "e14": {"hermes", "small"}, "e15": {"hermes", "small"}},
+		},
+		{
+			name:    "a revoked mcp grant takes no place",
+			revoked: "e01",
+			want:    map[domainextension.ID][]string{"e14": {"small"}, "e15": {"hermes", "small"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt leftOutCase) check(t *testing.T) {
+	servers := crowd(tt.revoked)
+	limits := []domaintool.Limits{{ProviderID: "claude"}, {ProviderID: "hermes", Servers: 16}, {ProviderID: "small", Servers: 15}}
+	listed, err := servers.Extensions(context.Background())
+	require.NoError(t, err)
+
+	got := map[domainextension.ID][]string{}
+	for _, server := range listed {
+		id := domainextension.ID(server.ID)
+		by, err := servers.LeftOut(context.Background(), id, limits)
+		require.NoError(t, err)
+		for _, limit := range by {
+			got[id] = append(got[id], limit.ProviderID)
+		}
+	}
+	assert.Equal(t, tt.want, got)
+}
+
+func TestLeftOutReportsGrantsItCannotRead(t *testing.T) {
+	servers := inventory.NewToolServers(fakeRegistrations{
+		fakeInstalled: fakeInstalled{"git"},
+		fakeGrants:    fakeGrants{err: errRead},
+		fakeTools:     fakeTools{},
+	})
+
+	_, err := servers.LeftOut(context.Background(), "git", nil)
+
+	require.ErrorIs(t, err, errRead)
 }

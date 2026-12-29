@@ -65,7 +65,7 @@ descriptor-check:
 	go run -tags noEmbed ./cmd/crowbar descriptor validate
 
 descriptor-live:
-	@test -n "$(P)" || (echo 'usage: make descriptor-live P=claude|codex [TURN=1] [CWD=dir]' && exit 1)
+	@test -n "$(P)" || (echo 'usage: make descriptor-live P=<agent> [TURN=1] [CWD=dir]' && exit 1)
 	go run -tags noEmbed ./cmd/crowbar descriptor test $(P) --live $(if $(TURN),--turn,) $(if $(CWD),--cwd $(CWD),)
 
 pr-checks: lint deadcode test test-coverage govet

@@ -97,6 +97,16 @@ func TestLoadFinding_AMessageLeavesOutTheDescriptorItBelongsTo(t *testing.T) {
 	assert.Contains(t, finding.Hint, "set mcp_wire.kind")
 }
 
+func TestLoadFinding_ALimitOfNothingIsRefusedWithItsHint(t *testing.T) {
+	doc := minimal("mcp_wire:\n  kind: relay\n  max_servers: 0\n")
+
+	finding := findingFor(t, validate(doc), "load.mcp_wire")
+
+	assert.Equal(t, "mcp_wire.max_servers must be between 1 and 1000", finding.Message)
+	assert.Equal(t, "mcp_wire", finding.Path)
+	assert.Contains(t, finding.Hint, "max_servers and tool_wait_sec")
+}
+
 func namedLine(
 	t *testing.T,
 	raw []byte,

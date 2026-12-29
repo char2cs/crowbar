@@ -31,6 +31,7 @@ type Ports struct {
 	Folders     FolderPorts
 	Threads     port.ThreadPorts
 	Operations  port.OperationPorts
+	ToolLimits  port.ToolLimits
 	Storage     StoragePorts
 	Stores      Stores
 	Spaces      space.Reader

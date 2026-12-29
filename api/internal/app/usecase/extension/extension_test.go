@@ -12,6 +12,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -119,14 +120,14 @@ func (f *fakeLife) Facts(
 	return notice.Facts{}
 }
 
-func (f *fakeLife) LeftOutOfHermes(
+func (f *fakeLife) LeftOutBy(
 	context.Context,
 	domainextension.ID,
 ) (
-	bool,
+	[]tool.Limits,
 	error,
 ) {
-	return false, nil
+	return nil, nil
 }
 
 func (f *fakeLife) Health(

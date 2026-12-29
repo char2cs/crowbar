@@ -124,7 +124,7 @@ func TestHermesInjection(t *testing.T) {
 	}{
 		{name: "core only", extensions: 0, wantNames: 1},
 		{name: "few extensions", extensions: 3, wantNames: 4},
-		{name: "capped at sixteen", extensions: 20, wantNames: relayMaxNames},
+		{name: "capped at sixteen", extensions: 20, wantNames: 16},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

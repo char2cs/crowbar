@@ -58,7 +58,6 @@ type fakeServers struct {
 func (f fakeServers) Names(
 	_ context.Context,
 	_ string,
-	_ string,
 ) (
 	[]string,
 	error,
@@ -410,4 +409,38 @@ func TestInjectorUnbindForgetsWhatARelayWasBoundTo(t *testing.T) {
 	r.injector.Unbind(r.request.RelayID)
 
 	require.Empty(t, r.relays.stored)
+}
+
+func TestInjectorGivesAnAgentNoMoreServersThanItsDescriptorTakes(t *testing.T) {
+	extensions := make([]string, 0, 20)
+	for i := range 20 {
+		extensions = append(extensions, fmt.Sprintf("crw_x%02d", i))
+	}
+	every := append([]string{"crw"}, extensions...)
+	added := fixedWires{found: &descriptor.Descriptor{MCPWire: descriptor.MCPWireSpec{Kind: descriptor.WireKindRelay, MaxServers: new(3)}}}
+	unlimited := fixedWires{found: &descriptor.Descriptor{MCPWire: descriptor.MCPWireSpec{Kind: descriptor.WireKindRelay}}}
+	roomy := fixedWires{found: &descriptor.Descriptor{MCPWire: descriptor.MCPWireSpec{Kind: descriptor.WireKindRelay, MaxServers: new(50)}}}
+	cases := []struct {
+		name  string
+		wires interface {
+			Get(ctx context.Context, providerID string) (*descriptor.Descriptor, error)
+		}
+		want []string
+	}{
+		{name: "hermes", wires: newWires(), want: every[:16]},
+		{name: "added", wires: added, want: []string{"crw", "crw_x00", "crw_x01"}},
+		{name: "roomy", wires: roomy, want: every},
+		{name: "unlimited", wires: unlimited, want: every},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, tc.name, nil)
+			injector := newInjector(fakeServers{names: extensions}, fakeSwitch{on: true}, fakeListener{}, r.relays, tc.wires)
+
+			_, err := injector.Inject(t.Context(), r.request)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.want, r.relays.stored[r.request.RelayID])
+		})
+	}
 }

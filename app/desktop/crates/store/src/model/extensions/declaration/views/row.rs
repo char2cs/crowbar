@@ -3,6 +3,7 @@ use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
+use crate::extensions::declaration::views::settings_page::reported::agent_limit_view::AgentLimitView;
 use crate::extensions::declaration::views::settings_page::reported::facts_view::FactsView;
 use crate::extensions::declaration::views::settings_page::reported::status_line_view::StatusLineView;
 use crate::extensions::declaration::views::settings_page::reported::stopped_job_view::StoppedJobView;
@@ -28,7 +29,7 @@ pub struct Row {
     pub facts: Option<FactsView>,
     pub status: Vec<StatusLineView>,
     pub stopped: Vec<StoppedJobView>,
-    pub hermes_left_out: bool,
+    pub left_out_by: Vec<AgentLimitView>,
     pub settings: Vec<SettingDecl>,
     pub settings_page: String,
 }
@@ -66,7 +67,7 @@ impl Row {
             facts: record.facts.clone(),
             status: record.status.clone(),
             stopped: record.stopped.clone(),
-            hermes_left_out: record.hermes_left_out,
+            left_out_by: record.left_out_by.clone(),
             settings: record.settings.clone(),
             settings_page: record.settings_page.clone(),
         }
@@ -133,11 +134,11 @@ mod tests {
 
     fn a_row_carries_the_status_lines_and_an_update_it_can_review() {
         let listed: RecordView = serde_json::from_str(
-            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"muted","text":"a"}],"hermesLeftOut":true,"staged":{"version":"2"}}"#,
+            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"muted","text":"a"}],"leftOutBy":[{"agent":"Hermes","extensions":15}],"staged":{"version":"2"}}"#,
         )
         .unwrap();
         let shown = Row::of(&listed, None, Vec::new(), None);
-        assert!(shown.update.is_reviewable() && shown.hermes_left_out);
+        assert!(shown.update.is_reviewable() && shown.left_out_by == listed.left_out_by);
         assert_eq!(shown.status.len(), 1);
         let unwaited = Row::of(&record("enabled", "2", ""), None, Vec::new(), None);
         let version = "2".to_owned();

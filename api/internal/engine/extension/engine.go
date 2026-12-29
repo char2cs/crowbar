@@ -48,9 +48,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	portfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
@@ -100,6 +100,7 @@ type engine struct {
 	spaces        portspace.Reader
 	folders       portfolder.Lister
 	threads       portthread.Reader
+	toolLimits    port.ToolLimits
 	retire        func(ctx context.Context, held *registry.Record, next registry.Offer) error
 	reach         space.Pruner
 	ignores       space.Clearer
@@ -205,6 +206,7 @@ func New(
 		spaces:        ports.Spaces,
 		folders:       ports.Folders.Lister,
 		threads:       ports.Threads.Reader,
+		toolLimits:    ports.ToolLimits,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),
@@ -501,24 +503,6 @@ func (e *engine) Display(
 	enabled bool,
 ) {
 	return e.registry.Reading.Display(id)
-}
-
-func candidateOf(
-	unpacked unpack.Result,
-) (
-	offered registry.Candidate,
-) {
-	offered.ID = unpacked.ID
-	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
-	offered.Release.Digest = unpacked.Digest
-	return offered
-}
-
-func typed[T ~string](
-	_ T,
-	raw string,
-) T {
-	return T(raw)
 }
 
 func (e *engine) NeverHeldSecrets(

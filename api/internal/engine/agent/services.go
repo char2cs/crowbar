@@ -3,6 +3,7 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -70,7 +71,8 @@ func newServices(
 			Folders:   ports.ThreadFolders,
 			Owned:     ports.OwnedFolders,
 		}),
-		Importer: importer.New(importer.Deps{Thread: stage.Thread}),
+		Importer:   importer.New(importer.Deps{Thread: stage.Thread}),
+		ToolLimits: limit.New(stage.Descriptors),
 	}
 }
 

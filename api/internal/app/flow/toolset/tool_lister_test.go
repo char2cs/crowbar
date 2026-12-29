@@ -63,16 +63,6 @@ func numbered(
 	return out
 }
 
-func selected(
-	extensions []toolset.Extension,
-	chosen ...int,
-) []toolset.Extension {
-	for _, index := range chosen {
-		extensions[index].Hermes = true
-	}
-	return extensions
-}
-
 func toolNames(
 	tools []mcp.Tool,
 ) (
@@ -94,11 +84,10 @@ func TestLister_Names(t *testing.T) {
 	registryErr := errors.New("registry down")
 
 	tests := []struct {
-		name       string
-		providerID string
-		registry   fakeRegistry
-		want       []string
-		wantErr    error
+		name     string
+		registry fakeRegistry
+		want     []string
+		wantErr  error
 	}{
 		{
 			name: "core alone",
@@ -110,16 +99,9 @@ func TestLister_Names(t *testing.T) {
 			want:     []string{"crw", "crw_git", "crw_docs"},
 		},
 		{
-			name:       "claude keeps every extension",
-			providerID: "claude",
-			registry:   fakeRegistry{extensions: numbered(20)},
-			want:       append([]string{"crw"}, serverNames(numbered(20))...),
-		},
-		{
-			name:       "hermes keeps core plus what the engine selected, wherever it sits",
-			providerID: "hermes",
-			registry:   fakeRegistry{extensions: selected(numbered(20), 2, 17, 19)},
-			want:       []string{"crw", "crw_x02", "crw_x17", "crw_x19"},
+			name:     "every extension, however many",
+			registry: fakeRegistry{extensions: numbered(20)},
+			want:     append([]string{"crw"}, serverNames(numbered(20))...),
 		},
 		{
 			name:     "registry failure",
@@ -131,7 +113,7 @@ func TestLister_Names(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			lister := toolset.New(tc.registry)
 
-			got, err := lister.Names(t.Context(), "runner-1", tc.providerID)
+			got, err := lister.Names(t.Context(), "runner-1")
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)

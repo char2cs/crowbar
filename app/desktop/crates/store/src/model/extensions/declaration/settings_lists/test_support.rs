@@ -29,7 +29,7 @@ pub(super) fn row(
         facts: None,
         status: Vec::new(),
         stopped: Vec::new(),
-        hermes_left_out: false,
+        left_out_by: Vec::new(),
         settings: Vec::new(),
         settings_page: String::new(),
     }

@@ -507,3 +507,21 @@ func (e *engine) Shutdown(
 	e.continuations.Closer.Shutdown()
 	return errors.Join(failures...)
 }
+
+func candidateOf(
+	unpacked unpack.Result,
+) (
+	offered registry.Candidate,
+) {
+	offered.ID = unpacked.ID
+	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
+	offered.Release.Digest = unpacked.Digest
+	return offered
+}
+
+func typed[T ~string](
+	_ T,
+	raw string,
+) T {
+	return T(raw)
+}

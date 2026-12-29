@@ -28,7 +28,7 @@ func TestExtension_Served(t *testing.T) {
 			tc.mutate(&extension)
 			lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}})
 
-			names, err := lister.Names(t.Context(), "runner-1", "claude")
+			names, err := lister.Names(t.Context(), "runner-1")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, len(names) == 2)

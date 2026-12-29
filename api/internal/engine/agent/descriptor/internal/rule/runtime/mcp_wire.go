@@ -22,6 +22,27 @@ func CheckMCPWire(d *spec.Descriptor) error {
 	if missing := missingWireField(wire); missing != "" {
 		return text.Invalid(d.ID, "mcp_wire.%s is required for kind %s", missing, wire.Kind)
 	}
+	return checkWireLimits(d.ID, wire)
+}
+
+func checkWireLimits(
+	id string,
+	wire runtimespec.MCPWireSpec,
+) error {
+	bounds := []struct {
+		name  string
+		value *int
+		max   int
+	}{
+		{"max_servers", wire.MaxServers, runtimespec.MaxWireServers},
+		{"tool_wait_sec", wire.ToolWaitSec, runtimespec.MaxWireToolWaitSec},
+	}
+	for _, b := range bounds {
+		outside := b.value != nil && *b.value != min(max(*b.value, 1), b.max)
+		if outside {
+			return text.Invalid(id, "mcp_wire.%s must be between 1 and %d", b.name, b.max)
+		}
+	}
 	return nil
 }
 
