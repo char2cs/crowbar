@@ -89,7 +89,7 @@ when:
       args:
         projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000701
-        text: count to ten
+        text: count until I allow it
         clientRequestId: 7a120000-0000-4000-8000-a00000000701
       expect: {status: 200}
   - post:
@@ -97,7 +97,7 @@ when:
       args:
         projectId: "${appSpace}"
         id: 7a120000-0000-4000-8000-000000000702
-        text: count to ten
+        text: count until I allow it
         clientRequestId: 7a120000-0000-4000-8000-a00000000702
       expect: {status: 200}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000701, /data/state: running}}
@@ -158,6 +158,30 @@ when:
       expect:
         status: 200
         "/threads/[thread=7a120000-0000-4000-8000-000000000701]/folderId": "${repoFolder}"
+  - only-in: [steady]
+    capture: {goOn: "/rows/[kind=ask]/body/askId"}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a120000-0000-4000-8000-000000000701, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: ask, body: {answerable: true}}]}
+  - only-in: [steady]
+    post:
+      action: home.thread.choice-answer
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000701, choiceId: "${goOn}", optionIds: [allow]}
+      expect: {status: 200}
+  - only-in: [steady]
+    capture: {otherGoesOn: "/rows/[kind=ask]/body/askId"}
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a120000-0000-4000-8000-000000000702, before: 1000, bytes: 262144}
+      deadline: 30s
+      contains: {/rows: [{kind: ask, body: {answerable: true}}]}
+  - only-in: [steady]
+    post:
+      action: home.thread.choice-answer
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000702, choiceId: "${otherGoesOn}", optionIds: [allow]}
+      expect: {status: 200}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000701, /data/state: ready}}
   - get-until:
       action: home.thread.get

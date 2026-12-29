@@ -355,7 +355,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		absent  string
 	}{
 		{name: "claude-echo", until: "Stop", want: []string{"SessionStart", "UserPromptSubmit", "MessageDisplay", "Stop"}},
-		{name: "claude-long", until: "MessageDisplay", want: []string{"UserPromptSubmit", "MessageDisplay"}, absent: "Stop"},
+		{name: "claude-long", text: "count to ten", until: "MessageDisplay", want: []string{"UserPromptSubmit", "MessageDisplay"}, absent: "Stop"},
 		{name: "claude-telemetry", until: "Stop", want: []string{"MessageDisplay"}},
 		{name: "claude-compact", until: "Stop", want: []string{"PreCompact", "PostCompact"}},
 		{name: "claude-fail", until: "StopFailure", want: []string{"UserPromptSubmit", "StopFailure"}, absent: "Stop"},

@@ -1,6 +1,15 @@
-description: streams a long answer slowly so a turn can be stopped or queued behind
+description: answers, and stays in its turn until it is stopped or, when it asked to go on, until it is allowed to
 steps:
   - do: text
     text: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
-    chunk: 4
-    every_ms: 200
+  - do: hang
+    on: count to ten
+  - do: hang
+    on: interrupted by a restart
+  - do: hang
+    on: still going
+  - do: ask
+    on: count until I allow it
+    message: Allow going on?
+    tool_name: Bash
+    tool_target: ls
