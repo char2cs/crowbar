@@ -15,6 +15,8 @@ mod tests {
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::Opened;
 
+    type Arrange = fn(&mut Opened, &Agent);
+
     fn keys_handed(
         opened: &Opened,
         from: usize,
@@ -121,7 +123,7 @@ mod tests {
 
     fn works_in_the_tab_shown(
         cx: &mut TestAppContext,
-        (name, arrange): (&str, fn(&mut Opened, &Agent)),
+        (name, arrange): (&str, Arrange),
     ) {
         let mut opened = with_a_page_typing(cx);
         let mut agent = Agent::attach(&mut opened);
@@ -141,7 +143,7 @@ mod tests {
     fn an_agent_at_work_in_the_tab_the_user_looks_at_takes_nothing_from_them(
         cx: &mut TestAppContext
     ) {
-        let users: [(&str, fn(&mut Opened, &Agent)); 3] = [
+        let users: [(&str, Arrange); 3] = [
             ("typing in the chat beside it", |opened, _| {
                 press_into_the_page(opened);
             }),
@@ -180,7 +182,7 @@ mod tests {
     fn closing_the_tab_the_user_types_in_hands_the_keyboard_to_the_chat_beside_it(
         cx: &mut TestAppContext
     ) {
-        let types: [fn(&mut Opened, &Agent); 2] = [types_in_the_page, types_in_its_address_bar];
+        let types: [Arrange; 2] = [types_in_the_page, types_in_its_address_bar];
         for type_there in types {
             let mut opened = with_a_page_typing(cx);
             let mut agent = Agent::attach(&mut opened);

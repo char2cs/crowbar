@@ -135,7 +135,10 @@ fn works(
         assert_eq!(screenful.appeared()?, 0, "it {name}");
     }
     let pressed = |event: &String| event == "Pressed" || event.starts_with("PointerMoved");
-    assert!(!page.events.try_iter().any(|event| pressed(&event)));
+    assert!(
+        !page.events.try_iter().any(|event| pressed(&event)),
+        "a script was taken for the user"
+    );
     Ok(())
 }
 
@@ -156,7 +159,7 @@ fn a_page_nobody_pressed_in_opens_no_dialog(
     let screenful = Screenful::watch(screen.root)?;
     let page = opened(host, parent, Opening::with_no_press(Visibility::Hidden))?;
     drives(&page, "print(); choose(); window.ipc.postMessage('asked')")?;
-    assert_eq!(screenful.appeared()?, 0);
+    assert_eq!(screenful.appeared()?, 0, "a dialog nobody asked for");
     page.view.destroy()?;
     Ok(())
 }

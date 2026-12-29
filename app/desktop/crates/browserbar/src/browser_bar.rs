@@ -19,7 +19,6 @@ const BAR_GAP: f32 = 4.0;
 pub struct BrowserBar {
     input: Entity<TextInput>,
     picking: bool,
-    has_page: bool,
     address: String,
     in_use: bool,
     _input_events: Subscription,
@@ -48,7 +47,6 @@ impl BrowserBar {
         Self {
             input,
             picking: false,
-            has_page: false,
             address: String::new(),
             in_use: false,
             _input_events: subscription,
@@ -64,7 +62,6 @@ impl BrowserBar {
             BLANK_PAGE => "",
             page => page,
         };
-        self.has_page = !address.is_empty();
         address.clone_into(&mut self.address);
         cx.notify();
         if !self.in_use {
@@ -135,7 +132,7 @@ impl Render for BrowserBar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.follow_field(window, cx);
-        let has_page = self.has_page;
+        let has_page = !self.address.is_empty();
         let step = |id: &'static str, icon: IconName, event: Event| {
             Button::icon_only(id, icon)
                 .size(ButtonSize::Sm)
@@ -240,7 +237,7 @@ mod tests {
         assert_eq!(shown(cx), typed, "still typing");
         cx.simulate_input("way");
         assert_eq!(shown(cx), format!("{typed}way"), "at the same caret");
-        cx.update(|window, cx| window.blur(cx));
+        cx.update(Window::blur);
         cx.run_until_parked();
         assert_eq!(shown(cx), "b.test");
         bar.update(cx, |bar, cx| bar.set_address("c.test", cx));
