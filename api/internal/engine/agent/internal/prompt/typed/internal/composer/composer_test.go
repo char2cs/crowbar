@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
 
@@ -143,27 +143,6 @@ func TestDrafted_FollowsTheInputLineUpFromTheCursor(t *testing.T) {
 	}
 }
 
-func TestAtRest_ReadsTheMarkerBelowTheInputLineOnly(t *testing.T) {
-	const marker = "  auto mode on · esc to interrupt"
-	cases := []struct {
-		name string
-		text string
-		want bool
-	}{
-		{"working", "answer\n❯\u00a0\n----\n" + marker, true},
-		{"idle", "answer\n❯\u00a0\n----\n  auto mode on", false},
-		{"someone wrote about it", marker + "\n❯\u00a0\n----\n  auto mode on", false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			screen := terminal.ScreenState{Text: tc.text, CursorRow: 1, CursorCol: 2}
-
-			assert.Equal(t, tc.want, !composer.AtRest(claude(t), screen))
-			assert.True(t, composer.AtRest(&mapping.AliasDescriptor{}, screen))
-		})
-	}
-}
-
 func TestFree_NeedsATerminalThatTakesAPaste(t *testing.T) {
 	screen := recording(t, "idle-fresh-80x24")
 	assert.True(t, composer.Free(claude(t), screen))
@@ -242,6 +221,7 @@ type drawn struct {
 	cols, rows int
 	lines      []string
 	input      int
+	grows      int
 }
 
 func working80(
@@ -262,13 +242,27 @@ func atWork(
 	screen := recording(t, state)
 	lines := strings.Split(strings.TrimRight(screen.Text, "\n"), "\n")
 	lines[len(lines)-1] = footer + working
-	return drawn{cols: cols, rows: rows, lines: lines, input: screen.CursorRow}
+	recorded := len(lines)
+	still := slices.DeleteFunc(lines, func(row string) bool {
+		return strings.HasPrefix(row, "· Zigzagging…") || strings.HasPrefix(row, "  ⎿ \u00a0Tip:")
+	})
+	input := screen.CursorRow - (recorded - len(still))
+	return drawn{cols: cols, rows: rows, lines: still, input: input, grows: input - 1}
+}
+
+func active45() drawn {
+	rule := strings.Repeat("─", 45)
+	lines := []string{
+		"❯ look around", "", "● Looking", "  around", "", "✳ Billowing… (8s · ↓ 124 tokens)", "",
+		rule, "❯\u00a0", rule, "  Est. usage: $0.07", "  ⏵⏵ auto mode on (shift+tab to cycle) · ←…",
+	}
+	return drawn{cols: 45, rows: len(lines), lines: lines, input: 8, grows: 4}
 }
 
 func (d drawn) grown() drawn {
-	lines := append([]string{}, d.lines[1:d.input-1]...)
+	lines := append([]string{}, d.lines[1:d.grows]...)
 	lines = append(lines, "⏺ one more line")
-	return drawn{cols: d.cols, rows: d.rows, lines: append(lines, d.lines[d.input-1:]...), input: d.input}
+	return drawn{cols: d.cols, rows: d.rows, lines: append(lines, d.lines[d.grows:]...), input: d.input, grows: d.grows}
 }
 
 func (d drawn) back() string {
@@ -350,6 +344,7 @@ func redraws(
 	screens := map[string]drawn{
 		"80x24":  working80(t),
 		"120x40": atWork(t, "idle-ghost-120x40", 120, 40, "  ⏵⏵ auto mode on (shift+tab to cycle)"),
+		"45x12":  active45(),
 	}
 	out = map[string]redrawn{}
 	for size, before := range screens {
@@ -376,21 +371,6 @@ func (r redrawn) eachCut(
 	}
 }
 
-func TestRegression_ARedrawOfAScreenAtWorkNeverReadsAsAtRestWhereverItIsCut(t *testing.T) {
-	d := claude(t)
-	atRest := func(
-		t *testing.T,
-		shown terminal.ScreenState,
-		drawn string,
-	) {
-		t.Helper()
-		require.False(t, composer.AtRest(d, shown), "cut after byte %d: %q", len(drawn), drawn[max(0, len(drawn)-20):])
-	}
-	for name, tc := range redraws(t) {
-		t.Run(name, func(t *testing.T) { tc.eachCut(t, atRest) })
-	}
-}
-
 func TestRegression_ALineBeingDrawnIsNotFreeBeforeItsDraftIsThere(t *testing.T) {
 	d := claude(t)
 	before := working80(t)
@@ -408,36 +388,5 @@ func TestRegression_ALineBeingDrawnIsNotFreeBeforeItsDraftIsThere(t *testing.T) 
 		"cleared at once": before.clearedBelow(before.grown()),
 	} {
 		t.Run(name, func(t *testing.T) { redrawn{before: before, redraw: redraw}.eachCut(t, free) })
-	}
-}
-
-func TestAtRest_NeedsACompleteInputLineAndItsFooter(t *testing.T) {
-	silent := claude(t)
-	silent.Presentation.PromptSubmit.Type.Composer.AtWork = ""
-	blank := terminal.ScreenState{}
-	cases := []struct {
-		name   string
-		d      *mapping.AliasDescriptor
-		screen terminal.ScreenState
-		rest   bool
-	}{
-		{"idle", claude(t), recording(t, "idle-fresh-80x24"), true},
-		{"idle with a suggestion", claude(t), recording(t, "idle-ghost-120x40"), true},
-		{"a draft", claude(t), recording(t, "draft-80x24"), true},
-		{"a draft with the cursor at its start", claude(t), recording(t, "draft-home-120x40"), true},
-		{"a draft on two lines", claude(t), recording(t, "paste-multiline-80x24"), true},
-		{"a dialog", claude(t), recording(t, "help-dialog-80x24"), false},
-		{"nothing drawn", claude(t), blank, false},
-		{"no footer yet", claude(t), terminal.ScreenState{Text: "answer\n❯\u00a0\n\n", CursorRow: 1, CursorCol: 2}, false},
-		{"the cursor still in the footer", claude(t), terminal.ScreenState{Text: "❯\u00a0\n----\n  auto mo", CursorRow: 2, CursorCol: 9}, false},
-		{"the footer wrapped by a narrow terminal", claude(t), terminal.ScreenState{Text: "❯\u00a0\n----\n  auto mode on · esc to int\nerrupt", CursorCol: 2}, false},
-		{"a picture not finished", claude(t), terminal.ScreenState{Text: "❯\u00a0\n----\n  auto mode on", CursorCol: 2, Unfinished: true}, false},
-		{"a CLI that never says it works", silent, blank, true},
-		{"a CLI with no input line", &mapping.AliasDescriptor{}, blank, true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.rest, composer.AtRest(tc.d, tc.screen))
-		})
 	}
 }

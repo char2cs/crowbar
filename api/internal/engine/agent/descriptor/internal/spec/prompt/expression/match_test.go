@@ -1,4 +1,4 @@
-package prompt_test
+package expression_test
 
 import (
 	"testing"
@@ -29,9 +29,16 @@ func TestPromptMatch_UnanchoredAndAbsent(t *testing.T) {
 }
 
 func TestPromptMatch_RejectsAnInvalidExpression(t *testing.T) {
-	var descriptor spec.Descriptor
+	for name, document := range map[string]string{
+		"an injected prompt":     "injected_prompts:\n  - match: '^('\n",
+		"a CLI's activity shown": "presentation: {prompt_submit: {type: {composer: {at_work: {activity: '^('}}}}}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var descriptor spec.Descriptor
 
-	require.Error(t, yaml.Unmarshal([]byte("injected_prompts:\n  - match: '^('\n"), &descriptor))
+			require.ErrorContains(t, yaml.Unmarshal([]byte(document), &descriptor), `"^("`)
+		})
+	}
 }
 
 func decodeDescriptor(

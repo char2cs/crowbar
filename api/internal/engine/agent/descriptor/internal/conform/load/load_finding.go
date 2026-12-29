@@ -24,7 +24,7 @@ func loadRules() map[string]loadRule {
 		identityRuleName:        {"id", "set a non-empty id matching the file name"},
 		"spawn_command":         {"spawn", "set spawn.cmd and spawn.interactive_required: true"},
 		"mcp_wire":              {"mcp_wire", "set mcp_wire.kind to json_file, config_flags or relay with the fields that kind needs, give max_servers and tool_wait_sec a whole number from 1 up or leave them out for an agent without that limit, or leave mcp_wire out for an agent without Crowbar tools"},
-		"prompt_submit":         {"presentation.prompt_submit", "prompt_submit needs strategy restart_tui and a session.resume; type needs input: paste, a submit key, a composer.row_prefix and accepts_during moments among turn and compaction"},
+		"prompt_submit":         {"presentation.prompt_submit", "prompt_submit needs strategy restart_tui and a session.resume; type needs input: paste, a submit key, a composer.row_prefix and accepts_during moments among turn and compaction; composer.at_work needs a hint or an activity pattern that starts with ^"},
 		"catalog_bounds":        {"presentation.slash_catalog", "keep the slash catalog's limits within Crowbar's bounds"},
 		"catalog_command":       {"presentation.slash_catalog", "declare a runnable catalog command"},
 		"catalog_item_mapping":  {"presentation.slash_catalog", "map every catalog item field Crowbar reads"},

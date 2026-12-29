@@ -1,16 +1,19 @@
 package prompt_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/inject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt/expression"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/session"
 )
 
@@ -21,7 +24,7 @@ func withType(d *spec.Descriptor) *spec.Descriptor {
 		Submit:        "\r",
 		AcceptsDuring: []string{prompt.DuringTurn, prompt.DuringCompaction},
 		SkipPrefixes:  []string{"!"},
-		Literal:       []prompt.LiteralSpec{{Match: &prompt.Match{}, Before: " ", After: "\n"}},
+		Literal:       []prompt.LiteralSpec{{Match: &expression.Match{}, Before: " ", After: "\n"}},
 		Composer:      prompt.ComposerSpec{RowPrefix: "❯ "},
 	}
 	return d
@@ -29,6 +32,31 @@ func withType(d *spec.Descriptor) *spec.Descriptor {
 
 func TestPromptSubmit_AcceptsADeclaredType(t *testing.T) {
 	require.NoError(t, rule.Apply(withType(valid())))
+}
+
+func pattern(
+	t *testing.T,
+	source string,
+) *expression.Match {
+	t.Helper()
+	var match expression.Match
+	require.NoError(t, yaml.Unmarshal([]byte(strconv.Quote(source)), &match))
+	return &match
+}
+
+func TestPromptSubmit_AcceptsEachSignOfACLIAtWork(t *testing.T) {
+	for name, signs := range map[string]*prompt.AtWorkSpec{
+		"a hint":                    {Hint: "esc to stop"},
+		"a hint and its separator":  {Hint: "esc to stop", Separator: "·"},
+		"an activity":               {Activity: pattern(t, "^x")},
+		"a hint beside an activity": {Hint: "esc to stop", Separator: "·", Activity: pattern(t, "^x")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := withType(valid())
+			d.Presentation.PromptSubmit.Type.Composer.AtWork = signs
+			require.NoError(t, rule.Apply(d))
+		})
+	}
 }
 
 func TestPromptSubmit_AcceptsATypeWithNoSkipPrefixes(t *testing.T) {
@@ -56,13 +84,26 @@ func TestPromptSubmit_RejectsTheBrokenTypeShapes(t *testing.T) {
 		{"no submit key", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Submit = "" }, "type.submit"},
 		{"no composer row prefix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.RowPrefix = "" }, "type.composer.row_prefix"},
 		{"an unknown ghost", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.Ghost = "grey" }, "type.composer.ghost"},
+		{"at work without a sign", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.AtWork = &prompt.AtWorkSpec{} }, "at_work needs a hint or an activity"},
+		{"at work with a blank hint", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Composer.AtWork = &prompt.AtWorkSpec{Hint: " "}
+		}, "at_work.hint is blank"},
+		{"a separator inside the hint", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Composer.AtWork = &prompt.AtWorkSpec{Hint: "stop · esc", Separator: "·"}
+		}, "at_work.separator"},
+		{"a separator without a hint", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Composer.AtWork = &prompt.AtWorkSpec{Separator: "·", Activity: pattern(t, "^x")}
+		}, "at_work.separator"},
+		{"an activity found anywhere in a row", func(d *spec.Descriptor) {
+			d.Presentation.PromptSubmit.Type.Composer.AtWork = &prompt.AtWorkSpec{Activity: pattern(t, "x…$")}
+		}, "at_work.activity must start with ^"},
 		{"an empty skip prefix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.SkipPrefixes = []string{""} }, "type.skip_prefixes"},
 		{"an empty skip suffix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.SkipSuffixes = []string{""} }, "type.skip_suffixes"},
 		{"a literal rule that matches nothing", func(d *spec.Descriptor) {
 			d.Presentation.PromptSubmit.Type.Literal = []prompt.LiteralSpec{{After: " "}}
 		}, "type.literal.match"},
 		{"a literal rule that presses a key", func(d *spec.Descriptor) {
-			d.Presentation.PromptSubmit.Type.Literal = []prompt.LiteralSpec{{Match: &prompt.Match{}, After: "\r"}}
+			d.Presentation.PromptSubmit.Type.Literal = []prompt.LiteralSpec{{Match: &expression.Match{}, After: "\r"}}
 		}, "type.literal may only add"},
 		{"no restart fallback", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Strategy = "" }, "unsupported strategy"},
 		{"no resume fallback", func(d *spec.Descriptor) { d.Session.Resume = nil }, "requires session.resume"},

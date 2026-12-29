@@ -38,7 +38,7 @@ func Free(
 	screen terminal.ScreenState,
 ) bool {
 	takesPaste := screen.BracketedPaste && !screen.Unfinished
-	drawn := !tellsWork(d) || footer(strings.Split(screen.Text, "\n"), screen.CursorRow) != ""
+	drawn := !tellsWork(d) || unspaced(footer(strings.Split(screen.Text, "\n"), screen.CursorRow)) != ""
 	if !takesPaste || !drawn {
 		return false
 	}
@@ -82,45 +82,6 @@ func Shown(
 	return slices.ContainsFunc(strings.Split(screen.Text, "\n"), func(row string) bool {
 		return strings.HasPrefix(row, typing.Composer.RowPrefix)
 	})
-}
-
-func AtRest(
-	d *mapping.AliasDescriptor,
-	screen terminal.ScreenState,
-) bool {
-	if !tellsWork(d) {
-		return true
-	}
-	if screen.Unfinished {
-		return false
-	}
-	typing, _ := Typing(d)
-	prefix, rows := typing.Composer.RowPrefix, strings.Split(screen.Text, "\n")
-	_, inside := inputLine(rows, screen.CursorRow, prefix, strings.Repeat(" ", uniseg.StringWidth(prefix)))
-	below := footer(rows, screen.CursorRow)
-	complete := inside && below != ""
-	return complete && !strings.Contains(below, unspaced(typing.Composer.AtWork))
-}
-
-func tellsWork(
-	d *mapping.AliasDescriptor,
-) bool {
-	typing, declared := Typing(d)
-	return declared && typing.Composer.AtWork != ""
-}
-
-func footer(
-	rows []string,
-	cursor int,
-) string {
-	below := min(max(cursor, 0)+1, len(rows))
-	return unspaced(strings.Join(rows[below:], ""))
-}
-
-func unspaced(
-	text string,
-) string {
-	return strings.Join(strings.Fields(text), "")
 }
 
 func inputLine(

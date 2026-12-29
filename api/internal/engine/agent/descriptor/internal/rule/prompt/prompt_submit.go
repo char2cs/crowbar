@@ -61,6 +61,9 @@ func checkPromptType(
 	if g := typing.Composer.Ghost; g != "" && g != prompt.GhostFaint {
 		return text.Invalid(id, "presentation.prompt_submit.type.composer.ghost %q is not a known ghost style", g)
 	}
+	if err := checkAtWork(id, typing.Composer.AtWork); err != nil {
+		return err
+	}
 	if slices.Contains(typing.SkipPrefixes, "") {
 		return text.Invalid(id, "presentation.prompt_submit.type.skip_prefixes holds an empty entry")
 	}
@@ -68,6 +71,31 @@ func checkPromptType(
 		return text.Invalid(id, "presentation.prompt_submit.type.skip_suffixes holds an empty entry")
 	}
 	return checkLiteral(id, typing.Literal)
+}
+
+func checkAtWork(
+	id string,
+	atWork *prompt.AtWorkSpec,
+) error {
+	if atWork == nil {
+		return nil
+	}
+	if atWork.Hint == "" && atWork.Activity == nil {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work needs a hint or an activity")
+	}
+	if atWork.Hint != "" && strings.TrimSpace(atWork.Hint) == "" {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work.hint is blank")
+	}
+	separator := atWork.Separator
+	misplaced := atWork.Hint == "" || strings.Contains(atWork.Hint, separator)
+	if separator != "" && misplaced {
+		return text.Invalid(id,
+			"presentation.prompt_submit.type.composer.at_work.separator %q must stand beside a hint and not inside it", separator)
+	}
+	if atWork.Activity != nil && !atWork.Activity.Anchored() {
+		return text.Invalid(id, "presentation.prompt_submit.type.composer.at_work.activity must start with ^")
+	}
+	return nil
 }
 
 func checkLiteral(

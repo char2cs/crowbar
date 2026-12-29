@@ -711,6 +711,28 @@ func TestRegression_ASwitchDoesNotEndACLIStillAtWorkOnWhatItWasHanded(t *testing
 	assert.Len(t, w.terminal.endedSessions(), 1)
 }
 
+func TestRegression_ACutFooterStillHoldsBackTheEndOfACLIAtWork(t *testing.T) {
+	const (
+		cutAtWork = "auto mode on · PR #318 · esc to inter…"
+		cutAtRest = "auto mode on · PR #318 · 1 shell · ← …"
+	)
+	w := handedWorld(t)
+	w.terminal.showFooter(cutAtWork)
+	w.endTurn(t)
+
+	_, err := w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.Equal(t, problem.ChatBusy, problem.CodeOf(err))
+	require.NoError(t, w.sendMidTurn(t, "and this", nil))
+
+	assert.Equal(t, []string{"do this next", "and this"}, w.terminal.firstLine().taken)
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(cutAtRest)
+	w.endTurn(t)
+	_, err = w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
 func (w world) working(
 	t *testing.T,
 ) (

@@ -199,10 +199,12 @@ func newDrawingCLI(
 
 func (c *drawingCLI) frame(
 	job string,
+	activity string,
 	footer string,
 ) string {
+	const activityRow = 16
 	rows := append([]string{}, c.rows...)
-	rows[1], rows[len(rows)-1] = "⏺ "+job, "  ⏵⏵ auto mode on"+footer
+	rows[1], rows[activityRow], rows[len(rows)-1] = "⏺ "+job, activity, "  ⏵⏵ auto mode on"+footer
 	below := len(rows) - 1 - c.input
 	erased := strings.Repeat("\x1b[2K\x1b[1A", len(rows)-1) + "\x1b[2K\r"
 	return fmt.Sprintf("\x1b[%dB%s%s\x1b[%dA\r\x1b[2C", below, erased, strings.Join(rows, "\r\n"), below)
@@ -245,11 +247,26 @@ func (c *drawingCLI) draw(
 }
 
 func TestRegression_ACLIAtWorkIsNotTakenForOneAtRestWhereverItsRedrawIsCut(t *testing.T) {
-	const working = " · esc to interrupt"
+	signs := map[string]struct{ activity, footer string }{
+		"its footer":                    {"", " · esc to interrupt"},
+		"its activity, the footer cut":  {"✳ Billowing… (8s · ↓ 124 tokens)", " (shift+tab to cycle) · PR #318 · 1 shell · 2 files · ←…"},
+		"the beginning of a cut footer": {"", " (shift+tab to cycle) · PR #318 · 1 shell · 2 files · es…"},
+	}
+	for name, sign := range signs {
+		t.Run(name, func(t *testing.T) { requireWorkSeenThroughCuts(t, sign.activity, sign.footer) })
+	}
+}
+
+func requireWorkSeenThroughCuts(
+	t *testing.T,
+	activity string,
+	working string,
+) {
+	t.Helper()
 	shipped, err := descriptor.New("").Get(t.Context(), "claude", nil)
 	require.NoError(t, err)
 	cli := newDrawingCLI(t)
-	cli.draw(t, "\x1b[2J\x1b[H\x1b[20B"+cli.frame("job 0", working))
+	cli.draw(t, "\x1b[2J\x1b[H\x1b[20B"+cli.frame("job 0", activity, working))
 	finished := finish.New(
 		handedLedger{joined: true}, only(model.Runner{ID: "r1", TerminalSession: cli.session}),
 		shippedDescriptors{only: shipped}, typed.NewScreens(cli.engine),
@@ -263,17 +280,17 @@ func TestRegression_ACLIAtWorkIsNotTakenForOneAtRestWhereverItsRedrawIsCut(t *te
 			require.Empty(t, rested)
 		}
 	}
-	for cut := 1; cut < len(cli.frame("job 0000", working)); cut++ {
-		redraw := cli.frame(fmt.Sprintf("job %04d", cut), working)
+	for cut := 1; cut < len(cli.frame("job 0000", activity, working)); cut++ {
+		redraw := cli.frame(fmt.Sprintf("job %04d", cut), activity, working)
 		drawInPieces(redraw[:cut], redraw[cut:])
 	}
 	const read = 1024
 	coloured := strings.Repeat("\x1b[1m\x1b[0m", 3*read)
-	redraw := cli.frame("the last job", working)
+	redraw := cli.frame("the last job", activity, working)
 	redraw = coloured[:3*read-len(redraw)-(3*read-len(redraw))%8] + redraw
 	drawInPieces(redraw[:read], redraw[read:2*read], redraw[2*read:])
 
-	cli.draw(t, cli.frame("done", ""))
+	cli.draw(t, cli.frame("done", "✻ Cogitated for 17s · done 10:30 PM", ""))
 
 	require.NoError(t, <-rested)
 	assert.False(t, finished.Owed(t.Context(), "t1"))

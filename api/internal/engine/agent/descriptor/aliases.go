@@ -34,6 +34,8 @@ const (
 	APIDeliveryHTTP      = api.DeliveryHTTP
 )
 
+type AtWorkSpec = prompt.AtWorkSpec
+
 type AuthSpec = api.AuthSpec
 
 type CallStep = payload.CallStep

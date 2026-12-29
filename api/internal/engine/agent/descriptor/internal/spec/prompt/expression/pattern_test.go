@@ -1,4 +1,4 @@
-package prompt_test
+package expression_test
 
 import (
 	"testing"

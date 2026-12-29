@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/prompt/expression"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/task"
 )
 
@@ -118,7 +118,7 @@ func TestInjectedPrompts_RejectsTheBrokenMatchAndItemsShapes(t *testing.T) {
 	})
 	t.Run("a match that never loaded can match nothing", func(t *testing.T) {
 		d := valid()
-		d.InjectedPrompts = []task.InjectedPromptSpec{{Match: &prompt.Match{}}}
+		d.InjectedPrompts = []task.InjectedPromptSpec{{Match: &expression.Match{}}}
 
 		assert.ErrorIs(t, rule.Apply(d), text.ErrInvalidDescriptor)
 	})
