@@ -75,7 +75,7 @@ steps:
         spawns_shell: sub-monitor
   - do: compact
     on: fan out
-    ms: 10
+    until: carry on
   - do: subagent
     on: fan out
     id: agent-b

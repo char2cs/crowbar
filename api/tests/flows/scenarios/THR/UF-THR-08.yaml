@@ -128,6 +128,15 @@ when:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008e1, before: 1000, bytes: 262144}
       deadline: 30s
+      ordered: {/rows: [{kind: shell, body: {shellId: sub-monitor, phase: start}}, {kind: marker, body: {kind: compaction_started}}]}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000008e1, text: carry on, clientRequestId: 7a110000-0000-4000-8000-b000000008e1}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-0000000008e1, before: 1000, bytes: 262144}
+      deadline: 30s
       ordered: {/rows: [{kind: shell, body: {shellId: main-shell, phase: start}}, {kind: shell, body: {shellId: main-monitor, phase: start}}, {kind: shell, body: {shellId: sub-shell, phase: start}}, {kind: shell, body: {shellId: sub-monitor, phase: start}}, {kind: assistant_text, body: {text: compacted}}, {kind: shell, body: {shellId: sub-monitor, phase: end, status: finished}}, {kind: shell, body: {shellId: sub-shell, phase: end, status: finished}}, {kind: assistant_text, body: {text: subs done}}, {kind: shell, body: {shellId: main-monitor, phase: end, status: finished}}, {kind: assistant_text, body: {text: monitor done}}, {kind: shell, body: {shellId: main-shell, phase: end, status: finished}}]}
   - post:
       action: home.thread.create

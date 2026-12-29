@@ -44,11 +44,14 @@ steps:
     on: in the background
     message: handed over
     after:
-      - do: sleep
-        ms: 3000
       - do: subagent
         id: bg-one
         type: general-purpose
+        steps:
+          - do: ask
+            message: Allow finishing?
+            tool_name: Bash
+            tool_target: touch finished
         result: finished
   - do: post
     on: early frame
@@ -120,17 +123,23 @@ steps:
     on: a pair of watchers
     message: handed over two
     after:
-      - do: sleep
-        ms: 3000
       - do: subagent
         id: bg-a
         type: general-purpose
+        steps:
+          - do: ask
+            message: Allow the first to finish?
+            tool_name: Bash
+            tool_target: touch first
         result: first finished
-      - do: sleep
-        ms: 3000
       - do: subagent
         id: bg-b
         type: general-purpose
+        steps:
+          - do: ask
+            message: Allow the second to finish?
+            tool_name: Bash
+            tool_target: touch second
         result: second finished
       - do: post
         event: user_prompt
