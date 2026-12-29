@@ -80,7 +80,7 @@ impl Sidebar {
     ) -> Div {
         let shift = docked.map_or(0.0, |side| self.shell_shift(side));
         let rail = docked.and_then(|side| self.rail(side, window, cx));
-        let row = row.pl(px(shift.max(0.0))).pr(px((-shift).max(0.0)));
+        let row = row.relative().left(px(shift));
         div().relative().size_full().child(row).children(rail)
     }
 
