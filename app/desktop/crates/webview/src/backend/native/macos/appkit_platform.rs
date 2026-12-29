@@ -145,7 +145,7 @@ impl ViewFocus for AppkitPlatform {
         &self,
         id: Id,
     ) -> Result<()> {
-        Ok(self.page(id)?.view.focus()?)
+        Ok(self.page(id)?.clip.take_keys()?)
     }
 
     fn focus_parent(

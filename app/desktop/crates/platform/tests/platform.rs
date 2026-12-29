@@ -2,6 +2,9 @@
 #[path = "support/float_panel.rs"]
 mod float_panel;
 #[cfg(target_os = "macos")]
+#[path = "support/key_gate.rs"]
+mod key_gate;
+#[cfg(target_os = "macos")]
 #[path = "support/page_drags.rs"]
 mod page_drags;
 #[cfg(target_os = "macos")]

@@ -77,7 +77,7 @@ fn opened(
         on_page: Some(opening.on_page),
     };
     let view = host.create_in(ParentWindow::X11(parent), config)?;
-    wait_for(&opening.events, "Title(\"site\")", PAGE_WAIT)?;
+    wait_for(&opening.events, "Title(\"focused\")", PAGE_WAIT)?;
     Ok(AgentPage {
         view,
         answers,

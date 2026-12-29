@@ -11,7 +11,9 @@ const SITE: &str = "<title>site</title>\
 <button onclick='choose()'>unseen</button>\
 <button onclick='setTimeout(() => (choose(), late.append(\"late\")))'>later</button>\
 <button onclick='print()'>print</button><p id=late></p>\
-<script>function choose() {\
+<script>first.onfocus = () => { document.title = \"focused\" };\
+ onload = () => first.focus();\
+ function choose() {\
  Object.assign(document.createElement(\"input\"), {type: \"file\"}).click() }</script>";
 const REQUEST_ROOM: usize = 4096;
 

@@ -3,7 +3,7 @@ use std::cell::RefCell;
 
 #[cfg(feature = "appkit-probe")]
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, Imp, Sel};
+use objc2::runtime::{AnyClass, Sel};
 use objc2::{DefinedClass as _, MainThreadMarker, msg_send, sel};
 #[cfg(feature = "appkit-probe")]
 use objc2::{MainThreadOnly, define_class};
@@ -14,7 +14,7 @@ use objc2_app_kit::{NSBackingStoreType, NSWindow, NSWindowStyleMask};
 use objc2_foundation::{NSPoint, NSRect};
 
 use crate::macos::page_clip::{ClipView, PageClip};
-use crate::macos::runtime::replace;
+use crate::macos::runtime::{replace, untyped};
 
 const RETURN_KEY: u16 = 36;
 const SPACE_KEY: u16 = 49;
@@ -32,6 +32,9 @@ impl ClipView {
         let Some(event) = app.currentEvent().filter(|event| is_press(event.r#type())) else {
             return;
         };
+        if let Err(error) = self.take_keys() {
+            tracing::warn!(%error, "a pressed page did not get the keyboard");
+        }
         let left = event.r#type() == NSEventType::LeftMouseDown;
         self.ivars().press.replace(left.then_some(event));
         self.pressed();
@@ -63,10 +66,11 @@ impl PageClip {
 fn report_keys_of(page: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.
     let class: &AnyClass = unsafe { msg_send![page, class] };
-    let with = press_on_activation as *const ();
-    // SAFETY: both are function pointers; the runtime calls it with its method's signature.
-    let with = unsafe { std::mem::transmute::<*const (), Imp>(with) };
-    replace(class, (sel!(keyDown:), sel!(crowbarPageKeyDown:)), with);
+    replace(
+        class,
+        (sel!(keyDown:), sel!(crowbarPageKeyDown:)),
+        untyped(press_on_activation as *const ()),
+    );
 }
 
 #[expect(

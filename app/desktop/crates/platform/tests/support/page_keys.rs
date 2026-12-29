@@ -5,22 +5,22 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSButton, NSButtonType, NSEvent, NSEventModifierFlags, NSEventType, NSTextView, NSView,
+    NSWindow,
 };
 use objc2_foundation::{NSPoint, ns_string};
 use platform::{AppkitParent, OnPress, PageClip, SwallowingHolder};
 
-use crate::appkit::{clipped, view_of_clip};
+use crate::appkit::{clipped, view_of_clip, windowed};
 
 pub(crate) fn a_focused_page_is_asked_before_the_view_holding_it(
     main_thread: MainThreadMarker
 ) -> Result<(), String> {
-    let (window, holder, _clip) = clipped(main_thread)?;
+    let (window, holder, clip) = clipped(main_thread)?;
+    view_of_clip(&holder)?.addSubview(&NSTextView::new(main_thread));
     let button = NSButton::new(main_thread);
     button.setButtonType(NSButtonType::Toggle);
     button.setKeyEquivalent(ns_string!("x"));
     holder.addSubview(&button);
-    let page = NSTextView::new(main_thread);
-    view_of_clip(&holder)?.addSubview(&page);
     let plain = NSEventModifierFlags::empty();
     let cases = [
         ("a page's plain key", true, plain, false),
@@ -34,20 +34,20 @@ pub(crate) fn a_focused_page_is_asked_before_the_view_holding_it(
         ("the holder's own key", false, plain, true),
     ];
     for (name, in_page, flags, want) in cases {
-        focus(&window, in_page.then_some(&page));
+        focus(&window, in_page.then_some(&clip))?;
         button.setKeyEquivalentModifierMask(flags);
         let kept = holder.performKeyEquivalent(&*press(flags)?) == want;
         kept.then_some(())
             .ok_or_else(|| format!("{name}: the holder taking it should be {want}"))?;
     }
-    a_chord_the_page_passes_back_reaches_the_holder((&window, &holder), (&button, &page))
+    focus(&window, Some(&clip))?;
+    a_chord_the_page_passes_back_reaches_the_holder(&holder, &button)
 }
 
 fn a_chord_the_page_passes_back_reaches_the_holder(
-    (window, holder): (&objc2_app_kit::NSWindow, &NSView),
-    (button, page): (&NSButton, &Retained<NSTextView>),
+    holder: &NSView,
+    button: &NSButton,
 ) -> Result<(), String> {
-    focus(window, Some(page));
     let before = button.state();
     for flags in [NSEventModifierFlags::empty(), NSEventModifierFlags::Command] {
         button.setKeyEquivalentModifierMask(flags);
@@ -109,16 +109,18 @@ fn key_down(
 }
 
 fn focus(
-    window: &objc2_app_kit::NSWindow,
-    page: Option<&Retained<NSTextView>>,
-) {
-    window.makeFirstResponder(page.map(|page| &*****page));
+    window: &NSWindow,
+    page: Option<&PageClip>,
+) -> Result<(), String> {
+    window.makeFirstResponder(None);
+    page.map_or(Ok(()), PageClip::take_keys)
+        .map_err(|error| error.to_string())
 }
 
 pub(crate) fn a_command_the_page_leaves_passes_the_view_holding_it(
     main_thread: MainThreadMarker
 ) -> Result<(), String> {
-    let (window, content, _clip) = clipped(main_thread)?;
+    let (window, content) = windowed(main_thread);
     let after = NSButton::new(main_thread);
     after.setButtonType(NSButtonType::Toggle);
     content.addSubview(&after);
@@ -135,7 +137,7 @@ pub(crate) fn a_command_the_page_leaves_passes_the_view_holding_it(
         ("the holder's own command", false, false),
         ("a page's command", true, true),
     ] {
-        focus(&window, in_page.then_some(&page));
+        focus(&window, in_page.then_some(&clip))?;
         let before = after.state();
         holding.perform_click();
         ((after.state() != before) == want)

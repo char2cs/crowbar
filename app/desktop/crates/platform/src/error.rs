@@ -11,6 +11,9 @@ pub enum Error {
     #[error("a page clip is made on the main thread only")]
     Clip,
     #[cfg(target_os = "macos")]
+    #[error("the window did not give the page its keyboard")]
+    Keyboard,
+    #[cfg(target_os = "macos")]
     #[error("AppKit watches scrolling from the main thread only")]
     Monitor,
     #[cfg(target_os = "macos")]

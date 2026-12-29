@@ -11,6 +11,7 @@ use crate::appkit::{APP_PAGE, FIRST_SITE, Shown, ask, parent_of, show, square, u
 
 const HALF_TYPED: &str =
     "field.value = 'half a line'; field.focus(); field.setSelectionRange(2, 6); 0";
+const ROUND_TRIP: &str = "window.ipc.postMessage('asked')";
 const CARET: &str =
     "[document.activeElement.id, field.value, field.selectionStart, field.selectionEnd].join()";
 
@@ -77,13 +78,15 @@ fn opened(
         .map_err(|error| error.to_string())?;
     let url = site().map_err(|error| error.to_string())?;
     view.navigate(&url).map_err(|error| error.to_string())?;
-    let title = PageEvent::Title("site".into());
+    let title = PageEvent::Title("focused".into());
     until(|| events.try_iter().find(|event| *event == title))?;
-    Ok(AgentPage {
+    let page = AgentPage {
         view,
         answers,
         events,
-    })
+    };
+    page.answered(("reports its focus", ROUND_TRIP))?;
+    Ok(page)
 }
 
 fn same(

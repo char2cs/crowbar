@@ -1,9 +1,10 @@
-use objc2::runtime::{AnyClass, Bool, Imp, Sel};
+use objc2::runtime::{AnyClass, Bool, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSStandardKeyBindingResponding as _, NSView};
 
 use crate::macos::page_clip::PageClip;
-use crate::macos::runtime::replace;
+use crate::macos::page_clip::keys::key_gate;
+use crate::macos::runtime::{replace, untyped};
 use crate::macos::window::appkit_parent::AppkitParent;
 
 #[expect(unsafe_code, reason = "reads the superview")]
@@ -26,6 +27,7 @@ impl PageClip {
     ) {
         holder.view().addSubview(&self.0);
         keep_from_holder(holder.view());
+        holder.window().as_deref().map(key_gate::guard);
     }
 }
 
@@ -54,12 +56,6 @@ fn keep_from_holder(holder: &NSView) {
         ),
         untyped(command_unless_page as *const ()),
     );
-}
-
-#[expect(unsafe_code, reason = "a method is installed as an untyped pointer")]
-fn untyped(method: *const ()) -> Imp {
-    // SAFETY: both are function pointers; the runtime calls it with its method's signature.
-    unsafe { std::mem::transmute::<*const (), Imp>(method) }
 }
 
 fn page_holds_keys(holder: &NSView) -> bool {

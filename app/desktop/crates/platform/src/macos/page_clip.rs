@@ -10,6 +10,7 @@ use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
+pub(crate) mod keys;
 pub(crate) mod picture;
 pub(crate) mod press;
 
