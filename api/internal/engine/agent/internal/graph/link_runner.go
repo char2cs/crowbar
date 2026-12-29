@@ -54,7 +54,7 @@ func linkRunner(
 	}
 	built.Switching = runner.NewSwitchStages(
 		ports.Ledger, ports.LedgerReader, built.Live.Table, built.Live.Holds, built.Live.Phases, built.Stop.Stale.Settle,
-		built.Provider.Choices, built.Lookup, built.Feeds.Windowing, built.Runner.Displacing,
+		built.Provider.Choices, built.Lookup, built.Feeds.Windowing, built.Handed.Owes, built.Runner.Displacing,
 		built.Lifecycle.Runner.Spawn, built.Thread.SetSurface, built.Capabilities.Provider, built.Records,
 	)
 	return nil

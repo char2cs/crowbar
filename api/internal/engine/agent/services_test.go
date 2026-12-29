@@ -697,6 +697,20 @@ func TestRegression_ACLIStillAtWorkOnWhatItWasHandedIsNotRestarted(t *testing.T)
 	assert.Len(t, w.terminal.endedSessions(), 1)
 }
 
+func TestRegression_ASwitchDoesNotEndACLIStillAtWorkOnWhatItWasHanded(t *testing.T) {
+	w := handedWorld(t)
+	w.endTurn(t)
+
+	_, err := w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+
+	require.Equal(t, problem.ChatBusy, problem.CodeOf(err))
+	assert.Empty(t, w.terminal.endedSessions())
+	w.terminal.showFooter(atRest)
+	_, err = w.agent.Runs.Switch(t.Context(), "t1", claude, "")
+	require.NoError(t, err)
+	assert.Len(t, w.terminal.endedSessions(), 1)
+}
+
 func (w world) working(
 	t *testing.T,
 ) (

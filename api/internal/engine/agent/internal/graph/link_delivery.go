@@ -6,7 +6,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/relocate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -24,7 +23,6 @@ func linkDelivery(
 	built.Compact = relocate.NewCompactStages(
 		built.Capabilities.Context.Of, ports.Ledger, built.Live.Table, built.Live.Conns, relay.NewSubmit(&built.Send),
 	)
-	built.Handed = finish.New(ports.Ledger, built.Live.Table.ByThread, built.Lookup, built.Terminal.Screens)
 	built.Moves = relocate.NewMoveStages(
 		ports.Ledger, ports.LedgerSweep, built.Records, ports.Emitter, ports.DB, built.Live.Holds, built.Live.Table,
 		built.Live.Background, built.Runner.Closing.Quit, built.Thread, relay.NewSnapshotTouch(&built.Changes),

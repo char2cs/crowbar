@@ -16,15 +16,17 @@ import (
 type displacing struct {
 	live   table.Table[runnerexit.Exit]
 	settle func(ctx context.Context, threadID string) (st ledger.State, err error)
+	owes   func(ctx context.Context, threadID string, st ledger.State) bool
 	ender  Ender
 }
 
 func NewDisplace(
 	live table.Table[runnerexit.Exit],
 	settle func(ctx context.Context, threadID string) (st ledger.State, err error),
+	owes func(ctx context.Context, threadID string, st ledger.State) bool,
 	ender Ender,
 ) Displace {
-	return &displacing{live: live, settle: settle, ender: ender}
+	return &displacing{live: live, settle: settle, owes: owes, ender: ender}
 }
 
 func (d *displacing) Displace(
@@ -75,7 +77,7 @@ func (d *displacing) busy(
 	if len(st.PendingPrompts()) > 0 {
 		return true, nil
 	}
-	if st.Busy() {
+	if st.Busy() || d.owes(ctx, threadID, st) {
 		return false, record.ErrBusy
 	}
 	return false, nil
