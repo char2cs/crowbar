@@ -57,10 +57,10 @@ func (l *Lifecycle) End(
 ) (
 	effects []func(),
 ) {
-	l.reg.Unregister(ent)
 	if !ent.Command {
 		l.store.Discard(ctx, ent)
 	}
+	l.reg.Unregister(ent)
 	ent.State = to
 	if onExit := ent.OnExit; onExit != nil {
 		screen := screenTextOf(ent)

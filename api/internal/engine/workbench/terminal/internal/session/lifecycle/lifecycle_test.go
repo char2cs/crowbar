@@ -25,7 +25,8 @@ const (
 )
 
 type memStore struct {
-	rows map[string]sessionrow.Row
+	rows     map[string]sessionrow.Row
+	deleting func(id string)
 }
 
 func (s *memStore) Save(
@@ -40,6 +41,9 @@ func (s *memStore) Delete(
 	_ context.Context,
 	id string,
 ) error {
+	if s.deleting != nil {
+		s.deleting(id)
+	}
 	delete(s.rows, id)
 	return nil
 }
@@ -69,6 +73,19 @@ func newRig(
 	reg := lifecycle.NewRegistry()
 	persister := persist.New(store, t.TempDir(), time.Now)
 	return &rig{reg: reg, reaps: reaps, store: store, life: lifecycle.New(reg, persister, reaps, time.Now)}
+}
+
+func (r *rig) knows(
+	id string,
+) bool {
+	_, found := r.reg.Lookup(id)
+	return found
+}
+
+func (r *rig) watchDiscards() (known *[]bool) {
+	known = &[]bool{}
+	r.store.deleting = func(id string) { *known = append(*known, r.knows(id)) }
+	return known
 }
 
 func spaceOwner() terminal.Owner {
@@ -237,6 +254,28 @@ func exitReporter(
 		_ string,
 	) {
 		exited <- code
+	}
+}
+
+func TestRegression_ASessionIsKnownUntilItsSavedStateIsDiscarded(t *testing.T) {
+	tests := []struct {
+		name  string
+		build func(t *testing.T, r *rig) *entry.Entry
+	}{
+		{name: "a live shell", build: liveShell},
+		{name: "a suspended session", build: parkedSession},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.build(t, r)
+			known := r.watchDiscards()
+
+			require.NoError(t, r.life.Kill(context.Background(), "e"))
+
+			assert.Equal(t, []bool{true}, *known)
+			assert.False(t, r.knows("e"))
+		})
 	}
 }
 
