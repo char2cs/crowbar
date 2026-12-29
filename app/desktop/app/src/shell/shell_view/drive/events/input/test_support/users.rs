@@ -1,14 +1,19 @@
 use gpui::VisualTestContext;
+use keymap::ShellCommand;
+use layout::{Edge, Placement};
+use layoutview::LayoutEvent;
 use protocol::PaneId;
+use ui::testing::covered;
 use webview::PageEvent;
 
 use super::agent::{SECOND, hears};
-use super::{Summon, press_address_bar, press_into_the_page, summon};
+use super::spot::holes;
+use super::{Summon, click_on, press_address_bar, press_into_the_page, summon};
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::pips::test_support::{float, tabs};
-use crate::shell::shell_view::test_support::{Opened, open_panel, register};
+use crate::shell::shell_view::test_support::{Opened, in_modal, open_panel, register, run};
 use crate::system::test_support::open_chat;
 
 fn with_an_editor(opened: &mut Opened) {
@@ -116,9 +121,55 @@ fn renaming(opened: &mut Opened) {
     opened.window.run_until_parked();
 }
 
+fn composing_a_new_thread(opened: &mut Opened) {
+    run(opened, ShellCommand::NewTab);
+    let composing = in_modal(opened).expect("the composer");
+    register(opened, &composing);
+}
+
+fn on_the_empty_strip(opened: &mut Opened) {
+    run(opened, ShellCommand::NewTerminal);
+    run(opened, ShellCommand::NewChat);
+}
+
+fn in_the_settings(opened: &mut Opened) {
+    let shell = opened.shell.clone();
+    shell.update_in(&mut opened.window, |shell, window, cx| {
+        shell.show_settings(window, cx);
+    });
+    opened.window.run_until_parked();
+}
+
+fn with_a_menu_open(opened: &mut Opened) {
+    summon(opened, Summon::SpaceButton);
+    click_on(opened, "overview-new");
+    click_on(opened, "space-draft-icon");
+    assert_ne!(covered(&mut opened.window), (false, Vec::new()));
+}
+
+fn pointing_beside_another_chat(opened: &mut Opened) {
+    let (pane, shell) = (opened.pane.clone(), opened.shell.clone());
+    let layout = shell.read_with(&opened.window, |shell, _| shell.layout.clone());
+    let tab = layout.read_with(&opened.window, |view, _| view.shown_tab());
+    let placement = Placement {
+        target: pane.clone(),
+        edge: Edge::Right,
+    };
+    let beside = LayoutEvent::OpenChat {
+        chat: "t2".into(),
+        tab: tab.expect("a tab"),
+        placement,
+    };
+    layout.update(&mut opened.window, |_, cx| cx.emit(beside));
+    opened.window.run_until_parked();
+    layout.update(&mut opened.window, |view, cx| view.page_entered(&pane, cx));
+    opened.window.run_until_parked();
+    assert_ne!(holes(opened), [], "the pointer shows the handle");
+}
+
 pub(crate) type User = (&'static str, fn(&mut Opened));
 
-pub(crate) const USERS: [User; 13] = [
+pub(crate) const USERS: [User; 18] = [
     ("in the same chat with its editor shut", |_| {}),
     ("in the same chat beside an editor tab", beside_an_editor),
     ("in another chat in another window tab", in_another_chat),
@@ -139,4 +190,12 @@ pub(crate) const USERS: [User; 13] = [
     ("on a strip, with no field in use", on_the_strip),
     ("in a sidebar panel's page", in_a_panel),
     ("in a rename field", renaming),
+    ("in the composer of a new thread", composing_a_new_thread),
+    ("on the menu of a strip", on_the_empty_strip),
+    ("in the settings", in_the_settings),
+    ("with a menu open", with_a_menu_open),
+    (
+        "pointing at a chat beside another",
+        pointing_beside_another_chat,
+    ),
 ];

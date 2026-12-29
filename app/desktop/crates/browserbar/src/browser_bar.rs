@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window, div, px,
+    AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement, ParentElement,
+    Render, Styled, Subscription, Window, div, px,
 };
 use ui::{
     Button, ButtonSize, ButtonVariant, IconName, Surface, TextInput, TextInputEvent,
@@ -20,6 +20,8 @@ pub struct BrowserBar {
     input: Entity<TextInput>,
     picking: bool,
     has_page: bool,
+    address: String,
+    in_use: bool,
     _input_events: Subscription,
 }
 
@@ -41,11 +43,14 @@ impl BrowserBar {
                 .on(Surface::Window)
                 .style(TextInputStyle::Compact)
         });
-        let subscription = cx.subscribe(&input, |_, input, event, cx| heard(&input, event, cx));
+        let subscription =
+            cx.subscribe(&input, |bar: &mut Self, _, event, cx| bar.heard(event, cx));
         Self {
             input,
             picking: false,
             has_page: false,
+            address: String::new(),
+            in_use: false,
             _input_events: subscription,
         }
     }
@@ -60,9 +65,35 @@ impl BrowserBar {
             page => page,
         };
         self.has_page = !address.is_empty();
+        address.clone_into(&mut self.address);
         cx.notify();
+        if !self.in_use {
+            self.show_page_address(cx);
+        }
+    }
+
+    #[must_use]
+    pub const fn is_in_use(&self) -> bool {
+        self.in_use
+    }
+
+    fn show_page_address(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
         self.input
-            .update(cx, |input, cx| input.set_text(address, cx));
+            .update(cx, |input, cx| input.set_text(&self.address, cx));
+    }
+
+    fn follow_field(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let in_use = self.input.focus_handle(cx).is_focused(window);
+        if std::mem::replace(&mut self.in_use, in_use) && !in_use {
+            self.show_page_address(cx);
+        }
     }
 
     pub fn begin_pick(
@@ -80,20 +111,20 @@ impl BrowserBar {
         self.picking = false;
         cx.notify();
     }
-}
 
-fn heard(
-    input: &Entity<TextInput>,
-    event: &TextInputEvent,
-    cx: &mut Context<'_, BrowserBar>,
-) {
-    match event {
-        TextInputEvent::Submitted => {
-            let typed = input.read(cx).text().to_owned();
-            cx.emit(Event::Go(typed));
-        },
-        TextInputEvent::Cancelled => cx.emit(Event::Leave),
-        _ => {},
+    fn heard(
+        &mut self,
+        event: &TextInputEvent,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            TextInputEvent::Submitted => {
+                self.input.read(cx).text().clone_into(&mut self.address);
+                cx.emit(Event::Go(self.address.clone()));
+            },
+            TextInputEvent::Cancelled => cx.emit(Event::Leave),
+            _ => {},
+        }
     }
 }
 
@@ -103,6 +134,7 @@ impl Render for BrowserBar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        self.follow_field(window, cx);
         let has_page = self.has_page;
         let step = |id: &'static str, icon: IconName, event: Event| {
             Button::icon_only(id, icon)
@@ -191,6 +223,28 @@ mod tests {
         cx.update(|window, cx| input.update(cx, |field, cx| field.focus(window, cx)));
         cx.simulate_keystrokes("enter");
         assert_eq!(*events.borrow(), vec![Event::Go("example.com".to_owned())]);
+    }
+
+    #[gpui::test]
+    fn an_address_the_page_goes_to_waits_until_the_user_leaves_the_field(cx: &mut TestAppContext) {
+        let (bar, _, cx) = open("a.test", cx);
+        let input = bar.read_with(cx, |bar, _| bar.input.clone());
+        let shown = |cx: &mut VisualTestContext| {
+            bar.read_with(cx, |bar, cx| bar.input.read(cx).text().to_owned())
+        };
+        cx.update(|window, cx| input.update(cx, |field, cx| field.focus(window, cx)));
+        cx.simulate_input("/half");
+        let typed = shown(cx);
+        bar.update(cx, |bar, cx| bar.set_address("b.test", cx));
+        cx.run_until_parked();
+        assert_eq!(shown(cx), typed, "still typing");
+        cx.simulate_input("way");
+        assert_eq!(shown(cx), format!("{typed}way"), "at the same caret");
+        cx.update(|window, cx| window.blur(cx));
+        cx.run_until_parked();
+        assert_eq!(shown(cx), "b.test");
+        bar.update(cx, |bar, cx| bar.set_address("c.test", cx));
+        assert_eq!(shown(cx), "c.test", "nobody is typing");
     }
 
     #[gpui::test]

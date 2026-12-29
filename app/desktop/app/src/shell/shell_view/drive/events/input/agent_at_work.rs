@@ -9,7 +9,9 @@ mod tests {
     use super::super::test_support::agent::{Agent, SECOND, WORK, again, hears, opens};
     use super::super::test_support::spot::spot;
     use super::super::test_support::users::{USERS, User, beside_an_editor};
-    use super::super::test_support::{page_holds_keys, press_into_the_page, with_a_page_typing};
+    use super::super::test_support::{
+        Summon, page_holds_keys, press_address_bar, press_into_the_page, summon, with_a_page_typing,
+    };
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::Opened;
 
@@ -76,6 +78,14 @@ mod tests {
         hears(opened, [PageEvent::Pressed]);
     }
 
+    fn types_in_its_address_bar(
+        opened: &mut Opened,
+        agent: &Agent,
+    ) {
+        selects(opened, agent);
+        press_address_bar(opened, agent.tab.as_ref().expect("the agent's tab"));
+    }
+
     fn sent_to(
         opened: &Opened,
         from: usize,
@@ -109,6 +119,42 @@ mod tests {
         assert_eq!(sent_to(&opened, from), [SECOND]);
     }
 
+    fn works_in_the_tab_shown(
+        cx: &mut TestAppContext,
+        (name, arrange): (&str, fn(&mut Opened, &Agent)),
+    ) {
+        let mut opened = with_a_page_typing(cx);
+        let mut agent = Agent::attach(&mut opened);
+        opens(&mut agent, &mut opened);
+        selects(&mut opened, &agent);
+        arrange(&mut opened, &agent);
+        let before = spot(&mut opened, None);
+        let from = opened.mock.calls().len();
+        for (step, act) in WORK.into_iter().skip(1).take(WORK.len() - 2) {
+            act(&mut agent, &mut opened);
+            assert_eq!(spot(&mut opened, None), before, "{name}: {step}");
+            assert_eq!(keys_handed(&opened, from), [], "{name}: {step}");
+        }
+    }
+
+    #[gpui::test]
+    fn an_agent_at_work_in_the_tab_the_user_looks_at_takes_nothing_from_them(
+        cx: &mut TestAppContext
+    ) {
+        let users: [(&str, fn(&mut Opened, &Agent)); 3] = [
+            ("typing in the chat beside it", |opened, _| {
+                press_into_the_page(opened);
+            }),
+            ("typing in the page", |opened, _| {
+                hears(opened, [PageEvent::Pressed]);
+            }),
+            ("typing in its address bar", types_in_its_address_bar),
+        ];
+        for user in users {
+            works_in_the_tab_shown(cx, user);
+        }
+    }
+
     #[gpui::test]
     fn an_agent_closing_the_tab_shown_beside_a_chat_leaves_the_keyboard_in_the_chat(
         cx: &mut TestAppContext
@@ -131,15 +177,22 @@ mod tests {
     }
 
     #[gpui::test]
-    fn closing_the_page_the_user_types_in_hands_the_keyboard_to_the_chat_beside_it(
+    fn closing_the_tab_the_user_types_in_hands_the_keyboard_to_the_chat_beside_it(
         cx: &mut TestAppContext
     ) {
-        let mut opened = with_a_page_typing(cx);
-        let mut agent = Agent::attach(&mut opened);
-        opens(&mut agent, &mut opened);
-        types_in_the_page(&mut opened, &agent);
-        agent.ask(&mut opened, AgentOp::Close);
-        assert_eq!(browser_tabs(&opened), []);
-        assert!(page_holds_keys(&mut opened), "the chat is all that is left");
+        let types: [fn(&mut Opened, &Agent); 2] = [types_in_the_page, types_in_its_address_bar];
+        for type_there in types {
+            let mut opened = with_a_page_typing(cx);
+            let mut agent = Agent::attach(&mut opened);
+            opens(&mut agent, &mut opened);
+            type_there(&mut opened, &agent);
+            agent.ask(&mut opened, AgentOp::Close);
+            assert_eq!(browser_tabs(&opened), []);
+            assert!(page_holds_keys(&mut opened), "the chat is all that is left");
+            summon(&mut opened, Summon::SearchKey);
+            let before = spot(&mut opened, None);
+            opens(&mut agent, &mut opened);
+            assert_eq!(spot(&mut opened, agent.tab.as_ref()), before, "once only");
+        }
     }
 }
