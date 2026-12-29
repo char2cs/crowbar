@@ -32,9 +32,9 @@ function ProvidersIntro() {
         </h3>
       )}
       <p className="ui-font ui-text-sm text-muted-foreground">
-        Agents are the coding CLIs Crowbar runs your chats on — Claude Code, Codex, and any others
-        you add. Crowbar starts one for you when you open a chat, and each keeps its own session and
-        login.
+        Agents are the coding CLIs Crowbar runs your chats on — the ones it comes with and any
+        others you add. Crowbar starts one for you when you open a chat, and each keeps its own
+        session and login.
       </p>
     </div>
   )

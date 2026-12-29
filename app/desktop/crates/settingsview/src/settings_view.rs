@@ -95,6 +95,7 @@ impl SettingsView {
             _subscriptions: vec![typing],
             _changes: changes,
         };
+        view.follow_agents();
         view.sync_webview();
         view
     }

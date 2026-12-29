@@ -8,6 +8,7 @@ use crate::schema::Row;
 use crate::schema::Schema;
 use crate::schema::Scope;
 use crate::schema::Section;
+use crate::schema::catalog::AGENT_RECORDS;
 use crate::state::display::visibility::query::Query;
 use crate::state::display::visibility::slot::Slot;
 use crate::values::Key;
@@ -28,11 +29,17 @@ impl Visibility {
         schema: &Schema,
         scope: &Scope<'_>,
         query: &str,
+        agents: &[String],
     ) -> Self {
         let query = Query::new(query);
         let mut visibility = Self::default();
         for page in schema.pages().iter().filter(|page| {
-            query.is_blank() || page.index.iter().any(|entry| query.finds_entry(entry))
+            let names = agents_on(page, agents);
+            query.is_blank()
+                || page
+                    .index
+                    .iter()
+                    .any(|entry| query.finds_entry(entry, names))
         }) {
             visibility.add_page(page, scope, &query);
         }
@@ -108,6 +115,18 @@ impl Visibility {
     ) -> bool {
         self.blocks.contains(&(page.clone(), index))
     }
+}
+
+fn agents_on<'a>(
+    page: &Page,
+    agents: &'a [String],
+) -> &'a [String] {
+    let lists_agents =
+        |block: &Block| matches!(block, Block::List(list) if list.source() == AGENT_RECORDS);
+    if page.blocks.iter().any(lists_agents) {
+        return agents;
+    }
+    &[]
 }
 
 fn owner_shown(
@@ -206,7 +225,7 @@ mod tests {
             defaults: schema.defaults(),
             capabilities: &capabilities,
         };
-        Visibility::compute(schema, &scope, query)
+        Visibility::compute(schema, &scope, query, &[])
     }
 
     fn page_ids(visibility: &Visibility) -> Vec<&str> {

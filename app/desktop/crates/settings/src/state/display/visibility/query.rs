@@ -25,6 +25,7 @@ impl Query {
     pub(crate) fn finds_entry(
         &self,
         entry: &SearchEntry,
+        names: &[String],
     ) -> bool {
         if self.tokens.is_empty() {
             return false;
@@ -34,7 +35,7 @@ impl Query {
             entry.description.as_str(),
             entry.section.as_str(),
         ];
-        fields.extend(entry.keywords.iter().map(String::as_str));
+        fields.extend(entry.keywords.iter().chain(names).map(String::as_str));
         self.tokens
             .iter()
             .all(|token| fields.iter().any(|field| holds(field, token)))
@@ -96,8 +97,15 @@ mod tests {
         let entry = SearchEntry::new("Typography", "Terminal Font Size", "In pixels")
             .keywords(&["nerd font"]);
         for &(query, expected) in CASES {
-            assert_eq!(Query::new(query).finds_entry(&entry), expected, "{query:?}");
+            assert_eq!(
+                Query::new(query).finds_entry(&entry, &[]),
+                expected,
+                "{query:?}"
+            );
         }
+        let names = ["My Agent".to_owned()];
+        assert!(Query::new("my agent size").finds_entry(&entry, &names));
+        assert!(!Query::new("agent zzz").finds_entry(&entry, &names));
     }
 
     #[test]
