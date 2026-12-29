@@ -38,17 +38,36 @@ func Patience(
 	return context.WithTimeout(ctx, patience)
 }
 
+func (a *awaiting) Vacant(
+	ctx context.Context,
+	sessionID string,
+	d *mapping.AliasDescriptor,
+) error {
+	return a.free(ctx, sessionID, d, func(terminal.ScreenState) bool { return true })
+}
+
 func (a *awaiting) Free(
 	ctx context.Context,
 	sessionID string,
 	d *mapping.AliasDescriptor,
+) error {
+	return a.free(ctx, sessionID, d, func(screen terminal.ScreenState) bool {
+		return a.deps.Drafted(d, screen) || a.deps.Covered(d, screen)
+	})
+}
+
+func (a *awaiting) free(
+	ctx context.Context,
+	sessionID string,
+	d *mapping.AliasDescriptor,
+	refused func(terminal.ScreenState) bool,
 ) error {
 	patient, cancel := a.deps.Limit(ctx)
 	defer cancel()
 	free := false
 	err := a.deps.Await(patient, sessionID, func(screen terminal.ScreenState) bool {
 		free = a.deps.Free(d, screen)
-		return free || a.deps.Drafted(d, screen) || a.deps.Covered(d, screen)
+		return free || refused(screen)
 	})
 	if ctx.Err() != nil {
 		return fmt.Errorf("prompt: send: await the input line: %w", err)

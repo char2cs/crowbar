@@ -132,7 +132,6 @@ func newTypist(
 		InTurnOrder:     deps.Order.InTurnOrder,
 		Connected:       deps.API.Connected,
 		Attached:        deps.Attached.Attached,
-		Screen:          deps.Screens.Screen,
 		Await:           deps.Screens.Await,
 		Dialog:          deps.Dialogs.DialogShowing,
 		Ledger:          deps.Ledger,

@@ -37,7 +37,12 @@ func Free(
 	d *mapping.AliasDescriptor,
 	screen terminal.ScreenState,
 ) bool {
-	return screen.BracketedPaste && Empty(d, screen)
+	takesPaste := screen.BracketedPaste && !screen.Unfinished
+	drawn := !tellsWork(d) || footer(strings.Split(screen.Text, "\n"), screen.CursorRow) != ""
+	if !takesPaste || !drawn {
+		return false
+	}
+	return Empty(d, screen)
 }
 
 func Drafted(
@@ -79,17 +84,43 @@ func Shown(
 	})
 }
 
-func AtWork(
+func AtRest(
 	d *mapping.AliasDescriptor,
 	screen terminal.ScreenState,
 ) bool {
-	typing, declared := Typing(d)
-	if !declared || typing.Composer.AtWork == "" {
+	if !tellsWork(d) {
+		return true
+	}
+	if screen.Unfinished {
 		return false
 	}
-	rows := strings.Split(screen.Text, "\n")
-	below := min(max(screen.CursorRow, 0)+1, len(rows))
-	return strings.Contains(strings.Join(rows[below:], "\n"), typing.Composer.AtWork)
+	typing, _ := Typing(d)
+	prefix, rows := typing.Composer.RowPrefix, strings.Split(screen.Text, "\n")
+	_, inside := inputLine(rows, screen.CursorRow, prefix, strings.Repeat(" ", uniseg.StringWidth(prefix)))
+	below := footer(rows, screen.CursorRow)
+	complete := inside && below != ""
+	return complete && !strings.Contains(below, unspaced(typing.Composer.AtWork))
+}
+
+func tellsWork(
+	d *mapping.AliasDescriptor,
+) bool {
+	typing, declared := Typing(d)
+	return declared && typing.Composer.AtWork != ""
+}
+
+func footer(
+	rows []string,
+	cursor int,
+) string {
+	below := min(max(cursor, 0)+1, len(rows))
+	return unspaced(strings.Join(rows[below:], ""))
+}
+
+func unspaced(
+	text string,
+) string {
+	return strings.Join(strings.Fields(text), "")
 }
 
 func inputLine(

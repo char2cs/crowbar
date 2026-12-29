@@ -18,15 +18,6 @@ func NewReader(
 	return &reading{terminal: terminal}
 }
 
-func (r *reading) Screen(
-	sessionID string,
-) (
-	modelterminal.ScreenState,
-	error,
-) {
-	return r.terminal.ScreenState(sessionID)
-}
-
 func (r *reading) Await(
 	ctx context.Context,
 	sessionID string,
@@ -40,7 +31,7 @@ func (r *reading) AtWork(
 	sessionID string,
 ) bool {
 	screen, err := r.terminal.ScreenState(sessionID)
-	return err == nil && AtWork(d, screen)
+	return err == nil && !AtRest(d, screen)
 }
 
 func (r *reading) AwaitRest(
@@ -48,7 +39,10 @@ func (r *reading) AwaitRest(
 	d *mapping.AliasDescriptor,
 	sessionID string,
 ) error {
+	if !tellsWork(d) {
+		return nil
+	}
 	return r.terminal.AwaitScreen(ctx, sessionID, func(screen modelterminal.ScreenState) bool {
-		return !AtWork(d, screen)
+		return AtRest(d, screen)
 	})
 }

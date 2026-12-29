@@ -56,6 +56,10 @@ func (m *vtModel) ScreenState() terminal.ScreenState {
 	}
 }
 
+func (m *vtModel) Unfinished() bool {
+	return m.shadow.Synchronized || m.scanner.Open()
+}
+
 func (m *vtModel) faintCells() (faint [][]bool) {
 	rows := m.emu.Height()
 	faint = make([][]bool, rows)

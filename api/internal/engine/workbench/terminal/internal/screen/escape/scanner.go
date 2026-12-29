@@ -2,8 +2,10 @@ package escape
 
 import (
 	"bytes"
+	"math/bits"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/decmode"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/sequence"
@@ -21,6 +23,8 @@ const (
 	escCSI
 	escOSC
 	escOSCEsc
+	escIntermediate
+	escString
 )
 
 func (s *Scanner) Scan(
@@ -31,8 +35,13 @@ func (s *Scanner) Scan(
 	}
 }
 
+func (s *Scanner) Open() bool {
+	return s.state != escGround || s.runeTail > 0
+}
+
 func (s *Scanner) Reset() {
 	s.state = escGround
+	s.runeTail = 0
 	s.params = s.params[:0]
 	s.private = false
 	s.osc = s.osc[:0]
@@ -54,6 +63,10 @@ func (s *Scanner) escanStep(
 		s.escanFromCSI(c)
 	case escOSC:
 		s.escanFromOSC(c)
+	case escIntermediate:
+		s.escanFromIntermediate(c)
+	case escString:
+		s.escanFromString(c)
 	default:
 		s.escanFromOSCEsc(c)
 	}
@@ -62,6 +75,11 @@ func (s *Scanner) escanStep(
 func (s *Scanner) escanFromGround(
 	c byte,
 ) {
+	if c >= utf8.RuneSelf {
+		s.runeTail = tailAfter(c, s.runeTail)
+		return
+	}
+	s.runeTail = 0
 	switch c {
 	case sequence.ControlShiftOut:
 		s.shadow.GlLock = 1
@@ -70,6 +88,16 @@ func (s *Scanner) escanFromGround(
 	case sequence.ControlEscape:
 		s.state = escEsc
 	}
+}
+
+func tailAfter(
+	c byte,
+	tail int,
+) int {
+	if width := bits.LeadingZeros8(^c); width > 1 {
+		return width - 1
+	}
+	return max(tail-1, 0)
 }
 
 func (s *Scanner) escanFromEsc(
@@ -84,10 +112,46 @@ func (s *Scanner) escanFromEsc(
 		s.beginCSI()
 	case ']':
 		s.beginOSC()
+	case 'P', 'X', '^', '_':
+		s.state = escString
 	case 'c':
 		s.applyRIS()
 		s.state = escGround
 	default:
+		s.state = afterEsc(c)
+	}
+}
+
+func afterEsc(
+	c byte,
+) int {
+	if intermediate(c) {
+		return escIntermediate
+	}
+	return escGround
+}
+
+func intermediate(
+	c byte,
+) bool {
+	return c >= 0x20 && c <= 0x2f
+}
+
+func (s *Scanner) escanFromIntermediate(
+	c byte,
+) {
+	if !intermediate(c) {
+		s.state = escGround
+	}
+}
+
+func (s *Scanner) escanFromString(
+	c byte,
+) {
+	switch c {
+	case sequence.ControlEscape:
+		s.state = escEsc
+	case sequence.ControlCancel, sequence.ControlSubstitute:
 		s.state = escGround
 	}
 }
@@ -95,13 +159,14 @@ func (s *Scanner) escanFromEsc(
 func (s *Scanner) applyRIS() {
 	s.shadow.ClearScrollRegion()
 	s.shadow.ResetCharsets()
+	s.shadow.Synchronized = false
 }
 
 func (s *Scanner) escanFromSCS(
 	c byte,
 	slot int,
 ) {
-	if c >= 0x20 && c <= 0x2f {
+	if intermediate(c) {
 		return
 	}
 	s.shadow.SetCharset(slot, c)
@@ -258,12 +323,13 @@ func (s *Scanner) finishOSC() {
 }
 
 type Scanner struct {
-	state   int
-	params  []byte
-	private bool
-	osc     []byte
-	shadow  *decmode.State
-	height  func() int
+	state    int
+	params   []byte
+	private  bool
+	osc      []byte
+	runeTail int
+	shadow   *decmode.State
+	height   func() int
 }
 
 func NewScanner(

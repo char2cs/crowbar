@@ -46,8 +46,7 @@ func screenTextOf(
 	if s == nil {
 		return ""
 	}
-	text, _, _ := s.ScreenText(0)
-	return text
+	return s.LastScreenText()
 }
 
 func (l *Lifecycle) End(

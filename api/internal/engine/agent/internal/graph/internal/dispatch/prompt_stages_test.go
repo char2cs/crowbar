@@ -64,15 +64,6 @@ func (idleHost) Spawn(
 	return "", nil
 }
 
-func (idleHost) Screen(
-	string,
-) (
-	terminal.ScreenState,
-	error,
-) {
-	return terminal.ScreenState{}, nil
-}
-
 func (idleHost) Await(
 	context.Context,
 	string,

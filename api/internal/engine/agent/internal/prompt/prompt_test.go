@@ -250,15 +250,6 @@ func (s *stub) LoseAPISession(
 ) {
 }
 
-func (s *stub) Screen(
-	sessionID string,
-) (
-	screen terminal.ScreenState,
-	err error,
-) {
-	return screen, err
-}
-
 func (s *stub) Await(
 	context.Context,
 	string,

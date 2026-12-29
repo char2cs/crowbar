@@ -8,12 +8,6 @@ import (
 )
 
 type Reader interface {
-	Screen(
-		sessionID string,
-	) (
-		modelterminal.ScreenState,
-		error,
-	)
 	Await(
 		ctx context.Context,
 		sessionID string,

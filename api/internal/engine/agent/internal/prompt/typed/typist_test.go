@@ -249,13 +249,7 @@ func (f *typing) sender() typed.Sender {
 		},
 		Connected: func(string) bool { return f.connected },
 		Attached:  func(string) bool { return f.attached },
-		Screen: func(string) (
-			terminal.ScreenState,
-			error,
-		) {
-			return f.screen, nil
-		},
-		Await: f.await,
+		Await:     f.await,
 		Dialog: func(
 			*mapping.AliasDescriptor,
 			string,

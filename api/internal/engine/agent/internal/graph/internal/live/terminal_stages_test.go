@@ -47,7 +47,11 @@ func TestTerminalStages_ReadTheScreenPort(t *testing.T) {
 
 	paste, err := stages.BracketedPaste.BracketedPaste("s1")
 	require.NoError(t, err)
-	screen, err := stages.Screens.Screen("s1")
+	var screen terminal.ScreenState
+	err = stages.Screens.Await(t.Context(), "s1", func(shown terminal.ScreenState) bool {
+		screen = shown
+		return true
+	})
 
 	require.NoError(t, err)
 	assert.True(t, paste)

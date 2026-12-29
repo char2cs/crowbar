@@ -6,4 +6,5 @@ type ScreenState struct {
 	CursorCol      int
 	Faint          [][]bool
 	BracketedPaste bool
+	Unfinished     bool
 }

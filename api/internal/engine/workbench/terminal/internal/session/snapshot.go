@@ -43,11 +43,24 @@ func (s *Session) ScreenText(since uint64) (
 	if s.screenGen == since {
 		return "", s.screenGen, false
 	}
+	if s.unfinished {
+		return "", since, false
+	}
 	reader, ok := s.model.Input.(capability.ScreenReader)
 	if !ok {
 		return "", s.screenGen, false
 	}
 	return reader.ScreenText(), s.screenGen, true
+}
+
+func (s *Session) LastScreenText() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	reader, ok := s.model.Input.(capability.ScreenReader)
+	if !ok {
+		return ""
+	}
+	return reader.ScreenText()
 }
 
 func (s *Session) ScreenState() (
@@ -60,7 +73,9 @@ func (s *Session) ScreenState() (
 	if !ok {
 		return terminal.ScreenState{}, false
 	}
-	return reader.ScreenState(), true
+	st = reader.ScreenState()
+	st.Unfinished = s.unfinished
+	return st, true
 }
 
 func (s *Session) AwaitScreen(
@@ -72,7 +87,7 @@ func (s *Session) AwaitScreen(
 		if !ok {
 			return terminal.ErrSessionNotFound
 		}
-		if ready(state) {
+		if !state.Unfinished && ready(state) {
 			return nil
 		}
 		select {
@@ -98,6 +113,9 @@ func (s *Session) watchScreen() (
 	}
 	if s.screenMoved == nil {
 		s.screenMoved = make(chan struct{})
+	}
+	if s.unfinished {
+		return terminal.ScreenState{Unfinished: true}, s.screenMoved, true
 	}
 	return reader.ScreenState(), s.screenMoved, true
 }

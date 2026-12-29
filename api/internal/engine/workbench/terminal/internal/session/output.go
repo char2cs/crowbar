@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/tty"
 )
@@ -94,6 +95,7 @@ func (s *Session) resetModelLocked() {
 	s.emitter.Invalidate()
 	s.dirty = true
 	s.lastBlob = nil
+	s.unfinished = false
 	s.screenMovedLocked()
 	if old.Live() {
 		s.closeCorrupt(old)
@@ -213,6 +215,7 @@ func (s *Session) writeModelLocked(chunk []byte) {
 	defer s.resetOnPanicLocked()
 	if s.model.Live() {
 		s.model.Write(chunk)
+		s.unfinished = s.halfDrawnLocked()
 		s.screenMovedLocked()
 	}
 }
@@ -244,9 +247,14 @@ func (s *Session) mutateModelLocked(fn func()) {
 	s.screenMovedLocked()
 }
 
+func (s *Session) halfDrawnLocked() bool {
+	drawing, ok := s.model.Input.(capability.Unfinished)
+	return (ok && drawing.Unfinished()) || (s.ptmx != nil && s.outputReady(s.ptmx))
+}
+
 func (s *Session) screenMovedLocked() {
 	s.screenGen++
-	if s.screenMoved != nil {
+	if s.screenMoved != nil && !s.unfinished {
 		close(s.screenMoved)
 		s.screenMoved = nil
 	}

@@ -63,7 +63,6 @@ func NewPromptStages(
 	ending process.Ending,
 	displacing process.Displacing,
 	screens interface {
-		Screen(sessionID string) (modelterminal.ScreenState, error)
 		Await(ctx context.Context, sessionID string, ready func(modelterminal.ScreenState) bool) error
 		AtWork(d *mapping.AliasDescriptor, sessionID string) bool
 	},

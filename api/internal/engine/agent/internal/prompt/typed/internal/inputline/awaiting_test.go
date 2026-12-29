@@ -136,6 +136,26 @@ func TestFree_WaitsForAnEmptyLineAndRefusesOneThatIsNotOurs(t *testing.T) {
 	}
 }
 
+func TestVacant_LooksOnceAtAWholePicture(t *testing.T) {
+	cases := []struct {
+		name    string
+		screens []terminal.ScreenState
+		want    error
+	}{
+		{"empty", []terminal.ScreenState{showing("")}, nil},
+		{"a draft", []terminal.ScreenState{showing("half a thought"), showing("")}, submission.ErrNotTypeable},
+		{"an unknown screen", []terminal.ScreenState{covered("something else"), showing("")}, submission.ErrNotTypeable},
+		{"a picture that never becomes whole", nil, submission.ErrNotTypeable},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &cli{screens: tc.screens}
+
+			require.ErrorIs(t, c.line().Vacant(t.Context(), sessionID, &mapping.AliasDescriptor{}), tc.want)
+		})
+	}
+}
+
 func TestPatience_IsALimitOfItsOwn(t *testing.T) {
 	limited, cancel := inputline.Patience(t.Context())
 

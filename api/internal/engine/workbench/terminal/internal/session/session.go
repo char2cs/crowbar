@@ -45,6 +45,8 @@ type Session struct {
 	dirty                  bool
 	screenGen              uint64
 	screenMoved            chan struct{}
+	unfinished             bool
+	outputReady            func(ptmx *os.File) bool
 	exitCode               int
 	cwd                    string
 	shell                  string
@@ -88,6 +90,7 @@ func newBareSession(
 		emitter:        view.NewEmitter(),
 		foregroundPgid: tty.ForegroundPgid,
 		pgidOf:         unix.Getpgid,
+		outputReady:    tty.Ready,
 		now:            time.Now,
 		pumpNotify:     make(chan struct{}, 1),
 	}

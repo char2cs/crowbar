@@ -150,15 +150,11 @@ func (s *typist) awaitLine(
 	st ledger.State,
 	sending submission.Request[*mapping.AliasDescriptor],
 ) error {
-	d := sending.Target.Descriptor
+	d, await := sending.Target.Descriptor, s.line.Vacant
 	if s.deps.TakesWhileWorking(st, sending.Live, d) {
-		return s.deps.Parks.Err(ctx, s.line.Free(ctx, sending.Live.TerminalSession, d))
+		await = s.line.Free
 	}
-	screen, err := s.deps.Screen(sending.Live.TerminalSession)
-	if err != nil || !composer.Free(d, screen) {
-		return submission.ErrNotTypeable
-	}
-	return nil
+	return s.deps.Parks.Err(ctx, await(ctx, sending.Live.TerminalSession, d))
 }
 
 func (s *typist) pasteLocked(

@@ -7,6 +7,11 @@ import (
 )
 
 type Line interface {
+	Vacant(
+		ctx context.Context,
+		sessionID string,
+		d *mapping.AliasDescriptor,
+	) error
 	Free(
 		ctx context.Context,
 		sessionID string,

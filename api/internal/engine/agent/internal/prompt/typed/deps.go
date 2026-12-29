@@ -22,7 +22,6 @@ type Deps struct {
 	InTurnOrder     func(threadID string, run func())
 	Connected       func(runnerID string) bool
 	Attached        func(runnerID string) bool
-	Screen          func(sessionID string) (terminal.ScreenState, error)
 	Await           func(ctx context.Context, sessionID string, ready func(terminal.ScreenState) bool) error
 	Dialog          func(d *mapping.AliasDescriptor, screen string) bool
 	Ledger          ledgerport.Ledger
