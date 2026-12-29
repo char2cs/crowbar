@@ -1,15 +1,19 @@
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use gtk::gdk;
 use gtk::glib::{self, Cast as _};
-use gtk::prelude::WidgetExt as _;
+use gtk::prelude::{WidgetExt as _, WidgetExtManual as _};
 use platform::{InputFocus, PageParent, PageShape};
+use wry::WebViewExtUnix as _;
 use x11rb::connection::Connection as _;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
     BUTTON_PRESS_EVENT, BUTTON_RELEASE_EVENT, ChangeWindowAttributesAux, ClientMessageEvent,
-    ConnectionExt as _, EventMask as WatchedEvents,
+    ConnectionExt as _, EventMask as WatchedEvents, MapState,
 };
 use x11rb::protocol::xtest::ConnectionExt as _;
 use x11rb::rust_connection::RustConnection;
@@ -19,6 +23,7 @@ use x11rb::{CURRENT_TIME, NONE};
 use crate::backend::host_config::HostConfig;
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::native::linux::gtk_state::page::page_focus;
+use crate::error::Error;
 use crate::hosted_page::scheme::{
     ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
 };
@@ -117,13 +122,49 @@ pub(super) fn pump_until_save(requests: &mpsc::Receiver<ProtocolRequest>) -> Pro
 
 pub(super) fn x11_parent() -> (gtk::Window, u32) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
+    let viewable = Rc::new(Cell::new(false));
+    let seen = Rc::clone(&viewable);
+    window.add_events(gdk::EventMask::VISIBILITY_NOTIFY_MASK);
+    window.connect_event(move |_, event| {
+        seen.set(seen.get() || event.event_type() == gdk::EventType::VisibilityNotify);
+        glib::Propagation::Proceed
+    });
     window.show_all();
+    while !viewable.get() {
+        gtk::main_iteration_do(true);
+    }
     let xid = window
         .window()
         .and_then(|window| window.downcast::<gdkx11::X11Window>().ok())
         .and_then(|window| u32::try_from(window.xid()).ok())
         .unwrap();
     (window, xid)
+}
+
+fn mapped_within(parent: u32) -> usize {
+    gdk::Display::default().unwrap().sync();
+    let (connection, _) = RustConnection::connect(None).unwrap();
+    let within = connection.query_tree(parent).unwrap().reply().unwrap();
+    let mapped = |window: &&u32| {
+        let asked = connection.get_window_attributes(**window).unwrap();
+        asked.reply().unwrap().map_state != MapState::UNMAPPED
+    };
+    within.children.iter().filter(mapped).count()
+}
+
+pub(super) fn a_page_created_out_of_sight_covers_nothing_until_it_is_shown() {
+    let mut state = state_serving(Arc::new(Recording(mpsc::channel().0)));
+    let (_window, parent) = x11_parent();
+    let config = Config {
+        visibility: Visibility::Hidden,
+        ..config_at("about:blank", rect(0.0, 0.0, 10.0, 10.0))
+    };
+    let own = mapped_within(parent);
+    let within = ParentWindow::X11(parent);
+    state.create(Id(1), within, &config).unwrap();
+    assert_eq!(mapped_within(parent), own, "created out of sight");
+    state.set_visibility(Id(1), Visibility::Shown).unwrap();
+    assert_eq!(mapped_within(parent), own + 1, "shown");
 }
 
 fn pointer_at(
@@ -190,5 +231,41 @@ pub(super) fn a_header_drag_asks_for_a_move_at_the_pointer_only_while_the_button
         heard.data.as_data32(),
         [210, 70, MOVE, u32::from(LEFT_BUTTON), FROM_APPLICATION],
         "the first request is the one made with the button down, at the pointer"
+    );
+}
+
+fn finished_loading(state: &GtkState) -> bool {
+    use webkit2gtk::WebViewExt as _;
+    let view = state.live(Id(1)).unwrap().view.webview();
+    !view.is_loading() && view.estimated_load_progress() >= 1.0
+}
+
+pub(super) fn a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused() {
+    let mut state = state_serving(Arc::new(Recording(mpsc::channel().0)));
+    let (_window, parent) = x11_parent();
+    let config = config_at("data:text/html,<p>x</p>", rect(0.0, 0.0, 10.0, 10.0));
+    state
+        .create(Id(1), ParentWindow::X11(parent), &config)
+        .unwrap();
+    let loaded = Instant::now() + PAGE_WAIT;
+    while !finished_loading(&state) && Instant::now() < loaded {
+        gtk::main_iteration_do(false);
+    }
+    let (sink, answers) = mpsc::channel();
+    let reply = Box::new(move |text| sink.send(text).unwrap_or_default());
+    state.ask(Id(1), "1+1", reply).unwrap();
+    let deadline = Instant::now() + PAGE_WAIT;
+    let answer = std::iter::repeat_with(|| {
+        gtk::main_iteration_do(true);
+        answers.try_recv().ok()
+    })
+    .take_while(|_| Instant::now() < deadline)
+    .flatten()
+    .next();
+    assert_eq!(answer.as_deref(), Some("2"));
+    let refused = state.ask(Id(2), "1", Box::new(drop));
+    assert!(
+        matches!(refused, Err(Error::UnknownWebView(_))),
+        "{refused:?}"
     );
 }
