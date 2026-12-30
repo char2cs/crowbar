@@ -3,7 +3,10 @@ package discard_test
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout/note"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
@@ -332,5 +335,42 @@ func TestDiscardReparentsKeptLockedDescendantsBeforeRemoving(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func reviewed(w *world) {
+	seedRepo(w)
+	w.held = []note.Note{{Path: "/crowbar/pr-1", Root: "/r", Branch: "feat", Detached: true}, {Path: "/crowbar/pr-9", Root: "/q", Detached: true}}
+}
+
+func TestDeletingARepositoryRemovesItsCheckouts(t *testing.T) {
+	w := newWorld()
+	reviewed(w)
+	err := w.service().Remove(repoRequest(repoKey, discardrequest.ConsentDiscard))
+	requireOutcome(t, err, nil)
+	if !slices.Contains(w.calls, "checkout.drop /crowbar/pr-1") || slices.Contains(w.calls, "checkout.drop /crowbar/pr-9") {
+		t.Fatalf("calls = %v", w.calls)
+	}
+}
+
+func TestUncommittedWorkInACheckoutStopsTheDelete(t *testing.T) {
+	w := newWorld()
+	reviewed(w)
+	w.risks[riskKey("/crowbar/pr-1", "")] = risk.Risk{UncommittedFiles: 2}
+	err := w.service().Remove(repoRequest(repoKey, discardrequest.ConsentKeep))
+	requireWorkAtRisk("2 uncommitted files")(t, err)
+	if slices.ContainsFunc(w.calls, func(call string) bool { return strings.HasPrefix(call, "checkout.drop") }) {
+		t.Fatalf("calls = %v", w.calls)
+	}
+}
+
+func TestDiscardingARowForgetsTheNoteOfItsCheckout(t *testing.T) {
+	w := newWorld()
+	seedRepo(w)
+	w.held = []note.Note{{Path: "/crowbar/a", Root: "/r"}}
+	err := w.service().Discard(discardrequest.Request{Space: "s", Key: aKey, Consent: discardrequest.ConsentDiscard})
+	requireOutcome(t, err, nil)
+	if !slices.ContainsFunc(w.calls, func(call string) bool { return strings.HasPrefix(call, "checkout.forget ") }) {
+		t.Fatalf("calls = %v", w.calls)
 	}
 }

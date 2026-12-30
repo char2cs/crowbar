@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout/note"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
@@ -65,6 +66,7 @@ func NewRecordFlows(
 			Operations: p.Operations,
 			Git:        c.Git,
 			Logger:     p.Logger,
+			Notes:      note.NewKeeper(p.Checkouts, c.Stands),
 		})),
 		Repoimport: repoimport.New(wirerepoimport.NewDeps(wirerepoimport.Ports{
 			Spaces:     p.Spaces,

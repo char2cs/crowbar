@@ -33,6 +33,7 @@ type Rig struct {
 	Names     *provisionhost.Names
 	Log       *provisionhost.Recorder
 	Service   provision.Service
+	Deps      setup.Deps
 }
 
 func NewRig(
@@ -55,7 +56,7 @@ func NewRig(
 		Names:     &provisionhost.Names{Queue: []string{"aaaa1111", "bbbb2222"}},
 		Log:       &provisionhost.Recorder{},
 	}
-	r.Service = provision.New(setup.Deps{
+	r.Deps = setup.Deps{
 		Git:          git,
 		Worktrees:    r.Worktrees,
 		ParentStarts: provisiongit.NewHeadStarts(),
@@ -67,7 +68,8 @@ func NewRig(
 		Importer:     r.Importer,
 		Names:        r.Names,
 		Logger:       r.Log,
-	})
+	}
+	r.Service = provision.New(r.Deps)
 	return r
 }
 

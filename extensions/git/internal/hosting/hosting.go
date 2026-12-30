@@ -37,7 +37,7 @@ func (h *hosting) Serves() (
 	return serves
 }
 
-func answering[Q any, R any](
+func answering[Q, R any](
 	act func(
 		space string,
 		asked Q,

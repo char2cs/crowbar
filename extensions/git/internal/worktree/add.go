@@ -32,6 +32,15 @@ func (s *Service) AddBranch(
 	return checkout.Added{StartSha: sha, CreatedBranch: true}, nil
 }
 
+func (s *Service) AddDetached(
+	repo string,
+	path string,
+	commit string,
+) error {
+	_, err := s.require("worktree add detached", repo, 0, "worktree", "add", "--detach", path, commit)
+	return err
+}
+
 func classifyTaken(
 	branch string,
 	err error,

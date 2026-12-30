@@ -56,8 +56,7 @@ func (s *discarding) countedTeardowns(
 	err error,
 ) {
 	if target.Kind == tree.KindRepo {
-		_, tds, err = s.repoTeardowns(all, target)
-		return tds, err
+		return s.withStrays(req.Space, all, target)
 	}
 	p, err := discardplan.DiscardPlan(all, req.Key)
 	if err != nil {

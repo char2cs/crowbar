@@ -2,6 +2,7 @@ package port
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout/note"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/errand"
@@ -28,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
@@ -64,6 +66,7 @@ type Set struct {
 	ReviewReader    reviewstore.ReviewReader
 	ReviewWriter    reviewstore.ReviewWriter
 	ScheduleStore   storage.ScheduleStorage
+	Checkouts       note.Book
 	Pulls           pr.Records
 	Seen            drift.Seen
 	Settings        setting.Reader
@@ -108,6 +111,7 @@ func New(imports host.Imports) Set {
 		ReviewReader:    storage.NewReviewReader(imports.Storage),
 		ReviewWriter:    storage.NewReviewWriter(imports.Storage),
 		ScheduleStore:   storage.NewScheduleStorage(imports.Storage),
+		Checkouts:       note.New(kv.New(imports.Storage)),
 		Pulls:           rowstore.NewRecords(imports.Storage),
 		Seen:            rowstore.NewMarks(imports.Storage),
 		Settings:        setting.New(imports.Setting),

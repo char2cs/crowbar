@@ -5,6 +5,7 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space/held"
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
@@ -27,6 +28,8 @@ type Core struct {
 	removals  *worktree.Service
 	Git       gitport.Shell
 	Worktrees *worktree.Service
+	Stands    *worktree.Service
+	Quiet     cli.Runner
 	merge     merge.Service
 	forge     *wireforge.Instance
 	Status    *status.Reader
@@ -44,6 +47,7 @@ func (c Core) Forget() {
 func (c Core) ForgetPlaces() {
 	c.Worktrees.Forget()
 	c.removals.Forget()
+	c.Stands.Forget()
 }
 
 func (c Core) Exec() run.Exec {
@@ -66,7 +70,11 @@ func NewCore(
 	checkouts := wiregit.NewWorktree(runner)
 	listings := held.New(p.FolderReader)
 	owned := wiregit.NewOwnership(calls.Current, space.NewOwnedWorktrees(p.FolderReader, listings))
+	quiet := checkout.Hookless(runner)
+	noted := wiregit.NewNotedRoots(calls.Current, p.Checkouts)
 	return Core{
+		Stands:    worktree.New(wiregit.NewWorktree(quiet), p.Logger, noted, owned, files),
+		Quiet:     quiet,
 		Listings:  listings,
 		runner:    runner,
 		removable: removable,

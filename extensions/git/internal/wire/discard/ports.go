@@ -22,4 +22,5 @@ type Ports struct {
 	Operations operation.Source
 	Git        port.Git
 	Logger     port.Logger
+	Notes      port.Checkouts
 }

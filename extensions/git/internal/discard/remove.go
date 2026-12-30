@@ -24,7 +24,7 @@ func (s *discarding) Remove(req request.RepoRequest) error {
 		return err
 	}
 	if req.Consent != request.ConsentDiscard {
-		if err = s.refuseSpaceLoss(all); err != nil {
+		if err = s.refuseSpaceLoss(req.Space, all); err != nil {
 			return err
 		}
 	}
@@ -35,8 +35,11 @@ func (s *discarding) Remove(req request.RepoRequest) error {
 	return s.removeRepo(req.Space, repo, tds)
 }
 
-func (s *discarding) refuseSpaceLoss(all []tree.Folder) error {
-	tds, err := s.spaceTeardowns(all)
+func (s *discarding) refuseSpaceLoss(
+	space string,
+	all []tree.Folder,
+) error {
+	tds, err := s.spaceTeardowns(space, all)
 	if err != nil {
 		return err
 	}
@@ -97,11 +100,23 @@ func (s *discarding) RemoveDone(req request.RepoRequest) error {
 		return err
 	}
 	if req.Consent != request.ConsentDiscard {
-		if err = s.refuseLoss(tds); err != nil {
+		if err = s.refuseRepoLoss(req.Space, repo, tds); err != nil {
 			return err
 		}
 	}
 	return s.removeRepo(req.Space, repo, tds)
+}
+
+func (s *discarding) refuseRepoLoss(
+	space string,
+	repo tree.Folder,
+	tds []discardplan.Teardown,
+) error {
+	strays, err := s.strays(space, repo.Root)
+	if err != nil {
+		return err
+	}
+	return s.refuseLoss(slices.Concat(tds, strays))
 }
 
 func (s *discarding) removeRepo(
@@ -113,6 +128,9 @@ func (s *discarding) removeRepo(
 		if err := s.tearDown(space, td); err != nil {
 			return err
 		}
+	}
+	if err := s.dropStrays(space, repo.Root); err != nil {
+		return err
 	}
 	if err := s.deleteThreads(repo.Key); err != nil {
 		return err
@@ -167,7 +185,10 @@ func (s *discarding) repoTeardowns(
 	return p, tds, err
 }
 
-func (s *discarding) spaceTeardowns(all []tree.Folder) (
+func (s *discarding) spaceTeardowns(
+	space string,
+	all []tree.Folder,
+) (
 	tds []discardplan.Teardown,
 	err error,
 ) {
@@ -175,13 +196,32 @@ func (s *discarding) spaceTeardowns(all []tree.Folder) (
 		if repo.Kind != tree.KindRepo {
 			continue
 		}
-		_, found, err := s.repoTeardowns(all, repo)
+		found, err := s.withStrays(space, all, repo)
 		if err != nil {
 			return nil, err
 		}
 		tds = slices.Concat(tds, found)
 	}
 	return tds, nil
+}
+
+func (s *discarding) withStrays(
+	space string,
+	all []tree.Folder,
+	repo tree.Folder,
+) (
+	tds []discardplan.Teardown,
+	err error,
+) {
+	_, found, err := s.repoTeardowns(all, repo)
+	if err != nil {
+		return nil, err
+	}
+	strays, err := s.strays(space, repo.Root)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Concat(found, strays), nil
 }
 
 func (s *discarding) reparentSurvivors(

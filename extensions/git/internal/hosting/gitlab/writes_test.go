@@ -24,10 +24,15 @@ func writable() *double.Exec {
 	exec.Ok(noneFive, "[]")
 	exec.Ok("glab api projects/:id", `{"default_branch":"main"}`)
 	for _, write := range [][2]string{
-		{"POST", "projects/:id/merge_requests/4/notes"}, {"POST", "projects/:id/issues/5/notes"},
-		{"POST", "projects/:id/merge_requests/4/discussions"}, {"POST", "projects/:id/merge_requests/4/approve"},
-		{"POST", "projects/:id/issues"}, {"POST", "projects/:id/merge_requests"}, {"PUT", "projects/:id/merge_requests/4/merge"},
-		{"PUT", "projects/:id/merge_requests/4"}, {"PUT", "projects/:id/issues/5"},
+		{"POST", "projects/:id/merge_requests/4/notes"},
+		{"POST", "projects/:id/issues/5/notes"},
+		{"POST", "projects/:id/merge_requests/4/discussions"},
+		{"POST", "projects/:id/merge_requests/4/approve"},
+		{"POST", "projects/:id/issues"},
+		{"POST", "projects/:id/merge_requests"},
+		{"PUT", "projects/:id/merge_requests/4/merge"},
+		{"PUT", "projects/:id/merge_requests/4"},
+		{"PUT", "projects/:id/issues/5"},
 	} {
 		exec.Ok(writing(write[0], write[1]), `{"id":1,"iid":9,"web_url":"made","merge_commit_sha":"m"}`)
 	}

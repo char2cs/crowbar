@@ -82,7 +82,8 @@ func assemble(
 	tools toolcheck.Checker,
 	warn func(string),
 	replay func(string) error,
-	serves map[slot.ServeKey]route.ServeFunc,
+	hostingServes map[slot.ServeKey]route.ServeFunc,
+	checkoutServes map[slot.ServeKey]route.ServeFunc,
 ) (
 	routes guest.Routes,
 	err error,
@@ -121,6 +122,10 @@ func assemble(
 	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], replay)
 	folderEvents[eventExtensionActive] = opened(folderEvents[eventExtensionActive], replay)
 	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
+	if err != nil {
+		return guest.Routes{}, err
+	}
+	serves, err := appsession.Union("serve", hostingServes, checkoutServes)
 	if err != nil {
 		return guest.Routes{}, err
 	}

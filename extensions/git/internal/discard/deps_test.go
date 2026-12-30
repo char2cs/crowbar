@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout/note"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
@@ -20,6 +21,7 @@ type world struct {
 	warns    []string
 	failures map[string]error
 	gitExit  int
+	held     []note.Note
 }
 
 func newWorld() *world {
@@ -42,6 +44,7 @@ func (w *world) service() discard.Service {
 		Operations: w,
 		Git:        w,
 		Logger:     w,
+		Checkouts:  w,
 	})
 }
 
@@ -186,4 +189,36 @@ func (o operationFake) Finish(failure error) error {
 		outcome = "failed"
 	}
 	return o.world.record("operation.finish " + outcome)
+}
+
+func (w *world) Held(
+	space string,
+	root string,
+) (
+	held []note.Note,
+	err error,
+) {
+	for _, kept := range w.held {
+		if kept.Root == root && kept.Detached {
+			held = append(held, kept)
+		}
+	}
+	return held, w.failures["held"]
+}
+
+func (w *world) Drop(
+	space string,
+	held note.Note,
+) error {
+	return w.record("checkout.drop " + held.Path)
+}
+
+func (w *world) Forget(
+	space string,
+	path string,
+) error {
+	if !slices.ContainsFunc(w.held, func(kept note.Note) bool { return kept.Path == path }) {
+		return nil
+	}
+	return w.record("checkout.forget " + path)
 }

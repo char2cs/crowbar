@@ -450,3 +450,12 @@ func TestAddTrackingKeepsABranchThatIsOnlyAheadQuietly(t *testing.T) {
 	requireNoError(t, err)
 	requireEqual(t, r.log.messages, []string(nil))
 }
+
+func TestAddDetachedStandsAtACommitAndHoldsNoBranch(t *testing.T) {
+	r := newRig(t)
+	tip := r.git("rev-parse", mainBranch)
+	requireNoError(t, r.service.AddDetached(r.repo.Dir(), r.path("one"), tip))
+	requireNoError(t, r.service.AddDetached(r.repo.Dir(), r.path("two"), tip))
+	requireEqual(t, r.branchOf(r.path("one")), "HEAD")
+	requireKind[*fault.GitError](t, r.service.AddDetached(r.repo.Dir(), r.path("three"), "no-such-commit"))
+}

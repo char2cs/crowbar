@@ -37,6 +37,7 @@ func TestToldGivesEachFailureItsOwnSentence(t *testing.T) {
 		{"gh offline", "error connecting to api.github.com", offline},
 		{"git offline", "fatal: unable to access 'https://github.com/a/b/': Could not resolve host: github.com", offline},
 		{"dial", "Get \"https://gitlab.com\": dial tcp: lookup gitlab.com: no such host", offline},
+		{"git cannot connect", "fatal: unable to access 'http://h/': Failed to connect to h port 80", offline},
 		{"something else", "gh: Validation Failed (HTTP 422)", problem.Error{}},
 	}
 	for _, tc := range cases {

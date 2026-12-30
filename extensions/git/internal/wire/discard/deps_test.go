@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout/note"
+
 	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -94,6 +96,7 @@ func newScenario() (s *scenario) {
 		Operations: hostoperation.New(s.recorder.imports()),
 		Git:        s,
 		Logger:     &warnings{},
+		Notes:      note.NewKeeper(emptyBook{}, s),
 	}))
 	return s
 }
@@ -325,3 +328,37 @@ const checkedState = `{"kind":"discard","checked":true}`
 type startResult = cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]
 
 type unitResult = cm.Result[types.Error, struct{}, types.Error]
+
+type emptyBook struct{}
+
+func (emptyBook) Find(
+	string,
+	string,
+) (
+	held note.Note,
+	found bool,
+	err error,
+) {
+	return held, false, nil
+}
+
+func (emptyBook) List(string) (
+	held []note.Note,
+	err error,
+) {
+	return nil, nil
+}
+
+func (emptyBook) Put(
+	string,
+	note.Note,
+) error {
+	return nil
+}
+
+func (emptyBook) Delete(
+	string,
+	string,
+) error {
+	return nil
+}

@@ -39,15 +39,18 @@ func TestAReviewIsPostedAtTheCommitThatWasRead(t *testing.T) {
 	remarks := []request.Remark{{Path: "a.go", Line: 3, Text: "here"}}
 	cases := []reviewCase{
 		{
-			"approve another's", byEve, request.Review{Number: 2, Commit: "abc", Verdict: "approve"},
+			"approve another's", byEve,
+			request.Review{Number: 2, Commit: "abc", Verdict: "approve"},
 			`{"commit_id":"abc","event":"APPROVE","body":"","comments":[]}`, "approve",
 		},
 		{
-			"my own becomes a comment", byMe, request.Review{Number: 2, Commit: "abc", Verdict: "approve"},
+			"my own becomes a comment", byMe,
+			request.Review{Number: 2, Commit: "abc", Verdict: "approve"},
 			`{"commit_id":"abc","event":"COMMENT","body":"Approved.","comments":[]}`, "comment",
 		},
 		{
-			"changes with remarks", byEve, request.Review{Number: 2, Commit: "abc", Verdict: "request-changes", Text: "no", Remarks: remarks},
+			"changes with remarks", byEve,
+			request.Review{Number: 2, Commit: "abc", Verdict: "request-changes", Text: "no", Remarks: remarks},
 			`{"commit_id":"abc","event":"REQUEST_CHANGES","body":"no","comments":[{"path":"a.go","line":3,"side":"RIGHT","body":"here"}]}`, "request-changes",
 		},
 	}

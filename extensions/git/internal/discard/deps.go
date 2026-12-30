@@ -16,4 +16,5 @@ type Deps struct {
 	Operations port.Operations
 	Git        port.Git
 	Logger     port.Logger
+	Checkouts  port.Checkouts
 }

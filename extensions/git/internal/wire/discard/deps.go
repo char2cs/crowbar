@@ -19,5 +19,6 @@ func NewDeps(ports Ports) discard.Deps {
 		Operations: operation.New(ports.Operations),
 		Git:        ports.Git,
 		Logger:     ports.Logger,
+		Checkouts:  ports.Notes,
 	}
 }

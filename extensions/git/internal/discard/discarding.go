@@ -239,6 +239,9 @@ func (s *discarding) tearDown(
 	if err := s.deleteThreads(td.Folder.Key); err != nil {
 		return err
 	}
+	if err := s.forgetNote(space, td.Folder.Path); err != nil {
+		return err
+	}
 	if err := s.deps.Folders.Remove(space, td.Folder.Key); err != nil {
 		return fmt.Errorf("discard: remove %s: %w", td.Folder.Key, err)
 	}
@@ -315,4 +318,17 @@ func (s *discarding) listAll(space string) (
 		return nil, fmt.Errorf("discard: list folders: %w", err)
 	}
 	return all, nil
+}
+
+func (s *discarding) forgetNote(
+	space string,
+	path string,
+) error {
+	if path == "" {
+		return nil
+	}
+	if err := s.deps.Checkouts.Forget(space, path); err != nil {
+		return fmt.Errorf("discard: forget the checkout at %s: %w", path, err)
+	}
+	return nil
 }

@@ -2,9 +2,6 @@ package app_test
 
 import (
 	"encoding/json"
-	"github.com/char2cs/crowbar/extensions/git/internal/hosting"
-	"github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
-	"github.com/char2cs/crowbar/extensions/guest/slot"
 	"maps"
 	"os"
 	"path/filepath"
@@ -12,6 +9,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/checkout"
+	made "github.com/char2cs/crowbar/extensions/git/internal/checkout/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/hosting"
+	"github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
+	"github.com/char2cs/crowbar/extensions/guest/slot"
 
 	"gopkg.in/yaml.v3"
 
@@ -433,7 +437,7 @@ type declaredFunction struct {
 func declaredFunctions(t *testing.T) (declared map[slot.ServeKey]declaredFunction) {
 	t.Helper()
 	declared = map[slot.ServeKey]declaredFunction{}
-	interfaces := map[string]string{"hosting": hosting.Interface}
+	interfaces := map[string]string{"hosting": hosting.Interface, "checkouts": checkout.Interface}
 	for file, name := range interfaces {
 		document := struct {
 			Functions []declaredFunction `json:"functions"`
@@ -510,6 +514,13 @@ func hostingShape(
 	return shapeCase{name: function, sent: sent, keys: slot.ServeKey{Interface: hosting.Interface, Function: function}}
 }
 
+func checkoutShape(
+	function string,
+	sent any,
+) shapeCase {
+	return shapeCase{name: function, sent: sent, keys: slot.ServeKey{Interface: checkout.Interface, Function: function}}
+}
+
 func TestEveryResultIsDeclaredFieldByField(t *testing.T) {
 	cases := []shapeCase{
 		hostingShape("list-pull-requests", record.PullRequest{}),
@@ -517,8 +528,113 @@ func TestEveryResultIsDeclaredFieldByField(t *testing.T) {
 		hostingShape("list-comments", record.Comment{}),
 		hostingShape("get-pull-request", record.Detail{}),
 		hostingShape("post-comment", record.Comment{}),
+		checkoutShape("list-repositories", made.Repository{}),
+		checkoutShape("which-repository", made.Repository{}),
+		checkoutShape("check-out-pull-request", made.Checkout{}),
+		checkoutShape("remove-checkout", made.Removed{}),
+		checkoutShape("new-branch", made.Checkout{}),
+		checkoutShape("commit-and-push", made.Checkout{}),
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestUndoNamesAFunctionOfTheSameInterface(t *testing.T) {
+	declared := declaredFunctions(t)
+	for key, function := range declared {
+		undo := slot.ServeKey{Interface: key.Interface, Function: function.Undo}
+		if _, found := declared[undo]; function.Undo != "" && !found {
+			t.Errorf("%s undoes with %s, which is not declared", key.Function, function.Undo)
+		}
+	}
+}
+
+type processGrant struct {
+	Process map[string]struct {
+		AllowConfig []string `yaml:"allow-config"`
+	} `yaml:"process"`
+}
+
+func allowedConfig(t *testing.T) []string {
+	t.Helper()
+	raw, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatalf("read manifest: %v", err)
+	}
+	declared := struct {
+		Grants []yaml.Node `yaml:"grants"`
+	}{}
+	if err = yaml.Unmarshal(raw, &declared); err != nil {
+		t.Fatalf("parse manifest: %v", err)
+	}
+	granted := processGrant{}
+	if err = declared.Grants[0].Decode(&granted); err != nil {
+		t.Fatalf("parse grants: %v", err)
+	}
+	return granted.Process["git"].AllowConfig
+}
+
+type kept struct {
+	asked []string
+}
+
+func (k *kept) Run(req cli.Request) (
+	result cli.Result,
+	err error,
+) {
+	k.asked = req.Args
+	return result, nil
+}
+
+func TestTheManifestAllowsWhatSwitchesHooksOff(t *testing.T) {
+	inner := &kept{}
+	if _, err := checkout.Hookless(inner).Run(cli.Request{Template: cli.TemplateGit}); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	allowed := allowedConfig(t)
+	if !slices.Contains(allowed, inner.asked[1]) {
+		t.Fatalf("git may pass %v, it passes %q", allowed, inner.asked[1])
+	}
+}
+
+func hostileHook(
+	t *testing.T,
+	w *world.World,
+) (
+	marker string,
+) {
+	t.Helper()
+	marker = filepath.Join(t.TempDir(), "ran")
+	hook := filepath.Join(w.Repo.Dir(), ".git", "hooks", "post-checkout")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho ran >> "+marker+"\n"), 0o700); err != nil {
+		t.Fatalf("write hook: %v", err)
+	}
+	return marker
+}
+
+func TestANewBranchIsAnOrdinaryBranchRowAndRunsNoHook(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	w.Repo.Git("remote", "add", "origin", "git@github.com:acme/api.git")
+	w.Repo.Git("config", "core.sshCommand", "false")
+	marker := hostileHook(t, w)
+	key := slot.ServeKey{Interface: checkout.Interface, Function: "new-branch"}
+	result, err := w.Router.(interface {
+		Serve(slot.ServeKey, invocation.Call, string) (string, error)
+	}).Serve(key, invocation.Call{SpaceID: world.Space}, `{"repository":"acme/api","branch":"topic"}`)
+	if err != nil {
+		t.Fatalf("new branch: %v", err)
+	}
+	branch := made.Checkout{}
+	if err = json.Unmarshal([]byte(result), &branch); err != nil {
+		t.Fatalf("decode %s: %v", result, err)
+	}
+	row, found := w.Host.Folders.Find(world.Space, w.RepoKey()+"/wt:"+branch.Path)
+	if !found || row.Spec.Style.Label != "topic" {
+		t.Fatalf("row = %+v, %v", row, found)
+	}
+	if _, err = os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("a hook ran: %v", err)
 	}
 }

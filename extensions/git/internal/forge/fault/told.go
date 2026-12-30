@@ -25,7 +25,7 @@ func tellings() []telling {
 			"http 403", "403 forbidden", "http 404", "404 not found", "permission denied", "requested url returned error: 403", "repository not found",
 		}},
 		{problem.KindUnavailable, offlineSentence, []string{
-			"error connecting to", "dial tcp", "no such host", "could not resolve host", "connection refused",
+			"error connecting to", "dial tcp", "no such host", "could not resolve host", "connection refused", "failed to connect",
 			"connection timed out", "i/o timeout", "network is unreachable",
 		}},
 	}
