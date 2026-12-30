@@ -16,6 +16,7 @@ use crate::control::payload::DisplayText;
 use crate::control::payload::ExtensionStatus;
 use crate::control::payload::Footer;
 use crate::control::payload::FooterState;
+use crate::control::payload::NewThreadFlow;
 use crate::control::payload::Notice;
 use crate::control::payload::PairedHost;
 use crate::control::payload::PaneState;
@@ -115,6 +116,10 @@ pub enum ShellFrame {
     },
     #[serde(rename = "slot.new-thread.footer.state")]
     NewThreadFooterState(FooterState),
+    #[serde(rename = "slot.new-thread.flow")]
+    NewThreadFlow {
+        flow: Option<NewThreadFlow>,
+    },
     #[serde(rename = "slot.composer.actions")]
     ComposerActions {
         items: SlotItems<ComposerAction>,

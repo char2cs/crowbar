@@ -7,12 +7,13 @@ mod proxy;
 pub use control::{
     AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
     DisplayText, DocumentPath, ErrorCode, EventName, ExtensionStatus, ExternalUrl, Field,
-    FieldKind, Footer, FooterState, FsPath, KeyBinding, KeyChord, Lifecycle, MethodName,
-    ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PANE_SETTING_KEYS, PairedHost,
-    PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext, Params, PromptText,
-    RequestId, ResponsePart, RpcError, RpcOutcome, RpcResponse, SDK_VERSION,
-    SETTINGS_FRAME_VERSION, SdkVersion, Segment, SettingKey, SettingValues, ShellFrame, SlotItems,
-    SlotTone, SpacePath, StatusKind, ThemeTokens, ToastTone, Unanswered, WindowHeader,
+    FieldKind, FlowBadge, FlowRef, Footer, FooterState, FsPath, KeyBinding, KeyChord, Lifecycle,
+    MethodName, ModalConsent, ModalResult, NewThreadFlow, Notice, OpenMode, OptionsSource,
+    PANE_SETTING_KEYS, PairedHost, PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast,
+    PanelContext, Params, PromptText, RequestId, ResponsePart, RpcError, RpcOutcome, RpcResponse,
+    SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, Segment, SettingKey, SettingValues,
+    ShellFrame, SlotItems, SlotTone, SpacePath, StatusKind, ThemeTokens, ToastTone, Unanswered,
+    WindowHeader,
 };
 pub use error::{Error, Result};
 pub use identity::{

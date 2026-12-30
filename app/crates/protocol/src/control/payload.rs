@@ -6,6 +6,7 @@ mod text;
 mod window;
 
 pub use extension::extension_status::ExtensionStatus;
+pub use extension::flow_ref::FlowRef;
 pub use extension::footer_state::FooterState;
 pub use extension::modal_consent::ModalConsent;
 pub use extension::modal_result::ModalResult;
@@ -26,6 +27,8 @@ pub use slot_items::chat::chip::Chip;
 pub use slot_items::chat::composer_action::ComposerAction;
 pub use slot_items::chat::segment::Segment;
 pub use slot_items::contribution::Contribution;
+pub use slot_items::flow::flow_badge::FlowBadge;
+pub use slot_items::flow::new_thread_flow::NewThreadFlow;
 pub use slot_items::footer::Footer;
 pub use slot_items::form::choice::Choice;
 pub use slot_items::form::field::Field;

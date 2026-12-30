@@ -18,8 +18,9 @@ pub use frame::shell_frame::ShellFrame;
 pub use lifecycle::Lifecycle;
 pub use payload::{
     AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
-    DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FooterState,
-    FsPath, ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PairedHost, PaneOpen,
-    PaneState, PaneTitle, PaneToast, PanelContext, Params, PromptText, Segment, SlotItems,
-    SlotTone, SpacePath, StatusKind, ToastTone, Unanswered, WindowHeader,
+    DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, Field, FieldKind, FlowBadge, FlowRef,
+    Footer, FooterState, FsPath, ModalConsent, ModalResult, NewThreadFlow, Notice, OpenMode,
+    OptionsSource, PairedHost, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext, Params,
+    PromptText, Segment, SlotItems, SlotTone, SpacePath, StatusKind, ToastTone, Unanswered,
+    WindowHeader,
 };

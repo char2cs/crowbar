@@ -1,5 +1,6 @@
 pub(crate) mod chat;
 pub(super) mod contribution;
+pub(super) mod flow;
 pub(super) mod footer;
 pub(super) mod form;
 pub(super) mod notice;

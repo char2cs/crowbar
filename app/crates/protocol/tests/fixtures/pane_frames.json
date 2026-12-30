@@ -22,10 +22,11 @@
   "{\"kind\":\"slot.new-thread.footer.retry\"}",
   "{\"kind\":\"window.move\"}",
   "{\"kind\":\"window.close\"}",
-  "{\"kind\":\"shell.openFile\",\"path\":\"src/a b.ts\"}",
-  "{\"kind\":\"shell.openRow\",\"folderId\":\"f1\"}",
-  "{\"kind\":\"shell.openThread\",\"threadId\":\"t1\"}",
-  "{\"kind\":\"shell.newThread\"}",
-  "{\"kind\":\"shell.newThread\",\"folderId\":\"f1\",\"flow\":\"change-workflow\",\"text\":\"Let it post\\nto Slack\"}",
-  "{\"kind\":\"shell.openSettings\"}"
+  "{\"kind\":\"shell.openExternal\",\"id\":3,\"url\":\"https://example.com/\"}",
+  "{\"kind\":\"shell.openFile\",\"id\":4,\"path\":\"src/a b.ts\"}",
+  "{\"kind\":\"shell.openRow\",\"id\":5,\"folderId\":\"f1\"}",
+  "{\"kind\":\"shell.openThread\",\"id\":6,\"threadId\":\"t1\"}",
+  "{\"kind\":\"shell.newThread\",\"id\":7}",
+  "{\"kind\":\"shell.newThread\",\"id\":8,\"folderId\":\"f1\",\"flow\":{\"ext\":\"workflow\",\"id\":\"change-workflow\"},\"text\":\"Let it post\\nto Slack\"}",
+  "{\"kind\":\"shell.openSettings\",\"id\":9}"
 ]

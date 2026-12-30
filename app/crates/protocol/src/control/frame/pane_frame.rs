@@ -10,6 +10,7 @@ use crate::control::config::SettingKey;
 use crate::control::frame::sdk_version::SdkVersion;
 use crate::control::payload::DisplayText;
 use crate::control::payload::ExternalUrl;
+use crate::control::payload::FlowRef;
 use crate::control::payload::FsPath;
 use crate::control::payload::ModalResult;
 use crate::control::payload::PaneOpen;
@@ -84,6 +85,8 @@ pub enum PaneFrame {
     },
     #[serde(rename = "shell.openExternal")]
     OpenExternal {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        id: Option<RequestId>,
         url: ExternalUrl,
     },
     #[serde(rename = "shell.reveal")]
@@ -92,27 +95,33 @@ pub enum PaneFrame {
     },
     #[serde(rename = "shell.openFile")]
     OpenFile {
+        id: RequestId,
         path: SpacePath,
     },
     #[serde(rename = "shell.openRow")]
     OpenRow {
+        id: RequestId,
         folder_id: FolderId,
     },
     #[serde(rename = "shell.openThread")]
     OpenThread {
+        id: RequestId,
         thread_id: ThreadId,
     },
     #[serde(rename = "shell.newThread")]
     NewThread {
+        id: RequestId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         folder_id: Option<FolderId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        flow: Option<CommandId>,
+        flow: Option<FlowRef>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         text: Option<PromptText>,
     },
     #[serde(rename = "shell.openSettings")]
-    OpenSettings,
+    OpenSettings {
+        id: RequestId,
+    },
     #[serde(rename = "pane.openRefused")]
     OpenRefused {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -190,12 +199,15 @@ mod tests {
             r#"{"kind":"shell.reveal","path":"relative"}"#,
             r#"{"kind":"shell.toast","key":"t1","tone":"shout","title":"x"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":""}}"#,
-            r#"{"kind":"shell.openFile","path":"/etc/passwd"}"#,
-            r#"{"kind":"shell.openFile","path":"a/../../b"}"#,
-            r#"{"kind":"shell.openRow","folderId":"a/b"}"#,
-            r#"{"kind":"shell.openRow"}"#,
-            r#"{"kind":"shell.openThread","threadId":""}"#,
-            r#"{"kind":"shell.newThread","flow":"a b"}"#,
+            r#"{"kind":"shell.openFile","id":1,"path":"/etc/passwd"}"#,
+            r#"{"kind":"shell.openFile","id":1,"path":"a/../../b"}"#,
+            r#"{"kind":"shell.openFile","path":"a"}"#,
+            r#"{"kind":"shell.openRow","id":1,"folderId":"a/b"}"#,
+            r#"{"kind":"shell.openRow","id":1}"#,
+            r#"{"kind":"shell.openThread","id":1,"threadId":""}"#,
+            r#"{"kind":"shell.newThread","id":1,"flow":"change-workflow"}"#,
+            r#"{"kind":"shell.newThread","id":1,"flow":{"id":"no-extension"}}"#,
+            r#"{"kind":"shell.openSettings"}"#,
         ];
         for text in cases {
             assert!(serde_json::from_str::<PaneFrame>(text).is_err(), "{text}");

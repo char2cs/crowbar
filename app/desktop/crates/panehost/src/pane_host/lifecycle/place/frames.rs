@@ -1,11 +1,11 @@
 mod modal_frames;
+mod page_asks;
 mod slot_frames;
 mod toast_frames;
 
 use layout::Layout;
 use protocol::{PaneFrame, PaneId};
 
-use self::modal_frames::modal_events;
 use self::slot_frames::slot_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -38,7 +38,6 @@ impl PaneHost {
             },
             frame @ PaneFrame::SettingsSet { .. } => return Ok(setting_event(pane, frame)),
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
-            PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },
             PaneFrame::Reveal { path } => HostEvent::Reveal { path },
             PaneFrame::DocumentEdit { text, revision } => edited(pane, (text, revision)),
             PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
@@ -46,7 +45,7 @@ impl PaneHost {
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
                 return self.window_asked(pane, &frame);
             },
-            frame => return Ok(modal_events(pane, frame)),
+            frame => return self.on_page_ask(pane, frame),
         };
         Ok(vec![event])
     }
@@ -65,9 +64,7 @@ fn edited(
 
 #[cfg(test)]
 mod tests {
-    use protocol::{
-        CommandId, DisplayText, FolderId, PaneState, PaneTitle, Params, SpacePath, ThreadId, encode,
-    };
+    use protocol::{CommandId, DisplayText, PaneState, PaneTitle, Params, encode};
     use serde_json::json;
 
     use super::*;
@@ -278,35 +275,6 @@ mod tests {
             message,
         };
         assert_events(vec![("a refused open", frame, expected)]);
-    }
-
-    #[test]
-    fn a_page_request_the_desktop_does_not_serve_yet_is_neither_an_event_nor_a_violation() {
-        let asks = [
-            PaneFrame::OpenFile {
-                path: SpacePath::new("src/a.ts").unwrap(),
-            },
-            PaneFrame::OpenRow {
-                folder_id: FolderId::new("f1").unwrap(),
-            },
-            PaneFrame::OpenThread {
-                thread_id: ThreadId::new("t1").unwrap(),
-            },
-            PaneFrame::NewThread {
-                folder_id: None,
-                flow: None,
-                text: None,
-            },
-            PaneFrame::OpenSettings,
-        ];
-        let mut f = started();
-        for frame in asks.iter().cycle().take(20) {
-            assert_eq!(post(&mut f, frame), [], "{frame:?}");
-        }
-        let title = PaneFrame::SetTitle {
-            title: PaneTitle::new("still here").unwrap(),
-        };
-        assert_eq!(post(&mut f, &title).len(), 1, "the page was not failed");
     }
 
     #[test]
