@@ -40,9 +40,9 @@ mod tests {
     #[gpui::test]
     fn only_the_extension_awaiting_review_has_a_dot_on_its_rail_entry(cx: &mut TestAppContext) {
         let git = Record::new("git", "Git").flag(RecordFlag::new("enabled", "On").on());
-        let workflows = Record::new("dw", "Workflows")
+        let needs_review = Record::new("dw", "Workflows")
             .action(RecordAction::new("review", "eye", "Review").labelled("Review"));
-        let (_view, cx) = open_extensions(cx, "extensions", vec![git, workflows]);
+        let (_view, cx) = open_extensions(cx, "extensions", vec![git, needs_review]);
         assert!(cx.debug_bounds("rail-dot-extension-dw").is_some());
         assert!(cx.debug_bounds("rail-dot-extension-git").is_none());
         assert!(cx.debug_bounds("rail-dot-extensions").is_none());
@@ -62,9 +62,9 @@ mod tests {
     fn the_dot_ends_a_wide_entry_on_its_middle_and_sits_in_the_corner_of_a_narrow_one(
         cx: &mut TestAppContext
     ) {
-        let workflows =
+        let needs_review =
             Record::new("dw", "Workflows").action(RecordAction::text("review", "Review"));
-        let (_view, cx) = open_extensions(cx, "extensions", vec![workflows]);
+        let (_view, cx) = open_extensions(cx, "extensions", vec![needs_review]);
         let (entry, dot) = dot_in(cx, px(900.0));
         assert_eq!(dot.center().y, entry.center().y, "{dot:?} {entry:?}");
         assert_eq!(entry.right() - dot.right(), px(8.0));

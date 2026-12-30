@@ -84,7 +84,7 @@ mod tests {
 
     use crate::screen::pages::records::test_support::open_extensions;
 
-    fn workflows(flag: RecordFlag) -> Record {
+    fn page_extension(flag: RecordFlag) -> Record {
         Record::new("dw", "Deterministic Workflows").flag(flag)
     }
 
@@ -93,7 +93,7 @@ mod tests {
         let (_view, cx) = open_extensions(
             cx,
             "extension-dw",
-            vec![workflows(RecordFlag::new("enabled", "On").on())],
+            vec![page_extension(RecordFlag::new("enabled", "On").on())],
         );
         assert!(cx.debug_bounds("webview-slot-dw").is_some());
         assert!(cx.debug_bounds("webview-off-dw").is_none());
@@ -104,7 +104,7 @@ mod tests {
         let (_view, cx) = open_extensions(
             cx,
             "extension-dw",
-            vec![workflows(RecordFlag::new("enabled", "On"))],
+            vec![page_extension(RecordFlag::new("enabled", "On"))],
         );
         assert!(cx.debug_bounds("webview-off-dw").is_some());
         assert!(cx.debug_bounds("webview-slot-dw").is_none());
