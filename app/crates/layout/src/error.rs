@@ -34,6 +34,8 @@ pub enum Error {
     IndexOutOfRange { index: usize, len: usize },
     #[error("the path does not address a split")]
     NoSuchSplit,
+    #[error("a page keeps from 1 to 99 percent, not {0}")]
+    PageShare(u8),
     #[error("sizes must be finite, non-negative numbers")]
     InvalidGeometry,
     #[error("a layout holds at most {limit} tabs")]

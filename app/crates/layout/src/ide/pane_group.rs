@@ -33,6 +33,14 @@ pub struct PaneGroup {
         deserialize_with = "stored_share"
     )]
     pub(crate) chat_share: Option<f32>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "stored_share"
+    )]
+    pub(crate) page_share: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) narrow_edge: Option<Edge>,
     #[serde(skip)]
     pub(crate) spread: IdeSpread,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -64,6 +72,8 @@ impl PaneGroup {
             chat_selected: true,
             preview: None,
             chat_share: None,
+            page_share: None,
+            narrow_edge: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
             peeked: None,
@@ -81,6 +91,8 @@ impl PaneGroup {
             chat_selected: false,
             preview: None,
             chat_share: None,
+            page_share: None,
+            narrow_edge: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
             peeked: None,

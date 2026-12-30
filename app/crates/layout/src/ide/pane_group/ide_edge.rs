@@ -13,7 +13,17 @@ impl PaneGroup {
         side: SidebarSide,
     ) -> Edge {
         let kept = self.peeked.or(self.ide_edge);
-        kept.unwrap_or_else(|| default_edge(area, side))
+        kept.unwrap_or_else(|| self.unkept_edge(area, side))
+    }
+
+    fn unkept_edge(
+        &self,
+        area: Rect,
+        side: SidebarSide,
+    ) -> Edge {
+        let usual = default_edge(area, side);
+        let narrow = self.narrow_edge.filter(|_| !IdeStop::can_dock(usual, area));
+        narrow.unwrap_or(usual)
     }
 
     #[must_use]

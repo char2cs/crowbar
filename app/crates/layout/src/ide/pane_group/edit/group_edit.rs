@@ -7,7 +7,8 @@ use crate::ide::pane_group::PaneGroup;
 impl PaneGroup {
     #[must_use]
     pub fn chat_share(&self) -> f32 {
-        self.chat_share.unwrap_or(DEFAULT_CHAT_SHARE)
+        let unasked = self.page_share.unwrap_or(DEFAULT_CHAT_SHARE);
+        self.chat_share.unwrap_or(unasked)
     }
 
     pub(crate) fn activate(

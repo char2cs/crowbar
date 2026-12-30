@@ -54,6 +54,8 @@ impl PaneGroup {
             self.drop_stray(now.fixed());
             return;
         }
+        self.page_share = now.page_share;
+        self.narrow_edge = now.narrow_edge;
         if let Some(old) = self.fixed.clone().filter(|old| now.fixed() != Some(old)) {
             self.unfix(&old);
         }
@@ -79,6 +81,7 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::layout::tree::edge::Edge;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -153,6 +156,19 @@ mod tests {
         there.chat = Some(id("other"));
         here.take_over_from(&[&there]);
         assert_eq!(names(&here), ["a"]);
+    }
+
+    #[test]
+    fn taking_over_keeps_what_the_page_of_the_current_group_asks() {
+        let mut earlier = chatting(&["a"], 0);
+        let current = PaneGroup {
+            page_share: Some(0.6),
+            narrow_edge: Some(Edge::Bottom),
+            ..chatting(&["a"], 0)
+        };
+        earlier.take_over_from(&[&current]);
+        assert_eq!(earlier.page_share, current.page_share);
+        assert_eq!(earlier.narrow_edge, current.narrow_edge);
     }
 
     #[test]

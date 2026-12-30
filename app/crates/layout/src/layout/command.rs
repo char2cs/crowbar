@@ -110,6 +110,11 @@ pub enum Command {
     ShowIdeMenu {
         pane: PaneId,
     },
+    SetIdeDefaults {
+        pane: PaneId,
+        page_share: Option<u8>,
+        narrow: Option<Edge>,
+    },
     PreviewPane {
         pane: PaneId,
     },
@@ -189,6 +194,7 @@ impl Command {
                 | Self::ResizeSplit { .. }
                 | Self::ResetSplit { .. }
                 | Self::ResizeChat { .. }
+                | Self::SetIdeDefaults { .. }
                 | Self::PeekIde { .. }
                 | Self::UnpeekIde { .. }
                 | Self::SetPaneState { .. }
@@ -311,7 +317,7 @@ mod tests {
         ]
     }
 
-    fn view_only() -> [Command; 12] {
+    fn view_only() -> [Command; 10] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
@@ -319,8 +325,6 @@ mod tests {
             Command::FloatTab { tab },
             Command::DockTab { tab },
             Command::FocusPane { pane: pane.clone() },
-            Command::FixPane { pane: pane.clone() },
-            Command::UnfixPane { pane: pane.clone() },
             Command::ResizeSplit {
                 tab,
                 path: Vec::new(),
@@ -352,12 +356,25 @@ mod tests {
         ]
     }
 
+    fn page_commands() -> [Command; 3] {
+        let pane = PaneId::new("a").unwrap();
+        [
+            Command::FixPane { pane: pane.clone() },
+            Command::UnfixPane { pane: pane.clone() },
+            Command::SetIdeDefaults {
+                pane,
+                page_share: None,
+                narrow: None,
+            },
+        ]
+    }
+
     #[test]
     fn only_arrangement_changes_are_structural() {
         for command in tab_commands().into_iter().chain(pane_commands()) {
             assert!(command.is_structural(), "{command:?}");
         }
-        for command in view_only() {
+        for command in view_only().into_iter().chain(page_commands()) {
             assert!(!command.is_structural(), "{command:?}");
         }
     }
