@@ -151,7 +151,7 @@ fn joins(followed: &Followed) -> bool {
         && followed.target.preview.is_none()
 }
 
-#[cfg(all(test, feature = "fake"))]
+#[cfg(test)]
 mod tests {
     use std::rc::Rc;
 

@@ -12,16 +12,18 @@ pub enum TerminalRequest {
     Session { pane: PaneId, report: Report },
 }
 
-#[must_use]
-pub fn session_notice(report: &Report) -> Option<ToastContent> {
-    let notice = match report {
-        Report::Failed(_) => ToastContent::new(ToastKind::Error, TRY_AGAIN).titled(UNAVAILABLE),
-        Report::StopFailed(words) => {
-            ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
-        },
-        Report::Bound(_) | Report::Gone => return None,
-    };
-    Some(notice)
+impl TerminalRequest {
+    #[must_use]
+    pub fn notice_of(report: &Report) -> Option<ToastContent> {
+        let notice = match report {
+            Report::Failed(_) => ToastContent::new(ToastKind::Error, TRY_AGAIN).titled(UNAVAILABLE),
+            Report::StopFailed(words) => {
+                ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
+            },
+            Report::Bound(_) | Report::Gone => return None,
+        };
+        Some(notice)
+    }
 }
 
 #[cfg(test)]
@@ -43,7 +45,7 @@ mod tests {
             (Report::Gone, None),
         ];
         for (report, notice) in cases {
-            assert_eq!(session_notice(&report), notice, "{report:?}");
+            assert_eq!(TerminalRequest::notice_of(&report), notice, "{report:?}");
         }
     }
 }

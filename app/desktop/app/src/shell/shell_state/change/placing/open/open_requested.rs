@@ -79,9 +79,10 @@ fn kept_or_previewed(
 
 #[cfg(test)]
 mod tests {
-    use layout::EDITOR;
+    use browser::BROWSER_PANE_TYPE;
+    use layout::{EDITOR, THREAD_ID};
     use panehost::IpcMessage;
-    use protocol::{DocumentPath, PaneFrame, PaneTypeId, Params, encode};
+    use protocol::{DocumentPath, ExternalUrl, PaneFrame, PaneTypeId, Params, encode};
 
     use super::*;
     use crate::system::test_support::{open_chat, resync, shell_rig};
@@ -205,7 +206,7 @@ mod tests {
         let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
         let open = PaneOpen {
             url: Some(ExternalUrl::new(url).unwrap()),
-            ..page_open((BROWSER, None), OpenMode::Kept)
+            ..page_open((BROWSER_PANE_TYPE, None), OpenMode::Kept)
         };
         let text = encode(&PaneFrame::Open(open)).unwrap();
         let outcome = rig.shell.handle_ipc(IpcMessage {
@@ -219,7 +220,7 @@ mod tests {
             .iter()
             .filter_map(|pane| rig.shell.layout().pane(pane));
         browsers
-            .filter(|instance| instance.type_id.as_str() == BROWSER)
+            .filter(|instance| instance.type_id.as_str() == BROWSER_PANE_TYPE)
             .map(|instance| {
                 let chat = instance.params.get(THREAD_ID).map(str::to_owned);
                 (chat, instance.state.as_value()["url"].clone())

@@ -213,7 +213,7 @@ impl EditorPanes {
 
 ui::opaque_debug!(EditorPanes);
 
-#[cfg(all(test, feature = "fake"))]
+#[cfg(test)]
 mod tests {
     use gpui::{Entity, Focusable as _, IntoElement as _, TestAppContext};
     use layout::{Command, EDITOR, PaneInstance, TabId};

@@ -2,7 +2,7 @@ use gpui::{App, Context, Window};
 use panehost::with_session;
 use protocol::PaneId;
 use ptysession::Report;
-use terminalview::session_notice;
+use terminalview::TerminalRequest;
 
 use super::session_event::SessionEvent;
 use crate::shell::inbox::signal::logged::emit;
@@ -17,7 +17,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(content) = session_notice(&report) {
+        if let Some(content) = TerminalRequest::notice_of(&report) {
             self.show_toast(NoticeKey::Terminal, content, cx);
         }
         match report {

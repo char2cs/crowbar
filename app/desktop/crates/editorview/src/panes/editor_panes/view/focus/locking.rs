@@ -14,7 +14,7 @@ impl EditorPanes {
     }
 }
 
-#[cfg(all(test, feature = "fake"))]
+#[cfg(test)]
 mod tests {
     use std::cell::Cell;
     use std::rc::Rc;

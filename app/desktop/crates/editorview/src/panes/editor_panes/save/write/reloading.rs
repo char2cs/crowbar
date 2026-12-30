@@ -187,7 +187,7 @@ fn reloaded_into(
     })
 }
 
-#[cfg(all(test, feature = "fake"))]
+#[cfg(test)]
 mod tests {
     use std::rc::Rc;
 

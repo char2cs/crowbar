@@ -17,5 +17,5 @@ pub use panes::idle_terminals::{
 pub use panes::terminal_ids::TerminalIds;
 pub use panes::terminal_owner::TerminalOwner;
 pub use panes::terminal_panes::{TerminalPanes, TerminalRequests};
-pub use panes::terminal_request::{TerminalRequest, session_notice};
+pub use panes::terminal_request::TerminalRequest;
 pub use terminal_view::{Event, HeldControl, TerminalView};

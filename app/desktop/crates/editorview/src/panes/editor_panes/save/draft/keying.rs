@@ -119,7 +119,7 @@ fn host_key(path: &str) -> DocumentKey {
     }
 }
 
-#[cfg(all(test, feature = "fake"))]
+#[cfg(test)]
 mod tests {
     use std::rc::Rc;
 

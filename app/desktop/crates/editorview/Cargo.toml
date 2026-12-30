@@ -28,6 +28,7 @@ tracing.workspace = true
 ui.workspace = true
 
 [dev-dependencies]
+editorview = { workspace = true, features = ["fake"] }
 panehost = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 gpui_wgpu.workspace = true

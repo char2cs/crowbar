@@ -1928,6 +1928,7 @@ dependencies = [
  "async-channel",
  "daemonapi",
  "editor",
+ "editorview",
  "gpui-kit",
  "gpui-pre",
  "gpui-pre-wgpu",
