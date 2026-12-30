@@ -38,7 +38,7 @@ final class PicksTests: XCTestCase {
       dismiss: { _, done in done() }
     )
     let picks = Picks(over: Covers(over: root, moves: moves), say: rust.say)
-    let request = PictureRequest(id: "space", types: ["image/png"])
+    let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
     picks.open(request)
     picks.open(request)
     XCTAssertEqual(opened.count, 1)

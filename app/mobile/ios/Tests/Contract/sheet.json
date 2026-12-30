@@ -245,7 +245,12 @@
       "target": {"x": 71.0, "y": 280.0, "width": 260.0, "height": 260.0}
     },
     {"kind": "closeCamera"},
-    {"kind": "pickPicture", "id": "space-picture", "types": ["image/png", "image/jpeg", "image/webp"]},
+    {
+      "kind": "pickPicture",
+      "id": "space-picture",
+      "types": ["image/png", "image/jpeg", "image/webp"],
+      "maxBytes": 2097152
+    },
     {
       "kind": "newThread",
       "title": "New thread",

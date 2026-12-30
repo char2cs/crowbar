@@ -38,7 +38,11 @@ final class Picks {
   func open(_ request: PictureRequest) {
     var wish = PHPickerConfiguration()
     wish.filter = .images
-    let pictures = PictureBox(box: box, types: request.types)
+    let pictures = PictureBox(
+      box: box,
+      types: request.types,
+      fit: PictureFit(maxBytes: request.maxBytes)
+    )
     let pick = PhotoPick(wish, keep: pictures.keep) { [weak self] outcome in
       self?.finish(outcome)
       if let file = outcome.files.first { self?.say(.picture(id: request.id, file: file)) }
