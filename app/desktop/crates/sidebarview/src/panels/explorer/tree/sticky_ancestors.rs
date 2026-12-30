@@ -1,4 +1,4 @@
-use crate::panels::Extents;
+use ui::Extents;
 
 pub(crate) fn top_row(
     scrolled: f32,

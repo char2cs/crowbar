@@ -194,6 +194,27 @@ func TestThreadingGet_ReportsTheCreator(t *testing.T) {
 	}
 }
 
+type asking struct{}
+
+func (asking) Summary(
+	context.Context,
+	string,
+) (
+	modelledger.Summary,
+	error,
+) {
+	return modelledger.Summary{Asking: true}, nil
+}
+
+func TestThreadingGet_ReportsAThreadThatAsks(t *testing.T) {
+	built := extension.New(extension.Deps{Reader: madeBy(""), Folders: rootFolder{}, Ledger: asking{}})
+
+	got, err := built.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.True(t, got.Asking)
+}
+
 type movingTo string
 
 func (m movingTo) Summary(

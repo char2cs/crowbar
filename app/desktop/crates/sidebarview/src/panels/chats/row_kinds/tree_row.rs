@@ -29,7 +29,6 @@ use crate::panels::chats::row_elements::Timing;
 use crate::panels::chats::row_elements::Trailing;
 use crate::panels::chats::row_elements::cluster;
 use crate::panels::chats::row_elements::label;
-use crate::panels::chats::row_elements::off_tooltip;
 use crate::panels::chats::row_elements::row_spinner;
 use crate::panels::chats::row_elements::{GAP, row_shell};
 use crate::panels::chats::row_elements::{hovered_by, row_hover, wash_share};
@@ -40,6 +39,7 @@ use crate::panels::chats::row_kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::row_kinds::tree_row::presence_look::{ink_surface, presented};
 use crate::panels::chats::tree::resting_share;
 use crate::sidebar::{RowHandler, Sidebar};
+use sidebar::off_tooltip;
 
 const GREYED_OPACITY: f32 = 0.5;
 

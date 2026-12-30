@@ -17,5 +17,5 @@ pub use operation::OperationId;
 pub use operation::SpaceOperation;
 pub use project_tree::ProjectTree;
 pub use row_display::{
-    Activity, Expansion, Font, Nesting, Operation, OperationPhase, Presence, Titling,
+    Activity, Attention, Expansion, Font, Nesting, Operation, OperationPhase, Presence, Titling,
 };

@@ -4,25 +4,12 @@ mod refusal;
 
 use gpui::TaskExt as _;
 use gpui::{Context, Window};
-use sidebar::{
-    Command, Deadline, FileDialog, FileProperties, Intent, ProjectId, ProjectTree, Row, RowId,
-    RowKind,
-};
+use sidebar::{Command, Deadline, FileDialog, FileProperties, Intent, ProjectId, Row, RowId};
 use ui::ToastLifetime;
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::row::RowAction;
 use crate::sidebar::row::dispatch::refusal::refusal_toast;
-
-fn taken_with(
-    tree: &ProjectTree,
-    row: &Row,
-) -> Vec<RowId> {
-    if row.kind == RowKind::Folder {
-        return vec![row.id.clone()];
-    }
-    tree.subtree(&row.id)
-}
 
 impl Sidebar {
     pub(crate) fn act(
@@ -155,7 +142,7 @@ impl Sidebar {
         let Some((tree, row)) = self.listed_row_anywhere(id) else {
             return;
         };
-        let held = taken_with(&tree, &row);
+        let held = tree.taken_with(&row);
         self.tree.request_removal(&row, self.clock.now());
         self.ask_confirmation(window, cx);
         self.schedule_removals(cx);
@@ -206,6 +193,8 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::RowKind;
+
     use super::*;
     use crate::test_support::prelude::*;
 

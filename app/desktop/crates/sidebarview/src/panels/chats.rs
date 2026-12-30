@@ -1,11 +1,9 @@
-mod menu;
 mod reorder;
 mod row_elements;
 mod row_kinds;
 mod tree;
 mod visible;
 
-pub(crate) use menu::row_menu::row_menu;
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_elements::{

@@ -9,9 +9,8 @@ pub(crate) use row::{RowDrag, tracked};
 pub(crate) use row::{draggable, drop_target};
 
 use gpui::{Context, Window, px};
-use sidebar::{Command, DragArm, DropMode, RowId};
+use sidebar::{Command, DragArm, DropHint, DropMode, RowId};
 
-use crate::panels::chats::reorder::drop::DropHint;
 use crate::sidebar::DragPoint;
 use crate::sidebar::DragPress;
 use crate::sidebar::Sidebar;
@@ -179,7 +178,8 @@ impl Sidebar {
         }
         let space = self.active_listed()?;
         let folded = |row: &RowId| self.tree.folded().any(|id| id == row);
-        DropHint::resolve(space.rows(), point, folded)
+        let over = (&point.target, point.ratio()?);
+        DropHint::resolve(space.rows(), &point.subject, over, folded)
     }
 }
 

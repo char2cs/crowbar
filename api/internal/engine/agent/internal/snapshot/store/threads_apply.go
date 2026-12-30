@@ -83,21 +83,21 @@ func (t *liveThreads) ApplyLedger(
 	threadID string,
 	change snapshot.LedgerChange,
 ) (
-	flipped BusyFlip,
+	flip Flip,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if _, gone := t.deleted[threadID]; gone {
-		return BusyFlip{}
+		return Flip{}
 	}
 	st := t.stateLocked(threadID)
 	changed := st.Facts.DiffersFrom(change.Facts)
-	busyFlipped := st.Facts.Busy != change.Facts.Busy
+	flipped := st.Facts.Busy != change.Facts.Busy || st.Facts.Asking != change.Facts.Asking
 	st.Facts, st.HasFacts = change.Facts, true
 	if change.Moved || changed {
 		t.emitLocked(ctx, threadID)
 	}
-	return BusyFlip{Flipped: busyFlipped && st.Loaded, SpaceID: st.Record.SpaceID}
+	return Flip{Flipped: flipped && st.Loaded, SpaceID: st.Record.SpaceID}
 }
 
 func (t *liveThreads) preloadLedger(

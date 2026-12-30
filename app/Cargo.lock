@@ -8259,6 +8259,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "threadview"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "serde_json",
+ "sheet",
+ "sidebar",
+ "slotview",
+ "stage",
+ "store",
+ "tracing",
+ "ui",
+]
+
+[[package]]
 name = "tiff"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

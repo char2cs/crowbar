@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 )
 
 func TestThreadsChangedPublishesTheRecordWithAGrowingVersion(t *testing.T) {
@@ -124,6 +125,31 @@ func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
 			o.changes.ApplyLedger(t.Context(), "t1", tc.change)
 
 			assert.Equal(t, tc.wantCount, o.rec.count())
+		})
+	}
+}
+
+func TestThreadsApplyLedgerFlipsWhenAThreadStartsOrStopsWorkingOrAsking(t *testing.T) {
+	o := newOwner(record.Record{ID: "t1", SpaceID: "s1"})
+	_, err := o.threads.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	tests := []struct {
+		name  string
+		facts snapshot.LedgerFacts
+		want  bool
+	}{
+		{"it works", snapshot.LedgerFacts{Busy: true}, true},
+		{"it still works", snapshot.LedgerFacts{Busy: true}, false},
+		{"it asks", snapshot.LedgerFacts{Busy: true, Asking: true}, true},
+		{"it still asks", snapshot.LedgerFacts{Busy: true, Asking: true}, false},
+		{"it is answered", snapshot.LedgerFacts{Busy: true}, true},
+		{"it rests", snapshot.LedgerFacts{}, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			flip := o.changes.ApplyLedger(t.Context(), "t1", snapshot.LedgerChange{Facts: tc.facts})
+
+			assert.Equal(t, store.Flip{Flipped: tc.want, SpaceID: "s1"}, flip)
 		})
 	}
 }

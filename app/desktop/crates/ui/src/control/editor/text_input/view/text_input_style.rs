@@ -11,6 +11,8 @@ const COMPACT_HEIGHT: f32 = 28.0;
 const STEPPER_HEIGHT: f32 = 24.0;
 const BARE_HEIGHT: f32 = 20.0;
 const BARE_TEXT: f32 = 13.0;
+const TOUCH_HEIGHT: f32 = 44.0;
+const TOUCH_TEXT: f32 = 17.0;
 const STANDARD_PADDING: f32 = 10.0;
 const COMPACT_PADDING: f32 = 9.0;
 const STEPPER_PADDING: f32 = 4.0;
@@ -23,6 +25,7 @@ pub enum TextInputStyle {
     Compact,
     Stepper,
     Bare,
+    Touch,
     Outlined,
 }
 
@@ -33,6 +36,7 @@ impl TextInputStyle {
             Self::Compact => COMPACT_HEIGHT,
             Self::Stepper => STEPPER_HEIGHT,
             Self::Bare => BARE_HEIGHT,
+            Self::Touch => TOUCH_HEIGHT,
         })
     }
 
@@ -41,14 +45,14 @@ impl TextInputStyle {
             Self::Standard | Self::Outlined => STANDARD_PADDING,
             Self::Compact => COMPACT_PADDING,
             Self::Stepper => STEPPER_PADDING,
-            Self::Bare => 0.0,
+            Self::Bare | Self::Touch => 0.0,
         })
     }
 
     pub(crate) fn radius(self) -> Pixels {
         match self {
             Self::Stepper => radius::MD,
-            Self::Bare => px(0.0),
+            Self::Bare | Self::Touch => px(0.0),
             Self::Standard | Self::Compact | Self::Outlined => radius::LG,
         }
     }
@@ -62,7 +66,7 @@ impl TextInputStyle {
             Self::Standard | Self::Compact | Self::Outlined => {
                 (self.height() + point.growth(), point.text().into())
             },
-            Self::Stepper | Self::Bare => (self.height(), self.text(theme)),
+            Self::Stepper | Self::Bare | Self::Touch => (self.height(), self.text(theme)),
         }
     }
 
@@ -72,13 +76,14 @@ impl TextInputStyle {
     ) -> AbsoluteLength {
         match self {
             Self::Bare => text_size::of(BARE_TEXT).into(),
+            Self::Touch => text_size::of(TOUCH_TEXT).into(),
             Self::Stepper => ScaledText::Sm.size(&theme).into(),
             Self::Standard | Self::Compact | Self::Outlined => text_size::SM.into(),
         }
     }
 
     pub(crate) fn bare(self) -> bool {
-        self == Self::Bare
+        matches!(self, Self::Bare | Self::Touch)
     }
 
     pub(crate) fn centered(self) -> bool {
@@ -114,6 +119,7 @@ mod tests {
             (TextInputStyle::Compact, 28.0),
             (TextInputStyle::Stepper, 24.0),
             (TextInputStyle::Bare, 20.0),
+            (TextInputStyle::Touch, 44.0),
         ];
         for &(style, height) in CASES {
             assert_eq!(style.height(), px(height), "{style:?}");

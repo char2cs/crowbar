@@ -1,6 +1,8 @@
+pub(crate) mod extents;
 mod scrollbar;
 mod thumb;
 mod thumb_drag;
+pub(crate) mod virtual_rows;
 #[cfg(target_os = "linux")]
 mod wheel_step;
 

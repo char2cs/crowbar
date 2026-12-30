@@ -3,15 +3,16 @@ use crate::slide::ways::Ways;
 const THROW: f32 = 0.18;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Track {
-    pub(crate) limits: (f32, f32),
-    pub(crate) give: (f32, f32),
-    pub(crate) throw: f32,
-    pub(crate) ways: Ways,
+pub struct Track {
+    pub limits: (f32, f32),
+    pub give: (f32, f32),
+    pub throw: f32,
+    pub ways: Ways,
 }
 
 impl Track {
-    pub(crate) fn between(
+    #[must_use]
+    pub fn between(
         limits: (f32, f32),
         ways: Ways,
     ) -> Self {

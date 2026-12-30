@@ -12,7 +12,7 @@ use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::level::Level;
 use crate::model::sidebar::rows::appearance::line::Line;
 use crate::model::sidebar::rows::appearance::look::{
-    activity_of, label_of, move_label, title_of, titling_of,
+    activity_of, attention_of, label_of, move_label, title_of, titling_of,
 };
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::emission::folder_mark;
@@ -44,6 +44,8 @@ impl Emitter<'_> {
         let mut row = Row::new(id.as_str(), kind, depth, label);
         row.titling = titling;
         row.activity = activity_of(chat);
+        row.attention = attention_of(chat);
+        row.made = chat.map_or_default(|chat| chat.created_at.clone());
         row.pending_move = chat.and_then(|chat| move_label(self.store, chat));
         row.operation = operation_of(self.store, folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);

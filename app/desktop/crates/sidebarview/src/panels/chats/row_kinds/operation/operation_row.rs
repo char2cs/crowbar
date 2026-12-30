@@ -9,7 +9,6 @@ use ui::{Palette, Surface, Theme, Tooltip, text_size};
 
 use crate::panels::RowBounds;
 use crate::panels::chats::reorder::{drop_target, tracked};
-use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
@@ -19,6 +18,7 @@ use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::RowHandler;
 use crate::sidebar::{REASON_LINE, ROW_HEIGHT, SCALED_SMALL, SPACE_SM};
+use sidebar::owner_discards_failure;
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
 

@@ -1,6 +1,5 @@
-use sidebar::{DropMode, RowId};
+use sidebar::{DropHint, DropMode, RowId};
 
-use crate::panels::chats::reorder::drop::DropHint;
 use crate::panels::chats::reorder::line::LineSlide;
 use crate::sidebar::DragPress;
 

@@ -17,7 +17,7 @@ use crate::slide::track::Track;
 use crate::slide::ways::Ways;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Slide {
+pub struct Slide {
     spring: Spring,
     target: f32,
     held: Option<Held>,
@@ -25,7 +25,8 @@ pub(crate) struct Slide {
 }
 
 impl Slide {
-    pub(crate) fn resting(
+    #[must_use]
+    pub fn resting(
         target: f32,
         spring: Spring,
     ) -> Self {
@@ -37,11 +38,13 @@ impl Slide {
         }
     }
 
-    pub(crate) fn target(&self) -> f32 {
+    #[must_use]
+    pub fn target(&self) -> f32 {
         self.target
     }
 
-    pub(crate) fn position(
+    #[must_use]
+    pub fn position(
         &self,
         now: Instant,
     ) -> f32 {
@@ -55,14 +58,15 @@ impl Slide {
         self.state(now).1
     }
 
-    pub(crate) fn is_moving(
+    #[must_use]
+    pub fn is_moving(
         &self,
         now: Instant,
     ) -> bool {
         self.held.is_some() || self.flight.and_then(|flight| flight.at(now)).is_some()
     }
 
-    pub(crate) fn go(
+    pub fn go(
         &mut self,
         target: f32,
         now: Instant,
@@ -74,7 +78,7 @@ impl Slide {
         (self.target, self.held) = (target, None);
     }
 
-    pub(crate) fn hold(
+    pub fn hold(
         &mut self,
         track: Track,
         now: Instant,
@@ -83,7 +87,7 @@ impl Slide {
         self.flight = None;
     }
 
-    pub(crate) fn follow(
+    pub fn follow(
         &mut self,
         travelled: f32,
     ) {
@@ -97,7 +101,7 @@ impl Slide {
         self.held = self.held.map(|held| held.measured_with(ways));
     }
 
-    pub(crate) fn release(
+    pub fn release(
         &mut self,
         speed: f32,
         now: Instant,

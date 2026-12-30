@@ -1,11 +1,12 @@
 use crate::session::{Host, HostId, Row};
 
 use super::hit::hit_detail;
+use super::search_entry::SearchEntry;
 use super::{HitKind, HitTarget, SearchHit, SearchSpace};
 
 #[derive(Debug, Clone, Default)]
 pub struct SearchIndex {
-    entries: Vec<(String, SearchHit)>,
+    entries: Vec<SearchEntry>,
 }
 
 impl SearchIndex {
@@ -30,8 +31,24 @@ impl SearchIndex {
         }
         self.entries
             .iter()
-            .filter(|(text, _)| text.contains(needle.as_str()))
-            .map(|(_, hit)| hit.clone())
+            .filter(|entry| entry.text.contains(needle.as_str()))
+            .map(|entry| entry.hit.clone())
+            .collect()
+    }
+
+    pub fn threads_matching(
+        &self,
+        query: &str,
+    ) -> Vec<SearchHit> {
+        let needle = query.trim().to_lowercase();
+        if needle.is_empty() {
+            return Vec::new();
+        }
+        self.entries
+            .iter()
+            .filter(|entry| entry.hit.kind == HitKind::Thread)
+            .filter(|entry| entry.text.contains(&needle) || entry.within.contains(&needle))
+            .map(|entry| entry.hit.clone())
             .collect()
     }
 }
@@ -39,7 +56,7 @@ impl SearchIndex {
 fn space_entries(
     space: &SearchSpace,
     shown: &HostId,
-) -> Vec<(String, SearchHit)> {
+) -> Vec<SearchEntry> {
     let mut ancestry: Vec<&Row> = Vec::new();
     space
         .rows
@@ -60,7 +77,7 @@ fn entry(
     shown: &HostId,
     ancestry: &[&Row],
     row: &Row,
-) -> Option<(String, SearchHit)> {
+) -> Option<SearchEntry> {
     let kind = HitKind::of(ancestry, row)?;
     let detail = hit_detail::of(kind, space, (ancestry, row));
     let matched = format!("{} {detail}", row.label).to_lowercase();
@@ -79,7 +96,12 @@ fn entry(
         activity: row.activity,
         lead_icon: lead_icon(kind, row),
     };
-    Some((matched, hit))
+    let around: Vec<&str> = ancestry.iter().map(|row| row.label.as_str()).collect();
+    Some(SearchEntry {
+        text: matched,
+        within: around.join("\n").to_lowercase(),
+        hit,
+    })
 }
 
 fn lead_icon(
@@ -260,6 +282,26 @@ mod tests {
                 expected,
                 "{query}"
             );
+        }
+    }
+
+    #[test]
+    fn threads_are_found_by_what_they_are_in_and_nothing_else_is() {
+        let mut rows = drawn_by_git();
+        rows.push(row(("shelf", RowKind::Folder, 0), "Someday"));
+        rows.push(row(("kept", RowKind::Chat, 1), "Dark mode"));
+        let index = index(&[space(&host("local", "This computer"), "home", rows)]);
+        let cases: [(&str, &[&str]); 5] = [
+            ("someday", &["Dark mode"]),
+            ("acme", &["Fix the ledger", "Why does it fail"]),
+            ("feature/", &["Fix the ledger", "Why does it fail"]),
+            ("wip", &[]),
+            (" ", &[]),
+        ];
+        for (query, wanted) in cases {
+            let hits = index.threads_matching(query);
+            let titles: Vec<&str> = hits.iter().map(|hit| hit.title.as_str()).collect();
+            assert_eq!(titles, wanted, "{query:?}");
         }
     }
 

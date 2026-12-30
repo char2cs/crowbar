@@ -10,7 +10,9 @@ pub(crate) fn failure_title(
 ) -> Option<String> {
     let title = match command {
         Command::Rename { row, .. } => rename_title(state, row.as_str())?,
-        Command::CreateFolder(_) => "Failed to create folder".to_owned(),
+        Command::CreateFolder(_) | Command::CreateNamedFolder { .. } => {
+            "Failed to create folder".to_owned()
+        },
         Command::CreateSpace { name, .. } | Command::CreateSpaceWithIcon { name, .. } => {
             format!("Add \u{201c}{name}\u{201d} failed")
         },
