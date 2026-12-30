@@ -10,6 +10,7 @@ pub(crate) enum HostReport {
     Browser(PageUpdate),
     NewWindow(String),
     Failed(String),
+    Ended,
     Oversized(usize),
     Coalesced,
 }
