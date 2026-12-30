@@ -38,7 +38,15 @@ func startTime(
 		return "", false, fmt.Errorf("orphan: read process %d: %w", pid, err)
 	}
 	stamp := info.Proc.P_starttime
-	return fmt.Sprintf(stampLabel, stamp.Sec, stamp.Usec), true, nil
+	return Stamp(stamp), true, nil
+}
+
+func Stamp(
+	at unix.Timeval,
+) (
+	stamp string,
+) {
+	return fmt.Sprintf(stampLabel, at.Sec, at.Usec)
 }
 
 func endedAnswers() []error {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan/internal/identity"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/identity"
 )
 
 const stampPattern = `^\d+\.\d{6}$`

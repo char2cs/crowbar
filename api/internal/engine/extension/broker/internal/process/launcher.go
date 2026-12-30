@@ -95,7 +95,7 @@ func (r *launcher) prepare(
 	if err != nil {
 		return 0, "", err
 	}
-	dir, err = workdir(spec.Dir, spec.Roots)
+	dir, err = Workdir(spec.Dir, spec.Roots)
 	if err != nil {
 		return 0, "", err
 	}
@@ -147,7 +147,7 @@ func clampTimeout(
 	return min(requested, l.MaxTimeout), nil
 }
 
-func workdir(
+func Workdir(
 	dir string,
 	roots []string,
 ) (
@@ -191,7 +191,7 @@ const (
 	pathListSep   = string(filepath.ListSeparator)
 )
 
-func environment(
+func Environment(
 	base []string,
 	passed []string,
 	programDir string,
@@ -349,7 +349,7 @@ func (r *launcher) begin(
 		Path:        path,
 		Args:        append([]string{path}, spec.Args...),
 		Dir:         dir,
-		Env:         environment(r.env, spec.Env, filepath.Dir(path)),
+		Env:         Environment(r.env, spec.Env, filepath.Dir(path)),
 		Stdout:      out.writers[stream.Stdout],
 		Stderr:      out.writers[stream.Stderr],
 		SysProcAttr: &syscall.SysProcAttr{Setsid: true},

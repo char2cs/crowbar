@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan/internal/identity"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/identity"
 )
 
 type reaper struct {

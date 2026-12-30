@@ -3,9 +3,11 @@ package broker
 import (
 	"log/slog"
 	"net/http"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
@@ -23,6 +25,10 @@ type Broker struct {
 	Fetcher brokernet.Fetcher
 	Secrets secret.Keychain
 	Purger  secret.Purger
+
+	Jobs      job.Worker
+	Outputs   job.Shelf
+	Leftovers orphan.Sweeper
 }
 
 func New(
@@ -52,6 +58,10 @@ func New(
 		return Broker{}, err
 	}
 	secrets, purger := secret.New(backend, log)
+	jobs, err := openJobs(env, timer, filepath.Dir(runDir), secrets, log)
+	if err != nil {
+		return Broker{}, err
+	}
 	return Broker{
 		Runner:  runner,
 		Sweeper: sweeper,
@@ -61,5 +71,9 @@ func New(
 		Fetcher: brokernet.New(transport, engine, timer, log),
 		Secrets: secrets,
 		Purger:  purger,
+
+		Jobs:      jobs.worker,
+		Outputs:   jobs.shelf,
+		Leftovers: jobs.leftovers,
 	}, nil
 }

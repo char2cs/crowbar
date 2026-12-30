@@ -17,6 +17,10 @@ const (
 
 	FSReadMax = 4 * ceiling.Mib
 
+	JobProgramsPerExtension = 8
+	JobOutputMax            = 32 * ceiling.Mib
+	JobStopGrace            = 10 * time.Second
+
 	DefaultFetchTimeout = 30 * time.Second
 	MaxFetchTimeout     = 5 * time.Minute
 	FetchBodyMax        = 16 * ceiling.Mib
