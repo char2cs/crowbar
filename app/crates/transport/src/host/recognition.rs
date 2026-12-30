@@ -1,3 +1,7 @@
+mod sighting;
+
+pub use sighting::Sighting;
+
 use protocol::HostId;
 
 use crate::error::Error;
@@ -7,17 +11,19 @@ use crate::transport::{Transport, display_fingerprint};
 
 pub async fn recognized_host(
     transport: &Transport,
-    (fingerprint, addresses): (&str, &[Endpoint]),
+    seen: &Sighting<'_>,
 ) -> Result<Option<HostId>, Error> {
-    let mut keyless_there = None;
+    let mut likely = None;
     for (id, known) in transport.registry().entries() {
-        match key_shown(transport, &id).await? {
-            Some(shown) if shown == fingerprint => return Ok(Some(id)),
-            None if is_at(&known, addresses) => keyless_there = Some(id),
-            _ => {},
+        let key = key_shown(transport, &id).await?;
+        if key.as_deref() == Some(seen.fingerprint) {
+            return Ok(Some(id));
+        }
+        if is_likely(seen, (&id, &known), key.as_ref()) {
+            likely = Some(id);
         }
     }
-    Ok(keyless_there)
+    Ok(likely)
 }
 
 async fn key_shown(
@@ -29,6 +35,17 @@ async fn key_shown(
         Err(Error::NoCredential) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+fn is_likely(
+    seen: &Sighting<'_>,
+    (id, known): (&HostId, &KnownHost),
+    key: Option<&String>,
+) -> bool {
+    let is_there = is_at(known, seen.addresses);
+    let is_awaited = seen.awaited == Some(id);
+    let has_no_key = key.is_none();
+    (has_no_key && (is_there || is_awaited)) || (is_there && is_awaited)
 }
 
 fn is_at(
@@ -75,6 +92,22 @@ mod tests {
 
     type Case = (&'static str, [u8; 32], &'static str, Option<&'static str>);
 
+    async fn found(
+        transport: &Transport,
+        (pin, address): ([u8; 32], &str),
+        awaited: Option<&str>,
+    ) -> Option<String> {
+        let addresses = [Endpoint::parse(address).unwrap()];
+        let awaited = awaited.map(|id| HostId::new(id).unwrap());
+        let seen = Sighting {
+            fingerprint: &display_fingerprint(&pin),
+            addresses: &addresses,
+            awaited: awaited.as_ref(),
+        };
+        let found = recognized_host(transport, &seen).await.unwrap();
+        found.map(|id| id.to_string())
+    }
+
     const CASES: [Case; 5] = [
         ("its key", STUDIO_PIN, "10.0.0.9:1", Some("studio")),
         (
@@ -102,11 +135,24 @@ mod tests {
     async fn a_computer_is_known_by_its_key_and_without_one_by_its_address() {
         let transport = transport().await;
         for (what, pin, address, wanted) in CASES {
-            let addresses = [Endpoint::parse(address).unwrap()];
-            let shown = display_fingerprint(&pin);
-            let found = recognized_host(&transport, (&shown, &addresses)).await;
-            let found = found.unwrap().map(|id| id.to_string());
+            let found = found(&transport, (pin, address), None).await;
             assert_eq!(found.as_deref(), wanted, "{what}");
+        }
+    }
+
+    const AWAITED: [Case; 4] = [
+        ("keyless", NEW_PIN, "new.local:1", Some("keyless")),
+        ("studio", NEW_PIN, "10.0.0.2:1", Some("studio")),
+        ("studio", NEW_PIN, "new.local:1", None),
+        ("studio", AIR_PIN, "10.0.0.2:1", Some("air")),
+    ];
+
+    #[tokio::test]
+    async fn an_awaited_computer_may_come_with_a_new_key_or_a_new_address_but_not_both() {
+        let transport = transport().await;
+        for (awaited, pin, address, wanted) in AWAITED {
+            let found = found(&transport, (pin, address), Some(awaited)).await;
+            assert_eq!(found.as_deref(), wanted, "{awaited} at {address}");
         }
     }
 }

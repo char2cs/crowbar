@@ -16,7 +16,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_tungstenite::tungstenite::Message;
 use transport::{
     EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, PairRequest,
-    Transport, fingerprint_of, pair_remote_host, recognized_host,
+    Sighting, Transport, fingerprint_of, pair_remote_host, recognized_host,
 };
 
 use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
@@ -387,7 +387,12 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
     assert_eq!(known.name(), Some("My Mac"));
     assert_eq!(known.endpoint().to_string(), street.right.endpoint());
     let shown = link.fingerprint();
-    let found = recognized_host(&phone.transport, (&shown, link.addresses()));
+    let seen = Sighting {
+        fingerprint: &shown,
+        addresses: link.addresses(),
+        awaited: None,
+    };
+    let found = recognized_host(&phone.transport, &seen);
     assert_eq!(found.await?, Some(HostId::new("host-1")?));
     Ok(())
 }

@@ -55,11 +55,7 @@ async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
 
 async fn connect_pinned(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
     let unreachable = |why: String| Error::HostUnreachable(why);
-    let tcp = host
-        .endpoint
-        .connect()
-        .await
-        .map_err(|e| unreachable(e.to_string()))?;
+    let tcp = host.endpoint.connect().await.map_err(unconnected)?;
     enable_keepalive(&tcp)
         .map_err(|e| unreachable(format!("cannot reach {}: {e}", host.endpoint)))?;
     let name = ServerName::try_from(SERVER_NAME).map_err(|e| unreachable(e.to_string()))?;
@@ -68,6 +64,13 @@ async fn connect_pinned(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
         .connect(name, tcp)
         .await
         .map_err(|e| handshake_failure(host, &e))
+}
+
+fn unconnected(error: Error) -> Error {
+    match error {
+        Error::LocalNetworkClosed { .. } => error,
+        other => Error::HostUnreachable(other.to_string()),
+    }
 }
 
 fn enable_keepalive(tcp: &TcpStream) -> io::Result<()> {
@@ -97,6 +100,25 @@ fn handshake_failure(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_closed_local_network_is_told_apart_from_an_outage() {
+        let endpoint = || "10.0.0.2:1".to_owned();
+        let source = || io::Error::from(io::ErrorKind::HostUnreachable);
+        let closed = Error::LocalNetworkClosed {
+            endpoint: endpoint(),
+            source: source(),
+        };
+        let silent = Error::Unreachable {
+            endpoint: endpoint(),
+            source: source(),
+        };
+        assert!(matches!(
+            unconnected(closed),
+            Error::LocalNetworkClosed { .. }
+        ));
+        assert!(matches!(unconnected(silent), Error::HostUnreachable(_)));
+    }
 
     #[test]
     fn a_certificate_the_verifier_rejected_is_an_identity_change_not_an_outage() {
