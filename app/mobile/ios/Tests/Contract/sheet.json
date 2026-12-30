@@ -245,6 +245,7 @@
       "target": {"x": 71.0, "y": 280.0, "width": 260.0, "height": 260.0}
     },
     {"kind": "closeCamera"},
+    {"kind": "pickPicture", "id": "space-picture", "types": ["image/png", "image/jpeg", "image/webp"]},
     {
       "kind": "newThread",
       "title": "New thread",
@@ -325,6 +326,11 @@
     },
     {"kind": "readCode", "text": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "cameraRefused"},
+    {
+      "kind": "picture",
+      "id": "space-picture",
+      "file": {"name": "mark.png", "path": "/tmp/mark.png", "mime": "image/png", "bytes": 20480}
+    },
     {"kind": "newThread"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {

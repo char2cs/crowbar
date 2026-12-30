@@ -67,6 +67,10 @@ pub enum Request {
         target: Frame,
     },
     CloseCamera,
+    PickPicture {
+        id: String,
+        types: Vec<String>,
+    },
     NewThread {
         title: String,
         frame: Frame,
