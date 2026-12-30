@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/plan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt/settle"
@@ -8,6 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -29,6 +33,7 @@ type StopStages struct {
 	Stale       settle.Stale
 	Thread      halt.Thread
 	Kill        interrupt.KillThread
+	Halt        func(ctx context.Context, threadID, cause string) error
 }
 
 func NewStopStages(
@@ -59,19 +64,46 @@ func NewStopStages(
 	moves := command.NewCancel(history, touch)
 	interrupter := interrupt.NewInterrupt(conns, descriptors, relay.OutboundCall, terminal, bracketedPaste)
 	plans := func(
-		threadID string,
-		runnerID string,
-		kept string,
-	) shutdown.Planner {
-		return plan.NewPlan(liveDiff, moves.CancelPending, threadID, runnerID, kept)
+		cut func(st ledger.State, diff, kept string) ([]ledger.Row, error),
+	) func(string, string, string) shutdown.Planner {
+		return func(
+			threadID string,
+			runnerID string,
+			kept string,
+		) shutdown.Planner {
+			return plan.NewPlan(liveDiff, moves.CancelPending, threadID, runnerID, kept, cut)
+		}
 	}
-	runner := shutdown.NewRunner(history, plans, ending.MarkEnding, background)
-	end := halt.NewEnd(parks, locks, phases, live, settle.NewOpen(sweep, stale).Settle, runner.Stop, ending.Retire)
+	endingWith := func(
+		settled settle.Stale,
+		cut func(st ledger.State, diff, kept string) ([]ledger.Row, error),
+	) halt.End {
+		runner := shutdown.NewRunner(history, plans(cut), ending.MarkEnding, background)
+		return halt.NewEnd(parks, locks, phases, live, settled.Settle, runner.Stop, ending.Retire)
+	}
+	end := endingWith(settle.NewOpen(sweep, stale), plan.Stopped)
 	return StopStages{
 		Interrupter: interrupter,
 		Moves:       moves,
 		Stale:       stale,
 		Thread:      halt.NewThread(end, interrupter.For),
 		Kill:        interrupt.NewKillThread(end.End),
+		Halt: func(
+			ctx context.Context,
+			threadID string,
+			cause string,
+		) error {
+			halting := endingWith(settle.NewHalted(history, cause), func(
+				st ledger.State,
+				diff,
+				_ string,
+			) (
+				[]ledger.Row,
+				error,
+			) {
+				return modelrunner.Halt(st, diff, cause)
+			})
+			return interrupt.NewKillThread(halting.End).Kill(ctx, threadID)
+		},
 	}
 }

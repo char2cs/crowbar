@@ -100,3 +100,14 @@ func Stopping(
 ) {
 	return ledger.Stopping(st, cause)
 }
+
+func Halt(
+	st ledger.State,
+	diff string,
+	cause string,
+) (
+	[]ledgerrow.Row,
+	error,
+) {
+	return ledger.Halt(st, diff, cause)
+}

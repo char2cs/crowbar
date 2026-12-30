@@ -54,7 +54,7 @@ func (c stopRunnerCase) run(
 		runnerID string,
 		kept string,
 	) shutdown.Planner {
-		return plan.NewPlan(shutdown.FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
+		return plan.NewPlan(shutdown.FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept, plan.Stopped)
 	}
 	runner := shutdown.NewRunner(store, plans, ender.MarkEnding, background)
 	retiring, err := runner.Stop(context.Background(), "t1", model.Runner{ID: "r1"}, interrupts)

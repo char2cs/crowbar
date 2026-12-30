@@ -166,7 +166,7 @@ func NewStopEnd(
 		runnerID string,
 		kept string,
 	) shutdown.Planner {
-		return plan.NewPlan(FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept)
+		return plan.NewPlan(FakeStopTurns{}.LiveDiff, moves.CancelPending, threadID, runnerID, kept, plan.Stopped)
 	}
 	runner := shutdown.NewRunner(store, plans, ender.MarkEnding, presence.NewBackground())
 	return halt.NewEnd(

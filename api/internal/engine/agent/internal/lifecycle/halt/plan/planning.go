@@ -10,6 +10,7 @@ import (
 const stoppedMoveReason = "stopped"
 
 type planning struct {
+	cut           func(st ledger.State, diff, kept string) ([]ledger.Row, error)
 	liveDiff      func(threadID, runnerID string) string
 	cancelPending func(st ledger.State, reason string) ([]ledger.Row, error)
 	threadID      string
@@ -24,8 +25,11 @@ func NewPlan(
 	threadID string,
 	runnerID string,
 	kept string,
+	cut func(st ledger.State, diff, kept string) ([]ledger.Row, error),
 ) Plan {
-	return &planning{liveDiff: liveDiff, cancelPending: cancelPending, threadID: threadID, runnerID: runnerID, kept: kept}
+	return &planning{
+		liveDiff: liveDiff, cancelPending: cancelPending, threadID: threadID, runnerID: runnerID, kept: kept, cut: cut,
+	}
 }
 
 func (p *planning) Running() bool {
@@ -40,7 +44,7 @@ func (p *planning) Decide(
 ) {
 	turn, running := st.RunningTurn()
 	p.running = running
-	rows, err := runner.Stop(st, p.liveDiff(p.threadID, p.runnerID), p.kept, prompt.ReasonStopped)
+	rows, err := p.cut(st, p.liveDiff(p.threadID, p.runnerID), p.kept)
 	if err != nil {
 		return nil, err
 	}
@@ -52,4 +56,15 @@ func (p *planning) Decide(
 	divider, err := ledger.NewRow(ledger.KindMarker, turn.ID, "",
 		session.Marker{Kind: session.MarkerStopped})
 	return append(rows, divider), err
+}
+
+func Stopped(
+	st ledger.State,
+	diff string,
+	kept string,
+) (
+	[]ledger.Row,
+	error,
+) {
+	return runner.Stop(st, diff, kept, prompt.ReasonStopped)
 }
