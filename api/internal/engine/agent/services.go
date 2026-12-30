@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
@@ -17,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
 )
 
 func newServices(
@@ -71,6 +73,7 @@ func newServices(
 			Folders:   ports.ThreadFolders,
 			Owned:     ports.OwnedFolders,
 		}),
+		Background: newBackground(ports, stage, writer, runs),
 		Importer:   importer.New(importer.Deps{Thread: stage.Thread}),
 		ToolLimits: limit.New(stage.Descriptors),
 	}
@@ -147,5 +150,26 @@ func newRecover(
 		Prompt:    stage.Prompt.Prompt,
 		Records:   stage.Records,
 		Parked:    parked,
+	})
+}
+
+func newBackground(
+	ports Ports,
+	stage *graph.Built,
+	writer edit.Writer,
+	runs run.Run,
+) background.Chats {
+	return background.New(background.Deps{
+		Starting: background.StartingDeps{
+			Keys: stage.Claims, Records: stage.Records, Writer: writer, Runs: runs,
+			Providers: stage.Provider.Choices, Failer: failer.New(failer.Deps{Records: stage.Records}),
+			Ledger: ports.Ledger, Folders: ports.OwnedFolders, Paths: ports.Placement, Roots: ports.PlacementFolders,
+			Judge: stage.Quiet, Sending: stage.Sending, Arm: stage.Deadlines.Arm, Halt: stage.Stop.Halt,
+			Changed: stage.Watch.Changed,
+		},
+		Reading: background.ReadingDeps{
+			Records: stage.Records, Ledger: ports.Ledger, Turns: stage.Transcript.Turns,
+			Providers: stage.Provider.Choices, Judge: stage.Quiet,
+		},
 	})
 }

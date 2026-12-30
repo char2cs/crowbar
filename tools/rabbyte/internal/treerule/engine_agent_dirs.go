@@ -201,6 +201,9 @@ func engineAgentServiceDirs() []string {
 	return []string{
 		"internal/engine/agent/internal/service",
 		"internal/engine/agent/internal/service/attachment",
+		"internal/engine/agent/internal/service/background",
+		"internal/engine/agent/internal/service/background/internal/reading",
+		"internal/engine/agent/internal/service/background/internal/starting",
 		"internal/engine/agent/internal/service/due",
 		"internal/engine/agent/internal/service/edit",
 		"internal/engine/agent/internal/service/extension",

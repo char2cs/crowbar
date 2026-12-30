@@ -19,6 +19,7 @@ const (
 	KindAskResolved   = ledgerrow.KindAskResolved
 	KindMarker        = ledgerrow.KindMarker
 	KindMove          = ledgerrow.KindMove
+	KindPromptSettled = ledgerrow.KindPromptSettled
 	KindRunnerExited  = ledgerrow.KindRunnerExited
 	KindRunnerStarted = ledgerrow.KindRunnerStarted
 	KindSessionBound  = ledgerrow.KindSessionBound

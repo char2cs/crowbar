@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/background"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
@@ -50,6 +51,7 @@ type Agent struct {
 	Recover          recovery.Recover
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
+	Background       background.Chats
 	Importer         importer.Importer
 	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {
@@ -86,8 +88,8 @@ func New(
 		stage.Spawn.Injector,
 		func(threadID string) string { return paths.ThreadDir(ports.Home, threadID) },
 	))
-	background, stop := context.WithCancel(context.WithoutCancel(ctx))
-	stage.Termwait.Run(background)
+	waiting, stop := context.WithCancel(context.WithoutCancel(ctx))
+	stage.Termwait.Run(waiting)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
 		stage.Snapshot.Changes,
 		stage.Feeds.Publishing,

@@ -30,10 +30,14 @@ const (
 	ReasonRunnerExited    = ledgerprompt.ReasonRunnerExited
 	ReasonSessionLost     = ledgerprompt.ReasonSessionLost
 	ReasonStopped         = turn.ReasonStopped
+	ReasonExtensionOff    = turn.ReasonExtensionOff
 	ResolutionAnswered    = ask.ResolutionAnswered
 	ResolutionProceeded   = ask.ResolutionProceeded
 	TurnStatusDone        = turn.StatusDone
 	TurnStatusInterrupted = turn.StatusInterrupted
 )
 
-type UserMessage = ledgerprompt.UserMessage
+type (
+	UserMessage = ledgerprompt.UserMessage
+	Settled     = ledgerprompt.Settled
+)

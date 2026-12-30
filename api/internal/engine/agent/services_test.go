@@ -17,7 +17,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -2291,4 +2293,148 @@ func TestClaims_AKeyStartsOneChatAndACancelledKeyStartsNone(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, made, 1)
 	assert.Equal(t, keys.Thread("tracker", "run-1"), made[0].ID)
+}
+
+const tracker extension.ID = "tracker"
+
+func chatStart() background.Start {
+	return background.Start{
+		Owner: tracker, Key: "run-1", SpaceID: spaceID, Folder: ownedKey,
+		Title: "Is it safe to ship?", Prompt: "look at it", Provider: claude,
+	}
+}
+
+func chatWorld(
+	t *testing.T,
+) world {
+	t.Helper()
+	w := newWorld(t)
+	w.ownedFolders()
+	return w
+}
+
+func chats(
+	t *testing.T,
+	w world,
+) []record.Record {
+	t.Helper()
+	found, err := w.agent.ThreadReader.List(t.Context(), spaceID)
+	require.NoError(t, err)
+	return found
+}
+
+func TestBackground_AKeyStartsOneChatAndSendsItsMessageOnce(t *testing.T) {
+	w := chatWorld(t)
+	first, err := w.agent.Background.Start(t.Context(), chatStart())
+	require.NoError(t, err)
+
+	again, err := w.agent.Background.Start(t.Context(), chatStart())
+
+	require.NoError(t, err)
+	assert.Equal(t, first, again)
+	require.Len(t, chats(t, w), 1)
+	made := chats(t, w)[0]
+	assert.Equal(t, "Is it safe to ship?", made.Title)
+	assert.Equal(t, w.folderDir, made.Cwd)
+	assert.Equal(t, tracker.String(), made.CreatedBy)
+	st, err := w.ledger.State(t.Context(), first.String())
+	require.NoError(t, err)
+	sent, ok := st.LastPrompt()
+	require.True(t, ok)
+	assert.Equal(t, background.AuthorExtension, sent.Sender)
+}
+
+func TestBackground_RefusesBeforeAChatExists(t *testing.T) {
+	tests := []struct {
+		name  string
+		start func(*background.Start)
+		want  error
+	}{
+		{name: "a level the provider lacks", start: func(s *background.Start) { s.Level = "everything" }, want: background.ErrLevelRefused},
+		{name: "a row the extension does not own", start: func(s *background.Start) { s.Folder = "elsewhere" }, want: errNotOwned},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := chatWorld(t)
+			start := chatStart()
+			tc.start(&start)
+
+			_, err := w.agent.Background.Start(t.Context(), start)
+
+			require.ErrorIs(t, err, tc.want)
+			assert.Empty(t, chats(t, w))
+		})
+	}
+}
+
+func TestBackground_ALevelIsLeftOutForAProviderWithoutLevels(t *testing.T) {
+	w := chatWorld(t)
+	start := chatStart()
+	start.Provider, start.Level = "hermes", "trusted"
+
+	id, err := w.agent.Background.Start(t.Context(), start)
+
+	require.NoError(t, err)
+	status, err := w.agent.Background.Status(t.Context(), id)
+	require.NoError(t, err)
+	assert.Empty(t, status.Level)
+}
+
+func TestBackground_AChatReportsWhatItIsDoingAndWhatWasSaid(t *testing.T) {
+	w := chatWorld(t)
+	id, err := w.agent.Background.Start(t.Context(), chatStart())
+	require.NoError(t, err)
+
+	status, err := w.agent.Background.Status(t.Context(), id)
+
+	require.NoError(t, err)
+	assert.Equal(t, background.StateWorking, status.State)
+	assert.Equal(t, "Is it safe to ship?", status.Title)
+	assert.Equal(t, w.folderDir, status.Cwd)
+	assert.False(t, status.PersonWrote)
+}
+
+func TestBackground_StopEndsTheChatAsStopped(t *testing.T) {
+	w := chatWorld(t)
+	id, err := w.agent.Background.Start(t.Context(), chatStart())
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Background.Stop(t.Context(), tracker, "run-1"))
+
+	status, err := w.agent.Background.Status(t.Context(), id)
+	require.NoError(t, err)
+	assert.Equal(t, background.StateQuiet, status.State)
+	assert.Equal(t, background.EndStopped, status.End)
+}
+
+func TestBackground_AStoppedKeyWithoutAChatStartsNone(t *testing.T) {
+	w := chatWorld(t)
+	require.NoError(t, w.agent.Background.Stop(t.Context(), tracker, "run-1"))
+
+	_, err := w.agent.Background.Start(t.Context(), chatStart())
+
+	require.ErrorIs(t, err, claim.ErrCancelled)
+	assert.Empty(t, chats(t, w))
+}
+
+func TestBackground_SwitchingAnExtensionOffInterruptsItsChats(t *testing.T) {
+	w := chatWorld(t)
+	id, err := w.agent.Background.Start(t.Context(), chatStart())
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Background.HaltOwned(t.Context(), tracker))
+
+	status, err := w.agent.Background.Status(t.Context(), id)
+	require.NoError(t, err)
+	assert.Equal(t, background.EndInterrupted, status.End)
+}
+
+func TestBackground_OnlyTheExtensionThatStartedAChatSendsToIt(t *testing.T) {
+	w := chatWorld(t)
+	id, err := w.agent.Background.Start(t.Context(), chatStart())
+	require.NoError(t, err)
+
+	err = w.agent.Background.Send(t.Context(), "board", id, "more", "hello", 0)
+
+	assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
 }
