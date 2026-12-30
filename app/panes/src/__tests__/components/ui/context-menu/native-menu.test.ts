@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/context-menu/native-menu'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 
 const win = window as unknown as Record<string, unknown>
 const at = { x: 5, y: 9 }
@@ -38,6 +39,7 @@ function choosing(path: number[] | null) {
 afterEach(() => {
   delete win.crowbar
   delete win.__CROWBAR__
+  leaveSheetShell()
   vi.restoreAllMocks()
   Object.values(clicks).forEach((click) => click.mockClear())
 })
@@ -95,5 +97,25 @@ describe('native menu in a pane of the Crowbar shell', () => {
     await showNativeMenu(items, at, isCancelled)
 
     expect(clicks.copy).not.toHaveBeenCalled()
+  })
+})
+
+describe('native menu where the shell draws menus as sheets', () => {
+  it.each([
+    ['copy', [clicks.copy]],
+    ['right', [clicks.right]],
+    ['gone', []],
+  ] as const)('runs only the row that was picked: %s', async (entry, ran) => {
+    const shell = enterSheetShell('menu')
+    const shown = showNativeMenu(items, at)
+    await Promise.resolve()
+
+    await shell.answer({ kind: 'pickEntry', entry })
+    await shown
+
+    expect(shell.wishOf('menu').anchor).toEqual({ ...at, width: 0, height: 0 })
+    Object.values(clicks).forEach((click) =>
+      expect(click).toHaveBeenCalledTimes((ran as readonly unknown[]).includes(click) ? 1 : 0),
+    )
   })
 })

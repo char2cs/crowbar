@@ -4,7 +4,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { createConsoleController } from '@/features/console/lib/controller/controller'
 import type { ConsoleController } from '@/features/console/lib/controller/console-controller'
 import { useConsoleStore } from '@/features/console/console-store'
-import { openTransport } from '@/features/hosts/lib/transport/open-transport'
+import { createTransport } from '@/lib/ws/socket/create-transport'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ConsolePane } from './console-pane'
@@ -35,7 +35,7 @@ export class ConsolePaneMount {
     useConsoleStore.getState().setOpen(true)
     this.controller ??= createConsoleController({
       store: useConsoleStore,
-      open: openTransport,
+      open: createTransport,
       timers: BROWSER_TIMERS,
     })
     this.root ??= createRoot(this.container)

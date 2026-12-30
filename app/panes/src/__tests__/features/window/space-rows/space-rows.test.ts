@@ -70,7 +70,7 @@ const lock = {
   data: { icon: 'lock-fill', tone: 'neutral', lead: true, compact: false },
 }
 
-const rowsOf = (over: Partial<SpaceRowsInput>) => spaceRows(input(over)).rows
+const rowsOf = (over: Partial<SpaceRowsInput>) => spaceRows(input(over))
 
 const removal = (over: Partial<Operation> & { kind: string }): Operation => ({
   id: 'op',

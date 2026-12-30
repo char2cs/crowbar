@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { createElement } from 'react'
 import { beforeEach, vi } from 'vitest'
 import {
@@ -15,7 +16,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import { platform } from '@/__tests__/__fixtures__/panes/pane-platform'
 
 export const switchProviderFn = vi.fn()
 export const resumeChatFn = vi.fn()
@@ -241,7 +241,7 @@ export function typeAndSend(text: string) {
 export const paneOf = (_store: Store, id: string) => windowPaneStore.getState().panes[id]
 
 function resetPaneHarness() {
-  platform.mobile = false
+  setPointer('fine')
   resetWindowPaneStoreForTests()
   resetChatStore()
   paneWorkspace.clear()

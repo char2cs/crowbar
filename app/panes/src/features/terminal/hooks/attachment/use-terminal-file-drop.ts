@@ -1,5 +1,5 @@
 import { useCallback, type RefObject } from 'react'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import { formatDroppedPathsForTerminal } from '@/features/terminal/lib/input/terminal-file-drop'
 
 export function useTerminalFileDrop(
@@ -7,7 +7,7 @@ export function useTerminalFileDrop(
   write: (data: string, origin: string) => void,
   focus: () => void,
 ) {
-  const handleTauriDrop = useCallback(
+  const handleFileDrop = useCallback(
     (paths: string[]) => {
       const text = formatDroppedPathsForTerminal(paths)
       if (!text) return
@@ -16,5 +16,5 @@ export function useTerminalFileDrop(
     },
     [focus, write],
   )
-  useTauriFileDrop(containerRef, handleTauriDrop)
+  useFileDrop(containerRef, handleFileDrop)
 }

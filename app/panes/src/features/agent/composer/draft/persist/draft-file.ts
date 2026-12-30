@@ -3,6 +3,7 @@ import { create } from 'zustand'
 interface DroppedPath {
   path: string
   name: string
+  size?: number
 }
 
 export type DraftFile = File | DroppedPath

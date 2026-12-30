@@ -1,4 +1,3 @@
-import { hostsRegistered } from '@/features/hosts/lib/pairing/host-registration'
 import { probeHost } from '@/features/hosts/lib/probe/host-probe'
 import type { ProbeScope } from '@/features/hosts/lib/probe/probe-scope'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
@@ -49,7 +48,9 @@ class HostProbes {
     if (!this.scope.wants(hostId)) return this.drop(hostId)
     if (this.loops.has(hostId)) return
     this.probed.add(hostId)
-    this.loops.set(hostId, new ProbeLoop(hostId))
+    const loop = new ProbeLoop(hostId)
+    this.loops.set(hostId, loop)
+    loop.start()
   }
 
   private drop(hostId: string) {
@@ -66,7 +67,6 @@ class HostProbes {
 
 class ProbeLoop {
   private stopped = false
-  private registered = false
   private probing = false
   private timer: ReturnType<typeof setTimeout> | undefined
   private downRetry = DOWN_FIRST_RETRY_MS
@@ -76,19 +76,16 @@ class ProbeLoop {
   constructor(private readonly hostId: string) {
     this.last = statusOf(hostId)
     this.stopWatching = subscribeHostStatus(hostId, () => this.noticeStatus())
-    void hostsRegistered().then(() => this.begin())
+  }
+
+  start() {
+    void this.tick()
   }
 
   stop() {
     this.stopped = true
     this.stopWatching()
     clearTimeout(this.timer)
-  }
-
-  private begin() {
-    if (this.stopped) return
-    this.registered = true
-    void this.tick()
   }
 
   private next(delay: number) {
@@ -119,7 +116,7 @@ class ProbeLoop {
     const status = statusOf(this.hostId)
     const wentDown = status === DOWN && this.last !== DOWN
     this.last = status
-    const idle = this.registered && !this.probing && !this.stopped
+    const idle = !this.probing && !this.stopped
     if (wentDown && idle) this.retryDown()
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
@@ -29,36 +29,25 @@ afterEach(() => {
 })
 
 describe('HostProjectsPending', () => {
-  it.each([
-    ['names each paired host while none has listed a project', () => screen.getByText('homelab')],
-    [
-      'offers to pair another host',
-      () => screen.getByRole('button', { name: /pair another host/i }),
-    ],
-  ])('%s', (_name, find) => {
-    render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
-
-    expect(find()).toBeInTheDocument()
+  it('names each paired host while none has listed a project', () => {
+    render(<HostProjectsPending onProject={vi.fn()} />)
+    expect(screen.getByText('homelab')).toBeInTheDocument()
   })
 
-  it('opens the active project as soon as a host lists it', () => {
-    useProjectStore.setState({ activeProjectId: 'p2' })
+  it.each([
+    ['the active project', 'p2', 'p2'],
+    ['the first project when none is active', '', 'p1'],
+  ])('opens %s as soon as a host lists it', (_name, activeProjectId, opened) => {
+    useProjectStore.setState({ activeProjectId })
     const onProject = vi.fn()
-    render(<HostProjectsPending onProject={onProject} onAddHost={vi.fn()} />)
+    render(<HostProjectsPending onProject={onProject} />)
     expect(onProject).not.toHaveBeenCalled()
 
     act(() =>
       seedProjects([projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })]),
     )
 
-    expect(onProject).toHaveBeenCalledWith('p2')
-  })
-
-  it('pairs another host on request', () => {
-    const onAddHost = vi.fn()
-    render(<HostProjectsPending onProject={vi.fn()} onAddHost={onAddHost} />)
-    fireEvent.click(screen.getByRole('button', { name: /pair another host/i }))
-    expect(onAddHost).toHaveBeenCalledOnce()
+    expect(onProject).toHaveBeenCalledWith(opened)
   })
 })
 
@@ -81,7 +70,7 @@ function deliverProject(daemon: ReturnType<typeof streamDaemonFor>, id: string, 
   })
 }
 
-describe('on the phone', () => {
+describe('with no daemon of its own', () => {
   const h1 = streamDaemonFor('host-1')
   let stopFollowing = () => {}
   beforeEach(() => {
@@ -98,7 +87,7 @@ describe('on the phone', () => {
 
   it('lands on the first project host-1 streams', async () => {
     const onProject = vi.fn()
-    render(<HostProjectsPending onProject={onProject} onAddHost={vi.fn()} />)
+    render(<HostProjectsPending onProject={onProject} />)
     await act(async () => {})
 
     act(() =>
@@ -113,7 +102,7 @@ describe('on the phone', () => {
 
   it('says a host that has synced holds no project, and shows the status of one that has not', async () => {
     pairRemoteHost('host-2', 'Laptop')
-    render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
+    render(<HostProjectsPending onProject={vi.fn()} />)
     await act(async () => {})
 
     act(() => h1.deliver({ t: 'synced', scope: 'spaces' }))

@@ -2,7 +2,6 @@ import type { SettingSearchRecord } from '@/features/settings/types/search/setti
 
 const TAB = {
   APPEARANCE: 'appearance',
-  BROWSER: 'browser',
   EDITOR: 'editor',
   FILE_EXPLORER: 'file-explorer',
   PROVIDERS: 'providers',
@@ -346,46 +345,5 @@ export const settingsSearchIndex: SettingSearchRecord[] = [
     label: 'Terminal Cursor Width',
     description: 'Thickness of the terminal cursor',
     keywords: words('terminal, cursor, width, thickness, bar'),
-  },
-
-  {
-    id: 'browser-homepage',
-    tab: TAB.BROWSER,
-    section: SECTION.NAVIGATION,
-    label: 'Homepage',
-    description: 'Page a new browser tab opens on; leave empty for a blank address bar',
-    keywords: words('browser, homepage, home, start, new tab, url, web'),
-  },
-  {
-    id: 'browser-search-engine',
-    tab: TAB.BROWSER,
-    section: SECTION.NAVIGATION,
-    label: 'Search Engine',
-    description: 'Used when the address bar text is not a web address',
-    keywords: words('browser, search, engine, google, duckduckgo, bing, brave, address'),
-  },
-  {
-    id: 'browser-custom-search-url',
-    tab: TAB.BROWSER,
-    section: SECTION.NAVIGATION,
-    label: 'Custom Search URL',
-    description: 'Search address for the custom engine, with %s where the query goes',
-    keywords: words('browser, search, custom, engine, url, template, kagi'),
-  },
-  {
-    id: 'browser-zoom',
-    tab: TAB.BROWSER,
-    section: SECTION.DISPLAY,
-    label: 'Page Zoom',
-    description: 'Default zoom for pages, in percent; applies to tabs opened afterwards',
-    keywords: words('browser, zoom, scale, size, magnify, page'),
-  },
-  {
-    id: 'browser-clear-data',
-    tab: TAB.BROWSER,
-    section: SECTION.PRIVACY,
-    label: 'Clear Browsing Data',
-    description: 'Delete cookies, cache and site storage of every browser tab',
-    keywords: words('browser, clear, cookies, cache, history, privacy, storage, delete'),
   },
 ]

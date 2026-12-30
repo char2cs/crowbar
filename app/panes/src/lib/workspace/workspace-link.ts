@@ -45,7 +45,7 @@ export function onRemoteLoopbackRefused(notice: RemoteLoopbackNotice): void {
   remoteLoopbackNotifier.listen(notice)
 }
 
-export function refuseRemoteLoopback(link: string, wsId: string | null): boolean {
+function refuseRemoteLoopback(link: string, wsId: string | null): boolean {
   if (wsId === null || !isLoopbackUrl(webUrl(link))) return false
   const hostId = resolvedHostOf({ wsId })
   if (hostId === LOCAL_HOST_ID) return false

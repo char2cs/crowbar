@@ -12,6 +12,11 @@ import { dropdownSectionLabelVariants } from '@/components/ui/context-menu/dropd
 import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { MenuItemsList } from '@/components/ui/context-menu/menu-items-list'
 import { MenuPopover } from '@/components/ui/context-menu/menu-popover'
+import { groupsOf, itemWith, menuWish } from '@/components/ui/context-menu/shell/shell-menu-wish'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
+import { useShellSheet } from '@/lib/shell/sheet/use-shell-sheet'
+import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
+import type { WishGroup } from '@/sdk/wish/part/wish-group'
 import { useDropdownPosition } from '@/components/ui/dropdown-position/use-dropdown-position'
 
 const SECTION_DIVIDER = 'my-0.5 border-border/70 border-t'
@@ -178,7 +183,7 @@ function DropdownContent({ controller, props }: DropdownContentProps) {
   )
 }
 
-export function Dropdown(props: DropdownProps) {
+function PageDropdown(props: DropdownProps) {
   const controller = useDropdownController(props)
   const { menuRef, position, positioning } = controller
 
@@ -198,4 +203,31 @@ export function Dropdown(props: DropdownProps) {
       </div>
     </MenuPopover>
   )
+}
+
+function wishGroups(props: DropdownProps): WishGroup[] {
+  const sections = props.sections ?? [{ id: '', label: '', items: props.items ?? [] }]
+  return sections.flatMap(({ label, items }) =>
+    groupsOf(items).map((group) => (label ? { ...group, title: label } : group)),
+  )
+}
+
+function anchorOf({ anchorRef, point }: DropdownProps) {
+  return anchorRef?.current?.getBoundingClientRect() ?? point ?? { x: 0, y: 0 }
+}
+
+function ShellDropdown(props: DropdownProps) {
+  const [anchor] = useState(() => anchorOf(props))
+  const onAnswer = (answer: WishAnswer) => {
+    if (answer.kind === 'pickEntry') itemWith(allItems(props), answer.entry)?.onClick()
+    props.onClose()
+  }
+  useShellSheet(menuWish(wishGroups(props), anchor), onAnswer)
+  return null
+}
+
+export function Dropdown(props: DropdownProps) {
+  const isShellDrawn = useShellDraws('menu') && !props.children
+  if (!isShellDrawn) return <PageDropdown {...props} />
+  return props.isOpen ? <ShellDropdown {...props} /> : null
 }

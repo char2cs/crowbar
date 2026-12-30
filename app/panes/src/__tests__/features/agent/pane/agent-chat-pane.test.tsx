@@ -1,6 +1,6 @@
 import { createElement } from 'react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { platform } from '@/__tests__/__fixtures__/panes/pane-platform'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -40,11 +40,6 @@ import { ApiError } from '@/lib/errors/problem/api-error'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
-
-vi.mock(
-  '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
-)
 
 const mountGate = (
   store: Store,
@@ -220,14 +215,14 @@ describe('AgentChatPane', () => {
       expect(surface.style.paddingTop).toBe(inset)
     })
   })
-  it('drops the left-only chat gutter on the phone', async () => {
+  it('drops the left-only chat gutter for fingers', async () => {
     const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
     const paneId = openChatPane(store, 'c1', 'r1')
     await renderPane(store, paneId)
     expect(document.querySelector('.agent-chat-pane')).not.toHaveAttribute('data-touch')
     cleanup()
 
-    platform.mobile = true
+    setPointer('coarse')
     await renderPane(store, paneId)
     expect(document.querySelector('.agent-chat-pane')).toHaveAttribute('data-touch')
   })

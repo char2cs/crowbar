@@ -2,7 +2,7 @@ export const SDK_MAJOR = 1
 
 export const SETTINGS_FRAME_VERSION = 1
 
-export const SDK_VERSION = '1.1'
+export const SDK_VERSION = '1.2'
 
 const BYTES_PER_KIB = 1024
 const STATE_LIMIT_KIB = 64

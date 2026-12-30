@@ -1,19 +1,10 @@
-import { useContext, useState } from 'react'
-import { apiBaseFor } from '@/lib/api/fetch'
-import { useResolvedHost } from '@/lib/host/host-resolve'
-import { LinkWorkspaceContext } from '@/lib/markdown/markdown-link'
-import { isTauri } from '@/lib/native/tauri-runtime'
+import { useState } from 'react'
 import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
 
 const FRAME_SANDBOX = 'allow-scripts'
 
-function useBundleUrl({ extensionId, entry }: SlotBlockRenderer): string | null {
-  const wsId = useContext(LinkWorkspaceContext)
-  const hostId = useResolvedHost({ wsId: wsId ?? '' })
-  if (!isTauri()) {
-    return new URL(`/panes/ext/${extensionId}/${entry}`, window.location.href).href
-  }
-  return hostId === null ? null : `${apiBaseFor(hostId)}/v1/ext/${extensionId}/ui/${entry}`
+function bundleUrl({ extensionId, entry }: SlotBlockRenderer): string {
+  return new URL(`/panes/ext/${extensionId}/${entry}`, window.location.href).href
 }
 
 function sourceFragment(source: string): string {
@@ -46,8 +37,7 @@ interface BlockRendererFrameProps {
 }
 
 export function BlockRendererFrame({ renderer, source }: BlockRendererFrameProps) {
-  const bundle = useBundleUrl(renderer)
-  if (bundle === null) return null
+  const bundle = bundleUrl(renderer)
   return (
     <BundleFrame key={bundle} title={`${renderer.lang} block`} bundle={bundle} source={source} />
   )

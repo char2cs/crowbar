@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  attachSheetFiles,
   percentOf,
   rowNote,
   summarize,
@@ -67,34 +66,5 @@ describe('summarize', () => {
     ],
   ])('summarises %s', (_, items, expected) => {
     expect(summarize(items)).toEqual(expected)
-  })
-})
-
-describe('attachSheetFiles', () => {
-  it('describes each staged file for the native sheet', () => {
-    const retry = () => {}
-    const files = attachSheetFiles([
-      item({ status: 'uploading', loaded: 1024 }),
-      item({ id: 2, name: 'b.pdf', status: 'bad', problem: 'x', retry }),
-    ])
-
-    expect(files).toEqual([
-      {
-        id: '1',
-        name: 'a.png',
-        detail: '1.00 KB of 2.00 KB · Uploading…',
-        status: 'uploading',
-        percent: 50,
-        canRetry: false,
-      },
-      {
-        id: '2',
-        name: 'b.pdf',
-        detail: '2.00 KB · x',
-        status: 'bad',
-        percent: null,
-        canRetry: true,
-      },
-    ])
   })
 })

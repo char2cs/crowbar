@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MobileShell } from '@/components/layout/mobile/mobile-shell'
+import { BrowserShell } from '@/components/layout/browser/browser-shell'
 
 export const Route = createFileRoute('/_shell')({
-  component: MobileShell,
+  component: BrowserShell,
 })

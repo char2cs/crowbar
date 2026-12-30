@@ -1,20 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-
-const platform = vi.hoisted(() => ({ IS_MOBILE: false }))
-vi.mock('@/lib/shell/platform', () => platform)
-
+import { afterEach, describe, expect, it } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 
+afterEach(leaveShell)
+
 describe('hasLocalDaemon', () => {
-  afterEach(() => {
-    platform.IS_MOBILE = false
+  it('is true in a browser, whose page the daemon serves', () => {
+    expect(hasLocalDaemon()).toBe(true)
   })
 
   it.each([
-    ['on a computer', false, true],
-    ['on a phone', true, false],
-  ])('is %s: %s -> %s', (_name, isMobile, expected) => {
-    platform.IS_MOBILE = isMobile
+    ['this computer’s own Engine', 'local', true],
+    ['another computer’s Engine', 'h1', false],
+  ])('in a page the shell opened for %s', (_name, host, expected) => {
+    enterShell(host)
     expect(hasLocalDaemon()).toBe(expected)
   })
 })

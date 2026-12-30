@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { sayHello } from '@/features/hosts/lib/probe/host-hello'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
@@ -10,7 +11,7 @@ const hello = () => sayHello('h1', new AbortController().signal)
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
-  ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+  enterShell()
   pairRemoteHost('h1')
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', fetchMock)
@@ -19,7 +20,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   resetHostWorld()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  leaveShell()
 })
 
 describe('sayHello', () => {

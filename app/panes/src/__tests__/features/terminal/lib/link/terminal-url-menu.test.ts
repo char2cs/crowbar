@@ -1,7 +1,6 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
-import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/link/terminal-url-menu'
 import { toast } from '@/features/window/stores/notice/toast-store'
@@ -19,9 +18,9 @@ const shown = vi.hoisted(() => ({
 }))
 const openExternalUrl = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
-vi.mock('@/lib/native/tauri-runtime', () => ({ isDesktopApp: () => shown.desktop }))
-vi.mock('@/lib/native/native-context-menu', () => ({
-  showNativeContextMenu: vi.fn((items: ContextMenuItem[], position: unknown) => {
+vi.mock('@/components/ui/context-menu/native-menu', () => ({
+  hasNativeMenu: () => shown.desktop,
+  showNativeMenu: vi.fn((items: ContextMenuItem[], position: unknown) => {
     shown.items = items
     shown.position = position
     return Promise.resolve()
@@ -47,18 +46,14 @@ const item = (id: string) => {
 }
 
 describe('showTerminalUrlMenu', () => {
-  it('pops a native menu at the pointer with the three link actions', async () => {
+  it('pops a native menu at the pointer with the link actions', async () => {
     await showTerminalUrlMenu(url, at, { workspaceId: 'ws-1', paneId: 'pane-1' })
 
     expect(shown.position).toEqual(at)
-    expect(shown.items.map((i) => i.label)).toEqual([
-      'Open in Default Browser',
-      'Open in Crowbar Browser',
-      'Copy Link',
-    ])
+    expect(shown.items.map((i) => i.label)).toEqual(['Open in Default Browser', 'Copy Link'])
   })
 
-  it('outside the desktop app opens the link at once, without a menu', async () => {
+  it('outside the shell opens the link at once, without a menu', async () => {
     shown.desktop = false
     await showTerminalUrlMenu(url, at, noPane)
     await vi.waitFor(() => expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(url))
@@ -69,26 +64,6 @@ describe('showTerminalUrlMenu', () => {
     await showTerminalUrlMenu(url, at, noPane)
     item('open-default-browser').onClick()
     expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(url)
-  })
-
-  it('opens a browser tab in the terminal own pane and workspace', async () => {
-    const openContent = vi.fn()
-    vi.spyOn(windowPaneStore, 'getState').mockReturnValue({
-      bufferActions: { openContent },
-    } as unknown as ReturnType<typeof windowPaneStore.getState>)
-
-    await showTerminalUrlMenu(url, at, { workspaceId: 'ws-1', paneId: 'pane-1' })
-    item('open-crowbar-browser').onClick()
-
-    expect(openContent).toHaveBeenCalledExactlyOnceWith(
-      { type: 'browser', url, workspaceId: 'ws-1' },
-      { paneId: 'pane-1' },
-    )
-  })
-
-  it('disables the Crowbar browser item when the terminal is shown in no pane', async () => {
-    await showTerminalUrlMenu(url, at, noPane)
-    expect(item('open-crowbar-browser').disabled).toBe(true)
   })
 
   it('copies the link', async () => {
@@ -131,19 +106,6 @@ describe('a loopback link printed in a terminal', () => {
     item('open-default-browser').onClick()
     await vi.waitFor(() => expect(toast.info).toHaveBeenCalledExactlyOnceWith(ON_BUILD_BOX))
     expect(openExternalUrl).not.toHaveBeenCalled()
-  })
-
-  it('from a remote workspace opens no Crowbar browser tab either', async () => {
-    const openContent = vi.fn()
-    vi.spyOn(windowPaneStore, 'getState').mockReturnValue({
-      bufferActions: { openContent },
-    } as unknown as ReturnType<typeof windowPaneStore.getState>)
-
-    await showTerminalUrlMenu(local, at, { workspaceId: 'w-remote', paneId: 'pane-1' })
-    item('open-crowbar-browser').onClick()
-
-    expect(openContent).not.toHaveBeenCalled()
-    expect(toast.info).toHaveBeenCalledExactlyOnceWith(ON_BUILD_BOX)
   })
 
   it('from a Local workspace opens here', async () => {

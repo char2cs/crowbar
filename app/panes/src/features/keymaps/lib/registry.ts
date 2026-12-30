@@ -8,13 +8,11 @@ export const PANE_NAVIGATE_DOWN = 'panes.navigateDown'
 export const TAB_NEW = 'tabs.new'
 export const TAB_NEW_TERMINAL = 'tabs.newTerminal'
 export const TAB_NEW_FILE = 'tabs.newFile'
-export const TAB_OPEN_FILE = 'tabs.openFile'
 export const AGENT_NEW_CHAT = 'agent.newChat'
 export const AGENT_NEW_CHAT_TERMINAL = 'agent.newChatTerminal'
 export const AGENT_CYCLE_PROVIDER = 'agent.cycleProvider'
 export const TAB_REOPEN_CLOSED = 'tabs.reopenClosed'
 export const TAB_CLOSE = 'tabs.closeActive'
-export const BROWSER_TOGGLE_PICK = 'browser.togglePick'
 
 export const AGENT_ZOOM_IN = 'agent.zoomIn'
 export const AGENT_ZOOM_OUT = 'agent.zoomOut'
@@ -95,13 +93,6 @@ export const COMMANDS: Command[] = [
     liveEditable: true,
   },
   {
-    id: TAB_OPEN_FILE,
-    label: 'Open file…',
-    category: TABS,
-    defaultChord: 'mod+o',
-    liveEditable: true,
-  },
-  {
     id: AGENT_CYCLE_PROVIDER,
     label: 'Cycle chat provider',
     category: CHATS,
@@ -156,13 +147,6 @@ export const COMMANDS: Command[] = [
     category: EDITOR,
     defaultChord: 'mod+shift+s',
     liveEditable: false,
-  },
-  {
-    id: BROWSER_TOGGLE_PICK,
-    label: 'Pick element in browser tab',
-    category: TABS,
-    defaultChord: 'mod+shift+e',
-    liveEditable: true,
   },
 ]
 

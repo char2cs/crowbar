@@ -23,8 +23,8 @@ import {
   hideEditorView,
   showChatTabOnly,
 } from '@/__tests__/__fixtures__/panes/pane-container-setup'
-import { MobileIdeScreen } from '@/components/layout/mobile/mobile-ide-screen'
-import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { IdeScreen } from '@/components/layout/browser/ide-screen'
+import { useScreenStore } from '@/features/window/stores/viewport/screen-store'
 
 function recorded<A extends unknown[], R>(fn: (...args: A) => R, calls: unknown[][]) {
   return (...args: A): R => {
@@ -50,16 +50,16 @@ beforeEach(() => {
   resetWindowPaneStoreForTests()
 })
 
-describe('PaneContainer under the phone IDE screen', () => {
-  afterEach(() => useMobileScreenStore.setState({ screen: 'chat' }))
+describe('PaneContainer under the IDE screen', () => {
+  afterEach(() => useScreenStore.setState({ screen: 'chat' }))
 
   it('leaves the editor on the IDE screen when its own layout changes underneath', async () => {
     const store = getOrCreateWorkspaceStore('w1')
     windowPaneStore.getState().paneActions.openChat('chat-1', { workspaceId: 'w1' })
     seedEditorTab(store, ROOT_PANE_ID, 'under')
     await renderPane(store)
-    act(() => useMobileScreenStore.getState().open('ide'))
-    await act(async () => void render(<MobileIdeScreen hidden={false} />))
+    act(() => useScreenStore.getState().open('ide'))
+    await act(async () => void render(<IdeScreen hidden={false} />))
     const ide = screen.getByRole('region', { name: 'IDE' })
     expect(ide).toContainElement(screen.getByTestId('editor-marker-under'))
 
@@ -82,8 +82,7 @@ describe('PaneContainer — chat/editor-view hosting', () => {
 
     await screen.findByTestId('chat-chat-1')
     expect(screen.queryByTestId('tab-bar-marker')).not.toBeInTheDocument()
-    const row = screen.getByTestId('pane-top-row')
-    expect(row).toHaveAttribute('data-tauri-drag-region')
+    expect(screen.getByTestId('pane-top-row')).toBeInTheDocument()
     expect(screen.getByTestId('chat-thread-header')).toBeInTheDocument()
   })
 

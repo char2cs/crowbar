@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use browser::PageUpdate;
 use protocol::{
     CommandId, DisplayText, ExtensionId, ExternalUrl, FsPath, MethodName, PaneId, PaneOpen,
-    PaneState, PaneTitle, PaneToast, Params, RequestId, SettingKey,
+    PaneState, PaneTitle, PaneToast, Params, RequestId, SettingKey, Wish,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -137,5 +137,19 @@ pub enum HostEvent {
     },
     WindowCloseAsked {
         pane: PaneId,
+    },
+    WishMade {
+        pane: PaneId,
+        id: RequestId,
+        wish: Wish,
+    },
+    WishChanged {
+        pane: PaneId,
+        id: RequestId,
+        wish: Wish,
+    },
+    WishDropped {
+        pane: PaneId,
+        id: RequestId,
     },
 }

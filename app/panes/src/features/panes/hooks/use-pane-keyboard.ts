@@ -16,11 +16,7 @@ import {
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
-import {
-  openDocumentFromDialog,
-  openUntitledDocument,
-} from '@/features/editor/documents/open/open-document'
-import { isTauri } from '@/lib/native/tauri-runtime'
+import { openUntitledDocument } from '@/features/editor/documents/open/open-document'
 import {
   AGENT_NEW_CHAT,
   AGENT_NEW_CHAT_TERMINAL,
@@ -32,7 +28,6 @@ import {
   TAB_NEW,
   TAB_NEW_FILE,
   TAB_NEW_TERMINAL,
-  TAB_OPEN_FILE,
   TAB_REOPEN_CLOSED,
 } from '@/features/keymaps/lib/registry'
 
@@ -90,13 +85,6 @@ function openUntitledFile(ctx: KeyContext): boolean {
     targetPaneId,
     (paneId, wsId) => void openUntitledDocument(wsId, paneId),
   )
-  return true
-}
-
-function openFileDialog(ctx: KeyContext): boolean {
-  if (!ctx.matches(TAB_OPEN_FILE) || !isTauri()) return false
-  ctx.e.preventDefault()
-  void openDocumentFromDialog(windowPaneStore.getState().activePaneId)
   return true
 }
 
@@ -176,7 +164,6 @@ const KEY_HANDLERS = [
   openNewTab,
   openTerminalTab,
   openUntitledFile,
-  openFileDialog,
   startNewChat,
   reopenClosedTab,
   closeTab,

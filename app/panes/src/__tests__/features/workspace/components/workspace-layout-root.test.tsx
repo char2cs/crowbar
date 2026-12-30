@@ -1,14 +1,8 @@
 import { render, screen } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 vi.mock('@/features/panes/components/split/split-view-root', () => ({
   SplitViewRoot: () => <div data-testid="split-view-root" />,
 }))
@@ -20,7 +14,7 @@ const { WorkspaceLayoutRoot } =
   await import('@/features/workspace/components/workspace-layout-root')
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   resetWindowPaneStoreForTests()
 })
 
@@ -33,15 +27,15 @@ describe('WorkspaceLayoutRoot', () => {
 
   it.each([
     [
-      'shows the single-chat stage on the phone, with no splits',
+      'shows the single-chat stage for fingers, with no splits',
       () => expect(screen.queryByTestId('split-view-root')).not.toBeInTheDocument(),
     ],
     [
-      "hosts the editors the phone's IDE opens files into",
+      "hosts the editors the narrow page's IDE opens files into",
       () => expect(screen.getByTestId('editor-hosts')).toBeInTheDocument(),
     ],
   ])('%s', (_name, check) => {
-    platform.mobile = true
+    setPointer('coarse')
     render(<WorkspaceLayoutRoot />)
     check()
   })

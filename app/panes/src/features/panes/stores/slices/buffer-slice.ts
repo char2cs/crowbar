@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand'
 import type { WindowPaneState } from '../window-pane-state'
-import type { BrowserContent } from '@/features/panes/types/content/browser-content'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import type { ClosedBuffer } from '@/features/panes/types/view/closed-buffer'
 import type { PendingClose } from '@/features/panes/types/view/pending-close'
@@ -17,10 +16,7 @@ import { newBuffer } from './new-buffer'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
 import { nanoid } from 'nanoid'
-import { patchExtensionPage } from '@/features/extension-page/content/page-type'
-import type { ExtensionPagePatch } from '@/features/extension-page/content/extension-page-patch'
 import { report } from '@/lib/errors/report'
-import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 import type { BufferActions } from './buffer-actions'
 import type { DocumentRef } from '@/lib/api/document/documents'
 
@@ -113,12 +109,6 @@ function replacementTarget(
   return existing ? replaceTabId : undefined
 }
 
-function repatchedTo(patch: ExtensionPagePatch) {
-  return (buffer: PaneContent): void => {
-    if (buffer.type === 'extensionPage') patchExtensionPage(buffer, patch)
-  }
-}
-
 function openContent(
   set: SliceSet,
   get: SliceGet,
@@ -129,9 +119,6 @@ function openContent(
   const workspaceId = specWorkspaceId(spec)
   const existing = findOpenBuffer(get().buffers, spec, get().panes[paneId]?.editorTabIds ?? [])
   const replaceTabId = replacementTarget(existing, opts.replaceTabId)
-  if (existing && spec.type === 'extensionPage') {
-    patchBuffer(set, existing.id, repatchedTo({ params: spec.params }))
-  }
   if (existing && replaceTabId) return replaceExistingTab(set, existing, paneId, replaceTabId)
   if (existing) return focusExistingTab(get, existing, paneId)
 
@@ -165,22 +152,6 @@ function reboundTo(doc: DocumentRef, name: string) {
     buffer.workspaceId = ownerOf(doc)
     buffer.name = name
     buffer.isVirtual = false
-  }
-}
-
-function navigateTo(buffer: BrowserContent, url: string | undefined): void {
-  if (url === undefined || url === buffer.url) return
-  buffer.url = url
-  buffer.title = undefined
-}
-
-function locatedAt(patch: { url?: string; title?: string; loading?: boolean }) {
-  return (buffer: PaneContent): void => {
-    if (buffer.type !== 'browser') return
-    navigateTo(buffer, patch.url)
-    if (patch.title !== undefined) buffer.title = patch.title
-    if (patch.loading !== undefined) buffer.loading = patch.loading
-    buffer.name = browserTabName(buffer.title, buffer.url)
   }
 }
 
@@ -251,9 +222,7 @@ function createBufferActions(set: SliceSet, get: SliceGet): BufferActions {
     openContent: (spec, opts = {}) => openContent(set, get, spec, opts),
     closeBuffer: (id) => closeBuffer(set, get, id),
     renameBuffer: (id, name) => patchBuffer(set, id, renamedTo(name)),
-    patchExtensionPage: (id, patch) => patchBuffer(set, id, repatchedTo(patch)),
     rebindEditorBuffer: (id, doc, name) => patchBuffer(set, id, reboundTo(doc, name)),
-    setBrowserLocation: (id, patch) => patchBuffer(set, id, locatedAt(patch)),
     pinBuffer: (id) => patchBuffer(set, id, pin),
     unpinBuffer: (id) => patchBuffer(set, id, unpin),
     promotePreview: (id) => promotePreview(set, get, id),

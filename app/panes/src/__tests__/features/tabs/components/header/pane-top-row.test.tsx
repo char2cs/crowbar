@@ -18,11 +18,6 @@ function renderRow(overrides: Partial<React.ComponentProps<typeof PaneTopRow>> =
 }
 
 describe('PaneTopRow', () => {
-  it('carries the window drag region', () => {
-    renderRow()
-    expect(screen.getByTestId('pane-top-row')).toHaveAttribute('data-tauri-drag-region')
-  })
-
   it('renders its children and tags the row with its pane', () => {
     renderRow({ paneId: 'pane-1' })
     expect(screen.getByText('content')).toBeInTheDocument()

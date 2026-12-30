@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::control::call::EventName;
+use crate::control::call::RequestId;
 use crate::control::call::{ResponsePart, RpcResponse};
 use crate::control::config::KeyBinding;
 use crate::control::config::SettingValues;
@@ -23,6 +24,8 @@ use crate::control::payload::PanelContext;
 use crate::control::payload::Params;
 use crate::control::payload::SlotItems;
 use crate::control::payload::WindowHeader;
+use crate::control::surround::{ShellPart, Surroundings, VisibleHeight};
+use crate::control::wish::answer::wish_answer::WishAnswer;
 use crate::error::Result;
 use crate::identity::ExtensionId;
 use crate::identity::PaneId;
@@ -134,6 +137,18 @@ pub enum ShellFrame {
     },
     #[serde(rename = "window.header")]
     WindowHeader(WindowHeader),
+    #[serde(rename = "shell.draws")]
+    ShellDraws {
+        parts: Vec<ShellPart>,
+    },
+    Surroundings(Surroundings),
+    #[serde(rename = "visible.height")]
+    VisibleHeight(VisibleHeight),
+    #[serde(rename = "sheet.answer")]
+    SheetAnswer {
+        id: RequestId,
+        answer: WishAnswer,
+    },
 }
 
 impl ShellFrame {
@@ -149,7 +164,7 @@ impl ShellFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::control::call::{RequestId, RpcOutcome};
+    use crate::control::call::RpcOutcome;
     use crate::protocol::MAX_FRAME_BYTES;
 
     #[test]

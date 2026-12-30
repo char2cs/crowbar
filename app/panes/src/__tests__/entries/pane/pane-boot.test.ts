@@ -2,7 +2,7 @@ import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import '@/styles/text/selection.css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane/pane-channel'
-import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
+import { openWorkspaceLink } from '@/lib/workspace/workspace-link'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import {
   loadProjects,
@@ -101,7 +101,7 @@ describe('bootPane', () => {
     after(post)
   })
 
-  it('tells the user a localhost link of a remote workspace is not theirs to open', () => {
+  it('tells the user a localhost link of a remote workspace is not theirs to open', async () => {
     const info = vi.spyOn(toast, 'info').mockReturnValue('')
     resetHostWorld()
     pairRemoteHost('h1', 'Build box')
@@ -111,7 +111,7 @@ describe('bootPane', () => {
     document.body.innerHTML = '<div id="root"></div>'
     bootPane('core.chat')
 
-    expect(refuseRemoteLoopback('http://localhost:3000/', 'w-remote')).toBe(true)
+    await openWorkspaceLink('http://localhost:3000/', 'w-remote')
 
     expect(info.mock.calls[0]?.[0]).toContain('Build box')
     info.mockRestore()

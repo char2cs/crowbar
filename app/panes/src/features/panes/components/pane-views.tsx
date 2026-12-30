@@ -13,7 +13,7 @@ import { PaneSash } from './split/pane-sash'
 import { PaneChatView } from './content/pane-chat-view'
 import { PaneEditorViewContent } from './editor/pane-editor-view-content'
 import { usePaneWorkspace } from '../hooks/view/use-pane-workspace'
-import { usePanePresentation, usePhoneIdeCovers } from '../hooks/view/use-pane-presentation'
+import { usePanePresentation, useIdeCovers } from '../hooks/view/use-pane-presentation'
 
 const TABS = 'tabs'
 const STACKED = 'stacked'
@@ -121,7 +121,7 @@ function PaneEditorSlot({
   onTabClick: (tabId: string) => void
 }) {
   const { editorViewHidden, chatVisibleAlongsideEditor } = presentation
-  const covered = usePhoneIdeCovers()
+  const covered = useIdeCovers()
   const sizing = flexBasis === null ? undefined : { flexBasis: `${flexBasis}%` }
   const border = chatVisibleAlongsideEditor
     ? buildInnerViewStyle(presentation.editorFacingChatEdge)

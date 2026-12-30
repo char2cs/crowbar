@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useTerminalStore } from '../stores/terminal-store'
 import { XtermTerminal } from './terminal'
@@ -44,6 +44,7 @@ export function TerminalTab({
   isVisible = true,
 }: TerminalTabProps) {
   const terminal = useRef<TerminalFocusHandle>(null)
+  const touch = useCoarsePointer()
   const handleTerminalExit = useCallback(
     () => closeTerminalBuffer(sessionId, bufferId),
     [bufferId, sessionId],
@@ -66,7 +67,7 @@ export function TerminalTab({
         initialCommand={initialCommand}
         workingDirectory={workingDirectory}
       />
-      {IS_MOBILE && <TerminalKeyBar onSend={(bytes) => terminal.current?.send(bytes)} />}
+      {touch && <TerminalKeyBar onSend={(bytes) => terminal.current?.send(bytes)} />}
     </div>
   )
 }

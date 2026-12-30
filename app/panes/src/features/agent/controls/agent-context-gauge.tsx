@@ -2,23 +2,10 @@ import { useCallback, useRef, useState, type ReactElement } from 'react'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
-import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/shell/platform'
 
 const WARN_AT = 85
 const FULL = 100
 const COST_DIGITS = 4
-
-const COMPACT_SHEET_ITEMS = [
-  {
-    id: 'compact',
-    title: 'Compact conversation',
-    icon: 'ArrowClockwise',
-    hint: null,
-    divider: false,
-  },
-]
 
 interface GaugeProps {
   telemetry: AgentTelemetry | null
@@ -53,7 +40,7 @@ function GaugeBody({ pct }: { pct: number | undefined }) {
   return (
     <>
       <span>{Math.round(pct)}%</span>
-      {!IS_MOBILE && <span className="word"> context</span>}
+      <span className="word"> context</span>
     </>
   )
 }
@@ -82,21 +69,6 @@ function CompactMenu({
   onClose: () => void
   onCompact: () => void
 }) {
-  const pick = () => {
-    onClose()
-    onCompact()
-  }
-  if (hasNativeChrome()) {
-    return (
-      <NativePlusMenuSheet
-        open={open}
-        title="Context"
-        items={COMPACT_SHEET_ITEMS}
-        onPick={pick}
-        onClose={onClose}
-      />
-    )
-  }
   return (
     <Dropdown
       isOpen={open}

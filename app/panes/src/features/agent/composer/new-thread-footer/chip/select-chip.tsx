@@ -1,13 +1,15 @@
-import { useCallback, useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { UpDownIcon } from '@/features/agent/agent-icons'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
+import { PlacesSheet } from '@/features/agent/composer/new-thread-footer/chip/places-sheet'
 import { ChoiceList } from '@/features/agent/composer/new-thread-footer/chip/choice-list'
 import {
   useFocusOnShow,
@@ -159,12 +161,41 @@ function useListOpen(props: SelectChipProps) {
     if (claim.typed) noteTyping()
     openNow()
   })
-  return { loaded, open, show, close, openNow }
+  const leave = () => {
+    close()
+    props.onDone(props.value, 'dismissed')
+  }
+  return { loaded, open, show, close, leave, openNow }
+}
+
+interface ListMenuProps {
+  props: SelectChipProps
+  open: boolean
+  anchorRef: RefObject<HTMLButtonElement | null>
+  close: () => void
+  children: ReactNode
+}
+
+function ListMenu({ props, open, anchorRef, close, children }: ListMenuProps) {
+  return (
+    <Dropdown
+      isOpen={open}
+      onClose={close}
+      onEscape={() => props.onDone(props.value, 'dismissed')}
+      anchorRef={anchorRef}
+      anchorSide="top"
+      anchorAlign="start"
+      className="chat-menu"
+      style={{ width: MENU_WIDTH_PX }}
+    >
+      {children}
+    </Dropdown>
+  )
 }
 
 export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const { loaded, open, show, close, openNow } = useListOpen(props)
+  const { loaded, open, show, close, leave, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
     const value = picked(props, choice)
     props.onChange(value)
@@ -172,27 +203,30 @@ export function SelectChip(props: SelectChipProps) {
     close()
     props.onDone(value, 'picked')
   }
+  const isShellDrawn = useShellDraws('places')
+  const known = Array.isArray(loaded) ? loaded : []
   return (
     <>
       <Trigger
         anchorRef={anchorRef}
         props={props}
         open={open}
-        known={Array.isArray(loaded) ? loaded : []}
+        known={known}
         onToggle={open ? close : openNow}
       />
-      <Dropdown
-        isOpen={open}
-        onClose={close}
-        onEscape={() => props.onDone(props.value, 'dismissed')}
-        anchorRef={anchorRef}
-        anchorSide="top"
-        anchorAlign="start"
-        className="chat-menu"
-        style={{ width: MENU_WIDTH_PX }}
-      >
+      {isShellDrawn && open && (
+        <PlacesSheet
+          title={props.field.label}
+          choices={known}
+          chosen={chosenOf(props.value)}
+          selection={props.selection}
+          onPick={pick}
+          onLeave={leave}
+        />
+      )}
+      <ListMenu props={props} open={open && !isShellDrawn} anchorRef={anchorRef} close={close}>
         <Panel props={props} loaded={loaded} onPick={pick} focusOnShow={show} />
-      </Dropdown>
+      </ListMenu>
     </>
   )
 }

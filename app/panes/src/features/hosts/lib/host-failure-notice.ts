@@ -84,7 +84,7 @@ function hostNameOf(hostId: string | undefined): string | undefined {
   return useHostConfigStore.getState().hosts.find((host) => host.id === hostId)?.name
 }
 
-export function carriesOnlyStatus(err: ApiError): boolean {
+function carriesOnlyStatus(err: ApiError): boolean {
   return err.message === String(err.status) || err.message.startsWith(`${err.status} `)
 }
 

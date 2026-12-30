@@ -3,7 +3,6 @@ import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { Label } from '@/components/ui/input/label'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 
 type RowVisibilityReporter = (rowId: string, visible: boolean | null) => void
 
@@ -43,15 +42,8 @@ function useRowVisibility() {
 
 function SectionHeader({ title, description }: Pick<SectionProps, 'title' | 'description'>) {
   return (
-    <div className={cn('settings-section-header', IS_MOBILE ? 'mb-1.5 px-4' : 'mb-2 px-1 py-1.5')}>
-      <Label
-        className={cn(
-          'font-heading',
-          IS_MOBILE
-            ? 'text-[length:calc(17px*var(--app-ui-scale))] sm:text-[length:calc(17px*var(--app-ui-scale))] text-muted-foreground'
-            : 'text-[length:var(--settings-section-title,32px)] sm:text-[length:var(--settings-section-title,32px)] text-foreground',
-        )}
-      >
+    <div className="settings-section-header mb-2 px-1 py-1.5">
+      <Label className="font-heading text-[length:var(--settings-section-title,32px)] text-foreground sm:text-[length:var(--settings-section-title,32px)]">
         {title}
       </Label>
       {description && <p className="ui-font ui-text-sm text-muted-foreground">{description}</p>}
@@ -74,11 +66,7 @@ export default function SettingsSection({
     <SectionRowVisibilityContext.Provider value={reportRowVisibility}>
       <section
         hidden={isHiddenBySearch}
-        className={cn(
-          IS_MOBILE ? 'py-2' : 'px-1 py-0.5',
-          'first:[&>.settings-section-header]:hidden',
-          className,
-        )}
+        className={cn('px-1 py-0.5 first:[&>.settings-section-header]:hidden', className)}
         data-settings-section={title}
       >
         <SectionHeader title={title} description={description} />

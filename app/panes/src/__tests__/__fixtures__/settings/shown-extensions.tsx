@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import { ExtensionsSettings } from '@/features/settings/components/extensions/extensions-settings'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/settings/types/extensions/extension-intent'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 
-type Extension = NativeExtensionsSettings['extensions'][number]
+type Extension = ExtensionsSnapshot['extensions'][number]
 
 export const extensionRow = (patch: Partial<Extension> = {}): Extension => ({
   id: 'git',

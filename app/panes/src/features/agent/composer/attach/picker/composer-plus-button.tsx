@@ -5,20 +5,11 @@ import {
   useState,
   type ChangeEvent,
   type ComponentProps,
-  type ReactElement,
   type RefObject,
   type MouseEvent,
 } from 'react'
 import type { BaseUIEvent } from '@base-ui/react/types'
-import {
-  ArrowCounterClockwiseIcon,
-  AtIcon,
-  CameraIcon,
-  ClipboardTextIcon,
-  ImagesIcon,
-  PaperclipIcon,
-  TerminalWindowIcon,
-} from '@phosphor-icons/react'
+import { CameraIcon, ClipboardTextIcon, ImagesIcon, PaperclipIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
 import {
   DropdownMenu,
@@ -33,33 +24,20 @@ import {
   PASTE_SHORTCUT_LABEL,
   readClipboardImages,
 } from '@/features/agent/composer/attach/picker/plus-menu'
+import { ITEM_ICON_PX, messageItems } from '@/features/agent/composer/attach/picker/message-items'
+import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
-import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 
-interface ComposerPlusButtonProps {
+type MessageActions = Parameters<typeof messageItems>[0]
+
+interface ComposerPlusButtonProps extends MessageActions {
   onOpenAttachFile: () => void
   onFiles: (files: File[]) => void
-  onMentionFile: () => void
-  onStartCommand: () => void
-  onRestoreStash?: () => void
-}
-
-interface PlusItem {
-  id: string
-  label: string
-  icon: ReactElement
-  glyph?: string
-  checked?: boolean
-  hint?: string
-  disabled?: boolean
-  takesKeyboard?: boolean
-  divider?: boolean
-  run: () => void
 }
 
 interface PhotoRefs {
@@ -67,7 +45,6 @@ interface PhotoRefs {
   camera: RefObject<HTMLInputElement | null>
 }
 
-const ITEM_ICON_PX = 16
 const MENU_OFFSET_PX = 8
 const MENU_LABEL = 'Add to this message'
 const UNREADABLE_CLIPBOARD = 'Could not read the clipboard'
@@ -85,30 +62,31 @@ function pasteImage(onFiles: (files: File[]) => void) {
 }
 
 function attachItem({ onOpenAttachFile }: ComposerPlusButtonProps): PlusItem {
+  const touch = isCoarsePointer()
   return {
     id: 'attach',
-    glyph: 'Paperclip',
-    label: IS_MOBILE ? 'Attach files' : 'Attach files…',
+    label: touch ? 'Attach files' : 'Attach files…',
     icon: <PaperclipIcon size={ITEM_ICON_PX} />,
-    hint: IS_MOBILE ? undefined : ATTACH_SHORTCUT_LABEL,
+    glyph: 'Paperclip',
+    hint: touch ? undefined : ATTACH_SHORTCUT_LABEL,
     run: onOpenAttachFile,
   }
 }
 
-function mobileItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] {
+function touchItems(props: ComposerPlusButtonProps, refs: PhotoRefs): PlusItem[] {
   return [
     {
       id: 'photos',
-      glyph: 'Images',
       label: 'Photo library',
       icon: <ImagesIcon size={ITEM_ICON_PX} />,
+      glyph: 'Images',
       run: () => refs.photos.current?.click(),
     },
     {
       id: 'camera',
-      glyph: 'Camera',
       label: 'Take a photo',
       icon: <CameraIcon size={ITEM_ICON_PX} />,
+      glyph: 'Camera',
       run: () => refs.camera.current?.click(),
     },
     attachItem(props),
@@ -122,28 +100,11 @@ function desktopItems(props: ComposerPlusButtonProps): PlusItem[] {
       id: 'paste',
       label: 'Paste image',
       icon: <ClipboardTextIcon size={ITEM_ICON_PX} />,
+      glyph: 'ClipboardText',
       hint: PASTE_SHORTCUT_LABEL,
       run: () => pasteImage(props.onFiles),
     },
   ]
-}
-
-function stashItems({ onRestoreStash }: ComposerPlusButtonProps): PlusItem[] {
-  if (!onRestoreStash) return []
-  return [
-    {
-      id: 'restore-stash',
-      label: 'Restore stash…',
-      icon: <ArrowCounterClockwiseIcon size={ITEM_ICON_PX} />,
-      divider: true,
-      takesKeyboard: true,
-      run: onRestoreStash,
-    },
-  ]
-}
-
-function extensionItems(actions: PlusItem[]): PlusItem[] {
-  return actions.map((item, index) => ({ ...item, divider: index === 0 }))
 }
 
 function plusItems(
@@ -152,45 +113,9 @@ function plusItems(
   actions: PlusItem[],
 ): PlusItem[] {
   return [
-    ...(IS_MOBILE ? mobileItems(props, refs) : desktopItems(props)),
-    {
-      id: 'mention',
-      glyph: 'At',
-      label: 'Mention a file',
-      icon: <AtIcon size={ITEM_ICON_PX} />,
-      hint: '@',
-      divider: true,
-      takesKeyboard: true,
-      run: props.onMentionFile,
-    },
-    {
-      id: 'command',
-      glyph: 'TerminalWindow',
-      label: 'Run a command',
-      icon: <TerminalWindowIcon size={ITEM_ICON_PX} />,
-      hint: '/',
-      takesKeyboard: true,
-      run: props.onStartCommand,
-    },
-    ...stashItems(props),
-    ...extensionItems(actions),
+    ...(isCoarsePointer() ? touchItems(props, refs) : desktopItems(props)),
+    ...messageItems(props, actions),
   ]
-}
-
-function nativeItemsOf(items: PlusItem[]) {
-  return items.flatMap((item) =>
-    item.glyph && !item.disabled
-      ? [
-          {
-            id: item.id,
-            title: item.checked ? `✓ ${item.label}` : item.label,
-            icon: item.glyph,
-            hint: item.hint ?? null,
-            divider: item.divider ?? false,
-          },
-        ]
-      : [],
-  )
 }
 
 function PhotoInputs({ refs, onFiles }: { refs: PhotoRefs; onFiles: (files: File[]) => void }) {
@@ -250,34 +175,6 @@ const TRIGGER = {
   title: MENU_LABEL,
 }
 
-function NativePlus({ items }: { items: PlusItem[] }) {
-  const [open, setOpen] = useState(false)
-  const pick = (id: string) => {
-    setOpen(false)
-    items.find((item) => item.id === id)?.run()
-  }
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        {...TRIGGER}
-        data-open={open || undefined}
-        onClick={() => setOpen(true)}
-      >
-        <PlusIcon size={ITEM_ICON_PX} />
-      </Button>
-      <NativePlusMenuSheet
-        open={open}
-        title={MENU_LABEL}
-        items={nativeItemsOf(items)}
-        onPick={pick}
-        onClose={() => setOpen(false)}
-      />
-    </>
-  )
-}
-
 function keepKeyboard(
   event: BaseUIEvent<MouseEvent>,
   took: RefObject<boolean>,
@@ -323,7 +220,8 @@ function MenuPlus({ items }: { items: PlusItem[] }) {
   )
 }
 
-export function ComposerPlusButton(props: ComposerPlusButtonProps) {
+function PagePlus(props: ComposerPlusButtonProps) {
+  const touch = useCoarsePointer()
   const photos = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
   const refs = useMemo<PhotoRefs>(() => ({ photos, camera }), [])
@@ -332,8 +230,21 @@ export function ComposerPlusButton(props: ComposerPlusButtonProps) {
   const items = plusItems(props, refs, composerActionItems(declared, run))
   return (
     <>
-      {hasNativeChrome() ? <NativePlus items={items} /> : <MenuPlus items={items} />}
-      {IS_MOBILE && <PhotoInputs refs={refs} onFiles={props.onFiles} />}
+      <MenuPlus items={items} />
+      {touch && <PhotoInputs refs={refs} onFiles={props.onFiles} />}
     </>
   )
+}
+
+function ShellPlus({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Button variant="ghost" size="icon-xs" {...TRIGGER} onClick={onOpen}>
+      <PlusIcon size={ITEM_ICON_PX} />
+    </Button>
+  )
+}
+
+export function ComposerPlusButton(props: ComposerPlusButtonProps) {
+  const isShellDrawn = useShellDraws('add')
+  return isShellDrawn ? <ShellPlus onOpen={props.onOpenAttachFile} /> : <PagePlus {...props} />
 }

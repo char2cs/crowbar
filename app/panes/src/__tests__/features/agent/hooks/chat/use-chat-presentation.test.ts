@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   presetChatLandingPresentation,
@@ -9,34 +10,26 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
-const platform = vi.hoisted(() => ({ mobile: false }))
 const SIDE_BY_SIDE_MIN_PX = 780
 
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-
-describe('useChatPresentation — on the phone', () => {
+describe('useChatPresentation — for fingers', () => {
   beforeEach(() => {
     useSettingsStore.setState({ settings: getDefaultSettingsSnapshot() })
   })
 
   afterEach(() => {
-    platform.mobile = false
+    setPointer('fine')
     chatStore.setState({ presentations: {} })
   })
 
   it('lands on the chat even where the desktop default is the terminal', () => {
-    platform.mobile = true
+    setPointer('coarse')
     const { result } = renderHook(() => useChatPresentation('chat-m', { current: null }))
     expect(result.current.presentation).toBe('chat')
   })
 
   it('honors a terminal pick and remembers it for that chat', () => {
-    platform.mobile = true
+    setPointer('coarse')
     const container = { current: null }
     const { result, rerender } = renderHook(
       ({ chatId }) => useChatPresentation(chatId, container),
@@ -52,7 +45,7 @@ describe('useChatPresentation — on the phone', () => {
   })
 
   it('never offers or shows the split', () => {
-    platform.mobile = true
+    setPointer('coarse')
     useSettingsStore.setState({
       settings: { ...getDefaultSettingsSnapshot(), chatSplitPresentationEnabled: true },
     })
@@ -72,7 +65,7 @@ describe('useChatPresentation — a view the daemon holds', () => {
       },
     })
   afterEach(() => {
-    platform.mobile = false
+    setPointer('fine')
     chatStore.setState({ presentations: {} })
     withSplit('no-split')
   })
@@ -109,8 +102,8 @@ describe('useChatPresentation — a view the daemon holds', () => {
     expect(result.current.presentation).toBe('chat')
   })
 
-  it('shows the terminal it holds on the phone too', () => {
-    platform.mobile = true
+  it('shows the terminal it holds for fingers too', () => {
+    setPointer('coarse')
     expect(render('terminal').current.presentation).toBe('terminal')
   })
 })

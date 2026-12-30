@@ -13,6 +13,7 @@ import {
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ChatPaneHeader, useThreadChips } from './chat-pane-header'
 import { chatSession } from './chat-session'
@@ -38,6 +39,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
   const active = useStore(chatSession, (s) => s.active)
   const surface = useStore(chatSession, (s) => s.surface)
   const wsId = usePaneWorkspace(chatId)
+  const isHeaderDrawn = useShellDraws('header')
 
   useEffect(() => {
     if (wsId) setActiveWorkspaceId(wsId)
@@ -49,11 +51,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
           <TabTitle chatId={chatId} client={client} />
-          {isDraftChatId(chatId) ? (
-            <WindowGrip controls={client} />
-          ) : (
-            <HostHeader chatId={chatId} wsId={wsId} client={client} />
-          )}
+          {!isHeaderDrawn && <PaneTop chatId={chatId} wsId={wsId} client={client} />}
           <div className="min-h-0 flex-1">
             <AgentChatPaneGate
               chatId={chatId}
@@ -83,15 +81,18 @@ function TabTitle({ chatId, client }: { chatId: string; client: Pick<PaneClient,
   return null
 }
 
-function HostHeader({
-  chatId,
-  wsId,
-  client,
-}: {
+interface PaneTopProps {
   chatId: string
   wsId: string | null
   client: HostClient
-}) {
+}
+
+function PaneTop(props: PaneTopProps) {
+  if (isDraftChatId(props.chatId)) return <WindowGrip controls={props.client} />
+  return <HostHeader {...props} />
+}
+
+function HostHeader({ chatId, wsId, client }: PaneTopProps) {
   const chips = useThreadChips(client)
   const awaiting = useStore(chatSession, (s) => s.awaiting)
   return (

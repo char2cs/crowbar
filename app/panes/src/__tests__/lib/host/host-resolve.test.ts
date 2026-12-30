@@ -403,7 +403,7 @@ describe('the owner of a held row', () => {
     )
   })
 
-  it("on the phone, which has no daemon of its own, a host's synced list is the list", () => {
+  it("for fingers, which has no daemon of its own, a host's synced list is the list", () => {
     vi.spyOn(localDaemon, 'hasLocalDaemon').mockReturnValue(false)
     configureHosts('host-1')
     expect(unresolved(() => hostIdForProject('p-r')).message).toMatch(/not loaded/)

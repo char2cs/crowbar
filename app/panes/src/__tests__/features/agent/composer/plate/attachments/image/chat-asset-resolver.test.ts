@@ -1,4 +1,5 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   chatAttachmentUrl,
@@ -76,7 +77,7 @@ describe('chatAttachmentUrl on a remote host', () => {
   const remoteBase = 'crowbar://h1/v1/spaces/p1/threads'
 
   beforeEach(() => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+    enterShell()
     vi.spyOn(scopeUrl, 'threadsBaseForWorkspace').mockReturnValue(remoteBase)
     useHostConfigStore.setState({
       hosts: [
@@ -85,7 +86,7 @@ describe('chatAttachmentUrl on a remote host', () => {
     })
   })
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+    leaveShell()
     useHostConfigStore.setState({ hosts: [] })
     vi.restoreAllMocks()
     vi.unstubAllGlobals()

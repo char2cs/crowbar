@@ -128,8 +128,12 @@ class AnchorEngine {
     return true
   }
 
+  private shortfall(el: HTMLElement): number {
+    return this.wasMeasuring ? 0 : el.clientHeight
+  }
+
   private keepAway(el: HTMLElement, keep: number | null): boolean {
-    if (keep === null || keep <= el.scrollHeight) {
+    if (keep === null || keep <= el.scrollHeight + this.shortfall(el)) {
       if (keep !== null) this.write(el, Math.max(0, el.scrollHeight - keep))
       this.fromBottom = distanceFromBottomOf(el)
       this.place = readRowAnchor(el)

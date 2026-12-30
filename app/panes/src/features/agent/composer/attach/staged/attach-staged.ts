@@ -1,7 +1,6 @@
 import type { AttachSummary } from '@/features/agent/composer/attach/staged/attach-summary'
 import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/attachment-size'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import type { NativeAttachSheet } from '@/features/window/native-chrome/sheet/native-attach-sheet'
 
 export const LIMIT_MB = 25
 
@@ -35,13 +34,8 @@ export function summarize(items: Staged[]): AttachSummary {
   }
 }
 
-export function attachSheetFiles(items: Staged[]): NativeAttachSheet['files'] {
-  return items.map((item) => ({
-    id: String(item.id),
-    name: item.name,
-    detail: rowNote(item),
-    status: item.status,
-    percent: item.status === UPLOAD_STATUS.uploading ? percentOf(item) : null,
-    canRetry: item.retry !== undefined,
-  }))
+export function insertableMarkdown(items: Staged[]): string[] {
+  return items.flatMap((item) =>
+    item.status === UPLOAD_STATUS.done && item.markdown ? [item.markdown] : [],
+  )
 }

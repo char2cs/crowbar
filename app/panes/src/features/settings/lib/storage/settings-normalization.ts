@@ -9,9 +9,9 @@ import {
 import { normalizeConfiguredFontFamily } from '@/features/settings/lib/font/font-family-resolution'
 import { normalizeMarkdownFontSize } from '@/features/settings/lib/appearance/markdown-font-size'
 import { normalizeUiFontSize } from '@/features/settings/lib/appearance/ui-font-size'
-import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-engines'
 import { SYSTEM } from '@/features/settings/lib/appearance/system-theme'
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
+import type { SearchEngine } from '@/features/settings/types/search-engine'
 import type { Settings } from '@/features/settings/types/settings'
 import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
@@ -24,8 +24,9 @@ const EDITOR_LINE_HEIGHT_MIN = 1
 const EDITOR_LINE_HEIGHT_MAX = 2
 const EDITOR_LINE_HEIGHT_FALLBACK = 1.4
 const FILE_TREE_INDENT_SIZE_FALLBACK = 20
-export const BROWSER_ZOOM_MIN = 50
-export const BROWSER_ZOOM_MAX = 300
+const SEARCH_ENGINES: readonly SearchEngine[] = ['duckduckgo', 'google', 'bing', 'brave', 'custom']
+const BROWSER_ZOOM_MIN = 50
+const BROWSER_ZOOM_MAX = 300
 const FILE_TREE_INDENT_SIZE_MIN = 8
 const FILE_TREE_INDENT_SIZE_MAX = 32
 const RENDER_WHITESPACE_MODES: readonly string[] = [
@@ -77,8 +78,8 @@ function normalizeBrowserZoom(value: unknown): number {
 }
 
 function normalizeBrowserSearchEngine(value: unknown): Settings['browserSearchEngine'] {
-  const known = SEARCH_ENGINE_OPTIONS.find((option) => option.value === value)
-  return known ? known.value : getDefaultSetting('browserSearchEngine')
+  const known = SEARCH_ENGINES.find((engine) => engine === value)
+  return known ?? getDefaultSetting('browserSearchEngine')
 }
 
 function isRenderWhitespaceMode(value: unknown): value is RenderWhitespaceMode {

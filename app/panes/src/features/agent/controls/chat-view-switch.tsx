@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 interface ChatViewSwitchProps {
@@ -20,7 +20,8 @@ export function ChatViewSwitch({
   onSelect,
 }: ChatViewSwitchProps) {
   const headerSlot = useChatHeaderSlotElement()
-  const hidden = IS_MOBILE || presentation === 'terminal' || !hasTerminal
+  const touch = useCoarsePointer()
+  const hidden = touch || presentation === 'terminal' || !hasTerminal
   if (hidden) return null
   const switcher = (
     <ViewSwitch

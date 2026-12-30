@@ -7,7 +7,6 @@ describe('sidebar surface', () => {
     ['markdownPreview', 'files'],
     ['htmlPreview', 'files'],
     ['terminal', 'chats'],
-    ['browser', 'chats'],
     ['newTabPage', 'chats'],
   ] as const)('shows the %s buffer over the %s sidebar tab', (type, tab) => {
     expect(sidebarSurfaceOf(type)).toBe(tab)

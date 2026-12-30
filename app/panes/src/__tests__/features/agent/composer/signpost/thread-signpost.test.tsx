@@ -72,7 +72,7 @@ describe('ThreadSignpost', () => {
     expect(runCommand.mock.calls.flat()).toEqual(commands)
   })
 
-  it('opens Settings on the Extensions page on a phone, approving nothing', () => {
+  it('opens Settings on the Extensions page for fingers, approving nothing', () => {
     const asked = vi.fn()
     vi.stubGlobal('fetch', asked)
     renderFailed(APPROVAL)
@@ -85,7 +85,7 @@ describe('ThreadSignpost', () => {
     vi.unstubAllGlobals()
   })
 
-  it('offers no settings button on a phone when no extension is named', () => {
+  it('offers no settings button for fingers when no extension is named', () => {
     renderFailed({ code: 'needs_approval', message: 'Approve it first' })
     expect(screen.queryByRole('button', { name: 'Open settings' })).toBeNull()
   })

@@ -1,4 +1,3 @@
-import type { BrowserContent } from '@/features/panes/types/content/browser-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { HtmlPreviewContent } from '@/features/panes/types/content/html-preview-content'
 import type { MarkdownPreviewContent } from '@/features/panes/types/content/markdown-preview-content'
@@ -6,12 +5,9 @@ import type { NewTabPageContent } from '@/features/panes/types/content/new-tab-p
 import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import type { TerminalContent } from '@/features/panes/types/content/terminal-content'
-import { newExtensionPage } from '@/features/extension-page/content/page-type'
-import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 
 const EDITOR = 'editor'
 const TERMINAL = 'terminal'
-const BROWSER = 'browser'
 
 type SpecOf<T extends OpenEditorTabSpec['type']> = Extract<OpenEditorTabSpec, { type: T }>
 type PreviewSpec = SpecOf<'markdownPreview' | 'htmlPreview'>
@@ -55,16 +51,6 @@ function newTerminal(
   }
 }
 
-function newBrowser(spec: SpecOf<typeof BROWSER>, id: string, workspaceId: string): BrowserContent {
-  return {
-    ...base(id, workspaceId),
-    type: BROWSER,
-    url: spec.url ?? '',
-    name: browserTabName(undefined, spec.url ?? ''),
-    path: `browser://${id}`,
-  }
-}
-
 function newTabPage(id: string, workspaceId: string): NewTabPageContent {
   return {
     ...base(id, workspaceId),
@@ -100,12 +86,8 @@ export function newBuffer(
       return newEditor(spec, id, workspaceId)
     case TERMINAL:
       return newTerminal(spec, id, workspaceId, terminalCount)
-    case BROWSER:
-      return newBrowser(spec, id, workspaceId)
     case 'newTabPage':
       return newTabPage(id, workspaceId)
-    case 'extensionPage':
-      return newExtensionPage(spec, id)
     default:
       return newPreview(spec, id, workspaceId)
   }

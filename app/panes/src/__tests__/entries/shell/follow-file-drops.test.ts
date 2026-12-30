@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { followFileDrops } from '@/entries/shell/follow-file-drops'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import type { FileDrop } from '@/sdk/payload/file-drop'
 
 interface ShellWindow {
@@ -44,7 +44,7 @@ describe('followFileDrops', () => {
   it('gives a drop to the element under it and opens nothing', () => {
     ;(window as ShellWindow).crowbar = { post: () => {}, onmessage: null }
     const onDrop = vi.fn()
-    renderHook(() => useTauriFileDrop({ current: boxAt(0, 300, 100) }, onDrop))
+    renderHook(() => useFileDrop({ current: boxAt(0, 300, 100) }, onDrop))
     const page = shellPage()
     page.dropAt(50, 350, ['/home/u/notes.txt'])
     expect([onDrop.mock.calls, page.open.mock.calls]).toEqual([[[['/home/u/notes.txt']]], []])

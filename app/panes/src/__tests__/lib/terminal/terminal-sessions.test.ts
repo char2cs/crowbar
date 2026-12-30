@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 
 const sockets = vi.hoisted(() => ({ opened: [] as string[], refuse: false }))
 
@@ -48,12 +49,13 @@ function stubFetch(...responses: ReturnType<typeof respond>[]) {
 beforeEach(() => {
   sockets.opened = []
   sockets.refuse = false
-  vi.stubGlobal('__TAURI_INTERNALS__', {})
+  enterShell()
   useHostConfigStore.setState({ hosts: [REMOTE_HOST] })
   getOrCreateHostRuntime(REMOTE_HOST.id).getState().setStatus('up')
 })
 
 afterEach(() => {
+  leaveShell()
   vi.unstubAllGlobals()
   useHostConfigStore.setState({ hosts: [] })
 })
