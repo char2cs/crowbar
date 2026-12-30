@@ -1,11 +1,9 @@
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
-import { isDesktopApp } from '@/lib/native/tauri-runtime'
-import { showNativeContextMenu } from '@/lib/native/native-context-menu'
 import { canAskShellMenu, popShellMenu } from '@/sdk/shell/shell-menu'
 import type { ShellMenuEntry } from '@/sdk/shell/shell-menu-entry'
 
 export function hasNativeMenu(): boolean {
-  return canAskShellMenu() || isDesktopApp()
+  return canAskShellMenu()
 }
 
 export async function showNativeMenu(
@@ -13,7 +11,6 @@ export async function showNativeMenu(
   position: { x: number; y: number },
   isCancelled: () => boolean = () => false,
 ): Promise<void> {
-  if (!canAskShellMenu()) return showNativeContextMenu(items, position, isCancelled)
   await Promise.resolve()
   if (isCancelled()) return
   const path = await popShellMenu(toShellEntries(items), position)

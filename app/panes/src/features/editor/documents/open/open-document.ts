@@ -9,8 +9,6 @@ import {
   type DocumentRef,
   type DocumentTarget,
 } from '@/lib/api/document/documents'
-import { isTauri } from '@/lib/native/tauri-runtime'
-import { openNativeDialog } from '@/lib/native/native-dialog'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { homeOf } from '@/features/panes/lib/view/view-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
@@ -260,12 +258,6 @@ export async function openDocumentsAtPaths(
       previous.then(() => openDocument({ absolutePath }, { paneId })).then(() => undefined),
     Promise.resolve(),
   )
-}
-
-export async function openDocumentFromDialog(paneId: string): Promise<void> {
-  if (!isTauri()) return
-  const picked = await openNativeDialog({ multiple: true, directory: false })
-  if (picked) await openDocumentsAtPaths(picked, paneId)
 }
 
 function freeUntitledRef(workspaceId: string): DocumentRef {

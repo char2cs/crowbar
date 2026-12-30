@@ -1,5 +1,5 @@
 import { hostDotLabel, hostIsUnreachable } from '@/features/hosts/lib/probe/host-tone'
-import { useHostView } from '@/features/hosts/hooks/use-host-status'
+import { useHostView } from '@/features/hosts/components/use-host-status'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useResolvedHost } from '@/lib/host/host-resolve'
 import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'

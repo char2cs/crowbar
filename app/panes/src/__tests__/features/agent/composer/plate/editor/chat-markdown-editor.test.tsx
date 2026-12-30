@@ -1,4 +1,5 @@
 import { createRef, Profiler } from 'react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import type { KeyboardEvent } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,17 +28,9 @@ vi.mock('platejs/react', async (importOriginal) => {
   return { ...actual, createPlatePlugin }
 })
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-
 afterEach(() => {
   cleanup()
-  platform.mobile = false
+  setPointer('fine')
 })
 beforeEach(() => createPlatePluginSpy.mockClear())
 
@@ -59,8 +52,8 @@ describe('ChatMarkdownEditor — autoFocus', () => {
     expect(getByRole('textbox', { name: 'Message the agent' })).toHaveFocus()
   })
 
-  it('leaves focus alone on the phone', () => {
-    platform.mobile = true
+  it('leaves focus alone for fingers', () => {
+    setPointer('coarse')
     const { getByRole } = drawEditor({ autoFocus: true })
     expect(getByRole('textbox', { name: 'Message the agent' })).not.toHaveFocus()
   })

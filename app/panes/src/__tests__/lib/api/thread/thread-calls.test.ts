@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelThreadMove, deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
+import { deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
 
 const fetched = vi.hoisted(() => ({ apiFetch: vi.fn(async () => ({})) }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: fetched.apiFetch }))
@@ -13,7 +13,6 @@ describe('thread calls', () => {
   it.each([
     ['DELETE', '', () => deleteThread(space, 't/1')],
     ['POST', '/retry', () => retryThread(space, 't/1')],
-    ['POST', '/move/cancel', () => cancelThreadMove(space, 't/1')],
   ])('sends %s %s to the Space’s host', async (method, rest, call) => {
     await call()
 

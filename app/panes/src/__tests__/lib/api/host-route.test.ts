@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => true) }))
-vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
-
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { apiBaseFor, apiFetch, apiFetchRaw, apiUrl } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { routeToHost } from '@/lib/api/host-route'
@@ -36,7 +34,7 @@ function addHost(id: string) {
 }
 
 beforeEach(() => {
-  isTauri.mockReturnValue(true)
+  enterShell()
   useHostConfigStore.setState({ hosts: [] })
   addHost('h1')
   addHost('h2')
@@ -45,6 +43,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  leaveShell()
   vi.unstubAllGlobals()
   useHostConfigStore.setState({ hosts: [] })
 })
@@ -170,7 +169,7 @@ describe('apiFetch host routing', () => {
   })
 
   it('does not reach a remote host from outside the desktop app', async () => {
-    isTauri.mockReturnValue(false)
+    leaveShell()
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 

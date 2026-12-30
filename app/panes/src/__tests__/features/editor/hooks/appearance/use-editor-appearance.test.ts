@@ -1,17 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({ editor: { setTheme: vi.fn() } }))
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 
 vi.mock('@/features/editor/monaco/theme/define-theme', () => ({
   defineMonacoTheme: () => 'themed',
@@ -30,15 +24,15 @@ const fakeEditor = () => {
 }
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
 })
 
 describe('useEditorOptions', () => {
   it.each([
-    { name: 'uses the settings font size', mobile: false, fontSize: 13 },
-    { name: 'never goes under 16px on the phone', mobile: true, fontSize: 16 },
-  ])('$name', ({ mobile, fontSize }) => {
-    platform.mobile = mobile
+    { name: 'uses the settings font size', pointer: 'fine' as const, fontSize: 13 },
+    { name: 'never goes under 16px for fingers', pointer: 'coarse' as const, fontSize: 16 },
+  ])('$name', ({ pointer, fontSize }) => {
+    setPointer(pointer)
     useSettingsStore.setState((s) => {
       s.settings.fontSize = 13
     })

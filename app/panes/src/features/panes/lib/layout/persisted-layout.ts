@@ -8,24 +8,17 @@ import type { PersistablePane } from '@/features/panes/types/layout/persistable-
 import type { Snapshot } from '@/features/panes/types/layout/snapshot'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 
-const WEBVIEW_ID = /^[A-Za-z0-9_-]+$/
 const EDITOR = 'editor'
 const isString = (value: unknown): value is string => typeof value === 'string'
 
 function isRestorable(buffer: PaneContent): boolean {
-  if (!PANE_CONTENT_TYPES.includes(buffer.type)) return false
-  return buffer.type !== 'browser' || (WEBVIEW_ID.test(buffer.id) && isString(buffer.url))
+  return PANE_CONTENT_TYPES.includes(buffer.type)
 }
 
 function withoutTransient(buffer: PaneContent): PaneContent {
-  if (buffer.type === EDITOR && buffer.unavailable) {
-    const { unavailable: _reason, ...kept } = buffer
-    return kept
-  }
-  if (buffer.type !== 'browser' || !('loading' in buffer)) return buffer
-  const rest = { ...buffer }
-  delete rest.loading
-  return rest
+  if (buffer.type !== EDITOR || !buffer.unavailable) return buffer
+  const { unavailable: _reason, ...kept } = buffer
+  return kept
 }
 
 export function toPersistedBuffers(buffers: PaneContent[]): PaneContent[] {

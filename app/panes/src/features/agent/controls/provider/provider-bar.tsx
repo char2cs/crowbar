@@ -4,7 +4,7 @@ import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 interface ProviderBarProps {
   provider?: AgentProvider
@@ -37,8 +37,9 @@ export function ProviderBar({
   onCompact,
   viewSwitch,
 }: ProviderBarProps) {
+  const touch = useCoarsePointer()
   return (
-    <div className="underbar" data-touch={IS_MOBILE || undefined}>
+    <div className="underbar" data-touch={touch || undefined}>
       <div className="left">
         <SelectionCluster
           provider={provider}

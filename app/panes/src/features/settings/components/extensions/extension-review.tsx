@@ -1,8 +1,8 @@
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 import { Button } from '@/components/ui/button/button'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+import type { ExtensionIntent } from '@/features/settings/types/extensions/extension-intent'
 
-type Extension = NativeExtensionsSettings['extensions'][number]
+type Extension = ExtensionsSnapshot['extensions'][number]
 
 function Listed({ heading, lines }: { heading: string; lines: string[] }) {
   if (lines.length === 0) return null

@@ -8,7 +8,6 @@ import { Switch } from '@/components/ui/toggle/switch'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { Label } from '@/components/ui/input/label'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { RemovalTarget } from '@/features/settings/types/removal-target'
@@ -126,8 +125,7 @@ export function SortableProviderRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'flex items-center gap-2',
-        IS_MOBILE ? 'px-4 py-3' : 'rounded-lg px-1 py-2 transition-colors hover:bg-muted/50',
+        'flex items-center gap-2 rounded-lg px-1 py-2 transition-colors hover:bg-muted/50',
         isDragging ? 'relative z-10 opacity-40' : 'relative',
       )}
     >

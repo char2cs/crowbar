@@ -2,12 +2,6 @@ import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const native = vi.hoisted(() => ({ on: false, confirm: vi.fn(async (): Promise<boolean> => true) }))
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
-  hasNativeChrome: () => native.on,
-  nativeConfirm: native.confirm,
-}))
-
 import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import {
   primitiveConfirm,
@@ -27,18 +21,6 @@ function pressEscape() {
     key: 'Escape',
     code: 'Escape',
   })
-}
-
-const NATIVE_OPTIONS = {
-  title: 'Revoke dockerlab?',
-  confirmLabel: 'Revoke',
-  destructive: true,
-}
-
-const NATIVE_REQUEST = {
-  ...NATIVE_OPTIONS,
-  message: 'It goes for good.',
-  cancelLabel: 'Cancel',
 }
 
 describe('primitive dialog service', () => {
@@ -171,18 +153,6 @@ describe('primitive dialog service', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     } finally {
       vi.doUnmock('@/components/ui/dialog-host/dialog-host')
-    }
-  })
-  it('asks a plain-text confirm natively on the phone', async () => {
-    native.on = true
-    try {
-      renderProvider()
-      const answer = await primitiveConfirm('It goes for good.', NATIVE_OPTIONS)
-      expect(answer).toBe(true)
-      expect(native.confirm).toHaveBeenCalledWith(NATIVE_REQUEST)
-      expect(screen.queryByRole('dialog')).toBeNull()
-    } finally {
-      native.on = false
     }
   })
 })

@@ -44,7 +44,6 @@ export function PaneTopRow({
         className,
       )}
       style={{ height: CHROME_ROW_HEIGHT_PX }}
-      data-tauri-drag-region
     >
       {isChatBlur && (
         <EdgeDissolve edge="top" height={ROW_HEIGHT_PX + CHAT_BLUR_EXTRA_PX} className="-z-10" />

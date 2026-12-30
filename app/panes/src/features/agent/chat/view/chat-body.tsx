@@ -22,7 +22,6 @@ function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
       onOpenTerminal={onOpenTerminal}
       promptActions={state.actions.rowActions}
       dockHeight={dock.dockHeight}
-      dockTop={dock.dockTop}
       visible={visible && active}
       initialScrollPosition={state.feed.initialScrollPosition}
       onScrollPositionChange={(position) => setScrollPosition(chatId, position)}

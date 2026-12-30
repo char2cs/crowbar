@@ -1,3 +1,4 @@
+import { IS_MAC } from '@/lib/shell/platform'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
@@ -24,12 +25,9 @@ import { useKeymapStore } from '@/features/keymaps/store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
-vi.mock(
-  '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
-)
-
 const idle = liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })
+
+const PRIMARY = IS_MAC ? { metaKey: true } : { ctrlKey: true }
 
 describe('usePaneActions', () => {
   it.each([
@@ -115,9 +113,7 @@ describe('usePaneActions through the pane', () => {
 
     const pressCycle = async () => {
       await act(async () => {
-        window.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'k', metaKey: true, shiftKey: true }),
-        )
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ...PRIMARY, shiftKey: true }))
       })
     }
 
@@ -144,7 +140,7 @@ describe('usePaneActions through the pane', () => {
       await renderPane(store, openChatPane(store, 'c1', 'r1'))
 
       await act(async () => {
-        pressHandledByContent({ key: 'k', metaKey: true, shiftKey: true })
+        pressHandledByContent({ key: 'k', ...PRIMARY, shiftKey: true })
       })
 
       expect(switchProviderFn).not.toHaveBeenCalled()

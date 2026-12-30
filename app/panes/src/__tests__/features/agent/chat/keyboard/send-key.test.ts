@@ -1,13 +1,6 @@
 import type { KeyboardEvent } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { afterEach, describe, expect, it } from 'vitest'
 
 const { isSendKey } = await import('@/features/agent/chat/keyboard/send-key')
 
@@ -20,28 +13,38 @@ const press = (init: object) =>
   }) as unknown as KeyboardEvent
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
 })
 
 describe('isSendKey', () => {
   it.each([
-    { name: 'sends on a plain Enter', init: {}, mobile: false, sends: true },
-    { name: 'does not send on another key', init: { key: 'a' }, mobile: false, sends: false },
+    { name: 'sends on a plain Enter', init: {}, pointer: 'fine' as const, sends: true },
+    {
+      name: 'does not send on another key',
+      init: { key: 'a' },
+      pointer: 'fine' as const,
+      sends: false,
+    },
     {
       name: 'leaves Shift+Enter as a new line',
       init: { shiftKey: true },
-      mobile: false,
+      pointer: 'fine' as const,
       sends: false,
     },
     {
       name: 'leaves the Enter that ends a composition to the input method',
       init: { nativeEvent: { isComposing: true } },
-      mobile: false,
+      pointer: 'fine' as const,
       sends: false,
     },
-    { name: 'leaves Enter as a new line on the phone', init: {}, mobile: true, sends: false },
-  ])('$name', ({ init, mobile, sends }) => {
-    platform.mobile = mobile
+    {
+      name: 'leaves Enter as a new line for fingers',
+      init: {},
+      pointer: 'coarse' as const,
+      sends: false,
+    },
+  ])('$name', ({ init, pointer, sends }) => {
+    setPointer(pointer)
     expect(isSendKey(press(init))).toBe(sends)
   })
 })

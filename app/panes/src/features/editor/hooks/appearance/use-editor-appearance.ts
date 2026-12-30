@@ -10,10 +10,10 @@ import { defineMonacoTheme } from '@/features/editor/monaco/theme/define-theme'
 import { toMonacoLanguageId } from '@/features/editor/monaco/language/language'
 import { getLanguageIdFromPath } from '@/features/editor/lib/grammar/language-id'
 import { calculateLineHeight } from '@/features/editor/lib/monaco-api/line-height'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import type { EditorOptionInputs } from '@/features/editor/hooks/appearance/editor-option-inputs'
 
-const MIN_PHONE_FONT_SIZE = 16
+const MIN_TOUCH_FONT_SIZE = 16
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
 
@@ -67,7 +67,7 @@ interface ResolvedEditorOptions extends EditorOptionInputs {
 
 function scaledFontSize(baseFontSize: number, zoomLevel: number): number {
   const scaled = baseFontSize * zoomLevel
-  return IS_MOBILE ? Math.max(MIN_PHONE_FONT_SIZE, scaled) : scaled
+  return isCoarsePointer() ? Math.max(MIN_TOUCH_FONT_SIZE, scaled) : scaled
 }
 
 function buildEditorOptions(

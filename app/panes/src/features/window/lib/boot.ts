@@ -15,37 +15,23 @@ import {
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
 import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
-import { hostsRegistered } from '@/features/hosts/lib/pairing/host-registration'
-import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/host-config-store'
 
 export async function hydrateCriticalStores(): Promise<void> {
   void retireOrphanedStorage()
   const sidebar = hydrateSidebarUi().catch((err: unknown) =>
     reportBackground(err, { action: 'Restore the sidebar' }),
   )
-  const remoteHosts = prepareRemoteHosts()
-  try {
-    await Promise.all([hydrateWindowPaneLayout(), hydrateHostPlacements(), sidebar])
-    startHostPlacementCache()
-  } catch (err) {
-    if (remoteHosts) await remoteHosts
-    throw err
-  }
+  await Promise.all([hydrateWindowPaneLayout(), hydrateHostPlacements(), sidebar])
+  startHostPlacementCache()
   const chatSurface = showsChat() ? preloadAgentChatPane() : undefined
   void holdShownChatFeeds()
   if (chatSurface) markStart('chat:first-row')
-  if (remoteHosts) await remoteHosts
   placeRestoredPanesOnceSynced()
   try {
     await chatSurface
   } catch {
     return
   }
-}
-
-function prepareRemoteHosts(): Promise<void> | undefined {
-  if (!hasPairedRemote(useHostConfigStore.getState())) return undefined
-  return hostsRegistered()
 }
 
 function showsChat(): boolean {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -45,8 +46,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  delete (window as { __CROWBAR__?: unknown; __TAURI_INTERNALS__?: unknown }).__CROWBAR__
-  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+  delete (window as { __CROWBAR__?: unknown }).__CROWBAR__
+  leaveShell()
   vi.unstubAllGlobals()
   vi.resetModules()
 })
@@ -72,7 +73,7 @@ describe('golden: no remote ever paired — the bare strings the literals produc
 
 describe('a remote project', () => {
   beforeEach(() => {
-    ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
+    enterShell()
     pair('host-1', 'host-2')
     loadProjects(project(P, 'host-2'), project('p-local', 'local'))
   })
@@ -176,7 +177,7 @@ describe('a remote project: every project-scoped call lands on its own host', ()
   const mods: Mods = { api }
   beforeEach(() => {
     stubFetch()
-    ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
+    enterShell()
     pair('host-2')
     greetRemoteHost('host-2')
     loadProjects(project(P, 'host-2'))
@@ -188,7 +189,10 @@ describe('a remote project: every project-scoped call lands on its own host', ()
 
   it('a local project’s call stays on the local daemon while a remote is configured', async () => {
     loadProjects(project(P, 'local'), project('p2', 'host-2'))
-    expect(await requested(() => api.renameProject(P, 'n'))).toEqual(['/v1/spaces/p1', 'PATCH'])
+    expect(await requested(() => api.renameProject(P, 'n'))).toEqual([
+      'crowbar://local/v1/spaces/p1',
+      'PATCH',
+    ])
   })
 })
 
@@ -209,7 +213,6 @@ describe('hosts paired but the project list not loaded: a rejection, no request,
 const CYCLE: [string, () => Promise<unknown>][] = [
   ['@/lib/project/api', () => import('@/lib/project/api')],
   ['@/lib/project/project-url', () => import('@/lib/project/project-url')],
-  ['@/lib/native/tauri-runtime', () => import('@/lib/native/tauri-runtime')],
   ['@/lib/ws/socket/url', () => import('@/lib/ws/socket/url')],
 ]
 describe.each([

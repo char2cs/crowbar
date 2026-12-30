@@ -1,11 +1,9 @@
 use serde_json::Value;
 
 const REPORT: &str = include_str!("script/agent_report.js");
-const HANDS_OFF: &str =
-    include_str!("../../../panes/src/features/browser/lib/dom/guard/hands-off-agent.js");
-const PAGE_AGENT: &str = include_str!("../../../panes/src/features/browser/lib/dom/page-agent.js");
-const POINTER_AGENT: &str =
-    include_str!("../../../panes/src/features/browser/lib/dom/pointer-agent.js");
+const HANDS_OFF: &str = include_str!("../../../panes/src/features/browser/hands-off-agent.js");
+const PAGE_AGENT: &str = include_str!("../../../panes/src/features/browser/page-agent.js");
+const POINTER_AGENT: &str = include_str!("../../../panes/src/features/browser/pointer-agent.js");
 const EXPORTED: &str = "export ";
 
 #[must_use]

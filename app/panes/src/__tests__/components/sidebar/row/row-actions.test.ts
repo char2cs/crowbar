@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { performRenameChat, performRenameProject } from '@/components/sidebar/row/row-actions'
 import {
   destroyHostRuntime,
@@ -81,11 +82,11 @@ describe('a row action its host fails', () => {
     pairRemoteHost('h1', 'Studio Mac')
     loadProjects(projectOn('p-remote', 'h1'))
     getOrCreateHostRuntime('h1').getState().setStatus('up')
-    Object.assign(window, { __TAURI_INTERNALS__: {} })
+    enterShell()
   })
 
   afterEach(() => {
-    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    leaveShell()
     vi.unstubAllGlobals()
     destroyHostRuntime('h1')
     resetHostWorld()

@@ -1,31 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
-import type { NativeModelPicker } from '@/features/window/native-chrome/sheet/native-model-picker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
-const chrome = vi.hoisted(() => ({
-  on: false,
-  pushed: [] as NativeModelPicker[],
-  listeners: new Set<(intent: NativeChromeIntent) => void>(),
-}))
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
-  hasNativeChrome: () => chrome.on,
-  setNativeModelPicker: (picker: NativeModelPicker) => chrome.pushed.push(picker),
-  onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
-    chrome.listeners.add(cb)
-    return () => chrome.listeners.delete(cb)
-  },
-}))
-
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 const setLevel = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
   setChatPermissionLevel: setLevel,
@@ -84,22 +62,6 @@ const draw = (props: Partial<PickerProps> = {}) =>
 
 function openMenu() {
   fireEvent.click(screen.getByRole('button', { name: /Agent:/ }))
-}
-
-const SHEET_PERMISSION = {
-  levels: [
-    {
-      value: 'guarded',
-      label: 'Guarded',
-      description: 'Asks before edits, commands and tools.',
-    },
-    {
-      value: 'trusted',
-      label: 'Trusted',
-      description: 'Edits files freely. Asks before commands.',
-    },
-  ],
-  level: 'trusted',
 }
 
 describe('AgentSelectionPicker', () => {
@@ -380,118 +342,41 @@ describe('AgentSelectionPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Agent:/ }))
   })
 
-  describe('on the phone', () => {
-    const send = (intent: NativeChromeIntent) =>
-      act(() => chrome.listeners.forEach((listener) => listener(intent)))
-    const last = () => chrome.pushed.at(-1)!
-    afterEach(() => {
-      chrome.on = false
-      chrome.pushed.length = 0
-      chrome.listeners.clear()
-    })
-    const renderPhone = (onSelectionChange = vi.fn()) => {
-      chrome.on = true
-      draw({ model: 'sonnet', effort: 'medium', onSelectionChange })
-      return onSelectionChange
-    }
-
-    it('opens the native picker with the catalogue, and no menu of its own', async () => {
-      renderPhone()
-      openMenu()
-      await waitFor(() => expect(last().open).toBe(true))
-      expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
-      expect(last()).toMatchObject({
-        selected: { providerId: 'claude', modelId: 'sonnet' },
-        efforts: ['low', 'medium', 'high'],
-        effort: 'medium',
-      })
-      expect(last().providers.map((p) => [p.name, p.models.map((m) => m.id)])).toEqual([
-        ['Claude', ['sonnet', 'opus', 'haiku']],
-        ['Codex', ['gpt-5.6-sol', 'gpt-5.6-luna']],
-      ])
-    })
-
-    it('stages a model picked natively, under its own provider, and closes', async () => {
-      const onSelectionChange = renderPhone()
-      openMenu()
-      await waitFor(() => expect(last().open).toBe(true))
-      send({ type: 'selectModel', providerId: 'codex', modelId: 'gpt-5.6-sol' })
-      expect(onSelectionChange).toHaveBeenCalledWith('codex', 'gpt-5.6-sol', 'medium')
-      await waitFor(() => expect(last().open).toBe(false))
-    })
-
-    it('stages an effort picked natively and stays open', async () => {
-      const onSelectionChange = renderPhone()
-      openMenu()
-      await waitFor(() => expect(last().open).toBe(true))
-      send({ type: 'setEffort', effort: 'high' })
-      expect(onSelectionChange).toHaveBeenCalledWith('claude', 'sonnet', 'high')
-      expect(last().open).toBe(true)
-    })
-  })
-
-  describe('permission level on the phone', () => {
+  describe('permission level for fingers', () => {
     const permission = {
       wsId: 'w1',
       chatId: 'c1',
       levels: ['guarded' as const, 'trusted' as const],
     }
-    const send = (intent: NativeChromeIntent) =>
-      act(() => chrome.listeners.forEach((listener) => listener(intent)))
     beforeEach(() => {
       resetChatStore()
       writeChat({ id: 'c1', permissionLevel: 'trusted' })
       setLevel.mockClear()
     })
     afterEach(() => {
-      chrome.on = false
-      platform.mobile = false
-      chrome.pushed.length = 0
-      chrome.listeners.clear()
+      setPointer('fine')
     })
 
-    it('hands the native sheet the declared levels and the current one', async () => {
-      chrome.on = true
-      platform.mobile = true
-      draw({ permission })
-      openMenu()
-      await waitFor(() => expect(chrome.pushed.at(-1)?.open).toBe(true))
-      expect(chrome.pushed.at(-1)?.permission).toEqual(SHEET_PERMISSION)
-    })
-
-    it('stages a draft pick instead of writing it', async () => {
-      chrome.on = true
-      platform.mobile = true
+    it('stages a draft pick instead of writing it', () => {
+      setPointer('coarse')
       const onPick = vi.fn()
       const draft = { hostId: 'local', level: 'guarded' as const, onPick }
       draw({ permission: { wsId: 'w1', chatId: '', levels: ['guarded', 'trusted'], draft } })
       openMenu()
-      await waitFor(() => expect(chrome.pushed.at(-1)?.permission?.level).toBe('guarded'))
-      send({ type: 'setPermissionLevel', level: 'trusted' })
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'Trusted' }))
       expect(onPick).toHaveBeenCalledWith('trusted')
       expect(setLevel).not.toHaveBeenCalled()
     })
 
-    it('writes a level picked natively and keeps the sheet open', async () => {
-      chrome.on = true
-      platform.mobile = true
-      draw({ permission })
-      openMenu()
-      await waitFor(() => expect(chrome.pushed.at(-1)?.open).toBe(true))
-      send({ type: 'setPermissionLevel', level: 'guarded' })
-      expect(setLevel).toHaveBeenCalledWith('w1', 'c1', 'guarded')
-      expect(chrome.pushed.at(-1)?.open).toBe(true)
-    })
-
-    it('offers the same choice in the web menu where there is no native sheet', () => {
-      platform.mobile = true
+    it('writes the level picked in its menu', () => {
+      setPointer('coarse')
       draw({ permission })
       openMenu()
       fireEvent.click(screen.getByRole('menuitemradio', { name: 'Guarded' }))
       expect(setLevel).toHaveBeenCalledWith('w1', 'c1', 'guarded')
     })
 
-    it('offers none on the desktop, where the footer chip owns it', () => {
+    it('offers none for a mouse, where the footer chip owns it', () => {
       draw({ permission })
       openMenu()
       expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument()

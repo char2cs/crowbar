@@ -31,11 +31,6 @@ describe('newBuffer', () => {
       },
     ],
     [
-      'a browser',
-      { type: 'browser', workspaceId: 'w1' },
-      { type: 'browser', url: '', path: 'browser://b1' },
-    ],
-    [
       'a new tab page',
       { type: 'newTabPage', workspaceId: 'w1' },
       { type: 'newTabPage', name: 'New Tab', path: 'new-tab://b1' },

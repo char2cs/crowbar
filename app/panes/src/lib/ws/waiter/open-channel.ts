@@ -62,7 +62,7 @@ export function openChannel(ctx: ChannelContext, endpoint: string, retry?: Retry
   const { hostId } = splitHostPath(endpoint)
   if (!ctx.ports.mayDial(hostId)) return park(ctx, endpoint, hostId, retry)
   watchOutdated(ctx, hostId)
-  const socket = createTransport(endpoint, ctx.ports.isLocalHost)
+  const socket = createTransport(endpoint)
   const ch = newChannel(endpoint, hostId, socket, retry)
   bindSocket(ch, socket, ctx, retry)
   ctx.channels.set(endpoint, ch)

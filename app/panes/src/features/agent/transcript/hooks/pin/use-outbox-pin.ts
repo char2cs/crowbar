@@ -2,7 +2,7 @@ import { useEffectEvent, useLayoutEffect, useState } from 'react'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { NO_OUTBOX } from '@/features/agent/transcript/hooks/use-transcript-rows'
 import { OutboxWatch } from '@/features/agent/transcript/lib/notice/outbox-watch'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 interface OutboxPinQuery {
   chatId: string
@@ -21,7 +21,7 @@ export function useOutboxPin(query: OutboxPinQuery): void {
   const sending = outbox.at(-1)?.state === 'sending'
   const onChange = useEffectEvent(() => {
     const id = watch.pinFor({ newest, sending, working, landed })
-    const pinnable = !!id && !IS_MOBILE && id !== pinnedId
+    const pinnable = !!id && !isCoarsePointer() && id !== pinnedId
     if (!pinnable || !id) return
     stick()
     setPinnedId(id)

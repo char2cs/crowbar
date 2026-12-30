@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import {
-  useNativeReadout,
   useReadoutLines,
   useResolvedBuildInfo,
 } from '@/components/layout/readout/use-readout-lines'
@@ -65,24 +64,5 @@ describe('useReadoutLines', () => {
     expect(result.current?.net).toBe('ok')
     expect(result.current?.lines.build).toBe('1.2.3')
     expect(result.current?.lines.reconnects).toBe('rc2')
-  })
-})
-
-describe('useNativeReadout', () => {
-  it('draws nothing while the readout is hidden', () => {
-    setSettings({ buildReadout: false })
-
-    const { result } = renderHook(() => useNativeReadout())
-
-    expect(result.current).toBeNull()
-  })
-
-  it('keeps its identity while the readout does not change', () => {
-    const { result, rerender } = renderHook(() => useNativeReadout())
-    const first = result.current
-
-    rerender()
-
-    expect(result.current).toBe(first)
   })
 })

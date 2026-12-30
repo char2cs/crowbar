@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  hostDotLabel,
-  hostIsUnreachable,
-  hostTone,
-  hostToneText,
-} from '@/features/hosts/lib/probe/host-tone'
+import { hostDotLabel, hostIsUnreachable, hostTone } from '@/features/hosts/lib/probe/host-tone'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 
 const STATES: [HostDotState, string, string, boolean][] = [
@@ -22,11 +17,5 @@ describe('host tone', () => {
     expect(hostDotLabel(state)).toBe(label)
     expect(hostTone(state)).toBe(tone)
     expect(hostIsUnreachable(state)).toBe(unreachable)
-  })
-
-  it('hostToneText tags the element with its state and tone and keeps the given class', () => {
-    const props = hostToneText('down', 'extra')
-    expect(props).toMatchObject({ 'data-host-state': 'down', 'data-host-tone': 'offline' })
-    expect(props.className).toContain('extra')
   })
 })

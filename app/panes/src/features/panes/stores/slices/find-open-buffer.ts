@@ -1,4 +1,3 @@
-import { isSamePage } from '@/features/extension-page/content/page-type'
 import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentRefOf, sameDocument } from '@/features/editor/documents/document-ref'
 import { isEditorContent, type PaneContent } from '@/features/panes/types/content/pane-content'
@@ -57,8 +56,6 @@ export function findOpenBuffer(
       return buffers.find((b) => b.type === 'terminal' && b.sessionId === spec.sessionId)
     case 'newTabPage':
       return findNewTabPage(buffers, paneTabIds)
-    case 'extensionPage':
-      return buffers.find((b) => b.type === 'extensionPage' && isSamePage(b, spec))
     default:
       return undefined
   }

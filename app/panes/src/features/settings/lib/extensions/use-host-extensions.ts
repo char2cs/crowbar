@@ -5,7 +5,7 @@ import type { ExtensionChange } from '@/features/settings/lib/extensions/extensi
 import { extensionRows } from '@/features/settings/lib/extensions/extension-rows'
 import { readExtensions } from '@/features/settings/lib/extensions/extensions-read'
 import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 import { problemOf } from '@/lib/errors/problem/problem'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
 
@@ -13,7 +13,7 @@ const SPACES_SCOPE = 'spaces'
 
 interface Held {
   read: ExtensionsRead | null
-  status: NativeExtensionsSettings['status']
+  status: ExtensionsSnapshot['status']
 }
 
 type Failures = Readonly<Record<string, string>>

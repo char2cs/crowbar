@@ -1,21 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 
-const tauri = vi.hoisted(() => ({
-  instances: [] as Array<{ path: string; options?: { idleTimeoutMs?: number; hostId?: string } }>,
-}))
+import { shellSockets } from '@/__tests__/__fixtures__/daemon/mock-shell-web-socket'
 
-vi.mock('@/lib/ws/socket/tauri-web-socket', () => ({
-  TauriWebSocket: class {
-    constructor(path: string, options?: { idleTimeoutMs?: number; hostId?: string }) {
-      tauri.instances.push({ path, options })
-    }
-  },
+vi.mock('@/lib/ws/socket/shell-web-socket', async () => ({
+  ShellWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-shell-web-socket'))
+    .MockShellWebSocket,
 }))
 
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { openTerminalSocket } from '@/lib/terminal/terminal-socket'
-
-const HALF_OPEN_FLOOR_MS = 45_000
 
 class FakeWebSocket {
   static instances: FakeWebSocket[] = []
@@ -28,7 +22,7 @@ class FakeWebSocket {
 describe('openTerminalSocket', () => {
   beforeEach(() => {
     FakeWebSocket.instances = []
-    tauri.instances = []
+    shellSockets.length = 0
     vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket)
     useHostConfigStore.setState({
       hosts: [
@@ -37,6 +31,7 @@ describe('openTerminalSocket', () => {
     })
   })
   afterEach(() => {
+    leaveShell()
     vi.unstubAllGlobals()
     useHostConfigStore.setState({ hosts: [] })
   })
@@ -54,13 +49,13 @@ describe('openTerminalSocket', () => {
       'crowbar://h1/v1/chats/c1/terminals/s1/ws',
       'h1',
     ],
-  ])('on desktop, %s with the half-open idle timeout armed', (_name, qualified, hostId) => {
-    vi.stubGlobal('__TAURI_INTERNALS__', {})
+  ])('in the shell, %s', (_name, qualified, hostId) => {
+    enterShell()
     openTerminalSocket(qualified)
     expect(FakeWebSocket.instances).toHaveLength(0)
-    expect(tauri.instances[0].path).toBe('/v1/chats/c1/terminals/s1/ws')
-    expect(tauri.instances[0].options).toMatchObject({ hostId })
-    expect(tauri.instances[0].options?.idleTimeoutMs).toBeGreaterThan(HALF_OPEN_FLOOR_MS)
+    expect(shellSockets).toMatchObject([
+      { path: '/v1/chats/c1/terminals/s1/ws', hostId, binaryType: 'arraybuffer' },
+    ])
   })
 
   it('a remote terminal cannot be opened from the browser', () => {

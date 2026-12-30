@@ -25,9 +25,9 @@ import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-docu
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
 import { watchPillShape } from '@/features/agent/composer/pill-shape'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
@@ -74,9 +74,8 @@ interface AgentComposerProps {
 }
 
 const DOCUMENT = 'document'
-const PHONE_RAIN_WIDTH_PX = 330
+const TOUCH_RAIN_WIDTH_PX = 330
 const WIDE_RAIN_WIDTH_PX = 720
-const RAIN_WIDTH_PX = IS_MOBILE ? PHONE_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
 
@@ -128,15 +127,14 @@ function useFileDrops(props: AgentComposerProps) {
     onInsertPendingImage: inserts.insertPendingImage,
     onSettlePendingImage: inserts.settlePendingImage,
   })
-  const handleTauriDrop = useCallback(
+  const handleFileDrop = useCallback(
     (paths: string[]) => {
       if (locked) return refuseLockedDrop()
       for (const path of paths) void uploadAndInsert({ path })
     },
     [locked, uploadAndInsert],
   )
-  const dropTarget =
-    useTauriFileDrop({ current: props.surface ?? null }, handleTauriDrop) && !locked
+  const dropTarget = useFileDrop({ current: props.surface ?? null }, handleFileDrop) && !locked
   const attachFiles = (files: File[]) => {
     for (const file of files) void uploadAndInsert({ file })
   }
@@ -158,7 +156,7 @@ function placeholderOf(props: AgentComposerProps): string {
   if (props.working || props.sending) {
     return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
   }
-  return IS_MOBILE ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
+  return isCoarsePointer() ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
 }
 
 type Drops = ReturnType<typeof useFileDrops>
@@ -249,18 +247,21 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
+  const touch = useCoarsePointer()
   return (
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
       className={document ? 'docwrap' : 'pill'}
-      data-touch={IS_MOBILE || undefined}
+      data-touch={touch || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}
       onDrop={drops.onDrop}
     >
       <div className="contents" inert={props.locked ?? false}>
-        {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
+        {!document && props.compacting && (
+          <CompactionRain width={touch ? TOUCH_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX} />
+        )}
         <ComposerEditor props={props} shape={shape} fieldBoxRef={pill.fieldBoxRef} />
         <ComposerFooter {...pill} />
       </div>

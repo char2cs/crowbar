@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { PencilSimpleIcon, SmileyIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
@@ -9,9 +9,6 @@ import { Button } from '@/components/ui/button/button'
 import { Input } from '@/components/ui/input/input'
 import { RepoAvatarImg } from './repo-avatar-img'
 import { apiFetch } from '@/lib/api/fetch'
-import { putIconFile } from './icon-upload'
-import { openNativeDialog as openDialog } from '@/lib/native/native-dialog'
-import { isTauri } from '@/lib/native/tauri-runtime'
 import { report } from '@/lib/errors/report'
 
 const PUT = 'PUT'
@@ -32,14 +29,6 @@ type Mutate = (task: () => Promise<unknown>, onFailure: (err: unknown) => void) 
 
 function reportFailure(action: string) {
   return (err: unknown) => report(err, { action })
-}
-
-async function pickDesktopImage(): Promise<string | null> {
-  const selected = await openDialog({
-    multiple: false,
-    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
-  })
-  return typeof selected === 'string' ? selected : null
 }
 
 function putEmoji(base: string, emoji: string) {
@@ -106,16 +95,6 @@ function useEmojiEditor(base: string, mutate: Mutate) {
   return { draft, setDraft, open, setOpen, submit }
 }
 
-function openFileChooser(fileRef: RefObject<HTMLInputElement | null>) {
-  fileRef.current?.click()
-}
-
-async function uploadPickedImage(base: string, mutate: Mutate) {
-  const selected = await pickDesktopImage()
-  if (!selected) return
-  await mutate(() => putIconFile(`${base}/icon`, selected), reportFailure(ICON_SET_FAILURE))
-}
-
 async function uploadChosenFile(base: string, mutate: Mutate, input: HTMLInputElement | null) {
   const file = input?.files?.[0]
   if (!input || !file) return
@@ -125,7 +104,7 @@ async function uploadChosenFile(base: string, mutate: Mutate, input: HTMLInputEl
 
 function useImageUpload(base: string, mutate: Mutate) {
   const fileRef = useRef<HTMLInputElement>(null)
-  const pick = async () => (isTauri() ? uploadPickedImage(base, mutate) : openFileChooser(fileRef))
+  const pick = () => fileRef.current?.click()
   const changeFile = () => uploadChosenFile(base, mutate, fileRef.current)
 
   return { fileRef, pick, changeFile }
@@ -266,7 +245,7 @@ function ActionRow({
   const closeEmoji = () => emojiEditor.setOpen(false)
   const pickImage = () => {
     closeEmoji()
-    void upload.pick()
+    upload.pick()
   }
 
   return (

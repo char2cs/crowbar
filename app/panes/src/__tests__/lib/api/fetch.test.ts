@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 
-const install = vi.hoisted(() => ({ localDaemon: true, tauri: false }))
+const install = vi.hoisted(() => ({ localDaemon: true }))
 vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
   hasLocalDaemon: () => install.localDaemon,
 }))
-vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
 import { apiBaseFor, apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
@@ -29,7 +29,7 @@ function envelope(data: unknown) {
 afterEach(() => {
   vi.unstubAllGlobals()
   install.localDaemon = true
-  install.tauri = false
+  leaveShell()
   useHostConfigStore.setState({ hosts: [] })
 })
 
@@ -340,19 +340,19 @@ describe('apiBaseFor', () => {
     expect(apiBaseFor('local')).toBe(apiBaseFor('local'))
   })
 
-  it('throws for a remote hostId outside Tauri, without consulting the host store', () => {
+  it('throws for a remote hostId outside the shell, without consulting the host store', () => {
     useHostConfigStore.getState().addHost(box)
     expect(() => apiBaseFor('h1')).toThrow(/desktop app/)
   })
 
-  it('returns a crowbar://<hostId> base for a registered remote host under Tauri', () => {
-    install.tauri = true
+  it('returns a crowbar://<hostId> base for a registered remote host in the shell', () => {
+    enterShell()
     useHostConfigStore.getState().addHost(box)
     expect(apiBaseFor('h1')).toBe('crowbar://h1')
   })
 
-  it('throws for an unknown remote hostId even under Tauri', () => {
-    install.tauri = true
+  it('throws for an unknown remote hostId even in the shell', () => {
+    enterShell()
     expect(() => apiBaseFor('no-such-host')).toThrow(/unknown host/)
   })
 })
@@ -399,7 +399,7 @@ describe('apiFetch greets a remote host first', () => {
   const answered = () => vi.fn().mockResolvedValue(envelope(null))
 
   function paired() {
-    install.tauri = true
+    enterShell()
     useHostConfigStore.getState().addHost({
       id: 'h1',
       name: 'Box',

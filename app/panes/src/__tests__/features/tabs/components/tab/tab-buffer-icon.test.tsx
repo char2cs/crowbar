@@ -19,7 +19,6 @@ const buffer = (content: Record<string, unknown>) =>
 describe('TabBufferIcon', () => {
   it.each([
     ['a terminal', buffer({ type: 'terminal' }), 'terminal'],
-    ['a browser', buffer({ type: 'browser' }), 'globe'],
     ['a new tab page', buffer({ type: 'newTabPage' }), 'plus'],
     ['the marketplace', buffer({ type: 'editor', path: 'extensions://marketplace' }), 'package'],
     ['a file', buffer({ type: 'editor', path: '/a.ts' }), 'file a.ts'],

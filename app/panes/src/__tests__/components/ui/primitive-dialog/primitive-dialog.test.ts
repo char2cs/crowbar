@@ -1,19 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 import { dialogQueue } from '@/components/ui/primitive-dialog/dialog-queue'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 import {
   primitiveConfirm,
   primitivePrompt,
 } from '@/components/ui/primitive-dialog/primitive-dialog'
-import {
-  hasNativeChrome,
-  nativeConfirm,
-} from '@/features/window/native-chrome/native-chrome-bridge'
-
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
-  hasNativeChrome: vi.fn(() => false),
-  nativeConfirm: vi.fn(async () => true),
-}))
 
 let delivered: DialogRequest[] = []
 let detach = () => {}
@@ -25,8 +16,6 @@ beforeEach(() => {
 
 afterEach(() => {
   detach()
-  vi.mocked(hasNativeChrome).mockReturnValue(false)
-  vi.clearAllMocks()
 })
 
 it.each([
@@ -64,26 +53,6 @@ it('queues a confirm with the options it is given', () => {
     cancelLabel: 'Keep',
     destructive: true,
   })
-})
-
-it('hands a text confirm to the native chrome when there is one', async () => {
-  vi.mocked(hasNativeChrome).mockReturnValue(true)
-  await expect(primitiveConfirm('Sure?')).resolves.toBe(true)
-  expect(nativeConfirm).toHaveBeenCalledWith({
-    message: 'Sure?',
-    title: 'Confirm',
-    confirmLabel: 'Confirm',
-    cancelLabel: 'Cancel',
-    destructive: false,
-  })
-  expect(delivered).toEqual([])
-})
-
-it('keeps a non-text confirm in the web dialog even with native chrome', () => {
-  vi.mocked(hasNativeChrome).mockReturnValue(true)
-  void primitiveConfirm(42)
-  expect(nativeConfirm).not.toHaveBeenCalled()
-  expect(delivered).toHaveLength(1)
 })
 
 it('resolves a prompt with the entered text', async () => {

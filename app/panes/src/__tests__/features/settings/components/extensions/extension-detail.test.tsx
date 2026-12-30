@@ -6,10 +6,10 @@ import {
   press,
   showExtensions,
 } from '@/__tests__/__fixtures__/settings/shown-extensions'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
-type Setting = NativeExtensionsSettings['extensions'][number]['settings'][number]
+type Setting = ExtensionsSnapshot['extensions'][number]['settings'][number]
 
 const setting = (patch: Partial<Setting>): Setting => ({
   key: 'git.x',

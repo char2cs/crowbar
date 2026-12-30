@@ -62,11 +62,6 @@ describe('ChatColumnHeader', () => {
     expect(screen.queryByTestId(testId)).not.toBeInTheDocument()
   })
 
-  it('carries the window drag region', () => {
-    renderHeader()
-    expect(screen.getByTestId('pane-top-row')).toHaveAttribute('data-tauri-drag-region')
-  })
-
   it("renders the chat's own identity header", () => {
     renderHeader()
     expect(screen.getByTestId('chat-thread-header')).toHaveTextContent('My Chat')

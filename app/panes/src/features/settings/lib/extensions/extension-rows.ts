@@ -6,9 +6,9 @@ import {
   permissionSentence,
 } from '@/features/settings/lib/extensions/extension-words'
 import { settingRows } from '@/features/settings/lib/extensions/extension-settings'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 
-type Row = NativeExtensionsSettings['extensions'][number]
+type Row = ExtensionsSnapshot['extensions'][number]
 type ExtensionRecord = ExtensionsRead['records'][number]
 type Grant = ExtensionsRead['grants'][number]
 

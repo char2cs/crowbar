@@ -1,16 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }))
-vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
-
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { wsUrl } from '@/lib/ws/socket/url'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 afterEach(() => {
   vi.unstubAllEnvs()
-  isTauri.mockReturnValue(false)
   useHostConfigStore.setState({ hosts: [] })
-  delete (window as unknown as { __CROWBAR__?: unknown }).__CROWBAR__
+  leaveShell()
 })
 
 describe('wsUrl', () => {
@@ -33,18 +30,17 @@ describe('wsUrl', () => {
     expect(result.endsWith('/v1/ws/workspaces')).toBe(true)
   })
 
-  it('defaults hostId to "local", ignoring the host store and Tauri entirely', () => {
+  it('defaults hostId to "local"', () => {
     vi.stubEnv('VITE_API_URL', 'http://127.0.0.1:3737')
     expect(wsUrl('/v1/ws/git?wsId=ws-1', 'local')).toBe(wsUrl('/v1/ws/git?wsId=ws-1'))
-    expect(isTauri).not.toHaveBeenCalled()
   })
 
-  it('throws for a remote hostId outside Tauri', () => {
+  it('throws for a remote hostId outside the shell', () => {
     expect(() => wsUrl('/v1/ws/git', 'h1')).toThrow(/desktop app/)
   })
 
-  it('resolves a remote hostId to a crowbar://<hostId> base under Tauri', () => {
-    isTauri.mockReturnValue(true)
+  it('resolves a remote hostId to a crowbar://<hostId> base in the shell', () => {
+    enterShell()
     useHostConfigStore.getState().addHost({
       id: 'h1',
       name: 'Box',

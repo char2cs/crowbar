@@ -16,11 +16,6 @@ import {
   submitPromptFn,
 } from '@/__tests__/__fixtures__/chat/agent-chat-pane'
 
-vi.mock(
-  '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
-)
-
 const apiFetch = vi.spyOn(fetchApi, 'apiFetch')
 
 afterEach(() => {

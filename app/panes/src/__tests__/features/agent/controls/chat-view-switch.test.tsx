@@ -1,18 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
 })
 
 const props = {
@@ -42,15 +36,23 @@ describe('ChatViewSwitch', () => {
   })
 
   it.each([
-    { name: 'on the phone, whose switch is in the dock footer', mobile: true, over: {} },
+    {
+      name: 'for fingers, whose switch is in the dock footer',
+      pointer: 'coarse' as const,
+      over: {},
+    },
     {
       name: 'on the terminal, which carries its own',
-      mobile: false,
+      pointer: 'fine' as const,
       over: { presentation: 'terminal' as const },
     },
-    { name: 'for a provider with no terminal', mobile: false, over: { hasTerminal: false } },
-  ])('is absent $name', ({ mobile, over }) => {
-    platform.mobile = mobile
+    {
+      name: 'for a provider with no terminal',
+      pointer: 'fine' as const,
+      over: { hasTerminal: false },
+    },
+  ])('is absent $name', ({ pointer, over }) => {
+    setPointer(pointer)
     render(
       <ChatHeaderSlotProvider>
         <ChatHeaderSlot />

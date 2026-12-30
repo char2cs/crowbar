@@ -89,7 +89,6 @@ function ViewTabStrip({ scrollRef, viewIds, drag }: ViewTabStripProps) {
       role="tablist"
       aria-label="Open views"
       data-drop-axis="x"
-      data-tauri-drag-region
       className="tab-scrollbar -my-1 flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden py-1"
     >
       {viewIds.map((viewId) => (

@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import {
@@ -9,11 +9,6 @@ import {
   renderPane,
   seedWorkspace,
 } from '@/__tests__/__fixtures__/chat/agent-chat-pane'
-
-vi.mock(
-  '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
-)
 
 const prompt = (state: OutboxItem['state']): OutboxItem => ({
   requestId: 'r-1',

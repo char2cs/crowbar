@@ -43,7 +43,7 @@ import {
   defaultProvider,
   providerCanStartOnTerminal,
 } from '@/features/agent/api/provider/agent-providers-api'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
@@ -52,7 +52,7 @@ import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import { PlusIcon } from '@/features/agent/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { scrollbarLane } from '@/features/agent/chat/view/scrollbar-width'
@@ -160,7 +160,7 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
-  useTauriFileDrop(surfaceRef, draft.attachPaths)
+  useFileDrop(surfaceRef, draft.attachPaths)
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
@@ -288,6 +288,7 @@ function DraftBar({
   hasText: boolean
   onSend: () => void
 }) {
+  const touch = useCoarsePointer()
   return (
     <>
       {draft.error && (
@@ -295,7 +296,7 @@ function DraftBar({
           {draft.error}
         </p>
       )}
-      <div className="thread-bar" data-touch={IS_MOBILE || undefined}>
+      <div className="thread-bar" data-touch={touch || undefined}>
         <DraftSelection
           {...selection}
           sending={draft.sending}
@@ -371,6 +372,7 @@ function DraftSelection({
   sending: boolean
   onOpenTerminal: () => void
 }) {
+  const touch = useCoarsePointer()
   const providers = usePaneProviders(hostId)
   const provider = defaultProvider(providers, pick.provider)
   const draft = {
@@ -391,7 +393,7 @@ function DraftSelection({
         permission={{ wsId, chatId: '', levels: provider?.permissionLevels, draft }}
         onSelectionChange={(next, model, effort) => onPick({ provider: next, model, effort })}
       />
-      {IS_MOBILE && startsOnTerminal && (
+      {touch && startsOnTerminal && (
         <ViewSwitch
           presentation="chat"
           handoverBlocked={sending}

@@ -12,7 +12,7 @@ import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-ter
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 interface AgentTerminalSurfaceProps {
   wsId: string
@@ -51,6 +51,7 @@ const NOTICE = 'max-w-sm text-center text-muted-foreground text-sm'
 
 function AttachedTerminal(props: AgentTerminalSurfaceProps) {
   const { attachment, presentation, splitting, focused, terminalRef } = props
+  const touch = useCoarsePointer()
   if (attachment.state !== ATTACHED || !attachment.sessionId) return null
   const active = props.isActivePane && props.isVisible
   const interactive = presentation === TERMINAL || (splitting && focused)
@@ -67,7 +68,7 @@ function AttachedTerminal(props: AgentTerminalSurfaceProps) {
         flush
         ref={terminalRef}
       />
-      {IS_MOBILE && presentation === TERMINAL && (
+      {touch && presentation === TERMINAL && (
         <TerminalKeyBar onSend={(bytes) => terminalRef?.current?.send(bytes)} />
       )}
     </>
@@ -156,12 +157,13 @@ function HeaderControls({
   props: AgentTerminalSurfaceProps
   headerSlot: HTMLElement | null
 }) {
+  const touch = useCoarsePointer()
   if (props.presentation === CHAT) return null
   const controls = <SurfaceControls props={props} compact={Boolean(headerSlot)} />
   if (headerSlot) return createPortal(controls, headerSlot)
   return (
     <div
-      className={cn('flex items-center justify-end gap-3 py-2', IS_MOBILE && 'order-first')}
+      className={cn('flex items-center justify-end gap-3 py-2', touch && 'order-first')}
       style={{ paddingRight: props.gridSlack }}
     >
       {controls}

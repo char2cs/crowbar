@@ -6,26 +6,19 @@ import { DialogContent } from '@/components/ui/dialog/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-file-list'
 import { useStagedUploads } from '@/features/agent/composer/attach/use-staged-uploads'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
-import { NativeAttachSheetView } from '@/features/agent/composer/attach/picker/native-attach-sheet-view'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import { useOnCancel } from '@/features/agent/composer/field/use-on-cancel'
-import {
-  attachSheetFiles,
-  LIMIT_MB,
-  summarize,
-} from '@/features/agent/composer/attach/staged/attach-staged'
+import { LIMIT_MB, summarize } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 const CLOSE_ICON_SIZE = 13
 const FILES_TYPE = 'Files'
 const IMAGE_ACCEPT = 'image/*'
 const SOURCES = [
-  { id: 'photos', title: 'Photos', icon: 'Images' },
-  { id: 'camera', title: 'Camera', icon: 'Camera' },
-  { id: 'files', title: 'Files', icon: 'Folder' },
+  { id: 'photos', title: 'Photos' },
+  { id: 'camera', title: 'Camera' },
+  { id: 'files', title: 'Files' },
 ] as const
 
 type InputRef = RefObject<HTMLInputElement | null>
@@ -45,14 +38,14 @@ const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes(FIL
 function useDropZone(stage: Staging['stage']) {
   const [dropTarget, setDropTarget] = useState(false)
   const dropzoneRef = useRef<HTMLDivElement>(null)
-  const onTauriDrop = useCallback(
+  const onFileDrop = useCallback(
     (paths: string[]) => {
       setDropTarget(false)
       for (const path of paths) stage({ path })
     },
     [stage],
   )
-  useTauriFileDrop(dropzoneRef, onTauriDrop)
+  useFileDrop(dropzoneRef, onFileDrop)
   const onDragOver = useCallback((event: DragEvent) => {
     if (!carriesFiles(event)) return
     event.preventDefault()
@@ -159,63 +152,7 @@ function FilesInput({ ctl }: { ctl: Controller }) {
   return <SourceInput label="Choose files" inputRef={ctl.picker.refs.files} ctl={ctl} multiple />
 }
 
-interface NativeActions {
-  pickSource: (id: string) => void
-  removeFile: (id: number) => void
-  retryFile: (id: string) => void
-  attach: () => void
-  cancel: () => void
-}
-
-function runNativeIntent(intent: NativeChromeIntent, run: NativeActions) {
-  if (intent.type === 'pickAttachSource') return run.pickSource(intent.id)
-  if (intent.type === 'removeAttachFile') return run.removeFile(Number(intent.id))
-  if (intent.type === 'retryAttachFile') return run.retryFile(intent.id)
-  if (intent.type === 'attachFiles') return run.attach()
-  if (intent.type === 'closeAttachSheet') return run.cancel()
-}
-
-function nativeActions(ctl: Controller): NativeActions {
-  const { staging, picker } = ctl
-  const pickSource = (id: string) => {
-    picker.setPicking(true)
-    picker.sources.find((source) => source.id === id)?.input.current?.click()
-  }
-  return {
-    pickSource,
-    removeFile: staging.remove,
-    retryFile: (id) => staging.items.find((item) => String(item.id) === id)?.retry?.(),
-    attach: ctl.attach,
-    cancel: ctl.cancel,
-  }
-}
-
-function NativeAttach({ open, ctl }: { open: boolean; ctl: Controller }) {
-  const { summary, staging, picker } = ctl
-  const sheet = {
-    title: 'Attach files',
-    note: `Images, PDFs, text and code, up to ${LIMIT_MB} MB each.`,
-    sources: SOURCES.map(({ id, title, icon }) => ({ id, title, icon })),
-    files: attachSheetFiles(staging.items),
-    hint: summary.hint,
-    attachLabel: summary.attachLabel,
-    canAttach: summary.ready,
-  }
-  return (
-    <>
-      <NativeAttachSheetView
-        open={open && !picker.picking}
-        sheet={sheet}
-        onIntent={(intent) => runNativeIntent(intent, nativeActions(ctl))}
-      />
-      <PhotosInput ctl={ctl} />
-      <CameraInput ctl={ctl} />
-      <FilesInput ctl={ctl} />
-    </>
-  )
-}
-
-function MobileSources({ ctl }: { ctl: Controller }) {
+function TouchSources({ ctl }: { ctl: Controller }) {
   return (
     <>
       <div className="attach-sources">
@@ -264,6 +201,7 @@ function DesktopDrop({ ctl, onClose }: { ctl: Controller; onClose: () => void })
 
 function AttachFooter({ ctl }: { ctl: Controller }) {
   const { staging, summary, attach, cancel } = ctl
+  const touch = useCoarsePointer()
   return (
     <>
       <AttachFileList items={staging.items} onRemove={staging.remove} />
@@ -272,7 +210,7 @@ function AttachFooter({ ctl }: { ctl: Controller }) {
         <span className="attach-grow" />
         <AttachButton onClick={cancel}>
           Cancel
-          {!IS_MOBILE && <kbd>esc</kbd>}
+          {!touch && <kbd>esc</kbd>}
         </AttachButton>
         <AttachButton
           data-primary={summary.ready || undefined}
@@ -280,7 +218,7 @@ function AttachFooter({ ctl }: { ctl: Controller }) {
           onClick={attach}
         >
           {summary.attachLabel}
-          {!IS_MOBILE && <kbd>↵</kbd>}
+          {!touch && <kbd>↵</kbd>}
         </AttachButton>
       </div>
     </>
@@ -292,6 +230,7 @@ function AttachDialog({
   onClose,
   ctl,
 }: Pick<AttachFileModalProps, 'open' | 'onClose'> & { ctl: Controller }) {
+  const touch = useCoarsePointer()
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return
     event.preventDefault()
@@ -300,13 +239,13 @@ function AttachDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && ctl.cancel()}>
       <DialogContent
-        className={IS_MOBILE ? 'attach-sheet' : 'attach-dlg'}
+        className={touch ? 'attach-sheet' : 'attach-dlg'}
         showCloseButton={false}
         onKeyDown={onKeyDown}
       >
-        {IS_MOBILE && <span className="plus-grab" aria-hidden="true" />}
+        {touch && <span className="plus-grab" aria-hidden="true" />}
         <DialogTitle className="attach-title">Attach files</DialogTitle>
-        {IS_MOBILE ? <MobileSources ctl={ctl} /> : <DesktopDrop ctl={ctl} onClose={onClose} />}
+        {touch ? <TouchSources ctl={ctl} /> : <DesktopDrop ctl={ctl} onClose={onClose} />}
         <FilesInput ctl={ctl} />
         <AttachFooter ctl={ctl} />
       </DialogContent>
@@ -316,6 +255,5 @@ function AttachDialog({
 
 export function AttachFileModal(props: AttachFileModalProps) {
   const ctl = useAttachController(props)
-  if (hasNativeChrome()) return <NativeAttach open={props.open} ctl={ctl} />
   return <AttachDialog open={props.open} onClose={props.onClose} ctl={ctl} />
 }

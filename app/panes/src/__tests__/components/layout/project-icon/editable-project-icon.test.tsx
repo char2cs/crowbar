@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { EditableProjectIcon } from '@/components/layout/project-icon/editable-project-icon'
@@ -67,13 +68,13 @@ describe('an editable project icon on a remote host', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     apiFetch.mockResolvedValue(undefined)
-    ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
+    enterShell()
     resetHostWorld()
     pairRemoteHost('host-2')
   })
 
   afterEach(() => {
-    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    leaveShell()
     resetHostWorld()
   })
 

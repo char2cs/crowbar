@@ -1,10 +1,6 @@
 import type { Dispatch, ReactNode } from 'react'
 import { dialogQueue } from '@/components/ui/primitive-dialog/dialog-queue'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
-import {
-  hasNativeChrome,
-  nativeConfirm,
-} from '@/features/window/native-chrome/native-chrome-bridge'
 
 const CONFIRM_LABEL = 'Confirm'
 const CANCEL_LABEL = 'Cancel'
@@ -71,10 +67,6 @@ export function primitiveConfirm(
   message: ReactNode,
   options: ConfirmOptions = {},
 ): Promise<boolean> {
-  if (hasNativeChrome() && typeof message === 'string') {
-    return nativeConfirm({ message, ...confirmLabels(options) })
-  }
-
   return new Promise((resolve) => dialogQueue.enqueue(confirmRequest(message, options, resolve)))
 }
 

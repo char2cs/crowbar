@@ -1,7 +1,5 @@
 import { openHomeChat } from './open-actions'
-import { draftModeOf, type DraftTarget } from '@/entries/document/draft-target'
-import { report } from '@/lib/errors/report'
-import { UserFacingError } from '@/lib/errors/user-facing-error'
+import type { DraftTarget } from '@/entries/document/draft-target'
 import type { NavigateFn } from './navigate-fn'
 import {
   newDraftChatId,
@@ -11,7 +9,7 @@ import {
 import { releaseAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { startThread, startingProvider } from './thread-create'
 
 function draftIdFor(target: DraftTarget): string {
@@ -34,28 +32,12 @@ async function openDraft(
   windowPaneStore.getState().paneActions.holdDraftTarget(draftId, target)
 }
 
-export function openDraftThread(target: DraftTarget, navigate: NavigateFn): Promise<void> {
-  return openDraft(target, target.spaceId, navigate)
-}
-
-export function declaredDraft(
-  at: Omit<DraftTarget, 'mode'>,
-  declared: string | undefined,
-  failed: string,
-): DraftTarget | null {
-  const mode = draftModeOf(declared)
-  if (mode) return { ...at, mode }
-  const reason = `the new-thread mode "${declared ?? ''}" is not known`
-  report(new UserFacingError(reason), { action: failed })
-  return null
-}
-
 export function handleCreateHomeThread(
   projectId: string,
   homeWorkspaceId: string,
   navigate: NavigateFn,
 ): Promise<void> {
-  if (IS_MOBILE || createSurfaceFor(startingProvider(projectId)) !== 'terminal') {
+  if (isCoarsePointer() || createSurfaceFor(startingProvider(projectId)) !== 'terminal') {
     const target = { spaceId: projectId, folderId: '', parentThreadId: '' }
     return openDraft({ ...target, mode: 'new' }, homeWorkspaceId, navigate)
   }

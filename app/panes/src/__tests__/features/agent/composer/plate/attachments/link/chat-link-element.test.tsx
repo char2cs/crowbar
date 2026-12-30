@@ -1,4 +1,5 @@
 import { ComposedMarkdown } from '@/__tests__/__fixtures__/plate/composed-markdown'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -299,7 +300,7 @@ describe('chat attachment file card on a remote host', () => {
     )
 
   it('renders without a link and asks nothing of the daemon until the host resolves, then links through that host', async () => {
-    Object.assign(window, { __TAURI_INTERNALS__: {} })
+    enterShell()
     const fetchSpy = vi
       .fn()
       .mockResolvedValue(new Response(null, { status: 200, headers: { 'content-length': '2048' } }))
@@ -318,7 +319,7 @@ describe('chat attachment file card on a remote host', () => {
     await waitFor(() => expect(screen.getByText('2.00 KB')).toBeInTheDocument())
     expect(fetchSpy).toHaveBeenCalledWith(remote, expect.objectContaining({ method: 'HEAD' }))
 
-    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    leaveShell()
     vi.unstubAllGlobals()
   })
 

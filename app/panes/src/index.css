@@ -6,7 +6,7 @@
 @import './styles/theme/theme.css';
 @import './styles/text/selection.css' layer(base);
 @import './styles/theme/crowbar.css';
-@import './styles/shell/mobile.css';
+@import './styles/shell/fingers.css';
 @import './styles/text/wavy-rule.css';
 @import './styles/theme/editor-theme.css';
 

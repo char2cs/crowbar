@@ -1,15 +1,5 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  type CSSProperties,
-  type RefObject,
-} from 'react'
-import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
+import { Suspense, useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
-import type { BrowserContent } from '@/features/panes/types/content/browser-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import type { TerminalContent } from '@/features/panes/types/content/terminal-content'
@@ -22,29 +12,14 @@ import { renderPaneContent } from '../pane-content-registry'
 import { sidebarSurfaceOf, sidebarSurfaceRoot } from '@/features/panes/lib/chat/sidebar-surface'
 import { TerminalPane } from '../content/terminal-pane'
 
-const BrowserPane = lazy(() =>
-  import('@/features/browser/browser-pane').then((m) => ({ default: m.BrowserPane })),
-)
-
-const ExtensionPageSurfaces = lazy(() =>
-  import('@/features/extension-page/extension-page-surfaces').then((m) => ({
-    default: m.ExtensionPageSurfaces,
-  })),
-)
-
 const EDITOR = 'editor'
-const EXTENSION_PAGE = 'extensionPage'
 const TERMINAL = 'terminal'
-const BROWSER = 'browser'
 const SURFACE_CLASS = 'absolute inset-0 outline-none'
 const HIDDEN_STYLE: CSSProperties = { visibility: 'hidden' }
 
 type EditorBufferShell = Pick<EditorContent, 'id' | 'path' | 'name' | 'type'>
 type PaneRenderBuffer = Exclude<PaneContent, EditorContent> | EditorBufferShell
-type GenericBuffer = Exclude<
-  PaneRenderBuffer,
-  TerminalContent | BrowserContent | ExtensionPageContent | EditorBufferShell
->
+type GenericBuffer = Exclude<PaneRenderBuffer, TerminalContent | EditorBufferShell>
 
 interface PaneEditorViewContentProps {
   paneId: string
@@ -78,16 +53,8 @@ function isTerminal(buffer: PaneRenderBuffer): buffer is TerminalContent {
   return buffer.type === TERMINAL
 }
 
-function isBrowser(buffer: PaneRenderBuffer): buffer is BrowserContent {
-  return buffer.type === BROWSER
-}
-
-function isExtensionPage(buffer: PaneRenderBuffer): buffer is ExtensionPageContent {
-  return buffer.type === EXTENSION_PAGE
-}
-
 function isGeneric(buffer: PaneRenderBuffer): buffer is GenericBuffer {
-  return ![TERMINAL, BROWSER, EDITOR, EXTENSION_PAGE].includes(buffer.type)
+  return ![TERMINAL, EDITOR].includes(buffer.type)
 }
 
 function publishEditorSurface(
@@ -152,30 +119,6 @@ function TerminalSurface({
   )
 }
 
-function BrowserSurface({
-  buffer,
-  paneId,
-  isActive,
-  visible,
-}: {
-  buffer: BrowserContent
-  paneId: string
-  isActive: boolean
-  visible: boolean
-}) {
-  return (
-    <div
-      {...sidebarSurfaceRoot(sidebarSurfaceOf(buffer.type))}
-      className={SURFACE_CLASS}
-      style={isActive ? undefined : HIDDEN_STYLE}
-    >
-      <Suspense fallback={null}>
-        <BrowserPane paneId={paneId} bufferId={buffer.id} visible={visible} />
-      </Suspense>
-    </div>
-  )
-}
-
 function useShownBuffers({
   editorTabIds,
   activeEditorTabId,
@@ -222,37 +165,6 @@ function TerminalSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceL
           />,
         ]
       : [],
-  )
-}
-
-function BrowserSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceListProps) {
-  return buffers.flatMap((b) => {
-    if (!isBrowser(b)) return []
-    const isActive = b.id === activeBufferId && !rest.editorViewHidden
-    return [
-      <BrowserSurface
-        key={b.id}
-        buffer={b}
-        paneId={paneId}
-        isActive={isActive}
-        visible={isActive && rest.showing && !rest.dropTargeted}
-      />,
-    ]
-  })
-}
-
-function ExtensionSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceListProps) {
-  const pages = buffers.filter(isExtensionPage)
-  if (pages.length === 0) return null
-  return (
-    <Suspense fallback={null}>
-      <ExtensionPageSurfaces
-        pages={pages}
-        paneId={paneId}
-        activeId={rest.editorViewHidden ? null : activeBufferId}
-        showing={rest.showing}
-      />
-    </Suspense>
   )
 }
 
@@ -317,8 +229,6 @@ export function PaneEditorViewContent({
         isActivePane={isActivePane}
         showing={showing}
       />
-      <BrowserSurfaces {...list} />
-      <ExtensionSurfaces {...list} />
       <Suspense fallback={null}>
         {genericBuffer && (
           <div

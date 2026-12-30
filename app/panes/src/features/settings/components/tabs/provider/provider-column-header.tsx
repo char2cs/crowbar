@@ -1,5 +1,4 @@
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 
 export const PROVIDER_COLUMN_CELL = 'flex w-14 shrink-0 items-center justify-center'
 
@@ -13,7 +12,7 @@ export function ProviderColumnHeader() {
     <div
       aria-hidden="true"
       data-testid="provider-columns-header"
-      className={cn('flex items-center gap-2 pb-1', IS_MOBILE ? 'px-4' : 'px-1')}
+      className="flex items-center gap-2 px-1 pb-1"
     >
       <div className="min-w-0 flex-1" />
       <span className={PROVIDER_COLUMN_LABEL}>Installed</span>

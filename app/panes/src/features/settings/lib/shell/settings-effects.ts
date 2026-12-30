@@ -10,7 +10,6 @@ import {
   getSystemThemePreference,
 } from '@/features/settings/lib/appearance/system-theme'
 import { SystemThemeSync } from '@/features/settings/lib/appearance/system-theme-sync'
-import { setMacOSWindowAppearance } from '@/lib/shell/window-appearance'
 import type { Settings } from '@/features/settings/types/settings'
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
@@ -55,24 +54,16 @@ function applyThemeMode(themeMode: ThemeMode) {
   document.documentElement.classList.toggle(DARK_CLASS, isDark)
 }
 
-function syncMacOSWindowAppearance(themeType: typeof LIGHT | typeof DARK) {
-  void setMacOSWindowAppearance(themeType).catch((error) => {
-    console.warn('Failed to sync macOS window appearance', error)
-  })
-}
-
 function syncAppliedTheme(registry: ThemeRegistry, theme: string) {
   registry.applyTheme(theme)
   const appliedTheme = registry.getActiveTheme()
   if (appliedTheme) {
     cacheThemeForBootstrap(appliedTheme)
-    syncMacOSWindowAppearance(appliedTheme.isDark ? DARK : LIGHT)
     return
   }
 
   const isDark = !theme.includes(LIGHT)
   document.documentElement.classList.toggle(DARK_CLASS, isDark)
-  syncMacOSWindowAppearance(isDark ? DARK : LIGHT)
 }
 
 async function applyThemeViaRegistry(theme: string) {

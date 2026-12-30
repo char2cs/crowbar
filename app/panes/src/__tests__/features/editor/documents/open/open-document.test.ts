@@ -1,19 +1,10 @@
 import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
-const { readDocument, openNativeDialog, desktop } = vi.hoisted(() => ({
-  readDocument: vi.fn(),
-  openNativeDialog: vi.fn(),
-  desktop: { value: true },
-}))
+const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
 vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
-}))
-vi.mock('@/lib/native/native-dialog', () => ({ openNativeDialog }))
-vi.mock('@/lib/native/tauri-runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/native/tauri-runtime')>()),
-  isTauri: () => desktop.value,
 }))
 
 import { MONACO_LOAD_MS, WATCH_LIMIT } from '@/__tests__/__fixtures__/editor/documents'
@@ -30,7 +21,6 @@ import { documentText, replaceDocumentText } from '@/features/editor/documents/m
 import {
   documentModelOpener,
   openDocument,
-  openDocumentFromDialog,
   openDocumentsAtPaths,
   openUntitledDocument,
   retryLoad,
@@ -75,8 +65,6 @@ beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 beforeEach(() => {
   resetWindowPaneStoreForTests()
   readDocument.mockReset()
-  openNativeDialog.mockReset()
-  desktop.value = true
   toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
   toastWarning = vi.spyOn(toast, 'warning').mockImplementation(() => '')
 })
@@ -286,36 +274,6 @@ describe('openDocumentsAtPaths', () => {
       '/a/1.md',
       '/a/2.md',
     ])
-  })
-})
-
-describe('openDocumentFromDialog', () => {
-  it('Open File opens each path the dialog returns', async () => {
-    readDocument.mockImplementation(readsAsHost)
-    openNativeDialog.mockResolvedValue(['/x/a.ts', '/x/b.ts'])
-    const paneId = windowPaneStore.getState().activePaneId
-
-    await openDocumentFromDialog(paneId)
-
-    expect(openNativeDialog).toHaveBeenCalledWith({ multiple: true, directory: false })
-    expect(editors().map((b) => b.path)).toEqual(['/x/a.ts', '/x/b.ts'])
-  })
-
-  it('a dismissed dialog opens nothing', async () => {
-    openNativeDialog.mockResolvedValue(null)
-
-    await openDocumentFromDialog(windowPaneStore.getState().activePaneId)
-
-    expect(readDocument).not.toHaveBeenCalled()
-    expect(editors()).toEqual([])
-  })
-
-  it('does nothing in the browser, where there is no native dialog', async () => {
-    desktop.value = false
-
-    await openDocumentFromDialog(windowPaneStore.getState().activePaneId)
-
-    expect(openNativeDialog).not.toHaveBeenCalled()
   })
 })
 

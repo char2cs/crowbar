@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rowFactsOf } from '@/features/window/space-rows/row-facts'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
-import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 const tree = (id: string): TreeRow => ({
   id,
@@ -25,34 +25,17 @@ const factsOf = (rowId: string, folders: Folder[]) =>
     spaceId: 's1',
     hostId: 'local',
     folders: stored(folders, (folder) => folder.id),
-    threads: stored([threadRecord({ thread: 't', folderId: 'inner' })], (t) => t.thread),
     decorations: undefined,
   })(tree(rowId))
 
 describe('rowFactsOf', () => {
-  const inner = folderRecord({ id: 'inner', parentId: 'w' })
-
   it.each([
-    ['a thread inside a switched-off folder', 't', [gitFolder(), inner], null, true],
-    ['that folder itself', 'w', [gitFolder()], 'git', true],
-    ['an enabled extension’s folder', 'w', [gitFolder({ enabled: true })], 'git', false],
-    ['the thread a folder is drawn as', 't', [gitFolder({ forThread: 't' })], 'git', true],
-    [
-      'a detached folder’s thread',
-      't',
-      [gitFolder({ forThread: 't', detached: true })],
-      null,
-      false,
-    ],
-  ])('tells the owner of %s', (_, rowId, folders, owner, ownerOff) => {
-    expect(factsOf(rowId, folders)).toMatchObject({ owner, ownerOff })
-  })
-
-  it.each([
-    ['a row with no record yet', 'ghost', [], false],
-    ['a busy folder', 'w', [folderRecord({ id: 'w', state: { kind: 'busy' } })], false],
-    ['a stored thread', 't', [], true],
-  ])('says whether %s can be acted on', (_, rowId, folders, ready) => {
-    expect(factsOf(rowId, folders).ready).toBe(ready)
+    ['the folder itself', 'w', [gitFolder()], 'w'],
+    ['the thread a folder is drawn as', 't', [gitFolder({ forThread: 't' })], 'w'],
+    ['a detached folder’s thread', 't', [gitFolder({ forThread: 't', detached: true })], undefined],
+    ['a folder of another Space', 't', [gitFolder({ forThread: 't', spaceId: 's2' })], undefined],
+    ['a row with no record yet', 'ghost', [], undefined],
+  ])('finds the folder of %s', (_, rowId, folders, id) => {
+    expect(factsOf(rowId, folders).folder?.id).toBe(id)
   })
 })

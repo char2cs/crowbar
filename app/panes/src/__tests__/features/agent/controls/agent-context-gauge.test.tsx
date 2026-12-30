@@ -1,35 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
-
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-const chrome = vi.hoisted(() => ({
-  native: false,
-  show: vi.fn(),
-  listener: null as null | ((intent: { type: string; id?: string }) => void),
-}))
-function subscribe(cb: typeof chrome.listener) {
-  chrome.listener = cb
-  return () => void (chrome.listener = null)
-}
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
-  hasNativeChrome: () => chrome.native,
-  setNativePlusMenu: chrome.show,
-  onNativeChromeIntent: subscribe,
-}))
-afterEach(() => {
-  platform.mobile = false
-  chrome.native = false
-  chrome.show.mockClear()
-})
 
 function telemetry(overrides: Partial<AgentTelemetry> = {}): AgentTelemetry {
   return { observedAt: '2026-08-24T12:00:00Z', source: 'callback', ...overrides }
@@ -42,20 +15,6 @@ const FULL_REPORT = telemetry({
   rateLimits: [{ id: 'five_hour', label: '5-hour', usedPercent: 12 }],
   cost: { totalUsd: 0.4213 },
 })
-
-const COMPACT_SHEET = {
-  open: true,
-  title: 'Context',
-  items: [
-    {
-      id: 'compact',
-      title: 'Compact conversation',
-      icon: 'ArrowClockwise',
-      hint: null,
-      divider: false,
-    },
-  ],
-}
 
 describe('AgentContextGauge', () => {
   it.each([
@@ -73,11 +32,7 @@ describe('AgentContextGauge', () => {
     expect(pill.querySelector('i')).toBeNull()
   })
 
-  it('stands before a report, on both surfaces', () => {
-    const { unmount } = render(<AgentContextGauge telemetry={null} />)
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
-    unmount()
-    platform.mobile = true
+  it('stands before a report', () => {
     render(<AgentContextGauge telemetry={null} />)
     expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
   })
@@ -87,13 +42,9 @@ describe('AgentContextGauge', () => {
     expect(screen.getByTestId('agent-context-gauge')).toHaveAttribute('data-level', 'warn')
   })
 
-  it('says "N% context" on the desktop and just "N%" on the phone', () => {
-    const { unmount } = render(<AgentContextGauge telemetry={reported(38)} />)
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38% context$/)
-    unmount()
-    platform.mobile = true
+  it('says how much of the context is used', () => {
     render(<AgentContextGauge telemetry={reported(38)} />)
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38%$/)
+    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38% context$/)
   })
 
   it('rounds the percentage it names', () => {
@@ -154,19 +105,6 @@ describe('AgentContextGauge', () => {
       expect(pill).toHaveTextContent(/^context$/)
       fireEvent.click(pill)
       expect(onCompact).toHaveBeenCalledTimes(1)
-    })
-
-    it('opens the native sheet on the phone instead of a web menu, and Compact runs it', () => {
-      chrome.native = true
-      const onCompact = vi.fn()
-      render(<AgentContextGauge telemetry={reported(61)} onCompact={onCompact} />)
-      fireEvent.click(screen.getByTestId('agent-context-gauge'))
-
-      expect(screen.queryByRole('menuitem')).toBeNull()
-      expect(chrome.show).toHaveBeenLastCalledWith(COMPACT_SHEET)
-      act(() => chrome.listener?.({ type: 'pickPlusItem', id: 'compact' }))
-      expect(onCompact).toHaveBeenCalledTimes(1)
-      expect(chrome.listener).toBeNull()
     })
   })
 })

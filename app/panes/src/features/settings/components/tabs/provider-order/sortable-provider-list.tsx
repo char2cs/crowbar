@@ -18,8 +18,6 @@ import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider/provider-column-header'
 import { reorderProviderIds } from '@/features/settings/components/tabs/provider/provider-preferences'
 import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 import type { RemovalTarget } from '@/features/settings/types/removal-target'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
@@ -68,9 +66,7 @@ export function SortableProviderList({
 
   return (
     <>
-      <p
-        className={cn('ui-font ui-text-sm pb-1 text-muted-foreground', IS_MOBILE ? 'px-4' : 'px-1')}
-      >
+      <p className="ui-font ui-text-sm px-1 pb-1 text-muted-foreground">
         Drag to set which agent a new chat opens first, and turn one off to hide it from every New
         chat surface. Tools lets that agent use Crowbar itself — reading your workspaces and leaving
         review comments; turn it off and the agent still runs, with no way in.
@@ -78,7 +74,7 @@ export function SortableProviderList({
       <ProviderColumnHeader />
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={providerIds} strategy={verticalListSortingStrategy}>
-          <SettingsCard className={IS_MOBILE ? undefined : 'space-y-1'}>
+          <SettingsCard className="space-y-1">
             {providers.map((provider) => (
               <SortableProviderRow
                 key={provider.id}

@@ -1,4 +1,5 @@
 import { Profiler, type ComponentProps, type ReactNode } from 'react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
@@ -28,14 +29,6 @@ vi.mock('@/features/agent/transcript/rows/work/tool-row', async (importOriginal)
   return { ...actual, ToolRow: memo(Counted) }
 })
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-
 const originalRect = HTMLElement.prototype.getBoundingClientRect
 let restoreRows = () => {}
 
@@ -48,7 +41,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   restoreRows()
   HTMLElement.prototype.getBoundingClientRect = originalRect
   vi.unstubAllGlobals()
@@ -275,8 +268,8 @@ describe('AgentTranscript', () => {
     expect(stream.style.minHeight).toBe(`${800 + 800 - 52}px`)
   })
 
-  it('does not lift a sent prompt to the top on a phone', () => {
-    platform.mobile = true
+  it('does not lift a sent prompt to the top for fingers', () => {
+    setPointer('coarse')
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'one'), l.start('turn-1', 'r1'), l.end('turn-1')])
     const { container } = draw()

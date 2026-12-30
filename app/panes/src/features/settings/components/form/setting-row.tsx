@@ -6,9 +6,7 @@ import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { Button } from '@/components/ui/button/button'
 import { Label } from '@/components/ui/input/label'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 
-const LAYOUT_INLINE = 'inline'
 const INTERACTIVE_SELECTOR =
   "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [role='button'], [role='switch'], [tabindex]:not([tabindex='-1'])"
 const PASSTHROUGH_SELECTOR =
@@ -19,8 +17,6 @@ const SEGMENTED_CONTROL_SELECTOR = "[data-setting-segmented-control='true']"
 const SEGMENTED_ACTIVE_ATTRIBUTE = 'data-setting-segmented-active'
 const CHECK_INPUT_TYPES = ['checkbox', 'radio']
 
-type RowLayout = 'inline' | 'stacked'
-
 interface SettingRowProps {
   label: string
   labelAccessory?: React.ReactNode
@@ -30,7 +26,6 @@ interface SettingRowProps {
   onReset?: () => void
   canReset?: boolean
   resetLabel?: string
-  layout?: RowLayout
 }
 
 interface RowTextProps {
@@ -138,26 +133,17 @@ function useControlAria(
   }, [controlRef, description, descriptionId, labelId])
 }
 
-function rowClassName(layout: RowLayout, className?: string): string {
-  const mobileLayout =
-    layout === LAYOUT_INLINE ? 'items-center gap-3' : 'flex-col items-stretch gap-2'
+function rowClassName(className?: string): string {
   return cn(
-    'flex justify-between',
-    IS_MOBILE
-      ? cn('px-4 py-3', mobileLayout)
-      : 'items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/50 focus-within:bg-muted/50 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:gap-2',
+    'flex justify-between items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/50 focus-within:bg-muted/50 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:gap-2',
     className,
   )
 }
 
-function controlClassName(layout: RowLayout): string {
-  return cn(
-    'ui-font ui-text-sm [--app-ui-badge-height:1.5rem] [--app-ui-button-compact-height:1.5rem] [--app-ui-button-compact-min-width:1.5rem] [--app-ui-button-height:1.5rem] [--app-ui-button-min-width:1.5rem] [--app-ui-control-font-size:var(--ui-text-sm)]',
-    IS_MOBILE && layout === LAYOUT_INLINE
-      ? 'flex max-w-[55%] min-w-0 shrink-0 justify-end [&_[data-slot=number-input]]:w-36 [&_[data-slot=select-trigger]]:w-40 [&_[data-slot=select-trigger]]:max-w-full'
-      : 'shrink-0 max-[640px]:w-full max-[640px]:shrink max-[640px]:[&>input]:w-full max-[640px]:[&>textarea]:w-full max-[640px]:[&_[data-slot=select-trigger]]:w-full',
-  )
-}
+const CONTROL_CLASS = cn(
+  'ui-font ui-text-sm [--app-ui-badge-height:1.5rem] [--app-ui-button-compact-height:1.5rem] [--app-ui-button-compact-min-width:1.5rem] [--app-ui-button-height:1.5rem] [--app-ui-button-min-width:1.5rem] [--app-ui-control-font-size:var(--ui-text-sm)]',
+  'shrink-0 max-[640px]:w-full max-[640px]:shrink max-[640px]:[&>input]:w-full max-[640px]:[&>textarea]:w-full max-[640px]:[&_[data-slot=select-trigger]]:w-full',
+)
 
 function ResetControl({ label, onReset, canReset }: ResetControlProps) {
   if (!onReset) return null
@@ -192,10 +178,7 @@ function RowText({
       <div className="flex items-center gap-1.5">
         <Label
           id={labelId}
-          className={cn(
-            'ui-font cursor-default font-normal text-foreground',
-            IS_MOBILE ? 'ui-text-base' : 'ui-text-sm',
-          )}
+          className="ui-font ui-text-sm cursor-default font-normal text-foreground"
         >
           {label}
         </Label>
@@ -220,7 +203,6 @@ export function SettingRow({
   onReset,
   canReset = !!onReset,
   resetLabel,
-  layout = LAYOUT_INLINE,
 }: SettingRowProps) {
   const controlRef = React.useRef<HTMLDivElement>(null)
   const rowId = React.useId()
@@ -235,8 +217,7 @@ export function SettingRow({
   return (
     <div
       role="presentation"
-      data-setting-layout={IS_MOBILE ? layout : undefined}
-      className={rowClassName(layout, className)}
+      className={rowClassName(className)}
       onClick={(event) => activateRow(event, controlRef.current)}
     >
       <RowText
@@ -247,7 +228,7 @@ export function SettingRow({
         descriptionId={descriptionId}
         reset={reset}
       />
-      <div ref={controlRef} className={controlClassName(layout)}>
+      <div ref={controlRef} className={CONTROL_CLASS}>
         {children}
       </div>
     </div>

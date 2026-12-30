@@ -26,11 +26,6 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
-vi.mock(
-  '@/lib/shell/platform',
-  async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
-)
-
 describe('usePaneState', () => {
   it.each([
     {

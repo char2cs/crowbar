@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { markEnd } from '@/lib/perf/instrumentation'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
 import type { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
@@ -8,9 +8,10 @@ import { ROW_GAP } from '@/features/agent/transcript/lib/layout/row-reach'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-virtualizer'
 import { pinFloor } from '@/features/agent/transcript/lib/layout/scroll-observers'
 
-const PHONE_DOCK_ROOM_PX = 14
+const TOUCH_DOCK_ROOM_PX = 14
 const WIDE_DOCK_ROOM_PX = 32
-const DOCK_ROOM = IS_MOBILE ? PHONE_DOCK_ROOM_PX : WIDE_DOCK_ROOM_PX
+
+const dockRoom = () => (isCoarsePointer() ? TOUCH_DOCK_ROOM_PX : WIDE_DOCK_ROOM_PX)
 
 interface LayoutQuery {
   chatId: string
@@ -34,7 +35,7 @@ interface FloorQuery {
 function floorOf({ virtualizer, pinIndex, released, dockHeight, headerClearancePx }: FloorQuery) {
   const start = pinIndex < 0 ? undefined : virtualizer.measurementsCache[pinIndex]?.start
   if (start === undefined) return 0
-  if (released) return virtualizer.getTotalSize() + ROW_GAP + dockHeight + DOCK_ROOM
+  if (released) return virtualizer.getTotalSize() + ROW_GAP + dockHeight + dockRoom()
   return pinFloor(start, virtualizer.scrollRect?.height ?? 0, headerClearancePx)
 }
 

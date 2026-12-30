@@ -5,14 +5,12 @@ import {
   TAB_NEW,
   TAB_NEW_TERMINAL,
   TAB_NEW_FILE,
-  TAB_OPEN_FILE,
   AGENT_NEW_CHAT,
   AGENT_CYCLE_PROVIDER,
   AGENT_ZOOM_IN,
   AGENT_ZOOM_OUT,
   AGENT_ZOOM_RESET,
   CATEGORY_ORDER,
-  BROWSER_TOGGLE_PICK,
 } from '@/features/keymaps/lib/registry'
 
 describe('keymap registry — New Tab commands', () => {
@@ -24,14 +22,6 @@ describe('keymap registry — New Tab commands', () => {
     ['Cycle chat provider', AGENT_CYCLE_PROVIDER, ''],
   ])('binds %s to its default chord', (_label, id, chord) => {
     expect(getCommand(id)?.defaultChord).toBe(chord)
-  })
-
-  it('binds Open file… to mod+o under Tabs', () => {
-    expect(getCommand(TAB_OPEN_FILE)).toMatchObject({
-      label: 'Open file…',
-      category: 'Tabs',
-      defaultChord: 'mod+o',
-    })
   })
 
   it('advertises no split shortcut that would do nothing', () => {
@@ -53,7 +43,6 @@ describe('keymap registry — New Tab commands', () => {
       TAB_NEW,
       TAB_NEW_TERMINAL,
       TAB_NEW_FILE,
-      TAB_OPEN_FILE,
       AGENT_NEW_CHAT,
       AGENT_CYCLE_PROVIDER,
     ]) {
@@ -78,13 +67,5 @@ describe('keymap registry — chat zoom commands', () => {
       category: 'Chats',
       liveEditable: true,
     })
-  })
-})
-
-describe('keymap registry — browser pick', () => {
-  it('registers the pick toggle as a live-editable Tabs command on its own chord', () => {
-    const command = getCommand(BROWSER_TOGGLE_PICK)
-    expect(command).toMatchObject({ category: 'Tabs', liveEditable: true })
-    expect(COMMANDS.filter((c) => c.defaultChord === command?.defaultChord)).toHaveLength(1)
   })
 })

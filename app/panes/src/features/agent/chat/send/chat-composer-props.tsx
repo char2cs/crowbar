@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { takesMidTurn } from '@/features/agent/stores/outbox/outbox'
-import { IS_MOBILE } from '@/lib/shell/platform'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatInput } from '@/features/agent/chat/input/chat-input'
 import type { ChatState } from '@/features/agent/chat/chat-state'
@@ -22,9 +22,10 @@ function selectionProps(props: AgentChatViewProps, state: ChatState) {
   }
 }
 
-function mobileViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
+function touchViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
   const { provider } = state.view
-  const offered = IS_MOBILE && props.presentation === 'chat' && provider?.hasTerminal !== false
+  const offered =
+    isCoarsePointer() && props.presentation === 'chat' && provider?.hasTerminal !== false
   if (!offered) return null
   return (
     <ViewSwitch
@@ -71,7 +72,7 @@ export function composerProps(props: AgentChatViewProps, state: ChatState, input
     controls: (
       <>
         <SelectionCluster {...selectionProps(props, state)} model={model} />
-        {mobileViewSwitch(props, state)}
+        {touchViewSwitch(props, state)}
       </>
     ),
     banner: props.blankSignpost,
@@ -87,6 +88,6 @@ export function footerProps(props: AgentChatViewProps, state: ChatState) {
     telemetry: state.feed.telemetry,
     compacting: state.feed.facts.compacting,
     onCompact: state.actions.onCompact,
-    viewSwitch: mobileViewSwitch(props, state),
+    viewSwitch: touchViewSwitch(props, state),
   }
 }

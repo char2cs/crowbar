@@ -8,19 +8,19 @@ import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploade
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-import * as tauriDrop from '@/features/file-system/tauri-file-drop'
+import * as fileDrop from '@/features/file-system/file-drop'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 type AgentComposerProps = Parameters<typeof AgentComposer>[0]
 
 let upload: MockInstance<typeof uploadApi.uploadChatAttachment>
-let tauriHook: MockInstance<typeof tauriDrop.useTauriFileDrop>
+let dropHook: MockInstance<typeof fileDrop.useFileDrop>
 let toastError: ReturnType<typeof reports.watchToasts>
 
 beforeEach(() => {
   localStorage.clear()
   upload = vi.spyOn(uploadApi, 'uploadChatAttachment')
-  tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockReturnValue(false)
+  dropHook = vi.spyOn(fileDrop, 'useFileDrop').mockReturnValue(false)
   toastError = reports.watchToasts()
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
@@ -264,7 +264,7 @@ describe('AgentComposer drag-and-drop', () => {
     [false, true],
     [true, false],
   ])('outlines the whole chat surface while a file is over it, locked %s', (locked, shown) => {
-    tauriHook.mockReturnValue(true)
+    dropHook.mockReturnValue(true)
     const surface = document.createElement('section')
     draw({ surface, locked })
 
@@ -276,8 +276,8 @@ describe('AgentComposer drag-and-drop', () => {
     const surface = document.createElement('section')
     draw({ surface })
 
-    const registered = tauriHook.mock.calls.at(-1)?.[0].current
-    await act(async () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt']))
+    const registered = dropHook.mock.calls.at(-1)?.[0].current
+    await act(async () => dropHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt']))
 
     expect(registered).toBe(surface)
     expect(upload).toHaveBeenCalledWith({
@@ -387,11 +387,11 @@ describe('AgentComposer drag-and-drop', () => {
     expect(markdown()).not.toContain('![b.pdf]')
   })
 
-  it('uploads each Tauri-reported host path', async () => {
+  it('uploads each host path the shell reports', async () => {
     upload.mockResolvedValue(uploaded('chats/c1/attachments/z-c.txt', 'c.txt', 'text/plain'))
     const { markdown } = draw()
 
-    const onDrop = tauriHook.mock.calls.at(-1)?.[1]
+    const onDrop = dropHook.mock.calls.at(-1)?.[1]
     await act(async () => onDrop?.(['/Users/me/c.txt']))
 
     expect(upload).toHaveBeenCalledWith({
@@ -404,7 +404,7 @@ describe('AgentComposer drag-and-drop', () => {
 
   it.each([
     ['dropped on the page', (target: Element) => drop(target, [new File(['x'], 'b.pdf')])],
-    ['reported by the host', () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt'])],
+    ['reported by the host', () => dropHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt'])],
   ])('refuses a file %s while locked, and says so', async (_, give) => {
     const { pill } = draw({ locked: true })
     const dataTransfer = { types: ['Files'], dropEffect: 'copy' }
@@ -422,13 +422,13 @@ describe('AgentComposer drag-and-drop', () => {
     )
   })
 
-  it('passes the same onDrop identity to useTauriFileDrop across a re-render', () => {
+  it('passes the same onDrop identity to useFileDrop across a re-render', () => {
     const { rerenderWith } = draw()
-    const first = tauriHook.mock.calls.at(-1)?.[1]
+    const first = dropHook.mock.calls.at(-1)?.[1]
 
     rerenderWith({ working: true })
 
-    expect(tauriHook.mock.calls.at(-1)?.[1]).toBe(first)
+    expect(dropHook.mock.calls.at(-1)?.[1]).toBe(first)
   })
 
   it('surfaces a failed upload as a toast and leaves nothing of it in the box', async () => {

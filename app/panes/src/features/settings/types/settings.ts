@@ -2,7 +2,7 @@ import type { TabListScope } from './search/tab-list-scope'
 import type { ThemeMode } from './theme-mode'
 import type { CoreFeaturesState } from '@/features/settings/types/core-features-state'
 import type { BuildChannel } from '@/lib/build/build-channel'
-import type { SearchEngine } from '@/features/browser/lib/address/search-engine'
+import type { SearchEngine } from '@/features/settings/types/search-engine'
 
 type RenderWhitespaceMode = 'none' | 'boundary' | 'trailing' | 'all'
 
