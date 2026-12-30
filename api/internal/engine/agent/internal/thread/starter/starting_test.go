@@ -5,8 +5,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
 
@@ -69,11 +71,12 @@ func (m *memory) Apply(
 
 type prompts struct {
 	delivered map[string]string
+	sender    background.Author
 	err       error
 }
 
 func (p *prompts) Deliver(
-	_ context.Context,
+	ctx context.Context,
 	id string,
 	prompt string,
 ) error {
@@ -81,6 +84,7 @@ func (p *prompts) Deliver(
 		return p.err
 	}
 	p.delivered[id] = prompt
+	p.sender = submission.SenderOf(ctx)
 	return nil
 }
 
@@ -330,4 +334,27 @@ func TestStarterStart_ACallerDuringTheDeliveryIsToldTheThreadIsStarted(t *testin
 	require.ErrorIs(t, err, record.ErrStarted)
 	sending.delivery <- assert.AnError
 	require.ErrorIs(t, <-first, assert.AnError)
+}
+
+func TestStarterStart_TheFirstMessageIsSentByWhoeverMadeTheThread(t *testing.T) {
+	tests := []struct {
+		name    string
+		creator string
+		want    background.Author
+	}{
+		{name: "a person", want: background.AuthorPerson},
+		{name: "an extension", creator: "git", want: background.AuthorExtension},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			sending := &prompts{delivered: map[string]string{}}
+			thread := pendingThread()
+			thread.CreatedBy = tc.creator
+
+			_, err := newStarter(newMemory(thread), sending).Start(t.Context(), threadID)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, sending.sender)
+		})
+	}
 }

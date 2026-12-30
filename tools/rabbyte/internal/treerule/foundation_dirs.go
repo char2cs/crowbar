@@ -17,6 +17,7 @@ func domainDirs() []string {
 	return []string{
 		"internal/domain",
 		"internal/domain/agent",
+		"internal/domain/agent/background",
 		"internal/domain/chat",
 		"internal/domain/choice",
 		"internal/domain/client",
