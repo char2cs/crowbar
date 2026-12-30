@@ -113,6 +113,20 @@ describe('ChatPaneMount', () => {
     },
   )
 
+  it('takes another thread after it let go of the first', async () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-1', spaceId: 's1' })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
+    send('park')
+    expect(container.textContent).toBe('')
+    send('mount', { threadId: 't2' })
+    await vi.waitFor(() => expect(container.textContent).toBe('t2'))
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]).toMatchObject({
+      chatId: 't2',
+      workspaceId: null,
+    })
+  })
+
   it('refuses a mount without a threadId', () => {
     const send = startedMount()
     expect(() => send('mount')).toThrow(/threadId/)

@@ -279,6 +279,28 @@ describe('PaneClient', () => {
     expect(cases.map(observeFeed)).toEqual(feedsAs(cases))
   })
 
+  it('forgets what was pushed for a thread once the shell parks it', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const slots = {
+      'slot.thread-header.chips': () => client.threadChips(),
+      'slot.thread.notices': () => client.threadNotices(),
+      'slot.new-thread.footer': () => client.newThreadFooters(),
+      'slot.composer.actions': () => client.composerActionItems(),
+      'slot.attachment-types': () => client.attachmentTypeItems(),
+      'slot.block-renderers': () => client.blockRendererItems(),
+    }
+    const held = () => Object.values(slots).map((read) => read())
+    Object.keys(slots).forEach((kind) => pane.deliver({ sdk: 1, kind, items: [{ id: kind }] }))
+    const footer = { waiting: ['git'], didNotAnswer: [] }
+    pane.deliver({ sdk: 1, kind: 'slot.new-thread.footer.state', ...footer })
+    expect(held()).toEqual(Object.keys(slots).map((id) => [{ id }]))
+
+    pane.deliver({ kind: 'lifecycle', event: 'park', paneId: 'p1', params: {}, state: null })
+
+    expect(held()).toEqual(Object.keys(slots).map(() => []))
+    expect(client.newThreadFooterState()).toEqual({ waiting: [], didNotAnswer: [] })
+  })
+
   it('starts every slot empty', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     expect(client.threadChips()).toEqual([])
