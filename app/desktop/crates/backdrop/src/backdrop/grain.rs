@@ -5,8 +5,8 @@ use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px, size};
 use gradient::{Texture, TextureKind, Tile};
 use ui::{CubicBezier, Glide, Motion};
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
-use crate::shell::window::frame::backdrop::pixels::{image_of, single_of};
+use crate::backdrop::pixels::{image_of, single_of};
+use ui::single_precision;
 
 const SPAN: Duration = Duration::from_millis(200);
 const CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
@@ -17,7 +17,7 @@ type Decoded = (Key, Option<Arc<RenderImage>>);
 const BLOCK: u16 = 3;
 const PIXEL: usize = 4;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(super) struct Grain {
     kind: TextureKind,
     opacity: Option<Glide>,

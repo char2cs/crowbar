@@ -1,4 +1,4 @@
-use gpui::{AbsoluteLength, Pixels, px};
+use gpui::{AbsoluteLength, FontWeight, Pixels, px};
 
 use crate::foundation::ControlScale;
 use crate::foundation::ScaledText;
@@ -13,6 +13,9 @@ const BARE_HEIGHT: f32 = 20.0;
 const BARE_TEXT: f32 = 13.0;
 const TOUCH_HEIGHT: f32 = 44.0;
 const TOUCH_TEXT: f32 = 17.0;
+const TYPED_HEIGHT: f32 = 58.0;
+const TYPED_TEXT: f32 = 18.0;
+const TYPED_PADDING: f32 = 20.0;
 const STANDARD_PADDING: f32 = 10.0;
 const COMPACT_PADDING: f32 = 9.0;
 const STEPPER_PADDING: f32 = 4.0;
@@ -26,6 +29,7 @@ pub enum TextInputStyle {
     Stepper,
     Bare,
     Touch,
+    Typed,
     Outlined,
 }
 
@@ -37,6 +41,7 @@ impl TextInputStyle {
             Self::Stepper => STEPPER_HEIGHT,
             Self::Bare => BARE_HEIGHT,
             Self::Touch => TOUCH_HEIGHT,
+            Self::Typed => TYPED_HEIGHT,
         })
     }
 
@@ -46,13 +51,14 @@ impl TextInputStyle {
             Self::Compact => COMPACT_PADDING,
             Self::Stepper => STEPPER_PADDING,
             Self::Bare | Self::Touch => 0.0,
+            Self::Typed => TYPED_PADDING,
         })
     }
 
     pub(crate) fn radius(self) -> Pixels {
         match self {
             Self::Stepper => radius::MD,
-            Self::Bare | Self::Touch => px(0.0),
+            Self::Bare | Self::Touch | Self::Typed => px(0.0),
             Self::Standard | Self::Compact | Self::Outlined => radius::LG,
         }
     }
@@ -66,7 +72,9 @@ impl TextInputStyle {
             Self::Standard | Self::Compact | Self::Outlined => {
                 (self.height() + point.growth(), point.text().into())
             },
-            Self::Stepper | Self::Bare | Self::Touch => (self.height(), self.text(theme)),
+            Self::Stepper | Self::Bare | Self::Touch | Self::Typed => {
+                (self.height(), self.text(theme))
+            },
         }
     }
 
@@ -77,13 +85,31 @@ impl TextInputStyle {
         match self {
             Self::Bare => text_size::of(BARE_TEXT).into(),
             Self::Touch => text_size::of(TOUCH_TEXT).into(),
+            Self::Typed => px(TYPED_TEXT).into(),
             Self::Stepper => ScaledText::Sm.size(&theme).into(),
             Self::Standard | Self::Compact | Self::Outlined => text_size::SM.into(),
         }
     }
 
     pub(crate) fn bare(self) -> bool {
-        matches!(self, Self::Bare | Self::Touch)
+        matches!(self, Self::Bare | Self::Touch | Self::Typed)
+    }
+
+    pub(crate) fn family(
+        self,
+        theme: &Theme,
+    ) -> &'static str {
+        match self {
+            Self::Typed => theme.mono_family(),
+            _ => theme.ui_family(),
+        }
+    }
+
+    pub(crate) fn weight(self) -> FontWeight {
+        match self {
+            Self::Bare | Self::Touch => FontWeight::MEDIUM,
+            _ => FontWeight::NORMAL,
+        }
     }
 
     pub(crate) fn centered(self) -> bool {
@@ -120,10 +146,21 @@ mod tests {
             (TextInputStyle::Stepper, 24.0),
             (TextInputStyle::Bare, 20.0),
             (TextInputStyle::Touch, 44.0),
+            (TextInputStyle::Typed, 58.0),
         ];
         for &(style, height) in CASES {
             assert_eq!(style.height(), px(height), "{style:?}");
         }
+    }
+
+    #[test]
+    fn what_is_typed_letter_by_letter_stands_in_a_mono_font() {
+        let theme = Theme::default();
+        assert_eq!(TextInputStyle::Typed.family(&theme), theme.mono_family());
+        assert_eq!(TextInputStyle::Bare.family(&theme), theme.ui_family());
+        assert_eq!(TextInputStyle::Bare.weight(), FontWeight::MEDIUM);
+        assert_eq!(TextInputStyle::Touch.weight(), FontWeight::MEDIUM);
+        assert_eq!(TextInputStyle::Typed.weight(), FontWeight::NORMAL);
     }
 
     #[test]

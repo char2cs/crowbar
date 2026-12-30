@@ -3,8 +3,8 @@ use layoutview::LayoutView;
 use sidebarview::Sidebar;
 
 use crate::panes::strip::frozen::frozen_layer::FrozenLayer;
-use crate::shell::window::frame::backdrop::Backdrop;
 use crate::shell::window::frame::chrome;
+use backdrop::Backdrop;
 
 pub(crate) struct Pip {
     pub(super) window: AnyWindowHandle,

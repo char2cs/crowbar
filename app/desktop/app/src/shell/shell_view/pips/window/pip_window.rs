@@ -12,8 +12,8 @@ use crate::shell::shell_view::compose::assembly::space::measured::Measured;
 use crate::shell::shell_view::pips::chrome::{pip_corner, pip_frame};
 use crate::shell::shell_view::pips::window::pip_layers::PipLayers;
 use crate::shell::shell_view::pips::window::pip_parts::PipParts;
-use crate::shell::window::frame::backdrop::Backdrop;
 use crate::shell::window::frame::traffic_lights;
+use backdrop::Backdrop;
 
 pub(crate) struct PipWindow {
     shell: WeakEntity<ShellView>,

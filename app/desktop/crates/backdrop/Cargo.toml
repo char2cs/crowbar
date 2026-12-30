@@ -1,0 +1,23 @@
+[package]
+name = "backdrop"
+description = "What a space's window stands on: its gradient, its grain and the tint its letters take."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gradient.workspace = true
+image.workspace = true
+tracing.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

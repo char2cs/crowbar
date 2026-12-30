@@ -29,6 +29,7 @@ pub use foundation::{
     MaterialIcon, MaterialTable, Modality, Motion, Palette, Pose, ProviderGlyph, SPRING,
     ScaledText, SpaceLook, SpaceTint, Spring, SpringTuning, Surface, Theme, ThemeMode, Themes,
     Vibrancy, WindowActivity, WindowBound, Wordmark, app_window_width, assets, focus_ring, hear,
+    single_precision,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};
 pub use ui::init;

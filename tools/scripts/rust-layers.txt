@@ -37,6 +37,7 @@ folderimport   L3     gpui
 crowbar        L4     binary
 gradient       L0     logic
 themepicker    L1     gpui
+backdrop       L1     gpui
 slotview       L0     logic
 stage          L0     logic
 sheet          L0     logic

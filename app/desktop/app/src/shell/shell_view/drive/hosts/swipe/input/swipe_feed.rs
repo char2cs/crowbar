@@ -4,10 +4,10 @@ use layout::{GestureInput, GestureStep, Reach, ScrollFacts, SwipePart};
 use layoutview::SwipeTarget;
 use platform::{ScrollPhase, ScrollSample};
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::hosts::swipe::input::swipe_aim::SwipeAim;
 use crate::shell::shell_view::drive::hosts::swipe::input::swipe_input::SwipeInput;
+use ui::single_precision;
 
 impl ShellView {
     pub(super) fn on_scroll_sample(

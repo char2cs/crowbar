@@ -2,7 +2,7 @@ use crate::model::live::PairingRequest;
 use crate::store::pair::pairing::pairing_session::state::pairing_pending::PairingPending;
 use crate::store::pair::pairing::pairing_session::state::pairing_stage::PairingStage;
 use crate::store::pair::pairing::pairing_session::state::pairing_state::PairingState;
-use crate::store::pair::pairing::pairing_session::text::host_id_text;
+use crate::store::pair::pairing::pairing_session::text::host_id_text::new_host_id;
 
 #[derive(Debug, Default)]
 pub(crate) struct Held {
@@ -72,7 +72,7 @@ impl Held {
         endpoint: &str,
         fingerprint: String,
     ) {
-        self.host_id = host_id_text::of(name);
+        self.host_id = new_host_id(name);
         endpoint.clone_into(&mut self.dialed);
         name.clone_into(&mut self.name);
         self.state.fingerprint = fingerprint;

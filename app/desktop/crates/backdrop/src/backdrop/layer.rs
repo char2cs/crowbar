@@ -4,10 +4,10 @@ use gpui::{Bounds, Pixels, Window};
 use gradient::{Conditions, SpaceTheme};
 use ui::Motion;
 
-use crate::shell::window::frame::backdrop::grain::Grain;
-use crate::shell::window::frame::backdrop::wash::Wash;
+use crate::backdrop::grain::Grain;
+use crate::backdrop::wash::Wash;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(super) struct Layer {
     pub(super) wash: Wash,
     pub(super) grain: Grain,

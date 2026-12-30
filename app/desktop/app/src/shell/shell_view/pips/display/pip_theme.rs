@@ -4,9 +4,8 @@ use layout::TabId;
 use ui::{SpaceLook, Theme};
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::{
-    beside, ground_of, solved,
-};
+use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::beside;
+use backdrop::{ground_of, solved};
 
 impl ShellView {
     pub(crate) fn dress_pips(
