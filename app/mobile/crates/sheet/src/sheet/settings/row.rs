@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::part::group::Group;
 use crate::shape::icon::Icon;
 use crate::sheet::settings::control::Control;
 use crate::sheet::settings::tone::Tone;
@@ -12,4 +13,5 @@ pub struct Row {
     pub icon: Option<Icon>,
     pub tone: Tone,
     pub controls: Vec<Control>,
+    pub menu: Vec<Group>,
 }

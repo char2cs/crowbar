@@ -58,13 +58,13 @@ fn agrees_with<Type: Serialize + DeserializeOwned>(name: &str) {
 mod tests {
     use super::*;
     use crate::{
-        Answer, Control, FileState, Icon, Opens, Phase, Request, Role, Scheme, Sheet, Side,
-        ThemeStep, Tick, Tone,
+        Answer, Control, ElementRole, ElementState, FileState, Icon, KeyboardHolder, Modifier,
+        Opens, Phase, Preference, Request, Role, Scheme, Sheet, Side, ThemeStep, Tick, Tone,
     };
 
     type Case = (&'static str, fn(&str));
 
-    const TYPES: [Case; 15] = [
+    const TYPES: [Case; 20] = [
         ("requests", agrees_with::<Request>),
         ("answers", agrees_with::<Answer>),
         ("sheets", agrees_with::<Sheet>),
@@ -80,6 +80,11 @@ mod tests {
         ("opens", agrees_with::<Opens>),
         ("tones", agrees_with::<Tone>),
         ("themeSteps", agrees_with::<ThemeStep>),
+        ("elementRoles", agrees_with::<ElementRole>),
+        ("elementStates", agrees_with::<ElementState>),
+        ("modifiers", agrees_with::<Modifier>),
+        ("preferences", agrees_with::<Preference>),
+        ("keyboardHolders", agrees_with::<KeyboardHolder>),
     ];
 
     #[test]

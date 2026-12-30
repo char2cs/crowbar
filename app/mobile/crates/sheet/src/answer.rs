@@ -1,11 +1,17 @@
+pub(crate) mod keyboard_holder;
 pub(crate) mod picked_file;
+pub(crate) mod preference;
 pub(crate) mod side;
+pub(crate) mod size;
 pub(crate) mod value;
 
 use serde::{Deserialize, Serialize};
 
+use crate::answer::keyboard_holder::KeyboardHolder;
 use crate::answer::picked_file::PickedFile;
+use crate::answer::preference::Preference;
 use crate::answer::side::Side;
+use crate::answer::size::Size;
 use crate::answer::value::Value;
 use crate::request::scheme::Scheme;
 use crate::shape::insets::Insets;
@@ -100,6 +106,7 @@ pub enum Answer {
     FindRow {
         at: Point,
     },
+    FindElements,
     Carry {
         row: String,
         at: Point,
@@ -126,18 +133,26 @@ pub enum Answer {
     Keyboard {
         height: f32,
         duration: f32,
+        holder: KeyboardHolder,
     },
     Surroundings {
         safe_area: Insets,
         dark: bool,
         text_scale: f32,
-        reduce_motion: bool,
+        size: Size,
+        turned_on: Vec<Preference>,
     },
     OpenLink {
         link: String,
     },
     Leave,
     Return,
+    Shortcut {
+        id: String,
+    },
+    CloseMenu {
+        menu: String,
+    },
 }
 
 impl Answer {
@@ -158,6 +173,7 @@ mod tests {
         let cases = [
             (r#"{"kind":"closed"}"#, Some(Answer::Closed)),
             (r#"{"kind":"press","id":"theme"}"#, Some(press)),
+            (r#"{"kind":"findElements"}"#, Some(Answer::FindElements)),
             (r#"{"kind":"press"}"#, None),
             (r#"{"kind":"unheard"}"#, None),
             (r#"{"id":"theme"}"#, None),

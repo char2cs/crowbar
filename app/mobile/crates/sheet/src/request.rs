@@ -3,15 +3,19 @@ pub(crate) mod field;
 pub(crate) mod held_row;
 pub(crate) mod palette;
 pub(crate) mod scheme;
+pub(crate) mod shared_file;
 pub(crate) mod tick;
 
 use serde::{Deserialize, Serialize};
 
+use crate::part::element::Element;
 use crate::part::group::Group;
+use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
 use crate::request::held_row::HeldRow;
 use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
+use crate::request::shared_file::SharedFile;
 use crate::request::tick::Tick;
 use crate::shape::frame::Frame;
 use crate::sheet::Sheet;
@@ -34,6 +38,10 @@ pub enum Request {
     Row {
         row: Option<HeldRow>,
     },
+    Elements {
+        rest: u64,
+        items: Vec<Element>,
+    },
     Swipe {
         begins: bool,
     },
@@ -41,6 +49,7 @@ pub enum Request {
     Share {
         text: Option<String>,
         link: Option<String>,
+        file: Option<SharedFile>,
         anchor: Frame,
     },
     Camera {
@@ -62,6 +71,11 @@ pub enum Request {
     Tick {
         tick: Tick,
     },
+    Shortcuts {
+        items: Vec<Shortcut>,
+    },
+    HideKeyboard,
+    OpenSettings,
     Look {
         scheme: Scheme,
         colors: Palette,
@@ -83,6 +97,8 @@ mod tests {
         let cases = [
             (Request::Close, r#"{"kind":"close"}"#),
             (Request::Row { row: None }, r#"{"kind":"row","row":null}"#),
+            (Request::HideKeyboard, r#"{"kind":"hideKeyboard"}"#),
+            (Request::OpenSettings, r#"{"kind":"openSettings"}"#),
             (
                 Request::Tick {
                     tick: Tick::Refusal,

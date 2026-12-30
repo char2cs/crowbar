@@ -181,6 +181,20 @@
         "movable": true
       }
     },
+    {
+      "kind": "elements",
+      "rest": 7,
+      "items": [
+        {
+          "id": "thread-1",
+          "frame": {"x": 16.0, "y": 240.0, "width": 370.0, "height": 44.0},
+          "label": "Fix the login",
+          "role": "button",
+          "value": "Working",
+          "states": ["selected"]
+        }
+      ]
+    },
     {"kind": "swipe", "begins": true},
     {
       "kind": "alert",
@@ -197,6 +211,7 @@
       "kind": "share",
       "text": "Fix the login",
       "link": "https://example.com/pull/7",
+      "file": {"path": "/tmp/plan.pdf", "name": "plan.pdf"},
       "anchor": {"x": 340.0, "y": 60.0, "width": 44.0, "height": 44.0}
     },
     {
@@ -219,6 +234,12 @@
       "shade": 0.125
     },
     {"kind": "tick", "tick": "selection"},
+    {
+      "kind": "shortcuts",
+      "items": [{"id": "new-thread", "key": "n", "modifiers": ["command", "shift"], "title": "New thread"}]
+    },
+    {"kind": "hideKeyboard"},
+    {"kind": "openSettings"},
     {
       "kind": "look",
       "scheme": "dark",
@@ -260,6 +281,7 @@
     {"kind": "pickEntry", "menu": "thread-1", "entry": "rename"},
     {"kind": "pressButton", "alert": "rename-1", "button": "rename", "text": "Fix the sign-in"},
     {"kind": "findRow", "at": {"x": 200.0, "y": 260.0}},
+    {"kind": "findElements"},
     {"kind": "carry", "row": "thread-1", "at": {"x": 210.0, "y": 300.0}, "phase": "began"},
     {
       "kind": "findSwipe",
@@ -279,17 +301,20 @@
     {"kind": "readCode", "text": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "cameraRefused"},
     {"kind": "newThread"},
-    {"kind": "keyboard", "height": 336.0, "duration": 0.25},
+    {"kind": "keyboard", "height": 336.0, "duration": 0.25, "holder": "gpui"},
     {
       "kind": "surroundings",
       "safeArea": {"top": 62.0, "left": 0.0, "bottom": 34.0, "right": 0.0},
       "dark": true,
       "textScale": 1.25,
-      "reduceMotion": false
+      "size": {"width": 402.0, "height": 874.0},
+      "turnedOn": ["increasedContrast", "reducedMotion"]
     },
     {"kind": "openLink", "link": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "leave"},
-    {"kind": "return"}
+    {"kind": "return"},
+    {"kind": "shortcut", "id": "new-thread"},
+    {"kind": "closeMenu", "menu": "thread-1"}
   ],
   "sheets": [
     {
@@ -411,6 +436,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "switch",
@@ -427,6 +467,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "select",
@@ -456,6 +511,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "segmented",
@@ -485,6 +555,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "number",
@@ -503,6 +588,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "text",
@@ -519,6 +619,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "texts",
@@ -535,6 +650,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [{"kind": "readout", "text": "1.0.0"}]
                 },
                 {
@@ -543,6 +673,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [{"kind": "mark", "label": "Installed", "on": true}]
                 },
                 {
@@ -551,6 +696,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {
                       "kind": "button",
@@ -564,6 +724,21 @@
                   "detail": "What it does",
                   "icon": {"kind": "symbol", "name": "Gear"},
                   "tone": "neutral",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [{"kind": "open", "id": "terminal", "text": "14 points"}]
                 }
               ],
@@ -593,6 +768,21 @@
                   "detail": "Not signed in",
                   "icon": {"kind": "picture", "data": "iVBORw0KGgo="},
                   "tone": "warning",
+                  "menu": [
+                    {
+                      "title": "Row",
+                      "entries": [
+                        {
+                          "id": "remove",
+                          "title": "Remove",
+                          "detail": "For good",
+                          "icon": {"kind": "symbol", "name": "Trash"},
+                          "role": "dangerous",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ],
                   "controls": [
                     {"kind": "mark", "label": "Installed", "on": true},
                     {
@@ -753,5 +943,10 @@
   "sides": ["edge", "page"],
   "opens": ["camera", "photos", "files", "nothing"],
   "tones": ["neutral", "success", "warning", "error", "pending"],
-  "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+  "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
+  "elementRoles": ["button", "heading", "text", "field", "tab", "image"],
+  "elementStates": ["selected", "disabled"],
+  "modifiers": ["command", "shift", "option", "control"],
+  "preferences": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
+  "keyboardHolders": ["gpui", "web", "sheet", "nobody"]
 }
