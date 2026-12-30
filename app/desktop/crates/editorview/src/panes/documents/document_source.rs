@@ -130,7 +130,7 @@ pub fn save_failed(
     DocumentRequest::SaveFailed { pane, reason }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fake"))]
 mod tests {
     use super::*;
     use crate::panes::fake::fake_documents::FakeDocuments;

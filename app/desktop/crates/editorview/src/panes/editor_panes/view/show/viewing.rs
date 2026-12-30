@@ -189,7 +189,7 @@ fn landed_text(followed: &Followed) -> Option<String> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fake"))]
 mod tests {
     use std::rc::Rc;
 

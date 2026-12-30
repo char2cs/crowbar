@@ -198,7 +198,7 @@ fn refused_with(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fake"))]
 mod tests {
     use std::rc::Rc;
 

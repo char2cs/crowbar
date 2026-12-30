@@ -192,7 +192,7 @@ impl Followed {
 
 ui::opaque_debug!(Followed);
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fake"))]
 mod tests {
     use protocol::DocumentPath;
 

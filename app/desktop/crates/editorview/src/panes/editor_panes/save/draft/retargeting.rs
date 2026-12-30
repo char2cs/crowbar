@@ -173,7 +173,7 @@ fn repointed(
     Some(Command::SetPaneState { pane, state })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fake"))]
 mod tests {
     use std::rc::Rc;
 

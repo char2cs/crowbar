@@ -26,6 +26,7 @@ tracing.workspace = true
 webview.workspace = true
 
 [dev-dependencies]
+panehost = { workspace = true, features = ["fake"] }
 tempfile = "3"
 webview = { workspace = true, features = ["mock"] }
 

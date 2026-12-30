@@ -9,6 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diagnostics::LogPaths;
+use editorview::DRAFTS_FILE;
 use gpui::{App, AppContext as _, Entity, Window};
 use panehost::{PaneHost, PaneTables};
 use store::extensions::HostExtensionSet;
@@ -39,8 +40,6 @@ use crate::system::adapters::storage::disk_preferences::DiskPreferences;
 use crate::system::adapters::storage::instance_lock::InstanceLock;
 use crate::system::app_options::AppOptions;
 #[cfg(feature = "automation")]
-use editorview::DRAFTS_FILE;
-
 use crate::system::automation::DrivenClock;
 
 fn quit_after(

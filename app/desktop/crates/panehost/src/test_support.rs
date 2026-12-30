@@ -1,8 +1,8 @@
 mod chat_layout;
+#[cfg(target_os = "linux")]
 pub(crate) mod display;
 pub(crate) mod double;
 pub(crate) mod fixture;
-#[cfg(target_os = "linux")]
 mod log_lines;
 pub(crate) mod pane_fixture;
 mod view_calls;
