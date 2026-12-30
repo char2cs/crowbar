@@ -55,6 +55,7 @@ fn turn_on(
         adds: additions(&record.adds),
         commands: Vec::new(),
         name: row.name.clone(),
+        description: row.description.clone(),
         version: row.version.clone(),
         author: row.author.clone(),
         host: host.map(str::to_owned),
@@ -74,6 +75,7 @@ fn update(
         adds: additions(&staged.adds),
         commands: staged.templates.clone(),
         name: row.name.clone(),
+        description: row.description.clone(),
         version: staged.version.clone(),
         author: row.author.clone(),
         host: host.map(str::to_owned),
@@ -159,7 +161,7 @@ mod tests {
         adds.map(|add| (add.kind, add.names.join(", "))).collect()
     }
 
-    type Listed = (ReviewPurpose, &'static str, Vec<&'static str>);
+    type Listed = (ReviewPurpose, &'static str, &'static [&'static str]);
     type Case = (
         &'static str,
         &'static str,
@@ -168,6 +170,53 @@ mod tests {
         Option<Listed>,
     );
 
+    const FRESH: Listed = (
+        ReviewPurpose::TurnOn,
+        "1.2.0",
+        &[
+            "Run git",
+            "Give agents its tools: run, stop",
+            "Connect to github.com",
+        ],
+    );
+    const UPDATE: Listed = (
+        ReviewPurpose::Update,
+        "1.3.0",
+        &["Give agents its tools: prune", "Run rm"],
+    );
+    const ASKED: [Case; 6] = [
+        (
+            "a new extension",
+            OFF,
+            "dw",
+            ReviewPurpose::TurnOn,
+            Some(FRESH),
+        ),
+        (
+            "an update",
+            WAITING,
+            "dw",
+            ReviewPurpose::Update,
+            Some(UPDATE),
+        ),
+        (
+            "an unknown extension",
+            OFF,
+            "gone",
+            ReviewPurpose::TurnOn,
+            None,
+        ),
+        ("one already on", RUNNING, "dw", ReviewPurpose::TurnOn, None),
+        (
+            "nothing waiting",
+            RUNNING,
+            "dw",
+            ReviewPurpose::Update,
+            None,
+        ),
+        ("not here yet", ANNOUNCED, "dw", ReviewPurpose::Update, None),
+    ];
+
     fn waiting_while_off() -> String {
         WAITING
             .replace(r#""desired":"enabled""#, r#""desired":"disabled""#)
@@ -175,56 +224,13 @@ mod tests {
     }
 
     fn each_review_lists_the_permissions_of_the_version_it_is_about() {
-        let fresh = || {
-            let asked = vec![
-                "Run git",
-                "Give agents its tools: run, stop",
-                "Connect to github.com",
-            ];
-            (ReviewPurpose::TurnOn, "1.2.0", asked)
-        };
-        let update = (
-            ReviewPurpose::Update,
-            "1.3.0",
-            vec!["Give agents its tools: prune", "Run rm"],
-        );
-        let cases: [Case; 6] = [
-            (
-                "a new extension",
-                OFF,
-                "dw",
-                ReviewPurpose::TurnOn,
-                Some(fresh()),
-            ),
-            (
-                "an update",
-                WAITING,
-                "dw",
-                ReviewPurpose::Update,
-                Some(update),
-            ),
-            (
-                "an unknown extension",
-                OFF,
-                "gone",
-                ReviewPurpose::TurnOn,
-                None,
-            ),
-            ("one already on", RUNNING, "dw", ReviewPurpose::TurnOn, None),
-            (
-                "nothing waiting",
-                RUNNING,
-                "dw",
-                ReviewPurpose::Update,
-                None,
-            ),
-            ("not here yet", ANNOUNCED, "dw", ReviewPurpose::Update, None),
-        ];
-        for (what, records, id, purpose, expected) in cases {
+        for (what, records, id, purpose, expected) in ASKED {
             let review = registry(records, GRANTS).review(id, purpose, None);
             let listed = review
                 .as_ref()
                 .map(|review| (review.purpose, review.version.as_str(), asked(review)));
+            let expected =
+                expected.map(|(purpose, version, asks)| (purpose, version, asks.to_vec()));
             assert_eq!(listed, expected, "{what}");
         }
     }
@@ -244,6 +250,17 @@ mod tests {
     fn a_never_reviewed_extension_has_no_update_to_accept_yet() {
         let registry = registry(&waiting_while_off(), GRANTS);
         assert_eq!(registry.review("dw", ReviewPurpose::Update, None), None);
+    }
+
+    fn a_review_says_what_the_extension_is_in_its_own_words() {
+        const DESCRIBED: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","description":"Runs checklists."}]"#;
+        let review = registry(DESCRIBED, "[]")
+            .review("dw", ReviewPurpose::TurnOn, None)
+            .unwrap();
+        assert_eq!(
+            review.identity(),
+            ["Runs checklists.", "1.2.0 · unknown author"]
+        );
     }
 
     fn an_update_lists_only_what_the_waiting_version_adds() {
@@ -281,7 +298,8 @@ mod tests {
         );
     }
 
-    const CASES: [fn(); 5] = [
+    const CASES: [fn(); 6] = [
+        a_review_says_what_the_extension_is_in_its_own_words,
         each_review_lists_the_permissions_of_the_version_it_is_about,
         switching_on_asks_about_the_installed_version_and_leaves_its_update_waiting,
         a_never_reviewed_extension_has_no_update_to_accept_yet,

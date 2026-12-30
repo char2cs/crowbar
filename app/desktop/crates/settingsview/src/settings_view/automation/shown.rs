@@ -206,18 +206,23 @@ mod tests {
         );
     }
 
+    fn run_git() -> ReviewAsk {
+        ReviewAsk {
+            label: "Run git".to_owned(),
+            sentence: "Git wants to run git.".to_owned(),
+        }
+    }
+
     fn turn_on() -> Review {
         Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Git".to_owned(),
+            description: String::new(),
             version: "1.0.0".to_owned(),
             author: "Crowbar".to_owned(),
             host: None,
             adds: Vec::new(),
-            asks: vec![ReviewAsk {
-                label: "Run git".to_owned(),
-                sentence: "Git wants to run git.".to_owned(),
-            }],
+            asks: vec![run_git()],
             tools: Vec::new(),
             commands: Vec::new(),
         }

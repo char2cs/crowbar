@@ -82,6 +82,7 @@ mod tests {
         let review = Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
+            description: String::new(),
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),

@@ -37,6 +37,8 @@ impl DialogRequested {
 
 #[cfg(test)]
 mod tests {
+    use settings::RecordFlag;
+
     use super::*;
 
     fn record(
@@ -55,12 +57,15 @@ mod tests {
         record(EXTENSION_RECORDS, RecordCommand::Run { action })
     }
 
-    fn flag(
+    fn switched(
         source: &str,
-        on: bool,
+        state: &RecordFlag,
     ) -> Effect {
-        let flag = "enabled".to_owned();
-        record(source, RecordCommand::SetFlag { flag, on })
+        let command = RecordCommand::SetFlag {
+            flag: state.id().to_owned(),
+            on: state.is_on(),
+        };
+        record(source, command)
     }
 
     #[test]
@@ -70,11 +75,13 @@ mod tests {
             purpose,
         };
         let turn_on = asked(ReviewPurpose::TurnOn);
+        let off = RecordFlag::new("enabled", "Enabled");
+        let on = off.clone().on();
         let update = asked(ReviewPurpose::Update);
         let cases = [
-            (flag(EXTENSION_RECORDS, true), Some(turn_on)),
-            (flag(EXTENSION_RECORDS, false), None),
-            (flag(settings::AGENT_RECORDS, true), None),
+            (switched(EXTENSION_RECORDS, &on), Some(turn_on)),
+            (switched(EXTENSION_RECORDS, &off), None),
+            (switched(settings::AGENT_RECORDS, &on), None),
             (run("review"), Some(update)),
             (run("turn-on"), None),
             (run("uninstall"), None),

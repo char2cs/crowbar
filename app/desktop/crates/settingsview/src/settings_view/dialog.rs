@@ -16,10 +16,11 @@ impl SettingsView {
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> Option<Effect> {
-        let Some(asked) = effect.as_ref().and_then(DialogRequested::of) else {
+        let Some(DialogRequested { extension, purpose }) =
+            effect.as_ref().and_then(DialogRequested::of)
+        else {
             return effect;
         };
-        let DialogRequested { extension, purpose } = asked;
         self.dialog = Some(OpenedDialog {
             shown: self.reviewed(&extension, purpose)?,
             extension,

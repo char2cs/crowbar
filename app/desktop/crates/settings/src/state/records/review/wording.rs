@@ -25,7 +25,10 @@ impl Review {
             .filter(|author| !author.is_empty())
             .unwrap_or(UNKNOWN_AUTHOR);
         let host = self.host.as_ref().map(|host| format!("On {host}"));
-        std::iter::once(format!("{} \u{b7} {author}", self.version))
+        let description = Some(self.description.clone()).filter(|text| !text.is_empty());
+        description
+            .into_iter()
+            .chain([format!("{} \u{b7} {author}", self.version)])
             .chain(host)
             .collect()
     }
@@ -94,6 +97,7 @@ mod tests {
         Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
+            description: String::new(),
             version: "0.9.0".to_owned(),
             author: String::new(),
             host: None,
@@ -126,6 +130,14 @@ mod tests {
         );
         assert_eq!(turn_on().identity(), ["0.9.0 · unknown author"]);
         assert_eq!(update().identity(), ["0.9.0 · Ada", "On build-box"]);
+        let described = Review {
+            description: "Runs checklists.".to_owned(),
+            ..turn_on()
+        };
+        assert_eq!(
+            described.identity(),
+            ["Runs checklists.", "0.9.0 · unknown author"]
+        );
     }
 
     #[test]

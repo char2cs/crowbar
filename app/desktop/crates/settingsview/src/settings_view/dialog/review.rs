@@ -64,6 +64,7 @@ mod tests {
         Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
+            description: String::new(),
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),
@@ -149,7 +150,7 @@ mod tests {
     ) -> (Harness, &mut VisualTestContext) {
         let (harness, cx, opener) = match review.purpose {
             ReviewPurpose::TurnOn => {
-                let (harness, cx) = switchable(cx, ("extensions", false), review);
+                let (harness, cx) = switchable(cx, ("extensions", off()), review);
                 (harness, cx, "flag-dw-enabled")
             },
             ReviewPurpose::Update => {
@@ -182,42 +183,60 @@ mod tests {
         }
     }
 
+    fn disable() -> RecordCommand {
+        RecordCommand::SetFlag {
+            flag: "enabled".to_owned(),
+            on: false,
+        }
+    }
+
     fn accept() -> RecordCommand {
         RecordCommand::Run {
             action: "accept".to_owned(),
         }
     }
 
+    fn off() -> RecordFlag {
+        RecordFlag::new("enabled", "Enabled")
+    }
+
     fn switchable<'a>(
         cx: &'a mut TestAppContext,
-        (page, on): (&str, bool),
+        (page, flag): (&str, RecordFlag),
         review: Review,
     ) -> (Harness, &'a mut VisualTestContext) {
-        let flag = RecordFlag::new("enabled", "Enabled");
-        let flag = if on { flag.on() } else { flag };
         let record = Record::new("dw", "Workflows").flag(flag);
         let backend =
             extension_backend(vec![(EXTENSION_RECORDS, vec![record])]).with_review("dw", review);
         open_backed(cx, page, (backend, None))
     }
 
-    #[gpui::test]
-    fn switching_on_asks_first_and_only_turn_on_switches_it_on(cx: &mut TestAppContext) {
-        for page in ["extensions", "extension-dw"] {
-            for (button, commands) in [("review-not-now", vec![]), ("review-go", vec![enable()])] {
-                let (harness, cx) = switchable(cx, (page, false), turn_on());
-                press(cx, "flag-dw-enabled");
-                assert!(shown(cx), "{page}: asked");
-                assert_eq!(sent(&harness), [], "{page}: nothing is switched yet");
-                press(cx, button);
-                assert!(!shown(cx), "{page}: {button}");
-                assert_eq!(sent(&harness), commands, "{page}: {button}");
-            }
-        }
+    fn switch_on_and_answer(
+        cx: &mut TestAppContext,
+        page: &str,
+        (button, commands): (&'static str, Vec<RecordCommand>),
+    ) {
+        let (harness, cx) = switchable(cx, (page, off()), turn_on());
+        press(cx, "flag-dw-enabled");
+        assert!(shown(cx), "{page}: asked");
+        assert_eq!(sent(&harness), [], "{page}: nothing is switched yet");
+        press(cx, button);
+        assert!(!shown(cx), "{page}: {button}");
+        assert_eq!(sent(&harness), commands, "{page}: {button}");
     }
 
     #[gpui::test]
-    fn every_part_of_it_is_drawn_in_light_and_in_dark(cx: &mut TestAppContext) {
+    fn switching_on_asks_first_and_only_turn_on_switches_it_on(cx: &mut TestAppContext) {
+        for page in ["extensions", "extension-dw"] {
+            switch_on_and_answer(cx, page, ("review-not-now", Vec::new()));
+            switch_on_and_answer(cx, page, ("review-go", vec![enable()]));
+        }
+    }
+
+    fn drawn_whole(
+        cx: &mut TestAppContext,
+        mode: ThemeMode,
+    ) {
         const PARTS: [&str; 5] = [
             "review-section-Asks for",
             "review-item-Run git",
@@ -225,28 +244,29 @@ mod tests {
             "review-not-now",
             "review-go",
         ];
+        let (_harness, cx) = switchable(cx, ("extensions", off()), turn_on());
+        cx.update(|_, cx| Theme::app(cx).with_mode(mode).install(cx));
+        press(cx, "flag-dw-enabled");
+        for part in PARTS {
+            let bounds = cx.debug_bounds(part).expect(part);
+            assert!(bounds.size.height > px(0.0), "{mode:?} {part}");
+        }
+    }
+
+    #[gpui::test]
+    fn every_part_of_it_is_drawn_in_light_and_in_dark(cx: &mut TestAppContext) {
         for mode in [ThemeMode::Light, ThemeMode::Dark] {
-            let (_harness, cx) = switchable(cx, ("extensions", false), turn_on());
-            cx.update(|_, cx| Theme::app(cx).with_mode(mode).install(cx));
-            press(cx, "flag-dw-enabled");
-            for part in PARTS {
-                let bounds = cx.debug_bounds(part).expect(part);
-                assert!(bounds.size.height > px(0.0), "{mode:?} {part}");
-            }
+            drawn_whole(cx, mode);
         }
     }
 
     #[gpui::test]
     fn switching_off_asks_nothing(cx: &mut TestAppContext) {
         for page in ["extensions", "extension-dw"] {
-            let (harness, cx) = switchable(cx, (page, true), turn_on());
+            let (harness, cx) = switchable(cx, (page, off().on()), turn_on());
             press(cx, "flag-dw-enabled");
             assert!(!shown(cx), "{page}");
-            let off = RecordCommand::SetFlag {
-                flag: "enabled".to_owned(),
-                on: false,
-            };
-            assert_eq!(sent(&harness), [off], "{page}");
+            assert_eq!(sent(&harness), [disable()], "{page}");
         }
     }
 

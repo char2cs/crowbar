@@ -60,6 +60,7 @@ mod tests {
         Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
+            description: String::new(),
             version: "1.0.0".to_owned(),
             author: String::new(),
             host: None,

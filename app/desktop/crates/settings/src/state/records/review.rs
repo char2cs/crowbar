@@ -17,6 +17,7 @@ pub use review_tool::ReviewTool;
 pub struct Review {
     pub purpose: ReviewPurpose,
     pub name: String,
+    pub description: String,
     pub version: String,
     pub author: String,
     pub host: Option<String>,

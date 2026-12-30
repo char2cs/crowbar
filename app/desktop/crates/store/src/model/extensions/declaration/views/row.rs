@@ -79,11 +79,11 @@ impl Row {
         self.desired == Desired::Enabled
     }
 
-    pub fn offers_update(&self) -> bool {
+    pub(crate) fn offers_update(&self) -> bool {
         self.update.is_reviewable() && !self.unreviewed
     }
 
-    pub fn lacks_approval(&self) -> bool {
+    pub(crate) fn lacks_approval(&self) -> bool {
         let grants = &self.grants;
         self.enabled()
             && grants

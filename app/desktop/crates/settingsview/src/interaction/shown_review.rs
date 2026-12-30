@@ -40,6 +40,7 @@ mod tests {
         Review {
             purpose: ReviewPurpose::Update,
             name: "Workflows".to_owned(),
+            description: String::new(),
             version: version.to_owned(),
             author: "Ada".to_owned(),
             host: None,

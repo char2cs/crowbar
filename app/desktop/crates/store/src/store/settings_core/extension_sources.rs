@@ -145,8 +145,11 @@ async fn run_and_report(
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
     });
-    if let Err(error) = run_in_order(&core, &extensions, commands).await {
-        core.refuse(&error);
+    match run_in_order(&extensions, commands).await {
+        Ok(notice) => notice
+            .into_iter()
+            .for_each(|text| (core.outcome)(Outcome::Noted(text))),
+        Err(error) => core.refuse(&error),
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
     let held = put.and_then(|(key, space)| {
@@ -159,17 +162,14 @@ async fn run_and_report(
 }
 
 async fn run_in_order(
-    core: &SettingsCore,
     extensions: &HostExtensions,
     commands: Vec<Command>,
-) -> crate::error::Result<()> {
+) -> crate::error::Result<Option<String>> {
+    let mut notice = None;
     for command in commands {
-        let notice = extensions.run(command).await?;
-        notice
-            .into_iter()
-            .for_each(|text| (core.outcome)(Outcome::Noted(text)));
+        notice = extensions.run(command).await?;
     }
-    Ok(())
+    Ok(notice)
 }
 
 #[cfg(test)]

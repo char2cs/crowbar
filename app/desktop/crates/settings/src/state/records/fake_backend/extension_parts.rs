@@ -35,6 +35,7 @@ mod tests {
         let review = Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Git".to_owned(),
+            description: String::new(),
             version: "1.0.0".to_owned(),
             author: String::new(),
             host: None,
