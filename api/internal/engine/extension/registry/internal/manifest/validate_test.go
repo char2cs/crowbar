@@ -64,9 +64,9 @@ func TestGate_NeedsNewer(t *testing.T) {
 	}{
 		{name: "newer manifest version", old: "manifest: 1", replacement: "manifest: 2", key: "manifest"},
 		{name: "newer manifest with keys this Crowbar does not know", old: "manifest: 1", replacement: "manifest: 2\nfuture: true", key: "manifest"},
-		{name: "newer world patch", old: "extension@1.0.0", replacement: "extension@1.0.1", key: "world"},
-		{name: "newer world minor", old: "extension@1.0.0", replacement: "extension@1.1.0", key: "world"},
-		{name: "newer world major", old: "extension@1.0.0", replacement: "extension@2.0.0", key: "world"},
+		{name: "newer world patch", old: "extension@1.1.0", replacement: "extension@1.1.1", key: "world"},
+		{name: "newer world minor", old: "extension@1.1.0", replacement: "extension@1.2.0", key: "world"},
+		{name: "newer world major", old: "extension@1.1.0", replacement: "extension@2.0.0", key: "world"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -83,7 +83,7 @@ func TestGate_NeedsNewer(t *testing.T) {
 
 func TestGate_IgnoresWorldsItCannotRead(t *testing.T) {
 	requireRejections(t, []rejection{
-		{name: "world of another package", old: "crowbar:extension/extension@1.0.0", replacement: "crowbar:other/extension@9.0.0", key: "world"},
+		{name: "world of another package", old: "crowbar:extension/extension@1.1.0", replacement: "crowbar:other/extension@9.0.0", key: "world"},
 		{name: "manifest not a number", old: "manifest: 1", replacement: "manifest: one", key: "line 1"},
 	})
 }
@@ -427,9 +427,10 @@ func TestValidateTools(t *testing.T) {
 
 func TestValidateWorld(t *testing.T) {
 	requireRejections(t, []rejection{
-		{name: "world of another name", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:other/extension@1.0.0", key: "world"},
-		{name: "world without version", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension", key: "world"},
-		{name: "world older than supported", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@0.9.0", key: "world"},
+		{name: "world of another name", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:other/extension@1.1.0", key: "world"},
+		{name: "world without version", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension", key: "world"},
+		{name: "world older than supported", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@0.9.0", key: "world"},
+		{name: "world of the contract before", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1.0.0", key: "world"},
 		{name: "wasm not listed", old: "wasm: extension.wasm", replacement: "wasm: other.wasm", key: "wasm"},
 		{name: "ui without trailing slash", old: "ui: ui/", replacement: "ui: ui", key: "ui"},
 		{name: "ui escaping the package", old: "ui: ui/", replacement: "ui: ../ui/", key: "ui"},
@@ -440,8 +441,8 @@ func TestVersionRules(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "version with sign", old: "version: 1.0.0", replacement: "version: 1.+1.0", key: "version"},
 		{name: "version with four parts", old: "version: 1.0.0", replacement: "version: 1.0.0.0", key: "version"},
-		{name: "world version with three dots", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@1.0.0.0", key: "world"},
-		{name: "world version with empty part", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@1..0", key: "world"},
+		{name: "world version with three dots", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1.1.0.0", key: "world"},
+		{name: "world version with empty part", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1..0", key: "world"},
 	})
 }
 
@@ -449,6 +450,6 @@ func TestWorld_Supported(t *testing.T) {
 	parsed, err := manifest.Parse([]byte(gitManifest(t)))
 
 	require.NoError(t, err)
-	assert.Equal(t, manifest.WorldName+"@1.0.0", parsed.World)
+	assert.Equal(t, manifest.WorldName+"@1.1.0", parsed.World)
 	assert.Equal(t, manifest.SupportedManifest, parsed.Manifest)
 }

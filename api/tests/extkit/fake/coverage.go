@@ -46,7 +46,7 @@ const FullGuest = "folders::upsert(); folders::list(); storage::set(); storage::
 
 const FullPage = "import { request, popShellMenu } from '@crowbar/pane-sdk'; request('a'); popShellMenu();"
 
-const fullWorld = "package crowbar:extension@1.0.0;\nworld extension {\n  import folders; import storage; import process;\n  import wasi:clocks/wall-clock@0.2.0;\n  export guest;\n}\n"
+const fullWorld = "package crowbar:extension@1.1.0;\nworld extension {\n  import folders; import storage; import process;\n  import wasi:clocks/wall-clock@0.2.0;\n  export guest;\n}\n"
 
 func FullInterfaces() map[string]string {
 	return map[string]string{

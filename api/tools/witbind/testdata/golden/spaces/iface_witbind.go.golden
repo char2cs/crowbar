@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/spaces@1.0.0"
+const ID = "crowbar:extension/spaces@1.1.0"
 
 type Host interface {
 	Get(ctx context.Context, id string) (abi.Result[types.SpaceInfo, types.Error], error)

@@ -28,8 +28,8 @@ func TestDeclared(t *testing.T) {
 	}
 }
 
-func TestSupportedIsMajorOne(t *testing.T) {
-	declared, ok := world.Declared("crowbar:extension/extension@1.0.0")
+func TestSupportedIsTheOneContract(t *testing.T) {
+	declared, ok := world.Declared("crowbar:extension/extension@1.1.0")
 
 	assert.True(t, ok)
 	assert.Zero(t, world.Compare(declared, world.Supported()))

@@ -23,13 +23,20 @@ func Gate(data []byte) error {
 	if found.Manifest > SupportedManifest {
 		return NeedsNewer{Key: refuse.KeyManifest, Reason: fmt.Sprintf("schema version %d, this Crowbar reads %d", found.Manifest, SupportedManifest)}
 	}
-	return checkWorldNewer(found.World)
+	return checkWorld(found.World)
 }
 
-func checkWorldNewer(world string) error {
+func checkWorld(world string) error {
 	declared, ok := Declared(world)
-	if !ok || Compare(declared, Supported()) <= 0 {
+	if !ok {
 		return nil
 	}
-	return NeedsNewer{Key: refuse.KeyWorld, Reason: fmt.Sprintf("%s is newer than %s@%d.0.0", world, Name, supportedMajor)}
+	against := Compare(declared, Supported())
+	if against < 0 {
+		return refuse.Reject(refuse.KeyWorld, reasonEarlier)
+	}
+	if against > 0 {
+		return NeedsNewer{Key: refuse.KeyWorld, Reason: fmt.Sprintf("%s is newer than %s@%d.%d.0", world, Name, supportedMajor, supportedMinor)}
+	}
+	return nil
 }

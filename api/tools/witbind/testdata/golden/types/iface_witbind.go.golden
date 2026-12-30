@@ -8,7 +8,7 @@ import (
 	"example.com/bindings/abi"
 )
 
-const ID = "crowbar:extension/types@1.0.0"
+const ID = "crowbar:extension/types@1.1.0"
 
 type Origin interface{ isOrigin() }
 

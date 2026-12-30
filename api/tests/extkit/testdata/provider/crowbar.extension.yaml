@@ -4,7 +4,7 @@ name: Forge provider
 version: 1.0.0
 author: Crowbar
 description: Provides crowbar:forge/hosting and emits forge.pr-changed.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 storage-version: 1
 provides:

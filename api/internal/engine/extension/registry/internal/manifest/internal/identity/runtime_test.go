@@ -26,7 +26,6 @@ func TestCheckWorld(t *testing.T) {
 	tests := []testCheckWorldCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"malformed world", func(m *document.Manifest) { m.World = "x" }, "world"},
-		{"older world", func(m *document.Manifest) { m.World = "crowbar:extension/extension@0.1.0" }, "world"},
 		{"ui without a trailing slash", func(m *document.Manifest) { m.UI = "ui" }, "ui"},
 		{"ui outside the package", func(m *document.Manifest) { m.UI = "../ui/" }, "ui"},
 	}

@@ -92,7 +92,7 @@ func TestParse_GitManifest(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "git", parsed.ID)
-	assert.Equal(t, "crowbar:extension/extension@1.0.0", parsed.World)
+	assert.Equal(t, "crowbar:extension/extension@1.1.0", parsed.World)
 	assert.Len(t, parsed.Contributes.Tools, 8)
 	assert.Len(t, parsed.Contributes.Actions, 9)
 	assert.Len(t, parsed.Schedule, 3)

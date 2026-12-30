@@ -167,7 +167,7 @@ name: Git
 version: 1.0.0
 author: Crowbar
 description: No page.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 files:
   extension.wasm: 62d720f3a0aa277e7fabc0b9b97bcc085ac892a03fc054c59bf759d0f7fc90e9

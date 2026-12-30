@@ -1,4 +1,4 @@
-package crowbar:extension@1.0.0;
+package crowbar:extension@1.1.0;
 
 interface interop {
   use types.{json, error};

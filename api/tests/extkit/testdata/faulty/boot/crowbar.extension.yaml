@@ -4,6 +4,6 @@ name: Faulty boot
 version: 1.0.0
 author: Crowbar
 description: Sample extension that crashes on every activation.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 storage-version: 1

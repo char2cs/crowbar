@@ -60,7 +60,7 @@ name: State
 version: 1.0.0
 author: Tester
 description: An extension named after a core folder.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 files:
   extension.wasm: %x

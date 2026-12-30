@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/threads@1.0.0"
+const ID = "crowbar:extension/threads@1.1.0"
 
 type Host interface {
 	Create(ctx context.Context, spec types.ThreadSpec) (abi.Result[string, types.Error], error)

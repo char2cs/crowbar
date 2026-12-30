@@ -31,9 +31,9 @@ func TestWitPackageID(t *testing.T) {
 	cases := []witPackageIDCase{
 		{
 			name:      "versioned",
-			id:        ident.PackageID{Namespace: "crowbar", Name: "extension", Version: "1.0.0"},
-			wantID:    "crowbar:extension@1.0.0",
-			wantQuals: "crowbar:extension/types@1.0.0",
+			id:        ident.PackageID{Namespace: "crowbar", Name: "extension", Version: "1.1.0"},
+			wantID:    "crowbar:extension@1.1.0",
+			wantQuals: "crowbar:extension/types@1.1.0",
 		},
 		{
 			name:      "unversioned",
@@ -52,7 +52,7 @@ func TestExtensionWorldImportsNoApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadWit: %v", err)
 	}
-	world, found := loaded.World("crowbar:extension/extension@1.0.0")
+	world, found := loaded.World("crowbar:extension/extension@1.1.0")
 	if !found {
 		t.Fatal("extension world not resolved")
 	}

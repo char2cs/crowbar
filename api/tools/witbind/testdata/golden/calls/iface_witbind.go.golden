@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/calls@1.0.0"
+const ID = "crowbar:extension/calls@1.1.0"
 
 type Host interface {
 	Pending(ctx context.Context, timeoutMs uint64, onTimeout types.ToolResult, topic string) (string, error)
