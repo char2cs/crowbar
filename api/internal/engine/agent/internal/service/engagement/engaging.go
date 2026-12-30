@@ -10,9 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/quiet"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -24,6 +24,7 @@ type engaging struct {
 	history     ledgerport.Ledger
 	seals       seal.Book
 	directories mover.Records
+	judge       quiet.Judge
 }
 
 func New(
@@ -32,9 +33,10 @@ func New(
 	history ledgerport.Ledger,
 	seals seal.Book,
 	directories mover.Records,
+	judge quiet.Judge,
 ) Removal {
 	return engaging{
-		records: records, turns: turns, history: history, seals: seals, directories: directories,
+		records: records, turns: turns, history: history, seals: seals, directories: directories, judge: judge,
 	}
 }
 
@@ -55,11 +57,11 @@ func (e engaging) Working(
 	if state == record.StatePending || state == record.StateRunning {
 		return true, nil
 	}
-	held, err := e.history.State(ctx, id)
+	verdict, err := e.judge.Of(ctx, id)
 	if err != nil {
-		return false, fmt.Errorf("agent: engagement: ledger of %s: %w", id, err)
+		return false, fmt.Errorf("agent: engagement: judge %s: %w", id, err)
 	}
-	return !unviewed.AtRest(held) || len(held.PendingAsks()) > 0, nil
+	return verdict.State != background.StateQuiet, nil
 }
 
 func (e engaging) PersonWrote(

@@ -28,6 +28,13 @@ func (s State) PromptedBy(
 	return s.prompts.SentBy(author)
 }
 
+func (s State) LastPrompt() (
+	prompt.Prompt,
+	bool,
+) {
+	return s.prompts.Last()
+}
+
 func (s State) Receipt(requestID string) (
 	prompt.Prompt,
 	bool,
@@ -50,6 +57,8 @@ func (s State) LastTurn() (
 }
 
 func (s State) ReportedEffort() string { return s.turns.Effort() }
+
+func (s State) Cut() string { return s.cut }
 
 func (s State) MovedTurn(r ledgerrow.Row) bool { return s.turns.Moved(r) }
 

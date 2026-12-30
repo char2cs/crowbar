@@ -15,11 +15,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/quiet"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 )
 
@@ -35,6 +35,8 @@ type chatFake struct {
 	turnsErr error
 	rows     []ledgerrow.Row
 	rowsErr  error
+	verdict  background.State
+	judgeErr error
 }
 
 func (f chatFake) State(
@@ -101,7 +103,7 @@ func (f ledgerFake) State(
 func of(
 	f chatFake,
 ) engagement.Engagement {
-	return engagement.New(f, f, ledgerFake{f}, seal.NewBook(), &recordFake{})
+	return engagement.New(f, f, ledgerFake{f}, seal.NewBook(), &recordFake{}, judgeFake{state: f.verdict, err: f.judgeErr})
 }
 
 func row[B any](
@@ -134,18 +136,17 @@ func said(
 }
 
 func TestWorking(t *testing.T) {
-	running := row(t, ledgerrow.KindTurnStarted, "T1", turn.Turn{ID: "T1"})
 	tests := []struct {
 		name string
 		chat chatFake
 		want bool
 	}{
-		{"an idle chat", chatFake{state: "ready"}, false},
-		{"one being set up", chatFake{state: "pending"}, true},
-		{"one with a turn running", chatFake{state: "running"}, true},
-		{"a turn the record does not show yet", chatFake{state: "ready", rows: []ledgerrow.Row{running}}, true},
-		{"a message on its way", chatFake{state: "ready", rows: []ledgerrow.Row{queued(t, background.AuthorExtension)}}, true},
-		{"one that failed", chatFake{state: "failed"}, false},
+		{"a quiet chat", chatFake{state: "ready", verdict: background.StateQuiet}, false},
+		{"one being set up", chatFake{state: "pending", verdict: background.StateQuiet}, true},
+		{"one with a turn running", chatFake{state: "running", verdict: background.StateQuiet}, true},
+		{"one the judge finds working", chatFake{state: "ready", verdict: background.StateWorking}, true},
+		{"one that waits for a person", chatFake{state: "ready", verdict: background.StateWaiting}, true},
+		{"one that failed and is quiet", chatFake{state: "failed", verdict: background.StateQuiet}, false},
 		{"one that is gone", chatFake{stateErr: errGone}, false},
 	}
 	for _, tc := range tests {
@@ -156,6 +157,21 @@ func TestWorking(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+type judgeFake struct {
+	state background.State
+	err   error
+}
+
+func (f judgeFake) Of(
+	context.Context,
+	string,
+) (
+	quiet.Verdict,
+	error,
+) {
+	return quiet.Verdict{State: f.state}, f.err
 }
 
 func TestPersonWrote(t *testing.T) {
@@ -190,7 +206,7 @@ func TestEngagement_FailuresSurface(t *testing.T) {
 		chat chatFake
 	}{
 		{"the record", chatFake{stateErr: errBoom}},
-		{"the ledger", chatFake{state: "ready", rowsErr: errBoom}},
+		{"the ledger", chatFake{state: "ready", rowsErr: errBoom, judgeErr: errBoom}},
 		{"the turns", chatFake{state: "ready", turnsErr: errBoom}},
 	}
 	for _, tc := range tests {
@@ -220,7 +236,7 @@ func TestSeal(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			seals := seal.NewBook()
 
-			written, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}).Seal(t.Context(), "c")
+			written, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}, judgeFake{}).Seal(t.Context(), "c")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.written, written)
@@ -242,7 +258,7 @@ func TestSeal_AFailureLeavesTheChatOpen(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			seals := seal.NewBook()
 
-			_, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}).Seal(t.Context(), "c")
+			_, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}, judgeFake{}).Seal(t.Context(), "c")
 
 			require.ErrorIs(t, err, errBoom)
 			assert.False(t, seals.Sealed("c"))
@@ -252,7 +268,7 @@ func TestSeal_AFailureLeavesTheChatOpen(t *testing.T) {
 
 func TestUnseal(t *testing.T) {
 	seals := seal.NewBook()
-	service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seals, &recordFake{})
+	service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seals, &recordFake{}, judgeFake{})
 	_, err := service.Seal(t.Context(), "c")
 	require.NoError(t, err)
 
@@ -306,7 +322,7 @@ func TestKeep(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			records := tc.records
-			service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seal.NewBook(), &records)
+			service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seal.NewBook(), &records, judgeFake{})
 
 			err := service.Keep(t.Context(), "c", "/row")
 

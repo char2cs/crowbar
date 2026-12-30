@@ -12,6 +12,7 @@ type Book struct {
 	receipts map[string]Prompt
 	pending  []string
 	joined   []string
+	last     string
 }
 
 func (b Book) Clone() Book {
@@ -42,6 +43,7 @@ func (b *Book) Receive(r ledgerrow.Row) {
 		Sender: body.Sender.OrPerson(),
 	}
 	b.pending = append(b.pending, body.RequestID)
+	b.last = body.RequestID
 }
 
 func (b *Book) Deliver(requestID string) {
@@ -88,6 +90,13 @@ func (b Book) SentBy(
 ) bool {
 	sentByAuthor := func(p Prompt) bool { return p.Sender == author }
 	return slices.ContainsFunc(slices.Collect(maps.Values(b.receipts)), sentByAuthor)
+}
+
+func (b Book) Last() (
+	Prompt,
+	bool,
+) {
+	return b.Receipt(b.last)
 }
 
 func (b Book) Waiting() bool { return len(b.pending) > 0 }

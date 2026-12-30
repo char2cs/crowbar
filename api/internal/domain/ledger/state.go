@@ -32,6 +32,7 @@ type State struct {
 	messages      fold.Index
 	tools         invocation.Index
 	compaction    marker.Compaction
+	cut           string
 }
 
 func Fold(

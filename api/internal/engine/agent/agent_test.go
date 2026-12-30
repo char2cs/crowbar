@@ -599,7 +599,7 @@ func assembled(
 		ThreadReader: threadservice.New(threadservice.Deps{
 			Thread: built.Thread, Records: built.Records, Running: built.Live.Running, Offset: ports.ThreadOffset,
 		}),
-		Engagement: engagement.New(built.Thread, built.Transcript.Turns, ports.Ledger, built.Seals, built.Records),
+		Engagement: engagement.New(built.Thread, built.Transcript.Turns, ports.Ledger, built.Seals, built.Records, built.Quiet),
 		ThreadEditor: edit.New(edit.Deps{
 			Thread: built.Thread, Stop: built.Stop.Thread, Selection: built.Prompt.Prompt,
 			Native: built.Native, Table: built.Live.Table, Attached: built.Live.Attached,

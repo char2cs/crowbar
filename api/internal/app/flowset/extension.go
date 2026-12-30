@@ -36,6 +36,7 @@ func newExtension(
 	flows.Life = extensionlife.New(extensionlife.Deps{
 		Packages: packages,
 		Power:    host.Power,
+		Chats:    in.Engines.Agents.Background,
 		Spaces:   repos.Space.Reader,
 		Folders:  repos.Folder,
 		Settings: repos.SettingValues,

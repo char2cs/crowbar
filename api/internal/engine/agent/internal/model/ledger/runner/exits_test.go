@@ -144,13 +144,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 				[]ledgerrow.Row,
 				error,
 			) {
-				return runner.Stopping(st)
+				return runner.Stopping(st, turn.ReasonStopped)
 			},
 			func() (
 				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.Stopping(st)
+				return ledger.Stopping(st, turn.ReasonStopped)
 			},
 		},
 	}

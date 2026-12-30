@@ -6,9 +6,24 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	domainevent "github.com/char2cs/crowbar/api/internal/domain/event"
+	engineagent "github.com/char2cs/crowbar/api/internal/engine/agent"
+
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -321,4 +336,126 @@ func (j *journal) closer(
 		}
 		return shut(ctx)
 	}
+}
+
+func TestAKeptChat_FilesSearchDocumentsTerminalAndAgentAreInOneDirectory(t *testing.T) {
+	ctx := t.Context()
+	l := fullLayers(t)
+	rowDir := keptRowDirectory(t)
+	chat := keptChat(t, l, rowDir)
+
+	remover := structure.NewSubtreeRemover(l.Repos.Folder, l.Agent.Engagement, l.Agent.ThreadEditor, l.Repos.Space.Reader)
+	require.NoError(t, remover.RemoveWithThreads(ctx, "git", keptSpace, "run"))
+
+	cwd, err := l.Agent.ThreadReader.Cwd(ctx, chat)
+	require.NoError(t, err)
+	nodes, err := l.App.Access.FileViewer.Tree(ctx, chat, ".")
+	require.NoError(t, err)
+	found, err := l.App.Access.Search.Search(ctx, chat, searchview.RequestView{Query: "needle"})
+	require.NoError(t, err)
+	doc, err := l.App.Access.DocumentReader.Read(ctx, documentview.Ref{ThreadID: chat, Path: keptFile}, documentview.TransportRemote)
+	require.NoError(t, err)
+	assert.Equal(t, rowDir, cwd)
+	require.Len(t, nodes, 1)
+	assert.Equal(t, keptFile, nodes[0].Name)
+	assert.NotEmpty(t, found.Results)
+	assert.Equal(t, "needle", doc.Content)
+	assert.True(t, terminalSees(t, l, chat, keptFile))
+	awaitWatched(t, l, chat, rowDir)
+}
+
+func awaitWatched(
+	t *testing.T,
+	l builtStack,
+	chat string,
+	dir string,
+) {
+	t.Helper()
+	ctx := t.Context()
+	changed := make(chan struct{}, 1)
+	require.NoError(t, l.Bus.Subscribe(ctx, "kept-chat", map[string]int64{}, tellingOfKept(changed)))
+	require.NoError(t, l.App.Access.FileViewer.Watch(ctx, chat, "kept"))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "written-later"), nil, 0o600))
+	<-changed
+}
+
+func tellingOfKept(
+	changed chan<- struct{},
+) func(context.Context, domainevent.Fact) error {
+	return func(
+		_ context.Context,
+		fact domainevent.Fact,
+	) error {
+		ofKept := fact.Name == domainevent.FsChanged && fact.Target == "kept"
+		if ofKept && len(changed) == 0 {
+			changed <- struct{}{}
+		}
+		return nil
+	}
+}
+
+const (
+	keptSpace = "5a1f0c52-8a4e-4a55-9a38-1f1f3d1f4f01"
+	keptFile  = "in-row.txt"
+)
+
+func keptRowDirectory(
+	t *testing.T,
+) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, keptFile), []byte("needle"), 0o600))
+	return dir
+}
+
+func keptChat(
+	t *testing.T,
+	l builtStack,
+	rowDir string,
+) string {
+	t.Helper()
+	ctx := t.Context()
+	_, err := l.Repos.Space.Creator.Create(ctx, keptSpace, "Demo", t.TempDir())
+	require.NoError(t, err)
+	row, err := l.Repos.Folder.Extension.Folders.Upsert(ctx, "git", owned.Spec{
+		SpaceID: keptSpace, Key: "run", Path: rowDir, State: domainfolder.Ready(),
+	}, 0)
+	require.NoError(t, err)
+	const chat = "5a1f0c52-8a4e-4a55-9a38-1f1f3d1f4f02"
+	_, err = l.Agent.ThreadEditor.Create(ctx, engineagent.ThreadSpec{
+		ID: chat, SpaceID: keptSpace, Folder: row.ID, ProviderID: "claude", Surface: engineagent.SurfaceChat,
+	})
+	require.NoError(t, err)
+	_, err = l.Agent.ThreadEditor.Fail(ctx, chat, "never started")
+	require.NoError(t, err)
+	said, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "T1", "", prompt.UserMessage{
+		RequestID: "r1", Text: "hello", Origin: prompt.OriginCrowbar,
+	})
+	require.NoError(t, err)
+	settled, err := ledgerrow.NewRow(ledgerrow.KindPromptSettled, "", "", prompt.Settled{RequestID: "r1", Consumed: true})
+	require.NoError(t, err)
+	_, _, err = l.Adapters.Ledger().Append(ctx, chat, said, settled)
+	require.NoError(t, err)
+	return chat
+}
+
+func terminalSees(
+	t *testing.T,
+	l builtStack,
+	chat string,
+	name string,
+) bool {
+	t.Helper()
+	ctx := t.Context()
+	sessionID, err := l.App.Access.TerminalLauncher.CreateForThread(ctx, chat, "")
+	require.NoError(t, err)
+	question := "test -f " + name + " && echo IN''ROW || echo OUT''ROW\n"
+	require.NoError(t, l.Bench.Terminal.Write(ctx, sessionID, []byte(question)))
+	answer := ""
+	require.NoError(t, l.Bench.Terminal.AwaitScreen(ctx, sessionID, func(screen domainterminal.ScreenState) bool {
+		answer = regexp.MustCompile("INROW|OUTROW").FindString(screen.Text)
+		return answer != ""
+	}))
+	return answer == "INROW"
 }

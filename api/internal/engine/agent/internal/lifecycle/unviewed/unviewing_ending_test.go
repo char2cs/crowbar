@@ -69,7 +69,16 @@ type unviewedCase struct {
 	exiting    bool
 	noRunner   bool
 	owedErr    error
+	unattended bool
+	neverShown bool
 	wantRetire bool
+}
+
+func (c unviewedCase) left(
+	context.Context,
+	string,
+) bool {
+	return c.unattended
 }
 
 func (c unviewedCase) finished(
@@ -101,8 +110,10 @@ func (c unviewedCase) run(
 		Live: live, Retired: make(chan string, 4), Marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
 	background := presence.NewBackground()
-	end := unviewed.NewUnviewing(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewViewedState(), c.finished)
-	end.Unviewed(ctx, "t1")
+	end := unviewed.NewUnviewing(store, exclusion.NewLocks(), live, recorder, background, unviewed.NewViewedState(), c.finished, c.left)
+	if !c.neverShown {
+		end.Unviewed(ctx, "t1")
+	}
 	if c.viewed {
 		end.Viewed("t1")
 	}
@@ -129,6 +140,10 @@ func TestUnviewedEnd(t *testing.T) {
 		{name: "an agent already ending is left alone", exiting: true},
 		{name: "a thread without an agent has nothing to end", noRunner: true},
 		{name: "an agent whose work cannot be awaited is left alone", owedErr: errors.New("shutting down")},
+		{name: "a chat nobody opened and no extension started is left alone", neverShown: true},
+		{name: "an extension's chat nobody ever opened ends when it gets quiet", neverShown: true, unattended: true, wantRetire: true},
+		{name: "an extension's chat ends after the turn nobody watched", neverShown: true, unattended: true, busy: true, wantRetire: true},
+		{name: "an extension's chat that an app shows is kept", viewed: true, unattended: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

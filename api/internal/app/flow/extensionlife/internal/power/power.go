@@ -12,15 +12,18 @@ import (
 type power struct {
 	cancel apply.CommandCancel
 	power  apply.CommandPower
+	chats  apply.CommandChats
 }
 
 func New(
 	cancel apply.CommandCancel,
 	host apply.CommandPower,
+	chats apply.CommandChats,
 ) Switcher {
 	return &power{
 		cancel: cancel,
 		power:  host,
+		chats:  chats,
 	}
 }
 
@@ -43,6 +46,9 @@ func (l *power) Disable(
 	id extension.ID,
 ) error {
 	if err := l.power.Disable(ctx, id); err != nil {
+		return fmt.Errorf("extensionlife: disable %s: %w", id, err)
+	}
+	if err := l.chats.HaltOwned(ctx, id); err != nil {
 		return fmt.Errorf("extensionlife: disable %s: %w", id, err)
 	}
 	return nil

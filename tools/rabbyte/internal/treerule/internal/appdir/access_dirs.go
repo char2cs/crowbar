@@ -6,6 +6,7 @@ func Access() []string {
 		"internal/app/access/search",
 		"internal/app/access/terminal",
 		"internal/app/access/browser",
+		"internal/app/access/chatdir",
 		"internal/app/access/lsp",
 		"internal/app/access/document",
 		"internal/app/access/mcp",

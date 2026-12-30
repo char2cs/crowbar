@@ -256,3 +256,17 @@ func sentBook(
 	}
 	return b
 }
+
+func TestPromptBook_KnowsTheLastMessageReceived(t *testing.T) {
+	var b ledgerprompt.Book
+	_, any := b.Last()
+	assert.False(t, any)
+
+	b.Receive(crowbar(t, "r1", "first", "T1"))
+	b.Receive(crowbar(t, "r2", "second", "T2"))
+	b.Deliver("r1")
+
+	last, any := b.Last()
+	require.True(t, any)
+	assert.Equal(t, "r2", last.RequestID)
+}

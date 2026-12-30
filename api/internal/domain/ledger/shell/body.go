@@ -14,4 +14,5 @@ type Body struct {
 	ExitCode   *int   `json:"exitCode,omitempty"`
 	Tail       string `json:"tail,omitempty"`
 	Summary    string `json:"summary,omitempty"`
+	Cause      string `json:"cause,omitempty"`
 }

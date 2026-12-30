@@ -93,9 +93,21 @@ func Stop(
 
 func Stopping(
 	st ledger.State,
+	cause string,
 ) (
 	rows []ledgerrow.Row,
 	err error,
 ) {
-	return ledger.Stopping(st)
+	return ledger.Stopping(st, cause)
+}
+
+func Halt(
+	st ledger.State,
+	diff string,
+	cause string,
+) (
+	[]ledgerrow.Row,
+	error,
+) {
+	return ledger.Halt(st, diff, cause)
 }

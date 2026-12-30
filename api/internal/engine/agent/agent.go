@@ -6,7 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/background"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
@@ -51,6 +53,7 @@ type Agent struct {
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
 	Engagement       engagement.Removal
+	Background       background.Chats
 	Importer         importer.Importer
 	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {
@@ -87,8 +90,8 @@ func New(
 		stage.Spawn.Injector,
 		func(threadID string) string { return paths.ThreadDir(ports.Home, threadID) },
 	))
-	background, stop := context.WithCancel(context.WithoutCancel(ctx))
-	stage.Termwait.Run(background)
+	waiting, stop := context.WithCancel(context.WithoutCancel(ctx))
+	stage.Termwait.Run(waiting)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
 		stage.Snapshot.Changes,
 		stage.Feeds.Publishing,
@@ -101,6 +104,13 @@ func New(
 		ports.Emitter,
 		ports.DB,
 	))
+	ports.LedgerFeed.Subscribe(relay.NewLedgerWatch(stage.Watch.Changed))
+	records.Subscribe(func(
+		_ context.Context,
+		change record.Change,
+	) {
+		stage.Watch.Changed(change.ThreadID)
+	})
 	built := newServices(ports, stage, parked)
 	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
 	return built, nil
