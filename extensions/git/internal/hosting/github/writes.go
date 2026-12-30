@@ -20,6 +20,9 @@ const (
 	verdictComment = "comment"
 	verdictChanges = "request-changes"
 	rightSide      = "RIGHT"
+	eventApprove   = "APPROVE"
+	eventChanges   = "REQUEST_CHANGES"
+	eventComment   = "COMMENT"
 
 	movedReason    = "Someone pushed to pull request #%d since it was read. Read it again."
 	verdictReason  = "verdict must be approve, comment or request-changes"
@@ -67,11 +70,11 @@ func eventOf(verdict string) (
 ) {
 	switch verdict {
 	case verdictApprove:
-		return "APPROVE", "Approved.", nil
+		return eventApprove, "Approved.", nil
 	case verdictChanges:
-		return "REQUEST_CHANGES", "Changes requested.", nil
+		return eventChanges, "Changes requested.", nil
 	case verdictComment:
-		return "COMMENT", "", nil
+		return eventComment, "", nil
 	}
 	return "", "", problem.Invalid(verdictReason)
 }
@@ -114,7 +117,7 @@ func (g *github) reviewOf(asked request.Review) (
 	}
 	verdict = asked.Verdict
 	if pull.User.Login == login {
-		body.Event, verdict = "COMMENT", verdictComment
+		body.Event, verdict = eventComment, verdictComment
 		body.Body = cmp.Or(body.Body, stands)
 	}
 	return finished(body, stands, verdict)
@@ -129,11 +132,11 @@ func finished(
 	posting string,
 	err error,
 ) {
-	if body.Event != "APPROVE" {
+	if body.Event != eventApprove {
 		body.Body = cmp.Or(body.Body, stands)
 	}
 	silent := body.Body == "" && len(body.Comments) == 0
-	if silent && body.Event == "COMMENT" {
+	if silent && body.Event == eventComment {
 		return body, "", problem.Invalid(emptyReason)
 	}
 	return body, verdict, nil
