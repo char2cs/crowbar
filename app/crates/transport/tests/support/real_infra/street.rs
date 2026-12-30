@@ -32,7 +32,7 @@ impl Street {
         })
     }
 
-    fn endpoint(
+    pub(crate) fn endpoint(
         &self,
         address: Address,
     ) -> std::io::Result<String> {

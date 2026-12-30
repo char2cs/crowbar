@@ -327,6 +327,45 @@ async fn a_link_pairs_with_the_right_computer_wherever_it_answers() -> TestResul
     Ok(())
 }
 
+#[ignore = "real-infra: writes a hosts file to a temporary folder"]
+fn hosts_file(
+    street: &Street,
+    addresses: [Address; 2],
+) -> Result<tempfile::NamedTempFile, Box<dyn std::error::Error>> {
+    let [first, other] = addresses;
+    let hosts = serde_json::json!({ "version": 1, "hosts": [{
+        "id": "host-1",
+        "endpoint": street.endpoint(first)?,
+        "otherAddresses": [street.endpoint(other)?],
+        "name": "Studio Mac",
+    }] });
+    let file = tempfile::NamedTempFile::new()?;
+    std::fs::write(file.path(), hosts.to_string())?;
+    Ok(file)
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
+async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResult {
+    for elsewhere in [Address::Nobody, Address::AnotherComputer] {
+        let street = Street::open(computer()).await?;
+        let before = Phone::start().await?;
+        before
+            .pair(&street.link(&[Address::Right], "482913")?)
+            .await?;
+        let file = hosts_file(&street, [elsewhere, Address::Right])?;
+        let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
+        assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
+        let kept = HostRegistry::open(file.path())?.known(&HostId::new("host-1")?);
+        let kept = kept.ok_or("the host is gone")?;
+        assert_eq!(kept.endpoint().to_string(), street.right.endpoint());
+        assert_eq!(kept.others()[0].to_string(), street.endpoint(elsewhere)?);
+        assert_eq!(kept.name(), Some("Studio Mac"));
+        assert_eq!(street.another.requests().len(), 0, "it never saw the key");
+    }
+    Ok(())
+}
+
 type Refusal = fn(&Error) -> bool;
 
 type Unpaired = (&'static [Address], &'static str, Refusal);

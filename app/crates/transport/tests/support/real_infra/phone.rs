@@ -30,8 +30,15 @@ pub(crate) struct Phone {
 
 impl Phone {
     pub(crate) async fn start() -> Built<Self> {
-        let registry = Arc::new(HostRegistry::in_memory());
-        let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+        let tokens = Arc::new(MemoryTokenStore::default());
+        Self::knowing(HostRegistry::in_memory(), tokens).await
+    }
+
+    pub(crate) async fn knowing(
+        hosts: HostRegistry,
+        tokens: Arc<dyn TokenStore>,
+    ) -> Built<Self> {
+        let registry = Arc::new(hosts);
         let transport = Transport::remote_only(Arc::clone(&registry), Arc::clone(&tokens));
         let transport = Arc::new(transport);
         let origins = ExactOrigins::new(vec![PAGE_ORIGIN.to_owned()], "crowbar-ext://{extension}");
