@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use http::StatusCode;
 use protocol::{HostId, PaneId, RelayScope};
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::host::hosts::Target;
@@ -22,7 +23,7 @@ pub(crate) struct State {
     pub(crate) policy: Arc<dyn OriginPolicy>,
     pub(crate) tokens: Mutex<TokenBook>,
     pub(crate) connections: Arc<Book>,
-    pub(crate) port: u16,
+    pub(crate) port: watch::Sender<u16>,
     pub(crate) shutdown: CancellationToken,
     pub(crate) clock: Clock,
 }
@@ -30,6 +31,18 @@ pub(crate) struct State {
 impl State {
     pub(crate) fn tokens(&self) -> MutexGuard<'_, TokenBook> {
         self.tokens.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn port(&self) -> u16 {
+        *self.port.borrow()
+    }
+
+    pub(crate) fn move_to(
+        &self,
+        port: u16,
+    ) {
+        self.port
+            .send_if_modified(|current| std::mem::replace(current, port) != port);
     }
 
     pub(crate) fn admit_stream(
@@ -103,7 +116,7 @@ mod tests {
             policy: Arc::new(ExactOrigins::new(vec![], "crowbar-ext://{extension}")),
             tokens: Mutex::new(TokenBook::new(std::time::Duration::from_secs(60))),
             connections: Book::new(4, 4),
-            port: 1,
+            port: watch::Sender::new(1),
             shutdown: CancellationToken::new(),
             clock: Arc::new(tokio_now),
         }

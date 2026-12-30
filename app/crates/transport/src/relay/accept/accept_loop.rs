@@ -5,6 +5,7 @@ use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
+use tokio_util::sync::CancellationToken;
 
 use crate::relay::accept::busy_event::BusyEvent;
 
@@ -18,9 +19,10 @@ const ACCEPT_BACKOFF: Duration = Duration::from_millis(50);
 pub(crate) async fn accept_loop<A: Acceptor>(
     mut acceptor: A,
     state: Arc<State>,
+    stop: CancellationToken,
 ) {
     let handshakes = Arc::new(Semaphore::new(state.config.max_handshakes));
-    while let Some(accepted) = state.shutdown.run_until_cancelled(acceptor.accept()).await {
+    while let Some(accepted) = stop.run_until_cancelled(acceptor.accept()).await {
         greet(&state, &handshakes, accepted).await;
     }
 }

@@ -153,7 +153,7 @@ mod tests {
     use std::time::Duration;
 
     use tokio::io::{AsyncWriteExt, duplex};
-    use tokio::sync::Semaphore;
+    use tokio::sync::{Semaphore, watch};
 
     use super::*;
     use crate::host::hosts::HostRegistry;
@@ -181,7 +181,7 @@ mod tests {
             policy: Arc::new(ExactOrigins::new(vec![], "crowbar-ext://{extension}")),
             tokens: Mutex::new(TokenBook::new(Duration::from_secs(60))),
             connections: Book::new(4, 4),
-            port: 1,
+            port: watch::Sender::new(1),
             shutdown: CancellationToken::new(),
             clock: Arc::new(tokio_now),
         })
