@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
@@ -143,6 +144,7 @@ impl ViewLifecycle for UikitPlatform {
             frame,
             kind: config.kind,
             life,
+            address: RefCell::default(),
         };
         page.hold(config.visibility);
         self.pages.borrow_mut().insert(id, Rc::new(page));

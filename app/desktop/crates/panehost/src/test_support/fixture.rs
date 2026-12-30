@@ -221,6 +221,20 @@ impl Fixture {
         format!("{token}.{generation}:{frame}")
     }
 
+    pub(crate) fn load_again(
+        &mut self,
+        pane: &str,
+        type_id: &str,
+    ) -> Vec<HostEvent> {
+        let (view, token) = self.page_of(pane);
+        let calls = self.mock.calls().into_iter().rev();
+        let mut loads = calls.filter_map(|call| load_address_of(call, view));
+        let generation = loads.next().expect("the page was loaded");
+        let envelope = format!("{token}.{generation}:{}", registration(type_id));
+        self.mock.simulate_ipc(view, &envelope).unwrap();
+        self.delivered()
+    }
+
     pub(crate) fn delivered(&mut self) -> Vec<HostEvent> {
         let inbox = self.host.inbox();
         let messages: Vec<_> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
@@ -235,13 +249,22 @@ fn address_of(
     call: Call,
     view: webview::Id,
 ) -> Option<String> {
-    let (id, text, start) = match call {
-        Call::Navigate { id, url } => (id, url, "g="),
-        Call::Eval { id, script } => (id, script, "__crowbarReaddress("),
-        _ => return None,
+    let Call::Eval { id, script } = &call else {
+        return load_address_of(call, view);
     };
-    let (_, generation) = text.rsplit_once(start).filter(|_| id == view)?;
-    Some(generation.trim_end_matches(')').to_owned())
+    let (_, generation) = script.rsplit_once("__crowbarReaddress(")?;
+    (*id == view).then(|| generation.trim_end_matches(')').to_owned())
+}
+
+fn load_address_of(
+    call: Call,
+    view: webview::Id,
+) -> Option<String> {
+    let (Call::Navigate { id, url } | Call::Readdress { id, url }) = call else {
+        return None;
+    };
+    let (_, generation) = url.rsplit_once("g=").filter(|_| id == view)?;
+    Some(generation.to_owned())
 }
 
 fn synced(
@@ -462,15 +485,18 @@ pub(crate) fn register(
     pane: &str,
     type_id: &str,
 ) -> Vec<HostEvent> {
-    let text = encode(&protocol::PaneFrame::Register {
-        type_id: PaneTypeId::new(type_id).unwrap(),
-        sdk: protocol::SDK_VERSION,
-    })
-    .unwrap();
     f.ipc(IpcMessage {
         pane: PaneId::new(pane).unwrap(),
-        text,
+        text: registration(type_id),
     })
+}
+
+fn registration(type_id: &str) -> String {
+    let register = protocol::PaneFrame::Register {
+        type_id: PaneTypeId::new(type_id).unwrap(),
+        sdk: protocol::SDK_VERSION,
+    };
+    encode(&register).unwrap()
 }
 
 fn is_shown(call: &Call) -> bool {

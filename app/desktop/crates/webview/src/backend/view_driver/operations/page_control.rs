@@ -14,6 +14,14 @@ pub trait PageControl {
         url: &str,
     ) -> Result<()>;
 
+    fn readdress(
+        &self,
+        _: Id,
+        _: &str,
+    ) -> Result<()> {
+        Ok(())
+    }
+
     fn zoom(
         &self,
         id: Id,
