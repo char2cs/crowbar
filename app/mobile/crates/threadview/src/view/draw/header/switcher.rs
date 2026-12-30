@@ -167,9 +167,8 @@ mod tests {
         assert_eq!(wide(&mut screen), [true, false, false]);
         screen.view.update(screen.cx, |view, cx| {
             view.begin(Gesture::NextSpace, cx);
-            for travelled in [-80.0, -201.0] {
-                view.follow(gpui::point(px(travelled), px(0.0)), cx);
-            }
+            view.follow(gpui::point(px(-80.0), px(0.0)), cx);
+            view.follow(gpui::point(px(-201.0), px(0.0)), cx);
             assert!((view.spaces.position(view.clock.now()) - 0.5).abs() < 0.01);
         });
         screen.draw();
