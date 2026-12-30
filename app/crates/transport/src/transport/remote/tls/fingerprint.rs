@@ -23,6 +23,18 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
         .collect()
 }
 
+pub(crate) fn digest_of_hex(text: &str) -> Option<CertificateDigest> {
+    let mut digest = CertificateDigest::default();
+    let is_hex = text.bytes().all(|byte| byte.is_ascii_hexdigit());
+    if text.len() != digest.len() * 2 || !is_hex {
+        return None;
+    }
+    for (byte, pair) in digest.iter_mut().zip(text.as_bytes().chunks(2)) {
+        *byte = u8::from_str_radix(std::str::from_utf8(pair).ok()?, HEX_RADIX).ok()?;
+    }
+    Some(digest)
+}
+
 #[must_use]
 pub fn fingerprint_of(der: &[u8]) -> String {
     display_fingerprint(&certificate_digest(der))
@@ -58,6 +70,24 @@ mod tests {
                     .chars()
                     .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
             );
+        }
+    }
+
+    const CASES: [&str; 4] = [
+        "",
+        "00",
+        "+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f+f",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    ];
+
+    #[test]
+    fn a_digest_is_read_back_from_its_hex_and_from_nothing_else() {
+        let digest = certificate_digest(b"anything");
+        let written = hex(&digest);
+        assert_eq!(digest_of_hex(&written), Some(digest));
+        assert_eq!(digest_of_hex(&written.to_uppercase()), Some(digest));
+        for text in CASES {
+            assert_eq!(digest_of_hex(text), None, "{text}");
         }
     }
 

@@ -1,14 +1,26 @@
 #[path = "support/http_daemon.rs"]
 mod http_daemon;
+#[path = "support/real_infra/phone.rs"]
+mod phone;
+#[path = "support/real_infra/street.rs"]
+mod street;
+#[path = "support/real_infra/tls_host.rs"]
+mod tls_host;
 
 use std::sync::{Arc, Mutex};
 
+use futures_util::{SinkExt, StreamExt};
 use http::{Method, Request};
-use protocol::ExtensionId;
-use protocol::PaneOrigin;
-use transport::{EXTENSION_HEADER, HostRegistry, MemoryTokenStore, Transport};
+use protocol::{ExtensionId, HostId, PaneOrigin};
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio_tungstenite::tungstenite::Message;
+use transport::{
+    EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, Transport,
+};
 
-use crate::http_daemon::{Handler, Log, serve_http};
+use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
+use crate::phone::{Page, Phone};
+use crate::street::{Address, Street};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -258,5 +270,175 @@ async fn an_unregistered_remote_host_is_a_bad_gateway() -> TestResult {
         )
         .await;
     assert_eq!(answer.status(), 502);
+    Ok(())
+}
+
+const HELLO: &str = r#"{"success":true,"data":{"min-client-revision":1,"features":[]}}"#;
+const THREADS: &str = r#"{"data":[{"title":"Fix the build"}]}"#;
+const STREAM: &str = "/v1/threads/t1/stream";
+
+fn redeemed(body: &[u8]) -> (u16, &'static str) {
+    match String::from_utf8_lossy(body) {
+        text if text.contains("482913") => (200, r#"{"data":{"token":"tok-1","clientId":"c1"}}"#),
+        text if text.contains("000401") => (401, r#"{"error":"pairing code is not valid"}"#),
+        text if text.contains("000409") => (409, r#"{"error":"device connections are off"}"#),
+        _ => (403, r#"{"error":"not now"}"#),
+    }
+}
+
+fn computer() -> Handler {
+    let silent_once = std::sync::atomic::AtomicBool::new(true);
+    Arc::new(move |seen| {
+        let paired = seen.header("authorization") == Some("Bearer tok-1");
+        let first = || silent_once.swap(false, std::sync::atomic::Ordering::SeqCst);
+        let (status, body) = match (seen.method.as_str(), seen.target.as_str()) {
+            ("GET", target) if target.starts_with("/v1/hello?") => (200, HELLO),
+            ("POST", "/v1/pair") => redeemed(&seen.body),
+            _ if !paired => (401, "{}"),
+            ("GET", STREAM) => (UPGRADES, ""),
+            (_, "/v1/slow") if first() => (NEVER_ANSWERS, ""),
+            _ => (200, THREADS),
+        };
+        (status, vec![], body.to_owned())
+    })
+}
+
+const REACHABLE: [&[Address]; 3] = [
+    &[Address::Right],
+    &[Address::Nobody, Address::Right],
+    &[Address::AnotherComputer, Address::Right],
+];
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_link_pairs_with_the_right_computer_wherever_it_answers() -> TestResult {
+    for addresses in REACHABLE {
+        let street = Street::open(computer()).await?;
+        let phone = Phone::start().await?;
+        assert_eq!(phone.pair(&street.link(addresses, "482913")?).await?, "c1");
+        let known = phone.registry.known(&HostId::new("host-1")?);
+        let known = known.ok_or("the host is not known")?;
+        assert_eq!(known.endpoint().to_string(), street.right.endpoint());
+        assert_eq!(known.others().len(), addresses.len() - 1);
+        assert_eq!(known.name(), Some("Studio Mac"));
+        assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
+        assert_eq!(street.another.requests().len(), 0, "it never saw the code");
+    }
+    Ok(())
+}
+
+type Refusal = fn(&Error) -> bool;
+
+type Unpaired = (&'static [Address], &'static str, Refusal);
+
+const UNPAIRED: [Unpaired; 5] = [
+    (&[Address::Nobody, Address::Nobody], "482913", |error| {
+        matches!(error, Error::HostUnreachable(_))
+    }),
+    (
+        &[Address::AnotherComputer, Address::Nobody],
+        "482913",
+        |error| matches!(error, Error::IdentityChanged(_)),
+    ),
+    (&[Address::Right], "000401", |error| {
+        matches!(error, Error::CodeRefused)
+    }),
+    (&[Address::Right], "000409", |error| {
+        matches!(error, Error::DeviceConnectionsOff)
+    }),
+    (&[Address::Right], "000403", |error| {
+        matches!(error, Error::Refused { status: 403, .. })
+    }),
+];
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_link_that_does_not_pair_says_why_and_leaves_no_trace() -> TestResult {
+    for (addresses, code, reads_as) in UNPAIRED {
+        let street = Street::open(computer()).await?;
+        let phone = Phone::start().await?;
+        let error = phone.pair(&street.link(addresses, code)?).await;
+        let error = error.err().ok_or("it paired")?;
+        assert!(reads_as(&error), "{code}: {error}");
+        assert_eq!(phone.registry.list().len(), 0);
+        assert_eq!(phone.tokens.load_entry("host-1")?, None);
+        assert_eq!(street.another.requests().len(), 0, "it never saw the code");
+    }
+    Ok(())
+}
+
+async fn echoes(page: &mut Page) -> bool {
+    let probe = Message::Text("probe".into());
+    page.send(probe.clone()).await.is_ok()
+        && matches!(page.next().await, Some(Ok(heard)) if heard == probe)
+}
+
+async fn ends(page: &mut Page) {
+    while let Some(Ok(_)) = page.next().await {}
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_phone_pairs_lists_loses_the_connection_and_goes_on_after_it_comes_back() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start().await?;
+    let link = street.link(&[Address::Nobody, Address::Right], "482913")?;
+    phone.pair(&link).await?;
+    let mut events = phone.transport.host_events();
+
+    let listed = phone.ask("GET", "/v1/threads").await?;
+    assert_eq!(listed.body(), THREADS.as_bytes());
+    assert_eq!(events.recv().await?.link, HostLink::Connected);
+    let unnamed = phone.ask_host("local", "GET", "/v1/threads").await?;
+    assert_eq!(unnamed.proxy_marker(), Some(NO_HOST_NAMED));
+
+    let mut page = phone.open_page(STREAM).await?;
+    assert!(echoes(&mut page).await);
+    street.right.close_connections();
+    ends(&mut page).await;
+    assert_eq!(events.recv().await?.link, HostLink::Reconnecting);
+
+    let port = phone.relay.addr().port();
+    assert_eq!(phone.relay.reopen().await?.port(), port);
+    phone.transport.resume().await;
+    assert_eq!(events.recv().await?.link, HostLink::Connected);
+    let listed = phone.ask("GET", "/v1/threads").await?;
+    assert_eq!(listed.body(), THREADS.as_bytes());
+    assert!(echoes(&mut phone.open_page(STREAM).await?).await);
+    Ok(())
+}
+
+async fn come_back_after(
+    phone: &Phone,
+    arrived: &mut UnboundedReceiver<String>,
+) {
+    arrival(arrived, "/v1/slow").await;
+    phone.transport.resume().await;
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> TestResult {
+    for (method, status, times) in [("GET", 200, 2), ("POST", 503, 1)] {
+        let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+        let street = Street::open(telling(tell, computer())).await?;
+        let phone = Phone::start().await?;
+        phone
+            .pair(&street.link(&[Address::Right], "482913")?)
+            .await?;
+        let mut page = phone.open_page(STREAM).await?;
+        assert!(echoes(&mut page).await, "{method}");
+        let answer = tokio::join!(
+            phone.ask(method, "/v1/slow"),
+            come_back_after(&phone, &mut arrived),
+        );
+        assert_eq!(answer.0?.status(), status, "{method}");
+        ends(&mut page).await;
+        let sent = street.right.requests();
+        let sent = sent.iter().filter(|seen| seen.target == "/v1/slow").count();
+        assert_eq!(sent, times, "{method}");
+        let link = phone.transport.host_link(&HostId::new("host-1")?);
+        assert_eq!(link, Some(HostLink::Connected), "{method}");
+    }
     Ok(())
 }

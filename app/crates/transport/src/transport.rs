@@ -19,7 +19,8 @@ pub use remote::{
 };
 pub(crate) use remote::{
     CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, RemoteHosts,
-    SERVER_NAME, UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial,
+    SERVER_NAME, UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial_any,
+    digest_of_hex,
 };
 pub use shell::{ShellTransport, StreamAccess};
 

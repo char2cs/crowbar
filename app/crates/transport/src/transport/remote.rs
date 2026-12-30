@@ -6,7 +6,7 @@ mod remote_hosts;
 pub(crate) mod secrets;
 mod tls;
 
-pub(crate) use dial::{Host, SERVER_NAME, bearer, dial};
+pub(crate) use dial::{Host, SERVER_NAME, bearer, dial_any};
 pub(crate) use link::{Attempt, until_one_era};
 pub use link::{HostEvent, HostLink};
 pub(crate) use remote_hosts::{REMOTE_BODY_LIMIT, RemoteHosts};
@@ -17,5 +17,5 @@ pub use secrets::{CachedTokenStore, Keychain, MemoryTokenStore, ReadError, Token
 pub use tls::fingerprint_of;
 pub(crate) use tls::{
     CertificateDigest, DIGEST_BYTES, Pin, UnpinnedProbeVerifier, certificate_digest,
-    client_config_with,
+    client_config_with, digest_of_hex,
 };

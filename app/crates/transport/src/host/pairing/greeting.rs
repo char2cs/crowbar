@@ -1,11 +1,23 @@
+use std::fmt::Display;
+use std::future::Future;
+use std::time::Duration;
+
 use http::{Method, Request, Response};
 use protocol::{Handshake, hello_target};
+use tokio::net::TcpStream;
+use tokio_rustls::client::TlsStream;
 
 use crate::error::Error;
 use crate::host::hosts::Endpoint;
-use crate::transport::{Channel, REMOTE_BODY_LIMIT, send};
+use crate::host::pairing::greeted::Greeted;
+use crate::transport::{
+    CertificateDigest, Channel, Host, REMOTE_BODY_LIMIT, certificate_digest, dial_any,
+    open_channel, send,
+};
 
-pub(super) async fn greet(
+const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
+
+async fn greet(
     channel: &mut Channel,
     endpoint: &Endpoint,
 ) -> Result<(), Error> {
@@ -34,6 +46,41 @@ fn admitted(response: &Response<Vec<u8>>) -> Result<(), Error> {
             reason: "the hello was declined".to_owned(),
         }),
     }
+}
+
+pub(crate) async fn greeted(hosts: Vec<Host>) -> Result<Greeted, Error> {
+    let dialled = dial_any(hosts).await?;
+    let endpoint = dialled.endpoint;
+    let pin =
+        peer_digest(&dialled.tls).ok_or_else(|| Error::NoCertificate(endpoint.to_string()))?;
+    let mut channel = open_channel(Box::new(dialled.tls))
+        .await
+        .map_err(|source| Error::PairExchange {
+            endpoint: endpoint.to_string(),
+            source: Box::new(source),
+        })?;
+    greet(&mut channel, &endpoint).await?;
+    Ok(Greeted {
+        endpoint,
+        channel,
+        pin,
+    })
+}
+
+fn peer_digest(tls: &TlsStream<TcpStream>) -> Option<CertificateDigest> {
+    let chain = tls.get_ref().1.peer_certificates()?;
+    chain.first().map(|cert| certificate_digest(cert))
+}
+
+pub(crate) async fn within_deadline<T>(
+    called: &impl Display,
+    step: impl Future<Output = Result<T, Error>>,
+) -> Result<T, Error> {
+    let paired = tokio::time::timeout(PAIR_TIMEOUT, step).await;
+    paired.map_err(|deadline| Error::PairTimeout {
+        endpoint: called.to_string(),
+        deadline,
+    })?
 }
 
 #[cfg(test)]

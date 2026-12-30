@@ -42,7 +42,7 @@ async fn dial_one(host: Host) -> Result<Dialled, Error> {
     })
 }
 
-pub(crate) async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
+async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
     let dialled = tokio::time::timeout(DIAL_TIMEOUT, connect_pinned(host)).await;
     dialled.map_err(|elapsed| {
         tracing::debug!("dial deadline: {elapsed}");

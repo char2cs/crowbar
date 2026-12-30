@@ -103,6 +103,10 @@ pub enum Error {
     },
     #[error("{}", protocol::UPDATE_THIS_HOST)]
     HostOutdated,
+    #[error("the pairing code is used or too old")]
+    CodeRefused,
+    #[error("device connections are off on this computer")]
+    DeviceConnectionsOff,
     #[error("the host refused ({status}): {reason}")]
     Refused { status: u16, reason: String },
     #[error("the host's pairing answer carried no {0}")]
