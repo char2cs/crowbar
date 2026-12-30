@@ -175,3 +175,7 @@ func TestInterfaceFile(t *testing.T) {
 func TestHostCommands(t *testing.T) {
 	assert.Equal(t, []string{"tabs.openFile", "tabs.newTerminal"}, manifest.HostCommands())
 }
+
+func TestFlowKey(t *testing.T) {
+	assert.Equal(t, "contributes.flows[1].instructions", manifest.FlowKey(1, "instructions"))
+}

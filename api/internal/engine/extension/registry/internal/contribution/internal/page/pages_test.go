@@ -26,3 +26,17 @@ func TestSidebarFrom(t *testing.T) {
 
 	assert.Equal(t, page.Sidebar{ID: "s", Title: "S", Icon: "i", Entry: "s.html"}, got)
 }
+
+func TestViewFromKeepsHowThePageIsPlaced(t *testing.T) {
+	share := 60
+
+	got := page.ViewFrom(manifest.View{ID: "v", Entry: "v.html", For: "folder", PageShare: &share, Narrow: "below"})
+
+	assert.Equal(t, page.View{ID: "v", Entry: "v.html", For: "folder", PageShare: 60, Narrow: "below"}, got)
+}
+
+func TestIDETabFromKeepsAFixedTab(t *testing.T) {
+	got := page.IDETabFrom(manifest.IDETab{ID: "t", When: manifest.Visibility{"own-thread"}, Fixed: true, Narrow: "below"})
+
+	assert.Equal(t, page.IDETab{ID: "t", When: []string{"own-thread"}, Fixed: true, Narrow: "below"}, got)
+}

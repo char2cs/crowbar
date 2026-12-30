@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/actionview/prompt"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributionview/newthread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -23,6 +24,8 @@ func entryViewOf(
 		Views:               make([]contributionview.View, 0, len(set.Views)),
 		Modals:              make([]contributionview.Modal, 0, len(set.Modals)),
 		Commands:            make([]actionview.Command, 0, len(set.Commands)),
+		Flows:               make([]newthread.Flow, 0, len(set.Flows)),
+		Shortcuts:           make([]contributionview.Shortcut, 0, len(set.Shortcuts)),
 		Actions:             make([]actionview.Action, 0, len(set.Actions)),
 		Slots:               append([]string{}, set.Slots...),
 		Folders:             foldersViewOf(set.Folders),
@@ -47,12 +50,34 @@ func entryViewOf(
 	}
 	for _, command := range set.Commands {
 		view.Commands = append(view.Commands, actionview.Command{
-			ID: command.ID, Title: command.Title, When: append([]string{}, command.When...),
+			ID: command.ID, Title: command.Title, Icon: command.Icon,
+			When:       append([]string{}, command.When...),
 			Keybinding: command.Keybinding, Opens: opensViewOf(command.Opens),
+		})
+	}
+	for _, flow := range set.Flows {
+		view.Flows = append(view.Flows, flowViewOf(flow))
+	}
+	for _, shortcut := range set.Shortcuts {
+		view.Shortcuts = append(view.Shortcuts, contributionview.Shortcut{
+			When: append([]string{}, shortcut.When...), Show: append([]string{}, shortcut.Show...),
 		})
 	}
 	for _, action := range set.Actions {
 		view.Actions = append(view.Actions, actionViewOf(action))
+	}
+	return view
+}
+
+func flowViewOf(
+	flow registry.Flow,
+) (
+	view newthread.Flow,
+) {
+	view = newthread.Flow{ID: flow.ID, Question: flow.Question, Submit: flow.Submit != ""}
+	if flow.Badge != nil {
+		badge := newthread.Badge(*flow.Badge)
+		view.Badge = &badge
 	}
 	return view
 }

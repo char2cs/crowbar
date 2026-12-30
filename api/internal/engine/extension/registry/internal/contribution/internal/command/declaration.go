@@ -7,6 +7,7 @@ import (
 type Declaration struct {
 	ID         string
 	Title      string
+	Icon       string
 	When       []string
 	Keybinding string
 	Opens      *open.Contribution

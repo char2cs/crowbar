@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/command"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
@@ -26,6 +27,8 @@ type (
 	BlockRenderer  = attachment.BlockRenderer
 	Command        = command.Declaration
 	Folders        = folder.Contribution
+	Flow           = flow.Declaration
+	FlowBadge      = flow.Badge
 	IconSource     = folder.IconSource
 	Event          = interop.Event
 	Function       = interop.Function

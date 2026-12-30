@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/contributionview"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributionview/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -54,6 +55,12 @@ func richEntry() (
 	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
 	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir", Submit: "Go"}
 	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
+	set.Flows = one(set.Flows)
+	set.Flows[0].ID, set.Flows[0].Question, set.Flows[0].Submit = "new", "What?", "a.go"
+	set.Flows[0].Instructions = "flows/secret.md"
+	set.Flows[0].Badge = &registry.FlowBadge{Icon: "star", Label: "New"}
+	set.Shortcuts = one(set.Shortcuts)
+	set.Shortcuts[0].Show = []string{"tabs.openFile"}
 	set.Settings = []registry.Setting{{
 		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
 	}}
@@ -82,7 +89,7 @@ func TestContributionsViewIsCamelCaseWithEmptySlices(t *testing.T) {
 	require.NoError(t, err)
 	for _, want := range []string{
 		`"id":"bare"`, `"uiDigest":"d"`, `"ideTabs":[]`, `"views":[]`,
-		`"modals":[]`, `"commands":[]`, `"actions":[]`, `"slots":[]`, `"settings":[]`, `"settingsPage":""`,
+		`"modals":[]`, `"commands":[]`, `"flows":[]`, `"shortcuts":[]`, `"actions":[]`, `"slots":[]`, `"settings":[]`, `"settingsPage":""`,
 		`"folders":{"owner":false,"rename":"","icon":"","iconSources":[],"remove":""}`,
 	} {
 		assert.Contains(t, string(body), want)
@@ -102,6 +109,18 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
 	assert.Equal(t, "Dir", rich.Actions[0].Input.Directory.Title)
 	assert.True(t, rich.Actions[0].Confirm.Destructive)
+	assert.Equal(t, newthread.Flow{ID: "new", Question: "What?", Submit: true, Badge: &newthread.Badge{Icon: "star", Label: "New"}}, rich.Flows[0])
+	assert.Equal(t, contributionview.Shortcut{When: []string{}, Show: []string{"tabs.openFile"}}, rich.Shortcuts[0])
+}
+
+func TestContributionsViewNeverCarriesTheInstructions(t *testing.T) {
+	t.Parallel()
+	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
+
+	body, err := json.Marshal(view)
+
+	require.NoError(t, err)
+	assert.NotContains(t, string(body), "flows/secret.md")
 }
 
 func TestContributionsViewNestsTheDirectoryAnActionAsksFor(t *testing.T) {

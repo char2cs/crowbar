@@ -15,6 +15,8 @@ type (
 	Entry          = contribution.Entry
 	Event          = contribution.Event
 	Folders        = contribution.Folders
+	Flow           = contribution.Flow
+	FlowBadge      = contribution.FlowBadge
 	Function       = contribution.Function
 	IconSource     = contribution.IconSource
 	Interface      = contribution.Interface

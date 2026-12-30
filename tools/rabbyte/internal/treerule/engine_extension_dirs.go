@@ -197,6 +197,7 @@ func engineExtensionRegistryDirs() []string {
 		"internal/engine/extension/registry/internal/contribution/internal/check",
 		"internal/engine/extension/registry/internal/contribution/internal/command",
 		"internal/engine/extension/registry/internal/contribution/internal/folder",
+		"internal/engine/extension/registry/internal/contribution/internal/asset",
 		"internal/engine/extension/registry/internal/contribution/internal/flow",
 		"internal/engine/extension/registry/internal/contribution/internal/shortcut",
 		"internal/engine/extension/registry/internal/contribution/internal/interop",

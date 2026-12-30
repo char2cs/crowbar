@@ -59,6 +59,10 @@ func (r *manifestLoader) Read(
 		return Offer{}, grant.Ask{}, 0, err
 	}
 	declared = set.Ask(parsed, sources)
+	contributions := set.From(parsed)
+	if err = r.assets(unpacked.ID, &contributions); err != nil {
+		return Offer{}, grant.Ask{}, 0, err
+	}
 	offer = Offer{
 		ID: unpacked.ID,
 		Entry: set.Entry{
@@ -67,7 +71,7 @@ func (r *manifestLoader) Read(
 			Author:        parsed.Author,
 			Description:   parsed.Description,
 			UIDigest:      pageDigest(parsed.Files),
-			Contributions: set.From(parsed),
+			Contributions: contributions,
 		},
 		Provides:  provides,
 		Uses:      check.Each(parsed.Uses, used),

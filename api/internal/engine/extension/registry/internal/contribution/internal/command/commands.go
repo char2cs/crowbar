@@ -11,6 +11,7 @@ func From(
 	return Declaration{
 		ID:         declared.ID,
 		Title:      declared.Title,
+		Icon:       declared.Icon,
 		When:       declared.When,
 		Keybinding: declared.Keybinding,
 		Opens:      open.From(declared.Opens),

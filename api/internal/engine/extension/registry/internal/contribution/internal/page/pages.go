@@ -8,18 +8,26 @@ func IDETabFrom(
 	declared manifest.IDETab,
 ) IDETab {
 	return IDETab{
-		ID:    declared.ID,
-		Title: declared.Title,
-		Icon:  declared.Icon,
-		Entry: declared.Entry,
-		When:  declared.When,
+		ID:     declared.ID,
+		Title:  declared.Title,
+		Icon:   declared.Icon,
+		Entry:  declared.Entry,
+		When:   declared.When,
+		Fixed:  declared.Fixed,
+		Narrow: declared.Narrow,
 	}
 }
 
 func ViewFrom(
 	declared manifest.View,
-) View {
-	return View{ID: declared.ID, Entry: declared.Entry, For: declared.For}
+) (
+	view View,
+) {
+	view = View{ID: declared.ID, Entry: declared.Entry, For: declared.For, Narrow: declared.Narrow}
+	if declared.PageShare != nil {
+		view.PageShare = *declared.PageShare
+	}
+	return view
 }
 
 func SidebarFrom(
