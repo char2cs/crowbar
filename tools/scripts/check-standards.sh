@@ -80,7 +80,7 @@ run_rabbyte comments api app extensions tools .github
 run_rabbyte tree api
 run_rabbyte folders api app extensions tools
 run_rabbyte layers api
-run_rabbyte nogit api app/desktop app/crates
+run_rabbyte nogit api app/desktop app/crates app/mobile/crates
 [[ -n $base ]] && run_rabbyte nogit app/panes/src
 run_rabbyte crossfolder .
 run_rabbyte contrast app/panes/src/styles/theme

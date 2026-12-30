@@ -38,3 +38,10 @@ crowbar        L4     binary
 gradient       L0     logic
 themepicker    L1     gpui
 slotview       L0     logic
+stage          L0     logic
+sheet          L0     logic
+stageview      L3     gpui
+threadview     L3     gpui
+welcome        L3     gpui
+codeview       L4     gpui
+phone          L5     binary
