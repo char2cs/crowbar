@@ -3,13 +3,14 @@ use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use stage::Page;
 use ui::{ClickTarget as _, IconName, PartRole, Readable as _, Surface, Theme, touch_wash};
 
 use crate::page::drawing::icon_button::icon_button;
 use crate::page::header::Header;
-use crate::page::header_button::HeaderButton;
-use crate::page::spot::Spot;
-use crate::page::title::Title;
+use crate::page::header::header_button::HeaderButton;
+use crate::page::header::title::Title;
+use crate::page::part::part;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
 
@@ -26,19 +27,19 @@ type Words = (SharedString, Option<SharedString>);
 impl StageView {
     pub(crate) fn bar(
         &self,
-        (spot, header): (Spot, Option<&Header>),
+        (page, header): (Page, Option<&Header>),
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<Div> {
-        let leading = self.leading(spot, window, cx);
+        let leading = self.leading(page, window, cx);
         if leading.is_none() && header.is_none() {
             return None;
         }
         let edge = leading.as_ref().map_or(EDGE_WITHOUT_BUTTON, |_| EDGE);
-        let title = header.map(|header| title((spot, &header.title), window, cx));
+        let title = header.map(|header| title((page, &header.title), window, cx));
         let buttons = header.into_iter().flat_map(|header| &header.buttons);
         let buttons: Vec<_> = buttons
-            .map(|button| trailing((spot, button), window, cx))
+            .map(|button| trailing((page, button), window, cx))
             .collect();
         let bar = div()
             .flex()
@@ -56,23 +57,16 @@ impl StageView {
 
     fn leading(
         &self,
-        spot: Spot,
+        page: Page,
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
-        if spot == Spot::Level(0) {
-            let hosts = button("hosts", IconName::HardDrives, "Hosts");
-            let open = cx.listener(|this, _, window, cx| this.open_strip(window, cx));
-            let hosts = icon_button(spot, &hosts, window, cx);
-            return Some(hosts.on_click(open).into_any_element());
-        }
-        let is_deeper = matches!(spot, Spot::Level(_));
-        if !is_deeper && !self.stage().shows_back(spot.page()) {
+        if !self.stage().shows_back(page) {
             return None;
         }
         let button = button("back", IconName::CaretLeft, "Back");
-        let back = cx.listener(move |this, _, window, cx| this.go_back(spot, window, cx));
-        let button = icon_button(spot, &button, window, cx);
+        let back = cx.listener(|this, _, window, cx| this.go_back(window, cx));
+        let button = icon_button(page, &button, window, cx);
         Some(button.on_click(back).into_any_element())
     }
 }
@@ -90,30 +84,30 @@ fn button(
 }
 
 fn trailing(
-    (spot, button): (Spot, &HeaderButton),
+    (page, button): (Page, &HeaderButton),
     window: &Window,
     cx: &Context<'_, StageView>,
 ) -> Stateful<Div> {
     let id = button.id;
-    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Button(spot, id)));
-    icon_button(spot, button, window, cx).on_click(press)
+    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Button(page, id)));
+    icon_button(page, button, window, cx).on_click(press)
 }
 
 fn title(
-    (spot, title): (Spot, &Title),
+    (page, title): (Page, &Title),
     window: &Window,
     cx: &Context<'_, StageView>,
 ) -> AnyElement {
     match title {
         Title::View(view) => view.clone().into_any_element(),
         Title::Words { name, place } => {
-            words(spot, (name.clone(), place.clone()), window, cx).into_any_element()
+            words(page, (name.clone(), place.clone()), window, cx).into_any_element()
         },
     }
 }
 
 fn words(
-    spot: Spot,
+    page: Page,
     words: Words,
     window: &Window,
     cx: &Context<'_, StageView>,
@@ -126,9 +120,9 @@ fn words(
         let line = div().truncate().text_size(scaled(size));
         line.line_height(scaled(height)).child(text)
     };
-    let id = spot.id("title");
+    let id = part("title", page);
     let selector = id.clone();
-    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Title(spot)));
+    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Title(page)));
     div()
         .id(id.clone())
         .debug_selector(move || selector.to_string())
@@ -151,7 +145,6 @@ fn words(
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use stage::Page;
 
     use super::*;
     use crate::page::body::Body;
@@ -176,12 +169,12 @@ mod tests {
     #[gpui::test]
     fn the_title_and_the_buttons_tell_the_owner_of_the_page(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Code, px(402.0)));
-        opened.change(|view, _, cx| view.fill(Spot::Code, with_a_button(), cx));
+        opened.change(|view, _, cx| view.fill(Page::Code, with_a_button(), cx));
         opened.press("title-code");
         opened.press("files-code");
         let want = [
-            StageEvent::Title(Spot::Code),
-            StageEvent::Button(Spot::Code, "files"),
+            StageEvent::Title(Page::Code),
+            StageEvent::Button(Page::Code, "files"),
         ];
         assert_eq!(opened.heard(), want);
         let bounds = ["back-code", "title-code", "files-code"].map(|part| opened.bounds(part));
@@ -193,7 +186,7 @@ mod tests {
     #[gpui::test]
     fn an_empty_page_has_its_way_back_and_nothing_else(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Code, px(402.0)));
-        opened.change(|view, _, cx| view.fill(Spot::Code, Filling::default(), cx));
+        opened.change(|view, _, cx| view.fill(Page::Code, Filling::default(), cx));
         assert!(opened.window.debug_bounds("title-code").is_none());
         opened.press("back-code");
         assert_eq!(opened.stage().opened(), Page::Thread);

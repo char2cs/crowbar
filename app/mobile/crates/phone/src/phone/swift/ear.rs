@@ -155,7 +155,10 @@ mod tests {
 
     #[gpui::test]
     fn the_parts_on_the_screen_are_listed_and_asking_is_no_change(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Route::default(), PHONE));
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread("t1");
+        let mut opened = open(cx, (route, PHONE));
         opened.frame();
         let first = opened.ear.asked(r#"{"kind":"findElements"}"#);
         opened.frame();
@@ -168,9 +171,9 @@ mod tests {
             panic!("elements");
         };
         assert_eq!(times_at_rest, 1);
-        let hosts = items.iter().find(|item| item.id == "hosts-threads-0");
-        let hosts = hosts.map(|item| (item.label.as_str(), item.role, item.frame.width));
-        assert_eq!(hosts, Some(("Hosts", ElementRole::Button, 44.0)));
+        let back = items.iter().find(|item| item.id == "back-thread");
+        let back = back.map(|item| (item.label.as_str(), item.role, item.frame.width));
+        assert_eq!(back, Some(("Back", ElementRole::Button, 44.0)));
     }
 
     #[gpui::test]

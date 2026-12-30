@@ -1,13 +1,13 @@
 use sidebar::HostId;
+use stage::Page;
 
-use crate::page::spot::Spot;
 use crate::rail::rail_button::RailButton;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StageEvent {
     Moved,
-    Title(Spot),
-    Button(Spot, &'static str),
+    Title(Page),
+    Button(Page, &'static str),
     Host(HostId),
     Rail(RailButton),
 }

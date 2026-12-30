@@ -2,7 +2,7 @@ mod draw;
 mod dress;
 mod filled;
 mod furnish;
-mod moves;
+pub(crate) mod moves;
 pub(crate) mod seen;
 pub(crate) mod stage_event;
 
@@ -12,9 +12,8 @@ use std::rc::Rc;
 use backdrop::Backdrop;
 use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, Pixels, SharedString, Window};
 use gradient::SpaceTheme;
-use stage::Stage;
+use stage::{Page, Stage};
 
-use crate::page::spot::Spot;
 use crate::rail::rail_button::RailButton;
 use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
@@ -23,7 +22,7 @@ use crate::stage_view::stage_event::StageEvent;
 
 pub struct StageView {
     stage: Stage,
-    slots: BTreeMap<Spot, Filled>,
+    slots: BTreeMap<Page, Filled>,
     faces: Rc<dyn RailFaces>,
     hosts: RailHosts,
     buttons: Vec<RailButton>,
@@ -98,7 +97,6 @@ impl StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use stage::Page;
 
     use super::*;
     use crate::test_support::faces::Faces;

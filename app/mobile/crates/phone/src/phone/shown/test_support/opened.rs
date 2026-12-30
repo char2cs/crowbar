@@ -20,6 +20,7 @@ use crate::phone::shown::test_support::spoken::Spoken;
 use crate::phone::swift::ear::Ear;
 
 const HEIGHT: Pixels = px(874.0);
+const FROM_THE_EDGE: &str = r#"{"kind":"findSwipe","at":{"x":4,"y":400},"movement":{"x":12,"y":0},"across":{"before":0,"after":0},"along":{"before":0,"after":0}}"#;
 const SETTLED: Duration = Duration::from_secs(5);
 
 pub(crate) struct Opened {
@@ -169,6 +170,17 @@ impl Opened {
 }
 
 impl Opened {
+    pub(crate) fn open_the_hosts(&mut self) {
+        let begins = Some(Request::Swipe { begins: true });
+        assert_eq!(self.ear.asked(FROM_THE_EDGE), begins);
+        for (travelled, phase) in [(12, "began"), (88, "moved"), (88, "ended")] {
+            self.tell(&format!(
+                r#"{{"kind":"slide","at":{{"x":4,"y":400}},"travelled":{{"x":{travelled},"y":0}},"speed":{{"x":0,"y":0}},"phase":"{phase}"}}"#
+            ));
+        }
+        self.wait(SETTLED);
+    }
+
     pub(crate) fn left_of(
         &mut self,
         page: &'static str,

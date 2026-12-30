@@ -164,6 +164,6 @@ mod tests {
         let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::rich());
         opened.unpair();
         assert!(opened.window.debug_bounds("word-mark").is_some());
-        assert!(opened.window.debug_bounds("page-threads-0").is_none());
+        assert!(opened.window.debug_bounds("page-threads").is_none());
     }
 }

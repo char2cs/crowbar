@@ -2,9 +2,9 @@ use gpui::{Context, Window};
 use gradient::SpaceTheme;
 use ui::{SpaceLook, Theme};
 
-use crate::page::spot::Spot;
 use crate::stage_view::StageView;
 use crate::stage_view::filled::Filled;
+use stage::Page;
 
 impl StageView {
     pub fn wear(
@@ -35,19 +35,18 @@ impl StageView {
 
     pub(crate) fn filled(
         &mut self,
-        spot: Spot,
+        page: Page,
         cx: &mut Context<'_, Self>,
     ) -> &mut Filled {
         let look = (&self.theme, backdrop::conditions_of(&Theme::app(cx)));
         let make = || Filled::empty(look, cx);
-        self.slots.entry(spot).or_insert_with(make)
+        self.slots.entry(page).or_insert_with(make)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use stage::Page;
     use ui::{Surface, ThemeMode};
 
     use super::*;
