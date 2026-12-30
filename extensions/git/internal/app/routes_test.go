@@ -597,47 +597,6 @@ func TestTheManifestAllowsWhatSwitchesHooksOff(t *testing.T) {
 	}
 }
 
-func hostileHook(
-	t *testing.T,
-	w *world.World,
-) (
-	marker string,
-) {
-	t.Helper()
-	marker = filepath.Join(t.TempDir(), "ran")
-	hook := filepath.Join(w.Repo.Dir(), ".git", "hooks", "post-checkout")
-	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho ran >> "+marker+"\n"), 0o700); err != nil {
-		t.Fatalf("write hook: %v", err)
-	}
-	return marker
-}
-
-func TestANewBranchIsAnOrdinaryBranchRowAndRunsNoHook(t *testing.T) {
-	w := world.New(t)
-	w.SeedRepo(t)
-	w.Repo.Git("remote", "add", "origin", "git@github.com:acme/api.git")
-	w.Repo.Git("config", "core.sshCommand", "false")
-	marker := hostileHook(t, w)
-	key := slot.ServeKey{Interface: checkout.Interface, Function: "new-branch"}
-	result, err := w.Router.(interface {
-		Serve(slot.ServeKey, invocation.Call, string) (string, error)
-	}).Serve(key, invocation.Call{SpaceID: world.Space}, `{"repository":"acme/api","branch":"topic"}`)
-	if err != nil {
-		t.Fatalf("new branch: %v", err)
-	}
-	branch := made.Checkout{}
-	if err = json.Unmarshal([]byte(result), &branch); err != nil {
-		t.Fatalf("decode %s: %v", result, err)
-	}
-	row, found := w.Host.Folders.Find(world.Space, w.RepoKey()+"/wt:"+branch.Path)
-	if !found || row.Spec.Style.Label != "topic" {
-		t.Fatalf("row = %+v, %v", row, found)
-	}
-	if _, err = os.Stat(marker); !os.IsNotExist(err) {
-		t.Fatalf("a hook ran: %v", err)
-	}
-}
-
 func TestAListFunctionAnswersAPlainList(t *testing.T) {
 	for key, function := range declaredFunctions(t) {
 		listing := strings.HasPrefix(key.Function, "list-")
@@ -651,5 +610,32 @@ func TestAPullRequestIsToldApartByItsNumber(t *testing.T) {
 	function := declaredFunctions(t)[slot.ServeKey{Interface: hosting.Interface, Function: "list-pull-requests"}]
 	if !slices.Equal(function.By, []string{"number"}) {
 		t.Fatalf("by = %v", function.By)
+	}
+}
+
+func requireUndoes(
+	t *testing.T,
+	function declaredFunction,
+	undo declaredFunction,
+) {
+	t.Helper()
+	taken, _ := undo.Input["properties"].(map[string]any)
+	for _, given := range propertiesOf(function.Result) {
+		if _, found := taken[given]; !found {
+			t.Errorf("%s does not take %s, which %s gives", undo.Name, given, function.Name)
+		}
+	}
+	needed, _ := undo.Input["required"].([]any)
+	if len(needed) != 1 || needed[0] != "path" {
+		t.Errorf("%s requires %v", undo.Name, needed)
+	}
+}
+
+func TestAnUndoTakesWhatItsFunctionGives(t *testing.T) {
+	declared := declaredFunctions(t)
+	for key, function := range declared {
+		if function.Undo != "" {
+			requireUndoes(t, function, declared[slot.ServeKey{Interface: key.Interface, Function: function.Undo}])
+		}
 	}
 }

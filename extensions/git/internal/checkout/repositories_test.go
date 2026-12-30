@@ -49,3 +49,17 @@ func TestAPathOutsideEveryRepositoryIsNotFound(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func (r *rig) mainIs(branch string) {
+	r.t.Helper()
+	r.repo.Git("push", "--quiet", "origin", "main:"+branch)
+	r.repo.Git("remote", "set-head", "origin", branch)
+}
+
+func TestAMainBranchKeepsItsWholeName(t *testing.T) {
+	r := newRig(t)
+	r.mainIs("release/2.0")
+	result, err := r.serve("list-repositories", "{}")
+	expect.Equal(t, err, nil)
+	expect.Equal(t, result, `[{"repository":"acme/api","path":"`+r.repo.Dir()+`","branch":"release/2.0"}]`)
+}

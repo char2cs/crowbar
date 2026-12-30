@@ -17,6 +17,9 @@ const (
 	badName      = "%q can't be the name of a new branch"
 	takenName    = "the branch %s already exists"
 	noTitle      = "give the commit a title"
+	movedAway    = "%s no longer stands on the work it was made from, so nothing was committed or pushed"
+	switchedAway = "%s is on %s, not on %s it was made for, so nothing was committed or pushed"
+	renameEntry  = "Branch: renamed refs/heads/%s to "
 	mainRefused  = "%s is the main branch; nothing is committed or pushed to it here"
 	nothingToDo  = "there is nothing to commit or push"
 	movedRemote  = "Someone pushed to %s since this checkout was made. Nothing was overwritten."
@@ -38,7 +41,7 @@ func (c *checkout) newBranch(
 	if err != nil {
 		return made, err
 	}
-	base := c.deps.Defaults.DefaultBranch(found.Root)
+	base := c.mainBranch(found.Root)
 	if err = c.free(found, asked.Branch, base); err != nil {
 		return made, err
 	}
@@ -66,7 +69,7 @@ func (c *checkout) free(
 	if unusable {
 		return problem.Invalid(fmt.Sprintf(badName, branch))
 	}
-	if branch == base {
+	if c.isMain(found.Root, branch) || branch == base {
 		return problem.Invalid(fmt.Sprintf(takenName, branch))
 	}
 	valid, err := c.holds(found.Root, "check-ref-format", localRef+branch)
@@ -109,7 +112,11 @@ func (c *checkout) commitAndPush(
 	if asked.Title == "" {
 		return made, problem.Invalid(noTitle)
 	}
-	if held.Branch == c.deps.Defaults.DefaultBranch(held.Root) {
+	held.Branch, err = c.standing(held)
+	if err != nil {
+		return made, err
+	}
+	if c.isMain(held.Root, held.Branch) {
 		return made, problem.Refused(fmt.Sprintf(mainRefused, held.Branch))
 	}
 	head, err := c.committed(held, asked)
@@ -213,4 +220,61 @@ func (c *checkout) slugOf(
 		}
 	}
 	return "", nil
+}
+
+func (c *checkout) standing(held note.Note) (
+	branch string,
+	err error,
+) {
+	branch, err = c.current(held)
+	if err != nil {
+		return "", err
+	}
+	descends, err := c.holds(held.Path, "merge-base", "--is-ancestor", held.Commit, "HEAD")
+	if err != nil {
+		return "", err
+	}
+	if !descends {
+		return "", problem.Refused(fmt.Sprintf(movedAway, held.Path))
+	}
+	return branch, nil
+}
+
+func (c *checkout) current(held note.Note) (
+	branch string,
+	err error,
+) {
+	on, err := c.holds(held.Path, "symbolic-ref", "--quiet", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	if held.Detached && !on {
+		return held.Branch, nil
+	}
+	if held.Detached || !on {
+		return "", problem.Refused(fmt.Sprintf(movedAway, held.Path))
+	}
+	return c.renamed(held)
+}
+
+func (c *checkout) renamed(held note.Note) (
+	branch string,
+	err error,
+) {
+	ref, err := c.git(held.Path, "symbolic-ref", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	branch = strings.TrimPrefix(ref, localRef)
+	if branch == held.Branch {
+		return branch, nil
+	}
+	history, err := c.git(held.Path, "reflog", "show", "--format=%gs", ref)
+	if err != nil {
+		return "", err
+	}
+	if !strings.Contains(history, fmt.Sprintf(renameEntry, held.Branch)) {
+		return "", problem.Refused(fmt.Sprintf(switchedAway, held.Path, branch, held.Branch))
+	}
+	return branch, nil
 }

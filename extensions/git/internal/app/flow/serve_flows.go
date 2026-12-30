@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
-	wirebranchimport "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wireprovision "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
@@ -42,7 +41,6 @@ func NewServeFlows(
 		Checkouts: checkout.New(checkout.Deps{
 			Finder:    finder,
 			Git:       c.runner,
-			Defaults:  wirebranchimport.NewDefaults(quiet),
 			Worktrees: c.Stands,
 			Keeper:    note.NewKeeper(p.Checkouts, c.Stands),
 			Book:      p.Checkouts,

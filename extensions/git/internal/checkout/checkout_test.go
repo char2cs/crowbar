@@ -20,7 +20,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
-	wirebranchimport "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	fakeclock "github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
@@ -143,7 +142,6 @@ func newRig(t *testing.T) (r *rig) {
 	r.service = checkout.New(checkout.Deps{
 		Finder:    r,
 		Git:       runner,
-		Defaults:  wirebranchimport.NewDefaults(wiregit.NewGit(quiet)),
 		Worktrees: worktrees,
 		Keeper:    note.NewKeeper(r.book, worktrees),
 		Book:      r.book,

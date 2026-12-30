@@ -154,3 +154,75 @@ func TestAPushThatCannotReachTheRemoteSaysSo(t *testing.T) {
 	_, err := r.push(made.Path, "t")
 	requireKind(t, err, problem.KindUnavailable)
 }
+
+type movedCase struct {
+	name  string
+	setup func(r *rig) (path string)
+	to    string
+}
+
+func (tc movedCase) run(t *testing.T) {
+	r := newRig(t)
+	path := tc.setup(r)
+	r.edit(path, "more")
+	before := r.repo.Git("--git-dir="+r.origin, "for-each-ref")
+	_, err := r.push(path, "t")
+	if tc.to == "" {
+		requireKind(t, err, problem.KindRefused)
+		expect.Equal(t, r.repo.Git("--git-dir="+r.origin, "for-each-ref"), before)
+		return
+	}
+	expect.Equal(t, err, nil)
+	expect.Equal(t, strings.TrimSpace(r.onOrigin("refs/heads/"+tc.to)), "t\n-n why")
+}
+
+func checkedOutThen(args ...string) func(r *rig) string {
+	return func(r *rig) string {
+		path := r.checkOut(checkOutSeven).Path
+		r.repo.Git(append([]string{"-C", path}, args...)...)
+		return path
+	}
+}
+
+func TestOnlyWhatStandsWhereItWasLeftIsPushed(t *testing.T) {
+	cases := []movedCase{
+		{"a checkout moved onto a branch", checkedOutThen("switch", "--quiet", "-c", "elsewhere"), ""},
+		{"a checkout moved to another history", checkedOutThen("checkout", "--quiet", "--orphan", "other"), ""},
+		{"a checkout moved back", checkedOutThen("checkout", "--quiet", "--detach", "HEAD~1"), ""},
+		{"a row switched to another branch", func(r *rig) string {
+			path := r.newBranch("topic").Path
+			r.repo.Git("-C", path, "switch", "--quiet", "-c", "elsewhere")
+			return path
+		}, ""},
+		{"a row renamed twice goes to its new name", func(r *rig) string {
+			path := r.newBranch("topic").Path
+			r.repo.Git("-C", path, "branch", "-m", "better")
+			r.repo.Git("-C", path, "branch", "-m", "best")
+			return path
+		}, "best"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestTheWholeNameOfTheMainBranchIsRefused(t *testing.T) {
+	r := newRig(t)
+	r.mainIs("release/2.0")
+	r.publish(9, "other")
+	pull := r.pulls[9]
+	pull.Branch = "release/2.0"
+	r.pulls[9] = pull
+	made := r.checkOut(`{"repository":"acme/api","number":9}`)
+	r.edit(made.Path, "x")
+	_, err := r.push(made.Path, "t")
+	requireKind(t, err, problem.KindRefused)
+}
+
+func TestTheServerSaysWhichBranchIsMainWhenTheCopyDoesNot(t *testing.T) {
+	r := newRig(t)
+	r.repo.Git("push", "--quiet", "origin", "main:release/2.0")
+	r.repo.Git("--git-dir="+r.origin, "symbolic-ref", "HEAD", "refs/heads/release/2.0")
+	_, err := r.serve("new-branch", `{"repository":"acme/api","branch":"release/2.0"}`)
+	requireKind(t, err, problem.KindInvalid)
+}

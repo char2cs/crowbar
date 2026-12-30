@@ -10,7 +10,6 @@ import (
 type Deps struct {
 	Finder    locate.Finder
 	Git       cli.Runner
-	Defaults  port.Defaults
 	Worktrees port.Adder
 	Keeper    port.Dropper
 	Book      note.Book
