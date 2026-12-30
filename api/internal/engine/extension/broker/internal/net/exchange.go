@@ -18,6 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
+const pieceSize = 32 << 10
+
 type exchange struct {
 	client *http.Client
 	clock  clock.Source
@@ -36,13 +38,43 @@ func (f *exchange) Fetch(
 		return fetch.Response{}, err
 	}
 	res, err = f.send(ctx, req, target)
+	f.note(ctx, req, target, res.Status)
+	return res, err
+}
+
+func (f *exchange) note(
+	ctx context.Context,
+	req fetch.Request,
+	target *url.URL,
+	status int,
+) {
 	f.log.InfoContext(ctx, "net.fetch",
 		slog.String("method", req.Method),
 		slog.String("host", target.Hostname()),
 		slog.String("path", target.Path),
-		slog.Int("status", res.Status),
+		slog.Int("status", status),
 	)
-	return res, err
+}
+
+func (f *exchange) Stream(
+	ctx context.Context,
+	request fetch.Request,
+	body io.Writer,
+) (
+	status int,
+	err error,
+) {
+	target, err := resolve(request.URL, request.Hosts)
+	if err != nil {
+		return 0, err
+	}
+	reply, err := f.ask(ctx, request, target)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { err = errors.Join(err, reply.Body.Close()) }()
+	f.note(ctx, request, target, reply.StatusCode)
+	return reply.StatusCode, carry(ctx, body, reply.Body)
 }
 
 func (f *exchange) send(
@@ -53,9 +85,6 @@ func (f *exchange) send(
 	res fetch.Response,
 	err error,
 ) {
-	if len(req.Body) > quota.FetchBodyMax {
-		return fetch.Response{}, fault.Invalid{Reason: "request body too large"}
-	}
 	limit, err := deadline(req.Timeout)
 	if err != nil {
 		return fetch.Response{}, err
@@ -64,19 +93,59 @@ func (f *exchange) send(
 	defer cancel(nil)
 	expiry := f.clock.AfterFunc(limit, func() { cancel(context.DeadlineExceeded) })
 	defer expiry.Stop()
+	reply, err := f.ask(ctx, req, target)
+	if err != nil {
+		return fetch.Response{}, err
+	}
+	defer func() { err = errors.Join(err, reply.Body.Close()) }()
+	return read(ctx, reply)
+}
+
+func (f *exchange) ask(
+	ctx context.Context,
+	req fetch.Request,
+	target *url.URL,
+) (
+	reply *http.Response,
+	err error,
+) {
+	if len(req.Body) > quota.FetchBodyMax {
+		return nil, fault.Invalid{Reason: "request body too large"}
+	}
 	out, err := http.NewRequestWithContext(ctx, req.Method, target.String(), bytes.NewReader(req.Body))
 	if err != nil {
-		return fetch.Response{}, fault.Invalid{Reason: "malformed request"}
+		return nil, fault.Invalid{Reason: "malformed request"}
 	}
 	out.Header = req.Header.Clone()
 	client := *f.client
 	client.CheckRedirect = redirects{hosts: req.Hosts}.follow
-	reply, err := client.Do(out)
+	reply, err = client.Do(out)
 	if err != nil {
-		return fetch.Response{}, classify(ctx, err)
+		return nil, classify(ctx, err)
 	}
-	defer func() { err = errors.Join(err, reply.Body.Close()) }()
-	return read(ctx, reply)
+	return reply, nil
+}
+
+func carry(
+	ctx context.Context,
+	to io.Writer,
+	from io.Reader,
+) (
+	err error,
+) {
+	piece := make([]byte, pieceSize)
+	for {
+		size, read := from.Read(piece)
+		if _, err = to.Write(piece[:size]); err != nil {
+			return fmt.Errorf("net: keep the answer: %w", err)
+		}
+		if errors.Is(read, io.EOF) {
+			return nil
+		}
+		if read != nil {
+			return classify(ctx, read)
+		}
+	}
 }
 
 func read(

@@ -4,6 +4,10 @@ import (
 	"bufio"
 	"context"
 	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -17,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/keep"
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/work"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
@@ -109,8 +114,34 @@ type fixture struct {
 	dir     string
 }
 
+type listening []netip.AddrPort
+
+func (l listening) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return l, nil
+}
+
 func ready(t *testing.T) fixture {
 	t.Helper()
+	srv := httptest.NewUnstartedServer(nil)
+	t.Cleanup(srv.Close)
+	return readyFor(t, srv)
+}
+
+func readyFor(
+	t *testing.T,
+	srv *httptest.Server,
+) (
+	built fixture,
+) {
+	t.Helper()
+	transport := &http.Transport{}
+	if srv.TLS != nil {
+		transport, _ = srv.Client().Transport.(*http.Transport)
+	}
+	streamer := brokernet.NewStreamer(transport, listening{}, slog.New(slog.DiscardHandler))
 	shelf, err := keep.New(t.TempDir(), limit)
 	require.NoError(t, err)
 	records := t.TempDir()
@@ -118,7 +149,7 @@ func ready(t *testing.T) fixture {
 	require.NoError(t, err)
 	clock := limitClock{armed: make(chan expiry, 16)}
 	secrets := keychain{string(owner) + "/token": "hunter2-very-secret"}
-	worker := job.New([]string{"PATH=/usr/bin:/bin"}, binpath.NewResolver(), store, secrets, shelf, clock)
+	worker := job.New([]string{"PATH=/usr/bin:/bin"}, binpath.NewResolver(), store, secrets, shelf, streamer, clock)
 	return fixture{worker: worker, shelf: shelf, clock: clock, records: records, dir: t.TempDir()}
 }
 

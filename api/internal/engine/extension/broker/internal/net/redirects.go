@@ -59,7 +59,13 @@ func mayHoldKey(
 	name string,
 	_ []string,
 ) bool {
-	return !slices.Contains(headersThatNeverAuthenticate(), name)
+	return !NeverCarriesKey(name)
+}
+
+func NeverCarriesKey(
+	name string,
+) bool {
+	return slices.Contains(headersThatNeverAuthenticate(), name)
 }
 
 func headersThatNeverAuthenticate() []string {

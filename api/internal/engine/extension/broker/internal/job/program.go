@@ -24,7 +24,7 @@ func (c *crew) program(
 	result work.Result,
 ) {
 	if err := c.slots.Acquire(ctx, order.Owner, slot.Background); err != nil {
-		return work.Result{Outcome: work.Cancelled, Reason: "cancelled"}
+		return cancelled()
 	}
 	defer c.slots.Release(order.Owner)
 	ctx, stop := c.limited(ctx, order)

@@ -58,7 +58,7 @@ func New(
 		return Broker{}, err
 	}
 	secrets, purger := secret.New(backend, log)
-	jobs, err := openJobs(env, timer, filepath.Dir(runDir), secrets, log)
+	jobs, err := openJobs(env, timer, filepath.Dir(runDir), secrets, brokernet.NewStreamer(transport, engine, log), log)
 	if err != nil {
 		return Broker{}, err
 	}

@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/program"
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/slot"
@@ -17,6 +18,7 @@ func New(
 	records orphan.Store,
 	secrets secret.Keychain,
 	shelf Shelf,
+	streamer brokernet.Streamer,
 	timer clock.Source,
 ) (
 	worker Worker,
@@ -27,6 +29,7 @@ func New(
 		runner:   program.New(records, timer, quota.JobStopGrace),
 		secrets:  secrets,
 		shelf:    shelf,
+		streamer: streamer,
 		timer:    timer,
 		slots:    slot.NewTable(quota.JobProgramsPerExtension, math.MaxInt),
 	}

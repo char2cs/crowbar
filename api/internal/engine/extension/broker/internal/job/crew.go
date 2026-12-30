@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/hide"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/keep"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/program"
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -26,6 +27,7 @@ type crew struct {
 	runner   program.Runner
 	secrets  secret.Keychain
 	shelf    Shelf
+	streamer brokernet.Streamer
 	timer    clock.Source
 	slots    slot.Table
 }
@@ -63,9 +65,23 @@ func (c *crew) perform(
 		return failed(err)
 	}
 	output, log := hide.New(values, kept.Output()), hide.New(values, kept.Log())
-	result = c.program(ctx, order, values, program.Streams{Output: output, Log: log, Started: started})
+	result = c.labour(ctx, order, values, program.Streams{Output: output, Log: log, Started: started})
 	result = spoiled(result, errors.Join(output.Close(), log.Close()))
 	return scrubbed(result, values)
+}
+
+func (c *crew) labour(
+	ctx context.Context,
+	order work.Order,
+	values []string,
+	streams program.Streams,
+) (
+	result work.Result,
+) {
+	if order.Web != nil {
+		return c.web(ctx, order, values, streams)
+	}
+	return c.program(ctx, order, values, streams)
 }
 
 func (c *crew) values(
@@ -126,19 +142,29 @@ func judge(
 ) (
 	result work.Result,
 ) {
-	timedOut := exit.Stopped && errors.Is(context.Cause(ctx), context.DeadlineExceeded)
+	overran := exit.Stopped && errors.Is(context.Cause(ctx), context.DeadlineExceeded)
 	switch {
 	case errors.Is(err, keep.ErrFull):
 		return failed(tooMuch())
-	case timedOut:
-		return work.Result{Outcome: work.TimedOut, Reason: fmt.Sprintf("ran longer than its time limit of %s", limit)}
+	case overran:
+		return timedOut(limit)
 	case exit.Stopped:
-		return work.Result{Outcome: work.Cancelled, Reason: "cancelled"}
+		return cancelled()
 	case err != nil:
 		return failed(err)
 	default:
 		return ended(exit)
 	}
+}
+
+func timedOut(
+	limit time.Duration,
+) work.Result {
+	return work.Result{Outcome: work.TimedOut, Reason: fmt.Sprintf("ran longer than its time limit of %s", limit)}
+}
+
+func cancelled() work.Result {
+	return work.Result{Outcome: work.Cancelled, Reason: "cancelled"}
 }
 
 func ended(

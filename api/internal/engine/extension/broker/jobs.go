@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job"
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -28,6 +29,7 @@ func openJobs(
 	timer clock.Source,
 	runDirs string,
 	secrets secret.Keychain,
+	streamer brokernet.Streamer,
 	log *slog.Logger,
 ) (
 	opened jobs,
@@ -46,6 +48,6 @@ func openJobs(
 	if err != nil {
 		return jobs{}, err
 	}
-	opened.worker = job.New(env, binpath.NewResolver(), store, secrets, opened.shelf, timer)
+	opened.worker = job.New(env, binpath.NewResolver(), store, secrets, opened.shelf, streamer, timer)
 	return opened, nil
 }
