@@ -1,6 +1,7 @@
 package exposure
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/network"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
@@ -19,6 +21,7 @@ import (
 const (
 	DefaultAddress  = "0.0.0.0:3737"
 	identityDirName = "tls"
+	nameLookupLimit = 2 * time.Second
 )
 
 type Exposure struct {
@@ -101,8 +104,18 @@ func (e *Exposure) Enable(
 	Status,
 	error,
 ) {
+	st, err := e.enable(address)
+	return e.named(st), err
+}
+
+func (e *Exposure) enable(
+	address string,
+) (
+	Status,
+	error,
+) {
 	if err := validate(address); err != nil {
-		return e.Status(), err
+		return e.numbered(), err
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -156,9 +169,26 @@ func (e *Exposure) Disable() (
 }
 
 func (e *Exposure) Status() Status {
+	return e.named(e.numbered())
+}
+
+func (e *Exposure) numbered() Status {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.statusLocked()
+}
+
+func (e *Exposure) named(
+	st Status,
+) Status {
+	st.Reachable = network.WithLocalName(st.Bound, st.Reachable, e.localName)
+	return st
+}
+
+func (e *Exposure) localName() string {
+	ctx, cancel := context.WithTimeout(context.Background(), nameLookupLimit)
+	defer cancel()
+	return e.cfg.LocalName(ctx)
 }
 
 func (e *Exposure) Close() {

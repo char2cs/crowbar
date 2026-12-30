@@ -34,6 +34,23 @@ func Reachable(
 	return lanAddresses(addrs, port)
 }
 
+func WithLocalName(
+	bound string,
+	numbers []string,
+	localName func() string,
+) []string {
+	host, port, err := net.SplitHostPort(bound)
+	nameLeadsHere := err == nil && isWildcard(host) && len(numbers) > 0
+	if !nameLeadsHere {
+		return numbers
+	}
+	name := localName()
+	if name == "" {
+		return numbers
+	}
+	return append(numbers, net.JoinHostPort(name, port))
+}
+
 func isWildcard(
 	host string,
 ) bool {
