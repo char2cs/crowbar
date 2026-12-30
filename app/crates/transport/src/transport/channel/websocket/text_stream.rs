@@ -7,7 +7,7 @@ use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use crate::error::Error;
 use crate::host::hosts::Target;
 use crate::transport::Transport;
-use crate::transport::channel::websocket::upstream::UpstreamSocket;
+use crate::transport::channel::websocket::opened_stream::UpstreamSocket;
 use crate::transport::channel::websocket::upstream_request::UpstreamRequest;
 
 const MEBIBYTE: usize = 1 << 20;
@@ -73,7 +73,7 @@ impl Transport {
             path_and_query: path.to_owned(),
             max_message: MAX_FRAME,
         };
-        Ok(TextStream::new(self.open_stream(&wanted).await?))
+        Ok(TextStream::new(self.open_stream(&wanted).await?.socket))
     }
 }
 

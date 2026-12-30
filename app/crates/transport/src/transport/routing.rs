@@ -8,7 +8,6 @@ use crate::proxy::response::{
 };
 use crate::transport::channel::http_conn::strip_pane_headers;
 use crate::transport::local::{connect_retry_delay, forward_local};
-use crate::transport::remote::forward_remote;
 use crate::transport::{PROXY_TIMEOUT, Transport, access_scope};
 
 impl Transport {
@@ -47,7 +46,7 @@ impl Transport {
         access_scope::stamp_extension_header(request.headers_mut(), origin);
         match target {
             Target::Local => self.forward_to_local(request).await,
-            Target::Remote(id) => forward_remote(&self.registry, &self.tokens, &id, request).await,
+            Target::Remote(id) => self.remote.forward(&id, request).await,
         }
     }
 
@@ -55,7 +54,7 @@ impl Transport {
         &self,
         request: Request<Vec<u8>>,
     ) -> Forwarded {
-        let locator = match self.locator() {
+        let locator = match self.local.locator() {
             Ok(locator) => locator,
             Err(error) => return proxy_answer(unnamed(&error)),
         };
@@ -70,9 +69,9 @@ impl Transport {
         host: &HostId,
     ) -> Result<(), Error> {
         match Target::of(host) {
-            Target::Local => self.locator().map(drop),
+            Target::Local => self.local.locator().map(drop),
             Target::Remote(id) => self
-                .registry
+                .registry()
                 .get(&id)
                 .map(drop)
                 .ok_or(Error::UnknownHost(id)),

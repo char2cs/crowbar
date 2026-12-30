@@ -8,7 +8,7 @@ use std::time::Duration;
 use tokio::net::{TcpStream, lookup_host};
 
 use crate::error::Error;
-use crate::host::hosts::first_connected::first_connected;
+use crate::host::hosts::address::first_connected::first_connected;
 
 const MAX_HOST_BYTES: usize = 253;
 const MAX_LABEL_BYTES: usize = 63;

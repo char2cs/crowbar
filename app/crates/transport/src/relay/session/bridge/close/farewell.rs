@@ -41,7 +41,7 @@ async fn await_pump<P: Future + Unpin>(
 
 type Farewells = (Option<Message>, Option<Message>);
 
-fn farewells(outcome: &Outcome) -> Farewells {
+fn farewells(outcome: Outcome) -> Farewells {
     match outcome {
         Outcome::Revoked => (
             Some(close_message(CloseCode::Policy, "revoked")),
@@ -50,14 +50,14 @@ fn farewells(outcome: &Outcome) -> Farewells {
         Outcome::Download(Ending::Stalled) => {
             (None, Some(close_message(CloseCode::Away, "client stalled")))
         },
-        Outcome::Download(ending) => (download_farewell(*ending), None),
-        Outcome::Upload(ending) => upload_farewells(*ending),
+        Outcome::Download(ending) => (download_farewell(ending), None),
+        Outcome::Upload(ending) => upload_farewells(ending),
     }
 }
 
 fn download_farewell(ending: Ending) -> Option<Message> {
     let reason = match ending {
-        Ending::Gone => "upstream closed",
+        Ending::Gone | Ending::Refused => "upstream closed",
         Ending::Idle => "upstream idle",
         Ending::TooLarge | Ending::Protocol => "upstream sent a message that cannot be forwarded",
         Ending::Closed | Ending::Stalled => return None,
@@ -68,7 +68,7 @@ fn download_farewell(ending: Ending) -> Option<Message> {
 fn upload_farewells(ending: Ending) -> Farewells {
     let away = |reason| Some(close_message(CloseCode::Away, reason));
     match ending {
-        Ending::Gone => (None, away("client gone")),
+        Ending::Gone | Ending::Refused => (None, away("client gone")),
         Ending::Idle => (
             Some(close_message(CloseCode::Policy, "idle")),
             away("client idle"),
@@ -129,7 +129,7 @@ pub(crate) async fn finish<C, U>(
     C: Sink<Message, Error: Debug> + Unpin,
     U: Sink<Message, Error: Debug> + Unpin,
 {
-    let (to_client, to_upstream) = farewells(&outcome);
+    let (to_client, to_upstream) = farewells(outcome);
     tokio::join!(
         say_and_close(client, to_client, limits.close_grace),
         say_and_close(upstream, to_upstream, limits.close_grace),
@@ -192,7 +192,7 @@ mod tests {
 
     fn assert_farewells(cases: &[Case]) {
         for (outcome, to_client, to_upstream) in cases {
-            let (client, upstream) = farewells(outcome);
+            let (client, upstream) = farewells(*outcome);
             assert_eq!(code(client), *to_client, "client side of {outcome:?}");
             assert_eq!(code(upstream), *to_upstream, "upstream side of {outcome:?}");
         }

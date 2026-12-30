@@ -2,6 +2,7 @@
 pub(crate) enum Ending {
     Closed,
     Gone,
+    Refused,
     Idle,
     TooLarge,
     Protocol,

@@ -9,16 +9,17 @@ mod shell;
 pub use access_scope::EXTENSION_HEADER;
 pub(crate) use channel::http_conn::{Channel, open_channel, send};
 pub use channel::websocket::TextStream;
-pub(crate) use channel::websocket::{UpstreamRequest, UpstreamSocket, ws_config};
+pub(crate) use channel::websocket::{OpenedStream, UpstreamRequest, UpstreamSocket, ws_config};
 pub use local::{SocketLocator, local_get};
 #[cfg(feature = "os-keychain")]
 pub use remote::OsKeychain;
 pub use remote::{
-    CachedTokenStore, Keychain, MemoryTokenStore, ReadError, TokenStore, fingerprint_of,
+    CachedTokenStore, HostEvent, HostLink, Keychain, MemoryTokenStore, ReadError, TokenStore,
+    fingerprint_of,
 };
 pub(crate) use remote::{
-    CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, SERVER_NAME,
-    UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial,
+    CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, RemoteHosts,
+    SERVER_NAME, UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial,
 };
 pub use shell::{ShellTransport, StreamAccess};
 
@@ -39,8 +40,7 @@ const REMOVAL_BACKLOG: usize = 16;
 
 pub struct Transport {
     local: LocalDaemon,
-    registry: Arc<HostRegistry>,
-    tokens: Arc<dyn TokenStore>,
+    remote: Arc<RemoteHosts>,
     removed: broadcast::Sender<HostId>,
 }
 
@@ -50,7 +50,7 @@ impl std::fmt::Debug for Transport {
         f: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         f.debug_struct("Transport")
-            .field("registry", &self.registry)
+            .field("registry", self.registry())
             .finish_non_exhaustive()
     }
 }
@@ -80,40 +80,53 @@ impl Transport {
         let (removed, _) = broadcast::channel(REMOVAL_BACKLOG);
         Self {
             local,
-            registry,
-            tokens,
+            remote: Arc::new(RemoteHosts::new(registry, tokens)),
             removed,
         }
     }
 
     #[must_use]
     pub fn registry(&self) -> &Arc<HostRegistry> {
-        &self.registry
+        self.remote.registry()
     }
 
     #[must_use]
     pub fn tokens(&self) -> &Arc<dyn TokenStore> {
-        &self.tokens
-    }
-
-    pub(crate) fn locator(&self) -> Result<&dyn SocketLocator, Error> {
-        self.local.locator()
+        self.remote.tokens()
     }
 
     pub async fn remove_host(
         &self,
         host_id: &HostId,
     ) -> Result<(), Error> {
-        self.registry.remove(host_id.clone()).await?;
+        self.registry().remove(host_id.clone()).await?;
         if self.removed.send(host_id.clone()).is_err() {
             crate::proxy::journal_sink::emit(&RemovalEvent::Unfollowed);
         }
-        credential_io::forget(&self.tokens, host_id)
+        self.remote.links().forget(host_id);
+        credential_io::forget(self.tokens(), host_id)
             .await
             .map_err(|source| Error::CredentialRemains {
                 host: host_id.clone(),
                 source: Box::new(source),
             })
+    }
+
+    #[must_use]
+    pub fn host_events(&self) -> broadcast::Receiver<HostEvent> {
+        self.remote.links().follow()
+    }
+
+    #[must_use]
+    pub fn host_link(
+        &self,
+        host_id: &HostId,
+    ) -> Option<HostLink> {
+        self.remote.links().standing(host_id).link
+    }
+
+    pub async fn resume(&self) {
+        self.remote.resume().await;
     }
 
     pub(crate) fn removed_hosts(&self) -> broadcast::Receiver<HostId> {

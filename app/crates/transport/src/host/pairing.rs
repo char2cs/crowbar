@@ -20,6 +20,7 @@ use tokio_rustls::client::TlsStream;
 use crate::error::Error;
 use crate::host::hosts::Endpoint;
 use crate::host::hosts::HostRegistry;
+use crate::host::hosts::KnownHost;
 use crate::host::hosts::check_registrable;
 use crate::host::pairing::redeemed::Redeemed;
 use crate::host::pairing::unrecorded::Unrecorded;
@@ -81,7 +82,7 @@ async fn record(
     host_id: &HostId,
     redeemed: &Redeemed,
 ) -> Result<(), Unrecorded> {
-    let previous = registry.get(host_id);
+    let previous = registry.known(host_id);
     registry
         .insert(host_id.clone(), redeemed.endpoint.clone())
         .await
@@ -104,10 +105,10 @@ async fn record(
 async fn restore(
     registry: &Arc<HostRegistry>,
     host_id: &HostId,
-    previous: Option<Endpoint>,
+    previous: Option<KnownHost>,
 ) -> String {
     let restored = match previous {
-        Some(endpoint) => registry.insert(host_id.clone(), endpoint).await,
+        Some(host) => registry.register(host_id.clone(), host).await,
         None => registry.remove(host_id.clone()).await,
     };
     match restored {
