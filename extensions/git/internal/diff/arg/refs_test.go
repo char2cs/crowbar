@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type baseRefs struct {

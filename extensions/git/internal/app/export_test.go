@@ -8,6 +8,7 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	appspace "github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
 
@@ -15,11 +16,11 @@ func NewSpaceRoots(imports space.Imports) appspace.Roots {
 	return appspace.NewRoots(space.New(imports))
 }
 
-func PortNow(imports port.Imports) time.Time {
+func PortNow(imports host.Imports) time.Time {
 	return port.New(imports).Clock.Now()
 }
 
-func PortShortNames(imports port.Imports) (
+func PortShortNames(imports host.Imports) (
 	first string,
 	second string,
 ) {
@@ -28,14 +29,14 @@ func PortShortNames(imports port.Imports) (
 }
 
 func PortWarn(
-	imports port.Imports,
+	imports host.Imports,
 	message string,
 ) {
 	port.New(imports).Logger.Warn(message)
 }
 
 func CoreGit(
-	imports port.Imports,
+	imports host.Imports,
 	dir string,
 	args ...string,
 ) (

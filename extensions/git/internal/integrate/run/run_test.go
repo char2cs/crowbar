@@ -8,10 +8,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
@@ -23,6 +20,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/integration"
+	witfolders "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type operationCase struct {

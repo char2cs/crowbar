@@ -2,7 +2,7 @@ package branchout
 
 import (
 	branchoutcutting "github.com/char2cs/crowbar/extensions/git/internal/branchout/cutting"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
 )
 
 func DecodeCutValues(raw string) (

@@ -35,10 +35,9 @@ import (
 			missing: []string{"import storage::set"},
 		},
 		{
-			name: "generated bindings and tests are not guest calls",
+			name: "tests are not guest calls",
 			files: map[string]string{
-				"internal/bindings/b.go": imports + "func f() { witstorage.Set(); child.Read() }\n",
-				"main_test.go":           imports + "func f() { witstorage.Set(); child.Read() }\n",
+				"main_test.go": imports + "func f() { witstorage.Set(); child.Read() }\n",
 			},
 			missing: []string{"import storage::set", "import process::read"},
 		},

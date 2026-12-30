@@ -1,10 +1,10 @@
 package review
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type Service interface {

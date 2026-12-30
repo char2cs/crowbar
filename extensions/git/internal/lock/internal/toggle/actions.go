@@ -1,11 +1,11 @@
 package toggle
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 func (s toggler) Actions() map[string]route.ActionFunc {

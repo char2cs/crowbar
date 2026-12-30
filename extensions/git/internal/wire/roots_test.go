@@ -7,8 +7,8 @@ import (
 
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type spaces struct {

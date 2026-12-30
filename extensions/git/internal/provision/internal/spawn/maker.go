@@ -1,14 +1,14 @@
 package spawn
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func (s *maker) NewThread(

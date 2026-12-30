@@ -1,9 +1,9 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	combine "github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
 	reparent "github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type Integrator interface {

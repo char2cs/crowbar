@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 
@@ -14,10 +14,6 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
-	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
@@ -26,6 +22,10 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
+	witsettings "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/settings"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type (

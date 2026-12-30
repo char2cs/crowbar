@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {

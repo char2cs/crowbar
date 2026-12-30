@@ -4,10 +4,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type Upserts struct {

@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
+	"github.com/char2cs/crowbar/extensions/guest"
+	"github.com/char2cs/crowbar/extensions/guest/export"
 )
 
 var _ = export.Bind(guest.NewRouter(routes()), handover.Free)

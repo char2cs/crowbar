@@ -6,14 +6,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	witfs "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/fs"
 )
 
 const (

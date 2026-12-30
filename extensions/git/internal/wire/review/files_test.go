@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type fixedBase struct{}

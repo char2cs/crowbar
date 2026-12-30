@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -17,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

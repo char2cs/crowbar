@@ -1,7 +1,7 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type Service interface {

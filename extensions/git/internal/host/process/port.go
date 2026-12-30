@@ -5,9 +5,9 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type port struct {
@@ -20,7 +20,7 @@ func (p port) Run(cmd spawn.Command) (
 ) {
 	result := p.imports.Run(encodeCommand(cmd))
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, host.Error(p.imports.Release, *witErr))
+		return nil, fmt.Errorf("process: run %s: %w", cmd.Template, wit.Error(p.imports.Release, *witErr))
 	}
 	return &child{imports: p.imports, handle: *result.OK()}, nil
 }

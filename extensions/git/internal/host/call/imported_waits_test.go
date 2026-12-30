@@ -7,21 +7,21 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
 	"go.bytecodealliance.org/cm"
 
-	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	domaincall "github.com/char2cs/crowbar/extensions/git/tests/fake/call"
 	domainclock "github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	witcalls "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/calls"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type completeResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]

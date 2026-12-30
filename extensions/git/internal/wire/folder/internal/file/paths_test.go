@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type stats struct {
