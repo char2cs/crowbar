@@ -1,10 +1,15 @@
-use gpui::{App, Hsla, IntoElement, Pixels, RenderOnce, Styled as _, Window, canvas, px};
+use gpui::{
+    App, Hsla, IntoElement, Pixels, RenderOnce, Rgba, Styled as _, Window, canvas, px, rgb,
+};
 
+use crate::foundation::design::theme::Appearance;
 use crate::foundation::design::theme::Surface;
 use crate::foundation::design::theme::Theme;
 use crate::foundation::icon::brand::provider_glyph::{inked, paint_markup};
 
 const ASPECT_WIDTH_OVER_HEIGHT: f32 = 453.0 / 115.0;
+const MOSS: u32 = 0x0060_6c38;
+const DARK_MOSS_SHARE: f32 = 0.6;
 const ARTWORK: &str = include_str!("../../../../assets/brand/crowbar-wordmark.svg");
 
 #[derive(Debug, IntoElement)]
@@ -17,6 +22,22 @@ impl Wordmark {
     #[must_use]
     pub fn new(width: Pixels) -> Self {
         Self { width, color: None }
+    }
+
+    #[must_use]
+    pub fn moss(appearance: Appearance) -> Hsla {
+        let moss = rgb(MOSS);
+        if appearance == Appearance::Light {
+            return moss.into();
+        }
+        let whitened = |channel: f32| channel * DARK_MOSS_SHARE + (1.0 - DARK_MOSS_SHARE);
+        Rgba {
+            r: whitened(moss.r),
+            g: whitened(moss.g),
+            b: whitened(moss.b),
+            a: moss.a,
+        }
+        .into()
     }
 
     #[must_use]
@@ -80,6 +101,21 @@ mod tests {
             cx.simulate_scale_factor_change(scale);
             cx.run_until_parked();
             assert_eq!(exactness(cx), [true], "one texel to one pixel at {scale}");
+        }
+    }
+
+    #[test]
+    fn the_logo_is_moss_and_paler_in_the_dark() {
+        const CASES: [(Appearance, [f32; 3]); 2] = [
+            (Appearance::Light, [96.0, 108.0, 56.0]),
+            (Appearance::Dark, [159.6, 166.8, 135.6]),
+        ];
+        for (appearance, bytes) in CASES {
+            let color = Rgba::from(Wordmark::moss(appearance));
+            let channels = [color.r, color.g, color.b].into_iter().zip(bytes);
+            for (channel, byte) in channels {
+                assert!((channel * 255.0 - byte).abs() < 1.0, "{appearance:?}");
+            }
         }
     }
 

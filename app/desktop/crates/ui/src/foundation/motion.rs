@@ -10,6 +10,7 @@ pub use curve::spring_tuning::SpringTuning;
 pub(crate) use curve::tween::Tween;
 pub use state::glide::Glide;
 pub use state::hover_fill::HoverFill;
+pub use state::letter_pose::LetterPose;
 pub use state::pose::Pose;
 pub(crate) use state::toggle_state::ToggleState;
 

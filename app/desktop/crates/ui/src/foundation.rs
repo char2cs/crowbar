@@ -35,6 +35,6 @@ pub use interaction::focus::window_activity::WindowActivity;
 pub use interaction::focus::window_bound::WindowBound;
 pub(crate) use motion::Keyframes;
 pub use motion::{
-    CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,
+    CubicBezier, Easing, Glide, HoverFill, LetterPose, Motion, Pose, SPRING, Spring, SpringTuning,
 };
 pub(crate) use motion::{ToggleState, Tween};

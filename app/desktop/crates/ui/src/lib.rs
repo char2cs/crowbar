@@ -17,15 +17,15 @@ pub use display::floating::{
     install_float_host, on_context_click,
 };
 pub use display::{
-    Extents, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner, StageAction, StagePanel,
-    StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
-    ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
+    Extents, FlickerSpinner, Kbd, LetterRise, ScrollArea, Skeleton, Spinner, StageAction,
+    StagePanel, StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement,
+    ToastQueue, ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
 };
 #[cfg(feature = "automation")]
 pub use foundation::ClickTargets;
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, ClickTarget, CubicBezier, Easing,
-    Error, FileChoice, FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, Logo,
+    Error, FileChoice, FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, LetterPose, Logo,
     MaterialIcon, MaterialTable, Modality, Motion, Palette, Pose, ProviderGlyph, SPRING,
     ScaledText, SpaceLook, SpaceTint, Spring, SpringTuning, Surface, Theme, ThemeMode, Themes,
     Vibrancy, WindowActivity, WindowBound, Wordmark, app_window_width, assets, focus_ring, hear,
