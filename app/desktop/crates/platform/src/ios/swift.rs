@@ -86,7 +86,7 @@ mod tests {
     ) -> String {
         // SAFETY: `start` keeps the object alive while it runs.
         let object = unsafe { &*done.object };
-        let answer = (done.call)(object, question.as_ptr(), question.len());
+        let answer = (done.ask)(object, question.as_ptr(), question.len());
         // SAFETY: an answer lives until the next question.
         let bytes = unsafe { std::slice::from_raw_parts(answer.bytes, answer.length) };
         String::from_utf8(bytes.to_vec()).unwrap()
@@ -108,7 +108,7 @@ mod tests {
             shell.listen(finger);
             // SAFETY: `start` writes it before it runs this.
             let done = unsafe { &*done_at };
-            answers.replace([UNDER, "pressed"].map(|question| ask(done, question)));
+            answers.replace([UNDER, "over?"].map(|question| ask(done, question)));
         });
         assert_eq!(shown.take(), b"a sheet");
         assert_eq!(answers.take(), [A_ROW.to_owned(), String::new()]);

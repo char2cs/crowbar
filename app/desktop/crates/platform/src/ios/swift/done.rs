@@ -1,22 +1,25 @@
 use std::rc::Rc;
 
 use crate::ios::swift::answer::Answer;
-use crate::ios::swift::ear::{Ear, done};
+use crate::ios::swift::ear::{Ear, ask, tell};
 
-type Call = extern "C" fn(&Ear, *const u8, usize) -> Answer;
+type Ask = extern "C" fn(&Ear, *const u8, usize) -> Answer;
+type Tell = extern "C" fn(&Ear, *const u8, usize);
 
 #[repr(C)]
 #[derive(Debug)]
 pub struct Done {
     pub(super) object: *const Ear,
-    pub(super) call: Call,
+    pub(super) ask: Ask,
+    pub(super) tell: Tell,
 }
 
 impl Done {
     pub(super) fn owning(ear: Rc<Ear>) -> Self {
         Self {
             object: Rc::into_raw(ear),
-            call: done,
+            ask,
+            tell,
         }
     }
 }

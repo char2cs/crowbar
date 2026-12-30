@@ -28,41 +28,60 @@ impl Ear {
         self.listener.replace(Some(listener));
     }
 
-    fn told(
+    fn asked(
         &self,
-        text: &str,
+        question: &str,
     ) -> Answer {
-        let Some(listener) = self.listener.borrow().clone() else {
+        let listener = self.listener.borrow().clone();
+        let Some(answer) = listener.and_then(|listener| listener.answer(question)) else {
             return Answer::none();
         };
-        if let Some(answer) = listener.answer(text) {
-            self.answer.replace(answer);
-            return Answer::of(&self.answer.borrow());
-        }
-        let text = text.to_owned();
-        on_next_turn(move || listener.hear(&text));
-        Answer::none()
+        self.answer.replace(answer);
+        Answer::of(&self.answer.borrow())
+    }
+
+    fn told(
+        &self,
+        message: String,
+    ) {
+        let Some(listener) = self.listener.borrow().clone() else {
+            return;
+        };
+        on_next_turn(move || listener.hear(&message));
     }
 }
 
-#[expect(unsafe_code, reason = "reads the bytes Swift hands over")]
-pub(super) extern "C" fn done(
+pub(super) extern "C" fn ask(
     ear: &Ear,
     bytes: *const u8,
     length: usize,
 ) -> Answer {
+    text(bytes, length).map_or_else(Answer::none, |question| ear.asked(&question))
+}
+
+pub(super) extern "C" fn tell(
+    ear: &Ear,
+    bytes: *const u8,
+    length: usize,
+) {
+    if let Some(message) = text(bytes, length) {
+        ear.told(message);
+    }
+}
+
+#[expect(unsafe_code, reason = "reads the bytes Swift hands over")]
+fn text(
+    bytes: *const u8,
+    length: usize,
+) -> Option<String> {
     if bytes.is_null() {
-        return Answer::none();
+        return None;
     }
-    // SAFETY: Swift hands over that many bytes and keeps them until this returns.
+    // SAFETY: Swift hands over that many bytes and keeps them until the call returns.
     let text = std::str::from_utf8(unsafe { std::slice::from_raw_parts(bytes, length) });
-    match text {
-        Ok(text) => ear.told(text),
-        Err(error) => {
-            tracing::warn!(%error, "Swift sent a message that is not text");
-            Answer::none()
-        },
-    }
+    text.inspect_err(|error| tracing::warn!(%error, "Swift sent a message that is not text"))
+        .ok()
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -76,9 +95,9 @@ mod tests {
     impl Listener for Rc<Heard> {
         fn answer(
             &self,
-            _: &str,
+            question: &str,
         ) -> Option<String> {
-            None
+            Some(format!("{question}!"))
         }
 
         fn hear(
@@ -89,23 +108,28 @@ mod tests {
         }
     }
 
-    fn tell(
-        ear: &Ear,
-        bytes: &[u8],
-    ) -> usize {
-        done(ear, bytes.as_ptr(), bytes.len()).length
-    }
-
     #[test]
     fn a_message_waits_for_the_next_turn_and_keeps_its_place() {
         let (ear, heard) = (Ear::default(), Rc::new(Heard::default()));
-        assert_eq!(tell(&ear, b"too early"), 0);
+        let tell = |bytes: &[u8]| tell(&ear, bytes.as_ptr(), bytes.len());
+        tell(b"too early");
         ear.listen(Rc::new(Rc::clone(&heard)));
         for message in [b"first".as_slice(), b"\xff", b"second"] {
-            assert_eq!(tell(&ear, message), 0);
+            tell(message);
         }
         assert!(heard.0.borrow().is_empty(), "still in the same turn");
         take_a_turn();
         assert_eq!(*heard.0.borrow(), ["first", "second"]);
+    }
+
+    #[test]
+    fn a_question_is_answered_at_once_and_heard_by_nobody() {
+        let (ear, heard) = (Ear::default(), Rc::new(Heard::default()));
+        let ask = |bytes: &[u8]| ask(&ear, bytes.as_ptr(), bytes.len()).length;
+        assert_eq!(ask(b"too early"), 0);
+        ear.listen(Rc::new(Rc::clone(&heard)));
+        assert_eq!([ask(b"where"), ask(b"\xff")], [6, 0]);
+        take_a_turn();
+        assert!(heard.0.borrow().is_empty());
     }
 }

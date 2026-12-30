@@ -46,18 +46,32 @@ final class Shell: NSObject {
     guard fingers == nil,
       let host = (note.object as? UIWindow)?.rootViewController?.view
     else { return }
-    let tell = { [weak self] (message: Message) in self?.tell(message) ?? Data() }
-    fingers = Fingers(on: host, tell: tell)
+    let tell: (Message) -> Void = { [weak self] in self?.tell($0) }
+    fingers = Fingers(on: host, ask: { [weak self] in self?.ask($0) ?? Data() }, tell: tell)
     keyboard = Keyboard(under: host, tell: tell)
   }
 
-  private func tell(_ message: Message) -> Data {
-    guard let text = try? JSONEncoder().encode(message) else { return Data() }
+  private func ask(_ question: Message) -> Data {
     let done = done.pointee
+    return handOver(question) { bytes, count in
+      let answer = done.ask(done.object, bytes, count)
+      return Data(UnsafeBufferPointer(start: answer.bytes, count: answer.length))
+    } ?? Data()
+  }
+
+  private func tell(_ message: Message) {
+    let done = done.pointee
+    _ = handOver(message) { done.tell(done.object, $0, $1) }
+  }
+
+  private func handOver<Answer>(
+    _ message: Message,
+    to rust: (UnsafePointer<UInt8>?, Int) -> Answer
+  ) -> Answer? {
+    guard let text = try? JSONEncoder().encode(message) else { return nil }
     return text.withUnsafeBytes { raw in
       let bytes = raw.bindMemory(to: UInt8.self)
-      let answer = done.call(done.object, bytes.baseAddress, bytes.count)
-      return Data(UnsafeBufferPointer(start: answer.bytes, count: answer.length))
+      return rust(bytes.baseAddress, bytes.count)
     }
   }
 }

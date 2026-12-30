@@ -10,9 +10,12 @@ typedef struct {
 
 typedef struct {
   const void *_Nonnull object;
-  CrowbarAnswer (*_Nonnull call)(const void *_Nonnull object,
-                                 const uint8_t *_Nullable bytes,
-                                 size_t length);
+  CrowbarAnswer (*_Nonnull ask)(const void *_Nonnull object,
+                                const uint8_t *_Nullable bytes,
+                                size_t length);
+  void (*_Nonnull tell)(const void *_Nonnull object,
+                        const uint8_t *_Nullable bytes,
+                        size_t length);
 } CrowbarDone;
 
 void crowbar_main(void *_Nullable swift,

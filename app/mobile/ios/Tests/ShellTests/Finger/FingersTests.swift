@@ -13,14 +13,18 @@ final class FingersTests: XCTestCase {
     ] {
       let host = UIView()
       let touch = FingerTouch(at: .zero, speed: .zero, in: host)
-      let fingers = Fingers(on: host) { $0 == .findSwipe(touch) ? Data(answer.utf8) : Data() }
+      let fingers = Fingers(
+        on: host,
+        ask: { $0 == .findSwipe(touch) ? Data(answer.utf8) : Data() },
+        tell: { XCTFail("\($0) is no question") }
+      )
       XCTAssertEqual(fingers.gestureRecognizerShouldBegin(fingers.pan), begins)
     }
   }
 
   @MainActor
   func testScrollersWaitForThePan() {
-    let fingers = Fingers(on: UIView()) { _ in Data() }
+    let fingers = Fingers(on: UIView(), ask: { _ in Data() }, tell: { _ in })
     let scroller = UIScrollView()
     let elsewhere = UIPanGestureRecognizer()
     UIView().addGestureRecognizer(elsewhere)

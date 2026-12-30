@@ -1,9 +1,31 @@
+import Metal
 import UIKit
 import XCTest
 
 @testable import Crowbar
 
 final class ShellTests: XCTestCase {
+  @MainActor
+  func testEachCorrectionFindsWhatItReplacesInTheRunningApp() throws {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let views = scenes.flatMap(\.windows).compactMap { $0.rootViewController?.view }
+    let layers = views.compactMap { $0.layer as? CAMetalLayer }
+    let view = try XCTUnwrap(views.first { $0.layer is CAMetalLayer })
+    let queue = try XCTUnwrap(MTLCreateSystemDefaultDevice()?.makeCommandQueue())
+    let buffer = try XCTUnwrap(queue.makeCommandBuffer())
+    let kept: [(AnyClass?, String)] = [
+      (NSClassFromString("GPUIIosSceneDelegate"), "crowbarRenderFrame:"),
+      (type(of: view), "crowbarGestureRecognizerShouldBegin:"),
+      (type(of: buffer), "crowbarPresentDrawable:"),
+      (type(of: buffer), "crowbarCommit"),
+    ]
+    for (owner, method): (AnyClass?, String) in kept {
+      let found: AnyClass = try XCTUnwrap(owner, method)
+      XCTAssertNotNil(class_getInstanceMethod(found, Selector(method)), method)
+    }
+    XCTAssertEqual(layers.map(\.presentsWithTransaction), [true])
+  }
+
   @MainActor
   func testRustIsAskedAboutTheFingersOnTheFirstWindow() throws {
     let host = UIView()
@@ -21,7 +43,8 @@ final class ShellTests: XCTestCase {
         done.initialize(
           to: CrowbarDone(
             object: UnsafeRawPointer(object),
-            call: { object, _, _ in object.load(as: CrowbarAnswer.self) }
+            ask: { object, _, _ in object.load(as: CrowbarAnswer.self) },
+            tell: { _, _, _ in }
           )
         )
         NotificationCenter.default.post(

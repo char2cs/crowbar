@@ -8,12 +8,12 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
 
   let pull = UIPanGestureRecognizer()
   private weak var host: UIView?
-  private let tell: (Message) -> Data
+  private let tell: (Message) -> Void
   private var last: KeyboardMove?
 
   init(
     under host: UIView,
-    tell: @escaping (Message) -> Data
+    tell: @escaping (Message) -> Void
   ) {
     self.host = host
     self.tell = tell
@@ -35,7 +35,7 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
   @objc private func moves(_ note: Notification) {
     guard let host, let move = KeyboardMove(note, over: host), move != last else { return }
     last = move
-    _ = tell(.keyboard(move))
+    tell(.keyboard(move))
   }
 
   @objc private func pulled() {
