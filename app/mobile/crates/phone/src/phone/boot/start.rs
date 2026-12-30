@@ -5,8 +5,8 @@ use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, WindowOptions};
 use platform::Shell;
 
-use crate::phone::boot::cover::Cover;
 use crate::phone::boot::{look, places, repairs};
+use crate::phone::cover::Cover;
 
 const HOME: &str = "HOME";
 
