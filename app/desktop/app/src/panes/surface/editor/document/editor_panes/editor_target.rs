@@ -3,12 +3,12 @@ use protocol::{DocumentPath, PaneState, PaneTypeId, Params};
 use serde_json::Value;
 
 use crate::panes::strip::ide::tab::tab_looks;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_params;
 use crate::panes::surface::editor::document::document_source::NOT_FOUND;
 use crate::panes::surface::editor::document::editor_panes::load::follow::arrival::Arrival;
 use crate::panes::surface::editor::document::editor_panes::view::show::pane_view::PaneView;
 use crate::panes::surface::kinds::core::core_panes::EDITOR;
 
-const THREAD_ID: &str = "threadId";
 const PATH: &str = "path";
 const ABSOLUTE: &str = "absolute";
 const UNTITLED: &str = "untitled";
@@ -22,7 +22,7 @@ const UNTITLED_SCHEME: &str = "untitled:";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct EditorTarget {
-    pub(crate) chat: String,
+    pub(crate) owner: String,
     pub(crate) file: Option<DocumentPath>,
     pub(crate) label: String,
     pub(super) arrival: Arrival,
@@ -41,7 +41,7 @@ impl EditorTarget {
         if type_id.as_str() != EDITOR {
             return None;
         }
-        let chat = params.get(THREAD_ID)?.to_owned();
+        let owner = owner_of_params(params)?;
         let state = state.as_value();
         let arrival = match state.get(FRESH).and_then(Value::as_bool) {
             Some(true) => Arrival::Fresh,
@@ -62,7 +62,7 @@ impl EditorTarget {
             .and_then(Value::as_str)
             .and_then(preview_of);
         Some(Self {
-            chat,
+            owner,
             file,
             label,
             arrival,
@@ -161,7 +161,7 @@ mod tests {
         PaneInstance {
             pane_id: PaneId::new("p1").unwrap(),
             type_id: PaneTypeId::new(EDITOR).unwrap(),
-            params: Params::default().with(THREAD_ID, "c1").unwrap(),
+            params: Params::default().with("threadId", "c1").unwrap(),
             state: PaneState::new(state).unwrap(),
         }
     }

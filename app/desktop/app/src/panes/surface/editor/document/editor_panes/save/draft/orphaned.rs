@@ -106,7 +106,7 @@ impl EditorPanes {
         followed: &Followed,
         cx: &App,
     ) -> Option<Due> {
-        let chat = followed.target.chat.clone();
+        let chat = followed.target.owner.clone();
         (self.chats.workspaces)(&chat)?;
         let file = followed.target.file.clone()?;
         let document = followed.document(cx);
@@ -189,7 +189,7 @@ impl EditorPanes {
             .panes
             .borrow()
             .get(pane)
-            .is_some_and(|followed| (self.chats.workspaces)(&followed.target.chat).is_some());
+            .is_some_and(|followed| (self.chats.workspaces)(&followed.target.owner).is_some());
         let held = self.compares.borrow().get(&uri).copied();
         let Some(held) = held.filter(|_| resolves) else {
             return false;

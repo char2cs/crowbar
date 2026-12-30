@@ -63,7 +63,7 @@ impl EditorPanes {
         };
         let since = document.read(cx).save_mark();
         let done = reloaded_into(self.requests.clone(), pane.clone(), since);
-        if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
+        if let Err(error) = self.documents.read(&followed.target.owner, file, done) {
             tracing::debug!(%error, %pane, "a reloaded file could not be read");
         }
     }
@@ -113,7 +113,7 @@ impl EditorPanes {
         let since = document.read(cx).save_mark();
         let gone = gone(pane.clone(), file.as_str(), since);
         let done = reread_into(self.requests.clone(), pane.clone(), (since, gone));
-        if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
+        if let Err(error) = self.documents.read(&followed.target.owner, file, done) {
             send(&self.requests, reread_failed(pane.clone(), &error));
         }
     }
@@ -127,7 +127,7 @@ impl EditorPanes {
             let document = followed.document(cx)?;
             let document = document.read(cx);
             let file = followed.target.file.clone()?;
-            let chat = followed.target.chat.clone();
+            let chat = followed.target.owner.clone();
             let told = document.has_disk_conflict();
             told.then(|| (pane.clone(), chat, file, document.save_mark()))
         });

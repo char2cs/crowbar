@@ -1,14 +1,14 @@
 use protocol::Params;
 use ptysession::SessionPaths;
 
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_params;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TerminalOwner(String);
 
 impl TerminalOwner {
     pub(super) fn of(params: &Params) -> Option<Self> {
-        params.get(THREAD_ID).map(|chat| Self(chat.to_owned()))
+        owner_of_params(params).map(Self)
     }
 
     pub(crate) fn chat(&self) -> &str {

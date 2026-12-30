@@ -95,7 +95,7 @@ impl EditorPanes {
         let started = PendingWrites::new(followed.document(cx).as_ref(), &text);
         self.writes.borrow_mut().insert(pane.clone(), started);
         let done = saved_into(self.requests.clone(), pane.clone(), text.clone());
-        let target = (followed.target.chat.as_str(), &file);
+        let target = (followed.target.owner.as_str(), &file);
         let document = followed.document(cx);
         let base = document.and_then(|held| held.read(cx).base_version().map(str::to_owned));
         if let Err(error) = self.documents.write(target, (&text, base.as_deref()), done) {
@@ -123,7 +123,7 @@ impl EditorPanes {
     ) -> Option<store::Outcome> {
         let panes = self.panes.borrow();
         let followed = panes.get(pane)?;
-        if (self.chats.locks)(&followed.target.chat).is_some() {
+        if (self.chats.locks)(&followed.target.owner).is_some() {
             return Some(refused_with(LOCKED_TITLE, LOCKED_REASON));
         }
         let reason = followed.document(cx)?.read(cx).notice()?;

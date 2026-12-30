@@ -20,7 +20,7 @@ impl EditorPanes {
         seat: (Keyboard, editorview::Access),
         panes: &BTreeMap<PaneId, Followed>,
     ) -> Followed {
-        let server = (self.chats.servers)(&target.chat);
+        let server = (self.chats.servers)(&target.owner);
         let shown = self.is_shown(&target, panes);
         let mut followed = Followed::arrive(target, seat, server);
         if shown {

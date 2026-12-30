@@ -20,7 +20,7 @@ impl EditorPanes {
         let panes = self.panes.borrow();
         let followed = panes.get(pane)?;
         let untitled = followed.target.file.is_none();
-        untitled.then(|| followed.target.chat.clone())
+        untitled.then(|| followed.target.owner.clone())
     }
 
     pub(crate) fn check_name(
@@ -33,7 +33,7 @@ impl EditorPanes {
             return;
         };
         let done = checked_into(self.requests.clone(), pane.clone(), path.clone());
-        if let Err(error) = self.documents.read(&followed.target.chat, path, done) {
+        if let Err(error) = self.documents.read(&followed.target.owner, path, done) {
             send(&self.requests, name_unchecked(pane.clone(), &error));
         }
     }
@@ -61,9 +61,9 @@ impl EditorPanes {
             version: None,
         };
         let done = saved_as_into(self.requests.clone(), pane.clone(), saved);
-        if let Err(error) = self
-            .documents
-            .write((&followed.target.chat, path), (&text, None), done)
+        if let Err(error) =
+            self.documents
+                .write((&followed.target.owner, path), (&text, None), done)
         {
             send(&self.requests, save_failed(pane.clone(), &error));
         }
@@ -137,7 +137,7 @@ impl EditorPanes {
             .borrow()
             .iter()
             .filter(|(_, followed)| followed.target.file.as_ref() == Some(path))
-            .filter(|(_, followed)| shares(&followed.target.chat))
+            .filter(|(_, followed)| shares(&followed.target.owner))
             .map(|(pane, _)| pane.clone())
             .collect()
     }

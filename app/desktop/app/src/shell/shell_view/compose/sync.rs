@@ -1,5 +1,5 @@
 use crate::panes::strip::tracking::focus::active_file;
-use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
+use crate::panes::strip::tracking::focus::ide_owner::focused_owner;
 use crate::panes::strip::tracking::focus::open_chats;
 use crate::panes::surface::content::source::holes::overlays;
 use crate::shell::shell_view::ShellView;
@@ -33,9 +33,9 @@ impl ShellView {
         let tab = layout.showing(&space).cloned();
         self.data.follow(
             store::Follower::MAIN,
-            focused_chat(layout, &space).as_deref(),
+            focused_owner(layout, &space).as_deref(),
         );
-        self.data.watch_chats(open_chats::tab_chats(layout));
+        self.data.watch_chats(open_chats::tab_owners(layout));
         let active = active_file::active_file(layout, &space);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_active_file(active, cx);

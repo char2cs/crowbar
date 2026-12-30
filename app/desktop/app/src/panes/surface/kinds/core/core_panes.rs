@@ -17,7 +17,7 @@ pub(crate) const AWAITING: &str = "awaiting";
 pub(crate) const FOLDER_ID: &str = "folderId";
 const PARENT_THREAD_ID: &str = "parentThreadId";
 const MODE: &str = "mode";
-const SPACE_ID: &str = "spaceId";
+pub(crate) const SPACE_ID: &str = "spaceId";
 const IMPORT: &str = "import";
 pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 

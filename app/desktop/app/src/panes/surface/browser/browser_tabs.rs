@@ -7,6 +7,7 @@ use crate::panes::surface::browser::browser_pages::BrowserPages;
 use crate::panes::surface::kinds::core::core_panes::BROWSER;
 
 const THREAD_ID: &str = "threadId";
+const FOLDER_ID: &str = "folderId";
 const URL: &str = "url";
 
 fn thread_of(
@@ -29,6 +30,10 @@ fn owner_chat(
     tab: &Tab,
     pane: &PaneId,
 ) -> Option<String> {
+    let instance = tab.pane(pane)?;
+    if instance.params.get(FOLDER_ID).is_some() {
+        return None;
+    }
     thread_of(tab, pane).or_else(|| {
         tab.pane_ids()
             .iter()

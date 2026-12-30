@@ -1,3 +1,4 @@
+use daemonapi::IdeOwner;
 use gpui::App;
 use protocol::PaneId;
 
@@ -38,7 +39,7 @@ impl EditorPanes {
         if file.is_host() {
             return Some(host_key(file.as_str()));
         }
-        let workspace = (self.chats.workspaces)(&target.chat)?;
+        let workspace = (self.chats.workspaces)(&target.owner)?;
         Some(DocumentKey {
             uri: editor::workspace_uri(&workspace, file.as_str()),
             workspace: Some(workspace),
@@ -99,9 +100,10 @@ pub(crate) fn orphan_key(target: &EditorTarget) -> Option<DocumentKey> {
     if file.is_host() {
         return Some(host_key(file.as_str()));
     }
+    let owner = IdeOwner::parse(&target.owner);
     Some(DocumentKey {
-        uri: editor::workspace_uri(&target.chat, file.as_str()),
-        workspace: Some(target.chat.clone()),
+        uri: editor::workspace_uri(owner.id(), file.as_str()),
+        workspace: Some(owner.id().to_owned()),
     })
 }
 

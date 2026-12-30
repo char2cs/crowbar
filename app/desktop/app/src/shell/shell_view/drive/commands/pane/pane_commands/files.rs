@@ -4,7 +4,7 @@ use gpui::{ClipboardItem, Context, Window};
 use ideshell::PathAction;
 use ui::ToastKind;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_pane;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
@@ -92,7 +92,7 @@ impl ShellView {
         (seat, path): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, A_FILE) else {
+        let Some(chat) = self.owner_for(seat, A_FILE) else {
             return;
         };
         self.open_spec(PaneSpec::editor(&chat, path), cx);
@@ -135,7 +135,7 @@ impl ShellView {
         &self,
         onto: &protocol::PaneId,
     ) -> Option<String> {
-        let chat = chat_of_pane(self.state.layout(), onto);
+        let chat = owner_of_pane(self.state.layout(), onto);
         if chat.is_none() {
             tracing::info!("a dropped file needs a pane with a chat");
         }
@@ -147,7 +147,7 @@ impl ShellView {
         (seat, path): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, A_FILE) else {
+        let Some(chat) = self.owner_for(seat, A_FILE) else {
             return;
         };
         match PaneSpec::editor(&chat, path) {
@@ -162,7 +162,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(self.seat_of_window(window), A_FILE) else {
+        let Some(chat) = self.owner_for(self.seat_of_window(window), A_FILE) else {
             return;
         };
         let picked = ui::FileChooser::choose(OPEN_FILES, window, cx);

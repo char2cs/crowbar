@@ -75,7 +75,7 @@ impl ShellState {
         if held.file.as_ref() != Some(file) {
             return false;
         }
-        file.is_host() || self.shares_workspace(&held.chat, &wanted.chat)
+        file.is_host() || self.shares_workspace(&held.owner, &wanted.owner)
     }
 
     pub(crate) fn shares_workspace(

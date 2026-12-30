@@ -3,7 +3,7 @@ use protocol::PaneId;
 use terminalview::Event;
 use ui::{MenuAction, MenuItem, ToastKind};
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_pane;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::panes::surface::terminals::link::link_choice::LinkChoice;
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -105,7 +105,7 @@ impl ShellView {
         url: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = chat_of_pane(self.state.layout(), pane) else {
+        let Some(chat) = owner_of_pane(self.state.layout(), pane) else {
             tracing::info!("a link needs a chat to open its browser in");
             return;
         };

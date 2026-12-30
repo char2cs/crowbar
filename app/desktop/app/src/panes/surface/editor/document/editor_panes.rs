@@ -163,7 +163,7 @@ impl EditorPanes {
         &self,
         target: &EditorTarget,
     ) -> Access {
-        if (self.chats.locks)(&target.chat).is_some() {
+        if (self.chats.locks)(&target.owner).is_some() {
             return Access::ReadOnly;
         }
         Access::Editable
@@ -200,7 +200,7 @@ impl EditorPanes {
             return;
         };
         let done = answer_into(self.requests.clone(), pane.clone(), file.clone());
-        if let Err(error) = self.documents.read(&target.chat, file, done) {
+        if let Err(error) = self.documents.read(&target.owner, file, done) {
             tracing::debug!(%error, %pane, "a file pane waits for its chat to load");
             return;
         }

@@ -1,7 +1,7 @@
 use layout::PaneInstance;
 use ptysession::SessionPaths;
 
-use crate::panes::surface::kinds::core::core_panes::{TERMINAL, THREAD_ID};
+use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::panes::surface::terminals::session::chat_hosts::ChatHosts;
 use crate::panes::surface::terminals::session::terminal_ids::SESSION_KEY;
 use crate::panes::surface::terminals::session::terminal_owner::TerminalOwner;
@@ -27,8 +27,7 @@ impl PrunedSession {
         }
         let state = pane.state.as_value();
         let session = state.get(SESSION_KEY)?.as_str()?.to_owned();
-        if pane.params.get(THREAD_ID).is_some() {
-            let owner = TerminalOwner::of(&pane.params)?;
+        if let Some(owner) = TerminalOwner::of(&pane.params) {
             return Some(Self::Chat { owner, session });
         }
         let project = pane.params.get(PROJECT_ID)?.to_owned();
@@ -64,6 +63,7 @@ mod tests {
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
     use super::*;
+    use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 
     type Saved = (&'static str, &'static str, Option<&'static str>);
 

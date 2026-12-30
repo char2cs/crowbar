@@ -1,3 +1,4 @@
+use daemonapi::IdeOwner;
 use editorview::{DiskTake, SaveMark};
 use gpui::App;
 use protocol::{DocumentPath, PaneId};
@@ -26,7 +27,7 @@ impl EditorPanes {
                 let document = followed.document(cx);
                 let since = document.map(|document| document.read(cx).save_mark());
                 let since = since.unwrap_or_default();
-                Some((pane.clone(), followed.target.chat.clone(), file, since))
+                Some((pane.clone(), followed.target.owner.clone(), file, since))
             })
             .collect();
         for read in reads {
@@ -61,7 +62,7 @@ impl EditorPanes {
         let read = self.panes.borrow().get(pane).and_then(|followed| {
             let file = followed.target.file.clone()?;
             let since = followed.document(cx)?.read(cx).save_mark();
-            let chat = followed.target.chat.clone();
+            let chat = followed.target.owner.clone();
             Some((pane.clone(), chat, file, since.for_autosave()))
         });
         if let Some(read) = read {
@@ -205,7 +206,7 @@ impl EditorPanes {
             let below = file.as_str().strip_prefix(path);
             below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
         });
-        named && !file.is_host() && followed.target.chat == thread
+        named && !file.is_host() && IdeOwner::parse(&followed.target.owner).id() == thread
     }
 }
 

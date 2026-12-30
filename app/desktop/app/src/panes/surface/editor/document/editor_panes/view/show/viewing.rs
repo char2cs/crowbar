@@ -154,7 +154,7 @@ impl EditorPanes {
         let target = &panes.get(pane)?.target;
         let file = target.file.clone()?;
         let preview = editor::Preview::of_path(file.as_str())?;
-        Some((target.chat.clone(), file, preview))
+        Some((target.owner.clone(), file, preview))
     }
 
     fn has_rich_view(followed: &Followed) -> bool {

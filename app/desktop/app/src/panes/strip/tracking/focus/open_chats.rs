@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use layout::{Layout, PaneInstance};
 use protocol::PaneId;
 
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_params;
+
 const CHAT_ID: &str = "threadId";
 
 pub(crate) fn open_chats(layout: &Layout) -> Vec<String> {
@@ -12,9 +14,11 @@ pub(crate) fn open_chats(layout: &Layout) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn tab_chats(layout: &Layout) -> BTreeSet<String> {
-    let chats = tab_panes(layout).into_iter().filter_map(chat_of);
-    chats.map(|(_, chat)| chat).collect()
+pub(crate) fn tab_owners(layout: &Layout) -> BTreeSet<String> {
+    let panes = tab_panes(layout).into_iter();
+    panes
+        .filter_map(|pane| owner_of_params(&pane.params))
+        .collect()
 }
 
 pub(crate) fn panes_showing(
@@ -132,7 +136,7 @@ mod tests {
             ["t-1", "t-2"],
             "both chats, no terminal"
         );
-        let shown: Vec<String> = tab_chats(&layout).into_iter().collect();
+        let shown: Vec<String> = tab_owners(&layout).into_iter().collect();
         assert_eq!(shown, ["t-1", "t-2", "t-3"], "and the chat of a file tab");
         let held = ["t-2".to_owned(), "x".to_owned()];
         assert_eq!(

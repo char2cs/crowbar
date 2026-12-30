@@ -116,7 +116,7 @@ impl EditorPanes {
     ) -> Vec<(PaneId, String)> {
         let panes = self.panes.borrow();
         let inside = panes.iter().filter(|(_, followed)| {
-            let owner = (self.chats.workspaces)(&followed.target.chat);
+            let owner = (self.chats.workspaces)(&followed.target.owner);
             owner.as_deref() == Some(workspace)
         });
         inside

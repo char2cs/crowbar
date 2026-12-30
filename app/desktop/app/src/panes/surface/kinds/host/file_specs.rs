@@ -1,9 +1,10 @@
-use protocol::{PaneState, Params};
+use protocol::PaneState;
 use serde_json::json;
 
 use crate::error::Result;
+use crate::panes::strip::tracking::focus::ide_owner::owner_params;
 use crate::panes::surface::editor::document::editor_panes::EditorTarget;
-use crate::panes::surface::kinds::core::core_panes::{EDITOR, THREAD_ID};
+use crate::panes::surface::kinds::core::core_panes::EDITOR;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
@@ -22,12 +23,10 @@ fn file_id(path: &str) -> String {
 
 impl PaneSpec {
     pub(crate) fn editor(
-        chat: &str,
+        owner: &str,
         path: &str,
     ) -> Result<Self> {
-        let params = Params::default()
-            .with(THREAD_ID, chat)?
-            .with(FILE_ID, file_id(path))?;
+        let params = owner_params(owner)?.with(FILE_ID, file_id(path))?;
         Self::new(
             EDITOR,
             params,
@@ -36,23 +35,20 @@ impl PaneSpec {
     }
 
     pub(crate) fn untitled(
-        chat: &str,
+        owner: &str,
         (id, name): (&str, &str),
     ) -> Result<Self> {
-        let params = Params::default()
-            .with(THREAD_ID, chat)?
-            .with(FILE_ID, format!("u{id}"))?;
+        let params = owner_params(owner)?.with(FILE_ID, format!("u{id}"))?;
         let state = PaneState::new(json!({ "untitled": true, "name": name }))?;
         Self::new(EDITOR, params, state)
     }
 
     pub(crate) fn preview(
-        chat: &str,
+        owner: &str,
         (file, preview): (&protocol::DocumentPath, editor::Preview),
     ) -> Result<Self> {
         let path = file.as_str();
-        let params = Params::default()
-            .with(THREAD_ID, chat)?
+        let params = owner_params(owner)?
             .with(FILE_ID, file_id(path))?
             .with(VIEW, PREVIEW_VIEW)?;
         let preview = EditorTarget::preview_name(preview);
@@ -61,12 +57,10 @@ impl PaneSpec {
     }
 
     pub(crate) fn host_file(
-        chat: &str,
+        owner: &str,
         path: &str,
     ) -> Result<Self> {
-        let params = Params::default()
-            .with(THREAD_ID, chat)?
-            .with(FILE_ID, file_id(path))?;
+        let params = owner_params(owner)?.with(FILE_ID, file_id(path))?;
         let state = PaneState::new(json!({ PATH: path, "absolute": true, "fresh": true }))?;
         Self::new(EDITOR, params, state)
     }

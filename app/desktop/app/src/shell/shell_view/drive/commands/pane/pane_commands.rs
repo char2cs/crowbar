@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use daemonapi::IdeOwner;
 use gpui::{App, Context, Window};
 use layout::Command;
 
@@ -11,7 +12,7 @@ mod editor_toggle;
 mod extension_tabs;
 mod files;
 mod reveal_event;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_tab;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 
 impl ShellView {
@@ -59,7 +60,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let seat = self.seat_of_window(window);
-        let Some(chat) = self.chat_for(seat, "a terminal") else {
+        let Some(chat) = self.owner_for(seat, "a terminal") else {
             return;
         };
         let id = format!("t{}", self.state.serials().next_pane());
@@ -79,7 +80,7 @@ impl ShellView {
         seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, "a browser") else {
+        let Some(chat) = self.owner_for(seat, "a browser") else {
             return;
         };
         let id = format!("b{}", self.state.serials().next_pane());
@@ -93,7 +94,7 @@ impl ShellView {
         seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, "a new file") else {
+        let Some(chat) = self.owner_for(seat, "a new file") else {
             return;
         };
         let id = self.state.serials().next_pane();
@@ -106,7 +107,9 @@ impl ShellView {
         seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, "the console") else {
+        let owner = self.owner_for(seat, "the console");
+        let thread = owner.filter(|owner| matches!(IdeOwner::parse(owner), IdeOwner::Thread(_)));
+        let Some(chat) = thread else {
             return;
         };
         let spec = match PaneSpec::console(&chat) {
@@ -122,18 +125,18 @@ impl ShellView {
         self.refresh(cx);
     }
 
-    pub(crate) fn chat_for(
+    pub(crate) fn owner_for(
         &self,
         seat: Seat,
         what: &str,
     ) -> Option<String> {
         let layout = self.state.layout();
         let shown = self.state.showing_in(seat);
-        let chat = shown.and_then(|tab| chat_of_tab(layout, tab));
-        if chat.is_none() {
-            tracing::info!("{what} needs a chat to be focused first");
+        let owner = shown.and_then(|tab| owner_of_tab(layout, tab));
+        if owner.is_none() {
+            tracing::info!("{what} needs a chat or a page to be focused first");
         }
-        chat
+        owner
     }
 
     pub(crate) fn open_spec(
@@ -155,17 +158,18 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use layout::{Command, EditorView, Layout, PaneGroup};
-    use protocol::PaneId;
+    use layout::{Command, EditorView, Layout, PaneGroup, PaneInstance};
+    use protocol::{PaneId, Params};
 
     use crate::panes::surface::kinds::core::core_panes::{
-        BROWSER, CHAT, CONSOLE, TERMINAL, chat_params, chat_type,
+        BROWSER, CHAT, CONSOLE, EDITOR, TERMINAL, chat_params, chat_type, folder_type,
     };
+    use crate::panes::surface::kinds::host::pane_opener::open_view_commands;
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::pips::test_support::{act_in, float, tabs, with_two_tabs};
     use crate::shell::shell_view::test_support::{Opened, open_shell};
     use crate::shell::shell_view::test_support::{
-        keys_of, panes_of, review_command, run_extension, with_terminal,
+        SPACE, keys_of, panes_of, review_command, run_extension, with_terminal,
     };
     use crate::system::test_support::answer_choices_with;
 
@@ -397,6 +401,66 @@ mod tests {
         pip.run_until_parked();
         let after = pip.update(|window, cx| window.focused(cx));
         assert_eq!(after, keyboards[0], "the one left behind takes it");
+    }
+
+    fn open_row_page(
+        opened: &mut Opened,
+        folder: &str,
+    ) {
+        let params = Params::default()
+            .with("extension", "dw")
+            .and_then(|params| params.with("view", "board"))
+            .and_then(|params| params.with("folderId", folder))
+            .unwrap();
+        let page = (folder_type().unwrap(), params);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let serials = shell.state.serials().clone();
+            let commands = open_view_commands(shell.state.layout(), SPACE, page, &serials);
+            shell.apply_guarded(commands.unwrap(), cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    type Owned = (Option<String>, Option<String>, Option<String>);
+
+    fn owned(pane: &PaneInstance) -> Owned {
+        let read = |key| pane.params.get(key).map(str::to_owned);
+        (read("threadId"), read("folderId"), read("spaceId"))
+    }
+
+    fn owners_of(
+        opened: &Opened,
+        kind: &str,
+    ) -> Vec<Owned> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let panes = panes_of(shell, kind).into_iter();
+            let held = panes.filter_map(|pane| shell.state.layout().pane(&pane));
+            held.map(owned).collect()
+        })
+    }
+
+    #[gpui::test]
+    fn on_a_row_s_page_a_new_terminal_browser_and_file_are_the_row_s(cx: &mut TestAppContext) {
+        let cases = [
+            (ShellCommand::NewTerminal, TERMINAL),
+            (ShellCommand::NewBrowser, BROWSER),
+            (ShellCommand::NewFile, EDITOR),
+        ];
+        let mut opened = open_shell(cx);
+        open_row_page(&mut opened, "f1");
+        for (command, kind) in cases {
+            run(&mut opened, command);
+            let row = (None, Some("f1".to_owned()), Some(SPACE.to_owned()));
+            assert_eq!(owners_of(&opened, kind), [row], "{kind}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_row_s_page_has_no_console(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        open_row_page(&mut opened, "f1");
+        run(&mut opened, ShellCommand::ToggleConsole);
+        assert_eq!(owners_of(&opened, CONSOLE), []);
     }
 
     fn run_in(

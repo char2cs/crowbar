@@ -134,7 +134,7 @@ impl ShellView {
         (seat, directory): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for(seat, "a terminal") else {
+        let Some(chat) = self.owner_for(seat, "a terminal") else {
             return;
         };
         let id = format!("t{}", self.state.serials().next_pane());

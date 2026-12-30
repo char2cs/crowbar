@@ -59,7 +59,7 @@ impl Followed {
         &self,
         target: &EditorTarget,
     ) -> bool {
-        self.target.chat == target.chat && self.target.file == target.file
+        self.target.owner == target.owner && self.target.file == target.file
     }
 
     pub(crate) const fn awaits_draw(&self) -> bool {
@@ -199,7 +199,7 @@ mod tests {
 
     fn target(file: Option<&str>) -> EditorTarget {
         EditorTarget {
-            chat: "c1".into(),
+            owner: "c1".into(),
             file: file.map(|path| DocumentPath::new(path).unwrap()),
             label: file.unwrap_or("untitled:Untitled-1").to_owned(),
             arrival: Arrival::Restored,

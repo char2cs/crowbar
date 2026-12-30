@@ -2,6 +2,7 @@ use layout::{Command, Layout, PaneInstance};
 use protocol::PaneId;
 
 use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
+use crate::panes::strip::tracking::focus::ide_owner::owner_of_params;
 use crate::panes::surface::kinds::core::core_panes::{CHAT, TERMINAL};
 
 const ENGINE_LIMIT: u8 = 10;
@@ -28,8 +29,8 @@ fn counts(instance: &PaneInstance) -> bool {
     instance.type_id.as_str() != CHAT
 }
 
-fn owner(instance: &PaneInstance) -> Option<&str> {
-    instance.params.get("threadId")
+fn owner(instance: &PaneInstance) -> Option<String> {
+    owner_of_params(&instance.params)
 }
 
 fn visible(

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::error::Result;
+use crate::panes::strip::tracking::focus::ide_owner::owner_params;
 use crate::panes::strip::tracking::focus::tab_context::host_pane;
 use crate::panes::surface::kinds::core::core_panes::{BROWSER, CONSOLE, TERMINAL, THREAD_ID};
 use crate::panes::surface::kinds::core::serials::Serials;
@@ -72,12 +73,10 @@ impl PaneSpec {
 
     pub(crate) fn terminal(
         id: &str,
-        chat: &str,
+        owner: &str,
         directory: Option<&str>,
     ) -> Result<Self> {
-        let params = Params::default()
-            .with("terminalId", id)?
-            .with(THREAD_ID, chat)?;
+        let params = owner_params(owner)?.with("terminalId", id)?;
         let state = directory.map_or_else(PaneState::default, |dir| {
             PaneState::new(json!({ "directory": dir })).unwrap_or_default()
         });
@@ -86,22 +85,18 @@ impl PaneSpec {
 
     pub(crate) fn browser(
         id: &str,
-        chat: &str,
+        owner: &str,
     ) -> Result<Self> {
-        let params = Params::default()
-            .with("browserId", id)?
-            .with(THREAD_ID, chat)?;
+        let params = owner_params(owner)?.with("browserId", id)?;
         Self::new(BROWSER, params, PaneState::default())
     }
 
     pub(crate) fn agent_browser(
         id: &str,
-        chat: &str,
+        owner: &str,
         url: Option<&str>,
     ) -> Result<Self> {
-        let params = Params::default()
-            .with("browserId", id)?
-            .with(THREAD_ID, chat)?;
+        let params = owner_params(owner)?.with("browserId", id)?;
         let state = match url {
             Some(url) => PaneState::new(json!({ "url": url }))?,
             None => PaneState::default(),
