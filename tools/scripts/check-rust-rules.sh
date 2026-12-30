@@ -56,7 +56,7 @@ declared_for_tests() {
 
 unsafe_home() {
   case "$1" in
-    */app/desktop/crates/platform/src/linux/*|*/app/desktop/crates/platform/src/macos/*|*/app/desktop/crates/platform/src/ios/*|*/app/mobile/ios-plugin/src/ffi.rs) echo 1 ;;
+    */app/desktop/crates/platform/src/linux/*|*/app/desktop/crates/platform/src/macos/*|*/app/desktop/crates/platform/src/ios/*) echo 1 ;;
     *) echo 0 ;;
   esac
 }
@@ -122,8 +122,8 @@ scan_cargo() {
         fi ;;
     esac
     if [[ $(basename "$root") != desktop && ( $dir == crates/* || $dir == app/crates/* || $dir == */shared/* ) ]]; then
-      grep -nE '^[[:space:]]*(gpui[a-z_-]*|tauri[a-z_-]*|wry|gtk[a-z0-9_-]*)[[:space:]]*(=|\.)|desktop' "$toml" | while IFS=: read -r n _; do
-        echo "$rel:$n: [cargo-layer] shared crates never depend on gpui/tauri/wry/gtk or desktop/"
+      grep -nE '^[[:space:]]*(gpui[a-z_-]*|wry|gtk[a-z0-9_-]*)[[:space:]]*(=|\.)|desktop' "$toml" | while IFS=: read -r n _; do
+        echo "$rel:$n: [cargo-layer] shared crates never depend on gpui/wry/gtk or desktop/"
       done
     fi
   done < <(find "$root" -name Cargo.toml -not -path '*/target/*' -not -path '*/node_modules/*' -not -path "$root/Cargo.toml" | LC_ALL=C sort)
@@ -250,7 +250,7 @@ while (($#)); do
     *) roots+=("$1"); shift ;;
   esac
 done
-((${#roots[@]})) || roots=("$repo/app/crates" "$repo/app/desktop" "$repo/app/mobile/crates" "$repo/app/mobile/src-tauri" "$repo/app/mobile/ios-plugin")
+((${#roots[@]})) || roots=("$repo/app/crates" "$repo/app/desktop" "$repo/app/mobile/crates")
 [[ -n $base ]] && collect_changed "$base"
 trap '[[ -n $changed_list ]] && rm -f "$changed_list"' EXIT
 findings=$(mktemp)
