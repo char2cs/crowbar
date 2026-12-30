@@ -5,6 +5,7 @@ use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Heading;
 use crate::schema::ListBlock;
+use crate::schema::Need;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
@@ -73,6 +74,7 @@ fn pairing() -> Row {
     Row::new("devicePairing", "Pairing", Control::Button(add))
         .describe("Shows a one-time code to enter on the device.")
         .when(Condition::known(ALLOW))
+        .needing(Need::Window)
 }
 
 #[cfg(test)]

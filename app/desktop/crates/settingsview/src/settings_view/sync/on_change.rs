@@ -9,14 +9,10 @@ impl SettingsView {
         change: &Change,
         cx: &mut Context<'_, Self>,
     ) {
-        match change {
-            Change::Setting(key, value) => self.state.remote_changed(key, value.clone()),
-            Change::Cleared(key) => self.state.remote_cleared(key),
-            Change::EngineHost => self.state.follow_engine_host(self.settings.snapshot()),
-            Change::Extensions => self.follow_schema(),
-            Change::Records(source) if source == AGENT_RECORDS => self.follow_agents(),
-            _ => {},
-        }
+        let backends = (self.settings.as_ref(), self.records.as_ref());
+        let schemas = self.schemas.as_ref();
+        self.state
+            .follow(change, backends, || schemas.and_then(|source| source()));
         self.fields.sync(&self.state, cx);
         self.settle();
         cx.notify();
@@ -25,13 +21,6 @@ impl SettingsView {
     pub(crate) fn follow_agents(&mut self) {
         self.state
             .follow_agents(&self.records.records(AGENT_RECORDS));
-    }
-
-    fn follow_schema(&mut self) {
-        let schema = self.schemas.as_ref().and_then(|source| source());
-        if let Some(schema) = schema {
-            self.state.follow_schema(schema);
-        }
     }
 }
 

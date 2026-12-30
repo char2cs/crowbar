@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use settings::{ChordSource, Shortcut, ShortcutGroup, State};
+use settings::{ChordSource, Shortcut, ShortcutGroup};
 use ui::{
     Button, ButtonSize, ButtonVariant, ClickTarget as _, Icon, IconName, Palette, ScaledText,
     Surface, Theme, radius,
@@ -16,7 +16,6 @@ use crate::interaction::Intent;
 use crate::screen::pages::shortcuts::capture::capturing;
 use crate::screen::pages::shortcuts::chord_face::ChordFace;
 use crate::screen::pages::shortcuts::chord_look::ChordLook;
-use chord::Chord;
 
 const LABEL_ICON: f32 = 14.0;
 const WARNING_ICON: f32 = 14.0;
@@ -26,8 +25,6 @@ const CHORD_MIN_WIDTH: f32 = 88.0;
 const DISABLED_OPACITY: f32 = 0.64;
 const CHIP_X: f32 = 6.0;
 const CHIP_Y: f32 = 2.0;
-const CAPTURE_PROMPT: &str = "Press keys\u{2026}";
-const UNBOUND: &str = "Unbound";
 const DISPLAY_ONLY: &str = "display-only";
 const CUSTOM: &str = "custom";
 const PRESET: &str = "preset";
@@ -47,7 +44,7 @@ pub(crate) fn shortcut_row(
     let warning = (!conflicts.is_empty()).then(|| warning(&conflicts, palette));
     let reset = (source == ChordSource::Custom).then(|| reset_button(frame, &command));
     let face = ChordFace {
-        text: chord_text(frame.state, (&command, chord.as_ref())),
+        text: frame.state.chord_text(&command, chord.as_ref()).into(),
         look: look_of(frame, &command, &conflicts),
         focus: chord_focus(&command, (window, cx)),
         width: frame.width,
@@ -150,23 +147,6 @@ fn warning(
             .size(px(WARNING_ICON))
             .color(palette.destructive()),
     )
-}
-
-pub(crate) fn chord_text(
-    state: &State,
-    (command, chord): (&str, Option<&Chord>),
-) -> SharedString {
-    if state.capturing() != Some(command) {
-        return chord
-            .map_or(UNBOUND.to_owned(), |chord| state.label(chord))
-            .into();
-    }
-    state
-        .capture_refusal()
-        .map_or(CAPTURE_PROMPT.to_owned(), |refusal| {
-            refusal.message().to_owned()
-        })
-        .into()
 }
 
 fn look_of(

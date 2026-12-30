@@ -1,20 +1,21 @@
-use settings::Review;
+use crate::state::records::Review;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ShownReview {
-    pub(crate) review: Box<Review>,
-    pub(crate) revision: usize,
+pub struct ShownReview {
+    pub review: Box<Review>,
+    pub revision: usize,
 }
 
 impl ShownReview {
-    pub(crate) fn new(review: Review) -> Self {
+    #[must_use]
+    pub fn new(review: Review) -> Self {
         Self {
             review: Box::new(review),
             revision: 0,
         }
     }
 
-    pub(crate) fn follow(
+    pub fn follow(
         &mut self,
         current: Review,
     ) {
@@ -25,14 +26,15 @@ impl ShownReview {
         self.revision += 1;
     }
 
-    pub(crate) fn has_changed(&self) -> bool {
+    #[must_use]
+    pub fn has_changed(&self) -> bool {
         self.revision > 0
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use settings::ReviewPurpose;
+    use crate::state::records::ReviewPurpose;
 
     use super::*;
 

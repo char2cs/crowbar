@@ -1,15 +1,12 @@
-mod dialog_requested;
 mod permissions;
 mod review;
 
 use gpui::{Context, Window};
-use settings::Effect;
+use settings::{DialogRequested, Effect, ShownReview};
 
 use crate::interaction::DialogContent;
 use crate::interaction::OpenedDialog;
-use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
-use crate::settings_view::dialog::dialog_requested::DialogRequested;
 
 impl SettingsView {
     pub(super) fn open_dialog(

@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::keys::ChordCapture;
+use crate::schema::Client;
 use crate::schema::PageId;
 use crate::schema::Schema;
 use crate::schema::Scope;
@@ -20,7 +21,7 @@ pub(crate) mod records;
 mod schema_follow;
 mod shortcuts;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use display::RailMove;
 pub use edit::Effect;
@@ -41,6 +42,7 @@ pub struct State {
     capture: ChordCapture,
     prompt: Option<Prompt>,
     primary: Primary,
+    client: Client,
 }
 
 impl State {
@@ -54,6 +56,7 @@ impl State {
         let mut state = Self {
             document,
             capabilities: snapshot.capabilities,
+            client: snapshot.client,
             choices: snapshot.choices,
             engine_hosts: snapshot.engine_hosts,
             engine_chosen: snapshot.engine_host,
@@ -75,6 +78,7 @@ impl State {
             values: self.document.values(),
             defaults: self.document.defaults(),
             capabilities: &self.capabilities,
+            client: &self.client,
         }
     }
 

@@ -1,8 +1,14 @@
+use crate::schema::Page;
+use crate::schema::PageGroup;
+use crate::schema::Row;
+use crate::schema::Storage;
 use crate::state::State;
 use crate::state::edit::Effect;
 use crate::values::EngineHost;
 use crate::values::Key;
 use crate::values::Snapshot;
+
+const THIS_APP: &str = "This app";
 
 impl State {
     pub fn engine_host(&self) -> Option<&EngineHost> {
@@ -13,6 +19,38 @@ impl State {
 
     pub fn engine_hosts(&self) -> &[EngineHost] {
         &self.engine_hosts
+    }
+
+    #[must_use]
+    pub fn engine_line(
+        &self,
+        page: &Page,
+    ) -> Option<String> {
+        let host = self.engine_host()?;
+        let is_engine = page.group() == PageGroup::Engine;
+        is_engine.then(|| format!("Engine \u{b7} {}", host.name))
+    }
+
+    #[must_use]
+    pub fn storage_line(
+        &self,
+        page: &Page,
+        row: &Row,
+    ) -> Option<String> {
+        match page.stored_elsewhere(row)? {
+            Storage::App => Some(THIS_APP.to_owned()),
+            Storage::Host => Some(format!("on {}", self.engine_host()?.name)),
+        }
+    }
+
+    #[must_use]
+    pub fn unanswered_line(
+        &self,
+        row: &Row,
+    ) -> Option<String> {
+        let host = self.engine_host()?;
+        let is_unread = self.is_unread(row);
+        is_unread.then(|| format!("{} has not answered yet.", host.name))
     }
 
     pub fn choose_engine_host(
@@ -51,6 +89,7 @@ mod tests {
     use chord::Primary;
 
     use super::*;
+    use crate::schema::PageId;
     use crate::schema::catalog::default_schema;
     use crate::values::{Value, Values};
 
@@ -109,5 +148,42 @@ mod tests {
             state.engine_host().map(|host| host.id.as_str()),
             Some("box")
         );
+    }
+
+    #[test]
+    fn a_page_says_whose_settings_it_holds() {
+        const CASES: &[(&str, Option<&str>)] = &[
+            ("general", None),
+            ("keybindings", None),
+            ("hosts", None),
+            ("providers", Some("Engine \u{b7} BOX")),
+            ("extensions", None),
+        ];
+        let state = on_the_box(Values::default());
+        for &(id, line) in CASES {
+            let page = state.visible_page(&PageId::from(id)).expect(id);
+            assert_eq!(state.engine_line(page).as_deref(), line, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_row_of_the_host_says_so_until_it_is_read() {
+        let level = Key::new("defaultPermissionLevel");
+        let read = Values::default().with("defaultPermissionLevel", "guarded");
+        let cases = [
+            (Values::default(), Some("BOX has not answered yet.")),
+            (read, None),
+        ];
+        for (values, line) in cases {
+            let state = on_the_box(values);
+            let row = state.schema().rows().find(|row| row.key() == &level);
+            let said = row.and_then(|row| state.unanswered_line(row));
+            assert_eq!(said.as_deref(), line);
+        }
+    }
+
+    fn on_the_box(values: Values) -> State {
+        let snapshot = snapshot(values, "box");
+        State::new(default_schema().unwrap(), snapshot, None, Primary::Control)
     }
 }

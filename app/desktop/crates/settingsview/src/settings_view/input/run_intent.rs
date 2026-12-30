@@ -1,5 +1,5 @@
 use gpui::{Context, Window};
-use settings::{Control, Effect, Key, Value};
+use settings::{Control, Effect};
 use ui::TextInputEvent;
 
 use crate::interaction::Intent;
@@ -36,47 +36,11 @@ impl SettingsView {
         let Some(effect) = effect else {
             return;
         };
-        let failure = match effect {
-            Effect::Write(key, value) => self.write(&key, value),
-            Effect::ChooseEngineHost(id) => self
-                .settings
-                .choose_engine_host(&id)
-                .err()
-                .map(|error| error.to_string()),
-            Effect::Invoke(id) => self
-                .settings
-                .invoke(&id)
-                .err()
-                .map(|error| error.to_string()),
-            Effect::Record {
-                source,
-                record,
-                command,
-            } => self
-                .records
-                .apply(&source, &record, command)
-                .err()
-                .map(|error| error.to_string()),
-        };
+        let backends = (self.settings.as_ref(), self.records.as_ref());
+        let failure = self.state.perform(effect, backends);
         if failure.is_some() {
             self.notice = failure;
         }
-    }
-
-    fn write(
-        &mut self,
-        key: &Key,
-        value: Value,
-    ) -> Option<String> {
-        let Err(error) = self.settings.set(key, value) else {
-            self.state.acknowledged(key);
-            return None;
-        };
-        self.state.write_failed(key);
-        Some(format!(
-            "Could not save {}. {error}",
-            self.state.label_of(key)
-        ))
     }
 
     fn apply(

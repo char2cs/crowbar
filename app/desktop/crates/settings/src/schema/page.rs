@@ -14,6 +14,8 @@ pub(crate) use search_entry::SearchEntry;
 pub use title_control::TitleControl;
 
 use crate::keys::ShortcutGroup;
+use crate::schema::Need;
+use crate::schema::TouchPlace;
 use crate::schema::block::Block;
 use crate::schema::row::Row;
 use crate::schema::row::Storage;
@@ -28,6 +30,8 @@ pub struct Page {
     cards: Option<CardSource>,
     pub(crate) blocks: Vec<Block>,
     pub(crate) index: Vec<SearchEntry>,
+    pub(crate) need: Option<Need>,
+    pub(crate) touch: Option<TouchPlace>,
 }
 
 impl Page {
@@ -55,6 +59,8 @@ impl Page {
             cards: None,
             blocks: Vec::new(),
             index: Vec::new(),
+            need: None,
+            touch: None,
         }
     }
 

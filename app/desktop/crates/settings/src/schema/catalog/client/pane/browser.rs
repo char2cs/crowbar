@@ -4,6 +4,7 @@ use crate::schema::Condition;
 use crate::schema::Confirm;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
+use crate::schema::Need;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
@@ -17,6 +18,7 @@ const PAGE_ZOOM: NumberSetting = NumberSetting::normalized((50.0, 300.0, 10.0), 
 
 pub(in crate::schema::catalog::client) fn page() -> Page {
     Page::new("browser", "Browser", "globe")
+        .needing(Need::Window)
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::BROWSER,
         ))

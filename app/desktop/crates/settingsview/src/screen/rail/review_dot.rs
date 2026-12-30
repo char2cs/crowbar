@@ -4,7 +4,6 @@ use settings::Page;
 use ui::{Surface, Theme};
 
 use crate::frame::Frame;
-use crate::screen::pages::records::extension_state::awaiting_review;
 
 const SIZE: f32 = 7.0;
 const CORNER: f32 = 5.0;
@@ -16,7 +15,7 @@ pub(super) fn review_dot(
     cx: &App,
 ) -> Option<impl IntoElement + use<>> {
     let extension = page.id().extension()?;
-    awaiting_review(frame.records, extension).then(|| {
+    frame.records.extension_awaits_review(extension).then(|| {
         let selector = format!("rail-dot-{}", page.id());
         div()
             .debug_selector(move || selector)

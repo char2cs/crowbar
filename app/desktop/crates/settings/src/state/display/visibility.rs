@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::schema::Block;
+use crate::schema::Client;
 use crate::schema::Condition;
 use crate::schema::Page;
 use crate::schema::PageId;
@@ -33,14 +34,18 @@ impl Visibility {
     ) -> Self {
         let query = Query::new(query);
         let mut visibility = Self::default();
-        for page in schema.pages().iter().filter(|page| {
-            let names = agents_on(page, agents);
-            query.is_blank()
-                || page
-                    .index
-                    .iter()
-                    .any(|entry| query.finds_entry(entry, names))
-        }) {
+        let pages = schema.pages().iter();
+        for page in pages
+            .filter(|page| scope.client.meets(page.need))
+            .filter(|page| {
+                let names = agents_on(page, agents);
+                query.is_blank()
+                    || page
+                        .index
+                        .iter()
+                        .any(|entry| query.finds_entry(entry, names))
+            })
+        {
             visibility.add_page(page, scope, &query);
         }
         visibility
@@ -72,13 +77,12 @@ impl Visibility {
         scope: &Scope<'_>,
         query: &Query,
     ) -> Slot {
-        let Block::Section(section) = block else {
-            return Slot::Plain;
-        };
-        if self.add_rows(section, scope, query) {
-            return Slot::Shown;
+        match block {
+            Block::Section(section) if self.add_rows(section, scope, query) => Slot::Shown,
+            Block::Section(_) => Slot::Hidden,
+            other if fits(other, scope.client) => Slot::Plain,
+            _ => Slot::Absent,
         }
-        Slot::Hidden
     }
 
     fn add_rows(
@@ -90,6 +94,7 @@ impl Visibility {
         let shown: Vec<&Row> = section
             .rows
             .iter()
+            .filter(|row| scope.client.meets(row.need))
             .filter(|row| holds(row.when.as_ref(), scope))
             .filter(|row| query.finds_row(row))
             .collect();
@@ -127,6 +132,21 @@ fn agents_on<'a>(
         return agents;
     }
     &[]
+}
+
+fn fits(
+    block: &Block,
+    client: &Client,
+) -> bool {
+    match block {
+        Block::Heading(heading) => client.meets(heading.need),
+        Block::Button(spec) => client.meets(spec.need),
+        Block::Shortcuts(group) => group
+            .shortcuts
+            .iter()
+            .any(|shortcut| client.carries_out(&shortcut.command)),
+        _ => true,
+    }
 }
 
 fn owner_shown(
@@ -224,6 +244,7 @@ mod tests {
             values: &values,
             defaults: schema.defaults(),
             capabilities: &capabilities,
+            client: &Client::Desktop,
         };
         Visibility::compute(schema, &scope, query, &[])
     }

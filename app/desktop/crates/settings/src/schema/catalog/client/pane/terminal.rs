@@ -6,6 +6,8 @@ use crate::schema::catalog::number_setting::NumberSetting;
 use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
+const PLACE_ON_TOUCH: u8 = 2;
+
 const FONT_HINT: &str = "Note: Selected font must be installed on your system to work correctly. If icons are missing, try installing a Nerd Font.";
 
 const FONT_SIZE: NumberSetting = NumberSetting::new((8.0, 32.0, 1.0), 14.0);
@@ -16,6 +18,7 @@ const CURSOR_WIDTH: NumberSetting = NumberSetting::new((1.0, 6.0, 1.0), 2.0);
 
 pub(in crate::schema::catalog::client) fn page() -> Page {
     Page::new("terminal", "Terminal", "terminal-window")
+        .on_touch((PLACE_ON_TOUCH, "Terminal"))
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::TERMINAL,
         ))

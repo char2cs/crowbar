@@ -1,13 +1,15 @@
-use settings::{Effect, RecordCommand};
+use crate::state::Effect;
+use crate::state::records::RecordCommand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum DialogRequested {
+pub enum DialogRequested {
     Permissions(String),
     Review(String),
 }
 
 impl DialogRequested {
-    pub(super) fn of(effect: &Effect) -> Option<Self> {
+    #[must_use]
+    pub fn of(effect: &Effect) -> Option<Self> {
         let Effect::Record {
             record,
             command: RecordCommand::Run { action },

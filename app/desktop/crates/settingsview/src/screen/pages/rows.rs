@@ -9,7 +9,7 @@ use gpui::{
     App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
-use settings::{LabelStyle, Row, Storage};
+use settings::{LabelStyle, Row};
 use ui::text_size;
 use ui::{ClickTarget as _, ScaledText, Surface, Theme};
 
@@ -32,7 +32,6 @@ const HELP_TOP: f32 = 2.0;
 const WASH: f32 = 0.5;
 const DISABLED_OPACITY: f32 = 0.64;
 const TAG_GAP: Pixels = px(8.0);
-const THIS_APP: &str = "This app";
 
 pub(crate) fn row_view(
     frame: &Frame<'_>,
@@ -158,10 +157,7 @@ fn storage_tag(
     window: &Window,
     cx: &App,
 ) -> Option<gpui::Div> {
-    let text = match frame.state.page()?.stored_elsewhere(row)? {
-        Storage::App => THIS_APP.to_owned(),
-        Storage::Host => format!("on {}", frame.state.engine_host()?.name),
-    };
+    let text = frame.state.storage_line(frame.state.page()?, row)?;
     let theme = Theme::of(window, cx);
     Some(tag((row.key().as_str(), text), &theme).ml(TAG_GAP))
 }
