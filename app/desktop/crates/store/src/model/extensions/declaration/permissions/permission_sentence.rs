@@ -1,4 +1,5 @@
 const IN_SPACES: &str = "in your Spaces";
+const ANY: &str = "*";
 
 pub(crate) fn permission_sentence(
     capability: &str,
@@ -6,6 +7,9 @@ pub(crate) fn permission_sentence(
     host: Option<&str>,
 ) -> String {
     match capability.split_once(':') {
+        Some(("process", ANY)) => any_program(subject, host),
+        Some(("net", ANY)) => format!("{subject} wants to call any web address."),
+        Some(("use", ANY)) => format!("{subject} wants to call what other extensions offer."),
         Some(("process", program)) => process(program, subject, host),
         Some(("net", name)) => format!("{subject} wants to reach {name}."),
         Some(("use", interface)) => format!("{subject} wants to use {interface}."),
@@ -24,6 +28,14 @@ fn process(
     )
 }
 
+fn any_program(
+    subject: &str,
+    host: Option<&str>,
+) -> String {
+    let place = host.map_or_else(String::new, |name| format!(" on {name}"));
+    format!("{subject} wants to run any program{place} as you.")
+}
+
 fn fixed(
     capability: &str,
     subject: &str,
@@ -40,6 +52,14 @@ fn fixed(
             "Tools from {subject} will be read by your agents {IN_SPACES}. A malicious extension can use them to instruct your agents."
         ),
         "secret" => format!("{subject} wants to store a secret in your keychain."),
+        "agents:background" => {
+            format!("{subject} wants to start chats when nobody pressed anything.")
+        },
+        "threads:read" => format!("{subject} wants to read the chats of the Space."),
+        "web-return" => {
+            format!("{subject} wants to hear back from your browser after a sign-in.")
+        },
+        "instructions" => "Give agents instructions you don't see in the chat.".to_owned(),
         other => format!("{subject} asks for {other}."),
     }
 }
@@ -50,7 +70,7 @@ mod tests {
 
     type Case = (&'static str, Option<&'static str>, &'static str);
 
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 18] = [
         (
             "process:git",
             None,
@@ -93,6 +113,38 @@ mod tests {
             "Git wants to store a secret in your keychain.",
         ),
         ("later:thing", None, "Git asks for later:thing."),
+        ("process:*", None, "Git wants to run any program as you."),
+        (
+            "process:*",
+            Some("build-box"),
+            "Git wants to run any program on build-box as you.",
+        ),
+        ("net:*", None, "Git wants to call any web address."),
+        (
+            "use:*",
+            None,
+            "Git wants to call what other extensions offer.",
+        ),
+        (
+            "agents:background",
+            None,
+            "Git wants to start chats when nobody pressed anything.",
+        ),
+        (
+            "threads:read",
+            None,
+            "Git wants to read the chats of the Space.",
+        ),
+        (
+            "web-return",
+            None,
+            "Git wants to hear back from your browser after a sign-in.",
+        ),
+        (
+            "instructions",
+            None,
+            "Give agents instructions you don't see in the chat.",
+        ),
     ];
 
     #[test]
