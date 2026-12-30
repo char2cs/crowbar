@@ -35,7 +35,7 @@ pub fn start(
     run: impl FnOnce(Shell),
 ) {
     let ear = Rc::new(Ear::default());
-    done.write(Done::of(&ear));
+    done.write(Done::owning(Rc::clone(&ear)));
     run(Shell::new((swift, show), ear));
 }
 
@@ -46,14 +46,19 @@ mod tests {
     use super::*;
     use crate::ios::swift::listener::Listener;
 
-    struct Finger;
+    const UNDER: &str = "under?";
+    const A_ROW: &str = "a row";
+
+    struct Finger {
+        _alive: Rc<()>,
+    }
 
     impl Listener for Finger {
         fn answer(
             &self,
             question: &str,
         ) -> Option<String> {
-            (question == "under?").then(|| "a row".to_owned())
+            (question == UNDER).then(|| A_ROW.to_owned())
         }
 
         fn hear(
@@ -95,15 +100,35 @@ mod tests {
         let swift = std::ptr::from_ref(&shown).cast_mut().cast();
         let mut done = MaybeUninit::uninit();
         let answers = RefCell::default();
+        let finger = Finger {
+            _alive: Rc::default(),
+        };
         let done_at = (&raw const done).cast::<Done>();
         start((swift, keep), &mut done, |shell| {
             shell.show("a sheet");
-            shell.listen(Finger);
+            shell.listen(finger);
             // SAFETY: `start` writes it before it runs this.
             let done = unsafe { &*done_at };
-            answers.replace(["under?", "pressed"].map(|question| ask(done, question)));
+            answers.replace([UNDER, "pressed"].map(|question| ask(done, question)));
         });
         assert_eq!(shown.take(), b"a sheet");
-        assert_eq!(answers.take(), ["a row".to_owned(), String::new()]);
+        assert_eq!(answers.take(), [A_ROW.to_owned(), String::new()]);
+    }
+
+    #[test]
+    #[expect(unsafe_code, reason = "reads what `start` wrote, as Swift does")]
+    fn swift_is_still_answered_when_rust_let_go_of_its_shell() {
+        let alive = Rc::new(());
+        let listener = Finger {
+            _alive: Rc::clone(&alive),
+        };
+        let mut done = MaybeUninit::uninit();
+        start((std::ptr::null_mut(), keep), &mut done, |shell| {
+            shell.listen(listener);
+        });
+        assert_eq!(Rc::strong_count(&alive), 2, "the listener is alive");
+        // SAFETY: `start` wrote it.
+        let done = unsafe { done.assume_init() };
+        assert_eq!(ask(&done, UNDER), A_ROW);
     }
 }

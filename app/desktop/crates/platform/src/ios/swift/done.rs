@@ -13,9 +13,9 @@ pub struct Done {
 }
 
 impl Done {
-    pub(super) fn of(ear: &Rc<Ear>) -> Self {
+    pub(super) fn owning(ear: Rc<Ear>) -> Self {
         Self {
-            object: Rc::as_ptr(ear),
+            object: Rc::into_raw(ear),
             call: done,
         }
     }
@@ -26,8 +26,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn swift_gets_the_object_that_listens() {
+    fn swift_gets_the_object_that_listens_and_keeps_it() {
         let ear = Rc::new(Ear::default());
-        assert!(std::ptr::eq(Done::of(&ear).object, &raw const *ear));
+        let done = Done::owning(Rc::clone(&ear));
+        assert!(std::ptr::eq(done.object, &raw const *ear));
+        assert_eq!(Rc::strong_count(&ear), 2);
     }
 }

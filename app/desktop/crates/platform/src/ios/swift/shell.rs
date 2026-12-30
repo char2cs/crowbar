@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn a_message_reaches_swift_with_swift_s_own_object() {
-        let length = Cell::new(0);
+        let length = Cell::new(0_usize);
         let swift = std::ptr::from_ref(&length).cast_mut().cast();
         Shell::new((swift, count), Rc::default()).show("menu");
         assert_eq!(length.get(), 4);
