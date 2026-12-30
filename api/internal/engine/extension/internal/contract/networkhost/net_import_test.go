@@ -31,6 +31,7 @@ import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 func (h *harness) network(
@@ -246,7 +247,7 @@ func newHarness(
 	host, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
 		transport,

@@ -53,6 +53,43 @@ func firesAfter(
 	return len(fired) == 1
 }
 
+func TestManualClock_SleepMovesNowWhileTimersStandStill(
+	t *testing.T,
+) {
+	clock := newManualClock()
+	before := clock.Now()
+	fired := clock.After(farFuture)
+
+	clock.Sleep(2 * farFuture)
+
+	assert.GreaterOrEqual(t, clock.Now().Sub(before), 2*farFuture)
+	assert.Empty(t, fired)
+}
+
+func TestManualClock_SleptTimeDoesNotCountTowardsATimer(
+	t *testing.T,
+) {
+	tests := []struct {
+		name    string
+		advance time.Duration
+		fires   bool
+	}{
+		{name: "awake for the whole delay", advance: farFuture, fires: true},
+		{name: "awake for half of it", advance: farFuture / 2, fires: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clock := newManualClock()
+			fired := clock.After(farFuture)
+			clock.Sleep(farFuture)
+
+			clock.Advance(tt.advance)
+
+			assert.Equal(t, tt.fires, len(fired) == 1)
+		})
+	}
+}
+
 func TestManualClock_AfterDeliversOnAdvance(
 	t *testing.T,
 ) {

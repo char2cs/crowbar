@@ -38,7 +38,7 @@ func OpenBroker(
 	if err != nil {
 		return stack.Layers{}, nil, errors.Join(err, state.Close())
 	}
-	opened, err := broker.New(os.Environ(), broker.DefaultLimits(), broker.SystemClock(), runDir, e.Home.Root(),
+	opened, err := broker.New(os.Environ(), broker.DefaultLimits(), e.Clock, runDir, e.Home.Root(),
 		transport, e.Listeners, broker.SystemBackend(), e.Logger)
 	if err != nil {
 		return stack.Layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
