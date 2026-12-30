@@ -15,6 +15,7 @@ pub(crate) fn unpin(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    layout.check_loose(pane)?;
     group_of(layout, pane)?.unpin(pane);
     Ok(())
 }
@@ -36,6 +37,7 @@ mod tests {
     use super::*;
     use crate::layout::command::Command;
     use crate::layout::history::layout_history::LayoutHistory;
+    use crate::test_support::fixed_fixtures::refuses_to_move_fixed_b;
     use crate::test_support::layout_fixtures::{stacked, strip};
     use crate::test_support::tab_fixtures::id;
 
@@ -111,5 +113,10 @@ mod tests {
         let stored = serde_json::to_value(&layout).unwrap();
         let loaded: Layout = serde_json::from_value(stored).unwrap();
         assert_eq!(strip(&loaded), "[c] a b", "round trip");
+    }
+
+    #[test]
+    fn a_fixed_tab_cannot_be_unpinned() {
+        refuses_to_move_fixed_b(unpin_cmd("b"), "unpinned");
     }
 }

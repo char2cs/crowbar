@@ -1,4 +1,5 @@
 use crate::ide::pane_group::PaneGroup;
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::presentation::Presentation;
 use crate::ide::presentation::sidebar_side::SidebarSide;
 use crate::ide::swipe::track::stop::ide_stop::{COVER_BELOW, IdeStop};
@@ -13,7 +14,18 @@ impl PaneGroup {
         side: SidebarSide,
     ) -> Edge {
         let kept = self.peeked.or(self.ide_edge);
-        kept.unwrap_or_else(|| default_edge(area, side))
+        kept.unwrap_or_else(|| self.unkept_edge(area, side))
+    }
+
+    fn unkept_edge(
+        &self,
+        area: Rect,
+        side: SidebarSide,
+    ) -> Edge {
+        let usual = default_edge(area, side);
+        let is_cramped = !IdeStop::can_dock(usual, area);
+        let asked = self.narrow.filter(|_| is_cramped);
+        asked.map_or(usual, |Narrow::Below| Edge::Bottom)
     }
 
     #[must_use]
@@ -127,5 +139,32 @@ mod tests {
             ..PaneGroup::single(PaneId::new("s").unwrap())
         };
         group.ide_edge_in(area, side)
+    }
+
+    fn asking(
+        narrow: Option<Narrow>,
+        ide_edge: Option<Edge>,
+    ) -> PaneGroup {
+        PaneGroup {
+            narrow,
+            ide_edge,
+            ..chatting(None)
+        }
+    }
+
+    #[test]
+    fn a_narrow_pane_puts_its_ide_below_when_asked_unless_one_was_dragged() {
+        let below = Some(Narrow::Below);
+        let cases = [
+            ("narrow", below, None, 699.0, Edge::Bottom),
+            ("wide", below, None, 700.0, Edge::Right),
+            ("narrow and unasked", None, None, 699.0, Edge::Right),
+            ("dragged", below, Some(Edge::Left), 699.0, Edge::Left),
+        ];
+        for (name, narrow, ide_edge, width, expected) in cases {
+            let group = asking(narrow, ide_edge);
+            let found = group.ide_edge_in(area(width), SidebarSide::Left);
+            assert_eq!(found, expected, "{name}");
+        }
     }
 }
