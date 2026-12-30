@@ -19,12 +19,12 @@ import (
 
 const (
 	entryEvents = 16
-	entryNotes  = unix.NOTE_WRITE | unix.NOTE_DELETE | unix.NOTE_RENAME | unix.NOTE_REVOKE
+	stopIdent   = 1
+	entryNotes  = unix.NOTE_WRITE | unix.NOTE_ATTRIB | unix.NOTE_DELETE | unix.NOTE_RENAME | unix.NOTE_REVOKE
 )
 
 type entries struct {
 	queue  int
-	stop   [2]int
 	held   map[int][]string
 	out    chan stream.Event
 	done   chan struct{}
@@ -42,6 +42,7 @@ func newEntries(
 	if err != nil {
 		return nil, entryLimit(fmt.Errorf("watch: new kqueue: %w", err))
 	}
+	unix.CloseOnExec(queue)
 	e := &entries{
 		queue:  queue,
 		held:   make(map[int][]string),
@@ -49,11 +50,8 @@ func newEntries(
 		done:   make(chan struct{}),
 		exited: make(chan struct{}),
 	}
-	if err := unix.Pipe(e.stop[:]); err != nil {
-		return nil, errors.Join(entryLimit(fmt.Errorf("watch: stop pipe: %w", err)), unix.Close(queue))
-	}
 	if err := e.arm(paths); err != nil {
-		return nil, errors.Join(entryLimit(err), unix.Close(e.stop[1]), e.release())
+		return nil, errors.Join(entryLimit(err), e.release())
 	}
 	e.close = sync.OnceValue(e.shut)
 	go e.relay()
@@ -73,7 +71,7 @@ func entryLimit(
 func (e *entries) arm(
 	paths []string,
 ) error {
-	if err := e.register(e.stop[0], unix.EVFILT_READ, 0); err != nil {
+	if err := e.change(unix.Kevent_t{Ident: stopIdent, Filter: unix.EVFILT_USER, Flags: unix.EV_ADD}); err != nil {
 		return err
 	}
 	folders := make(map[string][]string)
@@ -93,27 +91,34 @@ func (e *entries) watch(
 	names []string,
 ) error {
 	fd, err := unix.Open(folder, unix.O_EVTONLY|unix.O_CLOEXEC, 0)
-	unwatchable := errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrPermission)
-	if unwatchable {
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if errors.Is(err, fs.ErrPermission) {
+		slog.Warn("watch: directory not watched", "dir", folder, "err", err)
 		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("watch: open %s: %w", folder, err)
 	}
 	e.held[fd] = names
-	return e.register(fd, unix.EVFILT_VNODE, entryNotes)
+	return e.watchNotes(fd)
 }
 
-func (e *entries) register(
+func (e *entries) watchNotes(
 	fd int,
-	filter int,
-	notes uint32,
 ) error {
-	var change unix.Kevent_t
-	unix.SetKevent(&change, fd, filter, unix.EV_ADD|unix.EV_CLEAR)
-	change.Fflags = notes
-	if _, err := unix.Kevent(e.queue, []unix.Kevent_t{change}, nil, nil); err != nil {
-		return fmt.Errorf("watch: register with kqueue: %w", err)
+	var vnode unix.Kevent_t
+	unix.SetKevent(&vnode, fd, unix.EVFILT_VNODE, unix.EV_ADD|unix.EV_CLEAR)
+	vnode.Fflags = entryNotes
+	return e.change(vnode)
+}
+
+func (e *entries) change(
+	wanted unix.Kevent_t,
+) error {
+	if _, err := unix.Kevent(e.queue, []unix.Kevent_t{wanted}, nil, nil); err != nil {
+		return fmt.Errorf("watch: change kqueue: %w", err)
 	}
 	return nil
 }
@@ -132,13 +137,16 @@ func (e *entries) Close() error {
 
 func (e *entries) shut() error {
 	close(e.done)
-	err := unix.Close(e.stop[1])
+	trigger := unix.Kevent_t{Ident: stopIdent, Filter: unix.EVFILT_USER, Fflags: unix.NOTE_TRIGGER}
+	if err := e.change(trigger); err != nil {
+		return err
+	}
 	<-e.exited
-	return errors.Join(err, e.release())
+	return e.release()
 }
 
 func (e *entries) release() error {
-	failures := []error{unix.Close(e.stop[0]), unix.Close(e.queue)}
+	failures := []error{unix.Close(e.queue)}
 	for fd := range e.held {
 		failures = append(failures, unix.Close(fd))
 	}
@@ -173,7 +181,7 @@ func (e *entries) forward(
 	events []unix.Kevent_t,
 ) bool {
 	for _, event := range events {
-		stopping := int(event.Ident) == e.stop[0]
+		stopping := event.Filter == unix.EVFILT_USER
 		if stopping || !e.look(int(event.Ident)) {
 			return false
 		}

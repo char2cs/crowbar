@@ -69,7 +69,7 @@ func (f *treeFollower) Start(
 		return err
 	}
 	if !current.chain.same(f.seen) {
-		f.report(f.seen, current.chain)
+		f.report(loopCtx, f.seen, current.chain)
 	}
 	go f.follow(loopCtx, current)
 	return nil
@@ -255,7 +255,7 @@ func (f *treeFollower) catchUp(
 		f.warn(ctx, err)
 		next = armed{tree: current.tree, chain: resolve(f.root)}
 	}
-	f.report(current.chain, next.chain)
+	f.report(ctx, current.chain, next.chain)
 	return next
 }
 
@@ -269,9 +269,13 @@ func (f *treeFollower) warn(
 }
 
 func (f *treeFollower) report(
+	ctx context.Context,
 	was chain,
 	is chain,
 ) {
+	if ctx.Err() != nil {
+		return
+	}
 	if is.present {
 		f.changed(filechange.Created)
 		return

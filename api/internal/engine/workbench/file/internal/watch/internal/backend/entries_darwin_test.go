@@ -29,3 +29,15 @@ func TestNew_WithoutATreeTellsEveryChangeOfAName(t *testing.T) {
 		assert.Equal(t, stream.Event{Name: entry}, <-be.Events())
 	}
 }
+
+func TestNew_WithoutATreeTellsWhenAPermissionOnAHeldFolderChanges(t *testing.T) {
+	folder := t.TempDir()
+	entry := filepath.Join(folder, "entry")
+	be, err := backend.New(t.Context(), stream.Spec{Anchors: []string{entry}})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, be.Close()) })
+
+	require.NoError(t, os.Chmod(folder, 0o711))
+
+	assert.Equal(t, stream.Event{Name: entry}, <-be.Events())
+}

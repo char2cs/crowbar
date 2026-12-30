@@ -260,6 +260,9 @@ func (b *treeBackend) add(
 	dir string,
 ) error {
 	err := b.fsw.Add(dir)
+	if errors.Is(err, fs.ErrPermission) {
+		slog.Warn("watch: directory not watched", "dir", dir, "err", err)
+	}
 	if isIgnorableAddError(err) {
 		return nil
 	}

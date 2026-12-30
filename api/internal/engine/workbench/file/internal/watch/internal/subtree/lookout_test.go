@@ -3,6 +3,7 @@ package subtree_test
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -83,4 +84,18 @@ func TestLookout_Start(t *testing.T) {
 			assert.ErrorIs(t, lookout.Start(t.Context()), tt.want)
 		})
 	}
+}
+
+func TestLookout_StopsWhileAChildStartedUnderItStillRuns(t *testing.T) {
+	lookout := subtree.NewLookout(subtree.Anchor{Entries: []string{filepath.Join(t.TempDir(), "entry")}})
+	require.NoError(t, lookout.Start(t.Context()))
+	child := exec.CommandContext(t.Context(), "cat")
+	stdin, err := child.StdinPipe()
+	require.NoError(t, err)
+	require.NoError(t, child.Start())
+
+	lookout.Stop()
+
+	require.NoError(t, stdin.Close())
+	require.NoError(t, child.Wait())
 }

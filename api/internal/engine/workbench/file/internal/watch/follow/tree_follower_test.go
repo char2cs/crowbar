@@ -187,11 +187,6 @@ func TestTree_Start(t *testing.T) {
 		{name: "fails as the tree fails", starts: []error{errNoTree}, want: errNoTree},
 		{name: "after stop", before: follow.Tree.Stop, want: context.Canceled},
 		{name: "after retire", before: follow.Tree.Retire, want: context.Canceled},
-		{
-			name:   "a second time",
-			before: func(tree follow.Tree) { _ = tree.Start(context.Background()) },
-			want:   owner.ErrAlreadyStarted,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -206,6 +201,35 @@ func TestTree_Start(t *testing.T) {
 			assert.ErrorIs(t, err, tt.want)
 		})
 	}
+}
+
+func TestTree_StartsOnlyOnce(t *testing.T) {
+	r := newRig(t)
+	r.mkdir("root")
+	tree := r.follow(t)
+	require.NoError(t, tree.Start(t.Context()))
+
+	err := tree.Start(t.Context())
+
+	assert.ErrorIs(t, err, owner.ErrAlreadyStarted)
+}
+
+func TestTree_ReportsNothingOnceItsContextHasEnded(t *testing.T) {
+	r := newRig(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancelled := make(chan struct{})
+	r.starting = func() {
+		cancel()
+		close(cancelled)
+	}
+	tree := r.follow(t)
+	require.NoError(t, tree.Start(ctx))
+
+	r.mkdir("root")
+	<-cancelled
+	tree.Stop()
+
+	assert.Empty(t, r.changes)
 }
 
 func TestTree_StaysQuietAboutAFolderThatWasThere(t *testing.T) {

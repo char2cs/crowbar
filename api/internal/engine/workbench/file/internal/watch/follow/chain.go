@@ -101,5 +101,12 @@ func (c chain) same(
 	other chain,
 ) bool {
 	named := c.at == other.at && c.present == other.present && slices.Equal(c.entries, other.entries)
-	return named && slices.EqualFunc(c.stands, other.stands, os.SameFile)
+	return named && slices.EqualFunc(c.stands, other.stands, unchanged)
+}
+
+func unchanged(
+	was os.FileInfo,
+	is os.FileInfo,
+) bool {
+	return os.SameFile(was, is) && was.Mode() == is.Mode()
 }

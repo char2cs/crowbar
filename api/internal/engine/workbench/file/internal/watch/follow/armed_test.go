@@ -32,8 +32,21 @@ func TestTree_LooksAgainWithoutReportingWhenNothingMoved(t *testing.T) {
 	t.Cleanup(tree.Stop)
 	require.NoError(t, tree.Start(t.Context()))
 
-	require.NoError(t, os.Chmod(r.root, 0o750))
+	require.NoError(t, os.Chmod(r.root, 0o700))
 	r.remove("root")
 
 	assert.Equal(t, filechange.Deleted, <-r.changes)
+}
+
+func TestTree_ArmsAgainWhenAPermissionOnItsPathChanges(t *testing.T) {
+	r := newRig(t)
+	r.mkdir("root")
+	tree, err := follow.NewTree(r.root, r.listeningTrees, r.lookout, func(change filechange.Type) { r.changes <- change })
+	require.NoError(t, err)
+	t.Cleanup(tree.Stop)
+	require.NoError(t, tree.Start(t.Context()))
+
+	require.NoError(t, os.Chmod(r.base, 0o711))
+
+	assert.Equal(t, filechange.Created, <-r.changes)
 }
