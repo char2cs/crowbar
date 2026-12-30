@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerPlusButton } from '@/features/agent/composer/attach/picker/composer-plus-button'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import type { SlotComposerAction } from '@/sdk/slot/slot-composer-action'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 
 afterEach(() => {
+  leaveSheetShell()
   cleanup()
   setPointer('fine')
   useSlotFeed.setState({ actions: [], run: () => undefined })
@@ -177,5 +179,18 @@ describe('ComposerPlusButton for fingers', () => {
     const photo = new File(['x'], 'IMG_1.jpg', { type: 'image/jpeg' })
     fireEvent.change(input, { target: { files: [photo] } })
     expect(props.onFiles).toHaveBeenCalledWith([photo])
+  })
+})
+
+describe('ComposerPlusButton where the shell draws the add sheet', () => {
+  it('opens that sheet and no menu of its own', async () => {
+    enterSheetShell('add')
+    const user = userEvent.setup()
+    const { props } = draw()
+
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+
+    expect(props.onOpenAttachFile).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

@@ -5,6 +5,8 @@ import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'
+import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
 import { ComposerField } from '@/features/agent/composer/field/composer-field'
 import { CompactionRain } from '@/features/agent/composer/field/compaction-rain'
@@ -281,15 +283,20 @@ function composerStateOf(props: AgentComposerProps): ComposerState {
   })
 }
 
+function messageActions({ editorRef, onRestoreStash }: AgentComposerProps) {
+  return {
+    onMentionFile: () => editorRef.current?.insertTrigger('@'),
+    onStartCommand: () => editorRef.current?.startCommand(),
+    onRestoreStash,
+  }
+}
+
 function PlusButton({ props, drops, onAttach }: PlusButtonProps) {
-  const { editorRef } = props
   return (
     <ComposerPlusButton
       onOpenAttachFile={onAttach}
       onFiles={drops.attachFiles}
-      onMentionFile={() => editorRef.current?.insertTrigger('@')}
-      onStartCommand={() => editorRef.current?.startCommand()}
-      onRestoreStash={props.onRestoreStash}
+      {...messageActions(props)}
     />
   )
 }
@@ -305,15 +312,15 @@ function AttachDialog({
   drops,
   onClose,
 }: Omit<PlusButtonProps, 'onAttach'> & { onClose: () => void }) {
-  return (
-    <AttachFileModal
-      wsId={props.wsId}
-      chatId={props.chatId}
-      open
-      onClose={onClose}
-      onInsertMarkdown={drops.insertAttachmentMarkdown}
-    />
-  )
+  const isShellDrawn = useShellDraws('add')
+  const target = {
+    wsId: props.wsId,
+    chatId: props.chatId,
+    onClose,
+    onInsertMarkdown: drops.insertAttachmentMarkdown,
+  }
+  if (isShellDrawn) return <AddSheet {...target} {...messageActions(props)} />
+  return <AttachFileModal {...target} open />
 }
 
 function useFieldBox(placement: AgentComposerProps['placement']) {

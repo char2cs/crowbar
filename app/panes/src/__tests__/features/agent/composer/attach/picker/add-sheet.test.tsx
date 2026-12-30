@@ -1,0 +1,132 @@
+import { render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
+import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
+import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
+import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
+import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
+
+vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
+  uploadChatAttachment: vi.fn(),
+}))
+
+const SHOT: WishAnswer = {
+  kind: 'addFiles',
+  files: [{ name: 'shot.png', path: '/tmp/shot.png', mime: 'image/png', bytes: 10 }],
+}
+const UPLOADED: UploadedChatAttachment = {
+  ref: 'chats/c1/attachments/shot.png',
+  filename: 'shot.png',
+  size: 10,
+  contentType: 'image/png',
+}
+
+function open() {
+  const shell = enterSheetShell('add')
+  const actions = {
+    onClose: vi.fn(),
+    onInsertMarkdown: vi.fn(),
+    onMentionFile: vi.fn(),
+    onStartCommand: vi.fn(),
+    onRestoreStash: vi.fn(),
+  }
+  render(<AddSheet wsId="w1" chatId="c1" {...actions} />)
+  return { shell, ...actions }
+}
+
+beforeEach(() => {
+  vi.mocked(uploadChatAttachment).mockReset().mockResolvedValue(UPLOADED)
+})
+
+afterEach(() => {
+  leaveSheetShell()
+  useSlotFeed.setState({ actions: [] })
+})
+
+describe('AddSheet', () => {
+  it('offers the pictures, the camera, the files and what a message takes', () => {
+    const sketch = { extensionId: 'draw', id: 'new', label: 'Sketch', enabled: true, params: {} }
+    useSlotFeed.setState({
+      actions: [
+        { ...sketch, icon: 'pencil' },
+        { ...sketch, id: 'off', icon: 'pencil', enabled: false },
+      ],
+    })
+    const { shell } = open()
+
+    expect(shell.wishOf('add').sources.map(({ id, opens }) => [id, opens])).toEqual([
+      ['photos', 'photos'],
+      ['camera', 'camera'],
+      ['files', 'files'],
+      ['mention', 'nothing'],
+      ['command', 'nothing'],
+      ['restore-stash', 'nothing'],
+      ['draw/new', 'nothing'],
+    ])
+    expect(shell.wishOf('add').attach.enabled).toBe(false)
+  })
+
+  it.each([
+    ['mention', 'onMentionFile'],
+    ['command', 'onStartCommand'],
+    ['restore-stash', 'onRestoreStash'],
+  ] as const)('goes and does what %s says', async (source, action) => {
+    const sheet = open()
+
+    await sheet.shell.answer({ kind: 'addFrom', source })
+
+    expect(sheet[action]).toHaveBeenCalledOnce()
+    expect(sheet.onClose).toHaveBeenCalledOnce()
+  })
+
+  it('puts a picked file into the message once it is attached', async () => {
+    const { shell, onInsertMarkdown, onClose } = open()
+
+    await shell.answer(SHOT)
+    expect(shell.wishOf('add')).toMatchObject({
+      files: [{ name: 'shot.png', state: { kind: 'done' } }],
+      attach: { title: 'Attach 1 file', enabled: true },
+    })
+    expect(onInsertMarkdown).not.toHaveBeenCalled()
+    await shell.answer({ kind: 'attach' })
+
+    expect(onInsertMarkdown.mock.calls.map(([markdown]) => markdown)).toEqual([
+      '![shot.png](chats/c1/attachments/shot.png)',
+    ])
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('shows a file that failed, and sends it again when asked', async () => {
+    vi.mocked(uploadChatAttachment).mockRejectedValueOnce(new Error('gone'))
+    const { shell } = open()
+    await shell.answer(SHOT)
+    const [failed] = shell.wishOf('add').files
+    expect(failed?.state).toEqual({ kind: 'failed', retry: true })
+
+    await shell.answer({ kind: 'retryFile', file: failed?.id ?? '' })
+
+    expect(shell.wishOf('add').files[0]?.state).toEqual({ kind: 'done' })
+  })
+
+  it('forgets a file that is taken off the list', async () => {
+    const { shell } = open()
+    await shell.answer(SHOT)
+
+    await shell.answer({ kind: 'removeFile', file: shell.wishOf('add').files[0]?.id ?? '' })
+
+    expect(shell.wishOf('add').files).toEqual([])
+  })
+
+  it('stops an upload when the sheet is closed', async () => {
+    vi.mocked(uploadChatAttachment).mockReturnValue(new Promise(() => undefined))
+    const { shell, onClose } = open()
+    await shell.answer(SHOT)
+    expect(shell.wishOf('add').files[0]?.state).toEqual({ kind: 'uploading', percent: 0 })
+
+    await shell.answer({ kind: 'closed' })
+
+    expect(vi.mocked(uploadChatAttachment).mock.calls[0]?.[0].signal?.aborted).toBe(true)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})

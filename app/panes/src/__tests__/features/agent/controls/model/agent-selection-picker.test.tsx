@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const setLevel = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
@@ -381,5 +382,22 @@ describe('AgentSelectionPicker', () => {
       openMenu()
       expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument()
     })
+  })
+})
+
+describe('AgentSelectionPicker where the shell draws the models', () => {
+  afterEach(leaveSheetShell)
+
+  it('asks for the sheet when it is opened, and opens no menu of its own', async () => {
+    const shell = enterSheetShell('models')
+    draw()
+    expect(shell.asked).toHaveLength(0)
+    openMenu()
+
+    expect(shell.wishOf('models')).toMatchObject({ provider: 'claude', model: 'opus' })
+    expect(screen.queryByRole('textbox')).toBeNull()
+
+    await shell.answer({ kind: 'closed' })
+    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })

@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 
 const loads = vi.hoisted(() => ({ loadChoices: vi.fn() }))
 vi.mock('@/features/agent/composer/new-thread-footer/feed/load-choices', () => loads)
@@ -269,5 +270,66 @@ describe('SelectChip', () => {
     draw({ source: { kind: 'fromAction', value: 'git.remote-branches' } })
     await open()
     expect(await screen.findByText('Could not load options')).toBeTruthy()
+  })
+})
+
+describe('a select chip where the shell draws the places', () => {
+  afterEach(leaveSheetShell)
+
+  it('asks with what can be picked and what is, and draws no list itself', async () => {
+    const shell = enterSheetShell('places')
+    draw({ value: 'b' })
+    await open()
+
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(shell.wishOf('places')).toMatchObject({
+      title: 'Branch',
+      places: [
+        { id: 'a', title: 'Alpha' },
+        { id: 'b', title: 'Beta' },
+      ],
+      chosen: 'b',
+    })
+  })
+
+  it('fills the sheet once the action answers', async () => {
+    let answer: (list: SlotChoice[]) => void = () => {}
+    loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>((resolve) => (answer = resolve)))
+    const shell = enterSheetShell('places')
+    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' } })
+    await open()
+    expect(shell.wishOf('places').places).toEqual([])
+
+    await act(async () => answer(choices))
+
+    expect(shell.asked).toHaveLength(1)
+    expect(shell.wishOf('places').places).toHaveLength(2)
+  })
+
+  it.each([
+    { selection: 'single', value: 'a', place: 'b', becomes: 'b', stays: false },
+    { selection: 'multiple', value: ['a'], place: 'b', becomes: ['a', 'b'], stays: true },
+  ] as const)('takes a pick of a $selection choice', async (pick) => {
+    const shell = enterSheetShell('places')
+    const value = typeof pick.value === 'string' ? pick.value : [...pick.value]
+    const onChange = draw({ selection: pick.selection, value })
+    await open()
+
+    await shell.answer({ kind: 'pickPlace', place: pick.place })
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(pick.becomes)
+    expect(shell.last.isOpen).toBe(pick.stays)
+  })
+
+  it('says it was left when the sheet is closed', async () => {
+    const shell = enterSheetShell('places')
+    const onDone = vi.fn()
+    draw({ value: 'a', onDone })
+    await open()
+
+    await shell.answer({ kind: 'closed' })
+
+    expect(onDone).toHaveBeenCalledExactlyOnceWith('a', 'dismissed')
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
   })
 })

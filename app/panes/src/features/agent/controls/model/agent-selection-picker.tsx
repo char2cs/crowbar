@@ -8,6 +8,7 @@ import type { PermissionTarget } from '@/features/agent/composer/permission/perm
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
 import { UpDownIcon } from '@/features/agent/agent-icons'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
 import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
@@ -18,6 +19,7 @@ import {
 } from '@/features/agent/controls/model/agent-selection-efforts'
 import { EffortSlider } from '@/features/agent/controls/provider/effort-slider'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
+import { ModelSheet } from '@/features/agent/controls/model/model-sheet'
 import { ModelSections } from '@/features/agent/controls/model/model-sections'
 import {
   buildSections,
@@ -319,6 +321,7 @@ export function AgentSelectionPicker(props: AgentSelectionPickerProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const catalogue = useMemo(() => props.providers.filter(isCatalogued), [props.providers])
   const close = useCallback(() => setOpen(false), [setOpen])
+  const isShellDrawn = useShellDraws('models')
 
   if (catalogue.length === 0) return null
 
@@ -330,13 +333,16 @@ export function AgentSelectionPicker(props: AgentSelectionPickerProps) {
         isOpen={isOpen}
         onToggle={() => setOpen(!isOpen)}
       />
-      <AgentSelectionMenu
-        {...props}
-        anchorRef={anchorRef}
-        catalogue={catalogue}
-        isOpen={isOpen}
-        close={close}
-      />
+      {isShellDrawn && isOpen && <ModelSheet {...props} catalogue={catalogue} close={close} />}
+      {!isShellDrawn && (
+        <AgentSelectionMenu
+          {...props}
+          anchorRef={anchorRef}
+          catalogue={catalogue}
+          isOpen={isOpen}
+          close={close}
+        />
+      )}
     </>
   )
 }

@@ -8,8 +8,11 @@ import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-f
 import { useStagedUploads } from '@/features/agent/composer/attach/use-staged-uploads'
 import { useFileDrop } from '@/features/file-system/file-drop'
 import { useOnCancel } from '@/features/agent/composer/field/use-on-cancel'
-import { LIMIT_MB, summarize } from '@/features/agent/composer/attach/staged/attach-staged'
-import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
+import {
+  insertableMarkdown,
+  LIMIT_MB,
+  summarize,
+} from '@/features/agent/composer/attach/staged/attach-staged'
 import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 const CLOSE_ICON_SIZE = 13
@@ -77,12 +80,6 @@ function useSourcePicker() {
   const refs = { photos, camera, files }
   const sources = SOURCES.map((source) => ({ ...source, input: refs[source.id] }))
   return { picking, setPicking, refs, sources }
-}
-
-function insertableMarkdown(items: Staged[]): string[] {
-  return items.flatMap((item) =>
-    item.status === UPLOAD_STATUS.done && item.markdown ? [item.markdown] : [],
-  )
 }
 
 function useAttachController(props: AttachFileModalProps) {

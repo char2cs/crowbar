@@ -5,6 +5,8 @@ import {
   primitiveConfirm,
   primitivePrompt,
 } from '@/components/ui/primitive-dialog/primitive-dialog'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
+import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 
 let delivered: DialogRequest[] = []
 let detach = () => {}
@@ -16,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   detach()
+  leaveSheetShell()
 })
 
 it.each([
@@ -82,4 +85,42 @@ it('queues a prompt with default labels and an empty value', () => {
 it('queues a prompt with the options it is given', () => {
   void primitivePrompt('Name?', { title: 'Rename', defaultValue: 'old', placeholder: 'name' })
   expect(delivered[0]).toMatchObject({ title: 'Rename', defaultValue: 'old', placeholder: 'name' })
+})
+
+it.each<{ answer: WishAnswer; destructive: boolean; role: string; expected: boolean }>([
+  { answer: { kind: 'confirmed' }, destructive: true, role: 'dangerous', expected: true },
+  { answer: { kind: 'closed' }, destructive: false, role: 'main', expected: false },
+])('asks a shell that confirms itself: $answer.kind', async (asked) => {
+  const shell = enterSheetShell('confirm')
+  const { destructive } = asked
+  const answer = primitiveConfirm('It is gone.', {
+    title: 'Delete?',
+    confirmLabel: 'Delete',
+    destructive,
+  })
+
+  await shell.answer(asked.answer)
+
+  await expect(answer).resolves.toBe(asked.expected)
+  expect(delivered).toEqual([])
+  expect(shell.wishOf('confirm')).toMatchObject({
+    title: 'Delete?',
+    message: 'It is gone.',
+    accept: { title: 'Delete', role: asked.role },
+    cancel: { title: 'Cancel', role: 'cancel' },
+  })
+})
+
+it.each<{ answer: WishAnswer; expected: string | null }>([
+  { answer: { kind: 'name', text: 'new' }, expected: 'new' },
+  { answer: { kind: 'closed' }, expected: null },
+])('asks a shell for a name: $answer.kind', async ({ answer, expected }) => {
+  const shell = enterSheetShell('name')
+  const name = primitivePrompt('Name?', { title: 'Rename', defaultValue: 'old' })
+
+  await shell.answer(answer)
+
+  await expect(name).resolves.toBe(expected)
+  expect(delivered).toEqual([])
+  expect(shell.wishOf('name')).toMatchObject({ title: 'Rename', text: 'old' })
 })

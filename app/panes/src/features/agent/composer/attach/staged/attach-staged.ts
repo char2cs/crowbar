@@ -33,3 +33,9 @@ export function summarize(items: Staged[]): AttachSummary {
     hint: uploading ? `Uploading ${done} of ${worth}…` : null,
   }
 }
+
+export function insertableMarkdown(items: Staged[]): string[] {
+  return items.flatMap((item) =>
+    item.status === UPLOAD_STATUS.done && item.markdown ? [item.markdown] : [],
+  )
+}
