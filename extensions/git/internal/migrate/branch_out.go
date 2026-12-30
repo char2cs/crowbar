@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const (

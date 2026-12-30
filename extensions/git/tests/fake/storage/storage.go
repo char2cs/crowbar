@@ -5,13 +5,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
 )
 
 type Storage struct {

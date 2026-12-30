@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
@@ -19,8 +19,6 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -33,6 +31,8 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type scriptedGit struct {

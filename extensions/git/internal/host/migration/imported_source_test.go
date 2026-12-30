@@ -7,17 +7,17 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainmigration "github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
+	binding "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/migration"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 var _ record.Handoff = migration.Source(nil)

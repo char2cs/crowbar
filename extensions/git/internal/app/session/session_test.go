@@ -4,10 +4,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	domainslot "github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/route"
+	domainslot "github.com/char2cs/crowbar/extensions/guest/slot"
 )
 
 type enterCase struct {

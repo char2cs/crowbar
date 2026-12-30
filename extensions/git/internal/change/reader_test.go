@@ -12,11 +12,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func read(

@@ -3,7 +3,7 @@ package random
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 )
 
 type Imports struct {

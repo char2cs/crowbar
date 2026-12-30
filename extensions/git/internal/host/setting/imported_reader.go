@@ -1,6 +1,6 @@
 package setting
 
-import "github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+import "github.com/char2cs/crowbar/extensions/guest/handover"
 
 type importedReader struct {
 	imports Imports

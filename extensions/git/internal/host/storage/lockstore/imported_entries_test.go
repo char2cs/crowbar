@@ -5,11 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestLockEntriesGet(t *testing.T) {

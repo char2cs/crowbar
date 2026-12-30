@@ -6,8 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
@@ -16,6 +14,8 @@ import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type combiner struct {

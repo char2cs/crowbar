@@ -7,8 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestPatternsPushToTheFolder(t *testing.T) {

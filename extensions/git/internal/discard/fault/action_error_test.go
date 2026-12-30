@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type actionErrorMapsEachFailureToItsGuestKindCase struct {

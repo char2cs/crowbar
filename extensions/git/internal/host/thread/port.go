@@ -1,11 +1,11 @@
 package thread
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type port struct {
@@ -27,7 +27,7 @@ func (p *port) Create(spec state.Spec) (
 ) {
 	result := p.imports.Create(codec.EncodeSpec(spec))
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(p.imports.Release, *failure)
+		return "", wit.Error(p.imports.Release, *failure)
 	}
 	return handover.Text(p.imports.Release, *result.OK()), nil
 }
@@ -38,7 +38,7 @@ func (p *port) List(folder string) (
 ) {
 	result := p.imports.List(types.FolderKey(folder))
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(p.imports.Release, *failure)
+		return nil, wit.Error(p.imports.Release, *failure)
 	}
 	return codec.DecodeThreads(p.imports.Release, *result.OK()), nil
 }
@@ -49,8 +49,8 @@ func (p *port) Move(
 	prepare *string,
 	prepareValues *string,
 ) error {
-	result := p.imports.Move(id, types.FolderKey(folder), host.Some(prepare), host.SomeText[types.JSON](prepareValues))
-	return host.Unit(p.imports.Release, result)
+	result := p.imports.Move(id, types.FolderKey(folder), wit.Some(prepare), wit.SomeText[types.JSON](prepareValues))
+	return wit.Unit(p.imports.Release, result)
 }
 
 func (p *port) Get(id string) (
@@ -59,7 +59,7 @@ func (p *port) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return state.Thread{}, host.Error(p.imports.Release, *failure)
+		return state.Thread{}, wit.Error(p.imports.Release, *failure)
 	}
 	return codec.DecodeThread(p.imports.Release, *result.OK()), nil
 }
@@ -68,9 +68,9 @@ func (p *port) Post(
 	id string,
 	text string,
 ) error {
-	return host.Unit(p.imports.Release, p.imports.Post(id, text))
+	return wit.Unit(p.imports.Release, p.imports.Post(id, text))
 }
 
 func (p *port) Delete(id string) error {
-	return host.Unit(p.imports.Release, p.imports.Delete(id))
+	return wit.Unit(p.imports.Release, p.imports.Delete(id))
 }

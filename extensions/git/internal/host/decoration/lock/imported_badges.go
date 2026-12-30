@@ -5,9 +5,9 @@ import (
 
 	badge "github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 const surfaceBadges = "row.badges"

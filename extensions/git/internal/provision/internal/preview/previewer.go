@@ -1,12 +1,12 @@
 package preview
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/slot"
 )
 
 func (s *previewer) Slot(call invocation.Call) (

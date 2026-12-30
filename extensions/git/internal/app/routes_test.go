@@ -11,15 +11,15 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	fakeconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (
@@ -127,7 +127,7 @@ func (tc coverageCase) run(t *testing.T) {
 
 func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	declared := loadManifest(t)
-	routes, err := app.Build(port.Imports{})
+	routes, err := app.Build(host.Imports{})
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}

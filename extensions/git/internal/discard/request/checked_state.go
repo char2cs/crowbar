@@ -1,7 +1,7 @@
 package request
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const (

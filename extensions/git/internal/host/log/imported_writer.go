@@ -1,7 +1,7 @@
 package log
 
 import (
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
 )
 
 type importedWriter struct {

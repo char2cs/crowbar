@@ -7,8 +7,8 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
