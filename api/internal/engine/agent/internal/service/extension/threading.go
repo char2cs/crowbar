@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -124,7 +125,8 @@ func (e threading) Post(
 	id domainthread.ID,
 	text string,
 ) error {
-	if _, err := e.runs.Send(ctx, id.String(), text, uuid.NewString(), "", nil); err != nil {
+	sent := submission.WithSender(ctx, background.AuthorExtension)
+	if _, err := e.runs.Send(sent, id.String(), text, uuid.NewString(), "", nil); err != nil {
 		return fmt.Errorf("agent: extension threads: post to %s: %w", id, err)
 	}
 	return nil

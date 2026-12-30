@@ -64,6 +64,7 @@ func (*choices) Forget(
 
 func (c *choices) Default(
 	context.Context,
+	string,
 ) (
 	string,
 	error,

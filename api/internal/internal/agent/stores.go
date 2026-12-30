@@ -26,6 +26,9 @@ func agentStores(
 	if ports.PermissionDefaults, err = data.OpenRows[setting.PermissionDefault](db); err != nil {
 		return err
 	}
+	if ports.ClaimCancellations, err = data.OpenRows[domainagent.ClaimCancellation](db); err != nil {
+		return err
+	}
 	ports.ChatTelemetry, err = data.OpenRows[domainagent.ChatTelemetry](db)
 	return err
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/setter"
@@ -101,7 +102,7 @@ func TestSetterSetPermissionLevel_RefusesWhatTheProviderDoesNotDeclare(t *testin
 
 	err := setting.SetPermissionLevel(t.Context(), threadID, "yolo")
 
-	require.ErrorIs(t, err, record.ErrUnknownLevel)
+	require.ErrorIs(t, err, background.ErrLevelRefused)
 	got, getErr := records.Get(t.Context(), threadID)
 	require.NoError(t, getErr)
 	assert.False(t, got.PermissionLevelExplicit)

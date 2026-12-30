@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -16,12 +17,13 @@ import (
 )
 
 type posts struct {
-	texts []string
-	err   error
+	texts   []string
+	senders []background.Author
+	err     error
 }
 
 func (p *posts) Send(
-	_ context.Context,
+	ctx context.Context,
 	_ string,
 	text string,
 	_ string,
@@ -32,6 +34,7 @@ func (p *posts) Send(
 	error,
 ) {
 	p.texts = append(p.texts, text)
+	p.senders = append(p.senders, submission.SenderOf(ctx))
 	return submission.Submission{}, p.err
 }
 

@@ -72,7 +72,8 @@ func FailTurnOf(
 func Stop(
 	st State,
 	diff,
-	interrupted string,
+	interrupted,
+	reason string,
 ) (
 	[]ledgerrow.Row,
 	error,
@@ -83,7 +84,7 @@ func Stop(
 	}
 	if t, ok := st.RunningTurn(); ok {
 		ended, err := ledgerrow.NewRow(ledgerrow.KindTurnEnded, t.ID, "", turn.Ended{
-			Status: string(turn.StatusInterrupted), Reason: turn.ReasonStopped, RunnerID: t.RunnerID, Diff: diff,
+			Status: string(turn.StatusInterrupted), Reason: reason, RunnerID: t.RunnerID, Diff: diff,
 		})
 		if err != nil {
 			return nil, err
@@ -92,7 +93,7 @@ func Stop(
 	}
 	settled, err := Settle(st, func(p prompt.Prompt) bool {
 		return interrupted == "" || p.Delivery != prompt.DeliveryType || p.RunnerID != interrupted
-	}, turn.ReasonStopped)
+	}, reason)
 	return append(rows, settled...), err
 }
 

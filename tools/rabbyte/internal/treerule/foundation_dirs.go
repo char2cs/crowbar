@@ -17,6 +17,7 @@ func domainDirs() []string {
 	return []string{
 		"internal/domain",
 		"internal/domain/agent",
+		"internal/domain/agent/background",
 		"internal/domain/chat",
 		"internal/domain/choice",
 		"internal/domain/client",
@@ -31,6 +32,7 @@ func domainDirs() []string {
 		"internal/domain/extension/pull",
 		"internal/domain/extension/slot",
 		"internal/domain/extension/submit",
+		"internal/domain/extension/threadflow",
 		"internal/domain/filechange",
 		"internal/domain/folder",
 		"internal/domain/folder/ignore",
