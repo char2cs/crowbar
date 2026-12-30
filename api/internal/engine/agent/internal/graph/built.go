@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/deadline"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
@@ -58,6 +59,7 @@ type Built struct {
 	Sending      presence.Running
 	Quiet        quiet.Judge
 	Watch        quietwatch.Watch
+	Deadlines    deadline.Limit
 	Sigils       typed.Marks
 	Injections   injection.Registry
 	Thread       *thread.Thread

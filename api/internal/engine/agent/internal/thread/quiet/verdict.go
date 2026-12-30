@@ -13,3 +13,5 @@ type Verdict struct {
 	Asks     string
 	ResetsAt time.Time
 }
+
+func (v Verdict) Working() bool { return v.State == background.StateWorking }

@@ -25,4 +25,7 @@ type Record struct {
 	CreatedBy               string    `json:"createdBy,omitempty"`
 
 	Flow threadflow.Ref `json:"flow,omitzero"`
+
+	TimeLimit time.Duration `json:"timeLimit,omitempty"`
+	Worked    time.Duration `json:"worked,omitempty"`
 }

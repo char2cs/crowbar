@@ -20,6 +20,7 @@ func engineAgentDirs() []string {
 		"internal/engine/agent/internal/lifecycle/assemble",
 		"internal/engine/agent/internal/lifecycle/capability",
 		"internal/engine/agent/internal/lifecycle/compaction",
+		"internal/engine/agent/internal/lifecycle/deadline",
 		"internal/engine/agent/internal/lifecycle/conn",
 		"internal/engine/agent/internal/lifecycle/due",
 		"internal/engine/agent/internal/lifecycle/due/notice",

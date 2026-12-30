@@ -1,11 +1,17 @@
 package graph
 
 import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/deliver"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/relocate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/deadline"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/quietwatch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
@@ -39,6 +45,8 @@ func linkDelivery(
 		Sending: built.Sending.Is, Telemetry: built.Feeds.Telemetry.Get,
 	})
 	built.Watch = quietwatch.New(built.Quiet, exclusion.NewLocks(), built.Live.Background)
+	built.Deadlines = newDeadlines(ports, built)
+	built.Watch.Subscribe(built.Deadlines.Hold)
 	built.Unviewed = live.NewUnviewedEnd(
 		ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await, built.Records, built.Quiet,
 	)
@@ -58,4 +66,37 @@ func linkDelivery(
 		built.Live.Attached, built.Feeds.Publishing.Announce,
 	)
 	built.Changes.Bind(built.Snapshot.Changes)
+}
+
+func newDeadlines(
+	ports port.Set,
+	built *Built,
+) deadline.Limit {
+	return deadline.New(deadline.Deps{
+		Records: built.Records, Now: ports.Now, After: after, Expire: timedOut(built),
+	})
+}
+
+func after(
+	wait time.Duration,
+	ring func(),
+) func() {
+	timer := time.AfterFunc(wait, ring)
+	return func() { timer.Stop() }
+}
+
+func timedOut(
+	built *Built,
+) func(
+	ctx context.Context,
+	threadID string,
+) {
+	return func(
+		ctx context.Context,
+		threadID string,
+	) {
+		if err := built.Stop.Halt(ctx, threadID, turn.ReasonTimedOut); err != nil {
+			slog.WarnContext(ctx, "agent: stop a chat whose time is up", "thread_id", threadID, "err", err)
+		}
+	}
 }
