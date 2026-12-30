@@ -69,6 +69,14 @@ impl Relay {
         })
     }
 
+    pub async fn serve(
+        transport: Arc<Transport>,
+        origin: &str,
+    ) -> Result<Self, Error> {
+        let policy = ExactOrigins::new(vec![origin.to_owned()], origin);
+        Self::start(transport, Arc::new(policy), RelayConfig::default()).await
+    }
+
     #[must_use]
     pub fn addr(&self) -> SocketAddr {
         SocketAddr::from((Ipv4Addr::LOCALHOST, self.state.port()))

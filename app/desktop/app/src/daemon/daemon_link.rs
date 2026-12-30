@@ -2,13 +2,13 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use daemonapi::CORE_ORIGIN;
 use protocol::{DaemonTransport, HostId};
 use store::HostDesk;
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::watch;
 use transport::{
-    CachedTokenStore, ExactOrigins, HostRegistry, OsKeychain, Relay, RelayConfig, ShellTransport,
-    TokenStore, Transport,
+    CachedTokenStore, HostRegistry, OsKeychain, Relay, ShellTransport, TokenStore, Transport,
 };
 
 use crate::daemon::daemon_link::state::link_state::{LinkState, linked};
@@ -21,7 +21,6 @@ mod launched_paths;
 pub(crate) mod state;
 
 const LOCAL_HOST: &str = "local";
-const CORE_ORIGIN: &str = "crowbar://local";
 
 pub(crate) struct DaemonLink {
     runtime: Runtime,
@@ -126,15 +125,10 @@ async fn build_transport(
         Arc::clone(&registry) as _,
         Arc::clone(&tokens),
     ));
-    let origins = ExactOrigins::new(vec![CORE_ORIGIN.to_owned()], CORE_ORIGIN);
     let daemon = Arc::clone(&transport);
-    let relay = Relay::start(
-        Arc::clone(&transport),
-        Arc::new(origins),
-        RelayConfig::default(),
-    )
-    .await
-    .map_err(|e| Error::Daemon(e.to_string()))?;
+    let relay = Relay::serve(Arc::clone(&transport), CORE_ORIGIN)
+        .await
+        .map_err(|e| Error::Daemon(e.to_string()))?;
     let shell = ShellTransport::new(Handle::current(), transport, Arc::new(relay));
     Ok((Arc::new(shell), daemon, registry, tokens))
 }
