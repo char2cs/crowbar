@@ -1,11 +1,9 @@
-use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
-use crate::panes::strip::tracking::dirty::titles::Titles;
-use crate::panes::surface::browser::browser_ids::BrowserIds;
-use crate::panes::surface::kinds::core::serials::Serials;
-use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-use crate::shell::shell_state::ShellState;
 use layout::Layout;
-use panehost::PaneHost;
+use panehost::{DirtyPanes, PaneHost, Serials, Titles};
+use terminalview::TerminalIds;
+
+use crate::panes::surface::browser::browser_ids::BrowserIds;
+use crate::shell::shell_state::ShellState;
 
 impl ShellState {
     pub(crate) fn layout(&self) -> &Layout {

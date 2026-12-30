@@ -1,9 +1,8 @@
+use ideshell::tab_look;
 use layout::{Layout, Tab};
+use panehost::Titles;
 use protocol::PaneId;
 use serde::Serialize;
-
-use crate::panes::strip::ide::tab::tab_looks::tab_look;
-use crate::panes::strip::tracking::dirty::titles::Titles;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct PaneEntry {
@@ -56,15 +55,15 @@ fn selected_in(
 
 #[cfg(test)]
 mod tests {
+    use layout::TERMINAL;
+    use panehost::terminal_layout;
     use protocol::PaneTitle;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::TERMINAL;
-    use crate::system::test_support::terminal_layout;
 
     #[test]
     fn the_panes_of_the_shown_tab_carry_id_kind_title_and_focus() {
-        let layout = terminal_layout(None);
+        let layout = terminal_layout(None).unwrap();
         let titles = Titles::default();
         let listed = PaneEntry::listed(&layout, ("", &titles));
         let terminal = listed.iter().find(|pane| pane.id == "t1").unwrap();

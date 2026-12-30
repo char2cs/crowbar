@@ -9,6 +9,7 @@ use tokio::net::{TcpStream, lookup_host};
 
 use crate::error::Error;
 use crate::host::hosts::address::first_connected::first_connected;
+use crate::host::hosts::address::unconnected::unconnected;
 
 const MAX_HOST_BYTES: usize = 253;
 const MAX_LABEL_BYTES: usize = 63;
@@ -63,12 +64,9 @@ impl Endpoint {
         if addrs.is_empty() {
             return Err(unresolvable("it has no addresses".to_owned()));
         }
-        first_connected(addrs, CONNECT_STAGGER, TcpStream::connect)
+        first_connected(addrs.clone(), CONNECT_STAGGER, TcpStream::connect)
             .await
-            .map_err(|source| Error::Unreachable {
-                endpoint: self.to_string(),
-                source,
-            })
+            .map_err(|source| unconnected(self.to_string(), &addrs, source))
     }
 }
 

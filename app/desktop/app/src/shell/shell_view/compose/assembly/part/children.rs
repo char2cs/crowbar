@@ -6,6 +6,7 @@ use layoutview::LayoutView;
 use ptysession::TerminalSessions;
 use sidebar::{Preferences, Scope};
 use sidebarview::{Sidebar, Wiring};
+use terminalview::{ChatHosts, TerminalPanes};
 use viewtabs::TabBar;
 
 use crate::daemon::backend::ProjectsFailed;
@@ -20,11 +21,8 @@ use crate::panes::surface::content::source::native_panes::NativePanes;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 use crate::panes::surface::content::source::shell_pane_source::chat_name::names_of;
 use crate::panes::surface::content::source::shell_pane_source::file_icon::icons_of;
-use crate::panes::surface::editor::chat::pane_language_server;
-use crate::panes::surface::editor::document::document_source;
-use crate::panes::surface::editor::document::editor_panes;
-use crate::panes::surface::terminals::session::chat_hosts::ChatHosts;
-use crate::panes::surface::terminals::session::terminal_panes::TerminalPanes;
+use crate::panes::surface::pane_language_server;
+use crate::shell::inbox::request::pane_requests::{documents_into, terminals_into};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::request::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::request::startup_requests::StartupRequests;
@@ -42,7 +40,7 @@ use crate::shell::shell_view::panel::settings::tab::settings_source::{
     open_settings_backend, settings_builder,
 };
 use crate::shell::shell_view::panel::settings::tab::settings_webviews::SettingsWebviews;
-use crate::shell::window::frame::backdrop::Backdrop;
+use backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
     let (transport, host) = (link.transport(), link.local_host());
@@ -102,7 +100,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
     let terminals = TerminalPanes::new(
         state.terminals(),
         (terminals, ChatHosts::of(data)),
-        requests.clone(),
+        terminals_into(requests.clone()),
     );
     let ide_menus = IdeMenuPanes::new(requests.clone());
     let disabled = DisabledView::of_store(data, requests.clone());
@@ -136,13 +134,13 @@ fn previews_of(
 }
 
 fn editors_of(
-    (data, documents): (&Rc<store::Store>, document_source::SharedSource),
+    (data, documents): (&Rc<store::Store>, editorview::SharedSource),
     drafts: Box<dyn editor::DraftFile>,
     requests: &async_channel::Sender<ShellRequest>,
-) -> editor_panes::EditorPanes {
+) -> editorview::EditorPanes {
     let (locks, workspaces, listed) = (Rc::clone(data), Rc::clone(data), Rc::clone(data));
     let servers = data.language_servers();
-    let chats = editor_panes::ChatReads {
+    let chats = editorview::ChatReads {
         locks: Rc::new(move |chat| locks.chat_read_only(chat)),
         workspaces: Rc::new(move |chat| workspaces.chat_workspace(chat)),
         listed: Rc::new(move |workspace| listed.lists_workspace(workspace)),
@@ -152,7 +150,7 @@ fn editors_of(
     if let Some(error) = unread {
         tracing::warn!(%error, "the unsaved drafts of the last run could not be read");
     }
-    editor_panes::EditorPanes::new(documents, chats, drafts, requests.clone())
+    editorview::EditorPanes::new(documents, chats, drafts, documents_into(requests.clone()))
 }
 
 fn glyphs_of(
@@ -263,15 +261,14 @@ mod tests {
     use std::path::Path;
     use std::time::Duration;
 
+    use editorview::{MemoryDraftFile, memory_drafts};
     use gpui::TestAppContext;
+    use terminalview::telling_sessions;
 
     use super::*;
     use crate::shell::shell_state::ShellState;
     use crate::shell::shell_view::test_support::{Opened, open_started_shell};
-    use crate::system::test_support::{
-        FakeSpace, LAYOUT_PATH, MemoryDraftFile, MemoryFiles, memory_drafts, mock_host,
-        telling_sessions,
-    };
+    use crate::system::test_support::{FakeSpace, LAYOUT_PATH, MemoryFiles, mock_host};
 
     const URI: &str = "file:///workspace/w1/a.rs";
     const LONE_EDITOR: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"e1":{"paneId":"e1","type":"core.editor","params":{"threadId":"c1"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":null,"tabs":["e1"],"active":"e1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e1"}]}"#;
@@ -312,7 +309,7 @@ mod tests {
         data.list_projects(&["p1"]);
         data.list_chat(("p1", "c1"), "a chat");
         let (heard, ended) = async_channel::unbounded();
-        let (terminals, runtime) = telling_sessions(heard);
+        let (terminals, runtime) = telling_sessions(heard).unwrap();
         let wiring = PaneWiring {
             state: &state,
             data: &data,

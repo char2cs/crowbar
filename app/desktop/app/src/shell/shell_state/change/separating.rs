@@ -1,11 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use layout::{Command, Edge, Placement, Rect, SpaceId, Tab, TabId};
+use panehost::{chat_of_pane, move_to_new_tab};
 use protocol::PaneId;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
 use crate::panes::strip::tracking::focus::group_focus;
-use crate::panes::surface::kinds::host::pane_opener::move_to_new_tab;
 use crate::shell::shell_state::ShellState;
 
 type Neighbours<'a> = (&'a (Rect, PaneId), &'a (Rect, PaneId));
@@ -132,9 +131,10 @@ fn moved_beside(
 
 #[cfg(test)]
 mod tests {
+    use layout::THREAD_ID;
+    use panehost::PaneSpec;
+
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::system::test_support::{ShellRig, open_chat, open_chat_beside, shell_rig};
 
     fn mixed() -> ShellRig {

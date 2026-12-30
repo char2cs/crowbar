@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use gpui::{Context, Window};
+use panehost::PaneSpec;
 use sidebar::Command;
 use ui::ToastKind;
 
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::dialogs::prompt::prompts::file::pending_file::PendingFile;
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::shell_state::seat::Seat;

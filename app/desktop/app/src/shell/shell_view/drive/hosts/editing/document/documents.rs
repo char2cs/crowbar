@@ -1,16 +1,11 @@
+use editorview::{DocumentRequest, FileNotice, Landing, PaneView};
 use gpui::{Context, Window};
 use protocol::{DisplayText, PaneId};
+use ui::ToastLifetime;
 
-use ui::{ToastContent, ToastKind, ToastLifetime};
-
-use crate::shell::shell_view::ShellView;
-
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::editor_panes::{Landing, PaneView};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
-
-pub(crate) const SAVE_FAILED: &str = "Failed to save file";
+use crate::shell::shell_view::ShellView;
 
 impl ShellView {
     pub(crate) fn on_document(
@@ -20,6 +15,16 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match request {
+            DocumentRequest::Save { .. }
+            | DocumentRequest::SavedAs { .. }
+            | DocumentRequest::SaveGone { .. }
+            | DocumentRequest::Saved { .. }
+            | DocumentRequest::SaveConflicted { .. }
+            | DocumentRequest::RereadFailed { .. }
+            | DocumentRequest::StillGone { .. }
+            | DocumentRequest::SaveFailed { .. }
+            | DocumentRequest::SaveAbandoned { .. }
+            | DocumentRequest::CompareFailed { .. } => self.on_save_request(request, window, cx),
             DocumentRequest::Read { pane, read } => self.land_read((&pane, read), window, cx),
             DocumentRequest::Retry { pane } => self.retry_document(&pane, cx),
             DocumentRequest::Dirty { pane, dirty: true } => {
@@ -27,20 +32,7 @@ impl ShellView {
                 self.dirty_changed(cx);
             },
             DocumentRequest::Dirty { pane, dirty: false } => self.turned_clean(&pane, cx),
-            DocumentRequest::Save { pane } => self.save_document(&pane, window, cx),
-            DocumentRequest::SavedAs { pane, saved } => {
-                self.adopt_saved_as((&pane, &saved), cx);
-            },
-            DocumentRequest::SaveGone { pane } => self.ask_to_recreate(&pane, window, cx),
             DocumentRequest::Paused { pane } => self.edits_paused(&pane, cx),
-            DocumentRequest::Saved { pane, text } => self.save_landed((&pane, &text), cx),
-            DocumentRequest::SaveConflicted { pane } => self.save_conflicted(&pane, cx),
-            DocumentRequest::RereadFailed { pane, reason } => self.refuse_save(&pane, reason, cx),
-            DocumentRequest::StillGone { pane } => {
-                self.source.native().editors().write_new(&pane, cx);
-            },
-            DocumentRequest::SaveFailed { pane, reason } => self.save_refused(&pane, reason, cx),
-            DocumentRequest::CompareFailed { pane } => self.compare_failed(&pane),
             DocumentRequest::DiskRead { pane, text, since } => {
                 self.take_disk((&pane, (&text, since)), cx);
             },
@@ -100,36 +92,6 @@ impl ShellView {
         }
         self.send_page_text(pane, cx);
         self.send_preview_texts(pane, cx);
-    }
-
-    fn save_landed(
-        &self,
-        (pane, text): (&PaneId, &store::DocumentText),
-        cx: &mut Context<'_, Self>,
-    ) {
-        let editors = self.source.native().editors();
-        editors.saved(pane, text, cx);
-        editors.write_ended(pane, cx);
-        if editors.is_writing(pane) {
-            return;
-        }
-        let shown = editors.document_of(pane, cx);
-        match shown.map(|document| document.read(cx).is_dirty(cx)) {
-            Some(false) => return,
-            Some(true) => {},
-            None => send(&self.requests, ShellRequest::ResumeClosing),
-        }
-        self.abandon_save(pane);
-    }
-
-    fn save_refused(
-        &mut self,
-        pane: &PaneId,
-        reason: String,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.source.native().editors().write_ended(pane, cx);
-        self.refuse_save(pane, reason, cx);
     }
 
     fn turned_clean(
@@ -197,7 +159,7 @@ impl ShellView {
         reason: String,
         cx: &mut Context<'_, Self>,
     ) {
-        let said = ToastContent::new(ToastKind::Error, reason).titled(SAVE_FAILED.to_owned());
+        let said = FileNotice::SaveFailed { reason }.content();
         self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
         if !self.source.native().editors().is_writing(pane) {
             self.abandon_save(pane);
@@ -227,9 +189,9 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use panehost::PaneSpec;
 
     use super::*;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{Opened, PLACED, open_started_shell};
 
     const PATH: &str = "src/pricing.ts";

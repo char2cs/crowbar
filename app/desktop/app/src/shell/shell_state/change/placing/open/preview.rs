@@ -1,7 +1,7 @@
 use layout::{Command, Layout};
+use panehost::PaneSpec;
 use protocol::PaneId;
 
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {

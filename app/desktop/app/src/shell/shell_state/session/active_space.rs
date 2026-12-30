@@ -2,9 +2,8 @@ use std::rc::Rc;
 
 use store::extensions::ViewTarget;
 
-use crate::shell::shell_state::session::view_source::ViewSource;
-
 use crate::panes::strip::ide::closed::known_chats::KnownChats;
+use crate::shell::shell_state::session::view_source::ViewSource;
 
 pub(crate) trait ActiveSpace: KnownChats + ViewSource {
     fn active(&self) -> String;
@@ -62,7 +61,8 @@ pub(crate) fn of_store(store: &Rc<store::Store>) -> Rc<dyn ActiveSpace> {
 
 #[cfg(test)]
 mod tests {
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+    use panehost::{chat_params, chat_type};
+
     use crate::system::test_support::{open_chat, shell_rig};
 
     #[test]

@@ -1,0 +1,131 @@
+use sidebar::{DropHint, DropMode, DropModes, DropRefusal, FolderTarget, Row, RowId};
+
+use crate::view::carry::door::Door;
+
+const PAST_THE_END: f32 = 1.0;
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Aim {
+    pub(crate) hint: Option<DropHint>,
+    pub(crate) refusal: Option<DropRefusal>,
+    pub(crate) door: Option<Door>,
+}
+
+impl Aim {
+    pub(crate) fn over(
+        rows: &[Row],
+        subject: &RowId,
+        over: (&RowId, f32),
+    ) -> Self {
+        let (target, ratio) = over;
+        let is_shut = |id: &RowId| rows.iter().any(|row| &row.id == id && row.is_container());
+        let hint = DropHint::resolve(rows, subject, over, is_shut);
+        let is_middle = DropModes::ALL.at(ratio, FolderTarget::Yes) == Some(DropMode::Into);
+        let opens = is_middle && target != subject && is_shut(target);
+        Self {
+            refusal: refused(rows, (subject, target), hint.as_ref()),
+            door: opens.then(|| Door::Into(target.clone())),
+            hint,
+        }
+    }
+
+    pub(crate) fn into(
+        rows: &[Row],
+        subject: &RowId,
+        target: &RowId,
+    ) -> Self {
+        let hint = DropHint::resolve(rows, subject, (target, 0.5), |_| true)
+            .filter(|hint| hint.mode == DropMode::Into);
+        Self {
+            refusal: refused(rows, (subject, target), hint.as_ref()),
+            door: None,
+            hint,
+        }
+    }
+
+    pub(crate) fn after(
+        rows: &[Row],
+        subject: &RowId,
+        target: &RowId,
+    ) -> Self {
+        let hint = DropHint::resolve(rows, subject, (target, PAST_THE_END), |_| true)
+            .filter(|hint| hint.mode != DropMode::Into);
+        Self {
+            refusal: refused(rows, (subject, target), hint.as_ref()),
+            door: None,
+            hint,
+        }
+    }
+
+    pub(crate) fn out_of(
+        rows: &[Row],
+        subject: &RowId,
+        page: &RowId,
+    ) -> Self {
+        Self {
+            door: Some(Door::Back),
+            ..Self::after(rows, subject, page)
+        }
+    }
+}
+
+fn refused(
+    rows: &[Row],
+    pair: (&RowId, &RowId),
+    hint: Option<&DropHint>,
+) -> Option<DropRefusal> {
+    if hint.is_some() {
+        return None;
+    }
+    DropRefusal::over(rows, pair)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::rows::home;
+
+    type Landing = Option<(&'static str, DropMode)>;
+    type Case = (&'static str, &'static str, f32, Landing);
+
+    fn landing(aim: &Aim) -> Option<(&str, DropMode)> {
+        let hint = aim.hint.as_ref()?;
+        Some((hint.row.as_str(), hint.mode))
+    }
+
+    #[test]
+    fn a_row_lands_beside_or_in_what_is_under_the_finger() {
+        const CASES: [Case; 6] = [
+            ("locks", "ideas", 0.1, Some(("ideas", DropMode::Before))),
+            ("locks", "ideas", 0.5, Some(("ideas", DropMode::Into))),
+            ("locks", "ideas", 0.9, Some(("ideas", DropMode::After))),
+            ("game", "locks", 0.9, Some(("locks", DropMode::After))),
+            ("locks", "locks", 0.5, None),
+            ("later", "release", 0.5, None),
+        ];
+        for (subject, target, ratio, wanted) in CASES {
+            let over = (&RowId::from(target), ratio);
+            let aim = Aim::over(&home(), &RowId::from(subject), over);
+            assert_eq!(landing(&aim), wanted, "{subject} over {target} at {ratio}");
+        }
+    }
+
+    #[test]
+    fn what_the_desktop_refuses_is_refused_in_its_words() {
+        let over = (&RowId::from("release"), 0.5);
+        let aim = Aim::over(&home(), &RowId::from("later"), over);
+        let reason = aim.refusal.map(|refusal| refusal.reason);
+        assert_eq!(reason.as_deref(), Some("Can't move Later there"));
+        assert_eq!(aim.door, Some(Door::Into(RowId::from("release"))));
+    }
+
+    #[test]
+    fn the_way_out_puts_a_row_after_the_page_it_was_on() {
+        let page = RowId::from("ideas");
+        let aim = Aim::out_of(&home(), &RowId::from("game"), &page);
+        assert_eq!(landing(&aim), Some(("ideas", DropMode::After)));
+        assert_eq!(aim.door, Some(Door::Back));
+        let last = Aim::into(&home(), &RowId::from("locks"), &page);
+        assert_eq!(landing(&last), Some(("ideas", DropMode::Into)));
+    }
+}

@@ -181,14 +181,15 @@ impl ShellView {
 mod tests {
 
     use gpui::{Entity, TestAppContext};
+    use layout::EDITOR;
     use protocol::PaneId;
 
     use super::heard_keys::PRIMARY_IS_COMMAND;
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
-    use crate::shell::shell_view::test_support::review_command;
-    use crate::shell::shell_view::test_support::{Opened, open_shell, open_started_shell};
-    use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
+    use crate::shell::shell_view::test_support::{
+        Opened, keys_of, open_shell, open_started_shell, panes_of, review_command, run,
+        with_terminal,
+    };
     use crate::system::test_support::GIT_REVIEW;
 
     const MODE_CASES: [(ShellCommand, bool); 2] = [

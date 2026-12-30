@@ -20,7 +20,7 @@ pub(crate) fn columns(
     Place::spanning(left, column_width(page, opened, width))
 }
 
-fn first_beside(
+pub(crate) fn first_beside(
     opened: Page,
     width: f32,
 ) -> Page {

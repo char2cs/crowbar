@@ -61,7 +61,7 @@ mod tests {
         opened.window.run_until_parked();
         assert_eq!(alerts_asked(&opened) - before, 1, "nothing more is asked");
         opened.window.cx.update(gpui::App::shutdown);
-        let drafts = crate::system::test_support::memory_drafts(&opened.drafts);
+        let drafts = editorview::memory_drafts(&opened.drafts);
         assert!(drafts.get(&editor::host_uri(HOST_FILE)).is_some());
     }
 }

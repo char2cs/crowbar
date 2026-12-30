@@ -1,8 +1,8 @@
 use gpui::{Context, Window};
+use ideshell::IdeMenuAction;
 use layout::Command;
 use protocol::PaneId;
 
-use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAction;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
@@ -37,14 +37,12 @@ impl ShellView {
 mod tests {
     use gpui::{Modifiers, TestAppContext};
     use keymap::ShellCommand;
-    use layout::Command;
+    use layout::{Command, TERMINAL};
+    use panehost::{PaneSpec, chat_params, chat_type};
     use protocol::PaneId;
 
     use crate::panes::strip::tracking::focus::group_focus::focused_group;
-    use crate::panes::surface::kinds::core::core_panes::{TERMINAL, chat_params, chat_type};
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::{Opened, SPACE};
-    use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, keys_of, panes_of, with_terminal};
 
     fn shown_tab(opened: &Opened) -> Option<PaneId> {
         opened.shell.read_with(&opened.window, |shell, _| {

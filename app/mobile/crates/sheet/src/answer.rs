@@ -126,6 +126,10 @@ pub enum Answer {
         text: String,
     },
     CameraRefused,
+    Picture {
+        id: String,
+        file: PickedFile,
+    },
     NewThread,
     Keyboard {
         height: f32,

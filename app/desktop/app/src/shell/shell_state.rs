@@ -1,21 +1,16 @@
 use std::rc::Rc;
-
-use layout::{Command, LayoutHistory, PaneInstance};
 use std::sync::Arc;
 
 use browseragent::Replies;
-use panehost::PaneHost;
+use layout::{Command, LayoutHistory, PaneInstance};
+use panehost::{DirtyPanes, PaneHost, Serials, Titles};
 use protocol::{PaneId, PaneState};
+use terminalview::TerminalIds;
 
 use crate::error::{Error, Result};
 use crate::panes::strip::ide::closed::closed_history::ClosedHistory;
-use crate::panes::strip::ide::tab::tab_cap;
-use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
-use crate::panes::strip::tracking::dirty::titles::Titles;
 use crate::panes::surface::browser::browser_ids::BrowserIds;
 use crate::panes::surface::browser::browser_pages::BrowserPages;
-use crate::panes::surface::kinds::core::serials::Serials;
-use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
 use crate::shell::shell_state::bridge::host::state::keyboard_owner::KeyboardOwner;
 use crate::shell::shell_state::session::active_space::ActiveSpace;
 use crate::shell::shell_state::session::persistence::disk::layout_store::LayoutStore;
@@ -104,7 +99,7 @@ impl ShellState {
             host,
             titles,
             dirty: DirtyPanes::default(),
-            open_limit: tab_cap::limit(None),
+            open_limit: panehost::limit(None),
             evicted: Vec::new(),
             browsers,
             terminals,
@@ -203,11 +198,10 @@ impl ShellState {
 #[cfg(test)]
 mod tests {
     use layout::TabId;
-
+    use panehost::{chat_params, chat_type};
     use protocol::PaneId;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
     use crate::system::test_support::{ShellRig, open_chat, shell_rig};
 
     type Refused = (&'static str, Command);

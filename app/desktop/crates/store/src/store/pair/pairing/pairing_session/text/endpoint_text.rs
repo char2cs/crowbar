@@ -4,7 +4,7 @@ mod ipv6_form;
 
 use std::net::Ipv6Addr;
 
-use crate::store::pair::pairing::pairing_session::text::endpoint_text::error::EndpointError;
+pub use crate::store::pair::pairing::pairing_session::text::endpoint_text::error::EndpointError;
 use crate::store::pair::pairing::pairing_session::text::endpoint_text::host_port::HostPort;
 use crate::store::pair::pairing::pairing_session::text::endpoint_text::ipv6_form::Ipv6Form;
 
@@ -101,7 +101,7 @@ fn name_or_ipv4(text: &str) -> Option<String> {
     valid.then_some(host)
 }
 
-pub(crate) fn normalize(typed: &str) -> Result<String, EndpointError> {
+pub fn normalized_endpoint(typed: &str) -> Result<String, EndpointError> {
     let bare = without_scheme(typed);
     let forbidden = bare
         .chars()
@@ -151,7 +151,9 @@ mod tests {
     fn an_address_is_one_canonical_host_and_port_or_the_reason_it_is_not() {
         for (typed, expected) in CASES {
             assert_eq!(
-                normalize(typed).as_deref().map_err(|reason| *reason),
+                normalized_endpoint(typed)
+                    .as_deref()
+                    .map_err(|reason| *reason),
                 expected,
                 "{typed:?}"
             );

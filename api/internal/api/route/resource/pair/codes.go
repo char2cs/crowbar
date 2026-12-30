@@ -33,6 +33,7 @@ type Codes interface {
 	) (
 		token string,
 		c domainclient.Client,
+		computer string,
 		err error,
 	)
 }

@@ -4,10 +4,10 @@ use layout::{GestureInput, GestureStep, Reach, ScrollFacts, SwipePart};
 use layoutview::SwipeTarget;
 use platform::{ScrollPhase, ScrollSample};
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::hosts::swipe::input::swipe_aim::SwipeAim;
 use crate::shell::shell_view::drive::hosts::swipe::input::swipe_input::SwipeInput;
+use ui::single_precision;
 
 impl ShellView {
     pub(super) fn on_scroll_sample(
@@ -188,10 +188,10 @@ fn reply_into(
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use layout::{Edge, IdeStop};
+    use layout::{Edge, IdeStop, TERMINAL};
     use platform::{ScrollPhase, ScrollVerdict};
 
-    use crate::panes::surface::kinds::core::core_panes::{BROWSER, TERMINAL};
+    use crate::panes::surface::kinds::core::core_panes::BROWSER;
     use crate::shell::shell_view::drive::hosts::swipe::test_support::{
         MESSAGES, Trackpad, first_chat, sample,
     };

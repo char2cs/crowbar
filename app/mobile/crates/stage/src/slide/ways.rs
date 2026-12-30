@@ -1,14 +1,15 @@
 const A_LITTLE: f32 = 0.001;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Ways {
+pub struct Ways {
     pub(crate) first: f32,
     pub(crate) second: f32,
     pub(crate) third: f32,
 }
 
 impl Ways {
-    pub(crate) const fn alike(length: f32) -> Self {
+    #[must_use]
+    pub const fn alike(length: f32) -> Self {
         Self {
             first: length,
             second: length,

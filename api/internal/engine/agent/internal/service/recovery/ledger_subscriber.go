@@ -21,7 +21,7 @@ import (
 
 type ledgerSubscriber struct {
 	threads interface {
-		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.BusyFlip
+		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.Flip
 	}
 	feed interface {
 		Appended(threadID string, rows []ledger.Row)
@@ -45,7 +45,7 @@ type ledgerSubscriber struct {
 
 func NewLedgerSubscriber(
 	threads interface {
-		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.BusyFlip
+		ApplyLedger(ctx context.Context, threadID string, change snapshot.LedgerChange) store.Flip
 	},
 	feed interface {
 		Appended(threadID string, rows []ledger.Row)
@@ -104,7 +104,7 @@ func (s ledgerSubscriber) follow(
 	change.Facts.Busy = change.Facts.Busy || owes
 	flip := s.threads.ApplyLedger(ctx, threadID, change)
 	s.track(threadID, change.Facts)
-	s.announceBusy(ctx, threadID, flip)
+	s.announceFlip(ctx, threadID, flip)
 	if owes {
 		s.background.Run(ctx, func(ctx context.Context) { s.rest(ctx, threadID) })
 	}
@@ -126,10 +126,10 @@ func (s ledgerSubscriber) rest(
 	}
 }
 
-func (s ledgerSubscriber) announceBusy(
+func (s ledgerSubscriber) announceFlip(
 	ctx context.Context,
 	threadID string,
-	flip store.BusyFlip,
+	flip store.Flip,
 ) {
 	if !flip.Flipped {
 		return

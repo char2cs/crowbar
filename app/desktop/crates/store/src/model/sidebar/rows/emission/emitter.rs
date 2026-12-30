@@ -7,7 +7,7 @@ use crate::model::live::PendingRow;
 use crate::model::sidebar::reads::owner_of::is_owned;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::look::{
-    activity_of, label_of, move_label, nesting_of, title_of, titling_of,
+    activity_of, attention_of, label_of, move_label, nesting_of, title_of, titling_of,
 };
 use crate::model::sidebar::rows::emission::row_decoration::decorate;
 use crate::model::sidebar::rows::forest::ItemKind;
@@ -100,6 +100,8 @@ impl Emitter<'_> {
         );
         row.titling = titling_of(&thread.title);
         row.activity = activity_of(Some(thread));
+        row.attention = attention_of(Some(thread));
+        row.made.clone_from(&thread.created_at);
         row.pending_move = move_label(self.store, thread);
         let pending = self.pending_for(&tree.id);
         row.operation = pending.map(|row| operation_shown(self.store, row));
@@ -293,6 +295,20 @@ mod tests {
                 reason: "no provider".into()
             })
         );
+    }
+
+    #[test]
+    fn a_thread_says_when_it_was_made() {
+        let mut store = Entities::default();
+        let made = "2026-01-02T00:00:00Z";
+        put(
+            &mut store,
+            ("thread", "c"),
+            json!({"thread": "c", "createdAt": made}),
+        );
+        let trees = [node("c", ItemKind::Chat, vec![])];
+        let rows = emit(&store, &[], &HashMap::new(), &trees);
+        assert_eq!(rows[0].made, made);
     }
 
     fn marked(thread: serde_json::Value) -> (bool, Option<String>) {

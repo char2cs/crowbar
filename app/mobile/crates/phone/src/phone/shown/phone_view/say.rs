@@ -1,0 +1,105 @@
+use gpui::{App, Context, Window};
+use keymap::Keymap;
+use sheet::Request;
+use ui::Theme;
+
+use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::heard::key_command::KeyCommand;
+use crate::phone::swift::said::look::look;
+use crate::phone::swift::said::new_thread::new_thread;
+
+impl PhoneView {
+    pub(super) fn say_new_thread(
+        &mut self,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) {
+        let button = self.new_thread_button(window, cx);
+        if self.button.as_ref() == Some(&button) {
+            return;
+        }
+        self.ports.voice.say(&button);
+        self.button = Some(button);
+    }
+
+    pub(super) fn say_shortcuts(&mut self) {
+        let keymap = Keymap::defaults();
+        let new_thread = self.route.space().map(|_| KeyCommand::NewThread);
+        let close_tab = self.route.tab().map(|_| KeyCommand::CloseTab);
+        let commands = new_thread.into_iter().chain(close_tab);
+        let items = commands
+            .filter_map(|command| command.shortcut(&keymap))
+            .collect();
+        let shortcuts = Request::Shortcuts { items };
+        if self.shortcuts.as_ref() == Some(&shortcuts) {
+            return;
+        }
+        self.ports.voice.say(&shortcuts);
+        self.shortcuts = Some(shortcuts);
+    }
+
+    pub(super) fn say_look(
+        &self,
+        cx: &App,
+    ) {
+        self.ports.voice.say(&look(&Theme::app(cx)));
+    }
+
+    fn new_thread_button(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Request {
+        let is_known = self.chosen_host().is_some() && self.route.space().is_some();
+        if !is_known {
+            return Request::HideNewThread;
+        }
+        let height = window.viewport_size().height.into();
+        let below = window.insets().safe_area.bottom.into();
+        new_thread(&self.stage.read(cx).scene(window, cx), (height, below))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{TestAppContext, px};
+    use sidebar::DemoShell;
+
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::{open, open_with};
+
+    #[gpui::test]
+    fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        assert_eq!(opened.button_at(), Some(328.0));
+        opened.press("hosts-threads-0");
+        assert_eq!(opened.button_at(), Some(416.0), "it moves with its page");
+        opened.press("shut-strip");
+        opened.hear_outcome("t1");
+        opened.wait(Duration::from_secs(5));
+        assert_eq!(opened.button_at(), None);
+    }
+
+    #[gpui::test]
+    fn without_a_space_there_is_nothing_to_start(cx: &mut TestAppContext) {
+        let opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::loading());
+        assert_eq!(opened.button_at(), None);
+        assert_eq!(opened.shortcuts(), Vec::<String>::new());
+    }
+
+    #[gpui::test]
+    fn a_key_is_offered_while_it_has_something_to_do(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.enter_space("inv");
+        route.open_thread("t1");
+        route.open_tab("main.rs");
+        let mut opened = open(cx, (route, px(402.0)));
+        assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);
+        opened.tell(r#"{"kind":"shortcut","id":"close-tab"}"#);
+        assert_eq!(opened.route().tab(), None);
+        assert_eq!(opened.shortcuts(), ["new-thread"]);
+    }
+}

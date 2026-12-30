@@ -1,13 +1,13 @@
+use editorview::FileNotice;
 use gpui::{Context, Window};
+use panehost::PaneSpec;
 use protocol::PaneId;
-use ui::{ToastContent, ToastKind, ToastLifetime};
+use ui::ToastLifetime;
 
-use crate::panes::strip::ide::tab::tab_looks;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::hosts::terminals::terminal_files::at_line;
 
-const OUTSIDE: &str = "Definition is outside this workspace";
+const OUTSIDE: &str = "definition-outside";
 
 impl ShellView {
     pub(super) fn open_definition(
@@ -18,7 +18,7 @@ impl ShellView {
     ) {
         let (pane, path, at) = found;
         let layout = self.state.layout();
-        let chat = layout.pane(pane).and_then(tab_looks::file_chat_of);
+        let chat = layout.pane(pane).and_then(ideshell::file_chat_of);
         let Some(chat) = chat.map(str::to_owned) else {
             return;
         };
@@ -44,7 +44,7 @@ impl ShellView {
         path: String,
         cx: &mut Context<'_, Self>,
     ) {
-        let said = ToastContent::new(ToastKind::Error, path).titled(OUTSIDE.to_owned());
+        let said = FileNotice::OutsideWorkspace { path }.content();
         self.show_keyed(OUTSIDE, (said, ToastLifetime::Auto), cx);
     }
 }
@@ -52,11 +52,10 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use layout::EDITOR;
+    use panehost::PaneSpec;
 
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::open_shell;
-    use crate::shell::shell_view::test_support::panes_of;
+    use crate::shell::shell_view::test_support::{open_shell, panes_of};
 
     #[gpui::test]
     fn a_definition_in_another_file_opens_it_at_the_definition_s_line(cx: &mut TestAppContext) {

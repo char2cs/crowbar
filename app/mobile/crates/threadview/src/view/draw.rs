@@ -1,0 +1,119 @@
+pub(crate) mod finder;
+pub(crate) mod ghost;
+pub(crate) mod header;
+pub(crate) mod levels;
+pub(crate) mod pages;
+pub(crate) mod rowset;
+pub(crate) mod working;
+
+use gpui::{
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window,
+    div,
+};
+use sheet::ElementRole;
+use ui::Motion;
+
+use crate::look::Look;
+use crate::look::sight::Sight;
+use crate::look::thing::Thing;
+use crate::view::View;
+
+pub(crate) const HEADER: f32 = 56.0;
+
+impl Render for View {
+    fn render(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        self.aim(cx);
+        let is_pulled = self.scroll_the_edge();
+        let look = Look::of(window, cx);
+        let levels = self.levels(&look, cx);
+        let header = self.header(&look, window, cx);
+        let finder = self.finder(&look, cx);
+        let ghost = self.ghost(&look, cx);
+        if is_pulled || self.is_moving(cx) {
+            window.request_animation_frame();
+        }
+        div()
+            .id("threads")
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .font_family(look.text)
+            .text_color(look.ink())
+            .child(self.sights.begin())
+            .children(levels)
+            .children(header)
+            .children(finder)
+            .children(ghost)
+    }
+}
+
+impl View {
+    fn is_moving(
+        &self,
+        cx: &Context<'_, Self>,
+    ) -> bool {
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
+        let slides = self.spaces.is_moving(now) || self.finder.slide.is_moving(now);
+        let slips = self.rosters.values().any(|one| one.is_moving(now, motion));
+        slides || slips || self.landing.is_some() || self.is_draining()
+    }
+
+    fn scroll_the_edge(&mut self) -> bool {
+        let pull = self.pull();
+        let spot = self.spot(self.stand.level);
+        let scroll = spot.and_then(|spot| self.scrolls.get(&spot));
+        let Some((pull, scroll)) = pull.zip(scroll) else {
+            return false;
+        };
+        let was = scroll.offset();
+        let y = (was.y - pull).clamp(-scroll.max_offset().y, gpui::Pixels::ZERO);
+        scroll.set_offset(gpui::point(was.x, y));
+        y != was.y
+    }
+}
+
+pub(crate) fn heading(
+    label: impl Into<String>,
+    id: String,
+) -> Sight {
+    Sight::new(label, ElementRole::Heading, Thing::Other(id))
+}
+
+pub(crate) fn words(
+    label: impl Into<String>,
+    id: String,
+) -> Sight {
+    Sight::new(label, ElementRole::Text, Thing::Other(id))
+}
+
+pub(crate) fn nothing() -> AnyElement {
+    div().into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use sheet::ElementRole;
+
+    use crate::test_support::screen::{Screen, WIDTH};
+
+    #[gpui::test]
+    fn everything_on_the_screen_tells_what_it_is_and_where(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let shown = screen.elements();
+        assert!(shown.len() > 4);
+        for element in shown {
+            assert!(!element.label.is_empty(), "{element:?}");
+            let frame = element.frame;
+            let is_inside = frame.x >= 0.0 && frame.x + frame.width <= WIDTH;
+            assert!(is_inside, "{element:?}");
+            let is_for_a_finger = element.role != ElementRole::Button || frame.height >= 44.0;
+            assert!(is_for_a_finger, "{element:?}");
+        }
+    }
+}

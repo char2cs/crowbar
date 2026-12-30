@@ -1,5 +1,4 @@
 pub(crate) mod badges;
-pub(crate) mod file_glyph;
 mod glyph;
 mod row_name;
 mod tree_guides;
@@ -18,20 +17,19 @@ use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, Intent, MenuScop
 use slotview::Badges;
 use ui::{ClickTarget as _, ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
-use crate::panels::chats::RowInput;
-use crate::panels::chats::{ringed, row_focus};
-use crate::panels::explorer::action::file_menu;
-use crate::panels::explorer::action::{drop_directory, file_draggable, on_drop};
-use crate::panels::explorer::search::highlight;
+use crate::panels::chats::{RowInput, ringed, row_focus};
+use crate::panels::explorer::action::{drop_directory, file_draggable, file_menu, on_drop};
 use crate::panels::explorer::tree::FileTreeEntry;
 use crate::panels::explorer::tree::file_tree_row::badges::{labelled, trailing};
-pub use crate::panels::explorer::tree::file_tree_row::file_glyph::FileGlyph;
 pub(crate) use crate::panels::explorer::tree::file_tree_row::glyph::{glyph, pictured};
 use crate::panels::explorer::tree::file_tree_row::row_name::{shown_name, shut_lines};
 pub(crate) use crate::panels::explorer::tree::file_tree_row::tree_guides::tree_guides;
+use sidebar::highlighted_name;
+
 use crate::panels::washed_on_hover;
-use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SCALED_BODY, SCALED_SMALL, SPACE_SM};
-use crate::sidebar::{RowAction, RowHandler, claim_press};
+use crate::sidebar::{
+    ICON_MEDIUM, ICON_TINY, RowAction, RowHandler, SCALED_BODY, SCALED_SMALL, SPACE_SM, claim_press,
+};
 
 const BASE_PADDING: f32 = 6.0;
 const MATCH_TINT: f32 = 0.07;
@@ -201,7 +199,7 @@ fn matched_range(
     look: &TreeLook,
 ) -> Option<(String, std::ops::Range<usize>)> {
     let query = look.query.as_deref()?;
-    let range = highlight(name, query)?;
+    let range = highlighted_name(name, query)?;
     Some((query.to_owned(), range))
 }
 
@@ -242,12 +240,12 @@ fn chevron(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::test_support::prelude::*;
     use gpui::point;
     use sidebar::{Expansion, FileKind};
     use slotview::{Badge, Tone};
 
+    use super::*;
+    use crate::test_support::prelude::*;
     use crate::test_support::{measure, mount};
 
     fn entry(

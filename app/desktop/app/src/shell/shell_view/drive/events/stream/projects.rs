@@ -1,22 +1,19 @@
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-
-    use super::super::child_events::save_failure;
-    use crate::panes::strip::tracking::focus::open_chats;
-    use crate::panes::surface::kinds::core::core_panes;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-    use crate::shell::shell_view::ShellView;
     use layout::Command;
+    use panehost::PaneSpec;
     use protocol::PaneId;
 
+    use super::super::child_events::save_failure;
+    use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{Opened, open_started_shell};
 
     fn composer_in(space: &str) -> Command {
         let instance = layout::PaneInstance {
             pane_id: PaneId::new("composing").unwrap(),
-            type_id: core_panes::chat_type().unwrap(),
-            params: core_panes::chat_params("t4").unwrap(),
+            type_id: panehost::chat_type().unwrap(),
+            params: panehost::chat_params("t4").unwrap(),
             state: protocol::PaneState::default(),
         };
         Command::Compose {
@@ -145,7 +142,7 @@ mod tests {
             let shared = shell.state.layout().tabs()[0].id();
             crate::system::test_support::open_chat_beside(&mut shell.state, "t2");
             let layout = shell.state.layout();
-            let survivor = open_chats::panes_showing(layout, &["t2".to_owned()]).remove(0);
+            let survivor = panehost::panes_showing(layout, &["t2".to_owned()]).remove(0);
             let file = (handed != Handed::Saved).then(|| unsaved_file_of_t1(shell));
             let on_screen = match handed {
                 Handed::UnsavedElsewhere => "p2",

@@ -1,7 +1,6 @@
+use ideshell::tab_look;
+use panehost::Titles;
 use protocol::PaneId;
-
-use crate::panes::strip::ide::tab::tab_looks::tab_look;
-use crate::panes::strip::tracking::dirty::titles::Titles;
 
 pub(super) fn names_of(
     panes: &[PaneId],
@@ -23,21 +22,18 @@ fn name_of(
 
 #[cfg(test)]
 mod tests {
+    use panehost::PaneSpec;
     use protocol::PaneTitle;
 
     use super::*;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 
     #[test]
     fn a_pane_is_named_as_its_tab_is_and_by_its_id_when_it_has_no_tab() {
         let mut layout = layout::Layout::default();
-        let serials = crate::panes::surface::kinds::core::serials::Serials::above(&layout);
-        let params = crate::panes::surface::kinds::core::core_panes::chat_params("c1").unwrap();
-        let chat = (
-            crate::panes::surface::kinds::core::core_panes::chat_type().unwrap(),
-            params,
-        );
-        let opened = crate::panes::surface::kinds::host::pane_opener::open_view_commands;
+        let serials = panehost::Serials::above(&layout);
+        let params = panehost::chat_params("c1").unwrap();
+        let chat = (panehost::chat_type().unwrap(), params);
+        let opened = panehost::open_view_commands;
         for command in opened(&layout, "", chat, &serials).unwrap() {
             layout.apply(command).unwrap();
         }

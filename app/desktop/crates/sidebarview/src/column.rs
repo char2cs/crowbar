@@ -5,6 +5,7 @@ pub(crate) mod space;
 mod window_ground;
 
 pub(crate) use mark::{SPACE_TILE, mark_view, row_mark_view};
+pub use overview::RailFace;
 pub(crate) use overview::{BUTTON_GLYPH, host_icon};
 pub(crate) use space::space_icon::IconEditor;
 pub use space::space_slide::SpaceBlend;

@@ -6,7 +6,7 @@ use sidebarview::Sidebar;
 use crate::panes::strip::frozen::frozen_layer::FrozenLayer;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::space::stage::Stage;
-use crate::shell::window::frame::backdrop::Backdrop;
+use backdrop::Backdrop;
 
 pub(crate) struct PipParts {
     pub(crate) shell: WeakEntity<ShellView>,

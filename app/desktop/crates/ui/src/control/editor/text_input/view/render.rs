@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, CursorStyle, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Render, Styled, Window, div, px,
+    Context, CursorStyle, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
+    Styled, Window, div, px,
 };
 
 use crate::control::editor::field::chrome;
@@ -58,8 +58,8 @@ impl Render for TextInput {
             .text_color(palette.foreground())
             .text_size(text)
             .line_height(text_size::LINE_HEIGHT)
-            .font_family(theme.ui_family())
-            .when(self.style.bare(), |d| d.font_weight(FontWeight::MEDIUM))
+            .font_family(self.style.family(&theme))
+            .when(self.style.bare(), |d| d.font_weight(self.style.weight()))
             .shadow(shadows)
             .children(self.leading.map(|icon| leading(icon, palette)))
             .child(LineElement::new(cx.entity(), palette))

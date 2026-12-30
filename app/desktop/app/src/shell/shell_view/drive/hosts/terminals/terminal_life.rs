@@ -1,19 +1,14 @@
 use gpui::{App, Context, Window};
-use protocol::{PaneId, PaneState};
+use panehost::with_session;
+use protocol::PaneId;
 use ptysession::Report;
-use ui::{ToastContent, ToastKind};
+use terminalview::TerminalRequest;
 
-use crate::panes::surface::terminals::session::terminal_ids::SESSION_KEY;
+use super::session_event::SessionEvent;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
-
-use super::session_event::SessionEvent;
-
-const UNAVAILABLE: &str = "Terminal unavailable";
-const TRY_AGAIN: &str = "Could not start the terminal. Try reopening the tab.";
-const NOT_STOPPED: &str = "Stop the closed terminal";
 
 impl ShellView {
     pub(crate) fn on_terminal_session(
@@ -22,7 +17,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(content) = notice_of(&report) {
+        if let Some(content) = TerminalRequest::notice_of(&report) {
             self.show_toast(NoticeKey::Terminal, content, cx);
         }
         match report {
@@ -101,29 +96,11 @@ impl ShellView {
         let Some(instance) = self.state.layout().pane(pane) else {
             return;
         };
-        let mut fields = instance
-            .state
-            .as_value()
-            .as_object()
-            .cloned()
-            .unwrap_or_default();
-        fields.insert(SESSION_KEY.to_owned(), serde_json::Value::from(session));
-        let Ok(state) = PaneState::new(serde_json::Value::Object(fields)) else {
+        let Some(state) = with_session(instance, session) else {
             return;
         };
         self.state.keep_state(pane.clone(), state);
     }
-}
-
-fn notice_of(report: &Report) -> Option<ToastContent> {
-    let notice = match report {
-        Report::Failed(_) => ToastContent::new(ToastKind::Error, TRY_AGAIN).titled(UNAVAILABLE),
-        Report::StopFailed(words) => {
-            ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
-        },
-        Report::Bound(_) | Report::Gone => return None,
-    };
-    Some(notice)
 }
 
 #[cfg(test)]
@@ -131,12 +108,12 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{FocusHandle, TestAppContext};
-
+    use layout::TERMINAL;
+    use panehost::{PaneSpec, TERMINAL_SESSION};
+    use protocol::PaneState;
     use sidebar::RowId;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::TERMINAL;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
         Opened, open_shell_over, panes_of, with_terminal,
     };
@@ -164,25 +141,6 @@ mod tests {
         assert!(left.is_empty(), "{left:?}");
     }
 
-    #[test]
-    fn a_terminal_that_cannot_start_or_stop_is_told_in_develop_s_words() {
-        let error = |text: &str, title: &str| {
-            Some(ToastContent::new(ToastKind::Error, text.to_owned()).titled(title.to_owned()))
-        };
-        let cases = [
-            (Report::Failed("500".into()), error(TRY_AGAIN, UNAVAILABLE)),
-            (
-                Report::StopFailed("injected".into()),
-                error("injected", NOT_STOPPED),
-            ),
-            (Report::Bound("s1".into()), None),
-            (Report::Gone, None),
-        ];
-        for (report, notice) in cases {
-            assert_eq!(notice_of(&report), notice, "{report:?}");
-        }
-    }
-
     #[gpui::test]
     fn a_bound_session_is_saved_with_its_pane_for_the_next_start(cx: &mut TestAppContext) {
         let (mut opened, terminal) = with_terminal(cx);
@@ -190,7 +148,7 @@ mod tests {
         let saved = shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.on_terminal_session((&terminal, Report::Bound("s9".into())), window, cx);
             let instance = shell.state.layout().pane(&terminal).cloned();
-            instance.and_then(|i| i.state.as_value().get(SESSION_KEY).cloned())
+            instance.and_then(|i| i.state.as_value().get(TERMINAL_SESSION).cloned())
         });
         assert_eq!(saved, Some(serde_json::json!("s9")));
     }
@@ -246,7 +204,7 @@ mod tests {
     #[gpui::test]
     fn an_editor_left_behind_by_the_focused_terminal_takes_the_keyboard(cx: &mut TestAppContext) {
         const FILE: &str = "/etc/a.rs";
-        let documents = Rc::new(crate::system::test_support::FakeDocuments::default());
+        let documents = Rc::new(editorview::FakeDocuments::default());
         documents.loading("t1");
         documents.holding(FILE, "text");
         let mut opened = open_shell_over(cx, &documents);

@@ -1,11 +1,9 @@
 use std::rc::Rc;
 
-use ideshell::TabLook;
+use ideshell::{FileGlyph, TabLook};
 use layout::PaneInstance;
 use sidebar::{FileKind, FileTreeViewSource as _};
-use sidebarview::FileGlyph;
 
-use crate::panes::strip::ide::tab::tab_looks;
 use crate::panes::surface::content::source::shell_pane_source::{FileIcons, ShellPaneSource};
 
 impl ShellPaneSource {
@@ -22,7 +20,7 @@ impl ShellPaneSource {
         instance: &PaneInstance,
         look: TabLook,
     ) -> TabLook {
-        if !tab_looks::is_file(instance) {
+        if !ideshell::is_file(instance) {
             return look;
         }
         match FileGlyph::of(
@@ -45,18 +43,16 @@ pub(crate) fn icons_of(data: &Rc<store::Store>) -> FileIcons {
 #[cfg(test)]
 mod tests {
     use ideshell::TabLooks as _;
+    use panehost::{Serials, Titles};
     use protocol::PaneId;
     use sidebar::IconTheme;
+    use terminalview::{TerminalIds, idle_terminals};
     use ui::{IconName, MaterialTable};
 
     use super::*;
-    use crate::panes::strip::tracking::dirty::titles::Titles;
     use crate::panes::surface::browser::browser_bars::BrowserBars;
     use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
     use crate::panes::surface::content::source::native_panes::NativePanes;
-    use crate::panes::surface::kinds::core::serials::Serials;
-    use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-    use crate::system::test_support::idle_terminals;
 
     fn pane(
         kind: &str,
@@ -79,9 +75,9 @@ mod tests {
                 async_channel::unbounded().0,
             ),
             NativePanes::new(
-                idle_terminals(TerminalIds::default()),
+                idle_terminals(TerminalIds::default()).unwrap(),
                 IdeMenuPanes::new(async_channel::unbounded().0),
-                crate::system::test_support::idle_editors(),
+                editorview::idle_editors(),
                 crate::system::test_support::idle_settings(),
             ),
         )

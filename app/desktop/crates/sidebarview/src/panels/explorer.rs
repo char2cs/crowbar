@@ -7,7 +7,6 @@ mod tree;
 
 pub(crate) use action::FileDragState;
 pub(crate) use search::FileSearch;
-pub use tree::FileGlyph;
 pub(crate) use tree::FileList;
 
 use gpui::{
@@ -15,8 +14,7 @@ use gpui::{
 };
 use sidebar::{ClipMode, FolderWrites, MenuScope, ShellAnswers};
 
-use crate::panels::chats::RowInput;
-use crate::panels::chats::Trailing;
+use crate::panels::chats::{RowInput, Trailing};
 use crate::sidebar::Sidebar;
 
 impl Sidebar {

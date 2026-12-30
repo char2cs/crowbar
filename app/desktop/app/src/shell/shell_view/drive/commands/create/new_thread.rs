@@ -1,10 +1,9 @@
 use gpui::{Context, Window};
-use panehost::VisiblePane;
+use panehost::{VisiblePane, panes_showing};
 use sidebar::{Command, ProjectId, Sink as _};
 use store::DraftThread;
 use ui::ToastKind;
 
-use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::panes::surface::content::source::holes::{local_of, visible_panes};
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
@@ -109,11 +108,11 @@ mod tests {
 
     use gpui::{Modifiers, TestAppContext};
     use keymap::ShellCommand;
+    use panehost::chat_params;
     use protocol::{PaneFrame, PaneId, PaneState, PaneTitle};
     use settings::{Key, Value, Write as _};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::chat_params;
     use crate::shell::shell_view::pips::test_support::popped;
     use crate::shell::shell_view::test_support::Opened;
     use crate::shell::shell_view::test_support::{

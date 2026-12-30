@@ -201,6 +201,7 @@ mod tests {
 
     use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
+    use panehost::panes_showing;
     use protocol::{
         MethodName, PaneFrame, PaneTypeId, RequestId, RpcOutcome, RpcResponse, ShellFrame,
     };
@@ -209,7 +210,6 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::pips::test_support::{
         Popped, act_in, float, float_at, panel_of, popped,

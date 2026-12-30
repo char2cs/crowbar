@@ -1,6 +1,5 @@
 use layout::{Command, Layout};
-
-use crate::panes::strip::tracking::focus::open_chats::{open_chats, panes_showing};
+use panehost::{open_chats, panes_showing};
 
 pub(crate) fn without_drafts(mut layout: Layout) -> Layout {
     let drafts: Vec<String> = open_chats(&layout)
@@ -20,10 +19,10 @@ pub(crate) fn without_drafts(mut layout: Layout) -> Layout {
 #[cfg(test)]
 mod tests {
     use layout::{PaneInstance, TabId};
+    use panehost::{chat_params, chat_type};
     use protocol::{PaneId, PaneState};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 
     fn chat(
         tab: u64,

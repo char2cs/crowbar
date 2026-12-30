@@ -6,6 +6,7 @@ mod session_facts;
 mod window_follow;
 
 pub use event::Event;
+pub use input::held_control::HeldControl;
 
 use std::time::Instant;
 
@@ -22,8 +23,7 @@ use ui::ClickTarget as _;
 
 use crate::daemon;
 use crate::daemon::take_batch;
-use crate::paint_inputs::Settings;
-use crate::paint_inputs::terminal_config;
+use crate::paint_inputs::{Settings, terminal_config};
 use crate::search_bar::Session;
 use crate::terminal_view::input::pointer::button_event::ButtonEvent;
 use crate::terminal_view::input::pointer::gesture::auto_scroll::AutoScroll;
@@ -42,6 +42,7 @@ pub struct TerminalView {
     pub(crate) settings: Settings,
     pub(crate) focus: FocusHandle,
     pub(crate) focused: bool,
+    pub(crate) control: HeldControl,
     pub(crate) layout: Option<ViewLayout>,
     pub(crate) reported_size: Option<(usize, usize)>,
     pub(crate) clicks: ClickTracker,
@@ -103,6 +104,7 @@ impl TerminalView {
             settings,
             focus,
             focused: false,
+            control: HeldControl::default(),
             layout: None,
             reported_size: None,
             clicks: ClickTracker::default(),

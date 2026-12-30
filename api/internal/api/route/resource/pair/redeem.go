@@ -33,12 +33,12 @@ func redeem(
 			writeBindFailure(c, err)
 			return
 		}
-		token, client, err := codes.Redeem(c.Request.Context(), req.Code, req.Name, now())
+		token, client, computer, err := codes.Redeem(c.Request.Context(), req.Code, req.Name, now())
 		if err != nil {
 			writeRedeemFailure(c, err)
 			return
 		}
-		response.WriteQueryOK(c, gin.H{"token": token, "clientId": client.ID})
+		response.WriteQueryOK(c, gin.H{"token": token, "clientId": client.ID, "name": computer})
 	}
 }
 

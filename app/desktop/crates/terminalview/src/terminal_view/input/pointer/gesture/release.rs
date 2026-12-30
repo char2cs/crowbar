@@ -45,7 +45,7 @@ impl TerminalView {
         Self::publish_primary(selected, cx);
     }
 
-    pub(crate) fn open_link(
+    pub fn open_link(
         &mut self,
         position: Point<Pixels>,
         cx: &mut Context<'_, Self>,

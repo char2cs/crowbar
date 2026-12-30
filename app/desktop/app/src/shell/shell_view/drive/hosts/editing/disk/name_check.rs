@@ -1,11 +1,10 @@
+use editorview::{FileNotice, name_taken};
 use gpui::{Context, Window};
 use protocol::{DocumentPath, PaneId};
-use ui::{ToastContent, ToastKind, ToastLifetime};
+use ui::ToastLifetime;
 
 use crate::shell::dialogs::prompt::prompts::name::name_prompt::NamePrompt;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::drive::hosts::editing::disk::save_as::name_of;
-use crate::shell::shell_view::drive::hosts::editing::document::documents::SAVE_FAILED;
 
 impl ShellView {
     fn still_named(
@@ -37,7 +36,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         if let Some(prompt) = self.still_named((pane, path), cx) {
-            let said = taken_words(path);
+            let said = name_taken(path);
             prompt.update(cx, |prompt, cx| prompt.refuse(said, cx));
         }
     }
@@ -48,22 +47,27 @@ impl ShellView {
         reason: String,
         cx: &mut Context<'_, Self>,
     ) {
-        let said = ToastContent::new(ToastKind::Error, reason).titled(SAVE_FAILED.to_owned());
+        let said = FileNotice::SaveFailed { reason }.content();
         self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 }
 
-fn taken_words(path: &DocumentPath) -> String {
-    format!("{} already exists", name_of(path))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use gpui::TestAppContext;
 
-    #[test]
-    fn a_taken_name_is_told_as_a_rename_onto_it_is() {
-        let path = DocumentPath::new("src/pricing.ts").unwrap();
-        assert_eq!(taken_words(&path), "pricing.ts already exists");
+    use super::*;
+    use crate::shell::shell_view::test_support::open_shell;
+
+    #[gpui::test]
+    fn a_name_that_could_not_be_checked_is_told(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let told = opened.shell.update(&mut opened.window, |shell, cx| {
+            let before = shell.notices.read(cx).len();
+            let pane = PaneId::new("p1").unwrap();
+            shell.say_name_unchecked(&pane, "offline".to_owned(), cx);
+            shell.notices.read(cx).len() - before
+        });
+        assert_eq!(told, 1);
     }
 }

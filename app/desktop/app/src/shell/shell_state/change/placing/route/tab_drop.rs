@@ -1,11 +1,8 @@
 use layout::{Command, Layout, Placement, TabId};
+use panehost::{chat_params, chat_type, open_at, open_view_commands, promote_composer};
 
 use crate::error::Result;
 use crate::panes::strip::tracking::focus::group_focus;
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
-use crate::panes::surface::kinds::host::pane_opener::{
-    open_at, open_view_commands, promote_composer,
-};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {

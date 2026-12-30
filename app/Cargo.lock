@@ -619,6 +619,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "backdrop"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "gradient",
+ "image",
+ "serde_json",
+ "tracing",
+ "ui",
+]
+
+[[package]]
 name = "backtrace"
 version = "0.3.77"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1514,6 +1526,7 @@ dependencies = [
  "anyhow",
  "async-channel",
  "atomicfile",
+ "backdrop",
  "base64 0.22.1",
  "browser",
  "browseragent",
@@ -1631,6 +1644,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 name = "daemonapi"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "daemonapi",
  "futures-util",
  "getrandom 0.3.4",
@@ -1924,13 +1938,19 @@ dependencies = [
 name = "editorview"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
+ "daemonapi",
  "editor",
+ "editorview",
  "gpui-kit",
  "gpui-pre",
  "gpui-pre-wgpu",
  "layout",
  "lsp-types",
+ "panehost",
+ "protocol",
  "serde_json",
+ "store",
  "tracing",
  "ui",
 ]
@@ -3985,10 +4005,14 @@ checksum = "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3"
 name = "ideshell"
 version = "0.1.0"
 dependencies = [
+ "browser",
  "chord",
  "gpui-pre",
+ "keymap",
  "layout",
  "protocol",
+ "serde_json",
+ "sidebar",
  "ui",
 ]
 
@@ -5709,8 +5733,10 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "browser",
+ "editor",
  "getrandom 0.3.4",
  "layout",
+ "panehost",
  "protocol",
  "serde",
  "serde_json",
@@ -6007,12 +6033,29 @@ name = "phone"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
+ "atomicfile",
+ "daemonapi",
  "diagnostics",
  "gpui-pre",
  "gpui-pre-platform",
+ "gradient",
+ "keymap",
  "objc2 0.6.5",
  "platform",
+ "protocol",
+ "serde",
+ "serde_json",
+ "sheet",
+ "sidebar",
+ "sidebarview",
+ "stage",
+ "stageview",
+ "store",
+ "thiserror 2.0.21",
+ "tokio",
  "tracing",
+ "transport",
  "ui",
  "webview",
 ]
@@ -7556,6 +7599,7 @@ name = "sidebarview"
 version = "0.1.0"
 dependencies = [
  "gpui-pre",
+ "ideshell",
  "sidebar",
  "slotview",
  "stage",
@@ -7778,6 +7822,20 @@ name = "stage"
 version = "0.1.0"
 
 [[package]]
+name = "stageview"
+version = "0.1.0"
+dependencies = [
+ "backdrop",
+ "gpui-pre",
+ "gradient",
+ "sidebar",
+ "stage",
+ "tracing",
+ "ui",
+ "webview",
+]
+
+[[package]]
 name = "startup"
 version = "0.1.0"
 dependencies = [
@@ -7813,6 +7871,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "transport",
 ]
 
 [[package]]
@@ -8191,9 +8250,17 @@ name = "terminalview"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "daemonapi",
  "gpui-pre",
  "layout",
+ "panehost",
+ "protocol",
+ "ptysession",
+ "serde_json",
+ "store",
  "terminal",
+ "terminalview",
+ "tokio",
  "tracing",
  "ui",
 ]
@@ -8256,6 +8323,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "threadview"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "serde_json",
+ "sheet",
+ "sidebar",
+ "slotview",
+ "stage",
+ "store",
+ "tracing",
+ "ui",
 ]
 
 [[package]]

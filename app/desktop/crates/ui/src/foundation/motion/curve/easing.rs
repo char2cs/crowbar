@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::foundation::motion::curve::cubic_bezier::CubicBezier;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -18,6 +20,20 @@ impl Easing {
             Self::Samples(samples) => along(spaced(samples), t),
             Self::Stops(stops) => along(stops.iter().copied(), t),
         }
+    }
+
+    pub fn over(
+        &self,
+        elapsed: Duration,
+        duration: Duration,
+    ) -> f32 {
+        if elapsed >= duration {
+            return 1.0;
+        }
+        if elapsed.is_zero() {
+            return 0.0;
+        }
+        self.ease(elapsed.as_secs_f32() / duration.as_secs_f32())
     }
 }
 
@@ -98,6 +114,16 @@ mod tests {
         for &(curve, t, expected) in CASES {
             let eased = curve.ease(t);
             assert!((eased - expected).abs() < 1e-6, "{curve:?} at {t}: {eased}");
+        }
+    }
+
+    #[test]
+    fn a_curve_runs_from_its_start_to_its_end_in_the_time_it_is_given() {
+        const CASES: [(u64, f32); 5] = [(0, 0.0), (50, 0.2), (75, 0.6), (100, 1.0), (900, 1.0)];
+        let lasts = Duration::from_millis(100);
+        for (at, expected) in CASES {
+            let eased = LATE.over(Duration::from_millis(at), lasts);
+            assert!((eased - expected).abs() < 1e-6, "at {at}: {eased}");
         }
     }
 

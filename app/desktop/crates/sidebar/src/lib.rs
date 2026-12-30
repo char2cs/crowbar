@@ -8,10 +8,10 @@ mod view;
 pub use error::Error;
 pub use explorer::{
     CopyNote, DropSpot, FileAction, FileClipboard, FileDialog, FileDrop, FileKey, FileMove,
-    FileProperties, FolderWrites, MenuScope, ShellAnswers,
+    FileProperties, FolderWrites, MenuScope, ShellAnswers, highlighted_name, matching_files,
 };
 pub use session::{
-    ActiveSpace, Activity, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
+    ActiveSpace, Activity, Attention, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
     PanelContext, PanelEntry, Sink,
 };
 pub use session::{
@@ -28,12 +28,16 @@ pub use session::{
 pub use session::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
 pub use test_support::DemoShell;
+pub use view::{
+    Check, MenuContext, MenuEntry, RowVerb, off_tooltip, owner_discards_failure, row_menu,
+    space_menu,
+};
 pub use view::{Confirmation, Deadline, RowTree};
 pub use view::{
     DockSide, ExtensionPanel, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation,
     ResizeDrag, ResizeKey, Resizing, Scope, Visibility,
 };
 pub use view::{
-    DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
-    RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
+    DragArm, DropHint, DropModes, DropRefusal, EdgeScroll, Editing, FilesState, FolderTarget, Hold,
+    RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow, taken_title,
 };

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use editorview::EditorTarget;
 use gpui::{App, Context, Window};
 use layout::Command;
 
@@ -11,8 +12,7 @@ mod editor_toggle;
 mod extension_tabs;
 mod files;
 mod reveal_event;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+use panehost::{PaneSpec, chat_of_tab};
 
 impl ShellView {
     pub(crate) fn reopen_closed_tab(
@@ -97,7 +97,7 @@ impl ShellView {
             return;
         };
         let id = self.state.serials().next_pane();
-        let name = self.state.free_untitled_name();
+        let name = EditorTarget::free_untitled_name(self.state.layout());
         self.open_spec(PaneSpec::untitled(&chat, (&id, &name)), cx);
     }
 
@@ -138,7 +138,7 @@ impl ShellView {
 
     pub(crate) fn open_spec(
         &mut self,
-        spec: crate::error::Result<PaneSpec>,
+        spec: protocol::Result<PaneSpec>,
         cx: &mut Context<'_, Self>,
     ) {
         match spec {
@@ -155,13 +155,11 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use layout::{Command, EditorView, Layout, PaneGroup};
+    use layout::{CONSOLE, Command, EditorView, Layout, PaneGroup, TERMINAL};
+    use panehost::{PaneSpec, chat_params, chat_type};
     use protocol::PaneId;
 
-    use crate::panes::surface::kinds::core::core_panes::{
-        BROWSER, CHAT, CONSOLE, TERMINAL, chat_params, chat_type,
-    };
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use crate::panes::surface::kinds::core::core_panes::{BROWSER, CHAT};
     use crate::shell::shell_view::pips::test_support::{act_in, float, tabs, with_two_tabs};
     use crate::shell::shell_view::test_support::{Opened, open_shell};
     use crate::shell::shell_view::test_support::{

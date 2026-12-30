@@ -9,6 +9,11 @@ final class KeyboardHolderTests: XCTestCase {
     override var isFirstResponder: Bool { true }
   }
 
+  func testTheHoldersAreThoseOfTheContract() throws {
+    let names = Set(KeyboardHolder.allCases.map(\.rawValue))
+    XCTAssertEqual(names, try Contract.names("keyboardHolders"))
+  }
+
   @MainActor
   func testTheKeyboardBelongsToTheViewThatTypes() {
     let cases: [(UIView?, KeyboardHolder)] = [

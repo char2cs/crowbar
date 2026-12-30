@@ -1,10 +1,13 @@
 use std::collections::BTreeSet;
 
+use layout::{Command, Layout};
 use protocol::{ExtensionId, PaneId, PaneTypeId};
 
 use crate::catalog::{IdeTab, IdeTabs, PaneType, Surface};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::panehost::find::tab_context::TabContext;
+use crate::panehost::find::view_params::marks_view;
 
 impl PaneHost {
     #[must_use]
@@ -22,6 +25,26 @@ impl PaneHost {
         command: &str,
     ) -> Option<IdeTab> {
         self.ide_tabs.opened_by(&self.config.host, command)
+    }
+
+    #[must_use]
+    pub fn offered_ide_tabs(
+        &self,
+        context: &TabContext,
+    ) -> Vec<IdeTab> {
+        let tabs = self.ide_tabs.of(&self.config.host).into_iter();
+        tabs.filter(|tab| tab.is_offered_in(context)).collect()
+    }
+
+    #[must_use]
+    pub fn own_ide_tab(
+        &self,
+        from: &PaneId,
+        type_id: &PaneTypeId,
+    ) -> Option<IdeTab> {
+        let own = self.type_of(from)?.extension()?;
+        let tab = type_id.as_str().strip_prefix(&format!("ext.{own}."))?;
+        self.ide_tab(&own, tab)
     }
 
     #[must_use]
@@ -55,6 +78,24 @@ impl PaneHost {
             .iter()
             .any(|tab| tab.type_id().as_ref().ok() == Some(type_id));
         ide_tab && !offered
+    }
+
+    #[must_use]
+    pub fn withdrawn_tab_closes(
+        &self,
+        layout: &Layout,
+    ) -> Vec<Command> {
+        layout
+            .tabs()
+            .iter()
+            .flat_map(layout::Tab::pane_ids)
+            .filter_map(|pane| layout.pane(&pane))
+            .filter(|instance| !marks_view(&instance.params))
+            .filter(|instance| self.withdrawn_ide_tab(&instance.type_id))
+            .map(|instance| Command::ClosePane {
+                pane: instance.pane_id.clone(),
+            })
+            .collect()
     }
 
     pub(crate) fn host_ide_tabs(&mut self) -> Result<()> {
@@ -95,18 +136,7 @@ mod tests {
 
     use super::*;
     use crate::catalog::Offer;
-    use crate::test_support::fixture;
-
-    fn review_tab() -> IdeTab {
-        IdeTab {
-            extension: ExtensionId::new("git").unwrap(),
-            id: "review".to_owned(),
-            title: "Review".to_owned(),
-            entry: "ui/index.html#review".to_owned(),
-            offer: Offer::Thread,
-            opened_by: vec!["git.openReview".to_owned()],
-        }
-    }
+    use crate::test_support::{chat_layout, fixture, instance, review_tab};
 
     fn registered(f: &crate::test_support::Fixture) -> Option<Surface> {
         let id = PaneTypeId::new("ext.git.review").unwrap();
@@ -160,5 +190,69 @@ mod tests {
             !f.host.withdrawn_ide_tab(&board),
             "a view stays with its own packet"
         );
+    }
+
+    #[test]
+    fn a_layout_is_offered_the_tabs_of_its_context_and_loses_the_withdrawn_ones() {
+        let f = fixture();
+        let host = protocol::HostId::new("local").unwrap();
+        let folder_tab = IdeTab {
+            id: "notes".to_owned(),
+            offer: Offer::Folder,
+            ..review_tab()
+        };
+        let (mut layout, _) = chat_layout("t1");
+        let chat = layout.pane_ids().next().unwrap();
+        f.host.ide_tabs.declare(&host, [review_tab(), folder_tab]);
+        let context = TabContext {
+            key: "threadId",
+            value: "t1".to_owned(),
+            offer: Offer::Thread,
+            onto: chat.clone(),
+        };
+        let offered = f.host.offered_ide_tabs(&context);
+        assert_eq!(offered, [review_tab()], "only what a thread is offered");
+        layout
+            .apply(Command::OpenPaneInGroup {
+                instance: instance("p9", "ext.git.review"),
+                onto: chat,
+                index: None,
+            })
+            .unwrap();
+        assert_eq!(f.host.withdrawn_tab_closes(&layout), [], "still offered");
+        f.host.ide_tabs.declare(&host, []);
+        let pane = PaneId::new("p9").unwrap();
+        assert_eq!(
+            f.host.withdrawn_tab_closes(&layout),
+            [Command::ClosePane { pane }],
+            "only the review, never the chat"
+        );
+    }
+
+    #[test]
+    fn a_page_finds_only_the_tabs_of_its_own_extension() {
+        let mut f = fixture();
+        let host = protocol::HostId::new("local").unwrap();
+        f.host.ide_tabs.declare(&host, [review_tab()]);
+        f.sync(
+            &[
+                instance("p1", "ext.git.review"),
+                instance("p2", "core.chat"),
+            ],
+            &["p1"],
+            Some("p1"),
+        );
+        let cases = [
+            ("p1", "ext.git.review", true),
+            ("p1", "ext.other.review", false),
+            ("p1", "ext.git.unknown", false),
+            ("p2", "ext.git.review", false),
+        ];
+        for (from, wanted, found) in cases {
+            let from = PaneId::new(from).unwrap();
+            let type_id = PaneTypeId::new(wanted).unwrap();
+            let tab = f.host.own_ide_tab(&from, &type_id);
+            assert_eq!(tab.is_some(), found, "{from} {wanted}");
+        }
     }
 }

@@ -9,7 +9,6 @@ use serde::Serialize;
 use sidebar::FilesSource as _;
 use ui::{Appearance, Theme};
 
-use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
 use crate::shell::shell_view::ShellView;
 use crate::system::automation::report::snapshot::outline::file_entry::FileEntry;
 use crate::system::automation::report::snapshot::outline::sidebar_entry::SidebarEntry;
@@ -26,6 +25,7 @@ use crate::system::automation::report::snapshot::workspace::tab_entry::TabEntry;
 use crate::system::automation::report::snapshot::workspace::window_entry::WindowEntry;
 pub(crate) use overlay::cover::Cover;
 pub(crate) use overlay::modal::Modal;
+use panehost::focused_chat;
 pub(crate) use sources::Sources;
 
 const THEME: &str = "theme";

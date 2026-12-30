@@ -2,8 +2,9 @@ use std::borrow::Cow;
 use std::fmt;
 
 use crate::host::hosts::{Endpoint, KnownHost};
+use crate::host::pairing::link::computer_name::computer_name;
 use crate::host::pairing::link::link_error::LinkError;
-use crate::transport::{CertificateDigest, Host, Pin, digest_of_hex};
+use crate::transport::{CertificateDigest, Host, Pin, digest_of_hex, display_fingerprint};
 
 const PREFIX: &str = "crowbar://pair";
 const ADDRESS: &str = "a";
@@ -11,7 +12,6 @@ const CODE: &str = "c";
 const FINGERPRINT: &str = "f";
 const NAME: &str = "n";
 const CODE_DIGITS: usize = 6;
-const MAX_NAME_CHARS: usize = 64;
 const MAX_ADDRESSES: usize = 16;
 
 type Fields<'a> = Vec<(Cow<'a, str>, Cow<'a, str>)>;
@@ -48,7 +48,7 @@ impl PairingLink {
             code: code(&fields)?,
             fingerprint: digest_of_hex(first(&fields, FINGERPRINT))
                 .ok_or(LinkError::Fingerprint)?,
-            name: name(first(&fields, NAME)),
+            name: computer_name(first(&fields, NAME)),
         })
     }
 
@@ -60,6 +60,11 @@ impl PairingLink {
     #[must_use]
     pub fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        display_fingerprint(&self.fingerprint)
     }
 
     pub(crate) fn code(&self) -> &str {
@@ -77,8 +82,12 @@ impl PairingLink {
     pub(crate) fn known_at(
         &self,
         answered: Endpoint,
+        before: Option<KnownHost>,
     ) -> KnownHost {
-        KnownHost::new(answered, self.addresses.clone(), self.name.clone())
+        before
+            .unwrap_or_else(|| KnownHost::at(answered.clone()))
+            .moved_to(answered, self.addresses.clone())
+            .named(self.name.clone())
     }
 }
 
@@ -118,15 +127,10 @@ fn code(fields: &Fields<'_>) -> Result<String, LinkError> {
     Ok(code.to_owned())
 }
 
-fn name(text: &str) -> Option<String> {
-    let printable: String = text.chars().filter(|c| !c.is_control()).collect();
-    let short: String = printable.trim().chars().take(MAX_NAME_CHARS).collect();
-    Some(short.trim_end().to_owned()).filter(|name| !name.is_empty())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::pairing::link::computer_name::MAX_NAME_CHARS;
 
     const DIGEST: &str = "7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab";
 
@@ -192,6 +196,13 @@ mod tests {
             assert_eq!(link.name(), name, "{query}");
             assert_eq!(link.hosts().len(), addresses.len(), "{query}");
         }
+    }
+
+    #[test]
+    fn a_link_shows_the_same_24_digits_as_a_computer_that_is_asked() {
+        let link = link("a=a.local:1&c=482913&f=DIGEST").unwrap();
+        let shown = "SHA256:7c1e 94ab 7c1e 94ab 7c1e 94ab";
+        assert_eq!(link.fingerprint(), shown);
     }
 
     #[test]

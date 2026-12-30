@@ -1,5 +1,6 @@
 mod hit;
 mod ownership;
+mod search_entry;
 mod search_index;
 mod search_source;
 mod search_space;

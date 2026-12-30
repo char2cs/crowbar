@@ -29,6 +29,7 @@ slotview.workspace = true
 thiserror.workspace = true
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tracing.workspace = true
+transport.workspace = true
 
 [dev-dependencies]
 daemonapi = { workspace = true, features = ["fake"] }

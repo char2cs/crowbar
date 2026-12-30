@@ -1,7 +1,6 @@
+use panehost::{chat_of_tab, panes_showing};
 use protocol::PaneId;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
-use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 

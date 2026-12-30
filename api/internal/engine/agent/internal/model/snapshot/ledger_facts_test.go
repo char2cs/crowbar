@@ -31,6 +31,19 @@ func TestFactsOfReadsConversationsBusyAndTheLastExit(t *testing.T) {
 	assert.False(t, exited.Busy)
 }
 
+func TestFactsOfKnowsAThreadThatAsks(t *testing.T) {
+	st := ledger.State{ChatID: "t1"}
+	quiet := snapshot.FactsOf(st)
+
+	Appended(t, &st, ledger.KindTurnStarted, session.TurnStarted{})
+	Appended(t, &st, ledger.KindAsk, session.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true})
+	asking := snapshot.FactsOf(st)
+
+	assert.False(t, quiet.Asking)
+	assert.True(t, asking.Asking)
+	assert.True(t, asking.DiffersFrom(snapshot.LedgerFacts{Busy: asking.Busy}))
+}
+
 func TestFactsOfEmptyLedgerHasNoFacts(t *testing.T) {
 	facts := snapshot.FactsOf(ledger.State{ChatID: "t1"})
 

@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 gpui.workspace = true
+ideshell.workspace = true
 slotview.workspace = true
 sidebar.workspace = true
 stage.workspace = true

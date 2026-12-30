@@ -17,18 +17,19 @@ pub use display::floating::{
     install_float_host, on_context_click,
 };
 pub use display::{
-    FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner, StageAction, StagePanel, StagePose, Toast,
-    ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue, ToastQueueEvent,
-    ToastSide, TrackedText,
+    Extents, FlickerSpinner, Kbd, LetterRise, ScrollArea, Skeleton, Spinner, StageAction,
+    StagePanel, StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement,
+    ToastQueue, ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
 };
 #[cfg(feature = "automation")]
 pub use foundation::ClickTargets;
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, ClickTarget, CubicBezier, Easing,
-    Error, FileChoice, FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, Logo,
-    MaterialIcon, MaterialTable, Modality, Motion, Palette, Pose, ProviderGlyph, SPRING,
-    ScaledText, SpaceLook, SpaceTint, Spring, SpringTuning, Surface, Theme, ThemeMode, Themes,
-    Vibrancy, WindowActivity, WindowBound, Wordmark, app_window_width, assets, focus_ring, hear,
+    Error, FileChoice, FileChooser, FileFilter, Fingertip, Glide, HoverFill, Icon, IconName,
+    LetterPose, Logo, MaterialIcon, MaterialTable, Modality, Motion, Palette, PartRole, Pose,
+    ProviderGlyph, ReadPart, Readable, Readout, SPRING, ScaledText, SpaceLook, SpaceTint, Spring,
+    SpringTuning, Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound,
+    Wordmark, app_window_width, assets, focus_ring, hear, single_precision, touch_wash,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};
 pub use ui::init;

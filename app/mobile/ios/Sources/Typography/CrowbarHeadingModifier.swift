@@ -1,8 +1,5 @@
-import CoreText
 import SwiftUI
-import UIKit
 
-@available(iOS 26.0, *)
 struct CrowbarHeadingModifier: ViewModifier {
   @ScaledMetric private var size: CGFloat
 

@@ -158,7 +158,7 @@ impl ShellView {
         let names = names_of(pending.dirty(), (self.state.layout(), &self.state.titles()));
         self.closes.hold(pending);
         cx.notify();
-        let request = unsaved_dialog::native_request(&names);
+        let request = unsaved_dialog::native_request(names);
         let choice = |pressed| Some(ShellRequest::Closing(unsaved_dialog::choice_of(pressed)));
         self.ask_natively(self.closing_seat(), request, choice);
     }

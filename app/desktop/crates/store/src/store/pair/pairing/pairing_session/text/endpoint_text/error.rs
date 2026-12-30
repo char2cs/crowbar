@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub(crate) enum EndpointError {
+pub enum EndpointError {
     #[error(
         "Enter a host name or IP address, optionally with a port, like homelab.example.com:3737."
     )]

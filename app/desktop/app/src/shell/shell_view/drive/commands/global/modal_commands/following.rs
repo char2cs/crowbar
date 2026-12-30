@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
+use panehost::{chat_pane, focused_chat};
 use serde_json::Value;
 
-use crate::panes::strip::tracking::focus::focused_chat::{chat_pane, focused_chat};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -32,10 +32,10 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use panehost::chat_panes;
     use protocol::ModalResult;
     use serde_json::json;
 
-    use crate::panes::strip::tracking::focus::open_chats::chat_panes;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::drive::commands::global::modal_commands::tests::{

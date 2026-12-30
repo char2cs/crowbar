@@ -3,10 +3,22 @@ use terminal::{ClientMessage, DaemonFrame, sanitize_title};
 
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::event::Event;
-use crate::terminal_view::paint::BLINK_INTERVAL;
-use crate::terminal_view::paint::FocusState;
+use crate::terminal_view::paint::{BLINK_INTERVAL, FocusState};
 
 impl TerminalView {
+    pub fn claim_size(&self) {
+        let Some((columns, rows)) = self.reported_size else {
+            return;
+        };
+        let Ok(columns) = u16::try_from(columns) else {
+            return;
+        };
+        let Ok(rows) = u16::try_from(rows) else {
+            return;
+        };
+        self.send(ClientMessage::Resize { columns, rows });
+    }
+
     pub(crate) fn apply_frames(
         &mut self,
         frames: &[DaemonFrame],
@@ -113,6 +125,9 @@ impl TerminalView {
     ) {
         self.focused = state == FocusState::Focused;
         self.blink.restart();
+        if self.focused {
+            self.claim_size();
+        }
         if self.terminal.reports_focus() {
             self.send(ClientMessage::Input(state.report().to_owned()));
         }
@@ -177,6 +192,22 @@ mod tests {
         focus(&harness, cx);
         cx.run_until_parked();
         assert_eq!(typed(&harness), "\x1b[O\x1b[I");
+    }
+
+    #[gpui::test]
+    fn the_terminal_in_use_takes_its_size_back(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        let first = sent(&harness);
+        let size = first.last().expect("the size it opened with").clone();
+        assert!(matches!(size, terminal::ClientMessage::Resize { .. }));
+        focus(&harness, cx);
+        cx.run_until_parked();
+        assert_eq!(sent(&harness).first(), Some(&size), "taken back on focus");
+        harness.view.read_with(cx, |view, _| view.claim_size());
+        assert_eq!(sent(&harness), [size], "taken back when asked");
+        cx.update(gpui::Window::blur);
+        cx.run_until_parked();
+        assert_eq!(sent(&harness), [], "left alone while it leaves");
     }
 
     #[gpui::test]

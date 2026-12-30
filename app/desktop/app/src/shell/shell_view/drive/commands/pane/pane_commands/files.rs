@@ -2,17 +2,15 @@ use std::path::PathBuf;
 
 use gpui::{ClipboardItem, Context, Window};
 use ideshell::PathAction;
+use panehost::{PaneSpec, chat_of_pane};
 use ui::ToastKind;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+use super::reveal_event::RevealEvent;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
+use crate::shell::shell_view::drive::commands::global::navigation::reveal_target;
 use crate::shell::shell_view::drive::commands::pane::pane_commands::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
-
-use super::reveal_event::RevealEvent;
-use crate::shell::shell_view::drive::commands::global::navigation::reveal_target;
 
 const A_FILE: &str = "a file";
 const OTHER_WORKSPACE: &str = "That file belongs to a different workspace";
@@ -202,16 +200,13 @@ mod tests {
     use std::sync::Arc;
 
     use gpui::TestAppContext;
+    use layout::{EDITOR, THREAD_ID};
     use layoutview::LayoutEvent;
+    use panehost::panes_showing;
 
     use super::*;
-    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
-    use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-    use crate::shell::shell_view::test_support::open_shell;
-    use crate::shell::shell_view::test_support::panes_of;
-    use crate::system::test_support::answer_choices_with;
-    use crate::system::test_support::open_chat_beside;
+    use crate::shell::shell_view::test_support::{open_shell, panes_of};
+    use crate::system::test_support::{answer_choices_with, open_chat_beside};
 
     #[gpui::test]
     fn open_file_asks_develop_s_chooser_and_opens_every_picked_file(cx: &mut TestAppContext) {

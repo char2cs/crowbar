@@ -1,9 +1,7 @@
 use gpui::{Context, Pixels, Point, Window};
-use sidebar::{Command, ProjectId, SpaceIcon};
+use sidebar::{MenuEntry, ProjectId, space_menu};
 use ui::PopoverHandle;
 
-use crate::chrome::MenuEntry;
-use crate::column::overview::space::space_head::space_menu::{changes_icon, space_menu};
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
@@ -53,16 +51,7 @@ impl Sidebar {
         &self,
         project: &ProjectId,
     ) -> Vec<MenuEntry> {
-        let offers_icon = self.data.serves(&Command::SetSpaceIcon {
-            project: project.clone(),
-            icon: SpaceIcon::Default,
-        });
-        let declared = self.data.space_actions(project);
-        let states = self.data.space_action_states(project);
-        space_menu(project, &declared, &states)
-            .into_iter()
-            .filter(|entry| offers_icon || !changes_icon(entry))
-            .collect()
+        space_menu(self.data.as_ref(), project)
     }
 
     pub(crate) fn release_space_menu(
@@ -78,6 +67,9 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::SpaceIcon;
+    use slotview::SpaceAction;
+
     use crate::test_support::prelude::*;
     use crate::test_support::{context_press, press};
 
@@ -178,5 +170,67 @@ mod tests {
         context_press(cx, "space-row-website");
         assert_eq!(asked.borrow().len(), 1, "asked once");
         assert_eq!(recorder.sent(), vec![], "nothing before the answer");
+    }
+
+    const GIT: &str = "git";
+    const RELABELED: &str = "Prune all";
+    const STATED_LIST: &str =
+        r#"[{"id":"git.prune","placement":"menu","on":"stated","label":"Prune"}]"#;
+
+    fn declared(json: &str) -> Vec<SpaceAction> {
+        SpaceAction::read_all(json)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|item| item.of_extension(GIT, "Git"))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn a_stated_item_shows_once_its_own_extension_pushes_it(cx: &mut TestAppContext) {
+        let popped = answer_menus_with(cx, None);
+        let shell = DemoShell::reference().with_space_actions(declared(STATED_LIST));
+        let (recorder, sidebar, cx) = open(cx, shell);
+        recorder.push_state(GIT, r#"[{"id":"git.prune","label":"Prune all"}]"#);
+        sidebar.update_in(cx, |this, window, cx| {
+            let project = sidebar::ActiveSpace::active_project(this.data.as_ref());
+            let project = project.expect("a shown space");
+            this.open_space_menu((&project, gpui::Point::default()), window, cx);
+        });
+        let labels: Vec<_> = popped
+            .borrow()
+            .iter()
+            .map(|request| menu_labels(&request.entries))
+            .collect();
+        assert!(labels[0].contains(&RELABELED.into()), "{labels:?}");
+    }
+
+    #[gpui::test]
+    fn a_space_whose_host_takes_no_icon_is_not_offered_one(cx: &mut TestAppContext) {
+        let popped = answer_menus_with(cx, None);
+        let unserved = Command::SetSpaceIcon {
+            project: ProjectId::from("inv"),
+            icon: SpaceIcon::Default,
+        };
+        let shell = DemoShell::reference()
+            .with_git_space_actions()
+            .refusing(unserved);
+        let (_, sidebar, cx) = open(cx, shell);
+        sidebar.update_in(cx, |this, window, cx| {
+            let at = point(px(10.0), px(10.0));
+            this.open_space_menu((&ProjectId::from("inv"), at), window, cx);
+        });
+        let labels: Vec<_> = popped
+            .borrow()
+            .iter()
+            .map(|request| menu_labels(&request.entries))
+            .collect();
+        let wanted = [
+            "Rename",
+            "Import a Repo…",
+            "New Folder",
+            "-",
+            "Delete Space…",
+        ];
+        assert_eq!(labels, [wanted]);
     }
 }

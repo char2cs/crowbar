@@ -1,14 +1,13 @@
 use gpui::{App, Context, WeakEntity, Window};
+use panehost::chat_of_tab;
 use sidebar::{ActiveSpace as _, PaneFocus as _, Sink as _};
 use store::DraftThread;
 
+use super::new_chat_event::NewChatEvent;
+use crate::panes::strip::tracking::focus::group_focus;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::drive::commands::global::shell_commands::ShellView;
-
-use super::new_chat_event::NewChatEvent;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
-use crate::panes::strip::tracking::focus::group_focus;
 
 impl ShellView {
     pub(super) fn new_chat(
@@ -133,8 +132,9 @@ mod tests {
 
     use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
-    use crate::shell::shell_view::test_support::{Opened, open_shell};
-    use crate::shell::shell_view::test_support::{SPACE, in_modal, keys_of, panes_of};
+    use crate::shell::shell_view::test_support::{
+        Opened, SPACE, in_modal, keys_of, open_shell, panes_of,
+    };
 
     fn chats_after(
         opened: &mut Opened,

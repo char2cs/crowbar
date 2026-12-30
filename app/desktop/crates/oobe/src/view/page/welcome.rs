@@ -1,17 +1,17 @@
 use std::time::Instant;
 
 use gpui::{Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, Window, div, px};
-use ui::{StageAction, Theme, Wordmark};
+use ui::{LetterPose, LetterRise, StageAction, Theme, Wordmark};
 
-use crate::look::{HEADING_LINES, WELCOME_LABEL, mark_color};
+use crate::look::{HEADING_LINES, WELCOME_LABEL};
 use crate::view::View;
-use crate::view::motion::letter_pose::{BUTTON_ORDER, LetterPose, button_pose, mark_pose};
-use crate::view::motion::letter_rise::LetterRise;
+use crate::view::motion::letter_pose::{BUTTON_ORDER, button_pose};
 use crate::view::motion::step_motion::StepMotion;
 
 const GAP: Pixels = px(30.0);
 const MARK_WIDTH: Pixels = px(132.0);
 const HEADING_SIZE: Pixels = px(64.0);
+const HEADING_TRACKING: f32 = -0.01;
 const HEADING_LINE: Pixels = px(69.12);
 
 fn heading(
@@ -26,8 +26,22 @@ fn heading(
         .font_family(family)
         .text_size(HEADING_SIZE)
         .line_height(HEADING_LINE)
-        .child(LetterRise::new(first, 0, clock))
-        .child(LetterRise::new(second, first.len(), clock))
+        .child(line(first, 0, clock))
+        .child(line(second, first.len(), clock))
+}
+
+fn line(
+    text: &'static str,
+    first: usize,
+    (motion, now): (StepMotion, Instant),
+) -> LetterRise {
+    LetterRise::new(text, HEADING_TRACKING, move |glyph| {
+        let index = first + glyph;
+        motion.welcome(
+            (index + 1, |elapsed| LetterPose::letter(index, elapsed)),
+            now,
+        )
+    })
 }
 
 fn posed(
@@ -52,14 +66,14 @@ impl View {
         let start = StageAction::primary("oobe-start", WELCOME_LABEL)
             .on_press(move |_, cx| me.update(cx, View::advance));
         let theme = Theme::of(window, cx);
-        let mark = Wordmark::new(MARK_WIDTH).color(mark_color(theme.appearance()));
+        let mark = Wordmark::new(MARK_WIDTH).color(Wordmark::moss(theme.appearance()));
         let motion = self.motion;
         div()
             .flex()
             .flex_col()
             .items_center()
             .gap(GAP)
-            .child(posed(mark, motion.welcome((0, mark_pose), now)))
+            .child(posed(mark, motion.welcome((0, LetterPose::mark), now)))
             .child(heading(theme.heading_family(), (motion, now)))
             .child(posed(
                 start,

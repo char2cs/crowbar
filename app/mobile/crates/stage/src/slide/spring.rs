@@ -7,7 +7,7 @@ pub const STRIP_DAMPING: f32 = 47.0;
 pub const STRIP_MASS: f32 = 1.2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Spring {
+pub enum Spring {
     Page,
     Strip,
 }

@@ -36,8 +36,8 @@ use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_inputs::TabIn
 use crate::shell::shell_view::drive::events::notice::first_run::first_run_state::FirstRunState;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_memory::ThemeMemory;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::ThemePopover;
-use crate::shell::window::frame::backdrop::Backdrop;
 use crate::shell::window::notice::readout::view::readout_state;
+use backdrop::Backdrop;
 
 pub(crate) struct ShellView {
     state: ShellState,

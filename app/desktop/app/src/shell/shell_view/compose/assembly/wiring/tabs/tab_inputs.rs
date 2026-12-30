@@ -1,4 +1,4 @@
-use crate::panes::strip::ide::tab::tab_scope::TabScope;
+use crate::panes::strip::ide::tab_scope::TabScope;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct TabInputs {

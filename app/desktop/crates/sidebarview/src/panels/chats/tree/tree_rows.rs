@@ -7,8 +7,9 @@ use ui::{Motion, Theme};
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
-use crate::panels::{Extents, ReasonFit, ReasonLines, VirtualRows};
+use crate::panels::{ReasonFit, ReasonLines};
 use crate::sidebar::{Sidebar, reason_height, row_pitch};
+use ui::{Extents, VirtualRows};
 
 fn trimmed(
     extents: Extents,
@@ -140,8 +141,8 @@ mod tests {
 
     use super::*;
     use crate::panels::Outcome;
-    use crate::panels::chats::row_elements::RowVerb;
     use crate::test_support::prelude::*;
+    use sidebar::RowVerb;
     use slotview::Hover;
 
     fn clip_height(

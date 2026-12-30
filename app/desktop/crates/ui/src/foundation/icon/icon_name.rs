@@ -158,6 +158,19 @@ icon_names! {
     "moon" { MoonFill: fill },
     "circle-half" { CircleHalfFill: fill },
     "share-network" { ShareNetwork: regular },
+    "at" { At: regular },
+    "camera" { Camera: regular },
+    "circle" { CircleFill: fill },
+    "file-code" { FileCode: regular },
+    "file-image" { FileImage: regular },
+    "folder-simple" { FolderSimple: regular },
+    "images" { Images: regular },
+    "paperclip" { Paperclip: regular },
+    "palette" { Palette: regular },
+    "pencil-simple-line" { PencilSimpleLine: regular },
+    "prohibit" { Prohibit: regular },
+    "puzzle-piece" { PuzzlePiece: regular },
+    "shield-check" { ShieldCheck: regular },
 }
 
 #[cfg(test)]

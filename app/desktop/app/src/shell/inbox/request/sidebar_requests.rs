@@ -31,6 +31,7 @@ impl sidebar::Sink for SidebarRequests {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
     use std::sync::Arc;
 
     use protocol::{DaemonRequest, DaemonTransport, RelayEndpoint, RelayScope, Responder};
@@ -57,20 +58,13 @@ mod tests {
         }
     }
 
-    const NOTES: &str = "/nonexistent-crowbar-home/notes.json";
+    const HOME: &str = "/nonexistent-crowbar-home";
 
     fn desk() -> store::HostDesk {
         let registry = Arc::new(transport::HostRegistry::in_memory());
         let tokens = Arc::new(transport::MemoryTokenStore::default());
-        store::HostDesk {
-            book: Arc::new(
-                crate::daemon::daemon_link::state::transport_book::TransportBook::new(
-                    registry, tokens,
-                ),
-            ),
-            notes: Arc::new(store::HostNotes::open(NOTES.into()).unwrap()),
-            extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::new(NoDaemon))),
-        }
+        let transport: Arc<dyn DaemonTransport> = Arc::new(NoDaemon);
+        store::HostDesk::open(Path::new(HOME), (&registry, tokens), &transport).unwrap()
     }
 
     fn data(runtime: &tokio::runtime::Runtime) -> store::Store {

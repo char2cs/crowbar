@@ -1,0 +1,143 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    Bounds, Context, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, Window, px, size,
+};
+use sidebar::{Host, HostId, HostKind, HostState};
+use stage::{Page, Stage};
+
+use crate::page::filling::Filling;
+use crate::page::header::Header;
+use crate::page::spot::Spot;
+use crate::page::title::Title;
+use crate::rail::rail_hosts::RailHosts;
+use crate::stage_view::StageView;
+use crate::stage_view::stage_event::StageEvent;
+use crate::test_support::faces::Faces;
+
+const HEIGHT: Pixels = px(874.0);
+const SETTLED: Duration = Duration::from_secs(5);
+
+pub(crate) struct Opened {
+    pub(crate) view: Entity<StageView>,
+    pub(crate) window: VisualTestContext,
+    heard: Rc<RefCell<Vec<StageEvent>>>,
+}
+
+pub(crate) fn host(id: &str) -> Host {
+    Host {
+        id: HostId::from(id),
+        name: id.into(),
+        kind: HostKind::Remote,
+        state: HostState::Up,
+        endpoint: None,
+    }
+}
+
+pub(crate) fn named(name: &'static str) -> Filling {
+    let title = Title::Words {
+        name: name.into(),
+        place: None,
+    };
+    let header = Header {
+        title,
+        buttons: Vec::new(),
+    };
+    Filling {
+        header: Some(header),
+        ..Filling::default()
+    }
+}
+
+fn furnish(
+    view: &mut StageView,
+    cx: &mut Context<'_, StageView>,
+) {
+    view.fill(Spot::Level(0), named("Home"), cx);
+    view.fill(Spot::Thread, named("A thread"), cx);
+    view.fill(Spot::Code, named("Code"), cx);
+    view.fill(Spot::Files, named("Files"), cx);
+    let hosts = RailHosts {
+        hosts: vec![host("studio"), host("laptop")],
+        chosen: Some(HostId::from("laptop")),
+    };
+    view.show_hosts(hosts, cx);
+}
+
+pub(crate) fn open(
+    cx: &mut TestAppContext,
+    (page, width): (Page, Pixels),
+) -> Opened {
+    cx.update(|cx| ui::init(cx).expect("the design system"));
+    let window = cx.add_window(|window, cx| {
+        let stage = Stage::resting(page, 0, width.into());
+        StageView::new(stage, Rc::new(Faces::default()), window, cx)
+    });
+    let view = window.root(cx).unwrap();
+    let mut window = VisualTestContext::from_window(window.into(), cx);
+    window.simulate_resize(size(width, HEIGHT));
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let hearing = Rc::clone(&heard);
+    window.update(|_, cx| {
+        let hear = move |_, event: &StageEvent, _: &mut _| hearing.borrow_mut().push(event.clone());
+        cx.subscribe(&view, hear).detach();
+    });
+    let mut opened = Opened {
+        view,
+        window,
+        heard,
+    };
+    opened.change(|view, _, cx| furnish(view, cx));
+    opened
+}
+
+impl Opened {
+    pub(crate) fn change(
+        &mut self,
+        change: impl FnOnce(&mut StageView, &mut Window, &mut Context<'_, StageView>),
+    ) {
+        self.window.update(|window, cx| {
+            self.view.update(cx, |view, cx| change(view, window, cx));
+        });
+        self.window.run_until_parked();
+    }
+
+    pub(crate) fn draw(&mut self) {
+        self.window.update(|window, _| window.refresh());
+        self.window.run_until_parked();
+    }
+
+    pub(crate) fn wait(
+        &mut self,
+        time: Duration,
+    ) {
+        self.window.executor().advance_clock(time);
+        self.draw();
+    }
+
+    pub(crate) fn bounds(
+        &mut self,
+        selector: &'static str,
+    ) -> Bounds<Pixels> {
+        self.window.debug_bounds(selector).expect(selector)
+    }
+
+    pub(crate) fn press(
+        &mut self,
+        selector: &'static str,
+    ) {
+        let at = self.bounds(selector).center();
+        self.window.simulate_click(at, Modifiers::none());
+        self.wait(SETTLED);
+    }
+
+    pub(crate) fn stage(&mut self) -> Stage {
+        self.view.read_with(&self.window, |view, _| *view.stage())
+    }
+
+    pub(crate) fn heard(&self) -> Vec<StageEvent> {
+        self.heard.take()
+    }
+}

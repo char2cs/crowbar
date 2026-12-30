@@ -8,9 +8,10 @@ use sidebar::{ProjectTree, Row};
 use crate::column::overview::space::tail::tail_key::TailKey;
 use crate::column::overview::space::tail::tail_line::UNDER_ITS_SPACE;
 use crate::column::overview::space::tail::{Tail, TailLine, others_after};
-use crate::panels::{ReasonFit, VirtualRows};
+use crate::panels::ReasonFit;
 use crate::sidebar::Sidebar;
 use sidebar::VisibleRow;
+use ui::VirtualRows;
 
 impl Sidebar {
     pub(in crate::column::overview) fn tail(

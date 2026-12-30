@@ -1,3 +1,4 @@
+mod admission;
 mod record;
 mod redeemed;
 mod unrecorded;
@@ -9,6 +10,8 @@ use http::{Method, Request, Response, header};
 
 use crate::error::Error;
 use crate::host::pairing::greeted::Greeted;
+use crate::host::pairing::link::computer_name;
+use crate::host::pairing::redemption::admission::Admission;
 use crate::transport::{Credential, REMOTE_BODY_LIMIT, send};
 
 pub(crate) async fn redeem(
@@ -35,11 +38,12 @@ pub(crate) async fn redeem(
     let response = send(&mut channel, http_request, REMOTE_BODY_LIMIT)
         .await
         .map_err(exchange_failed)?;
-    let (token, client_id) = pairing_answer(&response)?;
+    let admission = admission(&response)?;
     Ok(Redeemed {
-        credential: Credential::new(token, pin),
+        credential: Credential::new(admission.token, pin),
         endpoint,
-        client_id,
+        client_id: admission.client_id,
+        computer: admission.computer,
         channel,
     })
 }
@@ -48,13 +52,17 @@ fn refusal(
     status: http::StatusCode,
     reason: &str,
 ) -> Error {
-    Error::Refused {
-        status: status.as_u16(),
-        reason: reason.to_owned(),
+    match status {
+        http::StatusCode::UNAUTHORIZED => Error::CodeRefused,
+        http::StatusCode::CONFLICT => Error::DeviceConnectionsOff,
+        other => Error::Refused {
+            status: other.as_u16(),
+            reason: reason.to_owned(),
+        },
     }
 }
 
-fn pairing_answer(response: &Response<Vec<u8>>) -> Result<(String, String), Error> {
+fn admission(response: &Response<Vec<u8>>) -> Result<Admission, Error> {
     let body: serde_json::Value = serde_json::from_slice(response.body()).unwrap_or_default();
     if !response.status().is_success() {
         let reason = body
@@ -68,10 +76,13 @@ fn pairing_answer(response: &Response<Vec<u8>>) -> Result<(String, String), Erro
             .and_then(|data| data.get(name))
             .and_then(serde_json::Value::as_str)
             .filter(|value| !value.trim().is_empty())
-            .map(str::to_owned)
             .ok_or(Error::MissingField(name))
     };
-    Ok((field("token")?, field("clientId")?))
+    Ok(Admission {
+        token: field("token")?.to_owned(),
+        client_id: field("clientId")?.to_owned(),
+        computer: field("name").ok().and_then(computer_name),
+    })
 }
 
 #[cfg(test)]
@@ -88,19 +99,38 @@ mod tests {
     }
 
     fn verdict(response: &Response<Vec<u8>>) -> String {
-        match pairing_answer(response) {
-            Ok((token, client)) => format!("paired {token}/{client}"),
+        match admission(response) {
+            Ok(Admission {
+                token,
+                client_id,
+                computer,
+            }) => format!("paired {token}/{client_id} with {computer:?}"),
             Err(Error::Refused { status, reason }) => format!("refused {status}: {reason}"),
             Err(Error::MissingField(name)) => format!("missing {name}"),
-            Err(other) => panic!("unexpected {other}"),
+            Err(other) => other.to_string(),
         }
     }
 
-    const CASES: [(u16, &str, &str); 6] = [
+    const CASES: [(u16, &str, &str); 9] = [
         (
             200,
             r#"{"data":{"token":"t","clientId":"c1"}}"#,
-            "paired t/c1",
+            "paired t/c1 with None",
+        ),
+        (
+            200,
+            r#"{"data":{"token":"t","clientId":"c1","name":" Studio Mac\n"}}"#,
+            "paired t/c1 with Some(\"Studio Mac\")",
+        ),
+        (
+            401,
+            r#"{"error":"pairing code is not valid"}"#,
+            "the pairing code is used or too old",
+        ),
+        (
+            409,
+            r#"{"error":"off"}"#,
+            "device connections are off on this computer",
         ),
         (
             403,

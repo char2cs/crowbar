@@ -2,7 +2,6 @@ use gpui::Context;
 use settings::{Change, Follow as _, Key, Read as _, Value};
 use ui::{Theme, ThemeMode};
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::logged;
 use crate::shell::shell_view::ShellView;
@@ -16,6 +15,7 @@ use crate::shell::shell_view::panel::settings::font::preferences::terminal_prefe
     KEYS, terminal_settings,
 };
 use crate::shell::shell_view::panel::settings::tab::readout::BUILD_READOUT;
+use ui::single_precision;
 
 pub(crate) const MODE: &str = "themeMode";
 const SIZE: &str = "uiFontSize";

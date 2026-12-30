@@ -1,3 +1,4 @@
+pub(crate) mod file_glyph;
 pub(crate) mod tab_access;
 pub(crate) mod tab_keep;
 pub(crate) mod tab_look;

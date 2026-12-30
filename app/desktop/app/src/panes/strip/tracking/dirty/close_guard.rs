@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 
 use layout::{Command, Layout};
+use panehost::DirtyPanes;
 use protocol::PaneId;
-
-use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
 
 pub(crate) fn dirty_among(
     layout: &Layout,
@@ -44,10 +43,10 @@ pub(crate) fn split_unsaved(
 #[cfg(test)]
 mod tests {
     use layout::{PaneInstance, TabId};
+    use panehost::{chat_params, chat_type};
     use protocol::PaneState;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 
     fn open_chat(id: &str) -> Command {
         let instance = PaneInstance {

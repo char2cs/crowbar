@@ -13,6 +13,7 @@ type LedgerFacts struct {
 	Current       map[string]session.Conversation
 	LastExit      *runner.ExitRecord
 	Busy          bool
+	Asking        bool
 	PendingMove   *runner.Move
 }
 
@@ -25,6 +26,7 @@ func FactsOf(
 		Conversations: st.Conversations(),
 		Current:       map[string]session.Conversation{},
 		Busy:          st.Busy(),
+		Asking:        len(st.OpenAsks()) > 0,
 	}
 	for _, c := range facts.Conversations {
 		facts.Current[c.Provider], _ = st.Conversation(c.Provider)
@@ -43,7 +45,7 @@ func FactsOf(
 func (f LedgerFacts) DiffersFrom(
 	other LedgerFacts,
 ) bool {
-	return f.Busy != other.Busy ||
+	return f.Busy != other.Busy || f.Asking != other.Asking ||
 		!slices.EqualFunc(f.Conversations, other.Conversations, sameConversation) ||
 		!sameExit(f.LastExit, other.LastExit) ||
 		f.pendingMoveID() != other.pendingMoveID()

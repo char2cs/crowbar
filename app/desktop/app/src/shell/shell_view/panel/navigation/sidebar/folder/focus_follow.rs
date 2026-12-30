@@ -134,20 +134,20 @@ fn follows(stored: Option<Value>) -> bool {
 mod tests {
     use std::rc::Rc;
 
+    use editorview::FakeDocuments;
     use gpui::{Modifiers, TestAppContext};
+    use layout::{EDITOR, TERMINAL};
     use protocol::PaneId;
     use sidebar::Mode;
 
     use super::*;
-
-    use crate::panes::surface::kinds::core::core_panes::{CHAT, EDITOR, TERMINAL};
+    use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::test_support::{
         OTHER, panes_of, review_command, run, run_extension, switch_to,
     };
     use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell_over};
-    use crate::system::test_support::FakeDocuments;
     use crate::system::test_support::GIT_REVIEW;
 
     const A: &str = "src/a.ts";

@@ -1,7 +1,7 @@
 use settings::Value;
 use terminal::CursorShape;
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
+use ui::single_precision;
 
 pub(super) const KEYS: [&str; 8] = [
     "terminalFontFamily",

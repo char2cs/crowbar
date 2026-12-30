@@ -2,9 +2,8 @@ use gpui::{Context, Pixels, Point, TaskExt as _, Window};
 use sidebar::Intent;
 use ui::{MenuEdge, NativeEntry, NativeMenu, NativeRequest};
 
-use crate::chrome::overlays::popup::check::Check;
-use crate::chrome::overlays::popup::menu_entry::MenuEntry;
 use crate::sidebar::Sidebar;
+use sidebar::{Check, MenuEntry};
 
 impl Sidebar {
     pub(crate) fn pop_menu(

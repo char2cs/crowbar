@@ -11,8 +11,8 @@ final class Shell: NSObject {
   ) -> Void
 
   private let done = UnsafeMutablePointer<CrowbarDone>.allocate(capacity: 1)
-  private var fingers: Fingers?
-  private var keyboard: Keyboard?
+  private var table: Table?
+  private var waiting: [Data] = []
 
   static func main() {
     Shell().start(crowbar_main)
@@ -38,17 +38,29 @@ final class Shell: NSObject {
   }
 
   private func follow(_ request: Data) {
-    let text = String(bytes: request, encoding: .utf8) ?? ""
-    Logger().error("Rust asked for something that this app can't do: \(text)")
+    guard let table else { return waiting.append(request) }
+    do {
+      try table.draw(request)()
+    } catch {
+      Logger().error("Rust asked for something that this app can't do: \(error)")
+    }
   }
 
   @objc private func shown(_ note: Notification) {
-    guard fingers == nil,
-      let host = (note.object as? UIWindow)?.rootViewController?.view
+    guard table == nil,
+      let window = note.object as? UIWindow,
+      let host = window.rootViewController
     else { return }
-    let tell: (Message) -> Void = { [weak self] in self?.tell($0) }
-    fingers = Fingers(on: host, ask: { [weak self] in self?.ask($0) ?? Data() }, tell: tell)
-    keyboard = Keyboard(under: host, tell: tell)
+    let interface = Interface(
+      in: window,
+      host: host,
+      ask: { [weak self] in self?.ask($0) ?? Data() },
+      say: { [weak self] in self?.tell($0) }
+    )
+    table = Table(interface)
+    let asked = waiting
+    waiting = []
+    for request in asked { follow(request) }
   }
 
   private func ask(_ question: Message) -> Data {
@@ -68,10 +80,19 @@ final class Shell: NSObject {
     _ message: Message,
     to rust: (UnsafePointer<UInt8>?, Int) -> Answer
   ) -> Answer? {
-    guard let text = try? JSONEncoder().encode(message) else { return nil }
+    guard let text = written(message) else { return nil }
     return text.withUnsafeBytes { raw in
       let bytes = raw.bindMemory(to: UInt8.self)
       return rust(bytes.baseAddress, bytes.count)
+    }
+  }
+
+  private func written(_ message: Message) -> Data? {
+    do {
+      return try message.json()
+    } catch {
+      Logger().error("A message could not be written for Rust: \(error)")
+      return nil
     }
   }
 }

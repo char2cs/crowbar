@@ -2,11 +2,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{Modifiers, MouseButton, TestAppContext};
-use layout::Tab;
+use layout::{THREAD_ID, Tab};
+use panehost::{chat_params, chat_type};
 use ui::NativeEntry;
 use ui::testing::{Popped, answer_menus, entry_labelled};
 
-use crate::panes::surface::kinds::core::core_panes::{THREAD_ID, chat_params, chat_type};
 use crate::shell::shell_view::test_support::Opened;
 
 pub(super) const SLOTS: [&str; 3] = ["tab-slot-0", "tab-slot-1", "tab-slot-2"];

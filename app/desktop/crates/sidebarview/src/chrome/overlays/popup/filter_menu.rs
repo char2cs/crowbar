@@ -1,7 +1,6 @@
 use sidebar::{Command, FileTreeFlag, FileTreeView, Intent};
 
-use crate::chrome::overlays::popup::check::Check;
-use crate::chrome::overlays::popup::menu_entry::MenuEntry;
+use sidebar::{Check, MenuEntry};
 
 fn state(
     view: &FileTreeView,

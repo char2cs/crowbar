@@ -28,9 +28,16 @@ fn graver(
     known: Option<Error>,
     next: Error,
 ) -> Error {
-    match known {
-        Some(changed @ Error::IdentityChanged(_)) => changed,
-        _ => next,
+    known
+        .filter(|known| weight(known) > weight(&next))
+        .unwrap_or(next)
+}
+
+fn weight(error: &Error) -> u8 {
+    match error {
+        Error::IdentityChanged(_) => 2,
+        Error::LocalNetworkClosed { .. } => 1,
+        _ => 0,
     }
 }
 
@@ -42,6 +49,7 @@ mod tests {
     enum Address {
         Right(u8),
         AnotherComputer,
+        Closed,
         Dead,
         Silent,
     }
@@ -50,6 +58,10 @@ mod tests {
         match address {
             Address::Right(which) => Ok(which),
             Address::AnotherComputer => Err(Error::IdentityChanged("another".into())),
+            Address::Closed => Err(Error::LocalNetworkClosed {
+                endpoint: "near".into(),
+                source: std::io::ErrorKind::HostUnreachable.into(),
+            }),
             Address::Dead => Err(Error::HostUnreachable("dead".into())),
             Address::Silent => std::future::pending().await,
         }
@@ -57,7 +69,7 @@ mod tests {
 
     type Case = (&'static str, &'static [Address], &'static str);
 
-    const CASES: [Case; 7] = [
+    const CASES: [Case; 9] = [
         ("one right address", &[Address::Right(1)], "1"),
         (
             "a silent address is not waited for",
@@ -77,6 +89,16 @@ mod tests {
         (
             "another computer is told when no address is right",
             &[Address::AnotherComputer, Address::Dead],
+            "another",
+        ),
+        (
+            "a closed local network is told before a dead address",
+            &[Address::Closed, Address::Dead],
+            "cannot reach near: host unreachable",
+        ),
+        (
+            "another computer is told before a closed local network",
+            &[Address::AnotherComputer, Address::Closed],
             "another",
         ),
         ("nobody answers", &[Address::Dead, Address::Dead], "dead"),
