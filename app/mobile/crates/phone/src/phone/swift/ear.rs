@@ -116,6 +116,7 @@ mod tests {
     use crate::phone::shown::test_support::opened::{Opened, open};
 
     const PHONE: gpui::Pixels = px(402.0);
+    const PAD: gpui::Pixels = px(834.0);
 
     fn swipe(
         x: f32,
@@ -139,20 +140,25 @@ mod tests {
         let mut with_a_thread = Route::default();
         with_a_thread.enter_host("local");
         with_a_thread.open_thread("t1");
-        for (route, x, across, want) in [
-            (Route::default(), 10.0, 12.0, true),
-            (Route::default(), 200.0, -12.0, false),
-            (with_a_thread.clone(), 200.0, -12.0, true),
-            (with_a_thread, 200.0, 12.0, true),
+        for (route, width, (x, across), want) in [
+            (Route::default(), PHONE, (10.0, 12.0), true),
+            (Route::default(), PHONE, (200.0, -12.0), false),
+            (Route::default(), PAD, (600.0, -12.0), false),
+            (with_a_thread.clone(), PAD, (600.0, -12.0), true),
+            (with_a_thread.clone(), PHONE, (200.0, -12.0), true),
+            (with_a_thread, PHONE, (200.0, 12.0), true),
         ] {
-            let opened = open(cx, (route.clone(), PHONE));
+            let opened = open(cx, (route.clone(), width));
             assert_eq!(begins(&opened, x, across), want, "{route:?} {x} {across}");
         }
     }
 
     #[gpui::test]
     fn the_parts_on_the_screen_are_listed_and_asking_is_no_change(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Route::default(), PHONE));
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread("t1");
+        let mut opened = open(cx, (route, PHONE));
         opened.frame();
         let first = opened.ear.asked(r#"{"kind":"findElements"}"#);
         opened.frame();
@@ -165,9 +171,9 @@ mod tests {
             panic!("elements");
         };
         assert_eq!(times_at_rest, 1);
-        let hosts = items.iter().find(|item| item.id == "hosts-threads-0");
-        let hosts = hosts.map(|item| (item.label.as_str(), item.role, item.frame.width));
-        assert_eq!(hosts, Some(("Hosts", ElementRole::Button, 44.0)));
+        let back = items.iter().find(|item| item.id == "back-thread");
+        let back = back.map(|item| (item.label.as_str(), item.role, item.frame.width));
+        assert_eq!(back, Some(("Back", ElementRole::Button, 44.0)));
     }
 
     #[gpui::test]

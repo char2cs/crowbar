@@ -1,5 +1,8 @@
-use crate::page::header_button::HeaderButton;
-use crate::page::title::Title;
+pub(crate) mod header_button;
+pub(crate) mod title;
+
+use crate::page::header::header_button::HeaderButton;
+use crate::page::header::title::Title;
 
 #[derive(Debug, Clone)]
 pub struct Header {

@@ -3,15 +3,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    Bounds, Context, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, Window, px, size,
+    App, Bounds, Context, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, Window, px,
+    size,
 };
 use sidebar::{Host, HostId, HostKind, HostState};
-use stage::{Page, Stage};
+use stage::{Page, Scene, Stage};
 
 use crate::page::filling::Filling;
 use crate::page::header::Header;
-use crate::page::spot::Spot;
-use crate::page::title::Title;
+use crate::page::header::title::Title;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
@@ -55,10 +55,10 @@ fn furnish(
     view: &mut StageView,
     cx: &mut Context<'_, StageView>,
 ) {
-    view.fill(Spot::Level(0), named("Home"), cx);
-    view.fill(Spot::Thread, named("A thread"), cx);
-    view.fill(Spot::Code, named("Code"), cx);
-    view.fill(Spot::Files, named("Files"), cx);
+    view.fill(Page::Threads, named("Home"), cx);
+    view.fill(Page::Thread, named("A thread"), cx);
+    view.fill(Page::Code, named("Code"), cx);
+    view.fill(Page::Files, named("Files"), cx);
     let hosts = RailHosts {
         hosts: vec![host("studio"), host("laptop")],
         chosen: Some(HostId::from("laptop")),
@@ -135,6 +135,12 @@ impl Opened {
 
     pub(crate) fn stage(&mut self) -> Stage {
         self.view.read_with(&self.window, |view, _| *view.stage())
+    }
+
+    pub(crate) fn scene(&mut self) -> Scene {
+        let view = self.view.clone();
+        let scene = |window: &mut Window, cx: &mut App| view.read(cx).scene(window, cx);
+        self.window.update(scene)
     }
 
     pub(crate) fn heard(&self) -> Vec<StageEvent> {

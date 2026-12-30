@@ -118,7 +118,7 @@ mod tests {
         route.open_thread("t1");
         route.stand_at(Page::Threads, 0);
         let mut opened = open_with(cx, (route, px(402.0)), DemoShell::rich());
-        opened.press("hosts-threads-0");
+        opened.open_the_hosts();
         opened.press("rail-host-devbox");
         let route = opened.route();
         assert_eq!((route.host(), route.thread()), (Some("devbox"), None));
