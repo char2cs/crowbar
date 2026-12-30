@@ -5,26 +5,23 @@ use crate::interaction::DialogContent;
 use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
 
-const ENABLED_FLAG: &str = "enabled";
+const TURN_ON_ACTION: &str = "turn-on";
 const ACCEPT_ACTION: &str = "accept";
 
 fn confirmed(
     purpose: ReviewPurpose,
     extension: &str,
 ) -> Effect {
-    let command = match purpose {
-        ReviewPurpose::TurnOn => RecordCommand::SetFlag {
-            flag: ENABLED_FLAG.to_owned(),
-            on: true,
-        },
-        ReviewPurpose::Update => RecordCommand::Run {
-            action: ACCEPT_ACTION.to_owned(),
-        },
+    let action = match purpose {
+        ReviewPurpose::TurnOn => TURN_ON_ACTION,
+        ReviewPurpose::Update => ACCEPT_ACTION,
     };
     Effect::Record {
         source: EXTENSION_RECORDS.to_owned(),
         record: extension.to_owned(),
-        command,
+        command: RecordCommand::Run {
+            action: action.to_owned(),
+        },
     }
 }
 
@@ -43,7 +40,7 @@ impl SettingsView {
         cx: &mut Context<'_, Self>,
     ) -> Option<Effect> {
         let extension = self.dialog.as_ref()?.extension.as_str();
-        if self.records.review(extension).as_ref() != Some(seen) {
+        if self.records.review(extension, seen.purpose).as_ref() != Some(seen) {
             return None;
         }
         let go = confirmed(seen.purpose, extension);
@@ -59,7 +56,7 @@ mod tests {
     };
     use settings::{
         Change, EXTENSION_RECORDS, ExtensionSection, PageId, Record, RecordAction, RecordCommand,
-        Review, ReviewAdd, ReviewAsk, ReviewPurpose, ReviewTool,
+        RecordFlag, Review, ReviewAdd, ReviewAsk, ReviewPurpose, ReviewTool,
     };
 
     use crate::interaction::Intent;
@@ -153,10 +150,19 @@ mod tests {
         cx: &mut TestAppContext,
         review: Review,
     ) -> (Harness, &mut VisualTestContext) {
-        let (harness, cx) = listed(cx, ("extensions", review));
+        let (harness, cx, opener) = match review.purpose {
+            ReviewPurpose::TurnOn => {
+                let (harness, cx) = switchable(cx, ("extensions", false), review);
+                (harness, cx, "flag-dw-enabled")
+            },
+            ReviewPurpose::Update => {
+                let (harness, cx) = listed(cx, ("extensions", review));
+                (harness, cx, "record-action-dw-review")
+            },
+        };
         assert!(!shown(cx), "closed until asked for");
-        press(cx, "record-action-dw-review");
-        assert!(shown(cx), "opened by its button");
+        press(cx, opener);
+        assert!(shown(cx), "opened");
         (harness, cx)
     }
 
@@ -174,9 +180,8 @@ mod tests {
     }
 
     fn enable() -> RecordCommand {
-        RecordCommand::SetFlag {
-            flag: "enabled".to_owned(),
-            on: true,
+        RecordCommand::Run {
+            action: "turn-on".to_owned(),
         }
     }
 
@@ -186,21 +191,58 @@ mod tests {
         }
     }
 
+    fn switchable<'a>(
+        cx: &'a mut TestAppContext,
+        (page, on): (&str, bool),
+        review: Review,
+    ) -> (Harness, &'a mut VisualTestContext) {
+        let flag = RecordFlag::new("enabled", "Enabled");
+        let flag = if on { flag.on() } else { flag };
+        let record = Record::new("dw", "Workflows").flag(flag);
+        let backend =
+            extension_backend(vec![(EXTENSION_RECORDS, vec![record])]).with_review("dw", review);
+        open_backed(cx, page, (backend, None))
+    }
+
     #[gpui::test]
-    fn the_list_and_the_page_both_open_it_and_its_button_does_what_it_says(
+    fn switching_on_asks_first_and_only_turn_on_switches_it_on(cx: &mut TestAppContext) {
+        for page in ["extensions", "extension-dw"] {
+            for (button, commands) in [("review-not-now", vec![]), ("review-go", vec![enable()])] {
+                let (harness, cx) = switchable(cx, (page, false), turn_on());
+                press(cx, "flag-dw-enabled");
+                assert!(shown(cx), "{page}: asked");
+                assert_eq!(sent(&harness), [], "{page}: nothing is switched yet");
+                press(cx, button);
+                assert!(!shown(cx), "{page}: {button}");
+                assert_eq!(sent(&harness), commands, "{page}: {button}");
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn switching_off_asks_nothing(cx: &mut TestAppContext) {
+        for page in ["extensions", "extension-dw"] {
+            let (harness, cx) = switchable(cx, (page, true), turn_on());
+            press(cx, "flag-dw-enabled");
+            assert!(!shown(cx), "{page}");
+            let off = RecordCommand::SetFlag {
+                flag: "enabled".to_owned(),
+                on: false,
+            };
+            assert_eq!(sent(&harness), [off], "{page}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_list_and_the_page_both_open_an_update_and_its_button_accepts_it(
         cx: &mut TestAppContext
     ) {
-        for (page, review, command) in [
-            ("extensions", turn_on(), enable()),
-            ("extension-dw", turn_on(), enable()),
-            ("extensions", update(), accept()),
-            ("extension-dw", update(), accept()),
-        ] {
-            let (harness, cx) = listed(cx, (page, review));
+        for page in ["extensions", "extension-dw"] {
+            let (harness, cx) = listed(cx, (page, update()));
             press(cx, "record-action-dw-review");
             assert_eq!(sent(&harness), [], "{page}: opening it changes nothing");
             press(cx, "review-go");
-            assert_eq!(sent(&harness), [command], "{page}");
+            assert_eq!(sent(&harness), [accept()], "{page}");
             assert!(!shown(cx), "{page}");
         }
     }
@@ -317,13 +359,13 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let (harness, cx) = opened(cx, turn_on());
-        let backend = harness.backend.clone().with_review("dw", update());
+        let backend = harness.backend.clone().with_review("dw", wants_more());
         backend.notify(&Change::Records(EXTENSION_RECORDS.to_owned()));
         assert!(shown(cx));
-        assert!(cx.debug_bounds("review-section-Commands").is_some());
+        assert!(cx.debug_bounds("review-item-Run rm").is_some());
         assert!(cx.debug_bounds("review-changed").is_some());
         press(cx, "review-go");
-        assert_eq!(sent(&harness), [accept()]);
+        assert_eq!(sent(&harness), [enable()]);
     }
 
     fn swapped() -> Review {

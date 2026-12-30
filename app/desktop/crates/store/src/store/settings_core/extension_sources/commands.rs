@@ -1,10 +1,11 @@
 use settings::{ExtensionSection, RecordCommand};
 
 use super::source::Source;
-use crate::extensions::Command;
+use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::settings_lists::{
-    ACCEPT, APPROVE, APPROVE_GRANT, ENABLED, RESTART, REVOKE, UNINSTALL,
+    ACCEPT, APPROVE, APPROVE_GRANT, ENABLED, RESTART, REVOKE, TURN_ON, UNINSTALL,
 };
+use crate::extensions::{Command, Row};
 
 pub(super) fn extension_command(
     source: &Source<'_>,
@@ -12,28 +13,52 @@ pub(super) fn extension_command(
     command: &RecordCommand,
 ) -> Option<Command> {
     match (source, command) {
-        (Source::Overview, command) => switched(record, command)
+        (Source::Overview, command) => switched_off(record, command)
             .or_else(|| approved(record, command))
+            .or_else(|| turned_on(record, command))
             .or_else(|| accepted(record, command)),
         (Source::Section(section, id), command) => section_command(*section, id, record, command),
         _ => None,
     }
 }
 
-fn switched(
+pub(super) fn preceded_by_approvals(
+    command: Command,
+    rows: &[Row],
+) -> Vec<Command> {
+    let Command::Enable(id) = &command else {
+        return vec![command];
+    };
+    let id = id.clone();
+    let grants = rows.iter().filter(|row| row.id == id);
+    let revoked = grants
+        .flat_map(|row| &row.grants)
+        .filter(|grant| grant.state == GrantState::Revoked);
+    let approvals = revoked.map(|grant| Command::Approve {
+        extension: id.clone(),
+        capability: grant.capability.clone(),
+    });
+    approvals.chain([command]).collect()
+}
+
+fn switched_off(
     extension: &str,
     command: &RecordCommand,
 ) -> Option<Command> {
-    let extension = extension.to_owned();
-    match command {
-        RecordCommand::SetFlag { flag, on: true } if flag == ENABLED => {
-            Some(Command::Enable(extension))
-        },
-        RecordCommand::SetFlag { flag, on: false } if flag == ENABLED => {
-            Some(Command::Disable(extension))
-        },
-        _ => None,
-    }
+    let RecordCommand::SetFlag { flag, on: false } = command else {
+        return None;
+    };
+    (flag == ENABLED).then(|| Command::Disable(extension.to_owned()))
+}
+
+fn turned_on(
+    extension: &str,
+    command: &RecordCommand,
+) -> Option<Command> {
+    let RecordCommand::Run { action } = command else {
+        return None;
+    };
+    (action == TURN_ON).then(|| Command::Enable(extension.to_owned()))
 }
 
 fn approved(
@@ -110,7 +135,7 @@ mod tests {
         }
     }
 
-    fn enable() -> RecordCommand {
+    fn switched_on() -> RecordCommand {
         RecordCommand::SetFlag {
             flag: "enabled".to_owned(),
             on: true,
@@ -132,7 +157,12 @@ mod tests {
     fn the_switch_and_the_uninstall_reach_the_extension() {
         let removal = Source::Section(ExtensionSection::Uninstall, "dw");
         let cases = [
-            (&Source::Overview, enable(), Some(Command::Enable(id("dw")))),
+            (&Source::Overview, switched_on(), None),
+            (
+                &Source::Overview,
+                run("turn-on"),
+                Some(Command::Enable(id("dw"))),
+            ),
             (
                 &Source::Overview,
                 disable(),

@@ -6,6 +6,7 @@ use crate::state::records::RecordBackend;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
 use crate::state::records::Review;
+use crate::state::records::ReviewPurpose;
 use crate::values::Change;
 use crate::values::Error;
 
@@ -25,8 +26,10 @@ impl RecordBackend for FakeBackend {
     fn review(
         &self,
         extension: &str,
+        purpose: ReviewPurpose,
     ) -> Option<Review> {
-        self.state.borrow().reviews.get(extension).cloned()
+        let state = self.state.borrow();
+        state.reviews.get(&(extension.to_owned(), purpose)).cloned()
     }
 
     fn permissions(
@@ -60,7 +63,6 @@ impl RecordBackend for FakeBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::records::ReviewPurpose;
 
     fn turn_on_review() -> Review {
         Review {
@@ -79,8 +81,10 @@ mod tests {
     #[test]
     fn a_review_is_served_for_the_extension_it_was_set_for_and_records_default_to_loading() {
         let backend = FakeBackend::default().with_review("dw", turn_on_review());
-        assert_eq!(backend.review("dw"), Some(turn_on_review()));
-        assert_eq!(backend.review("other"), None);
+        let asked = |name, purpose| backend.review(name, purpose);
+        assert_eq!(asked("dw", ReviewPurpose::TurnOn), Some(turn_on_review()));
+        assert_eq!(asked("dw", ReviewPurpose::Update), None);
+        assert_eq!(asked("other", ReviewPurpose::TurnOn), None);
         assert_eq!(backend.records("extensions"), Records::Loading);
     }
 }

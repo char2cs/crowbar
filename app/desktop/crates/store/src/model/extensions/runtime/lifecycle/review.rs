@@ -16,9 +16,10 @@ impl HostExtensions {
     pub fn review(
         &self,
         id: &str,
+        purpose: ReviewPurpose,
         host: Option<&str>,
     ) -> Option<Review> {
-        self.held().review(id, host)
+        self.held().review(id, purpose, host)
     }
 }
 
@@ -26,15 +27,18 @@ impl Registry {
     pub(crate) fn review(
         &self,
         id: &str,
+        purpose: ReviewPurpose,
         host: Option<&str>,
     ) -> Option<Review> {
-        let mut rows = self.rows().into_iter();
-        let row = rows.find(|row| row.id == id && row.reviewable())?;
+        let row = self.rows().into_iter().find(|row| row.id == id)?;
         let record = self.records.iter().find(|record| record.id == id)?;
-        Some(match record.staged.as_ref().filter(|_| !row.unreviewed) {
-            Some(staged) => update(&row, staged, host),
-            None => turn_on(&row, record, host),
-        })
+        match purpose {
+            ReviewPurpose::TurnOn => (!row.enabled()).then(|| turn_on(&row, record, host)),
+            ReviewPurpose::Update => {
+                let staged = record.staged.as_ref().filter(|_| row.offers_update())?;
+                Some(update(&row, staged, host))
+            },
+        }
     }
 }
 
@@ -156,32 +160,68 @@ mod tests {
     }
 
     type Listed = (ReviewPurpose, &'static str, Vec<&'static str>);
-    type Case = (&'static str, &'static str, &'static str, Option<Listed>);
+    type Case = (
+        &'static str,
+        &'static str,
+        &'static str,
+        ReviewPurpose,
+        Option<Listed>,
+    );
+
+    fn waiting_while_off() -> String {
+        WAITING
+            .replace(r#""desired":"enabled""#, r#""desired":"disabled""#)
+            .replace(r#""state":"running""#, r#""state":"off""#)
+    }
 
     fn each_review_lists_the_permissions_of_the_version_it_is_about() {
-        let fresh = (
-            ReviewPurpose::TurnOn,
-            "1.2.0",
-            vec![
+        let fresh = || {
+            let asked = vec![
                 "Run git",
                 "Give agents its tools: run, stop",
                 "Connect to github.com",
-            ],
-        );
+            ];
+            (ReviewPurpose::TurnOn, "1.2.0", asked)
+        };
         let update = (
             ReviewPurpose::Update,
             "1.3.0",
             vec!["Give agents its tools: prune", "Run rm"],
         );
-        let cases: [Case; 5] = [
-            ("a new extension", OFF, "dw", Some(fresh)),
-            ("an update", WAITING, "dw", Some(update)),
-            ("an unknown extension", OFF, "gone", None),
-            ("one that runs with nothing waiting", RUNNING, "dw", None),
-            ("one whose update is not here yet", ANNOUNCED, "dw", None),
+        let cases: [Case; 6] = [
+            (
+                "a new extension",
+                OFF,
+                "dw",
+                ReviewPurpose::TurnOn,
+                Some(fresh()),
+            ),
+            (
+                "an update",
+                WAITING,
+                "dw",
+                ReviewPurpose::Update,
+                Some(update),
+            ),
+            (
+                "an unknown extension",
+                OFF,
+                "gone",
+                ReviewPurpose::TurnOn,
+                None,
+            ),
+            ("one already on", RUNNING, "dw", ReviewPurpose::TurnOn, None),
+            (
+                "nothing waiting",
+                RUNNING,
+                "dw",
+                ReviewPurpose::Update,
+                None,
+            ),
+            ("not here yet", ANNOUNCED, "dw", ReviewPurpose::Update, None),
         ];
-        for (what, records, id, expected) in cases {
-            let review = registry(records, GRANTS).review(id, None);
+        for (what, records, id, purpose, expected) in cases {
+            let review = registry(records, GRANTS).review(id, purpose, None);
             let listed = review
                 .as_ref()
                 .map(|review| (review.purpose, review.version.as_str(), asked(review)));
@@ -189,19 +229,27 @@ mod tests {
         }
     }
 
-    fn a_never_reviewed_extension_is_reviewed_to_be_turned_on_before_its_update() {
-        let unreviewed = WAITING
-            .replace(r#""desired":"enabled""#, r#""desired":"disabled""#)
-            .replace(r#""state":"running""#, r#""state":"off""#);
-        let review = registry(&unreviewed, GRANTS).review("dw", None).unwrap();
+    fn switching_on_asks_about_the_installed_version_and_leaves_its_update_waiting() {
+        const APPROVED: &str = r#"[{"extension":"dw","capability":"mcp","state":"approved"}]"#;
+        let registry = registry(&waiting_while_off(), APPROVED);
+        let review = |purpose| registry.review("dw", purpose, None).unwrap();
+        let turn_on = review(ReviewPurpose::TurnOn);
         assert_eq!(
-            (review.purpose, review.version.as_str()),
-            (ReviewPurpose::TurnOn, "1.2.0")
+            (turn_on.version.as_str(), asked(&turn_on)),
+            ("1.2.0", vec!["Give agents its tools: run, stop"])
         );
+        assert_eq!(review(ReviewPurpose::Update).version, "1.3.0");
+    }
+
+    fn a_never_reviewed_extension_has_no_update_to_accept_yet() {
+        let registry = registry(&waiting_while_off(), GRANTS);
+        assert_eq!(registry.review("dw", ReviewPurpose::Update, None), None);
     }
 
     fn an_update_lists_only_what_the_waiting_version_adds() {
-        let review = registry(WAITING, GRANTS).review("dw", None).unwrap();
+        let review = registry(WAITING, GRANTS)
+            .review("dw", ReviewPurpose::Update, None)
+            .unwrap();
         let tools: Vec<&str> = review.tools.iter().map(|tool| tool.name.as_str()).collect();
         assert_eq!(added(&review), [("Command palette", "Prune".to_owned())]);
         assert_eq!(tools, ["prune"]);
@@ -210,7 +258,7 @@ mod tests {
 
     fn review_carries_the_declared_identity_additions_tools_and_the_remote_host() {
         let review = registry(OFF, GRANTS)
-            .review("dw", Some("build-box"))
+            .review("dw", ReviewPurpose::TurnOn, Some("build-box"))
             .unwrap();
         let identity = (&review.name, &review.version, &review.author, &review.host);
         let named = (
@@ -233,9 +281,10 @@ mod tests {
         );
     }
 
-    const CASES: [fn(); 4] = [
+    const CASES: [fn(); 5] = [
         each_review_lists_the_permissions_of_the_version_it_is_about,
-        a_never_reviewed_extension_is_reviewed_to_be_turned_on_before_its_update,
+        switching_on_asks_about_the_installed_version_and_leaves_its_update_waiting,
+        a_never_reviewed_extension_has_no_update_to_accept_yet,
         an_update_lists_only_what_the_waiting_version_adds,
         review_carries_the_declared_identity_additions_tools_and_the_remote_host,
     ];

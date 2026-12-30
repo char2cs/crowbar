@@ -1,5 +1,6 @@
 use settings::{
     Card, CardSource, Error, PermissionSheet, RecordBackend, RecordCommand, Records, Review,
+    ReviewPurpose,
 };
 
 use crate::store::settings_core::access::settings_adapter::SettingsAdapter;
@@ -15,8 +16,9 @@ impl RecordBackend for SettingsAdapter {
     fn review(
         &self,
         extension: &str,
+        purpose: ReviewPurpose,
     ) -> Option<Review> {
-        self.core.extension_review(extension)
+        self.core.extension_review(extension, purpose)
     }
 
     fn permissions(
@@ -55,7 +57,7 @@ mod tests {
         assert!(matches!(adapter.records("hosts"), Records::Ready(list) if list.len() == 1));
         let refreshed = adapter.apply("hosts", "local", RecordCommand::Refresh);
         assert!(refreshed.is_ok());
-        assert_eq!(adapter.review("dw"), None);
+        assert_eq!(adapter.review("dw", ReviewPurpose::TurnOn), None);
         assert_eq!(adapter.permissions("dw"), None);
         let unknown = CardSource::Extension("dw".to_owned());
         assert_eq!(adapter.cards(&unknown), []);

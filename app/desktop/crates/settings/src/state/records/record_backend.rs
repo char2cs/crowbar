@@ -4,6 +4,7 @@ use crate::state::records::PermissionSheet;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
 use crate::state::records::Review;
+use crate::state::records::ReviewPurpose;
 use crate::values::Error;
 
 pub trait RecordBackend {
@@ -15,6 +16,7 @@ pub trait RecordBackend {
     fn review(
         &self,
         extension: &str,
+        purpose: ReviewPurpose,
     ) -> Option<Review>;
 
     fn permissions(

@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 use protocol::HostId;
 use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
 
-use self::commands::extension_command;
+use self::commands::{extension_command, preceded_by_approvals};
 use self::pages::listed;
 use self::source::{Source, section_records};
 use self::spec::spec_on;
@@ -91,7 +91,8 @@ impl SettingsCore {
                 "{record} cannot be changed from here"
             ))));
         };
-        self.run_extension_command(extensions, command);
+        let commands = preceded_by_approvals(command, &extensions.rows());
+        self.run_extension_commands(extensions, commands);
         Some(Ok(()))
     }
 
@@ -113,13 +114,14 @@ impl SettingsCore {
         Some(self.extensions.on(&host))
     }
 
-    fn run_extension_command(
+    fn run_extension_commands(
         self: &Arc<Self>,
         extensions: Arc<HostExtensions>,
-        command: Command,
+        commands: Vec<Command>,
     ) {
         let core = Arc::clone(self);
-        self.handle.spawn(run_and_report(core, extensions, command));
+        self.handle
+            .spawn(run_and_report(core, extensions, commands));
     }
 
     fn refuse(
@@ -137,17 +139,14 @@ impl SettingsCore {
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
-    command: Command,
+    commands: Vec<Command>,
 ) {
-    let put = match &command {
+    let put = commands.iter().find_map(|command| match command {
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
-    };
-    match extensions.run(command).await {
-        Ok(notice) => notice
-            .into_iter()
-            .for_each(|text| (core.outcome)(Outcome::Noted(text))),
-        Err(error) => core.refuse(&error),
+    });
+    if let Err(error) = run_in_order(&core, &extensions, commands).await {
+        core.refuse(&error);
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
     let held = put.and_then(|(key, space)| {
@@ -157,6 +156,20 @@ async fn run_and_report(
     if let Some((key, value)) = held {
         core.push(Change::Setting(settings::Key::new(key), value));
     }
+}
+
+async fn run_in_order(
+    core: &SettingsCore,
+    extensions: &HostExtensions,
+    commands: Vec<Command>,
+) -> crate::error::Result<()> {
+    for command in commands {
+        let notice = extensions.run(command).await?;
+        notice
+            .into_iter()
+            .for_each(|text| (core.outcome)(Outcome::Noted(text)));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -220,7 +233,7 @@ mod tests {
         rig.extensions.ok("DELETE", "/v1/extensions/git", &answer);
         let extensions = rig.core.host_extensions().unwrap();
         let removal = Command::Uninstall("git".to_owned());
-        run_and_report(Arc::clone(&rig.core), extensions, removal).await;
+        run_and_report(Arc::clone(&rig.core), extensions, vec![removal]).await;
         let told = rig.told.lock().unwrap().clone();
         assert_eq!(told, [Outcome::Noted(NOTICE.to_owned())]);
     }
@@ -265,6 +278,60 @@ mod tests {
 
     const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
     const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+    const GRANTED: &str = r#"[
+        {"extension":"dw","capability":"agents:start","state":"revoked"},
+        {"extension":"dw","capability":"mcp","state":"needs-approval"},
+        {"extension":"dw","capability":"secret","state":"approved"}
+    ]"#;
+    const APPROVAL: &str = "/v1/permissions";
+    const ENABLE: &str = "/v1/extensions/dw/enable";
+
+    async fn switched_off_with_a_revoked_grant() -> SettingsRig {
+        let rig = rig_with_settings().await;
+        rig.extensions.ok("GET", "/v1/permissions", GRANTED);
+        standing(&rig, (OFF, r#"{"extensions":[]}"#)).await;
+        rig
+    }
+
+    fn turn_on(rig: &SettingsRig) {
+        let action = settings::RecordCommand::Run {
+            action: "turn-on".to_owned(),
+        };
+        rig.core
+            .apply(settings::EXTENSION_RECORDS, "dw", action)
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn turning_on_gives_back_what_was_revoked_and_then_switches_on() {
+        let rig = switched_off_with_a_revoked_grant().await;
+        rig.extensions.ok("POST", APPROVAL, r#""dw:agents:start""#);
+        rig.extensions.ok("POST", ENABLE, r#""dw""#);
+        turn_on(&rig);
+        rig.called(ENABLE).await;
+        let revoked = json!({"extension": "dw", "grant": "agents:start"});
+        assert_eq!(
+            written(&rig),
+            [
+                (APPROVAL.to_owned(), Some(revoked)),
+                (ENABLE.to_owned(), None),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn an_approval_the_engine_refuses_leaves_the_extension_off() {
+        let rig = switched_off_with_a_revoked_grant().await;
+        rig.extensions.answer(("POST", APPROVAL), 503, STARTING);
+        turn_on(&rig);
+        rig.changes_until(|_| !rig.told.lock().unwrap().is_empty())
+            .await;
+        let paths: Vec<String> = written(&rig).into_iter().map(|(path, _)| path).collect();
+        assert_eq!(paths, [APPROVAL]);
+        let extensions = rig.core.host_extensions().unwrap();
+        assert!(extensions.rows().iter().all(|row| !row.enabled()));
+    }
 
     const CASES: [(&str, &str, &str); 2] = [
         ("one on, one off", RUNNING, CONTRIBUTIONS),
@@ -354,7 +421,7 @@ mod tests {
         rig.extensions
             .seen()
             .into_iter()
-            .filter(|call| call.method == "PUT")
+            .filter(|call| call.method != "GET")
             .map(|call| (call.path, call.body))
             .collect()
     }

@@ -45,7 +45,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn an_extension_is_switched_from_its_title_and_an_unreviewed_one_has_no_switch(
+    fn an_extension_is_switched_from_its_title_and_one_not_listed_has_no_switch(
         cx: &mut TestAppContext
     ) {
         let on = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled").on());
@@ -60,8 +60,7 @@ mod tests {
         };
         let sent = (EXTENSION_RECORDS.to_owned(), "git".to_owned(), off);
         assert_eq!(harness.backend.commands(), [sent]);
-        let unreviewed = vec![Record::new("git", "Git")];
-        let (_harness, cx) = open_extension_page(cx, "extension-git", unreviewed);
+        let (_harness, cx) = open_extension_page(cx, "extension-git", Vec::new());
         assert!(cx.debug_bounds("page-title").is_some());
         assert!(cx.debug_bounds("page-control").is_none());
     }

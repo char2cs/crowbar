@@ -1,4 +1,4 @@
-use settings::{Card, PermissionSheet, Review};
+use settings::{Card, PermissionSheet, Review, ReviewPurpose};
 
 use crate::extensions::declaration::settings_lists;
 use crate::extensions::{HostExtensions, Row};
@@ -24,6 +24,7 @@ impl SettingsCore {
     pub(crate) fn extension_review(
         &self,
         id: &str,
+        purpose: ReviewPurpose,
     ) -> Option<Review> {
         let extensions = self.host_extensions()?;
         let remote = self.hub.read(|state| {
@@ -31,7 +32,7 @@ impl SettingsCore {
             slot.spec.endpoint.as_ref()?;
             Some(slot.spec.name.clone())
         });
-        extensions.review(id, remote.as_deref())
+        extensions.review(id, purpose, remote.as_deref())
     }
 }
 

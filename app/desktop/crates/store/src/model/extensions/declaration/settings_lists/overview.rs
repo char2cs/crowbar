@@ -14,7 +14,7 @@ pub(crate) fn overview(rows: &[Row]) -> Vec<Record> {
 
 fn entry(row: &Row) -> Record {
     let review = row
-        .reviewable()
+        .offers_update()
         .then(|| RecordAction::text(REVIEW, "Review"));
     let approve = unapproved(row)
         .map(|capability| RecordAction::text(format!("{APPROVE_GRANT}{capability}"), "Approve"));
@@ -25,8 +25,7 @@ fn entry(row: &Row) -> Record {
         .into_iter()
         .chain(approve)
         .fold(record, Record::action);
-    let switch = (!row.unreviewed).then(|| switch(row));
-    switch.into_iter().fold(record, Record::flag)
+    record.flag(switch(row))
 }
 
 fn said(row: &Row) -> Vec<Line> {
@@ -176,7 +175,7 @@ mod tests {
             name: "not reviewed",
             arrange: unreviewed,
             lines: &[(UNREVIEWED, Tone::Neutral)],
-            actions: &["review"],
+            actions: &[],
         },
     ];
 
@@ -249,12 +248,7 @@ mod tests {
             let actions: Vec<&str> = actions.map(RecordAction::id).collect();
             assert_eq!(lines, case.lines, "{}", case.name);
             assert_eq!(actions, case.actions, "{}", case.name);
-            assert_eq!(
-                record.flags().is_empty(),
-                extension.unreviewed,
-                "{}",
-                case.name
-            );
+            assert_eq!(record.flags().len(), 1, "{}: a switch", case.name);
         }
     }
 

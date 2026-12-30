@@ -79,8 +79,8 @@ impl Row {
         self.desired == Desired::Enabled
     }
 
-    pub fn reviewable(&self) -> bool {
-        self.unreviewed || self.update.is_reviewable()
+    pub fn offers_update(&self) -> bool {
+        self.update.is_reviewable() && !self.unreviewed
     }
 
     pub fn needs_attention(&self) -> bool {
@@ -92,6 +92,7 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
 
     fn record(
         desired: &str,
@@ -114,6 +115,20 @@ mod tests {
         grant_state: &str,
     ) -> Row {
         Row::of(record, None, vec![grant(grant_state)], None)
+    }
+
+    fn an_update_is_offered_once_it_can_be_read_and_the_extension_was_reviewed() {
+        let staged = RecordView {
+            staged: Some(StagedView::default()),
+            ..record("disabled", "2", "")
+        };
+        assert!(row(&staged, "approved").offers_update());
+        assert!(
+            !row(&staged, "needs-approval").offers_update(),
+            "not yet turned on"
+        );
+        assert!(!row(&record("enabled", "2", ""), "approved").offers_update());
+        assert!(!row(&record("disabled", "", ""), "approved").offers_update());
     }
 
     fn the_dots_follow_review_and_staged_updates() {
@@ -165,7 +180,8 @@ mod tests {
         assert!(!named.enabled());
     }
 
-    const CASES: [fn(); 3] = [
+    const CASES: [fn(); 4] = [
+        an_update_is_offered_once_it_can_be_read_and_the_extension_was_reviewed,
         the_dots_follow_review_and_staged_updates,
         a_row_carries_the_status_lines_and_an_update_it_can_review,
         a_row_shows_the_failure_then_the_engines_reason_and_is_named_by_its_entry_or_its_id,

@@ -64,7 +64,6 @@ fn unreviewed(row: &Row) -> Option<Record> {
     row.unreviewed.then(|| {
         Record::new(row.id.as_str(), "Not turned on")
             .line(Line::plain("Review what it adds before it runs.").wrapping())
-            .action(review())
     })
 }
 
@@ -72,8 +71,7 @@ fn update(row: &Row) -> Option<Record> {
     if !row.update.is_waiting() {
         return None;
     }
-    let offered = row.update.is_reviewable() && !row.unreviewed;
-    let action = offered.then(review);
+    let action = row.offers_update().then(review);
     let id = action.as_ref().map_or(UPDATE, |_| row.id.as_str());
     let brings = brought(row).map(|text| Line::plain(text).toned(Tone::Warning).wrapping());
     let refusal = row.update.refusal();
@@ -161,7 +159,7 @@ mod tests {
         assert_eq!(told(&extension), [announced], "nothing to review yet");
     }
 
-    fn an_unreviewed_extension_is_reviewed_once_and_its_records_keep_ids_of_their_own() {
+    fn an_unreviewed_extension_is_reviewed_by_its_switch_and_offers_nothing_else() {
         let mut extension = row("dw", RunState::Off);
         extension.unreviewed = true;
         extension.update = reviewable("2", &[], None);
@@ -179,7 +177,7 @@ mod tests {
         assert_eq!(
             shown,
             [
-                ("dw", "Not turned on", true),
+                ("dw", "Not turned on", false),
                 ("update", "Update waiting for review", false),
             ]
         );
@@ -219,7 +217,7 @@ mod tests {
     const CASES: [fn(); 5] = [
         a_healthy_extension_is_told_nothing_about,
         a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused,
-        an_unreviewed_extension_is_reviewed_once_and_its_records_keep_ids_of_their_own,
+        an_unreviewed_extension_is_reviewed_by_its_switch_and_offers_nothing_else,
         a_missing_keychain_and_being_left_out_are_warned_about,
         every_agent_without_room_is_named_with_what_it_takes,
     ];

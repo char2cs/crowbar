@@ -54,7 +54,7 @@ impl FakeBackend {
         self.state
             .borrow_mut()
             .reviews
-            .insert(extension.to_owned(), review);
+            .insert((extension.to_owned(), review.purpose), review);
         self
     }
 

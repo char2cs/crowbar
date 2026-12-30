@@ -1,24 +1,37 @@
-use settings::{Effect, RecordCommand};
+use settings::{EXTENSION_RECORDS, Effect, RecordCommand, ReviewPurpose};
+
+const ENABLED_FLAG: &str = "enabled";
+const PERMISSIONS_ACTION: &str = "permissions";
+const REVIEW_ACTION: &str = "review";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum DialogRequested {
     Permissions(String),
-    Review(String),
+    Review(String, ReviewPurpose),
 }
 
 impl DialogRequested {
     pub(super) fn of(effect: &Effect) -> Option<Self> {
         let Effect::Record {
+            source,
             record,
-            command: RecordCommand::Run { action },
-            ..
+            command,
         } = effect
         else {
             return None;
         };
-        match action.as_str() {
-            "permissions" => Some(Self::Permissions(record.clone())),
-            "review" => Some(Self::Review(record.clone())),
+        match command {
+            RecordCommand::SetFlag { flag, on: true }
+                if source == EXTENSION_RECORDS && flag == ENABLED_FLAG =>
+            {
+                Some(Self::Review(record.clone(), ReviewPurpose::TurnOn))
+            },
+            RecordCommand::Run { action } if action == PERMISSIONS_ACTION => {
+                Some(Self::Permissions(record.clone()))
+            },
+            RecordCommand::Run { action } if action == REVIEW_ACTION => {
+                Some(Self::Review(record.clone(), ReviewPurpose::Update))
+            },
             _ => None,
         }
     }
@@ -28,9 +41,12 @@ impl DialogRequested {
 mod tests {
     use super::*;
 
-    fn record(command: RecordCommand) -> Effect {
+    fn record(
+        source: &str,
+        command: RecordCommand,
+    ) -> Effect {
         Effect::Record {
-            source: "extensions".to_owned(),
+            source: source.to_owned(),
             record: "dw".to_owned(),
             command,
         }
@@ -38,21 +54,35 @@ mod tests {
 
     fn run(action: &str) -> Effect {
         let action = action.to_owned();
-        record(RecordCommand::Run { action })
+        record(EXTENSION_RECORDS, RecordCommand::Run { action })
+    }
+
+    fn flag(
+        source: &str,
+        on: bool,
+    ) -> Effect {
+        let flag = "enabled".to_owned();
+        record(source, RecordCommand::SetFlag { flag, on })
     }
 
     #[test]
-    fn only_the_actions_that_open_a_dialog_ask_for_one() {
+    fn only_switching_an_extension_on_and_the_actions_that_open_a_dialog_ask_for_one() {
         let dw = || "dw".to_owned();
+        let turn_on = DialogRequested::Review(dw(), ReviewPurpose::TurnOn);
+        let update = DialogRequested::Review(dw(), ReviewPurpose::Update);
         let cases = [
-            (run("review"), Some(DialogRequested::Review(dw()))),
+            (flag(EXTENSION_RECORDS, true), Some(turn_on)),
+            (flag(EXTENSION_RECORDS, false), None),
+            (flag(settings::AGENT_RECORDS, true), None),
+            (run("review"), Some(update)),
             (run("permissions"), Some(DialogRequested::Permissions(dw()))),
+            (run("turn-on"), None),
             (run("uninstall"), None),
-            (record(RecordCommand::Refresh), None),
+            (record(EXTENSION_RECORDS, RecordCommand::Refresh), None),
             (Effect::Invoke("review".to_owned()), None),
         ];
         for (effect, wanted) in cases {
-            assert_eq!(DialogRequested::of(&effect), wanted);
+            assert_eq!(DialogRequested::of(&effect), wanted, "{effect:?}");
         }
     }
 }

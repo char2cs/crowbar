@@ -3,7 +3,7 @@ mod permissions;
 mod review;
 
 use gpui::{Context, Window};
-use settings::Effect;
+use settings::{Effect, ReviewPurpose};
 
 use crate::interaction::DialogContent;
 use crate::interaction::OpenedDialog;
@@ -23,8 +23,8 @@ impl SettingsView {
         };
         let (extension, content) = match asked {
             DialogRequested::Permissions(extension) => (extension, DialogContent::Permissions),
-            DialogRequested::Review(extension) => {
-                let content = self.reviewed(&extension)?;
+            DialogRequested::Review(extension, purpose) => {
+                let content = self.reviewed(&extension, purpose)?;
                 (extension, content)
             },
         };
@@ -41,8 +41,9 @@ impl SettingsView {
     fn reviewed(
         &mut self,
         extension: &str,
+        purpose: ReviewPurpose,
     ) -> Option<DialogContent> {
-        let review = self.records.review(extension);
+        let review = self.records.review(extension, purpose);
         if review.is_none() {
             self.notice = Some(format!("{extension} can no longer be reviewed."));
         }
@@ -75,7 +76,10 @@ impl SettingsView {
             DialogContent::Permissions => {
                 self.records.permissions(&opened.extension)?;
             },
-            DialogContent::Review(shown) => shown.follow(self.records.review(&opened.extension)?),
+            DialogContent::Review(shown) => {
+                let purpose = shown.review.purpose;
+                shown.follow(self.records.review(&opened.extension, purpose)?);
+            },
         }
         Some(opened)
     }

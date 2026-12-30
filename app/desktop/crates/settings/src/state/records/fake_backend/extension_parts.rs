@@ -32,7 +32,7 @@ impl FakeBackend {
     ) {
         let mut state = self.state.borrow_mut();
         state.permissions.remove(extension);
-        state.reviews.remove(extension);
+        state.reviews.retain(|(held, _), _| held != extension);
         drop(state);
         self.notify(&Change::Extensions);
     }
