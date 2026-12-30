@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -44,6 +45,9 @@ func (r *folderRenamer) Rename(
 	stored, found := held.Tree.Folder(id)
 	if !found {
 		return fmt.Errorf("structure: rename folder %s: %w", id, problem.ErrNotFound)
+	}
+	if stored.Options.Fixed {
+		return row.Fixed("rename folder " + id)
 	}
 	if stored.Owner().IsUser() {
 		return r.renameOwnRow(ctx, space, id, label)
