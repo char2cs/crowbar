@@ -6,6 +6,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
 pub(super) const NOT_FOUND: u16 = 404;
+const CONFLICT: u16 = 409;
 
 pub(crate) type SharedSource = std::rc::Rc<dyn DocumentSource>;
 
@@ -122,6 +123,9 @@ fn failure_of(
         return editor::OpenFailure::not_utf8(file.as_str(), shown);
     }
     let (status, code) = error.refusal();
+    if status == CONFLICT {
+        return editor::OpenFailure::refused(&error.to_string());
+    }
     editor::OpenFailure::of(file.as_str(), status, code)
 }
 
@@ -156,5 +160,22 @@ mod tests {
             read: Err(refused),
         });
         assert_eq!(heard.try_recv().unwrap(), expected);
+    }
+
+    #[test]
+    fn a_read_refused_for_a_conflict_says_the_daemon_s_words() {
+        let documents = FakeDocuments::default();
+        documents.loading("c1");
+        documents.refusing(PATH, 409);
+        let (requests, heard) = async_channel::unbounded();
+        let (pane, file) = (PaneId::new("f1").unwrap(), DocumentPath::new(PATH).unwrap());
+        let done = answer_into(requests, pane, file.clone());
+        documents.read("c1", &file, done).unwrap();
+        let said = match heard.try_recv().unwrap() {
+            ShellRequest::Document(DocumentRequest::Read { read, .. }) => read.err(),
+            _ => None,
+        };
+        let title = said.as_ref().map(editor::OpenFailure::title);
+        assert_eq!(title, Some("Can't open file"));
     }
 }

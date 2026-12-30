@@ -41,6 +41,15 @@ impl OpenFailure {
     }
 
     #[must_use]
+    pub fn refused(words: &str) -> Self {
+        Self {
+            title: "Can't open file".to_owned(),
+            message: words.to_owned(),
+            shown: None,
+        }
+    }
+
+    #[must_use]
     pub fn not_utf8(
         path: &str,
         shown: &str,
@@ -92,6 +101,13 @@ mod tests {
         (500, None, "Failed to open file", "a.ts"),
         (0, None, "Failed to open file", "a.ts"),
     ];
+
+    #[test]
+    fn a_refusal_with_words_of_its_own_says_them() {
+        let failure = OpenFailure::refused("The directory of this row is gone.");
+        assert_eq!(failure.title(), "Can't open file");
+        assert_eq!(failure.message(), "The directory of this row is gone.");
+    }
 
     #[test]
     fn only_a_file_that_is_not_utf_8_can_still_be_shown_read_only() {

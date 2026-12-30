@@ -456,6 +456,26 @@ mod tests {
     }
 
     #[gpui::test]
+    fn closing_a_row_s_page_takes_its_terminal(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        open_row_page(&mut opened, "f1");
+        run(&mut opened, ShellCommand::NewTerminal);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let shown = shell.state.showing().and_then(layout::Tab::focused);
+            let terminal = shown.cloned().unwrap();
+            let held = shell.state.layout().tab_of(&terminal).unwrap();
+            let page = held.group_of(&terminal).and_then(PaneGroup::chat).cloned();
+            shell.apply_guarded(
+                vec![Command::ClosePane {
+                    pane: page.unwrap(),
+                }],
+                cx,
+            );
+        });
+        assert_eq!(owners_of(&opened, TERMINAL), []);
+    }
+
+    #[gpui::test]
     fn a_row_s_page_has_no_console(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
         open_row_page(&mut opened, "f1");

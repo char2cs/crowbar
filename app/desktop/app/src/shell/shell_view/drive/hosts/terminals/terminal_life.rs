@@ -28,7 +28,9 @@ impl ShellView {
         match report {
             Report::Bound(session) => self.remember_session(pane, &session),
             Report::Gone => self.close_terminal(pane, window, cx),
-            Report::Failed(reason) => emit(&SessionEvent::NotStarted { reason: &reason }),
+            Report::Failed(reason) | Report::Refused(reason) => {
+                emit(&SessionEvent::NotStarted { reason: &reason });
+            },
             Report::StopFailed(words) => emit(&SessionEvent::KeptRunning { words: &words }),
         }
     }
@@ -118,6 +120,9 @@ impl ShellView {
 fn notice_of(report: &Report) -> Option<ToastContent> {
     let notice = match report {
         Report::Failed(_) => ToastContent::new(ToastKind::Error, TRY_AGAIN).titled(UNAVAILABLE),
+        Report::Refused(words) => {
+            ToastContent::new(ToastKind::Error, words.clone()).titled(UNAVAILABLE)
+        },
         Report::StopFailed(words) => {
             ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
         },
@@ -171,6 +176,7 @@ mod tests {
         };
         let cases = [
             (Report::Failed("500".into()), error(TRY_AGAIN, UNAVAILABLE)),
+            (Report::Refused("Gone.".into()), error("Gone.", UNAVAILABLE)),
             (
                 Report::StopFailed("injected".into()),
                 error("injected", NOT_STOPPED),

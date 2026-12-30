@@ -104,4 +104,21 @@ mod tests {
             assert_eq!(path, route, "{saved:?}");
         }
     }
+
+    #[test]
+    fn a_terminal_of_a_row_s_page_is_ended_under_the_row() {
+        let params = Params::default()
+            .with("folderId", "f1")
+            .and_then(|params| params.with("spaceId", "p1"))
+            .unwrap();
+        let pane = PaneInstance {
+            pane_id: PaneId::new("t1").unwrap(),
+            type_id: PaneTypeId::new(TERMINAL).unwrap(),
+            params,
+            state: PaneState::new(serde_json::json!({"sessionId": "s1"})).unwrap(),
+        };
+        let ended = PrunedSession::of(&pane).and_then(|left| left.paths().ok());
+        let wanted = SessionPaths::of("row:p1:f1").unwrap();
+        assert_eq!(ended, Some(wanted));
+    }
 }

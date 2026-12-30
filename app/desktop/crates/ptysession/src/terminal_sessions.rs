@@ -148,7 +148,7 @@ impl TerminalSessions {
         }
         if let Err(error) = self.attach((base, binding), &attachment, &reports).await {
             emit(&TerminalSessionEvent::Failed { error: &error });
-            report(&reports, Report::Failed(error.to_string())).await;
+            report(&reports, Report::of(&error)).await;
         }
         self.rest.transport.revoke_pane(&attachment.scope);
     }
