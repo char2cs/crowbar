@@ -35,6 +35,13 @@ impl Handle {
         self.platform.navigate(self.id, url)
     }
 
+    pub fn readdress(
+        &self,
+        url: &str,
+    ) -> Result<()> {
+        self.platform.readdress(self.id, url)
+    }
+
     pub fn zoom(
         &self,
         factor: f64,
@@ -100,6 +107,18 @@ mod tests {
             .unwrap();
         mock.answer(view.id(), "2").unwrap();
         assert_eq!(answers.try_recv().as_deref(), Ok("2"));
+    }
+
+    #[test]
+    fn a_page_is_told_its_next_address_and_stays_where_it_is() {
+        let (mock, view) = handle();
+        let before = mock.calls().len();
+        view.readdress("crowbar://local/?g=2").unwrap();
+        let told = Call::Readdress {
+            id: view.id(),
+            url: "crowbar://local/?g=2".into(),
+        };
+        assert_eq!(mock.calls()[before..], [told]);
     }
 
     #[test]

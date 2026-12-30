@@ -3,6 +3,7 @@ pub(super) mod page_life;
 mod stage;
 mod surface;
 
+use std::cell::RefCell;
 use std::sync::Arc;
 
 use platform::{PageFrame, PagePlace};
@@ -19,6 +20,7 @@ pub(super) struct Page {
     pub(super) frame: PageFrame,
     pub(super) kind: Kind,
     pub(super) life: Arc<PageLife>,
+    pub(super) address: RefCell<Option<String>>,
 }
 
 impl Page {
@@ -38,13 +40,33 @@ impl Page {
         }
     }
 
+    pub(super) fn keep_address(
+        &self,
+        url: &str,
+    ) {
+        self.address.replace(own_address(&self.kind, url));
+    }
+
     pub(super) fn load_when_due(&self) -> Result<()> {
         if !self.life.is_due() {
             return Ok(());
         }
         self.life.begin();
-        Ok(self.view.reload()?)
+        let address = self.address.borrow().clone();
+        let loaded = address.map_or_else(
+            || self.view.reload(),
+            |address| self.view.load_url(&address),
+        );
+        Ok(loaded?)
     }
+}
+
+fn own_address(
+    kind: &Kind,
+    url: &str,
+) -> Option<String> {
+    let goes_elsewhere = matches!(kind, Kind::Browser);
+    (!goes_elsewhere).then(|| url.to_owned())
 }
 
 pub(super) fn place_of(placement: Placement) -> PagePlace {
@@ -92,6 +114,13 @@ mod tests {
             page: [-98.0, 0.0, 393.0, 700.0],
         };
         assert_eq!(place, want);
+    }
+
+    #[test]
+    fn the_app_s_page_loads_its_address_and_a_browser_page_where_it_went() {
+        const URL: &str = "crowbar://local/?g=2";
+        assert_eq!(own_address(&Kind::Core, URL).as_deref(), Some(URL));
+        assert_eq!(own_address(&Kind::Browser, URL), None);
     }
 
     #[test]

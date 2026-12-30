@@ -19,7 +19,18 @@ impl PageControl for UikitPlatform {
         id: Id,
         url: &str,
     ) -> Result<()> {
-        Ok(self.page(id)?.view.load_url(url)?)
+        let page = self.page(id)?;
+        page.keep_address(url);
+        Ok(page.view.load_url(url)?)
+    }
+
+    fn readdress(
+        &self,
+        id: Id,
+        url: &str,
+    ) -> Result<()> {
+        self.page(id)?.keep_address(url);
+        Ok(())
     }
 
     fn zoom(
@@ -74,6 +85,7 @@ mod tests {
         let answers = [
             platform.eval(id, "1"),
             platform.navigate(id, "crowbar://local/"),
+            platform.readdress(id, "crowbar://local/"),
             platform.zoom(id, 1.0),
             platform.ask(id, "1", Box::new(|_| {})),
             platform.focus(id),
