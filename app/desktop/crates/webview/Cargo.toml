@@ -32,6 +32,9 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSResponder", "NSView", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSString", "NSThread"] }
 
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+
 [dev-dependencies]
 browser.workspace = true
 webview = { path = ".", features = ["mock"] }

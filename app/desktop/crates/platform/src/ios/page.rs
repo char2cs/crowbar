@@ -1,4 +1,4 @@
-pub(super) mod keyboard_motion;
+mod keyboard_curve;
 pub(super) mod page_frame;
 mod page_look;
 pub(super) mod page_place;

@@ -1,8 +1,27 @@
+use platform::KeyboardMotion;
+
 use crate::error::Result;
 use crate::hosted_page::host::handle::Handle;
 use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::Placement;
 
 impl Handle {
+    pub fn darken(
+        &self,
+        amount: f32,
+    ) -> Result<()> {
+        self.platform.darken(self.id, amount)
+    }
+
+    pub fn place_with_keyboard(
+        &self,
+        placement: Placement,
+        motion: KeyboardMotion,
+    ) -> Result<()> {
+        self.platform
+            .place_with_keyboard(self.id, placement, motion)
+    }
+
     pub fn move_to(
         &self,
         parent: ParentWindow,
@@ -19,6 +38,7 @@ impl Handle {
 mod tests {
     use super::*;
     use crate::backend::Call;
+    use crate::hosted_page::view::Bounds;
     use crate::test_support::view_fixtures::handle;
 
     #[test]
@@ -40,5 +60,33 @@ mod tests {
         view.move_window().unwrap();
         let moved = Call::MoveWindow { id: view.id() };
         assert_eq!(mock.calls().last(), Some(&moved));
+    }
+
+    #[test]
+    fn a_view_under_another_is_darkened_and_moves_with_the_keyboard() {
+        let (mock, view) = handle();
+        let placement = Placement::whole(Bounds {
+            x: 0.0,
+            y: 116.0,
+            width: 393.0,
+            height: 700.0,
+        });
+        let motion = KeyboardMotion {
+            height: 336.0,
+            seconds: 0.25,
+            curve: 7,
+        };
+        view.darken(0.2).unwrap();
+        view.place_with_keyboard(placement, motion).unwrap();
+        let id = view.id();
+        let want = [
+            Call::Darken { id, amount: 0.2 },
+            Call::PlaceWithKeyboard {
+                id,
+                placement,
+                motion,
+            },
+        ];
+        assert_eq!(mock.calls()[mock.calls().len() - 2..], want);
     }
 }

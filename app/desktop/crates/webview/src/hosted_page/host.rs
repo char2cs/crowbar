@@ -93,8 +93,8 @@ impl Host {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-compile_error!("webview hosts web views on Linux and macOS only");
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "ios")))]
+compile_error!("webview hosts web views on Linux, macOS and iOS only");
 
 #[cfg(target_os = "linux")]
 fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
@@ -104,6 +104,11 @@ fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
 #[cfg(target_os = "macos")]
 fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
     Ok(Rc::new(crate::backend::AppkitPlatform::start(config)?))
+}
+
+#[cfg(target_os = "ios")]
+fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
+    Ok(Rc::new(crate::backend::UikitPlatform::start(config)?))
 }
 
 #[cfg(test)]

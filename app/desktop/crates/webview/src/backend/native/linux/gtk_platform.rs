@@ -9,6 +9,7 @@ use crate::backend::host_config::HostConfig;
 use crate::backend::native::linux::channels::{Channels, Job};
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::platform::Platform;
+use crate::backend::view_driver::view_slide::ViewSlide;
 use crate::error::{Error, Result};
 
 #[derive(Debug)]
@@ -175,6 +176,8 @@ pub(crate) fn outlive_webkit() -> ! {
 }
 
 impl Platform for GtkPlatform {}
+
+impl ViewSlide for GtkPlatform {}
 
 #[cfg(test)]
 mod tests {

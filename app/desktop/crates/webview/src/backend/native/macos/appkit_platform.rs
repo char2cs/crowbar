@@ -7,13 +7,14 @@ use objc2_foundation::MainThreadMarker;
 
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
+use crate::backend::native::macos::surface::page::Page;
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
 use crate::backend::view_driver::page_control::PageControl;
 use crate::backend::view_driver::view_cutout::ViewCutout;
 use crate::backend::view_driver::view_focus::ViewFocus;
 use crate::backend::view_driver::view_layout::ViewLayout;
+use crate::backend::view_driver::view_slide::ViewSlide;
 use crate::error::{Error, Result};
 use crate::hosted_page::scheme::ProtocolHandler;
 use crate::hosted_page::view::Bounds;
@@ -67,9 +68,9 @@ impl ViewLayout for AppkitPlatform {
         placement: Placement,
     ) -> Result<()> {
         let page = self.page(id)?;
-        page.clip.set_frame(frame_of(placement.clip));
+        page.clip.set_frame(placement.clip.sides());
         page.clip.set_opacity(placement.opacity);
-        Ok(page.view.set_bounds(to_rect(inside(placement)))?)
+        Ok(page.view.set_bounds(to_rect(placement.page_in_clip()))?)
     }
 
     fn set_visibility(
@@ -119,6 +120,8 @@ impl PageControl for AppkitPlatform {
 }
 
 impl Platform for AppkitPlatform {}
+
+impl ViewSlide for AppkitPlatform {}
 
 impl ViewCutout for AppkitPlatform {
     fn set_cutout(

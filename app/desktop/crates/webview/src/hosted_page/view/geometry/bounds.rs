@@ -1,3 +1,5 @@
+const SIDES: usize = 4;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bounds {
     pub x: f64,
@@ -7,6 +9,11 @@ pub struct Bounds {
 }
 
 impl Bounds {
+    #[must_use]
+    pub fn sides(self) -> [f64; SIDES] {
+        [self.x, self.y, self.width, self.height]
+    }
+
     #[must_use]
     pub fn on_whole_points(self) -> Self {
         let (left, top) = (self.x.round(), self.y.round());

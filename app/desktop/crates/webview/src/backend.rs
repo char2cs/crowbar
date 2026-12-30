@@ -20,6 +20,8 @@ pub use mock::{Call, MockPlatform};
 pub(crate) use native::AppkitPlatform;
 #[cfg(target_os = "linux")]
 pub(crate) use native::GtkPlatform;
+#[cfg(target_os = "ios")]
+pub(crate) use native::UikitPlatform;
 pub use platform::Platform;
 pub use view_driver::browsing_data::BrowsingData;
 pub use view_driver::page_control::PageControl;
@@ -30,4 +32,5 @@ pub use view_driver::view_layout::ViewLayout;
 pub use view_driver::view_lifecycle::ViewLifecycle;
 pub use view_driver::view_parent::ViewParent;
 pub use view_driver::view_probe::ViewProbe;
+pub use view_driver::view_slide::ViewSlide;
 pub use view_driver::view_window::ViewWindow;

@@ -3,12 +3,12 @@ use std::sync::Arc;
 
 use objc2::rc::Retained;
 use platform::{AppkitParent, HistoryRefusal, OnPress, PageClip};
-use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin, WebViewExtMacOS as _};
+use wry::{WebView, WebViewExtMacOS as _};
 
+use crate::backend::native::kind_builder::builder_for;
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
-use crate::backend::native::macos::site_data::data_store::{BROWSER_STORE, store_identifier};
-use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
-use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
+use crate::backend::native::macos::surface::page::Page;
+use crate::backend::native::wry_builder::{common_attributes, to_rect};
 use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::backend::view_driver::view_parent::ViewParent;
 use crate::error::{Error, Result};
@@ -29,29 +29,6 @@ fn shown_view(
 ) -> Result<AppkitParent> {
     AppkitParent::find(address, platform.main_thread)
         .ok_or(Error::UnsupportedParent("no open window shows that NSView"))
-}
-
-const fn see_through(kind: &Kind) -> bool {
-    !matches!(kind, Kind::Browser)
-}
-
-fn builder_for<'a>(
-    platform: &'a AppkitPlatform,
-    kind: &Kind,
-) -> WebViewBuilder<'a> {
-    let scheme =
-        |builder| register_scheme(builder, &platform.scheme, Arc::clone(&platform.protocol));
-    match kind {
-        Kind::Core => scheme(WebViewBuilder::new()),
-        Kind::Extension {
-            host,
-            extension,
-            install,
-            ..
-        } => scheme(WebViewBuilder::new())
-            .with_data_store_identifier(store_identifier((host, extension), install)),
-        Kind::Browser => WebViewBuilder::new().with_data_store_identifier(BROWSER_STORE),
-    }
 }
 
 fn at_page_points(
@@ -101,14 +78,10 @@ impl ViewLifecycle for AppkitPlatform {
     ) -> Result<()> {
         let address = appkit_address(parent)?;
         let view = shown_view(self, address)?;
-        let builder = builder_for(self, &config.kind).with_transparent(see_through(&config.kind));
+        let builder = builder_for((&self.scheme, &self.protocol), &config);
         let id_text = id.to_string();
-        let builder = match config.background {
-            Some(color) => builder.with_background_color(color.rgba()),
-            None => builder,
-        };
         let clip = PageClip::within(&view, config.on_page.clone().map(reporting_presses))?;
-        clip.set_frame(frame_of(config.bounds));
+        clip.set_frame(config.bounds.sides());
         let points = clip.drop_points();
         let config = Config {
             on_page: config
@@ -117,7 +90,7 @@ impl ViewLifecycle for AppkitPlatform {
             ..config
         };
         let web_view = common_attributes(builder, &id_text, &config)
-            .with_bounds(to_rect(inside(Placement::whole(config.bounds))))
+            .with_bounds(to_rect(Placement::whole(config.bounds).page_in_clip()))
             .build_as_child(&clip)?;
         clip.report_keys();
         let refusal = refusal_for(&config.kind, &web_view)?;
@@ -159,17 +132,6 @@ impl ViewParent for AppkitPlatform {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_shell_s_own_pages_are_see_through_and_a_browser_page_is_not() {
-        let cases = [
-            (Kind::Core, true, "pane pages sit on the pane box"),
-            (Kind::Browser, false, "a site expects its own ground"),
-        ];
-        for (kind, want, why) in cases {
-            assert_eq!(see_through(&kind), want, "{why}");
-        }
-    }
 
     #[test]
     fn a_drop_is_handed_on_at_its_point_on_the_page_and_other_events_as_they_are() {

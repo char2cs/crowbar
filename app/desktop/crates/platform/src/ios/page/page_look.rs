@@ -40,6 +40,12 @@ impl PageFrame {
         self.seen.setCornerConfiguration(&shape);
     }
 
+    pub fn take_keyboard(&self) {
+        if let Some(web) = self.page.view().subviews().firstObject() {
+            web.becomeFirstResponder();
+        }
+    }
+
     pub fn let_keyboard_go(&self) {
         self.page.view().endEditing(true);
     }

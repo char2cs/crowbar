@@ -5,7 +5,8 @@ use objc2_core_foundation::CGRect;
 use objc2_ui_kit::{UIColor, UIView, UIViewAutoresizing};
 use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 
-use crate::ios::page::keyboard_motion::KeyboardMotion;
+use crate::intent::keyboard_motion::KeyboardMotion;
+use crate::ios::page::keyboard_curve::options;
 use crate::ios::page::page_place::PagePlace;
 use crate::ios::page::uikit_parent::UikitParent;
 
@@ -59,7 +60,7 @@ impl PageFrame {
         UIView::animateWithDuration_delay_options_animations_completion(
             motion.seconds,
             0.0,
-            motion.options(),
+            options(motion),
             &moves,
             None,
             self.seen.mtm(),

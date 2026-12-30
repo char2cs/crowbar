@@ -1,0 +1,154 @@
+use std::rc::{Rc, Weak};
+
+use platform::{PageFrame, UikitParent};
+use wry::{WebViewBuilder, WebViewBuilderExtDarwin as _, WebViewBuilderExtIos as _};
+
+use crate::backend::native::ios::page::{Page, place_of};
+use crate::backend::native::ios::uikit_platform::{Pages, UikitPlatform};
+use crate::backend::native::kind_builder::builder_for;
+use crate::backend::native::wry_builder::common_attributes;
+use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
+use crate::backend::view_driver::view_parent::ViewParent;
+use crate::error::{Error, Result};
+use crate::hosted_page::view::{Color, Config, Id, Kind, ParentWindow, Placement};
+
+const PAGE_SCALE: &str = include_str!("page_scale.js");
+const CLEAR: Color = Color {
+    red: 0,
+    green: 0,
+    blue: 0,
+    alpha: 0,
+};
+
+fn uikit_address(parent: ParentWindow) -> Result<usize> {
+    let ParentWindow::UiKit(address) = parent else {
+        return Err(Error::UnsupportedParent("an iOS host needs a UIKit window"));
+    };
+    Ok(address)
+}
+
+fn shown_view(
+    platform: &UikitPlatform,
+    address: usize,
+) -> Result<UikitParent> {
+    UikitParent::find(address, platform.main_thread)
+        .ok_or(Error::UnsupportedParent("no open window shows that UIView"))
+}
+
+const fn is_own_page(kind: &Kind) -> bool {
+    !matches!(kind, Kind::Browser)
+}
+
+fn clear_unless_colored(config: Config) -> Config {
+    let clear = is_own_page(&config.kind).then_some(CLEAR);
+    Config {
+        background: config.background.or(clear),
+        ..config
+    }
+}
+
+fn as_a_part_of_the_app<'a>(
+    builder: WebViewBuilder<'a>,
+    kind: &Kind,
+) -> WebViewBuilder<'a> {
+    let builder = builder
+        .with_autoplay(false)
+        .with_allow_link_preview(false)
+        .with_input_accessory_view_builder(|_| None);
+    if is_own_page(kind) {
+        return builder.with_initialization_script(PAGE_SCALE);
+    }
+    builder
+}
+
+fn load_again(
+    pages: &Weak<<Pages as std::ops::Deref>::Target>,
+    id: Id,
+) {
+    let page = pages.upgrade().and_then(|pages| {
+        let pages = pages.borrow();
+        pages.get(&id).cloned()
+    });
+    let Some(page) = page else {
+        return;
+    };
+    tracing::info!(view = %id, "iOS ended a page; it is loaded again");
+    if let Err(error) = page.view.reload() {
+        tracing::warn!(%error, view = %id, "a page that iOS ended could not be loaded again");
+    }
+}
+
+impl ViewLifecycle for UikitPlatform {
+    fn create(
+        &self,
+        id: Id,
+        parent: ParentWindow,
+        config: Config,
+    ) -> Result<()> {
+        let address = uikit_address(parent)?;
+        let parent = shown_view(self, address)?;
+        let config = clear_unless_colored(config);
+        let frame = PageFrame::within(&parent, self.main_thread);
+        frame.place(place_of(Placement::whole(config.bounds)));
+        let builder = builder_for((&self.scheme, &self.protocol), &config);
+        let pages = Rc::downgrade(&self.pages);
+        let id_text = id.to_string();
+        let view =
+            as_a_part_of_the_app(common_attributes(builder, &id_text, &config), &config.kind)
+                .with_on_web_content_process_terminate_handler(move || load_again(&pages, id))
+                .build_as_child(&frame)?;
+        if is_own_page(&config.kind) {
+            frame.hold_page_still();
+        }
+        let page = Page {
+            view,
+            frame,
+            kind: config.kind,
+        };
+        page.hold(config.visibility);
+        self.pages.borrow_mut().insert(id, Rc::new(page));
+        self.last_parent.set(Some(address));
+        Ok(())
+    }
+
+    fn destroy(
+        &self,
+        id: Id,
+    ) -> Result<()> {
+        let page = self.pages.borrow_mut().remove(&id);
+        page.map(drop).ok_or(Error::UnknownWebView(id))
+    }
+}
+
+impl ViewParent for UikitPlatform {
+    fn reparent(
+        &self,
+        id: Id,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let address = uikit_address(parent)?;
+        let view = shown_view(self, address)?;
+        self.page(id)?.frame.move_into(&view);
+        self.last_parent.set(Some(address));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_uikit_window_can_be_a_parent() {
+        assert!(matches!(uikit_address(ParentWindow::UiKit(7)), Ok(7)));
+        let refused = uikit_address(ParentWindow::AppKit(7));
+        assert!(matches!(refused, Err(Error::UnsupportedParent(_))));
+    }
+
+    #[test]
+    fn the_app_s_own_pages_stand_still_and_a_site_scrolls() {
+        for (kind, own) in [(Kind::Core, true), (Kind::Browser, false)] {
+            assert_eq!(is_own_page(&kind), own, "{kind:?}");
+        }
+    }
+}

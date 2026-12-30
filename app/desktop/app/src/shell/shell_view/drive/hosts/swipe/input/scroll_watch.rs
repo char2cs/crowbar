@@ -65,6 +65,7 @@ fn window_view(parent: ParentWindow) -> Option<usize> {
     match parent {
         ParentWindow::AppKit(_) => appkit_window_view(parent),
         ParentWindow::X11(window) => usize::try_from(window).ok(),
+        ParentWindow::UiKit(_) => None,
     }
 }
 

@@ -46,10 +46,10 @@ impl Drop for PageReply {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use platform::on_main_thread as on_ui_thread;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 fn on_ui_thread(job: impl FnOnce()) {
     job();
 }
@@ -68,7 +68,7 @@ mod tests {
         (reply, answers)
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     #[test]
     fn an_answer_from_another_thread_is_never_made_on_that_thread() {
         let (reply, answers) = heard();
@@ -76,7 +76,7 @@ mod tests {
         assert_eq!(answers.try_recv(), Err(mpsc::TryRecvError::Empty), "queued");
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     #[test]
     fn a_request_dropped_unanswered_is_answered_with_an_error() {
         let (reply, answers) = heard();

@@ -16,6 +16,16 @@ impl Placement {
             opacity: 1.0,
         }
     }
+
+    #[must_use]
+    pub fn page_in_clip(self) -> Bounds {
+        let Self { page, clip, .. } = self;
+        Bounds {
+            x: page.x - clip.x,
+            y: page.y - clip.y,
+            ..page
+        }
+    }
 }
 
 #[cfg(test)]
@@ -33,5 +43,30 @@ mod tests {
         let placement = Placement::whole(bounds);
         assert_eq!((placement.page, placement.clip), (bounds, bounds));
         assert!((placement.opacity - 1.0).abs() < f32::EPSILON, "opaque");
+    }
+
+    #[test]
+    fn a_placed_page_sits_where_it_is_from_its_clip_s_corner() {
+        let page = Bounds {
+            x: 10.0,
+            y: 20.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        let clip = Bounds {
+            x: 40.0,
+            y: 25.0,
+            width: 270.0,
+            height: 195.0,
+        };
+        let placement = Placement {
+            page,
+            clip,
+            opacity: 1.0,
+        };
+        assert_eq!(
+            placement.page_in_clip().sides(),
+            [-30.0, -5.0, 300.0, 200.0]
+        );
     }
 }
