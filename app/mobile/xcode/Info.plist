@@ -20,6 +20,14 @@
 	<string>0.0.0</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>CalSansUI-Regular.ttf</string>
+		<string>CalSansUI-Medium.ttf</string>
+		<string>CalSansUI-SemiBold.ttf</string>
+		<string>CalSansUI-Bold.ttf</string>
+		<string>InstrumentSerif.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
@@ -50,7 +58,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Crowbar uses the camera to scan the code your computer shows.</string>
+	<string>Crowbar uses the camera to scan the code your computer shows and to take photos for a thread.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Crowbar uses your local network to reach your computer.</string>
 	<key>UIApplicationSceneManifest</key>

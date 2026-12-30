@@ -1,0 +1,59 @@
+import UIKit
+
+@MainActor
+final class Interface {
+  let sheets: Sheets
+  let menu: AnchorMenu
+  let newThread: NewThreadButton
+  let driver: DriverView
+  let keyboard: Keyboard
+  let shortcuts: Shortcuts
+  let alerts: Alerts
+  let sharing: Sharing
+  let ticks = Ticks()
+  private let look = Look()
+  private let watchers: [AnyObject]
+  private weak var window: UIWindow?
+
+  init(
+    in window: UIWindow,
+    host: UIViewController,
+    ask: @escaping Message.Ask,
+    say: @escaping Message.Say
+  ) {
+    let view: UIView = host.view
+    let symbols = SymbolShelf(.main)
+    let covers = Covers(over: host)
+    self.window = window
+    sheets = Sheets(
+      over: covers,
+      art: SheetArt(look: look, symbols: symbols),
+      ticks: ticks,
+      say: say
+    )
+    menu = AnchorMenu(in: view, symbols: symbols, say: say)
+    newThread = NewThreadButton(in: view, symbols: symbols, say: say)
+    driver = DriverView(over: view, ask: ask)
+    keyboard = Keyboard(under: view, say: say)
+    shortcuts = Shortcuts(on: host, say: say)
+    alerts = Alerts(over: covers, say: say)
+    sharing = Sharing(over: covers, in: view)
+    watchers = [
+      Fingers(on: view, ask: ask, tell: say),
+      RowHold(in: view, symbols: symbols, ask: ask, say: say),
+      RowCarry(in: view, ask: ask, say: say),
+      SurroundingsView(in: view, say: say),
+      Presence(say: say),
+    ]
+  }
+
+  func follow(_ request: LookRequest) {
+    guard let window else { return }
+    look.follow(request, on: window)
+  }
+
+  func openIosSettings() {
+    guard let place = URL(string: UIApplication.openSettingsURLString) else { return }
+    UIApplication.shared.open(place)
+  }
+}
