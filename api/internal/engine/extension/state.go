@@ -4,18 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
-	"maps"
 	"os"
 	"slices"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
-	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
@@ -27,14 +22,11 @@ import (
 )
 
 const (
-	enableFailure     = "extension: enable %s: %w"
-	disableFailure    = "extension: disable %s: %w"
-	scheduleFailure   = "extension: schedule of %s: %w"
-	activateWarning   = "extension: activation failed"
-	notInstalled      = "extension %s"
-	limitsFailure     = "extension: tool limits for %s: %w"
-	waitingFailure    = "extension: waiting update of %s: %w"
-	unreadableCurrent = "extension: current version cannot be read, treated as declaring nothing"
+	enableFailure   = "extension: enable %s: %w"
+	disableFailure  = "extension: disable %s: %w"
+	scheduleFailure = "extension: schedule of %s: %w"
+	activateWarning = "extension: activation failed"
+	notInstalled    = "extension %s"
 )
 
 func (e *engine) Enable(
@@ -50,7 +42,7 @@ func (e *engine) Enable(
 	if err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if !turnedOn || e.crashed(id) {
+	if !turnedOn || e.standing.Crashed(id) {
 		return nil
 	}
 	if err := e.register(id); err != nil {
@@ -88,7 +80,7 @@ func (e *engine) Disable(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	name := e.displayName(id)
+	name := e.standing.Name(id)
 	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
@@ -216,7 +208,7 @@ func (e *engine) providers(
 func (e *engine) register(
 	id domainextension.ID,
 ) error {
-	entry, found := e.entry(id)
+	entry, found := e.standing.Find(id)
 	if !found {
 		return nil
 	}
@@ -256,51 +248,11 @@ func (e *engine) scope(
 	return scope.ContextCall{ContextScope: scope.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
-func (e *engine) entry(
-	id domainextension.ID,
-) (
-	found registry.Entry,
-	enabled bool,
-) {
-	entries := e.registry.Cataloguing.Contributions().Entries
-	index := slices.IndexFunc(entries, func(held registry.Entry) bool {
-		return held.ID == id.String()
-	})
-	if index < 0 {
-		return found, false
-	}
-	return entries[index], true
-}
-
 func (e *engine) enabled(
 	id domainextension.ID,
 ) bool {
-	_, enabled := e.entry(id)
+	_, enabled := e.standing.Find(id)
 	return enabled
-}
-
-func (e *engine) Health(
-	id domainextension.ID,
-) (
-	held domainhealth.Health,
-) {
-	status := e.containment.Status.Status(id)
-	held.State = domainhealth.State(status.State)
-	held.Reason = status.Reason
-	for _, name := range slices.Sorted(maps.Keys(status.Stopped)) {
-		held.Stopped = append(held.Stopped, domainhealth.StoppedJob{Name: name, Reason: status.Stopped[name]})
-	}
-	return held
-}
-
-func (e *engine) displayName(
-	id domainextension.ID,
-) string {
-	entry, enabled := e.entry(id)
-	if !enabled || entry.Name == "" {
-		return id.String()
-	}
-	return entry.Name
 }
 
 func (e *engine) Grants(
@@ -311,92 +263,6 @@ func (e *engine) Grants(
 	err error,
 ) {
 	return e.registry.Approvals.Grants().List(ctx, id)
-}
-
-func (e *engine) LeftOutBy(
-	ctx context.Context,
-	id domainextension.ID,
-) (
-	by []tool.Limits,
-	err error,
-) {
-	limits, err := e.toolLimits.List(ctx)
-	if err != nil {
-		return nil, fmt.Errorf(limitsFailure, id, err)
-	}
-	return registry.NewToolServers(e.registry).LeftOut(ctx, id, limits)
-}
-
-func (e *engine) KeychainAvailable(
-	ctx context.Context,
-) (
-	available bool,
-	err error,
-) {
-	if err = ctx.Err(); err != nil {
-		return false, fmt.Errorf("extension: keychain state: %w", err)
-	}
-	return e.broker.Secrets.Available()
-}
-
-func (e *engine) StatusLines(
-	id domainextension.ID,
-) (
-	lines []notice.StatusLine,
-) {
-	for _, line := range e.statusLines.Lines(id) {
-		lines = append(lines, line.Named())
-	}
-	return lines
-}
-
-func (e *engine) Facts(
-	id domainextension.ID,
-) notice.Facts {
-	return e.statusLines.Facts(id).Named()
-}
-
-func (e *engine) Waiting(
-	ctx context.Context,
-	id domainextension.ID,
-) (
-	review notice.Review[registry.Entry],
-	found bool,
-	err error,
-) {
-	held, staged, err := e.staged(ctx, id)
-	var missing fault.NotFound
-	if errors.As(err, &missing) {
-		return review, false, nil
-	}
-	if err != nil {
-		return review, false, fmt.Errorf(waitingFailure, id, err)
-	}
-	offer, ask, _, err := e.offerOf(staged)
-	if errors.Is(err, fs.ErrNotExist) || errors.As(err, &missing) {
-		return review, false, nil
-	}
-	if err != nil {
-		return review, false, fmt.Errorf(waitingFailure, id, err)
-	}
-	change, err := e.registry.Approvals.Grants().Pending(ctx, id, ask)
-	if err != nil {
-		return review, false, fmt.Errorf(waitingFailure, id, err)
-	}
-	if change.Empty() {
-		return review, false, nil
-	}
-	current, err := e.currentOffer(held)
-	if err != nil {
-		e.logger.WarnContext(ctx, unreadableCurrent, "extension", id, "error", err)
-	}
-	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Current: current.Entry, Commands: change.Templates, Tools: change.Tools}
-	review.Entry.ID = id.String()
-	review.Current.ID = id.String()
-	for _, capability := range change.Grants {
-		review.Grants = append(review.Grants, string(capability))
-	}
-	return review, true, nil
 }
 
 func (e *engine) Admits(
@@ -471,54 +337,10 @@ func (e *engine) UIDigest(
 	return e.bundles.UIDigest(id)
 }
 
-func (e *engine) Installed() []domainextension.ID {
-	return e.registry.Reading.Installed()
-}
-
-func (e *engine) Settings(
-	id domainextension.ID,
-) []registry.Setting {
-	return e.registry.Contributing.Settings(id)
-}
-
-func (e *engine) SafeMode() health.SafeMode {
-	held := e.bootBlame.Load()
-	if held == nil {
-		return health.SafeMode{}
-	}
-	return health.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
-}
-
 func (e *engine) keepBlame(
 	blamed []domainextension.ID,
 ) {
 	e.bootBlame.Store(&health.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
-}
-
-const cacheFailure = "extension: status of %s: compile cache: %w"
-
-func (e *engine) Status(
-	id domainextension.ID,
-) (
-	status health.Status,
-	err error,
-) {
-	entries, err := e.cache.CacheEntries()
-	if err != nil {
-		return status, fmt.Errorf(cacheFailure, id, err)
-	}
-	counters := e.containment.Status.Status(id).Counters
-	status = health.Status{
-		Calls:        counters.Calls,
-		Timeouts:     counters.Timeouts,
-		Crashes:      counters.Crashes,
-		CacheEntries: entries,
-		DeniedGrants: counters.DeniedGrants,
-		LastLimit:    string(counters.LastLimit),
-	}
-	status.P50, status.P95 = e.containment.Status.Latency(id)
-	status.Instances, status.Memory = e.hosts.Usage(id)
-	return status, nil
 }
 
 func wrapRemoval(

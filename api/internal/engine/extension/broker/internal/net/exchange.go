@@ -11,6 +11,7 @@ import (
 	"net/url"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net/internal/guard"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -19,6 +20,7 @@ import (
 
 type exchange struct {
 	client *http.Client
+	clock  clock.Source
 	log    *slog.Logger
 }
 
@@ -58,8 +60,10 @@ func (f *exchange) send(
 	if err != nil {
 		return fetch.Response{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	expiry := f.clock.AfterFunc(limit, func() { cancel(context.DeadlineExceeded) })
+	defer expiry.Stop()
 	out, err := http.NewRequestWithContext(ctx, req.Method, target.String(), bytes.NewReader(req.Body))
 	if err != nil {
 		return fetch.Response{}, fault.Invalid{Reason: "malformed request"}
@@ -100,7 +104,7 @@ func classify(
 ) {
 	var invalid fault.Invalid
 	switch {
-	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+	case errors.Is(context.Cause(ctx), context.DeadlineExceeded):
 		return fault.ErrTimeout
 	case errors.As(err, &invalid):
 		return invalid
@@ -114,9 +118,10 @@ func classify(
 func New(
 	transport *http.Transport,
 	engine Engine,
+	timer clock.Source,
 	log *slog.Logger,
 ) (
 	fetcher Fetcher,
 ) {
-	return &exchange{client: &http.Client{Transport: guard.Guard(transport, engine)}, log: log}
+	return &exchange{client: &http.Client{Transport: guard.Guard(transport, engine)}, clock: timer, log: log}
 }

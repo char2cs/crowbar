@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"runtime"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/deadline"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
@@ -46,7 +47,22 @@ func (budget *clockRunner) Run(
 		wall := budget.clock.AfterFunc(limits.Wall, func() { cancel(ErrWallClock) })
 		defer wall.Stop()
 	}
+	defer budget.armDeadline(ctx, cancel)()
 	return budgetFailure(callCtx, call(witabi.OnHostCall(callCtx, meter.enterHost)))
+}
+
+func (budget *clockRunner) armDeadline(
+	ctx context.Context,
+	cancel context.CancelCauseFunc,
+) (
+	disarm func(),
+) {
+	at, found := deadline.From(ctx)
+	if !found {
+		return func() {}
+	}
+	expiry := budget.clock.AfterFunc(at.Sub(budget.clock.Now()), func() { cancel(context.DeadlineExceeded) })
+	return func() { expiry.Stop() }
 }
 
 func budgetFailure(
@@ -59,7 +75,7 @@ func budgetFailure(
 		return nil
 	}
 	cause := context.Cause(ctx)
-	budgetCause := errors.Is(cause, ErrCPUBudget) || errors.Is(cause, ErrWallClock)
+	budgetCause := Expired(cause) || errors.Is(cause, ErrCPUBudget)
 	if !budgetCause && !errors.Is(cause, ErrThreadCPU) {
 		return err
 	}

@@ -29,6 +29,7 @@ import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 func (h *harness) files(
@@ -243,7 +244,7 @@ func newHarness(
 	host, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
 		&http.Transport{},
