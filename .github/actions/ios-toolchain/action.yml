@@ -1,0 +1,23 @@
+name: Toolchain for the iPhone and iPad app
+description: Make sure of what a Mac runner may lack - the Metal compiler for iOS, the Rust targets and xcodegen; needs the Rust toolchain of app/
+runs:
+  using: composite
+  steps:
+    - name: Check the Metal toolchain for iOS
+      shell: bash
+      run: |
+        xcrun --sdk iphoneos metal --version || {
+          xcodebuild -downloadComponent MetalToolchain
+          xcrun --sdk iphoneos metal --version
+        }
+    - name: Install the Rust targets
+      working-directory: app
+      shell: bash
+      run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+    - name: Install xcodegen
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+      shell: bash
+      run: |
+        command -v xcodegen || brew install xcodegen
+        xcodegen --version

@@ -171,6 +171,7 @@ jobs:
     if: github.event_name == 'push'
     uses: ./.github/workflows/macos.yml
     with:
+      ios: true
       rust: true
 
   swift-lint:

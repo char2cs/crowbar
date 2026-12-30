@@ -62,6 +62,12 @@ jobs:
               - '.github/workflows/ci.yml'
             ios:
               - 'app/mobile/**'
+              - 'app/crates/**'
+              - 'app/desktop/crates/**'
+              - 'app/Cargo.toml'
+              - 'app/Cargo.lock'
+              - 'app/rust-toolchain.toml'
+              - 'tools/scripts/phone-packages.sh'
               - '.github/workflows/ci.yml'
               - '.github/workflows/macos.yml'
               - '.github/actions/**'
