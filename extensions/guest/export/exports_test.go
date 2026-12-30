@@ -108,7 +108,7 @@ func TestOnEventOutcomes(t *testing.T) {
 		{"success", "fs.changed", nil, "ok"},
 		{"needs approval is acked", "fs.changed", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}, "ok"},
 		{"failure is reported", "fs.changed", problem.Failed("exit 1"), "failed:exit 1"},
-		{"unknown event", "nothing", nil, "invalid:unknown event: nothing"},
+		{"an event nobody asked for", "nothing", nil, "ok"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

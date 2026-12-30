@@ -10,6 +10,7 @@ const (
 	addedMark   = "+"
 	removedMark = "-"
 	keptMark    = " "
+	hunkRanges  = 2
 )
 
 func commentable(diff string) (oldLines map[int]int) {
@@ -37,7 +38,7 @@ func hunkStarts(header string) (
 	current int,
 ) {
 	ranges := strings.Fields(strings.TrimPrefix(header, hunkMark))
-	if len(ranges) < 2 {
+	if len(ranges) < hunkRanges {
 		return 0, 0
 	}
 	return start(ranges[0]), start(ranges[1])
