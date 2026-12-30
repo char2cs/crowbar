@@ -51,6 +51,43 @@ func TestReachable(t *testing.T) {
 	}
 }
 
+type localNameCase struct {
+	name      string
+	bound     string
+	numbers   []string
+	localName string
+	want      []string
+}
+
+func TestWithLocalName(t *testing.T) {
+	numbers := []string{"192.168.1.20:4000"}
+	cases := []localNameCase{
+		{
+			name: "the name comes after the numbers", bound: "0.0.0.0:4000", numbers: numbers, localName: "studio-mac.local",
+			want: []string{"192.168.1.20:4000", "studio-mac.local:4000"},
+		},
+		{name: "no name is only the numbers", bound: "0.0.0.0:4000", numbers: numbers, want: numbers},
+		{name: "specific host has no name beside it", bound: "10.0.0.5:4000", numbers: numbers, localName: "studio-mac.local", want: numbers},
+		{name: "no network is no name", bound: "0.0.0.0:4000", localName: "studio-mac.local"},
+		{name: "not listening", localName: "studio-mac.local"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assertLocalName(t, tc)
+		})
+	}
+}
+
+func assertLocalName(
+	t *testing.T,
+	tc localNameCase,
+) {
+	t.Helper()
+	got := WithLocalName(tc.bound, tc.numbers, func() string { return tc.localName })
+
+	assert.Equal(t, tc.want, got)
+}
+
 func TestIsExposed(t *testing.T) {
 	cases := []struct {
 		host string

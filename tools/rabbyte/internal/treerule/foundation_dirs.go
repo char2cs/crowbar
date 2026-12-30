@@ -86,6 +86,7 @@ func coreDirs() []string {
 		"internal/core/binpath",
 		"internal/core/bootgate",
 		"internal/core/bootgate/internal/response",
+		"internal/core/computer",
 		"internal/core/config",
 		"internal/core/exposure",
 		"internal/core/exposure/internal/network",

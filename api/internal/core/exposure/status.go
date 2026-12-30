@@ -6,5 +6,6 @@ type Status struct {
 	Bound       string
 	Reachable   []string
 	Fingerprint string
+	Digest      string
 	Error       string
 }

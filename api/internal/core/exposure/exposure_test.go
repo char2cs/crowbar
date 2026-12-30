@@ -60,7 +60,8 @@ func newExposure(
 				_, _ = w.Write([]byte("gate"))
 			})}
 		},
-		Listen: loopbackTLS,
+		Listen:    loopbackTLS,
+		LocalName: func(context.Context) string { return "studio-mac.local" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -117,6 +118,7 @@ func TestRegression_Exposure_OffByDefaultWithFingerprint(t *testing.T) {
 	assert.Equal(t, exposure.DefaultAddress, st.Address)
 	assert.Empty(t, st.Reachable)
 	assert.NotEmpty(t, st.Fingerprint)
+	assert.Len(t, st.Digest, 64)
 }
 
 func TestRegression_Exposure_EnableServesTLSWithTheIdentity(t *testing.T) {
@@ -127,8 +129,9 @@ func TestRegression_Exposure_EnableServesTLSWithTheIdentity(t *testing.T) {
 	require.NoError(t, err)
 
 	require.True(t, st.Enabled)
-	require.Len(t, st.Reachable, 1)
+	require.Len(t, st.Reachable, 2)
 	assert.Contains(t, st.Reachable[0], "192.168.1.20:")
+	assert.Contains(t, st.Reachable[1], "studio-mac.local:")
 	body, fp, err := get(t, loopback(e.Status().Bound))
 	require.NoError(t, err)
 	assert.Equal(t, "gate", body)
@@ -220,6 +223,7 @@ func TestRegression_Exposure_FailedOpenIsReportedAndRetainsTheChoice(t *testing.
 		) {
 			return nil, assert.AnError
 		},
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -268,7 +272,8 @@ func TestRegression_Exposure_DisableEndsHijackedStreams(t *testing.T) {
 				holdHijacked(w, streamEnded)
 			})}
 		},
-		Listen: loopbackTLS,
+		Listen:    loopbackTLS,
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -316,6 +321,7 @@ func TestRegression_Exposure_FailedEnableKeepsThePreviousAddress(t *testing.T) {
 			}
 			return loopbackTLS(addr, id)
 		},
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -359,6 +365,7 @@ func TestRegression_Exposure_FailedEnableThatCannotRestoreSavesOff(t *testing.T)
 			}
 			return loopbackTLS(addr, id)
 		},
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -397,6 +404,7 @@ func TestRegression_Exposure_SavedLoopbackChoiceStaysClosed(t *testing.T) {
 			listened = true
 			return nil, assert.AnError
 		},
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -430,6 +438,7 @@ func TestRegression_Exposure_PortInUseIsAPlainTypedError(t *testing.T) {
 		) {
 			return (&net.ListenConfig{}).Listen(context.Background(), "tcp", taken.Addr().String())
 		},
+		LocalName: func(context.Context) string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -465,4 +474,127 @@ func holdHijacked(
 	_ = rw.Flush()
 	_, _ = io.Copy(io.Discard, conn)
 	close(streamEnded)
+}
+
+type silentName struct {
+	first   chan struct{}
+	asked   chan struct{}
+	release chan struct{}
+}
+
+func newSilentName() *silentName {
+	return &silentName{first: make(chan struct{}, 1), asked: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (s *silentName) arm() {
+	s.first <- struct{}{}
+}
+
+func (s *silentName) lookup(
+	context.Context,
+) string {
+	select {
+	case <-s.first:
+		close(s.asked)
+		<-s.release
+	default:
+	}
+	return ""
+}
+
+func namedExposure(
+	t *testing.T,
+	lookup func(context.Context) string,
+) *exposure.Exposure {
+	t.Helper()
+	e := exposure.New(exposure.Config{
+		Root:      t.TempDir(),
+		NewServer: func() *http.Server { return &http.Server{} },
+		Listen: func(
+			addr string,
+			id *tlsid.Identity,
+		) (
+			net.Listener,
+			error,
+		) {
+			if addr == "tcp://0.0.0.0:4000" {
+				return nil, assert.AnError
+			}
+			return loopbackTLS(addr, id)
+		},
+		LocalName: lookup,
+		Interfaces: func() (
+			[]net.Addr,
+			error,
+		) {
+			return []net.Addr{mustCIDR(t, "192.168.1.20/24")}, nil
+		},
+	})
+	t.Cleanup(e.Close)
+	require.NoError(t, e.Start(""))
+	return e
+}
+
+type waitingCase struct {
+	name    string
+	waiting func(*exposure.Exposure)
+	other   func(*exposure.Exposure)
+}
+
+func TestRegression_Exposure_ASilentNameServiceHoldsUpNobodyElse(t *testing.T) {
+	status := func(e *exposure.Exposure) { e.Status() }
+	enable := func(e *exposure.Exposure) { _, _ = e.Enable("0.0.0.0:3737") }
+	failedEnable := func(e *exposure.Exposure) { _, _ = e.Enable("0.0.0.0:4000") }
+	disable := func(e *exposure.Exposure) { _, _ = e.Disable() }
+	closing := func(e *exposure.Exposure) { e.Close() }
+	cases := []waitingCase{
+		{name: "asking the status, then closing", waiting: status, other: closing},
+		{name: "asking the status, then turning off", waiting: status, other: disable},
+		{name: "turning on, then turning off", waiting: enable, other: disable},
+		{name: "a failed switch, then closing", waiting: failedEnable, other: closing},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			assertNotHeldUp(t, tt)
+		})
+	}
+}
+
+func assertNotHeldUp(
+	t *testing.T,
+	tt waitingCase,
+) {
+	t.Helper()
+	silent := newSilentName()
+	e := namedExposure(t, silent.lookup)
+	_, err := e.Enable("0.0.0.0:3737")
+	require.NoError(t, err)
+	silent.arm()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tt.waiting(e)
+	}()
+	<-silent.asked
+
+	tt.other(e)
+
+	close(silent.release)
+	<-done
+}
+
+func TestExposureGivesTheNameLookupADeadline(t *testing.T) {
+	deadlines := make(chan bool, 1)
+	e := namedExposure(t, func(ctx context.Context) string {
+		_, bounded := ctx.Deadline()
+		deadlines <- bounded
+		return "studio-mac.local"
+	})
+
+	st, err := e.Enable("0.0.0.0:3737")
+
+	require.NoError(t, err)
+	assert.True(t, <-deadlines)
+	require.Len(t, st.Reachable, 2)
+	assert.Contains(t, st.Reachable[1], "studio-mac.local:")
 }

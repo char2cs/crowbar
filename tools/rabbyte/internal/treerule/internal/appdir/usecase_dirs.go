@@ -23,6 +23,7 @@ func Usecase() []string {
 		"internal/app/usecase/operation/dismissal",
 		"internal/app/usecase/operation/reading",
 		"internal/app/usecase/pairing/internal/code",
+		"internal/app/usecase/pairing/internal/offer",
 		"internal/app/usecase/provider/catalog",
 		"internal/app/usecase/provider/descriptor",
 		"internal/app/usecase/provider/manifest",

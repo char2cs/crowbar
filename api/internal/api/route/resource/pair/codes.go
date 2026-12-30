@@ -14,6 +14,17 @@ type Codes interface {
 		code string,
 		err error,
 	)
+	Describe(
+		ctx context.Context,
+		code string,
+		digest string,
+		addresses []string,
+	) (
+		name string,
+		link string,
+		picture []string,
+		err error,
+	)
 	Redeem(
 		ctx context.Context,
 		code string,

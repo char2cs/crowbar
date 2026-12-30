@@ -12,23 +12,26 @@ import (
 
 	repoclient "github.com/char2cs/crowbar/api/internal/app/repository/client"
 	codepkg "github.com/char2cs/crowbar/api/internal/app/usecase/pairing/internal/code"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing/internal/offer"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
 type usecase struct {
-	reader ClientReader
-	writer ClientWriter
-	slot   codepkg.Slot
+	reader   ClientReader
+	writer   ClientWriter
+	computer func(context.Context) string
+	slot     codepkg.Slot
 }
 
 func New(
 	reader ClientReader,
 	writer ClientWriter,
+	computer func(context.Context) string,
 ) (
 	codes Codes,
 	clients Clients,
 ) {
-	u := &usecase{reader: reader, writer: writer}
+	u := &usecase{reader: reader, writer: writer, computer: computer}
 	return u, u
 }
 
@@ -44,6 +47,25 @@ func (u *usecase) Mint(
 	}
 	u.slot.Issue(code, now.Add(CodeTTL))
 	return code, nil
+}
+
+func (u *usecase) Describe(
+	ctx context.Context,
+	code string,
+	digest string,
+	addresses []string,
+) (
+	name string,
+	link string,
+	picture []string,
+	err error,
+) {
+	name = u.computer(ctx)
+	link, picture, err = offer.Compose(name, code, digest, addresses)
+	if err != nil {
+		return "", "", nil, fmt.Errorf("pairing: %w", err)
+	}
+	return name, link, picture, nil
 }
 
 func (u *usecase) Redeem(

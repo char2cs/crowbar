@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
+	"github.com/char2cs/crowbar/api/internal/core/computer"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
@@ -74,6 +75,7 @@ func New(
 		NewServer:  func() *http.Server { return newHTTPServer(c.gate, idleConnTimeout) },
 		Listen:     exposure.NetListen,
 		Interfaces: net.InterfaceAddrs,
+		LocalName:  computer.SystemLocal,
 	})
 	if err = c.exposure.Start(bootExposed); err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())

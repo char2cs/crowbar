@@ -35,12 +35,20 @@ func mint(
 			response.WriteErr(c, http.StatusInternalServerError, err.Error())
 			return
 		}
+		name, link, picture, err := codes.Describe(c.Request.Context(), code, st.Digest, st.Reachable)
+		if err != nil {
+			response.WriteErr(c, http.StatusInternalServerError, err.Error())
+			return
+		}
 		logMintOverTLS(c)
 		response.WriteQueryOK(c, gin.H{
 			"code":              code,
 			"serverFingerprint": st.Fingerprint,
 			"addresses":         st.Reachable,
 			"expiresAt":         at.Add(pairing.CodeTTL).UTC().Format(time.RFC3339),
+			"name":              name,
+			"link":              link,
+			"picture":           picture,
 		})
 	}
 }

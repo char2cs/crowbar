@@ -5701,6 +5701,7 @@ dependencies = [
  "gpui-pre",
  "store",
  "ui",
+ "url",
 ]
 
 [[package]]

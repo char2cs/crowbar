@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flowset"
+	"github.com/char2cs/crowbar/api/internal/core/computer"
 
 	extensionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
@@ -74,7 +75,7 @@ func newUsecases(
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers,
 		in.Engines.Agents.Providers, in.Engines.Agents.Descriptors, in.Engines.Agents.Providers)
-	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
+	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter, computer.System)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
 	extensionReads := struct {
 		extension.Decision

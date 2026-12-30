@@ -1,7 +1,9 @@
 package tlsid
 
 import (
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -99,6 +101,21 @@ func isGroupOfHex(
 		return false
 	}
 	return strings.Trim(group, "0123456789abcdef") == ""
+}
+
+func TestLoadGivesTheWholeDigestBesideTheFingerprint(t *testing.T) {
+	id, err := Load(t.TempDir())
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	sum := sha256.Sum256(id.Certificate.Certificate[0])
+	if id.Digest != hex.EncodeToString(sum[:]) {
+		t.Fatalf("digest is not the certificate's SHA-256: %q", id.Digest)
+	}
+	short := strings.ReplaceAll(strings.TrimPrefix(id.Fingerprint, "SHA256:"), " ", "")
+	if !strings.HasPrefix(id.Digest, short) {
+		t.Fatalf("fingerprint %q does not start the digest %q", id.Fingerprint, id.Digest)
+	}
 }
 
 func TestLoad_FilePermissions(t *testing.T) {
