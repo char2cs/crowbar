@@ -26,6 +26,8 @@ pub enum Error {
     NotAChat(PaneId),
     #[error("pane {0} is a chat, not an editor tab")]
     ChatIsNotATab(PaneId),
+    #[error("pane {0} is fixed in its group")]
+    Fixed(PaneId),
     #[error("pane {0} cannot stand outside a chat")]
     NotTopLevel(PaneId),
     #[error("index {index} is out of range for {len} items")]

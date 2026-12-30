@@ -33,6 +33,9 @@ fn reveal(
     tab: TabId,
     placement: Option<Placement>,
 ) -> Result<()> {
+    if layout.check_loose(existing).is_err() {
+        return focus(layout, existing);
+    }
     let home = layout.index_of_pane(existing)?;
     let home_id = layout.tabs.get(home).map(Tab::id);
     if home_id != Some(tab) {
@@ -53,6 +56,7 @@ pub(crate) fn close(
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
     let index = layout.index_of_pane(pane)?;
+    layout.check_loose(pane)?;
     let doomed = layout.closed_with(pane);
     let tab = layout
         .tabs
@@ -119,6 +123,7 @@ pub(crate) fn move_to_tab(
 ) -> Result<()> {
     let from = layout.index_of_pane(pane)?;
     let destination = layout.index_of(to)?;
+    layout.check_loose(pane)?;
     if from == destination {
         return Err(Error::SameTab(to));
     }

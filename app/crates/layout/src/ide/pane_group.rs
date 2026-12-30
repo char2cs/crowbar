@@ -21,6 +21,8 @@ pub struct PaneGroup {
     pub(crate) tabs: Vec<PaneId>,
     pub(crate) active: Option<PaneId>,
     pub(crate) pinned: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) fixed: Option<PaneId>,
     pub(crate) editor_open: bool,
     pub(crate) chat_selected: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -57,6 +59,7 @@ impl PaneGroup {
             tabs: Vec::new(),
             active: None,
             pinned: 0,
+            fixed: None,
             editor_open: false,
             chat_selected: true,
             preview: None,
@@ -73,6 +76,7 @@ impl PaneGroup {
             tabs: vec![pane.clone()],
             active: Some(pane),
             pinned: 0,
+            fixed: None,
             editor_open: true,
             chat_selected: false,
             preview: None,

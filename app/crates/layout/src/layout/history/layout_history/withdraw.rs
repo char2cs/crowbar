@@ -3,6 +3,7 @@ use protocol::PaneId;
 use crate::error::Result;
 use crate::layout::command::Command;
 use crate::layout::history::layout_history::LayoutHistory;
+use crate::layout::history::undo_step::UndoStep;
 
 impl LayoutHistory {
     pub fn withdraw(
@@ -10,13 +11,16 @@ impl LayoutHistory {
         pane: &PaneId,
     ) -> Result<()> {
         let close = Command::ClosePane { pane: pane.clone() };
-        let opened_last = self
-            .undo
-            .back()
-            .is_some_and(|step| !step.arrangement.pane_ids().contains(pane));
-        let Some(step) = self.undo.pop_back().filter(|_| opened_last) else {
+        let now = self.current.arrangement();
+        let opened = |step: &UndoStep| {
+            !step.arrangement.pane_ids().contains(pane) && step.arrangement.has_room_for(&now)
+        };
+        let loose = self.current.check_loose(pane).is_ok();
+        let opened_last = loose && self.undo.back().is_some_and(opened);
+        let Some(mut step) = self.undo.pop_back().filter(|_| opened_last) else {
             return self.apply(close);
         };
+        step.arrangement.take_over_from(&now);
         if let Err(step) = self.current.swap_arrangement(step) {
             self.undo.push_back(step);
             return self.apply(close);

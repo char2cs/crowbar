@@ -1,5 +1,6 @@
 use crate::error::Result;
 use crate::ide::command::close_panes;
+use crate::ide::command::fixed_commands;
 use crate::ide::command::group_commands;
 use crate::ide::command::pin_commands;
 use crate::ide::command::preview_commands;
@@ -84,9 +85,20 @@ impl Layout {
             },
             Command::ClosePane { pane } => pane_commands::close(self, &pane),
             Command::ClosePanes { panes } => close_panes::close_many(self, &panes),
-            Command::PinPane { pane } => pin_commands::pin(self, &pane).map(none_removed),
-            Command::UnpinPane { pane } => pin_commands::unpin(self, &pane).map(none_removed),
+            holding @ (Command::PinPane { .. }
+            | Command::UnpinPane { .. }
+            | Command::FixPane { .. }
+            | Command::UnfixPane { .. }) => self.execute_hold(holding).map(none_removed),
             Command::FocusPane { pane } => pane_commands::focus(self, &pane).map(none_removed),
+            moving => self.execute_move(moving),
+        }
+    }
+
+    fn execute_move(
+        &mut self,
+        command: Command,
+    ) -> Result<Vec<PaneInstance>> {
+        match command {
             Command::MovePane { pane, placement } => {
                 pane_commands::relocate(self, &pane, &placement).map(none_removed)
             },
@@ -108,6 +120,19 @@ impl Layout {
                 preview_commands::execute(self, marking).map(none_removed)
             },
             composing => composer_commands::execute(self, composing).map(none_removed),
+        }
+    }
+}
+
+impl Layout {
+    fn execute_hold(
+        &mut self,
+        command: Command,
+    ) -> Result<()> {
+        match command {
+            Command::PinPane { pane } => pin_commands::pin(self, &pane),
+            Command::UnpinPane { pane } => pin_commands::unpin(self, &pane),
+            fixing => fixed_commands::execute(self, fixing),
         }
     }
 }

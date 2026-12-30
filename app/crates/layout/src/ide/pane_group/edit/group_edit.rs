@@ -75,6 +75,7 @@ impl PaneGroup {
     ) {
         if self.chat.as_ref() == Some(pane) {
             self.chat = None;
+            self.fixed = None;
             self.active = self.active.take().or_else(|| self.tabs.last().cloned());
             return;
         }
@@ -85,6 +86,7 @@ impl PaneGroup {
         if self.preview.as_ref() == Some(pane) {
             self.preview = None;
         }
+        self.fixed.take_if(|fixed| fixed == pane);
         if position < self.pinned {
             self.pinned -= 1;
         }
@@ -154,6 +156,7 @@ impl PaneGroup {
             && preview_ok
             && chat_apart
             && !self.is_empty()
+            && self.fixed_stands()
             && self.pinned <= self.tabs.len()
     }
 }

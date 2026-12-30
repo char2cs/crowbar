@@ -66,7 +66,7 @@ impl PaneGroup {
         let others = self.tabs.len().saturating_sub(1);
         let loose_from = self.pinned - usize::from(self.is_pinned(pane));
         if self.is_pinned(pane) {
-            return 0..=loose_from;
+            return usize::from(self.fixed.is_some())..=loose_from;
         }
         loose_from..=others
     }

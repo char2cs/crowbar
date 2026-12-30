@@ -21,6 +21,7 @@ impl Tab {
         }
         self.require(pane)?;
         self.require(&placement.target)?;
+        self.check_loose(pane)?;
         let (rest, fresh) = self.lifted(pane);
         let mut rest = rest.ok_or_else(|| Error::PaneNotFound(placement.target.clone()))?;
         if !rest.split_leaf(&placement.target, fresh, placement.edge) {
@@ -41,6 +42,8 @@ impl Tab {
         self.require(a)?;
         self.require(b)?;
         self.check_swappable(a, b)?;
+        self.check_loose(a)?;
+        self.check_loose(b)?;
         let chats = self.is_top_level(a);
         let Some(tree) = self.tree.as_mut() else {
             return Ok(());

@@ -74,6 +74,7 @@ impl Tab {
         if self.is_top_level(pane) {
             return Err(Error::ChatIsNotATab(pane.clone()));
         }
+        self.check_loose(pane)?;
         let group = self
             .tree
             .as_mut()

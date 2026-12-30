@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use protocol::PaneId;
 
+use crate::ide::pane_group::PaneGroup;
 use crate::identity::space_id::SpaceId;
 use crate::identity::tab_id::TabId;
 use crate::layout::tab::tab_shape::TabShape;
@@ -42,6 +43,34 @@ impl Arrangement {
         tab.space = to.clone();
         let handed = (from, to.clone());
         crate::layout::command::tab_commands::adopt_shown(&mut self.shown, id, handed);
+    }
+
+    pub(crate) fn has_room_for(
+        &self,
+        current: &Self,
+    ) -> bool {
+        let tops: BTreeSet<&PaneId> = self.groups().filter_map(PaneGroup::top).collect();
+        let mut fixed = current.groups().filter_map(PaneGroup::fixed);
+        !fixed.any(|pane| tops.contains(pane))
+    }
+
+    pub(crate) fn take_over_from(
+        &mut self,
+        current: &Self,
+    ) {
+        let chats: BTreeSet<&PaneId> = self.groups().filter_map(PaneGroup::chat).collect();
+        let held: Vec<&PaneGroup> = current
+            .groups()
+            .filter(|group| group.chat().is_some_and(|chat| chats.contains(chat)))
+            .collect();
+        for tab in &mut self.tabs {
+            tab.take_over_from(&held);
+        }
+    }
+
+    fn groups(&self) -> impl Iterator<Item = &PaneGroup> {
+        let trees = self.tabs.iter().filter_map(|tab| tab.tree.as_ref());
+        trees.flat_map(SplitNode::groups)
     }
 
     fn of(

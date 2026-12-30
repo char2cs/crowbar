@@ -5,9 +5,11 @@ mod invariants;
 #[path = "support/steps.rs"]
 mod steps;
 
+use std::collections::BTreeMap;
+
 use layout::{Command, Layout, LayoutHistory, Rect, SpaceId, Tab, TabId};
 use proptest::prelude::*;
-use protocol::PaneState;
+use protocol::{PaneId, PaneState};
 use serde_json::json;
 
 use crate::fixture::{Fixture, Kind, SCREEN, pane_id, tab_id};
@@ -75,7 +77,7 @@ proptest! {
     fn each_undo_returns_to_the_layout_before_that_step(steps in sequence()) {
         let structural: Vec<Step> = steps
             .into_iter()
-            .filter(|s| !matches!(s, Step::Activate(_) | Step::Focus(_) | Step::Resize(..) | Step::Reset(_) | Step::SetState(..)))
+            .filter(|s| !matches!(s, Step::Activate(_) | Step::Focus(_) | Step::Resize(..) | Step::Reset(_) | Step::SetState(..) | Step::Fix(_) | Step::Unfix(_)))
             .collect();
         let mut history = LayoutHistory::default();
         let mut before_each = Vec::new();
@@ -94,6 +96,27 @@ proptest! {
     }
 
     #[test]
+    fn neither_undo_nor_redo_takes_a_fixed_pane_from_a_chat_that_stays(
+        steps in sequence(),
+        undos in 1..20_usize,
+    ) {
+        let mut history = LayoutHistory::default();
+        for step in &steps {
+            history.apply(command(step).map_err(|error| failed(&*error))?).ok();
+        }
+        for _ in 0..undos {
+            let before = fixed_by_chat(history.layout());
+            history.undo();
+            prop_assert!(still_fixed(&before, history.layout()));
+        }
+        for _ in 0..undos {
+            let before = fixed_by_chat(history.layout());
+            history.redo();
+            prop_assert!(still_fixed(&before, history.layout()));
+        }
+    }
+
+    #[test]
     fn panes_never_overlap_or_leave_the_screen(steps in sequence()) {
         let layout = run(&steps).map_err(|error| failed(&*error))?;
         for tab in layout.tabs() {
@@ -102,6 +125,26 @@ proptest! {
             prop_assert!(first_overlap(&slots).is_none(), "{:?}", first_overlap(&slots));
         }
     }
+}
+
+fn fixed_by_chat(layout: &Layout) -> BTreeMap<PaneId, PaneId> {
+    let tabs = layout.tabs().iter();
+    let panes = tabs.flat_map(|tab| tab.pane_ids().into_iter().map(move |pane| (tab, pane)));
+    let groups = panes.filter_map(|(tab, pane)| tab.group_of(&pane));
+    groups
+        .filter_map(|group| Some((group.chat()?.clone(), group.fixed()?.clone())))
+        .collect()
+}
+
+fn still_fixed(
+    before: &BTreeMap<PaneId, PaneId>,
+    after: &Layout,
+) -> bool {
+    let now = fixed_by_chat(after);
+    let mut stayed = before
+        .iter()
+        .filter(|(chat, _)| after.tab_of(chat).is_some());
+    stayed.all(|(chat, fixed)| now.get(chat) == Some(fixed))
 }
 
 fn on_screen(r: Rect) -> bool {

@@ -25,7 +25,7 @@ fn close_if_open(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
-    if layout.pane(pane).is_none() {
+    if layout.pane(pane).is_none() || layout.check_loose(pane).is_err() {
         return Ok(Vec::new());
     }
     pane_commands::close(layout, pane)
@@ -65,7 +65,8 @@ impl Layout {
         &self,
         pane: &PaneId,
     ) -> Vec<PaneId> {
-        let Some(tab) = self.tab_of(pane) else {
+        let loose = self.check_loose(pane).is_ok();
+        let Some(tab) = self.tab_of(pane).filter(|_| loose) else {
             return Vec::new();
         };
         match tab.group_of(pane).filter(|group| group.top() == Some(pane)) {

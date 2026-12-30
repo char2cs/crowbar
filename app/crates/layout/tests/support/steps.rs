@@ -30,6 +30,8 @@ pub(crate) enum Step {
     },
     Reorder(u8, u8),
     Close(u8),
+    Fix(u8),
+    Unfix(u8),
     Focus(u8),
     MovePane(u8, u8, Edge),
     MoveToTab(u8, u8, Option<(u8, Edge)>),
@@ -85,6 +87,8 @@ fn step() -> impl Strategy<Value = Step> {
             .prop_map(|(pane, kind, onto, index)| Step::OpenInGroup { pane, kind, onto, index }),
         4 => (pane.clone(), 0..4_u8).prop_map(|(p, index)| Step::Reorder(p, index)),
         3 => pane.clone().prop_map(Step::Close),
+        4 => pane.clone().prop_map(Step::Fix),
+        1 => pane.clone().prop_map(Step::Unfix),
         1 => pane.clone().prop_map(Step::Focus),
         2 => (pane.clone(), 0..PANES, edge()).prop_map(|(p, t, e)| Step::MovePane(p, t, e)),
         2 => (pane.clone(), tab.clone(), proptest::option::of((0..PANES, edge()))).prop_map(|(p, t, pl)| Step::MoveToTab(p, t, pl)),
@@ -195,6 +199,8 @@ fn pane_command(step: &Step) -> Fixture<Command> {
 fn plain_pane_command(step: &Step) -> Fixture<Command> {
     let command = match step.clone() {
         Step::Close(p) => Command::ClosePane { pane: pane_id(p)? },
+        Step::Fix(p) => Command::FixPane { pane: pane_id(p)? },
+        Step::Unfix(p) => Command::UnfixPane { pane: pane_id(p)? },
         Step::Focus(p) => Command::FocusPane { pane: pane_id(p)? },
         Step::MovePane(p, t, e) => Command::MovePane {
             pane: pane_id(p)?,

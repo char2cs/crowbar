@@ -81,6 +81,12 @@ pub enum Command {
     UnpinPane {
         pane: PaneId,
     },
+    FixPane {
+        pane: PaneId,
+    },
+    UnfixPane {
+        pane: PaneId,
+    },
     SetEditorView {
         pane: PaneId,
         view: EditorView,
@@ -176,6 +182,8 @@ impl Command {
                 | Self::FloatTab { .. }
                 | Self::DockTab { .. }
                 | Self::FocusPane { .. }
+                | Self::FixPane { .. }
+                | Self::UnfixPane { .. }
                 | Self::PreviewPane { .. }
                 | Self::KeepPane { .. }
                 | Self::ResizeSplit { .. }
@@ -303,7 +311,7 @@ mod tests {
         ]
     }
 
-    fn view_only() -> [Command; 10] {
+    fn view_only() -> [Command; 12] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
@@ -311,6 +319,8 @@ mod tests {
             Command::FloatTab { tab },
             Command::DockTab { tab },
             Command::FocusPane { pane: pane.clone() },
+            Command::FixPane { pane: pane.clone() },
+            Command::UnfixPane { pane: pane.clone() },
             Command::ResizeSplit {
                 tab,
                 path: Vec::new(),

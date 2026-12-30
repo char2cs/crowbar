@@ -5,10 +5,12 @@ use crate::identity::space_id::SpaceId;
 use crate::layout::Layout;
 use crate::layout::command::Command;
 use crate::layout::history::arrangement::Arrangement;
+use crate::layout::history::layout_history::applicable::next_step;
 use crate::layout::history::undo_step::UndoStep;
 use crate::layout::tab::pane_instance::PaneInstance;
 
 mod adopt;
+mod applicable;
 mod withdraw;
 
 pub const MAX_UNDO_STEPS: usize = 64;
@@ -115,7 +117,7 @@ impl LayoutHistory {
     }
 
     pub fn undo(&mut self) -> bool {
-        let Some(step) = self.undo.pop_back() else {
+        let Some(step) = next_step(&mut self.undo, &self.current) else {
             return false;
         };
         let Ok(inverse) = self.current.swap_arrangement(step) else {
@@ -127,7 +129,7 @@ impl LayoutHistory {
     }
 
     pub fn redo(&mut self) -> bool {
-        let Some(step) = self.redo.pop_back() else {
+        let Some(step) = next_step(&mut self.redo, &self.current) else {
             return false;
         };
         let Ok(inverse) = self.current.swap_arrangement(step) else {

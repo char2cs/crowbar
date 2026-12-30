@@ -28,6 +28,7 @@ fn preview(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    layout.check_loose(pane)?;
     let group = group_of(layout, pane)?;
     if !group.tabs.contains(pane) {
         return Err(Error::ChatIsNotATab(pane.clone()));

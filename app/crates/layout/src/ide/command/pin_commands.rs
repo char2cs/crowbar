@@ -15,6 +15,7 @@ pub(crate) fn unpin(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    layout.check_loose(pane)?;
     group_of(layout, pane)?.unpin(pane);
     Ok(())
 }
