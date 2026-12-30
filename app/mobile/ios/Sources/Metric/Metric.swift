@@ -43,4 +43,5 @@ enum Metric {
   static let iconScale: CGFloat = 3
   static let cardShadowRadius: CGFloat = 24
   static let popScale: CGFloat = 0.8
+  static let hairline = 0.1
 }

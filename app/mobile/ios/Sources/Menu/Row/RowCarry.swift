@@ -1,0 +1,97 @@
+import UIKit
+
+@MainActor
+final class RowCarry: NSObject {
+  private weak var host: UIView?
+  private let ask: Message.Ask
+  private var row: HeldRow?
+
+  init(
+    in host: UIView,
+    ask: @escaping Message.Ask
+  ) {
+    self.host = host
+    self.ask = ask
+    super.init()
+    let drag = UIDragInteraction(delegate: self)
+    drag.isEnabled = true
+    host.addInteraction(drag)
+    host.addInteraction(UIDropInteraction(delegate: self))
+  }
+
+  private func tell(
+    _ phase: Phase,
+    _ session: any UIDragDropSession
+  ) {
+    guard let row, let host else { return }
+    let place = Spot(session.location(in: host))
+    _ = ask(.carry(row: row.id, place: place, phase: phase))
+  }
+}
+
+extension RowCarry: UIDragInteractionDelegate {
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    itemsForBeginning session: any UIDragSession
+  ) -> [UIDragItem] {
+    guard let host, let found = RowReply.row(at: session.location(in: host), ask: ask),
+      found.movable
+    else { return [] }
+    row = found
+    return [UIDragItem(itemProvider: NSItemProvider())]
+  }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    previewForLifting item: UIDragItem,
+    session: any UIDragSession
+  ) -> UITargetedDragPreview? {
+    guard let row, let host, let lifted = RowPicture(row: row).preview(in: host) else {
+      return nil
+    }
+    return UITargetedDragPreview(
+      view: lifted.view,
+      parameters: lifted.parameters,
+      target: lifted.target
+    )
+  }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    sessionWillBegin session: any UIDragSession
+  ) {
+    for item in session.items { item.previewProvider = { nil } }
+    tell(.began, session)
+  }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    sessionDidMove session: any UIDragSession
+  ) { tell(.moved, session) }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    session: any UIDragSession,
+    didEndWith operation: UIDropOperation
+  ) {
+    tell(operation == .cancel || operation == .forbidden ? .cancelled : .ended, session)
+    row = nil
+  }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    sessionIsRestrictedToDraggingApplication session: any UIDragSession
+  ) -> Bool { true }
+}
+
+extension RowCarry: UIDropInteractionDelegate {
+  func dropInteraction(
+    _ interaction: UIDropInteraction,
+    canHandle session: any UIDropSession
+  ) -> Bool { session.localDragSession != nil && row != nil }
+
+  func dropInteraction(
+    _ interaction: UIDropInteraction,
+    sessionDidUpdate session: any UIDropSession
+  ) -> UIDropProposal { UIDropProposal(operation: .move) }
+}
