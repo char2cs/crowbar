@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -248,4 +249,13 @@ func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
 			assert.Empty(t, got.PendingMove)
 		})
 	}
+}
+
+func TestThreadingPost_TheMessageIsSentByTheExtension(t *testing.T) {
+	runs := &posts{}
+
+	err := extension.New(extension.Deps{Runs: runs}).Post(t.Context(), "t1", "hello")
+
+	require.NoError(t, err)
+	assert.Equal(t, []background.Author{background.AuthorExtension}, runs.senders)
 }

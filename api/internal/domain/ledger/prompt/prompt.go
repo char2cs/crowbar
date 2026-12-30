@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 )
 
 const (
@@ -38,6 +40,7 @@ type Prompt struct {
 	Consumed                                              bool
 	Reason                                                string
 	At                                                    time.Time
+	Sender                                                background.Author
 }
 
 func (p Prompt) Runs(command string) bool {

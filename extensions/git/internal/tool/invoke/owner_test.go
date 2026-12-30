@@ -3,9 +3,9 @@ package invoke_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func TestOwnerIsOwnedFolderElseFolderKey(t *testing.T) {

@@ -8,4 +8,7 @@ type Advancer interface {
 	Advance(
 		by time.Duration,
 	)
+	Sleep(
+		by time.Duration,
+	)
 }

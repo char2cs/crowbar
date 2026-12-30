@@ -82,7 +82,7 @@ func (f *Fold) End(r ledgerrow.Row) bool {
 	if !ok || to == ledgerturn.StatusFailed {
 		return false
 	}
-	f.current.Status, f.current.closeSeq = next, r.Seq
+	f.current.Status, f.current.closeSeq, f.current.Reason = next, r.Seq, body.Reason
 	if body.ProviderTurnID != "" {
 		f.provider[body.ProviderTurnID] = r.TurnID
 	}
@@ -93,7 +93,8 @@ func (f *Fold) End(r ledgerrow.Row) bool {
 }
 
 func (f *Fold) Fail(r ledgerrow.Row) bool {
-	if _, err := ledgerrow.DecodeBody[ledgerturn.Failed](r); err != nil {
+	body, err := ledgerrow.DecodeBody[ledgerturn.Failed](r)
+	if err != nil {
 		return false
 	}
 	if r.Scope != "" || !f.ownsTurn(r.TurnID) {
@@ -102,6 +103,7 @@ func (f *Fold) Fail(r ledgerrow.Row) bool {
 	next, ok := f.current.Status.Next(ledgerturn.StatusFailed)
 	if ok {
 		f.current.Status, f.current.closeSeq = next, r.Seq
+		f.current.Reason, f.current.Detail, f.current.Kind = body.Reason, body.Detail, body.Kind
 	}
 	return ok
 }

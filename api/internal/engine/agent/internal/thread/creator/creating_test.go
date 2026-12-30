@@ -15,7 +15,9 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -284,7 +286,10 @@ func TestCreatorCreate_RefusesALevelTheProviderDoesNotDeclare(t *testing.T) {
 
 	_, err := w.creating.Create(t.Context(), in)
 
-	require.ErrorIs(t, err, record.ErrUnknownLevel)
+	require.ErrorIs(t, err, background.ErrLevelRefused)
+	var refused *background.LevelError
+	require.ErrorAs(t, err, &refused)
+	assert.Equal(t, background.LevelError{Provider: "claude", Level: "everything"}, *refused)
 	assert.Empty(t, w.placement.placed)
 }
 
@@ -334,4 +339,29 @@ func TestCreatorCreate_AFailedPlacementLeavesNoRecordAndRetries(t *testing.T) {
 	_, err = w.creating.Create(t.Context(), spec())
 	require.NoError(t, err)
 	assert.Len(t, w.placement.placed, 1)
+}
+
+func TestCreatorCreate_RecordsTheFlowAndTheTitleGivenAtTheStart(t *testing.T) {
+	tests := []struct {
+		name   string
+		title  string
+		flow   threadflow.Ref
+		locked bool
+	}{
+		{name: "both given", title: "Is it safe to ship?", flow: threadflow.Ref{Extension: "tracker", ID: "new-report"}, locked: true},
+		{name: "neither given, so the title can still be chosen later"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			in := spec()
+			in.Title, in.Flow = tc.title, tc.flow
+
+			got, err := newWorld().creating.Create(t.Context(), in)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.title, got.Title)
+			assert.Equal(t, tc.locked, got.TitleLocked)
+			assert.Equal(t, tc.flow, got.Flow)
+		})
+	}
 }

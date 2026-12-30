@@ -3,7 +3,7 @@ package random
 import (
 	"encoding/hex"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 )
 
 const shortBytes = 4

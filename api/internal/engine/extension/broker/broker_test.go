@@ -27,6 +27,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const (
@@ -116,7 +117,7 @@ func newFixture(
 	b, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
 		transport,
@@ -352,7 +353,7 @@ func TestBrokerKeepsExtensionsOffTheEngine(t *testing.T) {
 	daemon := httptest.NewServer(http.NotFoundHandler())
 	defer daemon.Close()
 	engine := listening{netip.MustParseAddrPort(daemon.Listener.Addr().String())}
-	built, err := broker.New(nil, broker.DefaultLimits(), broker.SystemClock(), t.TempDir(), t.TempDir(),
+	built, err := broker.New(nil, broker.DefaultLimits(), system.NewClock(), t.TempDir(), t.TempDir(),
 		&http.Transport{}, engine, &memoryBackend{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	require.NoError(t, err)
 

@@ -41,6 +41,12 @@ func (h *handle) answer(
 	}
 }
 
+func (h *handle) revive() {
+	if revived, ok := h.proc.(reviver); ok {
+		revived.Revive()
+	}
+}
+
 func (h *handle) halt() {
 	h.cancel()
 	h.proc.Stop()

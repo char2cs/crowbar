@@ -25,7 +25,8 @@ fn close_if_open(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
-    if layout.pane(pane).is_none() {
+    let is_gone_or_stays = layout.pane(pane).is_none() || layout.check_loose(pane).is_err();
+    if is_gone_or_stays {
         return Ok(Vec::new());
     }
     pane_commands::close(layout, pane)
@@ -65,7 +66,8 @@ impl Layout {
         &self,
         pane: &PaneId,
     ) -> Vec<PaneId> {
-        let Some(tab) = self.tab_of(pane) else {
+        let loose = self.check_loose(pane).is_ok();
+        let Some(tab) = self.tab_of(pane).filter(|_| loose) else {
             return Vec::new();
         };
         match tab.group_of(pane).filter(|group| group.top() == Some(pane)) {
@@ -95,6 +97,7 @@ mod tests {
     use crate::layout::history::layout_history::LayoutHistory;
     use crate::layout::tree::edge::Edge;
     use crate::layout::tree::placement::Placement;
+    use crate::test_support::fixed_fixtures::{group_of, strip as fixed_strip, with_fixed_b};
     use crate::test_support::group_fixtures::{
         close as close_one, fixture, focus, focused as focused_name, shown_tab, strips,
     };
@@ -309,5 +312,34 @@ mod tests {
         close_one(&mut layout, "Z");
         assert!(layout.tab(TabId(3)).is_none(), "tab gone");
         assert_eq!(shown_tab(&layout), Some(TabId(2)), "next tab");
+    }
+
+    #[test]
+    fn closing_many_leaves_the_fixed_tab_and_announces_only_what_goes() {
+        let mut layout = with_fixed_b();
+        let all = close(&["a", "b", "c"]);
+        assert_eq!(layout.closed_by(&all), [id("a"), id("c")], "announced");
+        let refused = Command::ClosePane { pane: id("b") };
+        assert_eq!(layout.closed_by(&refused), [], "a refused close");
+        layout.apply(all).unwrap();
+        assert_eq!(fixed_strip(&layout), "=b", "it stays");
+        let group = group_of(&layout, "A");
+        assert_eq!(group.active_tab(), Some(&id("b")), "and is shown");
+    }
+
+    #[test]
+    fn a_fixed_tab_closes_with_its_chat() {
+        let cases = [
+            ("the chat", Command::ClosePane { pane: id("A") }),
+            ("the chat listed after it", close(&["b", "A"])),
+            ("the chat listed before it", close(&["A", "b"])),
+            ("the tab of the window", Command::CloseTab { tab: TabId(1) }),
+        ];
+        for (name, command) in cases {
+            let mut layout = with_fixed_b();
+            assert!(layout.closed_by(&command).contains(&id("b")), "{name}");
+            layout.apply(command).unwrap();
+            assert!(layout.pane(&id("b")).is_none(), "{name}");
+        }
     }
 }

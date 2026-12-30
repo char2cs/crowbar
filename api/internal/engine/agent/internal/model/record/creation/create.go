@@ -8,6 +8,8 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -23,6 +25,8 @@ type Create struct {
 	State           string
 	Prompt          string
 	CreatedBy       string
+	Title           string
+	Flow            threadflow.Ref
 	Now             time.Time
 }
 
@@ -58,6 +62,9 @@ func (c Create) EmitEvent(
 		State:                   c.State,
 		Prompt:                  c.Prompt,
 		CreatedBy:               c.CreatedBy,
+		Title:                   c.Title,
+		TitleLocked:             c.Title != "",
+		Flow:                    c.Flow,
 		CreatedAt:               c.Now,
 	}
 }

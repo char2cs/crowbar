@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 
@@ -17,16 +17,16 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type (

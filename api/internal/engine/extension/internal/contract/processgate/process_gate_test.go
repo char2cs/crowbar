@@ -26,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const (
@@ -153,7 +154,7 @@ func newHarness(
 	host, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
 		&http.Transport{},

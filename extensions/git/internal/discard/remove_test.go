@@ -10,8 +10,8 @@ import (
 	discardrequest "github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	discardtree "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func (tc repoCase) runSpace(t *testing.T) {

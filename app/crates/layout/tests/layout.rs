@@ -5,14 +5,18 @@ mod invariants;
 #[path = "support/steps.rs"]
 mod steps;
 
-use layout::{Command, Layout, LayoutHistory, Rect, SpaceId, Tab, TabId};
+use std::collections::BTreeMap;
+
+use layout::{
+    Command, Layout, LayoutHistory, MAX_PANES_PER_TAB, PaneInstance, Rect, SpaceId, Tab, TabId,
+};
 use proptest::prelude::*;
-use protocol::PaneState;
+use protocol::{PaneId, PaneState, PaneTypeId, Params};
 use serde_json::json;
 
 use crate::fixture::{Fixture, Kind, SCREEN, pane_id, tab_id};
 use crate::invariants::check_transition;
-use crate::steps::{Step, command, sequence};
+use crate::steps::{Move, Step, command, sequence, session};
 
 fn failed(error: &dyn std::error::Error) -> TestCaseError {
     TestCaseError::fail(error.to_string())
@@ -61,11 +65,13 @@ proptest! {
             history.apply(command(step).map_err(|error| failed(&*error))?).ok();
         }
         let last = history.layout().clone();
-        while history.undo() {
+        while history.can_undo() {
+            history.undo();
             history.layout().validate().unwrap();
         }
         prop_assert_eq!(without_composers(history.layout()), Layout::default());
-        while history.redo() {
+        while history.can_redo() {
+            history.redo();
             history.layout().validate().unwrap();
         }
         prop_assert_eq!(without_composers(history.layout()), without_composers(&last));
@@ -75,7 +81,7 @@ proptest! {
     fn each_undo_returns_to_the_layout_before_that_step(steps in sequence()) {
         let structural: Vec<Step> = steps
             .into_iter()
-            .filter(|s| !matches!(s, Step::Activate(_) | Step::Focus(_) | Step::Resize(..) | Step::Reset(_) | Step::SetState(..)))
+            .filter(|s| !matches!(s, Step::Activate(_) | Step::Focus(_) | Step::Resize(..) | Step::Reset(_) | Step::SetState(..) | Step::Fix(_) | Step::Unfix(_)))
             .collect();
         let mut history = LayoutHistory::default();
         let mut before_each = Vec::new();
@@ -94,6 +100,20 @@ proptest! {
     }
 
     #[test]
+    fn every_move_leaves_a_loadable_layout_and_keeps_what_is_fixed(
+        session in session(),
+    ) {
+        let mut history = start(session.room).map_err(|error| failed(&*error))?;
+        for one in &session.moves {
+            let before = fixed_by_chat(history.layout());
+            let kept = play(&mut history, one).map_err(|error| failed(&*error))?;
+            let valid = history.layout().validate();
+            prop_assert!(valid.is_ok(), "{one:?}: {valid:?}");
+            prop_assert!(!kept || still_fixed(&before, history.layout()), "{one:?}");
+        }
+    }
+
+    #[test]
     fn panes_never_overlap_or_leave_the_screen(steps in sequence()) {
         let layout = run(&steps).map_err(|error| failed(&*error))?;
         for tab in layout.tabs() {
@@ -102,6 +122,78 @@ proptest! {
             prop_assert!(first_overlap(&slots).is_none(), "{:?}", first_overlap(&slots));
         }
     }
+}
+
+fn filler(index: usize) -> Fixture<PaneInstance> {
+    Ok(PaneInstance {
+        pane_id: PaneId::new(format!("f{index}"))?,
+        type_id: PaneTypeId::new("core.terminal")?,
+        params: Params::default(),
+        state: PaneState::default(),
+    })
+}
+
+fn start(room: Option<usize>) -> Fixture<LayoutHistory> {
+    let mut history = LayoutHistory::default();
+    let fillers = room.map_or(0, |room| MAX_PANES_PER_TAB - 1 - room);
+    history.apply(command(&Step::AddTab(0))?)?;
+    history.apply(command(&opening(0, 0, Kind::Chat(0)))?)?;
+    for index in 0..fillers {
+        history.apply(beside_the_first(filler(index)?)?)?;
+    }
+    Ok(history)
+}
+
+fn beside_the_first(instance: PaneInstance) -> Fixture<Command> {
+    Ok(Command::OpenPaneInGroup {
+        instance,
+        onto: pane_id(0)?,
+        index: None,
+    })
+}
+
+fn play(
+    history: &mut LayoutHistory,
+    one: &Move,
+) -> Fixture<bool> {
+    match one {
+        Move::Apply(step) => {
+            history.apply(command(step)?).ok();
+            Ok(false)
+        },
+        Move::Undo => {
+            history.undo();
+            Ok(true)
+        },
+        Move::Redo => {
+            history.redo();
+            Ok(true)
+        },
+        Move::Withdraw(pane) => {
+            history.withdraw(&pane_id(*pane)?).ok();
+            Ok(false)
+        },
+    }
+}
+
+fn fixed_by_chat(layout: &Layout) -> BTreeMap<PaneId, PaneId> {
+    let tabs = layout.tabs().iter();
+    let panes = tabs.flat_map(|tab| tab.pane_ids().into_iter().map(move |pane| (tab, pane)));
+    let groups = panes.filter_map(|(tab, pane)| tab.group_of(&pane));
+    groups
+        .filter_map(|group| Some((group.chat()?.clone(), group.fixed()?.clone())))
+        .collect()
+}
+
+fn still_fixed(
+    before: &BTreeMap<PaneId, PaneId>,
+    after: &Layout,
+) -> bool {
+    let now = fixed_by_chat(after);
+    let mut stayed = before
+        .iter()
+        .filter(|(chat, _)| after.tab_of(chat).is_some());
+    stayed.all(|(chat, fixed)| now.get(chat) == Some(fixed))
 }
 
 fn on_screen(r: Rect) -> bool {

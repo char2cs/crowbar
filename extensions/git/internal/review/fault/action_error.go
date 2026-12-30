@@ -3,7 +3,7 @@ package fault
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func AsGuest(err error) error {

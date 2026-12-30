@@ -5,10 +5,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestMarkedRecordsAndClearsBadgedPaths(t *testing.T) {

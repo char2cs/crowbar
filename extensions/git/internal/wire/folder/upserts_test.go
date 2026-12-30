@@ -11,8 +11,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {

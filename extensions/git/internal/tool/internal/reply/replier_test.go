@@ -3,9 +3,9 @@ package reply_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/reply"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestNewReplierReportsAPortFailureFromItsDeps(t *testing.T) {

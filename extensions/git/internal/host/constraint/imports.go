@@ -3,9 +3,9 @@ package constraint
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
 )
 
 type Imports struct {

@@ -106,11 +106,12 @@ jobs:
           cache-dependency-path: |
             api/go.sum
             extensions/git/go.sum
+            extensions/guest/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Publish the WIT package artifact
         run: make -C api wit-package
       - name: Every git extension package, compiled by TinyGo
-        run: make -C extensions/git wasm-test-full
+        run: make -C extensions/guest wasm-test && make -C extensions/git wasm-test-full
 
   real-providers:
     runs-on: [self-hosted, linux, budgets]

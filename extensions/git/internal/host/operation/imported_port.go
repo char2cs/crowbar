@@ -1,9 +1,9 @@
 package operation
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedPort struct {
@@ -23,9 +23,9 @@ func (p *importedPort) Start(
 	operation Operation,
 	err error,
 ) {
-	result := p.imports.Start(kind, label, host.SomeText[types.FolderKey](folder), host.Some(thread))
+	result := p.imports.Start(kind, label, wit.SomeText[types.FolderKey](folder), wit.Some(thread))
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(p.imports.Release, *failure)
+		return nil, wit.Error(p.imports.Release, *failure)
 	}
 	handle := *result.OK()
 	return &importedOperation{imports: p.imports, handle: handle, id: handover.Text(p.imports.Release, p.imports.ID(handle))}, nil

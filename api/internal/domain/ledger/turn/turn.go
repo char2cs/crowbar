@@ -4,6 +4,7 @@ import "time"
 
 type Turn struct {
 	ID, ProviderTurnID, RunnerID, RequestID string
+	Reason, Detail, Kind                    string
 	Status                                  Status
 	StartedAt                               time.Time
 }

@@ -7,10 +7,10 @@ import (
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 	reviewfault "github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func conflictOf(err error) (

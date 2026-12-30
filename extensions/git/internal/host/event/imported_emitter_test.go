@@ -5,10 +5,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	domainevent "github.com/char2cs/crowbar/extensions/git/tests/fake/event"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func requireEqual[T any](

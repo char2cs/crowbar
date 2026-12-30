@@ -15,9 +15,9 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type changeStack struct {
