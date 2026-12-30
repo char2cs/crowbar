@@ -25,10 +25,14 @@ beforeEach(() => {
 })
 
 describe('useThreadTabs', () => {
-  it('lists a thread’s declared tabs with their title and icon, and no folder tab', () => {
+  it('lists a thread’s declared tabs with their title and icon, and no folder or own-thread tab', () => {
     const { result } = mount()
     expect(result.current.offered).toEqual([])
-    declare(reviewTab, { ...reviewTab, id: 'board', when: 'folder' })
+    declare(
+      reviewTab,
+      { ...reviewTab, id: 'board', when: ['folder'] },
+      { ...reviewTab, id: 'step', when: ['folder', 'own-thread'] },
+    )
     expect(result.current.offered).toEqual([
       { id: 'ext.git.review', title: 'Branch review', icon: 'GitPullRequest' },
     ])

@@ -9,12 +9,16 @@ interface OfferedTab {
   tab: IdeTab
 }
 
-const FOLDER_ONLY = 'folder'
+const NOT_ON_A_PHONE = new Set(['folder', 'own-thread'])
 const THREAD_PARAM = 'threadId'
+
+function reachesEveryThread({ when }: IdeTab): boolean {
+  return when.length === 0 || when.some((place) => !NOT_ON_A_PHONE.has(place))
+}
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {
   return contributions.flatMap((extension) =>
-    extension.ideTabs.flatMap((tab) => (tab.when === FOLDER_ONLY ? [] : [{ extension, tab }])),
+    extension.ideTabs.filter(reachesEveryThread).map((tab) => ({ extension, tab })),
   )
 }
 

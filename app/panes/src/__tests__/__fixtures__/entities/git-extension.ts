@@ -47,6 +47,8 @@ export const git: ExtensionContribution = {
     },
   ],
   commands: [],
+  flows: [],
+  shortcuts: [],
   slots: [],
   folders: { owner: true, rename: 'git.rename', icon: '', iconSources: [], remove: 'git.remove' },
   settings: [],

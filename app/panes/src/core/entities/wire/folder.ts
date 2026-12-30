@@ -1,3 +1,5 @@
+import type { FlowName } from '@/sdk/host/flow-name'
+
 interface FolderStyle {
   icon?: string
   label?: string
@@ -5,6 +7,14 @@ interface FolderStyle {
   titleFrom?: string
   view?: string
   font?: string
+}
+
+interface FolderOptions {
+  newestFirst?: boolean
+  folded?: boolean
+  fixed?: boolean
+  attention?: 'waiting' | 'failed'
+  flow?: FlowName
 }
 
 export interface Folder {
@@ -16,6 +26,8 @@ export interface Folder {
   ownerKey?: string
   path?: string
   style: FolderStyle
+  options?: FolderOptions
+  working?: boolean
   state: { kind: 'ready' | 'busy' | 'failed'; operation?: string; reason?: string }
   forThread?: string
   detached?: boolean

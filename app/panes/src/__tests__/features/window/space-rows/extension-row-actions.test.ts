@@ -45,6 +45,17 @@ describe('rowActions', () => {
     expect(ids({ decorations: pushed(states) })).toEqual(expected)
   })
 
+  it.each([
+    ['a flow', { flow: 'new-workflow' }, []],
+    ['a flow in a mode', { mode: 'new', flow: 'new-workflow' }, []],
+    ['a mode alone', { mode: 'new' }, ['git.lock']],
+  ])('lists an action beginning %s only when a phone can follow it', (_, newThread, expected) => {
+    const lock = git.actions[4]!
+    const opens = { modal: '', onClose: '', when: '', ideTab: '', sidebar: '', newThread }
+    const declared = { ...git, actions: [{ ...lock, on: 'always', opens }] }
+    expect(rowActions([declared], subject()).map((a) => a.id)).toEqual(expected)
+  })
+
   it('says what a declared action opens', () => {
     expect(only({ decorations: pushed([{ id: 'git.import' }]) })?.opens?.newThread).toEqual({
       mode: 'import',

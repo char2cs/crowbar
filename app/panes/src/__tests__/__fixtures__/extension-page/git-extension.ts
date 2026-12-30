@@ -8,13 +8,13 @@ export const reviewTab = {
   title: 'Branch review',
   icon: 'git-pull-request',
   entry: 'ui/index.html#review',
-  when: 'thread',
+  when: ['thread'],
 }
 
 const command = (id: string, opens?: { ideTab: string; sidebar: string }) => ({
   id,
   title: id,
-  when: '',
+  when: [],
   keybinding: '',
   opens: opens && { modal: '', onClose: '', when: '', ...opens },
 })
@@ -31,6 +31,8 @@ export const gitExtension = (
   ideTabs,
   views: [],
   modals: [],
+  flows: [],
+  shortcuts: [],
   commands: [
     command('git.openLog', { ideTab: 'log', sidebar: '' }),
     command('git.showChanges', { ideTab: '', sidebar: 'changes' }),
