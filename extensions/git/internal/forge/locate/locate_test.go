@@ -55,8 +55,8 @@ func TestAllNamesEveryRepositoryRowOfTheSpace(t *testing.T) {
 	found, err := finder().All("s1")
 	expect.Equal(t, err, nil)
 	expect.Equal(t, found, []locate.Repository{
-		{Root: "/w/api", Slug: "acme/api", Kind: kind.GitHub},
-		{Root: "/w/web", Slug: "acme/team/web", Kind: kind.GitLab},
+		{Root: "/w/api", Slug: "acme/api", Host: "github.com", Name: "acme/api", Kind: kind.GitHub},
+		{Root: "/w/web", Slug: "acme/team/web", Host: "gitlab.com", Name: "acme/team/web", Kind: kind.GitLab},
 		{Root: "/w/local", Kind: kind.None},
 	})
 }
@@ -93,4 +93,25 @@ func TestAListingThatFailsIsReported(t *testing.T) {
 	boom := errors.New("boom")
 	_, err := locate.New(folders{err: boom}, remotes{}).Named("s1", "a/b")
 	expect.Equal(t, errors.Is(err, boom), true)
+}
+
+func twice() locate.Finder {
+	return locate.New(
+		folders{keys: []string{"repo:/w/hub", "repo:/w/lab"}},
+		remotes{"/w/hub": "git@github.com:acme/api.git", "/w/lab": "git@gitlab.com:acme/api.git"},
+	)
+}
+
+func TestOneNameAtTwoHostsIsWrittenWithItsHost(t *testing.T) {
+	all, err := twice().All("s1")
+	expect.Equal(t, err, nil)
+	expect.Equal(t, []string{all[0].Name, all[1].Name}, []string{"github.com/acme/api", "gitlab.com/acme/api"})
+	found, err := twice().Named("s1", "gitlab.com/acme/api")
+	expect.Equal(t, err, nil)
+	expect.Equal(t, found.Root, "/w/lab")
+}
+
+func TestABareNameAtTwoHostsNamesBoth(t *testing.T) {
+	_, err := twice().Named("s1", "acme/api")
+	expect.Equal(t, problem.AsError(err), problem.Invalid("acme/api is both github.com/acme/api and gitlab.com/acme/api here. Write it with its host."))
 }

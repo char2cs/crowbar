@@ -15,6 +15,7 @@ import (
 const (
 	nothingAsked = "which repository? Give it as owner/name"
 	notHere      = "No repository of this Space is %s."
+	twoHosts     = "%s is both %s here. Write it with its host."
 )
 
 type locate struct {
@@ -43,7 +44,7 @@ func (f *locate) All(space string) (
 			return nil, err
 		}
 	}
-	return repositories, nil
+	return named(repositories), nil
 }
 
 func (f *locate) add(
@@ -80,7 +81,37 @@ func described(
 		return repository
 	}
 	repository.Slug, repository.Kind = slug, kind.Of(remote)
+	repository.Host = pull.HostFromURL(remote)
 	return repository
+}
+
+func (r Repository) hosted() string {
+	return r.Host + "/" + r.Slug
+}
+
+func named(repositories []Repository) []Repository {
+	for index, found := range repositories {
+		repositories[index].Name = found.Slug
+		if len(hostsOf(repositories, found.Slug)) > 1 {
+			repositories[index].Name = found.hosted()
+		}
+	}
+	return repositories
+}
+
+func hostsOf(
+	repositories []Repository,
+	slug string,
+) (
+	hosted []string,
+) {
+	for _, found := range repositories {
+		known := !strings.EqualFold(found.Slug, slug) || slices.Contains(hosted, found.hosted())
+		if !known {
+			hosted = append(hosted, found.hosted())
+		}
+	}
+	return hosted
 }
 
 func (f *locate) Named(
@@ -97,8 +128,12 @@ func (f *locate) Named(
 	if err != nil {
 		return Repository{}, err
 	}
+	hosted := hostsOf(all, name)
+	if len(hosted) > 1 {
+		return Repository{}, problem.Invalid(fmt.Sprintf(twoHosts, name, strings.Join(hosted, " and ")))
+	}
 	index := slices.IndexFunc(all, func(candidate Repository) bool {
-		return strings.EqualFold(candidate.Slug, name)
+		return strings.EqualFold(candidate.Slug, name) || strings.EqualFold(candidate.hosted(), name)
 	})
 	if index < 0 {
 		return Repository{}, problem.Error{Kind: problem.KindNotFound, Message: fmt.Sprintf(notHere, name)}

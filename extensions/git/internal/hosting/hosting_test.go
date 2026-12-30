@@ -39,8 +39,8 @@ func (f finder) Named(
 
 func repositories() finder {
 	return finder{
-		"acme/api":   {Root: "/api", Slug: "acme/api", Kind: kind.GitHub},
-		"acme/web":   {Root: "/web", Slug: "acme/web", Kind: kind.GitLab},
+		"acme/api":   {Root: "/api", Slug: "acme/api", Host: "github.com", Kind: kind.GitHub},
+		"acme/web":   {Root: "/web", Slug: "acme/web", Host: "gitlab.com", Kind: kind.GitLab},
 		"acme/local": {Root: "/local", Slug: "acme/local", Kind: kind.None},
 	}
 }
@@ -78,6 +78,7 @@ func TestACallThatCannotBeMadeRunsNothing(t *testing.T) {
 		{"not json", "list-issues", "{"},
 		{"unknown repository", "list-issues", `{"repository":"x/y"}`},
 		{"not on a forge", "list-issues", `{"repository":"acme/local"}`},
+		{"a comment on nothing known", "post-comment", `{"repository":"acme/api","number":1,"text":"t","on":"thread"}`},
 		{"no number", "get-pull-request", `{"repository":"acme/api"}`},
 		{"no comment text", "post-comment", `{"repository":"acme/api","number":1}`},
 		{"review without a commit", "post-review", `{"repository":"acme/api","number":1,"verdict":"approve"}`},

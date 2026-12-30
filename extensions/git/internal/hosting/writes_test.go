@@ -11,17 +11,17 @@ const write = " --header Content-Type: application/json --input -"
 
 func writeReplies() *double.Exec {
 	exec := double.NewExec()
-	exec.Ok("gh api user", `{"login":"me"}`)
-	exec.Ok("gh api repos/acme/api", `{"default_branch":"main"}`)
-	exec.Ok("gh api repos/acme/api/pulls/1", `{"number":1,"head":{"sha":"c"}}`)
-	exec.Ok("gh api repos/acme/api/issues/1", `{"number":1}`)
+	exec.Ok("gh api --hostname github.com user", `{"login":"me"}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api", `{"default_branch":"main"}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/1", `{"number":1,"head":{"sha":"c"}}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/1", `{"number":1}`)
 	for _, key := range []string{
 		"issues/1/comments --method POST", "pulls/1/reviews --method POST", "issues --method POST",
 		"pulls --method POST", "pulls/1/merge --method PUT", "issues/1 --method PATCH",
 	} {
-		exec.Ok("gh api repos/acme/api/"+key+write, `{"number":1,"id":2}`)
+		exec.Ok("gh api --hostname github.com repos/acme/api/"+key+write, `{"number":1,"id":2}`)
 	}
-	exec.Ok("gh api repos/acme/api/issues/1/labels --method PUT"+write, `[]`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/1/labels --method PUT"+write, `[]`)
 	return exec
 }
 
@@ -40,7 +40,7 @@ func (tc writeCase) run(t *testing.T) {
 
 func TestWritesAnswerWhatWasMade(t *testing.T) {
 	cases := []writeCase{
-		{"comment", "post-comment", `{"repository":"acme/api","number":1,"text":"hi"}`, `{"id":"c2","number":1,"author":"","mine":true,"text":"hi","url":""}`},
+		{"comment", "post-comment", `{"repository":"acme/api","number":1,"text":"hi"}`, `{"id":"c2","number":1,"on":"issue","author":"","mine":true,"text":"hi","url":""}`},
 		{"review", "post-review", `{"repository":"acme/api","number":1,"commit":"c","verdict":"approve"}`, `{"number":1,"commit":"c","verdict":"approve"}`},
 		{"issue", "open-issue", `{"repository":"acme/api","title":"t"}`, `{"number":1}`},
 		{"pull request", "open-pull-request", `{"repository":"acme/api","title":"t","branch":"b"}`, `{"number":1}`},

@@ -36,7 +36,7 @@ func (c *checkout) list(
 }
 
 func (c *checkout) described(found locate.Repository) record.Repository {
-	return record.Repository{Repository: found.Slug, Path: found.Root, Branch: c.deps.Defaults.DefaultBranch(found.Root)}
+	return record.Repository{Repository: found.Name, Path: found.Root, Branch: c.deps.Defaults.DefaultBranch(found.Root)}
 }
 
 func (c *checkout) which(

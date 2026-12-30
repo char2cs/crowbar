@@ -15,6 +15,7 @@ import (
 
 const (
 	apiCommand   = "api"
+	hostFlag     = "--hostname"
 	callTimeout  = time.Minute
 	notRunReason = "%s could not be run. Check that it is installed."
 	failedReason = "%s could not do this."
@@ -25,6 +26,7 @@ type Client struct {
 	Exec run.Exec
 	Site fault.Site
 	Cwd  string
+	Host string
 }
 
 func (c Client) Get(
@@ -55,7 +57,7 @@ func (c Client) call(
 	done, err := c.Exec.Run(run.Call{
 		Tool:    c.Site.Tool,
 		Cwd:     c.Cwd,
-		Args:    append([]string{apiCommand}, args...),
+		Args:    append(c.addressed(), args...),
 		Stdin:   body,
 		Timeout: callTimeout,
 	})
@@ -69,6 +71,13 @@ func (c Client) call(
 		return fmt.Errorf("rest: read the answer of %s: %w", c.Site.Tool, err)
 	}
 	return nil
+}
+
+func (c Client) addressed() []string {
+	if c.Host == "" {
+		return []string{apiCommand}
+	}
+	return []string{apiCommand, hostFlag, c.Host}
 }
 
 func (c Client) notRun(cause error) error {

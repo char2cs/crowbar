@@ -15,6 +15,7 @@ const (
 	noTitle       = "give a title"
 	noBranch      = "give the branch to merge from"
 	brokenRemarks = "every remark needs a path, a line and text"
+	unknownOn     = "on must be pull-request or issue"
 )
 
 func (h *hosting) writes(named map[string]route.ServeFunc) {
@@ -37,11 +38,18 @@ func (h *hosting) comment(
 	if asked.Text == "" {
 		return comment, problem.Invalid(noText)
 	}
+	if !known(asked.On) {
+		return comment, problem.Invalid(unknownOn)
+	}
 	forge, err := h.numbered(space, asked.Repository, asked.Number)
 	if err != nil {
 		return comment, err
 	}
 	return forge.PostComment(asked)
+}
+
+func known(on string) bool {
+	return slices.Contains([]string{"", record.OnPullRequest, record.OnIssue}, on)
 }
 
 func incomplete(remark request.Remark) bool {
@@ -132,6 +140,9 @@ func (h *hosting) label(
 	posted record.Posted,
 	err error,
 ) {
+	if !known(asked.On) {
+		return posted, problem.Invalid(unknownOn)
+	}
 	forge, err := h.numbered(space, asked.Repository, asked.Number)
 	if err != nil {
 		return posted, err

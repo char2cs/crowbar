@@ -22,12 +22,12 @@ const (
 )
 
 func forge(exec *double.Exec) port.Forge {
-	return github.New(rest.Client{Exec: exec, Site: fault.GitHub(), Cwd: "/repo"}, "acme/api")
+	return github.New(rest.Client{Exec: exec, Site: fault.GitHub(), Cwd: "/repo", Host: "github.com"}, "acme/api")
 }
 
 func signedIn() *double.Exec {
 	exec := double.NewExec()
-	exec.Ok("gh api user", viewer)
+	exec.Ok("gh api --hostname github.com user", viewer)
 	return exec
 }
 
@@ -35,7 +35,7 @@ func writing(
 	method string,
 	path string,
 ) string {
-	return "gh api " + path + strings.Replace(sent, "%s", method, 1)
+	return "gh api --hostname github.com " + path + strings.Replace(sent, "%s", method, 1)
 }
 
 func bodyOf(

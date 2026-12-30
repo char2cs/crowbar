@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
-const openRequests = "glab api projects/:id/merge_requests?state=opened&order_by=created_at&sort=desc" + firstOne
+const openRequests = "glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests?state=opened&order_by=created_at&sort=desc" + firstOne
 
 const oneRequest = `{"iid":4,"title":"T","web_url":"w","draft":true,"author":{"username":"me"},"labels":["bug"],
 "source_branch":"feat","target_branch":"main","sha":"abc","source_project_id":1,"target_project_id":2,"description":"why"}`
@@ -27,7 +27,7 @@ func TestPullRequestsAreMergeRequests(t *testing.T) {
 
 func TestIssuesAreAskedForByStateAndLabels(t *testing.T) {
 	exec := signedIn()
-	exec.Ok("glab api projects/:id/issues?order_by=created_at&sort=desc&labels=a%2Cb"+firstOne,
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/issues?order_by=created_at&sort=desc&labels=a%2Cb"+firstOne,
 		`[{"iid":2,"title":"I","web_url":"u","author":{"username":"eve"},"labels":null}]`)
 	list, err := forge(exec).Issues(request.Query{State: "all", Labels: []string{"a", "b"}})
 	expect.Equal(t, err, nil)
@@ -41,14 +41,15 @@ func TestAStateNobodyKnowsIsRefused(t *testing.T) {
 
 func commented() *double.Exec {
 	exec := signedIn()
-	exec.Ok("glab api projects/:id", `{"web_url":"https://gitlab.com/a/b"}`)
-	exec.Ok("glab api projects/:id/events?action=commented&target_type=note&sort=desc"+firstOne, `[
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp", `{"web_url":"https://gitlab.com/a/b"}`)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/events?action=commented&target_type=note&sort=desc"+firstOne, `[
 	{"note":{"id":1,"body":"one","noteable_type":"MergeRequest","noteable_iid":4,"author":{"username":"eve"}}},
 	{"note":{"id":2,"body":"two","noteable_type":"Issue","noteable_iid":4,"author":{"username":"me"}}},
+	{"note":{"id":9,"body":"on a commit","noteable_type":"Commit","author":{"username":"eve"}}},
 	{"note":{"id":3,"body":"sys","system":true,"author":{"username":"eve"}}},
 	{}]`)
-	exec.Ok("glab api projects/:id/merge_requests?state=opened&order_by=created_at&sort=desc"+firstOne, `[]`)
-	exec.Ok("glab api projects/:id/issues?state=opened&order_by=created_at&sort=desc"+firstOne, `[{"iid":4}]`)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests?state=opened&order_by=created_at&sort=desc"+firstOne, `[]`)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/issues?state=opened&order_by=created_at&sort=desc"+firstOne, `[{"iid":4}]`)
 	return exec
 }
 
@@ -82,17 +83,17 @@ func TestCommentsLeaveOutTheirOwnUnlessAsked(t *testing.T) {
 
 func TestDetailHoldsTextCommentsFilesAndPatch(t *testing.T) {
 	exec := signedIn()
-	exec.Ok("glab api projects/:id/merge_requests/4", oneRequest)
-	exec.Ok("glab api projects/:id", `{"web_url":"P"}`)
-	exec.Ok("glab api projects/:id/merge_requests/4/notes?sort=asc"+firstOne,
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests/4", oneRequest)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp", `{"web_url":"P"}`)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests/4/notes?sort=asc"+firstOne,
 		`[{"id":1,"body":"a","author":{"username":"eve"}},{"id":2,"system":true}]`)
-	exec.Ok("glab api projects/:id/merge_requests/4/diffs"+onlyPage,
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests/4/diffs"+onlyPage,
 		`[{"new_path":"a","diff":"@@","new_file":true},{"new_path":"b","deleted_file":true},{"new_path":"c","renamed_file":true,"diff":"@@"},{"new_path":"d","diff":"@@"}]`)
 	detail, err := forge(exec).Detail(4)
 	expect.Equal(t, err, nil)
 	expect.Equal(t, detail.Text, "why")
 	expect.Equal(t, detail.Complete, true)
-	expect.Equal(t, detail.Comments, []record.Comment{{ID: "n1", Number: 4, Author: "eve", Text: "a", URL: "P/-/merge_requests/4#note_1"}})
+	expect.Equal(t, detail.Comments, []record.Comment{{ID: "n1", Number: 4, On: "pull-request", Author: "eve", Text: "a", URL: "P/-/merge_requests/4#note_1"}})
 	expect.Equal(t, detail.Files, []record.File{{Path: "a", State: "added"}, {Path: "b", State: "removed"}, {Path: "c", State: "renamed"}, {Path: "d", State: "modified"}})
 	expect.Equal(t, detail.Patch, "diff --git a/a b/a\n@@\ndiff --git a/b b/b\n(no patch: a binary file, or one too large to show)\ndiff --git a/c b/c\n@@\ndiff --git a/d b/d\n@@\n")
 }

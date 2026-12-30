@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
-const openPulls = "gh api repos/acme/api/pulls?state=open&sort=created&direction=desc" + firstOne
+const openPulls = "gh api --hostname github.com repos/acme/api/pulls?state=open&sort=created&direction=desc" + firstOne
 
 const twoPulls = `[
 {"number":2,"title":"Mine","html_url":"u2","draft":true,"user":{"login":"me"},"labels":[{"name":"bug"}],
@@ -51,7 +51,7 @@ func (tc numbersCase) run(t *testing.T) {
 }
 
 func TestPullRequestsAreFiltered(t *testing.T) {
-	closed := "gh api repos/acme/api/pulls?state=closed&sort=created&direction=desc" + firstOne
+	closed := "gh api --hostname github.com repos/acme/api/pulls?state=closed&sort=created&direction=desc" + firstOne
 	cases := []numbersCase{
 		{"labels", request.Query{Labels: []string{"bug"}}, openPulls, twoPulls, []int{2}},
 		{"merged only", request.Query{State: "merged"}, closed, `[{"number":3,"merged_at":"2026-01-01"},{"number":4}]`, []int{3}},
@@ -68,7 +68,7 @@ func TestAStateNobodyKnowsIsRefused(t *testing.T) {
 
 func TestIssuesLeaveOutPullRequests(t *testing.T) {
 	exec := signedIn()
-	exec.Ok("gh api repos/acme/api/issues?state=all&sort=created&direction=desc&labels=a+b%2Cc"+firstOne,
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues?state=all&sort=created&direction=desc&labels=a+b%2Cc"+firstOne,
 		`[{"number":7,"title":"Bug","html_url":"i7","user":{"login":"me"},"labels":[{"name":"c"}]},{"number":8,"pull_request":{}}]`)
 	list, err := forge(exec).Issues(request.Query{State: "all", Labels: []string{"a b", "c"}})
 	expect.Equal(t, err, nil)
@@ -77,12 +77,12 @@ func TestIssuesLeaveOutPullRequests(t *testing.T) {
 
 func commented() *double.Exec {
 	exec := signedIn()
-	exec.Ok("gh api repos/acme/api/issues/comments?sort=created&direction=desc"+firstOne,
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/comments?sort=created&direction=desc"+firstOne,
 		`[{"id":3000000001,"issue_url":"x/issues/7","html_url":"c1","body":"hi","user":{"login":"eve"}},
-		  {"id":2,"issue_url":"x/issues/9","html_url":"c2","body":"own","user":{"login":"me"}}]`)
-	exec.Ok("gh api repos/acme/api/pulls/comments?sort=created&direction=desc"+firstOne,
+		  {"id":2,"issue_url":"x/issues/9","html_url":"x/pull/9#c2","body":"own","user":{"login":"me"}}]`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/comments?sort=created&direction=desc"+firstOne,
 		`[{"id":5,"pull_request_url":"x/pulls/9","html_url":"r5","body":"line","user":{"login":"eve"}}]`)
-	exec.Ok("gh api repos/acme/api/issues?state=open&sort=created&direction=desc"+firstOne, `[{"number":9,"pull_request":{}}]`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues?state=open&sort=created&direction=desc"+firstOne, `[{"number":9,"pull_request":{}}]`)
 	return exec
 }
 
@@ -115,10 +115,10 @@ func TestCommentsLeaveOutTheirOwnUnlessAsked(t *testing.T) {
 
 func TestDetailHoldsTextCommentsFilesAndPatch(t *testing.T) {
 	exec := signedIn()
-	exec.Ok("gh api repos/acme/api/pulls/2", `{"number":2,"title":"Mine","body":"why","user":{"login":"me"},"head":{"sha":"abc","repo":{"full_name":"acme/api"}}}`)
-	exec.Ok("gh api repos/acme/api/issues/2/comments"+onlyPage, `[{"id":1,"issue_url":"x/2","body":"a","user":{"login":"me"}}]`)
-	exec.Ok("gh api repos/acme/api/pulls/2/comments"+onlyPage, `[]`)
-	exec.Ok("gh api repos/acme/api/pulls/2/files"+onlyPage,
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/2", `{"number":2,"title":"Mine","body":"why","user":{"login":"me"},"head":{"sha":"abc","repo":{"full_name":"acme/api"}}}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/2/comments"+onlyPage, `[{"id":1,"issue_url":"x/2","body":"a","user":{"login":"me"}}]`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/2/comments"+onlyPage, `[]`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/2/files"+onlyPage,
 		`[{"filename":"a.go","status":"modified","patch":"@@ -1 +1 @@"},{"filename":"b.bin","status":"added"}]`)
 	detail, err := forge(exec).Detail(2)
 	expect.Equal(t, err, nil)
@@ -134,4 +134,14 @@ func TestAFailedReadSaysWhy(t *testing.T) {
 	exec.Exit(openPulls, "gh: Not Found (HTTP 404)")
 	_, err := forge(exec).PullRequests(request.Query{})
 	requireKind(t, err, problem.KindRefused)
+}
+
+func TestCommentsSayWhatTheyAreOn(t *testing.T) {
+	list, err := forge(commented()).Comments(request.Query{Mine: true})
+	expect.Equal(t, err, nil)
+	got := []string{}
+	for _, found := range list.Items {
+		got = append(got, found.On)
+	}
+	expect.Equal(t, got, []string{"issue", "pull-request", "pull-request"})
 }

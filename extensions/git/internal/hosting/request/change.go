@@ -6,4 +6,5 @@ type Change struct {
 	Commit     string   `json:"commit"`
 	Text       string   `json:"text"`
 	Labels     []string `json:"labels"`
+	On         string   `json:"on"`
 }

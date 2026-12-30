@@ -23,14 +23,14 @@ func Open(
 	forge port.Forge,
 	err error,
 ) {
-	client := rest.Client{Exec: exec, Cwd: repository.Root}
+	client := rest.Client{Exec: exec, Cwd: repository.Root, Host: repository.Host}
 	switch repository.Kind {
 	case kind.GitHub:
 		client.Site = fault.GitHub()
 		return github.New(client, repository.Slug), nil
 	case kind.GitLab:
 		client.Site = fault.GitLab()
-		return gitlab.New(client), nil
+		return gitlab.New(client, repository.Slug), nil
 	case kind.None:
 	}
 	return nil, problem.Invalid(fmt.Sprintf(notOnAForge, repository.Slug))

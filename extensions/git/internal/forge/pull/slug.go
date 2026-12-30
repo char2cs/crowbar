@@ -28,3 +28,28 @@ func SlugFromURL(remote string) (
 	}
 	return "", fmt.Errorf("unrecognised remote URL format: %q", remote)
 }
+
+func HostFromURL(remote string) string {
+	rest, scp := strings.CutPrefix(remote, sshPrefix)
+	if scp {
+		host, _, _ := strings.Cut(rest, ":")
+		return canonical(host)
+	}
+	_, rest, found := strings.Cut(remote, schemeSep)
+	if !found {
+		return ""
+	}
+	authority, _, _ := strings.Cut(rest, "/")
+	host := authority[strings.LastIndex(authority, "@")+1:]
+	host, _, _ = strings.Cut(host, ":")
+	return canonical(host)
+}
+
+func canonical(host string) string {
+	for _, known := range []string{"github.com", "gitlab.com"} {
+		if strings.HasPrefix(host, known+"-") {
+			return known
+		}
+	}
+	return host
+}

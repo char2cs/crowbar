@@ -60,7 +60,7 @@ func (r *rig) Named(
 	if name != repository {
 		return found, problem.Error{Kind: problem.KindNotFound, Message: "unknown"}
 	}
-	return locate.Repository{Root: r.repo.Dir(), Slug: repository, Kind: kind.GitHub}, nil
+	return locate.Repository{Root: r.repo.Dir(), Slug: repository, Host: "github.com", Name: repository, Kind: kind.GitHub}, nil
 }
 
 func (r *rig) All(string) (

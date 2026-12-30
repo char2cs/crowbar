@@ -45,7 +45,7 @@ func stateOf(asked string) (
 	return "", problem.Invalid(unknownState)
 }
 
-func filtered(
+func (g *gitlab) filtered(
 	page string,
 	state string,
 	labels []string,
@@ -57,7 +57,7 @@ func filtered(
 	if len(labels) > 0 {
 		terms = append(terms, "labels="+url.QueryEscape(strings.Join(labels, ",")))
 	}
-	return path("/%s?%s", page, strings.Join(terms, "&"))
+	return g.path("/%s?%s", page, strings.Join(terms, "&"))
 }
 
 func (g *gitlab) requests(query request.Query) (
@@ -69,7 +69,7 @@ func (g *gitlab) requests(query request.Query) (
 	if err != nil {
 		return nil, false, err
 	}
-	return rest.Pages[shape.Request](g.client, filtered(requestsPage, state, query.Labels), rest.MostPages)
+	return rest.Pages[shape.Request](g.client, g.filtered(requestsPage, state, query.Labels), rest.MostPages)
 }
 
 func (g *gitlab) issues(query request.Query) (
@@ -84,7 +84,7 @@ func (g *gitlab) issues(query request.Query) (
 	if state == stateMerged {
 		state = stateClosed
 	}
-	return rest.Pages[shape.Issue](g.client, filtered(issuesPage, state, query.Labels), rest.MostPages)
+	return rest.Pages[shape.Issue](g.client, g.filtered(issuesPage, state, query.Labels), rest.MostPages)
 }
 
 func labelsOf(labels []string) []string {
@@ -157,11 +157,11 @@ func (g *gitlab) Issues(query request.Query) (
 	return list, nil
 }
 
-func (g *gitlab) project() (
+func (g *gitlab) details() (
 	project shape.Project,
 	err error,
 ) {
-	err = g.client.Get(projectPath, &project)
+	err = g.client.Get(g.project, &project)
 	return project, err
 }
 
@@ -170,13 +170,14 @@ func commentRecord(
 	project string,
 	login string,
 ) record.Comment {
-	page := issuesPage
+	page, on := issuesPage, record.OnIssue
 	if note.NoteableType == onRequest {
-		page = requestsPage
+		page, on = requestsPage, record.OnPullRequest
 	}
 	return record.Comment{
 		ID:     noteKind + strconv.FormatInt(note.ID, 10),
 		Number: note.NoteableIID,
+		On:     on,
 		Author: note.Author.Username,
 		Mine:   note.Author.Username == login,
 		Text:   note.Body,
@@ -196,11 +197,11 @@ func (g *gitlab) Comments(query request.Query) (
 	if err != nil {
 		return list, err
 	}
-	project, err := g.project()
+	project, err := g.details()
 	if err != nil {
 		return list, err
 	}
-	events, all, err := rest.Pages[shape.Event](g.client, path("/events?action=commented&target_type=note&sort=desc"), rest.MostPages)
+	events, all, err := rest.Pages[shape.Event](g.client, g.path("/events?action=commented&target_type=note&sort=desc"), rest.MostPages)
 	if err != nil {
 		return list, err
 	}
@@ -220,6 +221,10 @@ func shown(
 	keep func(note shape.Note) bool,
 ) bool {
 	if note == nil || note.System {
+		return false
+	}
+	discussed := note.NoteableType == onRequest || note.NoteableType == onIssue
+	if !discussed {
 		return false
 	}
 	hidden := note.Author.Username == login && !query.Mine
@@ -257,7 +262,7 @@ func (g *gitlab) request(number int) (
 	found shape.Request,
 	err error,
 ) {
-	err = g.client.Get(path("/merge_requests/%d", number), &found)
+	err = g.client.Get(g.path("/merge_requests/%d", number), &found)
 	return found, err
 }
 
@@ -292,7 +297,7 @@ func (g *gitlab) Detail(number int) (
 	if err != nil {
 		return detail, err
 	}
-	diffs, diffsAll, err := rest.Pages[shape.Diff](g.client, path("/merge_requests/%d/diffs", number), rest.MostPages)
+	diffs, diffsAll, err := rest.Pages[shape.Diff](g.client, g.path("/merge_requests/%d/diffs", number), rest.MostPages)
 	if err != nil {
 		return detail, err
 	}
@@ -318,11 +323,11 @@ func (g *gitlab) notes(
 	complete bool,
 	err error,
 ) {
-	project, err := g.project()
+	project, err := g.details()
 	if err != nil {
 		return nil, false, err
 	}
-	notes, complete, err := rest.Pages[shape.Note](g.client, path("/merge_requests/%d/notes?sort=asc", number), rest.MostPages)
+	notes, complete, err := rest.Pages[shape.Note](g.client, g.path("/merge_requests/%d/notes?sort=asc", number), rest.MostPages)
 	if err != nil {
 		return nil, false, err
 	}

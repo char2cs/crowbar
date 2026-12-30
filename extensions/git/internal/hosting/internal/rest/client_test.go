@@ -60,3 +60,11 @@ func TestAPermissionThatIsMissingIsPassedOn(t *testing.T) {
 	err := client(exec).Get("user", &item{})
 	expect.Equal(t, problem.AsError(err).Kind, problem.KindNeedsApproval)
 }
+
+func TestEveryCallNamesItsHost(t *testing.T) {
+	exec := double.NewExec()
+	exec.Ok("gh api --hostname github.com user", `{}`)
+	named := client(exec)
+	named.Host = "github.com"
+	expect.Equal(t, named.Get("user", &item{}), nil)
+}

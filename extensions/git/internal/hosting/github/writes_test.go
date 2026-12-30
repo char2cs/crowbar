@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	pullTwo = "gh api repos/acme/api/pulls/2"
+	pullTwo = "gh api --hostname github.com repos/acme/api/pulls/2"
 	byEve   = `{"number":2,"user":{"login":"eve"},"head":{"sha":"abc"}}`
 	byMe    = `{"number":2,"user":{"login":"me"},"head":{"sha":"abc"}}`
 )
@@ -68,7 +68,7 @@ type refusedCase struct {
 func (tc refusedCase) run(t *testing.T) {
 	exec := signedIn()
 	exec.Ok(pullTwo, byEve)
-	exec.Ok("gh api repos/acme/api/issues/2", `{"number":2,"pull_request":{}}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/2", `{"number":2,"pull_request":{}}`)
 	requireKind(t, tc.call(forge(exec)), tc.kind)
 	expect.Equal(t, len(written(exec)), 0)
 }
@@ -118,8 +118,8 @@ type postCase struct {
 func (tc postCase) run(t *testing.T) {
 	exec := signedIn()
 	exec.Ok(pullTwo, byEve)
-	exec.Ok("gh api repos/acme/api", `{"default_branch":"main"}`)
-	exec.Ok("gh api repos/acme/api/issues/2", `{"number":2}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api", `{"default_branch":"main"}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/2", `{"number":2}`)
 	exec.Ok(tc.key, `{"number":9,"html_url":"made","sha":"merged","id":4}`)
 	expect.Equal(t, tc.call(forge(exec)), nil)
 	expect.Equal(t, bodyOf(exec, tc.key), tc.body)
@@ -159,11 +159,38 @@ func TestEveryWriteSendsItsTextOnStandardInput(t *testing.T) {
 
 func TestAPullRequestCanBeOpenedWithLabels(t *testing.T) {
 	exec := signedIn()
-	exec.Ok("gh api repos/acme/api", `{"default_branch":"main"}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api", `{"default_branch":"main"}`)
 	exec.Ok(writing("POST", "repos/acme/api/pulls"), `{"number":9,"html_url":"made"}`)
 	exec.Ok(writing("PUT", "repos/acme/api/issues/9/labels"), `[]`)
 	posted, err := forge(exec).OpenPullRequest(request.Opening{Title: "t", Branch: "b", Labels: []string{"l"}})
 	expect.Equal(t, err, nil)
 	expect.Equal(t, posted.Number, 9)
 	expect.Equal(t, bodyOf(exec, writing("PUT", "repos/acme/api/issues/9/labels")), `{"labels":["l"]}`)
+}
+
+type onCase struct {
+	name  string
+	found string
+	on    string
+	kind  problem.ErrorKind
+}
+
+func (tc onCase) run(t *testing.T) {
+	exec := signedIn()
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/2", tc.found)
+	_, commentErr := forge(exec).PostComment(request.Change{Number: 2, Text: "t", On: tc.on})
+	requireKind(t, commentErr, tc.kind)
+	_, labelErr := forge(exec).SetLabels(request.Change{Number: 2, On: tc.on})
+	requireKind(t, labelErr, tc.kind)
+	expect.Equal(t, len(written(exec)), 0)
+}
+
+func TestAWrongOnIsRefused(t *testing.T) {
+	cases := []onCase{
+		{"an issue asked for as a pull request", `{"number":2}`, "pull-request", problem.KindRefused},
+		{"a pull request asked for as an issue", `{"number":2,"pull_request":{}}`, "issue", problem.KindRefused},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

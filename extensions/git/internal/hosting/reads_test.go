@@ -15,14 +15,14 @@ const page = "&per_page=100&page=1"
 
 func forgeReplies() *double.Exec {
 	exec := double.NewExec()
-	exec.Ok("gh api user", `{"login":"me"}`)
-	exec.Ok("gh api repos/acme/api/pulls?state=open&sort=created&direction=desc"+page, "[]")
-	exec.Ok("gh api repos/acme/api/issues?state=open&sort=created&direction=desc"+page, "[]")
-	exec.Ok("gh api repos/acme/api/issues/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
-	exec.Ok("gh api repos/acme/api/pulls/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
-	exec.Ok("gh api repos/acme/api/pulls/1", `{"number":1,"title":"T","head":{"sha":"c"}}`)
+	exec.Ok("gh api --hostname github.com user", `{"login":"me"}`)
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls?state=open&sort=created&direction=desc"+page, "[]")
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues?state=open&sort=created&direction=desc"+page, "[]")
+	exec.Ok("gh api --hostname github.com repos/acme/api/issues/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
+	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/1", `{"number":1,"title":"T","head":{"sha":"c"}}`)
 	for _, path := range []string{"issues/1/comments", "pulls/1/comments", "pulls/1/files"} {
-		exec.Ok("gh api repos/acme/api/"+path+"?per_page=100&page=1", "[]")
+		exec.Ok("gh api --hostname github.com repos/acme/api/"+path+"?per_page=100&page=1", "[]")
 	}
 	return exec
 }
@@ -60,7 +60,7 @@ func crowded() *double.Exec {
 	exec := forgeReplies()
 	full := "[" + strings.TrimSuffix(strings.Repeat(`{"number":1},`, 100), ",") + "]"
 	for number := 1; number <= 11; number++ {
-		exec.Ok("gh api repos/acme/api/issues?state=open&sort=created&direction=desc&per_page=100&page="+strconv.Itoa(number), full)
+		exec.Ok("gh api --hostname github.com repos/acme/api/issues?state=open&sort=created&direction=desc&per_page=100&page="+strconv.Itoa(number), full)
 	}
 	return exec
 }

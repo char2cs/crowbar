@@ -54,7 +54,7 @@ func (c *checkout) newBranch(
 	if err = c.deps.Book.Put(space, held); err != nil {
 		return made, err
 	}
-	return record.Checkout{Path: path, Branch: asked.Branch, Commit: commit, Repository: found.Slug}, nil
+	return record.Checkout{Path: path, Branch: asked.Branch, Commit: commit, Repository: found.Name}, nil
 }
 
 func (c *checkout) free(
@@ -209,7 +209,7 @@ func (c *checkout) slugOf(
 	}
 	for _, found := range all {
 		if found.Root == root {
-			return found.Slug, nil
+			return found.Name, nil
 		}
 	}
 	return "", nil

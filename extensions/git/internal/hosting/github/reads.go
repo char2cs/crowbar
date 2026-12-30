@@ -231,9 +231,15 @@ func commentRecord(
 	if err != nil {
 		number = 0
 	}
+	on := record.OnIssue
+	onPull := comment.PullRequestURL != "" || strings.Contains(comment.HTMLURL, "/pull/")
+	if onPull {
+		on = record.OnPullRequest
+	}
 	return record.Comment{
 		ID:     kind + strconv.FormatInt(comment.ID, 10),
 		Number: number,
+		On:     on,
 		Author: comment.User.Login,
 		Mine:   comment.User.Login == login,
 		Text:   comment.Body,

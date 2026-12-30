@@ -28,12 +28,16 @@ const (
 	verdictReason  = "verdict must be approve, comment or request-changes"
 	emptyReason    = "a comment review needs text or remarks"
 	notIssueReason = "#%d is a pull request, not an issue"
+	otherReason    = "#%d is the %s, there is no %s of that number"
 )
 
 func (g *github) PostComment(change request.Change) (
 	comment record.Comment,
 	err error,
 ) {
+	if err = g.is(change.Number, change.On); err != nil {
+		return comment, err
+	}
 	made := shape.Comment{}
 	body := struct {
 		Body string `json:"body"`
@@ -212,6 +216,9 @@ func (g *github) SetLabels(change request.Change) (
 	result record.Posted,
 	err error,
 ) {
+	if err = g.is(change.Number, change.On); err != nil {
+		return result, err
+	}
 	body := struct {
 		Labels []string `json:"labels"`
 	}{listed(change.Labels)}
@@ -241,4 +248,25 @@ func (g *github) CloseIssue(number int) (
 		return result, err
 	}
 	return record.Posted{Number: number, URL: made.HTMLURL}, nil
+}
+
+func (g *github) is(
+	number int,
+	asked string,
+) error {
+	if asked == "" {
+		return nil
+	}
+	found := shape.Issue{}
+	if err := g.client.Get(g.path("/issues/%d", number), &found); err != nil {
+		return err
+	}
+	actual := record.OnIssue
+	if found.PullRequest != nil {
+		actual = record.OnPullRequest
+	}
+	if actual != asked {
+		return problem.Refused(fmt.Sprintf(otherReason, number, actual, asked))
+	}
+	return nil
 }

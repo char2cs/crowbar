@@ -3,6 +3,7 @@ package gitlab
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/gitlab/sent"
@@ -25,20 +26,61 @@ const (
 	movedReason   = "Someone pushed to merge request !%d since it was read. Read it again."
 	verdictReason = "verdict must be approve, comment or request-changes"
 	emptyReason   = "a comment review needs text or remarks"
+	absentReason  = "there is no issue or merge request %d of that kind here"
+	bothReason    = "%d is both an issue and a merge request here. Say which with `on`."
 )
 
-func (g *gitlab) target(number int) (
+func (g *gitlab) has(
+	page string,
+	number int,
+) (
+	found bool,
+	err error,
+) {
+	matching, _, err := rest.Pages[shape.Issue](g.client, g.path("/%s?iids%%5B%%5D=%d", page, number), 1)
+	return len(matching) > 0, err
+}
+
+func (g *gitlab) target(
+	number int,
+	asked string,
+) (
 	page string,
 	err error,
 ) {
-	found, _, err := rest.Pages[shape.Request](g.client, path("/merge_requests?iids%%5B%%5D=%d", number), 1)
+	pages, err := g.pagesOf(number)
 	if err != nil {
 		return "", err
 	}
-	if len(found) == 0 {
-		return issuesPage, nil
+	if asked == record.OnIssue {
+		pages = slices.DeleteFunc(pages, func(held string) bool { return held != issuesPage })
 	}
-	return requestsPage, nil
+	if asked == record.OnPullRequest {
+		pages = slices.DeleteFunc(pages, func(held string) bool { return held != requestsPage })
+	}
+	switch len(pages) {
+	case 0:
+		return "", problem.Error{Kind: problem.KindNotFound, Message: fmt.Sprintf(absentReason, number)}
+	case 1:
+		return pages[0], nil
+	}
+	return "", problem.Refused(fmt.Sprintf(bothReason, number))
+}
+
+func (g *gitlab) pagesOf(number int) (
+	pages []string,
+	err error,
+) {
+	for _, page := range []string{requestsPage, issuesPage} {
+		found, err := g.has(page, number)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			pages = append(pages, page)
+		}
+	}
+	return pages, nil
 }
 
 func (g *gitlab) say(
@@ -52,7 +94,7 @@ func (g *gitlab) say(
 	body := struct {
 		Body string `json:"body"`
 	}{text}
-	err = g.client.Send(methodPost, path("/%s/%d/notes", page, number), body, &made)
+	err = g.client.Send(methodPost, g.path("/%s/%d/notes", page, number), body, &made)
 	return made, err
 }
 
@@ -60,7 +102,7 @@ func (g *gitlab) PostComment(change request.Change) (
 	comment record.Comment,
 	err error,
 ) {
-	page, err := g.target(change.Number)
+	page, err := g.target(change.Number, change.On)
 	if err != nil {
 		return comment, err
 	}
@@ -72,7 +114,7 @@ func (g *gitlab) PostComment(change request.Change) (
 	if err != nil {
 		return comment, err
 	}
-	project, err := g.project()
+	project, err := g.details()
 	if err != nil {
 		return comment, err
 	}
@@ -155,7 +197,7 @@ func (g *gitlab) remark(
 			NewLine:      line.Line,
 		}}
 		var made any
-		if err := g.client.Send(methodPost, path("/merge_requests/%d/discussions", asked.Number), body, &made); err != nil {
+		if err := g.client.Send(methodPost, g.path("/merge_requests/%d/discussions", asked.Number), body, &made); err != nil {
 			return err
 		}
 	}
@@ -178,7 +220,7 @@ func (g *gitlab) conclude(
 		Sha string `json:"sha"`
 	}{asked.Commit}
 	var made any
-	return g.client.Send(methodPost, path("/merge_requests/%d/approve", asked.Number), body, &made)
+	return g.client.Send(methodPost, g.path("/merge_requests/%d/approve", asked.Number), body, &made)
 }
 
 func (g *gitlab) OpenIssue(opening request.Opening) (
@@ -190,7 +232,7 @@ func (g *gitlab) OpenIssue(opening request.Opening) (
 		Description string `json:"description"`
 		Labels      string `json:"labels"`
 	}{opening.Title, opening.Text, strings.Join(opening.Labels, ",")}
-	return g.open(path("/issues"), body)
+	return g.open(g.path("/issues"), body)
 }
 
 func (g *gitlab) open(
@@ -211,7 +253,7 @@ func (g *gitlab) OpenPullRequest(opening request.Opening) (
 	posted record.Posted,
 	err error,
 ) {
-	project, err := g.project()
+	project, err := g.details()
 	if err != nil {
 		return posted, err
 	}
@@ -222,7 +264,7 @@ func (g *gitlab) OpenPullRequest(opening request.Opening) (
 		SourceBranch string `json:"source_branch"`
 		TargetBranch string `json:"target_branch"`
 	}{opening.Title, opening.Text, strings.Join(opening.Labels, ","), opening.Branch, project.DefaultBranch}
-	return g.open(path("/merge_requests"), body)
+	return g.open(g.path("/merge_requests"), body)
 }
 
 func (g *gitlab) Merge(change request.Change) (
@@ -238,7 +280,7 @@ func (g *gitlab) Merge(change request.Change) (
 	made := struct {
 		Sha string `json:"merge_commit_sha"`
 	}{}
-	if err = g.client.Send(methodPut, path("/merge_requests/%d/merge", change.Number), body, &made); err != nil {
+	if err = g.client.Send(methodPut, g.path("/merge_requests/%d/merge", change.Number), body, &made); err != nil {
 		return posted, err
 	}
 	return record.Posted{Number: change.Number, Commit: cmp.Or(made.Sha, change.Commit)}, nil
@@ -248,7 +290,7 @@ func (g *gitlab) SetLabels(change request.Change) (
 	posted record.Posted,
 	err error,
 ) {
-	page, err := g.target(change.Number)
+	page, err := g.target(change.Number, change.On)
 	if err != nil {
 		return posted, err
 	}
@@ -256,7 +298,7 @@ func (g *gitlab) SetLabels(change request.Change) (
 		Labels string `json:"labels"`
 	}{strings.Join(change.Labels, ",")}
 	var made any
-	if err = g.client.Send(methodPut, path("/%s/%d", page, change.Number), body, &made); err != nil {
+	if err = g.client.Send(methodPut, g.path("/%s/%d", page, change.Number), body, &made); err != nil {
 		return posted, err
 	}
 	return record.Posted{Number: change.Number, Labels: labelsOf(change.Labels)}, nil
@@ -270,7 +312,7 @@ func (g *gitlab) CloseIssue(number int) (
 		Event string `json:"state_event"`
 	}{"close"}
 	made := shape.Issue{}
-	if err = g.client.Send(methodPut, path("/issues/%d", number), body, &made); err != nil {
+	if err = g.client.Send(methodPut, g.path("/issues/%d", number), body, &made); err != nil {
 		return posted, err
 	}
 	return record.Posted{Number: number, URL: made.WebURL}, nil

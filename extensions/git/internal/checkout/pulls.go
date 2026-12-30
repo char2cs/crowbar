@@ -55,7 +55,7 @@ func (c *checkout) checkOut(
 	if err = c.stand(space, held); err != nil {
 		return made, err
 	}
-	return record.Checkout{Path: path, Branch: branch, Commit: commit, Repository: found.Slug}, nil
+	return record.Checkout{Path: path, Branch: branch, Commit: commit, Repository: found.Name}, nil
 }
 
 func (c *checkout) ownBranch(

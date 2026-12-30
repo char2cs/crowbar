@@ -211,6 +211,13 @@
             "number": {
               "type": "integer"
             },
+            "on": {
+              "type": "string",
+              "enum": [
+                "pull-request",
+                "issue"
+              ]
+            },
             "author": {
               "type": "string"
             },
@@ -227,6 +234,7 @@
           "required": [
             "id",
             "number",
+            "on",
             "author",
             "mine",
             "text",
@@ -307,6 +315,13 @@
                 "number": {
                   "type": "integer"
                 },
+                "on": {
+                  "type": "string",
+                  "enum": [
+                    "pull-request",
+                    "issue"
+                  ]
+                },
                 "author": {
                   "type": "string"
                 },
@@ -323,6 +338,7 @@
               "required": [
                 "id",
                 "number",
+                "on",
                 "author",
                 "mine",
                 "text",
@@ -390,6 +406,13 @@
           },
           "text": {
             "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "enum": [
+              "pull-request",
+              "issue"
+            ]
           }
         },
         "additionalProperties": false,
@@ -408,6 +431,13 @@
           "number": {
             "type": "integer"
           },
+          "on": {
+            "type": "string",
+            "enum": [
+              "pull-request",
+              "issue"
+            ]
+          },
           "author": {
             "type": "string"
           },
@@ -424,6 +454,7 @@
         "required": [
           "id",
           "number",
+          "on",
           "author",
           "mine",
           "text",
@@ -664,6 +695,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "on": {
+            "type": "string",
+            "enum": [
+              "pull-request",
+              "issue"
+            ]
           }
         },
         "additionalProperties": false,
