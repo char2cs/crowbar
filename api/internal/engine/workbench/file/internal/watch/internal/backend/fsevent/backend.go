@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -43,6 +44,7 @@ const (
 	flagRenamed  = C.kFSEventStreamEventFlagItemRenamed
 	flagRescan   = C.kFSEventStreamEventFlagMustScanSubDirs
 	flagModified = C.kFSEventStreamEventFlagItemModified
+	flagRoot     = C.kFSEventStreamEventFlagRootChanged
 	flagMeta     = C.kFSEventStreamEventFlagItemInodeMetaMod | C.kFSEventStreamEventFlagItemXattrMod |
 		C.kFSEventStreamEventFlagItemChangeOwner | C.kFSEventStreamEventFlagItemFinderInfoMod
 )
@@ -98,7 +100,7 @@ func New(
 	}
 	b.start = time.Now()
 	b.queue = C.watchQueueCreate()
-	b.stream = C.watchStreamStart(C.int(w.Fd()), C.CFArrayRef(cfPaths), streamLatency, b.queue)
+	b.stream = C.watchStreamStart(C.int(w.Fd()), C.CFArrayRef(cfPaths), streamLatency, b.queue, rootWatching(spec))
 	if b.stream == nil {
 		C.watchQueueRelease(b.queue)
 		return nil, errors.Join(errStreamStart, r.Close(), w.Close())
@@ -112,13 +114,39 @@ func New(
 func resolveStreamRoots(
 	spec stream.Spec,
 ) (roots []streamRoot) {
-	for _, p := range append([]string{spec.Tree}, spec.Anchors...) {
+	for _, p := range append([]string{spec.Tree}, linkDirs(spec.Anchors)...) {
 		root, ok := resolveStreamRoot(p, spec.Tree)
 		if ok {
 			roots = append(roots, root)
 		}
 	}
 	return roots
+}
+
+func linkDirs(
+	anchors []string,
+) (dirs []string) {
+	for _, anchor := range anchors {
+		dir := filepath.Dir(anchor)
+		info, err := os.Lstat(anchor)
+		isLink := err == nil && info.Mode()&fs.ModeSymlink != 0
+		belowSystemRoot := filepath.Dir(dir) != dir
+		if isLink && belowSystemRoot {
+			dirs = append(dirs, dir)
+		}
+	}
+	return dirs
+}
+
+func rootWatching(
+	spec stream.Spec,
+) (
+	flags C.FSEventStreamCreateFlags,
+) {
+	if len(spec.Anchors) == 0 {
+		return 0
+	}
+	return C.kFSEventStreamCreateFlagWatchRoot
 }
 
 func resolveStreamRoot(
@@ -316,6 +344,9 @@ func (b *backend) opFor(
 	name string,
 	flags uint32,
 ) (o stream.Op) {
+	if flags&flagRoot != 0 {
+		return stream.OpRename
+	}
 	id, exists := inodeOf(name)
 	if !exists {
 		delete(b.inodes, name)

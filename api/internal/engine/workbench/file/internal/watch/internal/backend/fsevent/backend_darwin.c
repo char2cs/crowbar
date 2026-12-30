@@ -55,13 +55,14 @@ FSEventStreamRef watchStreamStart(
 	int fd,
 	CFArrayRef paths,
 	CFTimeInterval latency,
-	dispatch_queue_t queue
+	dispatch_queue_t queue,
+	FSEventStreamCreateFlags extra
 ) {
 	fcntl(fd, F_SETNOSIGPIPE, 1);
 	FSEventStreamContext ctx = {0, (void *)(intptr_t)fd, NULL, NULL, NULL};
 	FSEventStreamRef stream = FSEventStreamCreate(
 		NULL, watchStreamCallback, &ctx, paths, FSEventsGetCurrentEventId(), latency,
-		kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer);
+		kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer | extra);
 	if (stream == NULL) {
 		return NULL;
 	}

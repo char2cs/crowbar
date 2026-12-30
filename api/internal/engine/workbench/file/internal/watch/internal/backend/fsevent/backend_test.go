@@ -71,6 +71,33 @@ func TestFseventsBackendWanted(t *testing.T) {
 	}
 }
 
+func TestLinkDirs(t *testing.T) {
+	dir := t.TempDir()
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Symlink(dir, link))
+	tests := []struct {
+		name   string
+		anchor string
+		want   []string
+	}{
+		{name: "the folder that holds a link", anchor: link, want: []string{dir}},
+		{name: "a folder needs no stream", anchor: dir},
+		{name: "a missing entry needs none", anchor: filepath.Join(dir, "missing")},
+		{name: "a link of the system root needs none", anchor: "/var"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, linkDirs([]string{tt.anchor}))
+		})
+	}
+}
+
+func TestFseventsBackendOpFor_ARootThatMovedIsARename(t *testing.T) {
+	be := &backend{inodes: make(map[string]inode)}
+
+	assert.Equal(t, stream.OpRename, be.opFor(t.TempDir(), flagRoot))
+}
+
 func TestGoneOp(t *testing.T) {
 	tests := []struct {
 		name  string
