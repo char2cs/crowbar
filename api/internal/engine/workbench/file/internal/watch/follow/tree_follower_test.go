@@ -331,6 +331,16 @@ func (f files) OnTreeChange(
 	f.changed <- evt.Path
 }
 
+func (f files) firstBelowTheFolder() (
+	path string,
+) {
+	path = <-f.changed
+	for path == "." {
+		path = <-f.changed
+	}
+	return path
+}
+
 type failingOnce struct {
 	follow.Tree
 	failed *bool
@@ -362,7 +372,7 @@ func (r *rig) realTrees(
 	}
 }
 
-func TestTree_ReportsFilesAgainAfterAPassingFailure(t *testing.T) {
+func TestTree_ReportsFilesAgainAfterAPassingFailureThoughTheFolderMayBeToldFirst(t *testing.T) {
 	r := newRig(t)
 	seen := files{changed: make(chan string, 32)}
 	tree, err := follow.NewTree(r.root, r.realTrees(seen), r.lookout, func(change filechange.Type) { r.changes <- change })
@@ -376,5 +386,5 @@ func TestTree_ReportsFilesAgainAfterAPassingFailure(t *testing.T) {
 
 	require.NoError(t, os.WriteFile(filepath.Join(r.root, "a.txt"), nil, 0o600))
 
-	assert.Equal(t, "a.txt", <-seen.changed)
+	assert.Equal(t, "a.txt", seen.firstBelowTheFolder())
 }
