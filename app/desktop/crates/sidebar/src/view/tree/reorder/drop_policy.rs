@@ -224,6 +224,10 @@ mod tests {
         rows[3].owner_off = Some("Git".into());
     }
 
+    fn anchored_folder(rows: &mut [Row]) {
+        rows[0].anchored = true;
+    }
+
     type Case = (&'static str, Setup, (usize, usize), DropModes);
 
     const CASES: &[Case] = &[
@@ -255,6 +259,13 @@ mod tests {
             DropModes::NONE,
         ),
         ("an off folder stays", off_folder, (0, 3), DropModes::NONE),
+        (
+            "an anchored row stays",
+            anchored_folder,
+            (0, 3),
+            DropModes::NONE,
+        ),
+        ("a drop beside it", anchored_folder, (2, 0), DropModes::ALL),
         ("a thread row leaves it", off_folder, (1, 2), DropModes::ALL),
         (
             "an off worktree's thread row stays",

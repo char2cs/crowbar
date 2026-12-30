@@ -32,7 +32,7 @@ impl RowVerb {
     }
 
     pub(crate) fn thread_of(row: &Row) -> Option<Self> {
-        (!(row.greyed || is_failed(row) || is_pathless(row))).then_some(Self::Thread)
+        (!(row.greyed || is_failed(row) || row.lacks_checkout)).then_some(Self::Thread)
     }
 
     pub(crate) fn icon(self) -> IconName {
@@ -99,10 +99,6 @@ fn draws_x(item: &Hover<RowVerb>) -> bool {
     action.icon.as_deref().and_then(action_icon) == Some(IconName::XBold)
 }
 
-fn is_pathless(row: &Row) -> bool {
-    row.owner.is_some() && row.path.is_none()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,6 +139,13 @@ mod tests {
 
     fn held() -> Row {
         let mut row = owned(RowKind::Chat, &["git.detach", "git.discard"]);
+        row.path = None;
+        row.lacks_checkout = true;
+        row
+    }
+
+    fn directoryless() -> Row {
+        let mut row = owned(RowKind::Folder, &[]);
         row.path = None;
         row
     }
@@ -227,6 +230,11 @@ mod tests {
             &["git.detach", "git.discard"],
         ),
         ("a failed row: retry and no thread", failed, &["git.retry"]),
+        (
+            "an extensions row without a directory offers a thread",
+            directoryless,
+            &["Thread"],
+        ),
         (
             "a repo row: menu, import, thread",
             repo,

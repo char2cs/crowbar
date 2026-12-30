@@ -7,7 +7,7 @@ use crate::model::live::FolderStateKind;
 use crate::model::live::OperationState;
 use crate::model::live::PendingRow;
 use crate::model::live::ThreadRecord;
-use crate::model::sidebar::reads::owner_of::{is_owned, nearest};
+use crate::model::sidebar::reads::owner_of::{is_owned, is_without_checkout, nearest};
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::level::Level;
 use crate::model::sidebar::rows::appearance::line::Line;
@@ -16,6 +16,7 @@ use crate::model::sidebar::rows::appearance::look::{
 };
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::emission::folder_mark;
+use crate::model::sidebar::rows::emission::row_options;
 use crate::model::sidebar::rows::spaces::pending::{operation_shown, progress_of};
 use crate::slots::{Target, TargetKind};
 
@@ -90,6 +91,8 @@ impl Emitter<'_> {
         row.owner_off = self.off_owner_of(&folder.id);
         row.owned_root = owned && level == Level::Top;
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
+        row.lacks_checkout = is_without_checkout(folder);
+        row_options::apply(row, folder);
         row.mark = folder_mark::of(folder, level, decor.icons);
         row.view = Some(folder.style.view.clone()).filter(|view| owned && !view.is_empty());
         row.greyed = self.inside_off_view(&folder.id);

@@ -118,8 +118,13 @@ pub(crate) fn lacks_checkout(
     let folder = thread.map_or(row, |thread| thread.folder_id.as_str());
     nearest(store, folder).is_some_and(|owned| {
         let is_branch = !owned.parent_id.is_empty();
-        is_branch && owned.path.is_empty()
+        is_branch && is_without_checkout(owned)
     })
+}
+
+pub(crate) fn is_without_checkout(folder: &FolderRecord) -> bool {
+    let stands_for_a_thread = !folder.for_thread.is_empty();
+    stands_for_a_thread && folder.path.is_empty()
 }
 
 #[cfg(test)]
@@ -212,6 +217,35 @@ mod tests {
         for (name, off, folder, expected) in cases {
             let is_off = |owner: &str| owner == off;
             assert_eq!(owner_is_off(slot, &is_off, folder), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_row_standing_for_a_thread_without_a_directory_lacks_its_checkout() {
+        let (mut state, _) = state();
+        let store = &mut state.hosts[0].store;
+        let rows = [
+            json!({"id": "branch", "parentId": "repo", "owner": "git", "forThread": "t"}),
+            json!({"id": "out", "parentId": "repo", "owner": "git", "forThread": "t", "path": "/w"}),
+            json!({"id": "plain", "parentId": "repo", "owner": "dw"}),
+            json!({"id": "repo", "owner": "git", "forThread": "t"}),
+            json!({"id": "under", "parentId": "branch"}),
+        ];
+        for row in rows {
+            let id = row["id"].as_str().unwrap().to_owned();
+            store
+                .folders
+                .put(&id, 1, serde_json::from_value(row).unwrap());
+        }
+        let cases = [
+            ("branch", true),
+            ("under", true),
+            ("out", false),
+            ("plain", false),
+            ("repo", false),
+        ];
+        for (row, lacking) in cases {
+            assert_eq!(lacks_checkout(store, row), lacking, "{row}");
         }
     }
 

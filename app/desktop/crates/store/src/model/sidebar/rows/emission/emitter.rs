@@ -10,6 +10,7 @@ use crate::model::sidebar::rows::appearance::look::{
     activity_of, label_of, move_label, nesting_of, title_of, titling_of,
 };
 use crate::model::sidebar::rows::emission::row_decoration::decorate;
+use crate::model::sidebar::rows::emission::row_options;
 use crate::model::sidebar::rows::forest::ItemKind;
 use crate::model::sidebar::rows::forest::Tree;
 use crate::model::sidebar::rows::spaces::pending::operation_shown;
@@ -81,6 +82,9 @@ impl Emitter<'_> {
         }
         row.owner_off = self.off_owner_of(&tree.id);
         row.greyed = self.inside_off_view(&tree.id);
+        if let Some(folder) = held {
+            row_options::apply(&mut row, folder);
+        }
         row
     }
 
@@ -158,7 +162,7 @@ mod tests {
     use super::*;
     use crate::model::live::IconCache;
     use crate::model::sidebar::rows::appearance::look::UNTITLED_CHAT;
-    use crate::model::sidebar::rows::forest::SiblingKey;
+    use crate::model::sidebar::rows::forest::{ChildOrder, SiblingKey};
     use crate::slots::SlotStore;
     use sidebar::OperationPhase;
 
@@ -217,6 +221,7 @@ mod tests {
             id: id.into(),
             kind,
             key: SiblingKey::default(),
+            children_order: ChildOrder::Listed,
             children,
         }
     }

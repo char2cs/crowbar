@@ -1,8 +1,10 @@
 use crate::session::chats::row_display::Activity;
 use slotview::{Action, Badge, Subtitle};
 
+use crate::session::chats::entry::Attention;
 use crate::session::chats::entry::Mark;
 use crate::session::chats::entry::Place;
+use crate::session::chats::entry::RowFlow;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::entry::RowKind;
 use crate::session::chats::operation::OperationId;
@@ -37,6 +39,11 @@ pub struct Row {
     pub place: Place,
     pub path: Option<String>,
     pub actions: Vec<Action>,
+    pub attention: Attention,
+    pub anchored: bool,
+    pub opens_folded: bool,
+    pub lacks_checkout: bool,
+    pub flow: Option<RowFlow>,
 }
 
 impl Row {
@@ -69,6 +76,11 @@ impl Row {
             place: Place::Held,
             path: None,
             actions: Vec::new(),
+            attention: Attention::default(),
+            anchored: false,
+            opens_folded: false,
+            lacks_checkout: false,
+            flow: None,
         }
     }
 }
@@ -102,7 +114,8 @@ impl Row {
 
     pub fn stays_put(&self) -> bool {
         let is_folder_drawn = self.is_container() || self.owner.is_some();
-        is_folder_drawn && self.owner_off.is_some()
+        let of_off_extension = is_folder_drawn && self.owner_off.is_some();
+        self.anchored || of_off_extension
     }
 
     pub fn is_folder_of_off_extension(&self) -> bool {
@@ -178,6 +191,15 @@ mod tests {
             id: id.map(OperationId::from),
             detail: None,
             dismissible: true,
+        }
+    }
+
+    #[test]
+    fn an_anchored_row_stays_put_whatever_its_kind() {
+        for kind in [RowKind::Folder, RowKind::Chat] {
+            let mut row = Row::new("r", kind, 0, "r");
+            row.anchored = true;
+            assert!(row.stays_put(), "{kind:?}");
         }
     }
 

@@ -11,6 +11,7 @@ pub use entry::Place;
 pub use entry::Row;
 pub use entry::RowId;
 pub use entry::RowKind;
+pub use entry::{Attention, RowFlow};
 pub use entry::{AvatarTint, Mark};
 pub use operation::Notice;
 pub use operation::OperationId;

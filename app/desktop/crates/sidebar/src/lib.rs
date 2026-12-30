@@ -11,7 +11,7 @@ pub use explorer::{
     FileProperties, FolderWrites, MenuScope, ShellAnswers,
 };
 pub use session::{
-    ActiveSpace, Activity, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
+    ActiveSpace, Activity, Attention, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
     PanelContext, PanelEntry, Sink,
 };
 pub use session::{
@@ -21,7 +21,7 @@ pub use session::{
     IconSource, IconTarget, IconTheme, IndentGuides, Intent, Mark, ModalClose, MoveTarget, Nesting,
     NewEntry, Notice, Operation, OperationId, OperationPhase, OverviewGesture, OverviewStance,
     OverviewStep, OwnerValues, PaneFocus, PathText, Place, Presence, Project, ProjectId,
-    ProjectTree, Question, Reach, Requests, ReviewWait, Row, RowActions, RowId, RowKind,
+    ProjectTree, Question, Reach, Requests, ReviewWait, Row, RowActions, RowFlow, RowId, RowKind,
     RunningAgent, ScopeSync, SlideDirection, Source, SpaceActions, SpaceFacts, SpaceIcon,
     SpaceList, SpaceOperation, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
 };

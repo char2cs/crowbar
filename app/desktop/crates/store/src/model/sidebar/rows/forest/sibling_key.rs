@@ -22,6 +22,10 @@ impl SiblingKey {
             id: item.id.clone(),
         }
     }
+
+    pub(crate) fn chats_first(&self) -> (bool, &Self) {
+        (self.rank != CHAT_RANK, self)
+    }
 }
 
 fn rank_of(kind: ItemKind) -> u8 {
@@ -35,6 +39,7 @@ fn rank_of(kind: ItemKind) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::sidebar::rows::forest::child_order::ChildOrder;
 
     fn item(
         id: &str,
@@ -46,6 +51,7 @@ mod tests {
             kind,
             order,
             created: String::new(),
+            children_order: ChildOrder::Listed,
             filed: String::new(),
             ground: String::new(),
         }

@@ -4,7 +4,9 @@ const IMAGE_PREFIX: &str = "image:";
 
 use crate::model::live::held::entities::records::folder::folder_state::FolderState;
 use crate::model::live::held::entities::records::folder::folder_style::FolderStyle;
+use crate::model::live::held::entities::records::folder::row_options::RowOptions;
 use crate::model::live::held::entities::records::folder::write_deny::WriteDeny;
+use crate::model::wire;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
@@ -23,6 +25,10 @@ pub(crate) struct FolderRecord {
     pub(crate) detached: bool,
     pub(crate) rev: u64,
     pub(crate) write_deny: WriteDeny,
+    #[serde(deserialize_with = "wire::field")]
+    pub(crate) options: RowOptions,
+    #[serde(deserialize_with = "wire::field")]
+    pub(crate) working: bool,
 }
 
 impl FolderRecord {
@@ -37,6 +43,8 @@ impl FolderRecord {
 
 #[cfg(test)]
 mod tests {
+    use sidebar::{Attention, RowFlow};
+
     use super::*;
 
     fn record(
@@ -46,6 +54,70 @@ mod tests {
         let style = serde_json::json!({"icon": icon});
         serde_json::from_value(serde_json::json!({"id": "f", "spaceId": space, "style": style}))
             .unwrap()
+    }
+
+    fn decoded(data: serde_json::Value) -> FolderRecord {
+        serde_json::from_value(data).unwrap()
+    }
+
+    #[test]
+    fn a_folder_reads_its_options_and_leaves_out_what_it_cannot() {
+        let flow = RowFlow {
+            extension: "workflow".into(),
+            id: "change-workflow".into(),
+        };
+        let all = RowOptions {
+            newest_first: true,
+            folded: true,
+            fixed: true,
+            attention: Attention::Failed,
+            flow: Some(flow),
+        };
+        let cases = [
+            (serde_json::json!({}), RowOptions::default(), false),
+            (
+                serde_json::json!({"options": null, "working": null}),
+                RowOptions::default(),
+                false,
+            ),
+            (
+                serde_json::json!({"options": "all", "working": "yes"}),
+                RowOptions::default(),
+                false,
+            ),
+            (
+                serde_json::json!({"working": true, "options": {"newestFirst": true,
+                    "folded": true, "fixed": true, "attention": "failed",
+                    "flow": {"ext": "workflow", "id": "change-workflow"}}}),
+                all,
+                true,
+            ),
+            (
+                serde_json::json!({"options": {"attention": "purple", "folded": true,
+                    "flow": {"id": "no-extension"}}}),
+                RowOptions {
+                    folded: true,
+                    ..RowOptions::default()
+                },
+                false,
+            ),
+            (
+                serde_json::json!({"options": {"attention": "waiting"}}),
+                RowOptions {
+                    attention: Attention::Waiting,
+                    ..RowOptions::default()
+                },
+                false,
+            ),
+        ];
+        for (data, options, working) in cases {
+            let record = decoded(data.clone());
+            assert_eq!(
+                (record.options, record.working),
+                (options, working),
+                "{data}"
+            );
+        }
     }
 
     #[test]

@@ -45,7 +45,7 @@ fn click_action(
         (_, true, _) => None,
         (true, _, true) => Some(RowAction::Intent(Intent::Send(Command::EnterFolder(id)))),
         (true, _, false) => Some(RowAction::Open(id)),
-        (false, _, _) => Some(RowAction::Rename(id)),
+        (false, _, _) => (!row.anchored).then_some(RowAction::Rename(id)),
     }
 }
 
@@ -98,6 +98,11 @@ mod tests {
         row
     }
 
+    fn anchored(mut row: Row) -> Row {
+        row.anchored = true;
+        row
+    }
+
     fn greyed(mut row: Row) -> Row {
         row.greyed = true;
         row
@@ -133,6 +138,7 @@ mod tests {
                 None,
             ),
             ("a greyed row inside it", greyed(folder(None)), 2, None),
+            ("renaming an anchored row", anchored(folder(None)), 2, None),
         ];
         for (name, row, clicks, expected) in cases {
             assert_eq!(click_action(&row, clicks), expected, "{name}");

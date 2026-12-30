@@ -1,3 +1,4 @@
+mod child_order;
 mod created_key;
 mod item;
 mod item_kind;
@@ -5,6 +6,7 @@ mod placed;
 mod sibling_key;
 mod tree;
 
+pub(crate) use child_order::ChildOrder;
 pub(crate) use item::Item;
 pub(crate) use item_kind::ItemKind;
 pub(crate) use placed::placed;
@@ -33,7 +35,7 @@ pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
             children
         },
     );
-    level("", &children)
+    level(("", ChildOrder::Listed), &children)
 }
 
 fn parent_of(
@@ -72,7 +74,7 @@ fn closes_cycle(
 }
 
 fn level(
-    parent: &str,
+    (parent, order): (&str, ChildOrder),
     children: &BTreeMap<String, Vec<&Item>>,
 ) -> Vec<Tree> {
     let members: Vec<&Item> = children.get(parent).cloned().unwrap_or_default();
@@ -82,10 +84,11 @@ fn level(
             id: item.id.clone(),
             kind: item.kind,
             key: SiblingKey::of_item(item),
-            children: level(&item.id, children),
+            children_order: item.children_order,
+            children: level((&item.id, item.children_order), children),
         })
         .collect();
-    trees.sort_by(|a, b| a.key.cmp(&b.key));
+    order.sort(&mut trees);
     trees
 }
 
@@ -158,7 +161,7 @@ fn fold(
         .flatten();
     let adopted = owner.map_or_default(|owner| merge(owner.children.clone(), owners, detached));
     node.children.extend(adopted);
-    node.children.sort_by(|a, b| a.key.cmp(&b.key));
+    node.children_order.sort(&mut node.children);
     node
 }
 
@@ -176,6 +179,7 @@ mod tests {
             kind,
             order: 0,
             created: String::new(),
+            children_order: ChildOrder::Listed,
             filed: filed.into(),
             ground: ground.into(),
         }

@@ -44,7 +44,7 @@ fn verb_entry(
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
-    if has_lead_badge(row) {
+    if has_lead_badge(row) || row.anchored {
         return None;
     }
     if row.is_folder_of_off_extension() {
@@ -220,6 +220,12 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn anchored() -> (Row, MenuContext) {
+        let mut row = Row::new("c", RowKind::Chat, 2, "hi");
+        row.anchored = true;
+        (row, MenuContext::default())
+    }
+
     fn owner_off() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
         row.owner = Some("flows".into());
@@ -380,14 +386,19 @@ mod tests {
             &["New folder", "New thread", "Remove"],
         ),
         (
+            "an anchored row offers no rename",
+            anchored,
+            &["New folder", "New thread", "Remove"],
+        ),
+        (
             "an off extension's folder offers no new folder",
             owner_off,
-            &["Rename"],
+            &["Rename", "New thread"],
         ),
         (
             "a thread row of an off extension offers no new folder",
             off_worktree,
-            &["Rename"],
+            &["Rename", "New thread"],
         ),
         (
             "a user folder inside an off one offers no new folder",
@@ -397,7 +408,7 @@ mod tests {
         (
             "core never offers delete on an owned folder",
             owned_folder,
-            &["Rename", "New folder"],
+            &["Rename", "New folder", "New thread"],
         ),
     ];
 
