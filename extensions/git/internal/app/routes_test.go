@@ -430,6 +430,7 @@ type declaredFunction struct {
 	Title  string         `json:"title"`
 	Icon   string         `json:"icon"`
 	Undo   string         `json:"undo"`
+	By     []string       `json:"by"`
 	Input  map[string]any `json:"input"`
 	Result map[string]any `json:"result"`
 }
@@ -485,13 +486,11 @@ func fieldsOf(kind reflect.Type) (names []string) {
 }
 
 func propertiesOf(schema map[string]any) []string {
-	properties, _ := schema["properties"].(map[string]any)
-	listed, found := properties["items"].(map[string]any)
-	if !found {
-		return slices.Sorted(maps.Keys(properties))
+	if item, listed := schema["items"].(map[string]any); listed {
+		return propertiesOf(item)
 	}
-	item, _ := listed["items"].(map[string]any)
-	return propertiesOf(item)
+	properties, _ := schema["properties"].(map[string]any)
+	return slices.Sorted(maps.Keys(properties))
 }
 
 type shapeCase struct {
@@ -636,5 +635,21 @@ func TestANewBranchIsAnOrdinaryBranchRowAndRunsNoHook(t *testing.T) {
 	}
 	if _, err = os.Stat(marker); !os.IsNotExist(err) {
 		t.Fatalf("a hook ran: %v", err)
+	}
+}
+
+func TestAListFunctionAnswersAPlainList(t *testing.T) {
+	for key, function := range declaredFunctions(t) {
+		listing := strings.HasPrefix(key.Function, "list-")
+		if listing && function.Result["type"] != "array" {
+			t.Errorf("%s answers %v", key.Function, function.Result["type"])
+		}
+	}
+}
+
+func TestAPullRequestIsToldApartByItsNumber(t *testing.T) {
+	function := declaredFunctions(t)[slot.ServeKey{Interface: hosting.Interface, Function: "list-pull-requests"}]
+	if !slices.Equal(function.By, []string{"number"}) {
+		t.Fatalf("by = %v", function.By)
 	}
 }

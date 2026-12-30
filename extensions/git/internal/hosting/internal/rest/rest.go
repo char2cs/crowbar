@@ -26,14 +26,14 @@ func Pages[T any](
 		separator = "&"
 	}
 	items = []T{}
-	for number := 1; number <= most; number++ {
+	for number := 1; number <= most+1; number++ {
 		page := []T{}
 		if err = c.Get(fmt.Sprintf(pageQuery, path, separator, perPage, number), &page); err != nil {
 			return nil, false, err
 		}
 		items = append(items, page...)
 		if len(page) < perPage {
-			return items, true, nil
+			return items, len(items) <= most*perPage, nil
 		}
 	}
 	return items, false, nil

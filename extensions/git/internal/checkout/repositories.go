@@ -7,7 +7,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/checkout/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/checkout/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/locate"
-	listed "github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
@@ -22,18 +21,18 @@ func (c *checkout) list(
 	space string,
 	_ struct{},
 ) (
-	list listed.List[record.Repository],
+	repositories []record.Repository,
 	err error,
 ) {
 	all, err := c.deps.Finder.All(space)
 	if err != nil {
-		return list, err
+		return nil, err
 	}
-	list = listed.List[record.Repository]{Items: []record.Repository{}, Complete: true}
+	repositories = []record.Repository{}
 	for _, found := range all {
-		list.Items = append(list.Items, c.described(found))
+		repositories = append(repositories, c.described(found))
 	}
-	return list, nil
+	return repositories, nil
 }
 
 func (c *checkout) described(found locate.Repository) record.Repository {

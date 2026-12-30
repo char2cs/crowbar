@@ -1,10 +1,14 @@
 package hosting_test
 
 import (
+	"errors"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/double"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const page = "&per_page=100&page=1"
@@ -37,7 +41,7 @@ func (tc readCase) run(t *testing.T) {
 }
 
 func TestReadsAnswerJSON(t *testing.T) {
-	empty := `{"items":[],"complete":true}`
+	empty := `[]`
 	cases := []readCase{
 		{"pull requests", "list-pull-requests", `{"repository":"acme/api"}`, empty},
 		{"issues", "list-issues", `{"repository":"acme/api"}`, empty},
@@ -50,4 +54,20 @@ func TestReadsAnswerJSON(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func crowded() *double.Exec {
+	exec := forgeReplies()
+	full := "[" + strings.TrimSuffix(strings.Repeat(`{"number":1},`, 100), ",") + "]"
+	for number := 1; number <= 11; number++ {
+		exec.Ok("gh api repos/acme/api/issues?state=open&sort=created&direction=desc&per_page=100&page="+strconv.Itoa(number), full)
+	}
+	return exec
+}
+
+func TestMoreThanAThousandItemsIsAnError(t *testing.T) {
+	_, err := serve(crowded(), "list-issues", `{"repository":"acme/api"}`)
+	var told problem.Error
+	expect.Equal(t, errors.As(err, &told), true)
+	expect.Equal(t, told.Message, "There are more than 1000. Narrow it by state or labels.")
 }

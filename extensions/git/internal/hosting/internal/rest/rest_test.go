@@ -34,7 +34,7 @@ func (tc pagesCase) run(t *testing.T) {
 	for index, size := range tc.sizes {
 		exec.Ok("gh api repos/a/b/issues?per_page=100&page="+string(rune('1'+index)), pageOf(size))
 	}
-	found, complete, err := rest.Pages[item](client(exec), "repos/a/b/issues", len(tc.sizes))
+	found, complete, err := rest.Pages[item](client(exec), "repos/a/b/issues", 2)
 	expect.Equal(t, err, nil)
 	expect.Equal(t, len(found), tc.want)
 	expect.Equal(t, complete, tc.complete)
@@ -44,7 +44,8 @@ func TestPagesAreReadUntilTheLastOrSaidToBeCut(t *testing.T) {
 	cases := []pagesCase{
 		{"one short page", []int{2, 0}, 2, true},
 		{"two pages", []int{100, 1}, 101, true},
-		{"more than asked for", []int{100, 100}, 200, false},
+		{"exactly as many as asked for", []int{100, 100, 0}, 200, true},
+		{"more than asked for", []int{100, 100, 1}, 201, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

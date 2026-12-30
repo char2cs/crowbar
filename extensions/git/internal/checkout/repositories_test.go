@@ -13,7 +13,7 @@ func TestRepositoriesAreListedWithTheirMainBranch(t *testing.T) {
 	r := newRig(t)
 	result, err := r.serve("list-repositories", "{}")
 	expect.Equal(t, err, nil)
-	expect.Equal(t, result, `{"items":[{"repository":"acme/api","path":"`+r.repo.Dir()+`","branch":"main"}],"complete":true}`)
+	expect.Equal(t, result, `[{"repository":"acme/api","path":"`+r.repo.Dir()+`","branch":"main"}]`)
 }
 
 func TestWhichRepositoryKnowsItsWorktreesToo(t *testing.T) {

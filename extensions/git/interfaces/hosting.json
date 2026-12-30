@@ -6,8 +6,7 @@
       "icon": "git-pull-request",
       "called": "#{{ number }} {{ title }}",
       "by": [
-        "number",
-        "commit"
+        "number"
       ],
       "input": {
         "type": "object",
@@ -37,69 +36,57 @@
         ]
       },
       "result": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "number": {
-                  "type": "integer"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "author": {
-                  "type": "string"
-                },
-                "mine": {
-                  "type": "boolean"
-                },
-                "fork": {
-                  "type": "boolean"
-                },
-                "draft": {
-                  "type": "boolean"
-                },
-                "branch": {
-                  "type": "string"
-                },
-                "labels": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "commit": {
-                  "type": "string"
-                },
-                "url": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "number",
-                "title",
-                "author",
-                "mine",
-                "fork",
-                "draft",
-                "branch",
-                "labels",
-                "commit",
-                "url"
-              ]
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "mine": {
+              "type": "boolean"
+            },
+            "fork": {
+              "type": "boolean"
+            },
+            "draft": {
+              "type": "boolean"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "commit": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
             }
           },
-          "complete": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "complete"
-        ]
+          "required": [
+            "number",
+            "title",
+            "author",
+            "mine",
+            "fork",
+            "draft",
+            "branch",
+            "labels",
+            "commit",
+            "url"
+          ]
+        }
       }
     },
     {
@@ -138,53 +125,41 @@
         ]
       },
       "result": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "number": {
-                  "type": "integer"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "author": {
-                  "type": "string"
-                },
-                "mine": {
-                  "type": "boolean"
-                },
-                "labels": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "url": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "number",
-                "title",
-                "author",
-                "mine",
-                "labels",
-                "url"
-              ]
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "mine": {
+              "type": "boolean"
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "url": {
+              "type": "string"
             }
           },
-          "complete": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "complete"
-        ]
+          "required": [
+            "number",
+            "title",
+            "author",
+            "mine",
+            "labels",
+            "url"
+          ]
+        }
       }
     },
     {
@@ -226,50 +201,38 @@
         ]
       },
       "result": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "number": {
-                  "type": "integer"
-                },
-                "author": {
-                  "type": "string"
-                },
-                "mine": {
-                  "type": "boolean"
-                },
-                "text": {
-                  "type": "string"
-                },
-                "url": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "number",
-                "author",
-                "mine",
-                "text",
-                "url"
-              ]
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer"
+            },
+            "author": {
+              "type": "string"
+            },
+            "mine": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
             }
           },
-          "complete": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "complete"
-        ]
+          "required": [
+            "id",
+            "number",
+            "author",
+            "mine",
+            "text",
+            "url"
+          ]
+        }
       }
     },
     {

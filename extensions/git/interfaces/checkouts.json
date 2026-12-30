@@ -14,38 +14,26 @@
         "additionalProperties": false
       },
       "result": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "repository": {
-                  "type": "string"
-                },
-                "path": {
-                  "type": "string"
-                },
-                "branch": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "repository",
-                "path",
-                "branch"
-              ]
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
             }
           },
-          "complete": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "complete"
-        ]
+          "required": [
+            "repository",
+            "path",
+            "branch"
+          ]
+        }
       }
     },
     {

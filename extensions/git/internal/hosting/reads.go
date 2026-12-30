@@ -8,49 +8,76 @@ import (
 	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
-const noNumber = "which one? Give its number"
+const (
+	noNumber  = "which one? Give its number"
+	mostItems = 1000
+	tooMany   = "There are more than 1000. Narrow it by state or labels."
+)
 
 func (h *hosting) reads(named map[string]route.ServeFunc) {
-	named["list-pull-requests"] = answering(func(
-		space string,
-		asked request.Query,
-	) (
-		list record.List[record.PullRequest],
-		err error,
-	) {
-		forge, err := h.forge(space, asked.Repository)
-		if err != nil {
-			return list, err
-		}
-		return forge.PullRequests(asked)
-	})
-	named["list-issues"] = answering(func(
-		space string,
-		asked request.Query,
-	) (
-		list record.List[record.Issue],
-		err error,
-	) {
-		forge, err := h.forge(space, asked.Repository)
-		if err != nil {
-			return list, err
-		}
-		return forge.Issues(asked)
-	})
-	named["list-comments"] = answering(func(
-		space string,
-		asked request.Query,
-	) (
-		list record.List[record.Comment],
-		err error,
-	) {
-		forge, err := h.forge(space, asked.Repository)
-		if err != nil {
-			return list, err
-		}
-		return forge.Comments(asked)
-	})
+	named["list-pull-requests"] = answering(h.pullRequests)
+	named["list-issues"] = answering(h.issues)
+	named["list-comments"] = answering(h.comments)
 	named["get-pull-request"] = answering(h.detail)
+}
+
+func every[T any](
+	list record.List[T],
+	err error,
+) (
+	items []T,
+	failure error,
+) {
+	if err != nil {
+		return nil, err
+	}
+	cut := !list.Complete || len(list.Items) > mostItems
+	if cut {
+		return nil, problem.Invalid(tooMany)
+	}
+	return list.Items, nil
+}
+
+func (h *hosting) pullRequests(
+	space string,
+	asked request.Query,
+) (
+	pulls []record.PullRequest,
+	err error,
+) {
+	forge, err := h.forge(space, asked.Repository)
+	if err != nil {
+		return nil, err
+	}
+	return every(forge.PullRequests(asked))
+}
+
+func (h *hosting) issues(
+	space string,
+	asked request.Query,
+) (
+	issues []record.Issue,
+	err error,
+) {
+	forge, err := h.forge(space, asked.Repository)
+	if err != nil {
+		return nil, err
+	}
+	return every(forge.Issues(asked))
+}
+
+func (h *hosting) comments(
+	space string,
+	asked request.Query,
+) (
+	comments []record.Comment,
+	err error,
+) {
+	forge, err := h.forge(space, asked.Repository)
+	if err != nil {
+		return nil, err
+	}
+	return every(forge.Comments(asked))
 }
 
 func (h *hosting) forge(
