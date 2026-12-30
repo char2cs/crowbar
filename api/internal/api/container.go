@@ -22,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/file"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/relay"
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/row"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/runner"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/search"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/slot"
@@ -54,6 +55,7 @@ const (
 	v1Prefix     = "/v1"
 	threadsGroup = "/threads/:id"
 	spacesGroup  = "/spaces/:id"
+	rowsGroup    = "/spaces/:id/folders/:fid"
 	lspGroup     = "/lsp"
 	terminalHost = "/terminal"
 	streamPath   = "/stream"
@@ -162,10 +164,12 @@ func mountCapabilities(
 ) {
 	threads := v1.Group(threadsGroup)
 	spaces := v1.Group(spacesGroup)
+	rows := v1.Group(rowsGroup, row.Address(access.Rows))
+	file.Register(rows, access.RowFileViewer, access.RowFileMaker, access.RowFileChanger)
 	file.Register(threads, access.FileViewer, access.FileMaker, access.FileChanger)
 	file.Register(spaces, access.SpaceFileViewer, access.SpaceFileMaker, access.SpaceFileChanger)
 	search.Register(threads, access.Search)
-	mountTerminal(v1, threads, spaces, access)
+	mountTerminal(v1, threads, spaces, rows, access)
 	lsp.Register(
 		threads.Group(lspGroup),
 		access.LSPAssistant,
@@ -188,11 +192,13 @@ func mountTerminal(
 	v1 *gin.RouterGroup,
 	threads *gin.RouterGroup,
 	spaces *gin.RouterGroup,
+	rows *gin.RouterGroup,
 	access Access,
 ) {
 	terminal.Register(
 		threads,
 		spaces,
+		rows,
 		v1.Group(terminalHost),
 		access.TerminalLauncher,
 		access.TerminalRoster,

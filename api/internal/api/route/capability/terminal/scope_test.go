@@ -21,6 +21,9 @@ func TestScopeRoutes(t *testing.T) {
 		{name: "thread kill", method: http.MethodDelete, path: "/v1/threads/t1/terminals/s1", status: http.StatusOK},
 		{name: "space list", method: http.MethodGet, path: "/v1/spaces/sp1/terminals", status: http.StatusOK},
 		{name: "space create", method: http.MethodPost, path: "/v1/spaces/sp1/terminals", status: http.StatusCreated},
+		{name: "row list", method: http.MethodGet, path: "/v1/rows/r1/terminals", status: http.StatusOK},
+		{name: "row create", method: http.MethodPost, path: "/v1/rows/r1/terminals", status: http.StatusCreated},
+		{name: "row kill", method: http.MethodDelete, path: "/v1/rows/r1/terminals/s1", status: http.StatusOK},
 		{name: "space kill", method: http.MethodDelete, path: "/v1/spaces/sp1/terminals/s1", status: http.StatusOK},
 	}
 	for _, tc := range cases {

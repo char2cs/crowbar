@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/document/internal/port"
 	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
@@ -19,7 +20,10 @@ const (
 )
 
 func New(
-	folders port.Folders,
+	folders interface {
+		port.Folders
+		port.Rows
+	},
 	constraints port.Constraints,
 	contents port.Contents,
 	host port.HostContents,
@@ -30,6 +34,7 @@ func New(
 ) {
 	return &service{
 		folders:     folders,
+		rows:        folders,
 		constraints: constraints,
 		contents:    contents,
 		host:        host,
@@ -40,6 +45,7 @@ func New(
 
 type service struct {
 	folders     port.Folders
+	rows        port.Rows
 	constraints port.Constraints
 	contents    port.Contents
 	host        port.HostContents
@@ -114,14 +120,20 @@ func (s *service) resolve(
 	ref documentview.Ref,
 	err error,
 ) {
-	if target.ThreadID != "" && target.SpaceID != "" {
-		return documentview.Ref{}, fmt.Errorf("document access: %q: both a thread and a space: %w", target.Path, problem.ErrInvalidArgument)
+	named := len(slices.DeleteFunc(
+		[]string{target.ThreadID, target.SpaceID, target.FolderID},
+		func(id string) bool { return id == "" },
+	))
+	if named > 1 {
+		return documentview.Ref{}, fmt.Errorf("document access: %q: more than one of thread, space and row: %w",
+			target.Path, problem.ErrInvalidArgument)
 	}
-	if target.ThreadID != "" || target.SpaceID != "" {
+	if named == 1 {
 		ref = documentview.Ref{
 			Authority: documentview.AuthorityWorkspace,
 			ThreadID:  target.ThreadID,
 			SpaceID:   target.SpaceID,
+			FolderID:  target.FolderID,
 			Path:      target.Path,
 		}
 		return ref, nil
@@ -167,11 +179,7 @@ func (s *service) spaceRoot(
 	if err != nil {
 		return "", fmt.Errorf("space %s: %w", ref.SpaceID, err)
 	}
-	canon := workbench.Canonical(filepath.Join(found.Root, ref.Path))
-	if s.isDaemonState(canon) {
-		return "", fmt.Errorf("%s: %w", canon, ErrDaemonState)
-	}
-	return found.Root, nil
+	return found.Root, s.outsideDaemonState(found.Root, ref.Path)
 }
 
 func (s *service) read(
@@ -187,9 +195,9 @@ func (s *service) read(
 	if ref.SpaceID != "" {
 		return s.readSpace(ctx, ref)
 	}
-	place, err := s.folders.Place(ctx, ref.ThreadID)
+	place, err := s.placeOf(ctx, ref)
 	if err != nil {
-		return workbench.Content{}, fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+		return workbench.Content{}, err
 	}
 	return s.contents.ReadContent(place.Root, ref.Path)
 }
@@ -208,14 +216,56 @@ func (s *service) write(
 	if ref.SpaceID != "" {
 		return s.writeSpace(ctx, ref, change)
 	}
-	place, err := s.folders.Place(ctx, ref.ThreadID)
+	place, err := s.placeOf(ctx, ref)
 	if err != nil {
-		return "", fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+		return "", err
 	}
 	if err := s.checkWritable(ctx, place); err != nil {
 		return "", err
 	}
 	return s.contents.WriteContent(ctx, place.Root, ref.Path, change)
+}
+
+func (s *service) placeOf(
+	ctx context.Context,
+	ref documentview.Ref,
+) (
+	place folderplace.Document,
+	err error,
+) {
+	if ref.FolderID != "" {
+		return s.rowPlace(ctx, ref)
+	}
+	place, err = s.folders.Place(ctx, ref.ThreadID)
+	if err != nil {
+		return folderplace.Document{}, fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+	}
+	return place, nil
+}
+
+func (s *service) rowPlace(
+	ctx context.Context,
+	ref documentview.Ref,
+) (
+	place folderplace.Document,
+	err error,
+) {
+	place, err = s.rows.RowPlace(ctx, ref.FolderID)
+	if err != nil {
+		return folderplace.Document{}, fmt.Errorf("place of row %s: %w", ref.FolderID, err)
+	}
+	return place, s.outsideDaemonState(place.Root, ref.Path)
+}
+
+func (s *service) outsideDaemonState(
+	root string,
+	path string,
+) error {
+	canon := workbench.Canonical(filepath.Join(root, path))
+	if s.isDaemonState(canon) {
+		return fmt.Errorf("%s: %w", canon, ErrDaemonState)
+	}
+	return nil
 }
 
 func (s *service) readSpace(

@@ -11,13 +11,15 @@ import (
 type resolver struct {
 	threads Threads
 	spaces  Spaces
+	rows    Rows
 }
 
 func NewResolver(
 	threads Threads,
 	spaces Spaces,
+	rows Rows,
 ) file.Locator {
-	return &resolver{threads: threads, spaces: spaces}
+	return &resolver{threads: threads, spaces: spaces, rows: rows}
 }
 
 func (r *resolver) Locate(
@@ -35,8 +37,25 @@ func (r *resolver) Locate(
 		return file.Location{}, fmt.Errorf("stream: locate thread %s: %w", id, err)
 	}
 	root, err := r.spaces.Root(ctx, id)
-	if err != nil {
+	if err == nil {
+		return file.Location{Root: root}, nil
+	}
+	if problem.CodeOf(err) != problem.NotFound {
 		return file.Location{}, fmt.Errorf("stream: locate space %s: %w", id, err)
 	}
-	return file.Location{Root: root}, nil
+	return r.row(ctx, id)
+}
+
+func (r *resolver) row(
+	ctx context.Context,
+	id string,
+) (
+	at file.Location,
+	err error,
+) {
+	found, err := r.rows.RowPlace(ctx, id)
+	if err != nil {
+		return file.Location{}, fmt.Errorf("stream: locate row %s: %w", id, err)
+	}
+	return file.Location{Row: true, Root: found.Root}, nil
 }

@@ -561,8 +561,8 @@ func TestEngine_CreateCommandListsTheSessionUnderItsOwner(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{ofThread}, engine.ListSessionsForThread("thread-1"))
-	assert.Equal(t, []string{ofSpace}, engine.ListSessionsForSpace(spaceFixtureID))
+	assert.Equal(t, []string{ofThread}, engine.ListSessionsOf("thread-1"))
+	assert.Equal(t, []string{ofSpace}, engine.ListSessionsOf(spaceFixtureID))
 }
 
 func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
@@ -638,7 +638,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	state, ok := second.engine.StateOf(id)
 	assert.True(t, ok)
 	assert.Equal(t, "suspended", state)
-	assert.Contains(t, second.engine.ListSessionsForThread(threadOwner().ThreadID), id)
+	assert.Contains(t, second.engine.ListSessionsOf(threadOwner().ThreadID), id)
 	assert.False(t, second.engine.SessionLive(context.Background(), id))
 	assert.False(t, second.engine.SessionExists(context.Background(), command))
 	conn, attached := attachTo(t, second.engine, id)
@@ -886,7 +886,7 @@ func TestEngine_EndingASession(t *testing.T) {
 			require.NoError(t, tt.end(context.Background(), engine, id))
 
 			assert.False(t, engine.SessionExists(context.Background(), id))
-			assert.Empty(t, engine.ListSessionsForSpace(spaceFixtureID))
+			assert.Empty(t, engine.ListSessionsOf(spaceFixtureID))
 			require.ErrorIs(t, tt.end(context.Background(), engine, id), terminal.ErrSessionNotFound)
 		})
 	}

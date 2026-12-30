@@ -15,6 +15,7 @@ import (
 const (
 	subscriber      = "access-files"
 	spaceSubscriber = "access-space-files"
+	rowSubscriber   = "access-row-files"
 	ruleOnFileWrite = "file-write"
 	effectDeny      = "deny"
 )
@@ -45,6 +46,21 @@ func NewSpace(
 ) {
 	open := watching.NewWatches(folders, watcher, spaceSubscriber)
 	return newService(folders.SpacePlace, constraints, lister, creator, mover, open)
+}
+
+func NewRow(
+	rows port.Rows,
+	folders port.Folders,
+	constraints port.Constraints,
+	lister disk.Lister,
+	creator disk.Creator,
+	mover disk.Mover,
+	watcher disk.Watcher,
+) (
+	access Access,
+) {
+	open := watching.NewWatches(folders, watcher, rowSubscriber)
+	return newService(rows.RowPlace, constraints, lister, creator, mover, open)
 }
 
 func newService(

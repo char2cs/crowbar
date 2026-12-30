@@ -42,3 +42,18 @@ func spaceScope(
 		},
 	}
 }
+
+func rowScope(
+	launcher terminallauncher.Launcher,
+	roster terminalroster.Roster,
+) scope {
+	return scope{
+		create: launcher.CreateForRow,
+		list: func(
+			id string,
+			now time.Time,
+		) []sessionBody {
+			return bodiesOf(roster.ForRow(id), "", now)
+		},
+	}
+}

@@ -22,6 +22,7 @@ const (
 func Register(
 	threads *gin.RouterGroup,
 	spaces *gin.RouterGroup,
+	rows *gin.RouterGroup,
 	host *gin.RouterGroup,
 	launcher terminallauncher.Launcher,
 	roster terminalroster.Roster,
@@ -34,6 +35,7 @@ func Register(
 	profile.Register(host, theme, profiles, editor)
 	mountScope(threads, threadScope(launcher, roster), reaper, attachment)
 	mountScope(spaces, spaceScope(launcher, roster), reaper, attachment)
+	mountScope(rows, rowScope(launcher, roster), reaper, attachment)
 }
 
 func mountScope(

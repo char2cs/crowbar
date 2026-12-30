@@ -31,6 +31,16 @@ func (p fakePlacement) ThreadPlace(
 	return p.place, p.err
 }
 
+func (p fakePlacement) RowPlace(
+	_ context.Context,
+	_ string,
+) (
+	terminallauncher.Place,
+	error,
+) {
+	return p.place, p.err
+}
+
 func (p fakePlacement) SpaceRoot(
 	_ context.Context,
 	_ string,
@@ -153,6 +163,40 @@ func TestLauncher_CreateForSpace(t *testing.T) {
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.wantID, id)
 			assert.Equal(t, tt.wantCalls, tt.creator.calls)
+		})
+	}
+}
+
+func TestLauncher_CreateForRow(t *testing.T) {
+	tests := []struct {
+		name      string
+		placement fakePlacement
+		wantCalls []createCall
+		wantErr   error
+	}{
+		{
+			name:      "starts in the row's directory, owned by the row",
+			placement: fakePlacement{place: terminallauncher.Place{SpaceID: "space-1", FolderID: "row-1", Cwd: "/work/row"}},
+			wantCalls: []createCall{{
+				owner:     terminal.Owner{SpaceID: "space-1", FolderID: "row-1"},
+				cwd:       "/work/row",
+				profileID: "profile-1",
+			}},
+		},
+		{
+			name:      "an unresolved row creates nothing",
+			placement: fakePlacement{err: errPlacement},
+			wantErr:   errPlacement,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			creator := &fakeCreator{id: "session-3"}
+
+			_, err := terminallauncher.New(creator, tt.placement).CreateForRow(context.Background(), "row-1", "profile-1")
+
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantCalls, creator.calls)
 		})
 	}
 }

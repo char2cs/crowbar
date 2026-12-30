@@ -22,6 +22,7 @@ func API() []string {
 		"internal/api/route/capability/document",
 		"internal/api/route/capability/runner",
 		"internal/api/route/capability/relay",
+		"internal/api/route/capability/row",
 		"internal/api/route/capability/ext",
 		"internal/api/route/capability/slot",
 		"internal/api/route/capability/decoration",

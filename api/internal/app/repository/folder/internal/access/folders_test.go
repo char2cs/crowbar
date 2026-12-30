@@ -96,3 +96,15 @@ func TestAccessFolders_IgnoreSources(t *testing.T) {
 		})
 	}
 }
+
+func TestFolders_RowPlace(t *testing.T) {
+	dir := t.TempDir()
+	folders := Seeded(t, Roots{Space: dir}).Access.Folders
+
+	got, err := folders.RowPlace(context.Background(), Loose)
+	require.NoError(t, err)
+	_, gone := folders.RowPlace(context.Background(), InsideRepo)
+
+	assert.Equal(t, place.Place{Root: dir, Space: Space}, got)
+	require.ErrorIs(t, gone, access.ErrDirectoryGone)
+}

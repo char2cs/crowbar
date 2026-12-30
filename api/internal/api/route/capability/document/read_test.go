@@ -36,6 +36,17 @@ func TestReadRoute(t *testing.T) {
 			calls:  []string{"read workspace  draft.md space=s1"},
 		},
 		{
+			name:   "row document",
+			target: contentURL + "?folder=r1&path=draft.md",
+			fake: fakeAccess{doc: documentview.Document{
+				Ref:     documentview.Ref{Authority: documentview.AuthorityWorkspace, FolderID: "r1", Path: "draft.md"},
+				Content: "d",
+			}},
+			status: http.StatusOK,
+			want:   `{"success":true,"data":{"authority":"workspace","folder":"r1","path":"draft.md","content":"d","version":""}}`,
+			calls:  []string{"read workspace  draft.md folder=r1"},
+		},
+		{
 			name:   "host document omits workspace and empty encoding",
 			target: contentURL + "?path=%2Ftmp%2Fx.md",
 			fake: fakeAccess{doc: documentview.Document{

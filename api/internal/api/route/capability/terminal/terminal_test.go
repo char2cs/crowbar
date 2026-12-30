@@ -65,6 +65,22 @@ func (f *fakeAccess) CreateForSpace(
 	return f.created, f.createErr
 }
 
+func (f *fakeAccess) CreateForRow(
+	_ context.Context,
+	folderID string,
+	profileID string,
+) (
+	string,
+	error,
+) {
+	f.owner, f.profileID = folderID, profileID
+	return f.created, f.createErr
+}
+
+func (f *fakeAccess) ForRow(string) []roster.Session {
+	return nil
+}
+
 func (f *fakeAccess) ForThread(string) []roster.Session {
 	return f.roster
 }
@@ -183,6 +199,7 @@ func newRouter(f *fakeAccess) *gin.Engine {
 	terminalroute.Register(
 		v1.Group("/threads/:id"),
 		v1.Group("/spaces/:id"),
+		v1.Group("/rows/:id"),
 		v1.Group("/terminal"),
 		f, f, f, f, f, f, f,
 	)

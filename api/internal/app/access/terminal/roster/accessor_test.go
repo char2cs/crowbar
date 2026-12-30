@@ -9,21 +9,14 @@ import (
 )
 
 type fakeIndex struct {
-	threads map[string][]string
-	spaces  map[string][]string
-	states  map[string]string
+	owners map[string][]string
+	states map[string]string
 }
 
-func (i fakeIndex) ListSessionsForThread(
-	threadID string,
+func (i fakeIndex) ListSessionsOf(
+	owner string,
 ) []string {
-	return i.threads[threadID]
-}
-
-func (i fakeIndex) ListSessionsForSpace(
-	spaceID string,
-) []string {
-	return i.spaces[spaceID]
+	return i.owners[owner]
 }
 
 func (i fakeIndex) StateOf(
@@ -38,9 +31,8 @@ func (i fakeIndex) StateOf(
 
 func TestRoster(t *testing.T) {
 	index := fakeIndex{
-		threads: map[string][]string{"thread-1": {"a", "gone", "b"}},
-		spaces:  map[string][]string{"space-1": {"c"}},
-		states:  map[string]string{"a": "active", "b": "detached", "c": "suspended"},
+		owners: map[string][]string{"thread-1": {"a", "gone", "b"}, "space-1": {"c"}, "row-1": {"d"}},
+		states: map[string]string{"a": "active", "b": "detached", "c": "suspended", "d": "active"},
 	}
 	roster := terminalroster.New(index)
 
@@ -58,6 +50,11 @@ func TestRoster(t *testing.T) {
 			name: "space sessions carry their state",
 			list: func() []terminalroster.Session { return roster.ForSpace("space-1") },
 			want: []terminalroster.Session{{ID: "c", State: "suspended"}},
+		},
+		{
+			name: "a row lists its own",
+			list: func() []terminalroster.Session { return roster.ForRow("row-1") },
+			want: []terminalroster.Session{{ID: "d", State: "active"}},
 		},
 		{
 			name: "unknown owner lists nothing",

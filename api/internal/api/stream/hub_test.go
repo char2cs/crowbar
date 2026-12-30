@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
+
 	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 
 	"github.com/gin-gonic/gin"
@@ -39,8 +41,10 @@ func serveHub(
 		SpaceLister:      fakeSpaces{},
 		ThreadDirs:       fakeDirs{},
 		SpaceRoots:       fakeRoots{refused: "gone"},
+		RowPlaces:        fakeRows{},
 		ThreadFiles:      &recordingViewer{},
 		SpaceFiles:       &recordingViewer{},
+		RowFiles:         &recordingViewer{},
 		DocumentAdmitter: fakeAdmitter{},
 		DocumentWatcher:  &recordingDocs{},
 		Diagnostics:      fakeDiagnostics{},
@@ -421,8 +425,10 @@ func newGatedRig(
 		SpaceLister:      wireSpaces{},
 		ThreadDirs:       fakeDirs{"t1": "/w"},
 		SpaceRoots:       fakeRoots{},
+		RowPlaces:        fakeRows{},
 		ThreadFiles:      threads,
 		SpaceFiles:       &recordingViewer{},
+		RowFiles:         &recordingViewer{},
 		DocumentAdmitter: fakeAdmitter{},
 		DocumentWatcher:  &recordingDocs{},
 		Diagnostics:      &wireDiagnostics{},
@@ -474,4 +480,16 @@ func (f fakeTree) ShownThread(
 	error,
 ) {
 	return folderview.ThreadView{}, false, nil
+}
+
+type fakeRows struct{}
+
+func (fakeRows) RowPlace(
+	context.Context,
+	string,
+) (
+	folderplace.Place,
+	error,
+) {
+	return folderplace.Place{}, problem.New(problem.NotFound, "no such row")
 }

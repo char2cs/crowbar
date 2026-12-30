@@ -8,16 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
-func (e *Engine) ListSessionsForThread(
-	threadID string,
+func (e *Engine) ListSessionsOf(
+	owner string,
 ) []string {
-	return e.reg.IDsOf(threadID)
-}
-
-func (e *Engine) ListSessionsForSpace(
-	spaceID string,
-) []string {
-	return e.reg.IDsOf(spaceID)
+	return e.reg.IDsOf(owner)
 }
 
 func (e *Engine) SessionsOfFolder(

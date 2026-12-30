@@ -36,7 +36,7 @@ func (f *fakeAccess) Read(
 	documentview.Document,
 	error,
 ) {
-	f.calls = append(f.calls, "read "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+spaceOf(target))
+	f.calls = append(f.calls, "read "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+spaceOf(target)+rowOf(target))
 	return f.doc, f.err
 }
 
@@ -49,7 +49,7 @@ func (f *fakeAccess) Write(
 	documentview.Revision,
 	error,
 ) {
-	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+change.Content+" "+change.Encoding+baseOf(change)+spaceOf(target))
+	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+change.Content+" "+change.Encoding+baseOf(change)+spaceOf(target)+rowOf(target))
 	return documentview.Revision{Ref: f.ref, Version: f.version}, f.err
 }
 
@@ -65,6 +65,13 @@ func spaceOf(target documentview.Ref) string {
 		return ""
 	}
 	return " space=" + target.SpaceID
+}
+
+func rowOf(target documentview.Ref) string {
+	if target.FolderID == "" {
+		return ""
+	}
+	return " folder=" + target.FolderID
 }
 
 func newRouter(fake *fakeAccess) *gin.Engine {

@@ -50,3 +50,19 @@ func (l accessor) CreateForSpace(
 	owner := terminal.Owner{SpaceID: spaceID}
 	return l.engine.Create(ctx, owner, root, profileID)
 }
+
+func (l accessor) CreateForRow(
+	ctx context.Context,
+	folderID string,
+	profileID string,
+) (
+	sessionID string,
+	err error,
+) {
+	place, err := l.placement.RowPlace(ctx, folderID)
+	if err != nil {
+		return "", fmt.Errorf("access: terminal: row place: %w", err)
+	}
+	owner := terminal.Owner{SpaceID: place.SpaceID, FolderID: place.FolderID}
+	return l.engine.Create(ctx, owner, place.Cwd, profileID)
+}

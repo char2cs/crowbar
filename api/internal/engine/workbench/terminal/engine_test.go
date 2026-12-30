@@ -41,6 +41,7 @@ func TestEngine_CreateIndexesSessionsByOwner(t *testing.T) {
 		owner        domainterminal.Owner
 		inThreadList bool
 		inSpaceList  bool
+		inRowList    bool
 	}{
 		{
 			name:         "thread session",
@@ -52,6 +53,11 @@ func TestEngine_CreateIndexesSessionsByOwner(t *testing.T) {
 			owner:       domainterminal.Owner{SpaceID: "space-1"},
 			inSpaceList: true,
 		},
+		{
+			name:      "a row's own session is listed for the row only",
+			owner:     domainterminal.Owner{SpaceID: "space-1", FolderID: "row-1"},
+			inRowList: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -61,8 +67,9 @@ func TestEngine_CreateIndexesSessionsByOwner(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, []string{id}, engine.ListSessions())
-			assert.Equal(t, tt.inThreadList, len(engine.ListSessionsForThread("thread-1")) == 1)
-			assert.Equal(t, tt.inSpaceList, len(engine.ListSessionsForSpace("space-1")) == 1)
+			assert.Equal(t, tt.inThreadList, len(engine.ListSessionsOf("thread-1")) == 1)
+			assert.Equal(t, tt.inSpaceList, len(engine.ListSessionsOf("space-1")) == 1)
+			assert.Equal(t, tt.inRowList, len(engine.ListSessionsOf("row-1")) == 1)
 			state, ok := engine.StateOf(id)
 			assert.True(t, ok)
 			assert.Equal(t, "detached", state)

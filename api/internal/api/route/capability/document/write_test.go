@@ -32,6 +32,15 @@ func TestWriteRoute(t *testing.T) {
 			calls:  []string{"write workspace  draft.md d  space=s1"},
 		},
 		{
+			name:   "row document",
+			target: contentURL,
+			body:   `{"folder":"r1","path":"draft.md","content":"d"}`,
+			fake:   fakeAccess{ref: documentview.Ref{Authority: documentview.AuthorityWorkspace, FolderID: "r1", Path: "draft.md"}},
+			status: http.StatusOK,
+			want:   `{"success":true,"data":{"authority":"workspace","folder":"r1","path":"draft.md","version":""}}`,
+			calls:  []string{"write workspace  draft.md d  folder=r1"},
+		},
+		{
 			name:   "host document",
 			target: contentURL,
 			body:   `{"path":"/tmp/x.md","content":"x"}`,

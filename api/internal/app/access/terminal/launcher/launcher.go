@@ -21,4 +21,12 @@ type Launcher interface {
 		sessionID string,
 		err error,
 	)
+	CreateForRow(
+		ctx context.Context,
+		folderID string,
+		profileID string,
+	) (
+		sessionID string,
+		err error,
+	)
 }

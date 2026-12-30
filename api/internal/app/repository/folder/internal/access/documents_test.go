@@ -36,3 +36,15 @@ func TestDocumentFolders_Place(t *testing.T) {
 		})
 	}
 }
+
+func TestDocuments_RowPlace(t *testing.T) {
+	dir := t.TempDir()
+	documents := Seeded(t, Roots{Space: dir}).Access.Documents
+
+	got, err := documents.RowPlace(context.Background(), Loose)
+	require.NoError(t, err)
+	_, gone := documents.RowPlace(context.Background(), InsideRepo)
+
+	assert.Equal(t, place.Document{Root: dir}, got)
+	require.ErrorIs(t, gone, access.ErrDirectoryGone)
+}

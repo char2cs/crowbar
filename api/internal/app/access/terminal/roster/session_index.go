@@ -1,11 +1,8 @@
 package roster
 
 type SessionIndex interface {
-	ListSessionsForThread(
-		threadID string,
-	) []string
-	ListSessionsForSpace(
-		spaceID string,
+	ListSessionsOf(
+		owner string,
 	) []string
 	StateOf(
 		sessionID string,
