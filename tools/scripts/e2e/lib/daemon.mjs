@@ -2,13 +2,18 @@ import { until } from './wait.mjs'
 
 const BASE = 'http://crowbar.local'
 
-export function daemonClient(socket) {
+export function daemonClient(socket, access = {}) {
   async function call(method, path, body, headers) {
     const tcp = socket.startsWith('http')
     const res = await fetch((tcp ? socket : BASE) + path, {
       method,
       ...(tcp ? {} : { unix: socket }),
-      headers: body === undefined ? headers : { 'content-type': 'application/json', ...headers },
+      ...(access.tls ? { tls: access.tls } : {}),
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...access.headers,
+        ...headers,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     const text = await res.text()
@@ -30,6 +35,7 @@ export function daemonClient(socket) {
     get: (path) => data('GET', path),
     post: (path, body) => data('POST', path, body ?? {}),
     put: (path, body) => data('PUT', path, body),
+    remove: (path) => data('DELETE', path),
     async health() {
       try {
         const res = await call('GET', '/v1/health')
