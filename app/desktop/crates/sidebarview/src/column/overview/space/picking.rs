@@ -42,7 +42,10 @@ impl Sidebar {
             return;
         }
         match target {
-            Some(HitTarget::Opens) => self.send(Command::OpenRow(row), cx),
+            Some(HitTarget::Opens) => {
+                self.reveal_row(&row, cx);
+                self.send(Command::OpenRow(row), cx);
+            },
             Some(HitTarget::Unfolds(rows)) => {
                 self.tree.unfold(&rows);
                 self.changed(cx);
@@ -114,7 +117,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::OwnerValues;
+    use sidebar::{HitTarget, HostId, Nesting, OwnerValues, Row, RowKind};
 
     use crate::test_support::context_press;
     use crate::test_support::prelude::*;
@@ -122,6 +125,29 @@ mod tests {
 
     fn still(cx: &mut gpui::VisualTestContext) {
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
+
+    #[gpui::test]
+    fn a_picked_hit_unfolds_the_rows_above_what_it_opens(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        let mut group = Row::new("group", RowKind::Folder, 0, "group");
+        group.nesting = Nesting::Parent;
+        group.opens_folded = true;
+        recorder.fill(
+            "inv",
+            vec![group.clone(), Row::new("within", RowKind::Chat, 1, "Fix")],
+        );
+        let space = (HostId::from("local"), ProjectId::from("inv"));
+        sidebar.update(cx, |this, cx| {
+            this.listed.clear();
+            let hit = (RowId::from("within"), Some(HitTarget::Opens));
+            this.pick_row(space, hit, cx);
+        });
+        cx.run_until_parked();
+        assert!(!sidebar.read_with(cx, |this, _| this.tree.is_folded(&group)));
+        let opened = Command::OpenRow(RowId::from("within"));
+        assert!(recorder.sent().contains(&opened));
     }
 
     #[gpui::test]

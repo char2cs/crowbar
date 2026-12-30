@@ -13,7 +13,7 @@ impl DropHint {
     pub(crate) fn resolve(
         rows: &[Row],
         point: &DragPoint,
-        folded: impl Fn(&RowId) -> bool,
+        folded: impl Fn(&Row) -> bool,
     ) -> Option<Self> {
         let index = |id: &RowId| rows.iter().position(|row| &row.id == id);
         let (subject, target) = (index(&point.subject)?, index(&point.target)?);
@@ -83,7 +83,7 @@ impl DropHint {
 fn opens_children(
     rows: &[Row],
     index: usize,
-    folded: &impl Fn(&RowId) -> bool,
+    folded: &impl Fn(&Row) -> bool,
 ) -> bool {
     let Some(row) = rows.get(index) else {
         return false;
@@ -91,7 +91,7 @@ fn opens_children(
     let below = rows
         .get(index + 1)
         .is_some_and(|next| next.depth > row.depth);
-    row.nesting == Nesting::Parent && below && !folded(&row.id)
+    row.nesting == Nesting::Parent && below && !folded(row)
 }
 
 #[cfg(test)]

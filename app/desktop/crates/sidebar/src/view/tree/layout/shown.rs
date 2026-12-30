@@ -58,7 +58,8 @@ impl Tree {
         rows: &[Row],
         held: &HashSet<RowId>,
     ) -> Shown {
-        if self.folded.is_empty() && self.removals.tray().is_empty() {
+        let folds_nothing = self.folded.is_empty() && !rows.iter().any(|row| row.opens_folded);
+        if folds_nothing && self.removals.tray().is_empty() {
             return Shown(Lines::Every(rows.len()));
         }
         let mut hidden_below: Option<u8> = None;
@@ -81,9 +82,8 @@ impl Tree {
         if hidden_below.is_some_and(|depth| row.depth > depth) {
             return true;
         }
-        let folded = row.nesting == Nesting::Parent
-            && self.folded.contains(&row.id)
-            && !held.contains(&row.id);
+        let folded =
+            row.nesting == Nesting::Parent && self.is_folded(row) && !held.contains(&row.id);
         let held_by_tray =
             !self.removals.tray().is_empty() && self.removals.tray().get(&row.id).is_some();
         *hidden_below = (folded || held_by_tray).then_some(row.depth);
@@ -126,7 +126,7 @@ mod tests {
     fn folded(ids: &[&str]) -> Tree {
         let mut tree = Tree::default();
         for id in ids {
-            tree.toggle_fold(&RowId::from(*id));
+            tree.toggle_fold(&Row::new(*id, RowKind::Folder, 0, *id));
         }
         tree
     }
@@ -146,11 +146,19 @@ mod tests {
     }
 
     #[test]
+    fn a_row_folded_at_the_start_hides_its_rows_in_a_tree_with_no_choices_yet() {
+        let mut rows = rows(2);
+        rows[0].opens_folded = true;
+        let shown = Tree::default().shown(&rows, &HashSet::new());
+        assert_eq!(shown, Shown(Lines::Some(vec![0])));
+    }
+
+    #[test]
     fn a_fold_lists_the_rows_it_leaves_and_finds_them_both_ways() {
         let mut rows = rows(5);
         rows.push(Row::new("sibling", RowKind::Folder, 0, "other"));
         let mut tree = Tree::default();
-        tree.toggle_fold(&RowId::from("repo"));
+        tree.toggle_fold(&rows[0]);
         let shown = tree.shown(&rows, &HashSet::new());
         assert_eq!(lines(&shown, &tree, &rows), vec![0, 6]);
         assert_eq!((shown.index(1), shown.position(6)), (Some(6), Some(1)));

@@ -28,10 +28,7 @@ impl Sidebar {
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Option<AnyElement> {
         let time = (self.clock.now(), Motion::of(cx));
-        let tree = &self.tree;
-        self.lists
-            .folds
-            .retarget(|row| tree.expansion_of_parent(row), time);
+        self.retarget_folds(time);
         if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
@@ -64,6 +61,20 @@ impl Sidebar {
             self.revealing(rows, project, (into, pitch))
                 .into_any_element(),
         )
+    }
+
+    fn retarget_folds(
+        &mut self,
+        time: (Instant, Motion),
+    ) {
+        let listed = self.listed();
+        let tree = &self.tree;
+        let expansion_of = |id: &RowId| {
+            let mut rows = listed.iter().flat_map(|(_, space)| &space.rows);
+            rows.find(|row| &row.id == id)
+                .map(|row| tree.expansion_of(row))
+        };
+        self.lists.folds.retarget(expansion_of, time);
     }
 
     fn regions(

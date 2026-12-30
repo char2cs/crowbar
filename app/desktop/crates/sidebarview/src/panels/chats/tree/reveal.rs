@@ -97,7 +97,8 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> bool {
         let above = ancestors_of(rows, at);
-        if !self.tree.folded().any(|id| above.contains(id)) {
+        let mut ancestors = rows.iter().filter(|row| above.contains(&row.id));
+        if !ancestors.any(|row| self.tree.is_folded(row)) {
             return false;
         }
         self.tree.unfold(&above);
@@ -128,6 +129,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::plain;
     use crate::test_support::prelude::*;
 
     use super::*;
@@ -146,7 +148,7 @@ mod tests {
     fn revealing_a_folder_unfolds_every_row_above_it_and_shows_the_chats(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         sidebar.update(cx, |this, cx| {
-            this.tree.toggle_fold(&RowId::from("folder"));
+            this.tree.toggle_fold(&plain("folder"));
             this.set_mode(Mode::Files, cx);
             this.reveal_folder(&RowId::from("child"), cx);
         });
@@ -161,10 +163,30 @@ mod tests {
     fn revealing_a_folder_the_space_does_not_list_changes_nothing(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         sidebar.update(cx, |this, cx| {
-            this.tree.toggle_fold(&RowId::from("folder"));
+            this.tree.toggle_fold(&plain("folder"));
             this.reveal_folder(&RowId::from("ghost"), cx);
         });
         assert!(folded(&sidebar, cx, "folder"));
+    }
+
+    #[gpui::test]
+    fn revealing_a_row_unfolds_the_rows_that_started_folded_above_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        let mut group = Row::new("group", sidebar::RowKind::Folder, 0, "group");
+        group.nesting = sidebar::Nesting::Parent;
+        group.opens_folded = true;
+        let thread = Row::new("within", sidebar::RowKind::Chat, 1, "Fix");
+        recorder.fill("inv", vec![group.clone(), thread]);
+        sidebar.update(cx, |this, cx| {
+            this.listed.clear();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(sidebar.read_with(cx, |this, _| this.tree.is_folded(&group)));
+        sidebar.update(cx, |this, cx| this.reveal_row(&RowId::from("within"), cx));
+        cx.run_until_parked();
+        assert!(!sidebar.read_with(cx, |this, _| this.tree.is_folded(&group)));
     }
 
     #[test]

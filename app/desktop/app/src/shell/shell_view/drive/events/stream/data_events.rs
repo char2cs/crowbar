@@ -8,7 +8,7 @@ use store::Outcome as DataOutcome;
 use ui::ToastKind;
 
 use crate::panes::strip::frozen::page_painted::PagePainted;
-use crate::panes::surface::kinds::core::core_panes::chat_type;
+use crate::panes::surface::kinds::core::core_panes::{THREAD_ID, chat_type};
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::ports::file::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
@@ -191,8 +191,12 @@ impl ShellView {
             return;
         };
         self.follow_opened((&type_id, &params), born);
+        let chat = params.get(THREAD_ID).map(str::to_owned);
         self.state.open_view(type_id, params);
         self.refresh(cx);
+        if let Some(chat) = chat {
+            self.reveal_in_sidebar(&chat, cx);
+        }
     }
 
     fn pick_descriptor(
@@ -235,10 +239,30 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::shell::shell_view::test_support::{Opened, open_started_shell, pictured};
+    use crate::panes::surface::kinds::core::core_panes::chat_params;
+    use crate::shell::shell_view::test_support::{
+        Opened, SPACE, listed, open_started_shell, pictured,
+    };
     use crate::system::test_support::MemoryFiles;
 
     const DESCRIPTOR: &str = "/picked/agent.yaml";
+
+    #[gpui::test]
+    fn a_chat_opened_from_elsewhere_unfolds_the_folded_rows_above_it(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_folded_folder((SPACE, "group"));
+            shell.data.list_repo_chat((SPACE, "t7"), "group");
+            shell.data.sync_projects();
+            shell.open_chat(chat_params("t7"), None, cx);
+        });
+        opened.window.run_until_parked();
+        let unfolded = shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).preferences().unfolded
+        });
+        assert!(unfolded.contains(&"group".to_owned()), "{unfolded:?}");
+    }
 
     fn chosen(paths: Vec<&str>) -> Vec<PathBuf> {
         paths.into_iter().map(PathBuf::from).collect()

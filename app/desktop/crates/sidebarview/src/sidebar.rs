@@ -191,7 +191,10 @@ impl Sidebar {
         id: &RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        self.tree.toggle_fold(id);
+        let Some((_, row)) = self.listed_row_anywhere(id) else {
+            return;
+        };
+        self.tree.toggle_fold(&row);
         self.changed(cx);
     }
 

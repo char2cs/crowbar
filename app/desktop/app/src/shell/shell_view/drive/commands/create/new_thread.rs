@@ -34,21 +34,21 @@ impl ShellView {
             .state
             .open_sent_composers(&|chat| data.chat_started(chat));
         for thread in &made {
-            self.reveal_made(thread, cx);
+            self.reveal_in_sidebar(thread, cx);
         }
         !made.is_empty()
     }
 
-    pub(crate) fn reveal_made(
+    pub(crate) fn reveal_in_sidebar(
         &self,
-        thread: &str,
+        row: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let shown = panes_showing(self.state.layout(), &[thread.to_owned()]);
+        let shown = panes_showing(self.state.layout(), &[row.to_owned()]);
         let seat = shown
             .first()
             .map_or(Seat::Main, |pane| self.seat_of_pane(pane));
-        let row = sidebar::RowId::from(thread);
+        let row = sidebar::RowId::from(row);
         self.sidebar_of(seat)
             .update(cx, |sidebar, cx| sidebar.reveal_row(&row, cx));
     }
@@ -385,7 +385,7 @@ mod tests {
         shell.update(&mut popped.opened.window, |shell, cx| {
             hear_sidebar(shell, (Seat::Main, &told), cx);
             hear_sidebar(shell, (floating, &told), cx);
-            shell.reveal_made("t2", cx);
+            shell.reveal_in_sidebar("t2", cx);
         });
         popped.opened.window.run_until_parked();
         assert_eq!(*told.borrow(), [floating]);

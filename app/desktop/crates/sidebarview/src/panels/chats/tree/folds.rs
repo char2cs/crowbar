@@ -46,11 +46,12 @@ impl Folds {
 
     pub(crate) fn retarget(
         &mut self,
-        expansion_of: impl Fn(&RowId) -> Expansion,
+        expansion_of: impl Fn(&RowId) -> Option<Expansion>,
         time: (Instant, Motion),
     ) {
-        for (row, fold) in &mut self.rows {
-            Self::settle(&mut fold.glide, resting_share(expansion_of(row)), time);
+        let listed = self.rows.iter_mut();
+        for (expansion, fold) in listed.filter_map(|(row, fold)| Some((expansion_of(row)?, fold))) {
+            Self::settle(&mut fold.glide, resting_share(expansion), time);
         }
     }
 
@@ -199,7 +200,7 @@ mod tests {
     fn a_toggled_fold_starts_its_glide_without_being_built() {
         let (mut folds, row, start) = (Folds::default(), RowId::from("repo"), Instant::now());
         folds.share(&row, (Expansion::Expanded, 7), after(start, 0));
-        folds.retarget(|_| Expansion::Collapsed, after(start, 0));
+        folds.retarget(|_| Some(Expansion::Collapsed), after(start, 0));
         let (now, motion) = after(start, 90);
         let running: Vec<_> = folds.running((now, motion)).collect();
         assert_eq!(running.len(), 1, "gliding");

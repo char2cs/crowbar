@@ -25,6 +25,7 @@ impl ShownKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::plain;
     use crate::test_support::prelude::*;
 
     #[gpui::test]
@@ -34,7 +35,7 @@ mod tests {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let (listed, before, after) = sidebar.update(cx, |this, _| {
             let (listed, before) = (this.listed(), this.tree.shape());
-            this.tree.toggle_fold(&RowId::from("demo"));
+            this.tree.toggle_fold(&plain("demo"));
             (listed, before, this.tree.shape())
         });
         let key = |listed: &Listed, shape: TreeShape, held: &[&str]| ShownKey {

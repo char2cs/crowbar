@@ -112,6 +112,11 @@ impl Row {
         self.operation.as_ref()?.cancellable()
     }
 
+    pub fn only_unfolds(&self) -> bool {
+        let has_no_page = self.is_container() && self.view.is_none();
+        has_no_page && self.nesting == Nesting::Parent
+    }
+
     pub fn stays_put(&self) -> bool {
         let is_folder_drawn = self.is_container() || self.owner.is_some();
         let of_off_extension = is_folder_drawn && self.owner_off.is_some();
@@ -191,6 +196,34 @@ mod tests {
             id: id.map(OperationId::from),
             detail: None,
             dismissible: true,
+        }
+    }
+
+    #[test]
+    fn only_a_parent_folder_without_a_page_does_nothing_but_unfold() {
+        let cases = [
+            (
+                "a parent folder",
+                RowKind::Folder,
+                Nesting::Parent,
+                None,
+                true,
+            ),
+            ("a leaf folder", RowKind::Folder, Nesting::Leaf, None, false),
+            ("a parent chat", RowKind::Chat, Nesting::Parent, None, false),
+            (
+                "a folder with a page",
+                RowKind::Folder,
+                Nesting::Parent,
+                Some("board"),
+                false,
+            ),
+        ];
+        for (name, kind, nesting, view, only) in cases {
+            let mut row = Row::new("r", kind, 0, "r");
+            row.nesting = nesting;
+            row.view = view.map(str::to_owned);
+            assert_eq!(row.only_unfolds(), only, "{name}");
         }
     }
 

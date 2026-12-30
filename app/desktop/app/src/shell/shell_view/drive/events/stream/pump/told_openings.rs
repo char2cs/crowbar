@@ -27,7 +27,6 @@ impl ShellView {
     ) {
         self.following_focus(cx, |this, cx| {
             this.open_chat(chat_params(&chat), Some(&project), cx);
-            this.reveal_made(&chat, cx);
         });
     }
 }

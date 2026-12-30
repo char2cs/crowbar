@@ -64,6 +64,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::plain;
     use crate::test_support::prelude::*;
 
     fn shown_now(
@@ -93,7 +94,7 @@ mod tests {
             cx.run_until_parked();
         }
         assert!(Rc::ptr_eq(&first, &shown_now(&sidebar, cx)), "a redraw");
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&plain("demo")));
         let folded = shown_now(&sidebar, cx);
         assert!(!Rc::ptr_eq(&first, &folded), "a fold");
         assert!(folded.shown.len() < first.shown.len());
@@ -111,7 +112,7 @@ mod tests {
     fn folding_a_parent_draws_fewer_rows(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let (before, _) = drawn(&sidebar, cx);
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&plain("demo")));
         assert!(drawn(&sidebar, cx).0 < before);
     }
 }

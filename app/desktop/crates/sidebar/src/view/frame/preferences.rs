@@ -25,6 +25,7 @@ pub struct Preferences {
     pub side: DockSide,
     pub mode: Mode,
     pub folded: Vec<String>,
+    pub unfolded: Vec<String>,
 }
 
 impl Default for Preferences {
@@ -36,6 +37,7 @@ impl Default for Preferences {
             side: panel.side(),
             mode: Mode::Chats,
             folded: Vec::new(),
+            unfolded: Vec::new(),
         }
     }
 }
@@ -100,7 +102,10 @@ impl Preferences {
     }
 
     pub fn tree(&self) -> Tree {
-        Tree::with_folded(self.folded.iter().map(|id| RowId::from(id.as_str())))
+        let ids = |rows: &[String]| -> Vec<RowId> {
+            rows.iter().map(|id| RowId::from(id.as_str())).collect()
+        };
+        Tree::restored(ids(&self.folded), ids(&self.unfolded))
     }
 
     #[must_use]
@@ -115,6 +120,7 @@ impl Preferences {
             side: panel.side(),
             mode,
             folded: tree.folded().map(|id| id.as_str().to_owned()).collect(),
+            unfolded: tree.unfolded().map(|id| id.as_str().to_owned()).collect(),
         }
     }
 }
@@ -122,6 +128,7 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session::{Row, RowKind};
     use crate::view::frame::preferences::test_support::MemoryStorage;
 
     type Check = fn(&Result<Preferences, Error>) -> bool;
@@ -171,7 +178,10 @@ mod tests {
     fn saving_and_loading_round_trips_every_field() {
         let file = MemoryStorage::with(None);
         let mut tree = Tree::default();
-        tree.toggle_fold(&RowId::from("row"));
+        tree.toggle_fold(&Row::new("row", RowKind::Folder, 0, "row"));
+        let mut shut = Row::new("shut", RowKind::Folder, 0, "shut");
+        shut.opens_folded = true;
+        tree.toggle_fold(&shut);
         let mut panel = Panel::default();
         panel.commit(400.0);
         panel.dock_to(DockSide::Right);
@@ -182,5 +192,6 @@ mod tests {
         assert_eq!(loaded.panel().side(), DockSide::Right, "side");
         assert!((loaded.panel().preferred() - 400.0).abs() < 0.01, "width");
         assert_eq!(loaded.tree().folded().count(), 1, "folds");
+        assert_eq!(loaded.tree().unfolded().count(), 1, "unfolds");
     }
 }

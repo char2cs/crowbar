@@ -18,7 +18,7 @@ impl Sidebar {
         Self::pop_menu((entries, at), window, cx);
     }
 
-    pub(super) fn listed_row_anywhere(
+    pub(in crate::sidebar) fn listed_row_anywhere(
         &mut self,
         id: &RowId,
     ) -> Option<(ProjectTree, Row)> {

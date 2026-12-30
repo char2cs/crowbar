@@ -70,7 +70,10 @@ impl ShellView {
                 self.open_followed_tab(from, found, cx);
             },
             store::Outcome::ShowPanel(panel) => self.show_followed_panel((seat, panel), cx),
-            store::Outcome::EnterFolder(folder) => self.enter_folder(&folder, cx),
+            store::Outcome::EnterFolder(folder) => {
+                self.enter_folder(&folder, cx);
+                self.reveal_in_sidebar(&folder, cx);
+            },
             store::Outcome::RevealFolder(folder) => {
                 self.reveal_followed_folder((seat, &folder), cx);
             },

@@ -1,5 +1,5 @@
 use gpui::Context;
-use sidebar::{Command, RowId};
+use sidebar::{Command, Row, RowId};
 
 use crate::sidebar::{Event, Sidebar};
 
@@ -9,8 +9,8 @@ impl Sidebar {
         id: RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.row(&id).is_some_and(|row| row.is_container()) {
-            self.tree.toggle_fold(&id);
+        if let Some(row) = self.row(&id).filter(Row::is_container) {
+            self.tree.toggle_fold(&row);
             self.changed(cx);
             return;
         }

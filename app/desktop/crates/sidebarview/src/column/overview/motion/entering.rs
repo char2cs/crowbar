@@ -39,6 +39,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::plain;
     use gpui::{Entity, VisualTestContext};
     use sidebar::{HostId, Nesting, Row, RowKind};
     use ui::Motion;
@@ -89,7 +90,7 @@ mod tests {
         };
         enter("devbox", cx);
         sidebar.update(cx, |this, _| {
-            this.tree.toggle_fold(&RowId::from("box-repo"));
+            this.tree.toggle_fold(&plain("box-repo"));
         });
         enter("local", cx);
         enter("devbox", cx);

@@ -42,6 +42,15 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
         .children(fold)
 }
 
+pub(crate) fn resting_caret(spec: &ClusterSpec<'_>) -> Option<Div> {
+    spec.row.only_unfolds().then(|| {
+        div()
+            .debug_selector(|| "row-caret".into())
+            .flex_none()
+            .child(fold_button(spec))
+    })
+}
+
 pub(crate) fn own_action_buttons(spec: &ClusterSpec<'_>) -> Vec<AnyElement> {
     RowVerb::hover_items(spec.row)
         .into_iter()

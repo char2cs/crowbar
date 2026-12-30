@@ -24,6 +24,7 @@ use crate::session::RowId;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tree {
     pub(crate) folded: BTreeSet<RowId>,
+    pub(crate) unfolded: BTreeSet<RowId>,
     pub(crate) editing: Editing,
     pub(crate) files: FilesState,
     pub(crate) removals: Removals,
@@ -31,9 +32,13 @@ pub struct Tree {
 }
 
 impl Tree {
-    pub(crate) fn with_folded(folded: impl IntoIterator<Item = RowId>) -> Self {
+    pub(crate) fn restored(
+        folded: impl IntoIterator<Item = RowId>,
+        unfolded: impl IntoIterator<Item = RowId>,
+    ) -> Self {
         Self {
             folded: folded.into_iter().collect(),
+            unfolded: unfolded.into_iter().collect(),
             ..Self::default()
         }
     }
@@ -42,13 +47,31 @@ impl Tree {
         self.folded.iter()
     }
 
+    pub fn unfolded(&self) -> impl Iterator<Item = &RowId> {
+        self.unfolded.iter()
+    }
+
+    pub fn is_folded(
+        &self,
+        row: &Row,
+    ) -> bool {
+        let folded_at_start = row.opens_folded && !self.unfolded.contains(&row.id);
+        self.folded.contains(&row.id) || folded_at_start
+    }
+
     pub fn toggle_fold(
         &mut self,
-        row: &RowId,
+        row: &Row,
     ) {
         self.shape.change();
-        if !self.folded.remove(row) {
-            self.folded.insert(row.clone());
+        if !self.is_folded(row) {
+            self.unfolded.remove(&row.id);
+            self.folded.insert(row.id.clone());
+            return;
+        }
+        self.folded.remove(&row.id);
+        if row.opens_folded {
+            self.unfolded.insert(row.id.clone());
         }
     }
 
@@ -58,6 +81,7 @@ impl Tree {
     ) {
         self.shape.change();
         self.folded.retain(|folded| !rows.contains(folded));
+        self.unfolded.extend(rows.iter().cloned());
     }
 
     pub fn reconcile<'a>(
@@ -65,14 +89,17 @@ impl Tree {
         rows: impl IntoIterator<Item = &'a RowId>,
     ) {
         self.shape.change();
-        if self.folded.is_empty() && self.removals.tray().is_empty() {
+        let chosen = !self.folded.is_empty() || !self.unfolded.is_empty();
+        if !chosen && self.removals.tray().is_empty() {
             return;
         }
         let tray = self.removals.tray();
-        let wanted = |id: &RowId| self.folded.contains(id) || tray.get(id).is_some();
+        let choice = |id: &RowId| self.folded.contains(id) || self.unfolded.contains(id);
+        let wanted = |id: &RowId| choice(id) || tray.get(id).is_some();
         let found: HashSet<&RowId> = rows.into_iter().filter(|id| wanted(id)).collect();
         self.removals.release_gone(|id| found.contains(id));
         self.folded.retain(|id| found.contains(id));
+        self.unfolded.retain(|id| found.contains(id));
     }
 
     pub fn visible(
@@ -96,17 +123,7 @@ impl Tree {
         &self,
         row: &Row,
     ) -> Expansion {
-        if row.nesting == Nesting::Parent {
-            return self.expansion_of_parent(&row.id);
-        }
-        Expansion::Expanded
-    }
-
-    pub fn expansion_of_parent(
-        &self,
-        row: &RowId,
-    ) -> Expansion {
-        if self.folded.contains(row) {
+        if row.nesting == Nesting::Parent && self.is_folded(row) {
             return Expansion::Collapsed;
         }
         Expansion::Expanded
@@ -166,10 +183,14 @@ mod tests {
         ),
     ];
 
+    fn plain(id: &str) -> Row {
+        Row::new(id, RowKind::Folder, 0, id)
+    }
+
     fn toggled(ids: &[&str]) -> Tree {
         let mut state = Tree::default();
         for id in ids {
-            state.toggle_fold(&RowId::from(*id));
+            state.toggle_fold(&plain(id));
         }
         state
     }
@@ -213,6 +234,82 @@ mod tests {
         state.reconcile([]);
         assert_ne!(state.shape(), before, "the shape moves with the read");
         assert_eq!(state.folded().count(), 0, "nothing listed, nothing folded");
+    }
+
+    fn folded_at_start() -> Vec<Row> {
+        let mut rows = rows();
+        rows[0].opens_folded = true;
+        rows
+    }
+
+    type Choice = fn(&mut Tree, &[Row]);
+
+    fn untouched(
+        _: &mut Tree,
+        _: &[Row],
+    ) {
+    }
+
+    fn unfold_once(
+        state: &mut Tree,
+        rows: &[Row],
+    ) {
+        state.toggle_fold(&rows[0]);
+    }
+
+    fn unfold_then_fold(
+        state: &mut Tree,
+        rows: &[Row],
+    ) {
+        state.toggle_fold(&rows[0]);
+        state.toggle_fold(&rows[0]);
+    }
+
+    fn revealed(
+        state: &mut Tree,
+        rows: &[Row],
+    ) {
+        state.unfold(std::slice::from_ref(&rows[0].id));
+    }
+
+    #[test]
+    fn a_row_folded_at_the_start_stays_folded_until_this_device_unfolds_it() {
+        let cases: [(&str, Choice, &[usize]); 4] = [
+            ("never touched", untouched, &[0]),
+            ("unfolded", unfold_once, &[0, 1, 2, 3]),
+            ("folded again", unfold_then_fold, &[0]),
+            ("opened from elsewhere", revealed, &[0, 1, 2, 3]),
+        ];
+        for (name, choose, expected) in cases {
+            let rows = folded_at_start();
+            let mut state = Tree::default();
+            choose(&mut state, &rows);
+            assert_eq!(indices(&state, &rows), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_unfold_outlives_a_read_that_still_lists_the_row() {
+        let rows = folded_at_start();
+        let mut state = Tree::default();
+        state.toggle_fold(&rows[0]);
+        state.reconcile(rows.iter().map(|row| &row.id));
+        assert_eq!(indices(&state, &rows), [0, 1, 2, 3]);
+        state.reconcile([]);
+        assert_eq!(
+            state.unfolded().count(),
+            0,
+            "a row that is gone is forgotten"
+        );
+    }
+
+    #[test]
+    fn a_rows_own_fold_holds_after_it_no_longer_starts_folded() {
+        let mut rows = folded_at_start();
+        let mut state = Tree::default();
+        unfold_then_fold(&mut state, &rows);
+        rows[0].opens_folded = false;
+        assert_eq!(indices(&state, &rows), [0]);
     }
 
     #[test]

@@ -9,7 +9,7 @@ pub(crate) use row::{RowDrag, tracked};
 pub(crate) use row::{draggable, drop_target};
 
 use gpui::{Context, Window, px};
-use sidebar::{Command, DragArm, DropMode, RowId};
+use sidebar::{Command, DragArm, DropMode, Row, RowId};
 
 use crate::panels::chats::reorder::drop::DropHint;
 use crate::sidebar::DragPoint;
@@ -178,7 +178,7 @@ impl Sidebar {
             return None;
         }
         let space = self.active_listed()?;
-        let folded = |row: &RowId| self.tree.folded().any(|id| id == row);
+        let folded = |row: &Row| self.tree.is_folded(row);
         DropHint::resolve(space.rows(), point, folded)
     }
 }

@@ -271,6 +271,7 @@ fn wheel_lock() -> AnyElement {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::plain;
     use sidebar::{OperationId, OperationPhase};
 
     use super::*;
@@ -470,7 +471,7 @@ mod tests {
         let shown = sidebar.read_with(cx, |this, _| this.data.active_project());
         recorder.keep_landing("local");
         recorder.await_tree(shown.expect("a shown space"));
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("gone")));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&plain("gone")));
         assert!(skeleton_after_a_change(&sidebar, cx));
         recorder.land_trees();
         assert!(!skeleton_after_a_change(&sidebar, cx));

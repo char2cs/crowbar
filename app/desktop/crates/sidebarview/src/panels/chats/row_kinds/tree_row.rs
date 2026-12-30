@@ -30,6 +30,7 @@ use crate::panels::chats::row_elements::Trailing;
 use crate::panels::chats::row_elements::cluster;
 use crate::panels::chats::row_elements::label;
 use crate::panels::chats::row_elements::off_tooltip;
+use crate::panels::chats::row_elements::resting_caret;
 use crate::panels::chats::row_elements::row_spinner;
 use crate::panels::chats::row_elements::{GAP, row_shell};
 use crate::panels::chats::row_elements::{hovered_by, row_hover, wash_share};
@@ -96,6 +97,18 @@ impl TreeRow {
         let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
         let own = self.gestures == RowGestures::Own;
         own && kept && self.drag.ghost.is_none() && pose == Pose::On
+    }
+
+    fn trailing(
+        &self,
+        spec: &ClusterSpec<'_>,
+        pose: Pose,
+    ) -> Option<gpui::Div> {
+        if self.shows_buttons(pose) {
+            return Some(cluster(spec));
+        }
+        let own = self.gestures == RowGestures::Own;
+        own.then(|| resting_caret(spec)).flatten()
     }
 
     fn named(
@@ -165,7 +178,7 @@ impl RenderOnce for TreeRow {
         let id = ElementId::from(group.clone());
         let focus = row_focus(&id, window, cx);
         let hover = row_hover(&id, window, cx);
-        let buttons = self.shows_buttons(*hover.read(cx)).then(|| cluster(&spec));
+        let buttons = self.trailing(&spec, *hover.read(cx));
         let share = wash_share(&hover, window, cx);
         let shell = row_shell(id, self.row.depth, palette);
         let shell = presented(shell, (self.row.presence, share), &chrome);
@@ -396,6 +409,30 @@ mod tests {
         let cx = mounted(cx, row);
         assert!(cx.debug_bounds("row-glyph").is_some());
         assert!(drawn(cx, "row-spinner").left() > drawn(cx, "row-label").left());
+    }
+
+    fn parent(
+        kind: sidebar::RowKind,
+        view: Option<&str>,
+    ) -> Row {
+        let mut row = Row::new("p", kind, 0, "src");
+        row.nesting = sidebar::Nesting::Parent;
+        row.view = view.map(str::to_owned);
+        row
+    }
+
+    #[gpui::test]
+    fn a_row_that_only_unfolds_shows_its_caret_without_a_hover(cx: &mut TestAppContext) {
+        let cases = [
+            (parent(sidebar::RowKind::Folder, None), true),
+            (parent(sidebar::RowKind::Folder, Some("board")), false),
+            (parent(sidebar::RowKind::Chat, None), false),
+        ];
+        for (row, shown) in cases {
+            let said = format!("{:?} {:?}", row.kind, row.view);
+            let cx = mounted(&mut *cx, row);
+            assert_eq!(cx.debug_bounds("row-caret").is_some(), shown, "{said}");
+        }
     }
 
     fn dressing(cx: &mut gpui::VisualTestContext) -> (bool, usize, usize) {

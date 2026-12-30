@@ -115,6 +115,7 @@ impl Sidebar {
 mod tests {
     use super::*;
     use crate::test_support::Recorder;
+    use crate::test_support::plain;
     use crate::test_support::prelude::*;
     use gpui::{Entity, VisualTestContext};
     use sidebar::{Nesting, Row, RowKind};
@@ -148,8 +149,8 @@ mod tests {
         lend_a_folder_on_devbox(&recorder);
         list_host(&sidebar, cx, "devbox", &recorder);
         sidebar.update(cx, |this, _| {
-            this.tree.toggle_fold(&RowId::from("box-repo"));
-            this.tree.toggle_fold(&RowId::from("gone"));
+            this.tree.toggle_fold(&plain("box-repo"));
+            this.tree.toggle_fold(&plain("gone"));
         });
         let saved =
             |cx: &mut VisualTestContext| sidebar.read_with(cx, |this, _| this.preferences().folded);
@@ -163,7 +164,7 @@ mod tests {
     fn nothing_is_pruned_while_a_host_has_not_loaded(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         recorder.keep_loading("devbox");
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("gone")));
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&plain("gone")));
         list_host(&sidebar, cx, "local", &recorder);
         let kept = |cx: &mut VisualTestContext| {
             sidebar.read_with(cx, |this, _| this.tree.folded().count())
@@ -180,7 +181,7 @@ mod tests {
         let gone = RowId::from("gone");
         let kept = |this: &Sidebar| this.tree.folded().any(|row| row == &gone);
         sidebar.update(cx, |this, _| {
-            this.tree.toggle_fold(&gone);
+            this.tree.toggle_fold(&plain(gone.as_str()));
             this.listed.clear();
             this.read_spaces();
             assert!(kept(this), "a read prunes nothing");
