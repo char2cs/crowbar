@@ -13,8 +13,10 @@ import (
 
 func staged(
 	packages ...string,
-) fstest.MapFS {
-	files := fstest.MapFS{}
+) (
+	files fstest.MapFS,
+) {
+	files = fstest.MapFS{}
 	for _, name := range packages {
 		files[name+".crowbar-ext"] = &fstest.MapFile{Data: []byte("zip of " + name)}
 	}

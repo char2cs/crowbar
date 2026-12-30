@@ -288,20 +288,35 @@ func TestSeedBundledStopsTheStartWhenTheMarkIsRefused(t *testing.T) {
 	require.Equal(t, []extension.ID{"git", "lantern"}, w.enrolls)
 }
 
+type starting func(
+	t *testing.T,
+	started startup.Startup,
+) error
+
+func revive(
+	t *testing.T,
+	started startup.Startup,
+) error {
+	t.Helper()
+	return started.Revive(t.Context(), nil)
+}
+
+func load(
+	t *testing.T,
+	started startup.Startup,
+) error {
+	t.Helper()
+	return started.Load(t.Context())
+}
+
 func TestWhatFailedIsShownUnderItsIDAfterTheOthersStarted(t *testing.T) {
 	tests := []struct {
 		name  string
-		start func(t *testing.T, s startup.Startup) error
+		start starting
 		live  []extension.ID
 	}{
-		{name: "revived", start: func(t *testing.T, s startup.Startup) error {
-			t.Helper()
-			return s.Revive(t.Context(), nil)
-		}, live: []extension.ID{"git", "lantern"}},
-		{name: "only loaded", start: func(t *testing.T, s startup.Startup) error {
-			t.Helper()
-			return s.Load(t.Context())
-		}},
+		{name: "revived", start: revive, live: []extension.ID{"git", "lantern"}},
+		{name: "only loaded", start: load},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -807,11 +807,7 @@ func TestBundledInstall_LeavesWhatIsCurrentToItsCaller(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			unpacker, home := newBundledUnpacker(t, &fakeCompiler{})
 			last := len(tt.versions) - 1
-			for _, version := range tt.versions[:last] {
-				_, err := unpacker.Install(t.Context(), bundledPackage(t, "git", version))
-				require.NoError(t, err)
-				require.NoError(t, unpacker.Rotation.Activate("git", version))
-			}
+			makeCurrent(t, unpacker, tt.versions[:last])
 			before, beforeErr := unpacker.Catalog.Current("git")
 
 			unpacked, err := unpacker.Install(t.Context(), bundledPackage(t, "git", tt.versions[last]))
@@ -855,4 +851,17 @@ func TestInstall_ReportsAFailedClose(t *testing.T) {
 	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
 
 	require.ErrorIs(t, err, failure)
+}
+
+func makeCurrent(
+	t *testing.T,
+	unpacker bundle.Unpacker,
+	versions []string,
+) {
+	t.Helper()
+	for _, version := range versions {
+		_, err := unpacker.Install(t.Context(), bundledPackage(t, "git", version))
+		require.NoError(t, err)
+		require.NoError(t, unpacker.Rotation.Activate("git", version))
+	}
 }

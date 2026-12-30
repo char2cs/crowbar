@@ -222,3 +222,11 @@ func TestRecord_LiveWhenEnabledAndFit(t *testing.T) {
 	held.State = record.StateNeedsNewerCrowbar
 	assert.False(t, held.Live())
 }
+
+func TestRecord_ComeWithCrowbar(t *testing.T) {
+	rec := record.New(candidate("1.0.0", "a"))
+
+	require.NoError(t, rec.ComeWithCrowbar())
+
+	assert.ErrorIs(t, rec.BeginUninstall(), record.ErrBundled)
+}

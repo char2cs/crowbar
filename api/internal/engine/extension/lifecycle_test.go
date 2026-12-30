@@ -2604,36 +2604,36 @@ func (r *rig) asWrittenBeforeTheMark(
 	t *testing.T,
 	pkg []byte,
 ) (
-	record registry.Record,
+	written registry.Record,
 	book registry.Book,
 ) {
 	t.Helper()
-	for file, row := range map[string]any{"record.json": &record, "book.json": &book} {
+	for file, row := range map[string]any{"record.json": &written, "book.json": &book} {
 		body, err := os.ReadFile(filepath.Join("testdata", "home-before-bundled-mark", file))
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(body, row))
 	}
 	sum := sha256.Sum256(pkg)
-	record.Current.Digest = hex.EncodeToString(sum[:])
-	require.NoError(t, r.records.Save(t.Context(), record))
+	written.Current.Digest = hex.EncodeToString(sum[:])
+	require.NoError(t, r.records.Save(t.Context(), written))
 	require.NoError(t, r.books.Save(t.Context(), book))
-	return record, book
+	return written, book
 }
 
 func TestBoot_AnExistingHomeGetsTheMarkThoughGitDidNotChange(t *testing.T) {
 	r := newRig(t)
 	pkg := gitPackage(t, "1.0.0", identity)
 	r.bootGit(t, "1.0.0", identity)
-	record, book := r.asWrittenBeforeTheMark(t, pkg)
-	require.False(t, record.Bundled)
+	written, book := r.asWrittenBeforeTheMark(t, pkg)
+	require.False(t, written.Bundled)
 	migrations := len(r.guest.called(migrateExit))
 	r.restart(t, pkg)
 
 	_, err := r.ext.Process.Boot(t.Context())
 
 	require.NoError(t, err)
-	record.Bundled = true
-	require.Equal(t, record, *r.found(t, gitID))
+	written.Bundled = true
+	require.Equal(t, written, *r.found(t, gitID))
 	kept, err := r.ext.Grant.Grants(t.Context(), gitID)
 	require.NoError(t, err)
 	require.Equal(t, book.Grants, kept)
@@ -2651,4 +2651,20 @@ func TestBoot_AnExistingHomeGetsTheMarkThoughGitCannotBeSeeded(t *testing.T) {
 	r.bootCarrying(t, gitAlone([]byte("not a package")))
 
 	require.True(t, r.found(t, gitID).Bundled)
+}
+
+func TestAccept_AnUpdateOfOneNeverTurnedOnLeavesItOff(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "1.0.0", identity)))
+	second := gitAndLantern(git, lanternPackage(t, "2.0.0", widened))
+	r.bootCarrying(t, second)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), lanternID, decision()))
+	r.bootCarrying(t, second)
+
+	held := r.found(t, lanternID)
+	require.Equal(t, "2.0.0", held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.False(t, r.ext.Registry.On(lanternID))
 }

@@ -88,7 +88,7 @@ func (e *bundledEnroller) Enroll(
 		return e.first(ctx, update)
 	}
 	if installed.Current == update.release {
-		return e.unchanged(ctx, update)
+		return e.keep(ctx, update)
 	}
 	return e.later(ctx, installed, update)
 }
@@ -105,7 +105,7 @@ func (e *bundledEnroller) first(
 	if err := e.registry.records.Put(ctx, next); err != nil {
 		return err
 	}
-	return e.serve(update)
+	return e.activateRelease(update)
 }
 
 func (e *bundledEnroller) askFirst(
@@ -122,7 +122,7 @@ func (e *bundledEnroller) askFirst(
 	return next.Enable()
 }
 
-func (e *bundledEnroller) unchanged(
+func (e *bundledEnroller) keep(
 	ctx context.Context,
 	update enrolment,
 ) error {
@@ -135,7 +135,7 @@ func (e *bundledEnroller) unchanged(
 	if err != nil {
 		return err
 	}
-	return e.serve(update)
+	return e.activateRelease(update)
 }
 
 func (e *bundledEnroller) later(
@@ -143,7 +143,7 @@ func (e *bundledEnroller) later(
 	installed *Record,
 	update enrolment,
 ) error {
-	waits, err := e.waitsForAPerson(ctx, update)
+	waits, err := e.updateAsk(ctx, update)
 	if err != nil {
 		return err
 	}
@@ -165,7 +165,7 @@ func (e *bundledEnroller) later(
 	return e.adopt(ctx, update)
 }
 
-func (e *bundledEnroller) waitsForAPerson(
+func (e *bundledEnroller) updateAsk(
 	ctx context.Context,
 	update enrolment,
 ) (
@@ -206,7 +206,7 @@ func (e *bundledEnroller) adopt(
 	if err != nil {
 		return err
 	}
-	return e.serve(update)
+	return e.activateRelease(update)
 }
 
 func (e *bundledEnroller) stage(
@@ -219,7 +219,7 @@ func (e *bundledEnroller) stage(
 	if err := e.hold(ctx, update); err != nil {
 		return err
 	}
-	return e.serve(update)
+	return e.activateRelease(update)
 }
 
 func (e *bundledEnroller) hold(
@@ -234,7 +234,7 @@ func (e *bundledEnroller) hold(
 	})
 }
 
-func (e *bundledEnroller) serve(
+func (e *bundledEnroller) activateRelease(
 	update enrolment,
 ) error {
 	return e.activate(update.offer.ID, update.release.Version.String())
