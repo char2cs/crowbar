@@ -39,7 +39,7 @@ RUN (cd app/panes && bun install --frozen-lockfile) \
     && make -C extensions/git pack \
     && version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml) \
     && sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext") \
-    && printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >bundled-extensions.lock
+    && printf 'git on %s %s\n' "$version" "$sha" >bundled-extensions.lock
 
 FROM golang:1.26-alpine AS builder
 ARG WEB

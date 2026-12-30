@@ -3,6 +3,8 @@ package directory_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -59,7 +61,7 @@ func (tt testRouteCase) run(
 	if tt.serve {
 		declare = held.Activating.Serve
 	}
-	declare(offering("alpha", forge12), 0)
+	declare(offering("alpha", forge12), record.Position{})
 
 	got, err := held.Routing.Route(tt.requested)
 
@@ -69,8 +71,8 @@ func (tt testRouteCase) run(
 
 func TestProvisionsAreSortedByInterfaceThenProvider(t *testing.T) {
 	held := directory.New()
-	held.Activating.Serve(offering("beta", forge12), 1)
-	held.Registering.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"), 2)
+	held.Activating.Serve(offering("beta", forge12), record.Position{Sequence: 1})
+	held.Registering.Hold(offering("alpha", forge10, "crowbar:aaa/x@1.0.0"), record.Position{Sequence: 2})
 
 	got := held.Routing.Provisions()
 
@@ -103,7 +105,7 @@ func (tt testRequireFreeCase) run(
 ) {
 	held := directory.New()
 	if tt.serve != nil {
-		held.Activating.Serve(offering("alpha", tt.serve...), 0)
+		held.Activating.Serve(offering("alpha", tt.serve...), record.Position{})
 	}
 
 	err := held.Looking.RequireFree(offering("beta", tt.offer...))
@@ -113,7 +115,7 @@ func (tt testRequireFreeCase) run(
 
 func TestRequireFreeIgnoresTheOfferingExtension(t *testing.T) {
 	held := directory.New()
-	held.Activating.Serve(offering("alpha", forge10), 0)
+	held.Activating.Serve(offering("alpha", forge10), record.Position{})
 
 	require.NoError(t, held.Looking.RequireFree(offering("alpha", forge12)))
 }

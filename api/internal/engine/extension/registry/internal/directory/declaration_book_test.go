@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -33,15 +35,15 @@ func TestAddHoldsADeclarationThatIsOff(t *testing.T) {
 		avail bool
 	}{
 		{"a new offer", func(directory.Declarations) {}, "", false},
-		{"an offer held off is replaced", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), 0) }, "", false},
-		{"an offer that is served is refused", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), 0) }, problem.InvalidArgument, true},
+		{"an offer held off is replaced", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), record.Position{}) }, "", false},
+		{"an offer that is served is refused", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), record.Position{}) }, problem.InvalidArgument, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := directory.New()
 			tt.prep(held)
 
-			err := held.Registering.Add(offering("alpha"), 0)
+			err := held.Registering.Add(offering("alpha"), record.Position{})
 
 			requireCode(t, err, tt.code)
 			declared, ok := held.Looking.Lookup("alpha")
@@ -58,19 +60,19 @@ func TestDeclarationLifecycle(t *testing.T) {
 		ok   bool
 		on   bool
 	}{
-		{"hold", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), 0) }, true, false},
-		{"serve", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), 0) }, true, true},
+		{"hold", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), record.Position{}) }, true, false},
+		{"serve", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), record.Position{}) }, true, true},
 		{"activate", func(held directory.Declarations) {
-			held.Registering.Hold(offering("alpha"), 0)
+			held.Registering.Hold(offering("alpha"), record.Position{})
 			held.Activating.Activate("alpha")
 		}, true, true},
 		{"deactivate", func(held directory.Declarations) {
-			held.Activating.Serve(offering("alpha"), 0)
+			held.Activating.Serve(offering("alpha"), record.Position{})
 			held.Activating.Deactivate("alpha")
 		}, true, false},
 		{"activate an unknown id", func(held directory.Declarations) { held.Activating.Activate("alpha") }, false, false},
 		{"forget", func(held directory.Declarations) {
-			held.Activating.Serve(offering("alpha"), 0)
+			held.Activating.Serve(offering("alpha"), record.Position{})
 			held.Registering.Forget("alpha")
 		}, false, false},
 	}
@@ -91,10 +93,10 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	held := directory.New()
 	assert.Empty(t, held.Looking.Installed())
 
-	held.Registering.Hold(offering("alpha"), 0)
-	held.Registering.Hold(offering("beta"), 2)
-	held.Activating.Serve(offering("zeta"), 1)
-	held.Activating.Serve(offering("git"), 3)
+	held.Registering.Hold(offering("alpha"), record.Position{})
+	held.Registering.Hold(offering("beta"), record.Position{Sequence: 2})
+	held.Activating.Serve(offering("zeta"), record.Position{Sequence: 1})
+	held.Activating.Serve(offering("git"), record.Position{Sequence: 3, Bundled: true})
 
 	assert.Equal(t, []domainextension.ID{"git", "zeta", "beta", "alpha"}, held.Looking.Installed())
 	assert.Negative(t, held.Looking.Compare("zeta", "beta"))
@@ -130,7 +132,7 @@ func viewed() directory.Declarations {
 	given.Provides = []contribution.Interface{{Ref: forge12, Events: []contribution.Event{{Name: "forge.pr-changed", Schema: json.RawMessage(`{}`)}}}}
 	given.Templates = map[string]grant.Template{"git": {Program: "git", DenyArgs: []string{"--upload-pack"}, AllowConfig: []string{"core.quotePath=false"}, Env: []string{"GIT_OPTIONAL_LOCKS"}}}
 	held := directory.New()
-	held.Registering.Hold(given, 0)
+	held.Registering.Hold(given, record.Position{})
 	return held
 }
 

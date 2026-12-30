@@ -365,12 +365,12 @@ func (e *engine) recoverUpdate(
 		return err
 	}
 	staged := unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest}
-	return e.exclusively(id, func() error {
+	return e.startup.Contain(ctx, held, e.exclusively(id, func() error {
 		if !slices.Contains(blamed, id) {
 			return e.finish(ctx, staged)
 		}
 		return e.finishBlamed(ctx, staged, held.StorageVersion)
-	})
+	}))
 }
 
 const rolledBack = "extension: update rolled back, its migration stopped the engine"
@@ -395,7 +395,7 @@ func (e *engine) finishBlamed(
 func hasStagedUpdate(
 	held *registry.Record,
 ) bool {
-	return held != nil && held.Staged != nil
+	return held != nil && held.Staged != nil && held.Staged.Version != held.Current.Version
 }
 
 func (e *engine) migratorFor(

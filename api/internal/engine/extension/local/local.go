@@ -1,6 +1,7 @@
 package local
 
 import (
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
@@ -19,10 +20,11 @@ type Local interface {
 func New(
 	home string,
 	database string,
+	reserved domainbundle.Bundle,
 ) Local {
 	specs := declaration.Decoder(registry.Decode)
 	return &directory{
-		unpacker: bundle.NewUnpacker(home, specs, nil),
+		unpacker: bundle.NewUnpacker(home, specs, nil, reserved),
 		incoming: incoming.New(home),
 		bundles:  serve.New(home, specs),
 		database: database,

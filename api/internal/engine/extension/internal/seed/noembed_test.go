@@ -5,11 +5,16 @@ package seed_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 )
 
-func TestEmbeddedGit_EmptyWithoutGitBundle(t *testing.T) {
-	require.Empty(t, seed.EmbeddedGit())
+func TestEmbedded_EmptyWithoutGitBundle(
+	t *testing.T,
+) {
+	carried, err := seed.Embedded()
+
+	require.NoError(t, err)
+	require.Empty(t, carried)
 }

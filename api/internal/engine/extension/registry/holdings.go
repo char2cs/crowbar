@@ -102,29 +102,29 @@ func (r *holdings) Declare(
 	if err := r.validate(offer); err != nil {
 		return err
 	}
-	sequence, err := r.sequenceOf(ctx, offer.ID)
+	standing, err := r.standingOf(ctx, offer.ID)
 	if err != nil {
 		return err
 	}
-	if err = r.declarations.Registering.Add(offer, sequence); err != nil {
+	if err = r.declarations.Registering.Add(offer, standing); err != nil {
 		return err
 	}
 	r.unreadable.Delete(offer.ID)
 	return nil
 }
 
-func (r *holdings) sequenceOf(
+func (r *holdings) standingOf(
 	ctx context.Context,
 	id extension.ID,
 ) (
-	sequence int,
+	standing record.Position,
 	err error,
 ) {
 	held, err := r.records.Find(ctx, id)
 	if err != nil || held == nil {
-		return 0, err
+		return record.Position{ID: id}, err
 	}
-	return held.Sequence, nil
+	return held.Position(), nil
 }
 
 func (r *holdings) validate(
@@ -233,14 +233,14 @@ func (r *holdings) Redeclare(
 	if err := r.validate(offer); err != nil {
 		return err
 	}
-	sequence, err := r.sequenceOf(ctx, offer.ID)
+	standing, err := r.standingOf(ctx, offer.ID)
 	if err != nil {
 		return err
 	}
 	r.unreadable.Delete(offer.ID)
 	held, found := r.declarations.Looking.Lookup(offer.ID)
 	if !found || !held.Available {
-		r.declarations.Registering.Hold(offer, sequence)
+		r.declarations.Registering.Hold(offer, standing)
 		return nil
 	}
 	if err := r.declarations.Looking.RequireFree(offer); err != nil {
@@ -256,7 +256,7 @@ func (r *holdings) Redeclare(
 		return err
 	}
 	r.tools.Set(offer.ID.String(), definitions)
-	r.declarations.Activating.Serve(offer, sequence)
+	r.declarations.Activating.Serve(offer, standing)
 	return nil
 }
 

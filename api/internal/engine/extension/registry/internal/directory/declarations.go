@@ -6,18 +6,19 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 type Declarations struct {
 	Registering interface {
 		Add(
 			offer contribution.Offer,
-			sequence int,
+			standing record.Position,
 		) error
 
 		Hold(
 			offer contribution.Offer,
-			sequence int,
+			standing record.Position,
 		)
 
 		Forget(
@@ -27,7 +28,7 @@ type Declarations struct {
 	Activating interface {
 		Serve(
 			offer contribution.Offer,
-			sequence int,
+			standing record.Position,
 		)
 
 		Activate(

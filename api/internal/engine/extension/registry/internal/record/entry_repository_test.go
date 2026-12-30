@@ -596,8 +596,8 @@ func assertDecision(
 func TestDecide(t *testing.T) {
 	newer := candidate("1.0.0", "a")
 	newer.Compat = record.CompatNeedsNewer
-	bundled := candidate("1.0.0", "a")
-	bundled.ID = record.ReservedID
+	carried := installedAt("1.0.0")
+	carried.Bundled = true
 	failed := record.Failed("quill", "boom")
 
 	tests := []struct {
@@ -614,7 +614,7 @@ func TestDecide(t *testing.T) {
 		{"same version other digest", installedAt("1.0.0"), candidate("1.0.0", "b"), "", record.ErrDigestMismatch, record.ExitDigestMismatch},
 		{"lower version", installedAt("1.1.0"), candidate("1.0.0", "b"), "", record.ErrDowngrade, record.ExitDowngrade},
 		{"higher version", installedAt("1.0.0"), candidate("1.0.1", "b"), record.OutcomeUpdate, nil, 0},
-		{"reserved id", nil, bundled, "", record.ErrReserved, record.ExitReserved},
+		{"the id of one that came with Crowbar", carried, candidate("1.0.1", "b"), "", record.ErrReserved, record.ExitReserved},
 		{"newer world", installedAt("1.0.0"), newer, "", record.ErrNeedsNewer, record.ExitNeedsNewer},
 	}
 	for _, tt := range tests {

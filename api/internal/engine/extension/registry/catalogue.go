@@ -163,3 +163,16 @@ func (r *holdings) Unstage(
 		return nil
 	})
 }
+
+func (r *holdings) MarkBundled(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	held, err := r.records.Find(ctx, id)
+	if err != nil || held == nil {
+		return err
+	}
+	return r.records.Change(ctx, id, (*Record).ComeWithCrowbar)
+}

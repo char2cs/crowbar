@@ -8,4 +8,5 @@ type Declaration struct {
 	Offer     contribution.Offer
 	Available bool
 	Sequence  int
+	Bundled   bool
 }

@@ -160,7 +160,7 @@ bundle-lock:
 	rm -rf $(LOCAL)
 	$(MAKE) pack PUBLISH_DIR=$(LOCAL)
 	sha=$$(ARTIFACT_DIR='$(LOCAL)' $(ARTIFACT) publish extension $(ID) $(VERSION) $(PACKAGE)); \
-		printf 'name=%s\nversion=%s\nsha256=%s\n' '$(ID)' '$(VERSION)' "$$sha" >$(LOCAL)/bundled-extensions.lock
+		printf '%s on %s %s\n' '$(ID)' '$(VERSION)' "$$sha" >$(LOCAL)/bundled-extensions.lock
 
 engine: bundle-lock
 	$(MAKE) -C $(ROOT)/api generate bundle-git BUNDLE_LOCK=$(LOCAL)/bundled-extensions.lock BUNDLE_DIR=$(LOCAL)

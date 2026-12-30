@@ -22,6 +22,7 @@ func Of(
 		InstallID:   record.InstallID,
 		Author:      entry.Author,
 		Description: entry.Description,
+		Bundled:     record.Bundled,
 		Adds:        Adds(entry.Contributions),
 		Tools:       Tools(entry.Contributions.Tools),
 	}

@@ -26,6 +26,10 @@ func extensionPorts(
 	if err != nil {
 		return ports, nil, fmt.Errorf("extension: user home: %w", err)
 	}
+	carried, err := extension.Bundled()
+	if err != nil {
+		return ports, nil, fmt.Errorf("extension: what comes with Crowbar: %w", err)
+	}
 	ports = wire.Ports{
 		State:       in.State,
 		Broker:      in.Broker,
@@ -36,7 +40,7 @@ func extensionPorts(
 		Home:        e.Home.Extensions(),
 		UserHome:    userHome,
 		CrowbarHome: e.Home.Root(),
-		Bundled:     extension.BundledGit(),
+		Bundled:     carried,
 		Spaces:      in.Repos.Space.Reader,
 		Settings:    in.Repos.SettingExt,
 		Retirer:     writing.NewRetirer(in.Repos.SettingValues),

@@ -32,6 +32,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/pull"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/slot"
@@ -768,13 +769,21 @@ func newRig(
 
 func (r *rig) restart(
 	t *testing.T,
-	bundled []byte,
+	git []byte,
+) {
+	t.Helper()
+	r.restartWith(t, gitAlone(git))
+}
+
+func (r *rig) restartWith(
+	t *testing.T,
+	carried domainbundle.Bundle,
 ) {
 	t.Helper()
 	r.reg = registry.New(r.records, r.books, r.grants)
 	ports := r.ports
 	ports.Registry = r.reg
-	ports.Bundled = bundled
+	ports.Bundled = carried
 	ext := extension.New(t.Context(), ports)
 	t.Cleanup(func() { require.NoError(t, ext.Process.Shutdown(context.Background())) })
 	r.ext = ext

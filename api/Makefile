@@ -10,7 +10,7 @@ WITBIND_IMPORT ?= github.com/char2cs/crowbar/api/internal/engine/extension/runti
 RUNTIME_CHECKS := TestCheck|TestPermissionRoundTrip|TestAllowedWASIImports
 BUNDLE_LOCK := bundled-extensions.lock
 BUNDLE_DIR := $(ARTIFACT_DIR)
-BUNDLE_STAGE ?= internal/engine/extension/internal/seed/git.crowbar-ext
+BUNDLE_STAGE ?= internal/engine/extension/internal/seed/bundle
 
 generate:
 	go generate ./...
@@ -101,10 +101,12 @@ extkit-package: generate
 	printf '{"version":"%s","wit-version":"%s"}\n' "$(WIT_VERSION)" "$(WIT_VERSION)" >"$$(dirname "$$($(ARTIFACT) resolve extkit extkit $(WIT_VERSION))")/extkit.json"
 
 bundle-git:
-	@set -e; name=$$(sed -n 's/^name=//p' $(BUNDLE_LOCK)); version=$$(sed -n 's/^version=//p' $(BUNDLE_LOCK)); sha=$$(sed -n 's/^sha256=//p' $(BUNDLE_LOCK)); \
-		test -n "$$name" -a -n "$$version" -a -n "$$sha" || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256; run make dev-api or make build at the repository root' && exit 1); \
-		mkdir -p $(dir $(BUNDLE_STAGE)) && \
-		cp "$$(ARTIFACT_DIR='$(BUNDLE_DIR)' $(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" $(BUNDLE_STAGE)
+	@set -e; mkdir -p $(BUNDLE_STAGE); \
+		while read -r name start version sha; do \
+			test -n "$$sha" -a "$$version" != - -a "$$sha" != - || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256; run make dev-api or make build at the repository root' && exit 1); \
+			cp -f "$$(ARTIFACT_DIR='$(BUNDLE_DIR)' $(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" "$(BUNDLE_STAGE)/$$name.crowbar-ext"; \
+		done <$(BUNDLE_LOCK); \
+		cp -f $(BUNDLE_LOCK) $(BUNDLE_STAGE)/index
 
 wkg-publish:
 	@test -n "$(WKG_REGISTRY)" || (echo 'usage: make wkg-publish WKG_REGISTRY=<oci registry>; run by the release job, never on a PR' && exit 1)

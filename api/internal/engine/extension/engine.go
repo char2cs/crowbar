@@ -39,7 +39,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
@@ -161,10 +160,6 @@ func (e *engine) stopProcesses(
 	return nil
 }
 
-func BundledGit() []byte {
-	return seed.EmbeddedGit()
-}
-
 func New(
 	ctx context.Context,
 	ports wire.Ports,
@@ -174,7 +169,7 @@ func New(
 	timer := clock.NewWall()
 	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
-	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
+	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm, ports.Bundled)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	replays := idempotency.New(ports.Stores.Idempotency, timer)
 	impl := &engine{
@@ -183,7 +178,7 @@ func New(
 		unpacker:      unpacker,
 		home:          ports.Home,
 		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
-		local:         local.New(ports.Home, ""),
+		local:         local.New(ports.Home, "", ports.Bundled),
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
@@ -241,8 +236,9 @@ func New(
 		Leftovers: unpacker.Removal,
 		Records:   ports.Registry.Records,
 		Failing:   ports.Registry.Accepting,
-		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
-		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, impl.retire),
+		Marking:   ports.Registry.Marking,
+		Installer: startup.Installers(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.offerOf, unpacker.Rotation.Activate, timer.Now, impl.retire),
 		Bundled:   ports.Bundled,
 		Declare:   impl.declare,
 		Live:      impl.goLive,

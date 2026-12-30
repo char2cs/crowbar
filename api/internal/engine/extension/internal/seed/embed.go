@@ -2,11 +2,33 @@
 
 package seed
 
-import _ "embed"
+import (
+	"embed"
+	"fmt"
+	"io/fs"
 
-//go:embed git.crowbar-ext
-var embeddedGit []byte
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
+)
 
-func EmbeddedGit() []byte {
-	return embeddedGit
+const (
+	stagedDir = "bundle"
+	indexName = "index"
+)
+
+//go:embed bundle
+var embedded embed.FS
+
+func Embedded() (
+	carried bundle.Bundle,
+	err error,
+) {
+	staged, err := fs.Sub(embedded, stagedDir)
+	if err != nil {
+		return nil, fmt.Errorf("bundled: open the staged list: %w", err)
+	}
+	index, err := fs.ReadFile(staged, indexName)
+	if err != nil {
+		return nil, fmt.Errorf("bundled: read %s: %w", indexName, err)
+	}
+	return Read(string(index), staged)
 }

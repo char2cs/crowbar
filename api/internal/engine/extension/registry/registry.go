@@ -80,6 +80,12 @@ type Registry struct {
 			id extension.ID,
 		) error
 	}
+	Marking interface {
+		MarkBundled(
+			ctx context.Context,
+			id extension.ID,
+		) error
+	}
 	Accepting interface {
 		Accept(
 			ctx context.Context,
@@ -310,7 +316,7 @@ func New(
 ) Registry {
 	held := newHoldings(records, grants, emitter)
 	return Registry{
-		Installing: held, Powering: held, Removing: held, Staging: held, Accepting: held, Records: held,
+		Installing: held, Powering: held, Removing: held, Staging: held, Marking: held, Accepting: held, Records: held,
 		Cataloguing: held, Reading: held, Contributing: held, Routing: held, Declared: held,
 		Actions: held, Footing: held, Subscriptions: held, Approvals: held, held: held,
 	}

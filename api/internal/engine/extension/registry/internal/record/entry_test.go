@@ -188,7 +188,7 @@ func TestRecord_BeginUninstall(t *testing.T) {
 	require.NoError(t, on.Enable())
 	off := record.New(candidate("1.0.0", "a"))
 	bundled := record.New(candidate("1.0.0", "a"))
-	bundled.ID = record.ReservedID
+	bundled.Bundled = true
 
 	tests := []struct {
 		name    string

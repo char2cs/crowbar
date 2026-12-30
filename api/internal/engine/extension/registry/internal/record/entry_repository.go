@@ -307,7 +307,7 @@ func Decide(
 	outcome Outcome,
 	err error,
 ) {
-	if offered.ID == ReservedID {
+	if installed != nil && installed.Bundled {
 		return "", Reserved{ID: offered.ID}
 	}
 	if offered.Compat == CompatNeedsNewer {

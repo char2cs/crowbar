@@ -17,6 +17,7 @@ type Position struct {
 	ID       extension.ID
 	Sequence int
 	Released bool
+	Bundled  bool
 }
 
 func (p Position) Compare(
@@ -30,7 +31,7 @@ func (p Position) Compare(
 }
 
 func (p Position) group() int {
-	if p.ID == ReservedID {
+	if p.Bundled {
 		return groupBundled
 	}
 	if p.Sequence > 0 {
