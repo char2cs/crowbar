@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -80,9 +81,27 @@ type fixture struct {
 	space  string
 }
 
+type noListeners struct{}
+
+func (noListeners) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return nil, nil
+}
+
+func transportOf(
+	server *httptest.Server,
+) (
+	transport *http.Transport,
+) {
+	transport, _ = server.Client().Transport.(*http.Transport)
+	return transport
+}
+
 func newFixture(
 	t *testing.T,
-	client *http.Client,
+	transport *http.Transport,
 ) (
 	fx fixture,
 ) {
@@ -100,7 +119,8 @@ func newFixture(
 		broker.SystemClock(),
 		t.TempDir(),
 		home,
-		client,
+		transport,
+		noListeners{},
 		memoryBackend{items: map[string]string{}},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
@@ -162,7 +182,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t, http.DefaultClient)
+			fx := newFixture(t, &http.Transport{})
 			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(tt.script))
 			require.NoError(t, err)
 			stdout := collect(t, proc)
@@ -175,7 +195,7 @@ func TestBrokerRunsPrograms(t *testing.T) {
 }
 
 func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	spec := fx.shell(`exit 0`)
 	spec.Dir = fx.home
 
@@ -197,7 +217,7 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t, http.DefaultClient)
+			fx := newFixture(t, &http.Transport{})
 			proc, err := fx.broker.Runner.Run(context.Background(), fx.shell(`exec sleep 30`))
 			require.NoError(t, err)
 
@@ -230,13 +250,13 @@ func requireRunning(
 }
 
 func TestBrokerSweepOnAnEmptyRunDirectory(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 
 	require.NoError(t, fx.broker.Sweeper.Sweep(context.Background()))
 }
 
 func TestBrokerFiles(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	scope := fx.scope()
 	dir := filepath.Join(fx.space, "dir")
 	file := filepath.Join(dir, "a.txt")
@@ -266,7 +286,7 @@ func TestBrokerFiles(t *testing.T) {
 }
 
 func TestBrokerFilesRefuse(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	scope := fx.scope()
 	tests := []struct {
 		name string
@@ -292,7 +312,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 		_, _ = w.Write([]byte("pong"))
 	}))
 	defer server.Close()
-	fx := newFixture(t, server.Client())
+	fx := newFixture(t, transportOf(server))
 	host, err := url.Parse(server.URL)
 	require.NoError(t, err)
 
@@ -308,7 +328,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 }
 
 func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 
 	_, err := fx.broker.Fetcher.Fetch(context.Background(), fetch.Request{
 		Method: http.MethodGet,
@@ -319,8 +339,30 @@ func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
+type listening []netip.AddrPort
+
+func (l listening) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return l, nil
+}
+
+func TestBrokerKeepsExtensionsOffTheEngine(t *testing.T) {
+	daemon := httptest.NewServer(http.NotFoundHandler())
+	defer daemon.Close()
+	engine := listening{netip.MustParseAddrPort(daemon.Listener.Addr().String())}
+	built, err := broker.New(nil, broker.DefaultLimits(), broker.SystemClock(), t.TempDir(), t.TempDir(),
+		&http.Transport{}, engine, &memoryBackend{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	require.NoError(t, err)
+
+	_, err = built.Fetcher.Fetch(context.Background(), fetch.Request{Method: http.MethodGet, URL: daemon.URL, Hosts: []string{fetch.AnyHost}})
+
+	require.ErrorContains(t, err, "Crowbar's own address")
+}
+
 func TestBrokerPurgeDeletesOnlyTheExtensionsSecrets(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	require.NoError(t, fx.broker.Secrets.Set(owner, secretName, "value"))
 	require.NoError(t, fx.broker.Secrets.Set(otherOwner, secretName, "kept"))
 
@@ -336,7 +378,7 @@ func TestBrokerPurgeDeletesOnlyTheExtensionsSecrets(t *testing.T) {
 }
 
 func TestBrokerPurgeHonoursACancelledContext(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -344,7 +386,7 @@ func TestBrokerPurgeHonoursACancelledContext(t *testing.T) {
 }
 
 func TestBrokerSecrets(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 
 	_, found, err := fx.broker.Secrets.Get(owner, secretName)
 	require.NoError(t, err)
@@ -387,7 +429,7 @@ type exitCase struct {
 }
 
 func (c exitCase) check(t *testing.T) {
-	fx := newFixture(t, http.DefaultClient)
+	fx := newFixture(t, &http.Transport{})
 	exits := make(chan struct{}, 4)
 	spec := fx.shell(`exec sleep 30`)
 	spec.OnExit = func() { exits <- struct{}{} }

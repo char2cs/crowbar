@@ -161,6 +161,17 @@ func (e *Exposure) Status() Status {
 	return e.statusLocked()
 }
 
+func (e *Exposure) Bound() (
+	bound []net.Addr,
+) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.ln == nil {
+		return nil
+	}
+	return []net.Addr{e.ln.Addr()}
+}
+
 func (e *Exposure) Close() {
 	e.mu.Lock()
 	defer e.mu.Unlock()

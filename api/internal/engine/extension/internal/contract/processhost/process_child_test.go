@@ -2,7 +2,6 @@ package processhost_test
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +22,7 @@ import (
 )
 
 func TestProcessChildKillStopsTheProcess(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), h.shell(`exec sleep 30`))
 	require.NoError(t, err)
 
@@ -36,7 +35,7 @@ func TestProcessChildKillStopsTheProcess(t *testing.T) {
 }
 
 func TestProcessChildReadsStdoutThenStderrThenEnds(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), h.shell(`echo out; echo err >&2`))
 	require.NoError(t, err)
 
