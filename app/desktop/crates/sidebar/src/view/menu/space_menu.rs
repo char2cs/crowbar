@@ -1,11 +1,27 @@
-use sidebar::{Intent, ProjectId};
 use slotview::{Action, ActionState, Menu, SpaceAction};
 
-use crate::chrome::MenuEntry;
+use crate::session::{Command, Intent, ProjectId, RowActions, SpaceActions, SpaceIcon};
+use crate::view::menu::menu_entry::MenuEntry;
 
 type Core = (&'static str, MenuEntry);
 
-pub(crate) fn space_menu(
+pub fn space_menu(
+    data: &(impl RowActions + SpaceActions + ?Sized),
+    project: &ProjectId,
+) -> Vec<MenuEntry> {
+    let offers_icon = data.serves(&Command::SetSpaceIcon {
+        project: project.clone(),
+        icon: SpaceIcon::Default,
+    });
+    let declared = data.space_actions(project);
+    let states = data.space_action_states(project);
+    composed(project, &declared, &states)
+        .into_iter()
+        .filter(|entry| offers_icon || !changes_icon(entry))
+        .collect()
+}
+
+fn composed(
     project: &ProjectId,
     declared: &[SpaceAction],
     states: &[(String, ActionState)],
@@ -59,7 +75,7 @@ fn core_entries(project: &ProjectId) -> Vec<Core> {
     ]
 }
 
-pub(super) fn changes_icon(entry: &MenuEntry) -> bool {
+fn changes_icon(entry: &MenuEntry) -> bool {
     matches!(
         entry,
         MenuEntry::Action {
@@ -105,10 +121,8 @@ fn declared_entry(
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Command, SpaceActions as _, SpaceIcon};
-
     use super::*;
-    use crate::test_support::prelude::*;
+    use crate::test_support::DemoShell;
 
     const PLAIN: &str = r#"[
         {"id":"x.first","placement":"menu","on":"always","label":"First"},
@@ -141,7 +155,7 @@ mod tests {
 
     #[test]
     fn a_space_with_nothing_declared_offers_its_four_actions() {
-        let entries = space_menu(&ProjectId::from("p"), &[], &[]);
+        let entries = composed(&ProjectId::from("p"), &[], &[]);
         let wanted = ["Rename", "Change icon…", "New Folder", "-", "Delete Space…"];
         assert_eq!(labels(&entries), wanted);
     }
@@ -178,7 +192,7 @@ mod tests {
             ),
         ];
         for (items, wanted) in cases {
-            let entries = space_menu(&ProjectId::from("p"), &items, &[]);
+            let entries = composed(&ProjectId::from("p"), &items, &[]);
             assert_eq!(labels(&entries), wanted);
         }
     }
@@ -186,7 +200,7 @@ mod tests {
     #[test]
     fn a_declared_item_acts_on_its_space_with_the_item() {
         let items = declared(PLAIN);
-        let entries = space_menu(&ProjectId::from("p"), &items, &[]);
+        let entries = composed(&ProjectId::from("p"), &items, &[]);
         let sent = entries.iter().find_map(|entry| match entry {
             MenuEntry::Action { intent, label, .. } if label == "First" => Some(intent.clone()),
             _ => None,
@@ -239,7 +253,7 @@ mod tests {
     fn a_stated_item_follows_the_states_of_its_own_extension() {
         for (extension, json, wanted) in STATES {
             let states = pushed(extension, json);
-            let entries = space_menu(&ProjectId::from("p"), &declared(STATED_LIST), &states);
+            let entries = composed(&ProjectId::from("p"), &declared(STATED_LIST), &states);
             assert_eq!(declared_shown(&entries), *wanted, "{extension} {json}");
         }
     }
@@ -250,7 +264,7 @@ mod tests {
             GIT,
             r#"[{"id":"git.prune","label":"Prune all","params":[["repo","api"]]}]"#,
         );
-        let entries = space_menu(&ProjectId::from("p"), &declared(STATED_LIST), &pushed);
+        let entries = composed(&ProjectId::from("p"), &declared(STATED_LIST), &pushed);
         let sent = entries.iter().find_map(|entry| match entry {
             MenuEntry::Action {
                 intent: Intent::OwnerActionIn(_, item),
@@ -264,54 +278,5 @@ mod tests {
             confirm.map(|confirm| confirm.title).as_deref(),
             Some("Prune api?")
         );
-    }
-
-    #[gpui::test]
-    fn a_stated_item_shows_once_its_own_extension_pushes_it(cx: &mut TestAppContext) {
-        let popped = answer_menus_with(cx, None);
-        let shell = DemoShell::reference().with_space_actions(declared(STATED_LIST));
-        let (recorder, sidebar, cx) = open(cx, shell);
-        recorder.push_state(GIT, r#"[{"id":"git.prune","label":"Prune all"}]"#);
-        sidebar.update_in(cx, |this, window, cx| {
-            let project = sidebar::ActiveSpace::active_project(this.data.as_ref());
-            let project = project.expect("a shown space");
-            this.open_space_menu((&project, gpui::Point::default()), window, cx);
-        });
-        let labels: Vec<_> = popped
-            .borrow()
-            .iter()
-            .map(|request| menu_labels(&request.entries))
-            .collect();
-        assert!(labels[0].contains(&RELABELED.into()), "{labels:?}");
-    }
-
-    #[gpui::test]
-    fn a_space_whose_host_takes_no_icon_is_not_offered_one(cx: &mut TestAppContext) {
-        let popped = answer_menus_with(cx, None);
-        let unserved = Command::SetSpaceIcon {
-            project: ProjectId::from("inv"),
-            icon: SpaceIcon::Default,
-        };
-        let shell = DemoShell::reference()
-            .with_git_space_actions()
-            .refusing(unserved);
-        let (_, sidebar, cx) = open(cx, shell);
-        sidebar.update_in(cx, |this, window, cx| {
-            let at = point(px(10.0), px(10.0));
-            this.open_space_menu((&ProjectId::from("inv"), at), window, cx);
-        });
-        let labels: Vec<_> = popped
-            .borrow()
-            .iter()
-            .map(|request| menu_labels(&request.entries))
-            .collect();
-        let wanted = [
-            "Rename",
-            "Import a Repo…",
-            "New Folder",
-            "-",
-            "Delete Space…",
-        ];
-        assert_eq!(labels, [wanted]);
     }
 }

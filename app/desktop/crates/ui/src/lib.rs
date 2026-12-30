@@ -17,9 +17,9 @@ pub use display::floating::{
     install_float_host, on_context_click,
 };
 pub use display::{
-    FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner, StageAction, StagePanel, StagePose, Toast,
-    ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue, ToastQueueEvent,
-    ToastSide, TrackedText,
+    Extents, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner, StageAction, StagePanel,
+    StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
+    ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
 };
 #[cfg(feature = "automation")]
 pub use foundation::ClickTargets;

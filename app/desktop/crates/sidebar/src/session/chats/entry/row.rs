@@ -6,6 +6,7 @@ use crate::session::chats::entry::Place;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::entry::RowKind;
 use crate::session::chats::operation::OperationId;
+use crate::session::chats::row_display::Attention;
 use crate::session::chats::row_display::Font;
 use crate::session::chats::row_display::Nesting;
 use crate::session::chats::row_display::Operation;
@@ -21,6 +22,8 @@ pub struct Row {
     pub label: String,
     pub titling: Titling,
     pub activity: Activity,
+    pub attention: Attention,
+    pub made: String,
     pub nesting: Nesting,
     pub presence: Presence,
     pub mark: Option<Mark>,
@@ -53,6 +56,8 @@ impl Row {
             label: label.into(),
             titling: Titling::Final,
             activity: Activity::Idle,
+            attention: Attention::Unneeded,
+            made: String::new(),
             nesting: Nesting::Leaf,
             presence: Presence::Absent,
             mark: None,

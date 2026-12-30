@@ -1,5 +1,4 @@
 mod row_actions;
-mod space_menu;
 mod space_name;
 
 use std::time::Duration;

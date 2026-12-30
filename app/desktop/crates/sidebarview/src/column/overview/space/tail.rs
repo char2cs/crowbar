@@ -8,7 +8,7 @@ pub(in crate::column::overview) use tail_line::TailLine;
 use sidebar::{Project, ProjectId, ProjectTree};
 
 use crate::column::overview::space::tail::tail_key::TailKey;
-use crate::panels::Extents;
+use ui::Extents;
 
 #[derive(Debug)]
 pub(in crate::column::overview) struct Tail {

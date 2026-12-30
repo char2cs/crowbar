@@ -21,22 +21,31 @@ pub(crate) fn folder(
     row: Option<&str>,
     (project, id): (Option<&ProjectId>, &str),
 ) -> Result<Plan, PlanError> {
-    let (space, parent, host) =
-        row.map_or_else(|| at_top(state, project), |row| beside(state, row))?;
-    let call = Call::post(daemonapi::Route::folders(&space))
-        .json(json!({ID: id, NAME: NEW_FOLDER, PARENT_ID: parent}))
-        .idempotent(id);
     let naming = After::NameFolder {
         id: id.to_owned(),
         name: NEW_FOLDER.to_owned(),
     };
+    Ok(named_folder(state, row, (project, id), NEW_FOLDER)?.then(naming))
+}
+
+pub(crate) fn named_folder(
+    state: &State,
+    row: Option<&str>,
+    (project, id): (Option<&ProjectId>, &str),
+    name: &str,
+) -> Result<Plan, PlanError> {
+    let (space, parent, host) =
+        row.map_or_else(|| at_top(state, project), |row| beside(state, row))?;
+    let call = Call::post(daemonapi::Route::folders(&space))
+        .json(json!({ID: id, NAME: name, PARENT_ID: parent}))
+        .idempotent(id);
     let made = Intent::FolderMade {
         space,
         folder: id.to_owned(),
         parent,
-        name: NEW_FOLDER.to_owned(),
+        name: name.to_owned(),
     };
-    Ok(Plan::of(&host, vec![call]).then(naming).intending(made))
+    Ok(Plan::of(&host, vec![call]).intending(made))
 }
 
 type FolderPlace = (String, String, String);
@@ -104,6 +113,17 @@ mod tests {
             let plan = folder(&state, row, (Some(&project), "n")).unwrap();
             assert_eq!(parent_of(&plan), parent, "{row:?}");
         }
+    }
+
+    #[test]
+    fn a_folder_that_has_its_name_is_not_named_again() {
+        let (state, _) = state();
+        let project = ProjectId::from("p");
+        let made = named_folder(&state, Some("f"), (Some(&project), "n"), "Ideas").unwrap();
+        let body = made.calls[0].body.as_ref().unwrap();
+        assert_eq!(body["name"].as_str(), Some("Ideas"));
+        assert_eq!(parent_of(&made), "f");
+        assert_eq!(made.after, After::Nothing);
     }
 
     #[test]

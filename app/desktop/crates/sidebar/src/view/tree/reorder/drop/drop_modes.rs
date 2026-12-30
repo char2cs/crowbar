@@ -1,5 +1,5 @@
 use crate::session::DropMode;
-use crate::view::tree::reorder::folder_target::FolderTarget;
+use crate::view::tree::reorder::drop::folder_target::FolderTarget;
 
 const BEFORE: u8 = 1;
 const AFTER: u8 = 2;

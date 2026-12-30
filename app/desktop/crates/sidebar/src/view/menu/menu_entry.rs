@@ -1,9 +1,8 @@
-use sidebar::Intent;
-
-use crate::chrome::overlays::popup::check::Check;
+use crate::session::Intent;
+use crate::view::menu::check::Check;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum MenuEntry {
+pub enum MenuEntry {
     Action {
         label: String,
         intent: Intent,
@@ -22,7 +21,7 @@ pub(crate) enum MenuEntry {
 }
 
 impl MenuEntry {
-    pub(crate) fn action(
+    pub fn action(
         label: &str,
         intent: Intent,
     ) -> Self {
@@ -34,7 +33,7 @@ impl MenuEntry {
         }
     }
 
-    pub(crate) fn unavailable(label: &str) -> Self {
+    pub fn unavailable(label: &str) -> Self {
         Self::Unavailable {
             label: label.to_owned(),
             tooltip: None,
@@ -42,7 +41,7 @@ impl MenuEntry {
     }
 
     #[must_use]
-    pub(crate) fn with_tooltip(
+    pub fn with_tooltip(
         mut self,
         text: String,
     ) -> Self {
@@ -52,7 +51,7 @@ impl MenuEntry {
         self
     }
 
-    pub(crate) fn toggle(
+    pub fn toggle(
         label: &str,
         (check, intent): (Check, Intent),
     ) -> Self {
@@ -68,7 +67,7 @@ impl MenuEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Command, RowId};
+    use crate::session::{Command, RowId};
 
     #[test]
     fn only_a_toggle_carries_a_check() {

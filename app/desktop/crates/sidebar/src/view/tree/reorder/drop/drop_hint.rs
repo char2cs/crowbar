@@ -1,45 +1,41 @@
-use sidebar::{DropMode, DropModes, FolderTarget, Nesting, Place, Row, RowId, RowKind};
-
-use crate::sidebar::DragPoint;
+use crate::session::{DropMode, Nesting, Place, Row, RowId, RowKind};
+use crate::view::tree::reorder::drop::{DropModes, FolderTarget};
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct DropHint {
-    pub(crate) over: RowId,
-    pub(crate) row: RowId,
-    pub(crate) mode: DropMode,
+pub struct DropHint {
+    pub over: RowId,
+    pub row: RowId,
+    pub mode: DropMode,
 }
 
 impl DropHint {
-    pub(crate) fn resolve(
+    pub fn resolve(
         rows: &[Row],
-        point: &DragPoint,
+        subject: &RowId,
+        over: (&RowId, f32),
         folded: impl Fn(&RowId) -> bool,
     ) -> Option<Self> {
+        let (target, ratio) = over;
         let index = |id: &RowId| rows.iter().position(|row| &row.id == id);
-        let (subject, target) = (index(&point.subject)?, index(&point.target)?);
-        let height = f32::from(point.bounds.size.height);
-        if height <= 0.0 {
-            return None;
-        }
-        let ratio = f32::from(point.at.y - point.bounds.origin.y) / height;
-        let folder = match rows.get(target)?.kind {
+        let (dragged, over) = (index(subject)?, index(target)?);
+        let folder = match rows.get(over)?.kind {
             RowKind::Folder => FolderTarget::Yes,
             RowKind::Chat => FolderTarget::No,
         };
-        let mode = DropModes::allowed(rows, subject, target).at(ratio, folder)?;
+        let mode = DropModes::allowed(rows, dragged, over).at(ratio, folder)?;
         let hint = Self {
-            over: point.target.clone(),
-            row: point.target.clone(),
+            over: target.clone(),
+            row: target.clone(),
             mode,
         };
-        if rows.get(target)?.place == Place::Waiting {
-            return Self::above_the_waiting(rows, (subject, target));
+        if rows.get(over)?.place == Place::Waiting {
+            return Self::above_the_waiting(rows, (dragged, over));
         }
-        let reparents = mode == DropMode::After && opens_children(rows, target, &folded);
+        let reparents = mode == DropMode::After && opens_children(rows, over, &folded);
         if !reparents {
             return Some(hint);
         }
-        Self::first_child(rows, (subject, target))
+        Self::first_child(rows, (dragged, over))
     }
 
     fn above_the_waiting(
@@ -96,10 +92,10 @@ fn opens_children(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, point, px, size};
-
     use super::*;
-    use sidebar::{Operation, OperationPhase};
+    use crate::session::{Operation, OperationPhase};
+
+    const HEIGHT: f32 = 36.0;
 
     type Case = (&'static str, &'static str, f32, Option<DropMode>);
 
@@ -111,17 +107,13 @@ mod tests {
         ]
     }
 
-    fn over(
-        subject: &str,
-        target: &str,
+    fn hinted(
+        rows: &[Row],
+        (subject, target): (&str, &str),
         y: f32,
-    ) -> DragPoint {
-        DragPoint {
-            subject: RowId::from(subject),
-            target: RowId::from(target),
-            bounds: Bounds::new(point(px(0.0), px(100.0)), size(px(200.0), px(36.0))),
-            at: point(px(10.0), px(100.0 + y)),
-        }
+    ) -> Option<DropHint> {
+        let over = (&RowId::from(target), y / HEIGHT);
+        DropHint::resolve(rows, &RowId::from(subject), over, |_| false)
     }
 
     #[test]
@@ -136,8 +128,7 @@ mod tests {
             ("a", "missing", 18.0, None),
         ];
         for (subject, target, y, want) in CASES {
-            let got = DropHint::resolve(&rows(), &over(subject, target, y), |_| false)
-                .map(|hint| hint.mode);
+            let got = hinted(&rows(), (subject, target), y).map(|hint| hint.mode);
             assert_eq!(got, want, "{subject} over {target} at {y}");
         }
     }
@@ -174,8 +165,7 @@ mod tests {
         target: &str,
         y: f32,
     ) {
-        let point = over("a", target, y);
-        let hint = DropHint::resolve(&waiting_at_the_end(), &point, |_| false);
+        let hint = hinted(&waiting_at_the_end(), ("a", target), y);
         let hint = hint.expect("a slot");
         let aimed = (hint.row, hint.mode);
         assert_eq!(aimed, (RowId::from("w1"), DropMode::Before), "{target}");
@@ -193,14 +183,14 @@ mod tests {
 
     #[test]
     fn after_an_expanded_parent_is_its_first_child_slot() {
-        let point = over("a", "p", 35.0);
-        let open = DropHint::resolve(&family(), &point, |_| false).expect("a slot");
+        let open = hinted(&family(), ("a", "p"), 35.0).expect("a slot");
         assert_eq!(
             (open.row, open.mode),
             (RowId::from("c"), DropMode::Before),
             "open"
         );
-        let shut = DropHint::resolve(&family(), &point, |_| true).expect("a slot");
+        let over = (&RowId::from("p"), 35.0 / HEIGHT);
+        let shut = DropHint::resolve(&family(), &RowId::from("a"), over, |_| true).expect("a slot");
         assert_eq!(
             (shut.row, shut.mode),
             (RowId::from("p"), DropMode::After),

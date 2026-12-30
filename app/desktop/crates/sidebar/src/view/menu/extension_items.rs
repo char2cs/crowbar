@@ -1,7 +1,7 @@
-use sidebar::{Intent, Row};
 use slotview::{Action, Menu};
 
-use crate::chrome::MenuEntry;
+use crate::session::{Intent, Row};
+use crate::view::menu::menu_entry::MenuEntry;
 
 pub(super) fn compose(
     shown: Vec<MenuEntry>,
@@ -59,9 +59,8 @@ fn entry_key(entry: &MenuEntry) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Command, RowKind};
-
     use super::*;
+    use crate::session::{Command, RowKind};
 
     const MANIFEST: &str = r#"[
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},

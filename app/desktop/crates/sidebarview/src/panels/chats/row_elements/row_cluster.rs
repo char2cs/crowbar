@@ -2,13 +2,12 @@ mod button;
 pub(super) mod cluster_spec;
 pub(super) mod menu_anchor;
 pub(super) mod row_report;
-pub(super) mod row_verb;
 
 use gpui::{
     AnyElement, Div, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString,
     Stateful, StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{Intent, Nesting, RowId};
+use sidebar::{Intent, Nesting, RowId, RowVerb, off_tooltip};
 use slotview::Hover;
 use ui::{Icon, IconName, Tooltip};
 
@@ -18,7 +17,6 @@ use crate::panels::chats::row_elements::row_cluster::button::{VERB_ICON, button_
 use crate::panels::chats::row_elements::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::row_elements::row_cluster::menu_anchor::MenuAnchor;
 use crate::panels::chats::row_elements::row_cluster::row_report::report;
-use crate::panels::chats::row_elements::row_cluster::row_verb::{RowVerb, off_tooltip};
 use crate::sidebar::RowAction;
 
 const MENU_ICON: f32 = 14.0;
@@ -63,7 +61,7 @@ fn verb_button(
     let id = ElementId::from(SharedString::from(format!("verb-{}-{verb:?}", spec.group)));
     let disabled = off_tooltip(spec.row).filter(|_| verb == RowVerb::Thread);
     let frame = button_frame(id.clone(), spec, ButtonState::of(disabled.as_ref()))
-        .child(Icon::new(verb.icon()).size(size));
+        .child(Icon::new(verb_icon(verb)).size(size));
     if let Some(reason) = disabled {
         return Tooltip::new(id, reason, frame).into_any_element();
     }
@@ -72,6 +70,14 @@ fn verb_button(
         None => with_repo_menu(frame, spec),
     };
     Tooltip::new(id, verb.tooltip(spec.row), button).into_any_element()
+}
+
+fn verb_icon(verb: RowVerb) -> IconName {
+    match verb {
+        RowVerb::RepoMenu => IconName::DotsThreeBold,
+        RowVerb::Remove => IconName::XBold,
+        RowVerb::Thread => IconName::ArrowElbowDownRightBold,
+    }
 }
 
 fn with_repo_menu(

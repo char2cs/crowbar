@@ -63,6 +63,11 @@ pub enum Command {
     ComposeThread(ProjectId),
     Thread(RowId),
     CreateFolder(Option<RowId>),
+    CreateNamedFolder {
+        space: ProjectId,
+        within: Option<RowId>,
+        name: String,
+    },
     OwnerAction {
         space: ProjectId,
         folder: Option<RowId>,

@@ -1,7 +1,9 @@
 use sidebar::{Row, RowKind};
 
 use crate::model::live::Entities;
-use crate::model::sidebar::rows::appearance::look::{activity_of, title_of, titling_of};
+use crate::model::sidebar::rows::appearance::look::{
+    activity_of, attention_of, title_of, titling_of,
+};
 
 pub(crate) fn of(
     store: &Entities,
@@ -11,6 +13,8 @@ pub(crate) fn of(
     let mut row = Row::new(chat, RowKind::Chat, 0, title_of(&record.title));
     row.titling = titling_of(&record.title);
     row.activity = activity_of(Some(record));
+    row.attention = attention_of(Some(record));
+    row.made.clone_from(&record.created_at);
     Some(row)
 }
 

@@ -1,19 +1,19 @@
 use std::ops::Range;
 use std::rc::Rc;
 
-pub(super) const OVERSCAN: usize = 2;
+pub(crate) const OVERSCAN: usize = 2;
 const DROP_REACH: f32 = 76.0;
 const WORD: f32 = 65_536.0;
 
 #[derive(Debug, Clone)]
-pub(crate) enum Extents {
+pub enum Extents {
     Uniform { pitch: f32, count: usize },
     Stacked(Rc<[f32]>),
     Trimmed { by: f32, inner: Box<Extents> },
 }
 
 impl Extents {
-    pub(crate) fn count(&self) -> usize {
+    pub fn count(&self) -> usize {
         match self {
             Self::Uniform { count, .. } => *count,
             Self::Stacked(tops) => tops.len().saturating_sub(1),
@@ -21,14 +21,14 @@ impl Extents {
         }
     }
 
-    pub(crate) fn height(&self) -> f32 {
+    pub fn height(&self) -> f32 {
         match self {
             Self::Uniform { .. } | Self::Stacked(_) => self.top_of(self.count()),
             Self::Trimmed { by, inner } => (inner.height() - by).max(0.0),
         }
     }
 
-    pub(crate) fn top_of(
+    pub fn top_of(
         &self,
         index: usize,
     ) -> f32 {
@@ -39,7 +39,7 @@ impl Extents {
         }
     }
 
-    pub(crate) fn range(
+    pub fn range(
         &self,
         top: f32,
         bottom: f32,
@@ -53,7 +53,7 @@ impl Extents {
         first..(end + OVERSCAN).clamp(first, lines)
     }
 
-    pub(crate) fn row_at(
+    pub fn row_at(
         &self,
         offset: f32,
     ) -> usize {
@@ -63,7 +63,8 @@ impl Extents {
             .min(last)
     }
 
-    pub(crate) fn trimmed(
+    #[must_use]
+    pub fn trimmed(
         self,
         by: f32,
     ) -> Self {

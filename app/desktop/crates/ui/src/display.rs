@@ -4,6 +4,7 @@ pub(crate) mod loading;
 mod scroll_area;
 mod stage_panel;
 mod toast;
+mod virtual_rows;
 
 pub use label::kbd::Kbd;
 pub(crate) use label::tracked_line::TrackedLine;
@@ -18,3 +19,5 @@ pub use toast::{
     Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
     ToastQueueEvent, ToastSide,
 };
+pub use virtual_rows::VirtualRows;
+pub use virtual_rows::extents::Extents;

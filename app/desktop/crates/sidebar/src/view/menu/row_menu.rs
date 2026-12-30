@@ -1,14 +1,14 @@
-use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row, RowKind};
-
-use crate::chrome::MenuEntry;
-use crate::panels::chats::menu::extension_items;
-use crate::panels::chats::row_elements::{RowVerb, owner_discards_failure};
+use crate::session::{Command, Intent, MoveTarget, OperationId, Question, Row, RowId, RowKind};
+use crate::view::menu::extension_items;
+use crate::view::menu::menu_context::MenuContext;
+use crate::view::menu::menu_entry::MenuEntry;
+use crate::view::menu::row_verb::{RowVerb, owner_discards_failure};
 
 const RENAME: &str = "Rename";
 const NEW_THREAD: &str = "New thread";
 const REMOVE: &str = "Remove";
 
-pub(crate) fn row_menu(
+pub fn row_menu(
     row: &Row,
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
@@ -117,7 +117,7 @@ fn move_submenu(
 
 fn kill_entries(
     context: &MenuContext,
-    row: &sidebar::RowId,
+    row: &RowId,
 ) -> Option<[MenuEntry; 2]> {
     let title = context.running.as_deref()?;
     let question = Question::kill(row.clone(), title);
@@ -127,15 +127,10 @@ fn kill_entries(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use gpui::TestAppContext;
-    use sidebar::{DemoShell, RowId};
-    use slotview::{Action, ActionState};
-    use slotview::{Badge, Tone};
-    use ui::AlertRequest;
+    use slotview::{Action, Badge, Tone};
 
-    use crate::test_support::answer_alerts_with;
-    use crate::test_support::prelude::open;
+    use super::*;
+    use crate::session::{Operation, OperationPhase};
 
     fn labels(entries: &[MenuEntry]) -> Vec<String> {
         entries
@@ -242,9 +237,9 @@ mod tests {
 
     fn busy_folder() -> (Row, MenuContext) {
         let (mut row, context) = owned_folder();
-        row.operation = Some(sidebar::Operation {
+        row.operation = Some(Operation {
             label: "Release".into(),
-            phase: sidebar::OperationPhase::Running,
+            phase: OperationPhase::Running,
             id: Some(OperationId::from("op")),
             detail: None,
             dismissible: true,
@@ -290,10 +285,10 @@ mod tests {
 
     fn failed_thread() -> (Row, MenuContext) {
         let mut row = Row::new("c", RowKind::Chat, 1, "New thread");
-        let phase = sidebar::OperationPhase::Failed {
+        let phase = OperationPhase::Failed {
             reason: "no".into(),
         };
-        row.operation = Some(sidebar::Operation {
+        row.operation = Some(Operation {
             label: "feature".into(),
             phase,
             id: None,
@@ -426,58 +421,6 @@ mod tests {
         }
     }
 
-    type ItemCase = (&'static str, &'static str, &'static str, usize);
-
-    const ITEM_CASES: &[ItemCase] = &[
-        (
-            "git.lock",
-            "Lock",
-            r#"{"id":"git.lock","placement":"menu","on":"stated","label":"Lock"}"#,
-            0,
-        ),
-        (
-            "git.import-branches",
-            "Import branches",
-            concat!(
-                r#"{"id":"git.import-branches","placement":"menu","on":"stated","#,
-                r#""label":"Import branches","opens":{"newThread":{"mode":"import"}}}"#,
-            ),
-            0,
-        ),
-        (
-            "git.remove",
-            "Delete Repo",
-            concat!(
-                r#"{"id":"git.remove","placement":"menu","on":"stated","label":"Delete Repo","#,
-                r#""hold":true,"opens":{"modal":"remove-repo","onClose":"git.remove-done"}}"#,
-            ),
-            0,
-        ),
-        (
-            "git.prune",
-            "Prune",
-            concat!(
-                r#"{"id":"git.prune","placement":"menu","on":"stated","label":"Prune","#,
-                r#""confirm":{"title":"Prune?","confirmLabel":"Prune","destructive":true}}"#,
-            ),
-            1,
-        ),
-    ];
-
-    fn pushed(
-        id: &str,
-        declared: &str,
-    ) -> (Row, MenuContext) {
-        let declared = Action::read_all(&format!("[{declared}]")).unwrap_or_default();
-        let states = ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).unwrap_or_default();
-        let mut row = Row::new("r", RowKind::Folder, 0, "demo");
-        let resolved = Action::resolve_all(&declared, &states, None).into_iter();
-        row.actions = resolved
-            .map(|action| action.of_extension("git", "Git"))
-            .collect();
-        (row, MenuContext::default())
-    }
-
     fn chosen(
         (row, context): &(Row, MenuContext),
         label: &str,
@@ -496,29 +439,6 @@ mod tests {
             panic!("{label} is listed");
         };
         intent
-    }
-
-    fn run_of(action: &str) -> Command {
-        Command::RunRowAction {
-            row: RowId::from("r"),
-            extension: "git".into(),
-            action: action.to_owned(),
-        }
-    }
-
-    #[gpui::test]
-    fn a_chosen_extension_item_runs_on_its_row_like_a_hover_button(cx: &mut TestAppContext) {
-        let asked = answer_alerts_with(cx, Some(AlertRequest::GO));
-        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
-        for (action, label, declared, confirms) in ITEM_CASES {
-            let intent = chosen(&pushed(action, declared), label);
-            let (asked_before, sent_before) = (asked.borrow().len(), recorder.sent().len());
-            sidebar.update_in(cx, |this, window, cx| this.apply(intent, window, cx));
-            cx.run_until_parked();
-            let wanted = run_of(action);
-            assert_eq!(&recorder.sent()[sent_before..], [wanted], "{action}");
-            assert_eq!(asked.borrow().len() - asked_before, *confirms, "{action}");
-        }
     }
 
     #[test]

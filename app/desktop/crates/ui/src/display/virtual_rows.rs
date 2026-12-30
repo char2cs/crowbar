@@ -1,3 +1,5 @@
+pub(crate) mod extents;
+
 use std::ops::Range;
 
 use gpui::{
@@ -5,20 +7,21 @@ use gpui::{
     InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
 };
 
-use crate::panels::list::extents::Extents;
+use crate::foundation::opaque_debug;
+use extents::Extents;
 
 type Build = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement>>;
 
 type Placed = Box<dyn FnOnce(Pixels, Bounds<Pixels>, &mut Window, &mut App)>;
 
-pub(crate) struct VirtualRows {
+pub struct VirtualRows {
     extents: Extents,
     build: Build,
     placed: Option<Placed>,
 }
 
 impl VirtualRows {
-    pub(crate) fn new(
+    pub fn new(
         extents: Extents,
         build: impl Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement> + 'static,
     ) -> Self {
@@ -29,7 +32,8 @@ impl VirtualRows {
         }
     }
 
-    pub(crate) fn on_placed(
+    #[must_use]
+    pub fn on_placed(
         mut self,
         placed: impl FnOnce(Pixels, Bounds<Pixels>, &mut Window, &mut App) + 'static,
     ) -> Self {
@@ -37,6 +41,8 @@ impl VirtualRows {
         self
     }
 }
+
+opaque_debug!(VirtualRows);
 
 impl Element for VirtualRows {
     type RequestLayoutState = ();
@@ -122,8 +128,8 @@ mod tests {
     };
 
     use super::*;
-    use crate::panels::list::extents::OVERSCAN;
-    use crate::test_support::mount;
+    use crate::display::virtual_rows::extents::OVERSCAN;
+    use crate::testing::test_support::probe::open;
 
     const PITCH: f32 = 40.0;
     const VIEWPORT: f32 = 400.0;
@@ -161,11 +167,11 @@ mod tests {
     ) -> (&'a mut VisualTestContext, Built) {
         let built = Built::default();
         let (seen, handle) = (Rc::clone(&built), handle.clone());
-        let cx = mount(cx, move |_, _| {
+        let cx = open(cx, move |_, _| {
             let rows = VirtualRows::new(extents.clone(), building(&seen, &heights));
             div()
                 .id("scroller")
-                .h(px(VIEWPORT))
+                .size(px(VIEWPORT))
                 .overflow_y_scroll()
                 .track_scroll(&handle)
                 .child(rows)

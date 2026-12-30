@@ -17,9 +17,9 @@ use crate::panels::explorer::tree::TreeLook;
 use crate::panels::explorer::tree::{BeneathStack, top_row};
 use crate::panels::explorer::tree::{MOVED_OR_DELETED, THIS_FOLDER, cannot_read};
 use crate::panels::list::panel_message;
-use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::SPACE_XS;
 use crate::sidebar::Sidebar;
+use ui::{Extents, VirtualRows};
 
 const ROOT_STRIP: f32 = 48.0;
 const NO_MATCH: &str = "No matching files";

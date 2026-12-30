@@ -1,4 +1,4 @@
-use sidebar::{Activity, Nesting, Titling};
+use sidebar::{Activity, Attention, Nesting, Titling};
 
 use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
@@ -37,6 +37,13 @@ pub(crate) fn activity_of(thread: Option<&ThreadRecord>) -> Activity {
         return Activity::Working;
     }
     Activity::Idle
+}
+
+pub(crate) fn attention_of(thread: Option<&ThreadRecord>) -> Attention {
+    if thread.is_some_and(|thread| thread.asking) {
+        return Attention::Needed;
+    }
+    Attention::Unneeded
 }
 
 pub(crate) fn label_of(folder: &FolderRecord) -> String {
@@ -89,6 +96,19 @@ mod tests {
         for (key, expected) in cases {
             assert_eq!(moving(key).as_deref(), expected, "{key}");
         }
+    }
+
+    #[test]
+    fn only_a_thread_that_asks_needs_the_person() {
+        let cases = [
+            (r#"{"state":"running"}"#, Attention::Unneeded),
+            (r#"{"state":"running","asking":true}"#, Attention::Needed),
+        ];
+        for (json, wanted) in cases {
+            let thread = serde_json::from_str::<ThreadRecord>(json).unwrap();
+            assert_eq!(attention_of(Some(&thread)), wanted, "{json}");
+        }
+        assert_eq!(attention_of(None), Attention::Unneeded);
     }
 
     #[test]

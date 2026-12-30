@@ -1,19 +1,18 @@
 use slotview::Hover;
-use ui::IconName;
 
-use crate::panels::chats::row_elements::row_cluster::button::action_icon;
+use crate::session::{Command, Intent, OperationPhase, Row, RowKind};
 
-use sidebar::{Command, Intent, OperationPhase, Row, RowKind};
+const CROSSES: [&str; 2] = ["x", "x-bold"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RowVerb {
+pub enum RowVerb {
     RepoMenu,
     Remove,
     Thread,
 }
 
 impl RowVerb {
-    pub(crate) fn hover_items(row: &Row) -> Vec<Hover<Self>> {
+    pub fn hover_items(row: &Row) -> Vec<Hover<Self>> {
         if row.greyed {
             return Vec::new();
         }
@@ -26,24 +25,16 @@ impl RowVerb {
         )
     }
 
-    pub(crate) fn removal_of(row: &Row) -> Option<Self> {
+    pub fn removal_of(row: &Row) -> Option<Self> {
         (!row.greyed && row.owner.is_none() && matches!(row.kind, RowKind::Chat | RowKind::Folder))
             .then_some(Self::Remove)
     }
 
-    pub(crate) fn thread_of(row: &Row) -> Option<Self> {
+    pub fn thread_of(row: &Row) -> Option<Self> {
         (!(row.greyed || is_failed(row) || is_pathless(row))).then_some(Self::Thread)
     }
 
-    pub(crate) fn icon(self) -> IconName {
-        match self {
-            Self::RepoMenu => IconName::DotsThreeBold,
-            Self::Remove => IconName::XBold,
-            Self::Thread => IconName::ArrowElbowDownRightBold,
-        }
-    }
-
-    pub(crate) fn tooltip(
+    pub fn tooltip(
         self,
         row: &Row,
     ) -> String {
@@ -55,7 +46,7 @@ impl RowVerb {
         }
     }
 
-    pub(crate) fn intent(
+    pub fn intent(
         self,
         row: &Row,
     ) -> Option<Intent> {
@@ -68,7 +59,7 @@ impl RowVerb {
     }
 }
 
-pub(crate) fn off_tooltip(row: &Row) -> Option<String> {
+pub fn off_tooltip(row: &Row) -> Option<String> {
     row.owner_off
         .as_ref()
         .map(|extension| format!("{extension} is off"))
@@ -84,7 +75,7 @@ fn is_failed(row: &Row) -> bool {
         .is_some_and(|operation| matches!(operation.phase, OperationPhase::Failed { .. }))
 }
 
-pub(crate) fn owner_discards_failure(row: &Row) -> bool {
+pub fn owner_discards_failure(row: &Row) -> bool {
     let unnamed = row
         .operation
         .as_ref()
@@ -96,7 +87,10 @@ fn draws_x(item: &Hover<RowVerb>) -> bool {
     let Hover::Action(action) = item else {
         return false;
     };
-    action.icon.as_deref().and_then(action_icon) == Some(IconName::XBold)
+    action
+        .icon
+        .as_deref()
+        .is_some_and(|icon| CROSSES.contains(&icon))
 }
 
 fn is_pathless(row: &Row) -> bool {
@@ -106,7 +100,7 @@ fn is_pathless(row: &Row) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::Operation;
+    use crate::session::Operation;
     use slotview::Action;
 
     const MANIFEST: &str = r#"[

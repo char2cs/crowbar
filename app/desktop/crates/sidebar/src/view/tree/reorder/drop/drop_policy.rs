@@ -1,7 +1,7 @@
 use crate::session::OperationPhase;
 use crate::session::Row;
 use crate::session::RowKind;
-use crate::view::tree::reorder::drop_modes::DropModes;
+use crate::view::tree::reorder::drop::drop_modes::DropModes;
 
 impl DropModes {
     pub fn allowed(

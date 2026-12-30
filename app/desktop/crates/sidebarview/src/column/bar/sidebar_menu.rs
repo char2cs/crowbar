@@ -1,8 +1,8 @@
 use gpui::{Context, Pixels, Point, Window};
 use sidebar::{Command, DockSide, Intent, ProjectId, Visibility};
 
-use crate::chrome::{Check, MenuEntry};
 use crate::sidebar::Sidebar;
+use sidebar::{Check, MenuEntry};
 
 pub(crate) fn sidebar_menu(
     space: Option<(&ProjectId, Vec<MenuEntry>)>,

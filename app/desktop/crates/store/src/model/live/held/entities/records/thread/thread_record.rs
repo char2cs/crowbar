@@ -15,6 +15,7 @@ pub(crate) struct ThreadRecord {
     pub(crate) title: String,
     pub(crate) provider: String,
     pub(crate) state: Option<ThreadState>,
+    pub(crate) asking: bool,
     pub(crate) last_turn: LastTurn,
     pub(crate) pending_move: String,
     pub(crate) move_failed: String,

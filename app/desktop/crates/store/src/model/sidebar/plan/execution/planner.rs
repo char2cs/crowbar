@@ -40,6 +40,7 @@ pub(crate) fn plan(
         | Command::ComposeThread(_)
         | Command::Thread(_)
         | Command::CreateFolder(_)
+        | Command::CreateNamedFolder { .. }
         | Command::CreateSpace { .. }
         | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id).map(landed),
         other => edit((state, files), other),
@@ -110,6 +111,14 @@ fn creation(
                 row.as_ref().map(sidebar::RowId::as_str),
                 (active.as_ref(), id),
             )
+        },
+        Command::CreateNamedFolder {
+            space,
+            within,
+            name,
+        } => {
+            let row = within.as_ref().map(sidebar::RowId::as_str);
+            plan_folder::named_folder(state, row, (Some(space), id), name)
         },
         Command::CreateSpace { name, folder, host } => {
             Ok(plan_create::space((name, folder), host, id))

@@ -9,10 +9,10 @@ use ui::{ClickTarget as _, Icon, IconName, Palette, Tooltip};
 
 use crate::panels::chats::row_elements::ClusterSpec;
 use crate::panels::chats::row_elements::own_action_buttons;
-use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::report;
 use crate::sidebar::ICON_SMALL;
 use crate::sidebar::{RowAction, RowHandler};
+use sidebar::owner_discards_failure;
 
 pub(super) fn dismiss_control(
     row: &Row,

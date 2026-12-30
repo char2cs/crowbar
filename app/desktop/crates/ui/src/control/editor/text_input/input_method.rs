@@ -2,7 +2,9 @@ use std::ops::Range;
 
 use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window};
 
-use crate::control::editor::text_input::TextInput;
+use crate::control::editor::text_input::{TextInput, TextInputEvent};
+
+const RETURN: &str = "\n";
 
 type IgnoreDisabledInput = bool;
 
@@ -59,6 +61,10 @@ impl EntityInputHandler for TextInput {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if text == RETURN {
+            cx.emit(TextInputEvent::Submitted);
+            return;
+        }
         let range = range.map(|range| self.buffer.range_from_utf16(&range));
         self.buffer.replace(range, text);
         self.changed(cx);
@@ -108,8 +114,9 @@ impl EntityInputHandler for TextInput {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{EntityInputHandler as _, TestAppContext};
+    use gpui::TestAppContext;
 
+    use super::*;
     use crate::control::editor::test_support::field::{field, text_of};
 
     #[gpui::test]
@@ -125,6 +132,25 @@ mod tests {
             input.replace_text_in_range(None, "你", window, cx);
         });
         assert_eq!(text_of(&input, cx), "你");
+    }
+
+    #[gpui::test]
+    fn a_return_that_arrives_as_text_submits_and_is_not_typed(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx);
+        let submitted = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = std::rc::Rc::clone(&submitted);
+        let _heard = cx.update(|_, cx| {
+            cx.subscribe(&input, move |_, event: &TextInputEvent, _| {
+                let presses = usize::from(matches!(event, TextInputEvent::Submitted));
+                seen.set(seen.get() + presses);
+            })
+        });
+        input.update_in(cx, |input, window, cx| {
+            input.replace_text_in_range(None, "sync", window, cx);
+            input.replace_text_in_range(None, RETURN, window, cx);
+        });
+        assert_eq!(text_of(&input, cx), "sync");
+        assert_eq!(submitted.get(), 1);
     }
 
     #[gpui::test]

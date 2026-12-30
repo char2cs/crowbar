@@ -1,6 +1,7 @@
 use crate::session::chats::drag::Reach;
 use crate::session::chats::entry::Row;
 use crate::session::chats::entry::RowId;
+use crate::session::chats::entry::RowKind;
 use crate::session::chats::operation::Notice;
 use crate::session::chats::operation::SpaceOperation;
 use crate::session::switcher::ScopeSync;
@@ -36,12 +37,22 @@ impl ProjectTree {
             .map(|row| row.id.clone())
             .collect()
     }
+
+    #[must_use]
+    pub fn taken_with(
+        &self,
+        row: &Row,
+    ) -> Vec<RowId> {
+        if row.kind == RowKind::Folder {
+            return vec![row.id.clone()];
+        }
+        self.subtree(&row.id)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::chats::entry::RowKind;
 
     fn tree() -> ProjectTree {
         let rows = [("b", 1), ("t", 2), ("n", 3), ("s", 1)]
@@ -61,5 +72,13 @@ mod tests {
         assert_eq!(ids("n"), [RowId::from("n")], "a leaf");
         assert_eq!(ids("s"), [RowId::from("s")], "the last row");
         assert!(ids("gone").is_empty(), "not drawn");
+    }
+
+    #[test]
+    fn a_folder_goes_alone_and_a_thread_takes_its_own_threads_along() {
+        let folder = Row::new("b", RowKind::Folder, 1, "b");
+        assert_eq!(tree().taken_with(&folder), [RowId::from("b")]);
+        let thread = Row::new("t", RowKind::Chat, 2, "t");
+        assert_eq!(tree().taken_with(&thread), [RowId::from("t"), "n".into()]);
     }
 }
