@@ -17,8 +17,6 @@ pub struct Offer {
     #[serde(rename = "serverFingerprint")]
     pub fingerprint: String,
     #[serde(default)]
-    pub link: String,
-    #[serde(default)]
     pub picture: Vec<String>,
 }
 
@@ -70,18 +68,10 @@ mod tests {
             "expiresAt": "soon",
         });
         let mut newer = older.clone();
-        newer["link"] = "crowbar://pair?c=123456".into();
         newer["picture"] = serde_json::json!(["10", "01"]);
         let offers = [older, newer].map(|answer| serde_json::from_value::<Offer>(answer).unwrap());
-        let drawn = offers.map(|offer| (offer.link, offer.picture));
-        assert_eq!(drawn[0], (String::new(), Vec::new()));
-        assert_eq!(
-            drawn[1],
-            (
-                "crowbar://pair?c=123456".to_owned(),
-                vec!["10".to_owned(), "01".to_owned()]
-            )
-        );
+        let drawn = offers.map(|offer| offer.picture);
+        assert_eq!(drawn, [Vec::new(), vec!["10".to_owned(), "01".to_owned()]]);
     }
 
     fn lasting(until: &str) -> Offer {

@@ -210,7 +210,6 @@ mod tests {
             until: "1:15 AM".to_owned(),
             addresses: vec!["192.168.1.4:3737".to_owned()],
             fingerprint: "SHA256:7c1e".to_owned(),
-            link: String::new(),
             picture,
         })
     }

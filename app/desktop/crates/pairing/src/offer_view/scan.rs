@@ -74,15 +74,7 @@ pub(crate) fn count(modules: usize) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
-    use url::Url;
-
     use super::*;
-
-    const LINK: &str = "crowbar://pair?a=studio-mac.local:3737&a=100.64.0.7:3737&c=482913\
-                        &f=7c1e94ab00112233445566778899aabbccddeeff00112233445566778899aabb\
-                        &n=Studio%20Mac";
 
     fn offered(picture: &[&str]) -> Offer {
         Offer {
@@ -90,26 +82,8 @@ mod tests {
             until: "1:15 AM".to_owned(),
             addresses: Vec::new(),
             fingerprint: "SHA256:7c1e".to_owned(),
-            link: LINK.to_owned(),
             picture: picture.iter().map(|row| (*row).to_owned()).collect(),
         }
-    }
-
-    #[test]
-    fn the_daemon_s_link_reads_back_with_every_part() {
-        let link = Url::parse(&offered(&["1"]).link).unwrap();
-        assert_eq!((link.scheme(), link.host_str()), ("crowbar", Some("pair")));
-        let mut parts: HashMap<String, Vec<String>> = HashMap::new();
-        for (key, value) in link.query_pairs() {
-            parts
-                .entry(key.into_owned())
-                .or_default()
-                .push(value.into_owned());
-        }
-        assert_eq!(parts["a"], ["studio-mac.local:3737", "100.64.0.7:3737"]);
-        assert_eq!(parts["c"], ["482913"]);
-        assert_eq!(parts["f"][0].len(), 64);
-        assert_eq!(parts["n"], ["Studio Mac"]);
     }
 
     #[test]
