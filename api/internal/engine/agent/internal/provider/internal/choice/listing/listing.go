@@ -15,6 +15,7 @@ type Listing interface {
 	)
 	Default(
 		ctx context.Context,
+		preferred string,
 	) (
 		string,
 		error,
