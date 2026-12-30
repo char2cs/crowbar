@@ -1,6 +1,7 @@
 package folderview_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 )
 
 func newFolder(
@@ -103,4 +105,31 @@ func folderViewIDs(
 		ids = append(ids, view.ID)
 	}
 	return ids
+}
+
+func TestFolderViewOf_OptionsAndWorkingAreLeftOutWhenNo(t *testing.T) {
+	plain := newFolder(t, "f", folder.UserOwner(), "")
+	busy := newFolder(t, "f", folder.ExtensionOwner("git"), "k")
+	busy.Options = option.Options{Fixed: true}
+	tests := []struct {
+		name   string
+		source folder.Folder
+		facts  folderview.Facts
+		keys   map[string]any
+	}{
+		{"neither", plain, folderview.Facts{}, map[string]any{"options": nil, "working": nil}},
+		{"both", busy, folderview.Facts{Working: true}, map[string]any{"options": map[string]any{"fixed": true}, "working": true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(folderview.ViewOf(tc.source, tc.facts))
+			require.NoError(t, err)
+			var frame map[string]any
+			require.NoError(t, json.Unmarshal(raw, &frame))
+
+			for key, want := range tc.keys {
+				assert.Equal(t, want, frame[key], key)
+			}
+		})
+	}
 }

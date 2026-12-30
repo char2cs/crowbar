@@ -7,6 +7,14 @@ interface FolderStyle {
   font?: string
 }
 
+interface FolderOptions {
+  newestFirst?: boolean
+  folded?: boolean
+  fixed?: boolean
+  attention?: 'waiting' | 'failed'
+  flow?: { ext: string; id: string }
+}
+
 export interface Folder {
   id: string
   spaceId: string
@@ -22,4 +30,6 @@ export interface Folder {
   rev: number
   enabled: boolean
   writeDeny: { denied: boolean; reason?: string }
+  options?: FolderOptions
+  working?: boolean
 }

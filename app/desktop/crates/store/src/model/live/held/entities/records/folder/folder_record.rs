@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 const IMAGE_PREFIX: &str = "image:";
 
+use crate::model::live::held::entities::records::folder::folder_options::FolderOptions;
 use crate::model::live::held::entities::records::folder::folder_state::FolderState;
 use crate::model::live::held::entities::records::folder::folder_style::FolderStyle;
 use crate::model::live::held::entities::records::folder::write_deny::WriteDeny;
@@ -23,6 +24,8 @@ pub(crate) struct FolderRecord {
     pub(crate) detached: bool,
     pub(crate) rev: u64,
     pub(crate) write_deny: WriteDeny,
+    pub(crate) options: FolderOptions,
+    pub(crate) working: bool,
 }
 
 impl FolderRecord {
@@ -38,6 +41,8 @@ impl FolderRecord {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::held::entities::records::folder::folder_options::folder_flow::FolderFlow;
+    use crate::model::live::held::entities::records::folder::folder_options::folder_order::FolderOrder;
 
     fn record(
         space: &str,
@@ -46,6 +51,37 @@ mod tests {
         let style = serde_json::json!({"icon": icon});
         serde_json::from_value(serde_json::json!({"id": "f", "spaceId": space, "style": style}))
             .unwrap()
+    }
+
+    #[test]
+    fn a_frame_carries_the_rows_options_and_work_and_leaving_them_out_means_no() {
+        let frame = serde_json::json!({
+            "id": "f",
+            "options": {"newestFirst": true, "folded": true, "fixed": true,
+                "attention": "waiting", "flow": {"ext": "flow", "id": "change"}},
+            "working": true,
+        });
+        let set: FolderRecord = serde_json::from_value(frame).unwrap();
+        let flow = FolderFlow {
+            ext: "flow".into(),
+            id: "change".into(),
+        };
+        let wanted = FolderOptions {
+            order: FolderOrder {
+                newest_first: true,
+                fixed: true,
+            },
+            folded: true,
+            attention: "waiting".into(),
+            flow: Some(flow),
+        };
+        assert_eq!((set.options, set.working), (wanted, true));
+
+        let plain = record("s", "");
+        assert_eq!(
+            (plain.options, plain.working),
+            (FolderOptions::default(), false)
+        );
     }
 
     #[test]
