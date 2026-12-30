@@ -1,7 +1,6 @@
 package tree
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -135,14 +134,15 @@ func (t Tree) NewRowIndex(
 	parent string,
 ) int {
 	rows := t.Children(parent)
-	newestFirst := t.folders[parent].Options.NewestFirst
-	first := slices.IndexFunc(rows, func(item row.Row) bool {
-		return item.Kind == row.Folder
-	})
-	if newestFirst && first >= 0 {
-		return first
+	if !t.folders[parent].Options.NewestFirst {
+		return len(rows)
 	}
-	return len(rows)
+	for at := len(rows) - 1; at >= 0; at-- {
+		if rows[at].Kind == row.Thread {
+			return at + 1
+		}
+	}
+	return 0
 }
 
 func (t Tree) checkFolderParent(

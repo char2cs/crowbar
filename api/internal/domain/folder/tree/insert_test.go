@@ -318,3 +318,15 @@ func rowsUnder(
 	}
 	return current
 }
+
+func TestNewRowIndex_AfterARowWasDraggedAboveTheChatsStandsBehindTheLastChat(t *testing.T) {
+	current := rowsUnder(t, option.Set{NewestFirst: true}, []thread.ID{"first", "second"}, []string{"dragged", "old"})
+	current, err := current.MoveFolder("dragged", "parent", 0, workingSet{})
+	require.NoError(t, err)
+	require.Equal(t, []string{"dragged", "first", "second", "old"}, ids(current.Children("parent")))
+
+	got, err := current.InsertFolder(newFolder(t, "new", "parent", flowOwner), current.NewRowIndex("parent"))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"dragged", "first", "second", "new", "old"}, ids(got.Children("parent")))
+}
