@@ -315,3 +315,16 @@ func subtree(
 	current = withFolder(t, current, "below", "top", userOwner)
 	return withThread(t, current, "deep", folder.Placement{Folder: "below"})
 }
+
+func TestLift_AKeptChatBelowOneThatGoesMovesUnderTheKeptOneAbove(t *testing.T) {
+	current := withFolder(t, tree.Empty(testSpace), "top", noParent, flowOwner)
+	current = withThread(t, current, "mine", folder.Placement{Folder: "top"})
+	current = withThread(t, current, "helper", folder.Placement{Folder: "top", ParentThread: "mine"})
+	current = withThread(t, current, "mine-too", folder.Placement{Folder: "top", ParentThread: "helper"})
+
+	got, err := current.Lift("top", []thread.ID{"mine", "mine-too"})
+
+	require.NoError(t, err)
+	assertPlacedUnder(t, got, []thread.ID{"mine", "mine-too"}, map[thread.ID]string{"mine-too": "mine"})
+	assert.Equal(t, []thread.ID{"helper"}, got.ThreadsUnder("top"))
+}
