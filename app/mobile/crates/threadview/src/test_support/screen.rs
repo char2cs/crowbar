@@ -1,0 +1,248 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    AppContext as _, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point,
+    px, size,
+};
+use sheet::{Alert, Answer, Element, Phase, Request};
+use stage::{Gesture, LevelPlace};
+use ui::{ToastPlacement, ToastQueue};
+
+use crate::test_support::disk::Disk;
+use crate::test_support::rows::home;
+use crate::test_support::shell::{Shell, project};
+use crate::view::View;
+use crate::view::event::Event;
+use crate::view::parts::Parts;
+use crate::view::stand::Stand;
+
+pub(crate) const WIDTH: f32 = 402.0;
+const HEIGHT: f32 = 874.0;
+
+pub(crate) struct Screen<'a> {
+    pub(crate) shell: Rc<Shell>,
+    pub(crate) disk: Rc<Disk>,
+    pub(crate) view: Entity<View>,
+    pub(crate) toasts: Entity<ToastQueue>,
+    pub(crate) told: Rc<RefCell<Vec<Event>>>,
+    pub(crate) cx: &'a mut VisualTestContext,
+}
+
+impl<'a> Screen<'a> {
+    pub(crate) fn open(
+        cx: &'a mut TestAppContext,
+        shell: Shell,
+    ) -> Self {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let (shell, disk) = (Rc::new(shell), Rc::new(Disk::default()));
+        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let executor = cx.executor();
+        let parts = Parts {
+            data: Rc::clone(&shell) as _,
+            commands: Rc::clone(&shell) as _,
+            folders: Rc::clone(&disk) as _,
+            clock: Rc::new(move || executor.now()),
+            toasts: toasts.clone(),
+        };
+        let (view, cx) = cx.add_window_view(move |_, cx| View::new(parts, cx));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let heard = Rc::clone(&told);
+        let hear = move |_: Entity<View>, event: &Event, _: &mut gpui::App| {
+            heard.borrow_mut().push(event.clone());
+        };
+        cx.update(|_, cx| cx.subscribe(&view, hear).detach());
+        cx.simulate_resize(size(px(WIDTH), px(HEIGHT)));
+        let mut screen = Self {
+            shell,
+            disk,
+            view,
+            toasts,
+            told,
+            cx,
+        };
+        screen.stand_at(0);
+        screen
+    }
+
+    pub(crate) fn at_home(cx: &'a mut TestAppContext) -> Self {
+        Self::open(cx, Shell::new(vec![(project("here", "home"), home())]))
+    }
+
+    pub(crate) fn wait(
+        &mut self,
+        time: Duration,
+    ) {
+        self.cx.executor().advance_clock(time);
+        self.draw();
+        self.follow_level();
+    }
+
+    pub(crate) fn last(&self) -> Option<Event> {
+        self.told.borrow().last().cloned()
+    }
+
+    pub(crate) fn stand_at(
+        &mut self,
+        level: u16,
+    ) {
+        let place = LevelPlace {
+            level,
+            x: 0.0,
+            width: WIDTH,
+            shade: 0.0,
+        };
+        let stand = Stand {
+            level,
+            levels: vec![place],
+            ..Stand::default()
+        };
+        self.view.update(self.cx, |view, cx| view.stand(stand, cx));
+        self.draw();
+    }
+
+    pub(crate) fn draw(&mut self) {
+        self.view.update(self.cx, |_, cx| cx.notify());
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn refresh(&mut self) {
+        self.view.update(self.cx, View::refresh);
+        self.draw();
+    }
+
+    pub(crate) fn elements(&mut self) -> Vec<Element> {
+        self.view.update(self.cx, |view, _| view.elements())
+    }
+
+    pub(crate) fn ids(
+        &mut self,
+        kind: &str,
+    ) -> Vec<String> {
+        let shown = self.elements().into_iter();
+        let ids = shown.filter_map(|element| {
+            let id = element.id.strip_prefix(kind)?.strip_prefix(' ')?;
+            Some(id.to_owned())
+        });
+        ids.collect()
+    }
+
+    pub(crate) fn element(
+        &mut self,
+        id: &str,
+    ) -> Element {
+        let shown = self.elements();
+        let found = shown.iter().find(|element| element.id == id).cloned();
+        found.unwrap_or_else(|| panic!("{id} is not among {shown:#?}"))
+    }
+
+    pub(crate) fn part_of(
+        &mut self,
+        id: &str,
+        share: f32,
+    ) -> Point<Pixels> {
+        let frame = self.element(id).frame;
+        point(
+            px(frame.x + frame.width / 2.0),
+            px(frame.height.mul_add(share, frame.y)),
+        )
+    }
+
+    pub(crate) fn press(
+        &mut self,
+        id: &str,
+    ) {
+        let at = self.part_of(id, 0.5);
+        self.cx.simulate_click(at, Modifiers::default());
+        self.cx.run_until_parked();
+        self.follow_level();
+    }
+
+    pub(crate) fn pull_search(&mut self) {
+        self.swipe(Gesture::Search, point(px(0.0), px(180.0)));
+    }
+
+    pub(crate) fn swipe(
+        &mut self,
+        gesture: Gesture,
+        by: Point<Pixels>,
+    ) {
+        self.view.update_in(self.cx, |view, window, cx| {
+            view.begin(gesture, cx);
+            view.follow(by, cx);
+            view.release(Point::default(), window, cx);
+        });
+        self.wait(Duration::from_secs(2));
+    }
+
+    pub(crate) fn answer(
+        &mut self,
+        answer: &Answer,
+    ) {
+        self.view
+            .update(self.cx, |view, cx| view.answer(answer, cx));
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn carry(
+        &mut self,
+        row: &str,
+        at: Point<Pixels>,
+        phase: Phase,
+    ) {
+        let at = sheet::Point {
+            x: at.x.into(),
+            y: at.y.into(),
+        };
+        let row = row.to_owned();
+        self.answer(&Answer::Carry { row, at, phase });
+        self.follow_level();
+    }
+
+    pub(crate) fn follow_level(&mut self) {
+        let opened = self
+            .told
+            .borrow()
+            .iter()
+            .rev()
+            .find_map(|event| match event {
+                Event::OpenLevel { level } => Some(*level),
+                _ => None,
+            });
+        if let Some(level) = opened {
+            self.stand_at(level);
+        }
+    }
+
+    pub(crate) fn alert(&self) -> Alert {
+        let Some(Request::Alert(alert)) = self.asked() else {
+            panic!("nothing is asked");
+        };
+        alert
+    }
+
+    pub(crate) fn say(
+        &mut self,
+        button: &str,
+        text: Option<&str>,
+    ) {
+        let answer = Answer::PressButton {
+            alert: self.alert().id,
+            button: button.to_owned(),
+            text: text.map(str::to_owned),
+        };
+        self.answer(&answer);
+    }
+
+    pub(crate) fn asked(&self) -> Option<Request> {
+        self.told
+            .borrow()
+            .iter()
+            .rev()
+            .find_map(|event| match event {
+                Event::Ask(request) => Some((**request).clone()),
+                _ => None,
+            })
+    }
+}
