@@ -12,6 +12,8 @@ import (
 const (
 	packageSuffix = ".crowbar-ext"
 	wordsInALine  = 4
+	nameWord      = 0
+	startWord     = 1
 	onAtStart     = "on"
 	offAtStart    = "off"
 )
@@ -67,10 +69,11 @@ func memberOf(
 	if len(words) != wordsInALine {
 		return member, fmt.Errorf("want a name, %s or %s, a version and a checksum", onAtStart, offAtStart)
 	}
-	if words[1] != onAtStart && words[1] != offAtStart {
-		return member, fmt.Errorf("want %s or %s, not %s", onAtStart, offAtStart, words[1])
+	name, start := words[nameWord], words[startWord]
+	if start != onAtStart && start != offAtStart {
+		return member, fmt.Errorf("want %s or %s, not %s", onAtStart, offAtStart, start)
 	}
-	member.OnAtStart = words[1] == onAtStart
-	member.ID, err = extension.NewID(words[0])
+	member.OnAtStart = start == onAtStart
+	member.ID, err = extension.NewID(name)
 	return member, err
 }
