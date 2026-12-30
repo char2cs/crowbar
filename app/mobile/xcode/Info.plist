@@ -49,8 +49,10 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>UIRequiresFullScreen</key>
-	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Crowbar uses the camera to scan the code your computer shows.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Crowbar uses your local network to reach your computer.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
