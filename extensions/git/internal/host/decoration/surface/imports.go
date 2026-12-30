@@ -3,9 +3,9 @@ package surface
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
 )
 
 type Imports struct {

@@ -3,9 +3,9 @@ package review_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestActionsRejectValuesThatAreNotJSON(t *testing.T) {

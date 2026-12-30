@@ -3,11 +3,11 @@ package schedule_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	"github.com/char2cs/crowbar/extensions/git/tests/gitspace"
 	"github.com/char2cs/crowbar/extensions/git/tests/planner"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func TestAThreadOnABranchLearnsThePullRequestOfThatBranch(t *testing.T) {

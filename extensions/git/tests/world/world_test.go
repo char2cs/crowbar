@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	fakemigration "github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type seedCase struct {

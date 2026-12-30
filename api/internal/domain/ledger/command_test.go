@@ -164,7 +164,7 @@ func TestStop_InterruptsTheTurnAndSettlesEveryPendingPrompt(t *testing.T) {
 		row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{RequestID: "r1", RunnerID: "run-1"}),
 		crowbarPrompt(t, "r2", "b", "T2"),
 	))
-	rows, err := ledger.Stop(st, "+x", "")
+	rows, err := ledger.Stop(st, "+x", "", turn.ReasonStopped)
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	ended, err := ledgerrow.DecodeBody[turn.Ended](rows[0])
@@ -173,7 +173,7 @@ func TestStop_InterruptsTheTurnAndSettlesEveryPendingPrompt(t *testing.T) {
 		"the stop keeps the turn's diff so far")
 	assert.Equal(t, []prompt.Settled{{RequestID: "r2", Reason: "stopped"}}, settled(t, rows[1:]))
 
-	rows, err = ledger.Stop(ledger.Fold("c1", nil), "", "")
+	rows, err = ledger.Stop(ledger.Fold("c1", nil), "", "", turn.ReasonStopped)
 	require.NoError(t, err)
 	assert.Empty(t, rows, "an idle chat has nothing to stop")
 }
@@ -195,7 +195,7 @@ func TestStop_KeepsThePromptsTheInterruptedCLIHolds(t *testing.T) {
 		crowbarPrompt(t, "relaunch", "c", "T3"),
 	))
 
-	rows, err := ledger.Stop(st, "", "run-1")
+	rows, err := ledger.Stop(st, "", "run-1", turn.ReasonStopped)
 
 	require.NoError(t, err)
 	assert.Equal(t, []prompt.Settled{{RequestID: "elsewhere", Reason: "stopped"}, {RequestID: "relaunch", Reason: "stopped"}},
@@ -372,7 +372,7 @@ func TestFold_StopInterruptsEveryLiveSubagent(t *testing.T) {
 		spawned(t, "A", ledgersubagent.Bound, "tool-1"),
 	))
 
-	rows, err := ledger.Stop(st, "", "")
+	rows, err := ledger.Stop(st, "", "", turn.ReasonStopped)
 	require.NoError(t, err)
 	for i, r := range rows {
 		r.Seq = st.Head() + int64(i) + 1
@@ -722,4 +722,32 @@ func interruptedSpawns(
 		got = append(got, body.SpawnToolID)
 	}
 	return got
+}
+
+func TestStop_RecordsTheCauseItWasGiven(t *testing.T) {
+	tests := []struct {
+		name  string
+		cause string
+	}{
+		{name: "a person or a key", cause: turn.ReasonStopped},
+		{name: "the time limit", cause: turn.ReasonTimedOut},
+		{name: "the extension was switched off", cause: turn.ReasonExtensionOff},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := sequenced(t, turnStarted(t, "T1", "run-1"), crowbarPrompt(t, "req-1", "queued", "T2"))
+			st := ledger.Fold("c1", rows)
+
+			stopped, err := ledger.Stop(st, "", "", tc.cause)
+
+			require.NoError(t, err)
+			after := ledger.Fold("c1", sequenced(t, append(rows, stopped...)...))
+			last, ok := after.LastTurn()
+			require.True(t, ok)
+			assert.Equal(t, tc.cause, last.Reason)
+			queued, ok := after.Receipt("req-1")
+			require.True(t, ok)
+			assert.Equal(t, tc.cause, queued.Reason)
+		})
+	}
 }

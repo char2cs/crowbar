@@ -5,7 +5,7 @@ import (
 
 	folderfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

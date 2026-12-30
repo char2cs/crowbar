@@ -8,17 +8,22 @@ import (
 	"time"
 )
 
-const clockPath = "/testhooks/clock"
+const (
+	clockPath = "/testhooks/clock"
+	sleepPath = "/testhooks/sleep"
+)
 
 func Route(
 	next http.Handler,
 	clock Advancer,
 ) http.Handler {
+	moves := map[string]func(time.Duration){clockPath: clock.Advance, sleepPath: clock.Sleep}
 	return http.HandlerFunc(func(
 		w http.ResponseWriter,
 		r *http.Request,
 	) {
-		if r.URL.Path != clockPath {
+		move, hooked := moves[r.URL.Path]
+		if !hooked {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -29,7 +34,7 @@ func Route(
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
-		clock.Advance(time.Duration(request.Millis) * time.Millisecond)
+		move(time.Duration(request.Millis) * time.Millisecond)
 		w.WriteHeader(http.StatusNoContent)
 	})
 }

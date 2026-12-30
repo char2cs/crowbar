@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 func worktreeSpec(

@@ -2,8 +2,10 @@ package bound
 
 import (
 	"context"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/deadline"
 )
 
 func Within(
@@ -13,5 +15,15 @@ func Within(
 	bounded context.Context,
 	cancel context.CancelFunc,
 ) {
-	return context.WithDeadline(ctx, built.Deadline)
+	return Until(ctx, built.Deadline)
+}
+
+func Until(
+	ctx context.Context,
+	at time.Time,
+) (
+	bounded context.Context,
+	cancel context.CancelFunc,
+) {
+	return context.WithDeadline(deadline.With(ctx, at), at)
 }

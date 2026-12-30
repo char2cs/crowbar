@@ -7,15 +7,15 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	witfolders "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func failureOf(

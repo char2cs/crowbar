@@ -83,11 +83,12 @@ func Stop(
 	st ledger.State,
 	diff string,
 	interrupted string,
+	reason string,
 ) (
 	[]ledgerrow.Row,
 	error,
 ) {
-	return ledger.Stop(st, diff, interrupted)
+	return ledger.Stop(st, diff, interrupted, reason)
 }
 
 func Stopping(

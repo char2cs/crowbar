@@ -5,9 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/double"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func gitVersion(version string) toolcheck.Fact {

@@ -138,30 +138,31 @@ func TestChoicesList_AppliesTheStoredSwitches(t *testing.T) {
 }
 
 func TestChoicesDefault(t *testing.T) {
+	off := func(ids ...string) (prefs []agent.ProviderPreference) {
+		for _, id := range ids {
+			prefs = append(prefs, agent.ProviderPreference{ProviderID: id, Disabled: true})
+		}
+		return prefs
+	}
 	tests := []struct {
-		name   string
-		stored []agent.ProviderPreference
-		want   string
+		name      string
+		stored    []agent.ProviderPreference
+		preferred string
+		want      string
 	}{
-		{name: "first enabled and installed", want: "alpha"},
-		{
-			name:   "skips disabled",
-			stored: []agent.ProviderPreference{{ProviderID: "alpha", Disabled: true}},
-			want:   "gamma",
-		},
-		{
-			name: "none usable",
-			stored: []agent.ProviderPreference{
-				{ProviderID: "alpha", Disabled: true},
-				{ProviderID: "gamma", Disabled: true},
-			},
-		},
+		{name: "nothing preferred: the first that is connected", want: "alpha"},
+		{name: "the preferred one, connected or not", preferred: "beta", want: "beta"},
+		{name: "a preferred one that is off is passed over", stored: off("beta"), preferred: "beta", want: "alpha"},
+		{name: "a preferred one nobody offers is passed over", preferred: "delta", want: "alpha"},
+		{name: "a disabled one is passed over", stored: off("alpha"), want: "gamma"},
+		{name: "none connected: the first enabled", stored: off("alpha", "gamma"), want: "beta"},
+		{name: "none enabled", stored: off("alpha", "beta", "gamma"), preferred: "alpha"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			choices := newChoices(memory.NewProviderPreferences(tt.stored...), threeProviders(), staticGate{})
 
-			got, err := choices.Default(t.Context())
+			got, err := choices.Default(t.Context(), tt.preferred)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
@@ -268,14 +269,14 @@ func TestChoicesForget_DropsOneProviderAndTheNextBecomesTheDefault(t *testing.T)
 		agent.ProviderPreference{ProviderID: "gamma", Priority: 0},
 		agent.ProviderPreference{ProviderID: "alpha", Priority: 1},
 	)
-	before, err := newChoices(prefs, threeProviders(), staticGate{}).Default(t.Context())
+	before, err := newChoices(prefs, threeProviders(), staticGate{}).Default(t.Context(), "")
 	require.NoError(t, err)
 	require.Equal(t, "gamma", before)
 	left := newChoices(prefs, threeProviders()[1:], staticGate{})
 
 	require.NoError(t, left.Forget(t.Context(), "gamma"))
 
-	after, err := left.Default(t.Context())
+	after, err := left.Default(t.Context(), "")
 	require.NoError(t, err)
 	require.Equal(t, "alpha", after)
 	require.Equal(t, []string{"alpha"}, storedIDs(t, prefs))
@@ -290,7 +291,7 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 	choices := newChoices(prefs, threeProviders(), staticGate{})
 
 	_, listErr := choices.List(t.Context())
-	_, defaultErr := choices.Default(t.Context())
+	_, defaultErr := choices.Default(t.Context(), "")
 	requireErr := choices.RequireEnabled(t.Context(), "alpha")
 	_, mcpErr := choices.MCPEnabled(t.Context(), "alpha")
 	replaceErr := choices.Replace(t.Context(), nil)

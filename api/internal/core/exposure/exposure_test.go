@@ -135,6 +135,21 @@ func TestRegression_Exposure_EnableServesTLSWithTheIdentity(t *testing.T) {
 	assert.Equal(t, st.Fingerprint, fp)
 }
 
+func TestExposure_BoundIsWhatIsOpen(t *testing.T) {
+	e := newExposure(t, t.TempDir())
+	require.NoError(t, e.Start(""))
+	assert.Empty(t, e.Bound())
+
+	st, err := e.Enable("0.0.0.0:3737")
+	require.NoError(t, err)
+	require.Len(t, e.Bound(), 1)
+	assert.Equal(t, st.Bound, e.Bound()[0].String())
+
+	_, err = e.Disable()
+	require.NoError(t, err)
+	assert.Empty(t, e.Bound())
+}
+
 func TestRegression_Exposure_DisableClosesThePortAndLiveConnections(t *testing.T) {
 	e := newExposure(t, t.TempDir())
 	require.NoError(t, e.Start(""))

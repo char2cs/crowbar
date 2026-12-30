@@ -3,9 +3,9 @@ package event
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
+	witevents "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/events"
 )
 
 type Imports struct {

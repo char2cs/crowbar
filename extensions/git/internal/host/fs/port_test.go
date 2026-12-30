@@ -8,16 +8,16 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	witfs "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/fs"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 
 	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const chunkBytes = 1 << 20

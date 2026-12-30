@@ -274,6 +274,7 @@ func engineAgentThreadDirs() []string {
 		"internal/engine/agent/internal/prompt/typed/internal/composer",
 		"internal/engine/agent/internal/prompt/typed/internal/sigil",
 		"internal/engine/agent/internal/thread/binding",
+		"internal/engine/agent/internal/thread/claim",
 		"internal/engine/agent/internal/thread/creator",
 		"internal/engine/agent/internal/thread/exclusion",
 		"internal/engine/agent/internal/thread/failer",

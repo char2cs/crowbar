@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/list"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/post"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/reply"
@@ -10,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/wait"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type service struct {

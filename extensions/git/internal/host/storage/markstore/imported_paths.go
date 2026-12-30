@@ -5,8 +5,8 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const markedRoot = "badged/"

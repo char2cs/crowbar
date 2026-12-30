@@ -3,12 +3,12 @@ package fs
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	witfs "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/fs"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 const readChunkBytes = 1 << 20
@@ -27,7 +27,7 @@ func (p port) Read(
 ) {
 	result := p.imports.Read(path, offset, length)
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("fs: read %s: %w", path, host.Error(p.imports.Release, *witErr))
+		return nil, fmt.Errorf("fs: read %s: %w", path, wit.Error(p.imports.Release, *witErr))
 	}
 	return handover.Values(p.imports.Release, *result.OK()), nil
 }
@@ -54,7 +54,7 @@ func (p port) ReadDir(path string) (
 ) {
 	result := p.imports.List(path)
 	if witErr := result.Err(); witErr != nil {
-		return nil, fmt.Errorf("fs: list %s: %w", path, host.Error(p.imports.Release, *witErr))
+		return nil, fmt.Errorf("fs: list %s: %w", path, wit.Error(p.imports.Release, *witErr))
 	}
 	entries = handover.Records(p.imports.Release, *result.OK(), decodeEntry)
 	if len(entries) == 0 {
@@ -69,7 +69,7 @@ func (p port) Stat(path string) (
 ) {
 	result := p.imports.Stat(path)
 	if witErr := result.Err(); witErr != nil {
-		return cliport.Entry{}, fmt.Errorf("fs: stat %s: %w", path, host.Error(p.imports.Release, *witErr))
+		return cliport.Entry{}, fmt.Errorf("fs: stat %s: %w", path, wit.Error(p.imports.Release, *witErr))
 	}
 	handover.Text(p.imports.Release, result.OK().Name)
 	return cliport.Entry{ModifiedMs: result.OK().ModifiedMs, Dir: result.OK().Dir}, nil
@@ -78,7 +78,7 @@ func (p port) Stat(path string) (
 func (p port) Remove(path string) error {
 	result := p.imports.Remove(path, witfs.DepthSingle)
 	if witErr := result.Err(); witErr != nil {
-		return fmt.Errorf("fs: remove %s: %w", path, host.Error(p.imports.Release, *witErr))
+		return fmt.Errorf("fs: remove %s: %w", path, wit.Error(p.imports.Release, *witErr))
 	}
 	return nil
 }

@@ -16,7 +16,7 @@ func (t *manualTimer) arm(
 ) {
 	t.clock.guard.Lock()
 	defer t.clock.guard.Unlock()
-	t.deadline = t.clock.virtualNow().Add(delay)
+	t.deadline = t.clock.awake().Add(delay)
 	t.real = time.AfterFunc(delay, t.expire)
 	t.clock.timers[t] = struct{}{}
 }

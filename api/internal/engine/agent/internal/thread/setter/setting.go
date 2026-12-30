@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
@@ -34,7 +35,7 @@ func (o *setting) SetPermissionLevel(
 		return fmt.Errorf("thread: set permission level %s: levels: %w", id, err)
 	}
 	if !slices.Contains(levels, level) {
-		return fmt.Errorf("thread: set permission level %s: %q: %w", id, level, record.ErrUnknownLevel)
+		return fmt.Errorf("thread: set permission level %s: %q: %w", id, level, background.ErrLevelRefused)
 	}
 	if _, err := o.deps.Records.Apply(ctx, command.SetPermissionLevel{ThreadID: id, Level: level, Explicit: true}); err != nil {
 		return fmt.Errorf("thread: set permission level %s: %w", id, err)

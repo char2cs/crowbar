@@ -4,12 +4,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestScheduleClearRemovesTheSurface(t *testing.T) {

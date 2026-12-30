@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
@@ -58,7 +59,7 @@ func settleBusy(
 	if !st.Busy() {
 		return nil, nil
 	}
-	return modelrunner.Stop(st, "", "")
+	return modelrunner.Stop(st, "", "", turn.ReasonStopped)
 }
 
 type unviewedCase struct {

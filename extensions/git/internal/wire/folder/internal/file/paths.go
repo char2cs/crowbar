@@ -1,8 +1,8 @@
 package file
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type Paths struct {

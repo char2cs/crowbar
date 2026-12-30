@@ -47,15 +47,22 @@ type (
 )
 
 const (
-	AgentsStartCapability   = grant.AgentsStart
-	SecretCapability        = grant.Secret
-	FSReadCapability        = grant.FSRead
-	FSReadWriteCapability   = grant.FSReadWrite
-	VerdictApplied          = grant.Applied
-	VerdictReviewRequired   = grant.ReviewRequired
-	OutcomeInstall          = record.OutcomeInstall
-	OutcomeAlreadyInstalled = record.OutcomeAlreadyInstalled
-	OutcomeUpdate           = record.OutcomeUpdate
+	AgentsStartCapability      = grant.AgentsStart
+	AgentsBackgroundCapability = grant.AgentsBackground
+	ThreadsReadCapability      = grant.ThreadsRead
+	WebReturnCapability        = grant.WebReturn
+	InstructionsCapability     = grant.Instructions
+	ProcessAnyCapability       = grant.ProcessAny
+	NetAnyCapability           = grant.NetAny
+	UseAnyCapability           = grant.UseAny
+	SecretCapability           = grant.Secret
+	FSReadCapability           = grant.FSRead
+	FSReadWriteCapability      = grant.FSReadWrite
+	VerdictApplied             = grant.Applied
+	VerdictReviewRequired      = grant.ReviewRequired
+	OutcomeInstall             = record.OutcomeInstall
+	OutcomeAlreadyInstalled    = record.OutcomeAlreadyInstalled
+	OutcomeUpdate              = record.OutcomeUpdate
 )
 
 var (

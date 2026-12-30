@@ -59,6 +59,7 @@ func (c *resolving) List(
 
 func (c *resolving) Default(
 	ctx context.Context,
+	preferred string,
 ) (
 	id string,
 	err error,
@@ -67,12 +68,29 @@ func (c *resolving) Default(
 	if err != nil {
 		return "", err
 	}
-	for _, candidate := range providers {
-		if candidate.Enabled && candidate.Connected {
-			return candidate.ID, nil
+	enabled := slices.DeleteFunc(providers, isDisabled)
+	for _, wanted := range inOrderOfChoice(preferred) {
+		if at := slices.IndexFunc(enabled, wanted); at >= 0 {
+			return enabled[at].ID, nil
 		}
 	}
 	return "", nil
+}
+
+func inOrderOfChoice(
+	preferred string,
+) []func(domainagent.Provider) bool {
+	return []func(domainagent.Provider) bool{
+		func(p domainagent.Provider) bool { return p.ID == preferred },
+		func(p domainagent.Provider) bool { return p.Connected },
+		func(domainagent.Provider) bool { return true },
+	}
+}
+
+func isDisabled(
+	provider domainagent.Provider,
+) bool {
+	return !provider.Enabled
 }
 
 func (c *resolving) RequireEnabled(

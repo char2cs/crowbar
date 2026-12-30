@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {

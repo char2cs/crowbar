@@ -5,28 +5,11 @@ package main
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
-	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
-	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
-	witmigration "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
-	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	witspaces "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/spaces"
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
-	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
-	wasirandom "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/random/random"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -44,10 +27,27 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	witcalls "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/calls"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
+	witevents "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/events"
+	witfolders "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/folders"
+	witfs "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/fs"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
+	witmigration "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/migration"
+	witnet "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/net"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
+	witsettings "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/settings"
+	witspaces "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/spaces"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
+	witthreads "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/threads"
+	wallclock "github.com/char2cs/crowbar/extensions/guest/bindings/wasi/clocks/wall-clock"
+	wasirandom "github.com/char2cs/crowbar/extensions/guest/bindings/wasi/random/random"
 )
 
-func realImports() port.Imports {
-	return port.Imports{
+func realImports() host.Imports {
+	return host.Imports{
 		Call:       callImports(),
 		Clock:      clockImports(),
 		Constraint: constraintImports(),

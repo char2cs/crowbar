@@ -65,7 +65,7 @@ func providerReady(
 	capability Capability,
 	providers []string,
 ) bool {
-	return !capability.IsUse() || slices.Contains(providers, capability.Iface())
+	return !capability.NamesInterface() || slices.Contains(providers, capability.Iface())
 }
 
 func newBook(

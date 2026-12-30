@@ -1,6 +1,10 @@
 package chat
 
-import "time"
+import (
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
+)
 
 type LedgerTurn struct {
 	ID       string `json:"id"`
@@ -13,6 +17,8 @@ type LedgerTurn struct {
 	Text      string    `json:"text"`
 	Effort    string    `json:"effort,omitempty"`
 	At        time.Time `json:"at"`
+
+	Author background.Author `json:"author,omitempty"`
 }
 
 const (

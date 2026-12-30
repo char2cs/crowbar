@@ -5,10 +5,10 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
 )
 
 type runCase struct {

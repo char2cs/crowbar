@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const changedEvent = "git.review-changed"

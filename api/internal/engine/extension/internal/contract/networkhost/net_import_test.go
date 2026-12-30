@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -30,6 +31,7 @@ import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 func (h *harness) network(
@@ -67,7 +69,7 @@ func echoServer(
 
 func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	server, host := echoServer(t)
-	h := newHarness(t, server.Client(), memoryVault{})
+	h := newHarness(t, transportOf(server), memoryVault{})
 	body := []byte("payload")
 	req := witnet.Request{
 		Method:  http.MethodPost,
@@ -85,6 +87,30 @@ func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	require.Contains(t, result.Ok.Headers, witabi.Tuple2[string, string]{F0: "X-Seen", F1: "yes"})
 }
 
+func TestNetImportReachesUnlistedHostsWithTheAnyGrant(t *testing.T) {
+	secure, _ := echoServer(t)
+	plain := httptest.NewServer(http.HandlerFunc(echo))
+	t.Cleanup(plain.Close)
+	tests := []struct {
+		name string
+		url  string
+	}{
+		{name: "https", url: secure.URL},
+		{name: "plain http", url: plain.URL},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t, transportOf(secure), memoryVault{})
+
+			result, err := h.network(grantBook{"net:*": nil}, "*").Fetch(h.ctx(), witnet.Request{Method: http.MethodGet, Url: tt.url})
+
+			require.NoError(t, err)
+			require.False(t, result.Failed)
+			require.EqualValues(t, http.StatusTeapot, result.Ok.Status)
+		})
+	}
+}
+
 func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 	server, host := echoServer(t)
 	tests := []struct {
@@ -98,11 +124,12 @@ func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 		{name: "host waits for approval", url: server.URL, grants: grantBook{"net:" + host: needsApproval("net:" + host)}, want: needsApprovalWire("net:" + host), wantLeases: 1},
 		{name: "malformed url", url: "http://[::1", grants: grantBook{}, want: wittypes.ErrorInvalid{Value: "malformed url"}},
 		{name: "no host", url: "https:///path", grants: grantBook{}, want: wittypes.ErrorInvalid{Value: "url has no host"}},
+		{name: "any address waits for approval", url: server.URL, grants: grantBook{"net:*": needsApproval("net:*")}, want: needsApprovalWire("net:*"), wantLeases: 1},
 		{name: "plain http is invalid", url: "http://" + host, grants: grantBook{"net:" + host: nil}, want: wittypes.ErrorInvalid{Value: "only https is allowed"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, server.Client(), memoryVault{})
+			h := newHarness(t, transportOf(server), memoryVault{})
 
 			result, err := h.network(tt.grants, host).Fetch(h.ctx(), witnet.Request{Method: http.MethodGet, Url: tt.url})
 
@@ -184,9 +211,27 @@ func (h hostList) Hosts(
 	return h, nil
 }
 
+type noListeners struct{}
+
+func (noListeners) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return nil, nil
+}
+
+func transportOf(
+	server *httptest.Server,
+) (
+	transport *http.Transport,
+) {
+	transport, _ = server.Client().Transport.(*http.Transport)
+	return transport
+}
+
 func newHarness(
 	t *testing.T,
-	client *http.Client,
+	transport *http.Transport,
 	vault memoryVault,
 ) (
 	h *harness,
@@ -202,10 +247,11 @@ func newHarness(
 	host, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
-		client,
+		transport,
+		noListeners{},
 		vault,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)

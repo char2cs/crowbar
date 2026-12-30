@@ -8,11 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

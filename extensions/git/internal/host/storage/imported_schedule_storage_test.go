@@ -3,10 +3,10 @@ package storage_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {

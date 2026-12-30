@@ -33,6 +33,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 type wallClock struct{}
@@ -209,7 +210,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
-	host := extension.New(t.Context(), wire.Ports{Registry: reg, Logger: logger, Home: home, State: state})
+	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Registry: reg, Logger: logger, Home: home, State: state})
 	t.Cleanup(func() { _ = host.Process.Shutdown(t.Context()) })
 	container, err := app.New(app.Inputs{
 		Repositories: repos,
@@ -350,7 +351,7 @@ func TestContainer_StartTellsAnOpenStreamThatItsToolsChanged(t *testing.T) {
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
-	host := extension.New(t.Context(), wire.Ports{Registry: reg, Logger: logger, Home: t.TempDir(), State: state})
+	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Registry: reg, Logger: logger, Home: t.TempDir(), State: state})
 	t.Cleanup(func() { _ = host.Process.Shutdown(context.Background()) })
 	events := openBus(t)
 	container, err := app.New(app.Inputs{
