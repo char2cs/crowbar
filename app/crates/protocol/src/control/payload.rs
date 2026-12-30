@@ -38,5 +38,7 @@ pub use text::document_path::DocumentPath;
 pub use text::external_url::ExternalUrl;
 pub use text::fs_path::FsPath;
 pub use text::pane_title::PaneTitle;
+pub use text::prompt_text::PromptText;
+pub use text::space_path::SpacePath;
 pub use window::breakpoint::Breakpoint;
 pub use window::window_header::WindowHeader;

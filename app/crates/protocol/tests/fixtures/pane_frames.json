@@ -21,5 +21,11 @@
   "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}",
   "{\"kind\":\"slot.new-thread.footer.retry\"}",
   "{\"kind\":\"window.move\"}",
-  "{\"kind\":\"window.close\"}"
+  "{\"kind\":\"window.close\"}",
+  "{\"kind\":\"shell.openFile\",\"path\":\"src/a b.ts\"}",
+  "{\"kind\":\"shell.openRow\",\"folderId\":\"f1\"}",
+  "{\"kind\":\"shell.openThread\",\"threadId\":\"t1\"}",
+  "{\"kind\":\"shell.newThread\"}",
+  "{\"kind\":\"shell.newThread\",\"folderId\":\"f1\",\"flow\":\"change-workflow\",\"text\":\"Let it post\\nto Slack\"}",
+  "{\"kind\":\"shell.openSettings\"}"
 ]

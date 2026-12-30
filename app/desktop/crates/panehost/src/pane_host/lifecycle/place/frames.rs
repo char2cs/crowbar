@@ -54,6 +54,11 @@ impl PaneHost {
             | PaneFrame::ModalSetBusy { .. }
             | PaneFrame::ModalHandlesDismiss
             | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
+            PaneFrame::OpenFile { .. }
+            | PaneFrame::OpenRow { .. }
+            | PaneFrame::OpenThread { .. }
+            | PaneFrame::NewThread { .. }
+            | PaneFrame::OpenSettings => return Ok(Vec::new()),
         };
         Ok(vec![event])
     }
@@ -72,7 +77,9 @@ fn edited(
 
 #[cfg(test)]
 mod tests {
-    use protocol::{CommandId, DisplayText, PaneState, PaneTitle, Params, encode};
+    use protocol::{
+        CommandId, DisplayText, FolderId, PaneState, PaneTitle, Params, SpacePath, ThreadId, encode,
+    };
     use serde_json::json;
 
     use super::*;
@@ -283,6 +290,35 @@ mod tests {
             message,
         };
         assert_events(vec![("a refused open", frame, expected)]);
+    }
+
+    #[test]
+    fn a_page_request_the_desktop_does_not_serve_yet_is_neither_an_event_nor_a_violation() {
+        let asks = [
+            PaneFrame::OpenFile {
+                path: SpacePath::new("src/a.ts").unwrap(),
+            },
+            PaneFrame::OpenRow {
+                folder_id: FolderId::new("f1").unwrap(),
+            },
+            PaneFrame::OpenThread {
+                thread_id: ThreadId::new("t1").unwrap(),
+            },
+            PaneFrame::NewThread {
+                folder_id: None,
+                flow: None,
+                text: None,
+            },
+            PaneFrame::OpenSettings,
+        ];
+        let mut f = started();
+        for frame in asks.iter().cycle().take(20) {
+            assert_eq!(post(&mut f, frame), [], "{frame:?}");
+        }
+        let title = PaneFrame::SetTitle {
+            title: PaneTitle::new("still here").unwrap(),
+        };
+        assert_eq!(post(&mut f, &title).len(), 1, "the page was not failed");
     }
 
     #[test]

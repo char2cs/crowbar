@@ -20,6 +20,6 @@ pub use payload::{
     AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
     DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FooterState,
     FsPath, ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PairedHost, PaneOpen,
-    PaneState, PaneTitle, PaneToast, PanelContext, Params, Segment, SlotItems, SlotTone,
-    StatusKind, ToastTone, Unanswered, WindowHeader,
+    PaneState, PaneTitle, PaneToast, PanelContext, Params, PromptText, Segment, SlotItems,
+    SlotTone, SpacePath, StatusKind, ToastTone, Unanswered, WindowHeader,
 };

@@ -17,9 +17,13 @@ use crate::control::payload::PaneState;
 use crate::control::payload::PaneTitle;
 use crate::control::payload::PaneToast;
 use crate::control::payload::Params;
+use crate::control::payload::PromptText;
+use crate::control::payload::SpacePath;
 use crate::identity::CommandId;
 use crate::identity::ExtensionId;
+use crate::identity::FolderId;
 use crate::identity::PaneTypeId;
+use crate::identity::ThreadId;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
@@ -86,6 +90,29 @@ pub enum PaneFrame {
     Reveal {
         path: FsPath,
     },
+    #[serde(rename = "shell.openFile")]
+    OpenFile {
+        path: SpacePath,
+    },
+    #[serde(rename = "shell.openRow")]
+    OpenRow {
+        folder_id: FolderId,
+    },
+    #[serde(rename = "shell.openThread")]
+    OpenThread {
+        thread_id: ThreadId,
+    },
+    #[serde(rename = "shell.newThread")]
+    NewThread {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        folder_id: Option<FolderId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        flow: Option<CommandId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text: Option<PromptText>,
+    },
+    #[serde(rename = "shell.openSettings")]
+    OpenSettings,
     #[serde(rename = "pane.openRefused")]
     OpenRefused {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -163,6 +190,12 @@ mod tests {
             r#"{"kind":"shell.reveal","path":"relative"}"#,
             r#"{"kind":"shell.toast","key":"t1","tone":"shout","title":"x"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":""}}"#,
+            r#"{"kind":"shell.openFile","path":"/etc/passwd"}"#,
+            r#"{"kind":"shell.openFile","path":"a/../../b"}"#,
+            r#"{"kind":"shell.openRow","folderId":"a/b"}"#,
+            r#"{"kind":"shell.openRow"}"#,
+            r#"{"kind":"shell.openThread","threadId":""}"#,
+            r#"{"kind":"shell.newThread","flow":"a b"}"#,
         ];
         for text in cases {
             assert!(serde_json::from_str::<PaneFrame>(text).is_err(), "{text}");
