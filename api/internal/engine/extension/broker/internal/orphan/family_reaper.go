@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"syscall"
 	"time"
 
@@ -12,6 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/identity"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )
+
+const roundsToCatchForks = 2
 
 type familyReaper struct {
 	store *records
@@ -42,11 +45,12 @@ func (s *familyReaper) Sweep(
 	err error,
 ) {
 	leaders, loadErr := s.store.load()
-	members, err := membersOf(leaders)
+	families, err := familiesOf(leaders)
+	members := slices.Concat(families...)
 	err = errors.Join(loadErr, err, family.Signal(members, syscall.SIGTERM))
 	err = errors.Join(err, s.wait(ctx, members))
-	for _, leader := range leaders {
-		err = errors.Join(err, s.finish(leader))
+	for index, leader := range leaders {
+		err = errors.Join(err, s.finish(leader, families[index]))
 	}
 	return err
 }
@@ -80,12 +84,14 @@ func (s *familyReaper) wait(
 
 func (s *familyReaper) finish(
 	leader identity.Process,
+	known []identity.Process,
 ) (
 	err error,
 ) {
-	for range 2 {
-		members, listed := family.Members(leader)
-		err = errors.Join(err, listed, family.Signal(members, syscall.SIGKILL))
+	for range roundsToCatchForks {
+		found, listed := family.Members(leader, known...)
+		known = append(found, unlisted(known, listed)...)
+		err = errors.Join(err, listed, family.Signal(known, syscall.SIGKILL))
 	}
 	if removed := s.store.Remove(leader.Group); removed != nil {
 		s.log.Warn("orphan: sweep record", slog.Any("err", removed))
@@ -93,16 +99,28 @@ func (s *familyReaper) finish(
 	return err
 }
 
-func membersOf(
+func unlisted(
+	known []identity.Process,
+	listing error,
+) (
+	kept []identity.Process,
+) {
+	if listing != nil {
+		return known
+	}
+	return nil
+}
+
+func familiesOf(
 	leaders []identity.Process,
 ) (
-	members []identity.Process,
+	families [][]identity.Process,
 	err error,
 ) {
 	for _, leader := range leaders {
 		found, listed := family.Members(leader)
-		members = append(members, found...)
+		families = append(families, found)
 		err = errors.Join(err, listed)
 	}
-	return members, err
+	return families, err
 }

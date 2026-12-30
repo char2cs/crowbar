@@ -17,6 +17,7 @@ const noCode = -1
 
 type spawner struct {
 	records orphan.Store
+	members func(leader identity.Process, known ...identity.Process) (found []identity.Process, err error)
 	timer   clock.Source
 	grace   time.Duration
 }
@@ -58,21 +59,7 @@ func (s *spawner) start(
 	}
 	started = &running{spawner: s, cmd: command, pipes: opened}
 	if err = started.watch(streams); err != nil {
-		return nil, errors.Join(err, started.kill(), started.end())
+		return nil, errors.Join(err, started.direct(syscall.SIGKILL), started.end())
 	}
 	return started, nil
-}
-
-func (s *spawner) identify(
-	pid int,
-) (
-	leader identity.Process,
-	err error,
-) {
-	leader, alive, err := identity.Capture(pid)
-	if err != nil || alive {
-		return leader, err
-	}
-	boot, err := identity.BootID()
-	return identity.Process{Group: pid, Boot: boot}, err
 }

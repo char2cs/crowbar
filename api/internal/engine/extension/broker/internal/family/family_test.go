@@ -90,6 +90,14 @@ func members(
 	t.Helper()
 	found, err := family.Members(leader)
 	require.NoError(t, err)
+	return pidsOf(found)
+}
+
+func pidsOf(
+	found []identity.Process,
+) (
+	pids []int,
+) {
 	for _, each := range found {
 		pids = append(pids, each.Group)
 	}
@@ -145,4 +153,33 @@ func TestFamily_LeavesOutWhatStartedBeforeTheLeader(t *testing.T) {
 	later.Start = "999999999999999999"
 
 	assert.Empty(t, members(t, later))
+}
+
+const childInASessionOfItsOwn = `perl -MPOSIX -e 'POSIX::setsid(); exec "bash", "-c", q{echo $$ > "$2"; read line < "$1"}, "bash", @ARGV' "$1" "$2" & wait`
+
+func TestFamily_KeepsWhomItWasGivenAfterTheirParentIsGone(t *testing.T) {
+	grown := planted(t, childInASessionOfItsOwn)
+	found, err := family.Members(grown.leader)
+	require.NoError(t, err)
+	require.NoError(t, grown.leader.Signal(syscall.SIGKILL))
+	require.Error(t, grown.cmd.Wait())
+
+	kept, err := family.Members(grown.leader, found...)
+
+	require.NoError(t, err)
+	assert.Contains(t, pidsOf(kept), grown.child)
+	assert.NotContains(t, members(t, grown.leader), grown.child, "by itself it is no longer found")
+}
+
+func TestFamily_DropsWhomItWasGivenOnceTheNumberIsAnotherProcess(t *testing.T) {
+	grown := planted(t, leavesItsChild)
+	require.NoError(t, grown.cmd.Wait())
+	stale := identity.Process{Group: grown.child, Start: "1", Boot: grown.leader.Boot}
+	gone := grown.leader
+	gone.Start = "999999999999999999"
+
+	found, err := family.Members(gone, stale)
+
+	require.NoError(t, err)
+	assert.Empty(t, found)
 }

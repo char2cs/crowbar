@@ -3,6 +3,7 @@ package job
 import (
 	"math"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/family"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/program"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
@@ -26,7 +27,7 @@ func New(
 	return &crew{
 		env:      env,
 		resolver: programs,
-		runner:   program.New(records, timer, quota.JobStopGrace),
+		runner:   program.New(records, family.Members, timer, quota.JobStopGrace),
 		secrets:  secrets,
 		shelf:    shelf,
 		streamer: streamer,

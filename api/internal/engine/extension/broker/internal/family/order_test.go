@@ -54,7 +54,7 @@ func TestParentsFirst_TheLeaderIsAskedBeforeItsDescendants(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			leader := identity.Process{Group: leaderPID, Start: started}
 
-			assert.Equal(t, tt.want, numbers(related(tt.table, leader)))
+			assert.Equal(t, tt.want, numbers(related(tt.table, leader, nil)))
 		})
 	}
 }

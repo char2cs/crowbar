@@ -22,6 +22,7 @@ import (
 const (
 	obeys         = `exec 3>"$1"; echo ready >&3; read line < "$2"`
 	ignores       = `trap '' TERM; exec 3>"$1"; echo ready >&3; read line < "$2"`
+	apart         = `perl -MPOSIX -e 'POSIX::setsid(); exec "bash", "-c", q{trap "" TERM; exec 3>"$1"; echo ready >&3; read line < "$2"}, "bash", @ARGV' "$1" "$2" & wait`
 	leavesOneLeft = `set -m; (exec 3>"$1"; echo ready >&3; read line < "$2") & read line < "$3"`
 )
 
@@ -155,6 +156,7 @@ func TestFamilyReaper_EndsWhatIsStillThere(t *testing.T) {
 	}{
 		{"a program that ends when asked", obeys, familySweeper},
 		{"a program that has to be forced", ignores, hastySweeper},
+		{"a child apart that is forced after its parent ended", apart, hastySweeper},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

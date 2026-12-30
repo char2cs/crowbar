@@ -15,6 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/family"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/identity"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/job/internal/program"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
@@ -64,13 +66,64 @@ type fixture struct {
 	dir     string
 }
 
+const endedPipe = "PROGRAM_TEST_ENDED"
+
+type lister func(identity.Process, ...identity.Process) ([]identity.Process, error)
+
+func failingWith(
+	err error,
+) lister {
+	return func(
+		identity.Process,
+		...identity.Process,
+	) (
+		[]identity.Process,
+		error,
+	) {
+		return nil, err
+	}
+}
+
+func noting(
+	leaders chan<- identity.Process,
+) lister {
+	return func(
+		leader identity.Process,
+		known ...identity.Process,
+	) (
+		[]identity.Process,
+		error,
+	) {
+		leaders <- leader
+		return family.Members(leader, known...)
+	}
+}
+
+func fireGraces(
+	clock heldClock,
+	count int,
+) {
+	for range count {
+		held := <-clock.armed
+		held.fire <- time.Time{}
+	}
+}
+
 func ready(t *testing.T) fixture {
+	t.Helper()
+	return listing(t, family.Members)
+}
+
+func listing(
+	t *testing.T,
+	members lister,
+) fixture {
 	t.Helper()
 	records := t.TempDir()
 	store, err := orphan.NewStore(records)
 	require.NoError(t, err)
 	clock := newHeldClock()
-	return fixture{runner: program.New(store, clock, grace), clock: clock, records: records, dir: t.TempDir()}
+	return fixture{runner: program.New(store, members, clock, grace), clock: clock, records: records, dir: t.TempDir()}
 }
 
 func (f fixture) script(

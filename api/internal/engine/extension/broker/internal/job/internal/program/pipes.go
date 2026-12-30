@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	pipeCount    = 2
-	possibleSays = 6
+	pipeCount          = 2
+	roundsToCatchForks = 2
+	possibleSays       = 6
 )
 
 type pipes struct {

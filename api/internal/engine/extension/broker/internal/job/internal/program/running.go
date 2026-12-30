@@ -18,6 +18,7 @@ type running struct {
 	cmd       *exec.Cmd
 	pipes     pipes
 	leader    identity.Process
+	known     []identity.Process
 	exited    chan struct{}
 	drained   chan struct{}
 	broke     chan error
@@ -32,16 +33,22 @@ func (r *running) watch(
 ) {
 	r.exited, r.drained = make(chan struct{}), make(chan struct{})
 	r.broke = make(chan error, possibleSays)
-	go r.wait()
 	r.pipes.pump(streams, r.broke, r.drained)
-	if err = r.pipes.handOver(); err != nil {
-		return err
-	}
-	r.leader, err = r.spawner.identify(r.cmd.Process.Pid)
+	err = errors.Join(r.pipes.handOver(), r.record())
+	go r.wait()
+	return err
+}
+
+func (r *running) record() (err error) {
+	leader, alive, err := identity.Capture(r.cmd.Process.Pid)
 	if err != nil {
-		return err
+		return fmt.Errorf("job: identify: %w", err)
 	}
-	if err = r.spawner.records.Add(r.leader.Group); err != nil {
+	if !alive {
+		return errors.New("job: the program could not be identified")
+	}
+	r.leader = leader
+	if err = r.spawner.records.Add(leader.Group); err != nil {
 		return fmt.Errorf("job: record: %w", err)
 	}
 	return nil
@@ -103,32 +110,23 @@ func (r *running) exit() (exit Exit) {
 	return Exit{Code: state.ExitCode()}
 }
 
-func (r *running) kill() (err error) {
-	err = r.cmd.Process.Kill()
-	if errors.Is(err, os.ErrProcessDone) {
-		return nil
-	}
-	return err
-}
-
 func (r *running) end() (err error) {
 	err = r.signal(syscall.SIGTERM)
 	err = errors.Join(err, r.settle())
-	err = errors.Join(err, r.signal(syscall.SIGKILL), r.signal(syscall.SIGKILL))
+	for range roundsToCatchForks {
+		err = errors.Join(err, r.signal(syscall.SIGKILL))
+	}
 	<-r.exited
 	r.drain()
 	return errors.Join(err, r.abandoned, r.spawner.records.Remove(r.leader.Group), r.pipes.close())
 }
 
 func (r *running) settle() (err error) {
-	members, err := family.Members(r.leader)
-	if err != nil {
-		return err
-	}
 	grace := r.spawner.timer.After(r.spawner.grace)
 	stop := make(chan struct{})
 	awaited := make(chan error, 1)
 	gone := make(chan struct{})
+	members := r.known
 	go func() {
 		awaited <- family.Await(members, stop)
 		close(gone)
@@ -155,11 +153,31 @@ func (r *running) signal(
 ) (
 	err error,
 ) {
-	members, err := family.Members(r.leader)
-	if err != nil {
-		return err
+	if err = r.look(); err != nil {
+		err = errors.Join(err, r.direct(signal))
 	}
-	return family.Signal(members, signal)
+	return errors.Join(err, family.Signal(r.known, signal))
+}
+
+func (r *running) look() (err error) {
+	found, err := r.spawner.members(r.leader, r.known...)
+	if err != nil {
+		return fmt.Errorf("job: list the program's family: %w", err)
+	}
+	r.known = found
+	return nil
+}
+
+func (r *running) direct(
+	signal syscall.Signal,
+) (
+	err error,
+) {
+	err = r.cmd.Process.Signal(signal)
+	if errors.Is(err, os.ErrProcessDone) {
+		return nil
+	}
+	return err
 }
 
 func waitAll(

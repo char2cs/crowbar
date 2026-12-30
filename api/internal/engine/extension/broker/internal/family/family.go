@@ -9,8 +9,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/identity"
 )
 
+const nobody = -1
+
 func Members(
 	leader identity.Process,
+	known ...identity.Process,
 ) (
 	members []identity.Process,
 	err error,
@@ -27,9 +30,9 @@ func Members(
 		return nil, err
 	}
 	if reused(rows, leader) {
-		return nil, nil
+		leader.Group = nobody
 	}
-	for _, each := range related(rows, leader) {
+	for _, each := range related(rows, leader, known) {
 		members = append(members, identity.Process{Group: each.pid, Start: each.start, Boot: boot})
 	}
 	return members, nil
@@ -39,19 +42,22 @@ func reused(
 	rows []row,
 	leader identity.Process,
 ) bool {
-	return slices.ContainsFunc(rows, func(each row) bool {
+	return slices.ContainsFunc(rows, func(
+		each row,
+	) bool {
 		live := each.pid == leader.Group && !each.zombie
-		return live && leader.Start != "" && each.start != leader.Start
+		return live && each.start != leader.Start
 	})
 }
 
 func related(
 	rows []row,
 	leader identity.Process,
+	known []identity.Process,
 ) (
 	found []row,
 ) {
-	chosen := map[int]struct{}{}
+	chosen := recognised(rows, known)
 	for grown := true; grown; {
 		grown = adopt(rows, leader, chosen)
 	}
@@ -61,6 +67,22 @@ func related(
 		}
 	}
 	return parentsFirst(found, leader.Group)
+}
+
+func recognised(
+	rows []row,
+	known []identity.Process,
+) (
+	chosen map[int]struct{},
+) {
+	chosen = map[int]struct{}{}
+	for _, each := range rows {
+		same := func(one identity.Process) bool { return one.Group == each.pid && one.Start == each.start }
+		if slices.ContainsFunc(known, same) {
+			chosen[each.pid] = struct{}{}
+		}
+	}
+	return chosen
 }
 
 func adopt(
@@ -89,7 +111,7 @@ func belongs(
 		return false
 	}
 	isLeader := each.pid == leader.Group
-	inSession := each.session == leader.Group
+	inSession := each.session == leader.Group || has(chosen, each.session)
 	return isLeader || inSession || has(chosen, each.parent)
 }
 
