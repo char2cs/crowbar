@@ -17,6 +17,7 @@ const (
 
 type chain struct {
 	entries []string
+	stands  []os.FileInfo
 	at      string
 	present bool
 	hops    int
@@ -65,6 +66,7 @@ func (c chain) enter(
 	if err != nil {
 		return c, nil, false
 	}
+	c.stands = append(c.stands, info)
 	if info.Mode()&fs.ModeSymlink != 0 {
 		return c.through(entry, rest)
 	}
@@ -98,5 +100,6 @@ func (c chain) through(
 func (c chain) same(
 	other chain,
 ) bool {
-	return c.at == other.at && c.present == other.present && slices.Equal(c.entries, other.entries)
+	named := c.at == other.at && c.present == other.present && slices.Equal(c.entries, other.entries)
+	return named && slices.EqualFunc(c.stands, other.stands, os.SameFile)
 }

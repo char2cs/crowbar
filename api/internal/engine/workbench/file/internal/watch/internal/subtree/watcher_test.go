@@ -334,19 +334,7 @@ func BenchmarkTreeWatcherWrites(b *testing.B) {
 	}
 }
 
-func anchored(
-	moved chan<- struct{},
-	entries ...string,
-) subtree.Anchor {
-	return subtree.Anchor{Entries: entries, Moved: func() {
-		select {
-		case moved <- struct{}{}:
-		default:
-		}
-	}}
-}
-
-func TestTreeWatcher_ReportsAMoveOfAnAnchoredEntry(t *testing.T) {
+func TestTreeWatcher_TellsOfAnAnchoredEntryThatGoes(t *testing.T) {
 	tests := []struct {
 		name string
 		from string
@@ -359,17 +347,16 @@ func TestTreeWatcher_ReportsAMoveOfAnAnchoredEntry(t *testing.T) {
 			base := t.TempDir()
 			root := filepath.Join(base, "above", "root")
 			mkdirs(t, base, "above/root")
-			moved := make(chan struct{}, 1)
-			anchor := anchored(moved, filepath.Join(base, "above"), root)
-			rec := subtree.NewRecorder()
-			w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec, anchor)
+			heard := ears{touched: make(chan struct{}, 1), taken: make(chan struct{}, 1)}
+			anchor := heard.anchor(filepath.Join(base, "above"), root)
+			w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder(), anchor)
 			require.NoError(t, err)
 			require.NoError(t, w.Start(t.Context()))
 			t.Cleanup(w.Stop)
 
 			require.NoError(t, os.Rename(filepath.Join(base, tt.from), filepath.Join(base, "gone")))
 
-			<-moved
+			heard.wait()
 		})
 	}
 }
@@ -379,7 +366,7 @@ func TestTreeWatcher_KeepsWhatIsBesideTheRootToItself(t *testing.T) {
 	root := filepath.Join(base, "root")
 	mkdirs(t, base, "root")
 	rec := subtree.NewRecorder()
-	anchor := subtree.Anchor{Entries: []string{root}, Moved: func() {}}
+	anchor := subtree.Anchor{Entries: []string{root}, Touched: func() {}, Taken: func() {}}
 	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec, anchor)
 	require.NoError(t, err)
 	require.NoError(t, w.Start(t.Context()))

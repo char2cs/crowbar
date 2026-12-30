@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -344,6 +345,44 @@ func TestNewTreeProcs_FollowsAFolderThatGoesAndReturns(t *testing.T) {
 			rec.Next(registry.Change(".", filechange.Created))
 			assertWatched(t, rec, root, "after.txt")
 		})
+	}
+}
+
+const rounds = 50
+
+func TestNewTreeProcs_SeesEveryReturnOfARemadeFolder(t *testing.T) {
+	tests := []struct {
+		name  string
+		root  string
+		taken string
+	}{
+		{name: "removed and made again", root: "root", taken: "root"},
+		{name: "removed with several levels above it", root: "a/b/root", taken: "a"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := disk{t: t, base: t.TempDir()}
+			d.mkdir(tt.root)
+			rec := watchFolderReady(t, d.path(tt.root))
+
+			remakeOften(d, rec, tt.taken, tt.root)
+		})
+	}
+}
+
+func remakeOften(
+	d disk,
+	rec *registry.Recorder,
+	taken string,
+	root string,
+) {
+	d.t.Helper()
+	for round := range rounds {
+		d.remove(taken)
+		rec.Next(registry.Change(".", filechange.Deleted))
+		d.mkdir(root)
+		rec.Next(registry.Change(".", filechange.Created))
+		assertWatched(d.t, rec, d.path(root), strconv.Itoa(round))
 	}
 }
 

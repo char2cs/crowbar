@@ -5,12 +5,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/follow"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/subtree"
@@ -26,6 +28,10 @@ func (f fakeTree) Start(
 	err error,
 ) {
 	f.rig.calls <- "start"
+	if starting := f.rig.starting; starting != nil {
+		f.rig.starting = nil
+		starting()
+	}
 	if len(f.rig.startErrs) > 0 {
 		err, f.rig.startErrs = f.rig.startErrs[0], f.rig.startErrs[1:]
 	}
@@ -37,13 +43,15 @@ func (f fakeTree) Retire() { f.rig.calls <- "retire" }
 func (f fakeTree) Stop() { f.rig.calls <- "stop" }
 
 type rig struct {
-	t         *testing.T
-	base      string
-	root      string
-	calls     chan string
-	changes   chan filechange.Type
-	startErrs []error
-	buildErr  error
+	t           *testing.T
+	base        string
+	root        string
+	calls       chan string
+	changes     chan filechange.Type
+	startErrs   []error
+	lookoutErrs []error
+	buildErr    error
+	starting    func()
 }
 
 func newRig(
@@ -73,11 +81,27 @@ func (r *rig) build(
 	return fakeTree{rig: r}, nil
 }
 
+func (r *rig) lookout(
+	_ string,
+	anchor subtree.Anchor,
+) (
+	tree follow.Tree,
+	err error,
+) {
+	if len(r.lookoutErrs) > 0 {
+		err, r.lookoutErrs = r.lookoutErrs[0], r.lookoutErrs[1:]
+	}
+	if err != nil {
+		return nil, err
+	}
+	return subtree.NewLookout(anchor), nil
+}
+
 func (r *rig) follow(
 	t *testing.T,
 ) follow.Tree {
 	t.Helper()
-	tree, err := follow.NewTree(r.root, r.build, func(change filechange.Type) { r.changes <- change })
+	tree, err := follow.NewTree(r.root, r.build, r.lookout, func(change filechange.Type) { r.changes <- change })
 	require.NoError(t, err)
 	t.Cleanup(tree.Stop)
 	return tree
@@ -97,6 +121,12 @@ func (r *rig) remove(
 	require.NoError(r.t, os.Remove(filepath.Join(r.base, name)))
 }
 
+func (r *rig) touch() {
+	r.t.Helper()
+	require.NoError(r.t, os.Chmod(r.root, 0o750))
+	r.mkdir("beside")
+}
+
 func (r *rig) called() (
 	calls []string,
 ) {
@@ -110,7 +140,7 @@ func TestNewTree_RefusesWhatCannotBeBuilt(t *testing.T) {
 	r := newRig(t)
 	r.buildErr = errNoTree
 
-	_, err := follow.NewTree(r.root, r.build, func(filechange.Type) {})
+	_, err := follow.NewTree(r.root, r.build, r.lookout, func(filechange.Type) {})
 
 	assert.ErrorIs(t, err, errNoTree)
 }
@@ -221,4 +251,130 @@ func TestTree_SaysNothingAboutWhatIsBesideAMissingFolder(t *testing.T) {
 
 	assert.Equal(t, filechange.Created, <-r.changes)
 	assert.Empty(t, r.changes)
+}
+
+func TestTree_ReportsAFolderThatLeftBeforeItStarted(t *testing.T) {
+	r := newRig(t)
+	r.mkdir("root")
+	tree := r.follow(t)
+	r.remove("root")
+
+	require.NoError(t, tree.Start(t.Context()))
+
+	assert.Equal(t, filechange.Deleted, <-r.changes)
+}
+
+func TestTree_WatchesAgainWhatWasReplacedWhileItArmed(t *testing.T) {
+	r := newRig(t)
+	r.mkdir("root")
+	r.starting = func() {
+		require.NoError(t, os.Rename(r.root, r.root+".old"))
+		r.mkdir("root")
+	}
+
+	require.NoError(t, r.follow(t).Start(t.Context()))
+
+	assert.Equal(t, []string{"start", "stop", "start"}, r.called())
+}
+
+func TestTree_WatchesAllAgainAfterAPassingFailureWhenItsPathIsTouched(t *testing.T) {
+	r := newRig(t)
+	r.startErrs = []error{errNoTree}
+	require.NoError(t, r.follow(t).Start(t.Context()))
+	r.mkdir("root")
+	require.Equal(t, filechange.Created, <-r.changes)
+
+	r.touch()
+
+	assert.Equal(t, filechange.Created, <-r.changes)
+	assert.Equal(t, []string{"start", "start"}, r.called())
+}
+
+func TestTree_IsWokenWhenNothingCouldBeArmed(t *testing.T) {
+	r := newRig(t)
+	r.startErrs = []error{errNoTree}
+	r.lookoutErrs = []error{nil, errNoTree}
+	tree := r.follow(t)
+	require.NoError(t, tree.Start(t.Context()))
+	r.mkdir("root")
+	require.Equal(t, filechange.Created, <-r.changes)
+
+	reviver, revivable := tree.(interface{ Revive() })
+	require.True(t, revivable)
+	reviver.Revive()
+
+	assert.Equal(t, filechange.Created, <-r.changes)
+	assert.Equal(t, []string{"start", "start"}, r.called())
+}
+
+type skipped []string
+
+func (s skipped) MatchFile(
+	path string,
+) bool {
+	return slices.Contains(s, path)
+}
+
+func (s skipped) MatchDir(
+	path string,
+) bool {
+	return slices.Contains(s, path)
+}
+
+type files struct{ changed chan string }
+
+func (f files) OnTreeChange(
+	_ context.Context,
+	_ model.Report,
+	evt filechange.Event,
+) {
+	f.changed <- evt.Path
+}
+
+type failingOnce struct {
+	follow.Tree
+	failed *bool
+}
+
+func (f failingOnce) Start(
+	ctx context.Context,
+) error {
+	if !*f.failed {
+		*f.failed = true
+		return errNoTree
+	}
+	return f.Tree.Start(ctx)
+}
+
+func (r *rig) realTrees(
+	seen files,
+) follow.Builder {
+	failed := new(bool)
+	return func(
+		root string,
+		anchor subtree.Anchor,
+	) (
+		follow.Tree,
+		error,
+	) {
+		tree, err := subtree.New("key", root, nil, skipped{}, model.ReportStale, seen, anchor)
+		return failingOnce{Tree: tree, failed: failed}, err
+	}
+}
+
+func TestTree_ReportsFilesAgainAfterAPassingFailure(t *testing.T) {
+	r := newRig(t)
+	seen := files{changed: make(chan string, 32)}
+	tree, err := follow.NewTree(r.root, r.realTrees(seen), r.lookout, func(change filechange.Type) { r.changes <- change })
+	require.NoError(t, err)
+	t.Cleanup(tree.Stop)
+	require.NoError(t, tree.Start(t.Context()))
+	r.mkdir("root")
+	require.Equal(t, filechange.Created, <-r.changes)
+	r.touch()
+	require.Equal(t, filechange.Created, <-r.changes)
+
+	require.NoError(t, os.WriteFile(filepath.Join(r.root, "a.txt"), nil, 0o600))
+
+	assert.Equal(t, "a.txt", <-seen.changed)
 }

@@ -43,8 +43,18 @@ func NewTreeProcs(
 		if spec.Report != model.ReportStale {
 			return build(spec.Root, subtree.Anchor{})
 		}
-		return follow.NewTree(spec.Root, build, rootChanges(spec, dispatcher))
+		return follow.NewTree(spec.Root, build, lookout, rootChanges(spec, dispatcher))
 	}
+}
+
+func lookout(
+	_ string,
+	anchor subtree.Anchor,
+) (
+	follow.Tree,
+	error,
+) {
+	return subtree.NewLookout(anchor), nil
 }
 
 func treeBuilder(

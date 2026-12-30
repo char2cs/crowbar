@@ -16,5 +16,20 @@ func New(
 	be stream.Backend,
 	err error,
 ) {
-	return fsevent.New(ctx, spec)
+	if spec.Tree == "" {
+		return newEntries(spec.Anchors)
+	}
+	if len(spec.Anchors) == 0 {
+		return fsevent.New(ctx, spec)
+	}
+	names, err := newEntries(spec.Anchors)
+	if err != nil {
+		return nil, err
+	}
+	spec.Anchors = nil
+	tree, err := fsevent.New(ctx, spec)
+	if err != nil {
+		return nil, Abort(err, names)
+	}
+	return merge(tree, names), nil
 }

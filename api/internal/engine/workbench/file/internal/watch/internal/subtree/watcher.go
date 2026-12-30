@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -21,7 +20,7 @@ import (
 )
 
 const (
-	moves     = stream.OpCreate | stream.OpRemove | stream.OpRename
+	moves     = stream.OpCreate | takingAway
 	parentDir = ".."
 )
 
@@ -184,20 +183,16 @@ func (w *Watcher) take(
 	pending *backend.Burst,
 	evt stream.Event,
 ) {
-	if w.moved(evt) {
-		w.anchor.Moved()
-		return
+	held := w.anchor.Holds(evt.Name)
+	if held {
+		w.anchor.Tell(evt.Op)
 	}
-	if w.outside(evt.Name) {
+	told := held && evt.Op&moves != 0
+	nothingToReport := told || evt.Op == 0
+	if nothingToReport || w.outside(evt.Name) {
 		return
 	}
 	pending.Add(evt.Name, evt.Op)
-}
-
-func (w *Watcher) moved(
-	evt stream.Event,
-) bool {
-	return evt.Op&moves != 0 && slices.Contains(w.anchor.Entries, filepath.Clean(evt.Name))
 }
 
 func (w *Watcher) outside(

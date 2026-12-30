@@ -150,6 +150,7 @@ func (r *Registry) apply(
 		previous.stopTimer()
 	}
 	if replacing && previous.spec.same(spec) {
+		previous.revive()
 		previous.await(waiter)
 		return
 	}

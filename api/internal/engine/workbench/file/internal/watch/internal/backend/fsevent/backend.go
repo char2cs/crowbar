@@ -16,11 +16,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -44,7 +42,6 @@ const (
 	flagRenamed  = C.kFSEventStreamEventFlagItemRenamed
 	flagRescan   = C.kFSEventStreamEventFlagMustScanSubDirs
 	flagModified = C.kFSEventStreamEventFlagItemModified
-	flagRoot     = C.kFSEventStreamEventFlagRootChanged
 	flagMeta     = C.kFSEventStreamEventFlagItemInodeMetaMod | C.kFSEventStreamEventFlagItemXattrMod |
 		C.kFSEventStreamEventFlagItemChangeOwner | C.kFSEventStreamEventFlagItemFinderInfoMod
 )
@@ -53,7 +50,7 @@ var errStreamStart = errors.New("start FSEvents stream")
 
 type backend struct {
 	spec   stream.Spec
-	roots  []streamRoot
+	root   streamRoot
 	stream C.FSEventStreamRef
 	queue  C.dispatch_queue_t
 	r, w   *os.File
@@ -82,7 +79,7 @@ func New(
 	}
 	b := &backend{
 		spec:    spec,
-		roots:   resolveStreamRoots(spec),
+		root:    resolveStreamRoot(spec.Tree),
 		r:       r,
 		w:       w,
 		out:     make(chan stream.Event, eventBufferSize),
@@ -93,14 +90,12 @@ func New(
 	}
 	cfPaths := C.watchPathsCreate()
 	defer C.watchPathsRelease(cfPaths)
-	for _, p := range outerRoots(b.roots) {
-		cs := C.CString(p)
-		C.watchPathsAppend(cfPaths, cs)
-		C.free(unsafe.Pointer(cs))
-	}
+	cs := C.CString(b.root.real)
+	defer C.free(unsafe.Pointer(cs))
+	C.watchPathsAppend(cfPaths, cs)
 	b.start = time.Now()
 	b.queue = C.watchQueueCreate()
-	b.stream = C.watchStreamStart(C.int(w.Fd()), C.CFArrayRef(cfPaths), streamLatency, b.queue, rootWatching(spec))
+	b.stream = C.watchStreamStart(C.int(w.Fd()), C.CFArrayRef(cfPaths), streamLatency, b.queue)
 	if b.stream == nil {
 		C.watchQueueRelease(b.queue)
 		return nil, errors.Join(errStreamStart, r.Close(), w.Close())
@@ -111,81 +106,14 @@ func New(
 	return be, nil
 }
 
-func resolveStreamRoots(
-	spec stream.Spec,
-) (roots []streamRoot) {
-	for _, p := range append([]string{spec.Tree}, linkDirs(spec.Anchors)...) {
-		root, ok := resolveStreamRoot(p, spec.Tree)
-		if ok {
-			roots = append(roots, root)
-		}
-	}
-	return roots
-}
-
-func linkDirs(
-	anchors []string,
-) (dirs []string) {
-	for _, anchor := range anchors {
-		dir := filepath.Dir(anchor)
-		info, err := os.Lstat(anchor)
-		isLink := err == nil && info.Mode()&fs.ModeSymlink != 0
-		belowSystemRoot := filepath.Dir(dir) != dir
-		if isLink && belowSystemRoot {
-			dirs = append(dirs, dir)
-		}
-	}
-	return dirs
-}
-
-func rootWatching(
-	spec stream.Spec,
-) (
-	flags C.FSEventStreamCreateFlags,
-) {
-	if len(spec.Anchors) == 0 {
-		return 0
-	}
-	return C.kFSEventStreamCreateFlagWatchRoot
-}
-
 func resolveStreamRoot(
 	path string,
-	tree string,
-) (
-	root streamRoot,
-	ok bool,
-) {
+) streamRoot {
 	resolved, err := filepath.EvalSymlinks(path)
-	isTree := path == tree
-	if err != nil && !isTree {
-		return streamRoot{}, false
-	}
 	if err != nil {
 		resolved = safepath.Canonical(path)
 	}
-	return streamRoot{spelled: path, real: resolved}, true
-}
-
-func outerRoots(
-	roots []streamRoot,
-) (outer []string) {
-	for _, r := range roots {
-		if isNestedRoot(roots, r) || slices.Contains(outer, r.real) {
-			continue
-		}
-		outer = append(outer, r.real)
-	}
-	return outer
-}
-
-func isNestedRoot(
-	roots []streamRoot,
-	r streamRoot,
-) bool {
-	return slices.ContainsFunc(roots, func(o streamRoot) bool {
-		return o.real != r.real && safepath.Under(r.real, o.real)
-	})
+	return streamRoot{spelled: path, real: resolved}
 }
 
 func (b *backend) Events() <-chan stream.Event {
@@ -269,35 +197,16 @@ func (b *backend) spelled(
 	if len(path) > 1 {
 		path = strings.TrimSuffix(path, "/")
 	}
-	root, found := longestRoot(b.roots, path)
-	if !found {
+	if !safepath.Under(path, b.root.real) {
 		return path
 	}
-	return root.spelled + path[len(root.real):]
-}
-
-func longestRoot(
-	roots []streamRoot,
-	path string,
-) (
-	best streamRoot,
-	found bool,
-) {
-	for _, r := range roots {
-		if !safepath.Under(path, r.real) {
-			continue
-		}
-		if !found || len(r.real) > len(best.real) {
-			best, found = r, true
-		}
-	}
-	return best, found
+	return b.root.spelled + path[len(b.root.real):]
 }
 
 func (b *backend) wanted(
 	path string,
 ) bool {
-	if b.spec.File || slices.Contains(b.spec.Anchors, path) {
+	if b.spec.File {
 		return true
 	}
 	if !safepath.Under(path, b.spec.Tree) {
@@ -344,9 +253,6 @@ func (b *backend) opFor(
 	name string,
 	flags uint32,
 ) (o stream.Op) {
-	if flags&flagRoot != 0 {
-		return stream.OpRename
-	}
 	id, exists := inodeOf(name)
 	if !exists {
 		delete(b.inodes, name)

@@ -8,18 +8,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/subtree"
 )
 
-const everything = "**"
-
 type treeFollower struct {
 	root    string
 	build   Builder
+	lookout Builder
 	changed func(change filechange.Type)
-	absent  bool
+	seen    chain
+	wake    chan struct{}
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -33,6 +32,7 @@ type treeFollower struct {
 func NewTree(
 	root string,
 	build Builder,
+	lookout Builder,
 	changed func(change filechange.Type),
 ) (
 	followed Tree,
@@ -45,8 +45,10 @@ func NewTree(
 	return &treeFollower{
 		root:     root,
 		build:    build,
+		lookout:  lookout,
 		changed:  changed,
-		absent:   !resolve(root).present,
+		seen:     resolve(root),
+		wake:     make(chan struct{}, 1),
 		done:     make(chan struct{}),
 		retiring: retiring,
 		retire:   sync.OnceFunc(func() { close(retiring) }),
@@ -66,8 +68,8 @@ func (f *treeFollower) Start(
 		close(f.done)
 		return err
 	}
-	if f.absent && current.chain.present {
-		f.changed(filechange.Created)
+	if !current.chain.same(f.seen) {
+		f.report(f.seen, current.chain)
 	}
 	go f.follow(loopCtx, current)
 	return nil
@@ -110,6 +112,19 @@ func (f *treeFollower) Stop() {
 	<-f.done
 }
 
+func (f *treeFollower) Revive() {
+	offer(f.wake)
+}
+
+func offer(
+	signals chan<- struct{},
+) {
+	select {
+	case signals <- struct{}{}:
+	default:
+	}
+}
+
 func (f *treeFollower) halt() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -147,31 +162,19 @@ func (f *treeFollower) attempt(
 	err error,
 ) {
 	found := resolve(f.root)
-	moved := make(chan struct{}, 1)
-	tree, err := f.watcherOf(found, build, anchorFor(found, moved))
+	current = armed{chain: found, touched: make(chan struct{}, 1), taken: make(chan struct{}, 1), whole: true}
+	current.tree, err = f.watcherOf(found, build, current.anchor())
 	if err != nil {
 		return armed{}, false, fmt.Errorf("watch: follow %s: %w", f.root, err)
 	}
-	if err := tree.Start(ctx); err != nil {
+	if err := current.tree.Start(ctx); err != nil {
 		return armed{}, false, fmt.Errorf("watch: follow %s: %w", f.root, err)
 	}
 	if !resolve(f.root).same(found) {
-		tree.Stop()
+		current.tree.Stop()
 		return armed{}, false, nil
 	}
-	return armed{tree: tree, chain: found, moved: moved}, true, nil
-}
-
-func anchorFor(
-	found chain,
-	moved chan<- struct{},
-) subtree.Anchor {
-	return subtree.Anchor{Entries: found.entries, Moved: func() {
-		select {
-		case moved <- struct{}{}:
-		default:
-		}
-	}}
+	return current, true, nil
 }
 
 func (f *treeFollower) watcherOf(
@@ -185,17 +188,7 @@ func (f *treeFollower) watcherOf(
 	if found.present {
 		return build(found.at, anchor)
 	}
-	return lookout(found.at, anchor)
-}
-
-func lookout(
-	dir string,
-	anchor subtree.Anchor,
-) (
-	tree Tree,
-	err error,
-) {
-	return subtree.New("", dir, []string{everything}, nil, model.ReportStale, nil, anchor)
+	return f.lookout(found.at, anchor)
 }
 
 func (f *treeFollower) follow(
@@ -223,9 +216,26 @@ func (f *treeFollower) step(
 	case <-f.retiring:
 		current.tree.Retire()
 		return current, false
-	case <-current.moved:
+	case <-current.taken:
 		return f.catchUp(ctx, current), true
+	case <-current.touched:
+		return f.look(ctx, current), true
+	case <-f.wake:
+		return f.look(ctx, current), true
 	}
+}
+
+func (f *treeFollower) look(
+	ctx context.Context,
+	current armed,
+) (
+	next armed,
+) {
+	steady := current.whole && resolve(f.root).same(current.chain)
+	if steady {
+		return current
+	}
+	return f.catchUp(ctx, current)
 }
 
 func (f *treeFollower) catchUp(
@@ -238,11 +248,12 @@ func (f *treeFollower) catchUp(
 	next, err := f.arm(ctx, f.build)
 	if err != nil {
 		f.warn(ctx, err)
-		next, err = f.arm(ctx, lookout)
+		next, err = f.arm(ctx, f.lookout)
+		next.whole = false
 	}
 	if err != nil {
 		f.warn(ctx, err)
-		return armed{tree: current.tree, chain: current.chain}
+		next = armed{tree: current.tree, chain: resolve(f.root)}
 	}
 	f.report(current.chain, next.chain)
 	return next
