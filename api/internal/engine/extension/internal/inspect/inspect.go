@@ -7,5 +7,5 @@ func New(
 	standing Standing,
 ) {
 	held := &inspector{ports: ports}
-	return Surface{Hook: held, View: held, Target: held, Registry: held, Contribution: held}, held
+	return Surface{Hook: held, View: held, Registry: held, Contribution: held}, held
 }

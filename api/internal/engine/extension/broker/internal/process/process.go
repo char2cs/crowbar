@@ -41,7 +41,7 @@ func New(
 		programs: programs,
 		env:      env,
 		limits:   limits,
-		clock:    clock.New(timer),
+		clock:    timer,
 		source:   timer,
 		log:      log,
 		slots:    slot.NewTable(limits.PerOwner, limits.Total),

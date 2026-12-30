@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
@@ -281,6 +284,33 @@ func (e *engine) CallIn(
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return call, nil
+}
+
+func (e *engine) Advance(
+	space string,
+) uint64 {
+	revision, err := e.decorations.Advance(context.Background(), space)
+	if err != nil {
+		e.logger.Error("extension: advance slot revision", slog.String("space", space), slog.Any("error", err))
+		return 0
+	}
+	return revision
+}
+
+func (e *engine) CloseSpace(
+	ctx context.Context,
+	space string,
+) error {
+	return e.decorations.CloseSpace(ctx, space)
+}
+
+func (e *engine) DeleteTarget(
+	ctx context.Context,
+	space string,
+	kind string,
+	id string,
+) error {
+	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
 func (e *engine) Announce(

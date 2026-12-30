@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/deadline"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
@@ -357,4 +358,40 @@ func runPlayed(
 			return awaitStop(ctx, playBudget(ctx, clock, steps))
 		},
 	)
+}
+
+type deadlineCase struct {
+	name    string
+	elapsed time.Duration
+	want    error
+}
+
+func (tt deadlineCase) check(t *testing.T) {
+	clock := newManualClock()
+	ctx := deadline.With(t.Context(), clock.Now().Add(time.Minute))
+
+	err := New(clock).Run(ctx, Limits{}, clock.passing(tt.elapsed))
+
+	require.ErrorIs(t, err, tt.want)
+}
+
+func (clock *manualClock) passing(
+	elapsed time.Duration,
+) func(context.Context) error {
+	return func(
+		ctx context.Context,
+	) error {
+		clock.AdvanceWall(elapsed)
+		return ctx.Err()
+	}
+}
+
+func TestClockRunner_EndsACallWhenItsClockReachesTheCallDeadline(t *testing.T) {
+	tests := []deadlineCase{
+		{name: "at the deadline", elapsed: time.Minute, want: context.DeadlineExceeded},
+		{name: "short of it", elapsed: time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }

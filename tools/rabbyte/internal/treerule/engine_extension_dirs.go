@@ -39,6 +39,7 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/registry/internal/grant",
 		"internal/engine/extension/runtime",
 		"internal/engine/extension/runtime/budget",
+		"internal/engine/extension/runtime/budget/deadline",
 		"internal/engine/extension/runtime/budget/internal/block",
 		"internal/engine/extension/runtime/budget/internal/wrap",
 		"internal/engine/extension/runtime/cpu",

@@ -856,6 +856,15 @@ func (c *fakeClock) expire(
 	return c.now, due
 }
 
+func (c *fakeClock) waitingFor(
+	delay time.Duration,
+) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	due := c.now.Add(delay)
+	return slices.ContainsFunc(c.waiters, func(waiter *clockWaiter) bool { return waiter.at.Equal(due) })
+}
+
 func (c *fakeClock) stop(
 	waiter *clockWaiter,
 ) bool {
@@ -2859,7 +2868,7 @@ func TestSchedule_FiresWhenTheGivenClockReachesItsInterval(t *testing.T) {
 	given.awaitArmed(t, time.Minute)
 
 	given.advance(time.Minute - time.Second)
-	require.Empty(t, r.guest.called("on-event"), "it fired before its interval")
+	require.True(t, given.waitingFor(time.Second), "it fired before its interval")
 	given.advance(time.Second)
 
 	select {

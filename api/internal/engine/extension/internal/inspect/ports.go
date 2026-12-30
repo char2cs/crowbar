@@ -1,7 +1,7 @@
 package inspect
 
 import (
-	"log/slog"
+	"context"
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -20,9 +20,33 @@ type Ports struct {
 	Containment containment.Containment
 	Hosts       host.Table
 	StatusLines logstatus.Book
-	Decorations decoration.Store
-	Constraints constraint.Store
-	Cache       interface {
+	Decorations interface {
+		Snapshot(
+			ctx context.Context,
+			spaceID string,
+		) (
+			snapshot stored.Snapshot,
+			err error,
+		)
+	}
+	Constraints interface {
+		Constraints(
+			ctx context.Context,
+			owner string,
+			folderKey string,
+		) (
+			rules []constraint.Rule,
+			err error,
+		)
+		ByFolder(
+			ctx context.Context,
+			owner string,
+		) (
+			rules map[string][]constraint.Rule,
+			err error,
+		)
+	}
+	Cache interface {
 		CacheEntries() (
 			count int,
 			err error,
@@ -31,5 +55,4 @@ type Ports struct {
 	Broker     broker.Broker
 	ToolLimits port.ToolLimits
 	SafeMode   *atomic.Pointer[health.SafeMode]
-	Logger     *slog.Logger
 }

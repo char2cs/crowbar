@@ -7,7 +7,7 @@ import (
 )
 
 type Source interface {
-	Now() time.Time
+	Clock
 	AfterFunc(
 		delay time.Duration,
 		fire func(),

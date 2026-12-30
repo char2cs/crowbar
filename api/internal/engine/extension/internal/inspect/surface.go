@@ -8,7 +8,6 @@ import (
 type Surface struct {
 	call.Hook
 	read.View
-	read.Target
 	read.Registry
 	read.Contribution
 }

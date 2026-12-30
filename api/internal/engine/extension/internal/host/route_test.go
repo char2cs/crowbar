@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -73,7 +72,7 @@ func newEchoPool() (
 ) {
 	calls = &[]string{}
 	opener := echoOpener{instance: echoInstance{mu: &sync.Mutex{}, calls: calls}}
-	return pool.New(opener, clock.New(system.NewClock()), silentReporter{}), calls
+	return pool.New(opener, system.NewClock(), silentReporter{}), calls
 }
 
 func TestRoutes(t *testing.T) {
@@ -160,7 +159,7 @@ func requireFailCallEndsRoute(
 	t.Helper()
 	started := make(chan struct{}, 1)
 	opener := waitingOpener{instance: waitingInstance{started: started}}
-	instances := pool.New(opener, clock.New(system.NewClock()), silentReporter{})
+	instances := pool.New(opener, system.NewClock(), silentReporter{})
 	closeAfter(t, instances)
 	ctx := bound.Bind(context.Background(), model.Context{TraceID: "trace-1"})
 	errs := make(chan error, 1)

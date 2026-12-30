@@ -26,11 +26,11 @@ type markedClock struct {
 	system.Clock
 }
 
-func TestExtensionPorts_HandTheEngineTheBudgetClock(t *testing.T) {
+func TestExtensionPorts_HandTheEngineItsClock(t *testing.T) {
 	env := testEnv(t)
 	built := openSteps(t, env, beforeExtension()).Layers
 	budgeted := &markedClock{}
-	env.Budget = budgeted
+	env.Clock = budgeted
 
 	ports, _, err := extensionPorts(env, built)
 

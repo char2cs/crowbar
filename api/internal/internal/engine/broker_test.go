@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
@@ -31,12 +30,11 @@ type armingClock struct {
 	armed chan time.Duration
 }
 
-func (c armingClock) AfterFunc(
+func (c armingClock) After(
 	delay time.Duration,
-	fire func(),
-) budget.Timer {
+) <-chan time.Time {
 	c.armed <- delay
-	return c.Clock.AfterFunc(delay, fire)
+	return c.Clock.After(delay)
 }
 
 func stopAll[S any](
@@ -47,10 +45,10 @@ func stopAll[S any](
 	drain(ctx, everything)
 }
 
-func TestOpenBroker_WaitsOnTheBudgetClock(t *testing.T) {
+func TestOpenBroker_WaitsOnItsClock(t *testing.T) {
 	env := testEnv(t)
 	clock := armingClock{Clock: system.NewClock(), armed: make(chan time.Duration, 1)}
-	env.Budget = clock
+	env.Clock = clock
 	out, shut, err := OpenBroker(t.Context(), env, stack.Layers{})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, shut(context.Background())) })

@@ -367,3 +367,9 @@ func TestFetchEndsWhenTheGivenClockReachesItsLimit(t *testing.T) {
 
 	require.ErrorIs(t, err, fault.ErrTimeout)
 }
+
+func (firedClock) After(
+	time.Duration,
+) <-chan time.Time {
+	return nil
+}

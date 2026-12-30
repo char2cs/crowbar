@@ -3,7 +3,6 @@ package inspect
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"maps"
 	"slices"
 
@@ -15,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -23,7 +21,6 @@ const (
 	limitsFailure   = "extension: tool limits for %s: %w"
 	cacheFailure    = "extension: status of %s: compile cache: %w"
 	keychainFailure = "extension: keychain state: %w"
-	advanceFailure  = "extension: advance slot revision"
 )
 
 type inspector struct {
@@ -119,33 +116,6 @@ func (i *inspector) ConstraintsByFolder(
 	err error,
 ) {
 	return i.ports.Constraints.ByFolder(ctx, owner.String())
-}
-
-func (i *inspector) Advance(
-	space string,
-) uint64 {
-	revision, err := i.ports.Decorations.Advance(context.Background(), space)
-	if err != nil {
-		i.ports.Logger.Error(advanceFailure, slog.String("space", space), slog.Any("error", err))
-		return 0
-	}
-	return revision
-}
-
-func (i *inspector) CloseSpace(
-	ctx context.Context,
-	space string,
-) error {
-	return i.ports.Decorations.CloseSpace(ctx, space)
-}
-
-func (i *inspector) DeleteTarget(
-	ctx context.Context,
-	space string,
-	kind string,
-	id string,
-) error {
-	return i.ports.Decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }
 
 func (i *inspector) Contributions() registry.Snapshot {

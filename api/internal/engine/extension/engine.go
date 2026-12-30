@@ -116,7 +116,7 @@ func New(
 ) (
 	built Extension,
 ) {
-	timer := clock.New(ports.Clock)
+	timer := ports.Clock
 	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -197,7 +197,6 @@ func (e *engine) inspectWith(
 		Broker:      ports.Broker,
 		ToolLimits:  ports.ToolLimits,
 		SafeMode:    &e.bootBlame,
-		Logger:      ports.Logger,
 	})
 }
 

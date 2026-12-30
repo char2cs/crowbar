@@ -270,3 +270,9 @@ func TestRunEndsAProgramWhenTheGivenClockReachesItsLimit(t *testing.T) {
 	_, err := proc.Wait(t.Context())
 	require.ErrorIs(t, err, fault.ErrTimeout)
 }
+
+func (heldClock) After(
+	time.Duration,
+) <-chan time.Time {
+	return nil
+}

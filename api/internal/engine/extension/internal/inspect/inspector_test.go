@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,8 +25,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/testutil/memory"
@@ -70,35 +69,25 @@ func (l limits) List(
 	return nil, l.err
 }
 
-type targets struct {
-	decoration.Store
-	deleted []subject.Target
-	err     error
+type decorated struct {
+	spaces []string
 }
 
-func (s *targets) Advance(
-	context.Context,
-	string,
+func (d *decorated) Snapshot(
+	_ context.Context,
+	spaceID string,
 ) (
-	uint64,
+	stored.Snapshot,
 	error,
 ) {
-	return 7, s.err
-}
-
-func (s *targets) DeleteTarget(
-	_ context.Context,
-	_ string,
-	target subject.Target,
-) error {
-	s.deleted = append(s.deleted, target)
-	return nil
+	d.spaces = append(d.spaces, spaceID)
+	return stored.Snapshot{}, nil
 }
 
 type world struct {
 	ports     inspect.Ports
 	contained containment.Containment
-	targets   *targets
+	decorated *decorated
 }
 
 func newWorld(
@@ -108,17 +97,16 @@ func newWorld(
 	records := memory.NewBackend(func(held registry.Record) extension.ID { return held.ID })
 	books := memory.NewBackend(func(held registry.Book) extension.ID { return held.Extension })
 	contained := containment.New(time.Now, ignoreState)
-	marked := &targets{}
-	return &world{contained: contained, targets: marked, ports: inspect.Ports{
+	shown := &decorated{}
+	return &world{contained: contained, decorated: shown, ports: inspect.Ports{
 		Registry:    registry.New(records, books, silent{}),
 		Containment: contained,
 		Hosts:       host.NewTable(),
-		Decorations: marked,
+		Decorations: shown,
 		Cache:       cache{entries: 3},
 		Broker:      broker.Broker{},
 		ToolLimits:  limits{},
 		SafeMode:    &atomic.Pointer[health.SafeMode]{},
-		Logger:      slog.New(slog.DiscardHandler),
 	}}
 }
 
@@ -259,28 +247,17 @@ func TestInspector(t *testing.T) {
 
 			assert.Equal(t, []extension.ID{demoID}, surface.SafeMode().Blamed)
 		}},
-		{"a slot revision that cannot advance reads as none", func(
-			t *testing.T,
-			given *world,
-		) {
-			t.Helper()
-			surface, _ := newInspected(t, given)
-			assert.EqualValues(t, 7, surface.Advance("space"))
-
-			given.targets.err = errBroken
-
-			assert.Zero(t, surface.Advance("space"))
-		}},
-		{"a deleted target keeps its kind and id", func(
+		{"decorations are read for the space asked about", func(
 			t *testing.T,
 			given *world,
 		) {
 			t.Helper()
 			surface, _ := newInspected(t, given)
 
-			require.NoError(t, surface.DeleteTarget(t.Context(), "space", "thread", "t1"))
+			_, err := surface.Decorations(t.Context(), "space")
 
-			assert.Equal(t, []subject.Target{{Kind: "thread", ID: "t1"}}, given.targets.deleted)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"space"}, given.decorated.spaces)
 		}},
 	}
 	for _, tt := range tests {
