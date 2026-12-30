@@ -1,11 +1,13 @@
 mod ide_menu_action;
 mod ideshell;
+mod page_toast;
 mod tabbar;
 #[cfg(test)]
 mod test_support;
 
 pub use ide_menu_action::{IDE_MENU, IdeMenuAction};
 pub use ideshell::{NEW_CHAT, chat_of, file_chat_of, file_path, is_file, tab_look};
+pub use page_toast::page_toast;
 pub use tabbar::action::path_action::PathAction;
 pub use tabbar::action::tab_action::TabAction;
 pub use tabbar::action::tab_actions::{StripKeys, TabActions, TabMenu, TabMove, TabOverflow};

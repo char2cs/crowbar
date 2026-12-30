@@ -1,18 +1,14 @@
 use gpui::{App, Context, Window};
-use panehost::TERMINAL_SESSION;
-use protocol::{PaneId, PaneState};
+use panehost::with_session;
+use protocol::PaneId;
 use ptysession::Report;
-use ui::{ToastContent, ToastKind};
+use terminalview::session_notice;
 
 use super::session_event::SessionEvent;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
-
-const UNAVAILABLE: &str = "Terminal unavailable";
-const TRY_AGAIN: &str = "Could not start the terminal. Try reopening the tab.";
-const NOT_STOPPED: &str = "Stop the closed terminal";
 
 impl ShellView {
     pub(crate) fn on_terminal_session(
@@ -21,7 +17,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(content) = notice_of(&report) {
+        if let Some(content) = session_notice(&report) {
             self.show_toast(NoticeKey::Terminal, content, cx);
         }
         match report {
@@ -100,32 +96,11 @@ impl ShellView {
         let Some(instance) = self.state.layout().pane(pane) else {
             return;
         };
-        let mut fields = instance
-            .state
-            .as_value()
-            .as_object()
-            .cloned()
-            .unwrap_or_default();
-        fields.insert(
-            TERMINAL_SESSION.to_owned(),
-            serde_json::Value::from(session),
-        );
-        let Ok(state) = PaneState::new(serde_json::Value::Object(fields)) else {
+        let Some(state) = with_session(instance, session) else {
             return;
         };
         self.state.keep_state(pane.clone(), state);
     }
-}
-
-fn notice_of(report: &Report) -> Option<ToastContent> {
-    let notice = match report {
-        Report::Failed(_) => ToastContent::new(ToastKind::Error, TRY_AGAIN).titled(UNAVAILABLE),
-        Report::StopFailed(words) => {
-            ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
-        },
-        Report::Bound(_) | Report::Gone => return None,
-    };
-    Some(notice)
 }
 
 #[cfg(test)]
@@ -134,7 +109,8 @@ mod tests {
 
     use gpui::{FocusHandle, TestAppContext};
     use layout::TERMINAL;
-    use panehost::PaneSpec;
+    use panehost::{PaneSpec, TERMINAL_SESSION};
+    use protocol::PaneState;
     use sidebar::RowId;
 
     use super::*;
@@ -163,25 +139,6 @@ mod tests {
             panes_of(shell, TERMINAL)
         });
         assert!(left.is_empty(), "{left:?}");
-    }
-
-    #[test]
-    fn a_terminal_that_cannot_start_or_stop_is_told_in_develop_s_words() {
-        let error = |text: &str, title: &str| {
-            Some(ToastContent::new(ToastKind::Error, text.to_owned()).titled(title.to_owned()))
-        };
-        let cases = [
-            (Report::Failed("500".into()), error(TRY_AGAIN, UNAVAILABLE)),
-            (
-                Report::StopFailed("injected".into()),
-                error("injected", NOT_STOPPED),
-            ),
-            (Report::Bound("s1".into()), None),
-            (Report::Gone, None),
-        ];
-        for (report, notice) in cases {
-            assert_eq!(notice_of(&report), notice, "{report:?}");
-        }
     }
 
     #[gpui::test]

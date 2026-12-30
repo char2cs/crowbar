@@ -10,6 +10,7 @@ use crate::panehost::open::pane_opener::into_chat;
 use crate::panehost::open::terminal_state::{opened_state, without_session};
 
 const UNTITLED: &str = "untitled";
+const LINE: &str = "line";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PaneSpec {
@@ -32,6 +33,39 @@ impl PaneSpec {
         let pane = PaneId::new(serials.next_pane())?;
         let instance = Self { state, ..self }.instance(pane);
         Ok(into_chat(layout, &host, instance))
+    }
+
+    pub fn at_line(
+        self,
+        line: u32,
+    ) -> Result<Self> {
+        let mut fields = self.state.as_value().clone();
+        let Some(object) = fields.as_object_mut() else {
+            return Ok(self);
+        };
+        object.insert(LINE.to_owned(), serde_json::Value::from(line));
+        let state = PaneState::new(fields)?;
+        Ok(Self { state, ..self })
+    }
+
+    pub fn in_place_of(
+        self,
+        layout: &Layout,
+        (replaced, opened): (&PaneId, PaneId),
+    ) -> [Command; 2] {
+        let group = layout
+            .tab_of(replaced)
+            .and_then(|tab| tab.group_of(replaced));
+        let index = group.and_then(|group| group.tabs().iter().position(|tab| tab == replaced));
+        let open = Command::OpenPaneInGroup {
+            instance: self.instance(opened),
+            onto: replaced.clone(),
+            index,
+        };
+        let close = Command::ClosePane {
+            pane: replaced.clone(),
+        };
+        [open, close]
     }
 
     pub(super) fn new(
@@ -210,5 +244,35 @@ mod tests {
         assert_eq!(placed.state.as_value()["directory"], "/work", "directory");
         let bare = PaneSpec::terminal("t2", "c1", None).unwrap();
         assert_eq!(bare.state, PaneState::default(), "default");
+    }
+
+    #[test]
+    fn a_file_is_opened_at_the_line_it_was_printed_with() {
+        let spec = PaneSpec::editor("c1", "a.rs").unwrap().at_line(7).unwrap();
+        let state = spec.state.as_value();
+        assert_eq!(
+            (&state["path"], &state["line"]),
+            (&json!("a.rs"), &json!(7))
+        );
+    }
+
+    #[test]
+    fn a_pane_that_replaces_another_takes_its_place_in_the_strip() {
+        let (mut layout, serials) = chat_layout("c1");
+        for path in ["a.rs", "b.rs", "c.rs"] {
+            let spec = PaneSpec::editor("c1", path).unwrap();
+            open_into(&mut layout, &spec, &serials);
+        }
+        let replaced = PaneSpec::editor("c1", "b.rs").unwrap();
+        let replaced = layout.find_pane(&replaced.type_id, &replaced.params);
+        let replaced = replaced.unwrap().pane_id.clone();
+        let opened = PaneId::new("p9").unwrap();
+        let spec = PaneSpec::editor("c1", "d.rs").unwrap();
+        for command in spec.in_place_of(&layout, (&replaced, opened.clone())) {
+            layout.apply(command).unwrap();
+        }
+        let group = layout.tabs()[0].group_of(&opened).unwrap();
+        let place = group.tabs().iter().position(|tab| *tab == opened);
+        assert_eq!((place, group.tabs().len()), (Some(1), 3));
     }
 }

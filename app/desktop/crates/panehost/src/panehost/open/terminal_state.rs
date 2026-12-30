@@ -34,6 +34,23 @@ pub fn without_session(instance: &PaneInstance) -> Option<PaneState> {
     PaneState::new(serde_json::Value::Object(fields)).ok()
 }
 
+pub fn with_session(
+    instance: &PaneInstance,
+    session: &str,
+) -> Option<PaneState> {
+    let mut fields = instance
+        .state
+        .as_value()
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    fields.insert(
+        TERMINAL_SESSION.to_owned(),
+        serde_json::Value::from(session),
+    );
+    PaneState::new(serde_json::Value::Object(fields)).ok()
+}
+
 pub fn terminals_in(layout: &Layout) -> Vec<(PaneId, &PaneInstance)> {
     let terminal = |pane: PaneId| {
         let instance = layout.pane(&pane)?;
@@ -100,5 +117,10 @@ mod tests {
         let left = without_session(&bound).unwrap();
         assert_eq!(left.as_value(), &json!({"name": "Terminal 1"}));
         assert!(without_session(&terminal(&json!({}))).is_none());
+        let again = PaneInstance {
+            state: left,
+            ..bound.clone()
+        };
+        assert_eq!(with_session(&again, "s1"), Some(bound.state));
     }
 }

@@ -9,6 +9,7 @@ mod view_calls;
 
 pub(crate) use chat_layout::chat_layout;
 pub(crate) use double::memory_disk::MemoryDisk;
+pub(crate) use double::review_tab::review_tab;
 pub(crate) use double::revocations::Revocations;
 pub(crate) use double::unrecorded::no_extension_bundles;
 pub(crate) use fixture::{

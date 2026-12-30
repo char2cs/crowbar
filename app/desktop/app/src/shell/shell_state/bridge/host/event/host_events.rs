@@ -1,13 +1,12 @@
 use std::path::Path;
 
 use browser::PageUrl;
+use editorview::DocumentRequest;
 use panehost::{HostEvent, Inbound, LayoutSnapshot, PaneKinds, PaneWindow};
 use protocol::PaneId;
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_state::ShellState;
-use crate::shell::shell_state::bridge::agent::page::page_document::page_document;
-use crate::shell::shell_state::bridge::host::event::event_commands::commands_for;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
 use crate::shell::shell_state::seat::FloatingWindows;
 
@@ -62,7 +61,7 @@ impl ShellState {
         &mut self,
         events: Vec<HostEvent>,
     ) -> Outcome {
-        self.run(commands_for(&events));
+        self.run(events.iter().filter_map(HostEvent::layout_change).collect());
         let mut outcome = Outcome::default();
         for event in events {
             self.note(event, &mut outcome);
@@ -215,7 +214,7 @@ fn note_report(
     let Some(event) = outcome.slots.note(event) else {
         return;
     };
-    if let Some(request) = page_document(&event) {
+    if let Some(request) = DocumentRequest::of_page(&event) {
         outcome.documents.push(request);
         return;
     }

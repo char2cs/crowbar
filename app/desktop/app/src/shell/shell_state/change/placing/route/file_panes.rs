@@ -40,40 +40,12 @@ impl ShellState {
             Some(open) => open,
             None => self.fresh_pane()?,
         };
-        let index = self.strip_index(untitled);
+        let layout = self.history.layout();
+        let commands = spec.in_place_of(layout, (untitled, shown.clone()));
         self.dirty.clear(untitled);
-        self.apply(vec![
-            Command::OpenPaneInGroup {
-                instance: spec.instance(shown.clone()),
-                onto: untitled.clone(),
-                index,
-            },
-            Command::ClosePane {
-                pane: untitled.clone(),
-            },
-        ]);
+        self.apply(commands.into());
         self.settle_file_pane(&shown);
         Some(shown)
-    }
-
-    pub(crate) fn free_untitled_name(&self) -> String {
-        let layout = self.history.layout();
-        let taken: Vec<String> = layout
-            .tabs()
-            .iter()
-            .flat_map(|tab| {
-                tab.pane_ids()
-                    .into_iter()
-                    .filter_map(|id| tab.pane(&id).cloned())
-            })
-            .filter_map(|instance| EditorTarget::of(&instance))
-            .filter(|target| target.file.is_none())
-            .map(|target| target.label)
-            .collect();
-        let name = |n: usize| format!("{}-{n}", layout::UNTITLED);
-        let free = |n: &usize| !taken.contains(&EditorTarget::untitled_label(&name(*n)));
-        let n = (1..=taken.len()).find(free).unwrap_or(taken.len() + 1);
-        name(n)
     }
 
     pub(super) fn fresh_pane(&self) -> Option<PaneId> {
@@ -84,15 +56,6 @@ impl ShellState {
                 None
             },
         }
-    }
-
-    fn strip_index(
-        &self,
-        pane: &PaneId,
-    ) -> Option<usize> {
-        let layout = self.history.layout();
-        let group = layout.tabs().iter().find_map(|tab| tab.group_of(pane))?;
-        group.tabs().iter().position(|member| member == pane)
     }
 }
 
@@ -124,32 +87,6 @@ mod tests {
             .filter(|instance| !instance.type_id.is_chat())
             .map(|instance| instance.state.as_value().to_string())
             .collect()
-    }
-
-    fn open_untitled(
-        rig: &mut crate::system::test_support::ShellRig,
-        names: &[&str],
-    ) {
-        for (index, name) in names.iter().enumerate() {
-            let id = format!("p{index}");
-            let spec = PaneSpec::untitled("c1", (&id, name)).unwrap();
-            rig.shell.open_spec(spec);
-        }
-    }
-
-    #[test]
-    fn a_new_untitled_file_takes_the_lowest_number_no_open_one_holds() {
-        let cases: [(&[&str], &str); 3] = [
-            (&[], "Untitled-1"),
-            (&["Untitled-1", "Untitled-2"], "Untitled-3"),
-            (&["Untitled-1", "Untitled-3"], "Untitled-2"),
-        ];
-        for (open, expected) in cases {
-            let mut rig = shell_rig();
-            open_chat(&mut rig.shell, "c1");
-            open_untitled(&mut rig, open);
-            assert_eq!(rig.shell.free_untitled_name(), expected, "{open:?}");
-        }
     }
 
     #[test]

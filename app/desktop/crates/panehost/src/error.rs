@@ -4,6 +4,8 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
+    #[error("not the address of a page: {0}")]
+    Address(#[from] browser::Error),
     #[error("pane type {0} is already registered")]
     DuplicateType(PaneTypeId),
     #[error("invalid frame from pane: {0}")]

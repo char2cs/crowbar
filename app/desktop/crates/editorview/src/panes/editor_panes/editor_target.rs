@@ -1,4 +1,4 @@
-use layout::{EDITOR, PaneInstance};
+use layout::{EDITOR, Layout, PaneInstance};
 use protocol::{DocumentPath, PaneState, PaneTypeId, Params};
 use serde_json::Value;
 
@@ -91,6 +91,20 @@ impl EditorTarget {
 
     pub fn untitled_label(name: &str) -> String {
         format!("{UNTITLED_SCHEME}{name}")
+    }
+
+    #[must_use]
+    pub fn free_untitled_name(layout: &Layout) -> String {
+        let panes = layout.tabs().iter().flat_map(layout::Tab::pane_ids);
+        let taken: Vec<String> = panes
+            .filter_map(|pane| Self::of(layout.pane(&pane)?))
+            .filter(|target| target.file.is_none())
+            .map(|target| target.label)
+            .collect();
+        let name = |n: usize| format!("{}-{n}", layout::UNTITLED);
+        let free = |n: &usize| !taken.contains(&Self::untitled_label(&name(*n)));
+        let n = (1..=taken.len()).find(free).unwrap_or(taken.len() + 1);
+        name(n)
     }
 
     pub fn settled(state: &PaneState) -> Option<PaneState> {
@@ -249,5 +263,40 @@ mod tests {
             None,
             "nothing left to drop"
         );
+    }
+
+    fn untitled(
+        name: &str,
+        onto: PaneId,
+    ) -> layout::Command {
+        let spec = panehost::PaneSpec::untitled("c1", (name, name)).unwrap();
+        let instance = spec.instance(PaneId::new(name).unwrap());
+        layout::Command::OpenPaneInGroup {
+            instance,
+            onto,
+            index: None,
+        }
+    }
+
+    fn layout_with_untitled(names: &[&str]) -> Layout {
+        let mut layout = panehost::terminal_layout(Some("c1")).unwrap();
+        let onto = layout.pane_ids().next().unwrap();
+        for name in names {
+            layout.apply(untitled(name, onto.clone())).unwrap();
+        }
+        layout
+    }
+
+    #[test]
+    fn a_new_untitled_file_takes_the_lowest_number_no_open_one_holds() {
+        let cases: [(&[&str], &str); 3] = [
+            (&[], "Untitled-1"),
+            (&["Untitled-1", "Untitled-2"], "Untitled-3"),
+            (&["Untitled-1", "Untitled-3"], "Untitled-2"),
+        ];
+        for (open, expected) in cases {
+            let name = EditorTarget::free_untitled_name(&layout_with_untitled(open));
+            assert_eq!(name, expected, "{open:?}");
+        }
     }
 }

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use editorview::EditorTarget;
 use gpui::{App, Context, Window};
 use layout::Command;
 
@@ -96,7 +97,7 @@ impl ShellView {
             return;
         };
         let id = self.state.serials().next_pane();
-        let name = self.state.free_untitled_name();
+        let name = EditorTarget::free_untitled_name(self.state.layout());
         self.open_spec(PaneSpec::untitled(&chat, (&id, &name)), cx);
     }
 

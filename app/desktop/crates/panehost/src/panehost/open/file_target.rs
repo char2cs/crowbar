@@ -1,14 +1,14 @@
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum FileTarget {
+pub enum FileTarget {
     Workspace(String),
     Host(String),
     Outside(String),
 }
 
 impl FileTarget {
-    pub(crate) fn of(
+    pub fn of(
         absolute: &str,
         (root, remote_host): (Option<&Path>, Option<&str>),
     ) -> Self {

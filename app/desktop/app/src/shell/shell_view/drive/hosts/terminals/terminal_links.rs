@@ -4,7 +4,7 @@ use protocol::PaneId;
 use terminalview::Event;
 use ui::{MenuAction, MenuItem, ToastKind};
 
-use crate::panes::surface::terminals::link::link_choice::LinkChoice;
+use crate::panes::surface::link_choice::LinkChoice;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;

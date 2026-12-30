@@ -1,7 +1,7 @@
 use editorview::DocumentRequest;
 use ideshell::IdeMenuAction;
 
-use crate::panes::surface::terminals::link::link_choice;
+use crate::panes::surface::link_choice;
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 use crate::shell::shell_state::seat::Seat;
 #[derive(Debug, Clone, PartialEq)]

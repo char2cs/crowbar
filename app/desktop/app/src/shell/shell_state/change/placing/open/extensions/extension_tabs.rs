@@ -1,6 +1,6 @@
-use layout::{Command, PaneInstance};
-use panehost::{IdeTab, TabContext, extension_tab_commands, marks_view, tab_context};
-use protocol::{PaneId, PaneState, PaneTypeId, Params};
+use layout::Command;
+use panehost::{IdeTab, tab_context};
+use protocol::{PaneId, Params};
 
 use crate::error::Result;
 use crate::shell::shell_state::ShellState;
@@ -33,68 +33,22 @@ impl ShellState {
         from: &PaneId,
         (tab, extra): (&IdeTab, Params),
     ) -> Result<Vec<Command>> {
-        let Some(context) = self.offered_context(from, tab) else {
-            return Ok(Vec::new());
-        };
-        let params = extra.with(context.key, &context.value)?;
-        let instance = PaneInstance {
-            pane_id: PaneId::new(self.serials.next_pane())?,
-            type_id: tab.type_id()?,
-            params,
-            state: PaneState::default(),
-        };
-        let held = (context.key, context.value.as_str());
-        let layout = self.history.layout();
-        Ok(extension_tab_commands(
-            layout,
-            &context.onto,
-            (instance, held),
-        ))
-    }
-
-    fn offered_context(
-        &self,
-        from: &PaneId,
-        tab: &IdeTab,
-    ) -> Option<TabContext> {
         let layout = self.history.layout();
         let holding = layout.tab_of(from).or_else(|| self.showing());
-        let context = tab_context(layout, holding, from);
-        let offered = context.filter(|context| tab.offer.admits(context.offer));
-        if offered.is_none() {
-            tracing::info!(tab = %tab.id, "the extension tab is not offered here");
-        }
-        offered
-    }
-
-    pub(crate) fn offered_tab_of(
-        &self,
-        from: &PaneId,
-        type_id: &PaneTypeId,
-    ) -> Option<IdeTab> {
-        let own = self.host.type_of(from)?.extension()?;
-        let tab = type_id.as_str().strip_prefix(&format!("ext.{own}."))?;
-        self.host.ide_tab(&own, tab)
+        let Some(context) = tab_context(layout, holding, from) else {
+            return Ok(Vec::new());
+        };
+        Ok(tab.open_commands(layout, &context, (extra, &self.serials))?)
     }
 
     pub(crate) fn withdrawn_extension_tabs(&self) -> Vec<Command> {
-        let layout = self.history.layout();
-        layout
-            .tabs()
-            .iter()
-            .flat_map(layout::Tab::pane_ids)
-            .filter_map(|pane| layout.pane(&pane))
-            .filter(|instance| !marks_view(&instance.params))
-            .filter(|instance| self.host.withdrawn_ide_tab(&instance.type_id))
-            .map(|instance| Command::ClosePane {
-                pane: instance.pane_id.clone(),
-            })
-            .collect()
+        self.host.withdrawn_tab_closes(self.history.layout())
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use layout::PaneInstance;
     use panehost::{Offer, folder_type};
 
     use super::*;

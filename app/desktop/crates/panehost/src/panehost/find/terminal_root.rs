@@ -1,6 +1,6 @@
 use std::path::Path;
 
-pub(crate) fn terminal_root(
+pub fn terminal_root(
     directory: Option<&str>,
     workspace: Option<&Path>,
 ) -> Option<String> {

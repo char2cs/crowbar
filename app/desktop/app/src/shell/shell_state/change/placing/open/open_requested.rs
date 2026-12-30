@@ -1,10 +1,8 @@
-use browser::PageUrl;
-use layout::{Command, EDITOR, THREAD_ID};
+use layout::Command;
 use panehost::{PaneSpec, chat_of_pane, open_view_commands};
-use protocol::{DocumentPath, ExternalUrl, OpenMode, PaneId, PaneOpen, PaneState};
+use protocol::{OpenMode, PaneId, PaneOpen};
 
 use crate::error::Result;
-use crate::panes::surface::kinds::core::core_panes::BROWSER;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::change::placing::open::preview::{keeping, previewing};
 
@@ -40,18 +38,7 @@ impl ShellState {
             tracing::warn!(%from, "a pane with no chat asked to open a pane");
             return Ok(Vec::new());
         };
-        let kind = open.type_id.as_str();
-        if let Some(file) = open.file.as_ref().filter(|_| kind == EDITOR) {
-            return self.document_commands(&chat, file);
-        }
-        if let Some(url) = open.url.as_ref().filter(|_| kind == BROWSER) {
-            return self.page_commands(&chat, url);
-        }
-        self.spec_commands(PaneSpec {
-            type_id: open.type_id,
-            params: open.params.with(THREAD_ID, chat)?,
-            state: PaneState::default(),
-        })
+        self.spec_commands(PaneSpec::requested(&chat, open, &self.serials)?)
     }
 
     fn chat_commands(
@@ -71,33 +58,11 @@ impl ShellState {
         from: &PaneId,
         open: PaneOpen,
     ) -> Result<Vec<Command>> {
-        let Some(tab) = self.offered_tab_of(from, &open.type_id) else {
+        let Some(tab) = self.host.own_ide_tab(from, &open.type_id) else {
             tracing::warn!(%from, type_id = %open.type_id, "a page may open only its own extension's tabs");
             return Ok(Vec::new());
         };
         self.extension_tab_commands(from, (&tab, open.params))
-    }
-
-    fn page_commands(
-        &self,
-        chat: &str,
-        url: &ExternalUrl,
-    ) -> Result<Vec<Command>> {
-        let page = PageUrl::parse(url.as_str())?;
-        let id = self.serials.next_browser();
-        self.spec_commands(PaneSpec::agent_browser(&id, chat, Some(page.as_str()))?)
-    }
-
-    fn document_commands(
-        &self,
-        chat: &str,
-        file: &DocumentPath,
-    ) -> Result<Vec<Command>> {
-        let path = file.as_str();
-        if file.is_host() {
-            return self.spec_commands(PaneSpec::host_file(chat, path)?);
-        }
-        self.spec_commands(PaneSpec::editor(chat, path)?)
     }
 }
 
@@ -114,8 +79,9 @@ fn kept_or_previewed(
 
 #[cfg(test)]
 mod tests {
+    use layout::EDITOR;
     use panehost::IpcMessage;
-    use protocol::{PaneFrame, PaneTypeId, Params, encode};
+    use protocol::{DocumentPath, PaneFrame, PaneTypeId, Params, encode};
 
     use super::*;
     use crate::system::test_support::{open_chat, resync, shell_rig};
