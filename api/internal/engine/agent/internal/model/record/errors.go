@@ -15,7 +15,6 @@ var (
 	ErrNoPendingMove    = problem.New(problem.NotFound, "thread: no such pending move")
 	ErrMoveTargetFailed = problem.New(problem.FailedDependency, "thread: move target failed")
 	ErrMoveTargetBusy   = problem.New(problem.Conflict, "thread: move target is still being prepared")
-	ErrUnknownLevel     = problem.New(problem.InvalidArgument, "thread: provider declares no such permission level")
 	ErrUnknownSurface   = problem.New(problem.InvalidArgument, "thread: unknown surface")
 	ErrMintWithPrompt   = problem.New(problem.InvalidArgument, "thread: a ready thread carries no prompt")
 	ErrStopped          = problem.New(problem.Conflict, "thread: stopped while this request waited")

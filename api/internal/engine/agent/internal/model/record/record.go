@@ -1,6 +1,10 @@
 package record
 
-import "time"
+import (
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
+)
 
 type Record struct {
 	ID                      string    `json:"id"`
@@ -19,4 +23,6 @@ type Record struct {
 	Reason                  string    `json:"reason,omitempty"`
 	Prompt                  string    `json:"prompt,omitempty"`
 	CreatedBy               string    `json:"createdBy,omitempty"`
+
+	Flow threadflow.Ref `json:"flow,omitzero"`
 }
