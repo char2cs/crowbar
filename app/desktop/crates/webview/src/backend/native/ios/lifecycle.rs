@@ -99,6 +99,7 @@ impl ViewLifecycle for UikitPlatform {
             as_a_part_of_the_app(common_attributes(builder, &id_text, &config), &config.kind)
                 .with_on_web_content_process_terminate_handler(move || load_again(&pages, id))
                 .build_as_child(&frame)?;
+        frame.make_room_alone();
         if is_own_page(&config.kind) {
             frame.hold_page_still();
         }
