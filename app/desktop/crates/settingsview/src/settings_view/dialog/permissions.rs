@@ -53,7 +53,7 @@ mod tests {
             .collect()
     }
 
-    fn page_of_workflows(
+    fn page_with_permissions(
         cx: &mut TestAppContext,
         permissions: Vec<Record>,
     ) -> (Harness, &mut VisualTestContext) {
@@ -81,7 +81,7 @@ mod tests {
     }
 
     fn opened(cx: &mut TestAppContext) -> (Harness, &mut VisualTestContext) {
-        let (harness, cx) = page_of_workflows(cx, vec![permission("mcp", Some(""))]);
+        let (harness, cx) = page_with_permissions(cx, vec![permission("mcp", Some(""))]);
         assert!(!shown(cx), "closed until asked for");
         manage(cx);
         assert!(shown(cx), "opened by its button");
@@ -188,7 +188,7 @@ mod tests {
 
     #[gpui::test]
     fn a_long_list_scrolls_between_the_title_and_done(cx: &mut TestAppContext) {
-        let (_harness, cx) = page_of_workflows(cx, many());
+        let (_harness, cx) = page_with_permissions(cx, many());
         manage(cx);
         cx.simulate_resize(size(px(900.0), px(600.0)));
         cx.run_until_parked();
@@ -210,7 +210,7 @@ mod tests {
 
     #[gpui::test]
     fn closing_it_hands_the_keyboard_back_to_what_held_it(cx: &mut TestAppContext) {
-        let (harness, cx) = page_of_workflows(cx, vec![permission("mcp", None)]);
+        let (harness, cx) = page_with_permissions(cx, vec![permission("mcp", None)]);
         harness
             .view
             .update_in(cx, |view, window, cx| view.focus(window, cx));

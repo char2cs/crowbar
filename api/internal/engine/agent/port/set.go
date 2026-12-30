@@ -66,6 +66,7 @@ type Set struct {
 	ManifestFetch       record.Store[agent.ModelManifestFetch, string]
 	PermissionDefaults  record.Store[setting.PermissionDefault, string]
 	ChatTelemetry       telemetry.Chat
+	ClaimCancellations  record.Store[agent.ClaimCancellation, string]
 	DaemonHost          string
 	CrowbarBin          string
 	NoAPITransport      bool

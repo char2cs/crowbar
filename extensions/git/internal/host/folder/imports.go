@@ -3,10 +3,10 @@ package folder
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	witfolders "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type Imports struct {

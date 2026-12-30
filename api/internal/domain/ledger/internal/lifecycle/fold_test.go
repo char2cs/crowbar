@@ -236,3 +236,51 @@ func TestFold_CloneIsIndependentOfTheOriginal(t *testing.T) {
 	_, ok := clone.Provider("p-T1")
 	assert.True(t, ok, "a clone must not see turns started on its original")
 }
+
+func TestFold_AClosedTurnKeepsWhyItEnded(t *testing.T) {
+	tests := []struct {
+		name   string
+		close  func(f *lifecycle.Fold) bool
+		status ledgerturn.Status
+		reason string
+		detail string
+		kind   string
+	}{
+		{
+			name: "stopped by a person",
+			close: func(f *lifecycle.Fold) bool {
+				return f.End(newRow(t, ledgerrow.KindTurnEnded, "T1", "", 2, ledgerturn.Ended{Status: "interrupted", Reason: ledgerturn.ReasonStopped}))
+			},
+			status: ledgerturn.StatusInterrupted, reason: ledgerturn.ReasonStopped,
+		},
+		{
+			name: "failed at the provider's limit",
+			close: func(f *lifecycle.Fold) bool {
+				return f.Fail(newRow(t, ledgerrow.KindTurnFailed, "T1", "", 2, ledgerturn.Failed{Reason: ledgerturn.ReasonTurnFailed, Detail: "resets at 15:00", Kind: "limit"}))
+			},
+			status: ledgerturn.StatusFailed, reason: ledgerturn.ReasonTurnFailed, detail: "resets at 15:00", kind: "limit",
+		},
+		{
+			name: "done with no reason",
+			close: func(f *lifecycle.Fold) bool {
+				return f.End(newRow(t, ledgerrow.KindTurnEnded, "T1", "", 2, ledgerturn.Ended{Status: "done"}))
+			},
+			status: ledgerturn.StatusDone,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var f lifecycle.Fold
+			start(t, &f, "T1", "run-1", 1)
+
+			require.True(t, tc.close(&f))
+
+			got, ok := f.Last()
+			require.True(t, ok)
+			assert.Equal(t, tc.status, got.Status)
+			assert.Equal(t, tc.reason, got.Reason)
+			assert.Equal(t, tc.detail, got.Detail)
+			assert.Equal(t, tc.kind, got.Kind)
+		})
+	}
+}

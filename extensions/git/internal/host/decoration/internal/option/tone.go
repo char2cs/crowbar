@@ -1,7 +1,7 @@
 package option
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 func ToneOf(name string) types.Tone {

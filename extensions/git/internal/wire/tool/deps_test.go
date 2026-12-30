@@ -14,9 +14,6 @@ import (
 	invoke "github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
@@ -26,6 +23,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
+	"github.com/char2cs/crowbar/extensions/guest"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 const (

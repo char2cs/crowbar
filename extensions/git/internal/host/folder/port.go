@@ -4,16 +4,16 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 const (
@@ -48,7 +48,7 @@ func (p *port) List(space string) (
 ) {
 	result := p.imports.List(space)
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(p.imports.Release, *failure)
+		return nil, wit.Error(p.imports.Release, *failure)
 	}
 	return codec.DecodeFolders(p.imports.Release, *result.OK()), nil
 }
@@ -60,9 +60,9 @@ func (p *port) Upsert(
 	folder spec.Folder,
 	err error,
 ) {
-	result := p.imports.Upsert(codec.EncodeSpec(specValue), host.Some(expectedRev))
+	result := p.imports.Upsert(codec.EncodeSpec(specValue), wit.Some(expectedRev))
 	if failure := result.Err(); failure != nil {
-		return spec.Folder{}, host.Error(p.imports.Release, *failure)
+		return spec.Folder{}, wit.Error(p.imports.Release, *failure)
 	}
 	folder = codec.DecodeFolder(p.imports.Release, *result.OK())
 	p.observer.Written(folder)
@@ -73,7 +73,7 @@ func (p *port) Remove(
 	space string,
 	key string,
 ) error {
-	return host.Unit(p.imports.Release, p.imports.Remove(space, types.FolderKey(key)))
+	return wit.Unit(p.imports.Release, p.imports.Remove(space, types.FolderKey(key)))
 }
 
 func (p *port) AllocatePath(
@@ -85,7 +85,7 @@ func (p *port) AllocatePath(
 ) {
 	result := p.imports.AllocatePath(space, hint)
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(p.imports.Release, *failure)
+		return "", wit.Error(p.imports.Release, *failure)
 	}
 	return handover.Text(p.imports.Release, *result.OK()), nil
 }
@@ -96,7 +96,7 @@ func (p *port) PutIcon(image []byte) (
 ) {
 	result := p.imports.PutIcon(cm.ToList(image))
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(p.imports.Release, *failure)
+		return "", wit.Error(p.imports.Release, *failure)
 	}
 	return handover.Text(p.imports.Release, *result.OK()), nil
 }
@@ -106,7 +106,7 @@ func (p *port) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) error {
-	return host.Unit(p.imports.Release, p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
+	return wit.Unit(p.imports.Release, p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
 }
 
 func (p *port) SetState(

@@ -15,6 +15,7 @@ import (
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -493,4 +494,59 @@ func TestStore_ReleaseDropsTheStateAndKeepsTheRows(t *testing.T) {
 	st, err := s.State(t.Context(), "c1")
 	require.NoError(t, err)
 	assert.Len(t, st.PendingPrompts(), 1)
+}
+
+func TestStore_ReasonsAndSendersSurviveAReopen(t *testing.T) {
+	tests := []struct {
+		name   string
+		sent   background.Author
+		close  ledgerrow.Row
+		sender background.Author
+		reason string
+		detail string
+		kind   string
+	}{
+		{
+			name:   "an extension's message stopped by the time limit",
+			sent:   background.AuthorExtension,
+			close:  mustRow(t, ledgerrow.KindTurnEnded, "T-r1", ledgerturn.Ended{Status: "interrupted", Reason: ledgerturn.ReasonTimedOut}),
+			sender: background.AuthorExtension,
+			reason: ledgerturn.ReasonTimedOut,
+		},
+		{
+			name:   "a row from before senders, failed at the limit",
+			close:  mustRow(t, ledgerrow.KindTurnFailed, "T-r1", ledgerturn.Failed{Reason: ledgerturn.ReasonTurnFailed, Detail: "until 15:00", Kind: "limit"}),
+			sender: background.AuthorPerson,
+			reason: ledgerturn.ReasonTurnFailed, detail: "until 15:00", kind: "limit",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ledgerstore.FileName)
+			db, err := storesqlite.OpenDB(path)
+			require.NoError(t, err)
+			s, err := ledgerstore.Open(t.Context(), db, clock)
+			require.NoError(t, err)
+			sent := mustRow(t, ledgerrow.KindUserMessage, "T-r1", ledgerprompt.UserMessage{
+				RequestID: "r1", Text: "go", Origin: ledgerprompt.OriginCrowbar, Sender: tc.sent,
+			})
+			_, _, err = s.Append(t.Context(), "c1", sent, started(t, "r1"), tc.close)
+			require.NoError(t, err)
+			closeDB(t, db)
+
+			reopened, err := ledgerstore.Open(t.Context(), openDB(t, path), clock)
+			require.NoError(t, err)
+			after, err := reopened.State(t.Context(), "c1")
+			require.NoError(t, err)
+
+			message, ok := after.Receipt("r1")
+			require.True(t, ok)
+			assert.Equal(t, tc.sender, message.Sender)
+			last, ok := after.LastTurn()
+			require.True(t, ok)
+			assert.Equal(t, tc.reason, last.Reason)
+			assert.Equal(t, tc.detail, last.Detail)
+			assert.Equal(t, tc.kind, last.Kind)
+		})
+	}
 }

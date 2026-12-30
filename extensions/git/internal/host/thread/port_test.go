@@ -7,9 +7,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func failureOf(

@@ -6,14 +6,14 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witspaces "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/spaces"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
+	witspaces "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/spaces"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type spaceResult = cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error]

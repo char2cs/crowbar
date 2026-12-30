@@ -140,7 +140,6 @@ type harness struct {
 
 func newHarness(
 	t *testing.T,
-	client *http.Client,
 ) (
 	h *harness,
 ) {
@@ -158,7 +157,8 @@ func newHarness(
 		system.NewClock(),
 		t.TempDir(),
 		home,
-		client,
+		&http.Transport{},
+		nil,
 		memoryVault{},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
@@ -213,7 +213,7 @@ func TestGateRequire(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 
 			call, err := h.gate(tt.grants).Require(h.ctx(), tt.capabilities...)
 
@@ -261,7 +261,7 @@ func repeatTrace(
 }
 
 func TestGateRequireKeepsTheDenialWhenLeasesFail(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	h.leases.err = errors.New("lease store down")
 
 	_, err := h.gate(grantBook{"secret": needsApproval("secret")}).Require(h.ctx(), "secret")
@@ -271,7 +271,7 @@ func TestGateRequireKeepsTheDenialWhenLeasesFail(t *testing.T) {
 }
 
 func TestGateRequireRefusesAnUnboundContext(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 
 	_, err := h.gate(grantBook{"secret": nil}).Require(context.Background(), "secret")
 
@@ -327,7 +327,7 @@ func (c *denialCount) add(
 }
 
 func (tt countCase) check(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	denials := &denialCount{}
 	gate := processgate.NewGate(importOwner, tt.grants, h.leases, denials.add)
 

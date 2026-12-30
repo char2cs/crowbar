@@ -7,45 +7,45 @@ given:
 when:
   - click: {target: sidebar-settings}
   - only-in: [steady]
-    click: {target: rail-extension-workflow}
+    click: {target: rail-extension-board}
   - only-in: [steady]
-    click: {target: switch-workflow.showBadges}
+    click: {target: switch-board.showBadges}
   - only-in: [steady]
-    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+    shell-wait: {id: "settings-row:board.showBadges", text: "off", deadline: 10s}
   - only-in: [steady]
     click: {target: rail-extensions}
   - only-in: [steady]
-    click: {target: flag-workflow-enabled}
+    click: {target: flag-board-enabled}
   - only-in: [steady]
     click: {target: rail-keybindings}
   - only-in: [steady]
-    shell-wait: {id: "settings-row:workflow.openBoard", present: false, deadline: 10s}
+    shell-wait: {id: "settings-row:board.openBoard", present: false, deadline: 10s}
   - only-in: [steady]
-    click: {target: rail-extension-workflow}
+    click: {target: rail-extension-board}
   - only-in: [steady]
-    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+    shell-wait: {id: "settings-row:board.showBadges", text: "off", deadline: 10s}
   - only-in: [steady]
     click: {target: rail-extensions}
   - only-in: [steady]
-    click: {target: flag-workflow-enabled}
+    click: {target: flag-board-enabled}
   - only-in: [steady]
     click: {target: rail-keybindings}
   - only-in: [steady]
-    shell-wait: {id: "settings-row:workflow.openBoard", deadline: 10s}
+    shell-wait: {id: "settings-row:board.openBoard", deadline: 10s}
   - only-in: [steady]
-    click: {target: rail-extension-workflow}
+    click: {target: rail-extension-board}
   - only-in: [ext-off]
     click: {target: rail-extensions}
   - only-in: [ext-off]
-    shell-wait: {id: "settings-row:workflow", deadline: 10s}
+    shell-wait: {id: "settings-row:board", deadline: 10s}
   - only-in: [ext-off]
-    click: {target: rail-extension-workflow}
+    click: {target: rail-extension-board}
 then:
   - only-in: [steady]
-    shell: {id: settings, text: extension-workflow, deadline: 10s}
+    shell: {id: settings, text: extension-board, deadline: 10s}
   - only-in: [steady]
-    shell: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+    shell: {id: "settings-row:board.showBadges", text: "off", deadline: 10s}
   - only-in: [ext-off]
-    shell: {id: "settings-row:workflow.showBadges", text: "on", deadline: 10s}
+    shell: {id: "settings-row:board.showBadges", text: "on", deadline: 10s}
   - only-in: [ext-off]
-    shell: {id: "target:rail-extension-workflow", deadline: 10s}
+    shell: {id: "target:rail-extension-board", deadline: 10s}

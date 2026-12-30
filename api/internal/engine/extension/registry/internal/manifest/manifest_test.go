@@ -59,7 +59,7 @@ func requireRejections(
 
 func TestParse_TheSampleExtensionsOfTheTestKit(t *testing.T) {
 	samples := filepath.Join("..", "..", "..", "..", "..", "..", "tests", "extkit", "testdata")
-	for _, name := range []string{"consumer", "panel", "provider", "workflow"} {
+	for _, name := range []string{"board", "consumer", "panel", "provider"} {
 		t.Run(name, func(t *testing.T) {
 			_, err := manifest.Parse(packedManifest(t, filepath.Join(samples, name)))
 			require.NoError(t, err)

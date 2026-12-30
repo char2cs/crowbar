@@ -83,7 +83,7 @@ func TestCoverageAcrossSamples(t *testing.T) {
 
 func TestCoverageOverTheSamples(t *testing.T) {
 	var samples []string
-	for _, name := range []string{"consumer", "panel", "provider", "workflow"} {
+	for _, name := range []string{"consumer", "panel", "provider", "board"} {
 		samples = append(samples, filepath.Join("..", "testdata", name))
 	}
 	samples = append(samples, filepath.Join("..", "..", "..", "..", "extensions", "git"))

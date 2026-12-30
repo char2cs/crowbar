@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func TestActionErrorKeepsUnexpectedFailuresAsTheyAre(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"

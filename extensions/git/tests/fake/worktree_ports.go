@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type Owned []string

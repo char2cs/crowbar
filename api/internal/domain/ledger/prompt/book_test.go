@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -56,7 +57,7 @@ func TestPromptBook_CarriesWhatTheUserMessageRecorded(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, ledgerprompt.Prompt{
 		RequestID: "r1", TurnID: "T1", Text: "hello", Dispatch: "hello, escaped", Delivery: "type", RunnerID: "run-1",
-		Status: ledgerprompt.StatusPending, At: msg.At,
+		Status: ledgerprompt.StatusPending, At: msg.At, Sender: background.AuthorPerson,
 	}, got)
 	assert.True(t, b.Waiting())
 }
@@ -189,4 +190,29 @@ func requestIDs(
 		ids = append(ids, p.RequestID)
 	}
 	return ids
+}
+
+func TestPromptBook_KeepsWhoSentAMessage(t *testing.T) {
+	tests := []struct {
+		name string
+		sent background.Author
+		want background.Author
+	}{
+		{name: "an extension", sent: background.AuthorExtension, want: background.AuthorExtension},
+		{name: "an agent", sent: background.AuthorAgent, want: background.AuthorAgent},
+		{name: "a row written before senders were kept", want: background.AuthorPerson},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var b ledgerprompt.Book
+
+			b.Receive(message(t, "T1", ledgerprompt.UserMessage{
+				RequestID: "r1", Text: "hello", Origin: ledgerprompt.OriginCrowbar, Sender: tc.sent,
+			}))
+
+			got, ok := b.Receipt("r1")
+			require.True(t, ok)
+			assert.Equal(t, tc.want, got.Sender)
+		})
+	}
 }

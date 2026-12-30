@@ -5,6 +5,7 @@ pub(super) mod tab_commands;
 
 use protocol::{PaneId, PaneState, Params};
 
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::identity::space_id::SpaceId;
 use crate::identity::tab_id::TabId;
@@ -81,6 +82,12 @@ pub enum Command {
     UnpinPane {
         pane: PaneId,
     },
+    FixPane {
+        pane: PaneId,
+    },
+    UnfixPane {
+        pane: PaneId,
+    },
     SetEditorView {
         pane: PaneId,
         view: EditorView,
@@ -103,6 +110,11 @@ pub enum Command {
     },
     ShowIdeMenu {
         pane: PaneId,
+    },
+    SetIdeDefaults {
+        pane: PaneId,
+        page_share: Option<u8>,
+        narrow: Option<Narrow>,
     },
     PreviewPane {
         pane: PaneId,
@@ -176,11 +188,14 @@ impl Command {
                 | Self::FloatTab { .. }
                 | Self::DockTab { .. }
                 | Self::FocusPane { .. }
+                | Self::FixPane { .. }
+                | Self::UnfixPane { .. }
                 | Self::PreviewPane { .. }
                 | Self::KeepPane { .. }
                 | Self::ResizeSplit { .. }
                 | Self::ResetSplit { .. }
                 | Self::ResizeChat { .. }
+                | Self::SetIdeDefaults { .. }
                 | Self::PeekIde { .. }
                 | Self::UnpeekIde { .. }
                 | Self::SetPaneState { .. }
@@ -342,12 +357,25 @@ mod tests {
         ]
     }
 
+    fn page_commands() -> [Command; 3] {
+        let pane = PaneId::new("a").unwrap();
+        [
+            Command::FixPane { pane: pane.clone() },
+            Command::UnfixPane { pane: pane.clone() },
+            Command::SetIdeDefaults {
+                pane,
+                page_share: None,
+                narrow: None,
+            },
+        ]
+    }
+
     #[test]
     fn only_arrangement_changes_are_structural() {
         for command in tab_commands().into_iter().chain(pane_commands()) {
             assert!(command.is_structural(), "{command:?}");
         }
-        for command in view_only() {
+        for command in view_only().into_iter().chain(page_commands()) {
             assert!(!command.is_structural(), "{command:?}");
         }
     }

@@ -3,7 +3,7 @@ package provider
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 func Decode[T any](data string) (

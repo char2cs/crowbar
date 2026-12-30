@@ -122,7 +122,7 @@ func (c *Container) boot(
 		return fmt.Errorf("internal: executable: %w", err)
 	}
 	s, err := stack.Open(ctx, stack.Env{
-		Config: cfg, Home: c.home, Address: c.Address(), Version: c.version, Exposure: c.exposure, CrowbarBin: crowbarBin,
+		Config: cfg, Home: c.home, Address: c.Address(), Version: c.version, Exposure: c.exposure, Listeners: c, CrowbarBin: crowbarBin,
 		Clock: cfg.Clock, Budget: cfg.Budget, Logger: slog.Default(), Perf: perf.New(), Gate: c.gate, StaticFS: staticFS, Migration: c.session,
 	}, c.buildSteps())
 	if err != nil {

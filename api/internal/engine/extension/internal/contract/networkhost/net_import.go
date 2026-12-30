@@ -70,7 +70,7 @@ func (n *netImport) fetch(
 	if target.Hostname() == "" {
 		return fetch.Response{}, fault.Invalid{Reason: missingHost}
 	}
-	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname())); err != nil {
+	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname()), registry.NetAnyCapability); err != nil {
 		return fetch.Response{}, err
 	}
 	granted, err := n.hosts.Hosts(ctx, n.owner)

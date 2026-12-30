@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func TestNewSessionAnswersTheLastCallEntered(t *testing.T) {

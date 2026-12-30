@@ -6,9 +6,9 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	fakelog "github.com/char2cs/crowbar/extensions/git/tests/fake/log"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
 )
 
 func levelOf(level witlog.Level) fakelog.Level {

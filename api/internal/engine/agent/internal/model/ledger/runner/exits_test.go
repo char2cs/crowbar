@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
 func kinds(
@@ -128,13 +129,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 				[]ledgerrow.Row,
 				error,
 			) {
-				return runner.Stop(st, "diff", "interrupted")
+				return runner.Stop(st, "diff", "interrupted", turn.ReasonStopped)
 			},
 			func() (
 				[]ledgerrow.Row,
 				error,
 			) {
-				return ledger.Stop(st, "diff", "interrupted")
+				return ledger.Stop(st, "diff", "interrupted", turn.ReasonStopped)
 			},
 		},
 		{

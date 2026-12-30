@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -30,6 +31,29 @@ func TestResolve(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := resolve(tt.raw, hosts)
+
+			require.ErrorIs(t, err, tt.err)
+			require.Equal(t, tt.err == nil, got != nil)
+		})
+	}
+}
+
+func TestResolveAnyAddress(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		err  error
+	}{
+		{name: "https to an unlisted host", raw: "https://a.test/x"},
+		{name: "http to an unlisted host", raw: "http://a.test/x"},
+		{name: "http to an address with a port", raw: "http://127.0.0.1:8080/x"},
+		{name: "other scheme", raw: "ftp://a.test/x", err: fault.ErrInvalid},
+		{name: "userinfo", raw: "http://user@a.test/", err: fault.ErrInvalid},
+		{name: "no host", raw: "http:///path", err: fault.ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := resolve(tt.raw, []string{fetch.AnyHost})
 
 			require.ErrorIs(t, err, tt.err)
 			require.Equal(t, tt.err == nil, got != nil)

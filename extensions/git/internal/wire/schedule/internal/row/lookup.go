@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 

@@ -37,3 +37,26 @@ func TestFromReadOnlyFilesystemAndSecret(t *testing.T) {
 	assert.Equal(t, []grant.Capability{grant.FSRead, grant.Secret}, got.Capabilities)
 	assert.Nil(t, got.Templates)
 }
+
+func TestAskNamesEveryWideGrant(t *testing.T) {
+	tests := []struct {
+		name     string
+		declared manifest.Grants
+		want     grant.Capability
+	}{
+		{name: "any program", declared: manifest.Grants{ProcessAny: true}, want: grant.ProcessAny},
+		{name: "any address", declared: manifest.Grants{NetAny: true}, want: grant.NetAny},
+		{name: "agents in the background", declared: manifest.Grants{Agents: manifest.AgentsBackground}, want: grant.AgentsBackground},
+		{name: "reading threads", declared: manifest.Grants{Threads: manifest.ThreadsRead}, want: grant.ThreadsRead},
+		{name: "web return", declared: manifest.Grants{WebReturn: true}, want: grant.WebReturn},
+		{name: "any use", declared: manifest.Grants{Use: manifest.UseAny}, want: grant.UseAny},
+		{name: "instructions", declared: manifest.Grants{Instructions: true}, want: grant.Instructions},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := set.Ask(manifest.Manifest{Grants: tt.declared}, nil)
+
+			assert.Equal(t, []grant.Capability{tt.want}, got.Capabilities)
+		})
+	}
+}

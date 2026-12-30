@@ -9,9 +9,9 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedRules struct {
@@ -42,7 +42,7 @@ func (c importedRules) settle(outcome outcome) error {
 	if failure == nil {
 		return nil
 	}
-	decoded := host.Error(c.imports.Release, *failure)
+	decoded := wit.Error(c.imports.Release, *failure)
 	var refused problem.Error
 	if errors.As(decoded, &refused) && refused.Kind == problem.KindRefused {
 		return veto.ConstraintRefusedError{Reason: refused.Message}

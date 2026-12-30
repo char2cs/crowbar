@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type Reader interface {

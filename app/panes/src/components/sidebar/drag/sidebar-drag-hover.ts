@@ -17,7 +17,7 @@ const SIDEBAR_DRAG_ROW_SPEC: DropRowSpec = {
     branch: 'data-sidebar-branch-drop',
     folder: 'data-sidebar-folder-drop',
     chat: 'data-sidebar-chat-drop',
-    workflow: 'data-sidebar-workflow-drop',
+    owned: 'data-sidebar-owned-drop',
   },
   parentAttr: 'data-sidebar-drop-parent',
   strings: { path: 'data-sidebar-path' },

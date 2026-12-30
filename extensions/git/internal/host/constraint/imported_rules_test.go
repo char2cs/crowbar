@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	rule "github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -13,13 +13,13 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	domainconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type outcome = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]

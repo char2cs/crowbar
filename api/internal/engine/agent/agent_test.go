@@ -68,6 +68,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
@@ -554,6 +555,7 @@ func newPorts(
 		PromptTexts:         fakeTexts{},
 		HandoffTexts:        fakeTexts{},
 		ChatTelemetry:       w.telemetry,
+		ClaimCancellations:  memory.NewStore(func(c domainagent.ClaimCancellation) string { return c.Thread }),
 		DaemonHost:          "127.0.0.1:7777",
 		CrowbarBin:          "crowbar",
 		AnswerAfter:         time.After,

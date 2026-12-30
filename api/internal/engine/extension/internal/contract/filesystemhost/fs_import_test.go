@@ -42,7 +42,7 @@ func (h *harness) files(
 }
 
 func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityReadWrite: nil})
 	dir := filepath.Join(h.space, "dir")
 	file := filepath.Join(dir, "a.txt")
@@ -89,7 +89,7 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 
 			got := tt.call(h, h.files(tt.grants))
 
@@ -100,7 +100,7 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 }
 
 func TestFsImportRefusesOutsideTheRoots(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityReadWrite: nil})
 	outside := filepath.Join(h.home, "outside.txt")
 
@@ -115,7 +115,7 @@ func TestFsImportRefusesOutsideTheRoots(t *testing.T) {
 
 func TestFsImportReachesAllocatedDirectories(t *testing.T) {
 	allocated := t.TempDir()
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityReadWrite: nil}, allocated)
 
 	result, err := files.Write(h.ctx(), filepath.Join(allocated, "a.txt"), []byte("x"))
@@ -125,7 +125,7 @@ func TestFsImportReachesAllocatedDirectories(t *testing.T) {
 }
 
 func TestFsImportReadRefusesAnOffsetBeyondTheRange(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityRead: nil})
 
 	result, err := files.Read(h.ctx(), h.space, math.MaxUint64, 1)
@@ -135,7 +135,7 @@ func TestFsImportReadRefusesAnOffsetBeyondTheRange(t *testing.T) {
 }
 
 func TestFsImportRemoveRefusesAnUnknownDepth(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityReadWrite: nil})
 
 	result, err := files.Remove(h.ctx(), filepath.Join(h.space, "x"), witfs.Depth(7))
@@ -230,7 +230,6 @@ func (b grantBook) Check(
 
 func newHarness(
 	t *testing.T,
-	client *http.Client,
 ) (
 	h *harness,
 ) {
@@ -248,7 +247,8 @@ func newHarness(
 		system.NewClock(),
 		t.TempDir(),
 		home,
-		client,
+		&http.Transport{},
+		nil,
 		memoryVault{},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)

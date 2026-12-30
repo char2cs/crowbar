@@ -8,9 +8,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change/blocker"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

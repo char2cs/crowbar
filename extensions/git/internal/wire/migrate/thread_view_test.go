@@ -8,9 +8,9 @@ import (
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	turn "github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type movedThread struct {

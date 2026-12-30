@@ -734,7 +734,7 @@ func newRig(
 	t.Cleanup(func() { require.NoError(t, state.Close()) })
 	logger := slog.New(slog.DiscardHandler)
 	clock := newFakeClock()
-	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
+	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), &http.Transport{}, nil, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
 	records := newMemory(func(item registry.Record) domainextension.ID { return item.ID })
 	rules := newMemory(func(item record.Constraint) string { return item.Extension })

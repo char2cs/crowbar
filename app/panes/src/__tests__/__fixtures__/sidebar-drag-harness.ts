@@ -22,7 +22,7 @@ const ROW_KIND_ATTR: Record<string, string> = {
   branch: 'data-sidebar-branch-drop',
   folder: 'data-sidebar-folder-drop',
   chat: 'data-sidebar-chat-drop',
-  workflow: 'data-sidebar-workflow-drop',
+  owned: 'data-sidebar-owned-drop',
 }
 
 export const rowRegistry = new Map<string, SidebarRow>()

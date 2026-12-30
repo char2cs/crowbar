@@ -3,7 +3,7 @@ package arg
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 const (

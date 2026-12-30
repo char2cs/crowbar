@@ -15,8 +15,8 @@ import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const statusChangedEvent = "git.status-changed"

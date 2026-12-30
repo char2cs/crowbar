@@ -9,7 +9,6 @@ import (
 const (
 	goExt        = ".go"
 	goTestSuffix = "_test.go"
-	goBindings   = "internal/bindings"
 	goImport     = `(?m)^\s*(?:([A-Za-z_][A-Za-z0-9_]*)\s+)?"[^"]*/bindings/crowbar/extension/([a-z][a-z0-9-]*)"`
 )
 
@@ -29,7 +28,7 @@ func goSources(
 			return walkErr
 		}
 		if entry.IsDir() {
-			return skipped(path, entry.Name())
+			return skipped(entry.Name())
 		}
 		if !isGuestSource(path) {
 			return nil
@@ -42,11 +41,8 @@ func goSources(
 	return out.String(), err
 }
 
-func skipped(
-	path string,
-	name string,
-) error {
-	if path == goBindings || name == nodeModule {
+func skipped(name string) error {
+	if name == nodeModule {
 		return fs.SkipDir
 	}
 	return nil

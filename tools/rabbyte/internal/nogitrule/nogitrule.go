@@ -12,13 +12,17 @@ import (
 )
 
 const (
-	nogitRule         = 17
-	errorPrefix       = "nogit"
-	internalDir       = "internal"
-	forbiddenImport   = "engine/git"
-	quoteChars        = "\"`"
-	identifierMessage = "identifier %s names the git concept %s; git belongs to extensions/git"
-	importMessage     = "import %s reaches the git engine; git belongs to extensions/git"
+	nogitRule        = 17
+	errorPrefix      = "nogit"
+	internalDir      = "internal"
+	forbiddenImport  = "engine/git"
+	quoteChars       = "\"`"
+	identifierFormat = "identifier %s names the %s concept %s; %s belongs to %s"
+	gitArea          = "git"
+	gitOwner         = "extensions/git"
+	workflowArea     = "workflow"
+	workflowOwner    = "extensions/workflow"
+	importMessage    = "import %s reaches the git engine; git belongs to extensions/git"
 )
 
 func Run(
@@ -134,33 +138,46 @@ func identifierFinding(
 	ident *ast.Ident,
 	allowed Allowance,
 ) []finding.Finding {
-	term := forbiddenTerm(ident.Name)
-	if term == "" || allowed.Allows(relative, ident.Name) {
+	found, ok := forbiddenTerm(ident.Name)
+	if !ok || allowed.Allows(relative, ident.Name) {
 		return nil
 	}
-	message := fmt.Sprintf(identifierMessage, ident.Name, term)
-	return []finding.Finding{file.Finding(ident.Pos(), nogitRule, message)}
+	return []finding.Finding{file.Finding(ident.Pos(), nogitRule, identifierText(ident.Name, found))}
 }
 
-func forbiddenTerm(name string) string {
-	for _, term := range denylist() {
-		if strings.Contains(name, term) {
-			return term
+func identifierText(
+	name string,
+	found term,
+) string {
+	return fmt.Sprintf(identifierFormat, name, found.area, found.word, found.area, found.owner)
+}
+
+func forbiddenTerm(
+	name string,
+) (
+	found term,
+	ok bool,
+) {
+	for _, candidate := range denylist() {
+		if strings.Contains(name, candidate.word) {
+			return candidate, true
 		}
 	}
-	return ""
+	return term{}, false
 }
 
-func denylist() []string {
-	return []string{
-		"Branch",
-		"Worktree",
-		"PullRequest",
-		"Rebase",
-		"ForkParent",
-		"RepoID",
-		"WorkspaceID",
-		"OwnsWorkspace",
-		"PRUrl",
+func denylist() []term {
+	return []term{
+		{word: "Branch", area: gitArea, owner: gitOwner},
+		{word: "Worktree", area: gitArea, owner: gitOwner},
+		{word: "PullRequest", area: gitArea, owner: gitOwner},
+		{word: "Rebase", area: gitArea, owner: gitOwner},
+		{word: "ForkParent", area: gitArea, owner: gitOwner},
+		{word: "RepoID", area: gitArea, owner: gitOwner},
+		{word: "WorkspaceID", area: gitArea, owner: gitOwner},
+		{word: "OwnsWorkspace", area: gitArea, owner: gitOwner},
+		{word: "PRUrl", area: gitArea, owner: gitOwner},
+		{word: "Workflow", area: workflowArea, owner: workflowOwner},
+		{word: "workflow", area: workflowArea, owner: workflowOwner},
 	}
 }

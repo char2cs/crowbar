@@ -3,9 +3,9 @@ package row_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wirerow "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/tests/gitspace"

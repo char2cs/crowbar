@@ -1,11 +1,11 @@
 package review
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/draft"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 const (

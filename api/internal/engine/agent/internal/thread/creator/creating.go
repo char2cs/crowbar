@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -77,7 +78,8 @@ func (o *creating) requireLevel(
 		return fmt.Errorf("thread: create %s: levels: %w", spec.ID, err)
 	}
 	if !slices.Contains(levels, spec.PermissionLevel) {
-		return fmt.Errorf("thread: create %s: %q: %w", spec.ID, spec.PermissionLevel, modelrecord.ErrUnknownLevel)
+		refused := &background.LevelError{Provider: spec.ProviderID, Level: spec.PermissionLevel}
+		return fmt.Errorf("thread: create %s: %w", spec.ID, refused)
 	}
 	return nil
 }
@@ -218,6 +220,8 @@ func (o *creating) insert(
 		State:           state,
 		Prompt:          spec.Prompt,
 		CreatedBy:       spec.CreatedBy,
+		Title:           spec.Title,
+		Flow:            spec.Flow,
 		Now:             o.deps.Now(),
 	})
 	if problem.CodeOf(err) == problem.IDConflict {

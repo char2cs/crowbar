@@ -3,10 +3,10 @@ package surface
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedClient struct {
@@ -44,7 +44,7 @@ func settle(
 	settled outcome,
 ) error {
 	if failure := settled.Err(); failure != nil {
-		return host.Error(release, *failure)
+		return wit.Error(release, *failure)
 	}
 	return nil
 }

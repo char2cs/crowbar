@@ -3,10 +3,10 @@ package craft
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const noStartReason = "%s has no commit to branch from. Commit there first, then try again."

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -29,20 +30,20 @@ import (
 
 const aliasHost = "example.com"
 
-type roundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripFunc) RoundTrip(
-	req *http.Request,
-) (
-	res *http.Response,
-	err error,
-) {
-	return f(req)
-}
-
 type aliasDialer struct {
 	target string
 	dialer net.Dialer
+}
+
+func (a *aliasDialer) everything(
+	ctx context.Context,
+	network string,
+	_ string,
+) (
+	conn net.Conn,
+	err error,
+) {
+	return a.dialer.DialContext(ctx, network, a.target)
 }
 
 func (a *aliasDialer) dial(
@@ -84,15 +85,6 @@ func hang(
 	<-r.Context().Done()
 }
 
-func okTransport(
-	req *http.Request,
-) (
-	res *http.Response,
-	err error,
-) {
-	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("")), Request: req}, nil
-}
-
 func quiet() (
 	logger *slog.Logger,
 ) {
@@ -106,7 +98,25 @@ func newFetcher(
 	logs *bytes.Buffer,
 ) {
 	logs = &bytes.Buffer{}
-	return brokernet.New(srv.Client(), system.NewClock(), slog.New(slog.NewTextHandler(logs, nil))), logs
+	return brokernet.New(transportOf(srv), listening{}, system.NewClock(), slog.New(slog.NewTextHandler(logs, nil))), logs
+}
+
+type listening []netip.AddrPort
+
+func (l listening) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return l, nil
+}
+
+func transportOf(
+	srv *httptest.Server,
+) (
+	transport *http.Transport,
+) {
+	transport, _ = srv.Client().Transport.(*http.Transport)
+	return transport
 }
 
 func hostOf(
@@ -147,24 +157,27 @@ func newAliasFetcher(
 		TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
 		DialContext:     dialer.dial,
 	}
-	return brokernet.New(&http.Client{Transport: transport}, system.NewClock(), quiet())
+	return brokernet.New(transport, listening{}, system.NewClock(), quiet())
 }
 
 func fuzzFetch(
-	t *testing.T,
-	method string,
-	raw string,
-) {
-	fetcher := brokernet.New(&http.Client{Transport: roundTripFunc(okTransport)}, system.NewClock(), quiet())
-
-	_, err := fetcher.Fetch(context.Background(), fetch.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
-	if err != nil {
-		return
+	fetcher brokernet.Fetcher,
+) func(t *testing.T, method, raw string) {
+	return func(
+		t *testing.T,
+		method string,
+		raw string,
+	) {
+		t.Helper()
+		_, err := fetcher.Fetch(context.Background(), fetch.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
+		if err != nil {
+			return
+		}
+		parsed, parseErr := url.Parse(raw)
+		require.NoError(t, parseErr)
+		require.Equal(t, "https", parsed.Scheme)
+		require.Equal(t, "a.test", strings.ToLower(parsed.Hostname()))
 	}
-	parsed, parseErr := url.Parse(raw)
-	require.NoError(t, parseErr)
-	require.Equal(t, "https", parsed.Scheme)
-	require.Equal(t, "a.test", strings.ToLower(parsed.Hostname()))
 }
 
 func TestFetchRoundTrip(t *testing.T) {
@@ -291,6 +304,101 @@ func TestFetchRedirects(t *testing.T) {
 	}
 }
 
+func TestFetchFollowsAnyRedirectWithTheAnyGrant(t *testing.T) {
+	landing := httptest.NewServer(http.HandlerFunc(serve))
+	defer landing.Close()
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL+"/?body=landed", http.StatusFound))
+	defer front.Close()
+	fetcher, _ := newFetcher(front)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodGet,
+		URL:    front.URL,
+		Hosts:  []string{fetch.AnyHost},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "landed", string(got.Body))
+}
+
+func TestFetchLeavesHeaderKeysBehindOnAnotherHost(t *testing.T) {
+	landing := httptest.NewTLSServer(http.HandlerFunc(echo))
+	defer landing.Close()
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL, http.StatusFound))
+	defer front.Close()
+	fetcher := newAliasFetcher(front, landing)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodPost,
+		URL:    "https://" + aliasHost + ":" + portOf(t, front),
+		Header: http.Header{"X-Token": {"abc"}},
+		Body:   []byte("ping"),
+		Hosts:  []string{aliasHost, hostOf(t, landing)},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "GET:", string(got.Body))
+	require.Empty(t, got.Header.Get("X-Seen"))
+}
+
+func TestFetchNeverSendsABodyToAnotherHost(t *testing.T) {
+	landing := httptest.NewTLSServer(http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		t.Errorf("the body travelled to %s", r.Host)
+	}))
+	defer landing.Close()
+	plain := httptest.NewServer(landing.Config.Handler)
+	defer plain.Close()
+	tests := []struct {
+		name   string
+		status int
+		to     string
+	}{
+		{name: "307", status: http.StatusTemporaryRedirect, to: landing.URL},
+		{name: "308", status: http.StatusPermanentRedirect, to: landing.URL},
+		{name: "https to http", status: http.StatusTemporaryRedirect, to: plain.URL},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			front := httptest.NewTLSServer(http.RedirectHandler(tt.to, tt.status))
+			defer front.Close()
+			fetcher := newAliasFetcher(front, landing)
+
+			_, err := fetcher.Fetch(context.Background(), fetch.Request{
+				Method: http.MethodPost,
+				URL:    "https://" + aliasHost + ":" + portOf(t, front),
+				Body:   []byte("refresh_token=abc"),
+				Hosts:  []string{fetch.AnyHost},
+			})
+
+			var invalid fault.Invalid
+			require.ErrorAs(t, err, &invalid)
+			require.Equal(t, "a redirect to another host would take the request body, which may hold a key, along", invalid.Reason)
+		})
+	}
+}
+
+func TestFetchSendsTheBodyAgainOnTheSameHost(t *testing.T) {
+	routes := http.NewServeMux()
+	routes.Handle("/old", http.RedirectHandler("/new", http.StatusTemporaryRedirect))
+	routes.HandleFunc("/new", echo)
+	srv := httptest.NewTLSServer(routes)
+	defer srv.Close()
+	fetcher, _ := newFetcher(srv)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodPost,
+		URL:    srv.URL + "/old",
+		Body:   []byte("ping"),
+		Hosts:  []string{hostOf(t, srv)},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "POST:ping", string(got.Body))
+}
+
 func TestFetchTimeout(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(hang))
 	defer srv.Close()
@@ -326,7 +434,13 @@ func FuzzFetch(f *testing.F) {
 	for _, seed := range []string{"https://a.test/x", "http://a.test/", "https://b.test", "https://a.test@b.test", "::", ""} {
 		f.Add(http.MethodGet, seed)
 	}
-	f.Fuzz(fuzzFetch)
+	srv := httptest.NewTLSServer(http.HandlerFunc(serve))
+	f.Cleanup(srv.Close)
+	transport := transportOf(srv).Clone()
+	transport.TLSClientConfig.ServerName = aliasHost
+	dialer := &aliasDialer{target: strings.TrimPrefix(srv.URL, "https://")}
+	transport.DialContext = dialer.everything
+	f.Fuzz(fuzzFetch(brokernet.New(transport, listening{}, system.NewClock(), quiet())))
 }
 
 type firedClock struct {
@@ -356,7 +470,7 @@ func TestFetchEndsWhenTheGivenClockReachesItsLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 	held := firedClock{armed: make(chan func(), 1)}
-	fetcher := brokernet.New(srv.Client(), held, quiet())
+	fetcher := brokernet.New(transportOf(srv), listening{}, held, quiet())
 	go func() {
 		expire := <-held.armed
 		<-entered

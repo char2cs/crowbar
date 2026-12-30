@@ -74,7 +74,7 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 			cmd := witprocess.Command{Template: tt.template, Args: tt.args, Cwd: h.space}
 
 			result, err := h.process(tt.grants).Run(h.ctx(), cmd)
@@ -88,7 +88,7 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 }
 
 func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	cmd := h.shell(`echo "$GREETING|$LD_PRELOAD|$OTHER"; echo problem >&2; exit 3`)
 	cmd.Env = []witabi.Tuple2[string, string]{{F0: "GREETING", F1: "hi"}, {F0: "LD_PRELOAD", F1: "x"}, {F0: "OTHER", F1: "y"}}
 
@@ -105,7 +105,7 @@ func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
 }
 
 func TestProcessRunFeedsStdin(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	cmd := h.shell(`cat`)
 	stdin := []byte("piped")
 	cmd.Stdin = &stdin
@@ -147,7 +147,7 @@ func TestProcessRunReachesOnlyTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 			cmd := h.shell(`exit 0`)
 			cmd.Cwd = h.dir(tt.dir, allocated)
 
@@ -161,7 +161,7 @@ func TestProcessRunReachesOnlyTheSpaceRootAndAllocatedPaths(t *testing.T) {
 }
 
 func TestProcessRunPassesTheCallTimeout(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	cmd := h.shell(`exec sleep 30`)
 	limit := uint32(shortWait.Milliseconds())
 	cmd.TimeoutMs = &limit
@@ -175,7 +175,7 @@ func TestProcessRunPassesTheCallTimeout(t *testing.T) {
 }
 
 func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	process := h.process(grantBook{processGrant: nil})
 	result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 	require.NoError(t, err)
@@ -197,7 +197,7 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 			process := h.process(grantBook{processGrant: nil})
 			result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
 			require.NoError(t, err)
@@ -251,7 +251,6 @@ func (b grantBook) Check(
 
 func newHarness(
 	t *testing.T,
-	client *http.Client,
 ) (
 	h *harness,
 ) {
@@ -269,7 +268,8 @@ func newHarness(
 		system.NewClock(),
 		t.TempDir(),
 		home,
-		client,
+		&http.Transport{},
+		nil,
 		memoryVault{},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
@@ -394,7 +394,7 @@ func (r *launchRecorder) Drain(
 }
 
 func TestProcessRunHoldsTheOperationUntilTheChildExits(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	runner := &launchRecorder{}
 	h.broker.Runner = runner
 	calls := &countingCalls{}

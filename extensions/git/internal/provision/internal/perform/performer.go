@@ -4,12 +4,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

@@ -264,3 +264,9 @@ func TestShutdown_LetsARequestFinishWhileItDrains(t *testing.T) {
 	require.NoError(t, <-client)
 	require.NoError(t, <-shutdown)
 }
+
+func TestListener_AddrIsWhereItsURLPoints(t *testing.T) {
+	l, _ := newListener(t, http.NotFoundHandler())
+
+	assert.Equal(t, strings.TrimPrefix(l.URL(), "http://"), l.Addr().String())
+}
