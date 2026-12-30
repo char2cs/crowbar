@@ -75,7 +75,7 @@ root=""
 for a in "$@"; do
   case $a in --self-test) self_test ;; --full) do_full=1 ;; *) root=$a ;; esac
 done
-[[ -z $root ]] && root="$repo/app/mobile/ios"
+[[ -z $root ]] && root="$repo/app/mobile"
 root=$(cd "$root" && pwd)
 rel_root=${root#"$repo"/}
 findings=$(scan_package "$root" | sed -E "s#^([^ :]+:[0-9]+: \\[)#$rel_root/\\1#")

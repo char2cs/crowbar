@@ -34,7 +34,7 @@ pub(crate) const ANSWERED: [Case; 6] = [
     ("keyboardHolders", agrees_with::<KeyboardHolder>),
 ];
 
-const FILE: &str = include_str!("../../../ios/Tests/Contract/sheet.json");
+const FILE: &str = include_str!("../../../Tests/Contract/sheet.json");
 const KIND: &str = "kind";
 const UNHEARD: &str = "unheard";
 
