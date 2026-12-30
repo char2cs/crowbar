@@ -69,6 +69,7 @@ impl Store {
             chosen,
             self.commands.handle.clone(),
             signal,
+            chrono::Utc::now,
         ))
     }
 

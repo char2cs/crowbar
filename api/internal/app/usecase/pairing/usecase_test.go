@@ -103,7 +103,7 @@ func checkListLen(
 ) {
 	t.Helper()
 	store := &fakeClients{clients: seeded}
-	_, clients := pairing.New(store, store)
+	_, clients := pairing.New(store, store, studioMac)
 
 	got, err := clients.List(context.Background())
 	require.NoError(t, err)
@@ -137,7 +137,7 @@ func checkRevoke(
 ) {
 	t.Helper()
 	store := &fakeClients{clients: []domainclient.Client{{ID: "c1", Name: "laptop", PairedAt: pairedAt()}}}
-	_, clients := pairing.New(store, store)
+	_, clients := pairing.New(store, store, studioMac)
 
 	err := clients.Revoke(context.Background(), id, pairedAt())
 	if wantErr != nil {
@@ -188,7 +188,7 @@ func checkLifecycle(
 ) {
 	t.Helper()
 	store := &fakeClients{}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	code := mintedCode(t, codes)
 	failWrongGuesses(t, codes, code, tc.guesses)
 	if tc.second {
@@ -259,7 +259,7 @@ func checkRacers(
 ) {
 	t.Helper()
 	store := &fakeClients{}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	now := pairedAt()
 	code := mintedCode(t, codes)
 
@@ -293,7 +293,7 @@ func TestRedeemIssuesHexTokensOfThirtyTwoBytes(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeClients{}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	now := time.Now()
 	seen := map[string]bool{}
 	for range 16 {
@@ -337,7 +337,7 @@ func checkMintedCode(
 ) {
 	t.Helper()
 	store := &fakeClients{}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	var code string
 	for range mints {
 		var err error
@@ -373,7 +373,7 @@ func checkRedeemPersists(
 ) {
 	t.Helper()
 	store := &fakeClients{}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	now := time.Now()
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
@@ -392,7 +392,7 @@ func TestRedeemFailedPersistKeepsCodeForRetry(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeClients{saveErr: errors.New("disk full")}
-	codes, _ := pairing.New(store, store)
+	codes, _ := pairing.New(store, store, studioMac)
 	now := time.Now()
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
@@ -403,4 +403,22 @@ func TestRedeemFailedPersistKeepsCodeForRetry(t *testing.T) {
 	store.saveErr = nil
 	_, _, err = codes.Redeem(context.Background(), code, "laptop", now)
 	require.NoError(t, err)
+}
+
+func studioMac(
+	context.Context,
+) string {
+	return "Studio Mac"
+}
+
+func TestDescribeNamesThisComputerInTheLinkAndItsPicture(t *testing.T) {
+	store := &fakeClients{}
+	codes, _ := pairing.New(store, store, studioMac)
+
+	name, link, picture, err := codes.Describe(context.Background(), "482913", "7c1e", []string{"10.0.0.2:3737"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "Studio Mac", name)
+	assert.Equal(t, "crowbar://pair?a=10.0.0.2:3737&c=482913&f=7c1e&n=Studio%20Mac", link)
+	assert.NotEmpty(t, picture)
 }

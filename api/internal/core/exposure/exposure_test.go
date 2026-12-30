@@ -117,6 +117,7 @@ func TestRegression_Exposure_OffByDefaultWithFingerprint(t *testing.T) {
 	assert.Equal(t, exposure.DefaultAddress, st.Address)
 	assert.Empty(t, st.Reachable)
 	assert.NotEmpty(t, st.Fingerprint)
+	assert.Len(t, st.Digest, 64)
 }
 
 func TestRegression_Exposure_EnableServesTLSWithTheIdentity(t *testing.T) {
