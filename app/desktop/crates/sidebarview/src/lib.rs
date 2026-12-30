@@ -6,5 +6,5 @@ mod sidebar;
 mod test_support;
 
 pub use column::SpaceBlend;
-pub use panels::{FileGlyph, PanelHole};
+pub use panels::PanelHole;
 pub use sidebar::{Clock, Event, ReadoutRoom, Sidebar, Wiring};

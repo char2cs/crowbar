@@ -2,7 +2,7 @@ mod file_search;
 mod filter_button;
 mod match_direction;
 
-pub(crate) use file_search::{FileSearch, highlight, matching, opens_search};
+pub(crate) use file_search::{FileSearch, opens_search};
 
 use std::rc::Rc;
 
@@ -17,8 +17,7 @@ use crate::chrome::filter_menu;
 use crate::panels::explorer::search::file_search::step_match;
 use crate::panels::explorer::search::filter_button::{ClickHandler, FilterButton};
 use crate::panels::explorer::search::match_direction::MatchDirection;
-use crate::sidebar::Sidebar;
-use crate::sidebar::{SPACE_SM, SPACE_XS};
+use crate::sidebar::{SPACE_SM, SPACE_XS, Sidebar};
 
 const PLACEHOLDER: &str = "Search";
 

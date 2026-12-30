@@ -1,13 +1,11 @@
 use gpui::{AnyElement, App, Div, Hsla, IntoElement, ParentElement, Styled, div};
+use ideshell::FileGlyph;
+use sidebar::{Expansion, FileKind, IconTheme};
 use ui::{Icon, IconName, MaterialTable, Palette, ProviderGlyph};
 
 use crate::panels::explorer::tree::FileTreeEntry;
 use crate::panels::explorer::tree::file_tree_row::TreeLook;
 use crate::sidebar::{ICON_LARGE, ICON_MEDIUM};
-
-use sidebar::{Expansion, FileKind, IconTheme};
-
-use crate::panels::explorer::tree::file_tree_row::file_glyph::FileGlyph;
 
 const COLORFUL_FOLDER: u32 = 0x00f2_c14e;
 

@@ -10,8 +10,8 @@ pub(crate) use list_key::ListKey;
 pub(crate) use slot::Slot;
 
 use draft::Draft;
+use sidebar::matching_files;
 
-use crate::panels::explorer::search::matching;
 use crate::sidebar::Sidebar;
 
 #[derive(Debug)]
@@ -39,7 +39,7 @@ impl FileList {
         key: ListKey,
     ) -> Self {
         let listed = files.len();
-        let shown = matching(key.view.visible(files), &key.query);
+        let shown = matching_files(key.view.visible(files), &key.query);
         let rows = collapsed(&key.view, shown);
         let draft = key
             .draft
