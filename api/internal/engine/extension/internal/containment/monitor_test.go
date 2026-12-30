@@ -459,3 +459,14 @@ func TestADroppedEventIsAnnouncedOnce(t *testing.T) {
 	require.Equal(t, []change{{id: git, state: crash.StateHealthy}}, told)
 	require.True(t, c.Status.Stopped(git, "job.ended #a"))
 }
+
+func TestAHandledEventForgetsItsTries(t *testing.T) {
+	c, _ := newFixture()
+	for range ceiling.FailuresInARow - 1 {
+		require.False(t, c.Tries.Tried(git, "job.ended #a", "no"))
+	}
+
+	c.Tries.Forget(git, "job.ended #a")
+
+	require.False(t, c.Tries.Tried(git, "job.ended #a", "no"))
+}

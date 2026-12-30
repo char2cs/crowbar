@@ -109,6 +109,15 @@ func (c *monitor) tried(
 	return c.tallyLocked(id).Add(job, reason)
 }
 
+func (c *monitor) Forget(
+	id extension.ID,
+	job string,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.tallyLocked(id).Forget(job)
+}
+
 func (c *monitor) Denied(
 	id extension.ID,
 ) {
@@ -135,7 +144,8 @@ func (c *monitor) Stopped(
 ) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.recordLocked(id).Stopped(job) || c.tallyLocked(id).Broken(job)
+	_, dropped := c.tallyLocked(id).Reasons()[job]
+	return c.recordLocked(id).Stopped(job) || dropped
 }
 
 func (c *monitor) tallyLocked(

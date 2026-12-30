@@ -144,6 +144,9 @@ func (c carrier) attempt(
 		return nil
 	}
 	err := c.call(ctx, errand, call)
+	if err == nil {
+		c.engine.containment.Tries.Forget(errand.Extension, job)
+	}
 	if !counts(ctx, err) {
 		return err
 	}

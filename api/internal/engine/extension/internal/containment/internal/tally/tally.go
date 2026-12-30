@@ -7,8 +7,8 @@ type Tally interface {
 	) (
 		broke bool,
 	)
-	Broken(
+	Forget(
 		key string,
-	) bool
+	)
 	Reasons() map[string]string
 }

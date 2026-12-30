@@ -10,4 +10,8 @@ type Tries interface {
 	) (
 		dropped bool,
 	)
+	Forget(
+		id extension.ID,
+		job string,
+	)
 }

@@ -34,9 +34,9 @@ func (tt countCase) check(t *testing.T) {
 	broke := addTimes(counted, tt.tries)
 
 	assert.Equal(t, tt.broken, broke)
-	assert.Equal(t, tt.broken, counted.Broken("a"))
-	assert.False(t, counted.Broken("b"))
 	assert.Equal(t, tt.want, counted.Reasons())
+	counted.Forget("a")
+	assert.Empty(t, counted.Reasons())
 }
 
 func TestCounts(t *testing.T) {

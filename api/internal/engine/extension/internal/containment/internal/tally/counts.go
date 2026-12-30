@@ -22,10 +22,11 @@ func (c *counts) Add(
 	return c.failures[key] == ceiling.FailuresInARow
 }
 
-func (c *counts) Broken(
+func (c *counts) Forget(
 	key string,
-) bool {
-	return c.failures[key] >= ceiling.FailuresInARow
+) {
+	delete(c.failures, key)
+	delete(c.reasons, key)
 }
 
 func (c *counts) Reasons() (
@@ -33,7 +34,7 @@ func (c *counts) Reasons() (
 ) {
 	broken = map[string]string{}
 	for key, reason := range c.reasons {
-		if c.Broken(key) {
+		if c.failures[key] >= ceiling.FailuresInARow {
 			broken[key] = reason
 		}
 	}
