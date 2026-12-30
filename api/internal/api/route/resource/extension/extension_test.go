@@ -50,6 +50,7 @@ func (f *fakeInstalls) Accept(
 	_ context.Context,
 	id string,
 	client string,
+	_ string,
 ) (
 	extensionview.View,
 	error,
@@ -75,13 +76,16 @@ type fakePower struct {
 	clients   []string
 	disabled  []string
 	restarted []string
+	reviewed  []string
 }
 
 func (f *fakePower) Enable(
 	_ context.Context,
 	id string,
 	client string,
+	reviewed string,
 ) error {
+	f.reviewed = append(f.reviewed, reviewed)
 	f.clients = append(f.clients, client)
 	f.enabled = append(f.enabled, id)
 	return f.err

@@ -41,6 +41,13 @@ type Repository interface {
 		mutate func(*Entry) error,
 	) error
 
+	ChangeWith(
+		ctx context.Context,
+		id domainextension.ID,
+		mutate func(*Entry) error,
+		alongside func(native any) error,
+	) error
+
 	Migrate(
 		ctx context.Context,
 		id domainextension.ID,

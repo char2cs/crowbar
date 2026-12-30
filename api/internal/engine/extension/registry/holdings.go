@@ -142,6 +142,15 @@ func (r *holdings) Enable(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
+	return r.serve(id, func() error {
+		return r.records.Change(ctx, id, (*Record).Enable)
+	})
+}
+
+func (r *holdings) serve(
+	id extension.ID,
+	switchOn func() error,
+) error {
 	held, ok := r.declarations.Looking.Lookup(id)
 	if !ok {
 		return fault.NotFound{What: fmt.Sprintf(whatExtension, id)}
@@ -158,7 +167,7 @@ func (r *holdings) Enable(
 	if err = r.catalog.Enable(entry); err != nil {
 		return err
 	}
-	if err = r.records.Change(ctx, id, (*Record).Enable); err != nil {
+	if err = switchOn(); err != nil {
 		r.catalog.Disable(id.String())
 		return err
 	}

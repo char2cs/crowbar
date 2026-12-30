@@ -65,6 +65,9 @@ func (s *installService) listed(
 		return listed, err
 	}
 	listed = s.described(record)
+	if listed.Review, err = s.reads.Review(ctx, record.ID); err != nil {
+		return listed, err
+	}
 	activity.Status = s.reads.StatusLines(record.ID)
 	activity.Facts = s.reads.Facts(record.ID)
 	activity.LeftOutBy = left
@@ -122,6 +125,7 @@ func (s *installService) Accept(
 	ctx context.Context,
 	id string,
 	client string,
+	reviewed string,
 ) (
 	described extensionview.View,
 	err error,
@@ -133,7 +137,7 @@ func (s *installService) Accept(
 	if client == "" {
 		return described, ErrClientRequired
 	}
-	if err = s.installer.Accept(ctx, parsed, registry.Decision{Client: client, At: s.clock.Now()}); err != nil {
+	if err = s.installer.Accept(ctx, parsed, registry.Decision{Client: client, At: s.clock.Now(), Reviewed: reviewed}); err != nil {
 		return described, err
 	}
 	accepted, err := s.records.Find(ctx, parsed)

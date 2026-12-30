@@ -455,7 +455,8 @@ func agreed(
 ) {
 	t.Helper()
 	ctx := context.Background()
-	require.NoError(t, e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{Extension: gitID, Decision: registry.Decision{Client: "desktop"}}))
+	_, err := e.registry.Approvals.Grants().TurnOn(ctx, nil, registry.Turn{Extension: gitID, Decision: registry.Decision{Client: "desktop"}})
+	require.NoError(t, err)
 	require.NoError(t, e.registry.Powering.Enable(ctx, gitID))
 }
 

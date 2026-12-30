@@ -15,6 +15,7 @@ type View struct {
 	Digest        string                    `json:"digest"`
 	InstallID     string                    `json:"installId"`
 	StagedVersion string                    `json:"stagedVersion,omitempty"`
+	Review        string                    `json:"review,omitempty"`
 	Author        string                    `json:"author"`
 	Description   string                    `json:"description,omitempty"`
 	Bundled       bool                      `json:"bundled,omitempty"`

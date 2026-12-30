@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/offer"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -45,8 +46,11 @@ func (a *applier) accept(
 	if err != nil {
 		return err
 	}
-	_, ask, _, err := a.ports.Offers.Of(staged)
+	offered, ask, _, err := a.ports.Offers.Of(staged)
 	if err != nil {
+		return err
+	}
+	if err = requireReviewed(offered, ask, staged.Version, decision); err != nil {
 		return err
 	}
 	if err = a.ports.Registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
@@ -102,7 +106,7 @@ func (a *applier) finish(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
-	offer, _, storage, err := a.ports.Offers.Of(staged)
+	offered, _, storage, err := a.ports.Offers.Of(staged)
 	if err != nil {
 		return err
 	}
@@ -110,24 +114,24 @@ func (a *applier) finish(
 	if err != nil {
 		return err
 	}
-	if err = a.ports.Upgrade.Run(ctx, offer, storage); err != nil {
+	if err = a.ports.Upgrade.Run(ctx, offered, storage); err != nil {
 		return err
 	}
-	if err = a.ports.Retire(ctx, held, offer); err != nil {
+	if err = a.ports.Retire(ctx, held, offered); err != nil {
 		return err
 	}
 	if err = a.ports.Registry.Accepting.Accept(ctx, staged.ID); err != nil {
 		return err
 	}
-	return errors.Join(a.ports.Unpacker.Rotation.Settle(staged.ID), a.redeclare(ctx, staged.ID, offer))
+	return errors.Join(a.ports.Unpacker.Rotation.Settle(staged.ID), a.redeclare(ctx, staged.ID, offered))
 }
 
 func (a *applier) redeclare(
 	ctx context.Context,
 	id extension.ID,
-	offer registry.Offer,
+	offered registry.Offer,
 ) error {
-	if err := a.ports.Registry.Installing.Redeclare(ctx, offer); err != nil {
+	if err := a.ports.Registry.Installing.Redeclare(ctx, offered); err != nil {
 		return err
 	}
 	return a.ports.Refresh(id)
@@ -194,4 +198,23 @@ func hasStagedUpdate(
 	held *registry.Record,
 ) bool {
 	return held != nil && held.Staged != nil && held.Staged.Version != held.Current.Version
+}
+
+func requireReviewed(
+	offered registry.Offer,
+	ask registry.Ask,
+	version string,
+	decision registry.Decision,
+) error {
+	if decision.Reviewed == "" {
+		return nil
+	}
+	current, err := offer.Digest(offered, ask, version)
+	if err != nil {
+		return err
+	}
+	if decision.Reviewed != current {
+		return offer.ErrReviewChanged
+	}
+	return nil
 }

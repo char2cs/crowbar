@@ -92,3 +92,26 @@ func TestEnableNamesTheCallingClient(t *testing.T) {
 		})
 	}
 }
+
+func TestEnableTakesWhatThePersonSaw(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		wantStatus int
+		wantSeen   []string
+	}{
+		{name: "no body, as the phone sends", wantStatus: http.StatusOK, wantSeen: []string{""}},
+		{name: "what the person saw", body: `{"reviewed":"abc"}`, wantStatus: http.StatusOK, wantSeen: []string{"abc"}},
+		{name: "a body that is no object", body: `[`, wantStatus: http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig()
+
+			rec := r.serve(t, http.MethodPost, "/extensions/quiver/enable", tt.body)
+
+			require.Equal(t, tt.wantStatus, rec.Code)
+			require.Equal(t, tt.wantSeen, r.power.reviewed)
+		})
+	}
+}

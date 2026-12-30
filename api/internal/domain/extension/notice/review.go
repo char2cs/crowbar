@@ -7,4 +7,5 @@ type Review[E any] struct {
 	Grants   []string `json:"grants"`
 	Commands []string `json:"commands"`
 	Tools    []string `json:"tools"`
+	Digest   string   `json:"digest"`
 }
