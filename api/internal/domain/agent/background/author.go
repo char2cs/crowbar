@@ -1,5 +1,7 @@
 package background
 
+import "cmp"
+
 type Author string
 
 const (
@@ -7,3 +9,7 @@ const (
 	AuthorAgent     Author = "agent"
 	AuthorExtension Author = "extension"
 )
+
+func (a Author) OrPerson() Author {
+	return cmp.Or(a, AuthorPerson)
+}

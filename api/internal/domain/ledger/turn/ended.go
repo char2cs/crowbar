@@ -5,6 +5,8 @@ const (
 	ReasonProviderIdle = "provider_idle"
 	ReasonSuperseded   = "superseded_by_prompt"
 	ReasonTurnFailed   = "turn_failed"
+	ReasonTimedOut     = "timed_out"
+	ReasonExtensionOff = "extension_off"
 )
 
 type Ended struct {

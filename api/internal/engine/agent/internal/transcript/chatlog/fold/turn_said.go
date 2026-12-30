@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -55,12 +56,15 @@ func (f *turnFold) userTurn(
 	lt := chat.LedgerTurn{ID: u.turnID, Role: chat.TurnRoleUser, Text: u.body.Text, At: u.at}
 	seq := u.seq
 	switch u.body.Origin {
+	case ledgerprompt.OriginProvider:
+		lt.Author = background.AuthorPerson
 	case prompt.OriginCrowbar:
 		t := f.Turns[u.turnID]
 		if t == nil || !t.Started {
 			return turnShown{}, false
 		}
 		lt.ID, lt.At, seq = u.body.RequestID, t.startAt, t.startSeq
+		lt.Author = u.body.Sender.OrPerson()
 	case ledgerprompt.OriginHarness:
 		lt.Role = chat.TurnRoleHarness
 	}
@@ -76,6 +80,7 @@ func (f *turnFold) agentTurn(
 ) turnShown {
 	lt := f.ledgerTurn(m.Key.TurnID, chat.LedgerTurn{
 		ID: "msg-" + m.Key.MessageID, Role: chat.TurnRoleAssistant, Text: m.Text, At: m.At,
+		Author: background.AuthorAgent,
 	})
 	if t := f.Turns[m.Key.TurnID]; t != nil {
 		lt.Effort = t.effort
