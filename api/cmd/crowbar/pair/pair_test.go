@@ -29,7 +29,7 @@ func TestRunPair(t *testing.T) {
 	}))
 	var out bytes.Buffer
 
-	require.NoError(t, runPair(socket, &out, 0, inColor))
+	require.NoError(t, runPair(socket, &out, screen{}, inColor))
 
 	assert.Equal(t, "/v1/pair/code", <-paths)
 	tests := []struct {
@@ -48,19 +48,25 @@ func TestRunPair(t *testing.T) {
 }
 
 type pictureCase struct {
-	name    string
-	picture []string
-	columns int
-	drawn   bool
+	name      string
+	picture   []string
+	addresses []string
+	screen    screen
+	drawn     bool
+	says      string
 }
 
 func TestRunPairDrawsThePictureWhereItFits(t *testing.T) {
 	picture := []string{"101", "010", "101"}
+	long := []string{strings.Repeat("1", 30), strings.Repeat("2", 30), strings.Repeat("3", 30)}
 	cases := []pictureCase{
-		{name: "a terminal as wide as the picture", picture: picture, columns: 11, drawn: true},
-		{name: "a narrower terminal", picture: picture, columns: 10},
-		{name: "no terminal", picture: picture, columns: 0},
-		{name: "a daemon without a picture", columns: 80},
+		{name: "a window just large enough", picture: picture, screen: screen{columns: 80, rows: 16}, drawn: true, says: scanIt},
+		{name: "a line too low", picture: picture, screen: screen{columns: 80, rows: 15}, says: makeLarger},
+		{name: "a column too narrow", picture: picture, screen: screen{columns: 10, rows: 80}, says: makeLarger},
+		{name: "as wide as the picture", picture: picture, screen: screen{columns: 11, rows: 80}, drawn: true, says: scanIt},
+		{name: "text that wraps takes lines too", picture: picture, addresses: long, screen: screen{columns: 80, rows: 16}, says: makeLarger},
+		{name: "no terminal", picture: picture},
+		{name: "a daemon without a picture", screen: screen{columns: 80, rows: 80}},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -80,15 +86,27 @@ func checkPicture(
 	) {
 		_ = json.NewEncoder(w).Encode(client.Envelope[mintCodeResponse]{
 			Success: true,
-			Data:    mintCodeResponse{Code: "123456", Picture: tt.picture},
+			Data:    mintCodeResponse{Code: "123456", Picture: tt.picture, Addresses: tt.addresses},
 		})
 	}))
 	var out bytes.Buffer
 
-	require.NoError(t, runPair(socket, &out, tt.columns, inBlocks))
+	require.NoError(t, runPair(socket, &out, tt.screen, inBlocks))
 
 	drawing, text, found := strings.Cut(out.String(), "Pairing code")
 	require.True(t, found)
 	assert.Contains(t, text, "123456")
 	assert.Equal(t, tt.drawn, strings.Contains(drawing, "█"))
+	assert.Equal(t, tt.says, hintOf(drawing))
+}
+
+func hintOf(
+	drawing string,
+) string {
+	for _, hint := range []string{scanIt, makeLarger} {
+		if strings.Contains(drawing, hint) {
+			return hint
+		}
+	}
+	return ""
 }
