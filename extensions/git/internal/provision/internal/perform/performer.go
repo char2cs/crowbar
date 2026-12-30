@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
@@ -73,7 +74,7 @@ func failure(cause error) (
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return needsApprovalReason, denied
 	}
-	return problem.Readable(cause), problem.Failed(problem.Readable(cause))
+	return wording.Readable(cause), problem.Failed(wording.Readable(cause))
 }
 
 type performer struct {

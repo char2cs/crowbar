@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
-	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (
@@ -43,7 +43,7 @@ func (e *GitError) IsNotWorktree() bool {
 }
 
 func (e *GitError) Explain() string {
-	return problem.GitSentence(e.Message)
+	return wording.Sentence(e.Message)
 }
 
 func RequireSuccess(

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
@@ -84,7 +85,7 @@ func (s *importer) rehome(
 	}
 	if err = s.readd(call, repo, branch, stored); err != nil {
 		s.warn(err)
-		s.warn(started.Fail(problem.Readable(err)))
+		s.warn(started.Fail(wording.Readable(err)))
 		return err
 	}
 	s.warn(started.Succeed())

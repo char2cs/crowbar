@@ -7,6 +7,7 @@ import (
 	branchoutcutting "github.com/char2cs/crowbar/extensions/git/internal/branchout/cutting"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/guest/answer"
 	"github.com/char2cs/crowbar/extensions/guest/invocation"
@@ -96,7 +97,7 @@ func (s *branchOut) run(c branchoutcutting.Cutting) (
 	sha, err := s.build(c)
 	if err != nil {
 		s.warn(err)
-		s.warn(operation.Fail(problem.Readable(err)))
+		s.warn(operation.Fail(wording.Readable(err)))
 		return "", err
 	}
 	s.warn(operation.Succeed())
@@ -137,7 +138,7 @@ func (s *branchOut) fail(
 	c branchoutcutting.Cutting,
 	cause error,
 ) error {
-	reason := problem.Readable(cause)
+	reason := wording.Readable(cause)
 	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, reason, c.Turn).In(c.Space)))
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {

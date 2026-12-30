@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/submission"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/guest/answer"
 	"github.com/char2cs/crowbar/extensions/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
@@ -289,7 +290,7 @@ func (s *discarding) kept(
 	cause error,
 ) error {
 	s.deps.Logger.Warn("discard: remove the worktree of " + folder.Key + ": " + cause.Error())
-	return problem.Failed(fmt.Sprintf(keptReason, folder.Label, problem.Readable(cause)))
+	return problem.Failed(fmt.Sprintf(keptReason, folder.Label, wording.Readable(cause)))
 }
 
 func (s *discarding) dropBranch(

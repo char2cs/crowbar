@@ -3,6 +3,7 @@ package session
 import (
 	"errors"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/guest/answer"
 	"github.com/char2cs/crowbar/extensions/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
@@ -60,5 +61,5 @@ func explain(
 		return cause
 	}
 	warn(id + ": " + cause.Error())
-	return explainedError{shown: problem.Failed(problem.Readable(cause)), cause: cause}
+	return explainedError{shown: problem.Failed(wording.Readable(cause)), cause: cause}
 }

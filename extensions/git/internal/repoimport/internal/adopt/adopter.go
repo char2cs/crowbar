@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
@@ -114,7 +115,7 @@ func (s *adopter) unreadable(
 	kind := problem.AsError(cause).Kind
 	unopenable := kind == problem.KindNotFound || kind == problem.KindFailed
 	if !unopenable {
-		return problem.Error{Kind: kind, Message: problem.Readable(cause)}
+		return problem.Error{Kind: kind, Message: wording.Readable(cause)}
 	}
 	s.logger.Warn(fmt.Sprintf("repoimport: top level %s: %v", path, cause))
 	return reject.RefusedError{Reason: reasonNoFolder}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	fault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 
 	"github.com/char2cs/crowbar/extensions/guest/problem"
@@ -33,5 +34,5 @@ func ReasonOf(
 	if errors.As(cause, &exists) {
 		return fmt.Sprintf(reasonExists, branch)
 	}
-	return problem.Readable(cause)
+	return wording.Readable(cause)
 }

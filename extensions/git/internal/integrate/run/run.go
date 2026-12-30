@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
@@ -91,7 +92,7 @@ func (s *openedSession) conclude(
 ) error {
 	if cause != nil {
 		s.deps.Logger.Warn("integrate: operation failed: " + cause.Error())
-		s.warn(operation.Fail(problem.Readable(refuse.ActionError(cause))))
+		s.warn(operation.Fail(wording.Readable(refuse.ActionError(cause))))
 		return cause
 	}
 	s.warn(operation.Succeed(note))

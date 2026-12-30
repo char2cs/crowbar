@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/wording"
 )
 
 const hintPrefix = "hint:"
@@ -31,7 +31,7 @@ func (e *GitError) Detail() string {
 }
 
 func (e *GitError) Explain() string {
-	return problem.GitSentence(e.Message)
+	return wording.Sentence(e.Message)
 }
 
 func RequireSuccess(
