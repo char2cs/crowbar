@@ -53,7 +53,25 @@ func MapStop(
 	if err != nil {
 		return nil, ingest.Effects{}, err
 	}
-	return slices.Concat(rows, compacted, left), ingest.Effects{Ended: turnID}, nil
+	owed, err := stillOwed(ev)
+	if err != nil {
+		return nil, ingest.Effects{}, err
+	}
+	return slices.Concat(rows, compacted, left, owed), ingest.Effects{Ended: turnID}, nil
+}
+
+func stillOwed(
+	ev canonical.Event,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	listed := ev.Tasks != nil && len(ev.Tasks.Running) > 0
+	if !ev.OwesTurn || !listed {
+		return nil, nil
+	}
+	row, err := modelledger.NewRow(ledgerrow.KindTurnOwed, "", "", ledgerturn.Owed{Owed: true})
+	return []modelledger.Row{row}, err
 }
 
 func leftRunning(
@@ -68,6 +86,24 @@ func leftRunning(
 }
 
 func MapIdle(
+	st modelledger.State,
+	ev canonical.Event,
+	src ingest.Source,
+) (
+	[]modelledger.Row,
+	ingest.Effects,
+	error,
+) {
+	rows, fx, err := mapIdle(st, src)
+	paying := ev.PaysTurn && st.TurnOwed()
+	if err != nil || !paying {
+		return rows, fx, err
+	}
+	paid, err := modelledger.NewRow(ledgerrow.KindTurnOwed, "", "", ledgerturn.Owed{})
+	return append(rows, paid), fx, err
+}
+
+func mapIdle(
 	st modelledger.State,
 	src ingest.Source,
 ) (

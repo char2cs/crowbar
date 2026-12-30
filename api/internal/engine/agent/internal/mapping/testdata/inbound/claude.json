@@ -535,6 +535,7 @@
         "a6fec6ffa95979d56"
       ]
     },
+    "OwesTurn": true,
     "Raw": {
       "agent_id": "a3edc502687d15840",
       "agent_transcript_path": "/h/.claude/projects/-ws/68a2773c-78c5-4edd-b4fe-bf5bd1309895.jsonl",
@@ -1578,6 +1579,7 @@
     "Tasks": {
       "Running": []
     },
+    "OwesTurn": true,
     "Raw": {
       "background_tasks": [],
       "cwd": "/ws",

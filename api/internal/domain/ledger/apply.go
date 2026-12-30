@@ -49,6 +49,7 @@ func appliers() map[ledgerrow.Kind]func(*State, ledgerrow.Row) {
 		ledgerrow.KindPlan:          (*State).applyPlan,
 		ledgerrow.KindMove:          (*State).applyMove,
 		ledgerrow.KindShell:         (*State).applyShell,
+		ledgerrow.KindTurnOwed:      (*State).applyOwed,
 	}
 }
 
@@ -65,7 +66,7 @@ func (s *State) startTurn(r ledgerrow.Row) {
 	if r.Scope != "" {
 		return
 	}
-	s.cut = ""
+	s.cut, s.owed = "", false
 	if gone := s.turns.Start(r, body); gone != "" {
 		s.forget(gone)
 	}
@@ -108,13 +109,15 @@ func (s *State) exitRunner(r ledgerrow.Row) {
 		return
 	}
 	s.cutByExit()
+	s.owed = false
 	s.asks.Abandon(func(a ledgerask.Pending) bool { return s.turns.RanOn(a.TurnID, runnerID) })
 	s.shells.Stop(func(sh ledgershell.Shell) bool { return s.turns.RanOn(sh.TurnID, runnerID) })
 }
 
 func (s *State) cutByExit() {
 	exit, ok := s.runners.LastExit()
-	working := len(s.Subagents()) > 0 || len(s.LiveShells()) > 0
+	running := len(s.Subagents()) > 0 || len(s.LiveShells()) > 0
+	working := running || s.owed
 	if ok && working {
 		s.cut = exit.Reason
 	}
@@ -164,6 +167,13 @@ func (s *State) applyShell(r ledgerrow.Row) {
 	s.shells.Apply(r)
 }
 
+func (s *State) applyOwed(r ledgerrow.Row) {
+	body, err := ledgerrow.DecodeBody[turn.Owed](r)
+	if err == nil {
+		s.owed, s.cut = body.Owed, cmp.Or(body.Cause, s.cut)
+	}
+}
+
 func Check(r ledgerrow.Row) error {
 	check, ok := checker(r.Kind)
 	if !ok {
@@ -179,7 +189,7 @@ func checker(kind ledgerrow.Kind) (
 	switch kind {
 	case ledgerrow.KindUserMessage, ledgerrow.KindPromptSettled:
 		return prompt.Check, true
-	case ledgerrow.KindTurnStarted, ledgerrow.KindTurnEnded, ledgerrow.KindTurnFailed:
+	case ledgerrow.KindTurnStarted, ledgerrow.KindTurnEnded, ledgerrow.KindTurnFailed, ledgerrow.KindTurnOwed:
 		return turn.Check, true
 	case ledgerrow.KindSessionBound, ledgerrow.KindSessionLost:
 		return session.Check, true

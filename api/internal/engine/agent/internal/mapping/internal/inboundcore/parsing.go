@@ -50,7 +50,9 @@ func (i *parsing) Parse(
 		return modelcanonical.Event{}, err
 	}
 	event = i.buildEvent(canonical, source)
-	event.LeavesRunning = i.descriptor.Events[canonical].LeavesRunningOn(channel)
+	declared := i.descriptor.Events[canonical]
+	event.LeavesRunning = declared.LeavesRunningOn(channel)
+	event.OwesTurn, event.PaysTurn = declared.OwesTurn, declared.PaysTurn
 	if canonical == descriptor.HookUserPrompt {
 		event = i.endedShell(i.handedBack(event))
 	}

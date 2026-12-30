@@ -33,6 +33,7 @@ type State struct {
 	tools         invocation.Index
 	compaction    marker.Compaction
 	cut           string
+	owed          bool
 }
 
 func Fold(

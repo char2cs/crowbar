@@ -5,6 +5,9 @@ import (
 )
 
 func Check(r row.Row) error {
+	if r.Kind == row.KindTurnOwed {
+		return row.CheckBody[Owed](r)
+	}
 	if r.Kind == row.KindTurnStarted {
 		return row.CheckTurnNamed(r, func(Started) bool { return true })
 	}

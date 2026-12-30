@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -1236,4 +1237,73 @@ func TestIngestCommit_ACommandThatOutlivesItsTurnIsEndedByItsLateCompletion(
 	f.Api(t, command(canonical.HookToolPost))
 
 	assert.Empty(t, f.State(t).LiveShells())
+}
+
+func helperEvent(
+	kind string,
+	id string,
+	status string,
+) canonical.Event {
+	agentType := "explorer"
+	if id == "" || status == "untyped" {
+		agentType = ""
+	}
+	return canonical.Event{
+		Kind: kind, SessionID: "main", OwesTurn: true,
+		Subagent: &subagent.Event{ID: id, AgentType: agentType},
+	}
+}
+
+func turnEnd(
+	stillRunning ...string,
+) canonical.Event {
+	return canonical.Event{
+		Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1", OwesTurn: true,
+		Tasks: &subagent.TaskReport{Running: stillRunning},
+	}
+}
+
+func TestIngestCommit_ATurnIsOwedWhenAHelperEndsWhileNoTurnRuns(
+	t *testing.T,
+) {
+	const pre, post = canonical.HookSubagentPre, canonical.HookSubagentPost
+	idle := canonical.Event{Kind: canonical.HookIdle, SessionID: "main", PaysTurn: true}
+	next := canonical.Event{Kind: canonical.HookUserPrompt, SessionID: "main", Message: "the helper says", TurnID: "pt-2"}
+	tests := []struct {
+		name string
+		then []canonical.Event
+		owed bool
+	}{
+		{name: "a helper ends after its turn", then: []canonical.Event{helperEvent(pre, "a1", ""), turnEnd("a1"), helperEvent(post, "a1", "")}, owed: true},
+		{name: "the turn it starts pays", then: []canonical.Event{helperEvent(pre, "a1", ""), turnEnd("a1"), helperEvent(post, "a1", ""), next}},
+		{name: "the provider saying it is idle pays", then: []canonical.Event{helperEvent(pre, "a1", ""), turnEnd("a1"), helperEvent(post, "a1", ""), idle}},
+		{name: "a helper ends while the turn is busy", then: []canonical.Event{helperEvent(pre, "a1", ""), helperEvent(post, "a1", ""), turnEnd()}},
+		{name: "one ends while busy and the list still shows another", then: []canonical.Event{helperEvent(pre, "a1", ""), helperEvent(pre, "a2", ""), helperEvent(post, "a1", ""), turnEnd("a2")}, owed: true},
+		{name: "two end together", then: []canonical.Event{helperEvent(pre, "a1", ""), helperEvent(pre, "a2", ""), turnEnd("a1", "a2"), helperEvent(post, "a1", ""), helperEvent(post, "a2", "")}, owed: true},
+		{name: "a stop that lists work whose start was missed", then: []canonical.Event{turnEnd("a9")}, owed: true},
+		{name: "a report that lists nothing", then: []canonical.Event{turnEnd()}},
+		{name: "an end that belongs to no helper", then: []canonical.Event{turnEnd(), helperEvent(post, "a7", "untyped")}},
+		{name: "an idle with nothing owed", then: []canonical.Event{turnEnd(), idle}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(
+			t *testing.T,
+		) {
+			assert.Equal(t, tc.owed, owedAfter(t, tc.then))
+		})
+	}
+}
+
+func owedAfter(
+	t *testing.T,
+	events []canonical.Event,
+) bool {
+	t.Helper()
+	f := NewIngestFixture(t)
+	BindMain(t, f)
+	f.Api(t, canonical.Event{Kind: canonical.HookUserPrompt, SessionID: "main", Message: "delegate", TurnID: "pt-1"})
+	for _, ev := range events {
+		f.Api(t, ev)
+	}
+	return f.State(t).TurnOwed()
 }

@@ -41,7 +41,7 @@ func (f *Fold) Apply(r ledgerrow.Row) {
 	case ledgerrow.KindRunnerExited:
 		f.settle(r, func(*message) bool { return true })
 	case ledgerrow.KindUserMessage, ledgerrow.KindTurnStarted, ledgerrow.KindPromptSettled, ledgerrow.KindSessionBound, ledgerrow.KindSessionLost, ledgerrow.KindMarker,
-		ledgerrow.KindRunnerStarted, ledgerrow.KindReasoning, ledgerrow.KindToolCall, ledgerrow.KindAsk, ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell:
+		ledgerrow.KindRunnerStarted, ledgerrow.KindReasoning, ledgerrow.KindToolCall, ledgerrow.KindAsk, ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell, ledgerrow.KindTurnOwed:
 	}
 }
 

@@ -42,7 +42,8 @@ func decodeRows(
 		case ledgerrow.KindUserMessage, ledgerrow.KindTurnStarted, ledgerrow.KindPromptSettled,
 			ledgerrow.KindRunnerStarted, ledgerrow.KindRunnerExited, ledgerrow.KindTurnEnded, ledgerrow.KindTurnFailed,
 			ledgerrow.KindAssistantText, ledgerrow.KindReasoning, ledgerrow.KindToolCall, ledgerrow.KindAsk,
-			ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell:
+			ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell,
+			ledgerrow.KindTurnOwed:
 			out = append(out, string(r.Kind))
 		}
 	}
@@ -706,4 +707,15 @@ func haltedBy(
 		require.NoError(t, err)
 		return rows
 	}
+}
+
+func TestStop_AStopPaysTheTurnThatWasOwed(t *testing.T) {
+	rows := sequenced(t, started(t, "run-1"), row(t, ledgerrow.KindTurnOwed, "", turn.Owed{Owed: true}))
+
+	stopped, err := ledger.Stop(ledger.Fold("c1", rows), "", "", turn.ReasonTimedOut)
+
+	require.NoError(t, err)
+	after := ledger.Fold("c1", sequenced(t, append(rows, stopped...)...))
+	assert.False(t, after.TurnOwed())
+	assert.Equal(t, turn.ReasonTimedOut, after.Cut())
 }

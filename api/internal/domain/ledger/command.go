@@ -90,6 +90,13 @@ func Stop(
 		}
 		rows = append(rows, ended)
 	}
+	if st.TurnOwed() {
+		paid, err := ledgerrow.NewRow(ledgerrow.KindTurnOwed, "", "", turn.Owed{Cause: reason})
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, paid)
+	}
 	settled, err := Settle(st, func(p prompt.Prompt) bool {
 		return interrupted == "" || p.Delivery != prompt.DeliveryType || p.RunnerID != interrupted
 	}, reason)

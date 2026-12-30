@@ -99,7 +99,7 @@ func mapSaid(
 
 func mapIdleEvent(
 	st ledger.State,
-	_ canonical.Event,
+	ev canonical.Event,
 	src ingest.Source,
 	_ ingest.Refs,
 ) (
@@ -107,7 +107,7 @@ func mapIdleEvent(
 	ingest.Effects,
 	error,
 ) {
-	return stop.MapIdle(st, src)
+	return stop.MapIdle(st, ev, src)
 }
 
 func mapToolCall(

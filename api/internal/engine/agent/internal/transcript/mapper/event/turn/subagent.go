@@ -7,6 +7,7 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
@@ -48,7 +49,26 @@ func MapSubagent(
 		}
 	}
 	row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, sub.ID, ended(ledgersubagent.Stop, sub))
-	return append(rows, row), err
+	rows = append(rows, row)
+	if err != nil || !ev.OwesTurn {
+		return rows, err
+	}
+	owed, err := owedRows(st)
+	return append(rows, owed...), err
+}
+
+func owedRows(
+	st modelledger.State,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	_, running := st.RunningTurn()
+	if running {
+		return nil, nil
+	}
+	row, err := modelledger.NewRow(ledgerrow.KindTurnOwed, "", "", ledgerturn.Owed{Owed: true})
+	return []modelledger.Row{row}, err
 }
 
 func resumed(

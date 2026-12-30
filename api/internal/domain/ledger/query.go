@@ -53,6 +53,8 @@ func (s State) ReportedEffort() string { return s.turns.Effort() }
 
 func (s State) Cut() string { return s.cut }
 
+func (s State) TurnOwed() bool { return s.owed }
+
 func (s State) MovedTurn(r ledgerrow.Row) bool { return s.turns.Moved(r) }
 
 func (s State) ProviderTurn(providerTurnID string) (

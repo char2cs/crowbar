@@ -16,6 +16,8 @@ type Spec struct {
 	Also             bool                        `yaml:"also"`
 	EndsAtAction     bool                        `yaml:"ends_at_action"`
 	OpensTurn        bool                        `yaml:"opens_turn"`
+	OwesTurn         bool                        `yaml:"owes_turn"`
+	PaysTurn         bool                        `yaml:"pays_turn"`
 	Map              wire.FieldMap               `yaml:"map"`
 	Required         []string                    `yaml:"required"`
 	Fixtures         []string                    `yaml:"fixtures"`

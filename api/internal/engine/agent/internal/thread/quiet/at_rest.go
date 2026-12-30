@@ -10,5 +10,6 @@ func AtRest(
 	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()
 	idle := !st.Busy() && !compacting && !moving
-	return idle && len(st.PendingPrompts()) == 0 && len(st.LiveShells()) == 0
+	settled := idle && !st.TurnOwed()
+	return settled && len(st.PendingPrompts()) == 0 && len(st.LiveShells()) == 0
 }

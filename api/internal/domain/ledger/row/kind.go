@@ -22,4 +22,5 @@ const (
 	KindPlan          Kind = "plan"
 	KindMove          Kind = "move"
 	KindShell         Kind = "shell"
+	KindTurnOwed      Kind = "turn_owed"
 )

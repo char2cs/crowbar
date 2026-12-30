@@ -34,6 +34,8 @@ type Event struct {
 	Failure *turn.Failure
 
 	LeavesRunning []string `json:",omitempty"`
+	OwesTurn      bool     `json:",omitempty"`
+	PaysTurn      bool     `json:",omitempty"`
 
 	Choice *choice.Prompt
 

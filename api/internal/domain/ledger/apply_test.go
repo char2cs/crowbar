@@ -497,3 +497,56 @@ func TestCheck_TurnEndRowsNameTheirTurn(t *testing.T) {
 		st.Apply(ledgerrow.Row{Seq: 2, Kind: ledgerrow.KindTurnFailed, Body: []byte("{")})
 	})
 }
+
+func TestFold_ATurnIsOwedUntilSomethingPaysIt(t *testing.T) {
+	owed := func(t *testing.T) ledgerrow.Row {
+		t.Helper()
+		return row(t, ledgerrow.KindTurnOwed, "", turn.Owed{Owed: true})
+	}
+	paid := func(t *testing.T) ledgerrow.Row {
+		t.Helper()
+		return row(t, ledgerrow.KindTurnOwed, "", turn.Owed{})
+	}
+	tests := []struct {
+		name string
+		then []func(*testing.T) ledgerrow.Row
+		owed bool
+		cut  string
+	}{
+		{name: "owed", owed: true},
+		{name: "the next turn pays", then: []func(*testing.T) ledgerrow.Row{turnBegun}},
+		{name: "the provider saying it is idle pays", then: []func(*testing.T) ledgerrow.Row{paid}},
+		{name: "the program ending pays, and cut the work off", then: []func(*testing.T) ledgerrow.Row{programGone}, cut: "daemon_restart"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := foldedAfter(t, owed, tc.then)
+
+			assert.Equal(t, tc.owed, got.TurnOwed())
+			assert.Equal(t, tc.cut, got.Cut())
+		})
+	}
+}
+
+func turnBegun(t *testing.T) ledgerrow.Row {
+	t.Helper()
+	return turnStarted(t, "T9", "run-1")
+}
+
+func programGone(t *testing.T) ledgerrow.Row {
+	t.Helper()
+	return exited(t, "run-1", "daemon_restart", 0)
+}
+
+func foldedAfter(
+	t *testing.T,
+	first func(*testing.T) ledgerrow.Row,
+	then []func(*testing.T) ledgerrow.Row,
+) ledger.State {
+	t.Helper()
+	rows := []ledgerrow.Row{started(t, "run-1"), first(t)}
+	for _, next := range then {
+		rows = append(rows, next(t))
+	}
+	return ledger.Fold("c1", sequenced(t, rows...))
+}
