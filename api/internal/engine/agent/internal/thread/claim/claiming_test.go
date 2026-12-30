@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/testutil/memory"
@@ -21,20 +22,37 @@ const (
 	key   string       = "run-1/review"
 )
 
-type watchedLocks struct {
-	claim.Locks
-	asked chan struct{}
+type chats struct {
+	made    map[string]bool
+	failing error
 }
 
-func (w watchedLocks) Lock(
-	ctx context.Context,
+func newChats() *chats {
+	return &chats{made: map[string]bool{}}
+}
+
+func (c *chats) Get(
+	_ context.Context,
 	id string,
 ) (
-	func(),
+	record.Record,
 	error,
 ) {
-	w.asked <- struct{}{}
-	return w.Locks.Lock(ctx, id)
+	if c.failing != nil {
+		return record.Record{}, c.failing
+	}
+	if !c.made[id] {
+		return record.Record{}, record.ErrNotFound
+	}
+	return record.Record{ID: id}, nil
+}
+
+func (c *chats) make(
+	_ context.Context,
+	id string,
+) error {
+	c.made[id] = true
+	return nil
 }
 
 func newStore() *memory.Store[agent.ClaimCancellation] {
@@ -44,7 +62,7 @@ func newStore() *memory.Store[agent.ClaimCancellation] {
 func newClaims(
 	store *memory.Store[agent.ClaimCancellation],
 ) claim.Keys {
-	return claim.New(store, exclusion.NewLocks())
+	return claim.New(store, exclusion.NewLocks(), newChats())
 }
 
 func started(
@@ -157,7 +175,7 @@ func TestClaims_ACallerThatGaveUpWaitingChangesNothing(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store, locks := newStore(), exclusion.NewLocks()
-			claims := claim.New(store, locks)
+			claims := claim.New(store, locks, newChats())
 			unlock, err := locks.Lock(t.Context(), claims.Thread(owner, key))
 			require.NoError(t, err)
 			defer unlock()
@@ -172,61 +190,245 @@ func TestClaims_ACallerThatGaveUpWaitingChangesNothing(t *testing.T) {
 	}
 }
 
-func TestClaimsCancel_UsesTheKeyUpAlsoAfterARestart(t *testing.T) {
-	store := newStore()
-	require.NoError(t, newClaims(store).Cancel(t.Context(), owner, key))
-	restarted := newClaims(store)
+func TestClaimsCancel_OnlyAKeyWithoutAChatIsUsedUp(t *testing.T) {
+	tests := []struct {
+		name    string
+		before  func(context.Context, claim.Keys, *chats) error
+		want    error
+		threads int
+	}{
+		{name: "a key with a chat still answers with it", before: startChat, threads: 1},
+		{name: "a key cancelled before its start is refused", before: startNone, want: claim.ErrCancelled},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			store, made := newStore(), newChats()
+			claims := claim.New(store, exclusion.NewLocks(), made)
+			require.NoError(t, tc.before(t.Context(), claims, made))
+			require.NoError(t, claims.Cancel(t.Context(), owner, key))
+			restarted := claim.New(store, exclusion.NewLocks(), made)
 
-	threads, err := started(t, restarted, owner, key)
-
-	require.ErrorIs(t, err, claim.ErrCancelled)
-	assert.Empty(t, threads)
-	other, err := started(t, restarted, owner, key+"/2")
-	require.NoError(t, err)
-	assert.Len(t, other, 1)
-}
-
-func TestClaimsCancel_ReportsAStoreThatCannotSave(t *testing.T) {
-	store := newStore()
-	store.Failing = errors.New("boom")
-
-	err := newClaims(store).Cancel(t.Context(), owner, key)
-
-	assert.ErrorIs(t, err, store.Failing)
-}
-
-func TestClaimsCancel_WaitsForTheStartThatIsUnderWay(t *testing.T) {
-	locks := watchedLocks{Locks: exclusion.NewLocks(), asked: make(chan struct{}, 2)}
-	claims := claim.New(newStore(), locks)
-	beginning, release, begun := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	start := make(chan error, 1)
-	go func() {
-		start <- claims.Start(context.Background(), owner, key, func(
-			context.Context,
-			string,
-		) error {
-			close(beginning)
-			<-release
-			close(begun)
-			return nil
+			assertStarts(t, claims, tc.threads, tc.want)
+			assertStarts(t, restarted, tc.threads, tc.want)
 		})
-	}()
-	<-locks.asked
-	<-beginning
-	cancelled := make(chan bool, 1)
-	go func() {
-		err := claims.Cancel(context.Background(), owner, key)
-		select {
-		case <-begun:
-			cancelled <- err == nil
-		default:
-			cancelled <- false
-		}
-	}()
-	<-locks.asked
+	}
+}
 
-	close(release)
+func assertStarts(
+	t *testing.T,
+	claims claim.Keys,
+	count int,
+	want error,
+) {
+	t.Helper()
+	threads, err := started(t, claims, owner, key)
+	require.ErrorIs(t, err, want)
+	assert.Len(t, threads, count)
+	assert.Subset(t, []string{claims.Thread(owner, key)}, threads)
+}
 
-	assert.True(t, <-cancelled, "cancel returned while the start was still under way")
-	require.NoError(t, <-start)
+func startChat(
+	ctx context.Context,
+	claims claim.Keys,
+	made *chats,
+) error {
+	return claims.Start(ctx, owner, key, made.make)
+}
+
+func startNone(
+	context.Context,
+	claim.Keys,
+	*chats,
+) error {
+	return nil
+}
+
+func TestClaimsCancel_ReportsWhatItCouldNotDo(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name  string
+		store error
+		chats error
+	}{
+		{name: "the cancellation cannot be saved", store: boom},
+		{name: "the chats cannot be read", chats: boom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			store, made := newStore(), newChats()
+			store.Failing, made.failing = tc.store, tc.chats
+
+			err := claim.New(store, exclusion.NewLocks(), made).Cancel(t.Context(), owner, key)
+
+			assert.ErrorIs(t, err, boom)
+		})
+	}
+}
+
+type oneHolder struct {
+	held    chan struct{}
+	blocked chan struct{}
+}
+
+func (o oneHolder) Lock(
+	ctx context.Context,
+	_ string,
+) (
+	func(),
+	error,
+) {
+	select {
+	case o.held <- struct{}{}:
+		return o.unlock, nil
+	default:
+	}
+	o.blocked <- struct{}{}
+	select {
+	case o.held <- struct{}{}:
+		return o.unlock, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (o oneHolder) unlock() { <-o.held }
+
+type pause struct {
+	turn    chan struct{}
+	entered chan struct{}
+	release chan struct{}
+}
+
+func holdingTheFirst() (p pause) {
+	p = pause{turn: make(chan struct{}, 1), entered: make(chan struct{}), release: make(chan struct{})}
+	p.turn <- struct{}{}
+	return p
+}
+
+func (p pause) wait() {
+	select {
+	case <-p.turn:
+	default:
+		return
+	}
+	close(p.entered)
+	<-p.release
+}
+
+type pausingStore struct {
+	*memory.Store[agent.ClaimCancellation]
+	pause pause
+}
+
+func (s pausingStore) Save(
+	ctx context.Context,
+	item agent.ClaimCancellation,
+) error {
+	s.pause.wait()
+	return s.Store.Save(ctx, item)
+}
+
+type call func(context.Context, claim.Keys, func(context.Context, string) error) error
+
+func starting(
+	ctx context.Context,
+	claims claim.Keys,
+	begin func(context.Context, string) error,
+) error {
+	return claims.Start(ctx, owner, key, begin)
+}
+
+func cancelling(
+	ctx context.Context,
+	claims claim.Keys,
+	_ func(context.Context, string) error,
+) error {
+	return claims.Cancel(ctx, owner, key)
+}
+
+func pausingBegin(
+	held pause,
+	made *chats,
+) func(context.Context, string) error {
+	return func(
+		ctx context.Context,
+		id string,
+	) error {
+		held.wait()
+		return made.make(ctx, id)
+	}
+}
+
+func noting(
+	entered chan struct{},
+) func(context.Context, string) error {
+	return func(
+		context.Context,
+		string,
+	) error {
+		entered <- struct{}{}
+		return nil
+	}
+}
+
+func running(
+	act call,
+	claims claim.Keys,
+	begin func(context.Context, string) error,
+) (done chan error) {
+	done = make(chan error, 1)
+	go func() { done <- act(context.Background(), claims, begin) }()
+	return done
+}
+
+func requireBlocked(
+	t *testing.T,
+	blocked <-chan struct{},
+	entered <-chan struct{},
+	done <-chan error,
+) {
+	t.Helper()
+	select {
+	case <-blocked:
+	case <-entered:
+		t.Fatal("the second caller began while the first held the key")
+	case err := <-done:
+		t.Fatalf("the second caller went ahead while the first held the key: %v", err)
+	}
+}
+
+func TestClaims_ASecondCallerWaitsUntilTheFirstIsThrough(t *testing.T) {
+	tests := []struct {
+		name    string
+		first   call
+		second  call
+		want    error
+		begins  int
+		cancels int
+	}{
+		{name: "two starts at once", first: starting, second: starting, begins: 1},
+		{name: "a cancel while a start is under way", first: starting, second: cancelling},
+		{name: "a start while a cancel is under way", first: cancelling, second: starting, want: claim.ErrCancelled, cancels: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			held := holdingTheFirst()
+			store := pausingStore{Store: newStore(), pause: held}
+			locks := oneHolder{held: make(chan struct{}, 1), blocked: make(chan struct{}, 1)}
+			made, entered := newChats(), make(chan struct{}, 1)
+			claims := claim.New(store, locks, made)
+			first := running(tc.first, claims, pausingBegin(held, made))
+			<-held.entered
+
+			second := running(tc.second, claims, noting(entered))
+
+			requireBlocked(t, locks.blocked, entered, second)
+			assert.Empty(t, entered)
+			close(held.release)
+			require.NoError(t, <-first)
+			require.ErrorIs(t, <-second, tc.want)
+			assert.Len(t, entered, tc.begins)
+			assert.Len(t, store.Rows, tc.cancels)
+		})
+	}
 }

@@ -26,7 +26,7 @@ func Build(
 		Desk:       answer.NewDesk(ports.Ledger, ports.Now, ports.AnswerAfter),
 		Sigils:     typed.NewMarks(),
 		Injections: injection.NewRegistry(),
-		Claims:     claim.New(ports.ClaimCancellations, exclusion.NewLocks()),
+		Claims:     claim.New(ports.ClaimCancellations, exclusion.NewLocks(), records),
 	}
 	linkSubstrate(ports, built)
 	linkIngest(ctx, ports, built)

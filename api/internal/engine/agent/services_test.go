@@ -2280,7 +2280,8 @@ func TestClaims_AKeyStartsOneChatAndACancelledKeyStartsNone(t *testing.T) {
 		return err
 	}
 	require.NoError(t, keys.Start(t.Context(), "tracker", "run-1", create))
-	require.NoError(t, keys.Start(t.Context(), "tracker", "run-1", create))
+	require.NoError(t, keys.Cancel(t.Context(), "tracker", "run-1"))
+	require.NoError(t, keys.Start(t.Context(), "tracker", "run-1", create), "a key with a chat is not used up")
 	require.NoError(t, keys.Cancel(t.Context(), "tracker", "run-2"))
 
 	refused := keys.Start(t.Context(), "tracker", "run-2", create)
