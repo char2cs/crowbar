@@ -26,10 +26,14 @@ struct PickBox: Sendable {
     _ image: UIImage,
     as name: String
   ) throws -> PickedFile {
-    guard let data = image.jpegData(compressionQuality: Self.quality) else {
+    try keep(Self.jpeg(image), as: name)
+  }
+
+  static func jpeg(_ image: UIImage) throws -> Data {
+    guard let data = image.jpegData(compressionQuality: quality) else {
       throw CocoaError(.fileWriteUnknown)
     }
-    return try keep(data, as: name)
+    return data
   }
 
   private func place(for name: String) throws -> URL {

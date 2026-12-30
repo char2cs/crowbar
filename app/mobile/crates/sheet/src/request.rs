@@ -70,6 +70,7 @@ pub enum Request {
     PickPicture {
         id: String,
         types: Vec<String>,
+        max_bytes: u64,
     },
     NewThread {
         title: String,

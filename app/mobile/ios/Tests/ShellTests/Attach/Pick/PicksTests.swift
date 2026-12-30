@@ -27,20 +27,29 @@ final class PicksTests: XCTestCase {
   }
 
   @MainActor
-  func testAPictureIsOneImageAndNothingIsToldWhenThePersonCancels() async throws {
-    let (root, rust) = (HandController(), Rust())
-    let picks = Picks(over: Covers(over: root, moves: HandController.moves), say: rust.say)
-    picks.open(PictureRequest(id: "space", types: ["image/png"]))
-    let picker = try XCTUnwrap(root.shown as? PHPickerViewController)
+  func testAPictureIsAskedForOnceAndAgainOnlyAfterThePersonCancelled() async throws {
+    let (root, rust) = (UIViewController(), Rust())
+    var opened: [UIViewController] = []
+    let moves = CoverMoves(
+      present: { controller, _, done in
+        opened.append(controller)
+        done()
+      },
+      dismiss: { _, done in done() }
+    )
+    let picks = Picks(over: Covers(over: root, moves: moves), say: rust.say)
+    let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
+    picks.open(request)
+    picks.open(request)
+    XCTAssertEqual(opened.count, 1)
+    let picker = try XCTUnwrap(opened.first as? PHPickerViewController)
     XCTAssertEqual(picker.configuration.selectionLimit, 1)
     XCTAssertEqual(picker.configuration.filter, .images)
-    root.arrive()
-    picks.open(PictureRequest(id: "second", types: []))
-    let answer = try XCTUnwrap(picker.delegate)
-    root.lose()
-    answer.picker(picker, didFinishPicking: [])
+    picker.delegate?.picker(picker, didFinishPicking: [])
     await Task {}.value
-    XCTAssertNil(picker.delegate)
+    picks.open(request)
+    XCTAssertEqual(opened.count, 2)
+    XCTAssertTrue(opened.last is PHPickerViewController)
     XCTAssertEqual(rust.told, [])
   }
 
