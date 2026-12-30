@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::part::group::Group;
 use crate::part::role::Role;
 use crate::shape::icon::Icon;
 
@@ -11,4 +12,6 @@ pub struct Entry {
     pub icon: Option<Icon>,
     pub role: Role,
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Group>,
 }

@@ -118,6 +118,29 @@
               "icon": {"kind": "symbol", "name": "GitBranch"},
               "role": "plain",
               "enabled": false
+            },
+            {
+              "id": "move",
+              "title": "Move to",
+              "detail": "Another folder",
+              "icon": {"kind": "symbol", "name": "Folder"},
+              "role": "plain",
+              "enabled": true,
+              "groups": [
+                {
+                  "title": "Folders",
+                  "entries": [
+                    {
+                      "id": "move-to-later",
+                      "title": "Later",
+                      "detail": "Two threads",
+                      "icon": {"kind": "symbol", "name": "Folder"},
+                      "role": "plain",
+                      "enabled": true
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -226,19 +249,20 @@
       "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
     },
     {"kind": "hideNewThread"},
-    {
-      "kind": "page",
-      "id": "chat-1",
-      "frame": {"x": -120.0, "y": 100.0, "width": 402.0, "height": 774.0},
-      "seen": {"x": 0.0, "y": 100.0, "width": 282.0, "height": 774.0},
-      "shade": 0.125
-    },
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
       "items": [{"id": "new-thread", "key": "n", "modifiers": ["command", "shift"], "title": "New thread"}]
     },
+    {
+      "kind": "keys",
+      "items": [
+        {"id": "escape", "title": "esc", "role": "plain", "enabled": true},
+        {"id": "control", "title": "ctrl", "role": "main", "enabled": true}
+      ]
+    },
     {"kind": "hideKeyboard"},
+    {"kind": "lookUp", "term": "idempotent"},
     {"kind": "openSettings"},
     {
       "kind": "look",

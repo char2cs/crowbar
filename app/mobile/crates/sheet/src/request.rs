@@ -8,6 +8,7 @@ pub(crate) mod tick;
 
 use serde::{Deserialize, Serialize};
 
+use crate::part::button::Button;
 use crate::part::element::Element;
 use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
@@ -62,19 +63,19 @@ pub enum Request {
         frame: Frame,
     },
     HideNewThread,
-    Page {
-        id: String,
-        frame: Frame,
-        seen: Frame,
-        shade: f32,
-    },
     Tick {
         tick: Tick,
     },
     Shortcuts {
         items: Vec<Shortcut>,
     },
+    Keys {
+        items: Vec<Button>,
+    },
     HideKeyboard,
+    LookUp {
+        term: String,
+    },
     OpenSettings,
     Look {
         scheme: Scheme,
