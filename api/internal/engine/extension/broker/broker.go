@@ -5,12 +5,12 @@ import (
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 )
 
@@ -28,7 +28,7 @@ type Broker struct {
 func New(
 	env []string,
 	limits launch.Limits,
-	timer clock.Clock,
+	timer clock.Source,
 	runDir string,
 	home string,
 	client *http.Client,
@@ -57,7 +57,7 @@ func New(
 		Reader:  reader,
 		Writer:  writer,
 		Remover: remover,
-		Fetcher: brokernet.New(client, log),
+		Fetcher: brokernet.New(client, timer, log),
 		Secrets: secrets,
 		Purger:  purger,
 	}, nil

@@ -171,7 +171,7 @@ func New(
 ) (
 	built Extension,
 ) {
-	timer := clock.NewWall()
+	timer := clock.New(ports.Clock)
 	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)

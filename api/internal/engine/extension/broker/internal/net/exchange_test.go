@@ -23,6 +23,8 @@ import (
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const aliasHost = "example.com"
@@ -104,7 +106,7 @@ func newFetcher(
 	logs *bytes.Buffer,
 ) {
 	logs = &bytes.Buffer{}
-	return brokernet.New(srv.Client(), slog.New(slog.NewTextHandler(logs, nil))), logs
+	return brokernet.New(srv.Client(), system.NewClock(), slog.New(slog.NewTextHandler(logs, nil))), logs
 }
 
 func hostOf(
@@ -145,7 +147,7 @@ func newAliasFetcher(
 		TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
 		DialContext:     dialer.dial,
 	}
-	return brokernet.New(&http.Client{Transport: transport}, quiet())
+	return brokernet.New(&http.Client{Transport: transport}, system.NewClock(), quiet())
 }
 
 func fuzzFetch(
@@ -153,7 +155,7 @@ func fuzzFetch(
 	method string,
 	raw string,
 ) {
-	fetcher := brokernet.New(&http.Client{Transport: roundTripFunc(okTransport)}, quiet())
+	fetcher := brokernet.New(&http.Client{Transport: roundTripFunc(okTransport)}, system.NewClock(), quiet())
 
 	_, err := fetcher.Fetch(context.Background(), fetch.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
 	if err != nil {
@@ -325,4 +327,43 @@ func FuzzFetch(f *testing.F) {
 		f.Add(http.MethodGet, seed)
 	}
 	f.Fuzz(fuzzFetch)
+}
+
+type firedClock struct {
+	armed chan func()
+}
+
+func (firedClock) Now() time.Time {
+	return time.Unix(0, 0)
+}
+
+func (c firedClock) AfterFunc(
+	delay time.Duration,
+	fire func(),
+) budget.Timer {
+	c.armed <- fire
+	return time.NewTimer(delay)
+}
+
+func TestFetchEndsWhenTheGivenClockReachesItsLimit(t *testing.T) {
+	entered := make(chan struct{})
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		close(entered)
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	held := firedClock{armed: make(chan func(), 1)}
+	fetcher := brokernet.New(srv.Client(), held, quiet())
+	go func() {
+		expire := <-held.armed
+		<-entered
+		expire()
+	}()
+
+	_, err := fetcher.Fetch(t.Context(), fetch.Request{Method: http.MethodGet, URL: srv.URL, Hosts: []string{hostOf(t, srv)}})
+
+	require.ErrorIs(t, err, fault.ErrTimeout)
 }

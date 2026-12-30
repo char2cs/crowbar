@@ -26,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const (
@@ -97,7 +98,7 @@ func newFixture(
 	b, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
-		broker.SystemClock(),
+		system.NewClock(),
 		t.TempDir(),
 		home,
 		client,

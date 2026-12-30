@@ -4,10 +4,10 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/redact"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/slot"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 )
@@ -22,7 +22,7 @@ func New(
 	programs resolver,
 	env []string,
 	limits launch.Limits,
-	timer clock.Clock,
+	timer clock.Source,
 	runDir string,
 	log *slog.Logger,
 ) (
@@ -41,7 +41,8 @@ func New(
 		programs: programs,
 		env:      env,
 		limits:   limits,
-		clock:    timer,
+		clock:    clock.New(timer),
+		source:   timer,
 		log:      log,
 		slots:    slot.NewTable(limits.PerOwner, limits.Total),
 		redactor: masker,

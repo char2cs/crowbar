@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -22,6 +23,7 @@ type Ports struct {
 		)
 	}
 	Broker      broker.Broker
+	Clock       clock.Source
 	Logger      *slog.Logger
 	Home        string
 	UserHome    string

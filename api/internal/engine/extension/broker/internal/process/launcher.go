@@ -16,10 +16,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/redact"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/slot"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -34,6 +34,7 @@ type launcher struct {
 	env      []string
 	limits   launch.Limits
 	clock    clock.Clock
+	source   clock.Source
 	log      *slog.Logger
 	slots    slot.Table
 	redactor redact.Masker
@@ -298,11 +299,11 @@ func (r *launcher) launch(
 		return nil, err
 	}
 	out.handOver()
-	base, cancel := context.WithCancelCause(ctx)
-	runCtx, cancelTimeout := context.WithTimeoutCause(base, timeout, context.DeadlineExceeded)
+	runCtx, cancel := context.WithCancelCause(ctx)
+	expiry := r.source.AfterFunc(timeout, func() { cancel(context.DeadlineExceeded) })
 	proc = newChild(r, spec, cmd, out, func(cause error) {
 		cancel(cause)
-		cancelTimeout()
+		expiry.Stop()
 	})
 	out.run()
 	r.track(proc)
