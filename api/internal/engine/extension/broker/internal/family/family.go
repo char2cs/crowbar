@@ -60,7 +60,7 @@ func related(
 			found = append(found, each)
 		}
 	}
-	return found
+	return parentsFirst(found, leader.Group)
 }
 
 func adopt(
