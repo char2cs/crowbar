@@ -85,3 +85,20 @@ func told(
 	}
 	return states
 }
+
+func TestWatchLook_HasToldBeforeItReturns(t *testing.T) {
+	judge := &answers{states: []background.State{background.StateWorking}}
+	changes := quietwatch.New(judge, exclusion.NewLocks(), nil)
+	var told []background.State
+	changes.Subscribe(func(
+		_ context.Context,
+		_ string,
+		verdict quiet.Verdict,
+	) {
+		told = append(told, verdict.State)
+	})
+
+	changes.Look(t.Context(), "t1")
+
+	assert.Equal(t, []background.State{background.StateWorking}, told)
+}

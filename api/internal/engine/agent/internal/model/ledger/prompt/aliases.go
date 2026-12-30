@@ -31,6 +31,7 @@ const (
 	ReasonSessionLost     = ledgerprompt.ReasonSessionLost
 	ReasonStopped         = turn.ReasonStopped
 	ReasonExtensionOff    = turn.ReasonExtensionOff
+	ReasonNotAcknowledged = ledgerprompt.ReasonNotAcknowledged
 	ResolutionAnswered    = ask.ResolutionAnswered
 	ResolutionProceeded   = ask.ResolutionProceeded
 	TurnStatusDone        = turn.StatusDone

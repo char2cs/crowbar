@@ -49,11 +49,29 @@ func (c *counting) Hold(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.working[threadID] = verdict.Working()
-	if verdict.Working() {
+	switch {
+	case verdict.Working():
 		c.count(ctx, threadID)
+	case verdict.Quiet():
+		c.end(ctx, threadID)
+	default:
+		c.pause(ctx, threadID)
+	}
+}
+
+func (c *counting) end(
+	ctx context.Context,
+	threadID string,
+) {
+	c.drop(threadID)
+	found, err := c.deps.Records.Get(ctx, threadID)
+	if err != nil {
+		slog.WarnContext(ctx, "deadline: end the limit", "thread_id", threadID, "err", err)
 		return
 	}
-	c.pause(ctx, threadID)
+	if found.TimeLimit != 0 {
+		c.keep(ctx, command.SetTimeLimit{ThreadID: threadID})
+	}
 }
 
 func (c *counting) count(

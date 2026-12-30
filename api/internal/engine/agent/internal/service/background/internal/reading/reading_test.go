@@ -170,7 +170,8 @@ func TestReadingDirectory_IsOnlyAChatsOwnWhenAnExtensionStartedIt(t *testing.T) 
 		want  string
 		err   error
 	}{
-		{name: "an extension's chat", world: world{record: record.Record{CreatedBy: "tracker", Cwd: "/checkout"}}, want: "/checkout"},
+		{name: "a chat in the background", world: world{record: record.Record{CreatedBy: "tracker", Background: true, Cwd: "/checkout"}}, want: "/checkout"},
+		{name: "a thread an extension started for somebody", world: world{record: record.Record{CreatedBy: "tracker", Cwd: "/w"}}},
 		{name: "a person's chat", world: world{record: record.Record{Cwd: "/w"}}},
 		{name: "a chat that is not there", world: world{err: record.ErrNotFound}},
 		{name: "a chat that cannot be read", world: world{err: boom}, err: boom},

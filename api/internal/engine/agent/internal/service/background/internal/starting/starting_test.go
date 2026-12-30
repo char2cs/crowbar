@@ -1,6 +1,7 @@
 package starting_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"testing"
@@ -138,16 +139,19 @@ func (h *history) say(
 }
 
 type world struct {
-	records  *records
-	history  *history
-	refusal  error
-	armed    []time.Duration
-	halted   []string
-	sent     []string
-	states   map[string]background.State
-	levels   []string
-	fallback string
-	chats    starting.Starting
+	records   *records
+	history   *history
+	refusal   error
+	armed     []time.Duration
+	halted    []string
+	sent      []string
+	states    map[string]background.State
+	levels    []string
+	looked    []string
+	steps     []string
+	fallback  string
+	unarmable error
+	chats     starting.Starting
 }
 
 func newWorld() (w *world) {
@@ -161,7 +165,7 @@ func newWorld() (w *world) {
 	w.chats = starting.New(starting.Deps{
 		Keys: claim.New(store, exclusion.NewLocks(), w.records), Records: w.records, Writer: w, Runs: w,
 		Providers: w, Failer: w, Ledger: w.history, Folders: folders{}, Paths: paths{}, Roots: roots{},
-		Judge: w, Sending: presence.NewRunning(), Arm: w.arm, Halt: w.halt, Changed: func(string) {},
+		Judge: w, Sending: presence.NewRunning(), Arm: w.arm, Halt: w.halt, Look: w.look,
 	})
 	return w
 }
@@ -175,7 +179,7 @@ func (w *world) Create(
 ) {
 	made = record.Record{
 		ID: spec.ID, SpaceID: spec.SpaceID, Title: spec.Title, Prompt: spec.Prompt, ProviderID: spec.ProviderID,
-		PermissionLevel: spec.PermissionLevel, Cwd: spec.Cwd, CreatedBy: spec.CreatedBy, State: record.StatePending,
+		PermissionLevel: spec.PermissionLevel, Cwd: spec.Cwd, CreatedBy: spec.CreatedBy, Background: spec.Background, State: record.StatePending,
 	}
 	w.records.rows[spec.ID] = made
 	return made, nil
@@ -209,19 +213,22 @@ func (w *world) Send(
 	if w.refusal != nil {
 		return submission.Submission{}, w.refusal
 	}
-	if st, _ := w.history.State(ctx, threadID); received(st, requestID) {
-		return submission.Submission{}, nil
+	st, _ := w.history.State(ctx, threadID)
+	if prior, ok := st.Receipt(requestID); ok {
+		return submission.Submission{}, refusedAgain(prior)
 	}
 	w.sent = append(w.sent, text)
+	w.steps = append(w.steps, "send")
 	return submission.Submission{}, w.history.say(ctx, threadID, requestID, text)
 }
 
-func received(
-	st ledger.State,
-	requestID string,
-) bool {
-	_, ok := st.Receipt(requestID)
-	return ok
+func refusedAgain(
+	prior prompt.Prompt,
+) error {
+	if prior.Status == prompt.StatusSettled {
+		return submission.ErrRequestIDConflict
+	}
+	return nil
 }
 
 func (w *world) List(
@@ -264,7 +271,15 @@ func (w *world) Of(
 	quiet.Verdict,
 	error,
 ) {
-	return quiet.Verdict{State: w.states[id]}, nil
+	return quiet.Verdict{State: cmp.Or(w.states[id], background.StateQuiet)}, nil
+}
+
+func (w *world) look(
+	_ context.Context,
+	id string,
+) {
+	w.looked = append(w.looked, id)
+	w.steps = append(w.steps, "look")
 }
 
 func (w *world) arm(
@@ -273,7 +288,8 @@ func (w *world) arm(
 	limit time.Duration,
 ) error {
 	w.armed = append(w.armed, limit)
-	return nil
+	w.steps = append(w.steps, "arm")
+	return w.unarmable
 }
 
 func (w *world) halt(
@@ -431,7 +447,7 @@ func afterMaking(
 	id string,
 ) {
 	t.Helper()
-	_, err := w.Create(t.Context(), creator.Spec{ID: id, SpaceID: "s1", Prompt: "look", CreatedBy: owner.String()})
+	_, err := w.Create(t.Context(), creator.Spec{ID: id, SpaceID: "s1", Prompt: "look", CreatedBy: owner.String(), Background: true})
 	require.NoError(t, err)
 }
 
@@ -455,10 +471,22 @@ func afterRecording(
 	t.Helper()
 	afterReadying(t, w, id)
 	require.NoError(t, w.history.say(t.Context(), id, "lost", "look"))
-	row, err := ledger.NewRow(ledger.KindPromptSettled, "", "", prompt.Settled{RequestID: "lost", Reason: prompt.ReasonDaemonRestart})
+	w.cutOff(t, id)
+}
+
+func (w *world) cutOff(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	st, err := w.history.State(t.Context(), id)
 	require.NoError(t, err)
-	_, _, err = w.history.Append(t.Context(), id, row)
-	require.NoError(t, err)
+	for _, waiting := range st.PendingPrompts() {
+		row, err := ledger.NewRow(ledger.KindPromptSettled, "", "", prompt.Settled{RequestID: waiting.RequestID, Reason: prompt.ReasonDaemonRestart})
+		require.NoError(t, err)
+		_, _, err = w.history.Append(t.Context(), id, row)
+		require.NoError(t, err)
+	}
 }
 
 func TestStartingStart_GoesOnWhereACrashLeftIt(t *testing.T) {
@@ -535,4 +563,27 @@ func TestStartingStart_AKeyUsedInAnotherSpaceIsRefused(t *testing.T) {
 	_, err = w.chats.Start(t.Context(), elsewhere)
 
 	require.ErrorIs(t, err, starting.ErrNotOwned)
+}
+
+func TestStartingStart_ASecondCrashStillEndsWithTheMessageSent(t *testing.T) {
+	w := newWorld()
+	id, err := w.chats.Start(t.Context(), order())
+	require.NoError(t, err)
+
+	for range 3 {
+		w.cutOff(t, id.String())
+		_, err = w.chats.Start(t.Context(), order())
+		require.NoError(t, err)
+		require.Equal(t, record.StateReady, w.only(t).State)
+		require.Equal(t, []string{"look"}, sentTimes(t, w, id.String()))
+	}
+}
+
+func TestStartingStart_ArmsTheLimitBeforeItSends(t *testing.T) {
+	w := newWorld()
+
+	_, err := w.chats.Start(t.Context(), order())
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"look", "arm", "send", "look"}, w.steps)
 }

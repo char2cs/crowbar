@@ -25,6 +25,7 @@ type Create struct {
 	State           string
 	Prompt          string
 	CreatedBy       string
+	Background      bool
 	Title           string
 	Flow            threadflow.Ref
 	Now             time.Time
@@ -62,6 +63,7 @@ func (c Create) EmitEvent(
 		State:                   c.State,
 		Prompt:                  c.Prompt,
 		CreatedBy:               c.CreatedBy,
+		Background:              c.Background,
 		Title:                   c.Title,
 		TitleLocked:             c.Title != "",
 		Flow:                    c.Flow,

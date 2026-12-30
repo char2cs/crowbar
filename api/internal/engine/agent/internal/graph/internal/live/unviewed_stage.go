@@ -36,7 +36,7 @@ func NewUnviewedEnd(
 			threadID string,
 		) bool {
 			found, err := records.Get(ctx, threadID)
-			if err != nil || found.CreatedBy == "" {
+			if err != nil || !found.Background {
 				return false
 			}
 			verdict, err := judge.Of(ctx, threadID)

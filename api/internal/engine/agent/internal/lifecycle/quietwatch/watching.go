@@ -37,11 +37,11 @@ func (w *watching) Changed(
 	threadID string,
 ) {
 	w.tasks.Run(context.Background(), func(ctx context.Context) {
-		w.look(ctx, threadID)
+		w.Look(ctx, threadID)
 	})
 }
 
-func (w *watching) look(
+func (w *watching) Look(
 	ctx context.Context,
 	threadID string,
 ) {

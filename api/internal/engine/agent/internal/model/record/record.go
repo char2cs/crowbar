@@ -24,6 +24,8 @@ type Record struct {
 	Prompt                  string    `json:"prompt,omitempty"`
 	CreatedBy               string    `json:"createdBy,omitempty"`
 
+	Background bool `json:"background,omitempty"`
+
 	Flow threadflow.Ref `json:"flow,omitzero"`
 
 	TimeLimit time.Duration `json:"timeLimit,omitempty"`

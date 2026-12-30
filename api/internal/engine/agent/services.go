@@ -165,7 +165,7 @@ func newBackground(
 			Providers: stage.Provider.Choices, Failer: failer.New(failer.Deps{Records: stage.Records}),
 			Ledger: ports.Ledger, Folders: ports.OwnedFolders, Paths: ports.Placement, Roots: ports.PlacementFolders,
 			Judge: stage.Quiet, Sending: stage.Sending, Arm: stage.Deadlines.Arm, Halt: stage.Stop.Halt,
-			Changed: stage.Watch.Changed,
+			Look: stage.Watch.Look,
 		},
 		Reading: background.ReadingDeps{
 			Records: stage.Records, Ledger: ports.Ledger, Turns: stage.Transcript.Turns,

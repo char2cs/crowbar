@@ -15,3 +15,5 @@ type Verdict struct {
 }
 
 func (v Verdict) Working() bool { return v.State == background.StateWorking }
+
+func (v Verdict) Quiet() bool { return v.State == background.StateQuiet }

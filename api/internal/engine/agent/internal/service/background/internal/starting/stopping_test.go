@@ -63,15 +63,16 @@ func TestStartingStop_AKeyWithoutAChatStartsNone(t *testing.T) {
 func TestStartingHaltOwned_EndsOnlyThisExtensionsBusyChats(t *testing.T) {
 	w := newWorld()
 	w.records.rows = map[string]record.Record{
-		"busy":    {ID: "busy", CreatedBy: owner.String(), State: record.StateReady},
-		"waiting": {ID: "waiting", CreatedBy: owner.String(), State: record.StateReady},
-		"quiet":   {ID: "quiet", CreatedBy: owner.String(), State: record.StateReady},
-		"other":   {ID: "other", CreatedBy: "board", State: record.StateReady},
+		"busy":    {ID: "busy", Background: true, CreatedBy: owner.String(), State: record.StateReady},
+		"waiting": {ID: "waiting", Background: true, CreatedBy: owner.String(), State: record.StateReady},
+		"quiet":   {ID: "quiet", Background: true, CreatedBy: owner.String(), State: record.StateReady},
+		"other":   {ID: "other", Background: true, CreatedBy: "board", State: record.StateReady},
 		"mine":    {ID: "mine", State: record.StateReady},
+		"thread":  {ID: "thread", CreatedBy: owner.String(), State: record.StateReady},
 	}
 	w.states = map[string]background.State{
 		"busy": background.StateWorking, "waiting": background.StateWaiting, "quiet": background.StateQuiet,
-		"other": background.StateWorking, "mine": background.StateWorking,
+		"other": background.StateWorking, "mine": background.StateWorking, "thread": background.StateWorking,
 	}
 
 	require.NoError(t, w.chats.HaltOwned(t.Context(), owner))

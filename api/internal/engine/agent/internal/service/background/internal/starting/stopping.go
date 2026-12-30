@@ -46,7 +46,7 @@ func (s Starting) HaltOwned(
 	}
 	var failures []error
 	for _, found := range records {
-		if found.CreatedBy == owner.String() {
+		if startedBy(found, owner) {
 			failures = append(failures, s.haltBusy(ctx, found))
 		}
 	}
@@ -78,7 +78,7 @@ func (s Starting) halt(
 	if err := s.settleUnsent(ctx, found, cause); err != nil {
 		return err
 	}
-	defer s.deps.Changed(found.ID)
+	defer s.deps.Look(ctx, found.ID)
 	return s.deps.Halt(ctx, found.ID, cause)
 }
 

@@ -13,10 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
 )
 
 type Starting struct {
@@ -60,7 +60,7 @@ func (s Starting) begin(
 	if err != nil {
 		return err
 	}
-	elsewhere := found.CreatedBy != start.Owner.String() || found.SpaceID != start.SpaceID
+	elsewhere := !startedBy(found, start.Owner) || found.SpaceID != start.SpaceID
 	if elsewhere {
 		return ErrNotOwned
 	}
@@ -94,7 +94,7 @@ func (s Starting) create(
 	return s.deps.Writer.Create(ctx, creator.Spec{
 		ID: threadID, SpaceID: start.SpaceID, Folder: folderID, Title: start.Title, Prompt: start.Prompt,
 		ProviderID: provider, Model: start.Model, Effort: start.Effort, PermissionLevel: level,
-		Surface: model.SurfaceChat, Cwd: cwd, CreatedBy: start.Owner.String(), Flow: start.Flow,
+		Surface: model.SurfaceChat, Cwd: cwd, CreatedBy: start.Owner.String(), Background: true, Flow: start.Flow,
 	})
 }
 
@@ -177,13 +177,25 @@ func (s Starting) deliver(
 	if err != nil || !undelivered {
 		return err
 	}
-	s.deps.Sending.Begin(found.ID)
-	defer s.deps.Changed(found.ID)
-	defer s.deps.Sending.End(found.ID)
-	if err = s.deps.Arm(ctx, found.ID, limit); err != nil {
+	return s.sending(ctx, found.ID, limit, func() error {
+		return s.delivered(ctx, found.ID, s.send(ctx, found))
+	})
+}
+
+func (s Starting) sending(
+	ctx context.Context,
+	threadID string,
+	limit time.Duration,
+	send func() error,
+) error {
+	s.deps.Sending.Begin(threadID)
+	defer s.deps.Look(ctx, threadID)
+	defer s.deps.Sending.End(threadID)
+	s.deps.Look(ctx, threadID)
+	if err := s.deps.Arm(ctx, threadID, limit); err != nil {
 		return err
 	}
-	return s.delivered(ctx, found.ID, s.send(ctx, found))
+	return send()
 }
 
 func (s Starting) undelivered(
@@ -214,11 +226,7 @@ func neverArrived(
 		return false
 	}
 	sent, ok := st.LastPrompt()
-	if !ok {
-		return true
-	}
-	cutOff := sent.Reason == prompt.ReasonDaemonRestart || sent.Reason == prompt.ReasonRunnerExited
-	return sent.Status == prompt.StatusSettled && cutOff
+	return !ok || lost(sent)
 }
 
 func (s Starting) send(
@@ -226,11 +234,17 @@ func (s Starting) send(
 	found record.Record,
 ) error {
 	if record.StateOf(found) == record.StatePending {
-		_, err := s.deps.Writer.Start(ctx, found.ID)
-		return err
+		if _, err := s.deps.Records.Apply(ctx, starter.Ready{ThreadID: found.ID}); err != nil {
+			return err
+		}
 	}
+	st, err := s.deps.Ledger.State(ctx, found.ID)
+	if err != nil {
+		return fmt.Errorf("ledger: %w", err)
+	}
+	request, _ := attempt(st, firstRequest(found.ID))
 	sent := submission.WithSender(ctx, background.AuthorExtension)
-	_, err := s.deps.Runs.Send(sent, found.ID, found.Prompt, firstRequest(found.ID), "", nil)
+	_, err = s.deps.Runs.Send(sent, found.ID, found.Prompt, request, "", nil)
 	return err
 }
 

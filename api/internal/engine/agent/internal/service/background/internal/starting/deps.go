@@ -27,7 +27,6 @@ type Deps struct {
 	}
 	Writer interface {
 		Create(ctx context.Context, spec creator.Spec) (record.Record, error)
-		Start(ctx context.Context, id string) (record.Record, error)
 	}
 	Runs interface {
 		Send(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
@@ -49,5 +48,5 @@ type Deps struct {
 	Sending presence.Running
 	Arm     func(ctx context.Context, threadID string, limit time.Duration) error
 	Halt    func(ctx context.Context, threadID, cause string) error
-	Changed func(threadID string)
+	Look    func(ctx context.Context, threadID string)
 }

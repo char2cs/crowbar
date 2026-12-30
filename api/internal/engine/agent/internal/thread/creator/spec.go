@@ -16,5 +16,6 @@ type Spec struct {
 	Surface         string
 	Cwd             string
 	CreatedBy       string
+	Background      bool
 	Flow            threadflow.Ref
 }

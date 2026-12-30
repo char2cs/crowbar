@@ -220,6 +220,7 @@ func (o *creating) insert(
 		State:           state,
 		Prompt:          spec.Prompt,
 		CreatedBy:       spec.CreatedBy,
+		Background:      spec.Background,
 		Title:           spec.Title,
 		Flow:            spec.Flow,
 		Now:             o.deps.Now(),

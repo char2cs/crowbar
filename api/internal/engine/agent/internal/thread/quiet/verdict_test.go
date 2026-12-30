@@ -25,3 +25,20 @@ func TestVerdictWorking(t *testing.T) {
 		})
 	}
 }
+
+func TestVerdictQuiet(t *testing.T) {
+	tests := []struct {
+		name  string
+		state background.State
+		want  bool
+	}{
+		{name: "quiet", state: background.StateQuiet, want: true},
+		{name: "working is not", state: background.StateWorking},
+		{name: "waiting is not", state: background.StateWaiting},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, quiet.Verdict{State: tc.state}.Quiet())
+		})
+	}
+}

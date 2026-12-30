@@ -181,15 +181,17 @@ func TestDeadlines_CountOnlyTheTimeTheAgentWorks(t *testing.T) {
 		{name: "the time runs out while it works", do: []action{arm(limit), working, pass(limit)}, expired: 1},
 		{name: "not before", do: []action{arm(limit), working, pass(limit - time.Second)}},
 		{name: "waiting for a person does not count", do: []action{arm(limit), working, pass(time.Minute), waiting, pass(time.Hour), working, pass(8 * time.Minute)}},
-		{name: "the stretches add up", do: []action{arm(limit), working, pass(6 * time.Minute), still, pass(time.Hour), working, pass(4 * time.Minute)}, expired: 1},
+		{name: "the stretches add up", do: []action{arm(limit), working, pass(6 * time.Minute), waiting, pass(time.Hour), working, pass(4 * time.Minute)}, expired: 1},
+		{name: "quiet ends it, so what a person asks next is not cut off", do: []action{arm(limit), working, pass(6 * time.Minute), still, working, pass(24 * time.Hour)}},
+		{name: "an old limit of a chat cut off by a restart is gone once it is quiet", do: []action{arm(limit), working, pass(6 * time.Minute), restart, still, working, pass(24 * time.Hour)}},
 		{name: "a new message starts over", do: []action{arm(limit), working, pass(6 * time.Minute), arm(limit), pass(6 * time.Minute)}},
 		{name: "and then runs out", do: []action{arm(limit), working, pass(6 * time.Minute), arm(limit), pass(limit)}, expired: 1},
 		{name: "a message to a chat that waits counts once it works", do: []action{waiting, arm(limit), pass(time.Hour), working, pass(limit)}, expired: 1},
 		{name: "no limit", do: []action{working, pass(24 * time.Hour)}},
 		{name: "a message without one lifts it", do: []action{arm(limit), working, arm(0), pass(24 * time.Hour)}},
 		{name: "it runs out once", do: []action{arm(limit), working, pass(limit), still, working, pass(limit)}, expired: 1},
-		{name: "what was worked survives a restart", do: []action{arm(limit), working, pass(6 * time.Minute), still, restart, working, pass(4 * time.Minute)}, expired: 1},
-		{name: "a restart does not shorten it", do: []action{arm(limit), working, pass(6 * time.Minute), still, restart, working, pass(3 * time.Minute)}},
+		{name: "what was worked survives a restart", do: []action{arm(limit), working, pass(6 * time.Minute), waiting, restart, working, pass(4 * time.Minute)}, expired: 1},
+		{name: "a restart does not shorten it", do: []action{arm(limit), working, pass(6 * time.Minute), waiting, restart, working, pass(3 * time.Minute)}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

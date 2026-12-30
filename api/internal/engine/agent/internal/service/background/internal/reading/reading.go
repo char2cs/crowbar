@@ -126,7 +126,7 @@ func (r Reading) Directory(
 	if err != nil {
 		return "", fmt.Errorf("background: directory of %s: %w", threadID, err)
 	}
-	if found.CreatedBy == "" {
+	if !found.Background {
 		return "", nil
 	}
 	return found.Cwd, nil
