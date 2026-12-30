@@ -5,7 +5,7 @@ pub(crate) mod fakes;
 pub(crate) mod rigs;
 
 pub(crate) use builders::fixture::{
-    ask, edit_chat, frames, local, main_panel, quiet, slot_on, state, state_on, store_of,
+    ask, edit_chat, frames, local, main_panel, quiet, seed_row, slot_on, state, state_on, store_of,
 };
 pub(crate) use builders::local_store::{local_store, local_store_on, local_store_over};
 pub(crate) use builders::paired_store::{paired_store, paired_store_on};

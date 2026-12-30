@@ -1,15 +1,18 @@
 use std::path::PathBuf;
 
+use daemonapi::IdeOwner;
+
 use crate::model::live::held::Follower;
 use crate::model::live::state::State;
-use crate::model::live::state::lookup::thread_folder::root_of;
+use crate::model::live::state::lookup::owner_slot;
+use crate::model::live::state::lookup::thread_folder::{root_of, row_root};
 
 pub(crate) fn of(
     state: &State,
     follower: Follower,
 ) -> Option<PathBuf> {
     let chat_id = state.panels.chat_of(follower)?;
-    let remote = host_of(state, chat_id)?.spec.endpoint.is_some();
+    let remote = owner_slot::of(state, chat_id)?.spec.endpoint.is_some();
     if remote {
         return None;
     }
@@ -18,34 +21,28 @@ pub(crate) fn of(
 
 pub(crate) fn of_chat(
     state: &State,
-    chat_id: &str,
+    owner: &str,
 ) -> Option<PathBuf> {
-    root_of(&host_of(state, chat_id)?.store, chat_id)
+    let store = &owner_slot::of(state, owner)?.store;
+    match IdeOwner::parse(owner) {
+        IdeOwner::Thread(thread) => root_of(store, &thread),
+        IdeOwner::Row { folder, .. } => row_root(store, &folder),
+    }
 }
 
 pub(crate) fn remote_host_of(
     state: &State,
-    chat_id: &str,
+    owner: &str,
 ) -> Option<String> {
-    let slot = host_of(state, chat_id)?;
+    let slot = owner_slot::of(state, owner)?;
     slot.spec.endpoint.as_ref().map(|_| slot.spec.name.clone())
 }
 
 pub(crate) fn host_id_of(
     state: &State,
-    chat_id: &str,
+    owner: &str,
 ) -> Option<String> {
-    host_of(state, chat_id).map(|slot| slot.spec.id.clone())
-}
-
-fn host_of<'a>(
-    state: &'a State,
-    chat_id: &str,
-) -> Option<&'a crate::model::live::held::HostSlot> {
-    state
-        .hosts
-        .iter()
-        .find(|slot| slot.store.threads.get(chat_id).is_some())
+    owner_slot::of(state, owner).map(|slot| slot.spec.id.clone())
 }
 
 #[cfg(test)]
@@ -54,7 +51,7 @@ mod tests {
 
     use super::*;
     use crate::model::live::held::SpaceRecord;
-    use crate::test_support::state;
+    use crate::test_support::{seed_row, state};
 
     fn worktree(
         state: &mut State,
@@ -88,6 +85,23 @@ mod tests {
         worktree(&mut state, "");
         state.hosts[0].store.spaces.put("p", 100, space);
         assert_eq!(of(&state, Follower::MAIN), None, "nothing names a folder");
+    }
+
+    #[test]
+    fn a_row_works_in_its_own_directory_else_in_its_spaces_and_only_in_its_own_space() {
+        let (mut state, _) = state();
+        seed_row(&mut state, ("r", "/work/row"));
+        seed_row(&mut state, ("bare", ""));
+        let cases = [
+            ("row:p:r", Some("/work/row"), Some("local")),
+            ("row:p:bare", Some("/home/demo"), Some("local")),
+            ("row:other:r", None, None),
+            ("row:p:gone", None, None),
+        ];
+        for (owner, root, host) in cases {
+            assert_eq!(of_chat(&state, owner), root.map(PathBuf::from), "{owner}");
+            assert_eq!(host_id_of(&state, owner).as_deref(), host, "{owner}");
+        }
     }
 
     #[test]

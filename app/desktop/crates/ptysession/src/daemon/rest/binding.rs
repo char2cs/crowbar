@@ -43,7 +43,7 @@ mod tests {
         ];
         for (binding, listed, expected, name) in cases {
             let rest = rest(&daemon_answering(CREATED, listed));
-            let base = SessionPaths::chat("c1").unwrap();
+            let base = SessionPaths::of("c1").unwrap();
             let session = binding.session(&rest, &base).await.unwrap();
             assert_eq!(session.as_deref(), expected, "{name}");
         }

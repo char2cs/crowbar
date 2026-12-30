@@ -22,6 +22,23 @@ pub(crate) fn root_of(
         .map(PathBuf::from)
 }
 
+pub(crate) fn row_root(
+    store: &Entities,
+    folder: &str,
+) -> Option<PathBuf> {
+    let row = store.folders.get(folder)?;
+    let own = Some(row.path.as_str()).filter(|path| !path.is_empty());
+    let space = || {
+        store
+            .spaces
+            .get(&row.space_id)
+            .map(|space| space.root.as_str())
+    };
+    own.or_else(space)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+}
+
 pub(crate) fn root_folder<'a>(
     store: &'a Entities,
     thread: &str,

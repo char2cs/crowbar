@@ -74,7 +74,7 @@ impl FileSession {
         &self,
         path: &str,
     ) -> Result<()> {
-        let route = format!("/v1/threads/{}/files", self.target.chat);
+        let route = self.target.files_route();
         let body = json!({PATH_KEY: path, "type": "file"});
         self.client.send(Call::post(route).json(body)).await?;
         Ok(())

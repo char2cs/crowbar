@@ -1,4 +1,5 @@
 use crate::Store;
+use crate::model::live::owner_slot;
 use crate::model::sidebar::reads::owner_of::OwnerOf;
 use crate::model::sidebar::rows::emission::chat_member;
 
@@ -39,13 +40,7 @@ impl Store {
         &self,
         chat: &str,
     ) -> Option<String> {
-        self.hub.read(|state| {
-            state
-                .hosts
-                .iter()
-                .find_map(|slot| slot.store.threads.get(chat))
-                .map(|thread| thread.thread.clone())
-        })
+        self.hub.read(|state| owner_slot::workspace_of(state, chat))
     }
 
     #[must_use]

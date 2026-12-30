@@ -89,10 +89,7 @@ impl State {
         &self,
         chat: &str,
     ) -> Option<daemonapi::Client> {
-        self.hosts
-            .iter()
-            .find(|slot| slot.store.threads.get(chat).is_some())
-            .map(|slot| slot.client.clone())
+        lookup::owner_slot::of(self, chat).map(|slot| slot.client.clone())
     }
 
     pub(crate) fn local_client(&self) -> Option<daemonapi::Client> {

@@ -314,7 +314,7 @@ mod tests {
     #[tokio::test]
     async fn ending_a_session_nothing_shows_kills_it_without_attaching() {
         let daemon = daemon();
-        let base = SessionPaths::chat("c1").unwrap();
+        let base = SessionPaths::of("c1").unwrap();
         let sessions = sessions(&daemon, refusing_dial());
         sessions.end(base, "s1".into()).await.unwrap();
         let seen = daemon.seen.lock().unwrap().clone();

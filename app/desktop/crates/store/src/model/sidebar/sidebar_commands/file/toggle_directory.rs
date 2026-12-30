@@ -11,7 +11,7 @@ impl SidebarCommands {
     ) {
         let follower = self.follower;
         let unfolded = self.hub.edit_view(|state| {
-            let workspace = files::followed_thread(state, follower).to_owned();
+            let workspace = files::followed_owner(state, follower).to_owned();
             let open = state
                 .panels
                 .following_mut(follower)?

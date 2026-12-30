@@ -105,7 +105,7 @@ mod tests {
     #[tokio::test]
     async fn creating_posts_to_the_chat_and_reads_the_session_id() {
         let daemon = daemon_creating(CREATED, r#"{"success":true,"data":{"sessionId":"s9"}}"#);
-        let base = SessionPaths::chat("c1").unwrap();
+        let base = SessionPaths::of("c1").unwrap();
         assert_eq!(rest(&daemon).create(&base).await.unwrap(), "s9");
         assert_eq!(
             *daemon.seen.lock().unwrap(),
@@ -117,7 +117,7 @@ mod tests {
     async fn the_live_sessions_are_the_listed_ones_that_have_not_ended() {
         let body = r#"{"success":true,"data":[{"id":"s1","status":"running"},{"id":"s2","status":"ended"},{"id":"s3","status":"suspended"}]}"#;
         let daemon = daemon_answering(CREATED, body);
-        let base = SessionPaths::chat("c1").unwrap();
+        let base = SessionPaths::of("c1").unwrap();
         assert_eq!(rest(&daemon).live(&base).await.unwrap(), ["s1", "s3"]);
         assert_eq!(
             *daemon.seen.lock().unwrap(),
@@ -146,7 +146,7 @@ mod tests {
 
     async fn check_all() {
         for (status, body, expected) in FAILURE_CASES {
-            let base = SessionPaths::chat("c1").unwrap();
+            let base = SessionPaths::of("c1").unwrap();
             let error = rest(&daemon_creating(status, body)).create(&base).await;
             assert_eq!(error.unwrap_err().to_string(), expected);
         }

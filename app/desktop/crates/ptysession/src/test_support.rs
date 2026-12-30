@@ -80,7 +80,7 @@ impl View {
             ends: Ends { frames, messages },
             reports,
         };
-        let base = SessionPaths::chat("c1").unwrap();
+        let base = SessionPaths::of("c1").unwrap();
         sessions.open(base, binding, connection);
         Self {
             frames: view_frames,

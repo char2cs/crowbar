@@ -2,6 +2,7 @@ const CONTENT: &str = "/v1/documents/content";
 
 use std::sync::Arc;
 
+use daemonapi::IdeOwner;
 use protocol::DocumentPath;
 use serde_json::{Value, json};
 use tokio::runtime::Handle;
@@ -165,7 +166,11 @@ fn writer_of(
         return Some((client, json!({ "path": path, "content": content })));
     }
     let client = state.client_of_chat(chat)?;
-    let body = json!({ "workspaceId": chat, "path": path, "content": content });
+    let (kind, id) = match IdeOwner::parse(chat) {
+        IdeOwner::Thread(thread) => ("workspaceId", thread),
+        IdeOwner::Row { folder, .. } => ("folder", folder),
+    };
+    let body = json!({ (kind): id, "path": path, "content": content });
     Some((client, body))
 }
 
@@ -175,7 +180,7 @@ mod tests {
 
     use super::*;
     use crate::model::live::Entities;
-    use crate::test_support::{FakeDaemon, state};
+    use crate::test_support::{FakeDaemon, seed_row, state};
 
     fn documents() -> (Documents, Arc<FakeDaemon>) {
         let (state, daemon) = state();
@@ -252,6 +257,32 @@ mod tests {
         let seen = daemon.seen();
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
         let body = serde_json::json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
+        assert_eq!(put.body, Some(body));
+    }
+
+    fn read_then_write(
+        documents: &Documents,
+        owner: &str,
+    ) -> (Result<String, String>, bool) {
+        let text = read(documents, (owner, "src/a.ts")).unwrap();
+        (text, write(documents, owner).unwrap())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_row_s_file_is_read_and_written_under_the_row() {
+        let (documents, daemon) = documents();
+        documents.hub.edit(|state| seed_row(state, ("r", "")));
+        daemon.ok(
+            "GET",
+            "/v1/documents/content?folder=r&path=src/a.ts",
+            r#"{"content":"a"}"#,
+        );
+        daemon.ok("PUT", "/v1/documents/content", r#"{"path":"src/a.ts"}"#);
+        let done = tokio::task::spawn_blocking(move || read_then_write(&documents, "row:p:r"));
+        assert_eq!(done.await.unwrap(), (Ok("a".to_owned()), true));
+        let seen = daemon.seen();
+        let put = seen.iter().find(|call| call.method == "PUT").unwrap();
+        let body = serde_json::json!({"folder": "r", "path": "src/a.ts", "content": "b"});
         assert_eq!(put.body, Some(body));
     }
 

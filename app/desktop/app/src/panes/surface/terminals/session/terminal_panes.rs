@@ -192,7 +192,7 @@ mod tests {
         let pane = PaneId::new("t1").unwrap();
         cx.update(|_, cx| panes.view(&pane, cx));
         let first = sessions.block_on(requests.recv()).unwrap();
-        let created = ptysession::SessionPaths::chat("c1").unwrap();
+        let created = ptysession::SessionPaths::of("c1").unwrap();
         assert_eq!(
             first,
             format!("POST {}", created.create_path()),

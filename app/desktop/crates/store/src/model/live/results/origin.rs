@@ -1,3 +1,4 @@
+use crate::model::live::owner_slot;
 use crate::model::live::{Follower, State};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,7 +14,11 @@ impl Origin {
     ) -> Self {
         Self {
             window,
-            thread: state.panels.chat_of(window).map(str::to_owned),
+            thread: state
+                .panels
+                .chat_of(window)
+                .and_then(owner_slot::thread_of)
+                .map(str::to_owned),
         }
     }
 }

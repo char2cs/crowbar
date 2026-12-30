@@ -1,12 +1,17 @@
+use crate::request::route::IdeOwner;
 use crate::request::route::query::encode;
 
 pub(crate) fn content(
-    workspace: &str,
+    owner: &IdeOwner,
     path: &str,
 ) -> String {
+    let (kind, id) = match owner {
+        IdeOwner::Thread(thread) => ("workspace", thread),
+        IdeOwner::Row { folder, .. } => ("folder", folder),
+    };
     format!(
-        "/v1/documents/content?workspace={}&path={}",
-        encode(workspace),
+        "/v1/documents/content?{kind}={}&path={}",
+        encode(id),
         encode(path)
     )
 }
@@ -22,7 +27,7 @@ mod tests {
     #[test]
     fn the_workspace_and_path_are_encoded() {
         assert_eq!(
-            content("w 1", "a/b.txt"),
+            content(&IdeOwner::parse("w 1"), "a/b.txt"),
             "/v1/documents/content?workspace=w%201&path=a/b.txt"
         );
         assert_eq!(

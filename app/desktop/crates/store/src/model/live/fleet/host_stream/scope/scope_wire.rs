@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use daemonapi::Frame;
+use daemonapi::{Frame, IdeOwner};
 use serde_json::json;
 use tokio::sync::mpsc;
 
@@ -93,8 +93,9 @@ fn scope_of(
     (host, chat): (&str, &str),
 ) -> Option<String> {
     let slot = state.hosts.iter().find(|slot| slot.spec.id == host)?;
-    slot.store.threads.get(chat)?;
-    Some(format!("{kind}:{chat}"))
+    let owner = IdeOwner::parse(chat);
+    let held = slot.holds(&owner);
+    held.then(|| format!("{kind}:{}", owner.id()))
 }
 
 pub(crate) fn listed_of(
@@ -142,7 +143,7 @@ mod tests {
     use super::*;
     use crate::model::live::Follower;
     use crate::model::live::HostSpec;
-    use crate::test_support::{state, state_on};
+    use crate::test_support::{seed_row, state, state_on};
 
     fn the_followed_chats_thread_is_wanted_and_only_listed_folders_are_relisted() {
         let (mut state, _) = state();
@@ -204,7 +205,27 @@ mod tests {
         assert_eq!(wanted, ["files:hc", "operations", "space:p"]);
     }
 
-    const CASES: [fn(); 3] = [
+    fn a_followed_or_open_row_wants_the_changes_of_its_own_files() {
+        let (mut state, _) = state();
+        seed_row(&mut state, ("r", ""));
+        seed_row(&mut state, ("open", ""));
+        state.panels.follow(Follower::MAIN, Some("row:p:r".into()));
+        state.watched_chats = ["row:p:open".to_owned()].into();
+        let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
+        assert_eq!(wanted, ["files:open", "files:r", "operations", "space:p"]);
+        assert!(is_followed(&state, ("local", "files:r")));
+        if let Some(panel) = state.panels.chat_mut("row:p:r") {
+            panel.list("src", Vec::new());
+        }
+        let listed: Vec<String> = listed_of(&state, ("local", "files:r"), &["src".to_owned()])
+            .into_iter()
+            .map(|target| target.chat)
+            .collect();
+        assert_eq!(listed, ["row:p:r"]);
+    }
+
+    const CASES: [fn(); 4] = [
+        a_followed_or_open_row_wants_the_changes_of_its_own_files,
         the_followed_chats_thread_is_wanted_and_only_listed_folders_are_relisted,
         a_remote_chats_scopes_are_wanted_only_on_its_own_host,
         every_followers_chat_is_wanted_and_a_released_ones_is_dropped,

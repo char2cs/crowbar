@@ -13,6 +13,7 @@ pub use link::hello_dial::HelloDial;
 pub use link::host_notice::HostNotice;
 pub use link::stream::{CORE_ORIGIN, Connection, Dial, Frame, Opening, RelayDial};
 pub use request::client::{Call, Client, Envelope};
+pub use request::route::IdeOwner;
 pub use request::route::Route;
 pub use request::uuid::Uuid;
 pub use request::wire::{EntryKind, Problem, Switch};

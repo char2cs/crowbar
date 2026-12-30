@@ -16,7 +16,7 @@ impl TerminalOwner {
     }
 
     pub(super) fn base(&self) -> ptysession::Result<SessionPaths> {
-        SessionPaths::chat(&self.0)
+        SessionPaths::of(&self.0)
     }
 }
 

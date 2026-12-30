@@ -1,6 +1,6 @@
 use crate::model::live::Follower;
 use crate::model::live::State;
-use crate::model::sidebar::reads::file::files::followed_thread;
+use crate::model::sidebar::reads::file::files::followed_owner;
 use crate::model::sidebar::sidebar_commands::SidebarCommands;
 
 fn within(
@@ -29,7 +29,7 @@ fn fold(
     state: &mut State,
     (follower, directory): (Follower, &str),
 ) {
-    let workspace = followed_thread(state, follower).to_owned();
+    let workspace = followed_owner(state, follower).to_owned();
     let Some(following) = state.panels.following_mut(follower) else {
         return;
     };

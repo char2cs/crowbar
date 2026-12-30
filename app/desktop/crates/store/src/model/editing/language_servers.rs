@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use daemonapi::{Call, Route};
+use daemonapi::{Call, IdeOwner, Route};
 use serde_json::Value;
 use tokio::runtime::Handle;
 
@@ -74,7 +74,10 @@ fn owner_of(
     state: &State,
     chat: &str,
 ) -> Option<(daemonapi::Client, String)> {
-    Some((state.client_of_chat(chat)?, chat.to_owned()))
+    let IdeOwner::Thread(thread) = IdeOwner::parse(chat) else {
+        return None;
+    };
+    Some((state.client_of_chat(&thread)?, thread))
 }
 
 #[cfg(test)]

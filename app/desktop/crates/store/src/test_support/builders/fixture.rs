@@ -106,6 +106,15 @@ pub(crate) fn state() -> (State, Arc<FakeDaemon>) {
     state_on(spec)
 }
 
+pub(crate) fn seed_row(
+    state: &mut State,
+    (id, path): (&str, &str),
+) {
+    let folder = serde_json::json!({"id": id, "spaceId": "p", "owner": "dw", "path": path});
+    let record = serde_json::from_value(folder).unwrap();
+    state.hosts[0].store.folders.put(id, 99, record);
+}
+
 pub(crate) fn slot_on(
     spec: HostSpec,
     client: daemonapi::Client,

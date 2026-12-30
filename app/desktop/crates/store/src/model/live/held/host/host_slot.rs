@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use daemonapi::IdeOwner;
+
 use crate::extensions::HostExtensions;
 use crate::model::live::held::entities::Entities;
 use crate::model::live::held::host::host_spec::HostSpec;
@@ -39,6 +41,19 @@ impl HostSlot {
             terminal_threads: false,
             provider_icons: BTreeMap::new(),
             snapshot_failures: 0,
+        }
+    }
+
+    pub(crate) fn holds(
+        &self,
+        owner: &IdeOwner,
+    ) -> bool {
+        match owner {
+            IdeOwner::Thread(thread) => self.store.threads.get(thread).is_some(),
+            IdeOwner::Row { space, folder } => {
+                let row = self.store.folders.get(folder);
+                row.is_some_and(|row| row.space_id == *space)
+            },
         }
     }
 }

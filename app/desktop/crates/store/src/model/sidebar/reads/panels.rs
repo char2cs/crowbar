@@ -4,6 +4,7 @@ use crate::extensions::SidebarPanelView;
 use crate::model::live::Entities;
 use crate::model::live::Follower;
 use crate::model::live::State;
+use crate::model::live::owner_slot;
 use crate::model::live::thread_folder::owned_folder;
 use crate::model::sidebar::reads::file::files;
 use crate::model::sidebar::reads::shown;
@@ -62,7 +63,11 @@ pub(crate) fn panel_context(
     follower: Follower,
 ) -> PanelContext {
     PanelContext {
-        thread_id: state.panels.chat_of(follower).map(str::to_owned),
+        thread_id: state
+            .panels
+            .chat_of(follower)
+            .and_then(owner_slot::thread_of)
+            .map(str::to_owned),
         folder_id: followed_folder(state, follower),
     }
 }
@@ -78,7 +83,7 @@ fn followed_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::state;
+    use crate::test_support::{seed_row, state};
 
     fn titles(state: &State) -> Vec<String> {
         assert_eq!(
@@ -121,6 +126,14 @@ mod tests {
             state.panels.follow(Follower::MAIN, Some(thread.into()));
             assert_eq!(panels(state, Follower::MAIN).len(), offered, "{thread}");
         }
+    }
+
+    #[test]
+    fn a_followed_row_is_no_thread_to_an_extension_s_panel() {
+        let (mut state, _) = state();
+        seed_row(&mut state, ("r", ""));
+        state.panels.follow(Follower::MAIN, Some("row:p:r".into()));
+        assert_eq!(panel_context(&state, Follower::MAIN).thread_id, None);
     }
 
     #[tokio::test]

@@ -23,10 +23,6 @@ fn titled(title: &str) -> impl FnOnce(Plan) -> Plan + '_ {
     move |plan| plan.failing_as(Some(title.to_owned()))
 }
 
-fn files_route(target: &FileTarget) -> String {
-    format!("/v1/threads/{}/files", target.chat)
-}
-
 fn patched<'a>(
     (path, new_path): (&'a str, &'a str)
 ) -> impl FnOnce(&FileTarget) -> (Call, Vec<String>, After) + 'a {
@@ -34,7 +30,7 @@ fn patched<'a>(
         let body = json!({PATH_KEY: path, "newPath": new_path});
         let left_and_entered = vec![parent_of(path), parent_of(new_path)];
         (
-            Call::patch(files_route(target)).json(body),
+            Call::patch(target.files_route()).json(body),
             left_and_entered,
             After::move_file(&target.chat, (path, new_path)),
         )
@@ -102,7 +98,7 @@ impl SidebarCommands {
         self.change_files(std::convert::identity, |target| {
             let body = json!({PATH_KEY: path, "type": entry.kind()});
             (
-                Call::post(files_route(target)).json(body),
+                Call::post(target.files_route()).json(body),
                 vec![parent_of(path)],
                 After::Nothing,
             )
@@ -116,7 +112,7 @@ impl SidebarCommands {
     ) -> Result<(), Error> {
         self.change_files(titled(failure), |target| {
             let body = json!({"sourcePath": source, "destPath": destination});
-            let route = format!("{}/copy", files_route(target));
+            let route = format!("{}/copy", target.files_route());
             let entered = vec![parent_of(destination)];
             (Call::post(route).json(body), entered, After::Nothing)
         })
@@ -147,7 +143,7 @@ impl SidebarCommands {
         self.change_files(std::convert::identity, |target| {
             let body = json!({PATH_KEY: path});
             (
-                Call::delete(files_route(target)).json(body),
+                Call::delete(target.files_route()).json(body),
                 vec![parent_of(path)],
                 After::Nothing,
             )
@@ -179,7 +175,8 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
-    use crate::test_support::{FakeDaemon, followed_commands};
+    use crate::model::live::{Follower, State};
+    use crate::test_support::{FakeDaemon, followed_commands, seed_row};
 
     type Said = Arc<Mutex<Vec<Outcome>>>;
 
@@ -246,6 +243,34 @@ mod tests {
         );
         assert_eq!(moved, Some(json!({"path": "src/b", "newPath": "src/c"})));
         assert_eq!(gone, Some(json!({"path": "src/c"})));
+    }
+
+    fn follow_row(
+        state: &mut State,
+        follower: Follower,
+    ) {
+        seed_row(state, ("r", ""));
+        state.panels.follow(follower, Some("row:p:r".into()));
+    }
+
+    #[tokio::test]
+    async fn a_followed_row_s_files_are_listed_and_changed_under_the_row() {
+        let (commands, daemon, _) = commands();
+        commands
+            .hub
+            .edit(|state| follow_row(state, commands.follower));
+        let files = "/v1/spaces/p/folders/r/files";
+        daemon.ok("POST", files, "{}");
+        daemon.ok("PATCH", files, "{}");
+        daemon.ok("GET", &format!("{files}/tree?path=src"), "[]");
+        commands
+            .create_entry("src/new", NewEntry::Directory)
+            .unwrap();
+        commands.rename_file("src/b", "src/c").unwrap();
+        let made = until_seen(&daemon, "POST", files).await;
+        let moved = until_seen(&daemon, "PATCH", files).await;
+        assert_eq!(made, Some(json!({"path": "src/new", "type": "dir"})));
+        assert_eq!(moved, Some(json!({"path": "src/b", "newPath": "src/c"})));
     }
 
     async fn listed_after(

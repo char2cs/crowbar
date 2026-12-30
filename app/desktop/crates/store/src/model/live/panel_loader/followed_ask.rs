@@ -8,6 +8,7 @@ use crate::model::live::held::Follower;
 use crate::model::live::panel_loader::asked::Asked;
 use crate::model::live::panel_loader::load_reported;
 use crate::model::live::state::lookup::folder_setup::{self, FolderSetup};
+use crate::model::live::state::lookup::owner_slot;
 use crate::model::live::state::{Hub, State};
 use crate::model::sidebar::reads::file::files;
 
@@ -24,7 +25,7 @@ fn begin(
         .panels
         .following(follower)?
         .expansions
-        .paths(files::followed_thread(state, follower));
+        .paths(files::followed_owner(state, follower));
     let panel = state.panels.chat_mut(&chat)?;
     let first = panel.ask();
     let open: Vec<String> = expanded
@@ -43,10 +44,7 @@ fn folder_is_there(
     state: &mut State,
     chat: &str,
 ) -> bool {
-    let held = state
-        .hosts
-        .iter()
-        .find(|slot| slot.store.threads.get(chat).is_some());
+    let held = owner_slot::of(state, chat);
     let Some(setup) = held.map(|slot| folder_setup::of(&slot.store, chat)) else {
         return false;
     };

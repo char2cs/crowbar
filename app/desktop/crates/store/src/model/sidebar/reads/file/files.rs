@@ -9,6 +9,7 @@ use crate::model::live::Following;
 use crate::model::live::HostSlot;
 use crate::model::live::State;
 use crate::model::live::folder_setup::{self, FolderSetup};
+use crate::model::live::owner_slot;
 use crate::model::live::thread_folder::root_of;
 use crate::slots::{OwnerOrder, SlotStore};
 
@@ -16,11 +17,7 @@ pub(crate) fn host_of_followed(
     state: &State,
     follower: Follower,
 ) -> Option<&HostSlot> {
-    let chat = state.panels.chat_of(follower)?;
-    state
-        .hosts
-        .iter()
-        .find(|slot| slot.store.threads.get(chat).is_some())
+    owner_slot::of(state, state.panels.chat_of(follower)?)
 }
 
 pub(crate) type FollowedDecorations<'a> = (&'a SlotStore, &'a str, PathBuf, OwnerOrder);
@@ -47,7 +44,7 @@ pub(crate) fn panel_stamp(
     following.map(Following::version).hash(&mut hasher);
     let panel = state.panels.panel(follower);
     panel.map(ChatPanel::version).hash(&mut hasher);
-    followed_thread(state, follower).hash(&mut hasher);
+    followed_owner(state, follower).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -55,20 +52,24 @@ pub(crate) fn followed_thread(
     state: &State,
     follower: Follower,
 ) -> &str {
-    let chat = state.panels.chat_of(follower).unwrap_or_default();
-    host_of_followed(state, follower).map_or("", |_| chat)
+    let followed = state.panels.chat_of(follower);
+    let thread = followed.and_then(owner_slot::thread_of).unwrap_or_default();
+    host_of_followed(state, follower).map_or("", |_| thread)
+}
+
+pub(crate) fn followed_owner(
+    state: &State,
+    follower: Follower,
+) -> &str {
+    let owner = state.panels.chat_of(follower).unwrap_or_default();
+    host_of_followed(state, follower).map_or("", |_| owner)
 }
 
 pub(crate) fn focus_of(
     state: &State,
     chat: &str,
 ) -> Focus {
-    let record = state
-        .hosts
-        .iter()
-        .find_map(|slot| slot.store.threads.get(chat));
-
-    match record {
+    match owner_slot::of(state, chat) {
         None => Focus::Nothing,
         Some(_) => Focus::Workspace,
     }

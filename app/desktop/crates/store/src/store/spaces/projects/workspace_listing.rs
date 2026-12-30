@@ -1,4 +1,5 @@
 use crate::Store;
+use crate::model::live::HostSlot;
 
 impl Store {
     #[must_use]
@@ -8,9 +9,17 @@ impl Store {
     ) -> bool {
         self.hub.read(|state| {
             let mut hosts = state.hosts.iter();
-            hosts.any(|slot| slot.store.threads.get(workspace).is_some())
+            hosts.any(|slot| lists(slot, workspace))
         })
     }
+}
+
+fn lists(
+    slot: &HostSlot,
+    workspace: &str,
+) -> bool {
+    let thread = slot.store.threads.get(workspace).is_some();
+    thread || slot.store.folders.get(workspace).is_some()
 }
 
 #[cfg(test)]
