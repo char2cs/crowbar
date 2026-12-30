@@ -26,6 +26,11 @@ events:
     map:
       session_id: session_id
       message: last_assistant_message
+  turn_failed:
+    in: turn_failed
+    map:
+      session_id: session_id
+      reason: reason
   message_delta:
     in: message_delta
     map:
