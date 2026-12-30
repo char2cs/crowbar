@@ -74,7 +74,7 @@ func NewBinding(ctx context.Context, engine *wacogo.Engine) (*Binding, error) {
 	_ = tConstraint
 	tNewThreadOpen := builder.AddType("new-thread-open", host.Record{Fields: []host.Field{{Name: "parent", Type: host.String}, {Name: "mode", Type: host.String}}})
 	_ = tNewThreadOpen
-	tFollowUp := builder.AddType("follow-up", host.Variant{Cases: []host.Case{{Name: "open-ide-tab", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}}, {Name: "open-thread", Payload: host.String}, {Name: "enter-folder", Payload: host.String}, {Name: "reveal-folder", Payload: host.String}, {Name: "show-panel", Payload: host.String}, {Name: "open-new-thread", Payload: tNewThreadOpen}, {Name: "attach", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}})
+	tFollowUp := builder.AddType("follow-up", host.Variant{Cases: []host.Case{{Name: "open-ide-tab", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}}, {Name: "open-thread", Payload: host.String}, {Name: "enter-folder", Payload: host.String}, {Name: "reveal-folder", Payload: host.String}, {Name: "show-panel", Payload: host.String}, {Name: "open-new-thread", Payload: tNewThreadOpen}, {Name: "attach", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}, {Name: "open-file", Payload: host.String}}})
 	_ = tFollowUp
 	tActionResult := builder.AddType("action-result", host.Record{Fields: []host.Field{{Name: "value", Type: host.String}, {Name: "then", Type: host.Option{Inner: tFollowUp}}}})
 	_ = tActionResult

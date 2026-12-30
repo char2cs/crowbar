@@ -379,6 +379,10 @@ type FollowUpAttach struct{ Value abi.Tuple2[string, string] }
 
 func (FollowUpAttach) isFollowUp() {}
 
+type FollowUpOpenFile struct{ Value string }
+
+func (FollowUpOpenFile) isFollowUp() {}
+
 type ActionResult struct {
 	Value string
 	Then  *FollowUp
