@@ -187,7 +187,7 @@ func (e *Exposure) statusLocked() (
 	st.Enabled = true
 	st.Address = e.openAddr
 	st.Bound = e.ln.Addr().String()
-	st.Reachable = network.Reachable(st.Bound, e.cfg.Interfaces)
+	st.Reachable = network.Reachable(st.Bound, e.cfg.Interfaces, e.cfg.LocalName)
 	return st
 }
 

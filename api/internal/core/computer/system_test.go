@@ -2,6 +2,7 @@ package computer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,4 +12,10 @@ import (
 
 func TestSystemNamesThisComputer(t *testing.T) {
 	assert.NotContains(t, computer.System(context.Background()), ".local")
+}
+
+func TestSystemLocalIsANameInTheLocalNetworkOrNone(t *testing.T) {
+	name := computer.SystemLocal(context.Background())
+
+	assert.True(t, name == "" || strings.HasSuffix(name, ".local"), name)
 }

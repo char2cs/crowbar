@@ -60,7 +60,8 @@ func newExposure(
 				_, _ = w.Write([]byte("gate"))
 			})}
 		},
-		Listen: loopbackTLS,
+		Listen:    loopbackTLS,
+		LocalName: func() string { return "studio-mac.local" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -128,8 +129,9 @@ func TestRegression_Exposure_EnableServesTLSWithTheIdentity(t *testing.T) {
 	require.NoError(t, err)
 
 	require.True(t, st.Enabled)
-	require.Len(t, st.Reachable, 1)
+	require.Len(t, st.Reachable, 2)
 	assert.Contains(t, st.Reachable[0], "192.168.1.20:")
+	assert.Contains(t, st.Reachable[1], "studio-mac.local:")
 	body, fp, err := get(t, loopback(e.Status().Bound))
 	require.NoError(t, err)
 	assert.Equal(t, "gate", body)
@@ -221,6 +223,7 @@ func TestRegression_Exposure_FailedOpenIsReportedAndRetainsTheChoice(t *testing.
 		) {
 			return nil, assert.AnError
 		},
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -269,7 +272,8 @@ func TestRegression_Exposure_DisableEndsHijackedStreams(t *testing.T) {
 				holdHijacked(w, streamEnded)
 			})}
 		},
-		Listen: loopbackTLS,
+		Listen:    loopbackTLS,
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -317,6 +321,7 @@ func TestRegression_Exposure_FailedEnableKeepsThePreviousAddress(t *testing.T) {
 			}
 			return loopbackTLS(addr, id)
 		},
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -360,6 +365,7 @@ func TestRegression_Exposure_FailedEnableThatCannotRestoreSavesOff(t *testing.T)
 			}
 			return loopbackTLS(addr, id)
 		},
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -398,6 +404,7 @@ func TestRegression_Exposure_SavedLoopbackChoiceStaysClosed(t *testing.T) {
 			listened = true
 			return nil, assert.AnError
 		},
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
@@ -431,6 +438,7 @@ func TestRegression_Exposure_PortInUseIsAPlainTypedError(t *testing.T) {
 		) {
 			return (&net.ListenConfig{}).Listen(context.Background(), "tcp", taken.Addr().String())
 		},
+		LocalName: func() string { return "" },
 		Interfaces: func() (
 			[]net.Addr,
 			error,
