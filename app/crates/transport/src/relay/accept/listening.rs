@@ -3,7 +3,7 @@ use std::net::Ipv4Addr;
 use std::sync::Arc;
 
 use tokio::net::TcpListener;
-use tokio::task::JoinHandle;
+use tokio::task::{JoinError, JoinHandle};
 use tokio_util::sync::CancellationToken;
 
 use crate::relay::accept::accept_loop::accept_loop;
@@ -36,7 +36,7 @@ impl Listening {
             return;
         }
         if let Err(error) = (&mut self.accepting).await {
-            tracing::debug!("the relay's listener ended badly: {error}");
+            tell_ended_badly(&error);
         }
     }
 }
@@ -49,10 +49,21 @@ pub(crate) async fn bind_near(port: u16) -> io::Result<TcpListener> {
     match TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await {
         Ok(listener) => Ok(listener),
         Err(taken) => {
-            tracing::debug!("the relay's port {port} is taken, using another: {taken}");
+            tell_moved(port, &taken);
             bind_any().await
         },
     }
+}
+
+fn tell_ended_badly(error: &JoinError) {
+    tracing::debug!("the relay's listener ended badly: {error}");
+}
+
+fn tell_moved(
+    port: u16,
+    taken: &io::Error,
+) {
+    tracing::debug!("the relay's port {port} is taken, using another: {taken}");
 }
 
 #[cfg(test)]
