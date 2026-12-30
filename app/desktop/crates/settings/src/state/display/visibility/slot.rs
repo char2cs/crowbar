@@ -3,11 +3,12 @@ pub(crate) enum Slot {
     Plain,
     Shown,
     Hidden,
+    Absent,
 }
 
 impl Slot {
     pub(crate) fn section(self) -> Option<Self> {
-        (self != Self::Plain).then_some(self)
+        matches!(self, Self::Shown | Self::Hidden).then_some(self)
     }
 }
 

@@ -6,6 +6,7 @@ use crate::schema::Action;
 use crate::schema::ButtonSpec;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
+use crate::schema::Need;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
@@ -81,7 +82,9 @@ pub(super) fn page(extensions: &[ExtensionSpec]) -> Page {
         ("Chats", CHATS),
         ("Editor", EDITOR),
     ];
-    let page = Page::new("keybindings", "Keybindings", "keyboard").block(preset());
+    let page = Page::new("keybindings", "Keybindings", "keyboard")
+        .needing(Need::Keyboard)
+        .block(preset());
     let page = groups.iter().fold(page, |page, &(title, commands)| {
         page.block(group(title, commands))
     });

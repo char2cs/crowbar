@@ -1,6 +1,6 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{InteractiveElement as _, IntoElement, ParentElement as _, Styled as _, div};
-use settings::{Action, ButtonSpec};
+use settings::ButtonSpec;
 use ui::{Button, ButtonSize, ButtonVariant};
 
 use crate::frame::Frame;
@@ -12,7 +12,7 @@ pub(crate) fn button_block(
     frame: &Frame<'_>,
     spec: &ButtonSpec,
 ) -> Option<impl IntoElement + use<>> {
-    if matches!(spec.action(), Action::ResetOverrides(_)) && !frame.state.has_custom_chords() {
+    if !frame.state.button_visible(spec) {
         return None;
     }
     let row = div().flex().flex_col().items_start();

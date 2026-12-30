@@ -1,6 +1,5 @@
 use settings::Block;
 
-use crate::screen::pages::records::extension_state::is_on;
 use crate::settings_view::SettingsView;
 
 impl SettingsView {
@@ -34,7 +33,7 @@ impl SettingsView {
     fn wanted_webview(&self) -> Option<(String, String)> {
         let page = self.state.page()?;
         page.blocks().iter().find_map(|block| match block {
-            Block::Webview(section) if is_on(self.records.as_ref(), section.extension()) => {
+            Block::Webview(section) if self.records.extension_is_on(section.extension()) => {
                 Some((section.extension().to_owned(), section.entry().to_owned()))
             },
             _ => None,

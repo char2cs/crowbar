@@ -11,16 +11,6 @@ pub struct NumberRange {
 }
 
 impl NumberRange {
-    #[must_use]
-    pub fn min(&self) -> f64 {
-        self.min
-    }
-
-    #[must_use]
-    pub fn max(&self) -> f64 {
-        self.max
-    }
-
     pub(crate) fn new(
         min: f64,
         max: f64,

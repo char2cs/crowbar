@@ -16,6 +16,8 @@ use crate::schema::Page;
 use crate::schema::PageGroup;
 use crate::schema::PageId;
 
+const PLACE_ON_TOUCH: u8 = 1;
+
 pub(in crate::schema::catalog) const EXTENSIONS: &str = "extensions";
 
 pub(in crate::schema::catalog) const SAFE_MODE: &str = "extensions-safe-mode";
@@ -30,6 +32,7 @@ pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
 
 fn overview() -> Page {
     Page::new(PageId::extensions(), TITLE, "books")
+        .on_touch((PLACE_ON_TOUCH, "Extensions"))
         .in_group(PageGroup::Extensions)
         .block(BannerBlock::new(SAFE_MODE))
         .block(ListBlock::new(EXTENSIONS, "No extensions yet").states(

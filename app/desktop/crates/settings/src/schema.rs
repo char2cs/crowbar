@@ -1,5 +1,6 @@
 mod block;
 pub(crate) mod catalog;
+mod client;
 mod control;
 mod page;
 pub(crate) mod row;
@@ -8,6 +9,8 @@ pub use block::{
     Action, BannerBlock, Block, ButtonSpec, Column, Confirm, Heading, ListBlock, Section,
     WebviewSection,
 };
+pub use client::Client;
+pub(crate) use client::{Need, TouchPlace};
 pub(crate) use control::OnLoad;
 pub use control::{ChoiceSource, Control, ControlWidth, Issue, Nudge, NumberRange, Validator};
 pub(crate) use page::SearchEntry;
