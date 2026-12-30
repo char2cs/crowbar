@@ -102,6 +102,15 @@ describe('startDraftThread', () => {
     expect(onCreated).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a flow draft names its flow', { ext: 'workflow', id: 'new-workflow' }],
+    ['a plain draft names none', undefined],
+  ])('asks for the thread: %s', async (_, flow) => {
+    await start({ draft: { ...draft, flow } })
+    const [, init] = calls.apiFetch.mock.calls[0]!
+    expect(JSON.parse((init as RequestInit).body as string).flow).toEqual(flow)
+  })
+
   it('draws the sent prompt on the new thread before the daemon answers', async () => {
     const answer = deferred<unknown>()
     calls.apiFetch.mockReturnValue(answer.promise)

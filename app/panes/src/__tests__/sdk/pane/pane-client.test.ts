@@ -321,6 +321,18 @@ describe('PaneClient', () => {
     expect(pane.posted).toEqual([{ sdk: 1, kind: 'slot.new-thread.footer.retry' }])
   })
 
+  it('holds the flow the shell describes, and the lack of one', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    client.onNewThreadFlow(heard)
+    const flow = { question: 'What?', badge: { icon: 'x', label: 'X' }, submits: false }
+    expect(client.newThreadFlow()).toBeNull()
+    pane.deliver({ sdk: 1, kind: 'slot.new-thread.flow', flow })
+    expect(client.newThreadFlow()).toEqual(flow)
+    pane.deliver({ sdk: 1, kind: 'slot.new-thread.flow', flow: null })
+    expect(heard.mock.calls).toEqual([[flow], [null]])
+  })
+
   it('ignores a frame kind it does not know', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

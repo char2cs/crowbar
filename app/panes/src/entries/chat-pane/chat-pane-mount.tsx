@@ -6,6 +6,8 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import { followFlowFeed } from '@/features/agent/composer/flow/flow-feed'
+import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
@@ -21,9 +23,12 @@ import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
+const ACTIVATE = 'activate'
+
 export class ChatPaneMount {
   private root: Root | null = null
   private stopFooter: (() => void) | null = null
+  private stopFlow: (() => void) | null = null
   private stopSlots: (() => void) | null = null
 
   constructor(
@@ -43,11 +48,24 @@ export class ChatPaneMount {
     chatSession.setState({ chatId })
   }
 
-  private handle({ event, params }: LifecycleMessage): void {
+  private handle({ event, params, state }: LifecycleMessage): void {
     if (event === 'mount') this.mount(params)
-    if (event === 'activate') chatSession.setState({ active: true, ...composerOf(params) })
-    if (event === 'deactivate') chatSession.setState({ active: false, ...composerOf(params) })
-    if (event === 'park' || event === 'destroy') this.unmount()
+    if (event === ACTIVATE || event === 'deactivate') this.show(params, event)
+    if (event === 'park' || event === 'destroy') return this.unmount()
+    this.fill(params.threadId ?? '', state)
+  }
+
+  private show(params: PaneParams, event: typeof ACTIVATE | 'deactivate'): void {
+    chatSession.setState({ active: event === ACTIVATE, ...composerOf(params) })
+    if (params.threadId) holdTarget(params.threadId, params)
+  }
+
+  private fill(chatId: string, state: unknown): void {
+    const text = filledTextOf(state)
+    const nothingToFill = !text || !isDraftChatId(chatId)
+    if (nothingToFill) return
+    addToDraft(chatId, text)
+    this.client.setState(null)
   }
 
   private mount(params: PaneParams): void {
@@ -59,6 +77,7 @@ export class ChatPaneMount {
       ...composerOf(params),
     })
     this.stopFooter ??= followFooterFeed(this.client)
+    this.stopFlow ??= followFlowFeed(this.client)
     this.stopSlots ??= followSlotFeed(this.client)
     seedPane(chatId, params.spaceId)
     holdTarget(chatId, params)
@@ -91,10 +110,24 @@ export class ChatPaneMount {
     this.root = null
     this.stopFooter?.()
     this.stopFooter = null
+    this.stopFlow?.()
+    this.stopFlow = null
     this.stopSlots?.()
     this.stopSlots = null
     chatSession.setState(chatSession.getInitialState())
   }
+}
+
+function filledTextOf(state: unknown): string {
+  const text = (state as { text?: unknown } | null)?.text
+  return typeof text === 'string' ? text : ''
+}
+
+function addToDraft(chatId: string, text: string): void {
+  const held = readDraft(chatId)
+  const alreadyThere = held === text || held.endsWith(`\n\n${text}`)
+  if (alreadyThere) return
+  writeDraft(chatId, held ? `${held}\n\n${text}` : text)
 }
 
 function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surface' | 'awaiting'> {

@@ -10,14 +10,15 @@ beforeEach(async () => {
 })
 
 describe('openRow', () => {
-  it.each([
-    ['a folder', 'f1', { kind: 'shell.openRow', folderId: 'f1' }],
-  ])('posts its frame for %s and resolves on the answer', async (_, value, frame) => {
-    const answered = openRow(value)
-    expect(shell.posted).toEqual([{ sdk: 1, id: expect.any(Number), ...frame }])
-    shell.answer({ result: null })
-    await expect(answered).resolves.toBeUndefined()
-  })
+  it.each([['a folder', 'f1', { kind: 'shell.openRow', folderId: 'f1' }]])(
+    'posts its frame for %s and resolves on the answer',
+    async (_, value, frame) => {
+      const answered = openRow(value)
+      expect(shell.posted).toEqual([{ sdk: 1, id: expect.any(Number), ...frame }])
+      shell.answer({ result: null })
+      await expect(answered).resolves.toBeUndefined()
+    },
+  )
 
   it('rejects with the sentence the shell refused it with', async () => {
     const answered = openRow('f1')

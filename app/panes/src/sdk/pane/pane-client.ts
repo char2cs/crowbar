@@ -36,6 +36,7 @@ import { SlotFeed } from '../slot/feed/slot-feed.js'
 import { StateFeed } from '../slot/feed/state-feed.js'
 import type { SlotFooter } from '../slot/footer/slot-footer.js'
 import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
+import type { SlotFlow } from '../slot/slot-flow.js'
 import type { SlotNotice } from '../slot/footer/slot-notice.js'
 
 type Listener<T> = (value: T) => void
@@ -80,7 +81,7 @@ const NO_SETTINGS: SettingValues = Object.freeze({})
 
 const NO_PARAMS: PaneParams = Object.freeze({})
 
-const PUT_AWAY = new Set<LifecycleMessage['event']>(['park', 'destroy'])
+const PUT_AWAY: readonly LifecycleMessage['event'][] = ['park', 'destroy']
 
 type DocumentTextListener = (text: string, revision: number) => void
 
@@ -104,6 +105,7 @@ export class PaneClient {
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
   private readonly footers = new SlotFeed<SlotFooter[]>([])
+  private readonly flows = new SlotFeed<SlotFlow | null>(null)
   private readonly footerStates = new SlotFeed<SlotFooterState>({
     waiting: [],
     didNotAnswer: [],
@@ -178,6 +180,14 @@ export class PaneClient {
 
   onThreadNotices(listener: Listener<SlotNotice[]>): () => void {
     return this.notices.subscribe(listener)
+  }
+
+  newThreadFlow(): SlotFlow | null {
+    return this.flows.current()
+  }
+
+  onNewThreadFlow(listener: Listener<SlotFlow | null>): () => void {
+    return this.flows.subscribe(listener)
   }
 
   newThreadFooters(): SlotFooter[] {
@@ -426,7 +436,7 @@ export class PaneClient {
 
   private dispatch(frame: ShellFrame): void {
     if (frame.kind === 'lifecycle') {
-      if (!PUT_AWAY.has(frame.event)) this.shownParams.set(frame.params)
+      if (!PUT_AWAY.includes(frame.event)) this.shownParams.set(frame.params)
       if (frame.event === 'mount') this.joinDialog(frame.paneId)
       this.lifecycle.forEach((listener) => listener(frame))
     }
@@ -469,6 +479,7 @@ export class PaneClient {
     if (frame.kind === 'slot.thread-header.chips') this.chips.set(frame.items)
     if (frame.kind === 'slot.thread.notices') this.notices.set(frame.items)
     if (frame.kind === 'slot.new-thread.footer') this.footers.set(frame.items)
+    if (frame.kind === 'slot.new-thread.flow') this.flows.set(frame.flow)
     if (frame.kind === 'slot.composer.actions') this.composerActions.set(frame.items)
     if (frame.kind === 'slot.attachment-types') this.attachmentTypes.set(frame.items)
     if (frame.kind === 'slot.block-renderers') this.blockRenderers.set(frame.items)

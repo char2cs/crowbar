@@ -12,6 +12,7 @@ import type { SlotChip } from '../slot/slot-chip.js'
 import type { SlotComposerAction } from '../slot/slot-composer-action.js'
 import type { SlotFooter } from '../slot/footer/slot-footer.js'
 import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
+import type { SlotFlow } from '../slot/slot-flow.js'
 import type { SlotNotice } from '../slot/footer/slot-notice.js'
 import type { ThemeTokens } from '../theme/theme-tokens.js'
 import type { WindowHeader } from '../layout/window-header.js'
@@ -44,6 +45,7 @@ export type ShellFrame =
   | ({ kind: 'panel.contextChange' } & PanelContext)
   | { kind: 'slot.thread-header.chips'; items: SlotChip[] }
   | { kind: 'slot.thread.notices'; items: SlotNotice[] }
+  | { kind: 'slot.new-thread.flow'; flow: SlotFlow | null }
   | { kind: 'slot.new-thread.footer'; items: SlotFooter[] }
   | ({ kind: 'slot.new-thread.footer.state' } & SlotFooterState)
   | { kind: 'slot.composer.actions'; items: SlotComposerAction[] }

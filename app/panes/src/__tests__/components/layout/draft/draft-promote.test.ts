@@ -6,6 +6,7 @@ import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import * as starts from '@/components/layout/draft/draft-start'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
+import { pushedFlow } from '@/__tests__/__fixtures__/composer/flow-source'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
@@ -28,6 +29,19 @@ beforeEach(() => {
 })
 
 describe('promoteDraftThread', () => {
+  it.each([
+    ['a flow that submits sends no fields', true, []],
+    ['a flow that does not sends them', false, [{ ext: 'git', submit: 'git.go', values: {} }]],
+  ])('%s', async (_, submits, footers) => {
+    const flow = { ext: 'workflow', id: 'new-workflow' }
+    vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ ...draft, flow })
+    pushedFlow({ question: 'What?', submits })
+    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [], submit: 'git.go' }] })
+    const created = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
+    await promote()
+    expect(created.mock.calls[0]![0].footers).toEqual(footers)
+  })
+
   it('promotes a draft once at a time and reports it sending until it settles', async () => {
     let fail = () => {}
     const created = vi

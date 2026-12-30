@@ -14,6 +14,7 @@ export function hostedPage(typeId: string) {
   ;(window as unknown as ShellWindow).crowbar = channel
   window.history.replaceState(null, '', `?t=${typeId}&g=1`)
   const deliver = (frame: object) => channel.onmessage?.(JSON.stringify(frame))
-  const answer = (outcome: object) => deliver({ kind: 'response', id: posted.at(-1)?.id, ...outcome })
+  const answer = (outcome: object) =>
+    deliver({ kind: 'response', id: posted.at(-1)?.id, ...outcome })
   return { posted, deliver, answer }
 }

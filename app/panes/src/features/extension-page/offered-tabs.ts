@@ -9,11 +9,11 @@ interface OfferedTab {
   tab: IdeTab
 }
 
-const NOT_ON_A_PHONE = new Set(['folder', 'own-thread'])
+const NOT_ON_A_PHONE: readonly string[] = ['folder', 'own-thread']
 const THREAD_PARAM = 'threadId'
 
 function reachesEveryThread({ when }: IdeTab): boolean {
-  return when.length === 0 || when.some((place) => !NOT_ON_A_PHONE.has(place))
+  return when.length === 0 || when.some((place) => !NOT_ON_A_PHONE.includes(place))
 }
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {

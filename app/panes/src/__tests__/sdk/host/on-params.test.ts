@@ -21,13 +21,36 @@ describe('onParams', () => {
     ['nothing of the first params', [], [['mount', { step: 'a' }]], []],
     ['other params', [['mount', { step: 'a' }]], [['activate', { step: 'b' }]], [{ step: 'b' }]],
     ['the same params again', [['mount', { step: 'a' }]], [['activate', { step: 'a' }]], []],
-    ['a param taken away', [['mount', { step: 'a', run: '1' }]], [['activate', { step: 'a' }]], [{ step: 'a' }]],
-    ['params where there were none', [['mount', {}]], [['deactivate', { step: 'a' }]], [{ step: 'a' }]],
-    ['nothing of a pane put away', [['mount', { step: 'a' }]], [['park', {}], ['destroy', {}], ['activate', { step: 'a' }]], []],
+    [
+      'a param taken away',
+      [['mount', { step: 'a', run: '1' }]],
+      [['activate', { step: 'a' }]],
+      [{ step: 'a' }],
+    ],
+    [
+      'params where there were none',
+      [['mount', {}]],
+      [['deactivate', { step: 'a' }]],
+      [{ step: 'a' }],
+    ],
+    [
+      'nothing of a pane put away',
+      [['mount', { step: 'a' }]],
+      [
+        ['park', {}],
+        ['destroy', {}],
+        ['activate', { step: 'a' }],
+      ],
+      [],
+    ],
     [
       'each change once',
       [['mount', { step: 'a' }]],
-      [['activate', { step: 'b' }], ['deactivate', { step: 'b' }], ['activate', { step: 'a' }]],
+      [
+        ['activate', { step: 'b' }],
+        ['deactivate', { step: 'b' }],
+        ['activate', { step: 'a' }],
+      ],
       [{ step: 'b' }, { step: 'a' }],
     ],
   ])('tells %s', (_, before, after, told) => {

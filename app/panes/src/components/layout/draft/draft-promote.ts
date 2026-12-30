@@ -1,3 +1,4 @@
+import { flowSubmits } from '@/features/agent/composer/flow/flow-feed'
 import { footerEntries } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { DraftPrompt } from './draft-prompt'
@@ -55,7 +56,7 @@ export async function promoteDraftThread(paneId: string, prompt: DraftPrompt): P
     prompt: carried ? prompt.text : '',
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
     placement: prompt.placement,
-    footers: footerEntries(draft.draftId),
+    footers: flowSubmits(draft) ? [] : footerEntries(draft.draftId),
     onCreated: handOver(outcome, draft, handed),
   })
     .catch((err: unknown) => reportAfterCreate(outcome, err))

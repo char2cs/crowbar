@@ -7,6 +7,9 @@ import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { NO_DRAFT } from '@/entries/document/draft-target'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
+import { flowSubmits } from '@/features/agent/composer/flow/flow-feed'
+import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { flowSource } from '@/__tests__/__fixtures__/composer/flow-source'
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
 
@@ -24,6 +27,8 @@ vi.mock('@/entries/chat-pane/chat-pane-host', async () => {
 const { ChatPaneMount } = await import('@/entries/chat-pane/chat-pane-mount')
 
 const setParams = vi.fn()
+const setState = vi.fn()
+const flow = { question: 'What should happen?', submits: true }
 const footers = [{ extensionId: 'git', fields: [], submit: 'git.create' }]
 const noNotices: never[] = []
 const mounted: Array<() => void> = []
@@ -38,6 +43,8 @@ function startedMount() {
   const client = {
     onLifecycle,
     setParams,
+    setState,
+    ...flowSource(flow).client,
     newThreadFooters: () => footers,
     onNewThreadFooters: () => () => {},
     newThreadFooterState: () => ({ waiting: [], didNotAnswer: [] }),
@@ -56,8 +63,11 @@ function startedMount() {
   } as unknown as PaneClient
   container = document.createElement('div')
   new ChatPaneMount(container, client).start()
-  const send = (event: LifecycleMessage['event'], params: Record<string, string> = {}) =>
-    deliver({ paneId: 'p1', event, params, state: null })
+  const send = (
+    event: LifecycleMessage['event'],
+    params: Record<string, string> = {},
+    state: unknown = null,
+  ) => deliver({ paneId: 'p1', event, params, state })
   mounted.push(() => send('destroy'))
   return send
 }
@@ -65,6 +75,8 @@ function startedMount() {
 afterEach(() => {
   mounted.splice(0).forEach((destroy) => destroy())
   setParams.mockReset()
+  setState.mockReset()
+  localStorage.clear()
   chatSession.setState(chatSession.getInitialState())
 })
 
@@ -149,6 +161,61 @@ describe('ChatPaneMount', () => {
     expect(useFooterFeed.getState().footers).toEqual(footers)
     send('destroy')
     expect(useFooterFeed.getState().footers).toEqual([])
+  })
+
+  it('feeds the flow from the shell while mounted and drops it on destroy', () => {
+    const send = startedMount()
+    const draft = { ...NO_DRAFT, flow: { ext: 'w', id: 'new' } }
+    send('mount', { threadId: 'draft-6' })
+    expect(flowSubmits(draft)).toBe(true)
+    send('destroy')
+    expect(flowSubmits(draft)).toBe(false)
+  })
+
+  it.each(['mount', 'activate'] as const)(
+    'puts the text filled in into an empty box on %s, once',
+    (event) => {
+      const send = startedMount()
+      if (event === 'activate') send('mount', { threadId: 'draft-7', spaceId: 's1' })
+      send(event, { threadId: 'draft-7', spaceId: 's1' }, { text: 'Look at step 2' })
+      expect(readDraft('draft-7')).toBe('Look at step 2')
+      expect(setState.mock.calls).toEqual([[null]])
+    },
+  )
+
+  it.each([
+    ['keeps what was typed and adds the text', 'mine', 'mine\n\nstep 2'],
+    ['does not add it a second time', 'mine\n\nstep 2', 'mine\n\nstep 2'],
+    [
+      'adds it although what was typed holds it somewhere',
+      'see step 2 too',
+      'see step 2 too\n\nstep 2',
+    ],
+  ])('%s', (_name, typed, kept) => {
+    writeDraft('draft-8', typed)
+    startedMount()('mount', { threadId: 'draft-8', spaceId: 's1' }, { text: 'step 2' })
+    expect(readDraft('draft-8')).toBe(kept)
+  })
+
+  it.each([
+    ['no state', 'draft-9', null],
+    ['a state without a text', 'draft-9', { scroll: 1 }],
+    ['a text that is none', 'draft-9', { text: 7 }],
+    ['a chat that is no draft', 't9', { text: 'step 2' }],
+  ])('leaves the box and the state alone for %s', (_name, threadId, state) => {
+    startedMount()('mount', { threadId }, state)
+    expect(readDraft(threadId)).toBe('')
+    expect(setState).not.toHaveBeenCalled()
+  })
+
+  it('takes up the flow a composer is repointed at while it stays open', () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-10', spaceId: 's1' })
+    send('activate', { threadId: 'draft-10', spaceId: 's1', flowExtension: 'w', flow: 'new' })
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.draft?.flow).toEqual({
+      ext: 'w',
+      id: 'new',
+    })
   })
 
   it('has the chat on screen by the time it tells the shell the draft became that chat', async () => {

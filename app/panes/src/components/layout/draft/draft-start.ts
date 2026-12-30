@@ -51,6 +51,7 @@ function bodyOf(
     ...choice,
     folder: draft.folderId,
     parentThreadId: draft.parentThreadId,
+    flow: draft.flow,
     prompt,
     footers,
   })

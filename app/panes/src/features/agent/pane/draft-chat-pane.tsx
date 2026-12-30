@@ -21,6 +21,8 @@ import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
+import { FlowBadge } from '@/features/agent/composer/flow/flow-badge'
+import { useBoxFlow } from '@/features/agent/composer/flow/flow-feed'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import {
   holdDraftFiles,
@@ -160,8 +162,9 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
+  const flow = useBoxFlow(props.paneId)
   useTauriFileDrop(surfaceRef, draft.attachPaths)
-  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
+  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting, flow }
 }
 
 function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: EditorRef) {
@@ -175,8 +178,21 @@ function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: 
   )
 }
 
+function contributionsOf(
+  props: DraftChatPaneProps,
+  editorRef: EditorRef,
+  flow: ReturnType<typeof useBoxFlow>,
+) {
+  return (
+    <>
+      {flow && <FlowBadge paneId={props.paneId} flow={flow} />}
+      {!flow?.submits && footerOf(props, editorRef)}
+    </>
+  )
+}
+
 export function DraftChatPane(props: DraftChatPaneProps) {
-  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
+  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting, flow } =
     useDraftSurface(props)
 
   return (
@@ -196,13 +212,13 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           focused={props.isActive}
           editorRef={editorRef}
           chatId={props.chatId}
-          greeting={greeting}
+          greeting={flow?.question ?? greeting}
           onHasText={setHasText}
           draft={draft}
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={footerOf(props, editorRef)}
+          footer={contributionsOf(props, editorRef, flow)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}

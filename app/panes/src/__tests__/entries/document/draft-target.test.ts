@@ -14,6 +14,13 @@ describe('draftOf', () => {
       { spaceId: 's1', mode: 'sideways' },
       { ...NO_DRAFT, spaceId: 's1' },
     ],
+    [
+      'a flow is named with its extension',
+      { spaceId: 's1', flowExtension: 'workflow', flow: 'new-workflow' },
+      { ...NO_DRAFT, spaceId: 's1', flow: { ext: 'workflow', id: 'new-workflow' } },
+    ],
+    ['a flow without its extension is none', { flow: 'new-workflow' }, NO_DRAFT],
+    ['an extension without a flow names none', { flowExtension: 'workflow' }, NO_DRAFT],
     ['develop params are ignored', { projectId: 'p', workspaceId: 'w', parentId: 'x' }, NO_DRAFT],
   ])('%s', (_name, params, expected) => {
     expect(draftOf(params)).toEqual(expected)

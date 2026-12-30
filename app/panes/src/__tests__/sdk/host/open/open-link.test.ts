@@ -11,8 +11,16 @@ beforeEach(async () => {
 
 describe('openLink', () => {
   it.each([
-    ['an https address', 'https://example.com/a?b=1', { kind: 'shell.openExternal', url: 'https://example.com/a?b=1' }],
-    ['an address with a space', 'http://example.com/a b', { kind: 'shell.openExternal', url: 'http://example.com/a%20b' }],
+    [
+      'an https address',
+      'https://example.com/a?b=1',
+      { kind: 'shell.openExternal', url: 'https://example.com/a?b=1' },
+    ],
+    [
+      'an address with a space',
+      'http://example.com/a b',
+      { kind: 'shell.openExternal', url: 'http://example.com/a%20b' },
+    ],
   ])('posts its frame for %s and resolves on the answer', async (_, value, frame) => {
     const answered = openLink(value)
     expect(shell.posted).toEqual([{ sdk: 1, id: expect.any(Number), ...frame }])

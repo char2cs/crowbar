@@ -23,13 +23,19 @@ import {
   boxText,
   choose,
   grabbed,
+  holdCreate,
   listed,
+  morningThenAnyDraw,
+  asked,
+  drawFlow,
+  paste,
   notes,
   pane,
   pasteEvent,
   pipKeys,
   png,
   pressSend,
+  sendThenPark,
   start,
   type,
 } from '@/__tests__/__fixtures__/composer/draft-chat-pane'
@@ -52,33 +58,6 @@ vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
 
-function holdCreate() {
-  const draft = {
-    paneId: 'p1',
-    draftId: 'draft-1',
-    spaceId: 's1',
-    folderId: '',
-    parentThreadId: '',
-    mode: 'new',
-  }
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
-  let finish = () => {}
-  const created = vi
-    .spyOn(starts, 'startDraftThread')
-    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
-  return { created, accept, finish: () => act(async () => finish()) }
-}
-
-async function sendThenPark() {
-  const create = holdCreate()
-  const first = render(pane())
-  await type('fix the bug')
-  fireEvent.click(start())
-  first.unmount()
-  return create
-}
-
 beforeEach(() => {
   platform.mobile = false
   catalog.providers = [agent]
@@ -87,6 +66,7 @@ beforeEach(() => {
   useDraftPickStore.setState({}, true)
   useDraftSendingStore.setState({}, true)
   resetWindowPaneStoreForTests()
+  useFooterFeed.setState({ footers: [] })
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
@@ -204,15 +184,6 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bug')
   })
 
-  const paste = (text: string) =>
-    act(async () =>
-      grabbed.editor!.tf.insertData({
-        getData: (kind: string) => (kind === 'text/plain' ? text : ''),
-        types: ['text/plain'],
-        files: [],
-        items: [],
-      } as never),
-    )
   const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
     await type('fix the bug')
     await act(async () => grabbed.editor!.tf[broke]())
@@ -285,13 +256,6 @@ describe('DraftChatPane', () => {
 
     expect(box()).toHaveFocus()
   })
-
-  const morningThenAnyDraw = () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 10, 25, 9))
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
-    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
-  }
 
   it('keeps its greeting through typing and focus, and picks another once reopened', async () => {
     morningThenAnyDraw()
@@ -511,18 +475,14 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bug')
   })
 
-  const draftViews = () => {
-    return { viewOrder: windowPaneStore.getState().viewOrder }
-  }
-
   it('leaves a still open draft view as it is when its prompt is refused', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
     const create = await sendThenPark()
-    const before = draftViews().viewOrder
+    const before = windowPaneStore.getState().viewOrder
 
     await create.finish()
 
-    expect(draftViews().viewOrder).toEqual(before)
+    expect(windowPaneStore.getState().viewOrder).toEqual(before)
   })
 
   it('carries the words typed after a remount to the new chat', async () => {
@@ -596,5 +556,45 @@ describe('DraftChatPane', () => {
     fireEvent.click(start())
 
     expect(promoted.mock.calls[0]![1]).toMatchObject({ permissionLevel: 'trusted' })
+  })
+})
+
+describe('DraftChatPane with a flow', () => {
+  it('asks the flow’s question and shows its badge before the attach button', async () => {
+    drawFlow()
+    expect(await screen.findByText(asked.question)).toBeInTheDocument()
+    const attach = screen.getByRole('button', { name: 'Attach' })
+    const order = screen.getByText(asked.badge.label).compareDocumentPosition(attach)
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('takes up a flow the shell describes after the box is drawn', async () => {
+    const { push } = drawFlow(null)
+    expect(screen.queryByText(asked.badge.label)).not.toBeInTheDocument()
+    act(() => push(asked))
+    expect(await screen.findByText(asked.question)).toBeInTheDocument()
+    expect(screen.getByText(asked.badge.label)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['that submits shows no fields of other extensions', true, false],
+    ['that does not shows them', false, true],
+  ])('a flow %s', (_, submits, shown) => {
+    drawFlow({ ...asked, submits })
+    expect(screen.queryByRole('textbox', { name: 'Branch' }) !== null).toBe(shown)
+  })
+
+  it('shows the flow’s instructions nowhere', () => {
+    const { container } = drawFlow({ ...asked, instructions: 'Secret text' } as typeof asked)
+    expect(container.innerHTML).not.toContain('Secret text')
+  })
+
+  it('makes nothing when it is closed', async () => {
+    const created = vi.spyOn(starts, 'startDraftThread')
+    const drawn = drawFlow()
+    await type('every night')
+    fireEvent.keyDown(box(), { key: 'Escape' })
+    drawn.unmount()
+    expect(created).not.toHaveBeenCalled()
   })
 })
