@@ -14,6 +14,7 @@ describe('chatSession', () => {
     expect(chatSession.getState()).toEqual(EMPTY)
     const told = {
       chatId: 'c1',
+      seat: 1,
       active: true,
       surface: 'modal',
       awaiting: true,
