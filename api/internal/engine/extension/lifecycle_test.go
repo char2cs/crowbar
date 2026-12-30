@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -2402,4 +2404,134 @@ func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testin
 			require.NotZero(t, shown)
 		})
 	}
+}
+
+func startedIn(
+	log *extension.ErrandLog,
+) (
+	spaces []string,
+) {
+	for _, errand := range log.Started {
+		spaces = append(spaces, errand.SpaceID)
+	}
+	return spaces
+}
+
+type startedCase struct {
+	name  string
+	after func(t *testing.T, r *rig) *extension.ErrandLog
+}
+
+func (tt startedCase) check(t *testing.T) {
+	r := newRig(t)
+	r.listRows(t)
+
+	log := tt.after(t, r)
+
+	require.Equal(t, []string{spaceOne}, startedIn(log))
+}
+
+func startedByEnable(
+	t *testing.T,
+	r *rig,
+) *extension.ErrandLog {
+	t.Helper()
+	r.install(t)
+	log := extension.RecordErrands(t, r.ext)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	return log
+}
+
+func startedByBoot(
+	t *testing.T,
+	r *rig,
+) *extension.ErrandLog {
+	t.Helper()
+	r.turnOn(t)
+	r.restart(t, nil)
+	log := extension.RecordErrands(t, r.ext)
+	_, err := r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+	return log
+}
+
+func startedByUpdate(
+	t *testing.T,
+	r *rig,
+) *extension.ErrandLog {
+	t.Helper()
+	r.turnOn(t)
+	log := extension.RecordErrands(t, r.ext)
+	_, err := r.installAt(t, nextVersion, identity)
+	require.NoError(t, err)
+	return log
+}
+
+func startedByCrash(
+	t *testing.T,
+	r *rig,
+) *extension.ErrandLog {
+	t.Helper()
+	r.turnOn(t)
+	log := extension.RecordErrands(t, r.ext)
+	r.guest.failure = trapped()
+	require.Error(t, r.ext.Dispatch.Event(t.Context(), demoID, "evt-1", "space.opened", "{}", inSpaceOne()))
+	return log
+}
+
+func startedByRestart(
+	t *testing.T,
+	r *rig,
+) *extension.ErrandLog {
+	t.Helper()
+	r.turnOn(t)
+	r.guest.failure = trapped()
+	for range ceiling.FailuresInARow {
+		require.Error(t, r.ext.Dispatch.Event(t.Context(), demoID, "evt-1", "space.opened", "{}", inSpaceOne()))
+	}
+	r.guest.failure = nil
+	log := extension.RecordErrands(t, r.ext)
+	r.ext.Power.Restart(demoID)
+	return log
+}
+
+func TestCrowbarStarted_ComesOnceForEachSpaceWithRows(t *testing.T) {
+	tests := []startedCase{
+		{name: "when it is turned on", after: startedByEnable},
+		{name: "when the engine starts", after: startedByBoot},
+		{name: "when it is updated", after: startedByUpdate},
+		{name: "when a person restarts it", after: startedByRestart},
+		{name: "after a crash", after: startedByCrash},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func TestCrowbarStarted_ACrashWhileItIsHandledSendsNoOther(t *testing.T) {
+	r := newRig(t)
+	r.guest.hears = true
+	r.listRows(t)
+	log := startedByEnable(t, r)
+	r.guest.failure = trapped()
+	require.Error(t, r.ext.Dispatch.Event(t.Context(), demoID, "evt-1", "space.opened", "{}", inSpaceOne()))
+	r.guest.forget()
+	sent := len(log.Started)
+
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), log.Started[0])
+
+	require.Len(t, log.Started, sent)
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow)
+}
+
+func TestCrowbarStarted_TellsTheExtensionItsSpace(t *testing.T) {
+	r := newRig(t)
+	r.listRows(t)
+	r.guest.hears = true
+	log := startedByEnable(t, r)
+
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), log.Started[0])
+
+	call := r.guest.called("on-event")[0]
+	require.Equal(t, []any{"crowbar.started", `{"space-id":"space-1"}`}, call.args[1:3])
 }

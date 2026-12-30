@@ -85,6 +85,7 @@ func (e *engine) reactivate(
 ) {
 	if e.enabled(id) && !e.standing.Crashed(id) {
 		e.activate(id)
+		e.started(context.Background(), id)
 	}
 }
 
@@ -133,7 +134,11 @@ func (e *engine) goLive(
 	if err != nil {
 		return err
 	}
-	return e.register(id)
+	if err = e.register(id); err != nil {
+		return err
+	}
+	e.started(ctx, id)
+	return nil
 }
 
 func (e *engine) powerOn(

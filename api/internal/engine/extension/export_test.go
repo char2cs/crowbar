@@ -136,13 +136,26 @@ func NewDispatcher(
 }
 
 type ErrandLog struct {
-	Sent []courier.Errand
+	Sent    []courier.Errand
+	Started []courier.Errand
 }
 
 func (l *ErrandLog) Send(
 	errands ...courier.Errand,
 ) {
-	l.Sent = append(l.Sent, errands...)
+	for _, errand := range errands {
+		l.keep(errand)
+	}
+}
+
+func (l *ErrandLog) keep(
+	errand courier.Errand,
+) {
+	if errand.Event == event.CrowbarStarted.String() {
+		l.Started = append(l.Started, errand)
+		return
+	}
+	l.Sent = append(l.Sent, errand)
 }
 
 func RecordErrands(
@@ -210,4 +223,40 @@ func UseContinuationClock(
 ) {
 	t.Helper()
 	engineOf(t, ext).continuations = continuation.New(clock)
+}
+
+func AddKeeper(
+	t *testing.T,
+	ext Extension,
+	keeper courier.Keeper,
+) {
+	t.Helper()
+	impl := engineOf(t, ext)
+	impl.keepers = append(impl.keepers, keeper)
+}
+
+type inlineSender struct {
+	t       *testing.T
+	carrier courier.Carrier
+}
+
+func (s inlineSender) Send(
+	errands ...courier.Errand,
+) {
+	for _, errand := range errands {
+		s.carrier.Carry(s.t.Context(), errand)
+	}
+}
+
+func DeliverInline(
+	t *testing.T,
+	ext Extension,
+) (
+	restore func(),
+) {
+	t.Helper()
+	impl := engineOf(t, ext)
+	queued := impl.errands.Sender
+	impl.errands.Sender = inlineSender{t: t, carrier: carrier{engine: impl}}
+	return func() { impl.errands.Sender = queued }
 }

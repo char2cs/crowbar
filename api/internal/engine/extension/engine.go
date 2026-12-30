@@ -9,6 +9,7 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/announce"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
@@ -64,6 +65,8 @@ type engine struct {
 	guard         running.Guard
 	tools         toolcall.Caller
 	offers        offer.Reader
+	announcer     announce.Started
+	keepers       []courier.Keeper
 	bundles       serve.Files
 	local         local.Local
 	recovery      update.Recovery
@@ -149,12 +152,14 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx)))
+	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx)), impl.afterTrap)
 	impl.inspectWith(ports)
 	impl.offers, impl.Reviewer = offer.New(unpacker.Catalog, ports.Registry, ports.Logger)
 	impl.tools = toolcall.New(replays, &impl.continuations, ports.ToolLimits)
 	impl.gate = gate.New(impl.On, impl.refusedWrite)
 	impl.errands = courier.New(carrier{engine: impl})
+	impl.announcer = announce.New(ports.Identifiers, announce.NewRows(ports.Spaces, ports.Folders.Lister))
+	impl.keepers = []courier.Keeper{impl.announcer}
 	impl.runWith(ports, timer)
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), impl.serve, impl.countDenial)
 	impl.wireImports(ports)

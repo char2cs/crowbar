@@ -12,4 +12,7 @@ type Errand struct {
 	SpaceID   string
 	FolderKey model.FolderKey
 	ThreadID  thread.ID
+	Payload   string
+	Receipt   string
+	From      Keeper
 }

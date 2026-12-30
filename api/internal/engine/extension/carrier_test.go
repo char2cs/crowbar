@@ -3,9 +3,14 @@ package extension_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 
@@ -52,7 +57,7 @@ func carrying(
 	r = newRig(t)
 	r.ports.Threads.Reader = placedThreads{}
 	r.ports.Spaces = unreadableSpaces{Set: Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}}}}
-	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{{ID: "folder-1", OwnerKey: "worktree-a", Path: "/spaces/one/a"}}}
+	r.ports.Folders.Lister = unlistedRows{ownedFolders{folders: []folder.Folder{{ID: "folder-1", OwnerKey: "worktree-a", Path: "/spaces/one/a"}}}}
 	r.restart(t, nil)
 	return r
 }
@@ -192,8 +197,9 @@ func tellFolder(
 }
 
 type jobCase struct {
-	name string
-	fail func(ctx context.Context, r *rig, call scope.ContextCall) error
+	name    string
+	stopped string
+	fail    func(ctx context.Context, r *rig, call scope.ContextCall) error
 }
 
 func callAt(
@@ -208,8 +214,8 @@ func callAt(
 
 func TestABackgroundJobThatKeepsCrashingIsSwitchedOffAlone(t *testing.T) {
 	tests := []jobCase{
-		{name: "a signal", fail: signalFolder},
-		{name: "an event", fail: tellFolder},
+		{name: "a signal", fail: signalFolder, stopped: "fs.changed in /spaces/one/big"},
+		{name: "an event", fail: tellFolder, stopped: "fs.changed in /spaces/one/big #e1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -231,7 +237,7 @@ func (tt jobCase) check(t *testing.T) {
 	require.NoError(t, tt.fail(t.Context(), r, callAt("/spaces/one/small")))
 	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow+1)
 	require.NoError(t, r.callTimes(t, 1))
-	stopped := []domainhealth.StoppedJob{{Name: "fs.changed in /spaces/one/big", Reason: "out of CPU time"}}
+	stopped := []domainhealth.StoppedJob{{Name: tt.stopped, Reason: "out of CPU time"}}
 	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy, Stopped: stopped}, r.ext.Registry.Health(demoID))
 	require.Contains(t, r.signals.named(event.ExtensionChanged), event.Signal{Name: event.ExtensionChanged, Target: demoID.String()})
 
@@ -287,4 +293,170 @@ func TestAnEventSpreadOverFoldersReachesEachOnItsOwn(t *testing.T) {
 		{event: "space.opened", space: spaceOne, root: "/spaces/one"},
 		{event: "timer:poll", space: spaceOne, root: "/spaces/one", folder: "folder-1", key: "worktree-a", cwd: "/spaces/one/a"},
 	}, destinations(t, r.guest.called("on-event")))
+}
+
+type jobSender struct {
+	mu     sync.Mutex
+	held   []courier.Errand
+	told   chan courier.Errand
+	refuse error
+}
+
+func newJobSender(
+	receipts ...string,
+) (
+	sender *jobSender,
+) {
+	sender = &jobSender{told: make(chan courier.Errand, 16)}
+	for _, receipt := range receipts {
+		sender.held = append(sender.held, courier.Errand{
+			Extension: demoID, Event: "job.ended", SpaceID: spaceOne,
+			Payload: `{"key":"` + receipt + `"}`, Receipt: receipt, From: sender,
+		})
+	}
+	return sender
+}
+
+func (s *jobSender) Undelivered(
+	context.Context,
+	domainextension.ID,
+) (
+	[]courier.Errand,
+	error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.held), nil
+}
+
+func (s *jobSender) Delivered(
+	_ context.Context,
+	errand courier.Errand,
+) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.told <- errand
+	if s.refuse != nil {
+		return s.refuse
+	}
+	s.held = slices.DeleteFunc(s.held, func(held courier.Errand) bool { return held.Receipt == errand.Receipt })
+	return nil
+}
+
+func (s *jobSender) kept() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.held)
+}
+
+func trapped() error {
+	return &crash.Error{Action: "on-event", Cause: errors.New("unreachable")}
+}
+
+type receiptCase struct {
+	name    string
+	failure error
+	calls   int
+	kept    int
+}
+
+func (tt receiptCase) check(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a")
+	r.guest.failure = tt.failure
+
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), sender.held[0])
+
+	require.Len(t, r.guest.called("on-event"), tt.calls)
+	require.Equal(t, tt.kept, sender.kept())
+}
+
+func TestCarry_AnErrandWithAReceipt(t *testing.T) {
+	tests := []receiptCase{
+		{name: "is handled once and its sender told", calls: 1},
+		{name: "stays with its sender when the call fails", failure: errors.New("no"), calls: 1, kept: 1},
+		{name: "is dropped when it crashes the extension three times", failure: trapped(), calls: ceiling.FailuresInARow},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func TestCarry_TheExtensionReadsThePayloadAndTheReceipt(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a")
+
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), sender.held[0])
+
+	call := r.guest.called("on-event")[0]
+	require.Equal(t, []any{"a", "job.ended", `{"key":"a"}`}, call.args[:3])
+	wired, ok := call.args[3].(wittypes.Context)
+	require.True(t, ok)
+	require.Equal(t, "a", text(wired.IdempotencyKey))
+}
+
+func TestCarry_AnErrandTheSenderNoLongerHoldsIsNotGivenAgain(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a")
+	errand := sender.held[0]
+	carrier := extension.NewCarrier(t, r.ext)
+
+	carrier.Carry(t.Context(), errand)
+	carrier.Carry(t.Context(), errand)
+
+	require.Len(t, r.guest.called("on-event"), 1)
+}
+
+func TestCarry_ADroppedErrandIsShownAndTheNextOneArrives(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a", "b")
+	carrier := extension.NewCarrier(t, r.ext)
+	dropped, next := sender.held[0], sender.held[1]
+	r.guest.failure = trapped()
+
+	carrier.Carry(t.Context(), dropped)
+	r.guest.failure = nil
+	carrier.Carry(t.Context(), next)
+
+	require.Zero(t, sender.kept())
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow+1)
+	stopped := r.ext.Registry.Health(demoID).Stopped
+	require.Len(t, stopped, 1)
+	require.Equal(t, "job.ended in /spaces/one #a", stopped[0].Name)
+	require.NotEmpty(t, stopped[0].Reason)
+}
+
+func TestCarry_AnExtensionThatIsOffGetsTheErrandWhenItIsTurnedOn(t *testing.T) {
+	r := carrying(t)
+	r.install(t)
+	sender := newJobSender("a")
+	extension.AddKeeper(t, r.ext, sender)
+
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), sender.held[0])
+
+	require.Empty(t, r.guest.called("on-event"))
+	require.Equal(t, 1, sender.kept())
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	require.Equal(t, "a", (<-sender.told).Receipt)
+}
+
+func TestCarry_AnErrandWhoseSenderWasNotToldIsGivenAgain(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a")
+	sender.refuse = errors.New("the engine died")
+	extension.NewCarrier(t, r.ext).Carry(t.Context(), sender.held[0])
+	require.Equal(t, "a", (<-sender.told).Receipt)
+
+	sender.refuse = nil
+	r.restart(t, nil)
+	extension.AddKeeper(t, r.ext, sender)
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	require.Equal(t, "a", (<-sender.told).Receipt)
 }

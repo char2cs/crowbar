@@ -274,7 +274,7 @@ func (r *rig) turnOnEdited(
 	t.Helper()
 	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	r.enable(t)
 }
 
 type folderActionsCase struct {

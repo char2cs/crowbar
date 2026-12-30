@@ -270,6 +270,7 @@ type guestCall struct {
 }
 
 type guest struct {
+	hears      bool
 	mu         sync.Mutex
 	calls      []guestCall
 	opened     int
@@ -355,6 +356,9 @@ func (i guestInstance) Call(
 	[]any,
 	error,
 ) {
+	if !i.guest.hears && startedEvent(export, args) {
+		return []any{witabi.Result[witabi.Unit, wittypes.Error]{}}, nil
+	}
 	i.guest.record(export, args)
 	if i.guest.during != nil {
 		i.guest.during()
@@ -383,6 +387,13 @@ func (i guestInstance) Call(
 		return []any{i.guest.migrated}, i.guest.trap
 	}
 	return nil, nil
+}
+
+func startedEvent(
+	export string,
+	args []any,
+) bool {
+	return export == "on-event" && args[1] == event.CrowbarStarted.String()
 }
 
 func (guestInstance) Usage() runguest.Usage {
@@ -529,6 +540,33 @@ func (o ownedFolders) List(
 		return nil, nil
 	}
 	return o.folders, nil
+}
+
+func worktreeRow() ownedFolders {
+	return ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}}
+}
+
+type unlistedRows struct {
+	ownedFolders
+}
+
+func (unlistedRows) List(
+	context.Context,
+	domainextension.ID,
+	string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	return nil, nil
+}
+
+func (r *rig) listRows(
+	t *testing.T,
+) {
+	t.Helper()
+	r.ports.Folders.Lister = worktreeRow()
+	r.restart(t, nil)
 }
 
 type memoryKeychain struct {
@@ -721,7 +759,7 @@ func newRig(
 		UserHome:    t.TempDir(),
 		State:       state,
 		Folders: wire.FolderPorts{
-			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
+			Lister:      unlistedRows{worktreeRow()},
 			Writer:      folderWriter{},
 			Ignore:      ignored,
 			Icons:       iconStore{},
@@ -1041,9 +1079,17 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	r.enable(t)
 	require.NoError(t, inflight.WriteMarker(r.state, inflight.Marker{Clean: true}))
 	r.guest.forget()
+}
+
+func (r *rig) enable(
+	t *testing.T,
+) {
+	t.Helper()
+	defer extension.DeliverInline(t, r.ext)()
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 }
 
 const (

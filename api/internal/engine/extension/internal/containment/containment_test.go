@@ -52,7 +52,7 @@ func unreachableCall(
 
 func (tt endingCase) check(t *testing.T) {
 	log := &orderLog{}
-	c := containment.New((&fakeClock{}).Now, log.told)
+	c := containment.New((&fakeClock{}).Now, log.told, unheeded)
 	ctx := ending.With(context.Background(), func(error) error {
 		log.steps = append(log.steps, "ended")
 		return tt.ending

@@ -3,7 +3,16 @@ package extension
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
@@ -17,6 +26,10 @@ const (
 	lostThread   = "extension: thread %s: %w"
 	lostSpace    = "extension: space %s: %w"
 	lostFolder   = "extension: folder %s: %w"
+	badReceipt   = "extension: receipt %s: %w"
+
+	announceStarted = "extension: crowbar.started not prepared"
+	undelivered     = "extension: undelivered events cannot be read"
 )
 
 type carrier struct {
@@ -30,18 +43,86 @@ func (c carrier) Carry(
 	if !c.engine.On(errand.Extension) {
 		return
 	}
-	call, err := c.destination(ctx, errand)
-	if problem.CodeOf(err) == problem.NotFound {
-		return
-	}
-	if err == nil {
-		target := cmp.Or(call.FolderID, call.ThreadID.String(), call.SpaceID)
-		err = c.engine.Signal(ctx, errand.Extension, errand.Event, target, signalPayload, call)
-	}
+	call, err := c.deliver(ctx, errand)
 	stopping := ctx.Err() != nil
 	if err != nil && !stopping {
 		c.engine.logger.WarnContext(ctx, carryWarning, "extension", errand.Extension, "event", errand.Event, "space", call.SpaceID, "folder", errand.FolderKey, "error", err)
 	}
+}
+
+func (c carrier) deliver(
+	ctx context.Context,
+	errand courier.Errand,
+) (
+	call scope.ContextCall,
+	err error,
+) {
+	call, err = c.destination(ctx, errand)
+	if problem.CodeOf(err) == problem.NotFound {
+		return call, c.drop(ctx, errand)
+	}
+	if err != nil {
+		return call, err
+	}
+	return call, c.hand(ctx, errand, call)
+}
+
+func (c carrier) drop(
+	ctx context.Context,
+	errand courier.Errand,
+) error {
+	if errand.From == nil {
+		return nil
+	}
+	return errand.From.Delivered(ctx, errand)
+}
+
+func (c carrier) hand(
+	ctx context.Context,
+	errand courier.Errand,
+	call scope.ContextCall,
+) error {
+	if errand.Receipt != "" {
+		return c.answered(ctx, errand, call)
+	}
+	target := cmp.Or(call.FolderID, call.ThreadID.String(), call.SpaceID)
+	return c.engine.Signal(ctx, errand.Extension, errand.Event, target, signalPayload, call)
+}
+
+func (c carrier) answered(
+	ctx context.Context,
+	errand courier.Errand,
+	call scope.ContextCall,
+) error {
+	held, err := errand.From.Undelivered(ctx, errand.Extension)
+	if err != nil || !slices.Contains(held, errand) {
+		return err
+	}
+	call.IdempotencyKey, err = idempotency.NewKey(errand.Receipt)
+	if err != nil {
+		return fmt.Errorf(badReceipt, errand.Receipt, err)
+	}
+	if err = c.handled(ctx, errand, call); err != nil {
+		return err
+	}
+	return errand.From.Delivered(ctx, errand)
+}
+
+func (c carrier) handled(
+	ctx context.Context,
+	errand courier.Errand,
+	call scope.ContextCall,
+) (
+	err error,
+) {
+	for range ceiling.FailuresInARow + 1 {
+		err = c.engine.Event(ctx, errand.Extension, errand.Receipt, errand.Event, errand.Payload, call)
+		var trap *wasmcrash.Error
+		if !errors.As(err, &trap) {
+			return err
+		}
+	}
+	return err
 }
 
 func (c carrier) destination(
@@ -102,4 +183,39 @@ func (c carrier) placed(
 	call.FolderKey = errand.FolderKey
 	call.Cwd = held.Path
 	return call, nil
+}
+
+func (e *engine) started(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	if err := e.announcer.Announce(ctx, id); err != nil {
+		e.logger.WarnContext(ctx, announceStarted, "extension", id, "error", err)
+	}
+	e.redeliver(ctx, id)
+}
+
+func (e *engine) redeliver(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	for _, keeper := range e.keepers {
+		errands, err := keeper.Undelivered(ctx, id)
+		if err != nil {
+			e.logger.WarnContext(ctx, undelivered, "extension", id, "error", err)
+		}
+		e.errands.Sender.Send(errands...)
+	}
+}
+
+func (e *engine) afterTrap(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	built, found := bound.Bound(ctx)
+	starting := found && built.Origin.Name() == event.CrowbarStarted.String()
+	if starting {
+		return
+	}
+	e.started(context.WithoutCancel(ctx), id)
 }

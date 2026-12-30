@@ -148,3 +148,15 @@ func TestRunEndsWithItsContext(t *testing.T) {
 		})
 	}
 }
+
+func TestTwoErrandsOfOneNameForOneSpaceBothArrive(t *testing.T) {
+	r := newRig(t)
+	first := courier.Errand{Extension: git, Event: "job.ended", SpaceID: "s1", Payload: `{"key":"a"}`, Receipt: "a"}
+	second := courier.Errand{Extension: git, Event: "job.ended", SpaceID: "s1", Payload: `{"key":"b"}`, Receipt: "b"}
+
+	r.courier.Sender.Send(first, second)
+
+	require.Equal(t, first, <-r.carrier.carried)
+	r.carrier.proceed <- struct{}{}
+	require.Equal(t, second, <-r.carrier.carried)
+}

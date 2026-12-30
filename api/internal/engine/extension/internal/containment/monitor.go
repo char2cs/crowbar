@@ -18,6 +18,7 @@ import (
 type monitor struct {
 	now       func() time.Time
 	changed   func(id extension.ID, state crash.State)
+	trapped   func(ctx context.Context, id extension.ID)
 	mu        sync.Mutex
 	records   map[extension.ID]crash.Record
 	latencies map[extension.ID]*latencyRing
@@ -157,12 +158,15 @@ func (c *monitor) settle(
 		c.succeeded(call)
 		return result.results, nil
 	}
-	stopped, err := c.failed(ctx, call, result.err)
+	stopped, crashedNow, err := c.failed(ctx, call, result.err)
 	if ended := ending.Run(ctx, err); ended != nil {
 		err = errors.Join(err, ended)
 	}
 	if stopped {
 		c.changed(call.id, c.Status(call.id).State)
+	}
+	if crashedNow {
+		c.trapped(ctx, call.id)
 	}
 	return nil, err
 }
@@ -183,6 +187,7 @@ func (c *monitor) failed(
 	cause error,
 ) (
 	stopped bool,
+	crashedNow bool,
 	err error,
 ) {
 	c.mu.Lock()
@@ -190,18 +195,18 @@ func (c *monitor) failed(
 	rec := c.recordLocked(call.id)
 	noteLimits(rec, cause)
 	if errors.Is(cause, instance.ErrStart) {
-		return !spared(ctx, cause) && rec.StartFailed(told(cause)), cause
+		return !spared(ctx, cause) && rec.StartFailed(told(cause)), false, cause
 	}
 	rec.Started()
 	if !isCrash(cause, call.kind) {
-		return false, cause
+		return false, false, cause
 	}
 	failure := fault.Failed{Reason: told(cause), Cause: cause}
 	if spared(ctx, cause) {
-		return false, failure
+		return false, false, failure
 	}
 	rec.Crashed()
-	return call.kind == callJob && rec.JobFailed(call.job, kindOf(cause)), failure
+	return call.kind == callJob && rec.JobFailed(call.job, kindOf(cause)), true, failure
 }
 
 func noteLimits(
@@ -219,12 +224,14 @@ func noteLimits(
 func New(
 	now func() time.Time,
 	changed func(id extension.ID, state crash.State),
+	trapped func(ctx context.Context, id extension.ID),
 ) (
 	containment Containment,
 ) {
 	opened := &monitor{
 		now:       now,
 		changed:   changed,
+		trapped:   trapped,
 		records:   map[extension.ID]crash.Record{},
 		latencies: map[extension.ID]*latencyRing{},
 	}

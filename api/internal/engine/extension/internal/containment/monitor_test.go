@@ -55,7 +55,13 @@ func newFixture() (
 		extension.ID,
 		crash.State,
 	) {
-	}), clock
+	}, unheeded), clock
+}
+
+func unheeded(
+	context.Context,
+	extension.ID,
+) {
 }
 
 func succeed(
@@ -280,7 +286,7 @@ func (tt toldCase) check(t *testing.T) {
 		state crash.State,
 	) {
 		told = append(told, change{id: id, state: state})
-	})
+	}, unheeded)
 
 	failInARow(t, func() error { return tt.play(c) })
 
@@ -380,4 +386,57 @@ func TestACrashIsToldByItsKindAndKeepsItsTrap(t *testing.T) {
 	require.ErrorIs(t, err, stack)
 	held := c.Status.Status(git)
 	require.EqualValues(t, 1, held.Counters.Crashes)
+}
+
+type reportedCase struct {
+	name string
+	call func(context.Context) ([]any, error)
+	want []extension.ID
+}
+
+type reports struct {
+	ids []extension.ID
+}
+
+func (r *reports) heard(
+	_ context.Context,
+	id extension.ID,
+) {
+	r.ids = append(r.ids, id)
+}
+
+func silent(
+	extension.ID,
+	crash.State,
+) {
+}
+
+func (tt reportedCase) check(t *testing.T) {
+	reported := &reports{}
+	c := containment.New(time.Now, silent, reported.heard)
+
+	_, err := c.Runner.Run(t.Context(), git, tt.call)
+
+	require.Equal(t, tt.name == "an answer", err == nil)
+	require.Equal(t, tt.want, reported.ids)
+}
+
+func TestEveryCrashThatCountsIsReported(t *testing.T) {
+	tests := []reportedCase{
+		{name: "a trap", call: trap, want: []extension.ID{git}},
+		{name: "a trap the caller did not cause", call: joinedTrap},
+		{name: "an answer", call: succeed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func joinedTrap(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, fmt.Errorf("%w: %w", instance.ErrJoined, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")})
 }

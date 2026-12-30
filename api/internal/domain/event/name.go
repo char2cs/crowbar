@@ -24,6 +24,7 @@ const (
 	SettingChanged     Name = "setting.changed"
 	ExtensionChanged   Name = "extension.changed"
 	ExtensionActivated Name = "extension.activated"
+	CrowbarStarted     Name = "crowbar.started"
 	PermissionGranted  Name = "permission.granted"
 	OperationChanged   Name = "operation.changed"
 	OperationLapsed    Name = "operation.lapsed"
@@ -61,7 +62,7 @@ func engineNames() []Name {
 		SpaceOpened, SpaceClosed, SpaceChanged, SpaceDeleted,
 		FolderCreated, FolderChanged, FolderDeleted,
 		ThreadCreated, ThreadChanged, ThreadMoved, ThreadPlaced, ThreadOpened, ThreadClosed, ThreadDeleted, ThreadMoveDue,
-		FsChanged, SettingChanged, ExtensionChanged, ExtensionActivated, PermissionGranted,
+		FsChanged, SettingChanged, ExtensionChanged, ExtensionActivated, CrowbarStarted, PermissionGranted,
 		OperationChanged, OperationLapsed, DecorationsChanged, SlotChanged, Timer, Diagnostics, Resync,
 	}
 }

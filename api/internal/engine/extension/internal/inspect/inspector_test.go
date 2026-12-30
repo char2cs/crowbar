@@ -96,7 +96,7 @@ func newWorld(
 	t.Helper()
 	records := memory.NewBackend(func(held registry.Record) extension.ID { return held.ID })
 	books := memory.NewBackend(func(held registry.Book) extension.ID { return held.Extension })
-	contained := containment.New(time.Now, ignoreState)
+	contained := containment.New(time.Now, ignoreState, ignoreTrap)
 	shown := &decorated{}
 	return &world{contained: contained, decorated: shown, ports: inspect.Ports{
 		Registry:    registry.New(records, books, silent{}),
@@ -119,6 +119,12 @@ func newInspected(
 ) {
 	t.Helper()
 	return inspect.New(given.ports)
+}
+
+func ignoreTrap(
+	context.Context,
+	extension.ID,
+) {
 }
 
 func ignoreState(

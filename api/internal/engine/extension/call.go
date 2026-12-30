@@ -32,6 +32,7 @@ const (
 	signalPayload   = "{}"
 	targetSeparator = "/"
 	jobPlace        = " in "
+	jobOccurrence   = " #"
 	keySeparator    = "/"
 )
 
@@ -167,7 +168,7 @@ func (e *engine) deliver(
 	payload string,
 	call scope.ContextCall,
 ) error {
-	job := name + jobPlace + call.Place()
+	job := jobName(name, call.Place(), eventID)
 	if e.containment.Status.Stopped(id, job) {
 		return nil
 	}
@@ -180,6 +181,17 @@ func (e *engine) deliver(
 		return err
 	}
 	return exports.OnEvent(ctx, eventID, name, payload, built)
+}
+
+func jobName(
+	name string,
+	place string,
+	eventID string,
+) string {
+	if eventID == "" {
+		return name + jobPlace + place
+	}
+	return name + jobPlace + place + jobOccurrence + eventID
 }
 
 func (e *engine) Pending(

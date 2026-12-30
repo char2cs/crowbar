@@ -49,6 +49,7 @@ func (e *engine) Enable(
 		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
 	}
 	e.activate(id)
+	e.started(ctx, id)
 	return nil
 }
 
@@ -131,6 +132,7 @@ func (e *engine) Restart(
 		return
 	}
 	e.activate(id)
+	e.started(context.Background(), id)
 }
 
 func (e *engine) revive(

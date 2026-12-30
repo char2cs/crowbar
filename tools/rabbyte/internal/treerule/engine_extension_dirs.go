@@ -81,6 +81,7 @@ func engineExtensionStageDirs() []string {
 func engineExtensionContractDirs() []string {
 	return []string{
 		"internal/engine/extension/internal/admin",
+		"internal/engine/extension/internal/announce",
 		"internal/engine/extension/submit/footer",
 		"internal/engine/extension/internal/archive",
 		"internal/engine/extension/internal/call",

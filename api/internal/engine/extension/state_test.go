@@ -146,6 +146,7 @@ func TestDisable(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
+			r.listRows(t)
 			r.turnOn(t)
 
 			require.NoError(t, r.ext.Power.Disable(context.Background(), demoID))

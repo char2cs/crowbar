@@ -192,6 +192,12 @@ func refused(
 	return errBroken
 }
 
+func ignoreTrap(
+	context.Context,
+	extension.ID,
+) {
+}
+
 func ignoreState(
 	extension.ID,
 	state.State,
@@ -231,7 +237,7 @@ func newWorld(
 		Clock:       idle{},
 		Reporter:    report.NewSlog(slog.New(slog.DiscardHandler)),
 		Inflight:    inflight,
-		Containment: containment.New(time.Now, ignoreState),
+		Containment: containment.New(time.Now, ignoreState, ignoreTrap),
 	}}
 }
 
