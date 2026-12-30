@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
@@ -31,7 +32,7 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, chat.LedgerTurn{
 		ID: "req-1", Role: chat.TurnRoleUser, Provider: "p1", RunnerID: "run-1", SessionID: "s-1",
-		Text: "do it", At: got[0].At,
+		Text: "do it", At: got[0].At, Author: background.AuthorPerson,
 	}, got[0])
 }
 

@@ -13,14 +13,6 @@ func TestSystemBackend(t *testing.T) {
 	require.NotNil(t, broker.SystemBackend())
 }
 
-func TestSystemClock(t *testing.T) {
-	select {
-	case <-broker.SystemClock().After(0):
-	case <-t.Context().Done():
-		require.Fail(t, "timer did not fire")
-	}
-}
-
 func TestDefaultLimits(t *testing.T) {
 	limits := broker.DefaultLimits()
 	require.Equal(t, quota.ProcessesPerExtension, limits.PerOwner)

@@ -62,6 +62,34 @@ func (r *Recorder) WaitFor(
 	}
 }
 
+func (r *Recorder) Next(
+	match func(filechange.Event) bool,
+) filechange.Event {
+	for {
+		if evt, found := r.take(match); found {
+			return evt
+		}
+		<-r.pulse
+	}
+}
+
+func (r *Recorder) take(
+	match func(filechange.Event) bool,
+) (
+	evt filechange.Event,
+	found bool,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	i := slices.IndexFunc(r.changes, match)
+	if i < 0 {
+		return filechange.Event{}, false
+	}
+	evt = r.changes[i]
+	r.changes = slices.Delete(r.changes, 0, i+1)
+	return evt, true
+}
+
 func (r *Recorder) Await(
 	match func(filechange.Event) bool,
 	deadline <-chan time.Time,
@@ -83,6 +111,15 @@ func PathIs(
 ) func(filechange.Event) bool {
 	return func(evt filechange.Event) bool {
 		return evt.Path == rel
+	}
+}
+
+func Change(
+	rel string,
+	kind filechange.Type,
+) func(filechange.Event) bool {
+	return func(evt filechange.Event) bool {
+		return evt.Path == rel && evt.Type == kind
 	}
 }
 

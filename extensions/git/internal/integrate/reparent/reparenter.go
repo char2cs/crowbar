@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
@@ -14,6 +12,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type reparenter struct {

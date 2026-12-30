@@ -7,11 +7,11 @@ import (
 
 	folderrecord "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/toggle"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 var errListing = errors.New("listing")

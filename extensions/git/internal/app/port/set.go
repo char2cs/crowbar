@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/errand"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/drift"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -39,8 +40,8 @@ type Set struct {
 	Process         spawn.Process
 	Clock           port.Clock
 	Files           entry.Files
-	FolderEditor    FolderEditor
-	FolderMover     FolderMover
+	FolderEditor    host.FolderEditor
+	FolderMover     host.FolderMover
 	FolderReader    folder.Reader
 	FolderWriter    folder.Writer
 	FolderReviser   folder.Reviser
@@ -78,48 +79,48 @@ type Set struct {
 	folderImports   folder.Imports
 }
 
-func New(host Imports) Set {
-	threadWriter, threadReader, threadMover := thread.New(host.Thread)
+func New(imports host.Imports) Set {
+	threadWriter, threadReader, threadMover := thread.New(imports.Thread)
 	return Set{
-		Process:         process.New(host.Process),
-		Clock:           clock.New(host.Clock),
-		Files:           fs.New(host.Fs),
-		FolderReader:    folder.NewReader(host.Folder),
-		Spaces:          space.New(host.Space),
+		Process:         process.New(imports.Process),
+		Clock:           clock.New(imports.Clock),
+		Files:           fs.New(imports.Fs),
+		FolderReader:    folder.NewReader(imports.Folder),
+		Spaces:          space.New(imports.Space),
 		ThreadEditor:    ThreadEditor{Reader: threadReader, Writer: threadWriter},
 		ThreadRelocator: ThreadRelocator{Reader: threadReader, Mover: threadMover},
 		ThreadWriter:    threadWriter,
 		ThreadReader:    threadReader,
-		Operations:      operation.New(host.Operation),
-		Decorations:     decoration.NewDecorate(host.Decoration),
-		Badges:          decorationlock.NewBadges(host.Decoration),
-		Actions:         decorationlock.NewActions(host.Decoration),
-		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
-		BranchNotices: storage.NewNotices(host.Storage, decoration.NewBranchOutNotices(host.Decoration).Set, func(id string) error {
+		Operations:      operation.New(imports.Operation),
+		Decorations:     decoration.NewDecorate(imports.Decoration),
+		Badges:          decorationlock.NewBadges(imports.Decoration),
+		Actions:         decorationlock.NewActions(imports.Decoration),
+		ScheduleDecor:   decoration.NewSchedule(imports.Decoration),
+		BranchNotices: storage.NewNotices(imports.Storage, decoration.NewBranchOutNotices(imports.Decoration).Set, func(id string) error {
 			_, err := threadReader.Get(id)
 			return err
 		}),
-		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
-		DecorationTable: host.Decoration,
-		LockStore:       lockstore.New(host.Storage),
-		Marked:          markstore.New(host.Storage),
-		MigrateStore:    storage.NewMigrateStore(host.Storage),
-		ReviewReader:    storage.NewReviewReader(host.Storage),
-		ReviewWriter:    storage.NewReviewWriter(host.Storage),
-		ScheduleStore:   storage.NewScheduleStorage(host.Storage),
-		Pulls:           rowstore.NewRecords(host.Storage),
-		Seen:            rowstore.NewMarks(host.Storage),
-		Settings:        setting.New(host.Setting),
-		Logger:          log.NewWriter(host.Log),
-		ToolFacts:       log.NewFactSink(host.Log),
-		Events:          event.New(host.Event),
-		Errands:         event.NewSpreader(host.Event),
-		Waits:           call.New(host.Call),
-		Constraints:     constraint.New(host.Constraint),
-		Fetcher:         net.New(host.Net),
-		Names:           random.New(host.Random),
-		Handoff:         migration.New(host.Migration),
-		folderImports:   host.Folder,
+		MigrateNotices:  decoration.NewMigrateNotices(imports.Decoration),
+		DecorationTable: imports.Decoration,
+		LockStore:       lockstore.New(imports.Storage),
+		Marked:          markstore.New(imports.Storage),
+		MigrateStore:    storage.NewMigrateStore(imports.Storage),
+		ReviewReader:    storage.NewReviewReader(imports.Storage),
+		ReviewWriter:    storage.NewReviewWriter(imports.Storage),
+		ScheduleStore:   storage.NewScheduleStorage(imports.Storage),
+		Pulls:           rowstore.NewRecords(imports.Storage),
+		Seen:            rowstore.NewMarks(imports.Storage),
+		Settings:        setting.New(imports.Setting),
+		Logger:          log.NewWriter(imports.Log),
+		ToolFacts:       log.NewFactSink(imports.Log),
+		Events:          event.New(imports.Event),
+		Errands:         event.NewSpreader(imports.Event),
+		Waits:           call.New(imports.Call),
+		Constraints:     constraint.New(imports.Constraint),
+		Fetcher:         net.New(imports.Net),
+		Names:           random.New(imports.Random),
+		Handoff:         migration.New(imports.Migration),
+		folderImports:   imports.Folder,
 	}
 }
 
@@ -133,7 +134,7 @@ func (s Set) WithFolders(
 	reviser folder.Reviser,
 ) Set {
 	s.FolderReader, s.FolderWriter, s.FolderReviser = reader, writer, reviser
-	s.FolderEditor = FolderEditor{Reader: reader, Writer: writer, Reviser: reviser}
-	s.FolderMover = FolderMover{Reader: reader, Reviser: reviser}
+	s.FolderEditor = host.FolderEditor{Reader: reader, Writer: writer, Reviser: reviser}
+	s.FolderMover = host.FolderMover{Reader: reader, Reviser: reviser}
 	return s
 }

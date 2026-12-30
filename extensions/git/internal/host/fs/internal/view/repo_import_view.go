@@ -5,8 +5,8 @@ import (
 
 	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type repoImportView struct {

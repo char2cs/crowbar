@@ -4,15 +4,15 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
 	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	fakesetting "github.com/char2cs/crowbar/extensions/git/tests/fake/setting"
+	witsettings "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/settings"
 )
 
 func tableOf(source *fakesetting.Fake) setting.Imports {

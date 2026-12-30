@@ -1,10 +1,10 @@
 package commit
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func (s *committer) CommitAction(

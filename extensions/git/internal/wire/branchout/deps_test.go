@@ -6,19 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
@@ -36,6 +32,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	domainturn "github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestCutThroughTheWiredDepsMakesTheBranchInANewWorktree(t *testing.T) {

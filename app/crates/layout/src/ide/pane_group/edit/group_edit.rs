@@ -7,7 +7,8 @@ use crate::ide::pane_group::PaneGroup;
 impl PaneGroup {
     #[must_use]
     pub fn chat_share(&self) -> f32 {
-        self.chat_share.unwrap_or(DEFAULT_CHAT_SHARE)
+        let unasked = self.page_share.unwrap_or(DEFAULT_CHAT_SHARE);
+        self.chat_share.unwrap_or(unasked)
     }
 
     pub(crate) fn activate(
@@ -75,6 +76,7 @@ impl PaneGroup {
     ) {
         if self.chat.as_ref() == Some(pane) {
             self.chat = None;
+            self.fixed = None;
             self.active = self.active.take().or_else(|| self.tabs.last().cloned());
             return;
         }
@@ -85,6 +87,7 @@ impl PaneGroup {
         if self.preview.as_ref() == Some(pane) {
             self.preview = None;
         }
+        self.fixed.take_if(|fixed| fixed == pane);
         if position < self.pinned {
             self.pinned -= 1;
         }
@@ -154,6 +157,7 @@ impl PaneGroup {
             && preview_ok
             && chat_apart
             && !self.is_empty()
+            && self.fixed_stands()
             && self.pinned <= self.tabs.len()
     }
 }
@@ -161,6 +165,7 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::fixed_fixtures::marked_strip;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -285,5 +290,16 @@ mod tests {
             ..group(&["a", "b"], "b")
         };
         assert!(!chat_among_tabs.is_consistent(), "chat among the tabs");
+    }
+
+    #[test]
+    fn a_pane_inserted_in_front_of_a_fixed_tab_lands_behind_it() {
+        let mut stack = PaneGroup {
+            chat: Some(id("chat")),
+            ..group(&["a", "b"], "a")
+        };
+        stack.fix(&id("b"));
+        stack.insert(id("n"), Some(0)).unwrap();
+        assert_eq!(marked_strip(&stack), "=b n a");
     }
 }

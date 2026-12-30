@@ -4,8 +4,8 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func ActionError(err error) error {

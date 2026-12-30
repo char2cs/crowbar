@@ -3,8 +3,8 @@ package input_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type ownedKeyCase struct {

@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 type failureCase struct {

@@ -3,10 +3,10 @@ package provisionrig
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

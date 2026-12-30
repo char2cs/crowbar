@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	fakeclock "github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	wallclock "github.com/char2cs/crowbar/extensions/guest/bindings/wasi/clocks/wall-clock"
 )
 
 func tableOver(source *fakeclock.Clock) clock.Imports {

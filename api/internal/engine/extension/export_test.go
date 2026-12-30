@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/courier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 )
 
 func engineOf(
@@ -171,7 +170,7 @@ func NewProviders(
 	ext Extension,
 ) interopport.InteropProviders {
 	t.Helper()
-	return supplier.Router(engineOf(t, ext).serve)
+	return engineOf(t, ext).serve
 }
 
 func StartOperation(

@@ -6,9 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/errand"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 const (

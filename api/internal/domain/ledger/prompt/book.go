@@ -38,6 +38,7 @@ func (b *Book) Receive(r ledgerrow.Row) {
 	b.receipts[body.RequestID] = Prompt{
 		RequestID: body.RequestID, TurnID: r.TurnID, Text: body.Text, Dispatch: body.Dispatch,
 		Delivery: body.Delivery, RunnerID: body.RunnerID, Status: StatusPending, At: r.At,
+		Sender: body.Sender.OrPerson(),
 	}
 	b.pending = append(b.pending, body.RequestID)
 }

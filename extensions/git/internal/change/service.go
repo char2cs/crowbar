@@ -2,7 +2,7 @@ package change
 
 import (
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 type Service interface {

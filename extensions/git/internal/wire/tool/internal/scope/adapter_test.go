@@ -9,10 +9,10 @@ import (
 	filescope "github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 var errDown = errors.New("down")

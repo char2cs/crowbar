@@ -3,10 +3,10 @@ package operation
 import (
 	"go.bytecodealliance.org/cm"
 
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 const finishedMessage = "operation already finished"
@@ -36,7 +36,7 @@ func (o *importedOperation) Progress(
 	if o.finished {
 		return
 	}
-	o.imports.Progress(o.handle, host.Some(percent), text)
+	o.imports.Progress(o.handle, wit.Some(percent), text)
 }
 
 func (o *importedOperation) IsCancelled() bool {
@@ -64,5 +64,5 @@ func (o *importedOperation) finish(outcome witoperations.Outcome) error {
 	o.finished = true
 	result := o.imports.Finish(o.handle, outcome)
 	o.imports.Drop(o.handle)
-	return host.Unit(o.imports.Release, result)
+	return wit.Unit(o.imports.Release, result)
 }

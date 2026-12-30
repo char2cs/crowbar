@@ -5,13 +5,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	witnet "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/net"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 const (
@@ -33,7 +33,7 @@ func (f importedFetcher) Fetch(req avatar.FetchRequest) (
 ) {
 	response, failure := f.imports.Fetch(requestOf(req))
 	if failure != nil {
-		return avatar.FetchResponse{}, host.Error(f.imports.Release, *failure)
+		return avatar.FetchResponse{}, wit.Error(f.imports.Release, *failure)
 	}
 	return responseOf(f.imports.Release, response), nil
 }

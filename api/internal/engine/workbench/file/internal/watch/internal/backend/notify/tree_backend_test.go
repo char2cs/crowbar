@@ -216,3 +216,28 @@ func TestFsnotifyBackend_AnExhaustedLimitRefusesATreeAsTheWatchLimit(t *testing.
 
 	require.ErrorIs(t, err, owner.ErrWatchLimit)
 }
+
+func TestNewTree_PassesOverADirectoryThatVanishesDuringTheWalk(t *testing.T) {
+	root := t.TempDir()
+	vanishing := filepath.Join(root, "vanishing")
+	require.NoError(t, os.Mkdir(vanishing, 0o700))
+	removeOnTheWay := func(dir string) bool {
+		if dir == vanishing {
+			assert.NoError(t, os.Remove(dir))
+		}
+		return false
+	}
+
+	be := newTestBackend(t, stream.Spec{Tree: root, Skip: removeOnTheWay})
+
+	assert.Equal(t, []string{root}, watchList(t, be))
+}
+
+func TestNewTree_WithoutATreeWatchesOnlyWhatHoldsItsAnchors(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "below"), 0o700))
+
+	be := newTestBackend(t, stream.Spec{Anchors: []string{filepath.Join(root, "entry")}})
+
+	assert.Equal(t, []string{root}, watchList(t, be))
+}

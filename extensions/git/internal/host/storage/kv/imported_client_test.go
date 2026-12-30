@@ -8,9 +8,9 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"

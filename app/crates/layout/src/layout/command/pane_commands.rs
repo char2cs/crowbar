@@ -33,6 +33,9 @@ fn reveal(
     tab: TabId,
     placement: Option<Placement>,
 ) -> Result<()> {
+    if layout.check_loose(existing).is_err() {
+        return focus(layout, existing);
+    }
     let home = layout.index_of_pane(existing)?;
     let home_id = layout.tabs.get(home).map(Tab::id);
     if home_id != Some(tab) {
@@ -53,6 +56,7 @@ pub(crate) fn close(
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
     let index = layout.index_of_pane(pane)?;
+    layout.check_loose(pane)?;
     let doomed = layout.closed_with(pane);
     let tab = layout
         .tabs
@@ -119,6 +123,7 @@ pub(crate) fn move_to_tab(
 ) -> Result<()> {
     let from = layout.index_of_pane(pane)?;
     let destination = layout.index_of(to)?;
+    layout.check_loose(pane)?;
     if from == destination {
         return Err(Error::SameTab(to));
     }
@@ -209,6 +214,8 @@ pub(crate) fn detach(
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::fixed_fixtures::{fix, refuses_to_move_fixed_b, strip, with_fixed_b};
+    use crate::test_support::group_fixtures::{apply as apply_to, fixture};
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
     use serde_json::json;
 
@@ -876,5 +883,102 @@ mod tests {
             Err(Error::PaneNotFound(id("q"))),
             "unknown"
         );
+    }
+
+    fn carry(
+        name: &str,
+        to: u64,
+    ) -> Command {
+        Command::MovePaneToTab {
+            pane: id(name),
+            to: TabId(to),
+            placement: None,
+        }
+    }
+
+    fn detach_to_nine(name: &str) -> Command {
+        Command::DetachPane {
+            pane: id(name),
+            new_tab: TabId(9),
+            title: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_fixed_tab_is_neither_closed_nor_taken_to_another_tab() {
+        refuses_to_move_fixed_b(Command::ClosePane { pane: id("b") }, "closed");
+        refuses_to_move_fixed_b(carry("b", 3), "moved to another tab");
+        let mut layout = with_fixed_b();
+        let detached = layout.apply(detach_to_nine("b"));
+        assert_eq!(detached, Err(Error::NotAChat(id("b"))));
+    }
+
+    #[test]
+    fn a_fixed_tab_goes_where_its_chat_goes() {
+        let split_off = Command::MovePane {
+            pane: id("A"),
+            placement: at("E", Edge::Left),
+        };
+        let exchanged = Command::SwapPanes {
+            a: id("A"),
+            b: id("E"),
+        };
+        let cases = [
+            ("split off", split_off),
+            ("to another tab", carry("A", 3)),
+            ("to a tab of its own", detach_to_nine("A")),
+            ("in exchange for another chat", exchanged),
+        ];
+        for (name, command) in cases {
+            let mut layout = with_fixed_b();
+            apply_to(&mut layout, command);
+            assert_eq!(strip(&layout), "=b a c", "{name}");
+        }
+    }
+
+    fn drawing(name: &str) -> PaneInstance {
+        PaneInstance {
+            type_id: PaneTypeId::new("ext.sample.drawing").unwrap(),
+            params: Params::default().with("threadId", "t1").unwrap(),
+            ..instance(name)
+        }
+    }
+
+    fn open_drawing(
+        tab: u64,
+        name: &str,
+        placement: Option<Placement>,
+    ) -> Command {
+        Command::OpenPane {
+            tab: TabId(tab),
+            instance: drawing(name),
+            placement,
+        }
+    }
+
+    fn first_drawing() -> Command {
+        Command::OpenPaneInGroup {
+            instance: drawing("w"),
+            onto: id("A"),
+            index: Some(0),
+        }
+    }
+
+    #[test]
+    fn opening_what_is_fixed_shows_it_where_it_is() {
+        let cases = [
+            ("in its own tab", 1, Some(at("E", Edge::Left))),
+            ("from another tab", 3, None),
+        ];
+        for (name, tab, placement) in cases {
+            let mut layout = fixture();
+            apply_to(&mut layout, first_drawing());
+            apply_to(&mut layout, fix("w"));
+            apply_to(&mut layout, Command::FocusPane { pane: id("z") });
+            apply_to(&mut layout, open_drawing(tab, "copy", placement));
+            assert_eq!(strip(&layout), "=w a b c", "{name}");
+            let focused = layout.showing("").and_then(Tab::focused);
+            assert_eq!(focused, Some(&id("w")), "{name}");
+        }
     }
 }

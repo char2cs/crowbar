@@ -3,15 +3,15 @@ package call
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
 	"go.bytecodealliance.org/cm"
 
-	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	witcalls "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/calls"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedWaits struct {
@@ -43,7 +43,7 @@ func (c importedWaits) Complete(
 ) error {
 	result := c.imports.Complete(waitID, encodeResult(answer.ToolResult{Text: value.Text}))
 	if problem := result.Err(); problem != nil {
-		return fmt.Errorf("call: complete %s: %w", waitID, host.Error(c.imports.Release, *problem))
+		return fmt.Errorf("call: complete %s: %w", waitID, wit.Error(c.imports.Release, *problem))
 	}
 	return nil
 }

@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
 
 type starting struct {
@@ -43,10 +45,20 @@ func (o *starting) Start(
 	if ready.Prompt == "" {
 		return ready, nil
 	}
-	if err := o.prompts.Deliver(ctx, id, ready.Prompt); err != nil {
+	if err := o.prompts.Deliver(sentByCreator(ctx, ready), id, ready.Prompt); err != nil {
 		return o.failDelivery(ctx, id, err)
 	}
 	return ready, nil
+}
+
+func sentByCreator(
+	ctx context.Context,
+	record modelrecord.Record,
+) context.Context {
+	if record.CreatedBy == "" {
+		return ctx
+	}
+	return submission.WithSender(ctx, background.AuthorExtension)
 }
 
 func (o *starting) overtaken(

@@ -3,12 +3,12 @@ package kv
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedClient struct {
@@ -26,7 +26,7 @@ func (c importedClient) Get(key string) (
 ) {
 	result := c.imports.Get(key)
 	if failure := result.Err(); failure != nil {
-		return record{}, false, host.Error(c.imports.Release, *failure)
+		return record{}, false, wit.Error(c.imports.Release, *failure)
 	}
 	entry := result.OK().Some()
 	if entry == nil {
@@ -42,7 +42,7 @@ func (c importedClient) Set(
 ) error {
 	result := c.imports.Set(key, cm.ToList(value), ifRevision)
 	if failure := result.Err(); failure != nil {
-		return host.Error(c.imports.Release, *failure)
+		return wit.Error(c.imports.Release, *failure)
 	}
 	return nil
 }
@@ -53,7 +53,7 @@ func (c importedClient) Delete(
 ) error {
 	result := c.imports.Delete(key, ifRevision)
 	if failure := result.Err(); failure != nil {
-		return host.Error(c.imports.Release, *failure)
+		return wit.Error(c.imports.Release, *failure)
 	}
 	return nil
 }
@@ -64,7 +64,7 @@ func (c importedClient) List(prefix string) (
 ) {
 	result := c.imports.List(prefix)
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(c.imports.Release, *failure)
+		return nil, wit.Error(c.imports.Release, *failure)
 	}
 	return handover.Records(c.imports.Release, *result.OK(), handover.Text[string]), nil
 }

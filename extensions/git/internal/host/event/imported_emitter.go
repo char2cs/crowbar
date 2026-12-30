@@ -4,9 +4,9 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/errand"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
+	witevents "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/events"
 )
 
 type importedEmitter struct {
@@ -31,7 +31,7 @@ func (e importedEmitter) Spread(
 	}
 	result := e.imports.Spread(name, space, cm.ToList(keysOf(folders)))
 	if problem := result.Err(); problem != nil {
-		return host.Error(e.imports.Release, *problem)
+		return wit.Error(e.imports.Release, *problem)
 	}
 	return nil
 }
@@ -50,7 +50,7 @@ func (e importedEmitter) Emit(
 ) error {
 	result := e.imports.Emit(name, witevents.JSON(payload))
 	if problem := result.Err(); problem != nil {
-		return host.Error(e.imports.Release, *problem)
+		return wit.Error(e.imports.Release, *problem)
 	}
 	return nil
 }

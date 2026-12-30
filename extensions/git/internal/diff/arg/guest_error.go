@@ -5,7 +5,7 @@ import (
 
 	fault "github.com/char2cs/crowbar/extensions/git/internal/side/fault"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func GuestError(err error) error {

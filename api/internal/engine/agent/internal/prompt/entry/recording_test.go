@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
@@ -207,6 +208,40 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 			_, err := entry.NewRecorder(l).Record(t.Context(), addressed(tc.entry))
 
 			assert.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
+func TestRecorderRecord_KeepsWhoSentTheMessage(t *testing.T) {
+	tests := []struct {
+		name string
+		ctx  func(context.Context) context.Context
+		want background.Author
+	}{
+		{
+			name: "nobody said so: a person",
+			ctx:  func(ctx context.Context) context.Context { return ctx },
+			want: background.AuthorPerson,
+		},
+		{
+			name: "an extension",
+			ctx: func(ctx context.Context) context.Context {
+				return submission.WithSender(ctx, background.AuthorExtension)
+			},
+			want: background.AuthorExtension,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newLedger()
+			sent := addressed(ledger.Entry{Text: "hi", Delivery: prompt.DeliveryType, Carrier: runnerID})
+
+			_, err := entry.NewRecorder(l).Record(tc.ctx(t.Context()), sent)
+
+			require.NoError(t, err)
+			got, ok := state(t, l).Receipt(requestID)
+			require.True(t, ok)
+			assert.Equal(t, tc.want, got.Sender)
 		})
 	}
 }

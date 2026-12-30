@@ -89,6 +89,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const (
@@ -709,6 +710,7 @@ func newRig(
 	retirer := &settingRetirer{}
 	limits := &toolLimits{}
 	ports := wire.Ports{
+		Clock:       system.NewClock(),
 		ToolLimits:  limits,
 		Identifiers: mintedTrace{},
 		Registry:    reg,
@@ -782,13 +784,13 @@ func (r *rig) restart(
 
 type clockWaiter struct {
 	at   time.Time
-	fire chan time.Time
+	fire func(at time.Time)
 }
 
 type fakeClock struct {
 	mu      sync.Mutex
 	now     time.Time
-	waiters []clockWaiter
+	waiters []*clockWaiter
 	armed   chan time.Duration
 }
 
@@ -801,12 +803,23 @@ func (c *fakeClock) After(
 ) (
 	fire <-chan time.Time,
 ) {
-	c.mu.Lock()
 	ready := make(chan time.Time, 1)
-	c.waiters = append(c.waiters, clockWaiter{at: c.now.Add(delay), fire: ready})
+	c.AfterFunc(delay, func() { ready <- c.Now() })
+	return ready
+}
+
+func (c *fakeClock) AfterFunc(
+	delay time.Duration,
+	fire func(),
+) (
+	timer budget.Timer,
+) {
+	c.mu.Lock()
+	waiter := &clockWaiter{at: c.now.Add(delay), fire: func(time.Time) { fire() }}
+	c.waiters = append(c.waiters, waiter)
 	c.mu.Unlock()
 	c.armed <- delay
-	return ready
+	return &fakeTimer{clock: c, waiter: waiter}
 }
 
 func (c *fakeClock) Now() time.Time {
@@ -818,18 +831,68 @@ func (c *fakeClock) Now() time.Time {
 func (c *fakeClock) advance(
 	delta time.Duration,
 ) {
+	now, due := c.expire(delta)
+	for _, waiter := range due {
+		waiter.fire(now)
+	}
+}
+
+func (c *fakeClock) expire(
+	delta time.Duration,
+) (
+	now time.Time,
+	due []*clockWaiter,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.now = c.now.Add(delta)
-	pending := c.waiters[:0]
-	for _, waiter := range c.waiters {
+	c.waiters = slices.DeleteFunc(c.waiters, func(waiter *clockWaiter) bool {
 		if waiter.at.After(c.now) {
-			pending = append(pending, waiter)
-			continue
+			return false
 		}
-		waiter.fire <- c.now
-	}
-	c.waiters = pending
+		due = append(due, waiter)
+		return true
+	})
+	return c.now, due
+}
+
+func (c *fakeClock) waitingFor(
+	delay time.Duration,
+) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	due := c.now.Add(delay)
+	return slices.ContainsFunc(c.waiters, func(waiter *clockWaiter) bool { return waiter.at.Equal(due) })
+}
+
+func (c *fakeClock) stop(
+	waiter *clockWaiter,
+) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	held := len(c.waiters)
+	c.waiters = slices.DeleteFunc(c.waiters, func(other *clockWaiter) bool { return other == waiter })
+	return len(c.waiters) < held
+}
+
+type fakeTimer struct {
+	clock  *fakeClock
+	waiter *clockWaiter
+}
+
+func (t *fakeTimer) Stop() bool {
+	return t.clock.stop(t.waiter)
+}
+
+func (t *fakeTimer) Reset(
+	delay time.Duration,
+) bool {
+	wasActive := t.clock.stop(t.waiter)
+	t.clock.mu.Lock()
+	defer t.clock.mu.Unlock()
+	t.waiter.at = t.clock.now.Add(delay)
+	t.clock.waiters = append(t.clock.waiters, t.waiter)
+	return wasActive
 }
 
 func (c *fakeClock) forget() {
@@ -2791,4 +2854,29 @@ func TestAKillForAMissingApprovalIsNotACrashAndACrashKeepsItsStackToItself(t *te
 	require.NotContains(t, trapped.Error(), "wasm stack trace")
 	require.Contains(t, trapped.Error(), "Demo could not finish this request: trapped")
 	require.Equal(t, uint64(1), status.Crashes)
+}
+
+func TestSchedule_FiresWhenTheGivenClockReachesItsInterval(t *testing.T) {
+	r := newRig(t)
+	given := newFakeClock()
+	r.ports.Clock = given
+	r.restart(t, nil)
+	r.turnOn(t)
+	delivered := make(chan struct{}, 1)
+	r.guest.during = func() { delivered <- struct{}{} }
+	r.ext.Space.SpaceOpened(spaceOne)
+	given.awaitArmed(t, time.Minute)
+
+	given.advance(time.Minute - time.Second)
+	require.True(t, given.waitingFor(time.Second), "it fired before its interval")
+	given.advance(time.Second)
+
+	select {
+	case <-delivered:
+	case <-t.Context().Done():
+		require.FailNow(t, "the schedule never fired")
+	}
+	fired := r.guest.called("on-event")
+	require.Len(t, fired, 1)
+	require.Equal(t, "timer:poll", fired[0].args[1])
 }

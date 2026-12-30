@@ -4,14 +4,14 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostevent "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	witevents "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/events"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type result = cm.Result[witevents.Error, struct{}, witevents.Error]

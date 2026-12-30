@@ -4,10 +4,10 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/rowstore"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestMarksAreKeptPerRepository(t *testing.T) {

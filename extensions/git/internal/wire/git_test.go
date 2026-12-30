@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 
@@ -22,9 +22,6 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
@@ -40,6 +37,9 @@ import (
 	fakefs "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	witfs "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/fs"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type (

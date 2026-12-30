@@ -14,6 +14,7 @@ import (
 type manualClock struct {
 	guard  sync.Mutex
 	offset time.Duration
+	slept  time.Duration
 	timers map[*manualTimer]struct{}
 }
 
@@ -69,7 +70,7 @@ func (c *manualClock) Advance(
 ) {
 	c.guard.Lock()
 	c.offset += by
-	now := c.virtualNow()
+	now := c.awake()
 	var due []*manualTimer
 	for timer := range c.timers {
 		if !timer.deadline.After(now) {
@@ -82,6 +83,18 @@ func (c *manualClock) Advance(
 	}
 }
 
+func (c *manualClock) Sleep(
+	by time.Duration,
+) {
+	c.guard.Lock()
+	defer c.guard.Unlock()
+	c.slept += by
+}
+
 func (c *manualClock) virtualNow() time.Time {
+	return c.awake().Add(c.slept)
+}
+
+func (c *manualClock) awake() time.Time {
 	return time.Now().Add(c.offset)
 }

@@ -3,8 +3,8 @@ package trial
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const RetryKind = "provision"

@@ -56,7 +56,7 @@ func startTree(
 ) *subtree.Recorder {
 	t.Helper()
 	rec := subtree.NewRecorder()
-	w, err := subtree.New("key", root, globs, skip, model.ReportChanges, rec)
+	w, err := subtree.New("key", root, globs, skip, model.ReportChanges, rec, subtree.Anchor{})
 	require.NoError(t, err)
 	require.NoError(t, w.Start(t.Context()))
 	t.Cleanup(w.Stop)
@@ -69,7 +69,7 @@ func newIdleTree(
 	rec subtree.Dispatcher,
 ) *subtree.Watcher {
 	t.Helper()
-	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec)
+	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec, subtree.Anchor{})
 	require.NoError(t, err)
 	return w
 }
@@ -277,7 +277,7 @@ func TestTreeWatcher_ReportsDotGitWithoutAMatcherEntry(t *testing.T) {
 }
 
 func TestNewTree_RejectsABadGlob(t *testing.T) {
-	_, err := subtree.New("key", t.TempDir(), []string{"[a"}, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder())
+	_, err := subtree.New("key", t.TempDir(), []string{"[a"}, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder(), subtree.Anchor{})
 
 	require.ErrorIs(t, err, doublestar.ErrBadPattern)
 }
@@ -322,7 +322,7 @@ func TestTreeWatcher_StopWithoutStart(t *testing.T) {
 
 func BenchmarkTreeWatcherWrites(b *testing.B) {
 	root := b.TempDir()
-	w, err := subtree.New("bench", root, nil, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder())
+	w, err := subtree.New("bench", root, nil, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder(), subtree.Anchor{})
 	require.NoError(b, err)
 	require.NoError(b, w.Start(b.Context()))
 	defer w.Stop()
@@ -332,4 +332,50 @@ func BenchmarkTreeWatcherWrites(b *testing.B) {
 	for range b.N {
 		require.NoError(b, os.WriteFile(target, []byte("x"), 0o600))
 	}
+}
+
+func TestTreeWatcher_TellsOfAnAnchoredEntryThatGoes(t *testing.T) {
+	tests := []struct {
+		name string
+		from string
+	}{
+		{name: "an entry above the root", from: "above"},
+		{name: "the root itself", from: "above/root"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			base := t.TempDir()
+			root := filepath.Join(base, "above", "root")
+			mkdirs(t, base, "above/root")
+			heard := ears{touched: make(chan struct{}, 1), taken: make(chan struct{}, 1)}
+			anchor := heard.anchor(filepath.Join(base, "above"), root)
+			w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, subtree.NewRecorder(), anchor)
+			require.NoError(t, err)
+			require.NoError(t, w.Start(t.Context()))
+			t.Cleanup(w.Stop)
+
+			require.NoError(t, os.Rename(filepath.Join(base, tt.from), filepath.Join(base, "gone")))
+
+			heard.wait()
+		})
+	}
+}
+
+func TestTreeWatcher_KeepsWhatIsBesideTheRootToItself(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	mkdirs(t, base, "root")
+	rec := subtree.NewRecorder()
+	anchor := subtree.Anchor{Entries: []string{root}, Touched: func() {}, Taken: func() {}}
+	w, err := subtree.New("key", root, nil, subtree.NamedMatcher{}, model.ReportChanges, rec, anchor)
+	require.NoError(t, err)
+	require.NoError(t, w.Start(t.Context()))
+	t.Cleanup(w.Stop)
+
+	write(t, filepath.Join(base, "beside.txt"), "x")
+	write(t, filepath.Join(root, "inside.txt"), "x")
+	rec.WaitFor(subtree.PathIs("inside.txt"))
+
+	_, seen := rec.Find(subtree.PathIs("../beside.txt"))
+	assert.False(t, seen)
 }

@@ -1,7 +1,7 @@
 package invoke
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
 )
 
 func Done(text string) answer.ToolOutcome {

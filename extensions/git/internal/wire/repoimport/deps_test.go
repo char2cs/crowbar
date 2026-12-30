@@ -19,8 +19,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
@@ -28,6 +26,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type store struct {

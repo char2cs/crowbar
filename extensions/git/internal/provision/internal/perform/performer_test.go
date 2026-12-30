@@ -10,13 +10,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	worktreefault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type failureCase struct {

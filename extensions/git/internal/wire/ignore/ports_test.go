@@ -12,8 +12,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 	"github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -22,14 +22,14 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 var (
