@@ -3,36 +3,36 @@ use objc2::MainThreadMarker;
 use platform::UikitParent;
 use webview::ParentWindow;
 
-type Part = (&'static str, fn() -> bool);
+type Part<Parent> = (&'static str, fn(&Parent) -> bool);
 
-const PARTS: [Part; 3] = [
-    ("the frame timer", platform::finds_frame_timer),
+const PARTS: [Part<UikitParent>; 3] = [
+    ("the frame timer", |_| platform::finds_frame_timer()),
     ("the gestures", platform::finds_gestures),
-    ("the end of a frame", platform::finds_frame_end),
+    ("the end of a frame", |_| platform::finds_frame_end()),
 ];
 
-pub(super) fn repair_the_app() {
-    platform::draw_at_full_rate();
-    platform::allow_foreign_gestures();
-    for missing in absent(PARTS) {
-        tracing::error!("GPUI has changed: {missing} is not where the app looks for it");
-    }
-}
-
-pub(super) fn repair_the_window(window: &Window) {
+pub(super) fn repair(window: &Window) {
     let parent = MainThreadMarker::new()
         .zip(address(window))
         .and_then(|(main_thread, address)| UikitParent::find(address, main_thread));
     let Some(parent) = parent else {
-        return tracing::error!("GPUI's window has no view; pages will trail behind it");
+        return tracing::error!("GPUI's window has no view; no gesture can begin on it");
     };
+    for missing in absent(PARTS, &parent) {
+        tracing::error!("GPUI has changed: {missing} is not where the app looks for it");
+    }
+    platform::draw_at_full_rate();
+    platform::allow_foreign_gestures(&parent);
     platform::draw_in_step(&parent);
 }
 
-fn absent(parts: impl IntoIterator<Item = Part>) -> impl Iterator<Item = &'static str> {
+fn absent<Parent>(
+    parts: impl IntoIterator<Item = Part<Parent>>,
+    parent: &Parent,
+) -> impl Iterator<Item = &'static str> {
     parts
         .into_iter()
-        .filter(|(_, is_there)| !is_there())
+        .filter(|(_, is_there)| !is_there(parent))
         .map(|(name, _)| name)
 }
 
@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn only_what_is_missing_is_named() {
-        let parts: [Part; 2] = [("a timer", || true), ("a gesture", || false)];
-        assert_eq!(absent(parts).collect::<Vec<_>>(), ["a gesture"]);
+        let parts: [Part<()>; 2] = [("a timer", |()| true), ("a gesture", |()| false)];
+        assert_eq!(absent(parts, &()).collect::<Vec<_>>(), ["a gesture"]);
     }
 }

@@ -1,11 +1,12 @@
 use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
-use objc2::{msg_send, sel};
-use objc2_ui_kit::{UIGestureRecognizer, UIScreenEdgePanGestureRecognizer};
+use objc2::{ClassType as _, msg_send, sel};
+use objc2_ui_kit::{UIGestureRecognizer, UIScreenEdgePanGestureRecognizer, UIView};
 
+use crate::ios::page::uikit_parent::UikitParent;
 use crate::macos::runtime::{replace, untyped};
 
-pub fn allow_foreign_gestures() {
-    let Some(drawn) = drawn() else {
+pub fn allow_foreign_gestures(parent: &UikitParent) {
+    let Some(drawn) = drawn(parent) else {
         return;
     };
     let names = (
@@ -17,16 +18,16 @@ pub fn allow_foreign_gestures() {
 }
 
 #[must_use]
-pub fn finds_gestures() -> bool {
-    drawn().is_some()
+pub fn finds_gestures(parent: &UikitParent) -> bool {
+    drawn(parent).is_some()
 }
 
-fn drawn() -> Option<&'static AnyClass> {
-    AnyClass::get(c"GPUIMetalView").filter(|class| {
-        class
-            .instance_method(sel!(gestureRecognizerShouldBegin:))
-            .is_some()
-    })
+fn drawn(parent: &UikitParent) -> Option<&'static AnyClass> {
+    let view: &AnyObject = parent.view();
+    let class = view.class();
+    let own = class.instance_method(sel!(gestureRecognizerShouldBegin:));
+    let inherited = UIView::class().instance_method(sel!(gestureRecognizerShouldBegin:));
+    (own != inherited).then_some(class)
 }
 
 #[expect(unsafe_code, reason = "calls the method this one replaced")]
@@ -47,12 +48,13 @@ extern "C-unwind" fn should_begin(
 
 #[cfg(test)]
 mod tests {
-    use objc2::rc::Retained;
-    use objc2::runtime::{ClassBuilder, NSObject};
-    use objc2::{ClassType as _, MainThreadMarker};
+    use objc2::MainThreadMarker;
+    use objc2::rc::{Allocated, Retained};
+    use objc2::runtime::ClassBuilder;
     use objc2_ui_kit::UIPanGestureRecognizer;
 
     use super::*;
+    use crate::ios::page::test_support::parentless;
 
     extern "C-unwind" fn refuse(
         _: &AnyObject,
@@ -62,32 +64,35 @@ mod tests {
         Bool::NO
     }
 
-    #[expect(unsafe_code, reason = "declares the class GPUI draws in")]
-    fn declare() -> &'static AnyClass {
-        let mut builder = ClassBuilder::new(c"GPUIMetalView", NSObject::class()).unwrap();
+    #[expect(unsafe_code, reason = "declares a class that draws as GPUI's does")]
+    fn drawing(_: MainThreadMarker) -> UikitParent {
+        let mut builder = ClassBuilder::new(c"RefusingView", UIView::class()).unwrap();
         let method: extern "C-unwind" fn(_, _, _) -> _ = refuse;
         // SAFETY: the function's signature is the selector's.
         unsafe { builder.add_method(sel!(gestureRecognizerShouldBegin:), method) };
-        builder.register()
+        let class = builder.register();
+        // SAFETY: the class just registered is a `UIView`.
+        let view: Allocated<UIView> = unsafe { msg_send![class, alloc] };
+        // SAFETY: `init` of an allocated view returns that view.
+        let view: Retained<UIView> = unsafe { msg_send![view, init] };
+        UikitParent::of(view)
     }
 
     #[test]
-    #[expect(unsafe_code, reason = "messages the class just declared")]
-    fn a_gesture_that_is_not_gpui_s_own_may_begin() {
-        assert!(!finds_gestures(), "nothing draws yet");
-        let class = declare();
-        assert!(finds_gestures());
-        allow_foreign_gestures();
-        // SAFETY: the test process never runs UIKit's main loop, so no other thread uses it.
-        let main_thread = unsafe { MainThreadMarker::new_unchecked() };
-        // SAFETY: `new` returns an instance of the class just registered.
-        let view: Retained<NSObject> = unsafe { msg_send![class, new] };
+    #[expect(unsafe_code, reason = "messages the view just made")]
+    fn the_window_s_own_view_lets_a_foreign_gesture_begin() {
+        let (plain, main_thread) = parentless();
+        assert!(!finds_gestures(&plain), "a plain view refuses nothing");
+        let parent = drawing(main_thread);
+        assert!(finds_gestures(&parent));
+        allow_foreign_gestures(&parent);
         let pan = UIPanGestureRecognizer::new(main_thread);
         let edge = UIScreenEdgePanGestureRecognizer::new(main_thread);
+        let view = parent.view();
         // SAFETY: the selector takes a recognizer and answers whether it may begin.
-        let foreign: bool = unsafe { msg_send![&view, gestureRecognizerShouldBegin: &*pan] };
+        let foreign: bool = unsafe { msg_send![view, gestureRecognizerShouldBegin: &*pan] };
         // SAFETY: the selector takes a recognizer and answers whether it may begin.
-        let own: bool = unsafe { msg_send![&view, gestureRecognizerShouldBegin: &*edge] };
+        let own: bool = unsafe { msg_send![view, gestureRecognizerShouldBegin: &*edge] };
         assert_eq!((foreign, own), (true, false));
     }
 }

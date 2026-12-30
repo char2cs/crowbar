@@ -3,5 +3,5 @@ pub(super) mod page_frame;
 mod page_look;
 pub(super) mod page_place;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 pub(super) mod uikit_parent;

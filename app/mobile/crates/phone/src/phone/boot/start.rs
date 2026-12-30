@@ -27,7 +27,6 @@ fn start(
     shell: &Shell,
     cx: &mut App,
 ) {
-    repairs::repair_the_app();
     if let Err(error) = look::dress(cx) {
         tracing::error!(%error, "could not install the design system");
     }
@@ -47,7 +46,7 @@ fn keep_a_log(home: &Path) -> Result<(), diagnostics::Error> {
 
 fn window(cx: &mut App) -> anyhow::Result<AnyWindowHandle> {
     let window = cx.open_window(WindowOptions::default(), |window, cx| {
-        repairs::repair_the_window(window);
+        repairs::repair(window);
         cx.new(|_| Cover::new(window))
     })?;
     Ok(window.into())
