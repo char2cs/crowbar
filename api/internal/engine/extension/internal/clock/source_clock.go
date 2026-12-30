@@ -8,8 +8,10 @@ type sourceClock struct {
 
 func (c sourceClock) After(
 	delay time.Duration,
-) <-chan time.Time {
-	fired := make(chan time.Time, 1)
-	c.AfterFunc(delay, func() { fired <- c.Now() })
-	return fired
+) (
+	fired <-chan time.Time,
+) {
+	ready := make(chan time.Time, 1)
+	c.AfterFunc(delay, func() { ready <- c.Now() })
+	return ready
 }
