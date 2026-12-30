@@ -10,6 +10,8 @@ pub use host::pairing::{
     LinkError, LinkPairRequest, PairRequest, PairingLink, greet_remote_host, pair_by_link,
     pair_remote_host, probe_fingerprint,
 };
+pub use host::recognition::recognized_host;
+pub use host::sighting::Sighting;
 pub use proxy::response::{
     DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED,
     PROXY_HEADER, UNKNOWN_HOST, marker_of,

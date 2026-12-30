@@ -20,7 +20,7 @@ pub use remote::{
 pub(crate) use remote::{
     CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, RemoteHosts,
     SERVER_NAME, UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial_any,
-    digest_of_hex,
+    digest_of_hex, display_fingerprint,
 };
 pub use shell::{ShellTransport, StreamAccess};
 

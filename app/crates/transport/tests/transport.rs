@@ -15,14 +15,16 @@ use protocol::{ExtensionId, HostId, PaneOrigin};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_tungstenite::tungstenite::Message;
 use transport::{
-    EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, Transport,
+    EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, PairRequest,
+    Sighting, Transport, fingerprint_of, pair_remote_host, recognized_host,
 };
 
 use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
 use crate::phone::{Page, Phone};
 use crate::street::{Address, Street};
 
-type TestResult = Result<(), Box<dyn std::error::Error>>;
+type Failure = Box<dyn std::error::Error>;
+type TestResult = Result<(), Failure>;
 
 #[ignore = "real-infra: end to end against a fake daemon on a real unix socket"]
 fn socket() -> std::io::Result<(tempfile::TempDir, std::path::PathBuf)> {
@@ -279,7 +281,10 @@ const STREAM: &str = "/v1/threads/t1/stream";
 
 fn redeemed(body: &[u8]) -> (u16, &'static str) {
     match String::from_utf8_lossy(body) {
-        text if text.contains("482913") => (200, r#"{"data":{"token":"tok-1","clientId":"c1"}}"#),
+        text if text.contains("482913") => (
+            200,
+            r#"{"data":{"token":"tok-1","clientId":"c1","name":"Studio Mac"}}"#,
+        ),
         text if text.contains("000401") => (401, r#"{"error":"pairing code is not valid"}"#),
         text if text.contains("000409") => (409, r#"{"error":"device connections are off"}"#),
         _ => (403, r#"{"error":"not now"}"#),
@@ -362,6 +367,77 @@ async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResu
         assert_eq!(kept.others()[0].to_string(), street.endpoint(elsewhere)?);
         assert_eq!(kept.name(), Some("Studio Mac"));
         assert_eq!(street.another.requests().len(), 0, "it never saw the key");
+    }
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
+async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let file = hosts_file(&street, [Address::Nobody, Address::Nobody])?;
+    let named = std::fs::read_to_string(file.path())?.replace("Studio Mac", "My Mac");
+    let marked = named.replace("\"version\":1", "\"version\":1,\"later\":true");
+    std::fs::write(file.path(), marked)?;
+    let registry = HostRegistry::open(file.path())?;
+    let phone = Phone::knowing(registry, Arc::new(MemoryTokenStore::default())).await?;
+    let link = street.link(&[Address::Right], "482913")?;
+    phone.pair(&link).await?;
+    let known = phone.registry.known(&HostId::new("host-1")?);
+    let known = known.ok_or("the host is not known")?;
+    assert_eq!(known.name(), Some("My Mac"));
+    assert_eq!(known.endpoint().to_string(), street.right.endpoint());
+    let shown = link.fingerprint();
+    let seen = Sighting {
+        fingerprint: &shown,
+        addresses: link.addresses(),
+        awaited: None,
+    };
+    let found = recognized_host(&phone.transport, &seen);
+    assert_eq!(found.await?, Some(HostId::new("host-1")?));
+    Ok(())
+}
+
+type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
+
+const TYPED: [Typed; 4] = [
+    ("482913", |answer| {
+        answer.as_ref().is_ok_and(|client| client == "c1")
+    }),
+    ("000401", |answer| matches!(answer, Err(Error::CodeRefused))),
+    ("000409", |answer| {
+        matches!(answer, Err(Error::DeviceConnectionsOff))
+    }),
+    ("000403", |answer| {
+        matches!(answer, Err(Error::Refused { status: 403, .. }))
+    }),
+];
+
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn typed(code: &str) -> Result<(Result<String, Error>, Option<String>), Failure> {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start().await?;
+    let request = PairRequest {
+        host_id: "host-1",
+        endpoint: &street.right.endpoint(),
+        fingerprint: &fingerprint_of(&street.right.cert_der),
+        code,
+        name: "test phone",
+    };
+    let answer = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let known = phone.registry.known(&HostId::new("host-1")?);
+    let name = known.as_ref().and_then(transport::KnownHost::name);
+    Ok((answer, name.map(str::to_owned)))
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_typed_code_pairs_or_says_why_as_a_link_does() -> TestResult {
+    for (code, reads_as) in TYPED {
+        let (answer, name) = typed(code).await?;
+        assert!(reads_as(&answer), "{code}: {answer:?}");
+        let wanted = answer.is_ok().then_some("Studio Mac");
+        assert_eq!(name.as_deref(), wanted, "{code}");
     }
     Ok(())
 }

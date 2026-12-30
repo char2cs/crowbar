@@ -12,7 +12,7 @@ fn slug(name: &str) -> String {
     collapsed.collect::<Vec<_>>().join("-")
 }
 
-pub(crate) fn of(name: &str) -> String {
+pub fn new_host_id(name: &str) -> String {
     let slug = Some(slug(name))
         .filter(|slug| !slug.is_empty())
         .unwrap_or_else(|| FALLBACK.to_owned());
@@ -38,7 +38,7 @@ mod tests {
     #[test]
     fn a_name_becomes_a_slug_with_a_random_suffix() {
         for (name, prefix) in CASES {
-            let id = of(name);
+            let id = new_host_id(name);
             assert!(id.starts_with(prefix), "{name:?} gave {id}");
             assert_eq!(id.len(), prefix.len() + SUFFIX_LEN, "{id}");
             assert!(
@@ -46,6 +46,6 @@ mod tests {
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
             );
         }
-        assert_ne!(of("a"), of("a"));
+        assert_ne!(new_host_id("a"), new_host_id("a"));
     }
 }

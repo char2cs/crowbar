@@ -61,7 +61,9 @@ fn exchange_failure(error: &Error) -> Response<Vec<u8>> {
 
 fn refusal(error: &Error) -> Response<Vec<u8>> {
     let status = match error {
-        Error::HostUnreachable(_) => StatusCode::SERVICE_UNAVAILABLE,
+        Error::HostUnreachable(_) | Error::LocalNetworkClosed { .. } => {
+            StatusCode::SERVICE_UNAVAILABLE
+        },
         Error::UnknownHost(_) | Error::IdentityChanged(_) => StatusCode::BAD_GATEWAY,
         Error::NoCredential => StatusCode::UNAUTHORIZED,
         _ => StatusCode::INTERNAL_SERVER_ERROR,

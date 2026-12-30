@@ -192,11 +192,11 @@ func checkLifecycle(
 	code := mintedCode(t, codes)
 	failWrongGuesses(t, codes, code, tc.guesses)
 	if tc.second {
-		_, _, err := codes.Redeem(context.Background(), code, "first", pairedAt())
+		_, _, _, err := codes.Redeem(context.Background(), code, "first", pairedAt())
 		require.NoError(t, err)
 	}
 
-	_, _, err := codes.Redeem(context.Background(), code, "x", tc.useAt)
+	_, _, _, err := codes.Redeem(context.Background(), code, "x", tc.useAt)
 	if tc.wantErr != nil {
 		require.ErrorIs(t, err, tc.wantErr)
 		return
@@ -212,7 +212,7 @@ func failWrongGuesses(
 ) {
 	t.Helper()
 	for range guesses {
-		_, _, err := codes.Redeem(context.Background(), wrongCodeFor(code), "x", pairedAt())
+		_, _, _, err := codes.Redeem(context.Background(), wrongCodeFor(code), "x", pairedAt())
 		require.ErrorIs(t, err, pairingcode.ErrBadCode)
 	}
 }
@@ -269,7 +269,7 @@ func checkRacers(
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _, err := codes.Redeem(context.Background(), code, "racer-"+strconv.Itoa(i), now)
+			_, _, _, err := codes.Redeem(context.Background(), code, "racer-"+strconv.Itoa(i), now)
 			results <- err
 		}()
 	}
@@ -299,7 +299,7 @@ func TestRedeemIssuesHexTokensOfThirtyTwoBytes(t *testing.T) {
 	for range 16 {
 		code, err := codes.Mint(now)
 		require.NoError(t, err)
-		token, _, err := codes.Redeem(context.Background(), code, "x", now)
+		token, _, _, err := codes.Redeem(context.Background(), code, "x", now)
 		require.NoError(t, err)
 
 		raw, err := hex.DecodeString(token)
@@ -378,10 +378,11 @@ func checkRedeemPersists(
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
 
-	token, c, err := codes.Redeem(context.Background(), code, clientName, now)
+	token, c, computer, err := codes.Redeem(context.Background(), code, clientName, now)
 	require.NoError(t, err)
 	assert.NotEmpty(t, token)
 	assert.Equal(t, clientName, c.Name)
+	assert.Equal(t, "Studio Mac", computer)
 	assert.Equal(t, domainclient.HashToken(token), c.TokenHash)
 	require.Len(t, store.clients, 1)
 	assert.Equal(t, c.TokenHash, store.clients[0].TokenHash)
@@ -397,11 +398,11 @@ func TestRedeemFailedPersistKeepsCodeForRetry(t *testing.T) {
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
 
-	_, _, err = codes.Redeem(context.Background(), code, "laptop", now)
+	_, _, _, err = codes.Redeem(context.Background(), code, "laptop", now)
 	require.ErrorContains(t, err, "pairing: persist client")
 
 	store.saveErr = nil
-	_, _, err = codes.Redeem(context.Background(), code, "laptop", now)
+	_, _, _, err = codes.Redeem(context.Background(), code, "laptop", now)
 	require.NoError(t, err)
 }
 

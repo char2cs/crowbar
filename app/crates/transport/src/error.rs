@@ -27,6 +27,12 @@ pub enum Error {
         #[source]
         source: io::Error,
     },
+    #[error("cannot reach {endpoint}: {source}")]
+    LocalNetworkClosed {
+        endpoint: String,
+        #[source]
+        source: io::Error,
+    },
     #[error("this origin may not reach {0:?}")]
     Forbidden(String),
     #[error("hosts file {path}: {source}")]
@@ -167,7 +173,9 @@ impl Error {
 
     pub(crate) fn marker(&self) -> Option<&'static str> {
         match self {
-            Self::HostUnreachable(_) | Self::UpgradeTimeout => Some(HOST_UNREACHABLE),
+            Self::HostUnreachable(_) | Self::LocalNetworkClosed { .. } | Self::UpgradeTimeout => {
+                Some(HOST_UNREACHABLE)
+            },
             Self::IdentityChanged(_) => Some(HOST_IDENTITY_CHANGED),
             Self::NoCredential => Some(NO_CREDENTIAL),
             Self::NoHostNamed => Some(NO_HOST_NAMED),
@@ -193,6 +201,13 @@ mod tests {
                 Some(HOST_IDENTITY_CHANGED),
             ),
             (Error::HostUnreachable("x".into()), Some(HOST_UNREACHABLE)),
+            (
+                Error::LocalNetworkClosed {
+                    endpoint: "x".into(),
+                    source: io::ErrorKind::HostUnreachable.into(),
+                },
+                Some(HOST_UNREACHABLE),
+            ),
             (Error::UpgradeTimeout, Some(HOST_UNREACHABLE)),
             (Error::NoCredential, Some(NO_CREDENTIAL)),
             (Error::NoHostNamed, Some(NO_HOST_NAMED)),

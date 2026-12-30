@@ -1,3 +1,4 @@
+use backdrop::solved;
 use gpui::{App, Context, Entity};
 use gradient::SpaceTheme;
 use store::{SettingsAdapter, StoredTheme};
@@ -6,7 +7,7 @@ use ui::{SpaceLook, Theme};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::{
-    beside, crossfaded_ground, solved,
+    beside, crossfaded_ground,
 };
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 
@@ -108,7 +109,6 @@ fn unsaved_in(
     picker.read(cx).unsaved().cloned()
 }
 
-mod contrast;
 mod dock;
 pub(crate) mod tinting;
 
@@ -126,7 +126,7 @@ mod tests {
         Opened, SPACE, open_shell, open_started_shell, register_chat, view_of, with_changes_panel,
     };
 
-    pub(super) fn preset_theme(index: usize) -> SpaceTheme {
+    fn preset_theme(index: usize) -> SpaceTheme {
         let preset = gradient::pages().first().and_then(|page| page.get(index));
         let mut theme = SpaceTheme::default();
         theme.field_mut().apply(preset.expect("a preset"));
@@ -138,7 +138,7 @@ mod tests {
         readable_on_white(dot.color())
     }
 
-    pub(super) fn hsla_of(color: Rgb) -> Hsla {
+    fn hsla_of(color: Rgb) -> Hsla {
         let [r, g, b] = color.channels().map(|channel| f32::from(channel) / 255.0);
         Hsla::from(Rgba { r, g, b, a: 1.0 })
     }

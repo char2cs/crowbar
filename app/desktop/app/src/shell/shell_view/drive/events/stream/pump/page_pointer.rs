@@ -3,8 +3,8 @@ use layout::TabId;
 use panehost::PaneWindow;
 use protocol::PaneId;
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
 use crate::shell::shell_view::ShellView;
+use ui::single_precision;
 
 pub(crate) type PageSpot = (
     Option<TabId>,

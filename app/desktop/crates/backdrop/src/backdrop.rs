@@ -10,23 +10,23 @@ use gpui::{
 use gradient::{Conditions, SpaceTheme};
 use ui::Motion;
 
-use crate::shell::window::frame::backdrop::layer::Layer;
-pub(crate) use crate::shell::window::frame::backdrop::pixels::color_of;
+use crate::backdrop::layer::Layer;
+pub(crate) use crate::backdrop::pixels::color_of;
 
 const HALFWAY: f32 = 0.5;
 
 type Select = fn(&mut Backdrop) -> &mut Layer;
 type Paint = fn(&mut Layer, Bounds<Pixels>, &mut Window);
 
-#[derive(Default)]
-pub(crate) struct Backdrop {
+#[derive(Debug, Default)]
+pub struct Backdrop {
     shown: Layer,
     incoming: Layer,
     blend: Option<f32>,
 }
 
 impl Backdrop {
-    pub(crate) fn show(
+    pub fn show(
         &mut self,
         theme: &SpaceTheme,
         conditions: Conditions,
@@ -41,7 +41,7 @@ impl Backdrop {
         }
     }
 
-    pub(crate) fn blend(
+    pub fn blend(
         &mut self,
         ends: &[SpaceTheme; 2],
         (progress, conditions): (f32, Conditions),

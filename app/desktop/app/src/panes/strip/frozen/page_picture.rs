@@ -5,7 +5,7 @@ use image::{Frame, RgbaImage};
 use panehost::FrozenPage;
 use webview::Snapshot;
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
+use ui::single_precision;
 
 pub(super) fn render_image(shot: &Snapshot) -> Option<Arc<RenderImage>> {
     let pixels = RgbaImage::from_raw(shot.width, shot.height, shot.bgra.clone())?;

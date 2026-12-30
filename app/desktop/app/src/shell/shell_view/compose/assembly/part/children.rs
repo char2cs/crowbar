@@ -42,7 +42,7 @@ use crate::shell::shell_view::panel::settings::tab::settings_source::{
     open_settings_backend, settings_builder,
 };
 use crate::shell::shell_view::panel::settings::tab::settings_webviews::SettingsWebviews;
-use crate::shell::window::frame::backdrop::Backdrop;
+use backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
     let (transport, host) = (link.transport(), link.local_host());

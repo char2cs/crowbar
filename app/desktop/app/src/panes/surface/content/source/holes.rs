@@ -4,8 +4,8 @@ use panehost::{Covered, Overlays, VisiblePane};
 use protocol::WindowHeader;
 use webview::Bounds;
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
 use crate::shell::window::frame::pixels;
+use ui::single_precision;
 
 pub(crate) fn visible_panes(
     holes: Vec<PaneHole>,

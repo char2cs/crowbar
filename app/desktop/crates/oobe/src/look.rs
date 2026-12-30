@@ -1,4 +1,4 @@
-use gpui::{Hsla, Rgba, rgb, rgba};
+use gpui::{Hsla, rgb, rgba};
 use ui::Appearance;
 
 pub(crate) const HEADING_LINES: [&str; 2] = ["The IDE where agents", "do the heavy lifting."];
@@ -18,8 +18,6 @@ const LIGHT_FILL: u32 = 0xfafa_f8d1;
 const DARK_FILL: u32 = 0x1414_13d6;
 const LIGHT_INK: u32 = 0x0019_1917;
 const DARK_INK: u32 = 0x00f4_f3ee;
-const MOSS: u32 = 0x0060_6c38;
-const DARK_MOSS_SHARE: f32 = 0.6;
 
 pub(crate) fn fill(appearance: Appearance) -> Hsla {
     match appearance {
@@ -35,23 +33,10 @@ pub(crate) fn ink(appearance: Appearance) -> Hsla {
     }
 }
 
-pub(crate) fn mark_color(appearance: Appearance) -> Hsla {
-    let moss = rgb(MOSS);
-    if appearance == Appearance::Light {
-        return moss.into();
-    }
-    let whitened = |channel: f32| channel * DARK_MOSS_SHARE + (1.0 - DARK_MOSS_SHARE);
-    Rgba {
-        r: whitened(moss.r),
-        g: whitened(moss.g),
-        b: whitened(moss.b),
-        a: moss.a,
-    }
-    .into()
-}
-
 #[cfg(test)]
 mod tests {
+    use gpui::Rgba;
+
     use super::*;
 
     fn is_close(
@@ -66,29 +51,23 @@ mod tests {
     }
 
     #[test]
-    fn each_appearance_has_its_fill_ink_and_mark() {
-        type Case = (Appearance, [f32; 4], [f32; 4], [f32; 4]);
+    fn each_appearance_has_its_fill_and_ink() {
+        type Case = (Appearance, [f32; 4], [f32; 4]);
         const CASES: [Case; 2] = [
             (
                 Appearance::Light,
                 [250.0, 250.0, 248.0, 209.0],
                 [25.0, 25.0, 23.0, 255.0],
-                [96.0, 108.0, 56.0, 255.0],
             ),
             (
                 Appearance::Dark,
                 [20.0, 20.0, 19.0, 214.0],
                 [244.0, 243.0, 238.0, 255.0],
-                [159.6, 166.8, 135.6, 255.0],
             ),
         ];
-        for (appearance, ground, text, mark) in CASES {
+        for (appearance, ground, text) in CASES {
             assert!(is_close(fill(appearance), ground), "{appearance:?} fill");
             assert!(is_close(ink(appearance), text), "{appearance:?} ink");
-            assert!(
-                is_close(mark_color(appearance), mark),
-                "{appearance:?} mark"
-            );
         }
     }
 }

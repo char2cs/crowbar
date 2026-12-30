@@ -17,7 +17,7 @@ use crate::shell::shell_view::pips::chrome::pip_options::pip_options;
 use crate::shell::shell_view::pips::pip::Pip;
 use crate::shell::shell_view::pips::window::pip_parts::PipParts;
 use crate::shell::shell_view::pips::window::pip_window::PipWindow;
-use crate::shell::window::frame::backdrop::Backdrop;
+use backdrop::Backdrop;
 
 impl ShellView {
     pub(crate) fn float_tab(

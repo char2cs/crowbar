@@ -4,7 +4,7 @@ mod tests {
     use gradient::{Backing, Conditions, Rgb, Scheme};
     use ui::{Surface, Theme, Vibrancy};
 
-    use super::super::tinting::tint_of;
+    use crate::tinting::tint_of;
     use gpui::Rgba;
     use gradient::{SpaceTheme, Tint};
 

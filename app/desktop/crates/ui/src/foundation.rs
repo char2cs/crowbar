@@ -7,7 +7,7 @@ mod opaque_debug;
 
 pub(crate) use crate::opaque_debug;
 pub(crate) use design::scale::ControlScale;
-pub use design::scale::{Breakpoint, app_window_width};
+pub use design::scale::{Breakpoint, app_window_width, single_precision};
 pub(crate) use design::theme::mix;
 pub use design::theme::{
     Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
@@ -35,6 +35,6 @@ pub use interaction::focus::window_activity::WindowActivity;
 pub use interaction::focus::window_bound::WindowBound;
 pub(crate) use motion::Keyframes;
 pub use motion::{
-    CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,
+    CubicBezier, Easing, Glide, HoverFill, LetterPose, Motion, Pose, SPRING, Spring, SpringTuning,
 };
 pub(crate) use motion::{ToggleState, Tween};

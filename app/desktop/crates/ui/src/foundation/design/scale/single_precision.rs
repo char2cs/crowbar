@@ -1,6 +1,6 @@
 use gpui::Pixels;
 
-pub(crate) fn single_precision(value: f64) -> f32 {
+pub fn single_precision(value: f64) -> f32 {
     f32::from(Pixels::from(value))
 }
 

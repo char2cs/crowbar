@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use gpui::{RenderImage, Rgba};
 
-use crate::panes::surface::content::setting::single_precision::single_precision;
+use ui::single_precision;
 
 const BYTE: f64 = 255.0;
 

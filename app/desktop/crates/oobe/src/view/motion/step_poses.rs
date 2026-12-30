@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
-use ui::{CubicBezier, SPRING, StagePose};
+use ui::{CubicBezier, Easing, LetterPose, SPRING, StagePose};
 
-use crate::view::motion::letter_pose::{LetterPose, eased, leave_pose, staggered};
+use crate::view::motion::letter_pose::{leave_pose, staggered};
 use crate::view::motion::step_motion::{DEPARTURE, STEP_OUT, StepMotion};
 use crate::view::screen::Screen;
 
@@ -35,7 +35,7 @@ fn leaving_header(
     elapsed: Duration,
     turn: (Screen, Screen),
 ) -> StagePose {
-    let gone = eased(elapsed, STEP_OUT, EASE_IN.into());
+    let gone = Easing::from(EASE_IN).over(elapsed, STEP_OUT);
     StagePose {
         offset_x: -OUT_SHIFT * direction(turn) * gone,
         alpha: 1.0 - gone,
@@ -47,7 +47,7 @@ fn entering_header(
     (index, turn): (usize, (Screen, Screen)),
 ) -> StagePose {
     let waited = elapsed.saturating_sub(staggered(HEADER_STAGGER, index));
-    let shown = eased(waited, HEADER_IN, SPRING);
+    let shown = SPRING.over(waited, HEADER_IN);
     StagePose {
         offset_x: IN_SHIFT * direction(turn) * (1.0 - shown),
         alpha: shown.min(1.0),
@@ -61,7 +61,7 @@ impl StepMotion {
     ) -> f32 {
         match self {
             Self::Departing { since } => {
-                1.0 - eased(now.duration_since(since), DEPARTURE, EASE_IN.into())
+                1.0 - Easing::from(EASE_IN).over(now.duration_since(since), DEPARTURE)
             },
             Self::Gone => 0.0,
             _ => 1.0,
@@ -76,7 +76,7 @@ impl StepMotion {
         let Self::Leaving { since, from, to } = self else {
             return ground(screen);
         };
-        let gone = eased(now.duration_since(since), STEP_OUT, EASE_IN.into());
+        let gone = Easing::from(EASE_IN).over(now.duration_since(since), STEP_OUT);
         ground(from) + (ground(to) - ground(from)) * gone
     }
 
@@ -119,10 +119,10 @@ impl StepMotion {
     ) -> f32 {
         match self {
             Self::Leaving { since, .. } => {
-                1.0 - eased(now.duration_since(since), STEP_OUT, EASE_IN.into())
+                1.0 - Easing::from(EASE_IN).over(now.duration_since(since), STEP_OUT)
             },
             Self::Entering { since, .. } => {
-                eased(now.duration_since(since), BODY_IN, EASE_OUT.into())
+                Easing::from(EASE_OUT).over(now.duration_since(since), BODY_IN)
             },
             _ => 1.0,
         }
@@ -140,7 +140,7 @@ impl StepMotion {
         else {
             return 1.0;
         };
-        eased(now.duration_since(since), PANEL_IN, EASE_OUT.into())
+        Easing::from(EASE_OUT).over(now.duration_since(since), PANEL_IN)
     }
 }
 

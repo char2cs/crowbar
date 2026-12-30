@@ -13,7 +13,7 @@ use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 use crate::shell::shell_view::compose::assembly::space::stage::Stage;
 use crate::shell::shell_view::compose::assembly::space::workspace::Workspace;
 use crate::shell::shell_view::compose::assembly::wiring::pane_area::PaneArea;
-use crate::shell::window::frame::backdrop::Backdrop;
+use backdrop::Backdrop;
 
 pub(crate) struct Built {
     pub(crate) data: Rc<store::Store>,

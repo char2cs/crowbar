@@ -6,6 +6,7 @@ mod stage_panel;
 mod toast;
 
 pub use label::kbd::Kbd;
+pub use label::letter_rise::LetterRise;
 pub(crate) use label::tracked_line::TrackedLine;
 pub use label::tracked_text::TrackedText;
 pub use loading::flicker_spinner::FlickerSpinner;

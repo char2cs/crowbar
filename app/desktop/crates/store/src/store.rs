@@ -11,7 +11,8 @@ pub use pair::pairing::device_offer::DeviceOffer;
 pub use pair::pairing::offer::Offer;
 pub use pair::pairing::offer_state::OfferState;
 pub use pair::pairing::pairing_session::{
-    PairingPending, PairingSession, PairingStage, PairingState,
+    EndpointError, PairingPending, PairingSession, PairingStage, PairingState, new_host_id,
+    normalized_endpoint,
 };
 pub use pair::ports::Ports;
 pub use settings_core::{SettingsAdapter, SystemFonts};

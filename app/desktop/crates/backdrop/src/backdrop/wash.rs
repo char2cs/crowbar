@@ -4,14 +4,14 @@ use std::sync::Arc;
 use gpui::{Bounds, Corners, Pixels, RenderImage, Size, Window, point, size};
 use gradient::{Conditions, Fill, Raster, SpaceTheme};
 
-use crate::shell::window::frame::backdrop::pixels::{color_of, image_of, single_of};
+use crate::backdrop::pixels::{color_of, image_of, single_of};
 
 type Source = (Rc<Fill>, Size<Pixels>);
 type Shape = (Rc<Fill>, u32);
 
 const ROWS_PER_SHAPE: u32 = 8;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(super) struct Wash {
     shown: Option<Rc<Fill>>,
     pub(super) raster: Option<(Shape, Arc<RenderImage>)>,

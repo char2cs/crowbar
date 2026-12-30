@@ -63,13 +63,14 @@ func (f *fakeCodes) Redeem(
 ) (
 	string,
 	domainclient.Client,
+	string,
 	error,
 ) {
 	f.redeemed = append(f.redeemed, redeemCall{code: code, name: name})
 	if f.redeemErr != nil {
-		return "", domainclient.Client{}, f.redeemErr
+		return "", domainclient.Client{}, "", f.redeemErr
 	}
-	return f.token, domainclient.Client{ID: "client-1"}, nil
+	return f.token, domainclient.Client{ID: "client-1"}, "Studio Mac", nil
 }
 
 type fakeAccess struct {
