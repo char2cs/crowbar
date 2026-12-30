@@ -26,15 +26,17 @@ struct KeyboardMove: Encodable, Equatable {
   private init(
     height: Double,
     duration: Double,
+    curve: UInt,
     holder: KeyboardHolder
   ) {
     self.height = height
     self.duration = duration
+    self.curve = curve
     self.holder = holder
   }
 
   func with(row: Double) -> Self {
     guard height > 0 else { return self }
-    return Self(height: height + row, duration: duration, holder: holder)
+    return Self(height: height + row, duration: duration, curve: curve, holder: holder)
   }
 }

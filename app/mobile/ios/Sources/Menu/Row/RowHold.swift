@@ -5,16 +5,19 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   private weak var host: UIView?
   private let symbols: SymbolShelf
   private let ask: Message.Ask
+  private let say: Message.Say
   private var row: HeldRow?
 
   init(
     in host: UIView,
     symbols: SymbolShelf,
-    ask: @escaping Message.Ask
+    ask: @escaping Message.Ask,
+    say: @escaping Message.Say
   ) {
     self.host = host
     self.symbols = symbols
     self.ask = ask
+    self.say = say
     super.init()
     host.addInteraction(UIContextMenuInteraction(delegate: self))
   }
@@ -27,8 +30,7 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
       return nil
     }
     row = found
-    let ask = ask
-    let maker = MenuMaker(menu: found.id, symbols: symbols) { _ = ask($0) }
+    let maker = MenuMaker(menu: found.id, symbols: symbols, say: say)
     return UIContextMenuConfiguration(
       identifier: found.id as NSString,
       previewProvider: nil
@@ -54,7 +56,7 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   ) {
     guard let row else { return }
     self.row = nil
-    _ = ask(.menuClosed(menu: row.id))
+    say(.menuClosed(menu: row.id))
   }
 
   private var picture: UITargetedPreview? {

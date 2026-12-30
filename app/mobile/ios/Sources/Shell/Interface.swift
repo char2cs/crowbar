@@ -18,12 +18,12 @@ final class Interface {
   init(
     in window: UIWindow,
     host: UIViewController,
-    ask: @escaping Message.Ask
+    ask: @escaping Message.Ask,
+    say: @escaping Message.Say
   ) {
     let view: UIView = host.view
     let symbols = SymbolShelf(.main)
     let covers = Covers(over: host)
-    let say: Message.Say = { _ = ask($0) }
     self.window = window
     sheets = Sheets(
       over: covers,
@@ -39,9 +39,9 @@ final class Interface {
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
     watchers = [
-      Fingers(on: view, tell: ask),
-      RowHold(in: view, symbols: symbols, ask: ask),
-      RowCarry(in: view, ask: ask),
+      Fingers(on: view, ask: ask, tell: say),
+      RowHold(in: view, symbols: symbols, ask: ask, say: say),
+      RowCarry(in: view, ask: ask, say: say),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]

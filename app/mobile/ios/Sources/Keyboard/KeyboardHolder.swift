@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-enum KeyboardHolder: String, Encodable {
+enum KeyboardHolder: String, Encodable, CaseIterable {
   case gpui, web, sheet, nobody
 
   @MainActor

@@ -4,14 +4,17 @@ import UIKit
 final class RowCarry: NSObject {
   private weak var host: UIView?
   private let ask: Message.Ask
+  private let say: Message.Say
   private var row: HeldRow?
 
   init(
     in host: UIView,
-    ask: @escaping Message.Ask
+    ask: @escaping Message.Ask,
+    say: @escaping Message.Say
   ) {
     self.host = host
     self.ask = ask
+    self.say = say
     super.init()
     let drag = UIDragInteraction(delegate: self)
     drag.isEnabled = true
@@ -25,7 +28,7 @@ final class RowCarry: NSObject {
   ) {
     guard let row, let host else { return }
     let place = Spot(session.location(in: host))
-    _ = ask(.carry(row: row.id, place: place, phase: phase))
+    say(.carry(row: row.id, place: place, phase: phase))
   }
 }
 

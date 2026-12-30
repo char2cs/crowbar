@@ -26,7 +26,7 @@ struct Variants<Value>: Sendable {
     return try read(decoder)
   }
 
-  static func each<Part: Decodable>(
+  static func each<Part: Decodable & Sendable>(
     _: Part.Type,
     _ wrap: @escaping @Sendable (Part) -> Value
   ) -> Read {

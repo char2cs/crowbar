@@ -64,13 +64,24 @@ enum Message: Encodable, Equatable {
   private static let kind = "kind"
   private static let whole = "_0"
 
-  func json() -> Data? {
-    guard let written = try? JSONEncoder().encode(self),
-      let read = try? JSONSerialization.jsonObject(with: written) as? [String: [String: Any]],
-      let (kind, parts) = read.first
-    else { return nil }
-    var fields = parts[Self.whole] as? [String: Any] ?? parts
-    fields[Self.kind] = kind
-    return try? JSONSerialization.data(withJSONObject: fields)
+  func json() throws -> Data {
+    let written = try write(self)
+    let read = try JSONSerialization.jsonObject(with: written) as? [String: [String: Any]]
+    guard let (kind, parts) = read?.first else {
+      throw EncodingError.invalidValue(self, .init(codingPath: [], debugDescription: Self.kind))
+    }
+    let fields = parts[Self.whole] as? [String: Any] ?? parts
+    return try JSONSerialization.data(
+      withJSONObject: fields.merging([Self.kind: kind]) { $1 }
+    )
   }
+
+  private func write<Part: Encodable>(_ part: Part) throws -> Data {
+    try JSONEncoder().encode(part)
+  }
+}
+
+extension JSONEncoder {
+  @available(*, unavailable, message: "Rust reads only what json() writes")
+  func encode(_ message: Message) throws -> Data { try message.json() }
 }

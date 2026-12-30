@@ -10,7 +10,7 @@ struct PathReader {
 
   private struct Command {
     let count: Int
-    let draw: (inout PathReader, [Double]) -> Void
+    let draw: @Sendable (inout PathReader, [Double]) -> Void
   }
 
   private static let ending = 2

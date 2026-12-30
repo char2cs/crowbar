@@ -27,19 +27,17 @@ final class ShellTests: XCTestCase {
   }
 
   @MainActor
-  func testRustIsAskedAboutTheFingersOnTheFirstWindow() throws {
-    let host = UIView()
-    let window = UIWindow()
-    window.rootViewController = UIViewController()
-    window.rootViewController?.view = host
+  func testRustIsAnsweredFromTheFirstWindowOnAndNothingItAskedBeforeIsLost() throws {
+    let stage = Stage.lit()
     let swipe = Array(#"{"kind":"swipe","begins":true}"#.utf8)
     let answer = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: swipe.count)
     _ = answer.initialize(from: swipe)
     let answered = CrowbarAnswer(bytes: UnsafePointer(answer.baseAddress), length: swipe.count)
     let object = UnsafeMutablePointer<CrowbarAnswer>.allocate(capacity: 1)
     object.initialize(to: answered)
+    let early = Array(try Contract.example("requests", "newThread"))
     Shell()
-      .start { _, _, done in
+      .start { swift, show, done in
         done.initialize(
           to: CrowbarDone(
             object: UnsafeRawPointer(object),
@@ -47,14 +45,17 @@ final class ShellTests: XCTestCase {
             tell: { _, _, _ in }
           )
         )
+        early.withUnsafeBufferPointer { show(swift, $0.baseAddress, $0.count) }
         NotificationCenter.default.post(
           name: UIWindow.didBecomeKeyNotification,
-          object: window
+          object: stage.window
         )
       }
-    let pans = try XCTUnwrap(host.gestureRecognizers)
+    let pans = try XCTUnwrap(stage.view.gestureRecognizers)
     let fingers = try XCTUnwrap(pans.compactMap { $0.delegate as? Fingers }.first)
+    let button = stage.view.subviews.first { $0.accessibilityIdentifier == "new-thread" }
     XCTAssertTrue(pans.contains { $0.delegate is Keyboard })
     XCTAssertTrue(fingers.gestureRecognizerShouldBegin(fingers.pan))
+    XCTAssertEqual(button?.isHidden, false)
   }
 }

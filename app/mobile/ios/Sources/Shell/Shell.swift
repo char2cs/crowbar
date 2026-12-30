@@ -80,10 +80,19 @@ final class Shell: NSObject {
     _ message: Message,
     to rust: (UnsafePointer<UInt8>?, Int) -> Answer
   ) -> Answer? {
-    guard let text = try? JSONEncoder().encode(message) else { return nil }
+    guard let text = written(message) else { return nil }
     return text.withUnsafeBytes { raw in
       let bytes = raw.bindMemory(to: UInt8.self)
       return rust(bytes.baseAddress, bytes.count)
+    }
+  }
+
+  private func written(_ message: Message) -> Data? {
+    do {
+      return try message.json()
+    } catch {
+      Logger().error("A message could not be written for Rust: \(error)")
+      return nil
     }
   }
 }

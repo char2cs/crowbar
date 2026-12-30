@@ -9,10 +9,15 @@ final class Covers: NSObject {
 
   private var plan = CoverPlan()
   private var covers: [Int: Cover] = [:]
+  private let moves: CoverMoves
   private weak var root: UIViewController?
 
-  init(over root: UIViewController) {
+  init(
+    over root: UIViewController,
+    moves: CoverMoves = .animated
+  ) {
     self.root = root
+    self.moves = moves
   }
 
   @discardableResult
@@ -27,7 +32,8 @@ final class Covers: NSObject {
   }
 
   func lay(_ controller: UIViewController) {
-    top?.present(controller, animated: true)
+    guard let top else { return }
+    moves.present(controller, top) {}
   }
 
   func take(_ cover: Int) {
@@ -71,12 +77,12 @@ final class Covers: NSObject {
     if controller.presentationController is UISheetPresentationController {
       controller.presentationController?.delegate = self
     }
-    top.present(controller, animated: true) { [weak self] in self?.settle() }
+    moves.present(controller, top) { [weak self] in self?.settle() }
   }
 
   private func dismiss(_ cover: Int) {
     guard let below = covers[cover]?.controller.presentingViewController else { return settle() }
-    below.dismiss(animated: true) { [weak self] in self?.settle() }
+    moves.dismiss(below) { [weak self] in self?.settle() }
   }
 
   private var top: UIViewController? {

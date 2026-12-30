@@ -1,15 +1,17 @@
 import CoreGraphics
 
 struct StrengthRail {
+  static let thumb: CGFloat = 14
+
   private static let half: CGFloat = 0.5
 
   let width: CGFloat
 
-  private var reach: CGFloat { max(1, width - StrengthThumb.width) }
+  private var reach: CGFloat { max(1, width - Self.thumb) }
 
   func offset(at share: Double) -> CGFloat { share * reach }
 
   func share(at place: CGFloat) -> Double {
-    (place - StrengthThumb.width * Self.half) / reach
+    (place - Self.thumb * Self.half) / reach
   }
 }
