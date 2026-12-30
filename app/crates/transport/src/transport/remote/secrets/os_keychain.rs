@@ -1,8 +1,21 @@
+#[cfg(not(target_os = "ios"))]
+mod desktop_items;
+#[cfg(target_os = "ios")]
+mod ios_items;
+
+#[cfg(not(target_os = "ios"))]
+use desktop_items as items;
+#[cfg(target_os = "ios")]
+use ios_items as items;
+
 use crate::error::Error;
 use crate::transport::remote::secrets::keychain::Keychain;
 use crate::transport::remote::secrets::read_error::ReadError;
 
-const SERVICE: &str = "crowbar-desktop";
+#[cfg(not(target_os = "ios"))]
+const DESKTOP_SERVICE: &str = "crowbar-desktop";
+#[cfg(target_os = "ios")]
+const PHONE_SERVICE: &str = "crowbar-mobile";
 
 #[derive(Debug, Clone, Copy)]
 pub struct OsKeychain {
@@ -10,42 +23,21 @@ pub struct OsKeychain {
 }
 
 impl OsKeychain {
+    #[cfg(not(target_os = "ios"))]
     #[must_use]
     pub const fn desktop() -> Self {
-        Self { service: SERVICE }
+        Self {
+            service: DESKTOP_SERVICE,
+        }
     }
-}
 
-fn is_denial(error: &keyring::Error) -> bool {
-    match error {
-        keyring::Error::NoStorageAccess(_) => false,
-        #[cfg(target_os = "macos")]
-        keyring::Error::PlatformFailure(source) => source
-            .downcast_ref::<security_framework::base::Error>()
-            .is_none_or(|e| !is_transient_status(e.code())),
-        #[cfg(not(target_os = "macos"))]
-        keyring::Error::PlatformFailure(_) => false,
-        _ => true,
+    #[cfg(target_os = "ios")]
+    #[must_use]
+    pub const fn phone() -> Self {
+        Self {
+            service: PHONE_SERVICE,
+        }
     }
-}
-
-#[cfg(target_os = "macos")]
-const TRANSIENT_STATUSES: [i32; 5] = [-25308, -25291, -25292, -25294, -25295];
-
-#[cfg(target_os = "macos")]
-fn is_transient_status(code: i32) -> bool {
-    TRANSIENT_STATUSES.contains(&code)
-}
-
-fn read_error(error: &keyring::Error) -> ReadError {
-    ReadError {
-        message: error.to_string(),
-        denied: is_denial(error),
-    }
-}
-
-fn store_error(error: &keyring::Error) -> Error {
-    Error::Store(error.to_string())
 }
 
 impl Keychain for OsKeychain {
@@ -53,12 +45,7 @@ impl Keychain for OsKeychain {
         &self,
         host_id: &str,
     ) -> Result<Option<String>, ReadError> {
-        let entry = keyring::Entry::new(self.service, host_id).map_err(|e| read_error(&e))?;
-        match entry.get_password() {
-            Ok(secret) => Ok(Some(secret)),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(read_error(&e)),
-        }
+        items::read(self.service, host_id)
     }
 
     fn write(
@@ -66,19 +53,14 @@ impl Keychain for OsKeychain {
         host_id: &str,
         entry: &str,
     ) -> Result<(), Error> {
-        let item = keyring::Entry::new(self.service, host_id).map_err(|e| store_error(&e))?;
-        item.set_password(entry).map_err(|e| store_error(&e))
+        items::write(self.service, host_id, entry)
     }
 
     fn remove(
         &self,
         host_id: &str,
     ) -> Result<(), Error> {
-        let item = keyring::Entry::new(self.service, host_id).map_err(|e| store_error(&e))?;
-        match item.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(store_error(&e)),
-        }
+        items::remove(self.service, host_id)
     }
 }
 
@@ -86,11 +68,15 @@ impl Keychain for OsKeychain {
 mod tests {
     use super::*;
 
+    #[cfg(not(target_os = "ios"))]
     #[test]
-    fn only_an_unknown_failure_class_is_remembered_as_a_denial() {
-        let locked = keyring::Error::NoStorageAccess("locked".into());
-        assert!(!is_denial(&locked));
-        assert!(is_denial(&keyring::Error::NoEntry));
-        assert!(is_denial(&keyring::Error::TooLong("x".into(), 1)));
+    fn the_desktop_keeps_its_items_where_they_have_always_been() {
+        assert_eq!(OsKeychain::desktop().service, "crowbar-desktop");
+    }
+
+    #[cfg(target_os = "ios")]
+    #[test]
+    fn the_phone_has_items_of_its_own() {
+        assert_eq!(OsKeychain::phone().service, "crowbar-mobile");
     }
 }

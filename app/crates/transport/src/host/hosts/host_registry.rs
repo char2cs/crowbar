@@ -1,24 +1,21 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::Arc;
 
 use protocol::HostId;
 
 use crate::error::Error;
-use crate::host::hosts::endpoint::Endpoint;
+use crate::host::hosts::address::Endpoint;
+use crate::host::hosts::known_host::KnownHost;
 use crate::host::hosts::store::adapters::FileStorage;
-use crate::host::hosts::store::document::Document;
+use crate::host::hosts::store::ledger::Ledger;
+use crate::host::hosts::store::roster::Roster;
 use crate::host::hosts::store::storage::Storage;
 use crate::host::hosts::target::check_registrable;
 use crate::proxy::blocking::run_blocking;
 
-type Hosts = BTreeMap<HostId, Endpoint>;
-
 #[derive(Debug, Default)]
 pub struct HostRegistry {
-    hosts: RwLock<Hosts>,
-    writer: Mutex<()>,
-    storage: Option<Arc<dyn Storage>>,
+    ledger: Ledger,
 }
 
 impl HostRegistry {
@@ -32,11 +29,8 @@ impl HostRegistry {
     }
 
     pub(crate) fn with_storage(storage: Arc<dyn Storage>) -> Result<Self, Error> {
-        let hosts = Document::load(storage.as_ref())?;
         Ok(Self {
-            hosts: RwLock::new(hosts),
-            writer: Mutex::new(()),
-            storage: Some(storage),
+            ledger: Ledger::open(storage)?,
         })
     }
 
@@ -45,14 +39,24 @@ impl HostRegistry {
         &self,
         host_id: &HostId,
     ) -> Option<Endpoint> {
-        self.read().get(host_id).cloned()
+        self.known(host_id).map(|host| host.endpoint().clone())
+    }
+
+    #[must_use]
+    pub fn known(
+        &self,
+        host_id: &HostId,
+    ) -> Option<KnownHost> {
+        self.ledger.read().hosts.get(host_id).cloned()
     }
 
     #[must_use]
     pub fn list(&self) -> Vec<(HostId, Endpoint)> {
-        self.read()
+        self.ledger
+            .read()
+            .hosts
             .iter()
-            .map(|(id, at)| (id.clone(), at.clone()))
+            .map(|(id, host)| (id.clone(), host.endpoint().clone()))
             .collect()
     }
 
@@ -63,6 +67,27 @@ impl HostRegistry {
     ) -> Result<(), Error> {
         let registry = Arc::clone(self);
         run_blocking(move || registry.insert_blocking(host_id, endpoint)).await
+    }
+
+    pub(crate) async fn register(
+        self: &Arc<Self>,
+        host_id: HostId,
+        host: KnownHost,
+    ) -> Result<(), Error> {
+        check_registrable(&host_id)?;
+        let registry = Arc::clone(self);
+        let put = move |roster: &mut Roster| drop(roster.hosts.insert(host_id, host));
+        run_blocking(move || registry.ledger.change(put)).await
+    }
+
+    pub(crate) async fn put_first(
+        self: &Arc<Self>,
+        host_id: HostId,
+        endpoint: Endpoint,
+    ) -> Result<(), Error> {
+        let registry = Arc::clone(self);
+        let put = move |roster: &mut Roster| roster.put_first(&host_id, endpoint);
+        run_blocking(move || registry.ledger.change(put)).await
     }
 
     pub async fn remove(
@@ -79,40 +104,17 @@ impl HostRegistry {
         endpoint: Endpoint,
     ) -> Result<(), Error> {
         check_registrable(&host_id)?;
-        self.change(|hosts| {
-            hosts.insert(host_id, endpoint);
-        })
+        self.ledger
+            .change(|roster| roster.put_only_at(host_id, endpoint))
     }
 
     pub(crate) fn remove_blocking(
         &self,
         host_id: &HostId,
     ) -> Result<(), Error> {
-        self.change(|hosts| {
-            hosts.remove(host_id);
+        self.ledger.change(|roster| {
+            roster.hosts.remove(host_id);
         })
-    }
-
-    fn change(
-        &self,
-        edit: impl FnOnce(&mut Hosts),
-    ) -> Result<(), Error> {
-        let _writer = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut next = self.read().clone();
-        edit(&mut next);
-        if let Some(storage) = &self.storage {
-            Document::save(storage.as_ref(), &next)?;
-        }
-        *self.write() = next;
-        Ok(())
-    }
-
-    fn read(&self) -> RwLockReadGuard<'_, Hosts> {
-        self.hosts.read().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    fn write(&self) -> RwLockWriteGuard<'_, Hosts> {
-        self.hosts.write().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -225,14 +227,36 @@ mod tests {
         assert_eq!(HostRegistry::open(&path).unwrap().list().len(), 1);
     }
 
-    #[test]
-    fn readers_are_not_blocked_while_a_write_is_on_disk() {
-        let registry = reopened(&MemoryStorage::shared());
+    fn studio() -> KnownHost {
+        KnownHost::new(
+            at("studio.local:3737"),
+            vec![at("100.64.0.7:3737")],
+            Some("Studio Mac".into()),
+        )
+    }
+
+    #[tokio::test]
+    async fn the_address_that_answered_is_first_after_a_restart_and_the_name_stays() {
+        let storage = MemoryStorage::shared();
+        let registry = Arc::new(reopened(&storage));
+        registry.register(id("host-1"), studio()).await.unwrap();
         registry
-            .insert_blocking(id("host-1"), at("1.2.3.4:1"))
+            .put_first(id("host-1"), at("100.64.0.7:3737"))
+            .await
             .unwrap();
-        let writing = registry.writer.lock().unwrap();
-        assert_eq!(registry.list().len(), 1, "reads need only the read lock");
-        drop(writing);
+        let host = reopened(&storage).known(&id("host-1")).unwrap();
+        assert_eq!(host.endpoint(), &at("100.64.0.7:3737"));
+        assert_eq!(host.others(), [at("studio.local:3737")]);
+        assert_eq!(host.name(), Some("Studio Mac"));
+    }
+
+    #[tokio::test]
+    async fn an_answer_from_a_host_that_was_removed_does_not_bring_it_back() {
+        let registry = Arc::new(HostRegistry::in_memory());
+        registry
+            .put_first(id("host-1"), at("1.2.3.4:1"))
+            .await
+            .unwrap();
+        assert_eq!(registry.known(&id("host-1")), None);
     }
 }

@@ -72,7 +72,7 @@ fn inspect(
     state: &State,
     request: &Request,
 ) -> Result<Admission, StatusCode> {
-    check_host(request, state.port)?;
+    check_host(request, state.port())?;
     let origin = single_origin(request)?;
     let offered = offered_protocols(request);
     if !offered.iter().any(|p| p == RELAY_SUBPROTOCOL) {
@@ -175,6 +175,8 @@ mod tests {
     use crate::relay::grants::TokenBook;
     use crate::relay::relay_config::RelayConfig;
     use crate::relay::state::adapters::tokio_clock::tokio_now;
+    use tokio::sync::watch;
+
     use crate::transport::MemoryTokenStore;
     use crate::transport::Transport;
     use std::sync::Arc;
@@ -199,7 +201,7 @@ mod tests {
             )),
             tokens: Mutex::new(TokenBook::new(Duration::from_secs(60))),
             connections: Book::new(4, 4),
-            port: PORT,
+            port: watch::Sender::new(PORT),
             shutdown: CancellationToken::new(),
             clock: Arc::new(tokio_now),
         })

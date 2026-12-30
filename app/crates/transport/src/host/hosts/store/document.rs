@@ -3,10 +3,12 @@ use std::path::Path;
 
 use protocol::HostId;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use crate::error::Error;
-use crate::host::hosts::endpoint::Endpoint;
+use crate::host::hosts::known_host::KnownHost;
 use crate::host::hosts::store::entry::Entry;
+use crate::host::hosts::store::roster::Roster;
 use crate::host::hosts::store::storage::Storage;
 use crate::host::hosts::target::check_registrable;
 
@@ -16,6 +18,8 @@ const FILE_VERSION: u32 = 1;
 pub(crate) struct Document {
     version: u32,
     hosts: Vec<Entry>,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
 }
 
 fn unsupported_version(
@@ -29,10 +33,10 @@ fn unsupported_version(
     }
 }
 
-fn entries(hosts: &BTreeMap<HostId, Endpoint>) -> Vec<Entry> {
-    let entry = |(id, endpoint): (&HostId, &Endpoint)| Entry {
+fn entries(hosts: &BTreeMap<HostId, KnownHost>) -> Vec<Entry> {
+    let entry = |(id, host): (&HostId, &KnownHost)| Entry {
         id: id.clone(),
-        endpoint: endpoint.clone(),
+        host: host.clone(),
     };
     hosts.iter().map(entry).collect()
 }
@@ -41,7 +45,7 @@ impl Document {
     pub(crate) fn parse(
         path: &Path,
         bytes: &[u8],
-    ) -> Result<BTreeMap<HostId, Endpoint>, Error> {
+    ) -> Result<Roster, Error> {
         let corrupt = |source| Error::HostsCorrupt {
             path: path.to_path_buf(),
             source,
@@ -50,16 +54,21 @@ impl Document {
         if doc.version != FILE_VERSION {
             return Err(unsupported_version(path, doc.version));
         }
-        doc.hosts
+        let hosts = doc
+            .hosts
             .into_iter()
             .try_fold(BTreeMap::new(), |mut hosts, entry| {
                 insert_registrable_host(path, &mut hosts, entry).map(|()| hosts)
-            })
+            })?;
+        Ok(Roster {
+            hosts,
+            unknown: doc.unknown,
+        })
     }
 
     pub(crate) fn save(
         storage: &dyn Storage,
-        hosts: &BTreeMap<HostId, Endpoint>,
+        roster: &Roster,
     ) -> Result<(), Error> {
         let io = |source| Error::HostsIo {
             path: storage.location().to_path_buf(),
@@ -67,27 +76,28 @@ impl Document {
         };
         let doc = Self {
             version: FILE_VERSION,
-            hosts: entries(hosts),
+            hosts: entries(&roster.hosts),
+            unknown: roster.unknown.clone(),
         };
         let bytes = serde_json::to_vec_pretty(&doc).map_err(|e| io(e.into()))?;
         storage.store(&bytes).map_err(io)
     }
 
-    pub(crate) fn load(storage: &dyn Storage) -> Result<BTreeMap<HostId, Endpoint>, Error> {
+    pub(crate) fn load(storage: &dyn Storage) -> Result<Roster, Error> {
         let stored = storage.load().map_err(|source| Error::HostsIo {
             path: storage.location().to_path_buf(),
             source,
         })?;
         match stored {
             Some(bytes) => Self::parse(storage.location(), &bytes),
-            None => Ok(BTreeMap::new()),
+            None => Ok(Roster::default()),
         }
     }
 }
 
 fn insert_registrable_host(
     path: &Path,
-    hosts: &mut BTreeMap<HostId, Endpoint>,
+    hosts: &mut BTreeMap<HostId, KnownHost>,
     entry: Entry,
 ) -> Result<(), Error> {
     let invalid = |why: String| Error::HostsInvalid {
@@ -95,7 +105,7 @@ fn insert_registrable_host(
         why,
     };
     check_registrable(&entry.id).map_err(|e| invalid(format!("host {}: {e}", entry.id)))?;
-    if hosts.insert(entry.id.clone(), entry.endpoint).is_some() {
+    if hosts.insert(entry.id.clone(), entry.host).is_some() {
         return Err(invalid(format!("host {} is listed twice", entry.id)));
     }
     Ok(())
@@ -106,21 +116,22 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::host::hosts::address::Endpoint;
     use crate::host::hosts::test_support::MemoryStorage;
 
-    fn one_host() -> BTreeMap<HostId, Endpoint> {
-        let mut hosts = BTreeMap::new();
-        hosts.insert(
+    fn one_host() -> Roster {
+        let mut roster = Roster::default();
+        roster.hosts.insert(
             HostId::new("host-1").unwrap(),
-            Endpoint::parse("a.example:3737").unwrap(),
+            KnownHost::at(Endpoint::parse("a.example:3737").unwrap()),
         );
-        hosts
+        roster
     }
 
     #[test]
     fn a_saved_list_reads_back_and_nothing_stored_is_an_empty_list() {
         let storage = MemoryStorage::shared();
-        assert!(Document::load(storage.as_ref()).unwrap().is_empty());
+        assert!(Document::load(storage.as_ref()).unwrap().hosts.is_empty());
         Document::save(storage.as_ref(), &one_host()).unwrap();
         assert_eq!(Document::load(storage.as_ref()).unwrap(), one_host());
     }
@@ -130,7 +141,7 @@ mod tests {
         let storage = MemoryStorage::shared();
         Document::save(storage.as_ref(), &one_host()).unwrap();
         storage.fail_writes();
-        let error = Document::save(storage.as_ref(), &BTreeMap::new()).unwrap_err();
+        let error = Document::save(storage.as_ref(), &Roster::default()).unwrap_err();
         assert!(matches!(error, Error::HostsIo { .. }), "{error}");
         assert_eq!(Document::load(storage.as_ref()).unwrap(), one_host());
     }
@@ -162,6 +173,44 @@ mod tests {
         for (text, wanted) in CASES {
             let err = Document::parse(&path, text.as_bytes()).unwrap_err();
             assert!(err.to_string().contains(wanted), "{text}: {err}");
+        }
+    }
+
+    const OLDER: &str = r#"{
+  "version": 1,
+  "hosts": [
+    {
+      "id": "host-1",
+      "endpoint": "a.example:3737"
+    }
+  ]
+}"#;
+
+    const NEWER: &str = r#"{
+  "version": 1,
+  "hosts": [
+    {
+      "id": "host-1",
+      "endpoint": "a.example:3737",
+      "otherAddresses": [
+        "[fd00::2]:3737"
+      ],
+      "name": "Studio Mac",
+      "colour": "red"
+    }
+  ],
+  "sorting": "by name"
+}"#;
+
+    #[test]
+    fn a_file_is_written_back_with_everything_it_held() {
+        for text in [OLDER, NEWER] {
+            let storage = MemoryStorage::shared();
+            storage.store(text.as_bytes()).unwrap();
+            let roster = Document::load(storage.as_ref()).unwrap();
+            Document::save(storage.as_ref(), &roster).unwrap();
+            let written = storage.load().unwrap().unwrap();
+            assert_eq!(String::from_utf8(written).unwrap(), text);
         }
     }
 }

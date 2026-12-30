@@ -1,5 +1,5 @@
 use bytes::Bytes;
-use http::{HeaderMap, HeaderValue, Request, Response, header};
+use http::{HeaderMap, HeaderValue, Method, Request, Response, header};
 use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
 use hyper::client::conn::http1::SendRequest;
 use hyper_util::rt::TokioIo;
@@ -45,6 +45,10 @@ where
     if let Err(e) = connection.await {
         tracing::debug!("daemon connection ended: {e}");
     }
+}
+
+pub(crate) fn is_idempotent_read(method: &Method) -> bool {
+    matches!(*method, Method::GET | Method::HEAD)
 }
 
 pub(crate) fn strip_pane_headers(headers: &mut HeaderMap) {

@@ -6,6 +6,7 @@ use crate::error::Error;
 
 pub(crate) enum RemoteEvent<'a> {
     ExchangeFailed { error: &'a Error },
+    AddressNotKept { error: &'a Error },
 }
 
 impl fmt::Display for RemoteEvent<'_> {
@@ -15,6 +16,9 @@ impl fmt::Display for RemoteEvent<'_> {
     ) -> fmt::Result {
         match self {
             Self::ExchangeFailed { error } => write!(f, "remote exchange failed: {error}"),
+            Self::AddressNotKept { error } => {
+                write!(f, "the address that answered was not kept: {error}")
+            },
         }
     }
 }
@@ -27,12 +31,14 @@ impl journal::Event for RemoteEvent<'_> {
     fn name(&self) -> &'static str {
         match self {
             Self::ExchangeFailed { .. } => "remote_exchange_failed",
+            Self::AddressNotKept { .. } => "remote_address_not_kept",
         }
     }
 
     fn level(&self) -> Level {
         match self {
             Self::ExchangeFailed { .. } => Level::Debug,
+            Self::AddressNotKept { .. } => Level::Warn,
         }
     }
 }
@@ -46,12 +52,20 @@ mod tests {
     #[test]
     fn each_event_has_its_name_level_and_message() {
         let too_large = Error::TooLarge;
-        let cases = [(
-            RemoteEvent::ExchangeFailed { error: &too_large },
-            "remote_exchange_failed",
-            Level::Debug,
-            "remote exchange failed: response too large",
-        )];
+        let cases = [
+            (
+                RemoteEvent::ExchangeFailed { error: &too_large },
+                "remote_exchange_failed",
+                Level::Debug,
+                "remote exchange failed: response too large",
+            ),
+            (
+                RemoteEvent::AddressNotKept { error: &too_large },
+                "remote_address_not_kept",
+                Level::Warn,
+                "the address that answered was not kept: response too large",
+            ),
+        ];
         for (event, name, level, message) in cases {
             assert_eq!(event.name(), name);
             assert_eq!(event.level(), level);

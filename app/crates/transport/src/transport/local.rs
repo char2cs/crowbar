@@ -1,10 +1,12 @@
 mod adapters;
 mod get;
+mod local_daemon;
 mod local_event;
 pub(crate) mod socket_locator;
 mod socket_trust;
 
 pub use get::local_get;
+pub(crate) use local_daemon::LocalDaemon;
 pub use socket_locator::SocketLocator;
 
 use std::future::Future;
@@ -18,7 +20,7 @@ use crate::proxy::journal_sink::emit;
 use crate::proxy::response::{
     DAEMON_UNAVAILABLE, Forwarded, error_response, marked_response, proxy_answer,
 };
-use crate::transport::channel::http_conn::exchange;
+use crate::transport::channel::http_conn::{exchange, is_idempotent_read};
 use crate::transport::local::local_event::LocalEvent;
 use crate::transport::local::socket_trust::verify;
 
@@ -37,10 +39,6 @@ pub(crate) fn connect_retry_delay(attempt: u32) -> Duration {
     }
     let tail = (attempt - CONNECT_FAST_STEPS - 1).min(MAX_BACKOFF_STEPS);
     (CONNECT_RETRY_BASE * 2u32.saturating_pow(tail)).min(CONNECT_RETRY_CAP)
-}
-
-fn is_idempotent_read(method: &Method) -> bool {
-    matches!(*method, Method::GET | Method::HEAD)
 }
 
 pub(crate) async fn connect_once(locator: &dyn SocketLocator) -> Result<UnixStream, Error> {

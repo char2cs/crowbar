@@ -2,6 +2,7 @@
   "requests": [
     {
       "kind": "show",
+      "id": "sheet-1",
       "sheet": {
         "kind": "models",
         "title": "Model",
@@ -56,6 +57,7 @@
     },
     {
       "kind": "change",
+      "id": "sheet-2",
       "sheet": {
         "kind": "theme",
         "title": "Work",
@@ -94,7 +96,7 @@
         "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
       }
     },
-    {"kind": "close"},
+    {"kind": "close", "id": "sheet-2"},
     {
       "kind": "menu",
       "id": "new-tab",
@@ -118,6 +120,29 @@
               "icon": {"kind": "symbol", "name": "GitBranch"},
               "role": "plain",
               "enabled": false
+            },
+            {
+              "id": "move",
+              "title": "Move to",
+              "detail": "Another folder",
+              "icon": {"kind": "symbol", "name": "Folder"},
+              "role": "plain",
+              "enabled": true,
+              "groups": [
+                {
+                  "title": "Folders",
+                  "entries": [
+                    {
+                      "id": "move-to-later",
+                      "title": "Later",
+                      "detail": "Two threads",
+                      "icon": {"kind": "symbol", "name": "Folder"},
+                      "role": "plain",
+                      "enabled": true
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -183,7 +208,7 @@
     },
     {
       "kind": "elements",
-      "rest": 7,
+      "timesAtRest": 7,
       "items": [
         {
           "id": "thread-1",
@@ -226,20 +251,21 @@
       "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
     },
     {"kind": "hideNewThread"},
-    {
-      "kind": "page",
-      "id": "chat-1",
-      "frame": {"x": -120.0, "y": 100.0, "width": 402.0, "height": 774.0},
-      "seen": {"x": 0.0, "y": 100.0, "width": 282.0, "height": 774.0},
-      "shade": 0.125
-    },
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
       "items": [{"id": "new-thread", "key": "n", "modifiers": ["command", "shift"], "title": "New thread"}]
     },
+    {
+      "kind": "keys",
+      "items": [
+        {"id": "escape", "title": "esc", "role": "plain", "enabled": true},
+        {"id": "control", "title": "ctrl", "role": "main", "enabled": true}
+      ]
+    },
     {"kind": "hideKeyboard"},
-    {"kind": "openSettings"},
+    {"kind": "lookUp", "term": "idempotent"},
+    {"kind": "openIosSettings"},
     {
       "kind": "look",
       "scheme": "dark",
@@ -254,7 +280,7 @@
     }
   ],
   "answers": [
-    {"kind": "closed"},
+    {"kind": "closed", "id": "sheet-1"},
     {"kind": "pickModel", "provider": "first", "model": "small"},
     {"kind": "pickEffort", "effort": "low"},
     {"kind": "pickPermission", "permission": "ask"},
@@ -292,7 +318,6 @@
     },
     {
       "kind": "slide",
-      "side": "edge",
       "at": {"x": 150.0, "y": 410.0},
       "travelled": {"x": 138.0, "y": 10.0},
       "speed": {"x": 900.0, "y": -20.0},
@@ -307,14 +332,13 @@
       "safeArea": {"top": 62.0, "left": 0.0, "bottom": 34.0, "right": 0.0},
       "dark": true,
       "textScale": 1.25,
-      "size": {"width": 402.0, "height": 874.0},
-      "turnedOn": ["increasedContrast", "reducedMotion"]
+      "traits": ["increasedContrast", "hardwareKeyboard"]
     },
     {"kind": "openLink", "link": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "leave"},
     {"kind": "return"},
     {"kind": "shortcut", "id": "new-thread"},
-    {"kind": "closeMenu", "menu": "thread-1"}
+    {"kind": "menuClosed", "menu": "thread-1"}
   ],
   "sheets": [
     {
@@ -940,13 +964,12 @@
   "roles": ["plain", "main", "cancel", "dangerous"],
   "ticks": ["selection", "light", "success", "refusal"],
   "schemes": ["auto", "light", "dark"],
-  "sides": ["edge", "page"],
   "opens": ["camera", "photos", "files", "nothing"],
   "tones": ["neutral", "success", "warning", "error", "pending"],
   "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
   "elementRoles": ["button", "heading", "text", "field", "tab", "image"],
   "elementStates": ["selected", "disabled"],
   "modifiers": ["command", "shift", "option", "control"],
-  "preferences": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
+  "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
   "keyboardHolders": ["gpui", "web", "sheet", "nobody"]
 }
