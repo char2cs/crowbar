@@ -23,11 +23,27 @@ type redeemCall struct {
 }
 
 type fakeCodes struct {
-	minted    string
-	mintErr   error
-	token     string
-	redeemErr error
-	redeemed  []redeemCall
+	minted      string
+	mintErr     error
+	describeErr error
+	token       string
+	redeemErr   error
+	redeemed    []redeemCall
+}
+
+func (f *fakeCodes) Describe(
+	_ context.Context,
+	code string,
+	digest string,
+	addresses []string,
+) (
+	string,
+	string,
+	[]string,
+	error,
+) {
+	link := code + " " + digest + " " + strings.Join(addresses, ",")
+	return "Studio Mac", link, []string{"10", "01"}, f.describeErr
 }
 
 func (f *fakeCodes) Mint(

@@ -24,14 +24,24 @@ func TestMintAnswers(t *testing.T) {
 		},
 		{
 			name:       "enabled host mints a code with its fingerprint and addresses",
-			status:     coreexposure.Status{Enabled: true, Fingerprint: "fp-1", Reachable: reachable},
+			status:     coreexposure.Status{Enabled: true, Fingerprint: "fp-1", Digest: "d1", Reachable: reachable},
 			wantStatus: http.StatusOK,
 			wantBody: []string{
 				`"code":"123456"`,
 				`"serverFingerprint":"fp-1"`,
 				`"addresses":["10.0.0.2:7777"]`,
 				`"expiresAt":"2026-01-02T03:09:05Z"`,
+				`"name":"Studio Mac"`,
+				`"link":"123456 d1 10.0.0.2:7777"`,
+				`"picture":["10","01"]`,
 			},
+		},
+		{
+			name:        "a picture that can't be made is internal",
+			status:      coreexposure.Status{Enabled: true},
+			describeErr: boom,
+			wantStatus:  http.StatusInternalServerError,
+			wantBody:    []string{"boom"},
 		},
 		{
 			name:       "mint failure is internal",
@@ -49,11 +59,12 @@ func TestMintAnswers(t *testing.T) {
 }
 
 type mintCase struct {
-	name       string
-	status     coreexposure.Status
-	mintErr    error
-	wantStatus int
-	wantBody   []string
+	name        string
+	status      coreexposure.Status
+	mintErr     error
+	describeErr error
+	wantStatus  int
+	wantBody    []string
 }
 
 func checkMint(
@@ -61,7 +72,7 @@ func checkMint(
 	tt mintCase,
 ) {
 	t.Helper()
-	codes := &fakeCodes{minted: "123456", mintErr: tt.mintErr}
+	codes := &fakeCodes{minted: "123456", mintErr: tt.mintErr, describeErr: tt.describeErr}
 	engine := newEngine(func(rg *gin.RouterGroup) {
 		pair.RegisterGuarded(rg, codes, fakeAccess{st: tt.status}, epochNow)
 	})

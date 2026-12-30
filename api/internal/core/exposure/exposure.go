@@ -179,7 +179,7 @@ func (e *Exposure) statusLocked() (
 		st.Error = err.Error()
 	}
 	if err == nil {
-		st.Fingerprint = id.Fingerprint
+		st.Fingerprint, st.Digest = id.Fingerprint, id.Digest
 	}
 	if e.ln == nil {
 		return st

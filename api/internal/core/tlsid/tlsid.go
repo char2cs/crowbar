@@ -60,7 +60,8 @@ func Load(dir string) (
 	if len(pair.Certificate) == 0 {
 		return nil, fmt.Errorf("tlsid: keypair carries no certificate")
 	}
-	return &Identity{Certificate: pair, Fingerprint: FingerprintOf(pair.Certificate[0])}, nil
+	leaf := pair.Certificate[0]
+	return &Identity{Certificate: pair, Fingerprint: FingerprintOf(leaf), Digest: digestOf(leaf)}, nil
 }
 
 func restrict(
@@ -79,9 +80,13 @@ func restrict(
 	return nil
 }
 
-func FingerprintOf(der []byte) string {
+func digestOf(der []byte) string {
 	sum := sha256.Sum256(der)
-	full := hex.EncodeToString(sum[:])
+	return hex.EncodeToString(sum[:])
+}
+
+func FingerprintOf(der []byte) string {
+	full := digestOf(der)
 	groups := make([]string, 0, fingerprintGroups)
 	for i := 0; i < fingerprintGroups; i++ {
 		groups = append(groups, full[i*4:(i+1)*4])
