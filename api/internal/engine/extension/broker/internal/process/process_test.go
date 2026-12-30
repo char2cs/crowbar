@@ -16,13 +16,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 const (
@@ -98,10 +101,22 @@ func newFixture(
 	fx fixture,
 ) {
 	t.Helper()
+	return newFixtureOn(t, system.NewClock(), limits, env...)
+}
+
+func newFixtureOn(
+	t *testing.T,
+	timer clock.Source,
+	limits launch.Limits,
+	env ...string,
+) (
+	fx fixture,
+) {
+	t.Helper()
 	records := make(chan slog.Record, 64)
 	runDir := t.TempDir()
 	base := append([]string{"PATH=" + os.Getenv("PATH")}, env...)
-	runner, err := process.New(binpath.NewResolver(), base, limits, clock.System(), runDir, slog.New(recordHandler{records: records}))
+	runner, err := process.New(binpath.NewResolver(), base, limits, timer, runDir, slog.New(recordHandler{records: records}))
 	require.NoError(t, err)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
@@ -218,4 +233,40 @@ func attributes(
 		return true
 	})
 	return found
+}
+
+type armedTimer struct {
+	delay time.Duration
+	fire  func()
+}
+
+type heldClock struct {
+	armed chan armedTimer
+}
+
+func (heldClock) Now() time.Time {
+	return time.Unix(0, 0)
+}
+
+func (c heldClock) AfterFunc(
+	delay time.Duration,
+	fire func(),
+) budget.Timer {
+	c.armed <- armedTimer{delay: delay, fire: fire}
+	return time.NewTimer(delay)
+}
+
+func TestRunEndsAProgramWhenTheGivenClockReachesItsLimit(t *testing.T) {
+	held := heldClock{armed: make(chan armedTimer, 16)}
+	fx := newFixtureOn(t, held, testLimits())
+	spec := fx.shell("git", "exec sleep 600")
+	spec.Timeout = time.Minute
+
+	proc := fx.run(t, spec)
+	limit := <-held.armed
+	require.Equal(t, time.Minute, limit.delay)
+	limit.fire()
+
+	_, err := proc.Wait(t.Context())
+	require.ErrorIs(t, err, fault.ErrTimeout)
 }
