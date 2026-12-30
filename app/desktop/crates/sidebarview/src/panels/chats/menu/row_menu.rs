@@ -395,12 +395,12 @@ mod tests {
         (
             "an off extension's folder offers no new folder",
             owner_off,
-            &["Rename", "New thread"],
+            &["Rename"],
         ),
         (
             "a thread row of an off extension offers no new folder",
             off_worktree,
-            &["Rename", "New thread"],
+            &["Rename"],
         ),
         (
             "a user folder inside an off one offers no new folder",

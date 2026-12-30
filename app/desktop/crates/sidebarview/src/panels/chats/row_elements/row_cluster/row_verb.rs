@@ -32,7 +32,7 @@ impl RowVerb {
     }
 
     pub(crate) fn thread_of(row: &Row) -> Option<Self> {
-        let unusable = row.checkout == Checkout::Missing;
+        let unusable = row.checkout == Checkout::Missing || is_of_off_extension(row);
         (!(row.greyed || is_failed(row) || unusable)).then_some(Self::Thread)
     }
 
@@ -73,6 +73,10 @@ pub(crate) fn off_tooltip(row: &Row) -> Option<String> {
     row.owner_off
         .as_ref()
         .map(|extension| format!("{extension} is off"))
+}
+
+fn is_of_off_extension(row: &Row) -> bool {
+    row.owner.is_some() && row.owner_off.is_some()
 }
 
 fn is_repo_menu_row(row: &Row) -> bool {
@@ -181,6 +185,25 @@ mod tests {
         row
     }
 
+    fn off_directoryless() -> Row {
+        let mut row = directoryless();
+        row.owner_off = Some("Git".into());
+        row
+    }
+
+    fn off_checkout() -> Row {
+        let mut row = worktree();
+        row.actions = Vec::new();
+        row.owner_off = Some("Git".into());
+        row
+    }
+
+    fn user_chat_in_off() -> Row {
+        let mut row = user_chat();
+        row.owner_off = Some("Git".into());
+        row
+    }
+
     fn user_chat() -> Row {
         Row::new("c", RowKind::Chat, 2, "hi")
     }
@@ -231,6 +254,17 @@ mod tests {
             &["git.detach", "git.discard"],
         ),
         ("a failed row: retry and no thread", failed, &["git.retry"]),
+        (
+            "a switched off extensions row without a directory offers nothing",
+            off_directoryless,
+            &[],
+        ),
+        ("nor does its row with a directory", off_checkout, &[]),
+        (
+            "a user chat inside it keeps what it had",
+            user_chat_in_off,
+            &["Remove", "Thread"],
+        ),
         (
             "an extensions row without a directory offers a thread",
             directoryless,
