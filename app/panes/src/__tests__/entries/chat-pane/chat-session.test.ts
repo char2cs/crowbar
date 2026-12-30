@@ -3,6 +3,7 @@ import { chatSession } from '@/entries/chat-pane/chat-session'
 
 const EMPTY = {
   chatId: null,
+  seat: 0,
   active: false,
   surface: 'pane',
   awaiting: false,

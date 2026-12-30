@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startDraftThread } from '@/components/layout/draft/draft-start'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { filesBaseForWorkspace } from '@/lib/workspace/capability-url'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
@@ -216,5 +218,34 @@ describe('the text a new thread was started with', () => {
     answer.reject(new Error('refused'))
     await started
     expect(readDraft('draft-1')).toBe('newer\n\ntyped')
+  })
+})
+
+describe('a first message sent again after it failed', () => {
+  const idOf = (call: number) =>
+    String(JSON.parse(calls.apiFetch.mock.calls[call]?.[1].body as string).id)
+  const lost = new UnreachableError('gone')
+
+  it.each([
+    ['the answer got lost', lost, {}, true],
+    ['the host went away', new ApiError('gone', 503, 'host_unreachable'), {}, true],
+    ['the daemon refused it', new ApiError('no', 400, 'invalid_argument'), {}, false],
+    ['the answer got lost, but it says something else now', lost, { prompt: 'other' }, false],
+    ['the answer got lost, but it goes elsewhere now', lost, { footers: [] }, false],
+  ])('%s', async (_name, failure, over, isSameThread) => {
+    calls.apiFetch.mockRejectedValueOnce(failure)
+    await start()
+
+    await start(over)
+
+    expect(idOf(1) === idOf(0)).toBe(isSameThread)
+    expect(onCreated).toHaveBeenCalledExactlyOnceWith(idOf(1))
+  })
+
+  it('starts another thread with the same words once the first one is there', async () => {
+    await start()
+    windowPaneStore.getState().paneActions.retargetPane('p1', 'draft-1', null)
+    await start()
+    expect(idOf(1)).not.toBe(idOf(0))
   })
 })

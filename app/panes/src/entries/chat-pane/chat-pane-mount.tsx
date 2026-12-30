@@ -16,6 +16,7 @@ import type { PaneParams } from '@/sdk/pane/pane-params'
 import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
+import { closeModelPickers } from '@/features/agent/controls/model/model-picker-open'
 import { draftOf } from '../document/draft-target'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
@@ -45,6 +46,7 @@ export class ChatPaneMount {
 
   private handle({ event, params }: LifecycleMessage): void {
     if (event === 'mount') this.mount(params)
+    if (event === 'activate' || event === 'deactivate') this.takeNext(params)
     if (event === 'activate') chatSession.setState({ active: true, ...composerOf(params) })
     if (event === 'deactivate') chatSession.setState({ active: false, ...composerOf(params) })
     if (event === 'park' || event === 'destroy') this.unmount()
@@ -53,16 +55,23 @@ export class ChatPaneMount {
   private mount(params: PaneParams): void {
     const chatId = params.threadId
     if (!chatId) throw new Error('the chat pane was opened without a threadId')
-    chatSession.setState({
-      chatId,
-      active: false,
-      ...composerOf(params),
-    })
     this.stopFooter ??= followFooterFeed(this.client)
     this.stopSlots ??= followSlotFeed(this.client)
+    this.seat(chatId, params)
+    this.render()
+  }
+
+  private takeNext(params: PaneParams): void {
+    const next = params.threadId
+    if (next && next !== chatSession.getState().chatId) this.seat(next, params)
+  }
+
+  private seat(chatId: string, params: PaneParams): void {
+    const seat = chatSession.getState().seat + 1
+    chatSession.setState({ chatId, seat, active: false, ...composerOf(params) })
+    closeModelPickers()
     seedPane(chatId, params.spaceId)
     holdTarget(chatId, params)
-    this.render()
   }
 
   private render(): void {
@@ -70,16 +79,9 @@ export class ChatPaneMount {
     this.root.render(
       <StrictMode>
         <FontStyleInjector />
-        <AnnounceChat client={this.client} />
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
-            <PrimitiveDialogProvider>
-              <ErrorBoundary>
-                <ThreadNoticesProvider client={this.client}>
-                  <ChatPaneHost client={this.client} />
-                </ThreadNoticesProvider>
-              </ErrorBoundary>
-            </PrimitiveDialogProvider>
+            <ChatSeat client={this.client} />
           </TooltipProvider>
         </MotionConfig>
       </StrictMode>,
@@ -95,6 +97,20 @@ export class ChatPaneMount {
     this.stopSlots = null
     chatSession.setState(chatSession.getInitialState())
   }
+}
+
+function ChatSeat({ client }: { client: PaneClient }) {
+  const seat = useStore(chatSession, (state) => state.seat)
+  return (
+    <PrimitiveDialogProvider key={seat}>
+      <AnnounceChat client={client} />
+      <ErrorBoundary>
+        <ThreadNoticesProvider client={client}>
+          <ChatPaneHost client={client} />
+        </ThreadNoticesProvider>
+      </ErrorBoundary>
+    </PrimitiveDialogProvider>
+  )
 }
 
 function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surface' | 'awaiting'> {

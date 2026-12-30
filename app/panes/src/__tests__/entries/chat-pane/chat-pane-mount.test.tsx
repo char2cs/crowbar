@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
@@ -21,6 +22,8 @@ vi.mock('@/entries/chat-pane/chat-pane-host', async () => {
   return { ChatPaneHost }
 })
 
+const { useModelPickerOpen, openModelPicker } =
+  await import('@/features/agent/controls/model/model-picker-open')
 const { ChatPaneMount } = await import('@/entries/chat-pane/chat-pane-mount')
 
 const setParams = vi.fn()
@@ -74,6 +77,7 @@ describe('ChatPaneMount', () => {
     send('mount', { threadId: 't1' })
     expect(chatSession.getState()).toEqual({
       chatId: 't1',
+      seat: 1,
       active: false,
       surface: 'pane',
       awaiting: false,
@@ -219,5 +223,60 @@ describe('ChatPaneMount', () => {
     retry.click()
 
     await vi.waitFor(() => expect(container.textContent).toBe('c-broken'))
+  })
+})
+
+describe('a page that takes another thread', () => {
+  it.each(['activate', 'deactivate'] as const)('shows the next one on %s', async (event) => {
+    const send = startedMount()
+    send('mount', { threadId: 't1', surface: 'modal' })
+    await vi.waitFor(() => expect(container.textContent).toBe('t1'))
+
+    send(event, { threadId: 'draft-9', spaceId: 's1', folderId: 'f1' })
+
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-9'))
+    expect(chatSession.getState()).toMatchObject({
+      chatId: 'draft-9',
+      active: event === 'activate',
+      surface: 'pane',
+    })
+    expect(draftOfPane(ROOT_PANE_ID)).toMatchObject({ draftId: 'draft-9', folderId: 'f1' })
+    expect(setParams).not.toHaveBeenCalled()
+  })
+
+  it('keeps nothing of a thread whose view failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => void vi.restoreAllMocks())
+    broken.chatId = 't-broken'
+    const send = startedMount()
+    send('mount', { threadId: 't-broken' })
+    await vi.waitFor(() => expect(container.textContent).toContain('Try again'))
+
+    send('activate', { threadId: 't2' })
+
+    await vi.waitFor(() => expect(container.textContent).toBe('t2'))
+  })
+
+  it('closes a picker the old thread had open', () => {
+    const send = startedMount()
+    send('mount', { threadId: 't1' })
+    openModelPicker('t1')
+    send('activate', { threadId: 't2' })
+    send('activate', { threadId: 't1' })
+    const { result } = renderHook(() => useModelPickerOpen('t1'))
+    expect(result.current[0]).toBe(false)
+  })
+
+  it('stays in its seat when it is told about the thread it has', async () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-1', spaceId: 's1' })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
+    windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)
+    await vi.waitFor(() => expect(setParams).toHaveBeenCalledOnce())
+    const { seat } = chatSession.getState()
+
+    send('activate', { threadId: 'c9' })
+
+    expect(chatSession.getState()).toMatchObject({ chatId: 'c9', seat })
   })
 })

@@ -1,6 +1,8 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { qualify } from '@/lib/host/host-path'
 import { hostIdForProject } from '@/lib/host/host-resolve'
+import { hostFailureKind } from '@/lib/api/errors'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { putLocalOperation } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
@@ -10,6 +12,10 @@ import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chi
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 import { acceptDraftText, showSentThread, takeBackSentThread } from './draft-thread'
+import {
+  attemptDraft,
+  forgetDraftAttempt,
+} from '@/features/agent/composer/draft/persist/draft-attempt'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
@@ -44,7 +50,7 @@ async function chosenProvider(spaceId: string, preferred: string) {
 
 function bodyOf(
   { draft, prompt, footers, choice }: DraftStart,
-  thread: { id: string; provider: string; surface?: LandingChatPresentation },
+  thread?: { id: string; provider: string; surface?: LandingChatPresentation },
 ): string {
   return JSON.stringify({
     ...thread,
@@ -91,27 +97,34 @@ function takeBack({ draft }: DraftStart, id: string): void {
   takeBackSentThread(draft, id)
 }
 
+function wasAnswered(err: unknown): boolean {
+  return err instanceof ApiError && hostFailureKind(err) !== 'unreachable'
+}
+
 async function posted(start: DraftStart, id: string): Promise<boolean> {
   try {
     const provider = await chosenProvider(start.draft.spaceId, start.providerId)
     if (provider) await post(start, { id, provider: provider.id, surface: start.presentation })
     return !!provider
   } catch (err) {
+    if (wasAnswered(err)) forgetDraftAttempt(start.draft.draftId)
     report(err, { action: COULD_NOT_START, fallback: UNREACHED })
     return false
   }
 }
 
 export async function startDraftThread(start: DraftStart): Promise<void> {
-  const id = crypto.randomUUID()
+  const { draftId } = start.draft
+  const pressed = readDraft(draftId)
+  const id = attemptDraft(draftId, JSON.stringify([pressed, start.providerId, bodyOf(start)]))
   const local = creating(start, id)
   putLocalOperation(local)
-  const pressed = readDraft(start.draft.draftId)
   const { sent, presentation, placement } = start
   const show = () => showSentThread(start.draft, id, { text: sent, presentation, placement })
   const opensWindow = placement === 'pip'
   if (!opensWindow) show()
   if (!(await posted(start, id))) return takeBack(start, id)
+  forgetDraftAttempt(draftId)
   acceptDraftText(start.draft, id, pressed, presentation)
   if (opensWindow) show()
   putLocalOperation({ ...local, state: 'succeeded' })
