@@ -52,13 +52,11 @@ impl Fingers {
         &self,
         message: &str,
     ) {
-        let answer = match Answer::from_json(message) {
-            Ok(answer) => answer,
-            Err(error) => return tracing::error!(%error, "Swift said something unknown"),
-        };
-        let heard = self.with_view(|view, window, cx| view.hear(&answer, window, cx));
-        if heard.is_none() {
-            tracing::warn!("the window was gone or busy");
+        let heard = Answer::from_json(message).map(|answer| {
+            self.with_view(|view, window, cx| view.hear(&answer, window, cx));
+        });
+        if let Err(error) = heard {
+            tracing::error!(%error, "Swift said something unknown");
         }
     }
 
