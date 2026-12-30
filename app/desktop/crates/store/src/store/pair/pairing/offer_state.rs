@@ -5,4 +5,5 @@ pub enum OfferState {
     Minting,
     Failed,
     Ready(Offer),
+    Lapsed,
 }

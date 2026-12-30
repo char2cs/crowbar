@@ -4,12 +4,14 @@ use ui::Palette;
 use ui::text_size;
 
 use crate::look::{FINGERPRINT_PAD, FINGERPRINT_TINT, LABEL_GAP, TEXT};
+use crate::offer_view::scan::Scan;
+use crate::offer_view::scan_body::scan_body;
 use crate::stage::stage_widgets::muted;
 
 const LEAD: &str = "In Crowbar on the device, add a host with the address, check the fingerprint matches, then enter the code.";
 const MINTING: &str = "Making a code…";
 const FAILED: &str = "Couldn’t make a code. Check that device connections are on, then try again.";
-const NO_ADDRESS: &str = "This computer’s own address and the listening port.";
+pub(super) const NO_ADDRESS: &str = "This computer’s own address and the listening port.";
 const CODE_TEXT: gpui::Rems = text_size::of(24.0);
 const SECTION_GAP: gpui::Pixels = px(16.0);
 
@@ -37,7 +39,7 @@ fn field(label: &'static str) -> Div {
         .child(div().text_size(TEXT).child(label))
 }
 
-fn address_label(count: usize) -> &'static str {
+pub(super) fn address_label(count: usize) -> &'static str {
     match count {
         0 | 1 => "Address",
         _ => "Addresses",
@@ -83,13 +85,27 @@ fn offer_body(
         .child(field("Fingerprint").child(value_box(palette, mono, &offer.fingerprint)))
 }
 
+fn ready(
+    offer: &Offer,
+    look: (&Palette, &'static str),
+    scale: f32,
+) -> AnyElement {
+    match Scan::of(offer) {
+        Some(scan) => scan_body(offer, scan, look, scale).into_any_element(),
+        None => offer_body(offer, look).into_any_element(),
+    }
+}
+
 pub(super) fn body(
     state: &OfferState,
     look: (&Palette, &'static str),
+    scale: f32,
+    lapsed: AnyElement,
 ) -> AnyElement {
     let (palette, _) = look;
     match state {
-        OfferState::Ready(offer) => offer_body(offer, look).into_any_element(),
+        OfferState::Ready(offer) => ready(offer, look, scale),
+        OfferState::Lapsed => lapsed,
         OfferState::Minting => muted(palette).child(MINTING).into_any_element(),
         OfferState::Failed => div()
             .text_size(TEXT)

@@ -1,7 +1,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
+use chrono::{DateTime, Utc};
 use daemonapi::Call;
 use tokio::runtime::Handle;
+use tokio::task::AbortHandle;
 
 use crate::model::live::ChangeSignal;
 use crate::store::pair::pairing::offer::Offer;
@@ -13,7 +15,9 @@ pub struct DeviceOffer {
     client: daemonapi::Client,
     handle: Handle,
     signal: ChangeSignal,
+    now: fn() -> DateTime<Utc>,
     state: Mutex<OfferState>,
+    minting: Mutex<Option<AbortHandle>>,
 }
 
 impl std::fmt::Debug for DeviceOffer {
@@ -32,12 +36,15 @@ impl DeviceOffer {
         client: daemonapi::Client,
         handle: Handle,
         signal: ChangeSignal,
+        now: fn() -> DateTime<Utc>,
     ) -> Arc<Self> {
         let offer = Arc::new(Self {
             client,
             handle,
             signal,
+            now,
             state: Mutex::new(OfferState::Minting),
+            minting: Mutex::new(None),
         });
         offer.renew();
         offer
@@ -51,20 +58,30 @@ impl DeviceOffer {
     }
 
     pub fn renew(self: &Arc<Self>) {
+        let mut minting = self.minting.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(previous) = minting.take() {
+            previous.abort();
+        }
         self.settle(OfferState::Minting);
         let offer = Arc::clone(self);
-        self.handle.spawn(async move { offer.mint().await });
+        let task = self.handle.spawn(async move { offer.mint().await });
+        *minting = Some(task.abort_handle());
     }
 
     async fn mint(&self) {
-        let next = match self.client.fetch::<Offer>(Call::post(CODE_PATH)).await {
-            Ok(minted) => OfferState::Ready(minted.shown()),
+        let minted = match self.client.fetch::<Offer>(Call::post(CODE_PATH)).await {
+            Ok(minted) => minted,
             Err(error) => {
                 tracing::warn!(%error, "no pairing code could be made");
-                OfferState::Failed
+                return self.settle(OfferState::Failed);
             },
         };
-        self.settle(next);
+        let lasts = minted.lasts((self.now)());
+        self.settle(OfferState::Ready(minted.shown()));
+        if let Some(lasts) = lasts {
+            tokio::time::sleep(lasts).await;
+            self.settle(OfferState::Lapsed);
+        }
     }
 
     fn settle(
@@ -78,6 +95,8 @@ impl DeviceOffer {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use tokio::sync::Notify;
 
     use super::*;
@@ -86,13 +105,17 @@ mod tests {
 
     const MINTED: &str = r#"{"code":"123456","serverFingerprint":"SHA256:ab","addresses":["192.168.1.4:3737"],"expiresAt":"2026-11-26T01:15:00Z"}"#;
 
+    fn five_minutes_before() -> DateTime<Utc> {
+        "2026-11-26T01:10:00Z".parse().unwrap_or_default()
+    }
+
     fn offer_on(daemon: &Arc<FakeDaemon>) -> (Arc<DeviceOffer>, Arc<Notify>) {
         let client = daemonapi::Client::new(Arc::<FakeDaemon>::clone(daemon), local());
         let changed = Arc::new(Notify::new());
         let notify = Arc::clone(&changed);
         let signal: ChangeSignal = Arc::new(move || notify.notify_one());
         (
-            DeviceOffer::start(client, Handle::current(), signal),
+            DeviceOffer::start(client, Handle::current(), signal, five_minutes_before),
             changed,
         )
     }
@@ -117,6 +140,8 @@ mod tests {
             until: local_dates::time("2026-11-26T01:15:00Z").unwrap_or_default(),
             addresses: vec!["192.168.1.4:3737".to_owned()],
             fingerprint: "SHA256:ab".to_owned(),
+            link: String::new(),
+            picture: Vec::new(),
         };
         assert_eq!(settled(&offer, &changed).await, OfferState::Ready(expected));
     }
@@ -143,5 +168,27 @@ mod tests {
             .filter(|seen| seen.path == CODE_PATH)
             .count();
         assert_eq!(mints, 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_code_runs_out_at_its_expiry_and_a_newer_one_is_not_cut_short() {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("POST", CODE_PATH, MINTED);
+        let (offer, changed) = offer_on(&daemon);
+        assert!(matches!(
+            settled(&offer, &changed).await,
+            OfferState::Ready(_)
+        ));
+        tokio::time::advance(Duration::from_secs(240)).await;
+        offer.renew();
+        assert!(matches!(
+            settled(&offer, &changed).await,
+            OfferState::Ready(_)
+        ));
+        tokio::time::advance(Duration::from_secs(240)).await;
+        assert!(matches!(offer.state(), OfferState::Ready(_)));
+        while offer.state() != OfferState::Lapsed {
+            changed.notified().await;
+        }
     }
 }
