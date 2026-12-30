@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
 type idleLedger struct{}
@@ -88,8 +89,20 @@ func TestUnviewedStage_UnviewedThreadAtRestHasItsRunnerEnded(t *testing.T) {
 	}))
 	ender := endedRunners{ids: make(chan string, 1)}
 
-	live.NewUnviewedEnd(idleLedger{}, running, ender, nothingOwed).Unviewed(t.Context(), "t1")
+	live.NewUnviewedEnd(idleLedger{}, running, ender, nothingOwed, noRecords{}, nil).Unviewed(t.Context(), "t1")
 
 	assert.Equal(t, "r1", <-ender.ids)
 	running.Background.Stop()
+}
+
+type noRecords struct{}
+
+func (noRecords) Get(
+	context.Context,
+	string,
+) (
+	record.Record,
+	error,
+) {
+	return record.Record{}, record.ErrNotFound
 }

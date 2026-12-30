@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -99,6 +100,13 @@ func New(
 		ports.Emitter,
 		ports.DB,
 	))
+	ports.LedgerFeed.Subscribe(relay.NewLedgerWatch(stage.Watch.Changed))
+	records.Subscribe(func(
+		_ context.Context,
+		change record.Change,
+	) {
+		stage.Watch.Changed(change.ThreadID)
+	})
 	built := newServices(ports, stage, parked)
 	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
 	return built, nil

@@ -21,6 +21,13 @@ func (s State) PendingPrompts() []prompt.Prompt { return s.prompts.Pending() }
 
 func (s State) JoinedPrompts() []prompt.Prompt { return s.prompts.Joined() }
 
+func (s State) LastPrompt() (
+	prompt.Prompt,
+	bool,
+) {
+	return s.prompts.Last()
+}
+
 func (s State) Receipt(requestID string) (
 	prompt.Prompt,
 	bool,

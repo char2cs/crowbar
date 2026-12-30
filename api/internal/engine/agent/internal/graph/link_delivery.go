@@ -6,8 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/relocate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/quietwatch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/quiet"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +33,15 @@ func linkDelivery(
 		built.Descriptors, lookup.NewOverrideCheck(built.Descriptors), built.Stop.Stale.Settle, built.Runner.Dirs,
 		ports.Paths, ports.Home, built.Handed,
 	)
-	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await)
+	built.Sending = presence.NewRunning()
+	built.Quiet = quiet.New(quiet.Deps{
+		Ledger: ports.Ledger, Records: built.Records, Asked: built.Termwait.Wait, Owed: built.Handed.Owed,
+		Sending: built.Sending.Is, Telemetry: built.Feeds.Telemetry.Get,
+	})
+	built.Watch = quietwatch.New(built.Quiet, exclusion.NewLocks(), built.Live.Background)
+	built.Unviewed = live.NewUnviewedEnd(
+		ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await, built.Records, built.Quiet,
+	)
 	built.Prompt = dispatch.NewPromptStages(
 		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,

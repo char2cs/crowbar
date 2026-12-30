@@ -756,12 +756,13 @@ func TestStop_RecordsTheCauseItWasGiven(t *testing.T) {
 
 func TestFold_RemembersWhatCutTheWorkOff(t *testing.T) {
 	helper := func(t *testing.T) ledgerrow.Row {
+		t.Helper()
 		return subagent(t, "a1", ledgersubagent.Start)
 	}
 	command := func(t *testing.T) ledgerrow.Row {
+		t.Helper()
 		return shellRow(t, ledgershell.Body{Phase: ledgershell.Start, ShellID: "sh-1"})
 	}
-	done := turnEnded
 	tests := []struct {
 		name string
 		work func(*testing.T) ledgerrow.Row
@@ -779,12 +780,7 @@ func TestFold_RemembersWhatCutTheWorkOff(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rows := []ledgerrow.Row{turnStarted(t, "T1", "run-1")}
-			if tc.work != nil {
-				rows = append(rows, tc.work(t))
-			}
-			rows = append(rows, done(t, "T1", turn.Ended{Status: "done", RunnerID: "run-1"}))
-			rows = sequenced(t, rows...)
+			rows := finishedTurn(t, tc.work)
 
 			cut := tc.cut(t, ledger.Fold("c1", rows))
 			after := ledger.Fold("c1", sequenced(t, append(rows, cut...)...))
@@ -796,6 +792,18 @@ func TestFold_RemembersWhatCutTheWorkOff(t *testing.T) {
 	}
 }
 
+func finishedTurn(
+	t *testing.T,
+	work func(*testing.T) ledgerrow.Row,
+) []ledgerrow.Row {
+	t.Helper()
+	rows := []ledgerrow.Row{turnStarted(t, "T1", "run-1")}
+	if work != nil {
+		rows = append(rows, work(t))
+	}
+	return sequenced(t, append(rows, turnEnded(t, "T1", turn.Ended{Status: "done", RunnerID: "run-1"}))...)
+}
+
 func exitedBy(
 	reason string,
 ) func(*testing.T, ledger.State) []ledgerrow.Row {
@@ -803,6 +811,7 @@ func exitedBy(
 		t *testing.T,
 		st ledger.State,
 	) []ledgerrow.Row {
+		t.Helper()
 		rows, err := ledger.Exit(st, runner.Exited{RunnerID: "run-1", Reason: reason}, "runner_exited")
 		require.NoError(t, err)
 		return rows
@@ -816,6 +825,7 @@ func stoppedBy(
 		t *testing.T,
 		st ledger.State,
 	) []ledgerrow.Row {
+		t.Helper()
 		rows, err := ledger.Stop(st, "", "", cause)
 		require.NoError(t, err)
 		return rows
@@ -829,6 +839,7 @@ func haltedBy(
 		t *testing.T,
 		st ledger.State,
 	) []ledgerrow.Row {
+		t.Helper()
 		rows, err := ledger.Halt(st, "", cause)
 		require.NoError(t, err)
 		return rows

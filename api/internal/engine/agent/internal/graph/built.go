@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/quietwatch"
 	resumesession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
@@ -31,6 +32,8 @@ import (
 	snapshotstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/quiet"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -52,6 +55,9 @@ type Built struct {
 	Terminal     live.TerminalStages
 	Desk         *answer.Desk
 	Claims       claim.Keys
+	Sending      presence.Running
+	Quiet        quiet.Judge
+	Watch        quietwatch.Watch
 	Sigils       typed.Marks
 	Injections   injection.Registry
 	Thread       *thread.Thread
