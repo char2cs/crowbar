@@ -245,6 +245,21 @@ type moveWorld struct {
 	extensions *extensionsFake
 	spaces     spacesFake
 	working    workingSet
+	paths      pathsFake
+}
+
+type pathsFake struct {
+	present []string
+	err     error
+}
+
+func (f pathsFake) Exists(
+	path string,
+) (
+	bool,
+	error,
+) {
+	return slices.Contains(f.present, path), f.err
 }
 
 func newMoveWorld(
@@ -266,7 +281,8 @@ func (w *moveWorld) trace(
 }
 
 func (w *moveWorld) mover() relocation.Mover {
-	return relocation.New(w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
+	return relocation.New(
+		w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working, w.paths)
 }
 
 func ownedBy(

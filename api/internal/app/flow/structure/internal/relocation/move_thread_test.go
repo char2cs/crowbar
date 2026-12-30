@@ -326,3 +326,37 @@ func unordered(
 	}
 	return got
 }
+
+func TestMoveThread_AReorderKeepsTheDirectoryAChatWorksInWhileItExists(t *testing.T) {
+	tests := []struct {
+		name      string
+		present   []string
+		wantTrace []string
+		wantMoves int
+	}{
+		{"its directory is there", []string{"/old/row"}, []string{"place:other"}, 0},
+		{"its directory is gone, so it continues where it stands", nil, nil, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threadWorld("/r")
+			w.threads.records["other"] = agent.Thread{ID: "other", SpaceID: spaceID, Cwd: "/old/row"}
+			w.paths.present = tc.present
+
+			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "other", Parent: "u", RequestID: "r1"})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTrace, w.repo.trace)
+			assert.Len(t, w.threads.moves, tc.wantMoves)
+		})
+	}
+}
+
+func TestMoveThread_AFailingLookAtTheDirectorySurfaces(t *testing.T) {
+	w := threadWorld("/r")
+	w.paths.err = errBoom
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", RequestID: "r1"})
+
+	require.ErrorIs(t, err, errBoom)
+}

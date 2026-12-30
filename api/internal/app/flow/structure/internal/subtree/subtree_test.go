@@ -38,6 +38,7 @@ type world struct {
 	crashed  bool
 	failing  map[string]error
 	sealed   map[string]bool
+	anchored map[string]string
 	onDelete func(id string)
 }
 
@@ -126,6 +127,18 @@ func (w *world) Seal(
 	}
 	w.sealed[id] = !w.wrote[id]
 	return w.wrote[id], nil
+}
+
+func (w *world) Keep(
+	_ context.Context,
+	id string,
+	dir string,
+) error {
+	if err := w.failing["keep"]; err != nil {
+		return err
+	}
+	w.anchored[id] = dir
+	return nil
 }
 
 func (w *world) Unseal(
@@ -250,11 +263,26 @@ func chat(
 	return next
 }
 
+func withPath(
+	current tree.Tree,
+	id string,
+	path string,
+) tree.Tree {
+	folders := current.Folders()
+	for i := range folders {
+		if folders[i].ID == id {
+			folders[i].Path = path
+		}
+	}
+	return tree.Load(current.Space(), folders, current.Placements())
+}
+
 func newWorld(
 	t *testing.T,
 ) *world {
 	t.Helper()
 	current := insert(t, tree.Empty(spaceID), "run", "", domainfolder.ExtensionOwner(owner))
+	current = withPath(current, "run", "/work/run")
 	current = chat(t, current, "above", domainfolder.Placement{})
 	current = chat(t, current, "agents", domainfolder.Placement{Folder: "run"})
 	current = chat(t, current, "agents-helper", domainfolder.Placement{Folder: "run", ParentThread: "agents"})
@@ -263,7 +291,7 @@ func newWorld(
 	current = insert(t, current, "dragged", "run", domainfolder.UserOwner())
 	current = chat(t, current, "also-mine", domainfolder.Placement{Folder: "dragged"})
 	current = chat(t, current, "theirs", domainfolder.Placement{Folder: "dragged"})
-	return &world{tree: current, wrote: map[string]bool{"mine": true, "also-mine": true}, failing: map[string]error{}, sealed: map[string]bool{}}
+	return &world{tree: current, wrote: map[string]bool{"mine": true, "also-mine": true}, failing: map[string]error{}, sealed: map[string]bool{}, anchored: map[string]string{}}
 }
 
 func (w *world) remover() subtree.Remover {
@@ -362,7 +390,7 @@ func TestRemoveWithThreads_AChatThatWorksAgainEndsItWithNothingMarked(t *testing
 }
 
 func TestRemoveWithThreads_AnyFailureEndsItWithNothingMarked(t *testing.T) {
-	for _, step := range []string{"wrote", "lift", "seal", "delete", "remove"} {
+	for _, step := range []string{"wrote", "keep", "lift", "seal", "delete", "remove"} {
 		t.Run(step, func(t *testing.T) {
 			w := newWorld(t)
 			w.failing[step] = errCrash
@@ -403,6 +431,23 @@ func TestRemoveWithThreads_FailuresSurface(t *testing.T) {
 			assert.ErrorIs(t, err, errCrash)
 		})
 	}
+}
+
+func TestRemoveWithThreads_AKeptChatKeepsTheDirectoryOfItsRow(t *testing.T) {
+	w := newWorld(t)
+
+	require.NoError(t, w.remover().RemoveWithThreads(t.Context(), owner, spaceID, rowKey))
+
+	assert.Equal(t, map[string]string{"mine": "/work/run", "also-mine": "/work/run"}, w.anchored)
+}
+
+func TestRemoveWithThreads_AChatWrittenInLateKeepsItsDirectoryToo(t *testing.T) {
+	w := newWorld(t)
+	w.onDelete = func(string) { w.wrote["agents"] = true }
+
+	require.NoError(t, w.remover().RemoveWithThreads(t.Context(), owner, spaceID, rowKey))
+
+	assert.Equal(t, "/work/run", w.anchored["agents"])
 }
 
 func TestResume_FinishesARemovalCutOffAtAnyStep(t *testing.T) {

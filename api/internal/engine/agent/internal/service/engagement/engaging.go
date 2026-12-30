@@ -12,24 +12,30 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type engaging struct {
-	records Records
-	turns   Turns
-	history ledgerport.Ledger
-	seals   seal.Book
+	records     Records
+	turns       chatlog.ReadTurns
+	history     ledgerport.Ledger
+	seals       seal.Book
+	directories mover.Records
 }
 
 func New(
 	records Records,
-	turns Turns,
+	turns chatlog.ReadTurns,
 	history ledgerport.Ledger,
 	seals seal.Book,
+	directories mover.Records,
 ) Removal {
-	return engaging{records: records, turns: turns, history: history, seals: seals}
+	return engaging{
+		records: records, turns: turns, history: history, seals: seals, directories: directories,
+	}
 }
 
 func (e engaging) Working(
@@ -138,6 +144,27 @@ func (e engaging) Unseal(
 	id string,
 ) {
 	e.seals.Unseal(id)
+}
+
+func (e engaging) Keep(
+	ctx context.Context,
+	id string,
+	dir string,
+) error {
+	held, err := e.directories.Get(ctx, id)
+	if gone(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("agent: engagement: record of %s: %w", id, err)
+	}
+	if held.Cwd != "" {
+		return nil
+	}
+	if _, err = e.directories.Apply(ctx, mover.Relocate{ThreadID: id, Cwd: dir}); err != nil {
+		return fmt.Errorf("agent: engagement: keep the directory of %s: %w", id, err)
+	}
+	return nil
 }
 
 func saidByPerson(

@@ -10,6 +10,11 @@ type Chats interface {
 		bool,
 		error,
 	)
+	Keep(
+		ctx context.Context,
+		id string,
+		dir string,
+	) error
 	PersonWrote(
 		ctx context.Context,
 		id string,

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	asynxModels "github.com/char2cs/asynx/models"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -15,7 +17,9 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/mover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 )
 
@@ -97,7 +101,7 @@ func (f ledgerFake) State(
 func of(
 	f chatFake,
 ) engagement.Engagement {
-	return engagement.New(f, f, ledgerFake{f}, seal.NewBook())
+	return engagement.New(f, f, ledgerFake{f}, seal.NewBook(), &recordFake{})
 }
 
 func row[B any](
@@ -216,7 +220,7 @@ func TestSeal(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			seals := seal.NewBook()
 
-			written, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals).Seal(t.Context(), "c")
+			written, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}).Seal(t.Context(), "c")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.written, written)
@@ -238,7 +242,7 @@ func TestSeal_AFailureLeavesTheChatOpen(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			seals := seal.NewBook()
 
-			_, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals).Seal(t.Context(), "c")
+			_, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals, &recordFake{}).Seal(t.Context(), "c")
 
 			require.ErrorIs(t, err, errBoom)
 			assert.False(t, seals.Sealed("c"))
@@ -248,11 +252,66 @@ func TestSeal_AFailureLeavesTheChatOpen(t *testing.T) {
 
 func TestUnseal(t *testing.T) {
 	seals := seal.NewBook()
-	service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seals)
+	service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seals, &recordFake{})
 	_, err := service.Seal(t.Context(), "c")
 	require.NoError(t, err)
 
 	service.Unseal("c")
 
 	assert.False(t, seals.Sealed("c"))
+}
+
+type recordFake struct {
+	held     record.Record
+	getErr   error
+	applyErr error
+	applied  []asynxModels.Command[record.Record]
+}
+
+func (f *recordFake) Get(
+	context.Context,
+	string,
+) (
+	record.Record,
+	error,
+) {
+	return f.held, f.getErr
+}
+
+func (f *recordFake) Apply(
+	_ context.Context,
+	command asynxModels.Command[record.Record],
+) (
+	record.Record,
+	error,
+) {
+	f.applied = append(f.applied, command)
+	return f.held, f.applyErr
+}
+
+func TestKeep(t *testing.T) {
+	written := []asynxModels.Command[record.Record]{mover.Relocate{ThreadID: "c", Cwd: "/row"}}
+	tests := []struct {
+		name    string
+		records recordFake
+		applied []asynxModels.Command[record.Record]
+		err     error
+	}{
+		{"a record without a directory takes the row's", recordFake{}, written, nil},
+		{"one with a directory keeps its own", recordFake{held: record.Record{Cwd: "/own"}}, nil, nil},
+		{"a chat that is gone needs none", recordFake{getErr: errGone}, nil, nil},
+		{"an unreadable record", recordFake{getErr: errBoom}, nil, errBoom},
+		{"a record that cannot be written", recordFake{applyErr: errBoom}, written, errBoom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			records := tc.records
+			service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seal.NewBook(), &records)
+
+			err := service.Keep(t.Context(), "c", "/row")
+
+			require.ErrorIs(t, err, tc.err)
+			assert.Equal(t, tc.applied, records.applied)
+		})
+	}
 }

@@ -119,11 +119,18 @@ func (m *treeMover) keepsCwd(
 	keeps bool,
 	err error,
 ) {
+	if record.Cwd == "" {
+		return false, nil
+	}
+	held, _ := layout.Placement(thread.ID(record.ID))
+	if held.Parent() == at.Parent() {
+		return m.paths.Exists(record.Cwd)
+	}
 	destination, err := m.destinationCwd(ctx, layout, record.SpaceID, at)
 	if err != nil {
 		return false, err
 	}
-	return record.Cwd != "" && record.Cwd == destination, nil
+	return record.Cwd == destination, nil
 }
 
 func (m *treeMover) destinationCwd(

@@ -19,6 +19,7 @@ func newStructure(
 		Threads:   agents.ThreadReader,
 		Editor:    agents.ThreadEditor,
 		Work:      work,
+		Paths:     in.Files,
 		Relocator: agents.ThreadRelocator,
 		Moves:     agents.DueMoves,
 		View:      host.View,

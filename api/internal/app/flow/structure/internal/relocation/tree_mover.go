@@ -15,6 +15,7 @@ type treeMover struct {
 	owners     rule.Owners
 	actions    port.MoveActions
 	working    threadview.Working
+	paths      port.MovePaths
 }
 
 func New(
@@ -26,6 +27,7 @@ func New(
 	owners rule.Owners,
 	actions port.MoveActions,
 	working threadview.Working,
+	paths port.MovePaths,
 ) Mover {
 	return &treeMover{
 		folders:    folders,
@@ -36,5 +38,6 @@ func New(
 		owners:     owners,
 		actions:    actions,
 		working:    working,
+		paths:      paths,
 	}
 }

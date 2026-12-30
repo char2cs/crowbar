@@ -1,6 +1,7 @@
 package subtree
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -105,11 +106,14 @@ func (r *subtree) remove(
 	if err != nil {
 		return fmt.Errorf("structure: finish removing %s: %w", id, err)
 	}
+	if err = r.anchor(ctx, held.Tree, id, kept); err != nil {
+		return fmt.Errorf("structure: finish removing %s: %w", id, err)
+	}
 	if _, err = r.edits.Lift(ctx, spaceID, id, kept); err != nil {
 		return fmt.Errorf("structure: finish removing %s: lift: %w", id, err)
 	}
 	doomed := slices.DeleteFunc(under, func(member thread.ID) bool { return slices.Contains(kept, member) })
-	gone, err := r.dispose(ctx, spaceID, id, doomed)
+	gone, err := r.dispose(ctx, held.Tree, id, doomed)
 	if err != nil {
 		return fmt.Errorf("structure: finish removing %s: %w", id, err)
 	}
@@ -138,9 +142,28 @@ func (r *subtree) writtenIn(
 	return written, nil
 }
 
+func (r *subtree) anchor(
+	ctx context.Context,
+	layout tree.Tree,
+	id string,
+	kept []thread.ID,
+) error {
+	for _, member := range kept {
+		placed, _ := layout.Placement(member)
+		dir := layout.PathOf(cmp.Or(placed.Folder, id))
+		if dir == "" {
+			continue
+		}
+		if err := r.chats.Keep(ctx, member.String(), dir); err != nil {
+			return fmt.Errorf("keep the directory of chat %s: %w", member, err)
+		}
+	}
+	return nil
+}
+
 func (r *subtree) dispose(
 	ctx context.Context,
-	spaceID string,
+	layout tree.Tree,
 	id string,
 	doomed []thread.ID,
 ) (
@@ -156,7 +179,10 @@ func (r *subtree) dispose(
 			gone = append(gone, member)
 			continue
 		}
-		if _, err = r.edits.Lift(ctx, spaceID, id, []thread.ID{member}); err != nil {
+		if err = r.anchor(ctx, layout, id, []thread.ID{member}); err != nil {
+			return nil, err
+		}
+		if _, err = r.edits.Lift(ctx, layout.Space(), id, []thread.ID{member}); err != nil {
 			return nil, fmt.Errorf("lift chat %s: %w", member, err)
 		}
 	}
