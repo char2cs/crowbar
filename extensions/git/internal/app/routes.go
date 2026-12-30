@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/guest/answer"
 	"github.com/char2cs/crowbar/extensions/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/guest/route"
+	"github.com/char2cs/crowbar/extensions/guest/slot"
 )
 
 const (
@@ -81,6 +82,7 @@ func assemble(
 	tools toolcheck.Checker,
 	warn func(string),
 	replay func(string) error,
+	serves map[slot.ServeKey]route.ServeFunc,
 ) (
 	routes guest.Routes,
 	err error,
@@ -127,6 +129,7 @@ func assemble(
 		Tools:      appsession.Entering(calls, q.Tool.Tools(), appsession.EnteringTool),
 		Events:     appsession.Entering(calls, events, appsession.EnteringEvent),
 		Slots:      appsession.Entering(calls, w.Provision.Slots(), appsession.EnteringSlot),
+		Serves:     appsession.Entering(calls, serves, appsession.EnteringServe),
 		Migrations: map[uint32]route.MigrateFunc{firstMigration: r.Migrate.Run},
 	}, nil
 }

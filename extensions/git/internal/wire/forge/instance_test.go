@@ -214,3 +214,9 @@ func TestIdentitiesViewReadsTheSignedInUser(t *testing.T) {
 	identity := r.forge.Identities().Current(repo)
 	requireEqual(t, identity.Login, "ana")
 }
+
+func TestTheInstanceHandsOutItsProgramRunner(t *testing.T) {
+	if wireforge.New(wireforge.Deps{}).Exec() == nil {
+		t.Fatal("no program runner")
+	}
+}

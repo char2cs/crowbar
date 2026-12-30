@@ -40,5 +40,6 @@ func Build(imports host.Imports) (
 	w := flow.NewWorktreeFlows(p, c, s)
 	r := flow.NewRecordFlows(p, c, s, calls)
 	q := flow.NewQueryFlows(p, c, s, calls, w, r)
-	return assemble(calls, c, s, w, r, q, c.ToolCheck(p.ToolFacts), p.Logger.Warn, p.BranchNotices.Replay)
+	v := flow.NewServeFlows(p, c)
+	return assemble(calls, c, s, w, r, q, c.ToolCheck(p.ToolFacts), p.Logger.Warn, p.BranchNotices.Replay, v.Hosting.Serves())
 }

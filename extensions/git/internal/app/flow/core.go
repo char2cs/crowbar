@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space/held"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
@@ -43,6 +44,10 @@ func (c Core) Forget() {
 func (c Core) ForgetPlaces() {
 	c.Worktrees.Forget()
 	c.removals.Forget()
+}
+
+func (c Core) Exec() run.Exec {
+	return c.forge.Exec()
 }
 
 func (c Core) ToolCheck(sink toolcheck.FactSink) toolcheck.Checker {

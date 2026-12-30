@@ -1,0 +1,769 @@
+{
+  "functions": [
+    {
+      "name": "list-pull-requests",
+      "title": "List pull requests",
+      "icon": "git-pull-request",
+      "called": "#{{ number }} {{ title }}",
+      "by": [
+        "number",
+        "commit"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged",
+              "all"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "fork": {
+                  "type": "boolean"
+                },
+                "draft": {
+                  "type": "boolean"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "title",
+                "author",
+                "mine",
+                "fork",
+                "draft",
+                "branch",
+                "labels",
+                "commit",
+                "url"
+              ]
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "list-issues",
+      "title": "List issues",
+      "icon": "warning-circle",
+      "called": "#{{ number }} {{ title }}",
+      "by": [
+        "number"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged",
+              "all"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "title",
+                "author",
+                "mine",
+                "labels",
+                "url"
+              ]
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "list-comments",
+      "title": "List comments",
+      "icon": "chats",
+      "called": "{{ author }} on #{{ number }}",
+      "by": [
+        "id"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged",
+              "all"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "author",
+                "mine",
+                "text",
+                "url"
+              ]
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "get-pull-request",
+      "title": "Read a pull request",
+      "icon": "git-diff",
+      "called": "#{{ number }} {{ title }}",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commit": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "author",
+                "mine",
+                "text",
+                "url"
+              ]
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "state"
+              ]
+            }
+          },
+          "patch": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "author",
+          "mine",
+          "fork",
+          "draft",
+          "branch",
+          "labels",
+          "commit",
+          "url",
+          "text",
+          "comments",
+          "files",
+          "patch",
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "post-comment",
+      "title": "Post a comment",
+      "icon": "chat-circle",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number",
+          "text"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "author": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "author",
+          "mine",
+          "text",
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "post-review",
+      "title": "Post a review",
+      "icon": "check-circle",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "commit": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "comment",
+              "request-changes"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "line",
+                "text"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number",
+          "commit",
+          "verdict"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "open-issue",
+      "title": "Open an issue",
+      "icon": "plus-circle",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "title"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "open-pull-request",
+      "title": "Open a pull request",
+      "icon": "git-pull-request",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "branch": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "title",
+          "branch"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "merge-pull-request",
+      "title": "Merge a pull request",
+      "icon": "git-merge",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "commit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number",
+          "commit"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "commit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "set-labels",
+      "title": "Set labels",
+      "icon": "tag",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number",
+          "labels"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "close-issue",
+      "title": "Close an issue",
+      "icon": "x-circle",
+      "input": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "number"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    }
+  ],
+  "events": []
+}

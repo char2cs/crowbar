@@ -89,12 +89,30 @@ func enterSlot(
 	return err
 }
 
+func enterServe(
+	calls session.Session,
+	call invocation.Call,
+) error {
+	idle := func(
+		invocation.Call,
+		string,
+	) (
+		string,
+		error,
+	) {
+		return "", nil
+	}
+	_, err := session.EnteringServe(idle, calls.Enter)(call, "")
+	return err
+}
+
 func TestSessionRemembersTheCallOfTheRouteThatRan(t *testing.T) {
 	cases := []enterCase{
 		{"action", enterAction},
 		{"tool", enterTool},
 		{"event", enterEvent},
 		{"slot", enterSlot},
+		{"serve", enterServe},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)

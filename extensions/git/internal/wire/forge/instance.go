@@ -30,6 +30,10 @@ func New(deps Deps) *Instance {
 	}
 }
 
+func (i *Instance) Exec() run.Exec {
+	return i.exec
+}
+
 func (i *Instance) BranchImport() repo.Forge {
 	return i.forge
 }

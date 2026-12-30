@@ -1,9 +1,14 @@
 package app_test
 
 import (
+	"encoding/json"
+	"github.com/char2cs/crowbar/extensions/git/internal/hosting"
+	"github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
+	"github.com/char2cs/crowbar/extensions/guest/slot"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -143,9 +148,6 @@ func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	_, found := routes.Migrations[0]
 	if !found || len(routes.Migrations) != 1 {
 		t.Fatalf("migrations = %v, want exactly migration 0", slices.Collect(maps.Keys(routes.Migrations)))
-	}
-	if len(routes.Serves) != 0 {
-		t.Fatalf("serves = %v, want none", slices.Collect(maps.Keys(routes.Serves)))
 	}
 }
 
@@ -417,4 +419,106 @@ func TestWorkingSideFallsBackToGitWhenTheFsGrantDoesNotReach(t *testing.T) {
 func faultOf(kind fakefault.ErrorKind) *fakefault.Error {
 	failure := fakefault.NewError(kind, "no grant")
 	return &failure
+}
+
+type declaredFunction struct {
+	Name   string         `json:"name"`
+	Title  string         `json:"title"`
+	Icon   string         `json:"icon"`
+	Undo   string         `json:"undo"`
+	Input  map[string]any `json:"input"`
+	Result map[string]any `json:"result"`
+}
+
+func declaredFunctions(t *testing.T) (declared map[slot.ServeKey]declaredFunction) {
+	t.Helper()
+	declared = map[slot.ServeKey]declaredFunction{}
+	interfaces := map[string]string{"hosting": hosting.Interface}
+	for file, name := range interfaces {
+		document := struct {
+			Functions []declaredFunction `json:"functions"`
+		}{}
+		raw, err := os.ReadFile("../../interfaces/" + file + ".json")
+		if err != nil {
+			t.Fatalf("read %s: %v", file, err)
+		}
+		if err = json.Unmarshal(raw, &document); err != nil {
+			t.Fatalf("parse %s: %v", file, err)
+		}
+		for _, function := range document.Functions {
+			declared[slot.ServeKey{Interface: name, Function: function.Name}] = function
+		}
+	}
+	return declared
+}
+
+func TestEveryDeclaredFunctionIsServedAndNothingElse(t *testing.T) {
+	routes, err := app.Build(host.Imports{})
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	declared := declaredFunctions(t)
+	for key, function := range declared {
+		described := function.Title != "" && function.Icon != ""
+		if routes.Serves[key] == nil || !described {
+			t.Errorf("%v is not served or has no title and icon", key)
+		}
+	}
+	if len(routes.Serves) != len(declared) {
+		t.Fatalf("serves = %d, declared %d", len(routes.Serves), len(declared))
+	}
+}
+
+func fieldsOf(kind reflect.Type) (names []string) {
+	for _, field := range reflect.VisibleFields(kind) {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+func propertiesOf(schema map[string]any) []string {
+	properties, _ := schema["properties"].(map[string]any)
+	listed, found := properties["items"].(map[string]any)
+	if !found {
+		return slices.Sorted(maps.Keys(properties))
+	}
+	item, _ := listed["items"].(map[string]any)
+	return propertiesOf(item)
+}
+
+type shapeCase struct {
+	name string
+	sent any
+	keys slot.ServeKey
+}
+
+func (tc shapeCase) run(t *testing.T) {
+	declared := declaredFunctions(t)[tc.keys]
+	if got, want := propertiesOf(declared.Result), fieldsOf(reflect.TypeOf(tc.sent)); !slices.Equal(got, want) {
+		t.Fatalf("declared %v, sent %v", got, want)
+	}
+}
+
+func hostingShape(
+	function string,
+	sent any,
+) shapeCase {
+	return shapeCase{name: function, sent: sent, keys: slot.ServeKey{Interface: hosting.Interface, Function: function}}
+}
+
+func TestEveryResultIsDeclaredFieldByField(t *testing.T) {
+	cases := []shapeCase{
+		hostingShape("list-pull-requests", record.PullRequest{}),
+		hostingShape("list-issues", record.Issue{}),
+		hostingShape("list-comments", record.Comment{}),
+		hostingShape("get-pull-request", record.Detail{}),
+		hostingShape("post-comment", record.Comment{}),
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }

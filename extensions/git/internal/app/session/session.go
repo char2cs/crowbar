@@ -13,12 +13,12 @@ type Session interface {
 	OnEnter(hook func())
 }
 
-func Entering[F any](
+func Entering[K comparable, F any](
 	calls Session,
-	routes map[string]F,
+	routes map[K]F,
 	wrap func(handler F, enter func(invocation.Call)) F,
-) (entered map[string]F) {
-	entered = make(map[string]F, len(routes))
+) (entered map[K]F) {
+	entered = make(map[K]F, len(routes))
 	for id, handler := range routes {
 		entered[id] = wrap(handler, calls.Enter)
 	}
@@ -80,5 +80,21 @@ func EnteringSlot(
 	) {
 		enter(call)
 		return handler(call)
+	}
+}
+
+func EnteringServe(
+	handler route.ServeFunc,
+	enter func(invocation.Call),
+) route.ServeFunc {
+	return func(
+		call invocation.Call,
+		args string,
+	) (
+		result string,
+		err error,
+	) {
+		enter(call)
+		return handler(call, args)
 	}
 }

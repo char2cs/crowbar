@@ -20,6 +20,7 @@ func (e runnerExec) Run(call run.Call) (
 		Template: call.Tool,
 		Cwd:      call.Cwd,
 		Args:     call.Args,
+		Stdin:    call.Stdin,
 		Timeout:  call.Timeout,
 	})
 	if err != nil {
