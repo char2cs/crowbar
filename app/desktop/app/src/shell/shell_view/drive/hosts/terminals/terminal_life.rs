@@ -1,15 +1,14 @@
 use gpui::{App, Context, Window};
+use panehost::TERMINAL_SESSION;
 use protocol::{PaneId, PaneState};
 use ptysession::Report;
 use ui::{ToastContent, ToastKind};
 
-use crate::panes::surface::terminals::session::terminal_ids::SESSION_KEY;
+use super::session_event::SessionEvent;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
-
-use super::session_event::SessionEvent;
 
 const UNAVAILABLE: &str = "Terminal unavailable";
 const TRY_AGAIN: &str = "Could not start the terminal. Try reopening the tab.";
@@ -107,7 +106,10 @@ impl ShellView {
             .as_object()
             .cloned()
             .unwrap_or_default();
-        fields.insert(SESSION_KEY.to_owned(), serde_json::Value::from(session));
+        fields.insert(
+            TERMINAL_SESSION.to_owned(),
+            serde_json::Value::from(session),
+        );
         let Ok(state) = PaneState::new(serde_json::Value::Object(fields)) else {
             return;
         };
@@ -131,12 +133,11 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{FocusHandle, TestAppContext};
-
+    use layout::TERMINAL;
+    use panehost::PaneSpec;
     use sidebar::RowId;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::TERMINAL;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
         Opened, open_shell_over, panes_of, with_terminal,
     };
@@ -190,7 +191,7 @@ mod tests {
         let saved = shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.on_terminal_session((&terminal, Report::Bound("s9".into())), window, cx);
             let instance = shell.state.layout().pane(&terminal).cloned();
-            instance.and_then(|i| i.state.as_value().get(SESSION_KEY).cloned())
+            instance.and_then(|i| i.state.as_value().get(TERMINAL_SESSION).cloned())
         });
         assert_eq!(saved, Some(serde_json::json!("s9")));
     }
@@ -246,7 +247,7 @@ mod tests {
     #[gpui::test]
     fn an_editor_left_behind_by_the_focused_terminal_takes_the_keyboard(cx: &mut TestAppContext) {
         const FILE: &str = "/etc/a.rs";
-        let documents = Rc::new(crate::system::test_support::FakeDocuments::default());
+        let documents = Rc::new(editorview::FakeDocuments::default());
         documents.loading("t1");
         documents.holding(FILE, "text");
         let mut opened = open_shell_over(cx, &documents);

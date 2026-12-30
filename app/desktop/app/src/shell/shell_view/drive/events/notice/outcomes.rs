@@ -11,7 +11,8 @@ use crate::shell::shell_view::ShellView;
 type PageHover = fn(&mut LayoutView, &PaneId, &mut Context<'_, LayoutView>);
 
 const PAGE_HOVER: [PageHover; 2] = [LayoutView::page_left, LayoutView::page_entered];
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
+use editorview::DocumentRequest;
+
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
@@ -213,19 +214,17 @@ fn settings_target(command: &str) -> Option<ExtensionId> {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use ideshell::chat_of;
+    use layout::EDITOR;
+    use panehost::PaneSpec;
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::strip::ide::tab::tab_looks::chat_of;
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, open_started_shell, own_keyboard_by_page,
     };
-    use crate::shell::shell_view::test_support::{SPACE, listed, tell_shell};
-    use crate::shell::shell_view::test_support::{keys_after, panes_of};
-    use crate::system::test_support::GIT_REVIEW;
-    use crate::system::test_support::{open_chat_beside, sync_shown};
+    use crate::shell::shell_view::test_support::{SPACE, keys_after, listed, panes_of, tell_shell};
+    use crate::system::test_support::{GIT_REVIEW, open_chat_beside, sync_shown};
 
     fn shows(call: &webview::Call) -> bool {
         let webview::Call::SetVisibility { visibility, .. } = call else {

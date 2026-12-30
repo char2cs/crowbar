@@ -187,12 +187,12 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
+    use panehost::chat_params;
     use protocol::{CommandId, PaneFrame, PaneId};
     use store::DraftThread;
     use webview::{Call, Visibility};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::chat_params;
     use crate::shell::dialogs::creation::new_thread_modal::card_bounds;
     use crate::shell::shell_view::drive::commands::create::test_support::with_modal;
     use crate::shell::shell_view::test_support::{

@@ -3,11 +3,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncApp, Context, WeakEntity};
+use layout::TERMINAL;
 use settings::{Key, Read as _};
 use sidebar::{HostChoice as _, HostKind, PaneFocus as _};
 use sidebarview::ReadoutRoom;
 
-use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::readout::meter::readout_net::ReadoutNet;
 use crate::shell::window::notice::readout::meter::reconnect_count::recount;

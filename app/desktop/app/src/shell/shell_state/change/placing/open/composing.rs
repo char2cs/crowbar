@@ -1,13 +1,13 @@
-use layout::{Command, PaneInstance, SpaceId};
+use layout::{Command, PaneInstance, SpaceId, THREAD_ID};
+use panehost::{chat_type, promote_composer};
 use protocol::{PaneId, PaneState};
 use store::DraftThread;
 
 use crate::error::Result;
 use crate::panes::surface::kinds::core::composer_surface::ComposerSurface;
 use crate::panes::surface::kinds::core::core_panes::{
-    AWAITING, THREAD_ID, awaiting_first_message, chat_type, draft_of, draft_params,
+    AWAITING, awaiting_first_message, draft_of, draft_params,
 };
-use crate::panes::surface::kinds::host::pane_opener::promote_composer;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -110,12 +110,10 @@ fn awaits(composer: &PaneInstance) -> bool {
 #[cfg(test)]
 mod tests {
     use layout::{PaneInstance, SpaceId};
+    use panehost::{PICTURE_IN_PICTURE, PLACEMENT, chat_params, chat_type};
     use protocol::{PaneId, PaneState};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{
-        PICTURE_IN_PICTURE, PLACEMENT, chat_params, chat_type,
-    };
     use crate::system::test_support::shell_rig;
 
     fn compose(

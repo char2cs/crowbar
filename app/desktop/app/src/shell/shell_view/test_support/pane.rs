@@ -1,9 +1,6 @@
-use protocol::PaneId;
-use protocol::Params;
-use protocol::ShellFrame;
+use protocol::{PaneId, Params, ShellFrame};
 use terminalview::Event;
-use webview::Call;
-use webview::Visibility;
+use webview::{Call, Visibility};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::test_support::opened::Opened;
@@ -64,7 +61,7 @@ pub(crate) fn register(
     pane: &PaneId,
 ) {
     let register = protocol::PaneFrame::Register {
-        type_id: crate::panes::surface::kinds::core::core_panes::chat_type().unwrap(),
+        type_id: panehost::chat_type().unwrap(),
         sdk: protocol::SDK_VERSION,
     };
     let message = panehost::IpcMessage {
@@ -80,8 +77,7 @@ pub(crate) fn register(
 
 pub(crate) fn register_chat(opened: &mut Opened) {
     let register = protocol::PaneFrame::Register {
-        type_id: crate::panes::surface::kinds::core::core_panes::chat_type()
-            .unwrap_or_else(|error| panic!("{error}")),
+        type_id: panehost::chat_type().unwrap_or_else(|error| panic!("{error}")),
         sdk: protocol::SDK_VERSION,
     };
     let text = protocol::encode(&register).unwrap_or_else(|error| panic!("{error}"));

@@ -6,14 +6,13 @@ use protocol::PaneId;
 use serde_json::{Value, json};
 use webview::ParentWindow;
 
+use super::page_answer_event::PageAnswerEvent;
 use crate::panes::surface::browser::browser_tabs::{chat_tab, owned_browser};
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::call::agent_call::AgentCall;
 use crate::shell::shell_state::bridge::agent::call::agent_progress::AgentProgress;
 use crate::shell::shell_state::change::placing::open::navigation_target::NavigationTarget;
-
-use super::page_answer_event::PageAnswerEvent;
 
 const CHAT_NOT_OPEN: &str =
     "this chat is not open in the Crowbar window, so it has no pane to hold a browser";
@@ -196,11 +195,11 @@ fn only_the_fragment_differs(
 mod tests {
     use browser::{AgentAnswer, PageUpdate, PageUrl};
     use browseragent::AgentOp;
+    use panehost::PaneSpec;
     use serde_json::json;
     use webview::{Call, ParentWindow};
 
     use super::*;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::system::test_support::{ShellRig, open_chat, settled, shell_rig};
 
     const WINDOW: Option<ParentWindow> = Some(ParentWindow::X11(9));

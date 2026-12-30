@@ -4,15 +4,14 @@ mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext};
     use keymap::ShellCommand;
     use layout::{Command, Tab};
+    use panehost::PaneSpec;
     use protocol::PaneId;
 
     use super::super::test_support::{
         Menus, menus, offered, open_chats, order, pick, right_click, shown,
     };
-
     use crate::panes::surface::content::setting::settings_lookup::SETTINGS;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{
         OTHER, keys_of, list_tabs, listed, panes_of, switch_to,

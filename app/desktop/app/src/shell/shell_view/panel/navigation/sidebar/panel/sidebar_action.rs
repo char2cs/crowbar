@@ -1,8 +1,8 @@
+use panehost::{chat_params, chat_type};
 use protocol::{PaneTypeId, Params};
 use sidebar::DockSide;
 
 use crate::error::Result;
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 use crate::shell::shell_view::panel::navigation::sidebar::file::directory_ask::DirectoryAsk;
 
 #[derive(Debug, PartialEq, Eq)]

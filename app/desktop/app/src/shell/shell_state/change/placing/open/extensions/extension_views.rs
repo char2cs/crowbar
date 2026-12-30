@@ -1,9 +1,9 @@
+use layout::THREAD_ID;
 use panehost::ExtensionView;
 use protocol::{ExtensionId, PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-use crate::panes::surface::kinds::extension::extension_view::route::{Route, of_folder, of_thread};
+use crate::panes::surface::kinds::extension::route::{Route, of_folder, of_thread};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -68,11 +68,10 @@ mod tests {
     use std::sync::Arc;
 
     use layout::Tab;
-    use panehost::ViewScope;
+    use panehost::{ViewScope, chat_params, chat_type};
     use webview::MockPlatform;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
     use crate::system::test_support::{FakeSpace, MemoryFiles, git_tables, local, mock_host_over};
 
     type Pane = (String, Option<String>, Option<String>);

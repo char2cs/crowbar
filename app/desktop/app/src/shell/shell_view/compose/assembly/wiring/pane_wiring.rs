@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
+use editorview::SharedSource;
 use ptysession::TerminalSessions;
 
-use crate::panes::surface::editor::document::document_source::SharedSource;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::panel::settings::tab::settings_webviews::SettingsWebviews;

@@ -172,8 +172,10 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use editorview::{DocumentRequest, FakeDocuments, memory_drafts};
+    use webview::{Call, ParentWindow};
+
     use super::*;
-    use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::shell::inbox::signal::request_queue::send;
     use crate::shell::shell_view::drive::commands::global::closing::test_support::{
@@ -188,8 +190,6 @@ mod tests {
     };
     use crate::shell::shell_view::pips::test_support::{float, tab_of, tabs, with_two_tabs};
     use crate::shell::shell_view::test_support::{Opened, open_started_shell};
-    use crate::system::test_support::{FakeDocuments, memory_drafts};
-    use webview::{Call, ParentWindow};
 
     const QUIET: std::time::Duration = std::time::Duration::from_secs(1);
     const DISCARD_BUTTON: usize = 1;

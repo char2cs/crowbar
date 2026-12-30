@@ -1,17 +1,15 @@
 use gpui::{Context, Entity, Window};
 use layout::TabId;
 use layoutview::LayoutView;
-use panehost::{FrozenPage, PaneWindow};
+use panehost::{FrozenPage, PaneWindow, chat_of_tab};
 use protocol::PaneId;
 use ui::Theme;
 
 use crate::panes::strip::tracking::focus::active_file::active_file_of;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
 use crate::panes::surface::content::setting::pane_theme;
 use crate::panes::surface::content::source::holes::{local_of, overlays, visible_panes};
 use crate::shell::shell_state::bridge::host::state::host_settings::window_look;
-use crate::shell::shell_state::seat::FloatingWindows;
-use crate::shell::shell_state::seat::Seat;
+use crate::shell::shell_state::seat::{FloatingWindows, Seat};
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::space::measured::Measured;
 use crate::shell::shell_view::panel::navigation::sidebar::panel::sidebar_panel::panel_pane;
@@ -138,9 +136,7 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-
-    use gpui::{Context, Window};
+    use gpui::{Context, TestAppContext, Window};
     use layout::TabId;
     use protocol::{OpenMode, PaneFrame, PaneId, PaneOpen, PaneTypeId, Params};
 

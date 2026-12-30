@@ -75,10 +75,13 @@ windowstate.workspace = true
 
 [dev-dependencies]
 daemonapi = { workspace = true, features = ["fake"] }
+editorview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
 gpui_platform = { workspace = true, features = ["test-support"] }
+panehost = { workspace = true, features = ["fake"] }
 settings = { workspace = true, features = ["fake"] }
 store = { workspace = true, features = ["fake"] }
+terminalview = { workspace = true, features = ["fake"] }
 transport = { workspace = true, features = ["loopback"] }
 ui = { workspace = true, features = ["test-support"] }
 webview = { workspace = true, features = ["mock"] }

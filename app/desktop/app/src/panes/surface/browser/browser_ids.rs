@@ -90,7 +90,7 @@ mod tests {
                 space: layout::SpaceId::default(),
             })
             .unwrap();
-        crate::system::test_support::host_chat(&mut layout, TabId(1), None);
+        panehost::host_chat(&mut layout, TabId(1), None).unwrap();
         open(&mut layout, "p1", "core.browser");
         open(&mut layout, "p2", "core.chat");
         let ids = BrowserIds::default();

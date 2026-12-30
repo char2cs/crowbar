@@ -1,12 +1,12 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use panehost::{ExtensionView, IdeTab, Offer, PaneHost, PaneTables, ViewScope};
+use daemonapi::NoDaemon;
+use panehost::{
+    ExtensionView, IdeTab, Offer, PaneHost, PaneTables, ViewScope, register_core_panes,
+};
 use protocol::{ExtensionId, HostId};
 use webview::MockPlatform;
-
-use crate::panes::surface::kinds::core::core_panes::register_core_panes;
-use crate::system::test_support::NoDaemon;
 
 pub(crate) const GIT_REVIEW: &str = "ext.git.review";
 

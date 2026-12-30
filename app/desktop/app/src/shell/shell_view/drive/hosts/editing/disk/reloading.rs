@@ -15,7 +15,7 @@ impl ShellView {
             return self.source.native().editors().reload(pane, cx);
         }
         let name = self.source.native().editors().file_name(pane);
-        let request = reload_dialog::native_request(&name.unwrap_or_default());
+        let request = reload_dialog::native_request(name.unwrap_or_default());
         let discard = pane.clone();
         let reload = move |pressed| {
             (pressed == reload_dialog::OK).then_some(ShellRequest::ReloadDiscarding(discard))

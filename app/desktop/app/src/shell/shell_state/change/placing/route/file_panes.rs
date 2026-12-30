@@ -1,9 +1,8 @@
+use editorview::EditorTarget;
 use layout::Command;
+use panehost::PaneSpec;
 use protocol::{DocumentPath, PaneId};
 
-use crate::panes::strip::ide::tab::tab_looks;
-use crate::panes::surface::editor::document::editor_panes::EditorTarget;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -71,7 +70,7 @@ impl ShellState {
             .filter(|target| target.file.is_none())
             .map(|target| target.label)
             .collect();
-        let name = |n: usize| format!("{}-{n}", tab_looks::UNTITLED);
+        let name = |n: usize| format!("{}-{n}", layout::UNTITLED);
         let free = |n: &usize| !taken.contains(&EditorTarget::untitled_label(&name(*n)));
         let n = (1..=taken.len()).find(free).unwrap_or(taken.len() + 1);
         name(n)

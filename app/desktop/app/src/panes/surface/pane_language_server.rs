@@ -1,9 +1,8 @@
 use std::rc::Rc;
 
+use editorview::ChatServers;
 use gpui::{App, AppContext as _, Task};
 use serde_json::Value;
-
-use crate::panes::surface::editor::chat::chat_servers::ChatServers;
 
 pub(crate) struct PaneLanguageServer {
     servers: store::LanguageServers,
@@ -56,8 +55,7 @@ mod tests {
     use super::*;
 
     fn data(runtime: &tokio::runtime::Runtime) -> store::Store {
-        let transport: Arc<dyn DaemonTransport> =
-            Arc::new(crate::system::test_support::NoDaemon::timing_out());
+        let transport: Arc<dyn DaemonTransport> = Arc::new(daemonapi::NoDaemon::timing_out());
         let registry = Arc::new(transport::HostRegistry::in_memory());
         let tokens = Arc::new(transport::MemoryTokenStore::default());
         let desk = store::HostDesk {

@@ -1,6 +1,7 @@
+use layout::EDITOR;
 use sidebar::Mode;
 
-use crate::panes::surface::kinds::core::core_panes::{CHAT, EDITOR};
+use crate::panes::surface::kinds::core::core_panes::CHAT;
 
 pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
     match type_id {
@@ -12,8 +13,10 @@ pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
 
 #[cfg(test)]
 mod tests {
+    use layout::{CONSOLE, TERMINAL};
+
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{BROWSER, CONSOLE, TERMINAL};
+    use crate::panes::surface::kinds::core::core_panes::BROWSER;
 
     #[test]
     fn each_pane_type_names_the_surface_it_belongs_to() {

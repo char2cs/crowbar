@@ -170,7 +170,7 @@ mod tests {
                 space: layout::SpaceId::default(),
             })
             .unwrap();
-        crate::system::test_support::host_chat(&mut layout, TabId(1), None);
+        panehost::host_chat(&mut layout, TabId(1), None).unwrap();
         let instance = PaneInstance {
             pane_id: PaneId::new("b1").unwrap(),
             type_id: PaneTypeId::new(browser::BROWSER_PANE_TYPE).unwrap(),

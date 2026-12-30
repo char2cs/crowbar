@@ -1,10 +1,9 @@
 use gpui::{ClipboardItem, Context, Pixels, Point, Window};
+use panehost::{PaneSpec, chat_of_pane};
 use protocol::PaneId;
 use terminalview::Event;
 use ui::{MenuAction, MenuItem, ToastKind};
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::panes::surface::terminals::link::link_choice::LinkChoice;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
@@ -119,9 +118,8 @@ impl ShellView {
 fn with_state(
     spec: PaneSpec,
     state: protocol::Result<protocol::PaneState>,
-) -> crate::error::Result<PaneSpec> {
-    let state = state?;
-    Ok(PaneSpec { state, ..spec })
+) -> protocol::Result<PaneSpec> {
+    state.map(|state| PaneSpec { state, ..spec })
 }
 
 fn send_choice(

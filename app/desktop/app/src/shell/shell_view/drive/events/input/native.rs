@@ -1,20 +1,18 @@
 #[cfg(test)]
 mod tests {
+    use editorview::FakeDocuments;
     use gpui::TestAppContext;
-
     use layoutview::LayoutEvent;
+    use panehost::PaneSpec;
 
     use super::super::test_support::{
         Summon, centre, click_on, open_under_it, page_holds_keys, press_address_bar,
         press_into_the_page, summon, terminals, typed_into_search, with_a_page_typing,
     };
-
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::shown_and_focused;
     use crate::shell::shell_view::test_support::{
         Opened, open_shell, open_shell_over, own_keyboard_by_page, placed, register_chat,
     };
-    use crate::system::test_support::FakeDocuments;
 
     type OpensNative = fn(&mut Opened);
 

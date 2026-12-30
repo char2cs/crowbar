@@ -1,14 +1,9 @@
-use editorview::DiskTake;
+use editorview::{DiskTake, FileNotice};
 use gpui::Context;
 use protocol::PaneId;
-use ui::{ToastContent, ToastKind, ToastLifetime};
+use ui::ToastLifetime;
 
 use crate::shell::shell_view::ShellView;
-
-const CHANGED_ON_DISK: &str =
-    "Your unsaved changes are kept. Saving will overwrite the on-disk version.";
-const CROSSED: &str =
-    "This edit replaced one made in another tab. Undo in the source view brings it back.";
 
 impl ShellView {
     pub(crate) fn disk_changed(
@@ -55,7 +50,7 @@ impl ShellView {
         let Some(name) = name else {
             return;
         };
-        let said = ToastContent::new(ToastKind::Error, why).titled(format!("{name} was renamed"));
+        let said = FileNotice::Renamed { name, why }.content();
         self.show_keyed(&format!("kept:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
@@ -99,8 +94,7 @@ impl ShellView {
         let Some(name) = name else {
             return;
         };
-        let said = ToastContent::new(ToastKind::Error, "Saving will create it again.")
-            .titled(format!("{name} is gone from disk"));
+        let said = FileNotice::Gone { name }.content();
         self.show_keyed(&format!("gone:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
@@ -116,10 +110,12 @@ impl ShellView {
                 self.send_page_text(pane, cx);
                 self.send_preview_texts(pane, cx);
             },
-            DiskTake::Conflicted => self.tell_taken(pane, ("changed on disk", CHANGED_ON_DISK), cx),
+            DiskTake::Conflicted => {
+                self.tell_taken(pane, |name| FileNotice::ChangedOnDisk { name }, cx);
+            },
             DiskTake::Crossed => {
                 self.send_page_text(pane, cx);
-                self.tell_taken(pane, ("was edited in another tab", CROSSED), cx);
+                self.tell_taken(pane, |name| FileNotice::Crossed { name }, cx);
             },
         }
     }
@@ -127,13 +123,13 @@ impl ShellView {
     fn tell_taken(
         &mut self,
         pane: &PaneId,
-        (what, why): (&str, &'static str),
+        notice: fn(String) -> FileNotice,
         cx: &mut Context<'_, Self>,
     ) {
         let Some(name) = self.source.native().editors().file_name(pane) else {
             return;
         };
-        let said = ToastContent::new(ToastKind::Warning, why).titled(format!("{name} {what}"));
+        let said = notice(name).content();
         self.show_keyed(&format!("disk:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 }
@@ -142,8 +138,8 @@ impl ShellView {
 mod tests {
     use editorview::DiskTake;
     use gpui::TestAppContext;
+    use panehost::PaneSpec;
 
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::test_support::{Opened, PLACED, open_shell, open_started_shell};
 

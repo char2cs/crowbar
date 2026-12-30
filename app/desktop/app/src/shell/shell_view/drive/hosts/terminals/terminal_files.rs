@@ -1,11 +1,11 @@
 use gpui::Context;
 use layout::Command;
+use panehost::PaneSpec;
 use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::panes::surface::terminals::link::file_target::FileTarget;
-use crate::panes::surface::terminals::session::terminal_root;
+use crate::panes::surface::terminals::terminal_root;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -80,9 +80,9 @@ impl ShellView {
 }
 
 pub(crate) fn at_line(
-    spec: crate::error::Result<PaneSpec>,
+    spec: protocol::Result<PaneSpec>,
     line: Option<u32>,
-) -> crate::error::Result<PaneSpec> {
+) -> protocol::Result<PaneSpec> {
     let spec = spec?;
     let Some(line) = line else {
         return Ok(spec);
@@ -99,9 +99,9 @@ pub(crate) fn at_line(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use layout::EDITOR;
     use terminalview::Event;
 
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::shell_view::test_support::{panes_of, tell, with_terminal};
 
     #[gpui::test]

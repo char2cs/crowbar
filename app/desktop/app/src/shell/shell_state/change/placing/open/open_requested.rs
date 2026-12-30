@@ -1,12 +1,10 @@
 use browser::PageUrl;
-use layout::Command;
+use layout::{Command, EDITOR, THREAD_ID};
+use panehost::{PaneSpec, chat_of_pane, open_view_commands};
 use protocol::{DocumentPath, ExternalUrl, OpenMode, PaneId, PaneOpen, PaneState};
 
 use crate::error::Result;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
-use crate::panes::surface::kinds::core::core_panes::{BROWSER, EDITOR, THREAD_ID};
-use crate::panes::surface::kinds::host::pane_opener::open_view_commands;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+use crate::panes::surface::kinds::core::core_panes::BROWSER;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::change::placing::open::preview::{keeping, previewing};
 
@@ -64,7 +62,8 @@ impl ShellState {
         let Some(view) = self.routed_view((open.type_id, open.params)) else {
             return Ok(Vec::new());
         };
-        open_view_commands(self.history.layout(), &space, view, &self.serials)
+        let layout = self.history.layout();
+        Ok(open_view_commands(layout, &space, view, &self.serials)?)
     }
 
     fn extension_open(

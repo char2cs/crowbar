@@ -1,6 +1,5 @@
+use editorview::DocumentRequest;
 use panehost::HostEvent;
-
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
 
 pub(crate) fn page_document(event: &HostEvent) -> Option<DocumentRequest> {
     match event {

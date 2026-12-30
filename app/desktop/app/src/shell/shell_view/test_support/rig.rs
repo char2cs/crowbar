@@ -1,15 +1,15 @@
-use crate::shell::inbox::signal::data_signal::{callbacks, follow_extensions};
-use crate::shell::shell_state::ShellState;
-use daemonapi::FakeDaemon;
-use gpui::TestAppContext;
-use protocol::DaemonTransport;
-use protocol::PaneId;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+
+use daemonapi::FakeDaemon;
+use gpui::TestAppContext;
+use protocol::{DaemonTransport, PaneId};
 use store::extensions::HostExtensionSet;
 
+use crate::shell::inbox::signal::data_signal::{callbacks, follow_extensions};
 use crate::shell::ports::Ports;
+use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::test_support::opened::Opened;
@@ -22,7 +22,7 @@ pub(crate) struct Rig {
     preferences: Arc<crate::system::test_support::MemoryPreferences>,
     space: Rc<crate::system::test_support::FakeSpace>,
     quits: Rc<std::cell::Cell<usize>>,
-    drafts: crate::system::test_support::MemoryDraftFile,
+    drafts: editorview::MemoryDraftFile,
     streams: tokio::runtime::Runtime,
     app_time_ahead: Rc<std::cell::Cell<std::time::Duration>>,
 }
@@ -40,10 +40,7 @@ fn app_clock(executor: gpui::BackgroundExecutor) -> AppClock {
 
 fn fake_ports(
     preferences: &Arc<crate::system::test_support::MemoryPreferences>,
-    (quits, drafts): (
-        &Rc<std::cell::Cell<usize>>,
-        &crate::system::test_support::MemoryDraftFile,
-    ),
+    (quits, drafts): (&Rc<std::cell::Cell<usize>>, &editorview::MemoryDraftFile),
     layout_clock: Rc<dyn layoutview::Clock>,
 ) -> Ports {
     let file = drafts.clone();
@@ -90,7 +87,7 @@ pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     let pane = crate::system::test_support::synced_chat(&mut rig);
     let preferences = Arc::new(crate::system::test_support::MemoryPreferences::default());
     let quits = Rc::new(std::cell::Cell::new(0));
-    let drafts = crate::system::test_support::MemoryDraftFile::default();
+    let drafts = editorview::MemoryDraftFile::default();
     let (app_time_ahead, clock) = app_clock(cx.executor());
     let ports = fake_ports(&preferences, (&quits, &drafts), clock);
     let link = Rc::new(crate::system::test_support::link_without_daemon());
@@ -138,7 +135,7 @@ impl Rig {
         &self,
         draft: editor::Draft,
     ) {
-        let mut drafts = crate::system::test_support::memory_drafts(&self.drafts);
+        let mut drafts = editorview::memory_drafts(&self.drafts);
         drafts.keep(draft).expect("the draft is kept");
     }
 

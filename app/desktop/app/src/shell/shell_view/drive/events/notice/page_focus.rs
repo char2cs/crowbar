@@ -37,14 +37,14 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, Window};
+    use ideshell::chat_of;
     use keymap::{ContextualCommand, ShellCommand};
+    use layout::EDITOR;
     use layoutview::LayoutEvent;
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params};
     use store::DraftThread;
 
     use super::*;
-    use crate::panes::strip::ide::tab::tab_looks::chat_of;
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
     use crate::shell::shell_view::test_support::{
         Opened, in_modal, keys_after, listed, open_panel, own_keyboard_by_page, register_chat,

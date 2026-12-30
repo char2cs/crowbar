@@ -1,6 +1,6 @@
+use panehost::DirtyPanes;
 use protocol::PaneId;
 
-use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 use crate::shell::dialogs::prompt::unsaved::queue::close_step::CloseStep;

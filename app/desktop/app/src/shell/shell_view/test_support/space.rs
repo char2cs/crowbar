@@ -2,13 +2,11 @@ use std::sync::Arc;
 
 use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
-use protocol::PaneId;
-
 use layout::TabId;
+use panehost::{chat_params, chat_type, panes_showing};
+use protocol::PaneId;
 use viewtabs::TabDrop;
 
-use crate::panes::strip::tracking::focus::open_chats::panes_showing;
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_strip::TAB_LIST_SCOPE;
 use crate::shell::shell_view::test_support::boot::{open_shell_to, open_started_shell};

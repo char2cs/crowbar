@@ -1,7 +1,5 @@
-use layout::{Command, Layout, PaneInstance, Tab};
+use layout::{CONSOLE, Command, Layout, PaneInstance, TERMINAL, THREAD_ID, Tab};
 use protocol::PaneId;
-
-use crate::panes::surface::kinds::core::core_panes::{CONSOLE, TERMINAL, THREAD_ID};
 
 const NEW_TAB_PAGE: &str = "core.newtab";
 const REVIEW_PAGE: &str = "core.review";

@@ -1,8 +1,7 @@
 use std::borrow::Cow;
 
+use layout::THREAD_ID;
 use serde_json::Value;
-
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 
 const CORE_REVIEW: &str = "core.review";
 const GIT_TAB: &str = "ext.git.review";

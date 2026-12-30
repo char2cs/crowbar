@@ -1,8 +1,8 @@
 use gpui::Context;
+use panehost::chat_panes;
 use protocol::{DisplayText, PaneId, Params, ShellFrame};
 use store::extensions::{SlotAction, ThreadSlots};
 
-use crate::panes::strip::tracking::focus::open_chats::chat_panes;
 use crate::shell::shell_state::bridge::host::event::slot_requests::SlotRequests;
 use crate::shell::shell_view::ShellView;
 
@@ -171,7 +171,10 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
+    use std::sync::Arc;
 
+    use daemonapi::FakeDaemon;
+    use protocol::PaneFrame;
     use protocol::{
         Chip, CommandId, ComposerAction, Contribution, DisplayText, ExtensionId, Segment,
         SlotItems, SlotTone,
@@ -179,11 +182,6 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use std::sync::Arc;
-
-    use daemonapi::FakeDaemon;
-    use protocol::PaneFrame;
-
     use crate::shell::shell_view::drive::events::input::two_chats::TwoChats;
     use crate::shell::shell_view::test_support::{Opened, SPACE, listed, register, view_of};
     use crate::shell::shell_view::test_support::{

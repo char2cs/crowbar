@@ -1,5 +1,6 @@
-use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAction;
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
+use editorview::DocumentRequest;
+use ideshell::IdeMenuAction;
+
 use crate::panes::surface::terminals::link::link_choice;
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 use crate::shell::shell_state::seat::Seat;
@@ -9,7 +10,6 @@ pub(crate) enum ShellRequest {
     Startup(startup::Command),
     ResumeClosing,
     NameNextUntitled,
-    SaveAbandoned(protocol::PaneId),
     SelectProject(u8),
     Closing(CloseChoice),
     ReloadDiscarding(protocol::PaneId),

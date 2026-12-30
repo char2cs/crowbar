@@ -4,13 +4,12 @@ use browser::PageUrl;
 use panehost::{HostEvent, Inbound, LayoutSnapshot, PaneKinds, PaneWindow};
 use protocol::PaneId;
 
+use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::page::page_document::page_document;
-use crate::shell::shell_state::seat::FloatingWindows;
-
-use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_state::bridge::host::event::event_commands::commands_for;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
+use crate::shell::shell_state::seat::FloatingWindows;
 
 impl ShellState {
     pub(crate) fn sync(
@@ -232,13 +231,12 @@ fn log_failure<E: std::fmt::Display>(served: Result<(), E>) {
 #[cfg(test)]
 mod tests {
     use layout::Command;
-    use panehost::IpcMessage;
+    use panehost::{IpcMessage, chat_type};
     use protocol::{PaneFrame, PaneState, PaneTitle, encode};
     use serde_json::json;
     use webview::{Call, ParentWindow};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::chat_type;
     use crate::system::test_support::{shell_rig, synced_chat};
 
     #[test]

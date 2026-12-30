@@ -5,11 +5,11 @@ use gpui::{
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
     transparent_black,
 };
+use ideshell::{IDE_MENU, IdeMenuAction};
 use keymap::{Keymap, ShellCommand};
 use protocol::PaneId;
 use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, radius, spacing, text_size};
 
-use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAction;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 
 const WIDTH: Pixels = px(360.0);
@@ -18,12 +18,6 @@ const ROW_TEXT: gpui::Rems = text_size::of(13.0);
 const HINT_TEXT: gpui::Rems = text_size::of(11.0);
 
 type Group = (&'static str, &'static [IdeMenuAction]);
-
-const GROUPS: [Group; 3] = [
-    ("Open", &[IdeMenuAction::OpenFile, IdeMenuAction::NewFile]),
-    ("Run", &[IdeMenuAction::Terminal, IdeMenuAction::Browser]),
-    ("Pick up again", &[IdeMenuAction::ReopenClosed]),
-];
 
 #[derive(IntoElement)]
 pub(crate) struct IdeMenuView {
@@ -38,7 +32,7 @@ impl RenderOnce for IdeMenuView {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let groups = GROUPS.map(|group| self.group(group, (&mut *window, &mut *cx)));
+        let groups = IDE_MENU.map(|group| self.group(group, (&mut *window, &mut *cx)));
         let column = div()
             .flex()
             .flex_col()
@@ -251,7 +245,7 @@ mod tests {
         let (requests, _asked) = async_channel::unbounded();
         let (_, cx) = cx.add_window_view(move |_, _| Menu { requests });
         cx.run_until_parked();
-        let rows = GROUPS.iter().flat_map(|(_, actions)| actions.iter());
+        let rows = IDE_MENU.iter().flat_map(|(_, actions)| actions.iter());
         let bare: Vec<&str> = rows
             .map(|action| action.label())
             .filter(|label| !paints_a_glyph(label, cx))

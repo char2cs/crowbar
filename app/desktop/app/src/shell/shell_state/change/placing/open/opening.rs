@@ -1,9 +1,8 @@
+use layout::THREAD_ID;
+use panehost::{PaneSpec, focus_commands, open_view_commands};
 use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::panes::surface::content::setting::settings_lookup::{settings_of, settings_type};
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-use crate::panes::surface::kinds::host::pane_opener::{focus_commands, open_view_commands};
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::change::placing::open::preview::keeping;
 
@@ -67,14 +66,13 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
-    use crate::system::test_support::{open_chat, resync, shell_rig, synced_chat};
     use layout::Tab;
+    use panehost::{IpcMessage, chat_params, chat_type};
     use protocol::{PaneFrame, encode};
     use webview::Call;
 
-    use panehost::IpcMessage;
+    use super::*;
+    use crate::system::test_support::{open_chat, resync, shell_rig, synced_chat};
 
     fn terminal_titles(rig: &crate::system::test_support::ShellRig) -> Vec<Option<String>> {
         let panes = rig.shell.layout().tabs()[0].pane_ids();

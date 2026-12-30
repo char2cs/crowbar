@@ -1,6 +1,5 @@
 use layout::Layout;
 
-use crate::panes::strip::ide::tab::tab_looks;
 use crate::panes::strip::tracking::focus::group_focus::focused_group;
 
 pub(crate) fn active_file(
@@ -16,7 +15,7 @@ pub(crate) fn active_file_of(
 ) -> Option<String> {
     let group = focused_group(tab)?;
     let instance = layout.pane(group.active_tab()?)?;
-    tab_looks::file_path(instance)
+    ideshell::file_path(instance)
 }
 
 #[cfg(test)]

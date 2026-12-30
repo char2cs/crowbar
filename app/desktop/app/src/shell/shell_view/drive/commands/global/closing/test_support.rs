@@ -1,14 +1,12 @@
 use std::rc::Rc;
 
+use editorview::{DocumentRequest, FakeDocuments, SavedFile};
+use panehost::PaneSpec;
 use protocol::PaneId;
 
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::saved_file::SavedFile;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::test_support::{Opened, open_shell_over};
-use crate::system::test_support::FakeDocuments;
 
 pub(super) const FILE: &str = "src/a.rs";
 pub(super) const HOST_FILE: &str = "/etc/a.rs";

@@ -1,11 +1,8 @@
 use layout::{Command, PaneInstance};
-use panehost::IdeTab;
+use panehost::{IdeTab, TabContext, extension_tab_commands, marks_view, tab_context};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
-use crate::panes::strip::tracking::focus::tab_context::{TabContext, tab_context};
-use crate::panes::surface::kinds::extension::extension_view::params::marks_view;
-use crate::panes::surface::kinds::host::pane_opener::extension_tab_commands;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -98,10 +95,9 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use panehost::Offer;
+    use panehost::{Offer, folder_type};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::folder_type;
     use crate::system::test_support::{
         GIT_REVIEW, git_review, git_tables, local, mock_host_over, open_chat, shell_rig,
     };
@@ -113,8 +109,7 @@ mod tests {
             entry: "ui/index.html#board".to_owned(),
             scope: panehost::ViewScope::Folder,
         };
-        crate::panes::surface::kinds::extension::extension_view::params::folder_view(folder, &board)
-            .unwrap()
+        panehost::folder_view(folder, &board).unwrap()
     }
 
     fn chat_pane(rig: &crate::system::test_support::ShellRig) -> PaneId {

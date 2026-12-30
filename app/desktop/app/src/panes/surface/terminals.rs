@@ -1,2 +1,2 @@
 pub(crate) mod link;
-pub(crate) mod session;
+pub(crate) mod terminal_root;

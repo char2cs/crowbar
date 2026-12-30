@@ -1,9 +1,7 @@
+use super::theme_event::ThemeEvent;
+use crate::panes::surface::content::setting::{pane_breakpoint, pane_theme};
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
-
-use super::theme_event::ThemeEvent;
-use crate::panes::surface::content::setting::pane_breakpoint;
-use crate::panes::surface::content::setting::pane_theme;
 
 impl ShellState {
     pub(crate) fn set_keybindings(
@@ -100,7 +98,7 @@ mod tests {
         let mut rig = shell_rig();
         let pane = synced_chat(&mut rig);
         let register = protocol::PaneFrame::Register {
-            type_id: crate::panes::surface::kinds::core::core_panes::chat_type().unwrap(),
+            type_id: panehost::chat_type().unwrap(),
             sdk: protocol::SDK_VERSION,
         };
         let text = protocol::encode(&register).unwrap();

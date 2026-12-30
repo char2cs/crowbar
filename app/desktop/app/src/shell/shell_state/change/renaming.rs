@@ -1,8 +1,8 @@
 use layout::Command;
+use panehost::TERMINAL_NAME;
 use protocol::{PaneId, PaneState};
 use serde_json::{Map, Value};
 
-use crate::panes::surface::terminals::session::terminal_ids::NAME_KEY;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -31,13 +31,14 @@ fn named_state(
     name: &str,
 ) -> Option<PaneState> {
     let mut fields: Map<String, Value> = state.as_value().as_object().cloned().unwrap_or_default();
-    fields.insert(NAME_KEY.to_owned(), Value::from(name));
+    fields.insert(TERMINAL_NAME.to_owned(), Value::from(name));
     PaneState::new(Value::Object(fields)).ok()
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use panehost::PaneSpec;
+
     use crate::system::test_support::shell_rig;
 
     fn opened_terminal(

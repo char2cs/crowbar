@@ -2,11 +2,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use layout::{Edge, Placement};
-use panehost::{PaneWindow, VisiblePane};
+use panehost::{PaneWindow, VisiblePane, chat_params, chat_type};
 use protocol::PaneId;
 use webview::{Bounds, MockPlatform, ParentWindow};
 
-use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 use crate::shell::shell_state::ShellState;
 use crate::system::test_support::{FakeSpace, MemoryFiles, mock_host};
 

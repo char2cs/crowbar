@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
+use panehost::chat_params;
 use store::Outcome as DataOutcome;
 
-use crate::panes::surface::kinds::core::core_panes::chat_params;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {

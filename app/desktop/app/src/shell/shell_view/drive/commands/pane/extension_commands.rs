@@ -1,13 +1,11 @@
 use gpui::Context;
 use keymap::{ExtensionCommand, Opens};
 use layout::Command;
-use panehost::Offer;
+use panehost::{Offer, chat_of_tab, tab_context};
 use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
 use store::extensions::ActionTarget;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
-use crate::panes::strip::tracking::focus::tab_context::tab_context;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -137,11 +135,11 @@ mod tests {
     use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
     use keymap::ExtensionCommand;
+    use layout::FOLDER_ID;
+    use panehost::{focused_chat, folder_type};
     use protocol::Params;
 
-    use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
-    use crate::panes::surface::kinds::core::core_panes::{FOLDER_ID, folder_type};
     use crate::shell::shell_view::pips::test_support::popped;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell, open_shell_to, panes_of, review_command, run_extension,

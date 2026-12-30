@@ -1,10 +1,8 @@
-use panehost::ExtensionView;
+use panehost::{ExtensionView, chat_type, folder_type};
 use protocol::{PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
 use crate::error::Result;
-use crate::panes::surface::kinds::core::core_panes::{chat_type, folder_type};
-use crate::panes::surface::kinds::extension::extension_view::params;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Route {
@@ -27,7 +25,7 @@ pub(crate) fn of_thread(
     let Some(view) = declared(&target) else {
         return Ok(Route::Keep);
     };
-    let params = params::thread_view(thread, &view)?;
+    let params = panehost::thread_view(thread, &view)?;
     Ok(Route::View(chat_type()?, params))
 }
 
@@ -42,7 +40,7 @@ pub(crate) fn of_folder(
     let Some(view) = declared(&target).filter(|_| target.on) else {
         return Ok(Route::Refuse);
     };
-    let params = params::folder_view(folder, &view)?;
+    let params = panehost::folder_view(folder, &view)?;
     Ok(Route::View(folder_type()?, params))
 }
 

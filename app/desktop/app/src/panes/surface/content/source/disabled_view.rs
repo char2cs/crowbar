@@ -4,12 +4,12 @@ use std::rc::Rc;
 
 use gpui::{AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window, div};
 use layout::{Layout, Tab};
+use panehost::{marks_view, owner_of};
 use protocol::PaneId;
 use settings::PageId;
 use store::extensions::Standing;
 use ui::{Button, ButtonSize, ButtonVariant, Surface, Theme, spacing, text_size};
 
-use crate::panes::surface::kinds::extension::extension_view::params::{marks_view, owner_of};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 
 const PAGE_PREFIX: &str = "extension-";
@@ -145,13 +145,10 @@ ui::opaque_debug!(DisabledView);
 mod tests {
     use gpui::{TestAppContext, VisualTestContext};
     use layout::{Command, PaneInstance, SpaceId, TabId};
-    use panehost::{ExtensionView, ViewScope};
+    use panehost::{ExtensionView, ViewScope, folder_view, thread_view};
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
-    use crate::panes::surface::kinds::extension::extension_view::params::{
-        folder_view, thread_view,
-    };
 
     fn marked(extension: &str) -> Params {
         Params::default()
