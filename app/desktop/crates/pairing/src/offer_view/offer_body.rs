@@ -60,6 +60,10 @@ fn addresses(
     field.children(boxes)
 }
 
+pub(super) fn works_once(until: &str) -> String {
+    format!("Works once, until {until}.")
+}
+
 pub(super) fn offer_body(
     offer: &Offer,
     (palette, mono): (&Palette, &'static str),
@@ -68,7 +72,7 @@ pub(super) fn offer_body(
         .text_size(CODE_TEXT)
         .flex()
         .justify_center();
-    let until = format!("Works once, until {}.", offer.until);
+    let until = works_once(&offer.until);
     div()
         .flex()
         .flex_col()
@@ -97,6 +101,11 @@ pub(super) fn failed(palette: &Palette) -> Div {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_code_s_end_is_said_in_one_sentence() {
+        assert_eq!(works_once("4:05 PM"), "Works once, until 4:05 PM.");
+    }
 
     #[test]
     fn several_addresses_are_labelled_in_the_plural() {

@@ -12,7 +12,11 @@ func Compose(
 	rows []string,
 	err error,
 ) {
-	link = pairingLink(name, code, digest, addresses)
+	named := phoneAddresses(addresses)
+	if len(named) == 0 {
+		return "", nil, nil
+	}
+	link = pairingLink(name, code, digest, named)
 	rows, err = picture(link)
 	if err != nil {
 		return "", nil, fmt.Errorf("offer: picture the link: %w", err)

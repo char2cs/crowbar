@@ -1,4 +1,5 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use daemonapi::Call;
@@ -63,28 +64,44 @@ impl DeviceOffer {
             previous.abort();
         }
         self.settle(OfferState::Minting);
-        let offer = Arc::clone(self);
-        let task = self.handle.spawn(async move { offer.mint().await });
-        *minting = Some(task.abort_handle());
+        let minted = Self::mint(Arc::downgrade(self), self.client.clone());
+        *minting = Some(self.handle.spawn(minted).abort_handle());
     }
 
-    async fn mint(&self) {
-        match self.client.fetch::<Offer>(Call::post(CODE_PATH)).await {
-            Ok(minted) => self.show_until_it_runs_out(minted).await,
-            Err(error) => self.fail(&error),
+    async fn mint(
+        offer: Weak<Self>,
+        client: daemonapi::Client,
+    ) {
+        let answer = client.fetch::<Offer>(Call::post(CODE_PATH)).await;
+        let Some(lasts) = offer.upgrade().and_then(|offer| offer.show(answer)) else {
+            return;
+        };
+        tokio::time::sleep(lasts).await;
+        if let Some(offer) = offer.upgrade() {
+            offer.settle(OfferState::Lapsed);
         }
     }
 
-    async fn show_until_it_runs_out(
+    fn show(
+        &self,
+        answer: daemonapi::Result<Offer>,
+    ) -> Option<Duration> {
+        match answer {
+            Ok(minted) => self.ready(minted),
+            Err(error) => {
+                self.fail(&error);
+                None
+            },
+        }
+    }
+
+    fn ready(
         &self,
         minted: Offer,
-    ) {
+    ) -> Option<Duration> {
         let lasts = minted.lasts((self.now)());
         self.settle(OfferState::Ready(minted.shown()));
-        if let Some(lasts) = lasts {
-            tokio::time::sleep(lasts).await;
-            self.settle(OfferState::Lapsed);
-        }
+        lasts
     }
 
     fn fail(
@@ -104,10 +121,20 @@ impl DeviceOffer {
     }
 }
 
+impl Drop for DeviceOffer {
+    fn drop(&mut self) {
+        let minting = self
+            .minting
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(task) = minting.take() {
+            task.abort();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use tokio::sync::Notify;
 
     use super::*;
@@ -151,7 +178,6 @@ mod tests {
             until: local_dates::time("2026-11-26T01:15:00Z").unwrap_or_default(),
             addresses: vec!["192.168.1.4:3737".to_owned()],
             fingerprint: "SHA256:ab".to_owned(),
-            link: String::new(),
             picture: Vec::new(),
         };
         assert_eq!(settled(&offer, &changed).await, OfferState::Ready(expected));
@@ -221,5 +247,16 @@ mod tests {
         settled(&offer, &changed).await;
         pass(240).await;
         assert!(matches!(offer.state(), OfferState::Ready(_)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_offer_and_its_waiting_end_with_its_window() {
+        let (offer, _changed) = minted().await;
+        let waiting = offer.minting.lock().unwrap().clone().unwrap();
+        let held = Arc::downgrade(&offer);
+        drop(offer);
+        tokio::task::yield_now().await;
+        assert!(held.upgrade().is_none(), "the waiting task holds the offer");
+        assert!(waiting.is_finished(), "the task still waits for the expiry");
     }
 }

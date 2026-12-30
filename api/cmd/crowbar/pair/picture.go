@@ -1,10 +1,7 @@
 package pair
 
 import (
-	"os"
 	"strings"
-
-	"github.com/charmbracelet/x/term"
 )
 
 const (
@@ -34,28 +31,6 @@ func drawingFor(
 		return inBlocks
 	}
 	return inColor
-}
-
-func columnsOf(
-	out *os.File,
-) int {
-	width, _, err := term.GetSize(out.Fd())
-	if err != nil {
-		return 0
-	}
-	return width
-}
-
-func drawingThatFits(
-	rows []string,
-	columns int,
-	draw func([]string) string,
-) string {
-	fits := len(rows) > 0 && columns >= widthOf(rows)
-	if !fits {
-		return ""
-	}
-	return "\n" + draw(rows)
 }
 
 func widthOf(

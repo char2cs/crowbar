@@ -81,14 +81,6 @@ func halves(
 	return []string{top.String(), bottom.String()}
 }
 
-func TestColumnsOfWhatIsNoTerminalAreNone(t *testing.T) {
-	file, err := os.CreateTemp(t.TempDir(), "out")
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = file.Close() })
-
-	assert.Zero(t, columnsOf(file))
-}
-
 func TestDrawingFollowsNoColor(t *testing.T) {
 	cases := []struct {
 		name    string

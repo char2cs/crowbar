@@ -37,11 +37,12 @@ func TestMintAnswers(t *testing.T) {
 			},
 		},
 		{
-			name:        "a picture that can't be made is internal",
+			name:        "a picture that can't be made still gives the code, as an older daemon would",
 			status:      coreexposure.Status{Enabled: true},
 			describeErr: boom,
-			wantStatus:  http.StatusInternalServerError,
-			wantBody:    []string{"boom"},
+			wantStatus:  http.StatusOK,
+			wantBody:    []string{`"code":"123456"`},
+			wantNot:     []string{`"picture"`, `"link"`},
 		},
 		{
 			name:       "mint failure is internal",
@@ -65,6 +66,7 @@ type mintCase struct {
 	describeErr error
 	wantStatus  int
 	wantBody    []string
+	wantNot     []string
 }
 
 func checkMint(
@@ -82,5 +84,8 @@ func checkMint(
 	require.Equal(t, tt.wantStatus, rec.Code)
 	for _, want := range tt.wantBody {
 		require.Contains(t, rec.Body.String(), want)
+	}
+	for _, unwanted := range tt.wantNot {
+		require.NotContains(t, rec.Body.String(), unwanted)
 	}
 }

@@ -17,7 +17,6 @@ func TestComposePicturesTheLinkItAnswers(t *testing.T) {
 		name      string
 		addresses []string
 	}{
-		{name: "no address"},
 		{name: "one address", addresses: []string{"192.168.1.20:3737"}},
 		{name: "many addresses", addresses: []string{
 			"studio-mac.local:3737", "100.64.0.7:3737", "10.0.0.1:3737", "172.17.0.1:3737",
@@ -35,7 +34,7 @@ func TestComposePicturesTheLinkItAnswers(t *testing.T) {
 }
 
 func TestComposeRefusesWhatNoPictureHolds(t *testing.T) {
-	_, rows, err := offer.Compose(strings.Repeat("n", 4000), "482913", digest, nil)
+	_, rows, err := offer.Compose(strings.Repeat("n", 4000), "482913", digest, numbered(1))
 
 	require.ErrorContains(t, err, "offer:")
 	assert.Empty(t, rows)

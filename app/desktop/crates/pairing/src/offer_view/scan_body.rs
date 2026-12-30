@@ -5,7 +5,7 @@ use ui::text_size;
 
 use crate::look::{LABEL_GAP, TEXT};
 use crate::offer_view::code_picture::code_picture;
-use crate::offer_view::offer_body::{NO_ADDRESS, address_label};
+use crate::offer_view::offer_body::{NO_ADDRESS, address_label, works_once};
 use crate::offer_view::scan::Scan;
 use crate::stage::stage_widgets::muted;
 
@@ -63,7 +63,7 @@ fn by_hand(
 ) -> Div {
     let code = std::slice::from_ref(&offer.code);
     let fingerprint = two_rows(&offer.fingerprint);
-    let until = format!("Works once, until {}.", offer.until);
+    let until = works_once(&offer.until);
     div()
         .flex()
         .flex_col()
@@ -133,7 +133,6 @@ mod tests {
             until: "1:15 AM".to_owned(),
             addresses: vec!["192.168.1.4:3737".to_owned()],
             fingerprint: "SHA256:7c1e".to_owned(),
-            link: String::new(),
             picture: vec!["1".repeat(21); 21],
         };
         let (_, cx) = cx.add_window_view(|_, _| Shown(offer));

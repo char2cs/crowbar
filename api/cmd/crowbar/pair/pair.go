@@ -25,7 +25,7 @@ func Command() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return runPair(socket, os.Stdout, columnsOf(os.Stdout), drawingFor(os.Getenv))
+			return runPair(socket, os.Stdout, screenOf(os.Stdout), drawingFor(os.Getenv))
 		},
 	}
 }
@@ -33,7 +33,7 @@ func Command() *cobra.Command {
 func runPair(
 	socket string,
 	out io.Writer,
-	columns int,
+	window screen,
 	draw func([]string) string,
 ) (
 	err error,
@@ -42,14 +42,15 @@ func runPair(
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, `%s
+	text := fmt.Sprintf(`
 Pairing code    %s
 Address         %s
 Fingerprint     %s
 
 Enter both in the Crowbar client within %s. The code works once.
 
-`, drawingThatFits(got.Picture, columns, draw), got.Code, strings.Join(got.Addresses, ", "), got.ServerFingerprint, pairing.CodeTTL)
+`, got.Code, strings.Join(got.Addresses, ", "), got.ServerFingerprint, pairing.CodeTTL)
+	_, err = fmt.Fprint(out, window.drawingThatFits(got.Picture, draw, text)+text)
 	if err != nil {
 		return fmt.Errorf("pair: print the code: %w", err)
 	}

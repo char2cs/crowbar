@@ -1,6 +1,7 @@
 package offer_test
 
 import (
+	"fmt"
 	"net/url"
 	"testing"
 
@@ -27,9 +28,10 @@ func TestLink(t *testing.T) {
 				digest + "&n=Studio%20Mac",
 		},
 		{
-			name:     "a name with what a query reads differently",
-			computer: "A+B & C=D #1 %3A é",
-			want:     "crowbar://pair?c=482913&f=" + digest + "&n=A%2BB%20%26%20C%3DD%20%231%20%253A%20%C3%A9",
+			name:      "a name with what a query reads differently",
+			computer:  "A+B & C=D #1 %3A é",
+			addresses: []string{"10.0.0.1:3737"},
+			want:      "crowbar://pair?a=10.0.0.1:3737&c=482913&f=" + digest + "&n=A%2BB%20%26%20C%3DD%20%231%20%253A%20%C3%A9",
 		},
 	}
 	for _, tt := range cases {
@@ -53,4 +55,60 @@ func assertLink(
 	query := parsed.Query()
 	assert.Equal(t, tt.computer, query.Get("n"))
 	assert.Equal(t, tt.addresses, query["a"])
+}
+
+type refusedCase struct {
+	name      string
+	addresses []string
+	want      []string
+}
+
+func TestComposeMakesOnlyLinksThePhoneTakes(t *testing.T) {
+	many := numbered(124)
+	name := "studio-mac.local:3737"
+	cases := []refusedCase{
+		{name: "sixteen stay", addresses: numbered(16), want: numbered(16)},
+		{name: "of very many the first and the last stay", addresses: append(numbered(124), name), want: append(many[:15:15], name)},
+		{
+			name: "what the phone can't read is left out",
+			addresses: []string{
+				"10.0.0.1:3737", "[fe80::1%en0]:3737", "büro.local:3737", "my_box.local:3737",
+				"-box.local:3737", "nonsense", "[fd00::2]:3737", name,
+			},
+			want: []string{"10.0.0.1:3737", "[fd00::2]:3737", name},
+		},
+		{name: "no address is no link"},
+		{name: "nothing readable is no link", addresses: []string{"büro.local:3737"}},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			assertAddresses(t, tt)
+		})
+	}
+}
+
+func assertAddresses(
+	t *testing.T,
+	tt refusedCase,
+) {
+	t.Helper()
+	link, rows, err := offer.Compose("Studio Mac", "482913", digest, tt.addresses)
+	require.NoError(t, err)
+	parsed, err := url.Parse(link)
+	require.NoError(t, err)
+
+	assert.Equal(t, tt.want, parsed.Query()["a"])
+	assert.Equal(t, len(tt.want) == 0, link == "")
+	assert.Equal(t, len(tt.want) == 0, len(rows) == 0)
+}
+
+func numbered(
+	count int,
+) (
+	addresses []string,
+) {
+	for i := range count {
+		addresses = append(addresses, fmt.Sprintf("10.0.%d.1:3737", i))
+	}
+	return addresses
 }

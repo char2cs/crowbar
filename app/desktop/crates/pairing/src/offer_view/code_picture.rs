@@ -67,7 +67,6 @@ mod tests {
             until: String::new(),
             addresses: Vec::new(),
             fingerprint: String::new(),
-            link: String::new(),
             picture: vec!["1".repeat(21); 21],
         };
         let scan = Scan::of(&offer).unwrap();
