@@ -18,5 +18,21 @@
   "{\"kind\":\"slot.attachment-types\",\"items\":[{\"extensionId\":\"draw\",\"id\":\"drawing\",\"title\":\"Drawing\",\"icon\":\"pencil\",\"mime\":[\"image/svg+xml\"],\"open\":\"draw.open\"}]}",
   "{\"kind\":\"slot.block-renderers\",\"items\":[{\"extensionId\":\"draw\",\"lang\":\"drawing\",\"entry\":\"ui/block.html\"}]}",
   "{\"kind\":\"slot.composer.attach\",\"typeId\":\"drawing\",\"blobKey\":\"blob-1\"}",
-  "{\"kind\":\"window.header\",\"inset\":38.5,\"height\":42.5,\"close\":false}"
+  "{\"kind\":\"window.header\",\"inset\":38.5,\"height\":42.5,\"close\":false}",
+  "{\"kind\":\"shell.draws\",\"parts\":[\"header\",\"models\",\"add\",\"menu\",\"places\",\"name\",\"confirm\"]}",
+  "{\"kind\":\"surroundings\",\"safeArea\":{\"top\":59.5,\"left\":0.5,\"bottom\":34.5,\"right\":0.5},\"traits\":[\"increasedContrast\",\"boldText\",\"reducedMotion\",\"hardwareKeyboard\"]}",
+  "{\"kind\":\"visible.height\",\"height\":512.5,\"duration\":0.25,\"keyboard\":true}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"closed\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickModel\",\"provider\":\"one\",\"model\":\"big\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickEffort\",\"effort\":\"high\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickPermission\",\"permission\":\"ask\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickPlace\",\"place\":\"here\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickEntry\",\"entry\":\"copy\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"addFrom\",\"source\":\"command\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"addFiles\",\"files\":[{\"name\":\"a.png\",\"path\":\"/tmp/a.png\",\"mime\":\"image/png\",\"bytes\":12}]}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"removeFile\",\"file\":\"f1\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"retryFile\",\"file\":\"f3\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"attach\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"name\",\"text\":\"New\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"confirmed\"}}"
 ]

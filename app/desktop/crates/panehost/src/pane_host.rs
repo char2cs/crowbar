@@ -25,6 +25,7 @@ use webview::ParentWindow;
 
 use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
+use crate::pane_host::context::around::shell_around::ShellAround;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::page::picture::pictures::Pictures;
@@ -54,6 +55,7 @@ pub struct PaneHost {
     pub(crate) looks: Looks,
     pub(crate) key: Option<ParentWindow>,
     pub(crate) chat_zoom: Option<u16>,
+    pub(crate) around: ShellAround,
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
     pub(crate) agents_revision: u64,
@@ -109,6 +111,7 @@ impl PaneHost {
             looks: Looks::default(),
             key: None,
             chat_zoom: None,
+            around: ShellAround::default(),
             settings: None,
             paired_hosts: None,
             agents_revision: 0,

@@ -15,6 +15,10 @@ import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
 import type { SlotNotice } from '../slot/footer/slot-notice.js'
 import type { ThemeTokens } from '../theme/theme-tokens.js'
 import type { WindowHeader } from '../layout/window-header.js'
+import type { ShellPart } from '../around/shell-part.js'
+import type { Surroundings } from '../around/surroundings.js'
+import type { VisibleHeight } from '../around/visible-height.js'
+import type { WishAnswer } from '../wish/answer/wish-answer.js'
 
 export type ShellFrame =
   | ({ kind: 'lifecycle' } & LifecycleMessage)
@@ -50,3 +54,7 @@ export type ShellFrame =
   | { kind: 'slot.attachment-types'; items: SlotAttachmentType[] }
   | { kind: 'slot.block-renderers'; items: SlotBlockRenderer[] }
   | { kind: 'slot.composer.attach'; typeId: string; blobKey: string }
+  | { kind: 'shell.draws'; parts: ShellPart[] }
+  | ({ kind: 'surroundings' } & Surroundings)
+  | ({ kind: 'visible.height' } & VisibleHeight)
+  | { kind: 'sheet.answer'; id: number; answer: WishAnswer }

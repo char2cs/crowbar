@@ -18,6 +18,13 @@ import type { Breakpoint } from '../layout/breakpoint.js'
 import type { FileDrop } from '../payload/file-drop.js'
 import type { PairedHost } from '../payload/paired-host.js'
 import type { WindowHeader } from '../layout/window-header.js'
+import type { ShellPart } from '../around/shell-part.js'
+import type { Surroundings } from '../around/surroundings.js'
+import type { VisibleHeight } from '../around/visible-height.js'
+import type { WishAnswer } from '../wish/answer/wish-answer.js'
+import type { OpenWish } from '../wish/open-wish.js'
+import { OpenWishes } from '../wish/open-wishes.js'
+import type { Wish } from '../wish/wish.js'
 import {
   MAX_STATE_BYTES,
   REQUEST_TIMEOUT_MS,
@@ -95,6 +102,10 @@ export class PaneClient {
   private readonly documentTexts = new Set<DocumentTextListener>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly windowHeaders = new Set<Listener<WindowHeader>>()
+  private readonly shellParts = new StateFeed<ShellPart[]>()
+  private readonly surroundings = new StateFeed<Surroundings>()
+  private readonly visibleHeights = new StateFeed<VisibleHeight>()
+  private readonly wishes = new OpenWishes((frame) => this.send(frame))
   private readonly panelContexts = new StateFeed<PanelContext>()
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
@@ -245,6 +256,22 @@ export class PaneClient {
 
   onWindowHeader(listener: Listener<WindowHeader>): () => void {
     return this.listen(this.windowHeaders, listener)
+  }
+
+  onShellDraws(listener: Listener<ShellPart[]>): () => void {
+    return this.shellParts.subscribe(listener)
+  }
+
+  onSurroundings(listener: Listener<Surroundings>): () => void {
+    return this.surroundings.subscribe(listener)
+  }
+
+  onVisibleHeight(listener: Listener<VisibleHeight>): () => void {
+    return this.visibleHeights.subscribe(listener)
+  }
+
+  wish(wish: Wish, onAnswer: Listener<WishAnswer>): OpenWish {
+    return this.wishes.show(this.nextId++, wish, onAnswer)
   }
 
   moveWindow(): void {
@@ -445,11 +472,25 @@ export class PaneClient {
       this.windowHeaders.forEach((listener) => listener({ inset, height, close }))
     }
     this.dispatchSlot(frame)
-    if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)
+    this.dispatchAround(frame)
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
       this.shellSettings.set(frame.values)
     }
+  }
+
+  private dispatchAround(frame: ShellFrame): void {
+    if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)
+    if (frame.kind === 'shell.draws') this.shellParts.set(frame.parts)
+    if (frame.kind === 'surroundings') {
+      const { safeArea, traits } = frame
+      this.surroundings.set({ safeArea, traits })
+    }
+    if (frame.kind === 'visible.height') {
+      const { height, duration, keyboard } = frame
+      this.visibleHeights.set({ height, duration, keyboard })
+    }
+    if (frame.kind === 'sheet.answer') this.wishes.answer(frame.id, frame.answer)
   }
 
   private dispatchSlot(frame: ShellFrame): void {
