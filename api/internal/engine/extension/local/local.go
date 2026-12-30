@@ -25,6 +25,7 @@ func New(
 	specs := declaration.Decoder(registry.Decode)
 	return &directory{
 		unpacker: bundle.NewUnpacker(home, specs, nil, reserved),
+		carried:  reserved,
 		incoming: incoming.New(home),
 		bundles:  serve.New(home, specs),
 		database: database,

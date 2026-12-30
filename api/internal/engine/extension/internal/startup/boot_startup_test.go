@@ -35,6 +35,7 @@ type world struct {
 	enrolled   error
 	marked     []extension.ID
 	unmarkable error
+	released   []extension.ID
 }
 
 func (w *world) List(
@@ -94,6 +95,14 @@ func (w *world) MarkBundled(
 	return w.unmarkable
 }
 
+func (w *world) ReleaseBundled(
+	_ context.Context,
+	id extension.ID,
+) error {
+	w.released = append(w.released, id)
+	return w.unmarkable
+}
+
 func (w *world) installer(
 	extension.ID,
 ) seed.Installer {
@@ -143,6 +152,22 @@ func enabled(
 	id extension.ID,
 ) *registry.Record {
 	return &registry.Record{ID: id, Desired: "enabled", State: "idle", Current: registry.Release{Version: "1.0.0"}}
+}
+
+func carried(
+	id extension.ID,
+) *registry.Record {
+	record := enabled(id)
+	record.Bundled = true
+	return record
+}
+
+func dropped(
+	id extension.ID,
+) *registry.Record {
+	record := enabled(id)
+	record.WasBundled = true
+	return record
 }
 
 func newWorld(
@@ -232,26 +257,64 @@ func TestSeedBundledSeedsAndMarksEachByItself(t *testing.T) {
 	}
 }
 
-func TestSeedBundledMarksAfterAFailureOnlyWhatIsItsOwn(t *testing.T) {
+type ownCase struct {
+	name    string
+	id      extension.ID
+	records []*registry.Record
+	seeded  bool
+}
+
+func TestSeedBundledNeverTakesOverAnInstallSomebodyMade(t *testing.T) {
+	tests := []ownCase{
+		{name: "one installed under the id of one that is off", id: "lantern", records: []*registry.Record{enabled("lantern")}},
+		{name: "one that did come with Crowbar", id: "lantern", records: []*registry.Record{carried("lantern")}, seeded: true},
+		{name: "one that came with Crowbar before it was dropped", id: "lantern", records: []*registry.Record{dropped("lantern")}, seeded: true},
+		{name: "a record of a failure alone", id: "lantern", records: []*registry.Record{{ID: "lantern"}}, seeded: true},
+		{name: "one never installed", id: "lantern", seeded: true},
+		{name: "an install from before the mark of one that is on from the start", id: "git", records: []*registry.Record{enabled("git")}, seeded: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt ownCase) run(
+	t *testing.T,
+) {
+	w := newWorld(tt.records...)
+	started := w.startup(t, bundle.Bundle{member(tt.id)})
+	require.NoError(t, started.SeedBundled(t.Context()))
+
+	require.NoError(t, started.Load(t.Context()))
+
+	want := []extension.ID(nil)
+	if tt.seeded {
+		want = []extension.ID{tt.id}
+	}
+	require.Equal(t, want, w.enrolls)
+	require.Equal(t, want, w.marked)
+	require.Empty(t, w.failed)
+	_, told := w.explained[tt.id]
+	require.Equal(t, !tt.seeded, told)
+}
+
+func TestSeedBundledReleasesWhatIsNoLongerCarried(t *testing.T) {
 	tests := []struct {
-		name    string
-		id      extension.ID
-		records []*registry.Record
-		marked  []extension.ID
+		name     string
+		carried  bundle.Bundle
+		released []extension.ID
 	}{
-		{name: "an installed one that is on from the start", id: "git", records: []*registry.Record{enabled("git")}, marked: []extension.ID{"git"}},
-		{name: "one never installed", id: "lantern", marked: []extension.ID{"lantern"}},
-		{name: "a record of a failure alone", id: "lantern", records: []*registry.Record{{ID: "lantern"}}, marked: []extension.ID{"lantern"}},
-		{name: "not an install somebody else made under the id", id: "lantern", records: []*registry.Record{enabled("lantern")}},
+		{name: "one the list no longer names", carried: bundle.Bundle{member("git")}, released: []extension.ID{"lantern"}},
+		{name: "none it still names", carried: both()},
+		{name: "a build without a list says nothing"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(tt.records...)
-			w.installed[tt.id.String()] = errors.New("broken package")
+			w := newWorld(carried("git"), carried("lantern"), enabled("demo"))
 
-			require.NoError(t, w.startup(t, bundle.Bundle{member(tt.id)}).SeedBundled(t.Context()))
+			require.NoError(t, w.startup(t, tt.carried).SeedBundled(t.Context()))
 
-			require.Equal(t, tt.marked, w.marked)
+			require.Equal(t, tt.released, w.released)
 		})
 	}
 }
@@ -320,7 +383,7 @@ func TestWhatFailedIsShownUnderItsIDAfterTheOthersStarted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(enabled("git"), enabled("lantern"))
+			w := newWorld(enabled("git"), carried("lantern"))
 			w.installed["lantern"] = errors.New("broken package")
 			started := w.startup(t, both())
 			require.NoError(t, started.SeedBundled(t.Context()))

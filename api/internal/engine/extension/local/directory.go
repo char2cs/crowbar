@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 
 	glebarez "github.com/glebarez/sqlite"
 
@@ -31,6 +32,7 @@ type directory struct {
 	incoming incoming.Incoming
 	bundles  serve.Files
 	database string
+	carried  domainbundle.Bundle
 }
 
 func (l *directory) Queue(
@@ -197,8 +199,23 @@ func (l *directory) Records(
 	if err != nil {
 		return nil, fmt.Errorf(recordsFailure, err)
 	}
+	for index := range records {
+		l.tell(&records[index])
+	}
 	slices.SortFunc(records, byPosition)
 	return records, nil
+}
+
+func (l *directory) tell(
+	held *registry.Record,
+) {
+	dropped := len(l.carried) > 0 && !l.carried.Holds(held.ID)
+	if dropped {
+		held.Bundled = false
+	}
+	if l.carried.OnFromStart(held.ID) {
+		held.Bundled = true
+	}
 }
 
 func byPosition(

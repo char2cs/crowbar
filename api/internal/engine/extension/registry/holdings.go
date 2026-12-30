@@ -38,6 +38,7 @@ type holdings struct {
 	tools         tool.Catalogue
 	standing      profile.Reader
 	writer        sync.Mutex
+	brought       sync.Map
 	unreadable    sync.Map
 }
 
@@ -120,7 +121,7 @@ func (r *holdings) standingOf(
 	standing record.Position,
 	err error,
 ) {
-	held, err := r.records.Find(ctx, id)
+	held, err := r.Find(ctx, id)
 	if err != nil || held == nil {
 		return record.Position{ID: id}, err
 	}
@@ -214,6 +215,9 @@ func (r *holdings) BeginRemoval(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
+	if _, brought := r.brought.Load(id); brought {
+		return record.Bundled{ID: id}
+	}
 	return r.records.Change(ctx, id, (*Record).BeginUninstall)
 }
 

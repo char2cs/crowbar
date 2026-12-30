@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
+var errInstalledByAnother = errors.New("an extension somebody installed under this id is kept; uninstall it to get the one that comes with Crowbar at the next start")
+
 const (
 	unreadable = "extension cannot be read: "
 	notLive    = "extension cannot be turned on: "
@@ -51,11 +53,25 @@ func (s *bootStartup) SeedBundled(
 	if err != nil {
 		return fmt.Errorf("boot: list installed: %w", err)
 	}
-	failures := make([]error, 0, len(s.ports.Bundled))
+	failures := make([]error, 0, len(held)+len(s.ports.Bundled))
+	for _, installed := range held {
+		failures = append(failures, s.release(ctx, installed))
+	}
 	for _, member := range s.ports.Bundled {
 		failures = append(failures, s.seed(ctx, member, held))
 	}
 	return errors.Join(failures...)
+}
+
+func (s *bootStartup) release(
+	ctx context.Context,
+	installed *registry.Record,
+) error {
+	listed := len(s.ports.Bundled) == 0 || s.ports.Bundled.Holds(installed.ID)
+	if listed || !installed.Bundled {
+		return nil
+	}
+	return s.written(ctx, installed.ID, s.ports.Marking.ReleaseBundled)
 }
 
 func (s *bootStartup) seed(
@@ -63,37 +79,56 @@ func (s *bootStartup) seed(
 	member bundle.Entry,
 	held []*registry.Record,
 ) error {
-	err := seed.Seed(ctx, s.ports.Installer(member.ID), s.ports.Enroller, member)
-	if err == nil {
-		return s.mark(ctx, member.ID)
-	}
-	s.report(ctx, member.ID, notSeeded, err)
-	if marked := s.ports.Failing.Fail(ctx, member.ID, err.Error()); marked != nil {
-		s.ports.Logger.ErrorContext(ctx, "extension: failure not recorded", "extension", member.ID, "error", marked)
-	}
-	installed := slices.ContainsFunc(held, func(
-		record *registry.Record,
-	) bool {
-		return record.ID == member.ID && record.Current.Version != ""
-	})
-	if installed && !member.OnAtStart {
+	if theirs(member, held) {
+		s.report(ctx, member.ID, notSeeded, errInstalledByAnother)
 		return nil
 	}
-	return s.mark(ctx, member.ID)
+	err := seed.Seed(ctx, s.ports.Installer(member.ID), s.ports.Enroller, member)
+	if err != nil {
+		s.unseeded(ctx, member.ID, err)
+	}
+	return s.written(ctx, member.ID, s.ports.Marking.MarkBundled)
 }
 
-func (s *bootStartup) mark(
+func theirs(
+	member bundle.Entry,
+	held []*registry.Record,
+) bool {
+	if member.OnAtStart {
+		return false
+	}
+	return slices.ContainsFunc(held, func(
+		installed *registry.Record,
+	) bool {
+		ours := installed.Bundled || installed.WasBundled
+		return installed.ID == member.ID && installed.Current.Version != "" && !ours
+	})
+}
+
+func (s *bootStartup) unseeded(
 	ctx context.Context,
 	id extension.ID,
+	cause error,
+) {
+	s.report(ctx, id, notSeeded, cause)
+	if marked := s.ports.Failing.Fail(ctx, id, cause.Error()); marked != nil {
+		s.ports.Logger.ErrorContext(ctx, "extension: failure not recorded", "extension", id, "error", marked)
+	}
+}
+
+func (s *bootStartup) written(
+	ctx context.Context,
+	id extension.ID,
+	write func(ctx context.Context, id extension.ID) error,
 ) error {
-	err := s.ports.Marking.MarkBundled(ctx, id)
+	err := write(ctx, id)
 	if err == nil {
 		return nil
 	}
 	if !archive.WriteFailed(err) {
-		return fmt.Errorf("boot: mark %s as coming with Crowbar: %w", id, err)
+		return fmt.Errorf("boot: record whether %s comes with Crowbar: %w", id, err)
 	}
-	s.ports.Logger.ErrorContext(ctx, "extension: not marked as coming with Crowbar", "extension", id, "error", err)
+	s.ports.Logger.ErrorContext(ctx, "extension: not recorded whether it comes with Crowbar", "extension", id, "error", err)
 	return nil
 }
 

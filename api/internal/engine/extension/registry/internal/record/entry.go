@@ -17,6 +17,7 @@ type Entry struct {
 	InstallID      string
 	Sequence       int
 	Bundled        bool
+	WasBundled     bool
 }
 
 func New(
@@ -90,6 +91,16 @@ func (r *Entry) Place(
 
 func (r *Entry) ComeWithCrowbar() error {
 	r.Bundled = true
+	r.WasBundled = false
+	return nil
+}
+
+func (r *Entry) LeaveCrowbar() error {
+	if !r.Bundled {
+		return nil
+	}
+	r.Bundled = false
+	r.WasBundled = true
 	return nil
 }
 
@@ -230,4 +241,5 @@ func (r *Entry) swapTo(
 	r.Previous = &previous
 	r.Current = next
 	r.Staged = nil
+	r.WasBundled = false
 }

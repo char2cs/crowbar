@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -26,10 +27,22 @@ func (r *holdings) Find(
 	ctx context.Context,
 	id extension.ID,
 ) (
-	*Record,
-	error,
+	found *Record,
+	err error,
 ) {
-	return r.records.Find(ctx, id)
+	found, err = r.records.Find(ctx, id)
+	if found != nil {
+		r.tellBrought(found)
+	}
+	return found, err
+}
+
+func (r *holdings) tellBrought(
+	held *Record,
+) {
+	if _, brought := r.brought.Load(held.ID); brought {
+		held.Bundled = true
+	}
 }
 
 func (r *holdings) List(
@@ -43,10 +56,12 @@ func (r *holdings) List(
 		return nil, err
 	}
 	for _, held := range listed {
+		r.tellBrought(held)
 		if reason, found := r.unreadable.Load(held.ID); found {
 			held.Reason = fmt.Sprint(reason)
 		}
 	}
+	slices.SortStableFunc(listed, byPosition)
 	return listed, nil
 }
 
@@ -165,17 +180,42 @@ func (r *holdings) Unstage(
 	})
 }
 
+func byPosition(
+	a *Record,
+	b *Record,
+) int {
+	return a.Position().Compare(b.Position())
+}
+
 func (r *holdings) MarkBundled(
 	ctx context.Context,
 	id extension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
+	r.brought.Store(id, true)
+	return r.changeRecorded(ctx, id, (*Record).ComeWithCrowbar)
+}
+
+func (r *holdings) ReleaseBundled(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	return r.changeRecorded(ctx, id, (*Record).LeaveCrowbar)
+}
+
+func (r *holdings) changeRecorded(
+	ctx context.Context,
+	id extension.ID,
+	change func(held *Record) error,
+) error {
 	held, err := r.records.Find(ctx, id)
 	if err != nil || held == nil {
 		return err
 	}
-	return r.records.Change(ctx, id, (*Record).ComeWithCrowbar)
+	return r.records.Change(ctx, id, change)
 }
 
 func (r *holdings) TurnOn(

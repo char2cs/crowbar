@@ -2668,3 +2668,65 @@ func TestAccept_AnUpdateOfOneNeverTurnedOnLeavesItOff(t *testing.T) {
 	require.Nil(t, held.Staged)
 	require.False(t, r.ext.Registry.On(lanternID))
 }
+
+func TestBoot_SomebodysOwnExtensionUnderTheIDStaysTheirs(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	r.bootCarrying(t, gitAlone(git))
+	path := filepath.Join(t.TempDir(), "lantern-1.0.0.crowbar-ext")
+	require.NoError(t, os.WriteFile(path, lanternPackage(t, "1.0.0", renamed), 0o600))
+	_, _, err := r.ext.Package.Install(t.Context(), path)
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), lanternID, decision()))
+	require.NoError(t, r.reg.Accepting.IdentifyAll(t.Context()))
+	theirs := *r.found(t, lanternID)
+	manifest := filepath.Join(r.home, "lantern", "1.0.0", "crowbar.extension.yaml")
+	before, err := os.ReadFile(manifest)
+	require.NoError(t, err)
+
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "1.0.0", widened)))
+
+	require.Equal(t, theirs, *r.found(t, lanternID))
+	after, err := os.ReadFile(manifest)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.True(t, r.ext.Registry.On(lanternID))
+	require.Equal(t, map[registry.Capability]string{"net:example.org": "approved"}, r.lanternGrants(t))
+	require.Contains(t, r.listedReason(t, lanternID), "installed under this id")
+	require.NoError(t, r.ext.Power.Disable(t.Context(), lanternID))
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), lanternID))
+}
+
+func TestBoot_OneNoLongerCarriedIsAnOrdinaryExtension(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	both := gitAndLantern(git, lanternPackage(t, "1.0.0", identity))
+	r.bootCarrying(t, both)
+
+	r.bootCarrying(t, gitAlone(git))
+
+	require.False(t, r.found(t, lanternID).Bundled)
+	require.True(t, r.found(t, gitID).Bundled)
+	r.bootCarrying(t, both)
+	require.True(t, r.found(t, lanternID).Bundled, "untouched, it comes with Crowbar again")
+	r.bootCarrying(t, gitAlone(git))
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), lanternID))
+}
+
+func TestBoot_WhatItBroughtCannotBeUninstalledThoughTheMarkWasNeverWritten(t *testing.T) {
+	r := newRig(t)
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.bootGit(t, "1.0.0", identity)
+	r.asWrittenBeforeTheMark(t, pkg)
+	r.restart(t, pkg)
+	records, ok := r.records.(*memory[registry.Record, domainextension.ID])
+	require.True(t, ok)
+	records.refuse = diskFull{}
+	_, err := r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+	records.refuse = nil
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), gitID))
+	require.ErrorIs(t, r.ext.Package.BeginRemoval(t.Context(), gitID), registry.ErrBundled)
+	require.True(t, r.found(t, gitID).Bundled)
+}

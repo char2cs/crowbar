@@ -32,3 +32,25 @@ func TestHolds(
 		})
 	}
 }
+
+func TestOnFromStart(
+	t *testing.T,
+) {
+	members := bundle.Bundle{{ID: "git", OnAtStart: true}, {ID: "lantern"}}
+	tests := []struct {
+		name string
+		id   extension.ID
+		want bool
+	}{
+		{name: "one that is", id: "git", want: true},
+		{name: "one that is off", id: "lantern"},
+		{name: "one not carried", id: "demo"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(
+			t *testing.T,
+		) {
+			assert.Equal(t, tt.want, members.OnFromStart(tt.id))
+		})
+	}
+}

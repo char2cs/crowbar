@@ -94,6 +94,11 @@ type Registry struct {
 			ctx context.Context,
 			id extension.ID,
 		) error
+
+		ReleaseBundled(
+			ctx context.Context,
+			id extension.ID,
+		) error
 	}
 	Accepting interface {
 		Accept(

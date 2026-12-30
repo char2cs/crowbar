@@ -469,3 +469,38 @@ func TestQueue_RefusesTheIDOfOneThatComesWithCrowbar(t *testing.T) {
 		})
 	}
 }
+
+type toldCase struct {
+	name    string
+	carried domainbundle.Bundle
+	record  registry.Record
+	bundled bool
+}
+
+func TestRecords_AreToldByWhatThisBuildCarries(t *testing.T) {
+	carried := domainbundle.Bundle{{ID: "git", OnAtStart: true}, {ID: "lantern"}}
+	tests := []toldCase{
+		{name: "one on from the start, before the engine ever marked it", carried: carried, record: registry.Record{ID: "git"}, bundled: true},
+		{name: "somebody's own under the id of one that is off", carried: carried, record: registry.Record{ID: "lantern"}},
+		{name: "one that is off and marked", carried: carried, record: registry.Record{ID: "lantern", Bundled: true}, bundled: true},
+		{name: "one no longer carried", carried: carried, record: registry.Record{ID: "gone", Bundled: true}},
+		{name: "a build without a list keeps what is written", record: registry.Record{ID: "gone", Bundled: true}, bundled: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt toldCase) run(
+	t *testing.T,
+) {
+	home := t.TempDir()
+	path := filepath.Join(home, "extension.db")
+	seedDatabase(t, path, "registry_records", tt.record)
+
+	got, err := local.New(home, path, tt.carried).Records(t.Context())
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, tt.bundled, got[0].Bundled)
+}

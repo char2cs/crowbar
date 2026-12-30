@@ -82,9 +82,7 @@ func (e *bundledEnroller) Enroll(
 		release:  record.Release{Version: record.Version(unpacked.Version), Digest: unpacked.Digest},
 		decision: grant.Decision{Client: bundledClient, At: e.now()},
 	}
-	unknown := installed == nil || installed.Current.Version == ""
-	foreign := !unknown && !member.OnAtStart && !installed.Bundled
-	if unknown || foreign {
+	if installed == nil || installed.Current.Version == "" {
 		return e.first(ctx, update)
 	}
 	if installed.Current == update.release {

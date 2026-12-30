@@ -540,22 +540,3 @@ func TestEnroll_AWaitingUpdateNoLongerCarriedIsDropped(t *testing.T) {
 	assert.Nil(t, got.Staged)
 	assert.Equal(t, "1.0.0", e.current())
 }
-
-func TestEnroll_AnInstallThatDidNotComeWithCrowbarKeepsNoApprovals(t *testing.T) {
-	ctx := context.Background()
-	e := newEnrolment(t)
-	require.NoError(t, e.enroll("1.0.0"))
-	held := e.records.rows[gitID]
-	held.Bundled = false
-	e.records.rows[gitID] = held
-	e.member.OnAtStart = false
-	e.boot()
-
-	require.NoError(t, e.enroll("1.1.0"))
-
-	got, err := e.registry.Records.Find(ctx, gitID)
-	require.NoError(t, err)
-	assert.True(t, got.Bundled)
-	assert.False(t, got.Live())
-	assert.Equal(t, "needs-approval", e.state(t, capWrite))
-}

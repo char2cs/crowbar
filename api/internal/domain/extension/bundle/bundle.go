@@ -17,3 +17,13 @@ func (b Bundle) Holds(
 		return member.ID == id
 	})
 }
+
+func (b Bundle) OnFromStart(
+	id extension.ID,
+) bool {
+	return slices.ContainsFunc(b, func(
+		member Entry,
+	) bool {
+		return member.ID == id && member.OnAtStart
+	})
+}
