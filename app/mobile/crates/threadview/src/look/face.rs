@@ -68,12 +68,16 @@ impl<'a> Face<'a> {
             (Attention::Unneeded, true) => Some(WORKS.to_owned()),
             (Attention::Unneeded, false) => None,
         };
-        let segments = self.row.subtitle.line(0).unwrap_or_default();
-        let branch: Vec<&str> = segments.iter().map(|part| part.text.as_str()).collect();
+        let subtitle = &self.row.subtitle;
+        let lines = (0..subtitle.len()).filter_map(|at| subtitle.line(at));
+        let lines = lines.map(|line| {
+            let texts: Vec<&str> = line.iter().map(|part| part.text.as_str()).collect();
+            texts.join(" ")
+        });
         let told: Vec<String> = [self.failure(), self.place.map(str::to_owned), state]
             .into_iter()
             .flatten()
-            .chain((!branch.is_empty()).then(|| branch.join(" ")))
+            .chain(lines.filter(|line| !line.is_empty()))
             .collect();
         (!told.is_empty()).then(|| told.join(", "))
     }
@@ -152,8 +156,8 @@ impl<'a> Face<'a> {
         if self.attention == Attention::Needed {
             return Some(line.child(WAITS));
         }
-        let segments = self.row.subtitle.line(0).unwrap_or_default();
-        if self.place.is_none() && segments.is_empty() {
+        let subtitle = &self.row.subtitle;
+        if self.place.is_none() && subtitle.is_empty() {
             return None;
         }
         let line = line
@@ -162,8 +166,10 @@ impl<'a> Face<'a> {
         let place = self
             .place
             .map(|place| div().truncate().child(place.to_owned()));
-        let parts = segments.iter().map(|part| segment(part, look));
-        Some(line.children(place).children(parts))
+        let drawn = |at| parts(subtitle.line(at).unwrap_or_default(), look);
+        let height = look.points(DETAIL_LINE);
+        let turning = look.turns.drawn(subtitle, height, drawn);
+        Some(line.children(place).child(turning))
     }
 
     fn badges(
@@ -187,13 +193,16 @@ impl<'a> Face<'a> {
     }
 }
 
-fn segment(
-    part: &Segment,
+fn parts(
+    segments: &[Segment],
     look: &Look,
 ) -> Div {
-    div()
-        .text_color(look.tone(part.tone))
-        .child(part.text.clone())
+    let parts = segments.iter().map(|part| {
+        div()
+            .text_color(look.tone(part.tone))
+            .child(part.text.clone())
+    });
+    div().flex().gap(look.points(GAP)).children(parts)
 }
 
 #[cfg(test)]

@@ -26,6 +26,7 @@ impl View {
         self.settle_space(cx);
         self.follow_threads(cx);
         self.follow_path(cx);
+        self.close_gone_dialog(cx);
         self.look_again(cx);
         self.show_folder(cx);
         self.changed(cx);
@@ -41,6 +42,19 @@ impl View {
         }
         self.stand = stand;
         cx.notify();
+    }
+
+    fn follow_removals(
+        &mut self,
+        tree: &ProjectTree,
+    ) {
+        if self.tree.removals().tray().is_empty() {
+            return self.tree.reconcile(tree.rows.iter().map(|row| &row.id));
+        }
+        let spaces = self.shelf.data().search_spaces();
+        let rows = spaces.iter().flat_map(|space| &space.rows);
+        let rows = rows.chain(&tree.rows).map(|row| &row.id);
+        self.tree.reconcile(rows);
     }
 
     pub(crate) fn changed(
@@ -117,7 +131,7 @@ impl View {
         let Some(tree) = self.active_tree() else {
             return;
         };
-        self.tree.reconcile(tree.rows.iter().map(|row| &row.id));
+        self.follow_removals(&tree);
         let is_there = |id: &RowId| tree.rows.iter().any(|row| &row.id == id);
         let held = self.path.iter().take_while(|id| is_there(id)).count();
         if tree.sync == ScopeSync::Pending || held == self.path.len() {

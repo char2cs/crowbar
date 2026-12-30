@@ -7,6 +7,7 @@ use crate::ask::purpose::Purpose;
 const CANCEL: &str = "Cancel";
 pub(crate) const GO: &str = "go";
 const PLAIN: &str = "plain";
+pub(crate) const PICTURE: &str = "picture";
 const NAME: &str = "Name";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,17 +51,21 @@ impl Asked {
         (title, submit): (&str, &str),
         name: &str,
     ) -> Alert {
-        let plain = Button {
-            id: PLAIN.to_owned(),
-            title: "Use the standard icon".to_owned(),
+        let more = [
+            (PICTURE, "Choose a picture…"),
+            (PLAIN, "Use the standard icon"),
+        ];
+        let more = more.map(|(id, title)| Button {
+            id: id.to_owned(),
+            title: title.to_owned(),
             role: Role::Plain,
             enabled: true,
-        };
+        });
         let placeholder = match self {
             Self::Icon(_) => "An emoji",
             _ => NAME,
         };
-        let more = matches!(self, Self::Icon(_)).then_some(plain);
+        let more = matches!(self, Self::Icon(_)).then_some(more);
         let field = Field {
             text: name.to_owned(),
             placeholder: Some(placeholder.to_owned()),
@@ -72,7 +77,7 @@ impl Asked {
             field: Some(field),
             buttons: [cancel(CANCEL)]
                 .into_iter()
-                .chain(more)
+                .chain(more.into_iter().flatten())
                 .chain([go(submit, Role::Main)])
                 .collect(),
         }

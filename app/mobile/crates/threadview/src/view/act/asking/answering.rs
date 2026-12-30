@@ -1,6 +1,7 @@
 use gpui::{Context, point, px};
 use sheet::Answer;
 
+use crate::ask::asked::{Asked, PICTURE};
 use crate::ask::browse::FOLDERS;
 use crate::ask::menu::picked;
 use crate::look::thing::Thing;
@@ -31,6 +32,8 @@ impl View {
                 self.keyboard = *height;
                 cx.notify();
             },
+            Answer::Picture { id, file } if id == PICTURE => self.set_picture(&file.path, cx),
+            Answer::Closed { id } if id == PICTURE => self.pictured = None,
             Answer::NewThread => self.start_thread(cx),
             _ => {},
         }
@@ -56,9 +59,12 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         let asked = self.asked.take_if(|asked| asked.is_answered_by(alert));
+        if let (Some(Asked::Icon(space)), PICTURE) = (&asked, button) {
+            return self.pick_picture(space.clone(), cx);
+        }
         let command = asked.and_then(|asked| asked.command(button, text));
         if let Some(command) = command {
-            self.send(command, cx);
+            self.run_or_send(command, cx);
         }
     }
 }

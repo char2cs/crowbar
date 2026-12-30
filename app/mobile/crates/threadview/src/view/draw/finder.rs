@@ -146,6 +146,8 @@ impl View {
             sights: self.sights.clone(),
             view: cx.weak_entity(),
             found: Rc::clone(&self.finder.found),
+            tray: self.tree.removals().tray().clone(),
+            now: self.clock.now(),
         };
         let below = self.keyboard.max(self.stand.insets.bottom);
         let rows = VirtualRows::new(self.finder.extents(look.scale), move |range, _, _| {

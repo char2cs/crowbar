@@ -66,8 +66,9 @@ impl Shelf {
         &self,
         space: &ProjectId,
     ) -> String {
-        let held = self.spaces.iter().find(|one| &one.id == space);
-        held.map_or_else(String::new, |one| one.name.clone())
+        let held = self.spaces.iter().find(|one| &one.id == space).cloned();
+        let held = held.or_else(|| self.found(space));
+        held.map_or_else(String::new, |one| one.name)
     }
 
     pub(crate) fn tree(

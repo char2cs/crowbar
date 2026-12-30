@@ -1,13 +1,36 @@
+use serde_json::Value;
 use sheet::Request;
 use sidebar::{Command, ProjectId, RowId};
+use store::Outcome;
+use store::extensions::ModalOpening;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
-    OpenThread { space: ProjectId, row: RowId },
-    OpenPage { space: ProjectId, row: RowId },
+    OpenThread {
+        space: ProjectId,
+        row: RowId,
+    },
+    OpenPage {
+        space: ProjectId,
+        row: RowId,
+    },
     OpenHosts,
-    OpenLevel { level: u16 },
-    NewThread { command: Command },
-    Held { rows: Vec<RowId> },
+    OpenLevel {
+        level: u16,
+    },
+    NewThread {
+        command: Command,
+    },
+    Held {
+        rows: Vec<RowId>,
+    },
     Ask(Box<Request>),
+    OpenDialog(Box<ModalOpening>),
+    CloseDialog,
+    Follow(Box<Outcome>),
+    FollowUp {
+        extension: String,
+        space: Option<String>,
+        then: Value,
+    },
 }
