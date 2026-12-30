@@ -260,3 +260,13 @@ func DeliverInline(
 	impl.errands.Sender = inlineSender{t: t, carrier: carrier{engine: impl}}
 	return func() { impl.errands.Sender = queued }
 }
+
+func Exclusively(
+	t *testing.T,
+	ext Extension,
+	id domainextension.ID,
+	run func() error,
+) error {
+	t.Helper()
+	return engineOf(t, ext).exclusively(t.Context(), id, run)
+}

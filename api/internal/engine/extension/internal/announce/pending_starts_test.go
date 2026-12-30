@@ -188,3 +188,15 @@ func TestStarted_TellsWhatItCanAndReportsWhatItCannotRead(t *testing.T) {
 	require.ErrorIs(t, err, errBroken)
 	assert.Len(t, undelivered(t, announcer), 1)
 }
+
+func TestStarted_KeepsWhatWaitedWhenASpaceCannotBeRead(t *testing.T) {
+	rows := &holding{spaces: []string{"s1", "s2"}}
+	announcer := announce.New(&counted{}, rows)
+	announced(t, announcer)
+	rows.spaces, rows.err = []string{"s3"}, errBroken
+
+	err := announcer.Announce(t.Context(), demoID)
+
+	require.ErrorIs(t, err, errBroken)
+	assert.Equal(t, []string{"s1 r1", "s2 r2", "s3 r3"}, receipts(undelivered(t, announcer)))
+}

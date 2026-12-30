@@ -47,6 +47,7 @@ func (e *engine) Action(
 	result wittypes.ActionResult,
 	err error,
 ) {
+	defer func() { e.ended(ctx, id, err) }()
 	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.guard.Standard)
 	if err != nil {
 		return result, err
@@ -65,6 +66,7 @@ func (e *engine) Prepare(
 	result wittypes.ActionResult,
 	err error,
 ) {
+	defer func() { e.ended(ctx, id, err) }()
 	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.guard.Standard)
 	if err != nil {
 		return result, err
@@ -81,6 +83,7 @@ func (e *engine) Slot(
 	items [][]wittypes.SlotItem,
 	err error,
 ) {
+	defer func() { e.ended(ctx, id, err) }()
 	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.Slot, Kind: surface}), e.guard.Pulled)
 	if err != nil {
 		return nil, err
@@ -107,6 +110,7 @@ func (e *engine) Tool(
 	result wittypes.ToolResult,
 	err error,
 ) {
+	defer func() { e.ended(ctx, id, err) }()
 	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: name}), e.guard.Standard)
 	if err != nil {
 		return result, err
@@ -167,7 +171,9 @@ func (e *engine) deliver(
 	name string,
 	payload string,
 	call scope.ContextCall,
-) error {
+) (
+	err error,
+) {
 	job := jobName(name, call.Place(), eventID)
 	if e.containment.Status.Stopped(id, job) {
 		return nil
@@ -180,7 +186,9 @@ func (e *engine) deliver(
 	if err != nil {
 		return err
 	}
-	return exports.OnEvent(ctx, eventID, name, payload, built)
+	err = exports.OnEvent(ctx, eventID, name, payload, built)
+	e.ended(ctx, id, err)
+	return err
 }
 
 func jobName(

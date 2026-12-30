@@ -20,7 +20,7 @@ type Ports struct {
 	StatusLines logstatus.Book
 	Logger      *slog.Logger
 	Retire      func(ctx context.Context, held *registry.Record, next registry.Offer) error
-	Exclusively func(id extension.ID, run func() error) error
+	Exclusively func(ctx context.Context, id extension.ID, run func() error) error
 	Drain       func(ctx context.Context, id extension.ID) error
 	Start       func(ctx context.Context, id extension.ID) error
 	Refresh     func(id extension.ID) error

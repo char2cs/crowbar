@@ -35,7 +35,7 @@ func (e *engine) Enable(
 	decision registry.Decision,
 ) error {
 	turnedOn := false
-	err := e.exclusively(id, func() (err error) {
+	err := e.exclusively(ctx, id, func() (err error) {
 		turnedOn, err = e.turnOn(ctx, id, decision)
 		return err
 	})
@@ -128,11 +128,14 @@ func keepShown(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
-	if !e.revive(context.Background(), id) {
+	if e.revive(context.Background(), id) {
+		e.activate(id)
+		e.started(context.Background(), id)
 		return
 	}
-	e.activate(id)
-	e.started(context.Background(), id)
+	if e.enabled(id) {
+		e.redeliver(context.Background(), id)
+	}
 }
 
 func (e *engine) revive(
@@ -298,7 +301,9 @@ func (e *engine) Revoke(
 	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
-	return errors.Join(e.Drain(ctx, id), e.pruneReach(ctx, id, grantID))
+	drained := errors.Join(e.Drain(ctx, id), e.pruneReach(ctx, id, grantID))
+	e.redeliver(context.WithoutCancel(ctx), id)
+	return drained
 }
 
 func (e *engine) pruneReach(

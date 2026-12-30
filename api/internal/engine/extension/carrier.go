@@ -7,6 +7,11 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
@@ -105,7 +110,11 @@ func (c carrier) answered(
 	if err = c.handled(ctx, errand, call); err != nil {
 		return err
 	}
-	return errand.From.Delivered(ctx, errand)
+	if err = errand.From.Delivered(ctx, errand); err != nil {
+		return err
+	}
+	c.engine.redeliver(ctx, errand.Extension)
+	return nil
 }
 
 func (c carrier) handled(
@@ -115,14 +124,73 @@ func (c carrier) handled(
 ) (
 	err error,
 ) {
-	for range ceiling.FailuresInARow + 1 {
-		err = c.engine.Event(ctx, errand.Extension, errand.Receipt, errand.Event, errand.Payload, call)
+	for range ceiling.FailuresInARow {
+		err = c.attempt(ctx, errand, call)
 		var trap *wasmcrash.Error
 		if !errors.As(err, &trap) {
 			return err
 		}
 	}
 	return err
+}
+
+func (c carrier) attempt(
+	ctx context.Context,
+	errand courier.Errand,
+	call scope.ContextCall,
+) error {
+	job := jobName(errand.Event, call.Place(), errand.Receipt)
+	if c.engine.containment.Status.Stopped(errand.Extension, job) {
+		return nil
+	}
+	err := c.call(ctx, errand, call)
+	if !counts(ctx, err) {
+		return err
+	}
+	if c.engine.containment.Tries.Tried(errand.Extension, job, reasonOf(err)) {
+		return nil
+	}
+	return err
+}
+
+func (c carrier) call(
+	ctx context.Context,
+	errand courier.Errand,
+	call scope.ContextCall,
+) error {
+	route := host.CallRoute(pool.Demand{Lane: pool.Background, Kind: errand.Event})
+	exports, err := c.engine.instances.Exports(ctx, errand.Extension, route, c.engine.guard.Standard)
+	if err != nil {
+		return err
+	}
+	built, err := c.engine.contract.Event(call, errand.Event)
+	if err != nil {
+		return err
+	}
+	return exports.OnEvent(ctx, errand.Receipt, errand.Event, errand.Payload, built)
+}
+
+func counts(
+	ctx context.Context,
+	err error,
+) bool {
+	var off verdict.Off
+	if ctx.Err() != nil || errors.As(err, &off) {
+		return false
+	}
+	var said model.GuestReason
+	var trap *wasmcrash.Error
+	return errors.As(err, &said) || errors.As(err, &trap)
+}
+
+func reasonOf(
+	err error,
+) string {
+	var trap *wasmcrash.Error
+	if errors.As(err, &trap) {
+		return trap.Kind()
+	}
+	return err.Error()
 }
 
 func (c carrier) destination(
@@ -186,9 +254,10 @@ func (c carrier) placed(
 }
 
 func (e *engine) started(
-	ctx context.Context,
+	caller context.Context,
 	id domainextension.ID,
 ) {
+	ctx := context.WithoutCancel(caller)
 	if err := e.announcer.Announce(ctx, id); err != nil {
 		e.logger.WarnContext(ctx, announceStarted, "extension", id, "error", err)
 	}
@@ -217,5 +286,15 @@ func (e *engine) afterTrap(
 	if starting {
 		return
 	}
-	e.started(context.WithoutCancel(ctx), id)
+	e.started(ctx, id)
+}
+
+func (e *engine) ended(
+	ctx context.Context,
+	id domainextension.ID,
+	err error,
+) {
+	if err == nil {
+		e.redeliver(context.WithoutCancel(ctx), id)
+	}
 }

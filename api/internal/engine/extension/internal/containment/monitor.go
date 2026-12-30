@@ -3,8 +3,11 @@ package containment
 import (
 	"context"
 	"errors"
+	"maps"
 	"sync"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment/internal/tally"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
@@ -21,6 +24,7 @@ type monitor struct {
 	trapped   func(ctx context.Context, id extension.ID)
 	mu        sync.Mutex
 	records   map[extension.ID]crash.Record
+	tries     map[extension.ID]tally.Tally
 	latencies map[extension.ID]*latencyRing
 }
 
@@ -76,6 +80,33 @@ func (c *monitor) forget(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.recordLocked(id).Restart()
+	delete(c.tries, id)
+}
+
+func (c *monitor) Tried(
+	id extension.ID,
+	job string,
+	reason string,
+) (
+	dropped bool,
+) {
+	if !c.tried(id, job, reason) {
+		return false
+	}
+	c.changed(id, c.Status(id).State)
+	return true
+}
+
+func (c *monitor) tried(
+	id extension.ID,
+	job string,
+	reason string,
+) (
+	dropped bool,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.tallyLocked(id).Add(job, reason)
 }
 
 func (c *monitor) Denied(
@@ -88,10 +119,14 @@ func (c *monitor) Denied(
 
 func (c *monitor) Status(
 	id extension.ID,
-) crash.Status {
+) (
+	status crash.Status,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.recordLocked(id).Status()
+	status = c.recordLocked(id).Status()
+	maps.Copy(status.Stopped, c.tallyLocked(id).Reasons())
+	return status
 }
 
 func (c *monitor) Stopped(
@@ -100,7 +135,18 @@ func (c *monitor) Stopped(
 ) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.recordLocked(id).Stopped(job)
+	return c.recordLocked(id).Stopped(job) || c.tallyLocked(id).Broken(job)
+}
+
+func (c *monitor) tallyLocked(
+	id extension.ID,
+) tally.Tally {
+	held, found := c.tries[id]
+	if !found {
+		held = tally.New()
+		c.tries[id] = held
+	}
+	return held
 }
 
 func (c *monitor) run(
@@ -233,7 +279,8 @@ func New(
 		changed:   changed,
 		trapped:   trapped,
 		records:   map[extension.ID]crash.Record{},
+		tries:     map[extension.ID]tally.Tally{},
 		latencies: map[extension.ID]*latencyRing{},
 	}
-	return Containment{Runner: opened, Status: opened}
+	return Containment{Runner: opened, Status: opened, Tries: opened}
 }

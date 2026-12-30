@@ -26,7 +26,7 @@ func (a *applier) Accept(
 	id extension.ID,
 	decision registry.Decision,
 ) error {
-	err := a.ports.Exclusively(id, func() error {
+	err := a.ports.Exclusively(ctx, id, func() error {
 		return a.accept(ctx, id, decision)
 	})
 	if err != nil {
@@ -165,7 +165,7 @@ func (a *applier) recover(
 		return err
 	}
 	staged := unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest}
-	return a.ports.Exclusively(id, func() error {
+	return a.ports.Exclusively(ctx, id, func() error {
 		if !slices.Contains(blamed, id) {
 			return a.finish(ctx, staged)
 		}

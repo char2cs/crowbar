@@ -201,6 +201,7 @@ func (w *world) told(
 }
 
 func (w *world) exclusively(
+	_ context.Context,
 	id extension.ID,
 	run func() error,
 ) error {

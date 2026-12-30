@@ -15,7 +15,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
@@ -26,6 +28,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inspect"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -243,7 +246,7 @@ func (e *engine) runWith(
 		Inflight:    e.inflight,
 		Containment: e.containment,
 	})
-	e.serve = e.instances.Serve
+	e.serve = e.signalling(e.instances.Serve)
 }
 
 func (e *engine) updateWith(
@@ -355,4 +358,26 @@ func (e *engine) NeverHeldSecrets(
 		return false, fmt.Errorf(removeFailure, id, err)
 	}
 	return never, nil
+}
+
+func (e *engine) signalling(
+	next supplier.Router,
+) supplier.Router {
+	return func(
+		ctx context.Context,
+		provider domainextension.ID,
+		lane interopport.InteropLane,
+		iface string,
+		function string,
+		args string,
+		built model.Context,
+		chain bound.ContextChain,
+	) (
+		result string,
+		err error,
+	) {
+		result, err = next(ctx, provider, lane, iface, function, args, built, chain)
+		e.ended(ctx, provider, err)
+		return result, err
+	}
 }

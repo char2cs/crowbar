@@ -48,6 +48,7 @@ func (e *engine) Remove(
 }
 
 func (e *engine) exclusively(
+	ctx context.Context,
 	id domainextension.ID,
 	run func() error,
 ) error {
@@ -55,7 +56,10 @@ func (e *engine) exclusively(
 	if err != nil {
 		return err
 	}
-	defer resume()
+	defer func() {
+		resume()
+		e.redeliver(context.WithoutCancel(ctx), id)
+	}()
 	return run()
 }
 
@@ -128,7 +132,7 @@ func (e *engine) goLive(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	err := e.exclusively(id, func() error {
+	err := e.exclusively(ctx, id, func() error {
 		return e.powerOn(ctx, id, e.registry.Powering.Withdraw)
 	})
 	if err != nil {

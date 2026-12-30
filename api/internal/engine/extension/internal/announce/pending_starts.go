@@ -35,6 +35,9 @@ func (s *pendingStarts) Announce(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	pending := map[string]courier.Errand{}
+	if held != nil {
+		maps.Copy(pending, s.pending[id])
+	}
 	var failures []error
 	for _, spaceID := range spaces {
 		errand, err := s.errand(id, spaceID)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -2534,4 +2535,39 @@ func TestCrowbarStarted_TellsTheExtensionItsSpace(t *testing.T) {
 
 	call := r.guest.called("on-event")[0]
 	require.Equal(t, []any{"crowbar.started", `{"space-id":"space-1"}`}, call.args[1:3])
+}
+
+type keptContext struct {
+	ownedFolders
+	asked chan context.Context
+}
+
+func (k keptContext) List(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	select {
+	case k.asked <- ctx:
+	default:
+	}
+	return k.ownedFolders.List(ctx, owner, spaceID)
+}
+
+func TestCrowbarStarted_OutlivesTheCallerThatTurnedItOn(t *testing.T) {
+	r := newRig(t)
+	lister := keptContext{ownedFolders: worktreeRow(), asked: make(chan context.Context, 1)}
+	r.ports.Folders.Lister = lister
+	r.restart(t, nil)
+	r.install(t)
+	defer extension.DeliverInline(t, r.ext)()
+	ctx, leave := context.WithCancel(t.Context())
+
+	require.NoError(t, r.ext.Power.Enable(ctx, demoID, registry.Decision{Client: "local"}))
+	leave()
+
+	require.NoError(t, (<-lister.asked).Err())
 }

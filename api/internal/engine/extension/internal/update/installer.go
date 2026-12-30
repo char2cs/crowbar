@@ -67,7 +67,7 @@ func (i *installer) update(
 	result extension.InstallResult,
 	err error,
 ) {
-	err = i.ports.Exclusively(unpacked.ID, func() error {
+	err = i.ports.Exclusively(ctx, unpacked.ID, func() error {
 		result, err = i.stage(ctx, unpacked)
 		return err
 	})

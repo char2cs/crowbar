@@ -356,6 +356,7 @@ func trapped() error {
 type receiptCase struct {
 	name    string
 	failure error
+	refusal wittypes.Error
 	calls   int
 	kept    int
 }
@@ -364,7 +365,7 @@ func (tt receiptCase) check(t *testing.T) {
 	r := carrying(t)
 	r.turnOn(t)
 	sender := newJobSender("a")
-	r.guest.failure = tt.failure
+	r.guest.failure, r.guest.refusal = tt.failure, tt.refusal
 
 	extension.NewCarrier(t, r.ext).Carry(t.Context(), sender.held[0])
 
@@ -376,6 +377,7 @@ func TestCarry_AnErrandWithAReceipt(t *testing.T) {
 	tests := []receiptCase{
 		{name: "is handled once and its sender told", calls: 1},
 		{name: "stays with its sender when the call fails", failure: errors.New("no"), calls: 1, kept: 1},
+		{name: "stays with its sender when the handler returns an error", refusal: wittypes.ErrorFailed{Value: "no"}, calls: 1, kept: 1},
 		{name: "is dropped when it crashes the extension three times", failure: trapped(), calls: ceiling.FailuresInARow},
 	}
 	for _, tt := range tests {
@@ -459,4 +461,132 @@ func TestCarry_AnErrandWhoseSenderWasNotToldIsGivenAgain(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, "a", (<-sender.told).Receipt)
+}
+
+func TestCarry_AnErrorReturnedThreeTimesDropsThatEventAlone(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a", "b")
+	carrier := extension.NewCarrier(t, r.ext)
+	dropped, next := sender.held[0], sender.held[1]
+	r.guest.refusal = wittypes.ErrorFailed{Value: "cannot read it"}
+
+	for range ceiling.FailuresInARow {
+		carrier.Carry(t.Context(), dropped)
+	}
+	r.guest.refusal = nil
+	carrier.Carry(t.Context(), next)
+
+	require.Zero(t, sender.kept())
+	require.Len(t, r.guest.called("on-event"), ceiling.FailuresInARow+1)
+	stopped := r.ext.Registry.Health(demoID).Stopped
+	require.Len(t, stopped, 1)
+	require.Equal(t, "job.ended in /spaces/one #a", stopped[0].Name)
+	require.Contains(t, stopped[0].Reason, "cannot read it")
+}
+
+type returnCase struct {
+	name string
+	lose func(t *testing.T, r *rig, carry func())
+}
+
+func (tt returnCase) check(t *testing.T) {
+	r := carrying(t)
+	r.turnOn(t)
+	sender := newJobSender("a")
+	extension.AddKeeper(t, r.ext, sender)
+	errand, carrier := sender.held[0], extension.NewCarrier(t, r.ext)
+	defer extension.DeliverInline(t, r.ext)()
+
+	tt.lose(t, r, func() { carrier.Carry(t.Context(), errand) })
+
+	require.Zero(t, sender.kept(), "nothing brought it back")
+}
+
+func whileOff(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	carry()
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+}
+
+func refusedThenRestarted(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	r.guest.refusal = wittypes.ErrorFailed{Value: "not yet"}
+	carry()
+	r.guest.refusal = nil
+	r.ext.Power.Restart(demoID)
+}
+
+func refusedThenAnotherCallEndedWell(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	r.guest.refusal = wittypes.ErrorFailed{Value: "not yet"}
+	carry()
+	r.guest.refusal = nil
+	require.NoError(t, r.callTimes(t, 1))
+}
+
+func duringAnUpdateThatWaits(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	require.NoError(t, extension.Exclusively(t, r.ext, demoID, func() error {
+		carry()
+		return nil
+	}))
+}
+
+func duringAnUpdateThatFails(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	failed := errors.New("accept failed")
+	require.ErrorIs(t, extension.Exclusively(t, r.ext, demoID, func() error {
+		carry()
+		return failed
+	}), failed)
+}
+
+func refusedThenRevoked(
+	t *testing.T,
+	r *rig,
+	carry func(),
+) {
+	t.Helper()
+	r.guest.refusal = wittypes.ErrorFailed{Value: "not yet"}
+	carry()
+	r.guest.refusal = nil
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), listed[0].ID(), decision()))
+}
+
+func TestCarry_EveryWayAnEventCanBeLeftHasASignalThatBringsItBack(t *testing.T) {
+	tests := []returnCase{
+		{name: "the extension was off", lose: whileOff},
+		{name: "an update suspended it and then waited for a review", lose: duringAnUpdateThatWaits},
+		{name: "an update suspended it and then failed", lose: duringAnUpdateThatFails},
+		{name: "the handler returned an error and a grant was revoked", lose: refusedThenRevoked},
+		{name: "the handler returned an error and a person restarted it", lose: refusedThenRestarted},
+		{name: "the handler returned an error and another call ended well", lose: refusedThenAnotherCallEndedWell},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }

@@ -7,4 +7,5 @@ import (
 type Containment struct {
 	Runner supervisor.Runner
 	Status supervisor.Status
+	Tries  supervisor.Tries
 }

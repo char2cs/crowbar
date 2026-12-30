@@ -271,6 +271,7 @@ type guestCall struct {
 
 type guest struct {
 	hears      bool
+	refusal    wittypes.Error
 	mu         sync.Mutex
 	calls      []guestCall
 	opened     int
@@ -377,6 +378,9 @@ func (i guestInstance) Call(
 	case "on-event":
 		if i.guest.failure != nil {
 			return nil, i.guest.failure
+		}
+		if i.guest.refusal != nil {
+			return []any{witabi.Result[witabi.Unit, wittypes.Error]{Failed: true, Err: i.guest.refusal}}, nil
 		}
 		return []any{witabi.Result[witabi.Unit, wittypes.Error]{}}, nil
 	case "slot":

@@ -25,6 +25,7 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/internal/pool/internal/usage",
 		"internal/engine/extension/internal/pool/internal/seat",
 		"internal/engine/extension/internal/containment/internal/supervisor",
+		"internal/engine/extension/internal/containment/internal/tally",
 		"internal/engine/extension/internal/continuation/internal/port",
 		"internal/engine/extension/internal/schedule/internal/model",
 		"internal/engine/extension/internal/schedule/internal/timer",

@@ -389,9 +389,10 @@ func TestACrashIsToldByItsKindAndKeepsItsTrap(t *testing.T) {
 }
 
 type reportedCase struct {
-	name string
-	call func(context.Context) ([]any, error)
-	want []extension.ID
+	name    string
+	answers bool
+	call    func(context.Context) ([]any, error)
+	want    []extension.ID
 }
 
 type reports struct {
@@ -417,7 +418,7 @@ func (tt reportedCase) check(t *testing.T) {
 
 	_, err := c.Runner.Run(t.Context(), git, tt.call)
 
-	require.Equal(t, tt.name == "an answer", err == nil)
+	require.Equal(t, tt.answers, err == nil)
 	require.Equal(t, tt.want, reported.ids)
 }
 
@@ -425,7 +426,7 @@ func TestEveryCrashThatCountsIsReported(t *testing.T) {
 	tests := []reportedCase{
 		{name: "a trap", call: trap, want: []extension.ID{git}},
 		{name: "a trap the caller did not cause", call: joinedTrap},
-		{name: "an answer", call: succeed},
+		{name: "an answer", call: succeed, answers: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -439,4 +440,22 @@ func joinedTrap(
 	error,
 ) {
 	return nil, fmt.Errorf("%w: %w", instance.ErrJoined, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")})
+}
+
+func TestADroppedEventIsAnnouncedOnce(t *testing.T) {
+	var told []change
+	c := containment.New(time.Now, func(
+		id extension.ID,
+		state crash.State,
+	) {
+		told = append(told, change{id: id, state: state})
+	}, unheeded)
+
+	for range ceiling.FailuresInARow - 1 {
+		require.False(t, c.Tries.Tried(git, "job.ended #a", "no"))
+	}
+	require.True(t, c.Tries.Tried(git, "job.ended #a", "no"))
+
+	require.Equal(t, []change{{id: git, state: crash.StateHealthy}}, told)
+	require.True(t, c.Status.Stopped(git, "job.ended #a"))
 }
