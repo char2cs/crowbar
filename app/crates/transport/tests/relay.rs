@@ -8,16 +8,17 @@ mod relay_rig;
 mod ws_client;
 
 use std::future::Future;
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use protocol::{HostId, PaneId, PaneOrigin};
+use protocol::{HostId, PaneId, PaneOrigin, RelayScope};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
-use transport::{RelayConfig, StreamAccess, TOKEN_SUBPROTOCOL_PREFIX};
+use transport::{ExactOrigins, Relay, RelayConfig, StreamAccess, TOKEN_SUBPROTOCOL_PREFIX};
 
 use crate::echo_daemon::text;
-use crate::memory_listener::MemoryDialer;
+use crate::memory_listener::{MemoryDialer, memory_listener};
 use crate::relay_rig::{CORE_ORIGIN, RelayRig};
 use crate::ws_client::{Client, Dial, status_of};
 
@@ -405,7 +406,7 @@ async fn an_expired_token_is_refused() -> TestResult {
 async fn removing_a_host_revokes_its_tokens() -> TestResult {
     let rig = rig()?;
     let id = HostId::new("host-1").unwrap();
-    let scope = protocol::RelayScope::new(id.clone(), PaneId::new("p1").unwrap(), PaneOrigin::Core);
+    let scope = RelayScope::new(id.clone(), PaneId::new("p1").unwrap(), PaneOrigin::Core);
     let token = rig.relay.issue(&scope).unwrap().token().to_owned();
     rig.transport.remove_host(&id).await.unwrap();
     assert_eq!(within(refused_once_revoked(&rig, &token)).await?, Some(401));
@@ -417,7 +418,7 @@ async fn removing_a_host_revokes_its_tokens() -> TestResult {
 async fn the_relay_listens_on_loopback_only_and_names_its_port_in_the_endpoint() -> TestResult {
     let rig = rig()?;
     assert!(rig.relay.addr().is_ipv4() && rig.relay.addr().ip().is_loopback());
-    let scope = protocol::RelayScope::new(
+    let scope = RelayScope::new(
         HostId::new("local").unwrap(),
         PaneId::new("p1").unwrap(),
         PaneOrigin::Core,
@@ -459,5 +460,30 @@ async fn a_handshake_beyond_the_limit_is_answered_503_not_left_hanging() -> Test
     let token = rig.core_token("p1")?;
     assert_eq!(refused_with(good(&rig, &token)).await?, 503);
     drop(silent);
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: reopens the relay on loopback TCP ports"]
+async fn a_relay_whose_port_was_taken_moves_and_the_pages_are_told() -> TestResult {
+    let thief = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
+    let taken = thief.local_addr()?.port();
+    let rig = rig()?;
+    let (acceptor, _dialer) = memory_listener(taken);
+    let origins = Arc::new(ExactOrigins::new(vec![], "crowbar-ext://{extension}"));
+    let transport = Arc::clone(&rig.transport);
+    let relay = Relay::start_on(acceptor, transport, origins, RelayConfig::default())?;
+    let mut ports = relay.port_changes();
+    let moved = relay.reopen().await?.port();
+    assert_ne!(moved, taken);
+    ports.changed().await?;
+    assert_eq!(*ports.borrow_and_update(), moved);
+    let scope = RelayScope::new(HostId::new("local")?, PaneId::new("p1")?, PaneOrigin::Core);
+    assert_eq!(
+        relay.issue(&scope)?.url(),
+        format!("ws://127.0.0.1:{moved}")
+    );
+    assert_eq!(relay.reopen().await?.port(), moved, "a free port is kept");
+    assert!(!ports.has_changed()?, "and nothing is told");
     Ok(())
 }

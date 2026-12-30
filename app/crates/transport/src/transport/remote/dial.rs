@@ -1,3 +1,14 @@
+mod dialled;
+mod first_right;
+mod host;
+mod paired_host;
+mod reached;
+
+pub(crate) use dialled::Dialled;
+pub(crate) use host::Host;
+pub(crate) use paired_host::{PairedHost, bearer};
+pub(crate) use reached::Reached;
+
 use std::io;
 use std::time::Duration;
 
@@ -8,7 +19,7 @@ use tokio_rustls::TlsConnector;
 use tokio_rustls::client::TlsStream;
 
 use crate::error::Error;
-use crate::transport::remote::host::Host;
+use crate::transport::remote::dial::first_right::first_right;
 use crate::transport::remote::tls::pinned_client_config;
 
 pub(crate) const SERVER_NAME: &str = "crowbar-remote";
@@ -19,7 +30,19 @@ const KEEPALIVE_IDLE: Duration = Duration::from_secs(15);
 
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 
-pub(crate) async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
+pub(crate) async fn dial_any(hosts: Vec<Host>) -> Result<Dialled, Error> {
+    first_right(hosts.into_iter().map(dial_one)).await
+}
+
+async fn dial_one(host: Host) -> Result<Dialled, Error> {
+    let tls = dial(&host).await?;
+    Ok(Dialled {
+        endpoint: host.endpoint,
+        tls,
+    })
+}
+
+async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
     let dialled = tokio::time::timeout(DIAL_TIMEOUT, connect_pinned(host)).await;
     dialled.map_err(|elapsed| {
         tracing::debug!("dial deadline: {elapsed}");

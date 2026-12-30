@@ -1,11 +1,12 @@
-mod endpoint;
-mod first_connected;
+mod address;
 mod host_registry;
+mod known_host;
 mod store;
 mod target;
 #[cfg(test)]
 mod test_support;
 
-pub use endpoint::Endpoint;
+pub use address::Endpoint;
 pub use host_registry::HostRegistry;
+pub use known_host::KnownHost;
 pub(crate) use target::{Target, check_registrable};

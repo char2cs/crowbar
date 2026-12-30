@@ -1,7 +1,12 @@
 use std::fmt::Write;
 use std::sync::{Arc, Mutex};
 
+use futures_util::{SinkExt, StreamExt};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use tokio_tungstenite::WebSocketStream;
+use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
+use tokio_tungstenite::tungstenite::protocol::Role;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Seen {
@@ -25,7 +30,26 @@ impl Seen {
 
 pub(crate) type Log = Arc<Mutex<Vec<Seen>>>;
 pub(crate) type Reply = (u16, Vec<(String, String)>, String);
+pub(crate) const NEVER_ANSWERS: u16 = 0;
+pub(crate) const UPGRADES: u16 = 101;
 pub(crate) type Handler = Arc<dyn Fn(&Seen) -> Reply + Send + Sync>;
+
+pub(crate) fn telling(
+    arrived: UnboundedSender<String>,
+    handler: Handler,
+) -> Handler {
+    Arc::new(move |seen| {
+        arrived.send(seen.target.clone()).ok();
+        handler(seen)
+    })
+}
+
+pub(crate) async fn arrival(
+    arrived: &mut UnboundedReceiver<String>,
+    wanted: &str,
+) {
+    while arrived.recv().await.is_some_and(|path| path != wanted) {}
+}
 
 async fn fill<S: AsyncRead + Unpin>(
     stream: &mut S,
@@ -74,16 +98,44 @@ fn render_reply(
     reply
 }
 
-async fn answer<S: AsyncWrite + Unpin>(
+async fn echo_frames<S: AsyncRead + AsyncWrite + Unpin>(
+    stream: &mut S,
+    seen: &Seen,
+) {
+    let key = derive_accept_key(
+        seen.header("sec-websocket-key")
+            .unwrap_or_default()
+            .as_bytes(),
+    );
+    let head = format!(
+        "HTTP/1.1 101 X\r\nupgrade: websocket\r\nconnection: upgrade\r\nsec-websocket-accept: {key}\r\n\r\n"
+    );
+    if stream.write_all(head.as_bytes()).await.is_err() {
+        return;
+    }
+    let mut frames = WebSocketStream::from_raw_socket(stream, Role::Server, None).await;
+    while let Some(Ok(frame)) = frames.next().await
+        && frames.send(frame).await.is_ok()
+    {}
+}
+
+async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
     stream: &mut S,
     handler: &Handler,
     log: &Log,
     seen: Seen,
 ) -> bool {
     let (status, headers, body) = handler(&seen);
+    if status == UPGRADES {
+        echo_frames(stream, &seen).await;
+        return false;
+    }
     log.lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .push(seen);
+    if status == NEVER_ANSWERS {
+        std::future::pending::<()>().await;
+    }
     let reply = render_reply(status, headers, &body);
     stream.write_all(reply.as_bytes()).await.is_ok()
 }

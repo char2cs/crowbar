@@ -16,12 +16,12 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 
 use protocol::{HostId, PaneId, RelayEndpoint, RelayScope};
-use tokio::net::TcpListener;
 use tokio::sync::broadcast::{self, error::RecvError};
+use tokio::sync::{Mutex as AsyncMutex, watch};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::Error;
-use crate::relay::accept::accept_loop::accept_loop;
+use crate::relay::accept::listening::{Listening, bind_any, bind_near};
 use crate::relay::connections::book::Book;
 use crate::relay::grants::token_book::TokenBook;
 use crate::relay::state::State;
@@ -31,6 +31,7 @@ use crate::transport::Transport;
 
 pub struct Relay {
     state: Arc<State>,
+    listening: AsyncMutex<Listening>,
 }
 
 impl Relay {
@@ -39,9 +40,7 @@ impl Relay {
         policy: Arc<dyn OriginPolicy>,
         config: RelayConfig,
     ) -> Result<Self, Error> {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-            .await
-            .map_err(Error::Bind)?;
+        let listener = bind_any().await.map_err(Error::Bind)?;
         Self::start_on(listener, transport, policy, config)
     }
 
@@ -61,16 +60,33 @@ impl Relay {
             transport,
             config,
             policy,
-            port,
+            port: watch::Sender::new(port),
         });
-        tokio::spawn(accept_loop(acceptor, Arc::clone(&state)));
         tokio::spawn(follow_removals(Arc::clone(&state), removals));
-        Ok(Self { state })
+        Ok(Self {
+            listening: AsyncMutex::new(Listening::start(acceptor, &state)),
+            state,
+        })
     }
 
     #[must_use]
     pub fn addr(&self) -> SocketAddr {
-        SocketAddr::from((Ipv4Addr::LOCALHOST, self.state.port))
+        SocketAddr::from((Ipv4Addr::LOCALHOST, self.state.port()))
+    }
+
+    pub async fn reopen(&self) -> Result<SocketAddr, Error> {
+        let mut listening = self.listening.lock().await;
+        listening.close().await;
+        let listener = bind_near(self.state.port()).await.map_err(Error::Bind)?;
+        self.state
+            .move_to(listener.local_port().map_err(Error::Bind)?);
+        *listening = Listening::start(listener, &self.state);
+        Ok(self.addr())
+    }
+
+    #[must_use]
+    pub fn port_changes(&self) -> watch::Receiver<u16> {
+        self.state.port.subscribe()
     }
 
     pub fn shutdown(&self) {
@@ -105,7 +121,7 @@ impl StreamAccess for Relay {
             .tokens()
             .issue(scope.clone(), (self.state.clock)())?;
         Ok(RelayEndpoint::new(
-            format!("ws://127.0.0.1:{}", self.state.port),
+            format!("ws://127.0.0.1:{}", self.state.port()),
             token,
         ))
     }

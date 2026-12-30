@@ -3,9 +3,8 @@ use std::fmt;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-use crate::transport::remote::tls::{CertificateDigest, hex};
+use crate::transport::remote::tls::{CertificateDigest, digest_of_hex, hex};
 
-const HEX_RADIX: u32 = 16;
 const TOKEN_FIELD: &str = "token";
 const PIN_FIELD: &str = "pin";
 
@@ -58,20 +57,9 @@ impl Credential {
             .get(TOKEN_FIELD)?
             .as_str()
             .filter(|t| !t.trim().is_empty())?;
-        let pin = parse_digest(value.get(PIN_FIELD)?.as_str()?)?;
+        let pin = digest_of_hex(value.get(PIN_FIELD)?.as_str()?)?;
         Some(Self::new(token.to_owned(), pin))
     }
-}
-
-fn parse_digest(text: &str) -> Option<CertificateDigest> {
-    let mut digest = CertificateDigest::default();
-    if text.len() != digest.len() * 2 || !text.is_ascii() {
-        return None;
-    }
-    for (byte, pair) in digest.iter_mut().zip(text.as_bytes().chunks(2)) {
-        *byte = u8::from_str_radix(std::str::from_utf8(pair).ok()?, HEX_RADIX).ok()?;
-    }
-    Some(digest)
 }
 
 #[cfg(test)]

@@ -64,7 +64,7 @@ where
         Ok(Ok(())) => Ok(()),
         Ok(Err(refused)) => {
             emit(&BridgeEvent::PeerRefused { refused: &refused });
-            Err(Ending::Gone)
+            Err(Ending::Refused)
         },
         Err(elapsed) => {
             emit(&BridgeEvent::PeerStoppedReading { elapsed: &elapsed });
@@ -159,7 +159,8 @@ pub(crate) async fn bridge<S>(
     upstream: UpstreamSocket,
     cancel: CancellationToken,
     limits: Limits,
-) where
+) -> Outcome
+where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let (mut client_write, client_read) = client.split();
@@ -184,6 +185,7 @@ pub(crate) async fn bridge<S>(
     settle(&outcome, &mut upload, &mut download, limits.close_grace).await;
     drop((upload, download));
     finish(outcome, &mut client_write, &mut upstream_write, limits).await;
+    outcome
 }
 
 #[cfg(test)]
