@@ -152,7 +152,7 @@ jobs:
           sed -i.orig "/^\[workspace\.package\]/,/^\[/s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
           rm Cargo.toml.orig
           cargo update --workspace
-      - uses: ./.github/actions/bundled-git
+      - uses: ./.github/actions/bundled-extensions
       - name: Package (AppImage + deb)
         run: bash app/desktop/packaging/package.sh
       - name: Verify the packages

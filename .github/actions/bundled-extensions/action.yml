@@ -1,0 +1,14 @@
+name: Bundled extensions
+description: Build what api/bundled-extensions.lock lists, pin each by its sha256 and stage them for embedding
+runs:
+  using: composite
+  steps:
+    - name: Build and pin the bundled extensions
+      shell: bash
+      run: |
+        make -C api wit-package
+        make -C app pane-sdk
+        bash tools/scripts/bundle.sh build api/bundled-extensions.lock
+    - name: Stage the pinned extensions
+      shell: bash
+      run: make -C api bundle

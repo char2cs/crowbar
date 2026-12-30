@@ -1,4 +1,4 @@
-.PHONY: generate dev build test bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live wit-check witbind runtime-checks wit-package extkit-package bundle-git wkg-publish
+.PHONY: generate dev build test bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live wit-check witbind runtime-checks wit-package extkit-package bundle wkg-publish
 
 ARTIFACT := ../tools/scripts/artifact.sh
 STAGING := bin/artifacts
@@ -23,11 +23,11 @@ embed-web:
 	find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
 
 dev: export CROWBAR_HOME ?= $(abspath ..)/.crowbar
-dev: bundle-git generate
-	go run -tags 'noEmbed gitBundle' ./cmd/crowbar serve --host tcp://127.0.0.1:3737
+dev: bundle generate
+	go run -tags 'noEmbed bundle' ./cmd/crowbar serve --host tcp://127.0.0.1:3737
 
-build: bundle-git generate embed-web
-	go build -tags gitBundle -o bin/crowbar ./cmd/crowbar
+build: bundle generate embed-web
+	go build -tags bundle -o bin/crowbar ./cmd/crowbar
 
 test: generate
 	go test -tags noEmbed -race ./...
@@ -100,13 +100,8 @@ extkit-package: generate
 	$(ARTIFACT) publish extkit extkit $(WIT_VERSION) $(STAGING)/extkit.test
 	printf '{"version":"%s","wit-version":"%s"}\n' "$(WIT_VERSION)" "$(WIT_VERSION)" >"$$(dirname "$$($(ARTIFACT) resolve extkit extkit $(WIT_VERSION))")/extkit.json"
 
-bundle-git:
-	@set -e; mkdir -p $(BUNDLE_STAGE); \
-		while read -r name start version sha; do \
-			test -n "$$sha" -a "$$version" != - -a "$$sha" != - || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256; run make dev-api or make build at the repository root' && exit 1); \
-			cp -f "$$(ARTIFACT_DIR='$(BUNDLE_DIR)' $(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" "$(BUNDLE_STAGE)/$$name.crowbar-ext"; \
-		done <$(BUNDLE_LOCK); \
-		cp -f $(BUNDLE_LOCK) $(BUNDLE_STAGE)/index
+bundle:
+	ARTIFACT_DIR='$(BUNDLE_DIR)' bash ../tools/scripts/bundle.sh stage $(BUNDLE_LOCK) $(BUNDLE_STAGE)
 
 wkg-publish:
 	@test -n "$(WKG_REGISTRY)" || (echo 'usage: make wkg-publish WKG_REGISTRY=<oci registry>; run by the release job, never on a PR' && exit 1)

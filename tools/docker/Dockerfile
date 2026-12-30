@@ -8,7 +8,7 @@ RUN mkdir /dist
 
 FROM web-${WEB} AS web
 
-FROM golang:1.26-trixie AS git-extension
+FROM golang:1.26-trixie AS extensions
 ARG WASM_TOOLS_VERSION=1.263.0
 ARG WKG_VERSION=0.16.3
 ARG WIT_BINDGEN_VERSION=0.53.1
@@ -27,20 +27,18 @@ COPY --from=node:22-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_
 RUN ln -s bun /usr/local/bin/bunx && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 WORKDIR /src
 COPY tools/scripts/artifact.sh tools/scripts/artifact.sh
+COPY tools/scripts/bundle.sh tools/scripts/bundle.sh
+COPY api/bundled-extensions.lock api/bundled-extensions.lock
 COPY api/Makefile api/Makefile
 COPY api/tests/flows/flows.mk api/tests/flows/flows.mk
 COPY api/wit api/wit
 COPY app/Makefile app/Makefile
 COPY app/panes app/panes
-COPY extensions/guest extensions/guest
-COPY extensions/git extensions/git
+COPY extensions extensions
 RUN (cd app/panes && bun install --frozen-lockfile) \
     && make -C api wit-package \
     && make -C app pane-sdk \
-    && make -C extensions/git pack \
-    && version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml) \
-    && sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext") \
-    && printf 'git on %s %s\n' "$version" "$sha" >bundled-extensions.lock
+    && bash tools/scripts/bundle.sh local api/bundled-extensions.lock /bundle
 
 FROM golang:1.26-alpine AS builder
 ARG WEB
@@ -52,16 +50,17 @@ RUN go mod download
 
 COPY api/ ./
 COPY tools/scripts/artifact.sh /build/tools/scripts/artifact.sh
-COPY --from=git-extension /src/.artifacts/git /build/.artifacts/git
-COPY --from=git-extension /src/bundled-extensions.lock ./bundled-extensions.lock
-RUN apk add --no-cache bash make && make witbind bundle-git
+COPY tools/scripts/bundle.sh /build/tools/scripts/bundle.sh
+COPY --from=extensions /bundle /build/bundle
+RUN apk add --no-cache bash make \
+    && make witbind bundle BUNDLE_LOCK=/build/bundle/bundled-extensions.lock BUNDLE_DIR=/build/bundle
 COPY --from=web /dist ./cmd/crowbar/web/dist
 
 RUN [ "$WEB" = none ] || find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
 
-RUN TAGS=gitBundle; [ "$WEB" = none ] && TAGS=noEmbed,gitBundle; \
+RUN TAGS=bundle; [ "$WEB" = none ] && TAGS=noEmbed,bundle; \
     CGO_ENABLED=0 go build -tags "$TAGS" -o /crowbar ./cmd/crowbar \
-    && go version -m /crowbar | grep -E -- '-tags=.*gitBundle'
+    && go version -m /crowbar | grep -E -- '-tags=.*bundle'
 
 FROM alpine:3.21
 RUN apk add --no-cache ca-certificates git openssh-client tini \

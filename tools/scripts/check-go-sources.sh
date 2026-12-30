@@ -10,7 +10,7 @@ awk '
   /^  [A-Za-z0-9_-]+:/ { job = FILENAME " " $1; generated = 0; next }
   /uses: \.\/\.github\/actions\/(go-sources|extension-toolchain)$/ { generated = 1 }
   generated { next }
-  /cd api([ ;&]|$)|make -C api |working-directory: api$|actions\/bundled-git$|packaging\/package\.sh|go (build|test|vet|run|list) .*(\.\/)?api\// {
+  /cd api([ ;&]|$)|make -C api |working-directory: api$|actions\/bundled-extensions$|packaging\/package\.sh|go (build|test|vet|run|list) .*(\.\/)?api\// {
     print job " line " FNR " works on api/ before ./.github/actions/go-sources or extension-toolchain"
     bad = 1
   }

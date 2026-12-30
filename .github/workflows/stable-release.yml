@@ -65,7 +65,7 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
-      - uses: ./.github/actions/bundled-git
+      - uses: ./.github/actions/bundled-extensions
       - name: Build daemon
         run: |
           mkdir -p dist
@@ -73,8 +73,8 @@ jobs:
           for PLATFORM in ${{ matrix.platforms }}; do
             OS=${PLATFORM%/*}; ARCH=${PLATFORM#*/}
             GOOS=$OS GOARCH=$ARCH CGO_ENABLED=${{ matrix.cgo }} go build \
-              -tags gitBundle -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
-            go version -m ../dist/crowbar-api-${OS}-${ARCH} | grep -E -- '-tags=.*gitBundle'
+              -tags bundle -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
+            go version -m ../dist/crowbar-api-${OS}-${ARCH} | grep -E -- '-tags=.*bundle'
           done
       - uses: actions/upload-artifact@v7
         with:

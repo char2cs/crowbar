@@ -3,3 +3,9 @@ api/bin
 api/coverage*
 api/logs
 api/crowbar*
+extensions/*/ui/node_modules
+extensions/*/ui/.deps
+extensions/*/ui/dist
+extensions/*/internal/bindings
+extensions/*/bindings
+api/internal/engine/extension/internal/seed/bundle

@@ -50,15 +50,15 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
-      - uses: ./.github/actions/bundled-git
+      - uses: ./.github/actions/bundled-extensions
       - name: Build daemon
         run: |
           mkdir -p dist
           cd api
           for ARCH in amd64 arm64; do
             GOOS=linux GOARCH=$ARCH CGO_ENABLED=0 go build \
-              -tags gitBundle -o "../dist/crowbar-api-linux-$ARCH" ./cmd/crowbar
-            go version -m "../dist/crowbar-api-linux-$ARCH" | grep -E -- '-tags=.*gitBundle'
+              -tags bundle -o "../dist/crowbar-api-linux-$ARCH" ./cmd/crowbar
+            go version -m "../dist/crowbar-api-linux-$ARCH" | grep -E -- '-tags=.*bundle'
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -206,13 +206,13 @@ jobs:
           apple-password: ${{ secrets.APPLE_PASSWORD }}
           apple-team-id: ${{ secrets.APPLE_TEAM_ID }}
 
-      - name: Build daemon (embeds the git extension package-macos staged)
+      - name: Build daemon (embeds the extensions package-macos staged)
         run: |
           mkdir -p dist
           cd api
           make embed-web
-          GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -tags gitBundle -o ../dist/crowbar-api-darwin-arm64 ./cmd/crowbar
-          go version -m ../dist/crowbar-api-darwin-arm64 | grep -E -- '-tags=.*gitBundle'
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -tags bundle -o ../dist/crowbar-api-darwin-arm64 ./cmd/crowbar
+          go version -m ../dist/crowbar-api-darwin-arm64 | grep -E -- '-tags=.*bundle'
       - uses: actions/upload-artifact@v7
         with:
           name: nightly-daemon-darwin

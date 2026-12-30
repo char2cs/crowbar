@@ -28,11 +28,11 @@ build_panes() {
 
 build_daemon() {
   local goos=$1 goarch=$2 cgo=$3 output=$4
-  (cd "$repo/api" && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed,gitBundle -o "$output" ./cmd/crowbar && go version -m "$output" | grep -E -- '-tags=.*gitBundle')
+  (cd "$repo/api" && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed,bundle -o "$output" ./cmd/crowbar && go version -m "$output" | grep -E -- '-tags=.*bundle')
 }
 
-bundle_git() {
-  make -C "$repo/api" bundle-git
+stage_bundle() {
+  make -C "$repo/api" bundle
 }
 
 build_shell() {
@@ -69,7 +69,7 @@ package_linux() {
     *) echo "unsupported architecture: $machine" >&2 && return 1 ;;
   esac
   build_shell
-  bundle_git
+  stage_bundle
   build_daemon linux "$goarch" 0 "$stage/bin/crowbar-api"
   deb_depends >"$stage/depends.txt"
   write_config "$version" '.formats = ["deb", "appimage"]'
@@ -97,7 +97,7 @@ package_macos() {
   local version=$1 filter
   [[ $(uname -m) == arm64 ]] || { echo "unsupported architecture: $(uname -m); Mac packages are Apple silicon only" >&2 && return 1; }
   build_shell
-  bundle_git
+  stage_bundle
   build_daemon darwin arm64 1 "$stage/bin/crowbar-api"
   filter=".formats = [\"app\", \"dmg\"] | .targetTriple = \"aarch64-apple-darwin\" $(liquid_glass_icon) $(signing)"
   write_config "$version" "$filter"

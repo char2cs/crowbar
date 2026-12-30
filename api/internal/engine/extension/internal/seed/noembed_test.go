@@ -1,4 +1,4 @@
-//go:build !gitBundle
+//go:build !bundle
 
 package seed_test
 
@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 )
 
-func TestEmbedded_EmptyWithoutGitBundle(
+func TestEmbedded_EmptyWithoutTheBundleTag(
 	t *testing.T,
 ) {
 	carried, err := seed.Embedded()

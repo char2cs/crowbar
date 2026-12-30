@@ -44,7 +44,7 @@ runs:
         sed -i.orig "/^\[workspace\.package\]/,/^\[/s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
         rm Cargo.toml.orig
         cargo update --workspace
-    - uses: ./.github/actions/bundled-git
+    - uses: ./.github/actions/bundled-extensions
     - name: Package (DMG)
       env:
         APPLE_CERTIFICATE: ${{ inputs.apple-certificate }}

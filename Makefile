@@ -2,26 +2,27 @@ export PATH := $(HOME)/.bun/bin:$(HOME)/.cargo/bin:$(HOME)/.rustup/toolchains/st
 export RUSTUP_HOME := $(HOME)/.rustup
 export CARGO_HOME := $(HOME)/.cargo
 
-.PHONY: git-bundle wire-copy wire-check e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
+.PHONY: bundle wire-copy wire-check e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
 
 dev dev-api dev-web dev-desktop: export CROWBAR_HOME ?= $(CURDIR)/.crowbar
 
 crowbar_root := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 dev-web: export CROWBAR_DEV_PORT ?= $(shell printf '%s' '$(crowbar_root)' | cksum | awk '{print 5300 + ($$1 % 600)}')
 
-git_local := $(or $(ARTIFACT_DIR),$(CURDIR)/.artifacts)/.work/git/local
-git_pinned := $(shell grep '^git [a-z]* [0-9]' api/bundled-extensions.lock)
-api_bundle = $(if $(git_pinned),,BUNDLE_LOCK=$(git_local)/bundled-extensions.lock BUNDLE_DIR=$(git_local))
+bundle_local := $(or $(ARTIFACT_DIR),$(CURDIR)/.artifacts)/.work/bundle
+bundle_pinned := $(shell bash tools/scripts/bundle.sh pinned api/bundled-extensions.lock && echo yes)
+api_bundle = $(if $(bundle_pinned),,BUNDLE_LOCK=$(bundle_local)/bundled-extensions.lock BUNDLE_DIR=$(bundle_local))
+extension_modules := $(wildcard extensions/*/)
 
-git-bundle: web-install
-ifeq ($(git_pinned),)
-	$(MAKE) -C extensions/git bundle-lock
+bundle: web-install
+ifeq ($(bundle_pinned),)
+	bash tools/scripts/bundle.sh local api/bundled-extensions.lock $(bundle_local)
 endif
 
 dev: web-install
 	@$(MAKE) dev-api & $(MAKE) dev-desktop & wait
 
-dev-api: git-bundle
+dev-api: bundle
 	$(MAKE) -C api dev $(api_bundle)
 
 dev-web:
@@ -34,8 +35,8 @@ ARGS ?=
 e2e:
 	@bun tools/scripts/e2e/run.mjs --target=browser $(ARGS)
 
-meter: git-bundle
-	$(MAKE) -C api bundle-git $(api_bundle)
+meter: bundle
+	$(MAKE) -C api bundle $(api_bundle)
 	@bun tools/scripts/meter/run.mjs $(ARGS)
 
 ios-device ios-sim ios-doctor: ios-%:
@@ -44,7 +45,7 @@ ios-device ios-sim ios-doctor: ios-%:
 web-install:
 	$(MAKE) -C app/panes install
 
-build: git-bundle
+build: bundle
 	@echo "Building web..."
 	@$(MAKE) -C app/panes build
 	@echo "Building Go daemon..."
@@ -55,8 +56,8 @@ build: git-bundle
 artifacts: web-install
 	$(MAKE) -C api wit-package extkit-package
 	$(MAKE) -C app pane-sdk
-	$(MAKE) $(if $(git_pinned),-C extensions/git pack,git-bundle)
-	$(MAKE) -C api bundle-git $(api_bundle)
+	$(if $(bundle_pinned),bash tools/scripts/bundle.sh pack api/bundled-extensions.lock,$(MAKE) bundle)
+	$(MAKE) -C api bundle $(api_bundle)
 
 wire_source := api/internal/api/stream/testdata/wire.json
 wire_copy := app/testdata/wire.json
@@ -71,12 +72,13 @@ test: wire-check artifacts
 	@$(MAKE) -C api test
 	@$(MAKE) -C app/panes test
 	@$(MAKE) -C app/mobile test
-	@$(MAKE) -C extensions/git extkit
+	@for module in $(extension_modules); do $(MAKE) -C $$module accept || exit 1; done
 
 lint: web-install
 	@$(MAKE) -C api lint
 	@$(MAKE) -C app/panes lint
 	@$(MAKE) -C app/mobile lint
+	@for module in $(extension_modules); do $(MAKE) -C $$module lint || exit 1; done
 
 test-coverage: web-install
 	@$(MAKE) -C api test-coverage

@@ -1,4 +1,4 @@
-.PHONY: extkit-artifact pane-sdk-artifact engine bindings vet no-reflect-json test-lists wasm-target wasm-test wasm-test-full test verify deadcode coverage build ui ui-lock ui-lock-verify pack bundle-lock extkit clean
+.PHONY: extkit-artifact pane-sdk-artifact engine bindings vet no-reflect-json test-lists wasm-target wasm-test wasm-test-full test verify deadcode coverage build ui ui-lock ui-lock-verify pack extkit clean
 
 include ../guest/toolchain.mk
 
@@ -17,7 +17,7 @@ UI_LOCK := $(UI_DIR)/bun.lock
 PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
 WORK := $(ARTIFACT_DIR)/.work/git
 CROWBAR ?= $(WORK)/crowbar
-ENGINE_TAGS := testhooks,noEmbed,gitBundle
+ENGINE_TAGS := testhooks,noEmbed,bundle
 STAGE := $(WORK)/stage
 WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder cli cli/output decorate decorate/mark diff/arg diff/command diff/commit diff/excerpt diff/hunk diff/part diff/scan diff/untracked discard discard/fault discard/plan discard/request discard/risk discard/submission folder folder/drift folder/failure folder/owner folder/record folder/repo forge forge/avatar forge/cache forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/toolcheck ignore/... integrate integrate/combine integrate/internal/commit integrate/internal/input integrate/internal/retry integrate/internal/strategy integrate/lifecycle integrate/refuse integrate/reparent integrate/retrystate integrate/run lock/... merge merge/internal/settle migrate/... repoimport/... review/... rowaction/... schedule/... side/fault side/source status/porcelain tool/... worktree/checkout worktree/fault
 WASM_GITLESS_PACKAGES := branchout diff provision/... search/...
@@ -26,7 +26,7 @@ WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
 PACKAGE = $(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
-LOCAL := $(WORK)/local
+LOCAL := $(ARTIFACT_DIR)/.work/bundle
 PUBLISH_DIR = $(ARTIFACT_DIR)
 EXTKIT_LOG := $(WORK)/extkit/report.txt
 
@@ -124,14 +124,9 @@ pack: build ui ui-lock-verify
 	if [ -d $(UI_DIR)/dist ]; then cp -R $(UI_DIR)/dist $(STAGE)/ui; fi
 	ARTIFACT_DIR='$(PUBLISH_DIR)' scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
-bundle-lock:
-	rm -rf $(LOCAL)
-	$(MAKE) pack PUBLISH_DIR=$(LOCAL)
-	sha=$$(ARTIFACT_DIR='$(LOCAL)' $(ARTIFACT) publish extension $(ID) $(VERSION) $(PACKAGE)); \
-		printf '%s on %s %s\n' '$(ID)' '$(VERSION)' "$$sha" >$(LOCAL)/bundled-extensions.lock
-
-engine: bundle-lock
-	$(MAKE) -C $(ROOT)/api generate bundle-git BUNDLE_LOCK=$(LOCAL)/bundled-extensions.lock BUNDLE_DIR=$(LOCAL)
+engine:
+	bash $(ROOT)/tools/scripts/bundle.sh local $(ROOT)/api/bundled-extensions.lock $(LOCAL)
+	$(MAKE) -C $(ROOT)/api generate bundle BUNDLE_LOCK=$(LOCAL)/bundled-extensions.lock BUNDLE_DIR=$(LOCAL)
 	cd $(ROOT)/api && go build -tags '$(ENGINE_TAGS)' -o $(CROWBAR) ./cmd/crowbar
 
 extkit: engine extkit-artifact

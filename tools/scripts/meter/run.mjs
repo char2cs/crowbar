@@ -53,7 +53,7 @@ class MeteredInstance extends Instance {
   }
 
   daemonTags() {
-    return `${super.daemonTags()} gitBundle`
+    return `${super.daemonTags()} bundle`
   }
 
   daemonEnv() {

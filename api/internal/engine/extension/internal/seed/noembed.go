@@ -1,4 +1,4 @@
-//go:build !gitBundle
+//go:build !bundle
 
 package seed
 

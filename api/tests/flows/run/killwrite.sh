@@ -40,5 +40,5 @@ pack_board "$work/migrate.yaml" "$work/migrate" "$packages/migrate"
 			CROWBAR_KILLWRITE_UPDATE="$packages/update/board-1.0.1.crowbar-ext" \
 			CROWBAR_KILLWRITE_MIGRATE="$packages/migrate/board-1.0.2.crowbar-ext" \
 			CROWBAR_KILLWRITE_BRANCH_OUT_SCRIPT="$api_root/tests/flows/fixture/providers/claude-branch-out.yaml" \
-			go test -tags testhooks,noEmbed,gitBundle -count=1 -timeout 30m ./tests/flows/killwrite/...
+			go test -tags testhooks,noEmbed,bundle -count=1 -timeout 30m ./tests/flows/killwrite/...
 )
