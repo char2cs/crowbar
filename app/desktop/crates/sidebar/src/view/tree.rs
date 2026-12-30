@@ -16,6 +16,7 @@ pub use reorder::{DragArm, DropModes, EdgeScroll, FolderTarget, RowTree};
 
 use std::collections::{BTreeSet, HashSet};
 
+use crate::session::Attention;
 use crate::session::Expansion;
 use crate::session::Nesting;
 use crate::session::Row;
@@ -138,6 +139,7 @@ impl Tree {
             index,
             expansion: self.expansion_of(row),
             removal: self.removals.tray().get(&row.id).cloned(),
+            inside: Attention::Quiet,
         }
     }
 }
@@ -310,6 +312,35 @@ mod tests {
         unfold_then_fold(&mut state, &rows);
         rows[0].opens_folded = false;
         assert_eq!(indices(&state, &rows), [0]);
+    }
+
+    #[test]
+    fn only_a_folded_row_carries_what_is_wrong_inside_it() {
+        let mut rows = rows();
+        rows[2].attention = Attention::Waiting;
+        let cases: [(&[&str], &[Attention]); 2] = [
+            (
+                &[],
+                &[
+                    Attention::Quiet,
+                    Attention::Quiet,
+                    Attention::Quiet,
+                    Attention::Quiet,
+                ],
+            ),
+            (
+                &["main"],
+                &[Attention::Quiet, Attention::Waiting, Attention::Quiet],
+            ),
+        ];
+        for (folds, expected) in cases {
+            let inside: Vec<Attention> = toggled(folds)
+                .visible(&rows)
+                .iter()
+                .map(|row| row.inside)
+                .collect();
+            assert_eq!(inside, expected, "{folds:?}");
+        }
     }
 
     #[test]

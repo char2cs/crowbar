@@ -6,6 +6,7 @@ mod row_shell;
 pub(crate) use face::RowGlyph;
 pub(crate) use face::RowInput;
 pub(crate) use face::Trailing;
+pub(crate) use face::attention_dot;
 pub(crate) use face::{Look, Timing};
 pub(crate) use face::{input_view, label};
 pub(crate) use face::{row_spinner, spinner_of};

@@ -13,7 +13,7 @@ use gpui::{
     AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     SharedString, Stateful, Styled, WeakEntity, Window, div, px,
 };
-use sidebar::{Expansion, Row};
+use sidebar::{Attention, Expansion, Row};
 use slotview::Badges;
 use ui::{Palette, Pose, Surface, Tooltip};
 
@@ -27,6 +27,7 @@ use crate::panels::chats::row_elements::RowGestures;
 use crate::panels::chats::row_elements::RowInput;
 use crate::panels::chats::row_elements::Timing;
 use crate::panels::chats::row_elements::Trailing;
+use crate::panels::chats::row_elements::attention_dot;
 use crate::panels::chats::row_elements::cluster;
 use crate::panels::chats::row_elements::label;
 use crate::panels::chats::row_elements::off_tooltip;
@@ -58,6 +59,7 @@ pub(crate) struct TreeRow {
     pub(crate) gestures: RowGestures,
     pub(crate) rotation: Option<(Rotation, Instant)>,
     pub(crate) reason_lines: u8,
+    pub(crate) inside: Attention,
 }
 
 impl TreeRow {
@@ -79,6 +81,7 @@ impl TreeRow {
             gestures: RowGestures::Pick,
             rotation: None,
             reason_lines: 0,
+            inside: Attention::Quiet,
         }
     }
 
@@ -120,6 +123,8 @@ impl TreeRow {
         let mut named = vec![label(&self.row, self.input.as_ref(), &look).into_any_element()];
         let badges = trailing_badges(&self.row, (mono, palette));
         named.extend(badges.map(IntoElement::into_any_element));
+        let dot = attention_dot(self.inside, palette);
+        named.extend(dot.map(IntoElement::into_any_element));
         named
     }
 
@@ -251,6 +256,7 @@ fn ghost_row(
         gestures: RowGestures::Own,
         rotation: None,
         reason_lines: 0,
+        inside: Attention::Quiet,
     }
 }
 
@@ -310,6 +316,7 @@ mod tests {
             gestures: RowGestures::Own,
             rotation: None,
             reason_lines: 0,
+            inside: Attention::Quiet,
         });
         let none = Modifiers::none();
         let start = point(px(40.0), px(18.0));
@@ -336,6 +343,7 @@ mod tests {
             gestures: RowGestures::Own,
             rotation: None,
             reason_lines: 0,
+            inside: Attention::Quiet,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -359,6 +367,7 @@ mod tests {
             gestures: RowGestures::Own,
             rotation: None,
             reason_lines: 0,
+            inside: Attention::Quiet,
         })
     }
 
@@ -432,6 +441,33 @@ mod tests {
             let said = format!("{:?} {:?}", row.kind, row.view);
             let cx = mounted(&mut *cx, row);
             assert_eq!(cx.debug_bounds("row-caret").is_some(), shown, "{said}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_row_shows_a_dot_for_the_worst_of_what_is_folded_away(cx: &mut TestAppContext) {
+        let cases = [
+            (Attention::Quiet, None),
+            (Attention::Waiting, Some("attention-waiting")),
+            (Attention::Failed, Some("attention-failed")),
+        ];
+        for (inside, shown) in cases {
+            let (handler, _) = recording_handler();
+            let row = Rc::new(parent(sidebar::RowKind::Folder, None));
+            let cx = mount(&mut *cx, move |_, _| {
+                let mut drawn = TreeRow::picked(
+                    ((*row).clone(), Expansion::Collapsed),
+                    Rc::clone(&handler),
+                    RowBounds::default(),
+                );
+                drawn.inside = inside;
+                drawn
+            });
+            let found: Vec<&str> = ["attention-waiting", "attention-failed"]
+                .into_iter()
+                .filter(|dot| cx.debug_bounds(dot).is_some())
+                .collect();
+            assert_eq!(found, shown.into_iter().collect::<Vec<_>>(), "{inside:?}");
         }
     }
 

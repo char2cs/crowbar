@@ -9,8 +9,8 @@ pub(crate) use chats::{
     OperationRow, ReasonFit, ReasonLines, TreeRow, removing_element, skeleton_rows,
 };
 pub(crate) use chats::{
-    RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell, row_wash,
-    spinner_of, washed_on_hover,
+    RowInput, Trailing, attention_dot, hovered_by, input_view, ringed, row_focus, row_hover,
+    row_shell, row_wash, spinner_of, washed_on_hover,
 };
 pub(crate) use explorer::FileDragState;
 pub use explorer::FileGlyph;

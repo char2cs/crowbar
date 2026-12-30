@@ -9,8 +9,8 @@ pub(crate) use menu::row_menu::row_menu;
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_elements::{
-    RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
-    row_wash, spinner_of, washed_on_hover,
+    RowBounds, RowInput, Trailing, attention_dot, hovered_by, input_view, ringed, row_focus,
+    row_hover, row_shell, row_wash, spinner_of, washed_on_hover,
 };
 pub(crate) use row_kinds::skeleton_rows::skeleton_rows;
 pub(crate) use row_kinds::{OperationRow, ReasonFit, ReasonLines, TreeRow, removing_element};

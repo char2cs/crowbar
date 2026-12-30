@@ -3,11 +3,12 @@ use gpui::{
     ParentElement, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled,
     Window, div, px,
 };
-use sidebar::Project;
+use sidebar::{Attention, Project};
 use ui::{ClickTarget as _, HoverFill, Palette, Surface, Theme, Tooltip, radius};
 
 use crate::column::bar::header::mark_strip::{MarkStrip, tiles};
 use crate::column::mark::{SPACE_TILE, mark_view};
+use crate::panels::attention_dot;
 use crate::sidebar::Sidebar;
 
 const SIZE: f32 = 26.0;
@@ -25,16 +26,16 @@ pub(super) fn reach(
 
 impl Sidebar {
     pub(super) fn space_marks(
-        &self,
+        &mut self,
         (spaces, total): (&[Project], usize),
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Stateful<Div> {
         let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let active = self.data.active_project();
-        let others: Vec<Project> = spaces
+        let others: Vec<(Project, Attention)> = spaces
             .iter()
             .filter(|project| Some(&project.id) != active.as_ref())
-            .cloned()
+            .map(|project| (project.clone(), self.space_attention(project)))
             .collect();
         let count = total.saturating_sub(usize::from(active.is_some()));
         let build = cx.processor(move |_, index: usize, window, cx| {
@@ -56,25 +57,26 @@ impl Sidebar {
     }
 
     fn mark_at(
-        project: Option<&Project>,
+        project: Option<&(Project, Attention)>,
         palette: &Palette,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
         match project {
-            Some(project) => Self::space_mark(project, palette, (window, cx)),
+            Some(space) => Self::space_mark(space, palette, (window, cx)),
             None => div().into_any_element(),
         }
     }
 
     fn space_mark(
-        project: &Project,
+        (project, inside): &(Project, Attention),
         palette: &Palette,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
         let group = SharedString::from(format!("space-quick-{}", project.id.as_str()));
         let fill = palette.sidebar_element_hover();
-        let tile = HoverFill::new(ElementId::from(group.clone()), fill)
-            .apply(mark_frame(project, &group, palette), (window, &mut **cx));
+        let frame = mark_frame(project, &group, palette).children(corner_dot(*inside, palette));
+        let tile =
+            HoverFill::new(ElementId::from(group.clone()), fill).apply(frame, (window, &mut **cx));
         let picked = project.id.clone();
         let button = tile
             .click_target()
@@ -99,6 +101,7 @@ fn mark_frame(
     div()
         .debug_selector(move || selector.to_string())
         .group(group.clone())
+        .relative()
         .flex()
         .flex_none()
         .items_center()
@@ -109,13 +112,21 @@ fn mark_frame(
         .child(tile)
 }
 
+fn corner_dot(
+    inside: Attention,
+    palette: &Palette,
+) -> Option<Div> {
+    let dot = attention_dot(inside, palette)?;
+    Some(dot.absolute().top_0().right_0())
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{
         Bounds, Entity, Pixels, Point, ScrollDelta, ScrollEvent, TouchPhase, VisualTestContext,
         point,
     };
-    use sidebar::DockSide;
+    use sidebar::{Attention, DockSide, Row, RowKind};
     use ui::Motion;
 
     use super::SIZE;
@@ -212,6 +223,31 @@ mod tests {
 
     fn fitting(cx: &mut VisualTestContext) -> usize {
         tiles(f32::from(bounds(cx, "space-marks").size.width) / SIZE)
+    }
+
+    #[gpui::test]
+    fn another_space_wears_a_dot_for_the_worst_of_what_is_in_it(cx: &mut TestAppContext) {
+        let cases = [
+            (Attention::Quiet, false),
+            (Attention::Waiting, true),
+            (Attention::Failed, true),
+        ];
+        for (attention, shown) in cases {
+            let (recorder, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            let mut row = Row::new("r", RowKind::Folder, 0, "run");
+            row.attention = attention;
+            recorder.fill("website", vec![row]);
+            sidebar.update(cx, |this, cx| {
+                this.listed.clear();
+                cx.notify();
+            });
+            cx.run_until_parked();
+            let dot = match attention {
+                Attention::Failed => "attention-failed",
+                _ => "attention-waiting",
+            };
+            assert_eq!(cx.debug_bounds(dot).is_some(), shown, "{attention:?}");
+        }
     }
 
     #[gpui::test]

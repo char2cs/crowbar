@@ -101,6 +101,7 @@ impl Sidebar {
         let expansion = visible.expansion;
         let mut drawn = TreeRow::picked((row, expansion), handler, self.row_bounds.clone());
         drawn.reason_lines = lines;
+        drawn.inside = visible.inside;
         drawn.into_any_element()
     }
 

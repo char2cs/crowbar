@@ -158,6 +158,7 @@ impl Sidebar {
         let icon_editing = self.edits_icon_of(&row).then(|| me.clone());
         TreeRow {
             reason_lines: lines,
+            inside: visible.inside,
             row: Rc::new(row),
             expansion,
             unfolded,

@@ -10,15 +10,17 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Point, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px,
 };
-use sidebar::Project;
+use sidebar::{Attention, Project};
 use ui::{
-    ClickTarget as _, CubicBezier, Glide, Icon, IconName, Motion, Popover, Pose, Surface, Theme,
-    Tooltip,
+    ClickTarget as _, CubicBezier, Glide, Icon, IconName, Motion, Palette, Popover, Pose, Surface,
+    Theme, Tooltip,
 };
 
 use crate::column::mark::{SPACE_TILE, mark_view};
 use crate::column::space::space_icon::space_icon_editor;
-use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell, washed_on_hover};
+use crate::panels::{
+    attention_dot, hovered_by, ringed, row_focus, row_hover, row_shell, washed_on_hover,
+};
 use crate::sidebar::{ICON_LARGE, ROW_MARGIN_X, ROW_MARGIN_Y, Sidebar, row_height};
 
 const ROOM_FOR_DOTS: f32 = 34.0;
@@ -41,14 +43,15 @@ fn keyed(
 
 impl Sidebar {
     pub(crate) fn space_head(
-        &self,
+        &mut self,
         project: &Project,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let wrapper = keyed("space", project);
         let hover = row_hover(&wrapper, window, cx);
-        let row = self.space_line(project, window, cx);
+        let inside = self.space_attention(project);
+        let row = self.space_line((project, inside), window, cx);
         let dots = self.space_dots(project, (window, cx));
         let shell = div()
             .id(wrapper)
@@ -62,7 +65,7 @@ impl Sidebar {
 
     fn space_line(
         &self,
-        project: &Project,
+        (project, inside): (&Project, Attention),
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
@@ -74,7 +77,7 @@ impl Sidebar {
             .flex_none()
             .pr(px(ROOM_FOR_DOTS))
             .cursor_pointer()
-            .child(mark_view(&project.mark, px(SPACE_TILE), palette))
+            .child(dotted_mark((project, inside), palette))
             .child(self.space_name(project, (theme.mono_family(), palette)));
         let menu = project.id.clone();
         let ask = cx.listener(move |this, at: &Point<Pixels>, window, cx| {
@@ -172,6 +175,18 @@ impl Sidebar {
     }
 }
 
+fn dotted_mark(
+    (project, inside): (&Project, Attention),
+    palette: &Palette,
+) -> Div {
+    let dot = attention_dot(inside, palette).map(|dot| dot.absolute().top_0().right_0());
+    div()
+        .relative()
+        .flex_none()
+        .child(mark_view(&project.mark, px(SPACE_TILE), palette))
+        .children(dot)
+}
+
 fn placed_dots(
     (id, space): (ElementId, &str),
     button: Stateful<Div>,
@@ -203,6 +218,20 @@ mod tests {
         press(cx, "space-button");
         hover(cx, "space-dots-website");
         assert!(cx.debug_bounds("tooltip-space-dots-website").is_some());
+    }
+
+    #[gpui::test]
+    fn a_space_row_wears_the_dot_of_its_space(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        let mut row = sidebar::Row::new("r", sidebar::RowKind::Folder, 0, "run");
+        row.attention = sidebar::Attention::Failed;
+        recorder.fill("website", vec![row]);
+        sidebar.update(cx, |this, _| this.listed.clear());
+        press(cx, "space-button");
+        let line = cx.debug_bounds("space-row-website").expect("the space row");
+        let dot = cx.debug_bounds("attention-failed").expect("a dot");
+        assert!(line.intersects(&dot), "{line:?} {dot:?}");
     }
 
     #[gpui::test]

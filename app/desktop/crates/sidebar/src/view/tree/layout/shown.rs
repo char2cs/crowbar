@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use crate::session::Attention;
+use crate::session::Expansion;
 use crate::session::Nesting;
 use crate::session::Row;
 use crate::session::RowId;
@@ -47,7 +49,11 @@ impl Shown {
         at: usize,
     ) -> Option<VisibleRow> {
         let index = self.index(at)?;
-        Some(tree.entry(index, rows.get(index)?))
+        let mut entry = tree.entry(index, rows.get(index)?);
+        if entry.expansion == Expansion::Collapsed {
+            entry.inside = Attention::below(rows, index);
+        }
+        Some(entry)
     }
 }
 
@@ -164,7 +170,7 @@ mod tests {
         assert_eq!((shown.index(1), shown.position(6)), (Some(6), Some(1)));
         assert_eq!(shown.position(3), None, "a hidden row has no line");
         let entry = shown.entry(&tree, &rows, 0).expect("the folded repo");
-        assert_eq!(entry.expansion, crate::session::Expansion::Collapsed);
+        assert_eq!(entry.expansion, Expansion::Collapsed);
         assert_eq!(shown.entry(&tree, &rows, 2), None, "past the lines");
     }
 }

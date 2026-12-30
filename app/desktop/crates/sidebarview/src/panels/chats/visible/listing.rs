@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::App;
-use sidebar::{Command, Error, HostId, Project, ProjectTree, ScopeSync};
+use sidebar::{Attention, Command, Error, HostId, Project, ProjectTree, ScopeSync};
 
 use crate::panels::chats::visible::listed_space::ListedSpace;
 use crate::sidebar::Sidebar;
@@ -59,6 +59,15 @@ impl Sidebar {
         let listed = self.listed();
         let at = listed.iter().position(|(space, _)| space.id == project)?;
         Some(ListedSpace { listed, at })
+    }
+
+    pub(crate) fn space_attention(
+        &mut self,
+        project: &Project,
+    ) -> Attention {
+        let spaces = self.spaces_on(Some(project.host.clone()));
+        let held = spaces.iter().find(|(space, _)| space.id == project.id);
+        held.map_or(Attention::Quiet, |(_, tree)| Attention::worst(&tree.rows))
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {

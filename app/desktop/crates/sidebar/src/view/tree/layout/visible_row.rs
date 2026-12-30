@@ -1,3 +1,4 @@
+use crate::session::Attention;
 use crate::session::Expansion;
 use crate::view::tree::removal::Hold;
 
@@ -6,4 +7,5 @@ pub struct VisibleRow {
     pub index: usize,
     pub expansion: Expansion,
     pub removal: Option<Hold>,
+    pub inside: Attention,
 }
