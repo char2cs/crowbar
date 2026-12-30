@@ -85,11 +85,25 @@ targets:
     platform: iOS
     sources:
       - path: ../ios/Tests/ShellTests
+      - path: ../ios/Sources/Flow
     settings:
       base:
         GENERATE_INFOPLIST_FILE: true
         PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.tests
         SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
+    dependencies:
+      - target: Crowbar
+  FlowTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ../ios/Tests/FlowTests
+      - path: ../ios/Sources/Flow
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.flows
+        TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - target: Crowbar
 schemes:
@@ -100,3 +114,11 @@ schemes:
         ShellTests: [test]
     test:
       targets: [ShellTests]
+  Flows:
+    build:
+      targets:
+        Crowbar: all
+        FlowTests: [test]
+    test:
+      config: Release
+      targets: [FlowTests]
