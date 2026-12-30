@@ -19,7 +19,6 @@ func IsExposed(
 func Reachable(
 	bound string,
 	interfaces func() ([]net.Addr, error),
-	localName func() string,
 ) []string {
 	host, port, err := net.SplitHostPort(bound)
 	if err != nil {
@@ -32,15 +31,17 @@ func Reachable(
 	if err != nil {
 		return nil
 	}
-	return withLocalName(lanAddresses(addrs, port), localName, port)
+	return lanAddresses(addrs, port)
 }
 
-func withLocalName(
+func WithLocalName(
+	bound string,
 	numbers []string,
 	localName func() string,
-	port string,
 ) []string {
-	if len(numbers) == 0 {
+	host, port, err := net.SplitHostPort(bound)
+	nameLeadsHere := err == nil && isWildcard(host) && len(numbers) > 0
+	if !nameLeadsHere {
 		return numbers
 	}
 	name := localName()

@@ -1,6 +1,7 @@
 package exposure
 
 import (
+	"context"
 	"net"
 	"net/http"
 
@@ -12,5 +13,5 @@ type Config struct {
 	NewServer  func() *http.Server
 	Listen     func(addr string, id *tlsid.Identity) (net.Listener, error)
 	Interfaces func() ([]net.Addr, error)
-	LocalName  func() string
+	LocalName  func(context.Context) string
 }

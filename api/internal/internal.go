@@ -75,7 +75,7 @@ func New(
 		NewServer:  func() *http.Server { return newHTTPServer(c.gate, idleConnTimeout) },
 		Listen:     exposure.NetListen,
 		Interfaces: net.InterfaceAddrs,
-		LocalName:  func() string { return computer.SystemLocal(context.WithoutCancel(ctx)) },
+		LocalName:  computer.SystemLocal,
 	})
 	if err = c.exposure.Start(bootExposed); err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
