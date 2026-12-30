@@ -7,4 +7,4 @@ mod hidden_pattern;
 mod shifts;
 
 pub use file_key::FileKey;
-pub use file_match::{highlighted_name, matching_files};
+pub use file_match::highlighted_name;

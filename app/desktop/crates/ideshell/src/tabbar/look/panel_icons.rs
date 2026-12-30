@@ -2,7 +2,8 @@ use ui::IconName;
 
 const FALLBACK: IconName = IconName::SquareSplitHorizontal;
 
-pub(crate) fn panel_icons(stem: &str) -> (IconName, IconName) {
+#[must_use]
+pub fn panel_icons(stem: &str) -> (IconName, IconName) {
     let plain = IconName::in_weight("regular", stem).unwrap_or(FALLBACK);
     let filled = IconName::in_weight("fill", stem).unwrap_or(plain);
     (plain, filled)
