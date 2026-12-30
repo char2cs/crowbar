@@ -25,10 +25,25 @@ func (r redirects) follow(
 	if len(via) >= maxRedirects {
 		return fault.Invalid{Reason: "too many redirects"}
 	}
-	if leavesKeysBehind(via[0].URL, next.URL) {
-		maps.DeleteFunc(next.Header, mayHoldKey)
+	if err = check(next.URL, r.hosts); err != nil {
+		return err
 	}
-	return check(next.URL, r.hosts)
+	if leavesKeysBehind(via[0].URL, next.URL) {
+		return leaveKeys(next)
+	}
+	return nil
+}
+
+func leaveKeys(
+	next *http.Request,
+) (
+	err error,
+) {
+	if next.ContentLength != 0 {
+		return fault.Invalid{Reason: "a redirect to another host would take the request body, which may hold a key, along"}
+	}
+	maps.DeleteFunc(next.Header, mayHoldKey)
+	return nil
 }
 
 func leavesKeysBehind(
@@ -44,5 +59,16 @@ func mayHoldKey(
 	name string,
 	_ []string,
 ) bool {
-	return !slices.Contains([]string{"Accept", "Accept-Encoding", "Accept-Language", "Content-Type", "Range", "User-Agent"}, name)
+	return !slices.Contains(headersThatNeverAuthenticate(), name)
+}
+
+func headersThatNeverAuthenticate() []string {
+	return []string{
+		"Accept",
+		"Accept-Encoding",
+		"Accept-Language",
+		"Content-Type",
+		"Range",
+		"User-Agent",
+	}
 }

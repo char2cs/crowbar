@@ -68,6 +68,31 @@ func TestRedirectToAnotherHostDropsKeys(t *testing.T) {
 	}
 }
 
+func TestRedirectWithABody(t *testing.T) {
+	tests := []struct {
+		name  string
+		first string
+		next  string
+		err   error
+	}{
+		{name: "same host", first: "https://a.test/x", next: "https://a.test/y"},
+		{name: "upgrade to https", first: "http://a.test/x", next: "https://a.test/y"},
+		{name: "another host", first: "https://a.test/x", next: "https://b.test/y", err: fault.ErrInvalid},
+		{name: "another port", first: "https://a.test/x", next: "https://a.test:8443/y", err: fault.ErrInvalid},
+		{name: "downgrade to http", first: "https://a.test/x", next: "http://a.test/y", err: fault.ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			next := &http.Request{URL: mustParse(t, tt.next), Header: http.Header{}, ContentLength: 1}
+			via := []*http.Request{{URL: mustParse(t, tt.first)}}
+
+			err := redirects{hosts: []string{fetch.AnyHost}}.follow(next, via)
+
+			require.ErrorIs(t, err, tt.err)
+		})
+	}
+}
+
 func headersNamed(
 	names []string,
 ) (

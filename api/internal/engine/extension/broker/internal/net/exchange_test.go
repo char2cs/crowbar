@@ -306,10 +306,10 @@ func TestFetchFollowsAnyRedirectWithTheAnyGrant(t *testing.T) {
 	require.Equal(t, "landed", string(got.Body))
 }
 
-func TestFetchLeavesKeysBehindOnAnotherHost(t *testing.T) {
+func TestFetchLeavesHeaderKeysBehindOnAnotherHost(t *testing.T) {
 	landing := httptest.NewTLSServer(http.HandlerFunc(echo))
 	defer landing.Close()
-	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL, http.StatusTemporaryRedirect))
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL, http.StatusFound))
 	defer front.Close()
 	fetcher := newAliasFetcher(front, landing)
 
@@ -322,8 +322,66 @@ func TestFetchLeavesKeysBehindOnAnotherHost(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	require.Equal(t, "POST:ping", string(got.Body))
+	require.Equal(t, "GET:", string(got.Body))
 	require.Empty(t, got.Header.Get("X-Seen"))
+}
+
+func TestFetchNeverSendsABodyToAnotherHost(t *testing.T) {
+	landing := httptest.NewTLSServer(http.HandlerFunc(func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		t.Errorf("the body travelled to %s", r.Host)
+	}))
+	defer landing.Close()
+	plain := httptest.NewServer(landing.Config.Handler)
+	defer plain.Close()
+	tests := []struct {
+		name   string
+		status int
+		to     string
+	}{
+		{name: "307", status: http.StatusTemporaryRedirect, to: landing.URL},
+		{name: "308", status: http.StatusPermanentRedirect, to: landing.URL},
+		{name: "https to http", status: http.StatusTemporaryRedirect, to: plain.URL},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			front := httptest.NewTLSServer(http.RedirectHandler(tt.to, tt.status))
+			defer front.Close()
+			fetcher := newAliasFetcher(front, landing)
+
+			_, err := fetcher.Fetch(context.Background(), fetch.Request{
+				Method: http.MethodPost,
+				URL:    "https://" + aliasHost + ":" + portOf(t, front),
+				Body:   []byte("refresh_token=abc"),
+				Hosts:  []string{fetch.AnyHost},
+			})
+
+			var invalid fault.Invalid
+			require.ErrorAs(t, err, &invalid)
+			require.Equal(t, "a redirect to another host would take the request body, which may hold a key, along", invalid.Reason)
+		})
+	}
+}
+
+func TestFetchSendsTheBodyAgainOnTheSameHost(t *testing.T) {
+	routes := http.NewServeMux()
+	routes.Handle("/old", http.RedirectHandler("/new", http.StatusTemporaryRedirect))
+	routes.HandleFunc("/new", echo)
+	srv := httptest.NewTLSServer(routes)
+	defer srv.Close()
+	fetcher, _ := newFetcher(srv)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodPost,
+		URL:    srv.URL + "/old",
+		Body:   []byte("ping"),
+		Hosts:  []string{hostOf(t, srv)},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "POST:ping", string(got.Body))
 }
 
 func TestFetchTimeout(t *testing.T) {
