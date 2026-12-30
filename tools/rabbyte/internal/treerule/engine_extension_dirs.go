@@ -68,6 +68,7 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/broker/internal/template",
 		"internal/engine/extension/broker/internal/fs",
 		"internal/engine/extension/broker/internal/net",
+		"internal/engine/extension/broker/internal/net/internal/guard",
 		"internal/engine/extension/broker/internal/clock",
 		"internal/engine/extension/broker/internal/fs/internal/place",
 		"internal/engine/extension/broker/internal/orphan",

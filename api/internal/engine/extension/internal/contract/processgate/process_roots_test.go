@@ -2,7 +2,6 @@ package processgate_test
 
 import (
 	"errors"
-	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -22,7 +21,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
+			h := newHarness(t)
 			call, ok := bound.Bound(h.ctx())
 			require.True(t, ok)
 
@@ -35,7 +34,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 }
 
 func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	call, ok := bound.Bound(h.ctx())
 	require.True(t, ok)
 	cause := errors.New("allocation store down")

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net/internal/guard"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -111,10 +112,11 @@ func classify(
 }
 
 func New(
-	client *http.Client,
+	transport *http.Transport,
+	engine Engine,
 	log *slog.Logger,
 ) (
 	fetcher Fetcher,
 ) {
-	return &exchange{client: client, log: log}
+	return &exchange{client: &http.Client{Transport: guard.Guard(transport, engine)}, log: log}
 }

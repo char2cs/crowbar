@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -67,7 +68,7 @@ func echoServer(
 
 func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	server, host := echoServer(t)
-	h := newHarness(t, server.Client(), memoryVault{})
+	h := newHarness(t, transportOf(server), memoryVault{})
 	body := []byte("payload")
 	req := witnet.Request{
 		Method:  http.MethodPost,
@@ -98,7 +99,7 @@ func TestNetImportReachesUnlistedHostsWithTheAnyGrant(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, secure.Client(), memoryVault{})
+			h := newHarness(t, transportOf(secure), memoryVault{})
 
 			result, err := h.network(grantBook{"net:*": nil}, "*").Fetch(h.ctx(), witnet.Request{Method: http.MethodGet, Url: tt.url})
 
@@ -127,7 +128,7 @@ func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, server.Client(), memoryVault{})
+			h := newHarness(t, transportOf(server), memoryVault{})
 
 			result, err := h.network(tt.grants, host).Fetch(h.ctx(), witnet.Request{Method: http.MethodGet, Url: tt.url})
 
@@ -209,9 +210,27 @@ func (h hostList) Hosts(
 	return h, nil
 }
 
+type noListeners struct{}
+
+func (noListeners) Listening() (
+	[]netip.AddrPort,
+	error,
+) {
+	return nil, nil
+}
+
+func transportOf(
+	server *httptest.Server,
+) (
+	transport *http.Transport,
+) {
+	transport, _ = server.Client().Transport.(*http.Transport)
+	return transport
+}
+
 func newHarness(
 	t *testing.T,
-	client *http.Client,
+	transport *http.Transport,
 	vault memoryVault,
 ) (
 	h *harness,
@@ -230,7 +249,8 @@ func newHarness(
 		broker.SystemClock(),
 		t.TempDir(),
 		home,
-		client,
+		transport,
+		noListeners{},
 		vault,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)

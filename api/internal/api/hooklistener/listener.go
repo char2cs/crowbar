@@ -47,6 +47,10 @@ func Listen(
 	return listener, nil
 }
 
+func (l *Listener) Addr() net.Addr {
+	return l.listener.Addr()
+}
+
 func (l *Listener) URL() string {
 	return urlScheme + l.listener.Addr().String()
 }
