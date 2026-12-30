@@ -1,9 +1,9 @@
-#[cfg(target_os = "ios")]
-mod fingers;
+pub mod fingers;
 pub mod launch;
 #[cfg(target_os = "ios")]
 pub(super) mod open;
 pub mod served;
 pub mod sight;
-pub mod touched;
+#[cfg(test)]
+mod test_support;
 pub mod view;

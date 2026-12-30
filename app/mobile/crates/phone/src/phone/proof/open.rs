@@ -9,7 +9,6 @@ use webview::{Bounds, Config, Handle, Host, HostConfig, Kind, Visibility};
 use crate::phone::boot::places;
 use crate::phone::proof::fingers::Fingers;
 use crate::phone::proof::served::{Served, URL};
-use crate::phone::proof::view::View;
 
 const SCHEME: &str = "crowbar";
 
@@ -26,14 +25,10 @@ pub(in crate::phone) fn open(
         Ok(page) => page,
         Err(error) => return tracing::error!(%error, "the proof has no web page"),
     };
-    let shown = window.update(cx, |_, window, cx| {
-        window.replace_root(cx, |window, _| View::new(page, window));
-    });
-    if let Err(error) = shown {
-        return tracing::error!(%error, "the proof has no window");
+    match Fingers::on(window, page, cx) {
+        Ok(fingers) => shell.listen(fingers),
+        Err(error) => tracing::error!(%error, "the proof has no window"),
     }
-    let app = cx.to_async();
-    shell.listen(Fingers { window, app });
 }
 
 fn page(

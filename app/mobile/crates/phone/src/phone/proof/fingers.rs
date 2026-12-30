@@ -1,28 +1,45 @@
-use gpui::{AnyWindowHandle, AsyncApp, Context, Window};
-use platform::Listener;
+pub mod touched;
+
+use gpui::{AnyWindowHandle, App, AsyncApp, Context, Entity, Window};
 use sheet::{Answer, Request};
 use stage::Gesture;
+use webview::Handle;
 
-use crate::phone::proof::touched::touch;
+use crate::phone::proof::fingers::touched::touch;
 use crate::phone::proof::view::{View, moment};
 
-pub(super) struct Fingers {
-    pub(super) window: AnyWindowHandle,
-    pub(super) app: AsyncApp,
+pub struct Fingers {
+    window: AnyWindowHandle,
+    view: Entity<View>,
+    app: AsyncApp,
 }
 
-impl Fingers {
-    fn with_view<Answer>(
+impl std::fmt::Debug for Fingers {
+    fn fmt(
         &self,
-        ask: impl FnOnce(&mut View, &mut Window, &mut Context<'_, View>) -> Answer,
-    ) -> Option<Answer> {
-        let window = self.window.downcast::<View>()?;
-        window.update(&mut self.app.clone(), ask).ok()
+        f: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        f.debug_struct("Fingers")
+            .field("view", &self.view)
+            .finish_non_exhaustive()
     }
 }
 
-impl Listener for Fingers {
-    fn answer(
+impl Fingers {
+    pub fn on(
+        window: AnyWindowHandle,
+        page: Handle,
+        cx: &mut App,
+    ) -> gpui::Result<Self> {
+        let view = window.update(cx, |_, window, cx| {
+            window.replace_root(cx, |window, _| View::new(page, window))
+        })?;
+        let app = cx.to_async();
+        Ok(Self { window, view, app })
+    }
+
+    #[must_use]
+    pub fn asked(
         &self,
         question: &str,
     ) -> Option<String> {
@@ -31,7 +48,7 @@ impl Listener for Fingers {
         swipe(gesture.flatten()).to_json().ok()
     }
 
-    fn hear(
+    pub fn told(
         &self,
         message: &str,
     ) {
@@ -44,6 +61,33 @@ impl Listener for Fingers {
             tracing::warn!("the window was gone or busy");
         }
     }
+
+    fn with_view<Found>(
+        &self,
+        ask: impl FnOnce(&mut View, &mut Window, &mut Context<'_, View>) -> Found,
+    ) -> Option<Found> {
+        let answer = self.window.update(&mut self.app.clone(), |_, window, cx| {
+            self.view.update(cx, |view, cx| ask(view, window, cx))
+        });
+        answer.ok()
+    }
+}
+
+#[cfg(target_os = "ios")]
+impl platform::Listener for Fingers {
+    fn answer(
+        &self,
+        question: &str,
+    ) -> Option<String> {
+        self.asked(question)
+    }
+
+    fn hear(
+        &self,
+        message: &str,
+    ) {
+        self.told(message);
+    }
 }
 
 fn swipe(gesture: Option<Gesture>) -> Request {
@@ -54,7 +98,46 @@ fn swipe(gesture: Option<Gesture>) -> Request {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    use gpui::{
+        AppContext as _, Modifiers, TestAppContext, VisualTestContext, WindowOptions, point, px,
+        size,
+    };
+    use webview::MockPlatform;
+
     use super::*;
+    use crate::phone::boot::cover::Cover;
+    use crate::phone::boot::look;
+    use crate::phone::proof::test_support::web_view;
+
+    const TOUCH: &str = r#"{"kind":"findSwipe","at":{"x":200,"y":400},"movement":{"x":600,"y":20},"across":{"before":0,"after":0},"along":{"before":0,"after":0}}"#;
+
+    fn in_place_of_the_cover(cx: &mut App) -> Fingers {
+        look::dress(cx).expect("the design system installs");
+        let cover = |window: &mut Window, cx: &mut App| cx.new(|_| Cover::new(window));
+        let opened = cx.open_window(WindowOptions::default(), cover);
+        let page = web_view(&Rc::new(MockPlatform::default()));
+        Fingers::on(opened.unwrap().into(), page, cx).unwrap()
+    }
+
+    fn settle(cx: &mut VisualTestContext) {
+        cx.run_until_parked();
+        cx.executor().advance_clock(Duration::from_secs(5));
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+    }
+
+    fn slid(
+        phase: &str,
+        travelled: f32,
+    ) -> String {
+        let place = r#""at":{"x":200,"y":400},"speed":{"x":0,"y":0},"side":"page""#;
+        format!(
+            r#"{{"kind":"slide",{place},"travelled":{{"x":{travelled},"y":0}},"phase":"{phase}"}}"#
+        )
+    }
 
     #[test]
     fn a_swipe_begins_only_when_it_means_something() {
@@ -62,5 +145,23 @@ mod tests {
         for (gesture, begins) in cases {
             assert_eq!(swipe(gesture), Request::Swipe { begins });
         }
+    }
+
+    #[gpui::test]
+    fn what_swift_says_reaches_the_view_that_took_the_cover_s_place(cx: &mut TestAppContext) {
+        let fingers = cx.update(in_place_of_the_cover);
+        let mut cx = VisualTestContext::from_window(fingers.window, cx);
+        cx.simulate_resize(size(px(400.0), px(800.0)));
+        settle(&mut cx);
+        cx.simulate_click(point(px(200.0), px(400.0)), Modifiers::default());
+        settle(&mut cx);
+        let begins = fingers.asked(TOUCH);
+        assert_eq!(begins.as_deref(), Some(r#"{"kind":"swipe","begins":true}"#));
+        let before = cx.debug_bounds("page-Thread").expect("the thread's page");
+        fingers.told(&slid("began", 0.0));
+        fingers.told(&slid("moved", 100.0));
+        cx.run_until_parked();
+        let after = cx.debug_bounds("page-Thread").expect("the thread's page");
+        assert!(after.origin.x > before.origin.x, "{before:?} {after:?}");
     }
 }

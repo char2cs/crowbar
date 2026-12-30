@@ -237,14 +237,14 @@ impl Render for View {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
-    use std::sync::Arc;
     use std::time::Duration;
 
     use gpui::{Entity, TestAppContext, VisualTestContext, size};
     use stage::Reach;
-    use webview::{Bounds, Call, Config, Host, Kind, MockPlatform, ParentWindow};
+    use webview::{Call, MockPlatform};
 
     use super::*;
+    use crate::phone::proof::test_support::web_view;
     use sheet::{KeyboardHolder, Point, Side};
 
     const KEYBOARD: Answer = Answer::Keyboard {
@@ -265,27 +265,6 @@ mod tests {
             after: 0.0,
         },
     };
-
-    fn web_view(mock: &Rc<MockPlatform>) -> Handle {
-        let bounds = Bounds {
-            x: 0.0,
-            y: 0.0,
-            width: 400.0,
-            height: 684.0,
-        };
-        let config = Config {
-            url: "crowbar://local/proof".into(),
-            bounds,
-            kind: Kind::Core,
-            visibility: Visibility::Hidden,
-            background: None,
-            initialization_script: None,
-            on_ipc: Arc::new(|_| {}),
-            on_page: None,
-        };
-        let host = Host::with_platform(Rc::clone(mock) as Rc<_>);
-        host.create_in(ParentWindow::UiKit(1), config).unwrap()
-    }
 
     fn open(cx: &mut TestAppContext) -> (Entity<View>, Rc<MockPlatform>, &mut VisualTestContext) {
         cx.update(|cx| look::dress(cx).expect("the design system installs"));
