@@ -3,6 +3,7 @@ import UIKit
 @MainActor
 final class Interface {
   let sheets: Sheets
+  let picks: Picks
   let menu: AnchorMenu
   let newThread: NewThreadButton
   let driver: DriverView
@@ -25,11 +26,12 @@ final class Interface {
     let symbols = SymbolShelf(.main)
     let covers = Covers(over: host)
     self.window = window
+    picks = Picks(over: covers, say: say)
     sheets = Sheets(
       over: covers,
       art: SheetArt(look: look, symbols: symbols),
-      ticks: ticks,
-      say: say
+      picks: picks,
+      say: SheetTap.felt(ticks.play, then: say)
     )
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)

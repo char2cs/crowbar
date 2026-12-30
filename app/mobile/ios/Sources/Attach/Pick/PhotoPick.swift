@@ -4,18 +4,20 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class PhotoPick: NSObject, PHPickerViewControllerDelegate {
+  typealias Keep = @Sendable (URL) throws -> PickedFile
+
   let controller: PHPickerViewController
-  private let box: PickBox
+  private let keep: Keep
   private let done: (PickOutcome) -> Void
 
   init(
-    into box: PickBox,
+    _ wish: PHPickerConfiguration,
+    keep: @escaping Keep,
     done: @escaping (PickOutcome) -> Void
   ) {
-    self.box = box
+    self.keep = keep
     self.done = done
-    var wish = PHPickerConfiguration()
-    wish.selectionLimit = 0
+    var wish = wish
     wish.preferredAssetRepresentationMode = .compatible
     controller = PHPickerViewController(configuration: wish)
     super.init()
@@ -43,19 +45,19 @@ final class PhotoPick: NSObject, PHPickerViewControllerDelegate {
   private func file(from provider: NSItemProvider) async -> PickedFile? {
     let isMovie = provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
     let type = isMovie ? UTType.movie : UTType.image
-    let box = box
+    let keep = keep
     return await withCheckedContinuation { reader in
       _ = provider.loadFileRepresentation(
         forTypeIdentifier: type.identifier,
-        completionHandler: Self.keep(in: box, for: reader)
+        completionHandler: Self.keep(keep, for: reader)
       )
     }
   }
 
   private nonisolated static func keep(
-    in box: PickBox,
+    _ keep: @escaping Keep,
     for reader: CheckedContinuation<PickedFile?, Never>
   ) -> @Sendable (URL?, (any Error)?) -> Void {
-    { url, _ in reader.resume(returning: url.flatMap { try? box.keep($0) }) }
+    { url, _ in reader.resume(returning: url.flatMap { try? keep($0) }) }
   }
 }

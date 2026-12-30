@@ -17,16 +17,13 @@ final class Sheets {
   init(
     over covers: Covers,
     art: SheetArt,
-    ticks: Ticks,
+    picks: Picks,
     say: @escaping Message.Say
   ) {
     self.covers = covers
     self.art = art
-    self.say = { message in
-      if SheetTap.isFelt(message) { ticks.play(.selection) }
-      say(message)
-    }
-    picks = Picks(over: covers, say: say)
+    self.say = say
+    self.picks = picks
   }
 
   func show(_ request: SheetRequest) {

@@ -44,10 +44,11 @@ final class SheetsTests: XCTestCase {
     over root: UIViewController,
     _ rust: Rust
   ) -> Sheets {
-    Sheets(
-      over: Covers(over: root, moves: HandController.moves),
+    let covers = Covers(over: root, moves: HandController.moves)
+    return Sheets(
+      over: covers,
       art: SheetArt(look: Look(), symbols: SymbolShelf(.main)),
-      ticks: Ticks(),
+      picks: Picks(over: covers, say: rust.say),
       say: rust.say
     )
   }
