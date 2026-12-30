@@ -92,7 +92,7 @@ func TestJudgeSingleFileExemptions(t *testing.T) {
 		file string
 		want string
 	}{
-		{name: "build script", dir: "app/mobile/ios-plugin", file: "build.rs"},
+		{name: "build script", dir: "app/mobile/crates/phone", file: "build.rs"},
 		{name: "swift manifest", dir: "app/mobile/ios", file: "Package.swift"},
 		{name: "xcode stub", dir: "app/mobile/icons-compiler/icons-compiler", file: "stub.swift"},
 		{name: "tanstack route folder", dir: "app/panes/src/routes/ws", file: "index.tsx"},
@@ -101,7 +101,7 @@ func TestJudgeSingleFileExemptions(t *testing.T) {
 		{name: "adapter look-alike", dir: "api/internal/engine/agent/adapter", file: "adapter.go", want: flaggedVerdict},
 		{name: "adapters prefix look-alike", dir: "api/internal/engine/agent/adapters_x", file: "x.go", want: flaggedVerdict},
 		{name: "other swift file", dir: "app/mobile/ios/Sources", file: "Main.swift", want: flaggedVerdict},
-		{name: "other rust file", dir: "app/mobile/ios-plugin", file: "lib.rs", want: flaggedVerdict},
+		{name: "other rust file", dir: "app/mobile/crates/phone", file: "lib.rs", want: flaggedVerdict},
 		{name: "go package", dir: "api/internal/core/one", file: "one.go", want: flaggedVerdict},
 	}
 	for _, tt := range tests {
