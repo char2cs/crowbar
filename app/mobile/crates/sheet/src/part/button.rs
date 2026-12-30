@@ -1,0 +1,11 @@
+use serde::{Deserialize, Serialize};
+
+use crate::part::role::Role;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Button {
+    pub id: String,
+    pub title: String,
+    pub role: Role,
+    pub enabled: bool,
+}
