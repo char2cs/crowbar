@@ -27,6 +27,7 @@ func Flow() []string {
 		"internal/app/flow/toolset",
 		"internal/app/flow/delivery",
 		"internal/app/flow/reconcile",
+		"internal/app/flow/rowwork",
 		"internal/app/flow/delivery/internal/presence",
 		"internal/app/flow/delivery/internal/relay",
 		"internal/app/flow/delivery/internal/relay/port",

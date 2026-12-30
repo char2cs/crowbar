@@ -135,6 +135,22 @@ type world struct {
 	threads    fakeThreads
 	extensions fakeExtensions
 	operations fakeOperations
+	work       fakeWork
+}
+
+type fakeWork struct {
+	rows map[string]bool
+	err  error
+}
+
+func (f fakeWork) WorkingFolders(
+	context.Context,
+	string,
+) (
+	map[string]bool,
+	error,
+) {
+	return f.rows, f.err
 }
 
 func (w world) tree(
@@ -144,7 +160,7 @@ func (w world) tree(
 	error,
 ) {
 	t.Helper()
-	return reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).Tree(context.Background(), spaceID)
+	return reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations, w.work).Tree(context.Background(), spaceID)
 }
 
 func ownedFixture(
@@ -418,6 +434,7 @@ func TestTree_SourceErrorsSurface(t *testing.T) {
 		{"threads", func(w *world) { w.threads.err = errBoom }},
 		{"operations", func(w *world) { w.operations.err = errBoom }},
 		{"constraints", func(w *world) { w.extensions.err = errBoom }},
+		{"work", func(w *world) { w.work.err = errBoom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -429,6 +446,29 @@ func TestTree_SourceErrorsSurface(t *testing.T) {
 			require.ErrorIs(t, err, errBoom)
 		})
 	}
+}
+
+func TestTree_ARowWithWorkGoingThereIsWorking(t *testing.T) {
+	w := newWorld([]domainfolder.Folder{ownedFixture("busy", ""), ownedFixture("idle", "")}, nil)
+	w.work.rows = map[string]bool{"busy": true}
+
+	snapshot, err := w.tree(t)
+
+	require.NoError(t, err)
+	working := map[string]bool{}
+	for _, row := range snapshot.Folders {
+		working[row.ID] = row.Working
+	}
+	assert.Equal(t, map[string]bool{"busy": true, "idle": false}, working)
+}
+
+func TestTree_AFailingWorkSourceSurfaces(t *testing.T) {
+	w := newWorld([]domainfolder.Folder{ownedFixture("busy", "")}, nil)
+	w.work.err = errBoom
+
+	_, err := w.tree(t)
+
+	require.ErrorIs(t, err, errBoom)
 }
 
 func TestShown_OneRowReadsLikeTheWholeTree(t *testing.T) {
@@ -458,10 +498,11 @@ func TestShown_OneRowReadsLikeTheWholeTree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(folders, placements, "t-root", "t-wt", "t-sub", "t-u")
 			w.operations.targets = tc.targets
+			w.work.rows = map[string]bool{"wt": true}
 			w.rule(tc.rules)
 			whole, err := w.tree(t)
 			require.NoError(t, err)
-			read := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations)
+			read := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations, w.work)
 
 			assert.ElementsMatch(t, whole.Folders, shownAmong(t, read.ShownFolder, "repo", "group", "wt", "u", "missing"))
 			assert.ElementsMatch(t, whole.Threads, shownAmong(t, read.ShownThread, "t-root", "t-wt", "t-sub", "t-u", "t-gone"))
@@ -493,13 +534,14 @@ func TestShown_SourceErrorsSurface(t *testing.T) {
 		{"folders", func(w *world) { w.folders.err = errBoom }},
 		{"operations", func(w *world) { w.operations.err = errBoom }},
 		{"constraints", func(w *world) { w.extensions.err = errBoom }},
+		{"work", func(w *world) { w.work.err = errBoom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld([]domainfolder.Folder{ownedFixture("wt", "")}, nil)
 			tc.breakIt(&w)
 
-			_, _, err := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).ShownFolder(t.Context(), spaceID, "wt")
+			_, _, err := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations, w.work).ShownFolder(t.Context(), spaceID, "wt")
 
 			require.ErrorIs(t, err, errBoom)
 		})

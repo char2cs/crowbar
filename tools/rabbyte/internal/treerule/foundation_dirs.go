@@ -44,6 +44,7 @@ func domainDirs() []string {
 		"internal/domain/folder/style",
 		"internal/domain/folder/threadview",
 		"internal/domain/folder/tree",
+		"internal/domain/folder/work",
 		"internal/domain/idempotency",
 		"internal/domain/ledger",
 		"internal/domain/ledger/ask",

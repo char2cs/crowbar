@@ -1,6 +1,7 @@
 package space
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -61,13 +62,21 @@ func (s *deltas) folder(
 		return nil, fmt.Errorf("stream: space %s folder: %w", scope.Key, err)
 	}
 	if !found {
-		return []topic.Delta{s.source.FolderRemoved(fact.Seq, fact.Target)}, nil
+		return announcedBy(fact, s.source.FolderRemoved(fact.Seq, fact.Target)), nil
 	}
 	delta, err := s.source.FolderUpserted(fact.Seq, view)
 	if err != nil {
 		return nil, err
 	}
-	return []topic.Delta{delta}, nil
+	return announcedBy(fact, delta), nil
+}
+
+func announcedBy(
+	fact event.Fact,
+	delta topic.Delta,
+) []topic.Delta {
+	delta.Source = cmp.Or(fact.Source, delta.Source)
+	return []topic.Delta{delta}
 }
 
 func (s *deltas) thread(

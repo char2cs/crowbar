@@ -8,4 +8,5 @@ type Folder struct {
 	domainfolder.Folder
 	OwnerEnabled bool
 	FileWrite    FileWrite
+	Working      bool
 }

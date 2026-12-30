@@ -85,6 +85,7 @@ func factsOf(
 	return folderview.Facts{
 		Enabled:   shown.OwnerEnabled,
 		WriteDeny: folderview.WriteDenyView{Denied: shown.FileWrite.Denied, Reason: shown.FileWrite.Reason},
+		Working:   shown.Working,
 	}
 }
 

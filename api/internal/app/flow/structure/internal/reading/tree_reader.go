@@ -23,6 +23,7 @@ type treeReader struct {
 	extensions Extensions
 	owners     rule.Owners
 	operations Operations
+	work       Work
 }
 
 func New(
@@ -31,8 +32,11 @@ func New(
 	extensions Extensions,
 	owners rule.Owners,
 	operations Operations,
+	work Work,
 ) Read {
-	return &treeReader{folders: folders, threads: threads, extensions: extensions, owners: owners, operations: operations}
+	return &treeReader{
+		folders: folders, threads: threads, extensions: extensions, owners: owners, operations: operations, work: work,
+	}
 }
 
 func (s *treeReader) Tree(
@@ -55,7 +59,11 @@ func (s *treeReader) Tree(
 		return listing.Snapshot{}, fmt.Errorf("structure: tree %s: %w", space, err)
 	}
 	hidden := hiddenRows(held.Tree, roots)
-	folders, err := s.folderViews(ctx, held.Tree, hidden)
+	working, err := s.work.WorkingFolders(ctx, space)
+	if err != nil {
+		return listing.Snapshot{}, fmt.Errorf("structure: tree %s: working rows: %w", space, err)
+	}
+	folders, err := s.folderViews(ctx, held.Tree, hidden, working)
 	if err != nil {
 		return listing.Snapshot{}, fmt.Errorf("structure: tree %s: %w", space, err)
 	}
@@ -89,10 +97,15 @@ func (s *treeReader) ShownFolder(
 	if err != nil {
 		return listing.Folder{}, false, wrapOne(space, id, err)
 	}
+	working, err := s.work.WorkingFolders(ctx, space)
+	if err != nil {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
 	return listing.Folder{
 		Folder:       stored,
 		OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
 		FileWrite:    deny,
+		Working:      working[id],
 	}, true, nil
 }
 
@@ -269,6 +282,7 @@ func (s *treeReader) folderViews(
 	ctx context.Context,
 	layout tree.Tree,
 	hidden map[string]struct{},
+	working map[string]bool,
 ) (
 	views []listing.Folder,
 	err error,
@@ -286,6 +300,7 @@ func (s *treeReader) folderViews(
 			Folder:       stored,
 			OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
 			FileWrite:    denies[owned.ID],
+			Working:      working[stored.ID],
 		})
 	}
 	return views, nil

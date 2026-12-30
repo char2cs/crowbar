@@ -64,7 +64,7 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 				OwnerEnabled: true,
 				FileWrite:    structure.ReadFileWrite{Denied: true, Reason: "locked"},
 			},
-			{Folder: domainfolder.Folder{ID: "group", Space: "s1"}},
+			{Folder: domainfolder.Folder{ID: "group", Space: "s1"}, Working: true},
 		},
 		Threads: []structure.ReadThread{
 			{ID: "t2", Placement: domainfolder.Placement{Folder: "group", Order: 2}},
@@ -76,6 +76,11 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 	got, err := reading.New(reads, fakeIcons{}).Tree(context.Background(), "s1")
 
 	require.NoError(t, err)
+	working := map[string]bool{}
+	for _, view := range got.Tree.Folders {
+		working[view.ID] = view.Working
+	}
+	assert.Equal(t, map[string]bool{"repo": false, "group": true}, working)
 	assert.Equal(t, int64(7), got.Rev)
 	assert.Equal(t, structure.ReadOffsets{Folders: 11, Threads: 13}, got.Offsets)
 	assert.Equal(t, "s1", got.Tree.Space)

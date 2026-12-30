@@ -15,7 +15,7 @@ func New(
 	deps Deps,
 ) Flows {
 	return Flows{
-		Read:   reading.New(deps.Folders, deps.Threads, deps.View, deps.Registry, deps.Intents),
+		Read:   reading.New(deps.Folders, deps.Threads, deps.View, deps.Registry, deps.Intents, deps.Work),
 		Create: creation.New(deps.Folders, deps.Registry),
 		Rename: naming.New(deps.Folders, deps.Hook, deps.Registry, deps.Action, deps.Spaces),
 		Move: relocation.New(deps.Folders, deps.Relocator, deps.Threads, deps.Spaces, deps.View, deps.Registry,

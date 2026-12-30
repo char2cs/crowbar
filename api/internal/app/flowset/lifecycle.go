@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
+	"github.com/char2cs/crowbar/api/internal/app/flow/rowwork"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
@@ -18,6 +19,7 @@ type lifecycle struct {
 	inputs     dependency.Inputs
 	stop       context.CancelFunc
 	background *provisioning.Background
+	work       rowwork.Source
 }
 
 func (l *lifecycle) Boot(
@@ -49,6 +51,9 @@ func (l *lifecycle) Start(
 	if err != nil {
 		return fmt.Errorf("app: start flows: %w", err)
 	}
+	l.background.Serve(ctx, func(ctx context.Context) {
+		rowwork.Announce(ctx, l.work.Changed(), l.inputs.Engines.Bus, l.inputs.Identifiers)
+	})
 	l.background.Serve(ctx, func(context.Context) {
 		follow(func(failure error) { slog.Warn("app: extension queue", "err", failure) })
 	})

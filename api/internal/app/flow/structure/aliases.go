@@ -36,6 +36,7 @@ type (
 	MoveExtensions   = relocationport.MoveExtensions
 	ReadExtensions   = reading.Extensions
 	ReadThreads      = reading.Threads
+	ReadWork         = reading.Work
 	RenameExtensions = namingport.RenameExtensions
 	RetryExtensions  = retrial.Extensions
 	SpaceExtensions  = spaceport.SpaceExtensions
