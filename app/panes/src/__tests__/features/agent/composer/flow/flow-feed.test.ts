@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { flowSubmits, followFlowFeed, useBoxFlow } from '@/features/agent/composer/flow/flow-feed'
+import { followFlowFeed, takesFields, useBoxFlow } from '@/features/agent/composer/flow/flow-feed'
 import { NO_DRAFT, type DraftTarget } from '@/entries/document/draft-target'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
@@ -25,37 +25,60 @@ describe('followFlowFeed', () => {
     const source = flowSource(asked)
     let stop = () => {}
     act(() => void (stop = followFlowFeed(source.client)))
-    expect(result.current).toEqual(asked)
+    expect(result.current.flow).toEqual(asked)
     act(() => source.push({ ...asked, question: 'What should change?' }))
-    expect(result.current?.question).toBe('What should change?')
+    expect(result.current.flow?.question).toBe('What should change?')
     act(() => source.push(null))
-    expect(result.current).toBeNull()
+    expect(result.current).toMatchObject({ flow: null, gone: true })
     act(() => source.push(asked))
     act(() => stop())
     act(() => source.push({ ...asked, submits: false }))
-    expect(result.current).toBeNull()
+    expect(result.current).toMatchObject({ flow: null, gone: false, missing: true })
   })
 })
 
+const plainDraft = { ...NO_DRAFT, spaceId: 's1' }
+const fielded = { ...asked, submits: false }
+const waiting = { flow: null, missing: true, gone: false, fields: false }
+
 describe('useBoxFlow', () => {
   it.each([
-    ['a draft with a flow', flowDraft, asked],
-    ['a plain draft, whatever is still held', { ...NO_DRAFT, spaceId: 's1' }, null],
-  ])('gives %s its flow', (_, draft, expected) => {
-    pushedFlow(asked)
+    [
+      'a flow that submits',
+      flowDraft,
+      asked,
+      { flow: asked, missing: false, gone: false, fields: false },
+    ],
+    [
+      'a flow that does not',
+      flowDraft,
+      fielded,
+      { flow: fielded, missing: false, gone: false, fields: true },
+    ],
+    ['a flow not described yet', flowDraft, undefined, waiting],
+    ['a flow that has gone', flowDraft, null, { ...waiting, gone: true }],
+    [
+      'no flow, whatever is held',
+      plainDraft,
+      asked,
+      { flow: null, missing: false, gone: false, fields: true },
+    ],
+  ])('tells the box of a draft with %s', (_, draft, flow, expected) => {
+    pushedFlow(flow)
     target(draft)
     expect(renderHook(() => useBoxFlow('p1')).result.current).toEqual(expected)
   })
 })
 
-describe('flowSubmits', () => {
+describe('takesFields', () => {
   it.each([
-    ['a flow that submits', flowDraft, asked, true],
-    ['a flow that does not', flowDraft, { ...asked, submits: false }, false],
-    ['a flow the shell has not described yet', flowDraft, null, false],
-    ['a plain draft', NO_DRAFT, asked, false],
+    ['a flow that submits', flowDraft, asked, false],
+    ['a flow that does not', flowDraft, fielded, true],
+    ['a flow not described yet', flowDraft, undefined, false],
+    ['a flow that has gone', flowDraft, null, false],
+    ['a plain draft', NO_DRAFT, asked, true],
   ])('is told by %s', (_, draft, flow, expected) => {
     pushedFlow(flow)
-    expect(flowSubmits(draft)).toBe(expected)
+    expect(takesFields(draft)).toBe(expected)
   })
 })

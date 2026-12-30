@@ -5,24 +5,28 @@ import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { NO_DRAFT } from '@/entries/document/draft-target'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { folderMark } from '@/features/window/space-rows/row-decorations'
+import { qualify } from '@/lib/host/host-path'
 import { useResolvedHost } from '@/lib/host/host-resolve'
 import type { SlotFlow } from '@/sdk/slot/slot-flow'
 
-type Badge = NonNullable<SlotFlow['badge']>
+type Badge = NonNullable<SlotFlow['badge']> & { picture?: string }
 
-const THREAD_ICON = 'chat'
+const THREAD_ICON = 'chats-circle'
 const FOLDER_ICON = 'folder'
-const PICTURE_PREFIX = 'image:'
 
 function threadBadge(thread: Thread | undefined): Badge | null {
   return thread ? { icon: THREAD_ICON, label: thread.title } : null
 }
 
-function folderBadge(folder: Folder | undefined): Badge | null {
-  const { label, icon = '' } = folder?.style ?? {}
-  if (!label) return null
-  const drawable = icon && !icon.startsWith(PICTURE_PREFIX)
-  return { icon: drawable ? icon : FOLDER_ICON, label }
+function folderBadge(folder: Folder | undefined, hostId: string): Badge | null {
+  const label = folder?.style.label
+  if (!folder || !label) return null
+  const mark = folderMark(folder)
+  if (mark?.kind === 'image') {
+    return { icon: FOLDER_ICON, label, picture: qualify(hostId, mark.value) }
+  }
+  return { icon: mark?.value ?? FOLDER_ICON, label }
 }
 
 export function useRowBadge(paneId: string): Badge | null {
@@ -32,5 +36,5 @@ export function useRowBadge(paneId: string): Badge | null {
   const folderKey = entityKey(hostId, target.folderId)
   const thread = useStore(entityStore, (state) => state.byKind.thread[threadKey]?.data)
   const folder = useStore(entityStore, (state) => state.byKind.folder[folderKey]?.data)
-  return target.parentThreadId ? threadBadge(thread) : folderBadge(folder)
+  return target.parentThreadId ? threadBadge(thread) : folderBadge(folder, hostId)
 }

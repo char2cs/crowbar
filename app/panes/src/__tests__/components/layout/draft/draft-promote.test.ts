@@ -32,10 +32,11 @@ describe('promoteDraftThread', () => {
   it.each([
     ['a flow that submits sends no fields', true, []],
     ['a flow that does not sends them', false, [{ ext: 'git', submit: 'git.go', values: {} }]],
+    ['a flow nobody described sends none', undefined, []],
   ])('%s', async (_, submits, footers) => {
     const flow = { ext: 'workflow', id: 'new-workflow' }
     vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ ...draft, flow })
-    pushedFlow({ question: 'What?', submits })
+    pushedFlow(submits === undefined ? undefined : { question: 'What?', submits })
     useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [], submit: 'git.go' }] })
     const created = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
     await promote()

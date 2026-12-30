@@ -13,6 +13,17 @@ type Incoming = Readonly<Record<string, unknown>>
 type Serve = (frame: Incoming) => string | undefined
 
 const UNREADABLE = 'invalid message'
+const UNAVAILABLE = 'Unavailable'
+const RESPONSE = 'response'
+
+const DESKTOP_CALLS: Readonly<Record<string, string>> = {
+  'shell.openFile': 'openFile',
+  'shell.openRow': 'openRow',
+  'shell.openThread': 'openThread',
+  'shell.newThread': 'newThread',
+  'shell.openSettings': 'openSettings',
+  'shell.openExternal': 'openLink',
+}
 
 const isText = (value: unknown): value is string => typeof value === 'string'
 const isCount = (value: unknown): value is number => typeof value === 'number'
@@ -78,9 +89,17 @@ export class PageSession {
     this.events.stop()
   }
 
+  private refuseCall(call: string, id: number): undefined {
+    const message = `${call} is not available on this device.`
+    this.send({ kind: RESPONSE, id, error: { code: UNAVAILABLE, message } })
+  }
+
   private serve(frame: Incoming | null): string | undefined {
     const kind = frame?.kind
     if (!frame || !isText(kind)) return UNREADABLE
+    const { id } = frame
+    const desktopOnly = Object.hasOwn(DESKTOP_CALLS, kind) && isCount(id)
+    if (desktopOnly) return this.refuseCall(DESKTOP_CALLS[kind], id)
     if (!Object.hasOwn(this.serves, kind)) return `${kind} is not served here`
     return this.serves[kind](frame)
   }
@@ -99,8 +118,8 @@ export class PageSession {
     if (!isCount(id) || !isText(method)) return UNREADABLE
     void postAction(this.owner, { action: method, origin: 'page', values: params }).then(
       (answer) => {
-        if ('error' in answer) return this.send({ kind: 'response', id, error: answer.error })
-        this.send({ kind: 'response', id, result: answer.result })
+        if ('error' in answer) return this.send({ kind: RESPONSE, id, error: answer.error })
+        this.send({ kind: RESPONSE, id, result: answer.result })
       },
     )
     return undefined

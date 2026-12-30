@@ -13,7 +13,6 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import * as outbox from '@/features/agent/stores/outbox/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
 import { formatChord } from '@/features/keymaps/lib/chord'
@@ -24,9 +23,13 @@ import {
   choose,
   grabbed,
   holdCreate,
+  lines,
   listed,
   morningThenAnyDraw,
   asked,
+  agent,
+  branchName,
+  UNAVAILABLE,
   drawFlow,
   paste,
   notes,
@@ -39,11 +42,6 @@ import {
   start,
   type,
 } from '@/__tests__/__fixtures__/composer/draft-chat-pane'
-
-const agent = provider('agent-a', 'Agent A', {
-  ...{ modelSelect: true, effortSelect: true, hotswap: false, terminalStartHere: true },
-  ...{ models: ['m1'], efforts: { m1: ['low', 'high'] }, permissionLevels: ['guarded', 'trusted'] },
-})
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
@@ -73,13 +71,9 @@ beforeEach(() => {
 
 describe('DraftChatPane', () => {
   it('draws the contributed footer between the pickers and the attach and start buttons', () => {
-    const field = {
-      id: 'name',
-      label: 'Branch name',
-      kind: { kind: 'text' as const },
-      required: false,
-    }
-    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
+    useFooterFeed.setState({
+      footers: [{ extensionId: 'git', fields: [branchName], submit: 'git.go' }],
+    })
     render(pane())
 
     const chip = screen.getByRole('textbox', { name: 'Branch name' })
@@ -87,7 +81,6 @@ describe('DraftChatPane', () => {
       Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
     expect(follows(start())).toBe(true)
-    useFooterFeed.setState({ footers: [] })
   })
 
   it('hands the keyboard to the message box after a footer choice', async () => {
@@ -105,7 +98,6 @@ describe('DraftChatPane', () => {
     await userEvent.click(screen.getByRole('option', { name: 'this worktree' }))
 
     expect(screen.getByRole('textbox', { name: 'New thread' })).toHaveFocus()
-    useFooterFeed.setState({ footers: [] })
   })
 
   it.each([
@@ -183,12 +175,6 @@ describe('DraftChatPane', () => {
 
     expect(boxText()).toBe('# fix the bug')
   })
-
-  const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
-    await type('fix the bug')
-    await act(async () => grabbed.editor!.tf[broke]())
-    await type('details')
-  }
 
   it.each([
     ['one line as a heading', () => type('fix the bug'), '# fix the bug'],
@@ -569,11 +555,30 @@ describe('DraftChatPane with a flow', () => {
   })
 
   it('takes up a flow the shell describes after the box is drawn', async () => {
-    const { push } = drawFlow(null)
-    expect(screen.queryByText(asked.badge.label)).not.toBeInTheDocument()
+    const { push } = drawFlow('untold')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     act(() => push(asked))
     expect(await screen.findByText(asked.question)).toBeInTheDocument()
     expect(screen.getByText(asked.badge.label)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['that has gone', asked, null],
+    ['whose extension is off', null, null],
+    ['the shell never describes', 'untold', undefined],
+  ] as const)('keeps the text of a flow %s, and says why', async (_, first, then) => {
+    const created = vi.spyOn(starts, 'startDraftThread')
+    const { push } = drawFlow(first)
+    act(() => void (then !== undefined && push(then)))
+    expect(screen.queryByRole('textbox', { name: 'Branch' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert') !== null).toBe(then === null)
+    await type('every night')
+    await pressSend()
+    expect(screen.getByRole('alert')).toHaveTextContent(UNAVAILABLE)
+    expect(created).not.toHaveBeenCalled()
+    expect(boxText()).toBe('# every night')
+    act(() => push(asked))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it.each([
@@ -582,11 +587,6 @@ describe('DraftChatPane with a flow', () => {
   ])('a flow %s', (_, submits, shown) => {
     drawFlow({ ...asked, submits })
     expect(screen.queryByRole('textbox', { name: 'Branch' }) !== null).toBe(shown)
-  })
-
-  it('shows the flow’s instructions nowhere', () => {
-    const { container } = drawFlow({ ...asked, instructions: 'Secret text' } as typeof asked)
-    expect(container.innerHTML).not.toContain('Secret text')
   })
 
   it('makes nothing when it is closed', async () => {

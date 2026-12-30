@@ -326,7 +326,7 @@ describe('PaneClient', () => {
     const heard = vi.fn()
     client.onNewThreadFlow(heard)
     const flow = { question: 'What?', badge: { icon: 'x', label: 'X' }, submits: false }
-    expect(client.newThreadFlow()).toBeNull()
+    expect(client.newThreadFlow()).toBeUndefined()
     pane.deliver({ sdk: 1, kind: 'slot.new-thread.flow', flow })
     expect(client.newThreadFlow()).toEqual(flow)
     pane.deliver({ sdk: 1, kind: 'slot.new-thread.flow', flow: null })

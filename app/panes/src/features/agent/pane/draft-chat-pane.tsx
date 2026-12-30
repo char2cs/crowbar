@@ -79,6 +79,8 @@ const BELOW_OVERLAY_HEADER = {
 } as CSSProperties
 
 const NO_FILES: DraftFile[] = []
+const FLOW_UNAVAILABLE =
+  'This flow isn’t available, so nothing can be sent. Check that its extension is on.'
 const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
 
@@ -116,6 +118,8 @@ function useDraftPromotion(
   { paneId, chatId }: Pick<DraftChatPaneProps, 'paneId' | 'chatId'>,
   pick: DraftPick,
 ) {
+  const flow = useBoxFlow(paneId)
+  const [triedWithoutFlow, setTriedWithoutFlow] = useState(false)
   const sending = useDraftSendingStore((s) => s[chatId]) ?? false
   const [error, setError] = useState('')
   const attachments = useDraftAttachments({ chatId, sending }, setError)
@@ -125,6 +129,7 @@ function useDraftPromotion(
     const prompt = raw.trim()
     const nothingToSend = !prompt && files.length === 0
     if (nothingToSend || sending) return
+    if (flow.missing) return setTriedWithoutFlow(true)
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
@@ -140,7 +145,9 @@ function useDraftPromotion(
     void promoteDraftThread(paneId, prompt)
   }
 
-  return { sending, error, send, openTerminal, ...attachments }
+  const refusedByFlow = flow.gone || (triedWithoutFlow && flow.missing)
+  const note = refusedByFlow ? FLOW_UNAVAILABLE : error
+  return { flow, sending, error: note, send, openTerminal, ...attachments }
 }
 
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
@@ -162,9 +169,8 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
-  const flow = useBoxFlow(props.paneId)
   useTauriFileDrop(surfaceRef, draft.attachPaths)
-  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting, flow }
+  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
 function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: EditorRef) {
@@ -181,18 +187,18 @@ function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: 
 function contributionsOf(
   props: DraftChatPaneProps,
   editorRef: EditorRef,
-  flow: ReturnType<typeof useBoxFlow>,
+  { flow, fields }: ReturnType<typeof useBoxFlow>,
 ) {
   return (
     <>
       {flow && <FlowBadge paneId={props.paneId} flow={flow} />}
-      {!flow?.submits && footerOf(props, editorRef)}
+      {fields && footerOf(props, editorRef)}
     </>
   )
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
-  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting, flow } =
+  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
     useDraftSurface(props)
 
   return (
@@ -212,13 +218,13 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           focused={props.isActive}
           editorRef={editorRef}
           chatId={props.chatId}
-          greeting={flow?.question ?? greeting}
+          greeting={draft.flow.flow?.question ?? greeting}
           onHasText={setHasText}
           draft={draft}
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={contributionsOf(props, editorRef, flow)}
+          footer={contributionsOf(props, editorRef, draft.flow)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
@@ -327,6 +333,7 @@ function DraftBar({
             working={false}
             canStop={false}
             sending={draft.sending}
+            sendBlockedReason={draft.flow.gone ? FLOW_UNAVAILABLE : undefined}
             onSend={onSend}
           />
         </span>

@@ -47,6 +47,22 @@ describe('PageSession', () => {
     expect(handlers.command).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['shell.openFile', 'openFile'],
+    ['shell.openRow', 'openRow'],
+    ['shell.openThread', 'openThread'],
+    ['shell.newThread', 'newThread'],
+    ['shell.openSettings', 'openSettings'],
+    ['shell.openExternal', 'openLink'],
+  ])('answers %s at once with a refusal that names %s', (kind, call) => {
+    const { say, sent } = open()
+    say({ kind, id: 4 })
+    const message = `${call} is not available on this device.`
+    const error = { code: 'Unavailable', message }
+    expect(sent).toEqual([{ sdk: 1, kind: 'response', id: 4, error }])
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
   it('opens a tab the shell knows with its params, and refuses any other', () => {
     const { say, sent, handlers } = open()
     say({ kind: 'pane.open', typeId: 'ext.git.review', params: { path: 'a.go' } })

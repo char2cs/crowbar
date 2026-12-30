@@ -26,15 +26,27 @@ describe('useRowBadge', () => {
   it.each([
     ['a row with an icon', style('Release', 'tree-structure'), 'tree-structure'],
     ['a row without one', style('Release'), 'folder'],
-    ['a row drawn with a picture', style('Release', 'image:a1'), 'folder'],
     ['a row marked with an emoji', style('Release', '🚀'), '🚀'],
   ])('names %s', (_, drawn, icon) => {
     putEntities('folder', [folderRecord({ id: 'f1', style: drawn })])
     expect(badgeAt(at({ folderId: 'f1' })).result.current).toEqual({ icon, label: 'Release' })
   })
 
+  it('gives the picture of a row drawn with one', () => {
+    putEntities('folder', [folderRecord({ id: 'f1', style: style('Release', 'image:a1') })])
+    expect(badgeAt(at({ folderId: 'f1' })).result.current).toEqual({
+      icon: 'folder',
+      label: 'Release',
+      picture: '/v1/spaces/s1/folders/f1/icon?v=a1',
+    })
+  })
+
   it.each([
-    ['the thread it goes under', at({ parentThreadId: 't1' }), { icon: 'chat', label: 'Fix it' }],
+    [
+      'the thread it goes under',
+      at({ parentThreadId: 't1' }),
+      { icon: 'chats-circle', label: 'Fix it' },
+    ],
     ['no row in the Space’s root', at({}), null],
     ['no row that is not listed', at({ folderId: 'gone' }), null],
     ['no row without a name', at({ folderId: 'bare' }), null],

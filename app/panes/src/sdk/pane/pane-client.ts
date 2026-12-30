@@ -105,7 +105,7 @@ export class PaneClient {
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
   private readonly footers = new SlotFeed<SlotFooter[]>([])
-  private readonly flows = new SlotFeed<SlotFlow | null>(null)
+  private readonly flows = new SlotFeed<SlotFlow | null | undefined>(undefined)
   private readonly footerStates = new SlotFeed<SlotFooterState>({
     waiting: [],
     didNotAnswer: [],
@@ -182,11 +182,11 @@ export class PaneClient {
     return this.notices.subscribe(listener)
   }
 
-  newThreadFlow(): SlotFlow | null {
+  newThreadFlow(): SlotFlow | null | undefined {
     return this.flows.current()
   }
 
-  onNewThreadFlow(listener: Listener<SlotFlow | null>): () => void {
+  onNewThreadFlow(listener: Listener<SlotFlow | null | undefined>): () => void {
     return this.flows.subscribe(listener)
   }
 

@@ -7,7 +7,7 @@ import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { NO_DRAFT } from '@/entries/document/draft-target'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import { flowSubmits } from '@/features/agent/composer/flow/flow-feed'
+import { takesFields } from '@/features/agent/composer/flow/flow-feed'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { flowSource } from '@/__tests__/__fixtures__/composer/flow-source'
 
@@ -28,7 +28,7 @@ const { ChatPaneMount } = await import('@/entries/chat-pane/chat-pane-mount')
 
 const setParams = vi.fn()
 const setState = vi.fn()
-const flow = { question: 'What should happen?', submits: true }
+const flow = { question: 'What should happen?', submits: false }
 const footers = [{ extensionId: 'git', fields: [], submit: 'git.create' }]
 const noNotices: never[] = []
 const mounted: Array<() => void> = []
@@ -167,9 +167,9 @@ describe('ChatPaneMount', () => {
     const send = startedMount()
     const draft = { ...NO_DRAFT, flow: { ext: 'w', id: 'new' } }
     send('mount', { threadId: 'draft-6' })
-    expect(flowSubmits(draft)).toBe(true)
+    expect(takesFields(draft)).toBe(true)
     send('destroy')
-    expect(flowSubmits(draft)).toBe(false)
+    expect(takesFields(draft)).toBe(false)
   })
 
   it.each(['mount', 'activate'] as const)(

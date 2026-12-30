@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import { IconLoader } from '@/features/extension-page/extension-icon'
 import { followFlowFeed } from '@/features/agent/composer/flow/flow-feed'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
@@ -24,6 +25,9 @@ import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/fe
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 const ACTIVATE = 'activate'
+
+const loadIcon = (name: string) =>
+  import('./phosphor-set').then(({ loadPhosphorIcon }) => loadPhosphorIcon(name))
 
 export class ChatPaneMount {
   private root: Root | null = null
@@ -94,9 +98,11 @@ export class ChatPaneMount {
           <TooltipProvider>
             <PrimitiveDialogProvider>
               <ErrorBoundary>
-                <ThreadNoticesProvider client={this.client}>
-                  <ChatPaneHost client={this.client} />
-                </ThreadNoticesProvider>
+                <IconLoader value={loadIcon}>
+                  <ThreadNoticesProvider client={this.client}>
+                    <ChatPaneHost client={this.client} />
+                  </ThreadNoticesProvider>
+                </IconLoader>
               </ErrorBoundary>
             </PrimitiveDialogProvider>
           </TooltipProvider>

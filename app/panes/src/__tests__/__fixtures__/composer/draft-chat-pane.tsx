@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import * as drafts from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
+import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { pushedFlow } from '@/__tests__/__fixtures__/composer/flow-source'
 import { NO_DRAFT } from '@/entries/document/draft-target'
@@ -125,12 +126,33 @@ export const asked = {
   submits: true,
 }
 
-export function drawFlow(flow: typeof asked | null = asked) {
+export const UNAVAILABLE =
+  'This flow isn’t available, so nothing can be sent. Check that its extension is on.'
+
+export function drawFlow(flow: typeof asked | null | 'untold' = asked) {
   const field = { id: 'n', label: 'Branch', kind: { kind: 'text' as const }, required: false }
   seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
   const target = { ...NO_DRAFT, spaceId: 's1', flow: { ext: 'workflow', id: 'new' } }
   windowPaneStore.getState().paneActions.holdDraftTarget('draft-1', target)
   useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
-  const push = pushedFlow(flow)
+  const push = pushedFlow(flow === 'untold' ? undefined : flow)
   return { push, ...render(pane({ surface: 'modal', onDismiss: vi.fn() })) }
+}
+
+export const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
+  await type('fix the bug')
+  await act(async () => grabbed.editor!.tf[broke]())
+  await type('details')
+}
+
+export const agent = provider('agent-a', 'Agent A', {
+  ...{ modelSelect: true, effortSelect: true, hotswap: false, terminalStartHere: true },
+  ...{ models: ['m1'], efforts: { m1: ['low', 'high'] }, permissionLevels: ['guarded', 'trusted'] },
+})
+
+export const branchName = {
+  id: 'name',
+  label: 'Branch name',
+  kind: { kind: 'text' as const },
+  required: false,
 }
