@@ -105,6 +105,7 @@ interface types {
     open-thread(string), enter-folder(string), reveal-folder(string), show-panel(string),
     open-new-thread(new-thread-open),
     attach(tuple<string, string>),
+    open-file(string),
   }
   record action-result { value: json, then: option<follow-up> }
   record tool-result { text: string, images: list<tuple<string, list<u8>>>, is-error: bool }

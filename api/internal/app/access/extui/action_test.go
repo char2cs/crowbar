@@ -450,6 +450,16 @@ func TestActionCarriesTheFollowUp(t *testing.T) {
 			then: followUp(wittypes.FollowUpAttach{Value: witabi.Tuple2[string, string]{F0: "git.diff", F1: "blob-1"}}),
 			want: &followupview.View{Kind: "attach", AttachmentType: "git.diff", Blob: "blob-1"},
 		},
+		{
+			name: "open-file",
+			then: followUp(wittypes.FollowUpOpenFile{Value: ".crowbar/workflows/a/workflow.yaml"}),
+			want: &followupview.View{Kind: "open-file", Path: ".crowbar/workflows/a/workflow.yaml"},
+		},
+		{name: "open-file with an absolute path", then: followUp(wittypes.FollowUpOpenFile{Value: "/etc/passwd"})},
+		{name: "open-file climbing out", then: followUp(wittypes.FollowUpOpenFile{Value: "a/../../b"})},
+		{name: "open-file climbing and coming back", then: followUp(wittypes.FollowUpOpenFile{Value: "a/../b"})},
+		{name: "open-file of the root itself", then: followUp(wittypes.FollowUpOpenFile{Value: "."})},
+		{name: "open-file of nothing", then: followUp(wittypes.FollowUpOpenFile{Value: ""})},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

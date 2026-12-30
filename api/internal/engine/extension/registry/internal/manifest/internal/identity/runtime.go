@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	uiSuffix       = "/"
+	uiSuffix    = "/"
 	reasonWorld = "must be %s@<major>.<minor>.<patch>"
 	reasonUIDir = "must be a directory path ending in /"
 )
