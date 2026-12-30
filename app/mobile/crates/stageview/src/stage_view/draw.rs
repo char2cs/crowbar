@@ -1,0 +1,212 @@
+use gpui::{
+    AnyElement, AnyView, App, Context, Div, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
+};
+use stage::Scene;
+use ui::{Fingertip, PartRole, Readable as _, Spinner, Surface, Theme};
+
+use crate::page::spot::Spot;
+use crate::stage_view::StageView;
+use crate::stage_view::moves::moment;
+use crate::stage_view::seen::Seen;
+
+const SHUT_STRIP: &str = "shut-strip";
+const NOTICE: (f32, f32) = (13.0, 28.0);
+const NOTICE_ROOM: f32 = 32.0;
+const NOTICE_GAP: f32 = 7.0;
+const SPINNER: f32 = 15.0;
+
+impl StageView {
+    #[must_use]
+    pub fn scene(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Scene {
+        let mut stage = self.stage;
+        stage.scene(moment(window, cx))
+    }
+
+    #[must_use]
+    pub fn is_moving(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> bool {
+        self.stage.is_moving(moment(window, cx))
+    }
+
+    fn hide_all_but(
+        &self,
+        seen: &[Seen],
+        cx: &mut Context<'_, Self>,
+    ) {
+        let is_seen = |spot: Spot| seen.iter().any(|seen| seen.spot == spot);
+        let unseen = self.slots.iter().filter(|(spot, _)| !is_seen(**spot));
+        unseen.for_each(|(_, slot)| slot.hide_web(cx));
+    }
+
+    fn covered(
+        &self,
+        cover: AnyView,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        self.hide_all_but(&[], cx);
+        div()
+            .debug_selector(|| "cover".into())
+            .absolute()
+            .inset_0()
+            .child(cover)
+            .into_any_element()
+    }
+
+    fn pane(
+        &mut self,
+        scene: &Scene,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Vec<AnyElement> {
+        let width = window.viewport_size().width.into();
+        let seen = Seen::from_bottom_to_top(scene, width);
+        self.hide_all_but(&seen, cx);
+        let rail = (scene.push > 0.0).then(|| self.rail(scene.push, window, cx));
+        let sheets: Vec<_> = seen
+            .into_iter()
+            .map(|seen| self.sheet(seen, window, cx).into_any_element())
+            .collect();
+        let shut = self.way_to_shut(scene.push, cx);
+        let rail = rail.map(IntoElement::into_any_element);
+        rail.into_iter().chain(sheets).chain(shut).collect()
+    }
+
+    pub(crate) fn top(
+        &self,
+        window: &Window,
+    ) -> Pixels {
+        let notice = self.notice.as_ref().map_or(0.0, |_| NOTICE_ROOM);
+        window.insets().safe_area.top + px(notice)
+    }
+
+    fn way_to_shut(
+        &self,
+        push: f32,
+        cx: &Context<'_, Self>,
+    ) -> Option<AnyElement> {
+        let shut = cx.listener(|this, _, window, cx| this.shut_strip(window, cx));
+        let part = (
+            SHUT_STRIP.into(),
+            "Close the hosts".into(),
+            PartRole::Button,
+        );
+        self.stage.shows_strip().then(|| {
+            div()
+                .id(SHUT_STRIP)
+                .debug_selector(|| SHUT_STRIP.into())
+                .absolute()
+                .inset_0()
+                .left(px(push))
+                .occlude()
+                .readable(part, cx)
+                .on_click(shut)
+                .into_any_element()
+        })
+    }
+
+    fn notice(
+        text: SharedString,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> Div {
+        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let part = ("notice".into(), text.clone(), PartRole::Text);
+        let line = div()
+            .debug_selector(|| "notice".into())
+            .relative()
+            .flex()
+            .items_center()
+            .gap(px(NOTICE_GAP))
+            .h(px(NOTICE.1))
+            .px(px(NOTICE.0))
+            .text_color(palette.muted_foreground())
+            .text_size(px(NOTICE.0 * Theme::of(window, cx).ui_scale()))
+            .child(Spinner::new("notice-spinner").size(px(SPINNER)))
+            .child(text)
+            .readable(part, cx);
+        div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(window.insets().safe_area.top)
+            .flex()
+            .justify_center()
+            .child(line)
+    }
+}
+
+impl Render for StageView {
+    fn render(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        let moment = moment(window, cx);
+        if self.stage.is_moving(moment) {
+            window.request_animation_frame();
+        }
+        let scene = self.stage.scene(moment);
+        let shown = match self.cover.clone() {
+            Some(cover) => vec![self.covered(cover, cx)],
+            None => self.pane(&scene, window, cx),
+        };
+        let notice = self.notice.clone();
+        let notice = notice.map(|text| Self::notice(text, window, cx));
+        let theme = Theme::of(window, cx);
+        div()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .font_family(theme.ui_family())
+            .text_color(theme.palette(Surface::Window).foreground())
+            .child(self.ground.clone())
+            .children(shown)
+            .children(notice)
+            .child(Fingertip::feel())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{AppContext as _, TestAppContext};
+    use stage::Page;
+    use webview::Visibility;
+
+    use super::*;
+    use crate::test_support::opened::open;
+    use crate::test_support::web::web;
+
+    struct Welcome;
+
+    impl Render for Welcome {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div().debug_selector(|| "welcome".into()).size_full()
+        }
+    }
+
+    #[gpui::test]
+    fn a_cover_has_the_whole_screen_and_hides_web_pages(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Thread, px(1210.0)));
+        let web = web();
+        opened.change(|view, _, cx| view.fill(Spot::Thread, web.filling(cx), cx));
+        opened.change(|view, _, cx| view.cover(Some(cx.new(|_| Welcome).into()), cx));
+        assert_eq!(opened.bounds("welcome").size.width, px(1210.0));
+        assert!(opened.window.debug_bounds("page-thread").is_none());
+        opened.change(|view, _, cx| view.cover(None, cx));
+        let shown = [Visibility::Shown, Visibility::Hidden, Visibility::Shown];
+        assert_eq!(web.visibilities(), shown);
+    }
+}

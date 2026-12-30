@@ -7791,6 +7791,20 @@ name = "stage"
 version = "0.1.0"
 
 [[package]]
+name = "stageview"
+version = "0.1.0"
+dependencies = [
+ "backdrop",
+ "gpui-pre",
+ "gradient",
+ "sidebar",
+ "stage",
+ "tracing",
+ "ui",
+ "webview",
+]
+
+[[package]]
 name = "startup"
 version = "0.1.0"
 dependencies = [
