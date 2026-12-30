@@ -6,6 +6,7 @@ use crate::catalog::PaneLifecycle;
 use crate::catalog::{ExtensionView, PaneKind};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::pane_host::lifecycle::keeps::Keeps;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::panel::sidebar_panel::instance_of;
@@ -22,13 +23,13 @@ impl PaneHost {
     ) {
         let gone: Vec<PaneId> = self
             .panes
-            .keys()
-            .filter(|id| instance_of(&self.panels, snapshot.layout, id).is_none())
-            .cloned()
+            .iter()
+            .filter(|(_, runtime)| runtime.keeps == Keeps::Content)
+            .filter(|(id, _)| instance_of(&self.panels, snapshot.layout, id).is_none())
+            .map(|(id, _)| id.clone())
             .collect();
         for pane in gone {
-            failures.note(self.send_lifecycle(&pane, Lifecycle::Destroy, snapshot.layout));
-            failures.note(self.release_slot(&pane));
+            failures.note(self.close(&pane, snapshot.layout));
             self.panes.remove(&pane);
         }
     }

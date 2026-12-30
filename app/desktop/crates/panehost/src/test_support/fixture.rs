@@ -202,22 +202,23 @@ impl Fixture {
         pane: &str,
         frame: &str,
     ) -> Vec<HostEvent> {
-        let (view, token) = self.page_of(pane);
-        let loaded = self
-            .mock
-            .calls()
-            .into_iter()
-            .rev()
-            .find_map(|call| match call {
-                Call::Navigate { id, url } if id == view => Some(url),
-                _ => None,
-            });
-        let url = loaded.expect("the page was loaded");
-        let (_, generation) = url.rsplit_once("g=").expect("a page generation");
+        let envelope = self.envelope(pane, frame);
         self.mock
-            .simulate_ipc(view, &format!("{token}.{generation}:{frame}"))
+            .simulate_ipc(self.view_of(pane), &envelope)
             .unwrap();
         self.delivered()
+    }
+
+    pub(crate) fn envelope(
+        &self,
+        pane: &str,
+        frame: &str,
+    ) -> String {
+        let (view, token) = self.page_of(pane);
+        let calls = self.mock.calls().into_iter().rev();
+        let mut addresses = calls.filter_map(|call| address_of(call, view));
+        let generation = addresses.next().expect("the page was loaded");
+        format!("{token}.{generation}:{frame}")
     }
 
     pub(crate) fn delivered(&mut self) -> Vec<HostEvent> {
@@ -228,6 +229,19 @@ impl Fixture {
             .flat_map(|message| self.ipc(message))
             .collect()
     }
+}
+
+fn address_of(
+    call: Call,
+    view: webview::Id,
+) -> Option<String> {
+    let (id, text, start) = match call {
+        Call::Navigate { id, url } => (id, url, "g="),
+        Call::Eval { id, script } => (id, script, "__crowbarReaddress("),
+        _ => return None,
+    };
+    let (_, generation) = text.rsplit_once(start).filter(|_| id == view)?;
+    Some(generation.trim_end_matches(')').to_owned())
 }
 
 fn synced(
@@ -405,8 +419,8 @@ fn frame_of(call: Call) -> Option<ShellFrame> {
     };
     let literal = script
         .split_once("__crowbarReceive(")
-        .and_then(|(_, rest)| rest.strip_suffix(')'));
-    let text: String = serde_json::from_str(literal.unwrap()).unwrap();
+        .and_then(|(_, rest)| rest.strip_suffix(')'))?;
+    let text: String = serde_json::from_str(literal).unwrap();
     Some(decode_shell_frame(&text).unwrap())
 }
 

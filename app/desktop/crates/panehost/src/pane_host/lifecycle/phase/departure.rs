@@ -28,7 +28,7 @@ impl PaneHost {
             PaneLifecycle::Parkable if self.is_warm(runtime) => self.hide_in_place(pane, layout),
             PaneLifecycle::Parkable => {
                 let sent = self.send_lifecycle(pane, Lifecycle::Park, layout);
-                self.release_slot(pane).and(sent)
+                self.let_go(pane).and(sent)
             },
             PaneLifecycle::DestroyOnHide => {
                 let sent = self.send_lifecycle(pane, Lifecycle::Destroy, layout);

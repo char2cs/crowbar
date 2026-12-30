@@ -8,6 +8,7 @@ use protocol::{
 use webview::Bounds;
 
 use crate::catalog::{PaneKind, Surface};
+use crate::pane_host::lifecycle::keeps::Keeps;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
 use crate::pane_host::page::ipc::extension_event::ExtensionEvent;
@@ -31,6 +32,7 @@ pub(crate) struct PaneRuntime {
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
     pub(crate) subscriptions: BTreeMap<RequestId, EventName>,
+    pub(crate) keeps: Keeps,
 }
 
 impl PaneRuntime {
@@ -50,6 +52,7 @@ impl PaneRuntime {
             violations: 0,
             page_params: None,
             subscriptions: BTreeMap::new(),
+            keeps: Keeps::Content,
         }
     }
 

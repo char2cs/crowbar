@@ -2,6 +2,7 @@
 pub(crate) enum PanePhase {
     Parked,
     Loading,
+    Empty,
     Mounted,
     Failed(String),
     Withheld(String),

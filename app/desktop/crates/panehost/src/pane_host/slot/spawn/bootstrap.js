@@ -1,7 +1,7 @@
 (() => {
   const queue = [];
   let bindings = [];
-  const generation = new URLSearchParams(window.location.search).get('g') || '0';
+  let generation = new URLSearchParams(window.location.search).get('g') || '0';
   const { token } = window.__CROWBAR__;
   delete window.__CROWBAR__.token;
   try {
@@ -66,6 +66,12 @@
     () => crowbar.post(JSON.stringify({ sdk: 1, kind: 'shell.focus' })),
     true,
   );
+  window.__crowbarReaddress = (next) => {
+    generation = String(next);
+    const address = new URL(window.location.href);
+    address.searchParams.set('g', generation);
+    window.history.replaceState(window.history.state, '', address);
+  };
   window.__crowbarReceive = (text) => {
     try {
       const frame = JSON.parse(text);

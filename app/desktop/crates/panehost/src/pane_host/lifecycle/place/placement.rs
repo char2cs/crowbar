@@ -40,7 +40,7 @@ impl PaneHost {
         handed
     }
 
-    fn hand_back_keys(
+    pub(crate) fn hand_back_keys(
         &mut self,
         slot: Id,
         (view, parent): (webview::Id, ParentWindow),
@@ -53,7 +53,7 @@ impl PaneHost {
         Ok(slot.map_or(Ok(()), |slot| slot.handle.focus_parent())?)
     }
 
-    fn revoke_relay(
+    pub(crate) fn revoke_relay(
         &self,
         view: webview::Id,
     ) {
@@ -113,10 +113,26 @@ impl PaneHost {
     ) -> Result<()> {
         let held = self.panes.get(&visible.pane);
         let Some(slot) = held.and_then(|runtime| runtime.slot) else {
-            return self.assign_slot(parent, pane_type, (visible, layout));
+            return self.load_or_take(parent, pane_type, (visible, layout));
         };
         self.move_view(&visible.pane, parent)?;
         self.place_slot(slot, visible.placement())
+    }
+
+    fn load_or_take(
+        &mut self,
+        parent: ParentWindow,
+        pane_type: &PaneType,
+        (visible, layout): (&VisiblePane, &Layout),
+    ) -> Result<()> {
+        let Some(ready) = self.ready_for(&pane_type.id) else {
+            return self.assign_slot(parent, pane_type, (visible, layout));
+        };
+        self.hand_over(&ready, &visible.pane)?;
+        self.panes.remove(&ready);
+        self.move_view(&visible.pane, parent)?;
+        let slot = self.panes.get(&visible.pane).and_then(|held| held.slot);
+        slot.map_or(Ok(()), |slot| self.place_slot(slot, visible.placement()))
     }
 
     fn page_url(
