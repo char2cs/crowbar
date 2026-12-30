@@ -45,7 +45,7 @@ func New(
 		Target:   deps.Agents.Resolve,
 		Prior:    entry.Prior,
 	})
-	recorder := entry.NewRecorder(deps.Ledger)
+	recorder := entry.NewRecorder(deps.Ledger, deps.Seals)
 	restarter := launch.New(deps.Records, deps.RestartPlans.RestartRequired)
 	dispatcher := reference.NewDispatcher(deps.Homes.Home, deps.Paths.AttachmentsDir)
 	resolver := delivery.NewResolver(delivery.Deps{

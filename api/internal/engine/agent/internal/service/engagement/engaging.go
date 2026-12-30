@@ -7,23 +7,29 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type engaging struct {
 	records Records
 	turns   Turns
-	ledger  Ledger
+	history ledgerport.Ledger
+	seals   seal.Book
 }
 
 func New(
 	records Records,
 	turns Turns,
-	ledger Ledger,
-) Engagement {
-	return engaging{records: records, turns: turns, ledger: ledger}
+	history ledgerport.Ledger,
+	seals seal.Book,
+) Removal {
+	return engaging{records: records, turns: turns, history: history, seals: seals}
 }
 
 func (e engaging) Working(
@@ -43,7 +49,7 @@ func (e engaging) Working(
 	if state == record.StatePending || state == record.StateRunning {
 		return true, nil
 	}
-	held, err := e.ledger.State(ctx, id)
+	held, err := e.history.State(ctx, id)
 	if err != nil {
 		return false, fmt.Errorf("agent: engagement: ledger of %s: %w", id, err)
 	}
@@ -64,13 +70,23 @@ func (e engaging) PersonWrote(
 	if err != nil {
 		return false, fmt.Errorf("agent: engagement: state of %s: %w", id, err)
 	}
-	held, err := e.ledger.State(ctx, id)
+	held, err := e.history.State(ctx, id)
 	if err != nil {
 		return false, fmt.Errorf("agent: engagement: ledger of %s: %w", id, err)
 	}
 	if held.PromptedBy(background.AuthorPerson) {
 		return true, nil
 	}
+	return e.saidByPersonIn(ctx, id)
+}
+
+func (e engaging) saidByPersonIn(
+	ctx context.Context,
+	id string,
+) (
+	bool,
+	error,
+) {
 	turns, err := e.turns.Turns(ctx, id)
 	if err != nil {
 		return false, fmt.Errorf("agent: engagement: turns of %s: %w", id, err)
@@ -82,6 +98,46 @@ func gone(
 	err error,
 ) bool {
 	return err != nil && problem.CodeOf(err) == problem.NotFound
+}
+
+func (e engaging) Seal(
+	ctx context.Context,
+	id string,
+) (
+	written bool,
+	err error,
+) {
+	_, err = e.records.State(ctx, id)
+	if gone(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("agent: engagement: state of %s: %w", id, err)
+	}
+	_, _, err = e.history.Do(ctx, id, func(held ledger.State) (
+		[]ledgerrow.Row,
+		error,
+	) {
+		e.seals.Seal(id)
+		written = held.PromptedBy(background.AuthorPerson)
+		return nil, nil
+	})
+	if err == nil && !written {
+		written, err = e.saidByPersonIn(ctx, id)
+	}
+	if err != nil || written {
+		e.seals.Unseal(id)
+	}
+	if err != nil {
+		return false, fmt.Errorf("agent: engagement: seal %s: %w", id, err)
+	}
+	return written, nil
+}
+
+func (e engaging) Unseal(
+	id string,
+) {
+	e.seals.Unseal(id)
 }
 
 func saidByPerson(

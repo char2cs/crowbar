@@ -14,12 +14,14 @@ import (
 
 type recording struct {
 	store ledgerport.Ledger
+	seals Seals
 }
 
 func NewRecorder(
 	store ledgerport.Ledger,
+	seals Seals,
 ) Recorder {
-	return &recording{store: store}
+	return &recording{store: store, seals: seals}
 }
 
 func (r *recording) Record(
@@ -38,6 +40,9 @@ func (r *recording) Record(
 			[]ledger.Row,
 			error,
 		) {
+			if r.seals.Sealed(entry.ThreadID) {
+				return nil, submission.ErrRemoving
+			}
 			row, err := admit(ctx, st, entry)
 			if err != nil {
 				return nil, err

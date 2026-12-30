@@ -3,6 +3,10 @@ package tree_test
 import (
 	"testing"
 
+	"github.com/char2cs/asynx"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -21,6 +25,10 @@ func TestSubtreeCommands_RemoveARowInThreeSteps(t *testing.T) {
 	removed, err := Send(t, ax, commandtree.RemoveSubtree(TestSpace, "u-a", nil))
 	require.NoError(t, err)
 
+	abandoned, err := Send(t, NewMarked(t), commandtree.UnmarkRemoving(TestSpace, "u-a"))
+	require.NoError(t, err)
+	usable, _ := abandoned.Folder("u-deep")
+	assert.False(t, usable.Removing)
 	row, _ := marked.Folder("u-deep")
 	assert.True(t, row.Removing)
 	assert.Equal(t, "t-a", Orders(lifted, NoParent)[0])
@@ -46,4 +54,14 @@ func TestSubtreeCommands_Refused(t *testing.T) {
 			assert.Equal(t, tc.code, problem.CodeOf(err))
 		})
 	}
+}
+
+func NewMarked(
+	t *testing.T,
+) asynx.Asynx[ledger.Aggregate] {
+	t.Helper()
+	ax := SeededTree(t)
+	_, err := Send(t, ax, commandtree.MarkRemoving(TestSpace, "u-a"))
+	require.NoError(t, err)
+	return ax
 }

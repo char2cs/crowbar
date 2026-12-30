@@ -23,6 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
@@ -598,6 +599,7 @@ func assembled(
 		ThreadReader: threadservice.New(threadservice.Deps{
 			Thread: built.Thread, Records: built.Records, Running: built.Live.Running, Offset: ports.ThreadOffset,
 		}),
+		Engagement: engagement.New(built.Thread, built.Transcript.Turns, ports.Ledger, built.Seals),
 		ThreadEditor: edit.New(edit.Deps{
 			Thread: built.Thread, Stop: built.Stop.Thread, Selection: built.Prompt.Prompt,
 			Native: built.Native, Table: built.Live.Table, Attached: built.Live.Attached,
@@ -2035,4 +2037,25 @@ func (w world) busy(
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, started)
 	require.NoError(t, err)
+}
+
+func TestEngagement_ASealedChatIsSentNothingUntilItIsUnsealed(t *testing.T) {
+	w := newAssembledWorld(t)
+	w.create(t, "t1")
+	require.NoError(t, w.built.Live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
+		LaunchPermissionLevel: setting.PermissionLevels()[2],
+	}))
+	written, err := w.agent.Engagement.Seal(t.Context(), "t1")
+	require.NoError(t, err)
+	require.False(t, written)
+
+	_, refused := w.agent.Runs.Send(t.Context(), "t1", "while sealed", uuid.NewString(), "", nil)
+	w.agent.Engagement.Unseal("t1")
+	_, sent := w.agent.Runs.Send(t.Context(), "t1", "afterwards", uuid.NewString(), "", nil)
+
+	require.ErrorContains(t, refused, "This chat is being removed with its row.")
+	require.NoError(t, sent)
+	assert.NotContains(t, w.terminal.wrote("s1"), "while sealed")
+	assert.Contains(t, w.terminal.wrote("s1"), "afterwards")
 }

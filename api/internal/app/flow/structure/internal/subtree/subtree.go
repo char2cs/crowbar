@@ -2,6 +2,7 @@ package subtree
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -16,21 +17,23 @@ import (
 )
 
 type subtree struct {
-	rows    port.Rows
+	marks   port.Marks
 	edits   port.Edits
 	chats   port.Chats
+	seals   port.Seals
 	deleter port.Deleter
 	spaces  port.Spaces
 }
 
 func New(
-	rows port.Rows,
+	marks port.Marks,
 	edits port.Edits,
 	chats port.Chats,
+	seals port.Seals,
 	deleter port.Deleter,
 	spaces port.Spaces,
 ) Remover {
-	return &subtree{rows: rows, edits: edits, chats: chats, deleter: deleter, spaces: spaces}
+	return &subtree{marks: marks, edits: edits, chats: chats, seals: seals, deleter: deleter, spaces: spaces}
 }
 
 func (r *subtree) RemoveWithThreads(
@@ -39,7 +42,7 @@ func (r *subtree) RemoveWithThreads(
 	spaceID string,
 	key folder.Key,
 ) error {
-	held, err := r.rows.Tree(ctx, spaceID)
+	held, err := r.marks.Tree(ctx, spaceID)
 	if err != nil {
 		return fmt.Errorf("structure: remove %s with its chats: tree: %w", key, err)
 	}
@@ -50,7 +53,7 @@ func (r *subtree) RemoveWithThreads(
 	if err = r.requireIdle(ctx, held.Tree, stored.ID); err != nil {
 		return fmt.Errorf("structure: remove %s with its chats: %w", key, err)
 	}
-	if _, err = r.edits.MarkRemoving(ctx, spaceID, stored.ID); err != nil {
+	if _, err = r.marks.MarkRemoving(ctx, spaceID, stored.ID); err != nil {
 		return fmt.Errorf("structure: remove %s with its chats: mark: %w", key, err)
 	}
 	return r.finish(ctx, spaceID, stored.ID)
@@ -78,7 +81,22 @@ func (r *subtree) finish(
 	spaceID string,
 	id string,
 ) error {
-	held, err := r.rows.Tree(ctx, spaceID)
+	err := r.remove(ctx, spaceID, id)
+	if err == nil {
+		return nil
+	}
+	if _, unmarkErr := r.marks.UnmarkRemoving(context.WithoutCancel(ctx), spaceID, id); unmarkErr != nil {
+		return errors.Join(err, fmt.Errorf("structure: abandon removing %s: %w", id, unmarkErr))
+	}
+	return err
+}
+
+func (r *subtree) remove(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) error {
+	held, err := r.marks.Tree(ctx, spaceID)
 	if err != nil {
 		return fmt.Errorf("structure: finish removing %s: tree: %w", id, err)
 	}
@@ -91,10 +109,11 @@ func (r *subtree) finish(
 		return fmt.Errorf("structure: finish removing %s: lift: %w", id, err)
 	}
 	doomed := slices.DeleteFunc(under, func(member thread.ID) bool { return slices.Contains(kept, member) })
-	if err = r.delete(ctx, doomed); err != nil {
+	gone, err := r.dispose(ctx, spaceID, id, doomed)
+	if err != nil {
 		return fmt.Errorf("structure: finish removing %s: %w", id, err)
 	}
-	if _, err = r.edits.RemoveSubtree(ctx, spaceID, id, doomed); err != nil {
+	if _, err = r.edits.RemoveSubtree(ctx, spaceID, id, gone); err != nil {
 		return fmt.Errorf("structure: finish removing %s: rows: %w", id, err)
 	}
 	return nil
@@ -119,15 +138,76 @@ func (r *subtree) writtenIn(
 	return written, nil
 }
 
+func (r *subtree) dispose(
+	ctx context.Context,
+	spaceID string,
+	id string,
+	doomed []thread.ID,
+) (
+	gone []thread.ID,
+	err error,
+) {
+	for _, member := range slices.Backward(doomed) {
+		written, err := r.deleteUnlessWritten(ctx, member.String())
+		if err != nil {
+			return nil, fmt.Errorf("chat %s: %w", member, err)
+		}
+		if !written {
+			gone = append(gone, member)
+			continue
+		}
+		if _, err = r.edits.Lift(ctx, spaceID, id, []thread.ID{member}); err != nil {
+			return nil, fmt.Errorf("lift chat %s: %w", member, err)
+		}
+	}
+	return gone, nil
+}
+
+func (r *subtree) deleteUnlessWritten(
+	ctx context.Context,
+	id string,
+) (
+	written bool,
+	err error,
+) {
+	written, err = r.seals.Seal(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if err = r.requireStill(ctx, id); err != nil {
+		r.seals.Unseal(id)
+		return false, err
+	}
+	if written {
+		return true, nil
+	}
+	if err = r.delete(ctx, id); err != nil {
+		r.seals.Unseal(id)
+	}
+	return false, err
+}
+
+func (r *subtree) requireStill(
+	ctx context.Context,
+	id string,
+) error {
+	working, err := r.chats.Working(ctx, id)
+	if err != nil {
+		return err
+	}
+	if working {
+		return row.SubtreeWorking("delete chat " + id)
+	}
+	return nil
+}
+
 func (r *subtree) delete(
 	ctx context.Context,
-	chats []thread.ID,
+	id string,
 ) error {
-	for _, member := range chats {
-		_, err := r.deleter.Delete(ctx, member.String())
-		if err != nil && problem.CodeOf(err) != problem.NotFound {
-			return fmt.Errorf("delete chat %s: %w", member, err)
-		}
+	_, err := r.deleter.Delete(ctx, id)
+	if err != nil && problem.CodeOf(err) != problem.NotFound {
+		return fmt.Errorf("delete: %w", err)
 	}
 	return nil
 }
@@ -149,7 +229,7 @@ func (r *subtree) resumeIn(
 	ctx context.Context,
 	spaceID string,
 ) {
-	held, err := r.rows.Tree(ctx, spaceID)
+	held, err := r.marks.Tree(ctx, spaceID)
 	if err != nil {
 		slog.WarnContext(ctx, "structure: resume removals: tree", "space", spaceID, "err", err)
 		return

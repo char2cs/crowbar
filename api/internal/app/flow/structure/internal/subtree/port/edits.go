@@ -8,14 +8,6 @@ import (
 )
 
 type Edits interface {
-	MarkRemoving(
-		ctx context.Context,
-		space string,
-		id string,
-	) (
-		tree.Tree,
-		error,
-	)
 	Lift(
 		ctx context.Context,
 		space string,

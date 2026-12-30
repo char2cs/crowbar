@@ -69,16 +69,41 @@ func (t Tree) MarkRemoving(
 	marked Tree,
 	err error,
 ) {
+	return t.withRemoving(id, "mark folder "+id+" for removal", func(member folder.Folder) folder.Folder {
+		member.Removing = true
+		return member
+	})
+}
+
+func (t Tree) UnmarkRemoving(
+	id string,
+) (
+	unmarked Tree,
+	err error,
+) {
+	return t.withRemoving(id, "abandon removing folder "+id, func(member folder.Folder) folder.Folder {
+		member.Removing = false
+		return member
+	})
+}
+
+func (t Tree) withRemoving(
+	id string,
+	operation string,
+	change func(folder.Folder) folder.Folder,
+) (
+	changed Tree,
+	err error,
+) {
 	stored, found := t.folders[id]
 	if !found {
-		return Tree{}, row.Missing("mark folder " + id + " for removal")
+		return Tree{}, row.Missing(operation)
 	}
-	marked = t.clone()
+	changed = t.clone()
 	for _, member := range t.foldersOf(stored) {
-		member.Removing = true
-		marked.folders[member.ID] = member
+		changed.folders[member.ID] = change(member)
 	}
-	return marked, nil
+	return changed, nil
 }
 
 func (t Tree) foldersOf(

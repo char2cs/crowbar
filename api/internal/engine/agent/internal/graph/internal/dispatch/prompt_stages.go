@@ -30,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -50,6 +51,7 @@ func NewPromptStages(
 	following supplier.Records,
 	holds lease.Holds,
 	parks exclusion.Parks,
+	seals seal.Book,
 	history ledgerport.Ledger,
 	sweep ledgerport.Sweep,
 	terminal terminalport.Host,
@@ -94,6 +96,7 @@ func NewPromptStages(
 	sending := prompt.New(prompt.Deps{
 		Holds:         holds,
 		Parks:         parks,
+		Seals:         seals,
 		Ledger:        history,
 		Sweep:         sweep,
 		Terminal:      terminal,

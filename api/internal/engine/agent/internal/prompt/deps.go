@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
@@ -24,6 +25,7 @@ import (
 type Deps struct {
 	Holds    lease.Holds
 	Parks    exclusion.Parks
+	Seals    seal.Book
 	Ledger   ledger.Ledger
 	Sweep    ledger.Sweep
 	Terminal terminalport.Host

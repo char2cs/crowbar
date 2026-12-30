@@ -50,7 +50,7 @@ type Agent struct {
 	Recover          recovery.Recover
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
-	Engagement       engagement.Engagement
+	Engagement       engagement.Removal
 	Importer         importer.Importer
 	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {

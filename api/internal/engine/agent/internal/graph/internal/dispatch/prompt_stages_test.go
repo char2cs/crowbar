@@ -107,7 +107,7 @@ func (idleHost) Interrupt(
 func TestNewPromptStages_HandsTheSenderToTheReviveCarrier(t *testing.T) {
 	var carried *prompt.Prompt
 	stages := dispatch.NewPromptStages(
-		&store.Store{}, &store.Store{}, nil, nil, nil, nil, nil, table.NewTable[runnerexit.Exit](), progress.NewPhases(nil), registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), nil, nil, nil, idleHost{}, nil, nil, idleHost{}, &answer.Desk{}, typed.NewMarks(), injection.NewRegistry(), nil, idleHost{}, idleHost{}, termwait.Watcher{}, nil, idleHost{}, idleHost{}, idleHost{}, idleHost{},
+		&store.Store{}, &store.Store{}, nil, nil, nil, nil, nil, nil, table.NewTable[runnerexit.Exit](), progress.NewPhases(nil), registry.NewConns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]](), nil, nil, nil, idleHost{}, nil, nil, idleHost{}, &answer.Desk{}, typed.NewMarks(), injection.NewRegistry(), nil, idleHost{}, idleHost{}, termwait.Watcher{}, nil, idleHost{}, idleHost{}, idleHost{}, idleHost{},
 		func(sending *prompt.Prompt) revive.Carrier[delivery.Plan[*mapping.AliasDescriptor]] {
 			carried = sending
 			return nil

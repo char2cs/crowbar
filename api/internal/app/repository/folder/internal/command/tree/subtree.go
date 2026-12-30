@@ -60,3 +60,21 @@ func RemoveSubtree(
 		},
 	}
 }
+
+func UnmarkRemoving(
+	space string,
+	id string,
+) Edit {
+	return Edit{
+		Space: space,
+		Name:  "removal-abandoned",
+		Apply: func(
+			tree domaintree.Tree,
+		) (
+			domaintree.Tree,
+			error,
+		) {
+			return tree.UnmarkRemoving(id)
+		},
+	}
+}

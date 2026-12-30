@@ -7,12 +7,15 @@ import (
 
 func NewSubtreeRemover(
 	folders interface {
-		port.Rows
+		port.Marks
 		port.Edits
 	},
-	chats port.Chats,
+	chats interface {
+		port.Chats
+		port.Seals
+	},
 	threads port.Deleter,
 	spaces port.Spaces,
 ) SubtreeRemover {
-	return subtree.New(folders, folders, chats, threads, spaces)
+	return subtree.New(folders, folders, chats, chats, threads, spaces)
 }

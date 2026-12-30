@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 )
 
 var (
@@ -54,6 +55,35 @@ func (f chatFake) Turns(
 
 type ledgerFake struct{ chatFake }
 
+func (f ledgerFake) Append(
+	context.Context,
+	string,
+	...ledgerrow.Row,
+) (
+	[]ledgerrow.Row,
+	ledger.State,
+	error,
+) {
+	return nil, ledger.State{}, nil
+}
+
+func (f ledgerFake) Do(
+	_ context.Context,
+	chatID string,
+	decide func(ledger.State) ([]ledgerrow.Row, error),
+) (
+	[]ledgerrow.Row,
+	ledger.State,
+	error,
+) {
+	held := ledger.Fold(chatID, f.rows)
+	if f.rowsErr != nil {
+		return nil, held, f.rowsErr
+	}
+	_, err := decide(held)
+	return nil, held, err
+}
+
 func (f ledgerFake) State(
 	_ context.Context,
 	chatID string,
@@ -67,7 +97,7 @@ func (f ledgerFake) State(
 func of(
 	f chatFake,
 ) engagement.Engagement {
-	return engagement.New(f, f, ledgerFake{f})
+	return engagement.New(f, f, ledgerFake{f}, seal.NewBook())
 }
 
 func row[B any](
@@ -167,4 +197,62 @@ func TestEngagement_FailuresSurface(t *testing.T) {
 			assert.ErrorIs(t, errors.Join(wrote, working), errBoom)
 		})
 	}
+}
+
+func TestSeal(t *testing.T) {
+	tests := []struct {
+		name    string
+		chat    chatFake
+		written bool
+		sealed  bool
+	}{
+		{"a chat nobody wrote in is sealed", chatFake{}, false, true},
+		{"one with a person's message on its way is not", chatFake{rows: []ledgerrow.Row{queued(t, "")}}, true, false},
+		{"one with a person's turn is not", chatFake{turns: said(chat.TurnRoleUser, background.AuthorPerson)}, true, false},
+		{"one only an extension wrote in is", chatFake{rows: []ledgerrow.Row{queued(t, background.AuthorExtension)}}, false, true},
+		{"one that is gone is not", chatFake{stateErr: errGone}, false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			seals := seal.NewBook()
+
+			written, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals).Seal(t.Context(), "c")
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.written, written)
+			assert.Equal(t, tc.sealed, seals.Sealed("c"))
+		})
+	}
+}
+
+func TestSeal_AFailureLeavesTheChatOpen(t *testing.T) {
+	tests := []struct {
+		name string
+		chat chatFake
+	}{
+		{"the record", chatFake{stateErr: errBoom}},
+		{"the ledger", chatFake{rowsErr: errBoom}},
+		{"the turns", chatFake{turnsErr: errBoom}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			seals := seal.NewBook()
+
+			_, err := engagement.New(tc.chat, tc.chat, ledgerFake{tc.chat}, seals).Seal(t.Context(), "c")
+
+			require.ErrorIs(t, err, errBoom)
+			assert.False(t, seals.Sealed("c"))
+		})
+	}
+}
+
+func TestUnseal(t *testing.T) {
+	seals := seal.NewBook()
+	service := engagement.New(chatFake{}, chatFake{}, ledgerFake{}, seals)
+	_, err := service.Seal(t.Context(), "c")
+	require.NoError(t, err)
+
+	service.Unseal("c")
+
+	assert.False(t, seals.Sealed("c"))
 }

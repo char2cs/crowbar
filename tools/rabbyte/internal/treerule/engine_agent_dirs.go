@@ -288,6 +288,7 @@ func engineAgentThreadDirs() []string {
 		"internal/engine/agent/internal/thread/recoverer",
 		"internal/engine/agent/internal/thread/registry",
 		"internal/engine/agent/internal/thread/remover",
+		"internal/engine/agent/internal/thread/seal",
 		"internal/engine/agent/internal/thread/renamer",
 		"internal/engine/agent/internal/thread/retrier",
 		"internal/engine/agent/internal/thread/setter",

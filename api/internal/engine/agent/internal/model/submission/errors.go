@@ -10,6 +10,7 @@ import (
 
 var (
 	ErrBusy               = fmt.Errorf("%w", problem.New(problem.ChatBusy, "prompt: thread is busy"))
+	ErrRemoving           = fmt.Errorf("%w", problem.New(problem.ChatBusy, "This chat is being removed with its row."))
 	ErrMoving             = fmt.Errorf("%w", problem.New(problem.ChatBusy, "This chat is moving to its new folder; send again in a moment"))
 	ErrRequestIDConflict  = fmt.Errorf("%w", problem.New(problem.RequestIDConflict, "prompt: client request id was already used for a different prompt"))
 	ErrOutcomeUnknown     = fmt.Errorf("%w", problem.New(problem.RequestOutcomeUncertain, "It is not known whether that message reached the agent. Check the chat before sending it again."))

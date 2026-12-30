@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/stretchr/testify/assert"
@@ -527,6 +528,7 @@ func newPrompt(
 		Ledger:        newLedger(),
 		Sweep:         emptySweep{},
 		Parks:         parks,
+		Seals:         seal.NewBook(),
 		Records:       s,
 		Runners:       s,
 		Settling:      s,

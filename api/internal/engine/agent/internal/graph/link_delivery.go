@@ -31,7 +31,7 @@ func linkDelivery(
 	)
 	built.Unviewed = live.NewUnviewedEnd(ports.Ledger, built.Live, built.Runner.Ending, built.Handed.Await)
 	built.Prompt = dispatch.NewPromptStages(
-		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
+		built.Records, built.Following, built.Live.Holds, built.Live.Parks, built.Seals, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,
 		built.Runner.Ending, built.Runner.Displacing, built.Terminal.Screens, built.Desk, built.Sigils,
 		built.Injections, built.Feeds.Briefing, built.Thread, built.Provider.Choices, built.Termwait,

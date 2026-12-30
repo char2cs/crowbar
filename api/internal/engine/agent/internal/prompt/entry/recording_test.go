@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -144,7 +145,7 @@ func TestRecorderRecord_RecordsAPendingPrompt(t *testing.T) {
 			tc.entry.ThreadID, tc.entry.RequestID = threadID, requestID
 			tc.entry.Delivery, tc.entry.Carrier = prompt.DeliveryType, runnerID
 
-			_, err := entry.NewRecorder(l).Record(t.Context(), tc.entry)
+			_, err := entry.NewRecorder(l, seal.NewBook()).Record(t.Context(), tc.entry)
 
 			require.NoError(t, err)
 			got, ok := state(t, l).Receipt(requestID)
@@ -205,7 +206,7 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 			l := newLedger()
 			tc.prepare(t, l)
 
-			_, err := entry.NewRecorder(l).Record(t.Context(), addressed(tc.entry))
+			_, err := entry.NewRecorder(l, seal.NewBook()).Record(t.Context(), addressed(tc.entry))
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
@@ -236,7 +237,7 @@ func TestRecorderRecord_KeepsWhoSentTheMessage(t *testing.T) {
 			l := newLedger()
 			sent := addressed(ledger.Entry{Text: "hi", Delivery: prompt.DeliveryType, Carrier: runnerID})
 
-			_, err := entry.NewRecorder(l).Record(tc.ctx(t.Context()), sent)
+			_, err := entry.NewRecorder(l, seal.NewBook()).Record(tc.ctx(t.Context()), sent)
 
 			require.NoError(t, err)
 			got, ok := state(t, l).Receipt(requestID)
@@ -244,4 +245,17 @@ func TestRecorderRecord_KeepsWhoSentTheMessage(t *testing.T) {
 			assert.Equal(t, tc.want, got.Sender)
 		})
 	}
+}
+
+func TestRecorderRecord_ASealedChatTakesNoMessage(t *testing.T) {
+	l := newLedger()
+	seals := seal.NewBook()
+	seals.Seal(threadID)
+
+	_, err := entry.NewRecorder(l, seals).Record(t.Context(), addressed(ledger.Entry{Delivery: prompt.DeliveryType, Text: "hi"}))
+
+	require.ErrorIs(t, err, submission.ErrRemoving)
+	require.ErrorContains(t, err, "This chat is being removed with its row.")
+	_, recorded := state(t, l).Receipt(requestID)
+	assert.False(t, recorded)
 }

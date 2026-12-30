@@ -328,3 +328,19 @@ func TestLift_AKeptChatBelowOneThatGoesMovesUnderTheKeptOneAbove(t *testing.T) {
 	assertPlacedUnder(t, got, []thread.ID{"mine", "mine-too"}, map[thread.ID]string{"mine-too": "mine"})
 	assert.Equal(t, []thread.ID{"helper"}, got.ThreadsUnder("top"))
 }
+
+func TestUnmarkRemoving_LeavesTheRowsUsableAgain(t *testing.T) {
+	marked, err := fixture(t).MarkRemoving("u-ideas")
+	require.NoError(t, err)
+
+	got, err := marked.UnmarkRemoving("u-ideas")
+
+	require.NoError(t, err)
+	assert.Equal(t, fixture(t).Folders(), got.Folders())
+}
+
+func TestUnmarkRemoving_AnUnknownRowIsRefused(t *testing.T) {
+	_, err := fixture(t).UnmarkRemoving("nowhere")
+
+	requireCode(t, problem.NotFound, err)
+}

@@ -85,6 +85,17 @@ func (w *Writer) MarkRemoving(
 	return w.tree(ctx, tree.MarkRemoving(space, id))
 }
 
+func (w *Writer) UnmarkRemoving(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return w.tree(ctx, tree.UnmarkRemoving(space, id))
+}
+
 func (w *Writer) Lift(
 	ctx context.Context,
 	space string,

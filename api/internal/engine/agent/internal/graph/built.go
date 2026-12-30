@@ -31,6 +31,7 @@ import (
 	snapshotstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/seal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -52,6 +53,7 @@ type Built struct {
 	Terminal     live.TerminalStages
 	Desk         *answer.Desk
 	Claims       claim.Keys
+	Seals        seal.Book
 	Sigils       typed.Marks
 	Injections   injection.Registry
 	Thread       *thread.Thread
