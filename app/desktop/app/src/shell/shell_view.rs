@@ -21,7 +21,6 @@ pub(crate) mod test_support;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 use crate::shell::dialogs::creation::new_thread_modal::NewThreadModal;
-use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::dialogs::prompt::prompts::file::file_prompt;
 use crate::shell::dialogs::prompt::prompts::name::name_prompt;
@@ -38,6 +37,7 @@ use crate::shell::shell_view::panel::navigation::spaces::theme::theme_memory::Th
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::ThemePopover;
 use crate::shell::window::notice::readout::view::readout_state;
 use backdrop::Backdrop;
+use store::extensions::ModalRunner;
 
 pub(crate) struct ShellView {
     state: ShellState,

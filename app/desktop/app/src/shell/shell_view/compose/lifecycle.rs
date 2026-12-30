@@ -4,8 +4,8 @@ use std::sync::Arc;
 use gpui::{Context, FocusHandle, Window};
 use keymap::Keymap;
 use store::SettingsAdapter;
+use store::extensions::ModalRunner;
 
-use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::ports::file::byte_source::ByteSource;

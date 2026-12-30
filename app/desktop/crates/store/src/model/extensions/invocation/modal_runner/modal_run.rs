@@ -1,20 +1,20 @@
 use serde_json::Value;
 use sidebar::{Command, ModalClose, RowId};
-use store::extensions::ModalOpening;
 
-use crate::shell::dialogs::modal::modal_runner::Closing;
+use crate::extensions::declaration::modal::modal_opening::ModalOpening;
+use crate::extensions::invocation::modal_runner::closing::Closing;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ModalRun {
-    pub(crate) row: RowId,
-    pub(crate) host_id: String,
-    pub(crate) extension: String,
+pub struct ModalRun {
+    pub row: RowId,
+    pub host_id: String,
+    pub extension: String,
     on_close: Option<String>,
     space: Option<String>,
 }
 
 impl ModalRun {
-    pub(crate) fn of(
+    pub fn of(
         row: &RowId,
         opening: &ModalOpening,
     ) -> Self {
@@ -27,7 +27,7 @@ impl ModalRun {
         }
     }
 
-    pub(crate) fn closing(
+    pub fn closing(
         self,
         result: Option<protocol::ModalResult>,
         operation: String,
