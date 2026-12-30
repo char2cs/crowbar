@@ -20,7 +20,7 @@ import (
 )
 
 const sample = `
-manifest: 1
+manifest: 2
 id: alpha
 name: Alpha
 version: 1.2.3

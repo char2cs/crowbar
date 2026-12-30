@@ -6,10 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/command"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/page"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/setting"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/shortcut"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/trigger"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
@@ -33,6 +35,8 @@ type Contributions struct {
 	Tools           []agent.Tool
 	Events          trigger.Events
 	Schedule        []trigger.ScheduleEntry
+	Flows           []flow.Declaration
+	Shortcuts       []shortcut.Declaration
 }
 
 func From(
@@ -61,6 +65,8 @@ func From(
 			WatchIgnore: parsed.Events.WatchIgnore,
 			Emit:        parsed.Events.Emit,
 		},
-		Schedule: check.Each(parsed.Schedule, trigger.EntryFrom),
+		Schedule:  check.Each(parsed.Schedule, trigger.EntryFrom),
+		Flows:     check.Each(declared.Flows, flow.From),
+		Shortcuts: check.Each(declared.Shortcuts, shortcut.From),
 	}
 }

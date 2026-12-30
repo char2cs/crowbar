@@ -32,13 +32,13 @@ const (
 	queuedPackageName = "demo-1.0.0.crowbar-ext"
 	queuedRequestName = "uninstall-demo.json"
 	wasmName          = "extension.wasm"
-	manifestTemplate  = `manifest: 1
+	manifestTemplate  = `manifest: 2
 id: demo
 name: Demo
 version: 1.0.0
 author: Tester
 description: A demo extension.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 ui: ui/
 files:

@@ -6,21 +6,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/open"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/page"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/trigger"
 )
+
+const reasonInstructions = "needs the grant instructions"
 
 func validate(parsed document.Manifest) error {
 	listing := check.Listing{UI: parsed.UI, Files: parsed.Files}
 	checks := slices.Concat(
 		packageChecks(parsed, listing),
-		actionChecks(parsed.Contributes),
+		actionChecks(parsed.Contributes, listing),
 		surfaceChecks(parsed.Contributes, listing),
 		offeringChecks(parsed, listing),
 	)
@@ -54,17 +58,21 @@ func packageChecks(
 	}
 }
 
-func actionChecks(contributes document.Contributes) []func() error {
+func actionChecks(
+	contributes document.Contributes,
+	listing check.Listing,
+) []func() error {
 	pages := open.Pages{
 		Modals:   page.ModalIDs(contributes.Modals),
 		IDETabs:  page.TabIDs(contributes.IDETabs),
 		Sidebars: page.SidebarIDs(contributes.Sidebars),
+		Flows:    flow.IDs(contributes.Flows),
 	}
 	return []func() error{
 		func() error { return folder.Check(contributes.Folders) },
 		func() error { return document.CheckDeclared(contributes) },
-		func() error { return action.CheckActions(contributes.Actions, pages) },
-		func() error { return action.CheckCommands(contributes.Commands, pages) },
+		func() error { return action.CheckActions(listing, contributes.Actions, pages) },
+		func() error { return action.CheckCommands(listing, contributes.Commands, pages) },
 	}
 }
 
@@ -94,5 +102,15 @@ func offeringChecks(
 		func() error { return trigger.CheckEvents(parsed.ID, listing, parsed.Events) },
 		func() error { return trigger.CheckSchedule(parsed.Schedule) },
 		func() error { return interop.Check(parsed.Provides, parsed.Uses, listing) },
+		func() error { return flow.Check(listing, parsed.Contributes.Flows) },
+		func() error { return checkInstructed(parsed) },
 	}
+}
+
+func checkInstructed(parsed document.Manifest) error {
+	ungranted := len(parsed.Contributes.Flows) > 0 && !parsed.Grants.Instructions
+	if ungranted {
+		return refuse.Reject(refuse.Member(refuse.KeyContrib, "flows"), reasonInstructions)
+	}
+	return nil
 }

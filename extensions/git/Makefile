@@ -2,7 +2,7 @@
 
 include ../guest/toolchain.mk
 
-EXTKIT_VERSION := 1.0.0
+EXTKIT_VERSION := 1.1.0
 PANE_SDK_VERSION := 1.2.0
 IMPORT_ALLOWED := ^import (crowbar:extension/[a-z-]+@$(WIT_VERSION)|wasi:(io/(error|poll|streams)|cli/(environment|exit|stdin|stdout|stderr|terminal-[a-z]+)|filesystem/(types|preopens)|clocks/(wall-clock|monotonic-clock)|random/random)@0\.2\.0);$$
 

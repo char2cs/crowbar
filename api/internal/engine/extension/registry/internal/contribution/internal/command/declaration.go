@@ -7,7 +7,7 @@ import (
 type Declaration struct {
 	ID         string
 	Title      string
-	When       string
+	When       []string
 	Keybinding string
 	Opens      *open.Contribution
 }

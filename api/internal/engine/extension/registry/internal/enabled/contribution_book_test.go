@@ -205,7 +205,7 @@ func TestDeclaresSubmit(t *testing.T) {
 	entry := contribution.Entry{ID: "alpha", Contributions: contribution.Set{
 		Actions:  []contribution.Action{{ID: "alpha.submit", Surface: "row", Placement: "menu", Label: "Submit", On: "always"}},
 		Handlers: []string{"alpha.handler"},
-		Commands: []contribution.Command{{ID: "alpha.command", Title: "Command", When: "space"}},
+		Commands: []contribution.Command{{ID: "alpha.command", Title: "Command", When: []string{"space"}}},
 	}}
 	tests := []struct {
 		name      string

@@ -45,21 +45,21 @@ func TestHelloAnswers(t *testing.T) {
 			target: "/v1/hello?client-revision=1&features=pane-modal,unknown",
 			status: http.StatusOK,
 			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
-				`","api-revision":1,"features":["pane-modal"],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
+				`","api-revision":1,"features":["pane-modal"],"wit-worlds":["crowbar:extension@1.1.0"],"min-client-revision":1}}`,
 		},
 		{
 			name:   "no features sent",
 			target: "/v1/hello?client-revision=7",
 			status: http.StatusOK,
 			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
-				`","api-revision":1,"features":[],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
+				`","api-revision":1,"features":[],"wit-worlds":["crowbar:extension@1.1.0"],"min-client-revision":1}}`,
 		},
 		{
 			name:   "both features",
 			target: "/v1/hello?client-revision=1&features=constraints,%20pane-modal",
 			status: http.StatusOK,
 			body: `{"success":true,"data":{"engine-version":"` + engineVersion +
-				`","api-revision":1,"features":["pane-modal","constraints"],"wit-worlds":["crowbar:extension@1.0.0"],"min-client-revision":1}}`,
+				`","api-revision":1,"features":["pane-modal","constraints"],"wit-worlds":["crowbar:extension@1.1.0"],"min-client-revision":1}}`,
 		},
 		{
 			name:   "below minimum",

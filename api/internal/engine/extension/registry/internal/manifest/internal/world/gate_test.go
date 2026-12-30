@@ -19,22 +19,31 @@ type testGateCase struct {
 
 func TestGate(t *testing.T) {
 	tests := []testGateCase{
-		{"the supported manifest and world", "manifest: 1\nworld: crowbar:extension/extension@1.0.0\n", false, ""},
-		{"an older world", "manifest: 1\nworld: crowbar:extension/extension@0.9.0\n", false, ""},
-		{"a newer manifest schema", "manifest: 2\n", true, "manifest"},
-		{"a newer world", "manifest: 1\nworld: crowbar:extension/extension@1.1.0\n", true, "world"},
-		{"an unparsable world is left to later checks", "manifest: 1\nworld: x\n", false, ""},
+		{"the supported manifest and world", "manifest: 2\nworld: crowbar:extension/extension@1.1.0\n", false, ""},
+		{"an older manifest", "manifest: 1\n", false, "manifest"},
+		{"an older world", "manifest: 2\nworld: crowbar:extension/extension@1.0.0\n", false, "world"},
+		{"a newer manifest schema", "manifest: 3\n", true, "manifest"},
+		{"a newer world", "manifest: 2\nworld: crowbar:extension/extension@1.2.0\n", true, "world"},
+		{"an unparsable world is left to later checks", "manifest: 2\nworld: x\n", false, ""},
 		{"a document that is not yaml mapping", "manifest: [", false, "document"},
 		{"a list as a key beside a merge", "? [a]\n: 1\n<<: {manifest: 1}\n", false, "document"},
 		{"a mapping as a key beside a merge", "? {a: 1}\n: 1\n<<: {manifest: 1}\n", false, "document"},
 		{"a mapping as a key inside a merged mapping", "<<: {? {a: 1} : 1, <<: {manifest: 1}}\n", false, "document"},
 		{"an alias of a list as a key", "a: &k [b]\nb:\n  ? *k\n  : 1\n", false, "document"},
 		{"a nested list as a key", "grants:\n  process:\n    - ? [a]\n      : 1\n", false, "document"},
-		{"a merge of a plain mapping", "<<: {manifest: 1}\n", false, ""},
+		{"a merge of a plain mapping", "<<: {manifest: 2}\n", false, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
 	}
+}
+
+func TestGateTellsAPersonWhatToDoWithAnOldPackage(t *testing.T) {
+	err := world.Gate([]byte("manifest: 2\nworld: crowbar:extension/extension@1.0.0\n"))
+
+	var bad refuse.BadPackage
+	require.ErrorAs(t, err, &bad)
+	assert.Equal(t, "this extension was built for an earlier Crowbar; install a newer version of it", bad.Reason)
 }
 
 func (tt testGateCase) run(

@@ -16,7 +16,7 @@ func TestFrom(t *testing.T) {
 		declared manifest.Command
 		want     command.Declaration
 	}{
-		{"fields", manifest.Command{ID: "a.c", Title: "C", When: "space", Keybinding: "ctrl+k"}, command.Declaration{ID: "a.c", Title: "C", When: "space", Keybinding: "ctrl+k"}},
+		{"fields", manifest.Command{ID: "a.c", Title: "C", When: []string{"space"}, Keybinding: "ctrl+k"}, command.Declaration{ID: "a.c", Title: "C", When: []string{"space"}, Keybinding: "ctrl+k"}},
 		{"opens", manifest.Command{ID: "a.c", Opens: &manifest.Opens{IDETab: "t"}}, command.Declaration{ID: "a.c", Opens: &open.Contribution{IDETab: "t"}}},
 	}
 	for _, tt := range tests {

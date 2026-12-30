@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/constraints@1.0.0"
+const ID = "crowbar:extension/constraints@1.1.0"
 
 type Host interface {
 	Set(ctx context.Context, target types.Target, rules []types.Constraint) (abi.Result[abi.Unit, types.Error], error)

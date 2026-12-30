@@ -63,6 +63,14 @@ describe('rowActions', () => {
     expect(only({ decorations: pushed([{ id: 'git.lock' }]) })?.opens).toBeUndefined()
   })
 
+  it('lists no action that opens a flow', () => {
+    const imports = git.actions.find((action) => action.id === 'git.import')!
+    const flowing = { ...imports, opens: { ...imports.opens!, newThread: { flow: 'new' } } }
+    const about = subject({ decorations: pushed([{ id: 'git.import' }]) })
+
+    expect(rowActions([{ ...git, actions: [flowing] }], about)).toEqual([])
+  })
+
   it('asks nothing before opening a dialog that is its own confirmation', () => {
     expect(only({ decorations: pushed([{ id: 'git.remove' }]) })).toMatchObject({
       destructive: true,

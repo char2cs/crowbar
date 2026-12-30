@@ -8,6 +8,53 @@ import (
 	"example.com/bindings/abi"
 )
 
+func LiftFlatToolOutcome(a *abi.Ctx, in *abi.In) (v ToolOutcome, err error) {
+	start := in.Position()
+	disc := uint32(in.Next())
+	switch disc {
+	case 0:
+		p, err := LiftFlatToolResult(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomeDone{Value: p}
+	case 1:
+		p, err := abi.LiftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomePending{Value: p}
+	default:
+		return v, fmt.Errorf("ToolOutcome: invalid case %d", disc)
+	}
+	in.Seek(start + 6)
+	return v, nil
+}
+
+func LoadMemToolOutcome(a *abi.Ctx, ptr uint32) (v ToolOutcome, err error) {
+	raw, err := a.Read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := LoadMemToolResult(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomeDone{Value: p}
+	case 1:
+		p, err := abi.LoadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomePending{Value: p}
+	default:
+		return v, fmt.Errorf("ToolOutcome: invalid case %d", raw)
+	}
+	return v, nil
+}
+
 func LiftFlatConstrainedOp(a *abi.Ctx, in *abi.In) (v ConstrainedOp, err error) {
 	raw := uint32(in.Next())
 	if raw >= 2 {

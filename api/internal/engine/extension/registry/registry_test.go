@@ -40,7 +40,7 @@ func TestDecodeReadsTheUnpackSpec(t *testing.T) {
 }
 
 func TestDecodeRefusesABadManifest(t *testing.T) {
-	_, err := registry.Decode([]byte("manifest: 1\n"))
+	_, err := registry.Decode([]byte("manifest: 2\n"))
 
 	require.Error(t, err)
 }

@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/decorations@1.0.0"
+const ID = "crowbar:extension/decorations@1.1.0"
 
 type Host interface {
 	Get(ctx context.Context, target types.Target, surface string) ([]types.Decoration, error)

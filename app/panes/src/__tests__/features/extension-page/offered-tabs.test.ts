@@ -6,6 +6,8 @@ describe('offered tabs', () => {
   it.each([
     ['a thread', ['thread'], 1],
     ['every place', [], 1],
+    ['any thread', ['any'], 1],
+    ['a place this phone does not know', ['elsewhere'], 0],
     ['a folder and a thread', ['folder', 'thread'], 1],
     ['a folder', ['folder'], 0],
     ['its own threads', ['own-thread'], 0],

@@ -8,7 +8,7 @@ import (
 	"example.com/bindings/abi"
 )
 
-const ID = "crowbar:extension/types@1.0.0"
+const ID = "crowbar:extension/types@1.1.0"
 
 type Origin interface{ isOrigin() }
 
@@ -378,6 +378,10 @@ func (FollowUpOpenNewThread) isFollowUp() {}
 type FollowUpAttach struct{ Value abi.Tuple2[string, string] }
 
 func (FollowUpAttach) isFollowUp() {}
+
+type FollowUpOpenFile struct{ Value string }
+
+func (FollowUpOpenFile) isFollowUp() {}
 
 type ActionResult struct {
 	Value string

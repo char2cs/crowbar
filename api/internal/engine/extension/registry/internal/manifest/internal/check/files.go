@@ -19,6 +19,7 @@ const (
 	reasonNoUI        = "needs ui: to be declared"
 	reasonEntryUnder  = "%s is outside ui: %s"
 	entrySeparator    = "#"
+	drawingSuffix     = ".svg"
 )
 
 func Files(listing Listing) error {

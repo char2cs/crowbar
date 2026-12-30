@@ -114,7 +114,7 @@ func declaredRegistry(
 		emitter{},
 	)
 	var entry registry.Entry
-	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":"space","Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}],"Events":{"Subscribe":["fs.changed","migrate"]},"Schedule":[{"ID":"poll","Every":"1m","While":"space-open"}]}}`), &entry))
+	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":["space"],"Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}],"Events":{"Subscribe":["fs.changed","migrate"]},"Schedule":[{"ID":"poll","Every":"1m","While":"space-open"}]}}`), &entry))
 	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
 	require.NoError(t, reg.Installing.Declare(t.Context(), registry.Offer{
 		ID:    demoID,

@@ -11,6 +11,7 @@ type Contribution struct {
 	NewThread *NewThread
 	IDETab    string
 	Sidebar   string
+	Command   string
 }
 
 func From(
@@ -26,6 +27,7 @@ func From(
 		NewThread: newThreadFrom(declared.NewThread),
 		IDETab:    declared.IDETab,
 		Sidebar:   declared.Sidebar,
+		Command:   declared.Command,
 	}
 }
 
@@ -35,5 +37,5 @@ func newThreadFrom(
 	if declared == nil {
 		return nil
 	}
-	return &NewThread{Mode: declared.Mode}
+	return &NewThread{Mode: declared.Mode, Flow: declared.Flow}
 }

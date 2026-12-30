@@ -25,13 +25,13 @@ import (
 const (
 	demoID    = extension.ID("demo")
 	component = "wasm"
-	manifest  = `manifest: 1
+	manifest  = `manifest: 2
 id: demo
 name: Demo
 version: %s
 author: Tester
 description: A demo extension.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 files:
   extension.wasm: %x

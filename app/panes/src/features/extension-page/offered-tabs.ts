@@ -9,16 +9,16 @@ interface OfferedTab {
   tab: IdeTab
 }
 
-const NOT_ON_A_PHONE: readonly string[] = ['folder', 'own-thread']
+const IN_EVERY_THREAD = ['thread', 'any']
 const THREAD_PARAM = 'threadId'
 
-function reachesEveryThread({ when }: IdeTab): boolean {
-  return when.length === 0 || when.some((place) => !NOT_ON_A_PHONE.includes(place))
+function inEveryThread({ when }: IdeTab): boolean {
+  return when.length === 0 || when.some((place) => IN_EVERY_THREAD.includes(place))
 }
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {
   return contributions.flatMap((extension) =>
-    extension.ideTabs.flatMap((tab) => (reachesEveryThread(tab) ? [{ extension, tab }] : [])),
+    extension.ideTabs.flatMap((tab) => (inEveryThread(tab) ? [{ extension, tab }] : [])),
   )
 }
 

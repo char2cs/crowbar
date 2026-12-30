@@ -1,10 +1,10 @@
-manifest: 1
+manifest: 2
 id: panel
 name: Panel
 version: 1.0.0
 author: Crowbar
 description: Sample sidebar panel, IDE tab and modal over a static UI bundle.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 ui: ui/
 storage-version: 1

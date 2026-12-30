@@ -3,6 +3,7 @@ package manifest
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/open"
@@ -10,7 +11,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/setting"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/shortcut"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/trigger"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/visibility"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
 )
 
@@ -37,6 +40,10 @@ type (
 	Tool               = action.Tool
 	Use                = interop.Use
 	View               = page.View
+	Flow               = flow.Declaration
+	FlowBadge          = flow.Badge
+	Shortcut           = shortcut.Declaration
+	Visibility         = visibility.List
 	BadPackage         = refuse.BadPackage
 	NeedsNewer         = world.NeedsNewer
 )

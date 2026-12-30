@@ -39,6 +39,9 @@ func validateSidebar(
 	if err != nil {
 		return err
 	}
+	if err = check.RequireIcon(listing, refuse.Member(key, "icon"), sidebar.Icon); err != nil {
+		return err
+	}
 	when := refuse.Member(key, "when")
 	if err = refuse.OneOf(when, sidebar.When, "", forThread, forFolder, whenAny); err != nil {
 		return err

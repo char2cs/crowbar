@@ -60,3 +60,14 @@ func Declared(
 	}
 	return Rejectf(key, reasonUnknown, value)
 }
+
+func Places(
+	key string,
+	places []string,
+	allowed ...string,
+) error {
+	if len(places) == 0 {
+		return Reject(key, reasonRequired)
+	}
+	return Names(key, places, allowed...)
+}

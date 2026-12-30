@@ -1,10 +1,10 @@
-manifest: 1
+manifest: 2
 id: git
 name: Git
 version: 1.0.0
 author: Crowbar
 description: Branches, worktrees and branch review for your threads.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 ui: ui/
 files:

@@ -14,7 +14,7 @@ export const reviewTab = {
 const command = (id: string, opens?: { ideTab: string; sidebar: string }) => ({
   id,
   title: id,
-  when: [],
+  when: [] as string[],
   keybinding: '',
   opens: opens && { modal: '', onClose: '', when: '', ...opens },
 })

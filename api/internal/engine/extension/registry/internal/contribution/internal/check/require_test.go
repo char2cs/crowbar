@@ -41,3 +41,9 @@ func (tt testChecksRejectWithTheirKeyCase) run(
 	}
 	require.NoError(t, tt.err)
 }
+
+func TestPlaces(t *testing.T) {
+	require.NoError(t, check.Places("k", []string{"a"}, "a"))
+	require.ErrorIs(t, check.Places("k", nil, "a"), check.ErrRejected)
+	require.ErrorIs(t, check.Places("k", []string{"b"}, "a"), check.ErrRejected)
+}

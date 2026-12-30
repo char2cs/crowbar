@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/guest@1.0.0"
+const ID = "crowbar:extension/guest@1.1.0"
 
 type Exports interface {
 	Activate(ctx context.Context, ctxValue types.Context) (abi.Result[abi.Unit, string], error)

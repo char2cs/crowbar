@@ -21,7 +21,7 @@ mod tests {
             "api-revision": 1,
             "min-client-revision": 1,
             "features": ["pane-modal"],
-            "wit-worlds": ["crowbar:extension@1.0.0"],
+            "wit-worlds": ["crowbar:extension@1.1.0"],
         });
         let bare = json!({"min-client-revision": 2});
         let cases = [(full, 1, vec!["pane-modal"]), (bare, 2, vec![])];

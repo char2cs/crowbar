@@ -52,6 +52,7 @@ type (
 	FollowUp                = types.FollowUp
 	FollowUpAttach          = types.FollowUpAttach
 	FollowUpEnterFolder     = types.FollowUpEnterFolder
+	FollowUpOpenFile        = types.FollowUpOpenFile
 	FollowUpOpenIdeTab      = types.FollowUpOpenIdeTab
 	FollowUpOpenNewThread   = types.FollowUpOpenNewThread
 	FollowUpOpenThread      = types.FollowUpOpenThread

@@ -9,10 +9,9 @@ import (
 )
 
 const (
-	uiSuffix       = "/"
-	reasonWorld    = "must be %s@<major>.<minor>.<patch>"
-	reasonOldWorld = "is older than the supported world"
-	reasonUIDir    = "must be a directory path ending in /"
+	uiSuffix    = "/"
+	reasonWorld = "must be %s@<major>.<minor>.<patch>"
+	reasonUIDir = "must be a directory path ending in /"
 )
 
 func CheckWorld(
@@ -20,12 +19,8 @@ func CheckWorld(
 	wasm string,
 	listing check.Listing,
 ) error {
-	declared, ok := world.Declared(declaredWorld)
-	if !ok {
+	if _, ok := world.Declared(declaredWorld); !ok {
 		return refuse.Rejectf(refuse.KeyWorld, reasonWorld, world.Name)
-	}
-	if world.Compare(declared, world.Supported()) < 0 {
-		return refuse.Reject(refuse.KeyWorld, reasonOldWorld)
 	}
 	if err := check.RequireFile(listing, refuse.KeyWasm, wasm); err != nil {
 		return err

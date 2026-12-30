@@ -8,6 +8,7 @@ const (
 	ShowPanel     = "show-panel"
 	OpenNewThread = "open-new-thread"
 	Attach        = "attach"
+	OpenFile      = "open-file"
 )
 
 type View struct {
@@ -21,4 +22,5 @@ type View struct {
 	Mode           string      `json:"mode,omitempty"`
 	AttachmentType string      `json:"attachmentType,omitempty"`
 	Blob           string      `json:"blob,omitempty"`
+	Path           string      `json:"path,omitempty"`
 }
