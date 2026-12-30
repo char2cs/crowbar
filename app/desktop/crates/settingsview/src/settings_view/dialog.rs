@@ -1,11 +1,9 @@
 mod dialog_requested;
-mod permissions;
 mod review;
 
 use gpui::{Context, Window};
 use settings::{Effect, ReviewPurpose};
 
-use crate::interaction::DialogContent;
 use crate::interaction::OpenedDialog;
 use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
@@ -21,15 +19,9 @@ impl SettingsView {
         let Some(asked) = effect.as_ref().and_then(DialogRequested::of) else {
             return effect;
         };
-        let (extension, content) = match asked {
-            DialogRequested::Permissions(extension) => (extension, DialogContent::Permissions),
-            DialogRequested::Review(extension, purpose) => {
-                let content = self.reviewed(&extension, purpose)?;
-                (extension, content)
-            },
-        };
+        let DialogRequested { extension, purpose } = asked;
         self.dialog = Some(OpenedDialog {
-            content,
+            shown: self.reviewed(&extension, purpose)?,
             extension,
             page: self.state.page()?.id().clone(),
             host: self.host(),
@@ -42,12 +34,12 @@ impl SettingsView {
         &mut self,
         extension: &str,
         purpose: ReviewPurpose,
-    ) -> Option<DialogContent> {
+    ) -> Option<ShownReview> {
         let review = self.records.review(extension, purpose);
         if review.is_none() {
             self.notice = Some(format!("{extension} can no longer be reviewed."));
         }
-        Some(DialogContent::Review(ShownReview::new(review?)))
+        Some(ShownReview::new(review?))
     }
 
     pub(super) fn close_dialog(
@@ -72,15 +64,9 @@ impl SettingsView {
         if self.state.page()?.id() != &opened.page || self.host() != opened.host {
             return None;
         }
-        match &mut opened.content {
-            DialogContent::Permissions => {
-                self.records.permissions(&opened.extension)?;
-            },
-            DialogContent::Review(shown) => {
-                let purpose = shown.review.purpose;
-                shown.follow(self.records.review(&opened.extension, purpose)?);
-            },
-        }
+        let purpose = opened.shown.review.purpose;
+        let current = self.records.review(&opened.extension, purpose)?;
+        opened.shown.follow(current);
         Some(opened)
     }
 

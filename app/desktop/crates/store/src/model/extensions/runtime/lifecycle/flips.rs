@@ -26,10 +26,6 @@ impl Registry {
                 extension,
                 capability,
             } => self.set_grant((extension, capability), GrantState::Approved),
-            Command::Revoke {
-                extension,
-                capability,
-            } => self.set_grant((extension, capability), GrantState::Revoked),
             Command::PutSetting { key, value, space } => {
                 let next = HeldSetting::chosen(value.clone());
                 Some(self.swap_setting((key, space.as_deref()), Some(next)))
@@ -221,7 +217,6 @@ mod tests {
     ) -> WaitingUpdate {
         WaitingUpdate::Reviewable {
             version: version.to_owned(),
-            asks: Vec::new(),
             refused: refused.map(str::to_owned),
         }
     }

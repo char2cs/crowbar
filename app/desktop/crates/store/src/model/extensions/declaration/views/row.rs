@@ -83,6 +83,14 @@ impl Row {
         self.update.is_reviewable() && !self.unreviewed
     }
 
+    pub fn lacks_approval(&self) -> bool {
+        let grants = &self.grants;
+        self.enabled()
+            && grants
+                .iter()
+                .any(|grant| grant.state != GrantState::Approved)
+    }
+
     pub fn needs_attention(&self) -> bool {
         let asks = self.unreviewed || self.update.is_waiting();
         asks || !self.stopped.is_empty()
@@ -115,6 +123,14 @@ mod tests {
         grant_state: &str,
     ) -> Row {
         Row::of(record, None, vec![grant(grant_state)], None)
+    }
+
+    fn only_one_that_is_on_can_lack_an_approval() {
+        let on = record("enabled", "", "");
+        let lacking = ["needs-approval", "revoked", "expired"];
+        assert!(lacking.iter().all(|state| row(&on, state).lacks_approval()));
+        assert!(!row(&on, "approved").lacks_approval());
+        assert!(!row(&record("disabled", "", ""), "revoked").lacks_approval());
     }
 
     fn an_update_is_offered_once_it_can_be_read_and_the_extension_was_reviewed() {
@@ -180,7 +196,8 @@ mod tests {
         assert!(!named.enabled());
     }
 
-    const CASES: [fn(); 4] = [
+    const CASES: [fn(); 5] = [
+        only_one_that_is_on_can_lack_an_approval,
         an_update_is_offered_once_it_can_be_read_and_the_extension_was_reviewed,
         the_dots_follow_review_and_staged_updates,
         a_row_carries_the_status_lines_and_an_update_it_can_review,

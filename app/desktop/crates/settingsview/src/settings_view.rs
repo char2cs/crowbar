@@ -35,7 +35,7 @@ use crate::interaction::Runner as _;
 use crate::interaction::Sink;
 use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
-use crate::screen::{PermissionsDialog, ReviewDialog, notice_view};
+use crate::screen::{ReviewDialog, notice_view};
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -216,9 +216,6 @@ impl Render for SettingsView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
-        let permissions = self.permissions_shown().map(|(extension, sheet)| {
-            PermissionsDialog::new(extension, sheet, sink_to(cx.entity())).over_the_window()
-        });
         let review = self
             .review_shown()
             .map(|shown| ReviewDialog::new(shown.clone(), sink_to(cx.entity())).over_the_window());
@@ -230,7 +227,6 @@ impl Render for SettingsView {
             .font_family(theme.ui_family())
             .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
-            .children(permissions)
             .children(review)
     }
 }

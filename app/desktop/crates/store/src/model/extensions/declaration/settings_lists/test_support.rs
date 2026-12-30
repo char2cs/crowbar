@@ -39,35 +39,20 @@ pub(super) fn row(
 pub(super) fn grant(
     capability: &str,
     state: GrantState,
-    basis: &str,
 ) -> GrantView {
     GrantView {
         extension: "dw".to_owned(),
         capability: capability.to_owned(),
         state,
-        basis: basis.to_owned(),
-        decided_at: None,
-    }
-}
-
-pub(super) fn decided(
-    capability: &str,
-    at: &str,
-) -> GrantView {
-    GrantView {
-        decided_at: Some(at.to_owned()),
-        ..grant(capability, GrantState::Approved, "turn-on")
     }
 }
 
 pub(super) fn reviewable(
     version: &str,
-    asks: &[&str],
     refused: Option<&str>,
 ) -> WaitingUpdate {
     WaitingUpdate::Reviewable {
         version: version.to_owned(),
-        asks: asks.iter().map(|&ask| ask.to_owned()).collect(),
         refused: refused.map(str::to_owned),
     }
 }

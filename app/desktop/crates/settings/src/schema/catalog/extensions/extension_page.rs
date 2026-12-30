@@ -43,14 +43,7 @@ pub(super) fn page(spec: &ExtensionSpec) -> Page {
             entry.as_str(),
         ));
     }
-    page.block(
-        ListBlock::new(
-            source(ExtensionSection::Approval),
-            "Asks for no permissions.",
-        )
-        .titled("Permissions"),
-    )
-    .block(ListBlock::quiet(source(ExtensionSection::Uninstall)).titled("Uninstall"))
+    page.block(ListBlock::quiet(source(ExtensionSection::Uninstall)).titled("Uninstall"))
 }
 
 fn reset_message(titles: &[String]) -> String {
@@ -198,7 +191,7 @@ mod tests {
 
     const CASES: &[Case] = &[
         (
-            "trouble, notices, settings, permissions and uninstall",
+            "trouble, notices, settings and uninstall",
             git,
             shapes,
             &[
@@ -206,7 +199,6 @@ mod tests {
                 "extension-notices:git",
                 "Git View:false",
                 "File Tree:true",
-                "extension-approval:git",
                 "extension-uninstall:git",
             ],
         ),
@@ -218,7 +210,6 @@ mod tests {
                 "extension-trouble:dw",
                 "extension-notices:dw",
                 "other",
-                "extension-approval:dw",
                 "extension-uninstall:dw",
             ],
         ),
@@ -232,7 +223,6 @@ mod tests {
                 "Git View:false",
                 "File Tree:true",
                 "ui/index.html#settings",
-                "extension-approval:git",
                 "extension-uninstall:git",
             ],
         ),
@@ -252,7 +242,6 @@ mod tests {
                 "The update changed the type of Dense, Wide, so they went back to their defaults.",
                 "Git View:false",
                 "File Tree:true",
-                "extension-approval:git",
                 "extension-uninstall:git",
             ],
         ),

@@ -1,4 +1,4 @@
-use settings::{Card, Line, PermissionSheet, Review};
+use settings::{Card, Line, Review};
 
 use crate::settings_view::automation::ShownRow;
 
@@ -15,17 +15,6 @@ impl ShownGroup {
         Self {
             title: card.title().to_owned(),
             rows: facts.chain(lines).collect(),
-        }
-    }
-
-    pub(super) fn of_permissions(sheet: &PermissionSheet) -> Self {
-        Self {
-            title: format!("{} permissions", sheet.name),
-            rows: sheet
-                .permissions
-                .iter()
-                .flat_map(ShownRow::of_record)
-                .collect(),
         }
     }
 

@@ -1,6 +1,5 @@
 use crate::schema::CardSource;
 use crate::state::records::Card;
-use crate::state::records::PermissionSheet;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
 use crate::state::records::Review;
@@ -18,11 +17,6 @@ pub trait RecordBackend {
         extension: &str,
         purpose: ReviewPurpose,
     ) -> Option<Review>;
-
-    fn permissions(
-        &self,
-        extension: &str,
-    ) -> Option<PermissionSheet>;
 
     fn cards(
         &self,

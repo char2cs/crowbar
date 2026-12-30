@@ -34,9 +34,7 @@ pub(super) fn section_records(
     };
     let one = match section {
         ExtensionSection::Notices => return settings_lists::notices(row),
-        ExtensionSection::Permissions => return settings_lists::permissions(row).permissions,
         ExtensionSection::Trouble => settings_lists::trouble(row),
-        ExtensionSection::Approval => settings_lists::approval(row),
         ExtensionSection::Uninstall => settings_lists::uninstall(row, host),
     };
     one.into_iter().collect()
@@ -67,7 +65,7 @@ mod tests {
             let source = section.source("dw");
             matches!(Source::of(&source), Some(Source::Section(held, "dw")) if held == section)
         });
-        assert_eq!(found, [true; 5]);
+        assert_eq!(found, [true; 3]);
     }
 
     fn a_page_whose_extension_is_gone_says_so_once() {

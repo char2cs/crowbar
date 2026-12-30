@@ -25,9 +25,8 @@ pub use state::Effect;
 #[cfg(feature = "fake")]
 pub use state::records::FakeBackend;
 pub use state::records::{
-    Card, Fact, Line, PermissionSheet, Record, RecordAction, RecordBackend, RecordCommand,
-    RecordFlag, Records, Review, ReviewAdd, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection,
-    ReviewTool, Tone,
+    Card, Fact, Line, Record, RecordAction, RecordBackend, RecordCommand, RecordFlag, Records,
+    Review, ReviewAdd, ReviewAsk, ReviewItem, ReviewPurpose, ReviewSection, ReviewTool, Tone,
 };
 pub use state::{Prompt, RailMove, State};
 pub use values::{

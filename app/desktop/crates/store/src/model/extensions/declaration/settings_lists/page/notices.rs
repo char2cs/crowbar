@@ -1,11 +1,11 @@
 use settings::{Line, Record, RecordAction, Tone};
 
-use crate::extensions::declaration::permissions::permission_label::permission_label;
-use crate::extensions::declaration::settings_lists::REVIEW;
+use crate::extensions::declaration::settings_lists::{NEEDS_APPROVAL, REVIEW};
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::declaration::views::settings_page::reported::agent_limit_view::AgentLimitView;
 
+const APPROVAL: &str = "approval";
 const UPDATE: &str = "update";
 const KEYCHAIN: &str = "keychain";
 const LEFT_OUT: &str = "left-out";
@@ -16,6 +16,7 @@ pub(crate) fn notices(row: &Row) -> Vec<Record> {
         .then(|| warned((KEYCHAIN, "Needs a keychain"), NO_KEYCHAIN));
     [
         unreviewed(row),
+        unapproved(row),
         update(row),
         keychain,
         left_out(&row.left_out_by),
@@ -67,13 +68,18 @@ fn unreviewed(row: &Row) -> Option<Record> {
     })
 }
 
+fn unapproved(row: &Row) -> Option<Record> {
+    row.lacks_approval()
+        .then(|| warned((APPROVAL, "Needs approval"), NEEDS_APPROVAL))
+}
+
 fn update(row: &Row) -> Option<Record> {
     if !row.update.is_waiting() {
         return None;
     }
     let action = row.offers_update().then(review);
     let id = action.as_ref().map_or(UPDATE, |_| row.id.as_str());
-    let brings = brought(row).map(|text| Line::plain(text).toned(Tone::Warning).wrapping());
+    let brings = row.update.version().map(warning);
     let refusal = row.update.refusal();
     let refusal = refusal.map(|reason| Line::plain(reason).toned(Tone::Error).wrapping());
     let record = brings
@@ -83,23 +89,12 @@ fn update(row: &Row) -> Option<Record> {
     Some(action.into_iter().fold(record, Record::action))
 }
 
-fn brought(row: &Row) -> Option<String> {
-    let asks: Vec<String> = row
-        .update
-        .asks()
-        .iter()
-        .map(|capability| permission_label(capability).to_lowercase())
-        .collect();
-    let asks = (!asks.is_empty()).then(|| format!("asks to {}", asks.join(", ")));
-    let version = row.update.version().map(str::to_owned);
-    let said: Vec<String> = version.into_iter().chain(asks).collect();
-    (!said.is_empty()).then(|| said.join(" · "))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::declaration::settings_lists::test_support::{reviewable, row};
+    use crate::extensions::declaration::permissions::grant_state::GrantState;
+    use crate::extensions::declaration::settings_lists::test_support::{grant, reviewable, row};
+    use crate::extensions::runtime::lifecycle::state::desired::Desired;
     use crate::extensions::runtime::lifecycle::state::run_state::RunState;
     use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
 
@@ -143,14 +138,22 @@ mod tests {
         );
     }
 
-    fn a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused() {
+    fn one_that_is_on_without_all_it_asks_for_says_how_to_approve_and_names_nothing() {
+        let mut extension = row("dw", RunState::Running);
+        extension.grants = vec![grant("agents:start", GrantState::Revoked)];
+        let said = notice("Needs approval", &[(NEEDS_APPROVAL, Tone::Warning)], None);
+        assert_eq!(told(&extension), [said]);
+        extension.desired = Desired::Disabled;
+        assert_eq!(told(&extension), [], "turning it on approves");
+    }
+
+    fn a_waiting_update_says_its_version_and_why_it_was_refused_and_lists_no_permission() {
         const TITLE: &str = "Update waiting for review";
         let mut extension = row("dw", RunState::Running);
-        extension.update = reviewable("0.9.1", &["net:github.com", "process:rm"], None);
-        let asks = "0.9.1 · asks to connect to github.com, run rm";
-        let offered = notice(TITLE, &[(asks, Tone::Warning)], Some("review"));
+        extension.update = reviewable("0.9.1", None);
+        let offered = notice(TITLE, &[("0.9.1", Tone::Warning)], Some("review"));
         assert_eq!(told(&extension), [offered]);
-        extension.update = reviewable("0.9.1", &[], Some("no disk"));
+        extension.update = reviewable("0.9.1", Some("no disk"));
         let lines = [("0.9.1", Tone::Warning), ("no disk", Tone::Error)];
         assert_eq!(told(&extension), [notice(TITLE, &lines, Some("review"))]);
         let version = "0.9.1".to_owned();
@@ -162,7 +165,7 @@ mod tests {
     fn an_unreviewed_extension_is_reviewed_by_its_switch_and_offers_nothing_else() {
         let mut extension = row("dw", RunState::Off);
         extension.unreviewed = true;
-        extension.update = reviewable("2", &[], None);
+        extension.update = reviewable("2", None);
         let listed = notices(&extension);
         let shown: Vec<(&str, &str, bool)> = listed
             .iter()
@@ -214,9 +217,10 @@ mod tests {
         assert_eq!(told(&extension), [three]);
     }
 
-    const CASES: [fn(); 5] = [
+    const CASES: [fn(); 6] = [
         a_healthy_extension_is_told_nothing_about,
-        a_waiting_update_says_its_version_what_it_asks_for_and_why_it_was_refused,
+        one_that_is_on_without_all_it_asks_for_says_how_to_approve_and_names_nothing,
+        a_waiting_update_says_its_version_and_why_it_was_refused_and_lists_no_permission,
         an_unreviewed_extension_is_reviewed_by_its_switch_and_offers_nothing_else,
         a_missing_keychain_and_being_left_out_are_warned_about,
         every_agent_without_room_is_named_with_what_it_takes,

@@ -1,4 +1,4 @@
-use settings::{Card, PermissionSheet, Review, ReviewPurpose};
+use settings::{Card, Review, ReviewPurpose};
 
 use crate::extensions::declaration::settings_lists;
 use crate::extensions::{HostExtensions, Row};
@@ -11,14 +11,6 @@ impl SettingsCore {
     ) -> Vec<Card> {
         let row = self.host_extensions().and_then(|held| listed(&held, id));
         row.map_or_default(|row| settings_lists::cards(&row))
-    }
-
-    pub(crate) fn extension_permissions(
-        &self,
-        id: &str,
-    ) -> Option<PermissionSheet> {
-        let row = listed(self.host_extensions()?.as_ref(), id)?;
-        Some(settings_lists::permissions(&row))
     }
 
     pub(crate) fn extension_review(
@@ -62,29 +54,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_extension_page_gets_its_records_its_cards_and_its_permissions() {
+    async fn an_extension_page_gets_its_records_and_its_cards() {
         const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git","bundled":true,"desired":"enabled","state":"running","version":"1.0.0","author":"Crowbar","description":"Branches.","tools":[{"name":"run"}],"facts":{"title":"Programs","rows":[{"label":"One","value":"1"}]}}],"safeMode":{"active":false,"blamed":[]}}"#;
-        const GRANTS: &str =
-            r#"[{"extension":"git","capability":"mcp","state":"approved","basis":"install"}]"#;
         let rig = rig_holding("[]").await;
-        rig.extensions.ok("GET", "/v1/permissions", GRANTS);
         standing(&rig, (GIT, CONTRIBUTIONS)).await;
-        let sources = [
-            "extension-approval:git",
-            "extension-approval:gone",
-            "extension-notices:gone",
-            "extension-uninstall:git",
-        ];
+        let sources = ["extension-notices:gone", "extension-uninstall:git"];
         let said = |title: &str| Some(title.to_owned());
         assert_eq!(
             sources.map(|source| first_title(&rig, source)),
-            [said("1 approved"), None, said("Not installed."), None]
+            [said("Not installed."), None]
         );
         let cards = rig.core.extension_cards("git");
         let cards: Vec<&str> = cards.iter().map(settings::Card::title).collect();
         assert_eq!(cards, ["Activity", "Programs", "About"]);
-        let sheet = rig.core.extension_permissions("git").unwrap();
-        assert_eq!((sheet.name.as_str(), sheet.permissions.len()), ("Git", 1));
-        assert_eq!(rig.core.extension_permissions("gone"), None);
     }
 }

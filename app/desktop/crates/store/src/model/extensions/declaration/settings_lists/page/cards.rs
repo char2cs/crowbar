@@ -113,7 +113,7 @@ mod tests {
     fn what_an_extension_reports_stands_between_its_activity_and_what_it_is() {
         let mut extension = row("git", RunState::Running);
         extension.tools = 8;
-        extension.update = reviewable("0.9.1", &[], None);
+        extension.update = reviewable("0.9.1", None);
         extension.status = vec![StatusLineView {
             tone: "warning".to_owned(),
             text: "Not signed in".to_owned(),

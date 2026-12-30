@@ -8,9 +8,9 @@ mod written;
 
 pub(super) use marks::{GRIP, artwork_image, grip, leading_icon};
 pub(crate) use note_text::note_text;
-pub(crate) use record_text::record_text;
-pub(crate) use row_shape::RowShape;
-pub(crate) use row_shell::row_shell;
+pub(super) use record_text::record_text;
+pub(super) use row_shape::RowShape;
+pub(super) use row_shell::row_shell;
 pub(super) use row_shell::{controls_box, identity_box};
 use tone_color::tone_color;
 pub(crate) use tone_color::tone_ink;

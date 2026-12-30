@@ -107,12 +107,10 @@ fn of_group(
 
 impl SettingsView {
     pub fn shown(&self) -> Shown {
-        let permissions = self.permissions_shown();
-        let permissions = permissions.map(|(_, sheet)| ShownGroup::of_permissions(&sheet));
         let review = self.review_shown();
         let review = review.map(|shown| ShownGroup::of_review(&shown.review));
         Shown {
-            dialog: permissions.or(review),
+            dialog: review,
             ..Shown::of(&self.state, self.records.as_ref())
         }
     }
@@ -123,8 +121,8 @@ mod tests {
     use gpui::TestAppContext;
 
     use settings::{
-        AGENT_RECORDS, Card, CardSource, EXTENSION_RECORDS, ExtensionSection, Fact, Line,
-        PermissionSheet, Record, RecordAction, RecordFlag,
+        AGENT_RECORDS, Card, CardSource, EXTENSION_RECORDS, Fact, Line, Record, RecordFlag, Review,
+        ReviewAsk, ReviewPurpose,
     };
 
     use super::*;
@@ -208,45 +206,51 @@ mod tests {
         );
     }
 
-    fn summary() -> Vec<Record> {
-        let manage = RecordAction::text("permissions", "Manage…");
-        vec![Record::new("git", "1 approved").action(manage)]
+    fn turn_on() -> Review {
+        Review {
+            purpose: ReviewPurpose::TurnOn,
+            name: "Git".to_owned(),
+            version: "1.0.0".to_owned(),
+            author: "Crowbar".to_owned(),
+            host: None,
+            adds: Vec::new(),
+            asks: vec![ReviewAsk {
+                label: "Run git".to_owned(),
+                sentence: "Git wants to run git.".to_owned(),
+            }],
+            tools: Vec::new(),
+            commands: Vec::new(),
+        }
     }
 
     #[gpui::test]
     fn an_extension_page_reports_its_switch_its_cards_and_its_open_dialog(cx: &mut TestAppContext) {
-        let source = ExtensionSection::Approval.source("git");
-        let git = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled").on());
-        let state = Fact::new("State", Line::plain("Running"));
-        let sheet = PermissionSheet {
-            name: "Git".to_owned(),
-            note: None,
-            permissions: vec![Record::new("mcp", "Give agents its tools")],
-        };
-        let lists = vec![(EXTENSION_RECORDS, vec![git]), (source.as_str(), summary())];
-        let backend = extension_backend(lists)
+        let git = Record::new("git", "Git").flag(RecordFlag::new("enabled", "Enabled"));
+        let state = Fact::new("State", Line::plain("Off"));
+        let backend = extension_backend(vec![(EXTENSION_RECORDS, vec![git])])
             .with_cards(
                 CardSource::Extension("git".to_owned()),
                 vec![Card::new("Activity").fact(state)],
             )
-            .with_permissions("git", sheet);
+            .with_review("git", turn_on());
         let (harness, cx) = open_backed(cx, "extension-git", (backend, None));
         let shown = inspect(&harness, cx, SettingsView::shown);
         assert_eq!(
             value_of_key(&shown, "git.enabled").map(|(_, on)| on),
-            Some("on".to_owned())
+            Some("off".to_owned())
         );
         assert_eq!(shown.cards[0].title, "Activity");
-        assert_eq!(shown.cards[0].rows[0].value, "Running");
+        assert_eq!(shown.cards[0].rows[0].value, "Off");
         assert_eq!(shown.dialog, None);
-        let open = Intent::RunRecord {
-            source,
+        let switched = Intent::Flag {
+            source: EXTENSION_RECORDS.to_owned(),
             record: "git".to_owned(),
-            action: RecordAction::text("permissions", "Manage…"),
+            flag: "enabled".to_owned(),
+            on: true,
         };
-        run(&harness, open, cx);
+        run(&harness, switched, cx);
         let dialog = inspect(&harness, cx, SettingsView::shown).dialog.unwrap();
-        assert_eq!(dialog.title, "Git permissions");
-        assert_eq!(dialog.rows[0].label, "Give agents its tools");
+        assert_eq!(dialog.title, "Turn on Git?");
+        assert_eq!(dialog.rows[1].label, "Run git");
     }
 }

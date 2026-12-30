@@ -1,8 +1,6 @@
 use settings::{Line, PageId, Record, RecordAction, RecordFlag, Tone};
 
-use crate::extensions::declaration::permissions::grant_state::GrantState;
-use crate::extensions::declaration::permissions::permission_label::permission_label;
-use crate::extensions::declaration::settings_lists::{APPROVE_GRANT, ENABLED, REVIEW};
+use crate::extensions::declaration::settings_lists::{ENABLED, NEEDS_APPROVAL, REVIEW};
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
@@ -16,15 +14,10 @@ fn entry(row: &Row) -> Record {
     let review = row
         .offers_update()
         .then(|| RecordAction::text(REVIEW, "Review"));
-    let approve = unapproved(row)
-        .map(|capability| RecordAction::text(format!("{APPROVE_GRANT}{capability}"), "Approve"));
     let record =
         Record::new(row.id.as_str(), row.name.as_str()).opening(PageId::of_extension(&row.id));
     let record = said(row).into_iter().fold(record, Record::line);
-    let record = review
-        .into_iter()
-        .chain(approve)
-        .fold(record, Record::action);
+    let record = review.into_iter().fold(record, Record::action);
     record.flag(switch(row))
 }
 
@@ -39,10 +32,9 @@ fn said(row: &Row) -> Vec<Line> {
 fn problems(row: &Row) -> Vec<Line> {
     let stopped = row.stopped.iter().map(|job| warning(job.sentence()));
     let unreviewed = row.unreviewed.then(|| Line::plain(UNREVIEWED));
-    let approval = unapproved(row).map(|capability| {
-        let asked = permission_label(capability);
-        warning(format!("Needs approval · {asked}"))
-    });
+    let approval = row
+        .lacks_approval()
+        .then(|| warning(NEEDS_APPROVAL.to_owned()));
     failure(row)
         .into_iter()
         .chain(stopped)
@@ -69,12 +61,6 @@ fn failure(row: &Row) -> Option<Line> {
     Some(Line::plain(text).toned(Tone::Error))
 }
 
-fn unapproved(row: &Row) -> Option<&str> {
-    let mut grants = row.grants.iter().filter(|_| !row.unreviewed);
-    let grant = grants.find(|grant| grant.state == GrantState::NeedsApproval)?;
-    Some(&grant.capability)
-}
-
 fn update(row: &Row) -> Option<Line> {
     if !row.update.is_waiting() {
         return None;
@@ -97,8 +83,10 @@ fn switch(row: &Row) -> RecordFlag {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extensions::declaration::permissions::grant_state::GrantState;
     use crate::extensions::declaration::settings_lists::test_support::{grant, reviewable, row};
     use crate::extensions::declaration::views::settings_page::reported::stopped_job_view::StoppedJobView;
+    use crate::extensions::runtime::lifecycle::state::desired::Desired;
 
     struct Case {
         name: &'static str,
@@ -156,8 +144,20 @@ mod tests {
         Case {
             name: "asking for a permission",
             arrange: asking,
-            lines: &[("Needs approval · Start and move agents", Tone::Warning)],
-            actions: &["approve:agents:start"],
+            lines: &[(NEEDS_APPROVAL, Tone::Warning)],
+            actions: &[],
+        },
+        Case {
+            name: "a permission taken back while it is on",
+            arrange: revoked,
+            lines: &[(NEEDS_APPROVAL, Tone::Warning)],
+            actions: &[],
+        },
+        Case {
+            name: "a permission taken back while it is off",
+            arrange: revoked_and_off,
+            lines: &[],
+            actions: &[],
         },
         Case {
             name: "an update waiting",
@@ -214,24 +214,33 @@ mod tests {
     fn asking(row: &mut Row) {
         described(row);
         row.grants = vec![
-            grant("mcp", GrantState::Revoked, ""),
-            grant("process:git", GrantState::Approved, ""),
-            grant("agents:start", GrantState::NeedsApproval, ""),
-            grant("secret", GrantState::NeedsApproval, ""),
+            grant("process:git", GrantState::Approved),
+            grant("agents:start", GrantState::NeedsApproval),
         ];
+    }
+
+    fn revoked(row: &mut Row) {
+        row.grants = vec![grant("mcp", GrantState::Revoked)];
+    }
+
+    fn revoked_and_off(row: &mut Row) {
+        revoked(row);
+        row.desired = Desired::Disabled;
+        row.state = RunState::Off;
     }
 
     fn updating(row: &mut Row) {
         described(row);
-        row.update = reviewable("2", &[], None);
+        row.update = reviewable("2", None);
     }
 
     fn update_refused(row: &mut Row) {
-        row.update = reviewable("2", &[], Some("no disk"));
+        row.update = reviewable("2", Some("no disk"));
     }
 
     fn unreviewed(row: &mut Row) {
         asking(row);
+        row.desired = Desired::Disabled;
         row.state = RunState::Off;
         row.unreviewed = true;
     }
@@ -264,7 +273,7 @@ mod tests {
             lines,
             [
                 "Crashed: out of memory",
-                "Needs approval · Start and move agents",
+                NEEDS_APPROVAL,
                 "Update waiting for review",
             ]
         );

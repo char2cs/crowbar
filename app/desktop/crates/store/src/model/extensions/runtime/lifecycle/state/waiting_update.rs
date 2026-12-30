@@ -10,7 +10,6 @@ pub enum WaitingUpdate {
     },
     Reviewable {
         version: String,
-        asks: Vec<String>,
         refused: Option<String>,
     },
 }
@@ -36,7 +35,6 @@ impl WaitingUpdate {
             .unwrap_or(announced);
         Self::Reviewable {
             version: version.to_owned(),
-            asks: staged.grants.clone(),
             refused: staged.refused.clone(),
         }
     }
@@ -58,13 +56,6 @@ impl WaitingUpdate {
         }
     }
 
-    pub(crate) fn asks(&self) -> &[String] {
-        match self {
-            Self::Reviewable { asks, .. } => asks,
-            Self::Absent | Self::Announced { .. } => &[],
-        }
-    }
-
     pub(crate) fn refusal(&self) -> Option<&str> {
         match self {
             Self::Reviewable { refused, .. } => refused.as_deref(),
@@ -77,34 +68,27 @@ impl WaitingUpdate {
 mod tests {
     use super::*;
 
-    type Case = (
-        &'static str,
-        bool,
-        Option<&'static str>,
-        &'static [&'static str],
-    );
+    type Case = (&'static str, bool, Option<&'static str>);
 
     #[test]
     fn an_update_is_reviewable_only_once_the_daemon_says_what_it_adds() {
         const CASES: &[Case] = &[
-            ("", false, None, &[]),
-            (r#","stagedVersion":"2""#, false, Some("2"), &[]),
-            (r#","stagedVersion":"2","staged":{}"#, true, Some("2"), &[]),
+            ("", false, None),
+            (r#","stagedVersion":"2""#, false, Some("2")),
+            (r#","stagedVersion":"2","staged":{}"#, true, Some("2")),
             (
                 r#","stagedVersion":"2","staged":{"version":"3","grants":["mcp"]}"#,
                 true,
                 Some("3"),
-                &["mcp"],
             ),
         ];
-        for &(fields, reviewable, version, asks) in CASES {
+        for &(fields, reviewable, version) in CASES {
             let text = format!(r#"{{"id":"dw","desired":"enabled","state":"idle"{fields}}}"#);
             let record: RecordView = serde_json::from_str(&text).unwrap();
             let update = WaitingUpdate::of(&record);
             assert_eq!(update.is_reviewable(), reviewable, "{fields}");
             assert_eq!(update.is_waiting(), version.is_some(), "{fields}");
             assert_eq!(update.version(), version, "{fields}");
-            assert_eq!(update.asks(), asks, "{fields}");
         }
     }
 }

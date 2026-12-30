@@ -410,20 +410,14 @@ mod tests {
     async fn every_other_command_flips_its_own_state() {
         let (extensions, daemon) = connected().await;
         daemon.ok("POST", "/v1/permissions", r#""dw:agents:start""#);
-        daemon.ok("DELETE", "/v1/permissions/git:process:git", r#""x""#);
         daemon.ok("POST", "/v1/extensions/git/disable", r#""git""#);
         daemon.ok("DELETE", "/v1/extensions/dw", r#""dw""#);
         let approve = Command::Approve {
             extension: "dw".to_owned(),
             capability: "agents:start".to_owned(),
         };
-        let revoke = Command::Revoke {
-            extension: "git".to_owned(),
-            capability: "process:git".to_owned(),
-        };
         let commands = [
             approve,
-            revoke,
             Command::Disable("git".to_owned()),
             Command::Uninstall("dw".to_owned()),
         ];
@@ -431,10 +425,6 @@ mod tests {
         assert!(!row_ids(&extensions).contains(&"dw".to_owned()));
         let git = row(&extensions, "git");
         assert!(!git.enabled());
-        assert_eq!(
-            git.grants.first().map(|grant| grant.state),
-            Some(crate::extensions::declaration::permissions::grant_state::GrantState::Revoked)
-        );
     }
 
     fn row_ids(extensions: &HostExtensions) -> Vec<String> {

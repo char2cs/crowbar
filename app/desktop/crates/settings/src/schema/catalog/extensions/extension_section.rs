@@ -2,19 +2,11 @@
 pub enum ExtensionSection {
     Trouble,
     Notices,
-    Approval,
-    Permissions,
     Uninstall,
 }
 
 impl ExtensionSection {
-    pub const ALL: [Self; 5] = [
-        Self::Trouble,
-        Self::Notices,
-        Self::Approval,
-        Self::Permissions,
-        Self::Uninstall,
-    ];
+    pub const ALL: [Self; 3] = [Self::Trouble, Self::Notices, Self::Uninstall];
 
     pub fn source(
         self,
@@ -23,8 +15,6 @@ impl ExtensionSection {
         let name = match self {
             Self::Trouble => "extension-trouble",
             Self::Notices => "extension-notices",
-            Self::Approval => "extension-approval",
-            Self::Permissions => "extension-permissions",
             Self::Uninstall => "extension-uninstall",
         };
         format!("{name}:{extension}")
@@ -40,8 +30,6 @@ mod tests {
         let named = [
             "extension-trouble:git",
             "extension-notices:git",
-            "extension-approval:git",
-            "extension-permissions:git",
             "extension-uninstall:git",
         ];
         assert_eq!(

@@ -1,7 +1,6 @@
 use gpui::{Context, Window};
 use settings::{EXTENSION_RECORDS, Effect, RecordCommand, Review, ReviewPurpose};
 
-use crate::interaction::DialogContent;
 use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
 
@@ -27,10 +26,7 @@ fn confirmed(
 
 impl SettingsView {
     pub(in crate::settings_view) fn review_shown(&self) -> Option<&ShownReview> {
-        match &self.dialog.as_ref()?.content {
-            DialogContent::Review(shown) => Some(shown),
-            DialogContent::Permissions => None,
-        }
+        self.dialog.as_ref().map(|opened| &opened.shown)
     }
 
     pub(in crate::settings_view) fn accept_review(
@@ -58,6 +54,7 @@ mod tests {
         Change, EXTENSION_RECORDS, ExtensionSection, PageId, Record, RecordAction, RecordCommand,
         RecordFlag, Review, ReviewAdd, ReviewAsk, ReviewPurpose, ReviewTool,
     };
+    use ui::{Theme, ThemeMode};
 
     use crate::interaction::Intent;
     use crate::screen::pages::records::test_support::{extension_backend, open_backed};
@@ -215,6 +212,26 @@ mod tests {
                 press(cx, button);
                 assert!(!shown(cx), "{page}: {button}");
                 assert_eq!(sent(&harness), commands, "{page}: {button}");
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn every_part_of_it_is_drawn_in_light_and_in_dark(cx: &mut TestAppContext) {
+        const PARTS: [&str; 5] = [
+            "review-section-Asks for",
+            "review-item-Run git",
+            "review-section-Adds",
+            "review-not-now",
+            "review-go",
+        ];
+        for mode in [ThemeMode::Light, ThemeMode::Dark] {
+            let (_harness, cx) = switchable(cx, ("extensions", false), turn_on());
+            cx.update(|_, cx| Theme::app(cx).with_mode(mode).install(cx));
+            press(cx, "flag-dw-enabled");
+            for part in PARTS {
+                let bounds = cx.debug_bounds(part).expect(part);
+                assert!(bounds.size.height > px(0.0), "{mode:?} {part}");
             }
         }
     }

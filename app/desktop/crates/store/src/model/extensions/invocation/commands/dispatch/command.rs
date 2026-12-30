@@ -12,10 +12,6 @@ pub enum Command {
         extension: String,
         capability: String,
     },
-    Revoke {
-        extension: String,
-        capability: String,
-    },
     PutSetting {
         key: String,
         value: Value,
@@ -31,7 +27,7 @@ impl Command {
             | Self::Uninstall(id)
             | Self::Restart(id)
             | Self::Accept(id) => Some(id),
-            Self::Approve { extension, .. } | Self::Revoke { extension, .. } => Some(extension),
+            Self::Approve { extension, .. } => Some(extension),
             Self::PutSetting { .. } => None,
         }
     }
@@ -51,13 +47,6 @@ impl Command {
                 capability,
             } => Call::post("/v1/permissions")
                 .json(json!({"extension": extension, "grant": capability})),
-            Self::Revoke {
-                extension,
-                capability,
-            } => {
-                let grant = capability.replace('/', "%2F");
-                Call::delete(format!("/v1/permissions/{extension}:{grant}"))
-            },
             Self::PutSetting { key, value, space } => {
                 Call::put(format!("/v1/settings/{key}")).json(setting_body(value, space.as_deref()))
             },
@@ -139,24 +128,11 @@ mod tests {
     fn permissions() -> Vec<Case> {
         let (extension, capability) = grant("dw");
         let approve = Command::Approve {
-            extension: extension.clone(),
-            capability: capability.clone(),
-        };
-        let revoke = Command::Revoke {
             extension,
             capability,
         };
         let body = json!({"extension": "dw", "grant": "agents:start"});
-        let nested = Command::Revoke {
-            extension: id("dw"),
-            capability: id("use:crowbar:forge/hosting"),
-        };
-        let one_segment = "/v1/permissions/dw:use:crowbar:forge%2Fhosting";
-        vec![
-            (approve, "POST", "/v1/permissions", Some(body)),
-            (revoke, "DELETE", "/v1/permissions/dw:agents:start", None),
-            (nested, "DELETE", one_segment, None),
-        ]
+        vec![(approve, "POST", "/v1/permissions", Some(body))]
     }
 
     fn settings() -> Vec<Case> {

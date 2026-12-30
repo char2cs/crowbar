@@ -1,5 +1,5 @@
 use crate::schema::CardSource;
-use crate::state::records::{Card, FakeBackend, PermissionSheet};
+use crate::state::records::{Card, FakeBackend};
 use crate::values::Change;
 
 impl FakeBackend {
@@ -13,25 +13,11 @@ impl FakeBackend {
         self
     }
 
-    #[must_use]
-    pub fn with_permissions(
-        self,
-        extension: &str,
-        sheet: PermissionSheet,
-    ) -> Self {
-        self.state
-            .borrow_mut()
-            .permissions
-            .insert(extension.to_owned(), sheet);
-        self
-    }
-
     pub fn uninstall(
         &self,
         extension: &str,
     ) {
         let mut state = self.state.borrow_mut();
-        state.permissions.remove(extension);
         state.reviews.retain(|(held, _), _| held != extension);
         drop(state);
         self.notify(&Change::Extensions);
@@ -41,23 +27,29 @@ impl FakeBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::records::RecordBackend as _;
+    use crate::state::records::{RecordBackend as _, Review, ReviewPurpose};
 
     #[test]
-    fn cards_and_permissions_are_served_until_the_extension_is_gone() {
+    fn cards_are_served_and_a_review_goes_with_its_extension() {
         let source = CardSource::Extension("git".to_owned());
-        let sheet = PermissionSheet {
+        let review = Review {
+            purpose: ReviewPurpose::TurnOn,
             name: "Git".to_owned(),
-            note: None,
-            permissions: Vec::new(),
+            version: "1.0.0".to_owned(),
+            author: String::new(),
+            host: None,
+            adds: Vec::new(),
+            asks: Vec::new(),
+            tools: Vec::new(),
+            commands: Vec::new(),
         };
         let backend = FakeBackend::default()
             .with_cards(source.clone(), vec![Card::new("About")])
-            .with_permissions("git", sheet.clone());
+            .with_review("git", review.clone());
         assert_eq!(backend.cards(&source), [Card::new("About")]);
         assert_eq!(backend.cards(&CardSource::Agents), []);
-        assert_eq!(backend.permissions("git"), Some(sheet));
+        assert_eq!(backend.review("git", ReviewPurpose::TurnOn), Some(review));
         backend.uninstall("git");
-        assert_eq!(backend.permissions("git"), None);
+        assert_eq!(backend.review("git", ReviewPurpose::TurnOn), None);
     }
 }
