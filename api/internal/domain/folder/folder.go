@@ -20,7 +20,7 @@ type Folder struct {
 	State    State
 	Detached bool
 	Rev      uint64
-	Options  option.Options
+	Options  option.Set
 	Removing bool
 
 	owner     Owner

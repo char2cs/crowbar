@@ -196,7 +196,7 @@ func (spacesFake) Get(
 
 func (w *renameRig) holdFixed() {
 	fixed := ownedBy("repo", "", gitOwner, "repo:/r")
-	fixed.Options = option.Options{Fixed: true}
+	fixed.Options = option.Set{Fixed: true}
 	w.repo.tree = tree.Load(spaceID, []domainfolder.Folder{fixed}, nil)
 }
 

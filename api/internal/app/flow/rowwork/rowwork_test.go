@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/rowwork"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/work"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
 type journal struct {
@@ -37,39 +37,55 @@ func TestAnnounce(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
-		rows []work.Row
+		rows []row.Ref
 	}{
-		{"one change", nil, []work.Row{{Space: "s", Folder: "f"}}},
-		{"every change, also two of one row", nil, []work.Row{{Space: "s", Folder: "f"}, {Space: "s", Folder: "f"}}},
-		{"a failing journal does not end the announcing", errors.New("full"), []work.Row{{Space: "s", Folder: "f"}, {Space: "s", Folder: "g"}}},
+		{"one change", nil, []row.Ref{{Space: "s", Folder: "f"}}},
+		{"every change, also two of one row", nil, []row.Ref{{Space: "s", Folder: "f"}, {Space: "s", Folder: "f"}}},
+		{"a failing journal does not end the announcing", errors.New("full"), []row.Ref{{Space: "s", Folder: "f"}, {Space: "s", Folder: "g"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			changed := make(chan work.Row, len(tc.rows))
-			for _, row := range tc.rows {
-				changed <- row
-			}
-			events := &journal{err: tc.err, heard: make(chan struct{}, len(tc.rows))}
-			ctx, stop := context.WithCancel(t.Context())
-			done := make(chan struct{})
+			facts := announced(t, tc.rows, tc.err)
 
-			go func() {
-				defer close(done)
-				rowwork.Announce(ctx, changed, events, ids{})
-			}()
-			for range tc.rows {
-				<-events.heard
-			}
-			stop()
-			<-done
-
-			var want []event.Fact
-			for _, row := range tc.rows {
-				want = append(want, event.Fact{ID: "id-1", Name: event.FolderChanged, Space: row.Space, Target: row.Folder})
-			}
-			assert.Equal(t, want, events.facts)
+			assert.Equal(t, factsFor(tc.rows), facts)
 		})
 	}
+}
+
+func announced(
+	t *testing.T,
+	rows []row.Ref,
+	failure error,
+) []event.Fact {
+	t.Helper()
+	changed := make(chan row.Ref, len(rows))
+	for _, changedRow := range rows {
+		changed <- changedRow
+	}
+	events := &journal{err: failure, heard: make(chan struct{}, len(rows))}
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		rowwork.Announce(ctx, changed, events, ids{})
+	}()
+	for range rows {
+		<-events.heard
+	}
+	stop()
+	<-done
+	return events.facts
+}
+
+func factsFor(
+	rows []row.Ref,
+) (
+	facts []event.Fact,
+) {
+	for _, changed := range rows {
+		facts = append(facts, event.Fact{ID: "id-1", Name: event.FolderChanged, Space: changed.Space, Target: changed.Folder})
+	}
+	return facts
 }
 
 func TestAnnounce_WithNothingToHearItWaitsToBeStopped(t *testing.T) {

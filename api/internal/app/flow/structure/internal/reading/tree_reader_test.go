@@ -139,7 +139,7 @@ type world struct {
 }
 
 type fakeWork struct {
-	rows map[string]bool
+	rows []string
 	err  error
 }
 
@@ -147,7 +147,7 @@ func (f fakeWork) WorkingFolders(
 	context.Context,
 	string,
 ) (
-	map[string]bool,
+	[]string,
 	error,
 ) {
 	return f.rows, f.err
@@ -450,7 +450,7 @@ func TestTree_SourceErrorsSurface(t *testing.T) {
 
 func TestTree_ARowWithWorkGoingThereIsWorking(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{ownedFixture("busy", ""), ownedFixture("idle", "")}, nil)
-	w.work.rows = map[string]bool{"busy": true}
+	w.work.rows = []string{"busy"}
 
 	snapshot, err := w.tree(t)
 
@@ -498,7 +498,7 @@ func TestShown_OneRowReadsLikeTheWholeTree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(folders, placements, "t-root", "t-wt", "t-sub", "t-u")
 			w.operations.targets = tc.targets
-			w.work.rows = map[string]bool{"wt": true}
+			w.work.rows = []string{"wt"}
 			w.rule(tc.rules)
 			whole, err := w.tree(t)
 			require.NoError(t, err)

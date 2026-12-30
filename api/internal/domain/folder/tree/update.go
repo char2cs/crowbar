@@ -150,7 +150,7 @@ func (t Tree) Rename(
 
 func (t Tree) SetOptions(
 	id string,
-	options option.Options,
+	options option.Set,
 ) (
 	updated Tree,
 	err error,
@@ -174,7 +174,7 @@ func (t Tree) SetOptions(
 }
 
 func checkOptions(
-	options option.Options,
+	options option.Set,
 	operation string,
 ) error {
 	if !options.Attention.Known() {

@@ -26,7 +26,9 @@ func presentRow(
 		return spot.Placed{}, err
 	}
 	info, err := os.Stat(found.Root)
-	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.IsDir()) {
+	missing := errors.Is(err, fs.ErrNotExist)
+	replacedByAFile := err == nil && !info.IsDir()
+	if missing || replacedByAFile {
 		return spot.Placed{}, fmt.Errorf("folder repository: row %s at %s: %w", folderID, found.Root, ErrDirectoryGone)
 	}
 	if err != nil {

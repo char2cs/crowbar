@@ -47,15 +47,15 @@ func TestProject_KeepsTheFolderRowsInStepWithTheAggregate(t *testing.T) {
 func TestProject_KeepsOptionsAndTheRemovalMark(t *testing.T) {
 	tests := []struct {
 		name     string
-		options  option.Options
+		options  option.Set
 		removing bool
 	}{
-		{"none", option.Options{}, false},
-		{"every one", option.Options{
+		{"none", option.Set{}, false},
+		{"every one", option.Set{
 			NewestFirst: true, Folded: true, Fixed: true, Attention: option.AttentionWaiting,
 			Flow: threadflow.Ref{Extension: "flow", ID: "change"},
 		}, false},
-		{"being removed", option.Options{}, true},
+		{"being removed", option.Set{}, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -91,6 +91,6 @@ func TestProject_ARowWrittenBeforeOptionsReadsWithoutThem(t *testing.T) {
 	require.NoError(t, err)
 	old, found := snapshot.Tree.Folder("old")
 	require.True(t, found)
-	assert.Equal(t, option.Options{}, old.Options)
+	assert.Equal(t, option.Set{}, old.Options)
 	assert.False(t, old.Removing)
 }

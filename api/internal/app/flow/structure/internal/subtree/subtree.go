@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-type remover struct {
+type subtree struct {
 	rows    port.Rows
 	edits   port.Edits
 	chats   port.Chats
@@ -30,10 +30,10 @@ func New(
 	deleter port.Deleter,
 	spaces port.Spaces,
 ) Remover {
-	return &remover{rows: rows, edits: edits, chats: chats, deleter: deleter, spaces: spaces}
+	return &subtree{rows: rows, edits: edits, chats: chats, deleter: deleter, spaces: spaces}
 }
 
-func (r *remover) RemoveWithThreads(
+func (r *subtree) RemoveWithThreads(
 	ctx context.Context,
 	owner extension.ID,
 	spaceID string,
@@ -56,7 +56,7 @@ func (r *remover) RemoveWithThreads(
 	return r.finish(ctx, spaceID, stored.ID)
 }
 
-func (r *remover) requireIdle(
+func (r *subtree) requireIdle(
 	ctx context.Context,
 	layout tree.Tree,
 	id string,
@@ -73,7 +73,7 @@ func (r *remover) requireIdle(
 	return nil
 }
 
-func (r *remover) finish(
+func (r *subtree) finish(
 	ctx context.Context,
 	spaceID string,
 	id string,
@@ -100,7 +100,7 @@ func (r *remover) finish(
 	return nil
 }
 
-func (r *remover) writtenIn(
+func (r *subtree) writtenIn(
 	ctx context.Context,
 	chats []thread.ID,
 ) (
@@ -119,7 +119,7 @@ func (r *remover) writtenIn(
 	return written, nil
 }
 
-func (r *remover) delete(
+func (r *subtree) delete(
 	ctx context.Context,
 	chats []thread.ID,
 ) error {
@@ -132,7 +132,7 @@ func (r *remover) delete(
 	return nil
 }
 
-func (r *remover) Resume(
+func (r *subtree) Resume(
 	ctx context.Context,
 ) error {
 	spaces, err := r.spaces.List(ctx)
@@ -145,7 +145,7 @@ func (r *remover) Resume(
 	return nil
 }
 
-func (r *remover) resumeIn(
+func (r *subtree) resumeIn(
 	ctx context.Context,
 	spaceID string,
 ) {

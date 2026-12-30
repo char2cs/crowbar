@@ -3,7 +3,7 @@ package rowwork
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder/work"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
 type Source interface {
@@ -11,8 +11,8 @@ type Source interface {
 		ctx context.Context,
 		space string,
 	) (
-		map[string]bool,
+		[]string,
 		error,
 	)
-	Changed() <-chan work.Row
+	Changed() <-chan row.Ref
 }

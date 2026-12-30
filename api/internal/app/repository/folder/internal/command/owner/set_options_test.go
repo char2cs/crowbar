@@ -20,7 +20,7 @@ func optionsOf(
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, "git"),
 		Key:     key,
-		Options: option.Options{Fixed: true, Attention: option.AttentionFailed},
+		Options: option.Set{Fixed: true, Attention: option.AttentionFailed},
 	}
 }
 

@@ -41,7 +41,7 @@ func TestAddress_NamesTheRowToWhatIsMountedUnderIt(t *testing.T) {
 		body   string
 	}{
 		{"a row of the space is addressed by its own id", "/v1/spaces/s1/folders/r1/probe", http.StatusOK, "r1"},
-		{"a row of another space is not there", "/v1/spaces/s2/folders/r1/probe", http.StatusNotFound, ""},
+		{"a row of another space is not there", "/v1/spaces/s2/folders/r1/probe", http.StatusNotFound, "no such row in this space"},
 		{"an unknown row is not there", "/v1/spaces/s1/folders/ghost/probe", http.StatusNotFound, ""},
 		{"a failing lookup is told as such", "/v1/spaces/s1/folders/broken/probe", http.StatusInternalServerError, ""},
 	}
@@ -55,9 +55,7 @@ func TestAddress_NamesTheRowToWhatIsMountedUnderIt(t *testing.T) {
 			engine.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, http.NoBody))
 
 			assert.Equal(t, tc.status, rec.Code)
-			if tc.body != "" {
-				assert.Equal(t, tc.body, rec.Body.String())
-			}
+			assert.Contains(t, rec.Body.String(), tc.body)
 		})
 	}
 }

@@ -3,25 +3,27 @@ package rowwork
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder/work"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
-type nobody struct{}
+type nobody struct {
+	changed chan row.Ref
+}
 
 func Nobody() Source {
-	return nobody{}
+	return nobody{changed: make(chan row.Ref)}
 }
 
 func (nobody) WorkingFolders(
 	context.Context,
 	string,
 ) (
-	map[string]bool,
+	[]string,
 	error,
 ) {
 	return nil, nil
 }
 
-func (nobody) Changed() <-chan work.Row {
-	return nil
+func (n nobody) Changed() <-chan row.Ref {
+	return n.changed
 }

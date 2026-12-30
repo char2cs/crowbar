@@ -2,7 +2,7 @@ package option
 
 import "github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
 
-type Options struct {
+type Set struct {
 	NewestFirst bool
 	Folded      bool
 	Fixed       bool

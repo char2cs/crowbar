@@ -26,7 +26,7 @@ func (e *Options) SetOptions(
 	owner domainextension.ID,
 	spaceID string,
 	key domainfolder.Key,
-	options option.Options,
+	options option.Set,
 ) error {
 	_, err := e.writer.SetOptions(ctx, commandowner.SetOptions{
 		Space:   spaceID,

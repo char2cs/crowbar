@@ -105,7 +105,7 @@ func (s *treeReader) ShownFolder(
 		Folder:       stored,
 		OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
 		FileWrite:    deny,
-		Working:      working[id],
+		Working:      slices.Contains(working, id),
 	}, true, nil
 }
 
@@ -282,7 +282,7 @@ func (s *treeReader) folderViews(
 	ctx context.Context,
 	layout tree.Tree,
 	hidden map[string]struct{},
-	working map[string]bool,
+	working []string,
 ) (
 	views []listing.Folder,
 	err error,
@@ -300,7 +300,7 @@ func (s *treeReader) folderViews(
 			Folder:       stored,
 			OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
 			FileWrite:    denies[owned.ID],
-			Working:      working[stored.ID],
+			Working:      slices.Contains(working, stored.ID),
 		})
 	}
 	return views, nil

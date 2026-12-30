@@ -15,18 +15,18 @@ import (
 func TestOptionsViewOf_SendsOnlyWhatIsSet(t *testing.T) {
 	tests := []struct {
 		name    string
-		options option.Options
+		options option.Set
 		want    string
 	}{
-		{"none", option.Options{}, `{}`},
-		{"newest first", option.Options{NewestFirst: true}, `{"newestFirst":true}`},
-		{"folded", option.Options{Folded: true}, `{"folded":true}`},
-		{"fixed", option.Options{Fixed: true}, `{"fixed":true}`},
-		{"waiting", option.Options{Attention: option.AttentionWaiting}, `{"attention":"waiting"}`},
-		{"failed", option.Options{Attention: option.AttentionFailed}, `{"attention":"failed"}`},
+		{"none", option.Set{}, `{}`},
+		{"newest first", option.Set{NewestFirst: true}, `{"newestFirst":true}`},
+		{"folded", option.Set{Folded: true}, `{"folded":true}`},
+		{"fixed", option.Set{Fixed: true}, `{"fixed":true}`},
+		{"waiting", option.Set{Attention: option.AttentionWaiting}, `{"attention":"waiting"}`},
+		{"failed", option.Set{Attention: option.AttentionFailed}, `{"attention":"failed"}`},
 		{
 			"a flow",
-			option.Options{Flow: threadflow.Ref{Extension: "flow", ID: "change"}},
+			option.Set{Flow: threadflow.Ref{Extension: "flow", ID: "change"}},
 			`{"flow":{"ext":"flow","id":"change"}}`,
 		},
 	}

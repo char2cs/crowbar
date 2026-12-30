@@ -2,7 +2,7 @@ package row
 
 import "context"
 
-type Rows interface {
+type Lookup interface {
 	RowSpace(
 		ctx context.Context,
 		folderID string,

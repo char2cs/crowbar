@@ -7,7 +7,7 @@ type Work interface {
 		ctx context.Context,
 		space string,
 	) (
-		map[string]bool,
+		[]string,
 		error,
 	)
 }

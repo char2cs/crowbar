@@ -110,26 +110,34 @@ func folderViewIDs(
 func TestFolderViewOf_OptionsAndWorkingAreLeftOutWhenNo(t *testing.T) {
 	plain := newFolder(t, "f", folder.UserOwner(), "")
 	busy := newFolder(t, "f", folder.ExtensionOwner("git"), "k")
-	busy.Options = option.Options{Fixed: true}
+	busy.Options = option.Set{Fixed: true}
 	tests := []struct {
 		name   string
 		source folder.Folder
 		facts  folderview.Facts
-		keys   map[string]any
+		want   map[string]any
 	}{
 		{"neither", plain, folderview.Facts{}, map[string]any{"options": nil, "working": nil}},
 		{"both", busy, folderview.Facts{Working: true}, map[string]any{"options": map[string]any{"fixed": true}, "working": true}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			raw, err := json.Marshal(folderview.ViewOf(tc.source, tc.facts))
-			require.NoError(t, err)
-			var frame map[string]any
-			require.NoError(t, json.Unmarshal(raw, &frame))
+			frame := frameOf(t, folderview.ViewOf(tc.source, tc.facts))
 
-			for key, want := range tc.keys {
-				assert.Equal(t, want, frame[key], key)
-			}
+			assert.Equal(t, tc.want, map[string]any{"options": frame["options"], "working": frame["working"]})
 		})
 	}
+}
+
+func frameOf(
+	t *testing.T,
+	view folderview.View,
+) (
+	frame map[string]any,
+) {
+	t.Helper()
+	raw, err := json.Marshal(view)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &frame))
+	return frame
 }

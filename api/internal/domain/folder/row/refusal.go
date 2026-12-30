@@ -92,14 +92,20 @@ func KeyTaken(operation string) error {
 	return Refuse(operation, problem.IDConflict, keyTakenMessage)
 }
 
-func Fixed(operation string) error {
+func Fixed(
+	operation string,
+) error {
 	return Refuse(operation, problem.Forbidden, fixedMessage)
 }
 
-func Removing(operation string) error {
+func Removing(
+	operation string,
+) error {
 	return Refuse(operation, problem.Conflict, removingMessage)
 }
 
-func Arrived(operation string) error {
+func Arrived(
+	operation string,
+) error {
 	return Refuse(operation, problem.Conflict, arrivedMessage)
 }

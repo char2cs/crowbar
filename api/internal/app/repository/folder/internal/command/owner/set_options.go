@@ -14,7 +14,7 @@ type SetOptions struct {
 	Space   string
 	Owner   folder.Owner
 	Key     string
-	Options option.Options
+	Options option.Set
 }
 
 func (c SetOptions) AggregateID() string {

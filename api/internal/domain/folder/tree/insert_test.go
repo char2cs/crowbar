@@ -242,15 +242,15 @@ func TestInsert_AfterARemovalTheGapIsLeft(t *testing.T) {
 func TestNewRowIndex_PlacesANewRow(t *testing.T) {
 	tests := []struct {
 		name     string
-		options  option.Options
+		options  option.Set
 		children []string
 		threads  []thread.ID
 		want     []string
 	}{
-		{"last without options", option.Options{}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "old", "older", "new"}},
-		{"above the rows and after the chats", option.Options{NewestFirst: true}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "new", "old", "older"}},
-		{"on top with no chat", option.Options{NewestFirst: true}, []string{"old"}, nil, []string{"new", "old"}},
-		{"after the chats when there is no row", option.Options{NewestFirst: true}, nil, []thread.ID{"chat"}, []string{"chat", "new"}},
+		{"last without options", option.Set{}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "old", "older", "new"}},
+		{"above the rows and after the chats", option.Set{NewestFirst: true}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "new", "old", "older"}},
+		{"on top with no chat", option.Set{NewestFirst: true}, []string{"old"}, nil, []string{"new", "old"}},
+		{"after the chats when there is no row", option.Set{NewestFirst: true}, nil, []thread.ID{"chat"}, []string{"chat", "new"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -302,7 +302,7 @@ func TestInsert_RefusedInARowBeingRemoved(t *testing.T) {
 
 func rowsUnder(
 	t *testing.T,
-	options option.Options,
+	options option.Set,
 	chats []thread.ID,
 	children []string,
 ) tree.Tree {

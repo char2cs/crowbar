@@ -230,11 +230,7 @@ func TestLift_MovesTheKeptChatsToTheTopOfTheSpace(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.top, ids(got.Children(noParent)))
-			for _, id := range tc.keep {
-				placed, _ := got.Placement(id)
-				assert.Equal(t, tc.parents[id], placed.Parent(), id)
-				assert.Empty(t, placed.Folder, id)
-			}
+			assertPlacedUnder(t, got, tc.keep, tc.parents)
 			assert.ElementsMatch(t, without(subtree(t).ThreadsUnder("top"), tc.keep), got.ThreadsUnder("top"))
 		})
 	}
@@ -284,6 +280,20 @@ func TestRemoveSubtree_Refused(t *testing.T) {
 	}
 }
 
+func assertPlacedUnder(
+	t *testing.T,
+	current tree.Tree,
+	lifted []thread.ID,
+	parents map[thread.ID]string,
+) {
+	t.Helper()
+	for _, id := range lifted {
+		placed, _ := current.Placement(id)
+		assert.Equal(t, parents[id], placed.Parent(), id)
+		assert.Empty(t, placed.Folder, id)
+	}
+}
+
 func without(
 	all []thread.ID,
 	taken []thread.ID,
@@ -291,7 +301,9 @@ func without(
 	return slices.DeleteFunc(all, func(id thread.ID) bool { return slices.Contains(taken, id) })
 }
 
-func subtree(t *testing.T) tree.Tree {
+func subtree(
+	t *testing.T,
+) tree.Tree {
 	t.Helper()
 	current := withFolder(t, tree.Empty(testSpace), "top", noParent, flowOwner)
 	current = withThread(t, current, "outside", folder.Placement{})

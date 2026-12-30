@@ -221,27 +221,38 @@ func TestPromptBook_SentBy(t *testing.T) {
 	tests := []struct {
 		name   string
 		sender background.Author
-		settle bool
+		reason string
 		ask    background.Author
 		want   bool
 	}{
-		{"one from before senders were recorded is a person's", "", false, background.AuthorPerson, true},
-		{"a person's that failed to arrive still counts", background.AuthorPerson, true, background.AuthorPerson, true},
-		{"an extension's is not a person's", background.AuthorExtension, false, background.AuthorPerson, false},
-		{"an agent's is not a person's", background.AuthorAgent, false, background.AuthorPerson, false},
-		{"an extension's is the extension's", background.AuthorExtension, false, background.AuthorExtension, true},
+		{"one from before senders were recorded is a person's", "", "", background.AuthorPerson, true},
+		{"a person's that failed to arrive still counts", background.AuthorPerson, ledgerprompt.ReasonDeliveryFailed, background.AuthorPerson, true},
+		{"an extension's is not a person's", background.AuthorExtension, "", background.AuthorPerson, false},
+		{"an agent's is not a person's", background.AuthorAgent, "", background.AuthorPerson, false},
+		{"an extension's is the extension's", background.AuthorExtension, "", background.AuthorExtension, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var b ledgerprompt.Book
-			b.Receive(message(t, "T1", ledgerprompt.UserMessage{
-				RequestID: "r1", Text: "hi", Origin: ledgerprompt.OriginCrowbar, Sender: tc.sender,
-			}))
-			if tc.settle {
-				b.Settle(settle(t, ledgerprompt.Settled{RequestID: "r1", Reason: ledgerprompt.ReasonDeliveryFailed}))
-			}
+			b := sentBook(t, tc.sender, tc.reason)
 
 			assert.Equal(t, tc.want, b.SentBy(tc.ask))
 		})
 	}
+}
+
+func sentBook(
+	t *testing.T,
+	sender background.Author,
+	reason string,
+) (
+	b ledgerprompt.Book,
+) {
+	t.Helper()
+	b.Receive(message(t, "T1", ledgerprompt.UserMessage{
+		RequestID: "r1", Text: "hi", Origin: ledgerprompt.OriginCrowbar, Sender: sender,
+	}))
+	if reason != "" {
+		b.Settle(settle(t, ledgerprompt.Settled{RequestID: "r1", Reason: reason}))
+	}
+	return b
 }

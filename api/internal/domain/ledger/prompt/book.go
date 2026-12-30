@@ -83,8 +83,11 @@ func (b *Book) advance(
 	b.pending = slices.DeleteFunc(b.pending, func(id string) bool { return id == requestID })
 }
 
-func (b Book) SentBy(author background.Author) bool {
-	return slices.ContainsFunc(slices.Collect(maps.Values(b.receipts)), func(p Prompt) bool { return p.Sender == author })
+func (b Book) SentBy(
+	author background.Author,
+) bool {
+	sentByAuthor := func(p Prompt) bool { return p.Sender == author }
+	return slices.ContainsFunc(slices.Collect(maps.Values(b.receipts)), sentByAuthor)
 }
 
 func (b Book) Waiting() bool { return len(b.pending) > 0 }

@@ -38,7 +38,9 @@ type world struct {
 	failing map[string]error
 }
 
-func (w *world) step(name string) error {
+func (w *world) step(
+	name string,
+) error {
 	if err := w.failing[name]; err != nil {
 		return err
 	}
@@ -84,7 +86,12 @@ func (w *world) MarkRemoving(
 	tree.Tree,
 	error,
 ) {
-	return w.apply("mark", func() (tree.Tree, error) { return w.tree.MarkRemoving(id) })
+	return w.apply("mark", func() (
+		tree.Tree,
+		error,
+	) {
+		return w.tree.MarkRemoving(id)
+	})
 }
 
 func (w *world) Lift(
@@ -96,7 +103,12 @@ func (w *world) Lift(
 	tree.Tree,
 	error,
 ) {
-	return w.apply("lift", func() (tree.Tree, error) { return w.tree.Lift(id, kept) })
+	return w.apply("lift", func() (
+		tree.Tree,
+		error,
+	) {
+		return w.tree.Lift(id, kept)
+	})
 }
 
 func (w *world) RemoveSubtree(
@@ -108,7 +120,12 @@ func (w *world) RemoveSubtree(
 	tree.Tree,
 	error,
 ) {
-	return w.apply("remove", func() (tree.Tree, error) { return w.tree.RemoveSubtree(id, doomed) })
+	return w.apply("remove", func() (
+		tree.Tree,
+		error,
+	) {
+		return w.tree.RemoveSubtree(id, doomed)
+	})
 }
 
 func (w *world) Working(
@@ -190,7 +207,9 @@ func chat(
 	return next
 }
 
-func newWorld(t *testing.T) *world {
+func newWorld(
+	t *testing.T,
+) *world {
 	t.Helper()
 	current := insert(t, tree.Empty(spaceID), "run", "", domainfolder.ExtensionOwner(owner))
 	current = chat(t, current, "above", domainfolder.Placement{})
@@ -207,7 +226,9 @@ func (w *world) remover() subtree.Remover {
 	return subtree.New(w, w, w, w, w)
 }
 
-func (w *world) requireRemoved(t *testing.T) {
+func (w *world) requireRemoved(
+	t *testing.T,
+) {
 	t.Helper()
 	top := w.tree.Children("")
 	var names []string

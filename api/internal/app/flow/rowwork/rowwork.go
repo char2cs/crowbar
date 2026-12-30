@@ -5,12 +5,12 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/work"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
 func Announce(
 	ctx context.Context,
-	changed <-chan work.Row,
+	changed <-chan row.Ref,
 	events Journal,
 	identifiers Identifiers,
 ) {
@@ -18,20 +18,20 @@ func Announce(
 		select {
 		case <-ctx.Done():
 			return
-		case row := <-changed:
-			announce(ctx, row, events, identifiers)
+		case changedRow := <-changed:
+			announce(ctx, changedRow, events, identifiers)
 		}
 	}
 }
 
 func announce(
 	ctx context.Context,
-	row work.Row,
+	changed row.Ref,
 	events Journal,
 	identifiers Identifiers,
 ) {
-	fact := event.Fact{ID: identifiers.New(), Name: event.FolderChanged, Space: row.Space, Target: row.Folder}
+	fact := event.Fact{ID: identifiers.New(), Name: event.FolderChanged, Space: changed.Space, Target: changed.Folder}
 	if err := events.Append(ctx, fact); err != nil {
-		slog.WarnContext(ctx, "rowwork: announce", "space", row.Space, "folder", row.Folder, "err", err)
+		slog.WarnContext(ctx, "rowwork: announce", "space", changed.Space, "folder", changed.Folder, "err", err)
 	}
 }

@@ -33,7 +33,7 @@ type Access struct {
 	RowFileViewer      fileaccess.Viewer
 	RowFileMaker       fileaccess.Maker
 	RowFileChanger     fileaccess.Changer
-	Rows               row.Rows
+	Rows               row.Lookup
 	Search             searchaccess.Access
 	TerminalLauncher   launcher.Launcher
 	TerminalRoster     roster.Roster

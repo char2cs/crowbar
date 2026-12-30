@@ -1,6 +1,7 @@
 package document
 
 import (
+	"cmp"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -35,7 +36,8 @@ func targetOf(
 	folderID string,
 	path string,
 ) documentview.Ref {
-	if threadID == "" && spaceID == "" && folderID == "" {
+	namesNothing := cmp.Or(threadID, spaceID, folderID) == ""
+	if namesNothing {
 		return documentview.Ref{Path: path}
 	}
 	return documentview.Ref{

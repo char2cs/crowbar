@@ -115,8 +115,8 @@ func (r FolderRecord) Folder() (
 	return folder.Restore(fields, owner, thread.ID(r.ForThread)), nil
 }
 
-func (r FolderRecord) options() option.Options {
-	return option.Options{
+func (r FolderRecord) options() option.Set {
+	return option.Set{
 		NewestFirst: r.NewestFirst,
 		Folded:      r.Folded,
 		Fixed:       r.Fixed,

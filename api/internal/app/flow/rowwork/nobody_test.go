@@ -9,12 +9,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/rowwork"
 )
 
-func TestNobody_HasNoWorkAnywhereAndNeverChanges(t *testing.T) {
+func TestNobody_HasNoWorkAnywhereAndNeverChanges(
+	t *testing.T,
+) {
 	source := rowwork.Nobody()
 
 	working, err := source.WorkingFolders(t.Context(), "space")
 
 	require.NoError(t, err)
 	assert.Empty(t, working)
-	assert.Nil(t, source.Changed())
+	select {
+	case changed := <-source.Changed():
+		t.Fatalf("nobody announced %v", changed)
+	default:
+	}
 }

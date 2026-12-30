@@ -33,7 +33,7 @@ func TestFolderRecord_RoundTripsEveryField(t *testing.T) {
 					Label: "L", Subtext: "S", View: "v",
 				},
 				State: tc.state, Detached: true, Rev: 7, Removing: true,
-				Options: option.Options{
+				Options: option.Set{
 					NewestFirst: true, Folded: true, Fixed: true, Attention: option.AttentionFailed,
 					Flow: threadflow.Ref{Extension: "flow", ID: "change"},
 				},

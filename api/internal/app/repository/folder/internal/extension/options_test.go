@@ -20,7 +20,7 @@ var _ extensionfolder.OptionsSetter = (*extension.Options)(nil)
 func TestExtensionOptions_OutliveALaterUpsert(t *testing.T) {
 	ctx := context.Background()
 	repo := Seeded(t, Roots{})
-	options := option.Options{NewestFirst: true, Folded: true}
+	options := option.Set{NewestFirst: true, Folded: true}
 
 	require.NoError(t, repo.Extension.Options.SetOptions(ctx, Extension, Space, RepoKey, options))
 	_, err := repo.Extension.Folders.Upsert(ctx, Extension, domainowned.Spec{
@@ -37,7 +37,7 @@ func TestExtensionOptions_OutliveALaterUpsert(t *testing.T) {
 func TestExtensionOptions_ARowUnderANewestFirstOneGoesAboveTheOlderOnes(t *testing.T) {
 	ctx := context.Background()
 	repo := Seeded(t, Roots{})
-	require.NoError(t, repo.Extension.Options.SetOptions(ctx, Extension, Space, RepoKey, option.Options{NewestFirst: true}))
+	require.NoError(t, repo.Extension.Options.SetOptions(ctx, Extension, Space, RepoKey, option.Set{NewestFirst: true}))
 
 	for _, key := range []domainfolder.Key{"first", "second"} {
 		_, err := repo.Extension.Folders.Upsert(ctx, Extension, domainowned.Spec{
@@ -61,7 +61,7 @@ func TestExtensionOptions_ARowUnderANewestFirstOneGoesAboveTheOlderOnes(t *testi
 func TestExtensionOptions_AnUnknownKeyIsRefused(t *testing.T) {
 	repo := Seeded(t, Roots{})
 
-	err := repo.Extension.Options.SetOptions(context.Background(), Extension, Space, "nowhere", option.Options{})
+	err := repo.Extension.Options.SetOptions(context.Background(), Extension, Space, "nowhere", option.Set{})
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 }

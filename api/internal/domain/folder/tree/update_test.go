@@ -261,7 +261,7 @@ func TestStyle_RefusedOnWrite(t *testing.T) {
 func TestSetOptions_StoresThemAndRaisesTheRevision(t *testing.T) {
 	current := fixture(t)
 	before, _ := current.Folder("wt-a")
-	options := option.Options{
+	options := option.Set{
 		NewestFirst: true,
 		Folded:      true,
 		Fixed:       true,
@@ -278,10 +278,10 @@ func TestSetOptions_StoresThemAndRaisesTheRevision(t *testing.T) {
 }
 
 func TestSetOptions_TheSameOnesChangeNothing(t *testing.T) {
-	current, err := fixture(t).SetOptions("wt-a", option.Options{Folded: true})
+	current, err := fixture(t).SetOptions("wt-a", option.Set{Folded: true})
 	require.NoError(t, err)
 
-	got, err := current.SetOptions("wt-a", option.Options{Folded: true})
+	got, err := current.SetOptions("wt-a", option.Set{Folded: true})
 
 	require.NoError(t, err)
 	assert.Equal(t, current.Folders(), got.Folders())
@@ -291,13 +291,13 @@ func TestSetOptions_Refused(t *testing.T) {
 	tests := []struct {
 		name    string
 		id      string
-		options option.Options
+		options option.Set
 		want    problem.Code
 	}{
-		{"an unknown row", "nowhere", option.Options{}, problem.NotFound},
-		{"an unknown attention", "wt-a", option.Options{Attention: "loud"}, problem.InvalidArgument},
-		{"a flow without its extension", "wt-a", option.Options{Flow: threadflow.Ref{ID: "change"}}, problem.InvalidArgument},
-		{"a flow without its id", "wt-a", option.Options{Flow: threadflow.Ref{Extension: "flow"}}, problem.InvalidArgument},
+		{"an unknown row", "nowhere", option.Set{}, problem.NotFound},
+		{"an unknown attention", "wt-a", option.Set{Attention: "loud"}, problem.InvalidArgument},
+		{"a flow without its extension", "wt-a", option.Set{Flow: threadflow.Ref{ID: "change"}}, problem.InvalidArgument},
+		{"a flow without its id", "wt-a", option.Set{Flow: threadflow.Ref{Extension: "flow"}}, problem.InvalidArgument},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -309,18 +309,18 @@ func TestSetOptions_Refused(t *testing.T) {
 }
 
 func TestUpdate_KeepsARowsOptions(t *testing.T) {
-	current, err := fixture(t).SetOptions("wt-b", option.Options{Fixed: true})
+	current, err := fixture(t).SetOptions("wt-b", option.Set{Fixed: true})
 	require.NoError(t, err)
 
 	got, err := current.Update("wt-b", updateOf(t, current, "wt-b"))
 
 	require.NoError(t, err)
 	stored, _ := got.Folder("wt-b")
-	assert.Equal(t, option.Options{Fixed: true}, stored.Options)
+	assert.Equal(t, option.Set{Fixed: true}, stored.Options)
 }
 
 func TestUpdate_ARowArrivingUnderANewestFirstRowGoesOnTop(t *testing.T) {
-	current, err := fixture(t).SetOptions("repo", option.Options{NewestFirst: true})
+	current, err := fixture(t).SetOptions("repo", option.Set{NewestFirst: true})
 	require.NoError(t, err)
 	update := updateOf(t, current, "u-deep")
 	update.Parent = "repo"

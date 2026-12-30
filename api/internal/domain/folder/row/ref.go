@@ -1,6 +1,6 @@
-package work
+package row
 
-type Row struct {
+type Ref struct {
 	Space  string
 	Folder string
 }

@@ -316,7 +316,7 @@ func TestMoveFolder_AFixedRowIsNotDragged(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			current, err := fixture(t).SetOptions("wt-a", option.Options{Fixed: true})
+			current, err := fixture(t).SetOptions("wt-a", option.Set{Fixed: true})
 			require.NoError(t, err)
 
 			_, err = current.MoveFolder("wt-a", tc.parent, tc.index, workingSet{})

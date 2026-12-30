@@ -14,7 +14,7 @@ type OptionsView struct {
 }
 
 func OptionsViewOf(
-	options option.Options,
+	options option.Set,
 ) (
 	view OptionsView,
 ) {

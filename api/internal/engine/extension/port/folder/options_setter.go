@@ -14,6 +14,6 @@ type OptionsSetter interface {
 		owner extension.ID,
 		spaceID string,
 		key model.FolderKey,
-		options option.Options,
+		options option.Set,
 	) error
 }

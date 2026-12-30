@@ -16,7 +16,7 @@ const (
 const notInSpaceMessage = "no such row in this space"
 
 func Address(
-	rows Rows,
+	rows Lookup,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		folderID := c.Param(folderParam)

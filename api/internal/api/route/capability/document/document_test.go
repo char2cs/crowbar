@@ -67,7 +67,9 @@ func spaceOf(target documentview.Ref) string {
 	return " space=" + target.SpaceID
 }
 
-func rowOf(target documentview.Ref) string {
+func rowOf(
+	target documentview.Ref,
+) string {
 	if target.FolderID == "" {
 		return ""
 	}
