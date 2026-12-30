@@ -75,6 +75,9 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/broker/internal/redact",
 		"internal/engine/extension/broker/internal/slot",
 		"internal/engine/extension/broker/internal/secret",
+		"internal/engine/extension/broker/internal/alarm",
+		"internal/engine/extension/broker/internal/alarm/internal/clockset",
+		"internal/engine/extension/broker/internal/zone",
 	}
 }
 
