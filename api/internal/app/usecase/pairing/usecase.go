@@ -76,17 +76,18 @@ func (u *usecase) Redeem(
 ) (
 	token string,
 	c domainclient.Client,
+	computer string,
 	err error,
 ) {
 	claimedCode, claimedExpiry, err := u.slot.Claim(code, now)
 	if err != nil {
-		return "", domainclient.Client{}, err
+		return "", domainclient.Client{}, "", err
 	}
 
 	token, err = newToken()
 	if err != nil {
 		u.slot.Restore(claimedCode, claimedExpiry)
-		return "", domainclient.Client{}, err
+		return "", domainclient.Client{}, "", err
 	}
 
 	c = domainclient.Client{
@@ -98,9 +99,9 @@ func (u *usecase) Redeem(
 	}
 	if err = u.writer.Save(ctx, c); err != nil {
 		u.slot.Restore(claimedCode, claimedExpiry)
-		return "", domainclient.Client{}, fmt.Errorf("pairing: persist client: %w", err)
+		return "", domainclient.Client{}, "", fmt.Errorf("pairing: persist client: %w", err)
 	}
-	return token, c, nil
+	return token, c, u.computer(ctx), nil
 }
 
 func (u *usecase) List(

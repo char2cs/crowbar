@@ -124,5 +124,6 @@ func TestRedeemPassesCodeAndName(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"token":"token-1"`)
+	require.Contains(t, rec.Body.String(), `"name":"Studio Mac"`)
 	require.Equal(t, []redeemCall{{code: "654321", name: "phone"}}, codes.redeemed)
 }
