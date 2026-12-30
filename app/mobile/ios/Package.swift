@@ -14,7 +14,8 @@ let package = Package(
         .target(
             name: "tauri-plugin-crowbar-chrome",
             dependencies: [.byName(name: "Tauri")],
-            path: "Sources"),
+            path: "Sources",
+            exclude: ["Shell"]),
         .testTarget(
             name: "ChromePluginTests",
             dependencies: ["tauri-plugin-crowbar-chrome"],

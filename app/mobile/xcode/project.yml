@@ -1,0 +1,72 @@
+name: Crowbar
+options:
+  bundleIdPrefix: software.rabbyte
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+configs:
+  Debug: debug
+  Release: release
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ARCHS: arm64
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Crowbar:
+    type: application
+    platform: iOS
+    sources:
+      - path: ../ios/Sources/Shell
+      - path: ../ios/Sources/Metric/Motion.swift
+      - path: Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../src-tauri/icons/crowbar.icon
+      - path: ../../panes/dist
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Crowbar
+        PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: Crowbar.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: crowbar
+        TARGETED_DEVICE_FAMILY: "1,2"
+        LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../../target/aarch64-apple-ios-sim/release
+        LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/../../target/aarch64-apple-ios/release
+        OTHER_LDFLAGS: $(inherited) -lphone -liconv -lobjc
+    dependencies:
+      - sdk: CoreFoundation.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreText.framework
+      - sdk: CoreVideo.framework
+      - sdk: Foundation.framework
+      - sdk: Metal.framework
+      - sdk: QuartzCore.framework
+      - sdk: SafariServices.framework
+      - sdk: Security.framework
+      - sdk: UIKit.framework
+      - sdk: WebKit.framework
+  ShellTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ../ios/Tests/ShellTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.tests
+        SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
+    dependencies:
+      - target: Crowbar
+schemes:
+  Crowbar:
+    build:
+      targets:
+        Crowbar: all
+        ShellTests: [test]
+    test:
+      targets: [ShellTests]

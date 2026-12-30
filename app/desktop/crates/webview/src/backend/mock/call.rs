@@ -25,6 +25,15 @@ pub enum Call {
         id: Id,
         placement: Placement,
     },
+    Darken {
+        id: Id,
+        amount: f32,
+    },
+    PlaceWithKeyboard {
+        id: Id,
+        placement: Placement,
+        motion: platform::KeyboardMotion,
+    },
     SetVisibility {
         id: Id,
         visibility: Visibility,

@@ -1,4 +1,5 @@
 mod parent;
+mod view_slide;
 mod view_window;
 
 use crate::backend::desktop::caret_blink::CaretReport;

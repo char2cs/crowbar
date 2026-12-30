@@ -69,6 +69,10 @@ impl Launch {
     }
 }
 
+pub(crate) fn open(link: &str) -> Result<(), Error> {
+    Launch::open(Desktop::current(), link).spawn()
+}
+
 fn reap(
     child: &mut std::process::Child,
     program: &str,

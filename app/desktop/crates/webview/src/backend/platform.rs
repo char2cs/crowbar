@@ -11,6 +11,7 @@ use crate::backend::view_driver::view_layout::ViewLayout;
 use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::backend::view_driver::view_parent::ViewParent;
 use crate::backend::view_driver::view_probe::ViewProbe;
+use crate::backend::view_driver::view_slide::ViewSlide;
 use crate::backend::view_driver::view_window::ViewWindow;
 
 pub trait Platform:
@@ -18,6 +19,7 @@ pub trait Platform:
     + ViewParent
     + ViewLayout
     + ViewCutout
+    + ViewSlide
     + PageControl
     + ViewProbe
     + ViewFocus

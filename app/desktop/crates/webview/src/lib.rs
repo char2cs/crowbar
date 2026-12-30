@@ -9,7 +9,7 @@ pub use backend::{
     AlertAsking, BrowsingData, CaretBlink, CaretReport, ChosenButton, ChosenEntry, ChosenFiles,
     ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, MotionReport, PageControl,
     Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewParent, ViewProbe,
-    ViewWindow,
+    ViewSlide, ViewWindow,
 };
 pub use dialog::alert::{AlertButton, AlertRequest, AlertRole};
 pub use dialog::chooser::{ChoiceKind, FileChoice, FileFilter};
@@ -23,7 +23,7 @@ pub use hosted_page::view::{
     Bounds, Color, Config, Corners, Id, IpcHandler, Kind, PageEvent, PageHandler, ParentWindow,
     Placement, Snapshot, Visibility,
 };
-pub use platform::MotionPreference;
+pub use platform::{KeyboardMotion, MotionPreference};
 
 #[cfg(feature = "mock")]
 pub use backend::Call;

@@ -16,10 +16,7 @@ pub use desktop::motion_report::MotionReport;
 pub use host_config::HostConfig;
 #[cfg(feature = "mock")]
 pub use mock::{Call, MockPlatform};
-#[cfg(target_os = "macos")]
-pub(crate) use native::AppkitPlatform;
-#[cfg(target_os = "linux")]
-pub(crate) use native::GtkPlatform;
+pub(crate) use native::NativePlatform;
 pub use platform::Platform;
 pub use view_driver::browsing_data::BrowsingData;
 pub use view_driver::page_control::PageControl;
@@ -30,4 +27,5 @@ pub use view_driver::view_layout::ViewLayout;
 pub use view_driver::view_lifecycle::ViewLifecycle;
 pub use view_driver::view_parent::ViewParent;
 pub use view_driver::view_probe::ViewProbe;
+pub use view_driver::view_slide::ViewSlide;
 pub use view_driver::view_window::ViewWindow;

@@ -6,6 +6,7 @@ use crate::error::{Error, Result};
 pub enum ParentWindow {
     X11(u32),
     AppKit(usize),
+    UiKit(usize),
 }
 
 fn xlib_parent(window: std::ffi::c_ulong) -> Result<ParentWindow> {
@@ -27,8 +28,9 @@ impl ParentWindow {
             RawWindowHandle::Xcb(handle) => Ok(Self::X11(handle.window.get())),
             RawWindowHandle::Xlib(handle) => xlib_parent(handle.window),
             RawWindowHandle::AppKit(handle) => Ok(Self::AppKit(handle.ns_view.as_ptr().addr())),
+            RawWindowHandle::UiKit(handle) => Ok(Self::UiKit(handle.ui_view.as_ptr().addr())),
             _ => Err(Error::UnsupportedParent(
-                "only X11 and AppKit windows can host web views",
+                "only X11, AppKit and UIKit windows can host web views",
             )),
         }
     }
@@ -40,8 +42,8 @@ mod tests {
     use std::ptr::NonNull;
 
     use raw_window_handle::{
-        AppKitWindowHandle, HandleError, RawWindowHandle, WaylandWindowHandle, WindowHandle,
-        XcbWindowHandle, XlibWindowHandle,
+        AppKitWindowHandle, HandleError, RawWindowHandle, UiKitWindowHandle, WaylandWindowHandle,
+        WindowHandle, XcbWindowHandle, XlibWindowHandle,
     };
 
     use super::*;
@@ -73,6 +75,11 @@ mod tests {
                 "appkit",
                 RawWindowHandle::AppKit(AppKitWindowHandle::new(view)),
                 ParentWindow::AppKit(view.as_ptr().addr()),
+            ),
+            (
+                "uikit",
+                RawWindowHandle::UiKit(UiKitWindowHandle::new(view)),
+                ParentWindow::UiKit(view.as_ptr().addr()),
             ),
         ]
     }

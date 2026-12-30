@@ -1,21 +1,14 @@
 use std::rc::Rc;
 
 use platform::AppkitParent;
-use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin};
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
-use crate::backend::native::macos::site_data::data_store::BROWSER_STORE;
+
+use crate::backend::native::kind_builder::scratch_browser_view;
 use crate::backend::native::macos::surface::page::Page;
 use crate::backend::view_driver::browsing_data::BrowsingData;
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::hosted_page::view::Kind;
-
-fn scratch_browser_view(parent: Option<AppkitParent>) -> Result<WebView> {
-    let parent = parent.ok_or(Error::UnsupportedParent("no window hosts a web view yet"))?;
-    Ok(WebViewBuilder::new()
-        .with_data_store_identifier(BROWSER_STORE)
-        .build_as_child(&parent)?)
-}
 
 impl BrowsingData for AppkitPlatform {
     fn clear_browsing_data(&self) -> Result<()> {
@@ -42,10 +35,11 @@ impl BrowsingData for AppkitPlatform {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Error;
 
     #[test]
     fn a_scratch_view_needs_a_live_window_to_sit_in() {
-        let result = scratch_browser_view(None);
+        let result = scratch_browser_view(None::<AppkitParent>);
         assert!(
             matches!(result, Err(Error::UnsupportedParent(_))),
             "no window"
