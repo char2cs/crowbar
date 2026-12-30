@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
+	coreexposure "github.com/char2cs/crowbar/api/internal/core/exposure"
 )
 
 const msgDeviceConnectionsOff = "device connections are off, so no device can reach this " +
@@ -35,22 +36,35 @@ func mint(
 			response.WriteErr(c, http.StatusInternalServerError, err.Error())
 			return
 		}
-		name, link, picture, err := codes.Describe(c.Request.Context(), code, st.Digest, st.Reachable)
-		if err != nil {
-			response.WriteErr(c, http.StatusInternalServerError, err.Error())
-			return
-		}
 		logMintOverTLS(c)
-		response.WriteQueryOK(c, gin.H{
+		answer := gin.H{
 			"code":              code,
 			"serverFingerprint": st.Fingerprint,
 			"addresses":         st.Reachable,
 			"expiresAt":         at.Add(pairing.CodeTTL).UTC().Format(time.RFC3339),
-			"name":              name,
-			"link":              link,
-			"picture":           picture,
-		})
+		}
+		describe(c, codes, answer, code, st)
+		response.WriteQueryOK(c, answer)
 	}
+}
+
+func describe(
+	c *gin.Context,
+	codes Codes,
+	answer gin.H,
+	code string,
+	st coreexposure.Status,
+) {
+	name, link, picture, err := codes.Describe(c.Request.Context(), code, st.Digest, st.Reachable)
+	if err != nil {
+		slog.Warn("pairing: no code to scan", "component", "pairing", "err", err)
+		return
+	}
+	answer["name"] = name
+	if len(picture) == 0 {
+		return
+	}
+	answer["link"], answer["picture"] = link, picture
 }
 
 func logMintOverTLS(
