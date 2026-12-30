@@ -1,5 +1,5 @@
 [package]
-name = "workflow"
+name = "board"
 version = "1.0.0"
 edition = "2021"
 publish = false

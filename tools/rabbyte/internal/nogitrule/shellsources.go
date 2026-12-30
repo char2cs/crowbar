@@ -60,13 +60,12 @@ func inspectSource(
 	if err != nil {
 		return nil, fmt.Errorf("%s: relative %s: %w", errorPrefix, path, err)
 	}
-	for _, found := range ident.Words(src, path) {
-		term := forbiddenTerm(found.Name)
-		if term == "" || allowed.Allows(filepath.ToSlash(relative), found.Name) {
+	for _, word := range ident.Words(src, path) {
+		found, ok := forbiddenTerm(word.Name)
+		if !ok || allowed.Allows(filepath.ToSlash(relative), word.Name) {
 			continue
 		}
-		message := fmt.Sprintf(identifierMessage, found.Name, term)
-		findings = append(findings, finding.Finding{Path: path, Line: found.Line, Rule: nogitRule, Message: message})
+		findings = append(findings, finding.Finding{Path: path, Line: word.Line, Rule: nogitRule, Message: identifierText(word.Name, found)})
 	}
 	return findings, nil
 }

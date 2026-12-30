@@ -9,8 +9,8 @@ use crate::codec::keys::{
 };
 
 const SUBTITLE_PRIORITY: i32 = 10;
-const OPEN_BOARD_COMMAND: &str = "workflow.openBoard";
-const LOCK_ACTION: &str = "workflow.toggle-lock";
+const OPEN_BOARD_COMMAND: &str = "board.openBoard";
+const LOCK_ACTION: &str = "board.toggle-lock";
 
 fn segment(text: String, tone: Tone) -> Segment {
     Segment {

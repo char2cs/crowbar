@@ -69,7 +69,7 @@ mod tests {
         assert_eq!(shown, expected);
     }
 
-    fn workflows() -> (Row, [EntryView; 1]) {
+    fn extension_with_settings() -> (Row, [EntryView; 1]) {
         let listed = row(json!({
             "id": "dw", "name": "Workflows", "desired": "enabled", "state": "running",
             "settings": [
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn a_records_settings_and_page_become_native_rows_and_a_webview_section() {
-        let (listed, entries) = workflows();
+        let (listed, entries) = extension_with_settings();
         let spec = spec_of((&listed, &entries), |_| false);
         let schema = settings::schema_with_extensions(&[spec]).unwrap();
         let page = schema

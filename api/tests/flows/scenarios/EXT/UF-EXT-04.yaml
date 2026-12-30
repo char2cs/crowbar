@@ -6,22 +6,22 @@ given:
   - extension: sample
 when:
   - click: {target: sidebar-settings}
-  - click: {target: rail-extension-workflow}
-  - shell-wait: {id: "settings-label:workflow", text: All 6 approved, deadline: 10s}
-  - click: {target: record-action-workflow-permissions}
-  - shell-wait: {id: settings-dialog, text: Workflow permissions, deadline: 10s}
+  - click: {target: rail-extension-board}
+  - shell-wait: {id: "settings-label:board", text: All 6 approved, deadline: 10s}
+  - click: {target: record-action-board-permissions}
+  - shell-wait: {id: settings-dialog, text: Board permissions, deadline: 10s}
   - click: {target: record-action-mcp-revoke}
   - shell-wait: {id: "settings-dialog-row:mcp", text: Needs approval, deadline: 10s}
   - shell-wait: {id: "target:record-action-mcp-revoke", present: false, deadline: 10s}
-  - shell-wait: {id: "settings-label:workflow", text: 1 needs your approval, deadline: 10s}
-  - shell-wait: {id: "settings-row:workflow", text: Give agents its tools, deadline: 10s}
+  - shell-wait: {id: "settings-label:board", text: 1 needs your approval, deadline: 10s}
+  - shell-wait: {id: "settings-row:board", text: Give agents its tools, deadline: 10s}
   - click: {target: record-action-mcp-approve}
   - shell-wait: {id: "target:record-action-mcp-revoke", deadline: 10s}
   - shell-wait: {id: "target:record-action-mcp-approve", present: false, deadline: 10s}
-  - shell-wait: {id: "settings-label:workflow", text: All 6 approved, deadline: 10s}
+  - shell-wait: {id: "settings-label:board", text: All 6 approved, deadline: 10s}
   - click: {target: settings-permissions-done}
 then:
-  - shell: {id: settings, text: extension-workflow, deadline: 10s}
+  - shell: {id: settings, text: extension-board, deadline: 10s}
   - shell: {id: settings-dialog, present: false, deadline: 10s}
-  - shell: {id: "settings-label:workflow", text: All 6 approved, deadline: 10s}
+  - shell: {id: "settings-label:board", text: All 6 approved, deadline: 10s}
   - shell: {id: modal, present: false, deadline: 10s}

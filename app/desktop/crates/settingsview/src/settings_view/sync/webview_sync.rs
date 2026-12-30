@@ -84,7 +84,7 @@ mod tests {
         }
     }
 
-    fn workflows() -> Record {
+    fn page_extension() -> Record {
         Record::new("dw", "Workflows").flag(RecordFlag::new("enabled", "On").on())
     }
 
@@ -94,7 +94,7 @@ mod tests {
     ) {
         let journal = Rc::new(Journal::default());
         let host: Rc<dyn WebviewHost> = Rc::<Journal>::clone(&journal);
-        let lists = vec![(settings::EXTENSION_RECORDS, vec![workflows()])];
+        let lists = vec![(settings::EXTENSION_RECORDS, vec![page_extension()])];
         let backend = extension_backend(lists);
         let (harness, cx) = open_backed(cx, "extension-dw", (backend, Some(host)));
         let view = harness.view;

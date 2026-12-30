@@ -19,9 +19,9 @@ import (
 
 func TestExtOffRefusesAnActionAddressedToTheOwner(t *testing.T) {
 	r := fakerig.New()
-	r.Replies["/extension.action"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"workflow is off","code":"unavailable"}`)}
+	r.Replies["/extension.action"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"board is off","code":"unavailable"}`)}
 	addressed := playbook.Post("extension.action")
-	addressed.Post.Args = map[string]any{"id": "workflow"}
+	addressed.Post.Args = map[string]any{"id": "board"}
 	steps := []script.Step{playbook.Post("space.create"), addressed, playbook.Post("thread.create")}
 	job := playbook.Job(condition.VariantExtOff, steps, []script.Check{{Stream: "x"}}, arrange.Fixture{Extension: "sample"})
 

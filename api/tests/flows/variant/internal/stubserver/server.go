@@ -97,7 +97,7 @@ func (s *Server) ServePermissions(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) {
-	s.Reply(w, `{"data":[{"extension":"workflow","capability":"mcp","state":"needs-approval"},{"extension":"workflow","capability":"secret","state":"approved"},{"extension":"forge","capability":"mcp","state":"needs-approval"}]}`)
+	s.Reply(w, `{"data":[{"extension":"board","capability":"mcp","state":"needs-approval"},{"extension":"board","capability":"secret","state":"approved"},{"extension":"forge","capability":"mcp","state":"needs-approval"}]}`)
 }
 
 func (s *Server) ServeApproval(

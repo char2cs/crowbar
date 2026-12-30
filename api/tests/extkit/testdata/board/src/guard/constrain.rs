@@ -3,7 +3,7 @@ use crate::crowbar::extension::{constraints, storage};
 use crate::codec::keys::{LOCK_MARKER, LOCK_PREFIX};
 
 const LOCK_REASON: &str = "Read-only: this board is locked";
-const MOVE_ACTION: &str = "workflow.reparent";
+const MOVE_ACTION: &str = "board.reparent";
 
 fn lock_key(folder: &str) -> String {
     format!("{LOCK_PREFIX}{folder}")

@@ -62,7 +62,7 @@ mod tests {
     use super::*;
     use crate::state::records::ReviewPurpose;
 
-    fn workflows() -> Review {
+    fn turn_on_review() -> Review {
         Review {
             purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
@@ -78,8 +78,8 @@ mod tests {
 
     #[test]
     fn a_review_is_served_for_the_extension_it_was_set_for_and_records_default_to_loading() {
-        let backend = FakeBackend::default().with_review("dw", workflows());
-        assert_eq!(backend.review("dw"), Some(workflows()));
+        let backend = FakeBackend::default().with_review("dw", turn_on_review());
+        assert_eq!(backend.review("dw"), Some(turn_on_review()));
         assert_eq!(backend.review("other"), None);
         assert_eq!(backend.records("extensions"), Records::Loading);
     }

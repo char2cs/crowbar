@@ -55,7 +55,7 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			name:    "ext-on-after-off turns it on again before when",
 			variant: condition.VariantExtOnAfterOff,
 			given:   []arrange.Fixture{sample},
-			want:    append(append(append(append([]string{"open"}, offTree("workflow")...), "enable:workflow"), readOf()...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
+			want:    append(append(append(append([]string{"open"}, offTree("board")...), "enable:board"), readOf()...), "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"),
 		},
 		{
 			name:    "ext-crash crashes first and checks the engine after",
@@ -67,13 +67,13 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			variant: condition.VariantExtReinstall,
 			given:   []arrange.Fixture{sample},
 			steps:   []script.Step{marked, playbook.Post("second")},
-			want:    []string{"open", "resolve:first", "do:/first", "disable:workflow", "uninstall:workflow", "install:workflow", "resolve:second", "do:/second", "read:done", "close"},
+			want:    []string{"open", "resolve:first", "do:/first", "disable:board", "uninstall:board", "install:board", "resolve:second", "do:/second", "read:done", "close"},
 		},
 		{
 			name:    "ext-uninstall-reinstall happens after when",
 			variant: condition.VariantExtReinstall,
 			given:   []arrange.Fixture{sample},
-			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "disable:workflow", "uninstall:workflow", "install:workflow", "read:done", "close"},
+			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "disable:board", "uninstall:board", "install:board", "read:done", "close"},
 		},
 	}
 	for _, tc := range tests {
@@ -117,9 +117,9 @@ func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
 		{name: "disable", variant: condition.VariantExtOff, failOn: "disable:git"},
 		{name: "enable", variant: condition.VariantExtOnAfterOff, failOn: "enable:git"},
 		{name: "crash", variant: condition.VariantExtCrash, failOn: "crash:git"},
-		{name: "disable before uninstall", variant: condition.VariantExtReinstall, failOn: "disable:workflow", given: []arrange.Fixture{{Extension: "sample"}}},
-		{name: "uninstall", variant: condition.VariantExtReinstall, failOn: "uninstall:workflow", given: []arrange.Fixture{{Extension: "sample"}}},
-		{name: "install", variant: condition.VariantExtReinstall, failOn: "install:workflow", given: []arrange.Fixture{{Extension: "sample"}}},
+		{name: "disable before uninstall", variant: condition.VariantExtReinstall, failOn: "disable:board", given: []arrange.Fixture{{Extension: "sample"}}},
+		{name: "uninstall", variant: condition.VariantExtReinstall, failOn: "uninstall:board", given: []arrange.Fixture{{Extension: "sample"}}},
+		{name: "install", variant: condition.VariantExtReinstall, failOn: "install:board", given: []arrange.Fixture{{Extension: "sample"}}},
 		{name: "restart", variant: condition.VariantShellRestart, failOn: "restart"},
 		{name: "net drop", variant: condition.VariantNetDrop, failOn: "inject:net-drop:"},
 	}
