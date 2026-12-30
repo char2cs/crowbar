@@ -1,11 +1,13 @@
-#[cfg(target_os = "linux")]
+mod chat_layout;
 pub(crate) mod display;
-mod double;
+pub(crate) mod double;
 pub(crate) mod fixture;
+#[cfg(target_os = "linux")]
 mod log_lines;
 pub(crate) mod pane_fixture;
 mod view_calls;
 
+pub(crate) use chat_layout::chat_layout;
 pub(crate) use double::memory_disk::MemoryDisk;
 pub(crate) use double::revocations::Revocations;
 pub(crate) use double::unrecorded::no_extension_bundles;
