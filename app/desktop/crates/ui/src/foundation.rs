@@ -33,6 +33,12 @@ pub use interaction::focus::modality::Modality;
 pub use interaction::focus::modality::hearing::hear;
 pub use interaction::focus::window_activity::WindowActivity;
 pub use interaction::focus::window_bound::WindowBound;
+pub use interaction::reading::part_role::PartRole;
+pub use interaction::reading::read_part::ReadPart;
+pub use interaction::reading::readable::Readable;
+pub use interaction::reading::readout::Readout;
+pub use interaction::touch::fingertip::Fingertip;
+pub use interaction::touch::touch_wash::touch_wash;
 pub(crate) use motion::Keyframes;
 pub use motion::{
     CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,
