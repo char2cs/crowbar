@@ -34,6 +34,7 @@ enum Message: Encodable, Equatable {
   case slide(Slide)
   case readCode(text: String)
   case cameraRefused
+  case picture(id: String, file: PickedFile)
   case newThread
   case keyboard(KeyboardMove)
   case surroundings(Surroundings)

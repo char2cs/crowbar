@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @testable import Crowbar
@@ -10,6 +11,8 @@ final class PickBoxTests: XCTestCase {
     let box = PickBox(folder: folder.appendingPathComponent("kept", isDirectory: true))
     let first = try box.keep(Data("one".utf8), as: "note.txt")
     let second = try box.keep(URL(fileURLWithPath: first.path))
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+    XCTAssertEqual(try box.keep(image, as: "photo.jpg").mime, "image/jpeg")
     let unknown = try box.keep(Data(), as: "note")
     XCTAssertNotEqual(first.path, second.path)
     let cases = [

@@ -2,7 +2,6 @@ import UIKit
 
 @MainActor
 final class CameraPick: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-  private static let quality: CGFloat = 0.9
   private static let name = "Photo.jpg"
 
   let controller = UIImagePickerController()
@@ -24,8 +23,8 @@ final class CameraPick: NSObject, UIImagePickerControllerDelegate, UINavigationC
     _ picker: UIImagePickerController,
     didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
   ) {
-    let data = (info[.originalImage] as? UIImage)?.jpegData(compressionQuality: Self.quality)
-    let file = data.flatMap { try? box.keep($0, as: Self.name) }
+    let image = info[.originalImage] as? UIImage
+    let file = image.flatMap { try? box.keep($0, as: Self.name) }
     let files = file.map { [$0] } ?? []
     done(PickOutcome(controller: picker, files: files, failed: 1 - files.count))
   }

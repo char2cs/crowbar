@@ -1,8 +1,9 @@
-import Foundation
+import UIKit
 import UniformTypeIdentifiers
 
 struct PickBox: Sendable {
   private static let anything = "application/octet-stream"
+  private static let quality: CGFloat = 0.9
 
   let folder: URL
 
@@ -19,6 +20,16 @@ struct PickBox: Sendable {
     let kept = try place(for: name)
     try data.write(to: kept)
     return try picked(kept)
+  }
+
+  func keep(
+    _ image: UIImage,
+    as name: String
+  ) throws -> PickedFile {
+    guard let data = image.jpegData(compressionQuality: Self.quality) else {
+      throw CocoaError(.fileWriteUnknown)
+    }
+    return try keep(data, as: name)
   }
 
   private func place(for name: String) throws -> URL {

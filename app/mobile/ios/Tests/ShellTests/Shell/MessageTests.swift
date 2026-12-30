@@ -44,6 +44,10 @@ final class MessageTests: XCTestCase {
     .carry(row: "thread-1", place: Spot(CGPoint(x: 210, y: 300)), phase: .began),
     .readCode(text: link),
     .cameraRefused,
+    .picture(
+      id: "space-picture",
+      file: PickedFile(name: "mark.png", path: "/tmp/mark.png", mime: "image/png", bytes: 20_480)
+    ),
     .newThread,
     .leave,
     .return,

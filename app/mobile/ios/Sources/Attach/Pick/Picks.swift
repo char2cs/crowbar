@@ -1,4 +1,5 @@
 import AVFoundation
+import PhotosUI
 import UIKit
 
 @MainActor
@@ -23,10 +24,9 @@ final class Picks {
   func open(_ source: AddSource) {
     switch source.opens {
     case .photos:
-      let pick = PhotoPick(into: box) { [weak self] in self?.finish($0) }
-      show(pick.controller, for: pick)
+      openPhotos()
     case .files:
-      let pick = FilePick(into: box) { [weak self] in self?.finish($0) }
+      let pick = FilePick(into: box) { [weak self] in self?.add($0) }
       show(pick.controller, for: pick)
     case .camera:
       openCamera()
@@ -35,13 +35,31 @@ final class Picks {
     }
   }
 
+  func open(_ request: PictureRequest) {
+    var wish = PHPickerConfiguration()
+    wish.filter = .images
+    let pictures = PictureBox(box: box, types: request.types)
+    let pick = PhotoPick(wish, keep: pictures.keep) { [weak self] outcome in
+      self?.finish(outcome)
+      if let file = outcome.files.first { self?.say(.picture(id: request.id, file: file)) }
+    }
+    show(pick.controller, for: pick)
+  }
+
+  private func openPhotos() {
+    var wish = PHPickerConfiguration()
+    wish.selectionLimit = 0
+    let pick = PhotoPick(wish, keep: box.keep) { [weak self] in self?.add($0) }
+    show(pick.controller, for: pick)
+  }
+
   private func openCamera() {
     let allowed = AVCaptureDevice.authorizationStatus(for: .video)
     guard UIImagePickerController.isSourceTypeAvailable(.camera),
       allowed != .denied,
       allowed != .restricted
     else { return say(.cameraRefused) }
-    let pick = CameraPick(into: box) { [weak self] in self?.finish($0) }
+    let pick = CameraPick(into: box) { [weak self] in self?.add($0) }
     show(pick.controller, for: pick)
   }
 
@@ -49,14 +67,19 @@ final class Picks {
     _ controller: UIViewController,
     for pick: NSObject
   ) {
+    guard self.pick == nil else { return }
     self.pick = pick
     covers.put(controller) { [weak self] in self?.pick = nil }
+  }
+
+  private func add(_ outcome: PickOutcome) {
+    finish(outcome)
+    if !outcome.files.isEmpty { say(.addFiles(files: outcome.files)) }
   }
 
   private func finish(_ outcome: PickOutcome) {
     covers.close(outcome.controller)
     pick = nil
-    if !outcome.files.isEmpty { say(.addFiles(files: outcome.files)) }
     if outcome.failed > 0 { report(outcome.failed) }
   }
 

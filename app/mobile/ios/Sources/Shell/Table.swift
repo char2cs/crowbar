@@ -20,7 +20,7 @@ struct Table {
 
   init(_ interface: Interface) {
     lines = Lines(
-      Self.sheets(interface.sheets)
+      Self.sheets(interface)
         .merging(Self.held(interface)) { $1 }
         .merging(Self.typed(interface)) { $1 }
         .merging(Self.told(interface)) { $1 }
@@ -42,11 +42,13 @@ struct Table {
     Lines.only { draw }
   }
 
-  private static func sheets(_ sheets: Sheets) -> [String: Lines.Read] {
-    [
+  private static func sheets(_ interface: Interface) -> [String: Lines.Read] {
+    let (sheets, picks) = (interface.sheets, interface.picks)
+    return [
       "show": each(SheetRequest.self) { sheets.show($0) },
       "change": each(SheetRequest.self) { sheets.change($0) },
       "close": each(SheetClosing.self) { sheets.close($0.id) },
+      "pickPicture": each(PictureRequest.self) { picks.open($0) },
     ]
   }
 

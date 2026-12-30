@@ -4,6 +4,7 @@ import XCTest
 @testable import Crowbar
 
 final class SheetTapTests: XCTestCase {
+  @MainActor
   func testATapIsFeltAndADragOrTypingIsNot() {
     let cases: [(Message, Bool)] = [
       (.pickModel(provider: "first", model: "small"), true),
@@ -16,7 +17,11 @@ final class SheetTapTests: XCTestCase {
       (.setDepth(depth: 1, phase: .moved), false),
     ]
     for (message, isFelt) in cases {
-      XCTAssertEqual(SheetTap.isFelt(message), isFelt, "\(message)")
+      let rust = Rust()
+      var played: [Tick] = []
+      SheetTap.felt({ played.append($0) }, then: rust.say)(message)
+      XCTAssertEqual(played, isFelt ? [.selection] : [], "\(message)")
+      XCTAssertEqual(rust.told, [message])
     }
   }
 }
