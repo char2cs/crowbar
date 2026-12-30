@@ -170,25 +170,35 @@ mod tests {
         assert_eq!(mints, 2);
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn a_code_runs_out_at_its_expiry_and_a_newer_one_is_not_cut_short() {
+    const CASES: [(Option<u64>, u64, bool); 3] = [
+        (None, 299, false),
+        (None, 301, true),
+        (Some(240), 240, false),
+    ];
+
+    async fn lapsed_after(
+        renewed_after: Option<u64>,
+        waited: u64,
+    ) -> bool {
         let daemon = FakeDaemon::shared();
         daemon.ok("POST", CODE_PATH, MINTED);
         let (offer, changed) = offer_on(&daemon);
-        assert!(matches!(
-            settled(&offer, &changed).await,
-            OfferState::Ready(_)
-        ));
-        tokio::time::advance(Duration::from_secs(240)).await;
-        offer.renew();
-        assert!(matches!(
-            settled(&offer, &changed).await,
-            OfferState::Ready(_)
-        ));
-        tokio::time::advance(Duration::from_secs(240)).await;
-        assert!(matches!(offer.state(), OfferState::Ready(_)));
-        while offer.state() != OfferState::Lapsed {
-            changed.notified().await;
+        settled(&offer, &changed).await;
+        if let Some(seconds) = renewed_after {
+            tokio::time::advance(Duration::from_secs(seconds)).await;
+            offer.renew();
+            settled(&offer, &changed).await;
+        }
+        tokio::time::advance(Duration::from_secs(waited)).await;
+        tokio::task::yield_now().await;
+        offer.state() == OfferState::Lapsed
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_code_runs_out_at_its_expiry_and_a_newer_one_is_not_cut_short() {
+        for (renewed_after, waited, lapsed) in CASES {
+            let got = lapsed_after(renewed_after, waited).await;
+            assert_eq!(got, lapsed, "{renewed_after:?} then {waited}s");
         }
     }
 }

@@ -8,7 +8,7 @@ const LIGHT: u8 = b'0';
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Scan {
-    modules: Vec<Vec<bool>>,
+    rows: Vec<String>,
 }
 
 impl Scan {
@@ -18,19 +18,16 @@ impl Scan {
             row.len() == side && row.bytes().all(|module| module == DARK || module == LIGHT)
         };
         let drawable = side > 0 && offer.picture.iter().all(square);
-        let modules = offer
-            .picture
-            .iter()
-            .map(|row| row.bytes().map(|module| module == DARK).collect())
-            .collect();
-        drawable.then_some(Self { modules })
+        drawable.then(|| Self {
+            rows: offer.picture.clone(),
+        })
     }
 
     pub(crate) fn module(
         &self,
         scale: f32,
     ) -> Pixels {
-        let device = (TARGET_SIDE * scale / count(self.modules.len() + 2 * MARGIN_MODULES)).floor();
+        let device = (TARGET_SIDE * scale / count(self.rows.len() + 2 * MARGIN_MODULES)).floor();
         px(device.max(1.0) / scale)
     }
 
@@ -38,7 +35,7 @@ impl Scan {
         &self,
         scale: f32,
     ) -> Pixels {
-        self.module(scale) * count(self.modules.len() + 2 * MARGIN_MODULES)
+        self.module(scale) * count(self.rows.len() + 2 * MARGIN_MODULES)
     }
 
     pub(crate) fn margin(
@@ -49,20 +46,22 @@ impl Scan {
     }
 
     pub(crate) fn dark_runs(&self) -> Vec<(usize, usize, usize)> {
-        let mut runs = Vec::new();
-        for (row, modules) in self.modules.iter().enumerate() {
-            let mut column = 0;
-            for run in modules.chunk_by(|left, right| left == right) {
-                runs.extend(
-                    run.first()
-                        .filter(|dark| **dark)
-                        .map(|_| (column, row, run.len())),
-                );
-                column += run.len();
-            }
-        }
-        runs
+        let rows = self.rows.iter().enumerate();
+        rows.flat_map(|(row, modules)| dark_in(modules).map(move |(at, long)| (at, row, long)))
+            .collect()
     }
+}
+
+fn dark_in(row: &str) -> impl Iterator<Item = (usize, usize)> {
+    let runs = row.as_bytes().chunk_by(|left, right| left == right);
+    let placed = runs.scan(0, |column, run| {
+        let at = *column;
+        *column += run.len();
+        Some((at, run))
+    });
+    placed
+        .filter(|(_, run)| run.first() == Some(&DARK))
+        .map(|(at, run)| (at, run.len()))
 }
 
 #[expect(

@@ -51,7 +51,7 @@ func scanned(
 	data := make([]byte, plan.DataBytes)
 	for y, row := range plan.Pixel {
 		for x, pixel := range row {
-			readModule(data, pixel, rows[y][x] == '1')
+			readModule(data, pixel, rows[y][x])
 		}
 	}
 	return text(t, version, data)
@@ -103,10 +103,10 @@ func rowMatches(
 func readModule(
 	data []byte,
 	pixel coding.Pixel,
-	dark bool,
+	module byte,
 ) {
 	at := int(pixel.Offset())
-	set := dark != (pixel&coding.Black != 0)
+	set := (module == '1') != (pixel&coding.Black != 0)
 	if pixel.Role() == coding.Data && set {
 		data[at/8] |= 0x80 >> (at % 8)
 	}

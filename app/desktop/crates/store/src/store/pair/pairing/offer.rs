@@ -84,6 +84,16 @@ mod tests {
         );
     }
 
+    fn lasting(until: &str) -> Offer {
+        let minted = serde_json::json!({
+            "code": "123456",
+            "serverFingerprint": "SHA256:ab",
+            "addresses": [],
+            "expiresAt": until,
+        });
+        serde_json::from_value(minted).unwrap()
+    }
+
     #[test]
     fn a_code_lasts_until_its_expiry_and_no_longer() {
         let now = "2026-11-26T01:10:00Z".parse::<DateTime<Utc>>().unwrap();
@@ -93,13 +103,7 @@ mod tests {
             ("soon", None),
         ];
         for (until, want) in cases {
-            let minted = serde_json::json!({
-                "code": "123456",
-                "serverFingerprint": "SHA256:ab",
-                "addresses": [],
-                "expiresAt": until,
-            });
-            let offer = serde_json::from_value::<Offer>(minted).unwrap();
+            let offer = lasting(until);
             assert_eq!(offer.lasts(now), want, "{until}");
         }
     }

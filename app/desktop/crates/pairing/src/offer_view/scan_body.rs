@@ -67,7 +67,7 @@ fn by_hand(
 pub(super) fn scan_body(
     offer: &Offer,
     scan: Scan,
-    (palette, mono): (&Palette, &'static str),
+    look: (&Palette, &'static str),
     scale: f32,
 ) -> Div {
     let words = div()
@@ -77,7 +77,7 @@ pub(super) fn scan_body(
         .min_w_0()
         .gap(LABEL_GAP + TYPED_GAP)
         .child(div().text_size(TEXT).child(LEAD))
-        .child(by_hand(offer, (palette, mono)));
+        .child(by_hand(offer, look));
     div()
         .flex()
         .items_center()

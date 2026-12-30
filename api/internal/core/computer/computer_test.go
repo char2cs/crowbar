@@ -62,7 +62,3 @@ func assertName(
 
 	assert.Equal(t, tt.want, computer.Name(context.Background(), tt.goos, run, host))
 }
-
-func TestSystemNamesThisComputer(t *testing.T) {
-	assert.NotContains(t, computer.System(context.Background()), ".local")
-}

@@ -35,16 +35,11 @@ func row(
 ) string {
 	var modules strings.Builder
 	for x := range code.Size {
-		modules.WriteByte(module(code.Black(x, y)))
+		if code.Black(x, y) {
+			modules.WriteByte(darkModule)
+			continue
+		}
+		modules.WriteByte(lightModule)
 	}
 	return modules.String()
-}
-
-func module(
-	dark bool,
-) byte {
-	if dark {
-		return darkModule
-	}
-	return lightModule
 }

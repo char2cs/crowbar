@@ -8,16 +8,17 @@ mod scan;
 mod scan_body;
 
 use gpui::{
-    Context, Div, EventEmitter, InteractiveElement as _, IntoElement, ParentElement, Pixels,
-    Render, Styled, Window, div, px,
+    AnyElement, Context, Div, EventEmitter, InteractiveElement as _, IntoElement, ParentElement,
+    Pixels, Render, Styled, Window, div, px,
 };
-use store::{DeviceOffer, OfferState};
-use ui::{Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Surface, Theme};
+use store::{DeviceOffer, Offer, OfferState};
+use ui::{Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Palette, Surface, Theme};
 
 use crate::event::Event;
 use crate::look::GAP;
 use crate::offer_view::offer_source::OfferSource;
 use crate::offer_view::scan::Scan;
+use crate::offer_view::scan_body::scan_body;
 
 const TITLE: &str = "Add a device";
 const AGAIN: &str = "Show a new code";
@@ -63,6 +64,31 @@ impl OfferView {
             .justify_center()
             .py(LAPSED_ROOM)
             .child(button)
+    }
+
+    fn body(
+        state: &OfferState,
+        look: (&Palette, &'static str),
+        scale: f32,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        match state {
+            OfferState::Ready(offer) => Self::ready(offer, look, scale),
+            OfferState::Minting => offer_body::minting(look.0).into_any_element(),
+            OfferState::Failed => offer_body::failed(look.0).into_any_element(),
+            OfferState::Lapsed => Self::again(cx).into_any_element(),
+        }
+    }
+
+    fn ready(
+        offer: &Offer,
+        look: (&Palette, &'static str),
+        scale: f32,
+    ) -> AnyElement {
+        match Scan::of(offer) {
+            Some(scan) => scan_body(offer, scan, look, scale).into_any_element(),
+            None => offer_body::offer_body(offer, look).into_any_element(),
+        }
     }
 
     fn footer(
@@ -111,8 +137,7 @@ impl Render for OfferView {
         let state = self.source.state();
         let palette = Theme::of(window, cx).palette(Surface::Window);
         let mono = Theme::of(window, cx).mono_family();
-        let lapsed = Self::again(cx).into_any_element();
-        let body = offer_body::body(&state, (&palette, mono), window.scale_factor(), lapsed);
+        let body = Self::body(&state, (&palette, mono), window.scale_factor(), cx);
         let me = cx.entity();
         Dialog::new("device-offer")
             .title(TITLE)
@@ -180,7 +205,7 @@ mod tests {
     }
 
     fn ready(picture: Vec<String>) -> OfferState {
-        OfferState::Ready(store::Offer {
+        OfferState::Ready(Offer {
             code: "482 913".to_owned(),
             until: "1:15 AM".to_owned(),
             addresses: vec!["192.168.1.4:3737".to_owned()],

@@ -2,9 +2,6 @@ package computer
 
 import (
 	"context"
-	"os"
-	"os/exec"
-	"runtime"
 	"strings"
 )
 
@@ -15,12 +12,6 @@ const (
 	sharingGet     = "--get"
 	sharingSetting = "ComputerName"
 )
-
-func System(
-	ctx context.Context,
-) string {
-	return Name(ctx, runtime.GOOS, output, os.Hostname)
-}
 
 func Name(
 	ctx context.Context,
@@ -39,14 +30,4 @@ func Name(
 		return ""
 	}
 	return strings.TrimSuffix(host, mDNSSuffix)
-}
-
-func output(
-	ctx context.Context,
-	command ...string,
-) (
-	out []byte,
-	err error,
-) {
-	return exec.CommandContext(ctx, command[0], command[1:]...).Output()
 }
