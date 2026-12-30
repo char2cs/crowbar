@@ -1,4 +1,6 @@
-use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row, RowKind};
+use sidebar::{
+    Anchoring, Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row, RowKind,
+};
 
 use crate::chrome::MenuEntry;
 use crate::panels::chats::menu::extension_items;
@@ -44,7 +46,7 @@ fn verb_entry(
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
-    if has_lead_badge(row) || row.anchored {
+    if has_lead_badge(row) || row.anchoring == Anchoring::Anchored {
         return None;
     }
     if row.is_folder_of_off_extension() {
@@ -222,7 +224,7 @@ mod tests {
 
     fn anchored() -> (Row, MenuContext) {
         let mut row = Row::new("c", RowKind::Chat, 2, "hi");
-        row.anchored = true;
+        row.anchoring = Anchoring::Anchored;
         (row, MenuContext::default())
     }
 

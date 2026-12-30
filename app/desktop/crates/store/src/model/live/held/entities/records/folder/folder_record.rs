@@ -26,6 +26,7 @@ pub(crate) struct FolderRecord {
     pub(crate) rev: u64,
     pub(crate) write_deny: WriteDeny,
     #[serde(deserialize_with = "wire::field")]
+    #[cfg_attr(test, serde(skip_serializing))]
     pub(crate) options: RowOptions,
     #[serde(deserialize_with = "wire::field")]
     pub(crate) working: bool,
@@ -43,9 +44,10 @@ impl FolderRecord {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Attention, RowFlow};
+    use sidebar::{Anchoring, Attention, Expansion, RowFlow};
 
     use super::*;
+    use crate::model::live::ChildOrder;
 
     fn record(
         space: &str,
@@ -56,68 +58,83 @@ mod tests {
             .unwrap()
     }
 
-    fn decoded(data: serde_json::Value) -> FolderRecord {
-        serde_json::from_value(data).unwrap()
+    type Read = (&'static str, RowOptions, bool);
+
+    const EVERY_OPTION: &str = concat!(
+        r#"{"working":true,"options":{"newestFirst":true,"folded":true,"fixed":true,"#,
+        r#""attention":"failed","flow":{"ext":"workflow","id":"change-workflow"}}}"#,
+    );
+
+    fn every_option() -> RowOptions {
+        RowOptions {
+            children: ChildOrder::ChatsFirst,
+            starts: Expansion::Collapsed,
+            anchoring: Anchoring::Anchored,
+            attention: Attention::Failed,
+            flow: Some(change_flow()),
+        }
     }
 
-    #[test]
-    fn a_folder_reads_its_options_and_leaves_out_what_it_cannot() {
-        let flow = RowFlow {
+    fn change_flow() -> RowFlow {
+        RowFlow {
             extension: "workflow".into(),
             id: "change-workflow".into(),
-        };
-        let all = RowOptions {
-            newest_first: true,
-            folded: true,
-            fixed: true,
-            attention: Attention::Failed,
-            flow: Some(flow),
-        };
-        let cases = [
-            (serde_json::json!({}), RowOptions::default(), false),
-            (
-                serde_json::json!({"options": null, "working": null}),
-                RowOptions::default(),
-                false,
-            ),
-            (
-                serde_json::json!({"options": "all", "working": "yes"}),
-                RowOptions::default(),
-                false,
-            ),
-            (
-                serde_json::json!({"working": true, "options": {"newestFirst": true,
-                    "folded": true, "fixed": true, "attention": "failed",
-                    "flow": {"ext": "workflow", "id": "change-workflow"}}}),
-                all,
-                true,
-            ),
-            (
-                serde_json::json!({"options": {"attention": "purple", "folded": true,
-                    "flow": {"id": "no-extension"}}}),
-                RowOptions {
-                    folded: true,
-                    ..RowOptions::default()
-                },
-                false,
-            ),
-            (
-                serde_json::json!({"options": {"attention": "waiting"}}),
-                RowOptions {
-                    attention: Attention::Waiting,
-                    ..RowOptions::default()
-                },
-                false,
-            ),
-        ];
+        }
+    }
+
+    fn waiting() -> RowOptions {
+        RowOptions {
+            attention: Attention::Waiting,
+            ..RowOptions::default()
+        }
+    }
+
+    fn folded() -> RowOptions {
+        RowOptions {
+            starts: Expansion::Collapsed,
+            ..RowOptions::default()
+        }
+    }
+
+    fn assert_read(cases: &[Read]) {
         for (data, options, working) in cases {
-            let record = decoded(data.clone());
+            let record: FolderRecord = serde_json::from_str(data).unwrap();
             assert_eq!(
-                (record.options, record.working),
-                (options, working),
+                (&record.options, record.working),
+                (options, *working),
                 "{data}"
             );
         }
+    }
+
+    #[test]
+    fn a_folder_reads_its_options_and_one_without_any_has_none() {
+        assert_read(&[
+            ("{}", RowOptions::default(), false),
+            (EVERY_OPTION, every_option(), true),
+            (r#"{"options":{"attention":"waiting"}}"#, waiting(), false),
+        ]);
+    }
+
+    #[test]
+    fn an_option_that_cannot_be_read_is_left_out_and_the_others_stay() {
+        assert_read(&[
+            (
+                r#"{"options":null,"working":null}"#,
+                RowOptions::default(),
+                false,
+            ),
+            (
+                r#"{"options":"all","working":"yes"}"#,
+                RowOptions::default(),
+                false,
+            ),
+            (
+                r#"{"options":{"attention":"purple","folded":true,"flow":{"id":"no-extension"}}}"#,
+                folded(),
+                false,
+            ),
+        ]);
     }
 
     #[test]

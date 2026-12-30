@@ -243,10 +243,10 @@ mod tests {
     #[tokio::test]
     async fn an_own_thread_command_runs_only_in_a_thread_under_a_row_of_its_extension() {
         let mut state = with_git().await;
-        for (thread, planned) in [("hc", false), ("bo", true)] {
-            state.panels.follow(Follower::MAIN, Some(thread.into()));
-            assert_eq!(plan_for(&state, OWN).is_some(), planned, "{thread}");
-        }
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
+        assert!(plan_for(&state, OWN).is_none(), "under no row of git");
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
+        assert!(plan_for(&state, OWN).is_some(), "under a row of git");
     }
 
     #[tokio::test]

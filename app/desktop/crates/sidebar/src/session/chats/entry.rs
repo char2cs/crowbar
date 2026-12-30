@@ -8,7 +8,7 @@ mod row_kind;
 
 pub use avatar_tint::AvatarTint;
 pub use mark::Mark;
-pub use option::{Attention, RowFlow};
+pub use option::{Anchoring, Attention, Checkout, RowFlow};
 pub use place::Place;
 pub use row::Row;
 pub use row_id::RowId;

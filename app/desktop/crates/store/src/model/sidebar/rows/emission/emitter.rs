@@ -160,9 +160,10 @@ mod tests {
     use sidebar::{Activity, Nesting, Titling};
 
     use super::*;
+    use crate::model::live::ChildOrder;
     use crate::model::live::IconCache;
     use crate::model::sidebar::rows::appearance::look::UNTITLED_CHAT;
-    use crate::model::sidebar::rows::forest::{ChildOrder, SiblingKey};
+    use crate::model::sidebar::rows::forest::SiblingKey;
     use crate::slots::SlotStore;
     use sidebar::OperationPhase;
 

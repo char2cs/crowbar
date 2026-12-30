@@ -56,7 +56,8 @@ impl Tree {
         &self,
         row: &Row,
     ) -> bool {
-        let folded_at_start = row.opens_folded && !self.unfolded.contains(&row.id);
+        let starts_folded = row.starts == Expansion::Collapsed;
+        let folded_at_start = starts_folded && !self.unfolded.contains(&row.id);
         self.folded.contains(&row.id) || folded_at_start
     }
 
@@ -71,7 +72,7 @@ impl Tree {
             return;
         }
         self.folded.remove(&row.id);
-        if row.opens_folded {
+        if row.starts == Expansion::Collapsed {
             self.unfolded.insert(row.id.clone());
         }
     }
@@ -240,7 +241,7 @@ mod tests {
 
     fn folded_at_start() -> Vec<Row> {
         let mut rows = rows();
-        rows[0].opens_folded = true;
+        rows[0].starts = Expansion::Collapsed;
         rows
     }
 
@@ -274,9 +275,11 @@ mod tests {
         state.unfold(std::slice::from_ref(&rows[0].id));
     }
 
+    type Chosen = (&'static str, Choice, &'static [usize]);
+
     #[test]
     fn a_row_folded_at_the_start_stays_folded_until_this_device_unfolds_it() {
-        let cases: [(&str, Choice, &[usize]); 4] = [
+        let cases: [Chosen; 4] = [
             ("never touched", untouched, &[0]),
             ("unfolded", unfold_once, &[0, 1, 2, 3]),
             ("folded again", unfold_then_fold, &[0]),
@@ -310,15 +313,17 @@ mod tests {
         let mut rows = folded_at_start();
         let mut state = Tree::default();
         unfold_then_fold(&mut state, &rows);
-        rows[0].opens_folded = false;
+        rows[0].starts = Expansion::Expanded;
         assert_eq!(indices(&state, &rows), [0]);
     }
+
+    type Inside = (&'static [&'static str], &'static [Attention]);
 
     #[test]
     fn only_a_folded_row_carries_what_is_wrong_inside_it() {
         let mut rows = rows();
         rows[2].attention = Attention::Waiting;
-        let cases: [(&[&str], &[Attention]); 2] = [
+        let cases: [Inside; 2] = [
             (
                 &[],
                 &[

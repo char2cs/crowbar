@@ -12,7 +12,7 @@ pub(crate) use chosen::setting_scope::SettingScope;
 pub(crate) use chosen::settings_slot::SettingsSlot;
 pub(crate) use chosen::space_choices::SpaceChoices;
 pub(crate) use entities::{
-    Entities, EntityError, EntityKind, FolderRecord, FolderStateKind, OPERATIONS_SCOPE,
+    ChildOrder, Entities, EntityError, EntityKind, FolderRecord, FolderStateKind, OPERATIONS_SCOPE,
     OperationRecord, OperationState, SPACES_SCOPE, SpaceRecord, ThreadRecord, ThreadState,
 };
 pub(crate) use host::host_slot::HostSlot;

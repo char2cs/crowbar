@@ -120,7 +120,7 @@ fn find_in<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::sidebar::rows::forest::child_order::ChildOrder;
+    use crate::model::live::ChildOrder;
     use crate::model::sidebar::rows::forest::sibling_key::SiblingKey;
 
     fn node(

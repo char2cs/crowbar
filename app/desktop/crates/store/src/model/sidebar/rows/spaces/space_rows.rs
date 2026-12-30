@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use sidebar::Row;
 
+use crate::model::live::ChildOrder;
 use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::PendingRow;
@@ -9,7 +10,7 @@ use crate::model::live::Placing;
 use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::emission::emitter::Emitter;
-use crate::model::sidebar::rows::forest::{self, ChildOrder, Item, ItemKind};
+use crate::model::sidebar::rows::forest::{self, Item, ItemKind};
 
 pub(crate) fn of(
     store: &Entities,
@@ -88,17 +89,10 @@ fn folder_item(folder: &FolderRecord) -> Item {
         kind: kind_of(folder),
         order: folder.order,
         created: String::new(),
-        children_order: order_under(folder),
+        children_order: folder.options.children,
         filed: folder.parent_id.clone(),
         ground: String::new(),
     }
-}
-
-fn order_under(folder: &FolderRecord) -> ChildOrder {
-    if folder.options.newest_first {
-        return ChildOrder::ChatsFirst;
-    }
-    ChildOrder::Listed
 }
 
 fn kind_of(folder: &FolderRecord) -> ItemKind {
@@ -146,7 +140,10 @@ mod tests {
 
     use daemonapi::Frame;
     use serde_json::{Value, json};
-    use sidebar::{Activity, Attention, Nesting, OperationPhase, RowKind, Titling};
+    use sidebar::{
+        Activity, Anchoring, Attention, Checkout, Expansion, Nesting, OperationPhase, RowKind,
+        Titling,
+    };
 
     use super::*;
     use crate::model::live::IconCache;
@@ -560,97 +557,110 @@ mod tests {
         );
     }
 
-    fn a_newest_first_row_frames(newest_first: bool) -> Vec<Frame> {
-        let parent = tree_row(
-            "folder",
-            "flows",
-            json!({"id": "flows", "spaceId": "p", "owner": "dw",
-                "options": {"newestFirst": newest_first}}),
-        );
-        let run = |id: &str, order: i64| {
-            tree_row(
-                "folder",
-                id,
-                json!({"id": id, "spaceId": "p", "parentId": "flows", "owner": "dw",
-                    "order": order}),
-            )
-        };
-        let chat = |id: &str, order: i64| {
-            thread_row(json!({"thread": id, "folderId": "flows", "order": order}))
-        };
-        vec![
-            parent,
-            run("new-run", 0),
-            chat("first-chat", 1),
-            run("old-run", 2),
-            chat("second-chat", 3),
-        ]
+    fn a_run_under_flows(
+        id: &str,
+        order: i64,
+    ) -> Frame {
+        let data = json!({"id": id, "spaceId": "p", "parentId": "flows", "owner": "dw",
+            "order": order});
+        tree_row("folder", id, data)
+    }
+
+    fn a_chat_under_flows(
+        id: &str,
+        order: i64,
+    ) -> Frame {
+        thread_row(json!({"thread": id, "folderId": "flows", "order": order}))
+    }
+
+    fn under_flows(options: &Value) -> Vec<String> {
+        let data = json!({"id": "flows", "spaceId": "p", "owner": "dw", "options": options});
+        let frames = vec![
+            tree_row("folder", "flows", data),
+            a_run_under_flows("new-run", 0),
+            a_chat_under_flows("first-chat", 1),
+            a_run_under_flows("old-run", 2),
+            a_chat_under_flows("second-chat", 3),
+        ];
+        drawn(&held(frames), "p", &[])
+            .iter()
+            .filter(|row| row.depth == 1)
+            .map(|row| row.id.as_str().to_owned())
+            .collect()
     }
 
     #[test]
     fn a_newest_first_row_shows_its_chats_before_its_rows_each_in_the_engines_order() {
         let cases = [
-            (false, ["new-run", "first-chat", "old-run", "second-chat"]),
-            (true, ["first-chat", "second-chat", "new-run", "old-run"]),
+            (
+                json!({}),
+                ["new-run", "first-chat", "old-run", "second-chat"],
+            ),
+            (
+                json!({"newestFirst": true}),
+                ["first-chat", "second-chat", "new-run", "old-run"],
+            ),
         ];
-        for (newest_first, expected) in cases {
-            let rows = drawn(&held(a_newest_first_row_frames(newest_first)), "p", &[]);
-            let under: Vec<&str> = rows
-                .iter()
-                .filter(|row| row.depth == 1)
-                .map(|row| row.id.as_str())
-                .collect();
-            assert_eq!(under, expected, "newest first: {newest_first}");
+        for (options, expected) in cases {
+            assert_eq!(under_flows(&options), expected, "{options}");
         }
+    }
+
+    fn a_working_row(
+        id: &str,
+        owner: &str,
+    ) -> Frame {
+        let flow = json!({"ext": "dw", "id": "change"});
+        let data = json!({"id": id, "spaceId": "p", "owner": owner, "working": true,
+            "options": {"folded": true, "fixed": true, "attention": "waiting", "flow": flow}});
+        tree_row("folder", id, data)
+    }
+
+    fn assert_wears_its_options(row: &Row) {
+        assert_eq!(
+            (row.starts, row.anchoring, row.attention, row.activity),
+            (
+                Expansion::Collapsed,
+                Anchoring::Anchored,
+                Attention::Waiting,
+                Activity::Working
+            ),
+            "{:?}",
+            row.id
+        );
+        let flow = row.flow.as_ref().map(|flow| flow.extension.as_str());
+        assert_eq!(flow, Some("dw"));
+        assert!(!row.draws_as_operation() && row.cancellable_operation().is_none());
     }
 
     #[test]
     fn a_rows_options_and_work_reach_its_row_and_never_draw_it_as_a_creation() {
-        let flow = json!({"ext": "dw", "id": "change"});
-        let folders = ["dw", ""].map(|owner| {
-            let id = if owner.is_empty() { "mine" } else { "theirs" };
-            tree_row(
-                "folder",
-                id,
-                json!({"id": id, "spaceId": "p", "owner": owner, "working": true,
-                    "options": {"folded": true, "fixed": true, "attention": "waiting",
-                        "flow": flow}}),
-            )
-        });
-        let rows = drawn(&held(folders.into()), "p", &[]);
+        let frames = vec![a_working_row("theirs", "dw"), a_working_row("mine", "")];
+        let rows = drawn(&held(frames), "p", &[]);
         assert_eq!(rows.len(), 2);
-        for row in &rows {
-            assert_eq!(
-                (row.opens_folded, row.anchored, row.attention, row.activity),
-                (true, true, Attention::Waiting, Activity::Working),
-                "{:?}",
-                row.id
-            );
-            assert_eq!(
-                row.flow.as_ref().map(|flow| flow.extension.as_str()),
-                Some("dw")
-            );
-            assert!(!row.draws_as_operation() && row.cancellable_operation().is_none());
-        }
+        rows.iter().for_each(assert_wears_its_options);
+    }
+
+    fn a_checkout_row_lacks_it(
+        for_thread: &str,
+        path: &str,
+    ) -> Checkout {
+        let data = json!({"id": "r", "spaceId": "p", "owner": "git", "forThread": for_thread,
+            "path": path});
+        let chat = thread_row(json!({"thread": "main", "folderId": "r"}));
+        let rows = drawn(&held(vec![tree_row("folder", "r", data), chat]), "p", &[]);
+        rows[0].checkout
     }
 
     #[test]
     fn only_a_row_that_stands_for_a_thread_and_has_no_directory_lacks_its_checkout() {
         let cases = [
-            ("a branch without a checkout", "main", None, true),
-            ("a checked out branch", "main", Some("/w/main"), false),
-            ("an extensions plain row", "", None, false),
+            ("a branch without a checkout", "main", "", Checkout::Missing),
+            ("a checked out branch", "main", "/w/main", Checkout::Usable),
+            ("an extensions plain row", "", "", Checkout::Usable),
         ];
         for (name, for_thread, path, lacking) in cases {
-            let folder = tree_row(
-                "folder",
-                "r",
-                json!({"id": "r", "spaceId": "p", "owner": "git", "forThread": for_thread,
-                    "path": path.unwrap_or_default()}),
-            );
-            let chat = thread_row(json!({"thread": "main", "folderId": "r"}));
-            let rows = drawn(&held(vec![folder, chat]), "p", &[]);
-            assert_eq!(rows[0].lacks_checkout, lacking, "{name}");
+            assert_eq!(a_checkout_row_lacks_it(for_thread, path), lacking, "{name}");
         }
     }
 

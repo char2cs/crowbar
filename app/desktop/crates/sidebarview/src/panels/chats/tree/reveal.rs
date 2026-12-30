@@ -175,7 +175,7 @@ mod tests {
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         let mut group = Row::new("group", sidebar::RowKind::Folder, 0, "group");
         group.nesting = sidebar::Nesting::Parent;
-        group.opens_folded = true;
+        group.starts = sidebar::Expansion::Collapsed;
         let thread = Row::new("within", sidebar::RowKind::Chat, 1, "Fix");
         recorder.fill("inv", vec![group.clone(), thread]);
         sidebar.update(cx, |this, cx| {

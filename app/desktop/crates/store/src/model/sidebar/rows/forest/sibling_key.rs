@@ -1,3 +1,6 @@
+use std::cmp::Ordering;
+
+use crate::model::live::ChildOrder;
 use crate::model::sidebar::rows::forest::created_key::created_key;
 use crate::model::sidebar::rows::forest::{Item, ItemKind};
 
@@ -23,7 +26,18 @@ impl SiblingKey {
         }
     }
 
-    pub(crate) fn chats_first(&self) -> (bool, &Self) {
+    pub(crate) fn compare(
+        &self,
+        other: &Self,
+        order: ChildOrder,
+    ) -> Ordering {
+        match order {
+            ChildOrder::Listed => self.cmp(other),
+            ChildOrder::ChatsFirst => self.behind_chats().cmp(&other.behind_chats()),
+        }
+    }
+
+    fn behind_chats(&self) -> (bool, &Self) {
         (self.rank != CHAT_RANK, self)
     }
 }
@@ -39,7 +53,6 @@ fn rank_of(kind: ItemKind) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::sidebar::rows::forest::child_order::ChildOrder;
 
     fn item(
         id: &str,
@@ -54,6 +67,30 @@ mod tests {
             children_order: ChildOrder::Listed,
             filed: String::new(),
             ground: String::new(),
+        }
+    }
+
+    #[test]
+    fn chats_stand_first_only_under_a_parent_that_says_so() {
+        use ItemKind::{Chat, Folder, Owned};
+        let level = [
+            ("row", Folder, 0),
+            ("chat", Chat, 1),
+            ("owned", Owned, 2),
+            ("late", Chat, 3),
+        ];
+        let cases = [
+            (ChildOrder::Listed, ["row", "chat", "owned", "late"]),
+            (ChildOrder::ChatsFirst, ["chat", "late", "row", "owned"]),
+        ];
+        for (order, expected) in cases {
+            let mut keys: Vec<SiblingKey> = level
+                .iter()
+                .map(|(id, kind, at)| SiblingKey::of_item(&item(id, *kind, *at)))
+                .collect();
+            keys.sort_by(|a, b| a.compare(b, order));
+            let ids: Vec<&str> = keys.iter().map(|key| key.id.as_str()).collect();
+            assert_eq!(ids, expected, "{order:?}");
         }
     }
 

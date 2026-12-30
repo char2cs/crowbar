@@ -1,4 +1,4 @@
-use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
+use sidebar::{Checkout, Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
 use crate::model::live::Entities;
@@ -91,7 +91,9 @@ impl Emitter<'_> {
         row.owner_off = self.off_owner_of(&folder.id);
         row.owned_root = owned && level == Level::Top;
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
-        row.lacks_checkout = is_without_checkout(folder);
+        if is_without_checkout(folder) {
+            row.checkout = Checkout::Missing;
+        }
         row_options::apply(row, folder);
         row.mark = folder_mark::of(folder, level, decor.icons);
         row.view = Some(folder.style.view.clone()).filter(|view| owned && !view.is_empty());

@@ -128,7 +128,7 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::{Row, RowKind};
+    use crate::session::{Expansion, Row, RowKind};
     use crate::view::frame::preferences::test_support::MemoryStorage;
 
     type Check = fn(&Result<Preferences, Error>) -> bool;
@@ -180,7 +180,7 @@ mod tests {
         let mut tree = Tree::default();
         tree.toggle_fold(&Row::new("row", RowKind::Folder, 0, "row"));
         let mut shut = Row::new("shut", RowKind::Folder, 0, "shut");
-        shut.opens_folded = true;
+        shut.starts = Expansion::Collapsed;
         tree.toggle_fold(&shut);
         let mut panel = Panel::default();
         panel.commit(400.0);

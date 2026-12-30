@@ -234,10 +234,12 @@ mod tests {
         "actions":[{"id":"workflows.new","surface":"new-thread","opens":{"newThread":{"flow":"new-workflow"}}}]
     }"#;
 
+    type Flow<'a> = (&'a str, &'a str, Option<&'a str>, bool);
+
     #[test]
     fn an_entry_decodes_its_flows_and_shortcuts() {
         let entry: EntryView = serde_json::from_str(DECLARED).unwrap();
-        let flows: Vec<(&str, &str, Option<&str>, bool)> = entry
+        let flows: Vec<Flow<'_>> = entry
             .flows
             .iter()
             .map(|flow| {

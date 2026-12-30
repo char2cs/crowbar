@@ -11,8 +11,8 @@ pub use explorer::{
     FileProperties, FolderWrites, MenuScope, ShellAnswers,
 };
 pub use session::{
-    ActiveSpace, Activity, Attention, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
-    PanelContext, PanelEntry, Sink,
+    ActiveSpace, Activity, Anchoring, Attention, AvatarTint, Checkout, ClipMode, Command,
+    CurrentChat, ExtensionPanels, PanelContext, PanelEntry, Sink,
 };
 pub use session::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,

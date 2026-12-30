@@ -68,10 +68,11 @@ impl Sidebar {
     }
 
     fn space_mark(
-        (project, inside): &(Project, Attention),
+        space: &(Project, Attention),
         palette: &Palette,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
+        let (project, inside) = space;
         let group = SharedString::from(format!("space-quick-{}", project.id.as_str()));
         let fill = palette.sidebar_element_hover();
         let frame = mark_frame(project, &group, palette).children(corner_dot(*inside, palette));
@@ -228,26 +229,33 @@ mod tests {
     #[gpui::test]
     fn another_space_wears_a_dot_for_the_worst_of_what_is_in_it(cx: &mut TestAppContext) {
         let cases = [
-            (Attention::Quiet, false),
-            (Attention::Waiting, true),
-            (Attention::Failed, true),
+            (Attention::Quiet, None),
+            (Attention::Waiting, Some("attention-waiting")),
+            (Attention::Failed, Some("attention-failed")),
         ];
         for (attention, shown) in cases {
-            let (recorder, sidebar, cx) = open(&mut *cx, DemoShell::rich());
-            let mut row = Row::new("r", RowKind::Folder, 0, "run");
-            row.attention = attention;
-            recorder.fill("website", vec![row]);
-            sidebar.update(cx, |this, cx| {
-                this.listed.clear();
-                cx.notify();
-            });
-            cx.run_until_parked();
-            let dot = match attention {
-                Attention::Failed => "attention-failed",
-                _ => "attention-waiting",
-            };
-            assert_eq!(cx.debug_bounds(dot).is_some(), shown, "{attention:?}");
+            let cx = filled(&mut *cx, attention);
+            let drawn = ["attention-waiting", "attention-failed"]
+                .into_iter()
+                .find(|dot| cx.debug_bounds(dot).is_some());
+            assert_eq!(drawn, shown, "{attention:?}");
         }
+    }
+
+    fn filled(
+        cx: &mut TestAppContext,
+        attention: Attention,
+    ) -> &mut VisualTestContext {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let mut row = Row::new("r", RowKind::Folder, 0, "run");
+        row.attention = attention;
+        recorder.fill("website", vec![row]);
+        sidebar.update(cx, |this, cx| {
+            this.listed.clear();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        cx
     }
 
     #[gpui::test]

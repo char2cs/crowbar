@@ -3,7 +3,7 @@ use ui::IconName;
 
 use crate::panels::chats::row_elements::row_cluster::button::action_icon;
 
-use sidebar::{Command, Intent, OperationPhase, Row, RowKind};
+use sidebar::{Checkout, Command, Intent, OperationPhase, Row, RowKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowVerb {
@@ -32,7 +32,8 @@ impl RowVerb {
     }
 
     pub(crate) fn thread_of(row: &Row) -> Option<Self> {
-        (!(row.greyed || is_failed(row) || row.lacks_checkout)).then_some(Self::Thread)
+        let unusable = row.checkout == Checkout::Missing;
+        (!(row.greyed || is_failed(row) || unusable)).then_some(Self::Thread)
     }
 
     pub(crate) fn icon(self) -> IconName {
@@ -140,7 +141,7 @@ mod tests {
     fn held() -> Row {
         let mut row = owned(RowKind::Chat, &["git.detach", "git.discard"]);
         row.path = None;
-        row.lacks_checkout = true;
+        row.checkout = Checkout::Missing;
         row
     }
 

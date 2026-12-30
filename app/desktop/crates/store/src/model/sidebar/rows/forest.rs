@@ -1,4 +1,3 @@
-mod child_order;
 mod created_key;
 mod item;
 mod item_kind;
@@ -6,7 +5,6 @@ mod placed;
 mod sibling_key;
 mod tree;
 
-pub(crate) use child_order::ChildOrder;
 pub(crate) use item::Item;
 pub(crate) use item_kind::ItemKind;
 pub(crate) use placed::placed;
@@ -14,6 +12,8 @@ pub(crate) use sibling_key::SiblingKey;
 pub(crate) use tree::Tree;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+
+use crate::model::live::ChildOrder;
 
 type Parents = HashMap<String, Option<String>>;
 
@@ -88,7 +88,7 @@ fn level(
             children: level((&item.id, item.children_order), children),
         })
         .collect();
-    order.sort(&mut trees);
+    trees.sort_by(|a, b| a.key.compare(&b.key, order));
     trees
 }
 
@@ -161,7 +161,8 @@ fn fold(
         .flatten();
     let adopted = owner.map_or_default(|owner| merge(owner.children.clone(), owners, detached));
     node.children.extend(adopted);
-    node.children_order.sort(&mut node.children);
+    let order = node.children_order;
+    node.children.sort_by(|a, b| a.key.compare(&b.key, order));
     node
 }
 

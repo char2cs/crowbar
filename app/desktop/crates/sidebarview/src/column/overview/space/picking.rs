@@ -117,7 +117,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{HitTarget, HostId, Nesting, OwnerValues, Row, RowKind};
+    use sidebar::{Expansion, HitTarget, HostId, Nesting, OwnerValues, Row, RowKind};
 
     use crate::test_support::context_press;
     use crate::test_support::prelude::*;
@@ -133,7 +133,7 @@ mod tests {
         still(cx);
         let mut group = Row::new("group", RowKind::Folder, 0, "group");
         group.nesting = Nesting::Parent;
-        group.opens_folded = true;
+        group.starts = Expansion::Collapsed;
         recorder.fill(
             "inv",
             vec![group.clone(), Row::new("within", RowKind::Chat, 1, "Fix")],

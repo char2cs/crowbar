@@ -93,25 +93,20 @@ impl TreeRow {
         self.rotation.map(|(rotation, now)| (rotation, now, motion))
     }
 
-    fn shows_buttons(
-        &self,
-        pose: Pose,
-    ) -> bool {
-        let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
-        let own = self.gestures == RowGestures::Own;
-        own && kept && self.drag.ghost.is_none() && pose == Pose::On
-    }
-
     fn trailing(
         &self,
         spec: &ClusterSpec<'_>,
         pose: Pose,
     ) -> Option<gpui::Div> {
-        if self.shows_buttons(pose) {
+        if self.gestures != RowGestures::Own {
+            return None;
+        }
+        let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
+        let hovered = self.drag.ghost.is_none() && pose == Pose::On;
+        if kept && hovered {
             return Some(cluster(spec));
         }
-        let own = self.gestures == RowGestures::Own;
-        own.then(|| resting_caret(spec)).flatten()
+        resting_caret(spec)
     }
 
     fn named(
@@ -452,23 +447,27 @@ mod tests {
             (Attention::Failed, Some("attention-failed")),
         ];
         for (inside, shown) in cases {
-            let (handler, _) = recording_handler();
-            let row = Rc::new(parent(sidebar::RowKind::Folder, None));
-            let cx = mount(&mut *cx, move |_, _| {
-                let mut drawn = TreeRow::picked(
-                    ((*row).clone(), Expansion::Collapsed),
-                    Rc::clone(&handler),
-                    RowBounds::default(),
-                );
-                drawn.inside = inside;
-                drawn
-            });
+            let cx = folded_over(&mut *cx, inside);
             let found: Vec<&str> = ["attention-waiting", "attention-failed"]
                 .into_iter()
                 .filter(|dot| cx.debug_bounds(dot).is_some())
                 .collect();
             assert_eq!(found, shown.into_iter().collect::<Vec<_>>(), "{inside:?}");
         }
+    }
+
+    fn folded_over(
+        cx: &mut TestAppContext,
+        inside: Attention,
+    ) -> &mut gpui::VisualTestContext {
+        let (handler, _) = recording_handler();
+        let row = parent(sidebar::RowKind::Folder, None);
+        mount(cx, move |_, _| {
+            let picked = (row.clone(), Expansion::Collapsed);
+            let mut drawn = TreeRow::picked(picked, Rc::clone(&handler), RowBounds::default());
+            drawn.inside = inside;
+            drawn
+        })
     }
 
     fn dressing(cx: &mut gpui::VisualTestContext) -> (bool, usize, usize) {

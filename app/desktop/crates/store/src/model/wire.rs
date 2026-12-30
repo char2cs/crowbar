@@ -7,13 +7,7 @@ where
     D: Deserializer<'de>,
     T: DeserializeOwned,
 {
-    let value = Value::deserialize(deserializer)?;
-    let Value::Array(items) = value else {
-        if !value.is_null() {
-            tracing::warn!(%value, "a list the engine sent is left out: it is not a list");
-        }
-        return Ok(Vec::new());
-    };
+    let items = elements(Value::deserialize(deserializer)?);
     Ok(items.into_iter().filter_map(read).collect())
 }
 
@@ -27,6 +21,17 @@ where
         return Ok(T::default());
     }
     Ok(read(value).unwrap_or_default())
+}
+
+fn elements(value: Value) -> Vec<Value> {
+    match value {
+        Value::Array(items) => items,
+        Value::Null => Vec::new(),
+        other => {
+            tracing::warn!(value = %other, "a list the engine sent is left out: it is not a list");
+            Vec::new()
+        },
+    }
 }
 
 fn read<T: DeserializeOwned>(value: Value) -> Option<T> {

@@ -1,4 +1,4 @@
-use crate::model::sidebar::rows::forest::child_order::ChildOrder;
+use crate::model::live::ChildOrder;
 use crate::model::sidebar::rows::forest::item_kind::ItemKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

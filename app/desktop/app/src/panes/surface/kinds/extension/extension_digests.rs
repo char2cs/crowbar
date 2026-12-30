@@ -121,20 +121,22 @@ fn tabs_of(entry: &EntryView) -> Vec<IdeTab> {
     let Ok(extension) = ExtensionId::new(&entry.id) else {
         return Vec::new();
     };
-    entry
-        .ide_tabs
-        .iter()
-        .filter_map(|tab| {
-            Some(IdeTab {
-                extension: extension.clone(),
-                id: tab.id.clone(),
-                title: tab.title.clone(),
-                entry: tab.entry.clone(),
-                offer: offer_of(&tab.when)?,
-                opened_by: opened_by(entry, &tab.id),
-            })
-        })
-        .collect()
+    let declared = |tab: &store::extensions::IdeTab| declared_tab((&extension, entry), tab);
+    entry.ide_tabs.iter().filter_map(declared).collect()
+}
+
+fn declared_tab(
+    (extension, entry): (&ExtensionId, &EntryView),
+    tab: &store::extensions::IdeTab,
+) -> Option<IdeTab> {
+    Some(IdeTab {
+        extension: extension.clone(),
+        id: tab.id.clone(),
+        title: tab.title.clone(),
+        entry: tab.entry.clone(),
+        offer: offer_of(&tab.when)?,
+        opened_by: opened_by(entry, &tab.id),
+    })
 }
 
 fn offer_of(when: &When) -> Option<Offer> {

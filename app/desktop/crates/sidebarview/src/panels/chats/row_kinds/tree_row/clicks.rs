@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{ClickEvent, Stateful, StatefulInteractiveElement, Styled};
-use sidebar::{Command, Intent, Row, RowId};
+use sidebar::{Anchoring, Command, Intent, Row, RowId};
 
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -45,7 +45,7 @@ fn click_action(
         (_, true, _) => None,
         (true, _, true) => Some(RowAction::Intent(Intent::Send(Command::EnterFolder(id)))),
         (true, _, false) => Some(RowAction::Open(id)),
-        (false, _, _) => (!row.anchored).then_some(RowAction::Rename(id)),
+        (false, _, _) => (row.anchoring == Anchoring::Loose).then_some(RowAction::Rename(id)),
     }
 }
 
@@ -99,7 +99,7 @@ mod tests {
     }
 
     fn anchored(mut row: Row) -> Row {
-        row.anchored = true;
+        row.anchoring = Anchoring::Anchored;
         row
     }
 

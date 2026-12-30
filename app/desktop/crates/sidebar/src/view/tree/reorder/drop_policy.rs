@@ -135,7 +135,7 @@ fn is_inside(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::Operation;
+    use crate::session::{Anchoring, Operation};
 
     fn tree() -> Vec<Row> {
         vec![
@@ -225,7 +225,7 @@ mod tests {
     }
 
     fn anchored_folder(rows: &mut [Row]) {
-        rows[0].anchored = true;
+        rows[0].anchoring = Anchoring::Anchored;
     }
 
     type Case = (&'static str, Setup, (usize, usize), DropModes);

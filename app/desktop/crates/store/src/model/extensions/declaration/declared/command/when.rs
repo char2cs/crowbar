@@ -97,7 +97,7 @@ mod tests {
             (r#"["folder","thread"]"#, threaded, true),
             (r#"["moon"]"#, owning, false),
             (r#"["moon","thread"]"#, threaded, true),
-            (r#"[7]"#, owning, false),
+            ("[7]", owning, false),
             (r#""thread""#, owning, false),
         ];
         for (declared, (thread, folder), admitted) in cases {

@@ -64,7 +64,8 @@ impl Tree {
         rows: &[Row],
         held: &HashSet<RowId>,
     ) -> Shown {
-        let folds_nothing = self.folded.is_empty() && !rows.iter().any(|row| row.opens_folded);
+        let folds_nothing =
+            self.folded.is_empty() && !rows.iter().any(|row| row.starts == Expansion::Collapsed);
         if folds_nothing && self.removals.tray().is_empty() {
             return Shown(Lines::Every(rows.len()));
         }
@@ -154,7 +155,7 @@ mod tests {
     #[test]
     fn a_row_folded_at_the_start_hides_its_rows_in_a_tree_with_no_choices_yet() {
         let mut rows = rows(2);
-        rows[0].opens_folded = true;
+        rows[0].starts = Expansion::Collapsed;
         let shown = Tree::default().shown(&rows, &HashSet::new());
         assert_eq!(shown, Shown(Lines::Some(vec![0])));
     }

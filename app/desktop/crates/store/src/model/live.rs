@@ -12,9 +12,9 @@ pub(crate) use fleet::{
 #[cfg(feature = "fake")]
 pub(crate) use held::SPACES_SCOPE;
 pub(crate) use held::{
-    ChatPanel, Entities, Expansions, FileEntry, FolderRecord, FolderStateKind, Following, HostSlot,
-    IconCache, LinkState, OPERATIONS_SCOPE, OperationRecord, OperationState, PendingRow,
-    SettingScope, SettingsSlot, SpaceRecord, ThreadRecord,
+    ChatPanel, ChildOrder, Entities, Expansions, FileEntry, FolderRecord, FolderStateKind,
+    Following, HostSlot, IconCache, LinkState, OPERATIONS_SCOPE, OperationRecord, OperationState,
+    PendingRow, SettingScope, SettingsSlot, SpaceRecord, ThreadRecord,
 };
 pub(crate) use held::{DiskFiles, Files, read_text};
 pub use held::{Follower, HostSpec};

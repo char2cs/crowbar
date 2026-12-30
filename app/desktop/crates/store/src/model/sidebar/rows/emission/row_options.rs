@@ -8,8 +8,8 @@ pub(crate) fn apply(
 ) {
     let options = &folder.options;
     row.attention = options.attention;
-    row.anchored = options.fixed;
-    row.opens_folded = options.folded;
+    row.anchoring = options.anchoring;
+    row.starts = options.starts;
     row.flow.clone_from(&options.flow);
     if folder.working {
         row.activity = Activity::Working;
@@ -22,6 +22,12 @@ mod tests {
 
     use super::*;
 
+    fn failing() -> FolderRecord {
+        let mut folder = FolderRecord::default();
+        folder.options.attention = Attention::Failed;
+        folder
+    }
+
     #[test]
     fn work_moves_the_icon_and_quiet_leaves_the_activity_alone() {
         let cases = [
@@ -30,9 +36,8 @@ mod tests {
             (true, Activity::Idle, Activity::Working),
         ];
         for (working, before, after) in cases {
-            let mut folder = FolderRecord::default();
+            let mut folder = failing();
             folder.working = working;
-            folder.options.attention = Attention::Failed;
             let mut row = Row::new("r", RowKind::Folder, 0, "r");
             row.activity = before;
             apply(&mut row, &folder);

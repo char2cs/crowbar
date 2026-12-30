@@ -3,6 +3,7 @@ use crate::extensions::declaration::views::settings_page::list_view::ListView;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
 use crate::model::live::{FolderRecord, HostSlot, State};
 use crate::store::Store;
+use sidebar::Expansion;
 
 impl Store {
     pub fn list_folder(
@@ -10,6 +11,15 @@ impl Store {
         (space, folder): (&str, &str),
     ) {
         let record = folder_record((space, folder));
+        self.hub.edit(|state| hold(state, record.clone()));
+    }
+
+    pub fn list_folded_folder(
+        &self,
+        (space, folder): (&str, &str),
+    ) {
+        let mut record = folder_record((space, folder));
+        record.options.starts = Expansion::Collapsed;
         self.hub.edit(|state| hold(state, record.clone()));
     }
 

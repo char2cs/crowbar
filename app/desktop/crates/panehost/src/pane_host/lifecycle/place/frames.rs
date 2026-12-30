@@ -46,19 +46,7 @@ impl PaneHost {
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
                 return self.window_asked(pane, &frame);
             },
-            frame @ (PaneFrame::Toast(_)
-            | PaneFrame::ToastClose { .. }
-            | PaneFrame::OpenRefused { .. }
-            | PaneFrame::ModalClose { .. }
-            | PaneFrame::ModalSetTitle { .. }
-            | PaneFrame::ModalSetBusy { .. }
-            | PaneFrame::ModalHandlesDismiss
-            | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
-            PaneFrame::OpenFile { .. }
-            | PaneFrame::OpenRow { .. }
-            | PaneFrame::OpenThread { .. }
-            | PaneFrame::NewThread { .. }
-            | PaneFrame::OpenSettings => return Ok(Vec::new()),
+            frame => return Ok(modal_events(pane, frame)),
         };
         Ok(vec![event])
     }
