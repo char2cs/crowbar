@@ -2,6 +2,7 @@ package reading
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -109,4 +110,24 @@ func (r Reading) Providers(
 	error,
 ) {
 	return r.deps.Providers.List(ctx)
+}
+
+func (r Reading) Directory(
+	ctx context.Context,
+	threadID string,
+) (
+	string,
+	error,
+) {
+	found, err := r.deps.Records.Get(ctx, threadID)
+	if errors.Is(err, record.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("background: directory of %s: %w", threadID, err)
+	}
+	if found.CreatedBy == "" {
+		return "", nil
+	}
+	return found.Cwd, nil
 }

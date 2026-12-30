@@ -23,4 +23,11 @@ type Reader interface {
 		[]background.Message,
 		error,
 	)
+	Directory(
+		ctx context.Context,
+		threadID string,
+	) (
+		string,
+		error,
+	)
 }

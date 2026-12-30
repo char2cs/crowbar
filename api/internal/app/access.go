@@ -4,6 +4,7 @@ import (
 	"context"
 
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
+	"github.com/char2cs/crowbar/api/internal/app/access/chatdir"
 	decorationaccess "github.com/char2cs/crowbar/api/internal/app/access/decoration"
 	documentaccess "github.com/char2cs/crowbar/api/internal/app/access/document"
 	extuiaccess "github.com/char2cs/crowbar/api/internal/app/access/extui"
@@ -88,7 +89,8 @@ func (a *Access) addFiles(
 	repos := in.Repositories
 	bench := in.Engines.Workbench
 	constraints := view.NewFolderConstraints(in.Engines.Extensions.View)
-	folders := repos.Folder.Access.Folders
+	chats := in.Engines.Agents.Background
+	folders := chatdir.NewFolders(repos.Folder.Access.Folders, chats)
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	for _, files := range []fileaccess.Access{threads, spaces} {
@@ -99,7 +101,7 @@ func (a *Access) addFiles(
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
-	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
+	documents := documentaccess.New(chatdir.NewDocuments(repos.Folder.Access.Documents, chats), constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
 	return starts
 }
@@ -108,7 +110,7 @@ func (a *Access) addWorkbench(
 	in Inputs,
 ) {
 	bench := in.Engines.Workbench
-	placement := in.Repositories.Folder.Access.Terminal
+	placement := chatdir.NewTerminal(in.Repositories.Folder.Access.Terminal, in.Engines.Agents.Background)
 	terminal := terminalaccess.New(bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, placement)
 	a.TerminalLauncher, a.TerminalRoster, a.TerminalReaper = terminal.Launcher, terminal.Roster, terminal.Reaper
 	a.TerminalAttachment, a.TerminalTheme = terminal.Attachment, terminal.Theme
