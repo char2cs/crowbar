@@ -11,6 +11,7 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
@@ -78,7 +79,7 @@ func Stop(
 	[]ledgerrow.Row,
 	error,
 ) {
-	rows, err := Stopping(st)
+	rows, err := Stopping(st, reason)
 	if err != nil {
 		return nil, err
 	}
@@ -196,13 +197,41 @@ func proceedAsksOf(
 	return rows, nil
 }
 
-func Stopping(st State) (
+func Halt(
+	st State,
+	diff,
+	cause string,
+) (
+	[]ledgerrow.Row,
+	error,
+) {
+	rows, err := Stop(st, diff, "", cause)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range st.LiveShells() {
+		running, _ := st.ShellOf(id)
+		r, err := ledgerrow.NewRow(ledgerrow.KindShell, running.TurnID, running.Scope, ledgershell.Body{
+			Phase: ledgershell.End, ShellID: id, Status: ledgershell.Stopped, Cause: cause,
+		})
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, r)
+	}
+	return rows, nil
+}
+
+func Stopping(
+	st State,
+	cause string,
+) (
 	rows []ledgerrow.Row,
 	err error,
 ) {
 	for _, a := range st.Subagents() {
 		r, err := ledgerrow.NewRow(ledgerrow.KindSubagent, a.TurnID, a.Scope, ledgersubagent.Body{
-			Phase: ledgersubagent.Stop, SpawnToolID: a.SpawnToolID, Status: string(ledgersubagent.Interrupted),
+			Phase: ledgersubagent.Stop, SpawnToolID: a.SpawnToolID, Status: string(ledgersubagent.Interrupted), Cause: cause,
 		})
 		if err != nil {
 			return nil, err

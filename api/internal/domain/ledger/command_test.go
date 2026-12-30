@@ -15,7 +15,9 @@ import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
 	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
 
@@ -410,7 +412,7 @@ func TestStopping(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rows, err := ledger.Stopping(tt.st)
+			rows, err := ledger.Stopping(tt.st, turn.ReasonStopped)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, interruptedSpawns(t, rows))
@@ -749,5 +751,86 @@ func TestStop_RecordsTheCauseItWasGiven(t *testing.T) {
 			require.True(t, ok)
 			assert.Equal(t, tc.cause, queued.Reason)
 		})
+	}
+}
+
+func TestFold_RemembersWhatCutTheWorkOff(t *testing.T) {
+	helper := func(t *testing.T) ledgerrow.Row {
+		return subagent(t, "a1", ledgersubagent.Start)
+	}
+	command := func(t *testing.T) ledgerrow.Row {
+		return shellRow(t, ledgershell.Body{Phase: ledgershell.Start, ShellID: "sh-1"})
+	}
+	done := turnEnded
+	tests := []struct {
+		name string
+		work func(*testing.T) ledgerrow.Row
+		cut  func(*testing.T, ledger.State) []ledgerrow.Row
+		want string
+	}{
+		{name: "nothing was left when the program ended", cut: exitedBy("daemon_restart")},
+		{name: "a restart while only a helper worked", work: helper, cut: exitedBy("daemon_restart"), want: "daemon_restart"},
+		{name: "a crash while only a command ran", work: command, cut: exitedBy("exited"), want: "exited"},
+		{name: "a person stopped a helper", work: helper, cut: stoppedBy(turn.ReasonStopped), want: turn.ReasonStopped},
+		{name: "the time limit ended a helper", work: helper, cut: haltedBy(turn.ReasonTimedOut), want: turn.ReasonTimedOut},
+		{name: "the extension went off with a command running", work: command, cut: haltedBy(turn.ReasonExtensionOff), want: turn.ReasonExtensionOff},
+		{name: "a halt with nothing going changes nothing", cut: haltedBy(turn.ReasonTimedOut)},
+		{name: "a person's stop leaves a command running", work: command, cut: stoppedBy(turn.ReasonStopped)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := []ledgerrow.Row{turnStarted(t, "T1", "run-1")}
+			if tc.work != nil {
+				rows = append(rows, tc.work(t))
+			}
+			rows = append(rows, done(t, "T1", turn.Ended{Status: "done", RunnerID: "run-1"}))
+			rows = sequenced(t, rows...)
+
+			cut := tc.cut(t, ledger.Fold("c1", rows))
+			after := ledger.Fold("c1", sequenced(t, append(rows, cut...)...))
+
+			assert.Equal(t, tc.want, after.Cut())
+			again := append(append(rows, cut...), crowbarPrompt(t, "req-2", "next", "T2"))
+			assert.Empty(t, ledger.Fold("c1", sequenced(t, again...)).Cut(), "a new message starts afresh")
+		})
+	}
+}
+
+func exitedBy(
+	reason string,
+) func(*testing.T, ledger.State) []ledgerrow.Row {
+	return func(
+		t *testing.T,
+		st ledger.State,
+	) []ledgerrow.Row {
+		rows, err := ledger.Exit(st, runner.Exited{RunnerID: "run-1", Reason: reason}, "runner_exited")
+		require.NoError(t, err)
+		return rows
+	}
+}
+
+func stoppedBy(
+	cause string,
+) func(*testing.T, ledger.State) []ledgerrow.Row {
+	return func(
+		t *testing.T,
+		st ledger.State,
+	) []ledgerrow.Row {
+		rows, err := ledger.Stop(st, "", "", cause)
+		require.NoError(t, err)
+		return rows
+	}
+}
+
+func haltedBy(
+	cause string,
+) func(*testing.T, ledger.State) []ledgerrow.Row {
+	return func(
+		t *testing.T,
+		st ledger.State,
+	) []ledgerrow.Row {
+		rows, err := ledger.Halt(st, "", cause)
+		require.NoError(t, err)
+		return rows
 	}
 }

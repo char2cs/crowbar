@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"cmp"
 	"fmt"
 
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
@@ -64,6 +65,7 @@ func (s *State) startTurn(r ledgerrow.Row) {
 	if r.Scope != "" {
 		return
 	}
+	s.cut = ""
 	if gone := s.turns.Start(r, body); gone != "" {
 		s.forget(gone)
 	}
@@ -105,19 +107,34 @@ func (s *State) exitRunner(r ledgerrow.Row) {
 	if !ok {
 		return
 	}
+	s.cutByExit()
 	s.asks.Abandon(func(a ledgerask.Pending) bool { return s.turns.RanOn(a.TurnID, runnerID) })
 	s.shells.Stop(func(sh ledgershell.Shell) bool { return s.turns.RanOn(sh.TurnID, runnerID) })
+}
+
+func (s *State) cutByExit() {
+	exit, ok := s.runners.LastExit()
+	working := len(s.Subagents()) > 0 || len(s.LiveShells()) > 0
+	if ok && working {
+		s.cut = exit.Reason
+	}
 }
 
 func (s *State) stopScope(r ledgerrow.Row) {
 	body, err := ledgerrow.DecodeBody[ledgersubagent.Body](r)
 	stops := err == nil && body.Phase == ledgersubagent.Stop
+	if stops {
+		s.cut = cmp.Or(body.Cause, s.cut)
+	}
 	if stops && r.Scope != "" {
 		s.asks.Abandon(func(a ledgerask.Pending) bool { return a.Scope == r.Scope })
 	}
 }
 
-func (s *State) receivePrompt(r ledgerrow.Row) { s.prompts.Receive(r) }
+func (s *State) receivePrompt(r ledgerrow.Row) {
+	s.cut = ""
+	s.prompts.Receive(r)
+}
 
 func (s *State) settlePrompt(r ledgerrow.Row) { s.prompts.Settle(r) }
 
@@ -139,7 +156,13 @@ func (s *State) applyPlan(r ledgerrow.Row) { s.plan.Apply(r) }
 
 func (s *State) applyMove(r ledgerrow.Row) { s.moves.Apply(r) }
 
-func (s *State) applyShell(r ledgerrow.Row) { s.shells.Apply(r) }
+func (s *State) applyShell(r ledgerrow.Row) {
+	body, err := ledgerrow.DecodeBody[ledgershell.Body](r)
+	if err == nil {
+		s.cut = cmp.Or(body.Cause, s.cut)
+	}
+	s.shells.Apply(r)
+}
 
 func Check(r ledgerrow.Row) error {
 	check, ok := checker(r.Kind)

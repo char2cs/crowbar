@@ -61,7 +61,7 @@ func planInterruption(
 	if prompt.Status != modelprompt.StatusDelivered || !carriesPrompt {
 		return retraction{}, fmt.Errorf("prompt %s is settled or its turn closed: %w", prompt.RequestID, problem.ErrConflict)
 	}
-	rows, err := runner.Stopping(st)
+	rows, err := runner.Stopping(st, modelprompt.ReasonRetracted)
 	if err != nil {
 		return retraction{}, err
 	}

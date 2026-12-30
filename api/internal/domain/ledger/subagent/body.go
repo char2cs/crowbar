@@ -16,4 +16,5 @@ type Body struct {
 	Status      string `json:"status,omitempty"`
 	Result      string `json:"result,omitempty"`
 	Usage       *Usage `json:"usage,omitempty"`
+	Cause       string `json:"cause,omitempty"`
 }
