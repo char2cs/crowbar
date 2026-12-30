@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "desktop/crates/*", "desktop/app"]
-exclude = ["mobile"]
+members = ["crates/*", "desktop/crates/*", "desktop/app", "mobile/crates/*"]
+exclude = ["mobile/src-tauri", "mobile/ios-plugin"]
 
 [workspace.package]
 version = "0.1.0"
@@ -51,6 +51,7 @@ editor = { path = "desktop/crates/editor" }
 editorview = { path = "desktop/crates/editorview" }
 themepicker = { path = "desktop/crates/themepicker" }
 slotview = { path = "desktop/crates/slotview" }
+stage = { path = "mobile/crates/stage" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
