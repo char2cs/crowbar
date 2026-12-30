@@ -23,7 +23,8 @@ use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_h
 use crate::phone::{Page, Phone};
 use crate::street::{Address, Street};
 
-type TestResult = Result<(), Box<dyn std::error::Error>>;
+type Failure = Box<dyn std::error::Error>;
+type TestResult = Result<(), Failure>;
 
 #[ignore = "real-infra: end to end against a fake daemon on a real unix socket"]
 fn socket() -> std::io::Result<(tempfile::TempDir, std::path::PathBuf)> {
@@ -400,7 +401,9 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
 type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
 
 const TYPED: [Typed; 4] = [
-    ("482913", |answer| matches!(answer, Ok(id) if id == "c1")),
+    ("482913", |answer| {
+        answer.as_ref().is_ok_and(|client| client == "c1")
+    }),
     ("000401", |answer| matches!(answer, Err(Error::CodeRefused))),
     ("000409", |answer| {
         matches!(answer, Err(Error::DeviceConnectionsOff))
@@ -410,25 +413,31 @@ const TYPED: [Typed; 4] = [
     }),
 ];
 
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn typed(code: &str) -> Result<(Result<String, Error>, Option<String>), Failure> {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start().await?;
+    let request = PairRequest {
+        host_id: "host-1",
+        endpoint: &street.right.endpoint(),
+        fingerprint: &fingerprint_of(&street.right.cert_der),
+        code,
+        name: "test phone",
+    };
+    let answer = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let known = phone.registry.known(&HostId::new("host-1")?);
+    let name = known.as_ref().and_then(transport::KnownHost::name);
+    Ok((answer, name.map(str::to_owned)))
+}
+
 #[tokio::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_typed_code_pairs_or_says_why_as_a_link_does() -> TestResult {
     for (code, reads_as) in TYPED {
-        let street = Street::open(computer()).await?;
-        let phone = Phone::start().await?;
-        let request = PairRequest {
-            host_id: "host-1",
-            endpoint: &street.right.endpoint(),
-            fingerprint: &fingerprint_of(&street.right.cert_der),
-            code,
-            name: "test phone",
-        };
-        let answer = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+        let (answer, name) = typed(code).await?;
         assert!(reads_as(&answer), "{code}: {answer:?}");
-        let known = phone.registry.known(&HostId::new("host-1")?);
-        let name = known.as_ref().and_then(transport::KnownHost::name);
         let wanted = answer.is_ok().then_some("Studio Mac");
-        assert_eq!(name, wanted, "{code}");
+        assert_eq!(name.as_deref(), wanted, "{code}");
     }
     Ok(())
 }

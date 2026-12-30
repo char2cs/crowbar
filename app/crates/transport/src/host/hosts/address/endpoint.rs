@@ -66,7 +66,7 @@ impl Endpoint {
         }
         first_connected(addrs.clone(), CONNECT_STAGGER, TcpStream::connect)
             .await
-            .map_err(|source| unconnected(self, &addrs, source))
+            .map_err(|source| unconnected(self.to_string(), &addrs, source))
     }
 }
 

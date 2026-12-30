@@ -2,14 +2,12 @@ use std::io::{self, ErrorKind};
 use std::net::{IpAddr, SocketAddr};
 
 use crate::error::Error;
-use crate::host::hosts::address::endpoint::Endpoint;
 
 pub(crate) fn unconnected(
-    endpoint: &Endpoint,
+    endpoint: String,
     addrs: &[SocketAddr],
     source: io::Error,
 ) -> Error {
-    let endpoint = endpoint.to_string();
     let is_near = addrs.iter().all(|addr| is_in_local_network(addr.ip()));
     if is_near && source.kind() == ErrorKind::HostUnreachable {
         return Error::LocalNetworkClosed { endpoint, source };
@@ -53,10 +51,9 @@ mod tests {
 
     #[test]
     fn a_near_address_without_a_way_to_it_is_a_closed_local_network() {
-        let endpoint = Endpoint::parse("studio-mac.local:1").unwrap();
         for (addrs, kind, wanted) in CASES {
             let addrs: Vec<SocketAddr> = addrs.iter().map(|addr| addr.parse().unwrap()).collect();
-            let seen = match unconnected(&endpoint, &addrs, kind.into()) {
+            let seen = match unconnected("studio-mac.local:1".into(), &addrs, kind.into()) {
                 Error::LocalNetworkClosed { .. } => "closed",
                 Error::Unreachable { .. } => "unreachable",
                 other => panic!("unexpected {other}"),
