@@ -28,11 +28,13 @@ final class KeyboardMoveTests: XCTestCase {
         userInfo: [
           UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame),
           UIResponder.keyboardAnimationDurationUserInfoKey: 0.4,
+          UIResponder.keyboardAnimationCurveUserInfoKey: UInt(3),
         ]
       )
       let move = KeyboardMove(note, over: host)
       XCTAssertEqual(move?.height, item.height)
       XCTAssertEqual(move?.duration, 0.4)
+      XCTAssertEqual(move?.curve, 3)
       XCTAssertEqual(move?.holder, item.height > 0 ? .sheet : .nobody)
     }
     XCTAssertNil(KeyboardMove(Notification(name: .init("other")), over: host))
