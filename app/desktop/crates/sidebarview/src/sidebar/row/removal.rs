@@ -1,5 +1,5 @@
 use gpui::Context;
-use sidebar::{Command, Error, Hold, RowId};
+use sidebar::{Command, Error, Hold, RowId, taken_title};
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::sidebar::Sidebar;
@@ -12,12 +12,7 @@ fn reason_of(error: Error) -> String {
 }
 
 fn taken_toast(titles: &[String]) -> ToastContent {
-    let noun = match titles.len() {
-        1 => "chat",
-        _ => "chats",
-    };
-    ToastContent::new(ToastKind::Info, titles.join(", "))
-        .titled(format!("Also removed {} {noun}", titles.len()))
+    ToastContent::new(ToastKind::Info, titles.join(", ")).titled(taken_title(titles))
 }
 
 fn refusal_toast(

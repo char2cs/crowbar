@@ -139,12 +139,11 @@ mod tests {
         let (input, cx) = field(cx);
         let submitted = std::rc::Rc::new(std::cell::Cell::new(0));
         let seen = std::rc::Rc::clone(&submitted);
-        let _heard = cx.update(|_, cx| {
-            cx.subscribe(&input, move |_, event: &TextInputEvent, _| {
-                let presses = usize::from(matches!(event, TextInputEvent::Submitted));
-                seen.set(seen.get() + presses);
-            })
-        });
+        let hear = move |_, event: &TextInputEvent, _: &mut gpui::App| {
+            let presses = usize::from(matches!(event, TextInputEvent::Submitted));
+            seen.set(seen.get() + presses);
+        };
+        let _heard = cx.update(|_, cx| cx.subscribe(&input, hear));
         input.update_in(cx, |input, window, cx| {
             input.replace_text_in_range(None, "sync", window, cx);
             input.replace_text_in_range(None, RETURN, window, cx);

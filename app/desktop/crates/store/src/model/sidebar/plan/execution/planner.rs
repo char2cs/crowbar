@@ -118,7 +118,7 @@ fn creation(
             name,
         } => {
             let row = within.as_ref().map(sidebar::RowId::as_str);
-            plan_folder::named_folder(state, row, (Some(space), id), name)
+            plan_folder::named_folder(state, (row, Some(space)), id, name)
         },
         Command::CreateSpace { name, folder, host } => {
             Ok(plan_create::space((name, folder), host, id))

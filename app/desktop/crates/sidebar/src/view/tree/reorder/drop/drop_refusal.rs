@@ -21,15 +21,19 @@ impl DropRefusal {
         let allowed = DropModes::allowed(rows, dragged, over);
         let elsewhere = DropModes::leaves_home(rows, dragged, over);
         if elsewhere && !allowed.contains(DropMode::Into) {
-            return Some(Self {
-                title: Some("Move"),
-                reason: OTHER_HOME.to_owned(),
-            });
+            return Some(Self::away_from_home());
         }
         if allowed != DropModes::NONE {
             return None;
         }
         Some(Self::unnamed(rows.get(dragged)?))
+    }
+
+    fn away_from_home() -> Self {
+        Self {
+            title: Some("Move"),
+            reason: OTHER_HOME.to_owned(),
+        }
     }
 
     fn unnamed(row: &Row) -> Self {

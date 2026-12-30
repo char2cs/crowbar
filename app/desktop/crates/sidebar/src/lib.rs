@@ -39,5 +39,5 @@ pub use view::{
 };
 pub use view::{
     DragArm, DropHint, DropModes, DropRefusal, EdgeScroll, Editing, FilesState, FolderTarget, Hold,
-    RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
+    RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow, taken_title,
 };

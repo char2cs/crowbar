@@ -14,5 +14,5 @@ pub use menu::{
 pub use tree::{
     Confirmation, Deadline, DragArm, DropHint, DropModes, DropRefusal, EdgeScroll, Editing,
     FilesState, FolderTarget, Hold, RemovalKind, RemovalTray, Removals, RowTree, Shown, Tree,
-    TreeShape, VisibleRow,
+    TreeShape, VisibleRow, taken_title,
 };

@@ -4,7 +4,6 @@ pub(crate) mod loading;
 mod scroll_area;
 mod stage_panel;
 mod toast;
-mod virtual_rows;
 
 pub use label::kbd::Kbd;
 pub(crate) use label::tracked_line::TrackedLine;
@@ -14,10 +13,10 @@ pub(crate) use loading::skeleton::ShimmerClock;
 pub use loading::skeleton::Skeleton;
 pub use loading::spinner::Spinner;
 pub use scroll_area::ScrollArea;
+pub use scroll_area::extents::Extents;
+pub use scroll_area::virtual_rows::VirtualRows;
 pub use stage_panel::{StageAction, StagePanel, StagePose};
 pub use toast::{
     Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
     ToastQueueEvent, ToastSide,
 };
-pub use virtual_rows::VirtualRows;
-pub use virtual_rows::extents::Extents;

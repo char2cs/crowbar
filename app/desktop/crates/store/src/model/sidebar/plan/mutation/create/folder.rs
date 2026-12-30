@@ -25,15 +25,16 @@ pub(crate) fn folder(
         id: id.to_owned(),
         name: NEW_FOLDER.to_owned(),
     };
-    Ok(named_folder(state, row, (project, id), NEW_FOLDER)?.then(naming))
+    Ok(named_folder(state, (row, project), id, NEW_FOLDER)?.then(naming))
 }
 
 pub(crate) fn named_folder(
     state: &State,
-    row: Option<&str>,
-    (project, id): (Option<&ProjectId>, &str),
+    within: (Option<&str>, Option<&ProjectId>),
+    id: &str,
     name: &str,
 ) -> Result<Plan, PlanError> {
+    let (row, project) = within;
     let (space, parent, host) =
         row.map_or_else(|| at_top(state, project), |row| beside(state, row))?;
     let call = Call::post(daemonapi::Route::folders(&space))
@@ -119,7 +120,7 @@ mod tests {
     fn a_folder_that_has_its_name_is_not_named_again() {
         let (state, _) = state();
         let project = ProjectId::from("p");
-        let made = named_folder(&state, Some("f"), (Some(&project), "n"), "Ideas").unwrap();
+        let made = named_folder(&state, (Some("f"), Some(&project)), "n", "Ideas").unwrap();
         let body = made.calls[0].body.as_ref().unwrap();
         assert_eq!(body["name"].as_str(), Some("Ideas"));
         assert_eq!(parent_of(&made), "f");

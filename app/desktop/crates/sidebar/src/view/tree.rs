@@ -10,7 +10,7 @@ pub use files::FilesState;
 pub use layout::Shown;
 pub use layout::TreeShape;
 pub use layout::VisibleRow;
-pub use removal::{Confirmation, Deadline, Hold, RemovalKind, RemovalTray, Removals};
+pub use removal::{Confirmation, Deadline, Hold, RemovalKind, RemovalTray, Removals, taken_title};
 pub use reorder::{DragArm, DropHint, DropModes, DropRefusal, EdgeScroll, FolderTarget, RowTree};
 
 use std::collections::{BTreeSet, HashSet};

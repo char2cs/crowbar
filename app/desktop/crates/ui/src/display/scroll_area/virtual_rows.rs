@@ -1,5 +1,3 @@
-pub(crate) mod extents;
-
 use std::ops::Range;
 
 use gpui::{
@@ -7,8 +5,8 @@ use gpui::{
     InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
 };
 
+use crate::display::scroll_area::extents::Extents;
 use crate::foundation::opaque_debug;
-use extents::Extents;
 
 type Build = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement>>;
 
@@ -128,7 +126,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::display::virtual_rows::extents::OVERSCAN;
+    use crate::display::scroll_area::extents::OVERSCAN;
     use crate::testing::test_support::probe::open;
 
     const PITCH: f32 = 40.0;
