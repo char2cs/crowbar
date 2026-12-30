@@ -37,7 +37,8 @@ pub fn create(ctx: &Context) -> Result<Folder, Error> {
 fn build(ctx: &Context) -> Result<Folder, Error> {
     let number = tasks::next_number()?;
     let name = param(ctx, PARAM_NAME).unwrap_or_else(|| DEFAULT_NAME.to_string());
-    let path = folders::allocate_path(&ctx.space_id, PATH_HINT)?;
+    let _ = folders::allocate_path(&ctx.space_id, PATH_HINT)?;
+    let path = String::new();
     let folder = folders::upsert(&spec(ctx, number, name, path), None)?;
     constrain::lock(&folder.id)?;
     decorate::board(&folder.id, &folder.spec.key, 0)?;

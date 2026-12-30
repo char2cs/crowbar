@@ -1,0 +1,63 @@
+id: UF-EXT-11
+surfaces: [shell, api]
+variants: [shell-restart]
+given:
+  - space: main
+  - extension: sample
+when:
+  - post:
+      action: extension.action
+      args: {id: board, actionId: board.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      expect: {status: 200}
+    capture: {folderId: /value/@json}
+  - post:
+      action: document.put
+      args: {folder: "${folderId}", path: notes.txt, content: "hello\n"}
+      expect: {status: 200}
+  - click: {target: "row-${folderId}"}
+  - shell-wait: {id: "pane-kind:p1", text: core.folder, deadline: 30s}
+  - key: mod+2
+  - shell-wait: {id: "file:notes.txt", deadline: 30s}
+  - click: {target: file-notes.txt, count: 2}
+  - shell-wait: {id: "pane-kind:p2", text: core.editor, deadline: 30s}
+  - type: "kept "
+  - key: mod+s
+  - get-until:
+      action: document.get
+      args: {folder: "${folderId}", path: notes.txt}
+      deadline: 30s
+      contains: {/content: "kept hello\n"}
+  - key: mod+j
+  - shell-wait: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
+  - type: "echo first > one.txt\n"
+  - get-until:
+      action: document.get
+      args: {folder: "${folderId}", path: one.txt}
+      deadline: 30s
+      contains: {/content: "first\n"}
+  - shell-wait: {id: "pane-kind:p2", text: core.editor, deadline: 30s}
+  - shell-wait: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
+  - shell-wait: {id: "pane:p4", state: selected, deadline: 30s}
+  - type: "echo second > two.txt\n"
+  - get-until:
+      action: document.get
+      args: {folder: "${folderId}", path: two.txt}
+      deadline: 30s
+      contains: {/content: "second\n"}
+  - click: {target: strip-p2}
+  - shell-wait: {id: "pane:p2", state: selected, deadline: 30s}
+  - type: "again "
+  - key: mod+s
+  - get-until:
+      action: document.get
+      args: {folder: "${folderId}", path: notes.txt}
+      deadline: 30s
+      contains: {/content: "kept again hello\n"}
+  - shell-wait: {id: "file:two.txt", deadline: 30s}
+then:
+  - shell: {id: "pane-kind:p2", text: core.editor, deadline: 30s}
+  - shell: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
+  - get:
+      action: document.get
+      args: {folder: "${folderId}", path: notes.txt}
+      expect: {status: 200}
