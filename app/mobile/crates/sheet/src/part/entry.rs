@@ -13,5 +13,5 @@ pub struct Entry {
     pub role: Role,
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub groups: Vec<Group>,
+    pub groups: Vec<Group<Entry>>,
 }

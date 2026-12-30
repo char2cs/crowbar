@@ -31,15 +31,11 @@ final class SlideTests: XCTestCase {
   }
 
   @MainActor
-  func testASlideKnowsWhereItBeganAndHowFarItIs() {
-    let cases: [(CGFloat, Slide.Side)] = [(29, .edge), (30, .page)]
-    for (start, side) in cases {
-      let moved = CGPoint(x: 120, y: -4)
-      let now = CGPoint(x: start + moved.x, y: 400)
-      let slide = Slide(HeldPan(.changed, at: now, moved: moved), in: UIView())
-      XCTAssertEqual(slide?.side, side)
-      XCTAssertEqual(slide?.place, Spot(now))
-      XCTAssertEqual(slide?.travelled, Spot(moved))
-    }
+  func testASlideKnowsWhereItIsAndHowFarItWent() {
+    let moved = CGPoint(x: 120, y: -4)
+    let now = CGPoint(x: 149, y: 400)
+    let slide = Slide(HeldPan(.changed, at: now, moved: moved), in: UIView())
+    XCTAssertEqual(slide?.place, Spot(now))
+    XCTAssertEqual(slide?.travelled, Spot(moved))
   }
 }

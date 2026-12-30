@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::part::entry::Entry;
 use crate::part::group::Group;
 use crate::shape::frame::Frame;
 
@@ -8,6 +9,6 @@ pub struct HeldRow {
     pub id: String,
     pub frame: Frame,
     pub corner: f32,
-    pub groups: Vec<Group>,
+    pub groups: Vec<Group<Entry>>,
     pub movable: bool,
 }

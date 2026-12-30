@@ -2,9 +2,48 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use crate::{
+    Answer, Control, DeviceTrait, ElementRole, ElementState, FileState, Icon, KeyboardHolder,
+    Modifier, Opens, Phase, Request, Role, Scheme, Sheet, ThemeStep, Tick, Tone,
+};
+
+type Case = (&'static str, fn(&str));
+
+pub(crate) const ASKED: [Case; 13] = [
+    ("requests", agrees_with::<Request>),
+    ("sheets", agrees_with::<Sheet>),
+    ("controls", agrees_with::<Control>),
+    ("icons", agrees_with::<Icon>),
+    ("fileStates", agrees_with::<FileState>),
+    ("roles", agrees_with::<Role>),
+    ("ticks", agrees_with::<Tick>),
+    ("schemes", agrees_with::<Scheme>),
+    ("opens", agrees_with::<Opens>),
+    ("tones", agrees_with::<Tone>),
+    ("elementRoles", agrees_with::<ElementRole>),
+    ("elementStates", agrees_with::<ElementState>),
+    ("modifiers", agrees_with::<Modifier>),
+];
+
+pub(crate) const ANSWERED: [Case; 6] = [
+    ("answers", agrees_with::<Answer>),
+    ("values", agrees_with::<crate::Value>),
+    ("phases", agrees_with::<Phase>),
+    ("themeSteps", agrees_with::<ThemeStep>),
+    ("deviceTraits", agrees_with::<DeviceTrait>),
+    ("keyboardHolders", agrees_with::<KeyboardHolder>),
+];
+
 const FILE: &str = include_str!("../../../ios/Tests/Contract/sheet.json");
 const KIND: &str = "kind";
 const UNHEARD: &str = "unheard";
+
+pub(crate) fn names_in_the_file() -> Vec<String> {
+    let file: Value = serde_json::from_str(FILE).unwrap();
+    let mut names: Vec<_> = file.as_object().unwrap().keys().cloned().collect();
+    names.sort_unstable();
+    names
+}
 
 fn listed(name: &str) -> Vec<Value> {
     let file: Value = serde_json::from_str(FILE).unwrap();
@@ -51,56 +90,5 @@ fn agrees_with<Type: Serialize + DeserializeOwned>(name: &str) {
         let again = read_and_written_again::<Type>(&example);
         assert_eq!(again, example, "a field of {name}");
         assert!(is_full(&example), "something is left out in {example}");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{
-        Answer, Control, ElementRole, ElementState, FileState, Icon, KeyboardHolder, Modifier,
-        Opens, Phase, Preference, Request, Role, Scheme, Sheet, Side, ThemeStep, Tick, Tone,
-    };
-
-    type Case = (&'static str, fn(&str));
-
-    const TYPES: [Case; 20] = [
-        ("requests", agrees_with::<Request>),
-        ("answers", agrees_with::<Answer>),
-        ("sheets", agrees_with::<Sheet>),
-        ("controls", agrees_with::<Control>),
-        ("values", agrees_with::<crate::Value>),
-        ("icons", agrees_with::<Icon>),
-        ("fileStates", agrees_with::<FileState>),
-        ("phases", agrees_with::<Phase>),
-        ("roles", agrees_with::<Role>),
-        ("ticks", agrees_with::<Tick>),
-        ("schemes", agrees_with::<Scheme>),
-        ("sides", agrees_with::<Side>),
-        ("opens", agrees_with::<Opens>),
-        ("tones", agrees_with::<Tone>),
-        ("themeSteps", agrees_with::<ThemeStep>),
-        ("elementRoles", agrees_with::<ElementRole>),
-        ("elementStates", agrees_with::<ElementState>),
-        ("modifiers", agrees_with::<Modifier>),
-        ("preferences", agrees_with::<Preference>),
-        ("keyboardHolders", agrees_with::<KeyboardHolder>),
-    ];
-
-    #[test]
-    fn the_file_has_the_kinds_and_fields_of_the_types_with_a_full_example_of_each() {
-        for (name, agrees) in TYPES {
-            agrees(name);
-        }
-    }
-
-    #[test]
-    fn the_file_lists_nothing_that_is_not_compared() {
-        let file: Value = serde_json::from_str(FILE).unwrap();
-        let mut names = TYPES.map(|(name, _)| name);
-        names.sort_unstable();
-        let mut listed: Vec<_> = file.as_object().unwrap().keys().collect();
-        listed.sort_unstable();
-        assert_eq!(listed, names);
     }
 }
