@@ -39,6 +39,7 @@ func (nopEmitter) Signal(
 type fakeFolders struct {
 	thread  folderplace.Place
 	space   folderplace.Place
+	row     folderplace.Place
 	sources []ignore.Source
 	err     error
 }
@@ -61,6 +62,16 @@ func (f *fakeFolders) SpacePlace(
 	err error,
 ) {
 	return f.space, f.err
+}
+
+func (f *fakeFolders) RowPlace(
+	_ context.Context,
+	_ string,
+) (
+	place folderplace.Place,
+	err error,
+) {
+	return f.row, f.err
 }
 
 func (f *fakeFolders) IgnoreSources(
@@ -176,6 +187,13 @@ func (r rig) space(
 	return access.NewSpace(folders, constraints, r.engine, r.engine, r.engine, r.watcher)
 }
 
+func (r rig) beside(
+	folders *fakeFolders,
+	constraints fakeConstraints,
+) access.Access {
+	return access.NewRow(folders, folders, constraints, r.engine, r.engine, r.engine, r.watcher)
+}
+
 func seed(
 	t *testing.T,
 	files ...string,
@@ -218,7 +236,11 @@ func TestTree_ResolvesThreadAndSpaceRoutes(
 ) {
 	threadRoot := seed(t, "thread.txt")
 	spaceRoot := seed(t, "space.txt")
-	folders := &fakeFolders{thread: folderplace.Place{Root: threadRoot}, space: folderplace.Place{Root: spaceRoot}}
+	folders := &fakeFolders{
+		thread: folderplace.Place{Root: threadRoot},
+		space:  folderplace.Place{Root: spaceRoot},
+		row:    folderplace.Place{Root: seed(t, "row.txt")},
+	}
 	tests := []struct {
 		name string
 		open func(rig) access.Access
@@ -226,6 +248,7 @@ func TestTree_ResolvesThreadAndSpaceRoutes(
 	}{
 		{"thread route uses the thread's cwd", func(r rig) access.Access { return r.thread(folders, fakeConstraints{}) }, "thread.txt"},
 		{"space route uses the space root", func(r rig) access.Access { return r.space(folders, fakeConstraints{}) }, "space.txt"},
+		{"row route uses the row's directory", func(r rig) access.Access { return r.beside(folders, fakeConstraints{}) }, "row.txt"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

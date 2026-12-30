@@ -33,3 +33,17 @@ func (d *Documents) Place(
 	}
 	return domainplace.Document{Root: found.Root, Owner: found.Owner, FolderKey: found.OwnerKey}, nil
 }
+
+func (d *Documents) RowPlace(
+	ctx context.Context,
+	folderID string,
+) (
+	place domainplace.Document,
+	err error,
+) {
+	found, err := presentRow(ctx, d.places, folderID)
+	if err != nil {
+		return domainplace.Document{}, err
+	}
+	return domainplace.Document{Root: found.Root, Owner: found.Owner, FolderKey: found.OwnerKey}, nil
+}

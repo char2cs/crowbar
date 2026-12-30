@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/operation"
 	spaceport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/port"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/subtree"
 )
 
 const SpaceDeleteKind = space.DeleteKind
@@ -36,6 +37,8 @@ type (
 	MoveExtensions   = relocationport.MoveExtensions
 	ReadExtensions   = reading.Extensions
 	ReadThreads      = reading.Threads
+	ReadWork         = reading.Work
+	SubtreeRemover   = subtree.Remover
 	RenameExtensions = namingport.RenameExtensions
 	RetryExtensions  = retrial.Extensions
 	SpaceExtensions  = spaceport.SpaceExtensions

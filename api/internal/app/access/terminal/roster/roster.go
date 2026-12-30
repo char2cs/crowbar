@@ -7,4 +7,7 @@ type Roster interface {
 	ForSpace(
 		spaceID string,
 	) []Session
+	ForRow(
+		folderID string,
+	) []Session
 }

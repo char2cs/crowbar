@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
@@ -60,6 +61,7 @@ func newServices(
 		}),
 		Feed:       newFeed(stage),
 		ChatReader: feed.NewChatReader(stage.Records, stage.Transcript.Turns),
+		Engagement: engagement.New(stage.Thread, stage.Transcript.Turns, ports.Ledger),
 		Recover:    newRecover(stage, parked),
 		DueMoves:   due.New(due.Deps{Ledger: ports.Ledger, Sweep: ports.LedgerSweep, Records: stage.Records}),
 		ExtensionThreads: extension.New(extension.Deps{

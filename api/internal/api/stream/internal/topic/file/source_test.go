@@ -30,7 +30,7 @@ func (f fakeLocator) Locate(
 }
 
 func held() fakeLocator {
-	return fakeLocator{"thread-1": {Thread: true, Root: "/w/a"}, "space-1": {Root: "/w"}}
+	return fakeLocator{"thread-1": {Thread: true, Root: "/w/a"}, "space-1": {Root: "/w"}, "row-1": {Row: true, Root: "/w/row"}}
 }
 
 func TestSourceFiles_AdmitsAThreadOrASpaceKey(t *testing.T) {

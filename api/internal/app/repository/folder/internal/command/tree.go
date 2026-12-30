@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func (w *Writer) Create(
@@ -71,4 +72,39 @@ func (w *Writer) Delete(
 	error,
 ) {
 	return w.tree(ctx, tree.DeleteFolder(space, id, working))
+}
+
+func (w *Writer) MarkRemoving(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return w.tree(ctx, tree.MarkRemoving(space, id))
+}
+
+func (w *Writer) Lift(
+	ctx context.Context,
+	space string,
+	id string,
+	kept []domainthread.ID,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return w.tree(ctx, tree.Lift(space, id, kept))
+}
+
+func (w *Writer) RemoveSubtree(
+	ctx context.Context,
+	space string,
+	id string,
+	doomed []domainthread.ID,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return w.tree(ctx, tree.RemoveSubtree(space, id, doomed))
 }

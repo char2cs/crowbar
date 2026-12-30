@@ -33,10 +33,10 @@ func NewHub(
 	error,
 ) {
 	sessions := hub.NewSessions()
-	locator := roster.NewResolver(cfg.ThreadDirs, cfg.SpaceRoots)
+	locator := roster.NewResolver(cfg.ThreadDirs, cfg.SpaceRoots, cfg.RowPlaces)
 	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
 		subscription.Chat:  {viewer.New(cfg.Runs, cfg.Bus)},
-		subscription.Files: {file.NewWatches(locator, cfg.ThreadFiles, cfg.SpaceFiles)},
+		subscription.Files: {file.NewWatches(locator, cfg.ThreadFiles, cfg.SpaceFiles, cfg.RowFiles)},
 		subscription.Doc:   {doc.NewWatches(cfg.DocumentWatcher)},
 		subscription.Lsp:   {lsp.NewReleases(locator, cfg.Diagnostics)},
 	})

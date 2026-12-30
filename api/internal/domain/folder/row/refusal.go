@@ -20,6 +20,9 @@ const (
 	ownerOnlyMessage      = "only its owner changes this row"
 	notReadyMessage       = "only a ready folder is detached when its path is gone"
 	keyTakenMessage       = "the owner already has a folder with this key"
+	fixedMessage          = "This row is fixed; it can't be renamed or moved."
+	removingMessage       = "This row is being removed."
+	arrivedMessage        = "A chat arrived in this row while it was being removed; remove it again."
 )
 
 func Refuse(
@@ -87,4 +90,22 @@ func NotReady(operation string) error {
 
 func KeyTaken(operation string) error {
 	return Refuse(operation, problem.IDConflict, keyTakenMessage)
+}
+
+func Fixed(
+	operation string,
+) error {
+	return Refuse(operation, problem.Forbidden, fixedMessage)
+}
+
+func Removing(
+	operation string,
+) error {
+	return Refuse(operation, problem.Conflict, removingMessage)
+}
+
+func Arrived(
+	operation string,
+) error {
+	return Refuse(operation, problem.Conflict, arrivedMessage)
 }

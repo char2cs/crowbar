@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/document"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/relay"
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/row"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/runner"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
@@ -29,6 +30,10 @@ type Access struct {
 	SpaceFileViewer    fileaccess.Viewer
 	SpaceFileMaker     fileaccess.Maker
 	SpaceFileChanger   fileaccess.Changer
+	RowFileViewer      fileaccess.Viewer
+	RowFileMaker       fileaccess.Maker
+	RowFileChanger     fileaccess.Changer
+	Rows               row.Lookup
 	Search             searchaccess.Access
 	TerminalLauncher   launcher.Launcher
 	TerminalRoster     roster.Roster

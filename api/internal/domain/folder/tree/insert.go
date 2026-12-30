@@ -1,6 +1,7 @@
 package tree
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -106,7 +107,42 @@ func (t Tree) checkThreadParents(
 	if _, found := t.threads[at.ParentThread]; !found {
 		return row.Missing(operation)
 	}
+	return refuseRemoving(t.folders[t.standingIn(at.ParentThread)], operation)
+}
+
+func (t Tree) standingIn(
+	id thread.ID,
+) string {
+	ancestors := t.ThreadAncestors(id)
+	outermost := id
+	if len(ancestors) > 0 {
+		outermost = ancestors[len(ancestors)-1]
+	}
+	return t.threads[outermost].Folder
+}
+
+func refuseRemoving(
+	stored folder.Folder,
+	operation string,
+) error {
+	if stored.Removing {
+		return row.Removing(operation)
+	}
 	return nil
+}
+
+func (t Tree) NewRowIndex(
+	parent string,
+) int {
+	rows := t.Children(parent)
+	newestFirst := t.folders[parent].Options.NewestFirst
+	first := slices.IndexFunc(rows, func(item row.Row) bool {
+		return item.Kind == row.Folder
+	})
+	if newestFirst && first >= 0 {
+		return first
+	}
+	return len(rows)
 }
 
 func (t Tree) checkFolderParent(
@@ -116,8 +152,8 @@ func (t Tree) checkFolderParent(
 	if parent == "" {
 		return nil
 	}
-	if _, found := t.folders[parent]; found {
-		return nil
+	if stored, found := t.folders[parent]; found {
+		return refuseRemoving(stored, operation)
 	}
 	if _, found := t.threads[thread.ID(parent)]; found {
 		return row.NotContainer(operation)

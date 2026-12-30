@@ -43,6 +43,16 @@ type fakeFolders struct {
 	err   error
 }
 
+func (f fakeFolders) RowPlace(
+	_ context.Context,
+	_ string,
+) (
+	place folderplace.Document,
+	err error,
+) {
+	return f.place, f.err
+}
+
 func (f fakeFolders) Place(
 	_ context.Context,
 	_ string,
@@ -483,6 +493,8 @@ func TestService_SpaceRefusals(
 		{"a link into the state root", documentview.Ref{SpaceID: spaceID, Path: "inward/db"}, access.ErrDaemonState},
 		{"unknown space", documentview.Ref{SpaceID: "gone", Path: rel}, problem.ErrNotFound},
 		{"both ids", documentview.Ref{ThreadID: threadID, SpaceID: spaceID, Path: rel}, problem.ErrInvalidArgument},
+		{"a row and a thread", documentview.Ref{ThreadID: threadID, FolderID: "r1", Path: rel}, problem.ErrInvalidArgument},
+		{"a row and a space", documentview.Ref{SpaceID: spaceID, FolderID: "r1", Path: rel}, problem.ErrInvalidArgument},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -498,4 +510,39 @@ func TestService_SpaceRefusals(
 		require.ErrorIs(t, err, workbench.ErrDanglingSymlink, link)
 	}
 	assert.NoFileExists(t, filepath.Join(r.state, "new"))
+}
+
+func TestService_RowReadAndWrite(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+	files := workbench.New(nil)
+	t.Cleanup(files.Close)
+	constraints := &fakeConstraints{}
+	folders := fakeFolders{place: folderplace.Document{Root: root, Owner: "git", FolderKey: "k"}}
+	service := access.New(folders, constraints, files, files, fakeSpaces{}, t.TempDir())
+	target := documentview.Ref{FolderID: "r1", Path: rel}
+
+	doc, err := service.Read(t.Context(), target, documentview.TransportRemote)
+	require.NoError(t, err)
+	_, err = service.Write(t.Context(), target, documentview.Change{Content: "changed"}, documentview.TransportRemote)
+	require.NoError(t, err)
+
+	assert.Equal(t, text, doc.Content)
+	assert.Equal(t, "r1", doc.Ref.FolderID)
+	onDisk, err := os.ReadFile(filepath.Join(root, rel))
+	require.NoError(t, err)
+	assert.Equal(t, "changed", string(onDisk))
+	assert.Equal(t, []string{"git/k"}, constraints.asked)
+}
+
+func TestService_ARowThatCannotBePlacedFails(t *testing.T) {
+	service := access.New(fakeFolders{err: errBoom}, &fakeConstraints{}, nil, nil, fakeSpaces{}, t.TempDir())
+	target := documentview.Ref{FolderID: "r1", Path: rel}
+
+	_, readErr := service.Read(t.Context(), target, documentview.TransportRemote)
+	_, writeErr := service.Write(t.Context(), target, documentview.Change{}, documentview.TransportRemote)
+
+	require.ErrorIs(t, readErr, errBoom)
+	require.ErrorIs(t, writeErr, errBoom)
 }

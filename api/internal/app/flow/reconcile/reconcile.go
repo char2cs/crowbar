@@ -121,6 +121,7 @@ func newBoot(
 		stopped,
 		paths,
 		deps.Extensions,
+		deps.Removals,
 		deps.Outbox,
 	)
 }

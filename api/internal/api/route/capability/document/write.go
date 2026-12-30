@@ -20,7 +20,7 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 		if !requirePath(c, body.Path) {
 			return
 		}
-		target := targetOf(body.ThreadID, body.SpaceID, body.Path)
+		target := targetOf(body.ThreadID, body.SpaceID, body.FolderID, body.Path)
 		change := documentview.Change{Content: body.Content, Encoding: body.Encoding, BaseVersion: body.BaseVersion}
 		written, err := writer.Write(c.Request.Context(), target, change, documentview.TransportOf(c.Request.Context()))
 		if err != nil {

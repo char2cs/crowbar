@@ -97,6 +97,7 @@ func extensionRoles(
 ) extension.Extension {
 	return extension.Extension{
 		Folders:     extension.NewFolders(writer, look),
+		Options:     extension.NewOptions(writer),
 		Paths:       extension.NewPaths(writer, reads),
 		Ignore:      extension.NewIgnore(writer, look),
 		Icons:       extension.NewIcons(writer),

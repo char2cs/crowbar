@@ -32,6 +32,7 @@ type Deps struct {
 		relocationport.MoveRecords
 	}
 	Editor    spaceport.SpaceEditor
+	Work      reading.Work
 	Relocator interface {
 		relocationport.MoveThreads
 		obligationport.DueThreads

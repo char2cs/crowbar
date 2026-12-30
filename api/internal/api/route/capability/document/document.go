@@ -1,6 +1,7 @@
 package document
 
 import (
+	"cmp"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,6 +15,7 @@ const contentPath = "/documents/content"
 const (
 	workspaceQuery = "workspace"
 	spaceQuery     = "space"
+	folderQuery    = "folder"
 	pathQuery      = "path"
 )
 
@@ -31,12 +33,16 @@ func Register(
 func targetOf(
 	threadID string,
 	spaceID string,
+	folderID string,
 	path string,
 ) documentview.Ref {
-	if threadID == "" && spaceID == "" {
+	namesNothing := cmp.Or(threadID, spaceID, folderID) == ""
+	if namesNothing {
 		return documentview.Ref{Path: path}
 	}
-	return documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, SpaceID: spaceID, Path: path}
+	return documentview.Ref{
+		Authority: documentview.AuthorityWorkspace, ThreadID: threadID, SpaceID: spaceID, FolderID: folderID, Path: path,
+	}
 }
 
 func requirePath(

@@ -1,6 +1,8 @@
 package tree
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -18,6 +20,9 @@ func (t Tree) RemoveFolder(
 	operation := "remove folder " + id
 	if !found {
 		return Tree{}, row.Missing(operation)
+	}
+	if err = refuseRemoving(stored, operation); err != nil {
+		return Tree{}, err
 	}
 	if err = t.refuseWorking(row.Row{Kind: row.Folder, ID: id}, working, operation); err != nil {
 		return Tree{}, err
@@ -56,6 +61,148 @@ func (t Tree) RemoveThread(
 		gone = append(gone, thread.ID(member.ID))
 	}
 	return removed.revised(t), gone, nil
+}
+
+func (t Tree) MarkRemoving(
+	id string,
+) (
+	marked Tree,
+	err error,
+) {
+	stored, found := t.folders[id]
+	if !found {
+		return Tree{}, row.Missing("mark folder " + id + " for removal")
+	}
+	marked = t.clone()
+	for _, member := range t.foldersOf(stored) {
+		member.Removing = true
+		marked.folders[member.ID] = member
+	}
+	return marked, nil
+}
+
+func (t Tree) foldersOf(
+	root folder.Folder,
+) (
+	members []folder.Folder,
+) {
+	members = []folder.Folder{root}
+	for _, item := range t.descendants(root.ID) {
+		if item.Kind == row.Folder {
+			members = append(members, t.folders[item.ID])
+		}
+	}
+	return members
+}
+
+func (t Tree) ThreadsUnder(
+	id string,
+) (
+	threads []thread.ID,
+) {
+	for _, item := range t.descendants(id) {
+		if item.Kind == row.Thread {
+			threads = append(threads, thread.ID(item.ID))
+		}
+	}
+	return threads
+}
+
+func (t Tree) Lift(
+	id string,
+	kept []thread.ID,
+) (
+	lifted Tree,
+	err error,
+) {
+	if _, found := t.folders[id]; !found {
+		return Tree{}, row.Missing("lift the chats of folder " + id)
+	}
+	under := t.ThreadsUnder(id)
+	lifted = t.clone()
+	top := 0
+	for _, member := range under {
+		if !slices.Contains(kept, member) {
+			lifted.leaveIn(id, member, kept)
+			continue
+		}
+		parent := t.keptAncestor(member, under, kept)
+		if parent != "" {
+			lifted.nest(member, parent)
+			continue
+		}
+		lifted.threads[member] = folder.Placement{}
+		lifted.add(row.Row{Kind: row.Thread, ID: member.String()}, "", top)
+		top++
+	}
+	return lifted.revised(t), nil
+}
+
+func (t Tree) keptAncestor(
+	id thread.ID,
+	under []thread.ID,
+	kept []thread.ID,
+) thread.ID {
+	for _, ancestor := range t.ThreadAncestors(id) {
+		if slices.Contains(under, ancestor) && slices.Contains(kept, ancestor) {
+			return ancestor
+		}
+	}
+	return ""
+}
+
+func (t Tree) nest(
+	id thread.ID,
+	parent thread.ID,
+) {
+	placed := t.threads[id]
+	if placed.ParentThread == parent {
+		placed.Folder = ""
+		t.threads[id] = placed
+		return
+	}
+	t.threads[id] = folder.Placement{ParentThread: parent}
+	t.add(row.Row{Kind: row.Thread, ID: id.String()}, parent.String(), len(t.threads))
+}
+
+func (t Tree) leaveIn(
+	folderID string,
+	id thread.ID,
+	kept []thread.ID,
+) {
+	if !slices.Contains(kept, t.threads[id].ParentThread) {
+		return
+	}
+	t.threads[id] = folder.Placement{Folder: folderID}
+	t.add(row.Row{Kind: row.Thread, ID: id.String()}, folderID, len(t.threads))
+}
+
+func (t Tree) RemoveSubtree(
+	id string,
+	doomed []thread.ID,
+) (
+	removed Tree,
+	err error,
+) {
+	stored, found := t.folders[id]
+	operation := "remove folder " + id + " with its chats"
+	if !found {
+		return Tree{}, row.Missing(operation)
+	}
+	arrived := slices.ContainsFunc(t.ThreadsUnder(id), func(member thread.ID) bool {
+		return !slices.Contains(doomed, member)
+	})
+	if arrived {
+		return Tree{}, row.Arrived(operation)
+	}
+	removed = t.clone()
+	for _, member := range doomed {
+		delete(removed.threads, member)
+	}
+	for _, member := range t.foldersOf(stored) {
+		delete(removed.folders, member.ID)
+	}
+	return removed.revised(t), nil
 }
 
 func (t Tree) adopt(

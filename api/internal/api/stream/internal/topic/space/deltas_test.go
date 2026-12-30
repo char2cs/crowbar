@@ -23,6 +23,8 @@ func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
 		want []deltaSummary
 	}{
 		{name: "a changed folder is upserted", fact: event.Fact{Name: event.FolderChanged, Target: "f1", Seq: 6}, want: []deltaSummary{{id: "f1", source: "folder", seq: 6}}},
+		{name: "a folder announced by what works there keeps that source", fact: event.Fact{Name: event.FolderChanged, Target: "f1", Source: "presence", Seq: 90}, want: []deltaSummary{{id: "f1", source: "presence", seq: 90}}},
+		{name: "a hidden folder announced by what works there is gone under that source", fact: event.Fact{Name: event.FolderChanged, Target: "zz", Source: "presence", Seq: 91}, want: []deltaSummary{{id: "zz", gone: true, source: "presence", seq: 91}}},
 		{name: "a created folder missing from the tree is gone", fact: event.Fact{Name: event.FolderCreated, Target: "zz", Seq: 7}, want: []deltaSummary{{id: "zz", gone: true, source: "folder", seq: 7}}},
 		{name: "a deleted folder is gone", fact: event.Fact{Name: event.FolderDeleted, Target: "f2", Seq: 8}, want: []deltaSummary{{id: "f2", gone: true, source: "folder", seq: 8}}},
 		{name: "a moved thread is placed", fact: event.Fact{Name: event.ThreadMoved, Target: "t1", Source: "folder", Seq: 9}, want: []deltaSummary{{id: "t1", source: "folder", seq: 9}}},

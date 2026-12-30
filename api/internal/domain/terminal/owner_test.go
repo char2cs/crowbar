@@ -16,6 +16,8 @@ func TestOwner_Key(t *testing.T) {
 	}{
 		{name: "a thread wins over its space", owner: terminal.Owner{SpaceID: "space", ThreadID: "thread"}, want: "thread"},
 		{name: "a space-only owner keys by space", owner: terminal.Owner{SpaceID: "space"}, want: "space"},
+		{name: "a row's own wins over its space", owner: terminal.Owner{SpaceID: "space", FolderID: "row"}, want: "row"},
+		{name: "a thread wins over its row", owner: terminal.Owner{SpaceID: "space", ThreadID: "thread", FolderID: "row"}, want: "thread"},
 		{name: "an empty owner has no key", owner: terminal.Owner{}, want: ""},
 	}
 	for _, tt := range tests {

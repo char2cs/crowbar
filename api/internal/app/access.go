@@ -30,12 +30,24 @@ import (
 )
 
 type Access struct {
-	FileViewer         fileaccess.Viewer
-	FileMaker          fileaccess.Maker
-	FileChanger        fileaccess.Changer
-	SpaceFileViewer    fileaccess.Viewer
-	SpaceFileMaker     fileaccess.Maker
-	SpaceFileChanger   fileaccess.Changer
+	FileViewer       fileaccess.Viewer
+	FileMaker        fileaccess.Maker
+	FileChanger      fileaccess.Changer
+	SpaceFileViewer  fileaccess.Viewer
+	SpaceFileMaker   fileaccess.Maker
+	SpaceFileChanger fileaccess.Changer
+	RowFileViewer    fileaccess.Viewer
+	RowFileMaker     fileaccess.Maker
+	RowFileChanger   fileaccess.Changer
+	Rows             interface {
+		RowSpace(
+			ctx context.Context,
+			folderID string,
+		) (
+			string,
+			error,
+		)
+	}
 	Search             searchaccess.Access
 	TerminalLauncher   launcher.Launcher
 	TerminalRoster     roster.Roster
@@ -91,13 +103,15 @@ func (a *Access) addFiles(
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
-	for _, files := range []fileaccess.Access{threads, spaces} {
+	rows := fileaccess.NewRow(folders, folders, constraints, bench.File, bench.File, bench.File, bench.File)
+	for _, files := range []fileaccess.Access{threads, spaces, rows} {
 		starts = append(starts, func(ctx context.Context) error {
 			return files.Start(ctx, in.Engines.Bus)
 		})
 	}
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
+	a.RowFileViewer, a.RowFileMaker, a.RowFileChanger = rows, rows, rows
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
 	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
@@ -109,6 +123,7 @@ func (a *Access) addWorkbench(
 ) {
 	bench := in.Engines.Workbench
 	placement := in.Repositories.Folder.Access.Terminal
+	a.Rows = placement
 	terminal := terminalaccess.New(bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, bench.Terminal, placement)
 	a.TerminalLauncher, a.TerminalRoster, a.TerminalReaper = terminal.Launcher, terminal.Roster, terminal.Reaper
 	a.TerminalAttachment, a.TerminalTheme = terminal.Attachment, terminal.Theme

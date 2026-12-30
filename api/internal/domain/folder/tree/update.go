@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -29,7 +30,7 @@ func (t Tree) Update(
 	updated = t.clone()
 	updated.folders[id] = stored
 	if previousParent != update.Parent {
-		updated.arrange(row.Row{Kind: row.Folder, ID: id}, update.Parent, len(t.Children(update.Parent)))
+		updated.arrange(row.Row{Kind: row.Folder, ID: id}, update.Parent, t.NewRowIndex(update.Parent))
 	}
 	return updated.revised(t), nil
 }
@@ -93,6 +94,9 @@ func (t Tree) checkReparent(
 	if update.Parent == stored.Parent {
 		return nil
 	}
+	if err := refuseRemoving(stored, operation); err != nil {
+		return err
+	}
 	if err := t.checkFolderParent(update.Parent, operation); err != nil {
 		return err
 	}
@@ -142,6 +146,45 @@ func (t Tree) Rename(
 	renamed = t.clone()
 	renamed.folders[id] = stored
 	return renamed, nil
+}
+
+func (t Tree) SetOptions(
+	id string,
+	options option.Set,
+) (
+	updated Tree,
+	err error,
+) {
+	stored, found := t.folders[id]
+	operation := "set options of folder " + id
+	if !found {
+		return Tree{}, row.Missing(operation)
+	}
+	if err = checkOptions(options, operation); err != nil {
+		return Tree{}, err
+	}
+	if stored.Options == options {
+		return t, nil
+	}
+	stored.Options = options
+	stored.Rev++
+	updated = t.clone()
+	updated.folders[id] = stored
+	return updated, nil
+}
+
+func checkOptions(
+	options option.Set,
+	operation string,
+) error {
+	if !options.Attention.Known() {
+		return row.Invalid(operation, "unknown attention "+string(options.Attention))
+	}
+	namesHalfAFlow := (options.Flow.Extension == "") != (options.Flow.ID == "")
+	if namesHalfAFlow {
+		return row.Invalid(operation, "a flow needs its extension and its id")
+	}
+	return nil
 }
 
 type Update struct {

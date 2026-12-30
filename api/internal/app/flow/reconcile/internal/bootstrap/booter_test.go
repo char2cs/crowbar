@@ -273,6 +273,10 @@ func (w *bootWorld) bootWith(
 		w.record("stopped")
 		return w.stoppedErr
 	}
+	removals := func(context.Context) error {
+		w.record("removals")
+		return nil
+	}
 	relay := func(context.Context) error {
 		w.record("relay")
 		return relayErr
@@ -285,6 +289,7 @@ func (w *bootWorld) bootWith(
 		stopped,
 		paths,
 		extensions,
+		removals,
 		relay,
 	)
 }
@@ -349,8 +354,8 @@ func assertBootRun(
 	assert.Equal(t, []string{"sweep", "lapse"}, world.leases.steps)
 	assert.Equal(t, 1, world.recovery.runs)
 	assert.Equal(t, []string{"recover"}, world.operations.steps)
-	assert.Equal(t, []string{"paths", "extensions", "stopped", "relay"}, world.late)
-	assert.Equal(t, []bootEarlier{{leases: 2, recoveries: 1}, {leases: 2, recoveries: 1}, {leases: 2, recoveries: 1, operations: 1}, {leases: 2, recoveries: 1, operations: 1}}, world.earlier)
+	assert.Equal(t, []string{"paths", "extensions", "removals", "stopped", "relay"}, world.late)
+	assert.Equal(t, []bootEarlier{{leases: 2, recoveries: 1}, {leases: 2, recoveries: 1}, {leases: 2, recoveries: 1, operations: 1}, {leases: 2, recoveries: 1, operations: 1}, {leases: 2, recoveries: 1, operations: 1}}, world.earlier)
 	if wantErr == "" {
 		require.NoError(t, err)
 		return
@@ -368,7 +373,7 @@ func TestBootRunIsRepeatable(t *testing.T) {
 
 	assert.Empty(t, world.placements.rows)
 	assert.Zero(t, world.placements.writes)
-	assert.Equal(t, []string{"paths", "extensions", "stopped", "relay", "paths", "extensions", "stopped", "relay"}, world.late)
+	assert.Equal(t, []string{"paths", "extensions", "removals", "stopped", "relay", "paths", "extensions", "removals", "stopped", "relay"}, world.late)
 }
 
 type goneWorld struct {
@@ -433,5 +438,5 @@ func TestBootRunReportsAPathFailureAndStillDrainsTheOutbox(t *testing.T) {
 	err := world.bootWith(paths, nil, nil).Run(t.Context())
 
 	require.ErrorContains(t, err, "reconcile: boot: paths: boom")
-	assert.Equal(t, []string{"extensions", "stopped", "relay"}, world.late)
+	assert.Equal(t, []string{"extensions", "removals", "stopped", "relay"}, world.late)
 }

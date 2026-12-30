@@ -42,19 +42,33 @@ func (r *follower) reapFolderTerminals(
 	return errors.Join(failures...)
 }
 
+func (r *follower) threadLives(
+	ctx context.Context,
+	held domainterminal.FolderSession,
+) (
+	bool,
+	error,
+) {
+	if held.ThreadID == "" {
+		return false, nil
+	}
+	_, err := r.expiry.Get(ctx, held.ThreadID)
+	if err == nil {
+		return true, nil
+	}
+	if !errors.Is(err, problem.ErrNotFound) {
+		return false, fmt.Errorf("reconcile: terminal %s: look up thread %s: %w", held.ID, held.ThreadID, err)
+	}
+	return false, nil
+}
+
 func (r *follower) reapOrphanTerminal(
 	ctx context.Context,
 	held domainterminal.FolderSession,
 ) error {
-	if held.ThreadID == "" {
-		return nil
-	}
-	_, err := r.expiry.Get(ctx, held.ThreadID)
-	if err == nil {
-		return nil
-	}
-	if !errors.Is(err, problem.ErrNotFound) {
-		return fmt.Errorf("reconcile: terminal %s: look up thread %s: %w", held.ID, held.ThreadID, err)
+	kept, err := r.threadLives(ctx, held)
+	if err != nil || kept {
+		return err
 	}
 	err = r.terminals.Kill(ctx, held.ID)
 	if err != nil && !errors.Is(err, workbench.ErrSessionNotFound) {

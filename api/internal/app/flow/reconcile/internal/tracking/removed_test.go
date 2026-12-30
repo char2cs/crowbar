@@ -51,7 +51,7 @@ func TestSpaceClosedDropsFileDecorations(t *testing.T) {
 func TestFolderDeletedKillsTheTerminalsOfDeletedThreads(t *testing.T) {
 	deleted := domainterminal.FolderSession{ID: "gone", ThreadID: "t-gone"}
 	alive := domainterminal.FolderSession{ID: "alive", ThreadID: "t-alive"}
-	chatless := domainterminal.FolderSession{ID: "chatless"}
+	chatless := domainterminal.FolderSession{ID: "row"}
 	tests := []struct {
 		name       string
 		held       []domainterminal.FolderSession
@@ -62,11 +62,11 @@ func TestFolderDeletedKillsTheTerminalsOfDeletedThreads(t *testing.T) {
 	}{
 		{name: "a session of a deleted thread is killed", held: []domainterminal.FolderSession{deleted}, wantKilled: []string{"gone"}},
 		{name: "a session of a live thread survives", held: []domainterminal.FolderSession{alive}},
-		{name: "a chat-less session survives", held: []domainterminal.FolderSession{chatless}},
+		{name: "the row's own session is killed", held: []domainterminal.FolderSession{chatless}, wantKilled: []string{"row"}},
 		{
 			name:       "only the deleted threads' sessions are killed",
 			held:       []domainterminal.FolderSession{alive, deleted, chatless},
-			wantKilled: []string{"gone"},
+			wantKilled: []string{"gone", "row"},
 		},
 		{name: "a session already gone is not an error", held: []domainterminal.FolderSession{deleted}, killErr: workbench.ErrSessionNotFound, wantKilled: []string{"gone"}},
 		{name: "a failed kill is reported", held: []domainterminal.FolderSession{deleted}, killErr: errors.New("boom"), wantKilled: []string{"gone"}, wantErr: true},

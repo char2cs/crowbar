@@ -29,6 +29,9 @@ func TestRestoreTerminals(t *testing.T) {
 	posted(t, first, "/v1/spaces/"+space+"/threads", `{"id":"`+thread+`","surface":"chat"}`, "")
 	inSpace := posted(t, first, "/v1/spaces/"+space+"/terminals", `{}`, "sessionId")
 	inThread := posted(t, first, "/v1/threads/"+thread+"/terminals", `{}`, "sessionId")
+	row := posted(t, first, "/v1/spaces/"+space+"/folders", `{"name":"Row"}`, "id")
+	inRow := posted(t, first, "/v1/spaces/"+space+"/folders/"+row+"/terminals", `{}`, "sessionId")
+	assert.NotContains(t, fetched(t, first, "/v1/spaces/"+space+"/terminals"), inRow)
 	first.Close()
 
 	second := startedOn(t, dir)
@@ -36,6 +39,7 @@ func TestRestoreTerminals(t *testing.T) {
 
 	assert.Contains(t, fetched(t, second, "/v1/spaces/"+space+"/terminals"), inSpace)
 	assert.Contains(t, fetched(t, second, "/v1/threads/"+thread+"/terminals"), inThread)
+	assert.Contains(t, fetched(t, second, "/v1/spaces/"+space+"/folders/"+row+"/terminals"), inRow)
 }
 
 func startedOn(
@@ -119,10 +123,13 @@ func TestOwnerIsAbsent(t *testing.T) {
 		{name: "a thread the store cannot answer for", owner: domainterminal.Owner{ThreadID: "t1"}, answer: errStoreBusy},
 		{name: "a Space that does not exist", owner: domainterminal.Owner{SpaceID: "s1"}, answer: problem.ErrNotFound, absent: true},
 		{name: "a Space the store cannot answer for", owner: domainterminal.Owner{SpaceID: "s1"}, answer: errStoreBusy},
+		{name: "a row that is there", owner: domainterminal.Owner{SpaceID: "s1", FolderID: "r1"}},
+		{name: "a row that does not exist", owner: domainterminal.Owner{SpaceID: "s1", FolderID: "r1"}, answer: problem.ErrNotFound, absent: true},
+		{name: "a row the store cannot answer for", owner: domainterminal.Owner{SpaceID: "s1", FolderID: "r1"}, answer: errStoreBusy},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			absent := engine.OwnerIsAbsent(threadAnswering(tc.answer), spaceAnswering(tc.answer))
+			absent := engine.OwnerIsAbsent(threadAnswering(tc.answer), spaceAnswering(tc.answer), spaceAnswering(tc.answer))
 
 			assert.Equal(t, tc.absent, absent(t.Context(), tc.owner))
 		})

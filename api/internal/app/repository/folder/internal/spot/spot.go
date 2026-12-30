@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -33,12 +34,37 @@ func (p Spot) Of(
 		return Placed{}, fmt.Errorf("folder repository: place of %s: %w", thread, err)
 	}
 	at, _ := held.Tree.Placement(thread)
-	root, err := p.rootOf(ctx, held.Tree.Space(), held.Tree.PathOf(at.Folder))
+	return p.placed(ctx, held.Tree, at.Folder)
+}
+
+func (p Spot) Row(
+	ctx context.Context,
+	folderID string,
+) (
+	found Placed,
+	err error,
+) {
+	held, err := p.lookup.OfFolder(ctx, folderID)
+	if err != nil {
+		return Placed{}, fmt.Errorf("folder repository: place of row %s: %w", folderID, err)
+	}
+	return p.placed(ctx, held.Tree, folderID)
+}
+
+func (p Spot) placed(
+	ctx context.Context,
+	layout tree.Tree,
+	folderID string,
+) (
+	found Placed,
+	err error,
+) {
+	root, err := p.rootOf(ctx, layout.Space(), layout.PathOf(folderID))
 	if err != nil {
 		return Placed{}, err
 	}
-	found = Placed{Space: held.Tree.Space(), FolderID: at.Folder, Root: root}
-	if nearest, owned := place.NearestOwnedFolder(held.Tree, at.Folder); owned {
+	found = Placed{Space: layout.Space(), FolderID: folderID, Root: root}
+	if nearest, owned := place.NearestOwnedFolder(layout, folderID); owned {
 		found.Owner = nearest.Owner().String()
 		found.OwnerKey = nearest.OwnerKey
 	}

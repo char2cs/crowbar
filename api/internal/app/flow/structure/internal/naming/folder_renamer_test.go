@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -192,6 +194,12 @@ func (spacesFake) Get(
 	return space.Space{ID: id, Root: spaceRoot}, nil
 }
 
+func (w *renameRig) holdFixed() {
+	fixed := ownedBy("repo", "", gitOwner, "repo:/r")
+	fixed.Options = option.Set{Fixed: true}
+	w.repo.tree = tree.Load(spaceID, []domainfolder.Folder{fixed}, nil)
+}
+
 func renameWorld() *renameRig {
 	folders := []domainfolder.Folder{
 		user("plain", ""),
@@ -226,6 +234,7 @@ func TestRename_Refusals(t *testing.T) {
 	}{
 		{"owner declares no rename", "repo", "x", func(w *renameRig) { w.extensions.renameAction = "" }, naming.ErrRenameNotOffered, problem.Conflict},
 		{"owner is off", "repo", "x", func(w *renameRig) { w.extensions.on = ownersOn() }, refusal.ErrOwnerOff, problem.Unavailable},
+		{"a fixed row", "repo", "x", func(w *renameRig) { w.holdFixed() }, nil, problem.Forbidden},
 		{"unknown folder", "nope", "x", nil, nil, problem.NotFound},
 		{"blank name on a user folder", "plain", "   ", nil, nil, problem.InvalidArgument},
 		{"the owner's action fails", "repo", "x", func(w *renameRig) { w.extensions.actionErr = errBoom }, errBoom, problem.Internal},

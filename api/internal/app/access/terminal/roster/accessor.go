@@ -13,13 +13,19 @@ func New(
 func (r accessor) ForThread(
 	threadID string,
 ) []Session {
-	return r.describe(r.engine.ListSessionsForThread(threadID))
+	return r.describe(r.engine.ListSessionsOf(threadID))
 }
 
 func (r accessor) ForSpace(
 	spaceID string,
 ) []Session {
-	return r.describe(r.engine.ListSessionsForSpace(spaceID))
+	return r.describe(r.engine.ListSessionsOf(spaceID))
+}
+
+func (r accessor) ForRow(
+	folderID string,
+) []Session {
+	return r.describe(r.engine.ListSessionsOf(folderID))
 }
 
 func (r accessor) describe(

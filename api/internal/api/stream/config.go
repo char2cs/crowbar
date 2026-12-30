@@ -21,8 +21,10 @@ type Config struct {
 	SpaceLister      roster.Lister
 	ThreadDirs       roster.Threads
 	SpaceRoots       roster.Spaces
+	RowPlaces        roster.Rows
 	ThreadFiles      file.Viewer
 	SpaceFiles       file.Viewer
+	RowFiles         file.Viewer
 	DocumentAdmitter doc.Admitter
 	DocumentWatcher  doc.Watcher
 	Diagnostics      lsp.Diagnostics

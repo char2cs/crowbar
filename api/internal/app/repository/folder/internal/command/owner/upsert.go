@@ -126,7 +126,7 @@ func (c Upsert) create(
 	made.Style = spec.Style
 	made.State = spec.State
 	made = folder.Restore(made, c.Owner, spec.ForThread)
-	return tree.InsertFolder(made, len(tree.Children(spec.Parent)))
+	return tree.InsertFolder(made, tree.NewRowIndex(spec.Parent))
 }
 
 func (c Upsert) update(

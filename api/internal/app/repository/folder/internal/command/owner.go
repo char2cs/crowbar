@@ -20,6 +20,16 @@ func (w *Writer) Upsert(
 	return w.tree(ctx, cmd)
 }
 
+func (w *Writer) SetOptions(
+	ctx context.Context,
+	cmd ownerpkg.SetOptions,
+) (
+	tree.Tree,
+	error,
+) {
+	return w.tree(ctx, cmd)
+}
+
 func (w *Writer) Remove(
 	ctx context.Context,
 	cmd ownerpkg.Remove,

@@ -10,6 +10,13 @@ type Placement interface {
 		place Place,
 		err error,
 	)
+	RowPlace(
+		ctx context.Context,
+		folderID string,
+	) (
+		place Place,
+		err error,
+	)
 	SpaceRoot(
 		ctx context.Context,
 		spaceID string,

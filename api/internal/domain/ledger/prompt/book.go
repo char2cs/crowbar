@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
@@ -80,6 +81,13 @@ func (b *Book) advance(
 	move(&p)
 	b.receipts[requestID] = p
 	b.pending = slices.DeleteFunc(b.pending, func(id string) bool { return id == requestID })
+}
+
+func (b Book) SentBy(
+	author background.Author,
+) bool {
+	sentByAuthor := func(p Prompt) bool { return p.Sender == author }
+	return slices.ContainsFunc(slices.Collect(maps.Values(b.receipts)), sentByAuthor)
 }
 
 func (b Book) Waiting() bool { return len(b.pending) > 0 }

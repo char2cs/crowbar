@@ -22,6 +22,8 @@ type View struct {
 	Rev       uint64        `json:"rev"`
 	Enabled   bool          `json:"enabled"`
 	WriteDeny WriteDenyView `json:"writeDeny"`
+	Options   OptionsView   `json:"options,omitzero"`
+	Working   bool          `json:"working,omitempty"`
 }
 
 func ViewOf(
@@ -43,6 +45,8 @@ func ViewOf(
 		Rev:       source.Rev,
 		Enabled:   source.Owner().IsUser() || facts.Enabled,
 		WriteDeny: facts.WriteDeny,
+		Options:   OptionsViewOf(source.Options),
+		Working:   facts.Working,
 	}
 }
 

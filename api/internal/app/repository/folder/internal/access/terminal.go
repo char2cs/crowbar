@@ -43,3 +43,31 @@ func (t *Terminal) SpaceRoot(
 ) {
 	return t.places.SpaceRoot(ctx, spaceID)
 }
+
+func (t *Terminal) RowPlace(
+	ctx context.Context,
+	folderID string,
+) (
+	place domainplace.Terminal,
+	err error,
+) {
+	found, err := presentRow(ctx, t.places, folderID)
+	if err != nil {
+		return domainplace.Terminal{}, err
+	}
+	return domainplace.Terminal{SpaceID: found.Space, FolderID: found.FolderID, Cwd: found.Root}, nil
+}
+
+func (t *Terminal) RowSpace(
+	ctx context.Context,
+	folderID string,
+) (
+	space string,
+	err error,
+) {
+	found, err := t.places.Row(ctx, folderID)
+	if err != nil {
+		return "", err
+	}
+	return found.Space, nil
+}

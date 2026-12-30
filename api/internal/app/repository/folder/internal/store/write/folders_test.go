@@ -7,7 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 )
 
 func TestProject_KeepsTheFolderRowsInStepWithTheAggregate(t *testing.T) {
@@ -39,4 +42,55 @@ func TestProject_KeepsTheFolderRowsInStepWithTheAggregate(t *testing.T) {
 		assert.Equal(t, step.labels, labels, step.name)
 		before = step.after
 	}
+}
+
+func TestProject_KeepsOptionsAndTheRemovalMark(t *testing.T) {
+	tests := []struct {
+		name     string
+		options  option.Set
+		removing bool
+	}{
+		{"none", option.Set{}, false},
+		{"every one", option.Set{
+			NewestFirst: true, Folded: true, Fixed: true, Attention: option.AttentionWaiting,
+			Flow: threadflow.Ref{Extension: "flow", ID: "change"},
+		}, false},
+		{"being removed", option.Set{}, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := Open(t)
+			stored := UserFolder(t, "row")
+			stored.Options = tc.options
+			stored.Removing = tc.removing
+
+			require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), AggregateOf(t, stored), 1))
+
+			snapshot, err := f.Store.Get(context.Background(), TestSpace)
+			require.NoError(t, err)
+			kept, _ := snapshot.Tree.Folder("row")
+			assert.Equal(t, tc.options, kept.Options)
+			assert.Equal(t, tc.removing, kept.Removing)
+		})
+	}
+}
+
+func TestProject_ARowWrittenBeforeOptionsReadsWithoutThem(t *testing.T) {
+	f := Open(t)
+	for _, column := range []string{"newest_first", "folded", "fixed", "attention", "flow_extension", "flow_id", "removing"} {
+		require.NoError(t, f.DB.Exec("ALTER TABLE folders DROP COLUMN "+column).Error)
+	}
+	require.NoError(t, f.DB.Exec(`INSERT INTO folders (id, space, parent, ord, owner, owner_key, path, icon, title_from,
+		font, label, subtext, view, state_kind, state_operation, state_reason, detached, rev, for_thread)
+		VALUES ('old', 'space-1', '', 0, 'user', '', '', '', '', '', 'Old', '', '', 'ready', '', '', false, 1, '')`).Error)
+	reopened, err := store.New(context.Background(), f.DB)
+	require.NoError(t, err)
+
+	snapshot, err := reopened.Get(context.Background(), TestSpace)
+
+	require.NoError(t, err)
+	old, found := snapshot.Tree.Folder("old")
+	require.True(t, found)
+	assert.Equal(t, option.Set{}, old.Options)
+	assert.False(t, old.Removing)
 }

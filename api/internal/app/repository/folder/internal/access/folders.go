@@ -44,6 +44,20 @@ func (a *Folders) Place(
 	}, nil
 }
 
+func (a *Folders) RowPlace(
+	ctx context.Context,
+	folderID string,
+) (
+	place domainplace.Place,
+	err error,
+) {
+	found, err := presentRow(ctx, a.places, folderID)
+	if err != nil {
+		return domainplace.Place{}, err
+	}
+	return domainplace.Place{Root: found.Root, Space: found.Space, Owner: found.Owner, FolderKey: found.OwnerKey}, nil
+}
+
 func (a *Folders) SpacePlace(
 	ctx context.Context,
 	space string,

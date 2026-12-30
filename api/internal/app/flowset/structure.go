@@ -2,12 +2,14 @@ package flowset
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
+	"github.com/char2cs/crowbar/api/internal/app/flow/rowwork"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
 func newStructure(
 	in dependency.Inputs,
+	work rowwork.Source,
 ) structure.Flows {
 	repos := in.Repositories
 	agents := in.Engines.Agents
@@ -16,6 +18,7 @@ func newStructure(
 		Folders:   repos.Folder,
 		Threads:   agents.ThreadReader,
 		Editor:    agents.ThreadEditor,
+		Work:      work,
 		Relocator: agents.ThreadRelocator,
 		Moves:     agents.DueMoves,
 		View:      host.View,

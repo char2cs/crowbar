@@ -11,8 +11,9 @@ import (
 const (
 	upsertFolder = `INSERT OR REPLACE INTO folders
 		(id, space, parent, ord, owner, owner_key, path, icon, title_from, font, label, subtext, view,
-		 state_kind, state_operation, state_reason, detached, rev, for_thread)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		 state_kind, state_operation, state_reason, detached, rev, for_thread,
+		 newest_first, folded, fixed, attention, flow_extension, flow_id, removing)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	deleteFolder  = "DELETE FROM folders WHERE id = ?"
 	deleteIgnore  = "DELETE FROM ignore_patterns WHERE folder = ?"
 	insertIgnore  = "INSERT INTO ignore_patterns (folder, position, space, pattern) VALUES (?, ?, ?, ?)"
@@ -51,7 +52,9 @@ func writeFolder(
 		record.ID, record.Space, record.Parent, record.Order, record.Owner, record.OwnerKey,
 		record.Path, record.Icon, record.TitleFrom, record.Font, record.Label, record.Subtext,
 		record.View, record.StateKind, record.StateOperation, record.StateReason,
-		record.Detached, record.Rev, record.ForThread)
+		record.Detached, record.Rev, record.ForThread,
+		record.NewestFirst, record.Folded, record.Fixed, record.Attention, record.FlowExtension, record.FlowID,
+		record.Removing)
 	if err != nil {
 		return err
 	}

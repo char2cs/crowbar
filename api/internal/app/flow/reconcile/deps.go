@@ -90,5 +90,6 @@ type Deps struct {
 	RetryThreads     retrialport.RetryThreads
 	FailedRows       deleted.ThreadRows
 	Extensions       func(ctx context.Context) error
+	Removals         func(ctx context.Context) error
 	Outbox           func(ctx context.Context) error
 }
