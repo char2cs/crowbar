@@ -112,10 +112,9 @@ mod tests {
         ];
         for (appearance, bytes) in CASES {
             let color = Rgba::from(Wordmark::moss(appearance));
-            let channels = [color.r, color.g, color.b].into_iter().zip(bytes);
-            for (channel, byte) in channels {
-                assert!((channel * 255.0 - byte).abs() < 1.0, "{appearance:?}");
-            }
+            let mut channels = [color.r, color.g, color.b].into_iter().zip(bytes);
+            let is_close = channels.all(|(channel, byte)| (channel * 255.0 - byte).abs() < 1.0);
+            assert!(is_close, "{appearance:?}: {color:?}");
         }
     }
 
