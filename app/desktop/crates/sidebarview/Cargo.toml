@@ -12,6 +12,7 @@ publish.workspace = true
 gpui.workspace = true
 slotview.workspace = true
 sidebar.workspace = true
+stage.workspace = true
 tracing.workspace = true
 ui.workspace = true
 

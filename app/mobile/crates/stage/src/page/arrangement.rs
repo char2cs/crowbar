@@ -4,7 +4,6 @@ use crate::page::cover::cover;
 use crate::page::place::Place;
 
 const SIDE_BY_SIDE_FROM: f32 = 680.0;
-const A_LITTLE: f32 = 0.001;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Arrangement {
@@ -47,13 +46,12 @@ impl Arrangement {
 
     pub(crate) fn travel(
         self,
-        (position, toward): (f32, f32),
+        position: f32,
         width: f32,
     ) -> f32 {
-        let ahead = toward.signum().mul_add(A_LITTLE, position);
         Page::ALL
             .into_iter()
-            .map(|page| self.change(page, (ahead, width)).left.abs())
+            .map(|page| self.change(page, (position, width)).left.abs())
             .fold(1.0, f32::max)
     }
 
@@ -111,17 +109,13 @@ mod tests {
 
     #[test]
     fn a_slide_is_as_long_as_the_way_of_the_page_that_moves_the_farthest() {
-        type Case = (f32, (f32, f32), f32);
-        const CASES: [Case; 9] = [
-            (402.0, (0.5, 1.0), 402.0),
-            (402.0, (1.5, 1.0), 402.0),
-            (402.0, (2.5, 1.0), 352.0),
-            (402.0, (2.0, 1.0), 352.0),
-            (402.0, (2.0, -1.0), 402.0),
-            (834.0, (1.5, 1.0), 454.0),
-            (834.0, (1.0, -1.0), 454.0),
-            (1210.0, (1.5, 1.0), 470.0),
-            (1210.0, (3.0, -1.0), 410.0),
+        const CASES: [(f32, f32, f32); 6] = [
+            (402.0, 0.0, 402.0),
+            (402.0, 1.0, 402.0),
+            (402.0, 2.0, 352.0),
+            (834.0, 1.0, 454.0),
+            (1210.0, 1.0, 470.0),
+            (1210.0, 2.0, 410.0),
         ];
         for (width, position, travel) in CASES {
             let found = Arrangement::of(width).travel(position, width);

@@ -2,12 +2,12 @@ use std::f32::consts::TAU;
 use std::time::Duration;
 
 const PAGE_RESPONSE: f32 = 0.34;
-const STRIP_STIFFNESS: f32 = 720.0;
-const STRIP_DAMPING: f32 = 47.0;
-const STRIP_MASS: f32 = 1.2;
+pub const STRIP_STIFFNESS: f32 = 720.0;
+pub const STRIP_DAMPING: f32 = 47.0;
+pub const STRIP_MASS: f32 = 1.2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Spring {
+pub(crate) enum Spring {
     Page,
     Strip,
 }

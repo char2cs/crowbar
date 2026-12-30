@@ -49,9 +49,8 @@ impl Fingers {
         &self,
         message: &str,
     ) {
-        let answer = match Answer::from_json(message) {
-            Ok(answer) => answer,
-            Err(error) => return tracing::error!(%error, "Swift said something unknown"),
+        let Some(answer) = understood(message) else {
+            return;
         };
         let heard = self.with_view(|view, window, cx| view.hear(&answer, window, cx));
         if heard.is_none() {
@@ -85,6 +84,13 @@ impl platform::Listener for Fingers {
     ) {
         self.told(message);
     }
+}
+
+fn understood(message: &str) -> Option<Answer> {
+    let answer = Answer::from_json(message);
+    answer
+        .inspect_err(|error| tracing::error!(%error, "Swift said something unknown"))
+        .ok()
 }
 
 fn swipe(gesture: Option<Gesture>) -> Request {

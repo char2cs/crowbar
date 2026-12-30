@@ -1,28 +1,31 @@
 pub(crate) mod arrival;
 pub(crate) mod flight;
+pub(crate) mod held;
 pub(crate) mod motion;
 pub(crate) mod spring;
 pub(crate) mod track;
+pub(crate) mod ways;
 
 use std::time::Instant;
 
 use crate::slide::arrival::Arrival;
 use crate::slide::flight::Flight;
+use crate::slide::held::Held;
 use crate::slide::motion::Motion;
 use crate::slide::spring::Spring;
 use crate::slide::track::Track;
+use crate::slide::ways::Ways;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Slide {
+pub(crate) struct Slide {
     spring: Spring,
     target: f32,
-    held: Option<(Track, f32)>,
+    held: Option<Held>,
     flight: Option<Flight>,
 }
 
 impl Slide {
-    #[must_use]
-    pub fn resting(
+    pub(crate) fn resting(
         target: f32,
         spring: Spring,
     ) -> Self {
@@ -34,36 +37,32 @@ impl Slide {
         }
     }
 
-    #[must_use]
-    pub fn target(&self) -> f32 {
+    pub(crate) fn target(&self) -> f32 {
         self.target
     }
 
-    #[must_use]
-    pub fn position(
+    pub(crate) fn position(
         &self,
         now: Instant,
     ) -> f32 {
         self.state(now).0
     }
 
-    #[must_use]
-    pub fn speed(
+    pub(crate) fn speed(
         &self,
         now: Instant,
     ) -> f32 {
         self.state(now).1
     }
 
-    #[must_use]
-    pub fn is_moving(
+    pub(crate) fn is_moving(
         &self,
         now: Instant,
     ) -> bool {
-        self.held.is_some() || self.flown(now).is_some()
+        self.held.is_some() || self.flight.and_then(|flight| flight.at(now)).is_some()
     }
 
-    pub fn go(
+    pub(crate) fn go(
         &mut self,
         target: f32,
         now: Instant,
@@ -75,39 +74,45 @@ impl Slide {
         (self.target, self.held) = (target, None);
     }
 
-    pub fn hold(
+    pub(crate) fn hold(
         &mut self,
         track: Track,
         now: Instant,
     ) {
-        self.held = Some((track, track.pulled(self.position(now))));
+        self.held = Some(Held::at(track, self.position(now)));
         self.flight = None;
     }
 
-    pub fn follow(
+    pub(crate) fn follow(
         &mut self,
-        by: f32,
+        travelled: f32,
     ) {
-        if let Some((_, pulled)) = &mut self.held {
-            *pulled += by;
-        }
+        self.held = self.held.map(|held| held.moved_to(travelled));
     }
 
-    pub fn release(
+    pub(crate) fn measure_with(
+        &mut self,
+        ways: Ways,
+    ) {
+        self.held = self.held.map(|held| held.measured_with(ways));
+    }
+
+    pub(crate) fn release(
         &mut self,
         speed: f32,
         now: Instant,
         motion: Motion,
     ) {
-        let Some((track, pulled)) = self.held else {
+        let Some(held) = self.held else {
             return;
         };
-        let position = track.drawn(pulled);
+        let position = held.position();
+        let speed = speed / held.track.ways.length_ahead(position, speed);
         let arrival = match self.spring {
             Spring::Page => Arrival::Stops,
             Spring::Strip => Arrival::Turns,
         };
-        let landing = track.landing(position, speed);
+        let landing = held.track.landing(position, speed);
         let from = ((position, speed), now);
         self.flight = self.flight_to(landing, from, arrival).under(motion);
         (self.target, self.held) = (landing, None);
@@ -128,19 +133,12 @@ impl Slide {
         }
     }
 
-    fn flown(
-        &self,
-        now: Instant,
-    ) -> Option<(f32, f32)> {
-        self.flight.and_then(|flight| flight.at(now))
-    }
-
     fn state(
         &self,
         now: Instant,
     ) -> (f32, f32) {
-        let held = self.held.map(|(track, pulled)| (track.drawn(pulled), 0.0));
-        held.or_else(|| self.flown(now))
+        let held = self.held.map(|held| (held.position(), 0.0));
+        held.or_else(|| self.flight.and_then(|flight| flight.at(now)))
             .unwrap_or((self.target, 0.0))
     }
 }
@@ -151,6 +149,7 @@ mod tests {
 
     use super::*;
 
+    const WAY: Ways = Ways::alike(100.0);
     const HALFWAY: Duration = Duration::from_millis(60);
     const AT_REST: Duration = Duration::from_secs(3);
 
@@ -182,16 +181,13 @@ mod tests {
     fn a_caught_slide_goes_on_from_where_it_was() {
         let (mut slide, now) = flying();
         let caught = slide.position(now);
-        slide.hold(Track::between(0.0, 1.0), now);
-        assert_eq!(
-            slide.position(now + AT_REST),
-            caught,
-            "it waits in the hand"
-        );
-        slide.follow(-0.1);
+        slide.hold(Track::between((0.0, 1.0), WAY), now);
+        let waits = slide.position(now + AT_REST);
+        assert!((waits - caught).abs() < 1e-6, "it waits in the hand");
+        slide.follow(-10.0);
         let pulled = slide.position(now);
         assert!((pulled - (caught - 0.1)).abs() < 1e-6, "{pulled}");
-        slide.release(-3.0, now, Motion::Full);
+        slide.release(-300.0, now, Motion::Full);
         assert_eq!((slide.position(now), slide.speed(now)), (pulled, -3.0));
         assert_eq!(slide.target(), 0.0);
     }
@@ -206,7 +202,7 @@ mod tests {
         let now = now.expect("the strip swings past its end");
         let before = strip.position(now);
         let give = (0.0, 0.12);
-        let limits = Track::between(0.0, 1.0);
+        let limits = Track::between((0.0, 1.0), WAY);
         strip.hold(Track { give, ..limits }, now);
         assert!((strip.position(now) - before).abs() < 1e-5);
     }
@@ -216,8 +212,8 @@ mod tests {
         let (mut slide, now) = flying();
         slide.go(2.0, now, Motion::Reduced);
         assert_eq!((slide.position(now), slide.is_moving(now)), (2.0, false));
-        slide.hold(Track::between(1.0, 2.0), now);
-        slide.follow(-0.7);
+        slide.hold(Track::between((1.0, 2.0), WAY), now);
+        slide.follow(-70.0);
         slide.release(0.0, now, Motion::Reduced);
         assert_eq!((slide.position(now), slide.is_moving(now)), (1.0, false));
     }
@@ -236,7 +232,7 @@ mod tests {
     fn it_rests_only_when_nothing_moves_it() {
         let (mut slide, now) = flying();
         assert!(slide.is_moving(now));
-        slide.hold(Track::between(0.0, 1.0), now);
+        slide.hold(Track::between((0.0, 1.0), WAY), now);
         assert!(slide.is_moving(now + AT_REST), "a hand holds it");
     }
 }

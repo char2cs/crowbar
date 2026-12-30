@@ -25,7 +25,7 @@ impl Stage {
         moment: Moment,
     ) -> Option<Gesture> {
         let way = touch.way()?;
-        let scene = self.scene(moment);
+        let scene = self.fitted(moment).drawn(moment.now);
         let is_on_the_strip = touch.x < scene.push;
         let page = scene.page_at(touch.x);
         let is_on_the_list = page == Some(Page::Threads);
@@ -50,6 +50,9 @@ impl Stage {
         }
         if page == Page::Threads {
             return self.on_the_list(swipe);
+        }
+        if swipe.way == Way::Left && self.shows_strip() {
+            return Some(Gesture::Strip);
         }
         let position = self.pages.position(moment.now).round();
         let leads_somewhere = match swipe.way {
@@ -270,6 +273,56 @@ mod tests {
         for (x, movement) in cases {
             let found = stage.gesture(at(x, movement), SECOND_SPACE, at_rest(began));
             assert_eq!(found, STRIP, "{movement:?} at {x}");
+        }
+    }
+
+    #[test]
+    fn an_open_strip_is_shut_first_from_every_page_beside_it() {
+        let scrolled = Reach::default();
+        let cases = [
+            (UPRIGHT, Thread, LEFT, scrolled, STRIP),
+            (UPRIGHT, Code, LEFT, scrolled, STRIP),
+            (ON_ITS_SIDE, Files, LEFT, scrolled, STRIP),
+            (UPRIGHT, Code, LEFT, SCROLLABLE, None),
+            (UPRIGHT, Code, RIGHT, scrolled, BACK),
+        ];
+        for (width, opened, movement, reach, expected) in cases {
+            let mut stage = Stage::resting(opened, 0, width);
+            stage.open_strip(start(width));
+            let touch = scrolling(at(800.0, movement), reach);
+            let found = stage.gesture(touch, List::default(), at_rest(start(width)));
+            assert_eq!(found, expected, "{opened:?} at {width}: {movement:?}");
+        }
+    }
+
+    #[test]
+    fn an_open_search_leaves_the_strip_and_the_folders_alone() {
+        let began = start(PHONE);
+        let resting = Stage::resting(Threads, 1, PHONE);
+        let (mut strip, mut folder) = (resting, resting);
+        strip.open_strip(began);
+        folder.open_level(2, began);
+        let list = List {
+            search: Search::Open,
+            ..List::default()
+        };
+        for (stage, movement) in each_with([strip, folder], [LEFT, RIGHT]) {
+            let found = stage.gesture(at(380.0, movement), list, later(began, 70));
+            assert_eq!(found, None, "{movement:?} {stage:?}");
+        }
+    }
+
+    #[test]
+    fn an_open_search_is_shut_only_from_its_end() {
+        let list = List {
+            search: Search::Open,
+            ..List::default()
+        };
+        let cases = [(SCROLLABLE, None), (Reach::default(), SEARCH)];
+        for (reach, expected) in cases {
+            let stage = Stage::resting(Threads, 0, PHONE);
+            let touch = scrolling(at(200.0, UP), reach);
+            assert_eq!(stage.gesture(touch, list, start(PHONE)), expected);
         }
     }
 

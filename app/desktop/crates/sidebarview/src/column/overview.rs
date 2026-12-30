@@ -22,9 +22,9 @@ use crate::column::overview::space::Heading;
 use crate::column::overview::space::Tail;
 
 const TUNING: SpringTuning = SpringTuning {
-    stiffness: 720.0,
-    damping: 47.0,
-    mass: 1.2,
+    stiffness: stage::STRIP_STIFFNESS,
+    damping: stage::STRIP_DAMPING,
+    mass: stage::STRIP_MASS,
 };
 const SHUT: f32 = 0.0;
 const OPEN: f32 = 1.0;

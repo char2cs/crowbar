@@ -4,12 +4,13 @@ use crate::page::Page;
 use crate::page::arrangement::Arrangement;
 use crate::page::place::Place;
 use crate::slide::motion::Motion;
+use crate::slide::ways::Ways;
 use crate::stage::Stage;
 use crate::stage::moment::Moment;
 use crate::stage::settling::Settling;
 
 impl Stage {
-    pub fn fit(
+    pub(crate) fn fit(
         &mut self,
         moment: Moment,
     ) {
@@ -19,8 +20,36 @@ impl Stage {
         }
         let before = *self;
         self.width = moment.width;
+        self.pages.measure_with(self.page_ways());
+        self.path.measure_with(self.level_ways(moment.now));
         self.settling =
             (moment.motion == Motion::Full).then(|| self.settling_from(&before, moment.now));
+    }
+
+    pub(crate) fn fitted(
+        &self,
+        moment: Moment,
+    ) -> Self {
+        let mut fitted = *self;
+        fitted.fit(moment);
+        fitted
+    }
+
+    pub(crate) fn page_ways(&self) -> Ways {
+        let arrangement = Arrangement::of(self.width);
+        let travel = |from: Page| arrangement.travel(from.stop(), self.width);
+        Ways {
+            first: travel(Page::Threads),
+            second: travel(Page::Thread),
+            third: travel(Page::Code),
+        }
+    }
+
+    pub(crate) fn level_ways(
+        &self,
+        now: Instant,
+    ) -> Ways {
+        Ways::alike(self.target_place(Page::Threads, now).width())
     }
 
     fn settling_from(
@@ -114,7 +143,9 @@ impl Stage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::page::Page::{Code, Files, Thread};
+    use crate::gesture::Gesture;
+    use crate::gesture::layer::Layer;
+    use crate::page::Page::{Code, Files, Thread, Threads};
     use crate::scene::Scene;
     use crate::scene::page_place::PagePlace;
     use crate::test_support::{
@@ -205,13 +236,95 @@ mod tests {
             let (mut stage, moment) = sliding(way, from);
             stage.fit(turned(moment, to));
             let rest = turned(at_rest(moment), to);
-            let fresh = Stage::resting(stage.opened(), 0, to);
+            let mut fresh = Stage::resting(stage.opened(), 0, to);
             assert_eq!(
                 stage.scene(rest),
                 fresh.scene(rest),
                 "{way:?} {from} to {to}"
             );
             assert!(!stage.is_moving(rest));
+        }
+    }
+
+    #[test]
+    fn a_turned_stage_moves_even_before_it_is_drawn_again() {
+        for (from, to) in TURNS {
+            let moment = turned(start(from), to);
+            let stage = Stage::resting(Files, 0, from);
+            assert!(stage.is_moving(moment), "{from} to {to}");
+            assert!(!stage.is_moving(reduced(moment)), "{from} to {to}");
+        }
+    }
+
+    #[test]
+    fn a_drawn_turn_is_on_its_way_until_every_page_has_settled() {
+        for (from, to) in TURNS {
+            let moment = turned(start(from), to);
+            let mut stage = Stage::resting(Files, 0, from);
+            stage.fit(moment);
+            assert!(stage.is_moving(later(moment, 90)), "{from} to {to}");
+            assert!(!stage.is_moving(at_rest(moment)), "{from} to {to}");
+        }
+    }
+
+    #[test]
+    fn what_happens_right_after_turning_happens_at_the_new_width() {
+        type Act = fn(&mut Stage, Moment);
+        let cases: [Act; 7] = [
+            |stage, now| stage.open(Code, now),
+            |stage, now| stage.open_level(1, now),
+            |stage, now| stage.open_strip(now),
+            |stage, now| stage.shut_strip(now),
+            |stage, now| stage.begin(Gesture::Strip, now),
+            |stage, now| stage.follow(90.0, now),
+            |stage, now| stage.release(300.0, now),
+        ];
+        for (act, (from, to)) in each_with(cases, TURNS) {
+            let moment = turned(start(from), to);
+            let mut stage = Stage::resting(Files, 0, from);
+            stage.begin(Gesture::Back(Layer::Pages), start(from));
+            stage.follow(40.0, start(from));
+            let mut drawn = stage;
+            drawn.fit(moment);
+            act(&mut drawn, moment);
+            act(&mut stage, moment);
+            assert_eq!(stage, drawn, "{from} to {to}");
+        }
+    }
+
+    #[test]
+    fn a_page_that_was_covered_is_in_its_place_when_it_is_uncovered() {
+        let moment = turned(start(PHONE), UPRIGHT);
+        let mut stage = Stage::resting(Thread, 0, PHONE);
+        assert_eq!(place(&stage.scene(moment), Threads).x, 0.0);
+    }
+
+    fn held_edge(
+        scene: &Scene,
+        gesture: Gesture,
+    ) -> f32 {
+        let top_level = scene.levels.last().map(|place| place.x);
+        let is_a_folder = gesture == Gesture::Back(Layer::Path);
+        let folder = top_level.filter(|_| is_a_folder);
+        folder.unwrap_or_else(|| place(scene, Files).x)
+    }
+
+    #[test]
+    fn a_finger_keeps_hold_while_the_window_changes() {
+        let cases = [
+            (Files, Gesture::Back(Layer::Pages), (UPRIGHT, ON_ITS_SIDE)),
+            (Threads, Gesture::Back(Layer::Path), (PHONE, UPRIGHT)),
+        ];
+        for (opened, gesture, (from, to)) in cases {
+            let began = reduced(start(from));
+            let mut stage = Stage::resting(opened, 2, from);
+            stage.begin(gesture, began);
+            stage.follow(60.0, began);
+            let other = turned(began, to);
+            let before = held_edge(&stage.scene(other), gesture);
+            stage.follow(100.0, other);
+            let moved = held_edge(&stage.scene(other), gesture) - before;
+            assert!((moved - 40.0).abs() < 0.05, "{gesture:?}: {moved}");
         }
     }
 
