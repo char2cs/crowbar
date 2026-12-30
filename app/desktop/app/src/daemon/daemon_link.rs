@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use protocol::{DaemonTransport, HostId};
+use store::HostDesk;
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::watch;
 use transport::{
@@ -11,11 +12,11 @@ use transport::{
 };
 
 use crate::daemon::daemon_link::state::link_state::{LinkState, linked};
-use crate::daemon::daemon_link::state::transport_book::TransportBook;
 use crate::error::{Error, Result};
 use crate::system::app_options::AppOptions;
 
 mod boot;
+mod hosts;
 mod launched_paths;
 pub(crate) mod state;
 
@@ -29,7 +30,7 @@ pub(crate) struct DaemonLink {
     transport: Arc<dyn DaemonTransport>,
     pub(crate) daemon: Arc<Transport>,
     registry: Arc<HostRegistry>,
-    desk: store::HostDesk,
+    desk: HostDesk,
     phases: async_channel::Receiver<startup::Input>,
     sender: async_channel::Sender<startup::Input>,
     host: HostId,
@@ -64,7 +65,8 @@ impl DaemonLink {
         runtime.block_on(boot::launch::try_launch(options, &state, &sender));
         let (transport, daemon, registry, tokens) =
             runtime.block_on(build_transport(options, locator))?;
-        let desk = host_desk(options, (&registry, tokens), &transport)?;
+        let desk = HostDesk::open(&options.state_dir(), (&registry, tokens), &transport)
+            .map_err(|e| Error::Daemon(e.to_string()))?;
         Ok(Self {
             runtime,
             options: options.clone(),
@@ -96,29 +98,13 @@ impl DaemonLink {
         self.runtime.handle().clone()
     }
 
-    pub(crate) fn desk(&self) -> store::HostDesk {
+    pub(crate) fn desk(&self) -> HostDesk {
         self.desk.clone()
     }
 
     pub(crate) fn phases(&self) -> async_channel::Receiver<startup::Input> {
         self.phases.clone()
     }
-}
-
-fn host_desk(
-    options: &AppOptions,
-    (registry, tokens): (&Arc<HostRegistry>, Arc<dyn TokenStore>),
-    transport: &Arc<dyn DaemonTransport>,
-) -> Result<store::HostDesk> {
-    let notes = store::HostNotes::open(options.state_dir().join("host-notes.json"))
-        .map_err(|e| Error::Daemon(e.to_string()))?;
-    Ok(store::HostDesk {
-        book: Arc::new(TransportBook::new(Arc::clone(registry), tokens)),
-        notes: Arc::new(notes),
-        extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::clone(
-            transport,
-        ))),
-    })
 }
 
 async fn build_transport(

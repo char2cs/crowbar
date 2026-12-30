@@ -1,8 +1,11 @@
 use std::sync::Arc;
 
 use protocol::HostId;
-use store::{BookError, BookFuture, HostBook, PairingRequest};
 use transport::{HostRegistry, PairRequest, TokenStore};
+
+use crate::model::live::fleet::host_desk::book::book_error::BookError;
+use crate::model::live::fleet::host_desk::book::host_book::{BookFuture, HostBook};
+use crate::model::live::fleet::host_desk::book::pairing_request::PairingRequest;
 
 pub(crate) struct TransportBook {
     registry: Arc<HostRegistry>,

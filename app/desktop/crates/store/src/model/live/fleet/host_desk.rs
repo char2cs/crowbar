@@ -1,6 +1,7 @@
 mod book;
 mod host_notes;
 mod note;
+mod opening;
 mod roster;
 mod roster_event;
 
