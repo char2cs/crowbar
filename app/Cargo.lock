@@ -6020,12 +6020,29 @@ name = "phone"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
+ "atomicfile",
+ "daemonapi",
  "diagnostics",
  "gpui-pre",
  "gpui-pre-platform",
+ "gradient",
+ "keymap",
  "objc2 0.6.5",
  "platform",
+ "protocol",
+ "serde",
+ "serde_json",
+ "sheet",
+ "sidebar",
+ "sidebarview",
+ "stage",
+ "stageview",
+ "store",
+ "thiserror 2.0.21",
+ "tokio",
  "tracing",
+ "transport",
  "ui",
  "webview",
 ]
@@ -7791,6 +7808,20 @@ name = "stage"
 version = "0.1.0"
 
 [[package]]
+name = "stageview"
+version = "0.1.0"
+dependencies = [
+ "backdrop",
+ "gpui-pre",
+ "gradient",
+ "sidebar",
+ "stage",
+ "tracing",
+ "ui",
+ "webview",
+]
+
+[[package]]
 name = "startup"
 version = "0.1.0"
 dependencies = [
@@ -7826,6 +7857,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "transport",
 ]
 
 [[package]]

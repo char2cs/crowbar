@@ -1,24 +1,19 @@
 use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, Styled as _,
-    Subscription, Window, div, px,
+    Window, div, px,
 };
 use ui::{Surface, Theme, Wordmark};
-
-use crate::phone::boot::look;
 
 const MARK_WIDTH: Pixels = px(220.0);
 
 #[derive(Debug)]
 pub struct Cover {
-    _system: Subscription,
+    mark: Pixels,
 }
 
-impl Cover {
-    #[must_use]
-    pub fn new(window: &Window) -> Self {
-        Self {
-            _system: look::follow_the_system(window),
-        }
+impl Default for Cover {
+    fn default() -> Self {
+        Self { mark: MARK_WIDTH }
     }
 }
 
@@ -29,7 +24,7 @@ impl Render for Cover {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let palette = Theme::of(window, cx).palette(Surface::Window);
-        let mark = Wordmark::new(MARK_WIDTH).color(palette.foreground());
+        let mark = Wordmark::new(self.mark).color(palette.foreground());
         div()
             .size_full()
             .flex()
@@ -45,11 +40,12 @@ mod tests {
     use gpui::{TestAppContext, point, px, size};
 
     use super::*;
+    use crate::phone::boot::look;
 
     #[gpui::test]
     fn the_word_mark_stands_in_the_middle(cx: &mut TestAppContext) {
         cx.update(|cx| look::dress(cx).expect("the design system installs"));
-        let (_, cx) = cx.add_window_view(|window, _| Cover::new(window));
+        let (_, cx) = cx.add_window_view(|_, _| Cover::default());
         cx.simulate_resize(size(px(402.0), px(874.0)));
         cx.run_until_parked();
         let mark = cx.debug_bounds("word-mark").expect("the word mark");

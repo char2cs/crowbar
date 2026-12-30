@@ -1,5 +1,5 @@
 use crate::page::Page;
-use crate::page::columns::columns;
+use crate::page::columns::{columns, first_beside};
 use crate::page::cover::cover;
 use crate::page::place::Place;
 
@@ -21,6 +21,17 @@ impl Arrangement {
 
     pub(crate) fn first_stop(self) -> f32 {
         self.last_shown(Page::Threads).stop()
+    }
+
+    pub(crate) fn last_with_a_way_back(
+        self,
+        opened: Page,
+        width: f32,
+    ) -> Page {
+        match self {
+            Self::OnePage => Page::Files,
+            Self::SideBySide => first_beside(self.last_shown(opened), width),
+        }
     }
 
     pub(crate) fn place(

@@ -1,0 +1,27 @@
+[package]
+name = "stageview"
+description = "Draws the stage of the phone: four pages with their headers, the hosts strip, and frames for web pages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+backdrop.workspace = true
+gpui.workspace = true
+gradient.workspace = true
+sidebar.workspace = true
+stage.workspace = true
+tracing.workspace = true
+ui.workspace = true
+webview.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+ui = { workspace = true, features = ["test-support"] }
+webview = { workspace = true, features = ["mock"] }
+
+[lints]
+workspace = true

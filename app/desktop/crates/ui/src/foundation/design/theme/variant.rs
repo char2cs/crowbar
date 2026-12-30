@@ -8,7 +8,7 @@ use crate::foundation::design::theme::themes::SpaceLook;
 use crate::foundation::design::theme::tint::space_tint::SpaceTint;
 
 const REM_POINTS: f32 = 16.0;
-const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
+pub(crate) const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
 const MIN_UI_FONT_SIZE: f32 = 10.0;
 const MAX_UI_FONT_SIZE: f32 = 24.0;
 

@@ -12,20 +12,39 @@ publish.workspace = true
 crate-type = ["staticlib"]
 
 [dependencies]
+async-channel.workspace = true
+atomicfile.workspace = true
+daemonapi.workspace = true
 gpui.workspace = true
+gradient.workspace = true
+keymap.workspace = true
+protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sheet.workspace = true
+sidebar.workspace = true
+sidebarview.workspace = true
+stage.workspace = true
+stageview.workspace = true
+store.workspace = true
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread"] }
+tracing.workspace = true
+transport.workspace = true
 ui.workspace = true
+webview.workspace = true
 
 [target.'cfg(target_os = "ios")'.dependencies]
 anyhow = "1"
 diagnostics.workspace = true
 gpui_platform.workspace = true
-tracing.workspace = true
-webview.workspace = true
 objc2 = "0.6"
 platform.workspace = true
+transport = { workspace = true, features = ["os-keychain"] }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+sidebar = { workspace = true, features = ["fixtures"] }
 
 [lints]
 workspace = true

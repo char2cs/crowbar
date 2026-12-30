@@ -60,19 +60,12 @@ mod tests {
             Arc::new(crate::system::test_support::NoDaemon::timing_out());
         let registry = Arc::new(transport::HostRegistry::in_memory());
         let tokens = Arc::new(transport::MemoryTokenStore::default());
-        let desk = store::HostDesk {
-            book: Arc::new(
-                crate::daemon::daemon_link::state::transport_book::TransportBook::new(
-                    registry, tokens,
-                ),
-            ),
-            notes: Arc::new(
-                store::HostNotes::open("/nonexistent-crowbar-home/n.json".into()).unwrap(),
-            ),
-            extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::clone(
-                &transport,
-            ))),
-        };
+        let desk = store::HostDesk::open(
+            std::path::Path::new("/nonexistent-crowbar-home"),
+            (&registry, tokens),
+            &transport,
+        )
+        .unwrap();
         let wiring = store::Ports {
             desk,
             signal: Arc::new(|| {}),

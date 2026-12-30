@@ -1,6 +1,7 @@
 use gpui::{Pixels, px};
 
 use crate::foundation::design::theme::Theme;
+use crate::foundation::design::theme::variant::DEFAULT_UI_FONT_SIZE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScaledText {
@@ -33,9 +34,27 @@ impl ScaledText {
     }
 }
 
+impl Theme {
+    #[must_use]
+    pub fn with_text_scale(
+        self,
+        scale: f32,
+    ) -> Self {
+        self.with_ui_font_size(scale * DEFAULT_UI_FONT_SIZE)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_scale_is_kept_within_what_can_be_read() {
+        for (scale, want) in [(1.0, 1.0), (1.2, 1.2), (3.0, 1.6)] {
+            let found = Theme::default().with_text_scale(scale).ui_scale();
+            assert!((found - want).abs() < 1e-4, "{scale}: {found}");
+        }
+    }
 
     #[test]
     fn ui_text_scales_with_the_setting() {
