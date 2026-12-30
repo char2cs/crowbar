@@ -13,13 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/exit"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/probe"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/proxy"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 const readyLineFormat = "crowbar: ready address=%s\n"
 
 func New() Hook {
-	advancer, wall, budget := clock.New()
+	advancer, wall, budget, alarms := clock.New()
 	killer := exit.New()
 	runner := crash.New()
 	reader := probe.New()
@@ -29,6 +30,7 @@ func New() Hook {
 	return Hook{
 		options: []option.Option{
 			option.WithClock(wall, budget),
+			option.WithAlarms(opened(alarms)),
 			option.WithExtensionCrash(runner.Bind),
 			option.WithExpiredLeases(reader.Bind),
 			option.WithBusIdle(reader.BindIdle),
@@ -58,5 +60,16 @@ func announcer(
 			return fmt.Errorf("announce ready: %w", err)
 		}
 		return nil
+	}
+}
+
+func opened(
+	alarms broker.AlarmTimer,
+) func() (broker.AlarmTimer, error) {
+	return func() (
+		broker.AlarmTimer,
+		error,
+	) {
+		return alarms, nil
 	}
 }

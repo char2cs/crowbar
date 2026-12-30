@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -573,6 +574,75 @@ func (r *rig) listRows(
 	r.restart(t, nil)
 }
 
+type pretendAlarm struct {
+	fired chan struct{}
+}
+
+func newPretendAlarm() pretendAlarm {
+	return pretendAlarm{fired: make(chan struct{}, 1)}
+}
+
+func (pretendAlarm) Arm(
+	time.Time,
+) error {
+	return nil
+}
+
+func (a pretendAlarm) Fired() <-chan struct{} {
+	return a.fired
+}
+
+func (pretendAlarm) Close() error {
+	return nil
+}
+
+type pretendZone struct{}
+
+func (pretendZone) Resolve(
+	string,
+) (
+	time.Time,
+	error,
+) {
+	return time.Unix(0, 0), nil
+}
+
+func (pretendZone) Wall(
+	moment time.Time,
+) string {
+	return moment.UTC().String()
+}
+
+func (pretendZone) Changed() <-chan struct{} {
+	return nil
+}
+
+type countedRecords struct {
+	*memory[record.Alarm, string]
+	reads atomic.Int32
+}
+
+func (c *countedRecords) FindAll(
+	ctx context.Context,
+) (
+	[]record.Alarm,
+	error,
+) {
+	c.reads.Add(1)
+	return c.memory.FindAll(ctx)
+}
+
+func (c *countedRecords) FindByKey(
+	ctx context.Context,
+	id string,
+) (
+	*record.Alarm,
+	error,
+) {
+	c.reads.Add(1)
+	return c.memory.FindByKey(ctx, id)
+}
+
 type memoryKeychain struct {
 	mu     sync.Mutex
 	values map[string]string
@@ -753,6 +823,8 @@ func newRig(
 	limits := &toolLimits{}
 	ports := wire.Ports{
 		Clock:       system.NewClock(),
+		Alarms:      newPretendAlarm(),
+		Zone:        pretendZone{},
 		ToolLimits:  limits,
 		Identifiers: mintedTrace{},
 		Registry:    reg,
@@ -794,6 +866,7 @@ func newRig(
 			Commits: nothingToCommit{},
 		},
 		Stores: wire.Stores{
+			Alarms:      &countedRecords{memory: newMemory(func(item record.Alarm) string { return item.ID })},
 			Idempotency: newMemory(func(item record.Idempotency) string { return item.Key }),
 			Migration:   newMemory(func(item record.Migration) string { return item.Extension }),
 			Constraints: rules,

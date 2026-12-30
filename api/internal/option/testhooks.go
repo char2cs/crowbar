@@ -5,6 +5,7 @@ package option
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
@@ -15,6 +16,14 @@ func WithClock(
 	return func(o *Config) {
 		o.Clock = clock
 		o.Budget = metered
+	}
+}
+
+func WithAlarms(
+	open func() (broker.AlarmTimer, error),
+) Option {
+	return func(o *Config) {
+		o.Alarms = open
 	}
 }
 

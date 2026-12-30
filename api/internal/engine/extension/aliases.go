@@ -8,9 +8,11 @@ import (
 
 type (
 	Decision = admin.Decision
+	Deletion = call.Deletion
 	Dispatch = call.Dispatch
 	Grant    = read.Grant
 	Package  = admin.Package
 	Registry = read.Registry
 	Space    = call.Space
+	Target   = read.Target
 )

@@ -32,6 +32,8 @@ type Layers struct {
 	Agent     *agent.Agent
 	State     *os.Root
 	Broker    broker.Broker
+	Alarms    broker.AlarmTimer
+	Zone      wire.Zone
 	Wasm      *runtime.Engine
 	Storage   adapterextension.Storage
 	Extension extension.Extension

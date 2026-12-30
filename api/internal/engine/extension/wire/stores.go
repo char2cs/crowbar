@@ -3,6 +3,8 @@ package wire
 import (
 	"context"
 
+	alarmstore "github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/alarm"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -17,6 +19,7 @@ import (
 )
 
 type Stores struct {
+	Alarms      alarmstore.Records
 	Idempotency portstore.Keyed[idempotency.Record, string]
 	Migration   portstore.Keyed[migrationhost.MigrationRecord, string]
 	Constraints portstore.Keyed[constraint.Record, string]

@@ -22,6 +22,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/internal/boot"
 	stepmigrate "github.com/char2cs/crowbar/api/internal/internal/migrate"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
@@ -38,7 +39,7 @@ func New(
 	c *Container,
 	err error,
 ) {
-	cfg := option.Config{Clock: system.NewClock(), Budget: system.NewClock()}
+	cfg := option.Config{Clock: system.NewClock(), Budget: system.NewClock(), Alarms: broker.NewAlarm}
 	for _, o := range options {
 		o(&cfg)
 	}
@@ -123,7 +124,7 @@ func (c *Container) boot(
 	}
 	s, err := stack.Open(ctx, stack.Env{
 		Config: cfg, Home: c.home, Address: c.Address(), Version: c.version, Exposure: c.exposure, Listeners: c, CrowbarBin: crowbarBin,
-		Clock: cfg.Clock, Budget: cfg.Budget, Logger: slog.Default(), Perf: perf.New(), Gate: c.gate, StaticFS: staticFS, Migration: c.session,
+		Clock: cfg.Clock, Budget: cfg.Budget, Alarms: cfg.Alarms, Logger: slog.Default(), Perf: perf.New(), Gate: c.gate, StaticFS: staticFS, Migration: c.session,
 	}, c.buildSteps())
 	if err != nil {
 		return err

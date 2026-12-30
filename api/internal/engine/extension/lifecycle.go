@@ -44,6 +44,7 @@ func (e *engine) Remove(
 		wrapRemoval(id, e.statusLines.Clear(ctx, id)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
 		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
+		wrapRemoval(id, e.raised.Upkeep.ForgetOwner(ctx, id)),
 	)
 }
 
@@ -263,4 +264,11 @@ func (e *engine) disableAll(
 		failures = append(failures, e.Disable(ctx, id))
 	}
 	return errors.Join(failures...)
+}
+
+func (e *engine) ForgetSpace(
+	ctx context.Context,
+	spaceID string,
+) error {
+	return e.raised.Upkeep.ForgetSpace(ctx, spaceID)
 }

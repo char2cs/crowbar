@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -46,6 +49,47 @@ func (wallClock) After(
 	d time.Duration,
 ) <-chan time.Time {
 	return time.After(d)
+}
+
+type quietAlarm struct{}
+
+func (quietAlarm) Arm(
+	time.Time,
+) error {
+	return nil
+}
+
+func (quietAlarm) Fired() <-chan struct{} {
+	return nil
+}
+
+func (quietAlarm) Close() error {
+	return nil
+}
+
+func noAlarms() wire.Stores {
+	return wire.Stores{Alarms: memory.NewBackend(func(held record.Alarm) string { return held.ID })}
+}
+
+type quietZone struct{}
+
+func (quietZone) Resolve(
+	string,
+) (
+	time.Time,
+	error,
+) {
+	return time.Time{}, nil
+}
+
+func (quietZone) Wall(
+	time.Time,
+) string {
+	return ""
+}
+
+func (quietZone) Changed() <-chan struct{} {
+	return nil
 }
 
 type fixedIDs struct{}
@@ -210,7 +254,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
-	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Registry: reg, Logger: logger, Home: home, State: state})
+	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Alarms: quietAlarm{}, Zone: quietZone{}, Stores: noAlarms(), Registry: reg, Logger: logger, Home: home, State: state})
 	t.Cleanup(func() { _ = host.Process.Shutdown(t.Context()) })
 	container, err := app.New(app.Inputs{
 		Repositories: repos,
@@ -351,7 +395,7 @@ func TestContainer_StartTellsAnOpenStreamThatItsToolsChanged(t *testing.T) {
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
-	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Registry: reg, Logger: logger, Home: t.TempDir(), State: state})
+	host := extension.New(t.Context(), wire.Ports{Clock: system.NewClock(), Alarms: quietAlarm{}, Zone: quietZone{}, Stores: noAlarms(), Registry: reg, Logger: logger, Home: t.TempDir(), State: state})
 	t.Cleanup(func() { _ = host.Process.Shutdown(context.Background()) })
 	events := openBus(t)
 	container, err := app.New(app.Inputs{

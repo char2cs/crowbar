@@ -13,6 +13,7 @@ type Extension struct {
 	Wait         call.Wait
 	Hook         call.Hook
 	Space        call.Space
+	Deletion     call.Deletion
 	Target       read.Target
 	View         read.View
 	Contribution read.Contribution

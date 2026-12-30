@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -261,7 +264,7 @@ func (e *engine) started(
 	id domainextension.ID,
 ) {
 	ctx := context.WithoutCancel(caller)
-	if err := e.announcer.Announce(ctx, id); err != nil {
+	if err := e.raised.Starts.Announce(ctx, id); err != nil {
 		e.logger.WarnContext(ctx, announceStarted, "extension", id, "error", err)
 	}
 	e.redeliver(ctx, id)
@@ -271,7 +274,7 @@ func (e *engine) redeliver(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
-	for _, keeper := range e.keepers {
+	for _, keeper := range e.raised.Keepers {
 		errands, err := keeper.Undelivered(ctx, id)
 		if err != nil {
 			e.logger.WarnContext(ctx, undelivered, "extension", id, "error", err)
@@ -299,5 +302,27 @@ func (e *engine) ended(
 ) {
 	if err == nil {
 		e.redeliver(context.WithoutCancel(ctx), id)
+	}
+}
+
+func (e *engine) signalling(
+	next supplier.Router,
+) supplier.Router {
+	return func(
+		ctx context.Context,
+		provider domainextension.ID,
+		lane interopport.InteropLane,
+		iface string,
+		function string,
+		args string,
+		built model.Context,
+		chain bound.ContextChain,
+	) (
+		result string,
+		err error,
+	) {
+		result, err = next(ctx, provider, lane, iface, function, args, built, chain)
+		e.ended(ctx, provider, err)
+		return result, err
 	}
 }

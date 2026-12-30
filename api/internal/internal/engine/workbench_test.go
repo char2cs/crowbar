@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,6 +28,7 @@ func testEnv(
 		Home:    h,
 		Clock:   system.NewClock(),
 		Budget:  system.NewClock(),
+		Alarms:  broker.NewAlarm,
 		Version: "test",
 	}
 }

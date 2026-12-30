@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -16,19 +17,25 @@ type manualClock struct {
 	offset time.Duration
 	slept  time.Duration
 	timers map[*manualTimer]struct{}
+	alarm  *manualAlarm
 }
 
 func New() (
-	Advancer,
-	option.Clock,
-	budget.Clock,
+	advancer Advancer,
+	wall option.Clock,
+	metered budget.Clock,
+	alarms broker.AlarmTimer,
 ) {
 	manual := newManualClock()
-	return manual, manual, manual
+	return manual, manual, manual, manual.alarm
 }
 
-func newManualClock() *manualClock {
-	return &manualClock{timers: map[*manualTimer]struct{}{}}
+func newManualClock() (
+	manual *manualClock,
+) {
+	manual = &manualClock{timers: map[*manualTimer]struct{}{}}
+	manual.alarm = newManualAlarm(manual.Now)
+	return manual
 }
 
 func (c *manualClock) Now() time.Time {
@@ -81,9 +88,17 @@ func (c *manualClock) Advance(
 	for _, timer := range due {
 		timer.expire()
 	}
+	c.alarm.look()
 }
 
 func (c *manualClock) Sleep(
+	by time.Duration,
+) {
+	c.sleep(by)
+	c.alarm.look()
+}
+
+func (c *manualClock) sleep(
 	by time.Duration,
 ) {
 	c.guard.Lock()

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/alarm"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -232,7 +234,7 @@ func AddKeeper(
 ) {
 	t.Helper()
 	impl := engineOf(t, ext)
-	impl.keepers = append(impl.keepers, keeper)
+	impl.raised.Keepers = append(impl.raised.Keepers, keeper)
 }
 
 type inlineSender struct {
@@ -269,4 +271,12 @@ func Exclusively(
 ) error {
 	t.Helper()
 	return engineOf(t, ext).exclusively(t.Context(), id, run)
+}
+
+func Alarms(
+	t *testing.T,
+	ext Extension,
+) alarm.Setter {
+	t.Helper()
+	return engineOf(t, ext).raised.Alarms
 }

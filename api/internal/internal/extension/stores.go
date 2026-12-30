@@ -15,6 +15,9 @@ func extensionStores(
 	err error,
 ) {
 	db := in.Adapters.Store(adapter.Extension)
+	if stores.Alarms, err = data.OpenRows[record.Alarm](db); err != nil {
+		return stores, err
+	}
 	if stores.Idempotency, err = data.OpenRows[record.Idempotency](db); err != nil {
 		return stores, err
 	}

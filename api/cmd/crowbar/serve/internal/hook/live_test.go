@@ -52,7 +52,7 @@ func TestHelperServe(
 func TestNew_InstallsEveryHook(
 	t *testing.T,
 ) {
-	assert.Len(t, New().Options(), 5)
+	assert.Len(t, New().Options(), 6)
 }
 
 func TestAnnounceReady(

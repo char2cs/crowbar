@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/alarm"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -2570,4 +2573,94 @@ func TestCrowbarStarted_OutlivesTheCallerThatTurnedItOn(t *testing.T) {
 	leave()
 
 	require.NoError(t, (<-lister.asked).Err())
+}
+
+func TestAlarms_AThousandCallsWithNothingWaitingNeverReadTheStore(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	records, ok := r.ports.Stores.Alarms.(*countedRecords)
+	require.True(t, ok)
+	require.NoError(t, r.callTimes(t, 1))
+	read := records.reads.Load()
+
+	require.NoError(t, r.callTimes(t, 1000))
+
+	require.Equal(t, read, records.reads.Load())
+}
+
+func TestAlarms_ADueOneReachesTheExtensionOnce(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	setter := extension.Alarms(t, r.ext)
+	delivered := make(chan struct{}, 4)
+	r.guest.during = func() { delivered <- struct{}{} }
+
+	require.NoError(t, setter.Set(t.Context(), demoID, "nightly", spaceOne, alarm.Moment{AtMs: 1}))
+
+	<-delivered
+	call := r.guest.called("on-event")[0]
+	require.Equal(t, []any{"alarm.due", `{"due-ms":1,"key":"nightly"}`}, call.args[1:3])
+}
+
+type owedCase struct {
+	name string
+	act  func(t *testing.T, r *rig)
+	want int
+}
+
+func (tt owedCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.refusal = wittypes.ErrorFailed{Value: "not yet"}
+	refused := make(chan struct{}, 4)
+	r.guest.during = func() { refused <- struct{}{} }
+	require.NoError(t, extension.Alarms(t, r.ext).Set(t.Context(), demoID, "nightly", spaceOne, alarm.Moment{AtMs: 1}))
+	<-refused
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	r.guest.during, r.guest.refusal = nil, nil
+	r.guest.forget()
+	defer extension.DeliverInline(t, r.ext)()
+
+	tt.act(t, r)
+
+	require.Len(t, r.guest.called("on-event"), tt.want)
+}
+
+func turnedOnAgain(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.enable(t)
+}
+
+func spaceForgotten(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Deletion.ForgetSpace(t.Context(), spaceOne))
+	r.enable(t)
+}
+
+func removedAndInstalledAgain(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), demoID))
+	require.NoError(t, r.ext.Package.Remove(t.Context(), demoID))
+	r.install(t)
+	r.enable(t)
+}
+
+func TestAlarms_WhatAnExtensionThatWasOffStillGets(t *testing.T) {
+	tests := []owedCase{
+		{name: "it comes once it is on again", act: turnedOnAgain, want: 1},
+		{name: "a deleted space takes it", act: spaceForgotten},
+		{name: "removing the extension takes it", act: removedAndInstalledAgain},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }

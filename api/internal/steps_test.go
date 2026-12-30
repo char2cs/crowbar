@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -185,7 +187,7 @@ func testEnv(
 	require.NoError(t, err)
 	return stack.Env{
 		Config: option.Config{Clock: system.NewClock(), Budget: system.NewClock()}, Home: h, Address: "unix://" + h.Socket(), CrowbarBin: "/bin/crowbar",
-		Clock: system.NewClock(), Budget: system.NewClock(), Logger: slog.Default(), Perf: perf.New(), Gate: http.NotFoundHandler(), Migration: migratetest.NoPostOpen(),
+		Clock: system.NewClock(), Budget: system.NewClock(), Alarms: broker.NewAlarm, Logger: slog.Default(), Perf: perf.New(), Gate: http.NotFoundHandler(), Migration: migratetest.NoPostOpen(),
 	}
 }
 

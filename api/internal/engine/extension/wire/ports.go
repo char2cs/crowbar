@@ -23,6 +23,8 @@ type Ports struct {
 		)
 	}
 	Broker      broker.Broker
+	Alarms      broker.AlarmTimer
+	Zone        Zone
 	Clock       clock.Source
 	Logger      *slog.Logger
 	Home        string

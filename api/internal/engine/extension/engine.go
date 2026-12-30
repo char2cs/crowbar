@@ -9,15 +9,13 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/announce"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/alarm"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost/logstatus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
@@ -28,11 +26,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inspect"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/offer"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/raised"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/running"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -68,8 +66,7 @@ type engine struct {
 	guard         running.Guard
 	tools         toolcall.Caller
 	offers        offer.Reader
-	announcer     announce.Started
-	keepers       []courier.Keeper
+	raised        raised.Events
 	bundles       serve.Files
 	local         local.Local
 	recovery      update.Recovery
@@ -161,8 +158,7 @@ func New(
 	impl.tools = toolcall.New(replays, &impl.continuations, ports.ToolLimits)
 	impl.gate = gate.New(impl.On, impl.refusedWrite)
 	impl.errands = courier.New(carrier{engine: impl})
-	impl.announcer = announce.New(ports.Identifiers, announce.NewRows(ports.Spaces, ports.Folders.Lister))
-	impl.keepers = []courier.Keeper{impl.announcer}
+	impl.raiseWith(ports, timer)
 	impl.runWith(ports, timer)
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), impl.serve, impl.countDenial)
 	impl.wireImports(ports)
@@ -183,10 +179,10 @@ func New(
 		Declare:   impl.declare,
 		Live:      impl.goLive,
 	})
-	go impl.runBackground(background, impl.timers, impl.errands)
+	go impl.runBackground(background, impl.timers, impl.errands, impl.raised.Upkeep)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,
-		Target: impl, View: impl, Contribution: impl, Registry: impl, Grant: impl, Display: impl,
+		Deletion: impl, Target: impl, View: impl, Contribution: impl, Registry: impl, Grant: impl, Display: impl,
 		Package: impl, Decision: impl, Process: impl, Power: impl,
 	}
 }
@@ -205,6 +201,23 @@ func (e *engine) inspectWith(
 		Broker:      ports.Broker,
 		ToolLimits:  ports.ToolLimits,
 		SafeMode:    &e.bootBlame,
+	})
+}
+
+func (e *engine) raiseWith(
+	ports wire.Ports,
+	timer clock.Clock,
+) {
+	e.raised = raised.New(raised.Ports{
+		Identifiers: ports.Identifiers,
+		Spaces:      ports.Spaces,
+		Folders:     ports.Folders.Lister,
+		Alarms:      ports.Stores.Alarms,
+		Timer:       ports.Alarms,
+		Zone:        ports.Zone,
+		Now:         timer.Now,
+		Sender:      e.errands.Sender,
+		Logger:      ports.Logger,
 	})
 }
 
@@ -293,11 +306,13 @@ func (e *engine) runBackground(
 	ctx context.Context,
 	timers schedule.Timers,
 	errands courier.Courier,
+	alarms alarm.Upkeep,
 ) {
 	defer close(e.stopped)
 	var background sync.WaitGroup
 	background.Go(func() { timers.Runner.Run(ctx) })
 	background.Go(func() { errands.Runner.Run(ctx) })
+	background.Go(func() { alarms.Run(ctx) })
 	background.Wait()
 }
 
@@ -358,26 +373,4 @@ func (e *engine) NeverHeldSecrets(
 		return false, fmt.Errorf(removeFailure, id, err)
 	}
 	return never, nil
-}
-
-func (e *engine) signalling(
-	next supplier.Router,
-) supplier.Router {
-	return func(
-		ctx context.Context,
-		provider domainextension.ID,
-		lane interopport.InteropLane,
-		iface string,
-		function string,
-		args string,
-		built model.Context,
-		chain bound.ContextChain,
-	) (
-		result string,
-		err error,
-	) {
-		result, err = next(ctx, provider, lane, iface, function, args, built, chain)
-		e.ended(ctx, provider, err)
-		return result, err
-	}
 }

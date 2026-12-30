@@ -17,6 +17,7 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/internal/ending",
 		"internal/engine/extension/internal/wiring",
 		"internal/engine/extension/internal/pool",
+		"internal/engine/extension/internal/raised",
 		"internal/engine/extension/internal/containment",
 		"internal/engine/extension/internal/contract",
 		"internal/engine/extension/internal/schedule",
@@ -31,6 +32,7 @@ func engineExtensionStageDirs() []string {
 		"internal/engine/extension/internal/schedule/internal/timer",
 		"internal/engine/extension/internal/store/decoration",
 		"internal/engine/extension/internal/store/constraint",
+		"internal/engine/extension/internal/store/alarm",
 		"internal/engine/extension/internal/store/idempotency",
 		"internal/engine/extension/registry",
 		"internal/engine/extension/registry/internal/manifest",
@@ -86,6 +88,7 @@ func engineExtensionStageDirs() []string {
 func engineExtensionContractDirs() []string {
 	return []string{
 		"internal/engine/extension/internal/admin",
+		"internal/engine/extension/internal/alarm",
 		"internal/engine/extension/internal/announce",
 		"internal/engine/extension/submit/footer",
 		"internal/engine/extension/internal/archive",

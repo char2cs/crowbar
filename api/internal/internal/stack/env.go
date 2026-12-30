@@ -24,6 +24,7 @@ type Env struct {
 	CrowbarBin string
 	Clock      option.Clock
 	Budget     budget.Clock
+	Alarms     func() (broker.AlarmTimer, error)
 	Logger     *slog.Logger
 	Perf       *perf.Ring
 	Gate       http.Handler

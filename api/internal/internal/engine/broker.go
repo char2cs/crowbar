@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
@@ -18,7 +20,7 @@ const (
 )
 
 func OpenBroker(
-	_ context.Context,
+	ctx context.Context,
 	e stack.Env,
 	in stack.Layers,
 ) (
@@ -43,8 +45,12 @@ func OpenBroker(
 	if err != nil {
 		return stack.Layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
 	}
-	in.State, in.Broker = state, opened
-	return in, func(context.Context) error { return state.Close() }, nil
+	timer, zone, closeClocks, err := openClocks(ctx, e)
+	if err != nil {
+		return stack.Layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
+	}
+	in.State, in.Broker, in.Alarms, in.Zone = state, opened, timer, zone
+	return in, func(context.Context) error { return errors.Join(closeClocks(), state.Close()) }, nil
 }
 
 func sharedTransport() (
@@ -56,4 +62,29 @@ func sharedTransport() (
 		return nil, errors.New("broker: the default transport was replaced")
 	}
 	return transport, nil
+}
+
+func openClocks(
+	ctx context.Context,
+	e stack.Env,
+) (
+	timer broker.AlarmTimer,
+	zone wire.Zone,
+	closer func() error,
+	err error,
+) {
+	timer, err = e.Alarms()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	following, stop := context.WithCancel(context.WithoutCancel(ctx))
+	zone, err = broker.NewZone(following, e.Logger)
+	if err != nil {
+		stop()
+		return nil, nil, nil, errors.Join(err, timer.Close())
+	}
+	return timer, zone, func() error {
+		stop()
+		return timer.Close()
+	}, nil
 }
