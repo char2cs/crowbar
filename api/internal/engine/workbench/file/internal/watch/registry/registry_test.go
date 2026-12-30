@@ -668,3 +668,31 @@ func TestRegistry_AFailedReplacementThatWasReplacedKeepsTheOldWatcher(t *testing
 	<-first.stopped
 	assert.NotContains(t, rig.journal.all(), "retire:k#1")
 }
+
+type revivedProc struct{ *fakeProc }
+
+func (p revivedProc) Revive() { p.journal.add("revive:" + p.name) }
+
+func TestRegistry_WatchingTheSameAgainWakesTheRunningWatcher(t *testing.T) {
+	j := &journal{}
+	procs := make(chan *fakeProc, 2)
+	build := func(
+		registry.Spec,
+	) (
+		registry.Proc,
+		error,
+	) {
+		p := newFakeProc("k", j, nil)
+		procs <- p
+		return revivedProc{p}, nil
+	}
+	r := registry.NewRegistry(t.Context(), build, registry.SystemTimer)
+	t.Cleanup(r.Close)
+	require.NoError(t, r.WatchFolder("/p", "k", nil, nil))
+	<-(<-procs).started
+
+	require.NoError(t, r.WatchFolder("/p", "k", nil, nil))
+	r.Close()
+
+	assert.Equal(t, []string{"start:k", "revive:k", "stop:k"}, j.all())
+}

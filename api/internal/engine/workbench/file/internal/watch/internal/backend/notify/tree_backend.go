@@ -65,11 +65,16 @@ func NewTree(
 func (b *treeBackend) arm(
 	ctx context.Context,
 ) error {
+	for _, anchor := range b.spec.Anchors {
+		if err := b.add(filepath.Dir(anchor)); err != nil {
+			return fmt.Errorf("add what holds %s: %w", anchor, err)
+		}
+	}
+	if b.spec.Tree == "" {
+		return nil
+	}
 	if err := b.addRecursive(ctx, b.spec.Tree); err != nil {
 		return fmt.Errorf("add recursive %s: %w", b.spec.Tree, err)
-	}
-	for _, anchor := range b.spec.Anchors {
-		b.watchBestEffort(filepath.Dir(anchor))
 	}
 	return nil
 }
@@ -244,24 +249,20 @@ func (b *treeBackend) visit(
 		return filepath.SkipDir
 	}
 	addErr := b.fsw.Add(path)
-	if errors.Is(addErr, fs.ErrPermission) {
+	passedOver := errors.Is(addErr, fs.ErrPermission) || errors.Is(addErr, fs.ErrNotExist)
+	if passedOver {
 		return filepath.SkipDir
 	}
 	return addErr
-}
-
-func (b *treeBackend) watchBestEffort(
-	dir string,
-) {
-	if err := b.add(dir); err != nil {
-		slog.Warn("watch: directory not watched", "dir", dir, "err", err)
-	}
 }
 
 func (b *treeBackend) add(
 	dir string,
 ) error {
 	err := b.fsw.Add(dir)
+	if errors.Is(err, fs.ErrPermission) {
+		slog.Warn("watch: directory not watched", "dir", dir, "err", err)
+	}
 	if isIgnorableAddError(err) {
 		return nil
 	}
