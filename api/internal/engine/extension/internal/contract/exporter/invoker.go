@@ -297,7 +297,7 @@ func (e *invoker) Deactivate(
 ) (
 	err error,
 ) {
-	bounded, cancel := context.WithDeadline(ctx, e.clock.Now().Add(ceiling.CallWallClock))
+	bounded, cancel := bound.Until(ctx, e.clock.Now().Add(ceiling.CallWallClock))
 	defer cancel()
 	_, err = e.instance.Call(bounded, exportDeactivate)
 	return err
