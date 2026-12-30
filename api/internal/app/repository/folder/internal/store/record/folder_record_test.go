@@ -8,7 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -30,7 +32,11 @@ func TestFolderRecord_RoundTripsEveryField(t *testing.T) {
 					Icon: "image:abc", TitleFrom: style.TitleFromLabel, Font: style.FontMono,
 					Label: "L", Subtext: "S", View: "v",
 				},
-				State: tc.state, Detached: true, Rev: 7,
+				State: tc.state, Detached: true, Rev: 7, Removing: true,
+				Options: option.Options{
+					NewestFirst: true, Folded: true, Fixed: true, Attention: option.AttentionFailed,
+					Flow: threadflow.Ref{Extension: "flow", ID: "change"},
+				},
 			}
 			original := folder.Restore(fields, tc.owner, thread.ID("t1"))
 

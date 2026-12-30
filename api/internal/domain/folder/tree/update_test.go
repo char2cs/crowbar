@@ -3,6 +3,9 @@ package tree_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -253,4 +256,88 @@ func TestStyle_RefusedOnWrite(t *testing.T) {
 			requireCode(t, problem.InvalidArgument, err)
 		})
 	}
+}
+
+func TestSetOptions_StoresThemAndRaisesTheRevision(t *testing.T) {
+	current := fixture(t)
+	before, _ := current.Folder("wt-a")
+	options := option.Options{
+		NewestFirst: true,
+		Folded:      true,
+		Fixed:       true,
+		Attention:   option.AttentionWaiting,
+		Flow:        threadflow.Ref{Extension: "flow", ID: "change"},
+	}
+
+	got, err := current.SetOptions("wt-a", options)
+
+	require.NoError(t, err)
+	stored, _ := got.Folder("wt-a")
+	assert.Equal(t, options, stored.Options)
+	assert.Equal(t, before.Rev+1, stored.Rev)
+}
+
+func TestSetOptions_TheSameOnesChangeNothing(t *testing.T) {
+	current, err := fixture(t).SetOptions("wt-a", option.Options{Folded: true})
+	require.NoError(t, err)
+
+	got, err := current.SetOptions("wt-a", option.Options{Folded: true})
+
+	require.NoError(t, err)
+	assert.Equal(t, current.Folders(), got.Folders())
+}
+
+func TestSetOptions_Refused(t *testing.T) {
+	tests := []struct {
+		name    string
+		id      string
+		options option.Options
+		want    problem.Code
+	}{
+		{"an unknown row", "nowhere", option.Options{}, problem.NotFound},
+		{"an unknown attention", "wt-a", option.Options{Attention: "loud"}, problem.InvalidArgument},
+		{"a flow without its extension", "wt-a", option.Options{Flow: threadflow.Ref{ID: "change"}}, problem.InvalidArgument},
+		{"a flow without its id", "wt-a", option.Options{Flow: threadflow.Ref{Extension: "flow"}}, problem.InvalidArgument},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := fixture(t).SetOptions(tc.id, tc.options)
+
+			requireCode(t, tc.want, err)
+		})
+	}
+}
+
+func TestUpdate_KeepsARowsOptions(t *testing.T) {
+	current, err := fixture(t).SetOptions("wt-b", option.Options{Fixed: true})
+	require.NoError(t, err)
+
+	got, err := current.Update("wt-b", updateOf(t, current, "wt-b"))
+
+	require.NoError(t, err)
+	stored, _ := got.Folder("wt-b")
+	assert.Equal(t, option.Options{Fixed: true}, stored.Options)
+}
+
+func TestUpdate_ARowArrivingUnderANewestFirstRowGoesOnTop(t *testing.T) {
+	current, err := fixture(t).SetOptions("repo", option.Options{NewestFirst: true})
+	require.NoError(t, err)
+	update := updateOf(t, current, "u-deep")
+	update.Parent = "repo"
+
+	got, err := current.Update("u-deep", update)
+
+	require.NoError(t, err)
+	assert.Equal(t, "u-deep", ids(got.Children("repo"))[0])
+}
+
+func TestUpdate_ARowBeingRemovedIsNotReparented(t *testing.T) {
+	current, err := fixture(t).MarkRemoving("u-ideas")
+	require.NoError(t, err)
+	update := updateOf(t, current, "u-deep")
+	update.Parent = noParent
+
+	_, err = current.Update("u-deep", update)
+
+	requireCode(t, problem.Conflict, err)
 }

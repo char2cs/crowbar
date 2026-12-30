@@ -1,6 +1,7 @@
 package tree_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -180,4 +181,125 @@ func TestDetachOwnedBy_RefusesTheUser(t *testing.T) {
 	_, err := fixture(t).DetachOwnedBy(folder.UserOwner())
 
 	requireCode(t, problem.Forbidden, err)
+}
+
+func TestMarkRemoving_MarksTheRowAndEveryRowBelow(t *testing.T) {
+	got, err := fixture(t).MarkRemoving("u-ideas")
+
+	require.NoError(t, err)
+	for id, want := range map[string]bool{"u-ideas": true, "u-deep": true, "repo": false} {
+		stored, _ := got.Folder(id)
+		assert.Equal(t, want, stored.Removing, id)
+	}
+}
+
+func TestMarkRemoving_AnUnknownRowIsRefused(t *testing.T) {
+	_, err := fixture(t).MarkRemoving("nowhere")
+
+	requireCode(t, problem.NotFound, err)
+}
+
+func TestRemoveFolder_ARowBeingRemovedIsRefused(t *testing.T) {
+	current, err := fixture(t).MarkRemoving("u-ideas")
+	require.NoError(t, err)
+
+	_, err = current.RemoveFolder("u-ideas", workingSet{})
+
+	requireCode(t, problem.Conflict, err)
+}
+
+func TestThreadsUnder_ListsEveryChatInTheOrderItIsDrawn(t *testing.T) {
+	assert.Equal(t, []thread.ID{"one", "sub", "two", "deep"}, subtree(t).ThreadsUnder("top"))
+}
+
+func TestLift_MovesTheKeptChatsToTheTopOfTheSpace(t *testing.T) {
+	tests := []struct {
+		name    string
+		keep    []thread.ID
+		top     []string
+		parents map[thread.ID]string
+	}{
+		{"in the order they had", []thread.ID{"deep", "one"}, []string{"one", "deep", "outside", "top"}, nil},
+		{"a kept sub-thread stays under its kept chat", []thread.ID{"one", "sub"}, []string{"one", "outside", "top"}, map[thread.ID]string{"sub": "one"}},
+		{"a kept sub-thread of a chat that goes rises to the top", []thread.ID{"sub"}, []string{"sub", "outside", "top"}, nil},
+		{"nothing kept", nil, []string{"outside", "top"}, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := subtree(t).Lift("top", tc.keep)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.top, ids(got.Children(noParent)))
+			for _, id := range tc.keep {
+				placed, _ := got.Placement(id)
+				assert.Equal(t, tc.parents[id], placed.Parent(), id)
+				assert.Empty(t, placed.Folder, id)
+			}
+			assert.ElementsMatch(t, without(subtree(t).ThreadsUnder("top"), tc.keep), got.ThreadsUnder("top"))
+		})
+	}
+}
+
+func TestLift_CrossesAnOwnedRowWithACheckout(t *testing.T) {
+	current := fixture(t)
+
+	got, err := current.Lift("repo", []thread.ID{"t-a"})
+
+	require.NoError(t, err)
+	placed, _ := got.Placement("t-a")
+	assert.Equal(t, noParent, placed.Parent())
+}
+
+func TestLift_AnUnknownRowIsRefused(t *testing.T) {
+	_, err := subtree(t).Lift("nowhere", nil)
+
+	requireCode(t, problem.NotFound, err)
+}
+
+func TestRemoveSubtree_TakesTheRowsAndTheirChats(t *testing.T) {
+	got, err := subtree(t).RemoveSubtree("top", []thread.ID{"one", "sub", "two", "deep", "long gone"})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"outside"}, ids(got.Children(noParent)))
+	assert.Empty(t, got.Folders())
+	assert.Len(t, got.Placements(), 1)
+}
+
+func TestRemoveSubtree_Refused(t *testing.T) {
+	tests := []struct {
+		name   string
+		id     string
+		doomed []thread.ID
+		want   problem.Code
+	}{
+		{"an unknown row", "nowhere", nil, problem.NotFound},
+		{"a chat nobody said goes", "top", []thread.ID{"one", "sub", "two"}, problem.Conflict},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := subtree(t).RemoveSubtree(tc.id, tc.doomed)
+
+			requireCode(t, tc.want, err)
+		})
+	}
+}
+
+func without(
+	all []thread.ID,
+	taken []thread.ID,
+) []thread.ID {
+	return slices.DeleteFunc(all, func(id thread.ID) bool { return slices.Contains(taken, id) })
+}
+
+func subtree(t *testing.T) tree.Tree {
+	t.Helper()
+	current := withFolder(t, tree.Empty(testSpace), "top", noParent, flowOwner)
+	current = withThread(t, current, "outside", folder.Placement{})
+	current, err := current.MoveFolder("top", noParent, 1, workingSet{})
+	require.NoError(t, err)
+	current = withThread(t, current, "one", folder.Placement{Folder: "top"})
+	current = withThread(t, current, "sub", folder.Placement{Folder: "top", ParentThread: "one"})
+	current = withThread(t, current, "two", folder.Placement{Folder: "top"})
+	current = withFolder(t, current, "below", "top", userOwner)
+	return withThread(t, current, "deep", folder.Placement{Folder: "below"})
 }

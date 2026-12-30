@@ -10,6 +10,7 @@ import (
 type FoldersPorts struct {
 	Lister      folder.Lister
 	Writer      folder.Writer
+	Options     folder.OptionsSetter
 	Ignore      folder.IgnoreSetter
 	Icons       folder.IconStore
 	Allocator   folder.PathAllocator

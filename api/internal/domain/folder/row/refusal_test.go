@@ -29,6 +29,9 @@ func TestRefusals(t *testing.T) {
 		"owner only":     {row.OwnerOnly("move"), problem.Forbidden, "only its owner changes this row"},
 		"not ready":      {row.NotReady("move"), problem.Conflict, "only a ready folder is detached when its path is gone"},
 		"key taken":      {row.KeyTaken("move"), problem.IDConflict, "the owner already has a folder with this key"},
+		"fixed":          {row.Fixed("move"), problem.Forbidden, "This row is fixed; it can't be renamed or moved."},
+		"removing":       {row.Removing("move"), problem.Conflict, "This row is being removed."},
+		"arrived":        {row.Arrived("move"), problem.Conflict, "A chat arrived in this row while it was being removed"},
 		"invalid custom": {row.Invalid("move", "bad"), problem.InvalidArgument, "bad"},
 	}
 	for name, tc := range cases {

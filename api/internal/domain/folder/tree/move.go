@@ -85,6 +85,12 @@ func (t Tree) checkFolderMove(
 	working threadview.Working,
 	operation string,
 ) error {
+	if stored.Options.Fixed {
+		return row.Fixed(operation)
+	}
+	if err := refuseRemoving(stored, operation); err != nil {
+		return err
+	}
 	if err := t.checkFolderParent(parent, operation); err != nil {
 		return err
 	}

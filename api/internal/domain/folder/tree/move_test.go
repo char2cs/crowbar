@@ -3,6 +3,8 @@ package tree_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -301,4 +303,35 @@ func withCheckoutFor(
 	})
 	require.NoError(t, err)
 	return held
+}
+
+func TestMoveFolder_AFixedRowIsNotDragged(t *testing.T) {
+	tests := []struct {
+		name   string
+		parent string
+		index  int
+	}{
+		{"to another place", noParent, 0},
+		{"within its level", "repo", 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current, err := fixture(t).SetOptions("wt-a", option.Options{Fixed: true})
+			require.NoError(t, err)
+
+			_, err = current.MoveFolder("wt-a", tc.parent, tc.index, workingSet{})
+
+			requireCode(t, problem.Forbidden, err)
+			assert.ErrorContains(t, err, "This row is fixed; it can't be renamed or moved.")
+		})
+	}
+}
+
+func TestMoveFolder_ARowBeingRemovedStays(t *testing.T) {
+	current, err := fixture(t).MarkRemoving("u-ideas")
+	require.NoError(t, err)
+
+	_, err = current.MoveFolder("u-deep", noParent, 0, workingSet{})
+
+	requireCode(t, problem.Conflict, err)
 }

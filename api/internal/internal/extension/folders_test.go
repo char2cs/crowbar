@@ -13,6 +13,7 @@ func TestExtensionFolders_WiresEveryFolderPort(t *testing.T) {
 
 	assert.NotNil(t, ports.Lister)
 	assert.NotNil(t, ports.Writer)
+	assert.NotNil(t, ports.Options)
 	assert.NotNil(t, ports.Allocator)
 	assert.NotNil(t, ports.Allocated)
 }

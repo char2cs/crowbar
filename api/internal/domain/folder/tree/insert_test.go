@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -236,4 +237,84 @@ func TestInsert_AfterARemovalTheGapIsLeft(t *testing.T) {
 			assert.Equal(t, tc.want, orderByID(got))
 		})
 	}
+}
+
+func TestNewRowIndex_PlacesANewRow(t *testing.T) {
+	tests := []struct {
+		name     string
+		options  option.Options
+		children []string
+		threads  []thread.ID
+		want     []string
+	}{
+		{"last without options", option.Options{}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "old", "older", "new"}},
+		{"above the rows and after the chats", option.Options{NewestFirst: true}, []string{"old", "older"}, []thread.ID{"chat"}, []string{"chat", "new", "old", "older"}},
+		{"on top with no chat", option.Options{NewestFirst: true}, []string{"old"}, nil, []string{"new", "old"}},
+		{"after the chats when there is no row", option.Options{NewestFirst: true}, nil, []thread.ID{"chat"}, []string{"chat", "new"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current := rowsUnder(t, tc.options, tc.threads, tc.children)
+
+			got, err := current.InsertFolder(newFolder(t, "new", "parent", flowOwner), current.NewRowIndex("parent"))
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, ids(got.Children("parent")))
+		})
+	}
+}
+
+func TestNewRowIndex_OfTheSpaceItselfIsTheEnd(t *testing.T) {
+	current := fixture(t)
+
+	assert.Equal(t, len(current.Children(noParent)), current.NewRowIndex(noParent))
+}
+
+func TestInsert_RefusedInARowBeingRemoved(t *testing.T) {
+	tests := []struct {
+		name   string
+		insert func(current tree.Tree) error
+	}{
+		{"a row", func(current tree.Tree) error {
+			_, err := current.InsertFolder(newFolder(t, "new", "u-deep", userOwner), 0)
+			return err
+		}},
+		{"a chat", func(current tree.Tree) error {
+			_, err := current.InsertThread("new", folder.Placement{Folder: "u-ideas"}, 0)
+			return err
+		}},
+		{"a sub-thread of a chat in it", func(current tree.Tree) error {
+			_, err := current.InsertThread("new", folder.Placement{ParentThread: "t-ideas"}, 0)
+			return err
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			removing, err := fixture(t).MarkRemoving("u-ideas")
+			require.NoError(t, err)
+
+			err = tc.insert(removing)
+
+			requireCode(t, problem.Conflict, err)
+		})
+	}
+}
+
+func rowsUnder(
+	t *testing.T,
+	options option.Options,
+	chats []thread.ID,
+	children []string,
+) tree.Tree {
+	t.Helper()
+	current := withFolder(t, tree.Empty(testSpace), "parent", noParent, flowOwner)
+	current, err := current.SetOptions("parent", options)
+	require.NoError(t, err)
+	for _, chat := range chats {
+		current = withThread(t, current, chat.String(), folder.Placement{Folder: "parent"})
+	}
+	for _, child := range children {
+		current = withFolder(t, current, child, "parent", flowOwner)
+	}
+	return current
 }

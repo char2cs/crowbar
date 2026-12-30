@@ -12,6 +12,7 @@ func extensionFolders(
 	return wire.FolderPorts{
 		Lister:      roles.Folders,
 		Writer:      roles.Folders,
+		Options:     roles.Options,
 		Ignore:      roles.Ignore,
 		Icons:       roles.Icons,
 		Allocator:   roles.Paths,

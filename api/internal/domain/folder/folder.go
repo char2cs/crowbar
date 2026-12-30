@@ -1,6 +1,7 @@
 package folder
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -19,6 +20,8 @@ type Folder struct {
 	State    State
 	Detached bool
 	Rev      uint64
+	Options  option.Options
+	Removing bool
 
 	owner     Owner
 	forThread thread.ID

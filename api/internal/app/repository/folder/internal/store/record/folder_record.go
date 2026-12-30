@@ -3,7 +3,10 @@ package record
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/threadflow"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -30,6 +33,13 @@ type FolderRecord struct {
 	Detached       bool   `json:"detached"       gorm:"column:detached"`
 	Rev            uint64 `json:"rev"            gorm:"column:rev"`
 	ForThread      string `json:"forThread"      gorm:"column:for_thread"`
+	NewestFirst    bool   `json:"newestFirst,omitempty"    gorm:"column:newest_first"`
+	Folded         bool   `json:"folded,omitempty"         gorm:"column:folded"`
+	Fixed          bool   `json:"fixed,omitempty"          gorm:"column:fixed"`
+	Attention      string `json:"attention,omitempty"      gorm:"column:attention"`
+	FlowExtension  string `json:"flowExtension,omitempty"  gorm:"column:flow_extension"`
+	FlowID         string `json:"flowId,omitempty"         gorm:"column:flow_id"`
+	Removing       bool   `json:"removing,omitempty"       gorm:"column:removing"`
 }
 
 func (FolderRecord) TableName() string {
@@ -59,6 +69,13 @@ func FolderRecordOf(
 		Detached:       stored.Detached,
 		Rev:            stored.Rev,
 		ForThread:      stored.ForThread().String(),
+		NewestFirst:    stored.Options.NewestFirst,
+		Folded:         stored.Options.Folded,
+		Fixed:          stored.Options.Fixed,
+		Attention:      string(stored.Options.Attention),
+		FlowExtension:  stored.Options.Flow.Extension.String(),
+		FlowID:         string(stored.Options.Flow.ID),
+		Removing:       stored.Removing,
 	}
 }
 
@@ -92,6 +109,18 @@ func (r FolderRecord) Folder() (
 		},
 		Detached: r.Detached,
 		Rev:      r.Rev,
+		Options:  r.options(),
+		Removing: r.Removing,
 	}
 	return folder.Restore(fields, owner, thread.ID(r.ForThread)), nil
+}
+
+func (r FolderRecord) options() option.Options {
+	return option.Options{
+		NewestFirst: r.NewestFirst,
+		Folded:      r.Folded,
+		Fixed:       r.Fixed,
+		Attention:   option.Attention(r.Attention),
+		Flow:        threadflow.Ref{Extension: extension.ID(r.FlowExtension), ID: threadflow.ID(r.FlowID)},
+	}
 }
