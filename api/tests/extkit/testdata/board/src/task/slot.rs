@@ -21,6 +21,6 @@ fn footer(surface: &str) -> Vec<SlotItem> {
             pattern: None,
             show_if: None,
         }],
-        submit: "workflow.submit".to_string(),
+        submit: "board.submit".to_string(),
     })]
 }

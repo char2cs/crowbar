@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-source_dir="$api_root/tests/extkit/testdata/workflow"
+source_dir="$api_root/tests/extkit/testdata/board"
 pack_script="$api_root/../extensions/git/scripts/pack.sh"
 target=wasm32-wasip2
 
-pack_workflow() {
+pack_board() {
 	local manifest=$1 work=$2 out=$3
 	local stage="$work/stage"
 	rm -rf "$stage"
@@ -27,18 +27,18 @@ bin="$work/crowbar"
 flows_build "$bin"
 flows_build_fakes "$work/fakes"
 packages="$work/packages"
-pack_workflow "$source_dir/crowbar.extension.yaml" "$work/base" "$packages/base"
+pack_board "$source_dir/crowbar.extension.yaml" "$work/base" "$packages/base"
 bump_manifest "$work/update.yaml" 1.0.1 1
-pack_workflow "$work/update.yaml" "$work/update" "$packages/update"
+pack_board "$work/update.yaml" "$work/update" "$packages/update"
 bump_manifest "$work/migrate.yaml" 1.0.2 2
-pack_workflow "$work/migrate.yaml" "$work/migrate" "$packages/migrate"
+pack_board "$work/migrate.yaml" "$work/migrate" "$packages/migrate"
 (
 	cd "$api_root" &&
 		CROWBAR_KILLWRITE_GATE=1 \
 			CROWBAR_FLOWS_BIN="$bin" \
-			CROWBAR_KILLWRITE_PACKAGE="$packages/base/workflow-1.0.0.crowbar-ext" \
-			CROWBAR_KILLWRITE_UPDATE="$packages/update/workflow-1.0.1.crowbar-ext" \
-			CROWBAR_KILLWRITE_MIGRATE="$packages/migrate/workflow-1.0.2.crowbar-ext" \
+			CROWBAR_KILLWRITE_PACKAGE="$packages/base/board-1.0.0.crowbar-ext" \
+			CROWBAR_KILLWRITE_UPDATE="$packages/update/board-1.0.1.crowbar-ext" \
+			CROWBAR_KILLWRITE_MIGRATE="$packages/migrate/board-1.0.2.crowbar-ext" \
 			CROWBAR_KILLWRITE_BRANCH_OUT_SCRIPT="$api_root/tests/flows/fixture/providers/claude-branch-out.yaml" \
 			go test -tags testhooks,noEmbed,gitBundle -count=1 -timeout 30m ./tests/flows/killwrite/...
 )

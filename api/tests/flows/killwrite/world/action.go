@@ -7,7 +7,7 @@ import (
 const (
 	GitExtension  = "git"
 	actionPathFmt = "/v1/ext/%s/action"
-	actionCreate  = "workflow.create"
+	actionCreate  = "board.create"
 	originUser    = "user"
 	actionAddRepo = "git.add-repo"
 	ActionDiscard = "git.discard-done"

@@ -52,15 +52,15 @@ func TestStorageRaceOnARealEngine(t *testing.T) {
 	builder.Dir = filepath.Join("..", "..", "..")
 	output, err := builder.CombinedOutput()
 	require.NoError(t, err, string(output))
-	pack, err := build.New(command.ExecRun).Build(ctx, filepath.Join("..", "testdata", "workflow"), t.TempDir())
+	pack, err := build.New(command.ExecRun).Build(ctx, filepath.Join("..", "testdata", "board"), t.TempDir())
 	require.NoError(t, err)
 	subj, err := manifest.LoadSubject(pack)
 	require.NoError(t, err)
 	sess, err := session.Open(ctx, config.Config{Binary: binary, Package: pack, HomeEnv: crowbar.HomeEnvName}, crowbar.ShortDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close(context.WithoutCancel(ctx))) })
-	write := session.Action{ID: "workflow.cas", Origin: session.OriginUser}
-	read := session.Action{ID: "workflow.revision", Origin: session.OriginUser}
+	write := session.Action{ID: "board.cas", Origin: session.OriginUser}
+	read := session.Action{ID: "board.revision", Origin: session.OriginUser}
 	require.NoError(t, race.StorageRace(ctx, sess, subj, write, read))
 }
 

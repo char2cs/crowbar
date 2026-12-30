@@ -14,8 +14,8 @@ import (
 
 const (
 	SampleFixture     = "sample"
-	SampleExtensionID = "workflow"
-	sampleGuest       = "workflow"
+	SampleExtensionID = "board"
+	sampleGuest       = "board"
 	forgeExtensionID  = "forge"
 	forgeFile         = "forge"
 	forgeGuest        = "provider"

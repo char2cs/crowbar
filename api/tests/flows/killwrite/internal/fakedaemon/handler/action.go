@@ -12,7 +12,7 @@ const (
 	idAddRepo = "git.add-repo"
 	idRemove  = "git.remove-done"
 	idDiscard = "git.discard-done"
-	idCreate  = "workflow.create"
+	idCreate  = "board.create"
 	repoID    = "repo"
 )
 
