@@ -51,6 +51,8 @@ pub(crate) struct RecordView {
     pub settings: Vec<SettingDecl>,
     #[serde(default)]
     pub settings_page: String,
+    #[serde(default)]
+    pub bundled: bool,
 }
 
 #[cfg(test)]
@@ -74,6 +76,7 @@ mod tests {
         );
         assert_eq!((bare.adds.len(), bare.tools.len()), (0, 0));
         assert_eq!((bare.description.as_str(), bare.facts), ("", None));
+        assert!(!bare.bundled, "an engine that says nothing bundles nothing");
     }
 
     fn a_record_carries_its_status_lines_the_agents_without_it_and_waiting_update() {

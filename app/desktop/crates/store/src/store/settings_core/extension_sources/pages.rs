@@ -62,7 +62,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_extension_page_gets_its_records_its_cards_and_its_permissions() {
-        const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","version":"1.0.0","author":"Crowbar","description":"Branches.","tools":[{"name":"run"}],"facts":{"title":"Programs","rows":[{"label":"One","value":"1"}]}}],"safeMode":{"active":false,"blamed":[]}}"#;
+        const GIT: &str = r#"{"extensions":[{"id":"git","name":"Git","bundled":true,"desired":"enabled","state":"running","version":"1.0.0","author":"Crowbar","description":"Branches.","tools":[{"name":"run"}],"facts":{"title":"Programs","rows":[{"label":"One","value":"1"}]}}],"safeMode":{"active":false,"blamed":[]}}"#;
         const GRANTS: &str =
             r#"[{"extension":"git","capability":"mcp","state":"approved","basis":"install"}]"#;
         let rig = rig_holding("[]").await;

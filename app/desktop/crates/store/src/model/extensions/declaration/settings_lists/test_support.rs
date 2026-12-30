@@ -32,6 +32,7 @@ pub(super) fn row(
         left_out_by: Vec::new(),
         settings: Vec::new(),
         settings_page: String::new(),
+        bundled: false,
     }
 }
 

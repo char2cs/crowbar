@@ -32,6 +32,7 @@ pub struct Row {
     pub left_out_by: Vec<AgentLimitView>,
     pub settings: Vec<SettingDecl>,
     pub settings_page: String,
+    pub bundled: bool,
 }
 
 impl Row {
@@ -70,6 +71,7 @@ impl Row {
             left_out_by: record.left_out_by.clone(),
             settings: record.settings.clone(),
             settings_page: record.settings_page.clone(),
+            bundled: record.bundled,
         }
     }
 

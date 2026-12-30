@@ -3,14 +3,13 @@ use settings::{Confirm, Line, Record, RecordAction};
 use crate::extensions::declaration::settings_lists::UNINSTALL;
 use crate::extensions::declaration::views::row::Row;
 
-const BUNDLED: &str = "git";
 const LABEL: &str = "Uninstall";
 
 pub(crate) fn uninstall(
     row: &Row,
     host: &str,
 ) -> Option<Record> {
-    if row.id == BUNDLED {
+    if row.bundled {
         return None;
     }
     let what = format!("Removes it and all its data from {host}");
@@ -38,26 +37,38 @@ fn action(row: &Row) -> RecordAction {
 mod tests {
     use super::*;
     use crate::extensions::declaration::settings_lists::test_support::row;
-    use crate::extensions::runtime::lifecycle::state::desired::Desired;
     use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
+    fn recorded(record: &str) -> Row {
+        let record = serde_json::from_str(record).unwrap();
+        Row::of(&record, None, Vec::new(), None)
+    }
+
     #[test]
-    fn a_bundled_extension_stays_and_any_other_goes_once_it_is_off() {
-        let mut off = row("dw", RunState::Off);
-        off.desired = Desired::Disabled;
+    fn an_extension_that_came_with_crowbar_stays_and_any_other_goes_once_it_is_off() {
         let cases = [
-            (row(BUNDLED, RunState::Running), None),
             (
-                row("dw", RunState::Running),
+                r#"{"id":"dw","desired":"disabled","state":"off","bundled":true}"#,
+                None,
+            ),
+            (
+                r#"{"id":"git","desired":"enabled","state":"running","bundled":true}"#,
+                None,
+            ),
+            (
+                r#"{"id":"git","desired":"enabled","state":"running"}"#,
                 Some(Some("Turn it off first")),
             ),
-            (off, Some(None)),
+            (
+                r#"{"id":"dw","desired":"disabled","state":"off"}"#,
+                Some(None),
+            ),
         ];
-        for (extension, disabled) in cases {
-            let record = uninstall(&extension, "this computer");
+        for (listed, disabled) in cases {
+            let record = uninstall(&recorded(listed), "this computer");
             let action = record.as_ref().and_then(Record::offered_action);
             let found = action.map(RecordAction::disabled_reason);
-            assert_eq!(found, disabled, "{} {:?}", extension.id, extension.desired);
+            assert_eq!(found, disabled, "{listed}");
         }
     }
 
