@@ -455,22 +455,20 @@ mod tests {
         }
     }
 
+    fn page_under_the_focus(shell: &super::ShellView) -> Option<PaneId> {
+        let focused = shell.state.showing().and_then(layout::Tab::focused)?;
+        let tab = shell.state.layout().tab_of(focused)?;
+        tab.group_of(focused).and_then(PaneGroup::chat).cloned()
+    }
+
     #[gpui::test]
     fn closing_a_row_s_page_takes_its_terminal(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
         open_row_page(&mut opened, "f1");
         run(&mut opened, ShellCommand::NewTerminal);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            let shown = shell.state.showing().and_then(layout::Tab::focused);
-            let terminal = shown.cloned().unwrap();
-            let held = shell.state.layout().tab_of(&terminal).unwrap();
-            let page = held.group_of(&terminal).and_then(PaneGroup::chat).cloned();
-            shell.apply_guarded(
-                vec![Command::ClosePane {
-                    pane: page.unwrap(),
-                }],
-                cx,
-            );
+            let pane = page_under_the_focus(shell).unwrap();
+            shell.apply_guarded(vec![Command::ClosePane { pane }], cx);
         });
         assert_eq!(owners_of(&opened, TERMINAL), []);
     }
