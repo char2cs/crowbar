@@ -1,17 +1,13 @@
+pub(crate) mod device_trait;
 pub(crate) mod keyboard_holder;
 pub(crate) mod picked_file;
-pub(crate) mod preference;
-pub(crate) mod side;
-pub(crate) mod size;
 pub(crate) mod value;
 
 use serde::{Deserialize, Serialize};
 
+use crate::answer::device_trait::DeviceTrait;
 use crate::answer::keyboard_holder::KeyboardHolder;
 use crate::answer::picked_file::PickedFile;
-use crate::answer::preference::Preference;
-use crate::answer::side::Side;
-use crate::answer::size::Size;
 use crate::answer::value::Value;
 use crate::request::scheme::Scheme;
 use crate::shape::insets::Insets;
@@ -27,7 +23,9 @@ use crate::sheet::theme::theme_step::ThemeStep;
     rename_all_fields = "camelCase"
 )]
 pub enum Answer {
-    Closed,
+    Closed {
+        id: String,
+    },
     PickModel {
         provider: String,
         model: String,
@@ -119,7 +117,6 @@ pub enum Answer {
         along: Reach,
     },
     Slide {
-        side: Side,
         at: Point,
         travelled: Point,
         speed: Point,
@@ -139,8 +136,7 @@ pub enum Answer {
         safe_area: Insets,
         dark: bool,
         text_scale: f32,
-        size: Size,
-        turned_on: Vec<Preference>,
+        traits: Vec<DeviceTrait>,
     },
     OpenLink {
         link: String,
@@ -150,7 +146,7 @@ pub enum Answer {
     Shortcut {
         id: String,
     },
-    CloseMenu {
+    MenuClosed {
         menu: String,
     },
 }
@@ -164,14 +160,27 @@ impl Answer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::ANSWERED;
+
+    #[test]
+    fn the_file_has_a_full_example_of_every_answer_and_of_what_it_is_made_of() {
+        for (name, agrees) in ANSWERED {
+            agrees(name);
+        }
+    }
 
     #[test]
     fn an_answer_is_read_by_its_kind_and_anything_else_is_refused() {
+        let id = "sheet-1".to_owned();
         let press = Answer::Press {
             id: "theme".to_owned(),
         };
         let cases = [
-            (r#"{"kind":"closed"}"#, Some(Answer::Closed)),
+            (
+                r#"{"kind":"closed","id":"sheet-1"}"#,
+                Some(Answer::Closed { id }),
+            ),
+            (r#"{"kind":"closed"}"#, None),
             (r#"{"kind":"press","id":"theme"}"#, Some(press)),
             (r#"{"kind":"findElements"}"#, Some(Answer::FindElements)),
             (r#"{"kind":"press"}"#, None),

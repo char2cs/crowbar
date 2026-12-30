@@ -245,7 +245,7 @@ mod tests {
 
     use super::*;
     use crate::phone::proof::test_support::web_view;
-    use sheet::{KeyboardHolder, Point, Side};
+    use sheet::{KeyboardHolder, Point};
 
     const KEYBOARD: Answer = Answer::Keyboard {
         height: 300.0,
@@ -299,7 +299,6 @@ mod tests {
         x: f32,
     ) -> Answer {
         Answer::Slide {
-            side: Side::Page,
             at: Point { x: 200.0, y: 400.0 },
             travelled: Point { x, y: 0.0 },
             speed: Point { x: 0.0, y: 0.0 },

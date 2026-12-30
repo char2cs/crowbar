@@ -1,11 +1,8 @@
-pub mod touched;
-
 use gpui::{AnyWindowHandle, App, AsyncApp, Context, Entity, Window};
-use sheet::{Answer, Request};
-use stage::Gesture;
+use sheet::{Answer, Point, Request};
+use stage::{Gesture, Reach, Touch};
 use webview::Handle;
 
-use crate::phone::proof::fingers::touched::touch;
 use crate::phone::proof::view::{View, moment};
 
 pub struct Fingers {
@@ -96,6 +93,31 @@ fn swipe(gesture: Option<Gesture>) -> Request {
     }
 }
 
+fn touch(asked: &Answer) -> Option<Touch> {
+    let Answer::FindSwipe {
+        at,
+        movement: Point { x, y },
+        across,
+        along,
+    } = asked
+    else {
+        return None;
+    };
+    Some(Touch {
+        x: at.x,
+        movement: (*x, *y),
+        across: reach(*across),
+        along: reach(*along),
+    })
+}
+
+fn reach(told: sheet::Reach) -> Reach {
+    Reach {
+        before: told.before,
+        after: told.after,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
@@ -112,7 +134,17 @@ mod tests {
     use crate::phone::boot::look;
     use crate::phone::proof::test_support::web_view;
 
+    const ACROSS: (f32, f32) = (0.0, 9.0);
+    const ALONG: (f32, f32) = (1.0, 2.0);
     const TOUCH: &str = r#"{"kind":"findSwipe","at":{"x":200,"y":400},"movement":{"x":600,"y":20},"across":{"before":0,"after":0},"along":{"before":0,"after":0}}"#;
+
+    fn told((before, after): (f32, f32)) -> sheet::Reach {
+        sheet::Reach { before, after }
+    }
+
+    fn known((before, after): (f32, f32)) -> Reach {
+        Reach { before, after }
+    }
 
     fn in_place_of_the_cover(cx: &mut App) -> Fingers {
         look::dress(cx).expect("the design system installs");
@@ -133,7 +165,7 @@ mod tests {
         phase: &str,
         travelled: f32,
     ) -> String {
-        let place = r#""at":{"x":200,"y":400},"speed":{"x":0,"y":0},"side":"page""#;
+        let place = r#""at":{"x":200,"y":400},"speed":{"x":0,"y":0}"#;
         format!(
             r#"{{"kind":"slide",{place},"travelled":{{"x":{travelled},"y":0}},"phase":"{phase}"}}"#
         )
@@ -163,5 +195,23 @@ mod tests {
         cx.run_until_parked();
         let after = cx.debug_bounds("page-Thread").expect("the thread's page");
         assert!(after.origin.x > before.origin.x, "{before:?} {after:?}");
+    }
+
+    #[test]
+    fn only_the_question_about_a_finger_has_a_touch() {
+        let asked = Answer::FindSwipe {
+            at: Point { x: 20.0, y: 400.0 },
+            movement: Point { x: 300.0, y: 4.0 },
+            across: told(ACROSS),
+            along: told(ALONG),
+        };
+        let want = Touch {
+            x: 20.0,
+            movement: (300.0, 4.0),
+            across: known(ACROSS),
+            along: known(ALONG),
+        };
+        assert_eq!(touch(&asked), Some(want));
+        assert_eq!(touch(&Answer::Leave), None);
     }
 }

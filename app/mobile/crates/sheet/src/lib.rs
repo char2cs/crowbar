@@ -7,11 +7,9 @@ mod sheet;
 mod test_support;
 
 pub use answer::Answer;
+pub use answer::device_trait::DeviceTrait;
 pub use answer::keyboard_holder::KeyboardHolder;
 pub use answer::picked_file::PickedFile;
-pub use answer::preference::Preference;
-pub use answer::side::Side;
-pub use answer::size::Size;
 pub use answer::value::Value;
 pub use part::button::Button;
 pub use part::choice::Choice;
