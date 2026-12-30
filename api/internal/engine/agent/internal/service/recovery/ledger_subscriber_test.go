@@ -23,10 +23,10 @@ func (o *observed) ApplyLedger(
 	_ context.Context,
 	_ string,
 	change snapshot.LedgerChange,
-) store.BusyFlip {
+) store.Flip {
 	o.calls = append(o.calls, "apply")
 	o.busy = append(o.busy, change.Facts.Busy)
-	return store.BusyFlip{}
+	return store.Flip{}
 }
 
 func (o *observed) Appended(

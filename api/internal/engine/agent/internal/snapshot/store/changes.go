@@ -20,6 +20,6 @@ type Changes interface {
 		threadID string,
 		change snapshot.LedgerChange,
 	) (
-		flipped BusyFlip,
+		flipped Flip,
 	)
 }

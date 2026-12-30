@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -47,6 +48,21 @@ func TestSummary_AWorkingChatNamesItsRunnerAndTheMoveThatWaits(t *testing.T) {
 	require.NotNil(t, summary.PendingMove)
 	assert.Equal(t, "f1", summary.PendingMove.To)
 	assert.Empty(t, summary.Reply)
+}
+
+func TestSummary_AChatAsksUntilItIsAnswered(t *testing.T) {
+	asked := ledger.Fold("c1", sequenced(t,
+		row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{}),
+		row(t, ledgerrow.KindAsk, "T1", ledgerask.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true}),
+	))
+	answered := ledger.Fold("c1", sequenced(t,
+		row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{}),
+		row(t, ledgerrow.KindAsk, "T1", ledgerask.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true}),
+		row(t, ledgerrow.KindAskResolved, "T1", ledgerask.Resolved{AskID: "a1"}),
+	))
+
+	assert.True(t, asked.Summary().Asking)
+	assert.False(t, answered.Summary().Asking)
 }
 
 func TestSummary_AnEmptyChatHasNothingToName(t *testing.T) {

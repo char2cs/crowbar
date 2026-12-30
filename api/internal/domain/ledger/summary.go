@@ -11,12 +11,13 @@ type Summary struct {
 	Reply        string
 	PendingMove  *move.Move
 	MoveFailed   string
+	Asking       bool
 }
 
 func (s State) Summary() (summary Summary) {
 	live, _ := s.LiveRunner()
 	failed, _ := s.FailedMove()
-	summary = Summary{LiveRunnerID: live.RunnerID, MoveFailed: failed.Reason}
+	summary = Summary{LiveRunnerID: live.RunnerID, MoveFailed: failed.Reason, Asking: len(s.OpenAsks()) > 0}
 	if last, found := s.LastTurn(); found {
 		summary.LastTurn = &last
 		_, summary.Reply, _ = s.Reply(last.ID)

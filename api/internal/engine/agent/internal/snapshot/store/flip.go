@@ -1,6 +1,6 @@
 package store
 
-type BusyFlip struct {
+type Flip struct {
 	Flipped bool
 	SpaceID string
 }
