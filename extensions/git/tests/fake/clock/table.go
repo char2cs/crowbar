@@ -3,8 +3,8 @@ package clock
 import (
 	"math"
 
-	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
 	hostclock "github.com/char2cs/crowbar/extensions/git/internal/host/clock"
+	wallclock "github.com/char2cs/crowbar/extensions/guest/bindings/wasi/clocks/wall-clock"
 )
 
 func Table(source *Clock) hostclock.Imports {

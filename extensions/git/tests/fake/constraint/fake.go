@@ -4,15 +4,15 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostconstraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type Fake struct {

@@ -3,9 +3,9 @@ package wire
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type ownership struct {

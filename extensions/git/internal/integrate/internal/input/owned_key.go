@@ -1,7 +1,7 @@
 package input
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func OwnedKey(call invocation.Call) string {

@@ -7,7 +7,6 @@ import (
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	hostthreadturn "github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
@@ -17,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
 	fakethread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

@@ -19,8 +19,8 @@ func TestAction_ChangesFoldersByActionID(t *testing.T) {
 		body  string
 		want  []string
 	}{
-		{name: "create adds the extension folder", body: `{"id":"workflow.create","spaceId":"s"}`, want: []string{"keep", "wt", "git-s"}},
-		{name: "create can be skipped", flags: []string{serving.NoFolder}, body: `{"id":"workflow.create","spaceId":"s"}`, want: []string{"keep", "wt"}},
+		{name: "create adds the extension folder", body: `{"id":"board.create","spaceId":"s"}`, want: []string{"keep", "wt", "git-s"}},
+		{name: "create can be skipped", flags: []string{serving.NoFolder}, body: `{"id":"board.create","spaceId":"s"}`, want: []string{"keep", "wt"}},
 		{name: "add repo", body: `{"id":"git.add-repo","spaceId":"s"}`, want: []string{"keep", "wt", "repo"}},
 		{name: "add repo can be skipped", flags: []string{serving.NoRepo}, body: `{"id":"git.add-repo","spaceId":"s"}`, want: []string{"keep", "wt"}},
 		{name: "remove drops the git folders", body: `{"id":"git.remove-done","spaceId":"s"}`, want: []string{"keep"}},

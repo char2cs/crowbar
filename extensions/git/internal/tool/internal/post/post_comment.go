@@ -3,10 +3,10 @@ package post
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 const (

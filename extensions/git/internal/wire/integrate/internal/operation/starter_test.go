@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
@@ -14,8 +14,6 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
@@ -27,6 +25,8 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/gitport"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 func TestStarterOpensAnOperationOnTheFolder(t *testing.T) {

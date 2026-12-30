@@ -1,6 +1,6 @@
 package session
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+import "github.com/char2cs/crowbar/extensions/guest/invocation"
 
 type activeSession struct {
 	call  invocation.Call

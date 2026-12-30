@@ -59,6 +59,8 @@ func TestCheck(t *testing.T) {
 		{"repeated env name", func(m *document.Manifest) {
 			m.Grants.Process["git"] = permission.ProcessTemplate{Program: "git", Env: []string{"A", "A"}}
 		}, "env"},
+		{"template called *", func(m *document.Manifest) { m.Grants.Process["*"] = m.Grants.Process["git"] }, "process"},
+		{"every host as a list", func(m *document.Manifest) { m.Grants.Net = []string{"*"} }, "grants.net"},
 		{"empty net list", func(m *document.Manifest) { m.Grants.Net = []string{} }, "grants.net"},
 		{"bad host", func(m *document.Manifest) { m.Grants.Net = []string{"a b"} }, "grants.net"},
 		{"repeated host", func(m *document.Manifest) { m.Grants.Net = []string{"a.com", "a.com"} }, "grants.net"},

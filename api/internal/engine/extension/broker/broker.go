@@ -31,7 +31,8 @@ func New(
 	timer clock.Clock,
 	runDir string,
 	home string,
-	client *http.Client,
+	transport *http.Transport,
+	engine Engine,
 	backend secret.Backend,
 	log *slog.Logger,
 ) (
@@ -57,7 +58,7 @@ func New(
 		Reader:  reader,
 		Writer:  writer,
 		Remover: remover,
-		Fetcher: brokernet.New(client, log),
+		Fetcher: brokernet.New(transport, engine, log),
 		Secrets: secrets,
 		Purger:  purger,
 	}, nil

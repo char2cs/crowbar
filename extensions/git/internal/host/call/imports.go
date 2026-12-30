@@ -3,9 +3,9 @@ package call
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
+	witcalls "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/calls"
 )
 
 type Imports struct {

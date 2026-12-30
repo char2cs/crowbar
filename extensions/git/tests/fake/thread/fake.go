@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	witthreads "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/threads"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 const (

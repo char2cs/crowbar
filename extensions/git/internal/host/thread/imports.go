@@ -3,10 +3,10 @@ package thread
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	witthreads "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/threads"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type Imports struct {

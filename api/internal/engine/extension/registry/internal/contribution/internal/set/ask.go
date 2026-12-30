@@ -34,20 +34,27 @@ func flagCapabilities(
 ) (
 	capabilities []grant.Capability,
 ) {
-	if declared.FS == manifest.FSRead {
-		capabilities = append(capabilities, grant.FSRead)
+	flags := []struct {
+		asked      bool
+		capability grant.Capability
+	}{
+		{declared.ProcessAny, grant.ProcessAny},
+		{declared.NetAny, grant.NetAny},
+		{declared.FS == manifest.FSRead, grant.FSRead},
+		{declared.FS == manifest.FSReadWrite, grant.FSReadWrite},
+		{declared.Agents == manifest.AgentsStart, grant.AgentsStart},
+		{declared.Agents == manifest.AgentsBackground, grant.AgentsBackground},
+		{declared.Threads == manifest.ThreadsRead, grant.ThreadsRead},
+		{declared.WebReturn, grant.WebReturn},
+		{declared.Use == manifest.UseAny, grant.UseAny},
+		{declared.Instructions, grant.Instructions},
+		{declared.MCP, grant.MCP},
+		{declared.Secret, grant.Secret},
 	}
-	if declared.FS == manifest.FSReadWrite {
-		capabilities = append(capabilities, grant.FSReadWrite)
-	}
-	if declared.Agents == manifest.AgentsStart {
-		capabilities = append(capabilities, grant.AgentsStart)
-	}
-	if declared.MCP {
-		capabilities = append(capabilities, grant.MCP)
-	}
-	if declared.Secret {
-		capabilities = append(capabilities, grant.Secret)
+	for _, flag := range flags {
+		if flag.asked {
+			capabilities = append(capabilities, flag.capability)
+		}
 	}
 	return capabilities
 }

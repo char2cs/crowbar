@@ -34,11 +34,26 @@ func OpenBroker(
 	if err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("run directory: %w", err)
 	}
+	transport, err := sharedTransport()
+	if err != nil {
+		return stack.Layers{}, nil, errors.Join(err, state.Close())
+	}
 	opened, err := broker.New(os.Environ(), broker.DefaultLimits(), broker.SystemClock(), runDir, e.Home.Root(),
-		&http.Client{}, broker.SystemBackend(), e.Logger)
+		transport, e.Listeners, broker.SystemBackend(), e.Logger)
 	if err != nil {
 		return stack.Layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
 	}
 	in.State, in.Broker = state, opened
 	return in, func(context.Context) error { return state.Close() }, nil
+}
+
+func sharedTransport() (
+	transport *http.Transport,
+	err error,
+) {
+	transport, isTransport := http.DefaultTransport.(*http.Transport)
+	if !isTransport {
+		return nil, errors.New("broker: the default transport was replaced")
+	}
+	return transport, nil
 }

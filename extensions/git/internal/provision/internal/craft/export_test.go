@@ -1,10 +1,10 @@
 package craft_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func newThread(

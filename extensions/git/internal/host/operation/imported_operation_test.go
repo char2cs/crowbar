@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	witoperations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestWorkReachesTheOperation(t *testing.T) {

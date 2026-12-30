@@ -52,7 +52,7 @@ func TestServerRoutes(t *testing.T) {
 		{"extension verb", false, false, "POST", "/ext/sample/enable", "", 200, "data", "enable:sample"},
 		{"broken extension", false, false, "POST", "/ext/broken/enable", "", 500, "", "enable:broken"},
 		{"permissions", false, false, "GET", "/permissions", "", 200, "needs-approval", ""},
-		{"approval", false, false, "POST", "/permissions", `{"extension":"workflow","grant":"mcp"}`, 200, "data", "approve:workflow:mcp"},
+		{"approval", false, false, "POST", "/permissions", `{"extension":"board","grant":"mcp"}`, 200, "data", "approve:board:mcp"},
 		{"space", false, false, "POST", "/spaces", `{"name":"main","path":"/p"}`, 200, `"root":"/p"`, "space:main=/p"},
 		{"space envelope", false, true, "POST", "/spaces", `{"name":"main","path":"/p"}`, 200, "operation", "space:main=/p"},
 		{"thread", false, false, "POST", "/spaces/s1/threads", `{"provider":"scripted","id":"t1"}`, 200, `"id":"t1"`, "thread:s1:scripted:t1"},

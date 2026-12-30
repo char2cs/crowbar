@@ -5,19 +5,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type (

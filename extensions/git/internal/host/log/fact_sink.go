@@ -3,10 +3,10 @@ package log
 import (
 	"go.bytecodealliance.org/cm"
 
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 type factSink struct {

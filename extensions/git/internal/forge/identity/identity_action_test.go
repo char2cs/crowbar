@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestIdentityAction(t *testing.T) {

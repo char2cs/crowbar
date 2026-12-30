@@ -74,6 +74,7 @@ impl Tab {
         if self.is_top_level(pane) {
             return Err(Error::ChatIsNotATab(pane.clone()));
         }
+        self.check_loose(pane)?;
         let group = self
             .tree
             .as_mut()
@@ -87,6 +88,9 @@ impl Tab {
 
 #[cfg(test)]
 mod tests {
+    use crate::layout::command::Command;
+    use crate::test_support::fixed_fixtures::refuses_to_move_fixed_b;
+    use crate::test_support::tab_fixtures::id as pane_id;
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
@@ -130,5 +134,14 @@ mod tests {
             "index"
         );
         assert_eq!(tab, before, "unchanged");
+    }
+
+    #[test]
+    fn a_fixed_tab_cannot_be_reordered() {
+        let dragged = Command::ReorderPane {
+            pane: pane_id("b"),
+            index: 2,
+        };
+        refuses_to_move_fixed_b(dragged, "reordered");
     }
 }

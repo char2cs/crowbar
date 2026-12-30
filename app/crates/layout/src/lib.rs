@@ -7,6 +7,7 @@ mod test_support;
 
 pub use error::{Error, Result};
 pub use ide::pane_group::close_scope::CloseScope;
+pub use ide::pane_group::narrow::Narrow;
 pub use ide::pane_group::strip_step::StripStep;
 pub use ide::pane_group::{DEFAULT_CHAT_SHARE, PaneGroup};
 pub use ide::presentation::editor_view::EditorView;

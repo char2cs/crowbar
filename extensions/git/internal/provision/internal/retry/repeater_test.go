@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
@@ -12,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type refusalCase struct {

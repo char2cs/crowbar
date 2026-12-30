@@ -107,7 +107,7 @@ linters:
         text: 'G404:'
       - linters:
           - gosec
-        path: extensions/git/internal/host/handover/
+        path: extensions/guest/handover/
         text: 'G103:'
       - linters:
           - errcheck

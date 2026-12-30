@@ -10,9 +10,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const owner = "o1"

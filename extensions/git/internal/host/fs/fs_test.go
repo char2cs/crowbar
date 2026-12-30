@@ -10,7 +10,7 @@ import (
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 
 	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func requireKind(

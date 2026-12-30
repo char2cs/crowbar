@@ -3,10 +3,13 @@ use protocol::PaneId;
 use crate::error::{Error, Result};
 use crate::ide::command::pin_commands::group_of;
 use crate::ide::pane_group::ide_spread::IdeSpread;
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands};
 use crate::layout::tree::edge::Edge;
+
+const WHOLE_PERCENT: u8 = 100;
 
 pub(crate) fn execute(
     layout: &mut Layout,
@@ -19,6 +22,11 @@ pub(crate) fn execute(
         Command::UnpeekIde { pane } => peek_ide(layout, &pane, None),
         Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
         Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
+        Command::SetIdeDefaults {
+            pane,
+            page_share,
+            narrow,
+        } => set_ide_defaults(layout, &pane, (page_share, narrow)),
         _ => Ok(()),
     }
 }
@@ -102,6 +110,25 @@ fn resize_chat(
     Ok(())
 }
 
+fn set_ide_defaults(
+    layout: &mut Layout,
+    pane: &PaneId,
+    (page_share, narrow): (Option<u8>, Option<Narrow>),
+) -> Result<()> {
+    let share = page_share.map(fraction).transpose()?;
+    let group = group_of(layout, pane)?;
+    group.page_share = share;
+    group.narrow = narrow;
+    Ok(())
+}
+
+fn fraction(percent: u8) -> Result<f32> {
+    let leaves_room = (1..WHOLE_PERCENT).contains(&percent);
+    leaves_room
+        .then(|| f32::from(percent) / f32::from(WHOLE_PERCENT))
+        .ok_or(Error::PageShare(percent))
+}
+
 fn show_ide_menu(
     layout: &mut Layout,
     pane: &PaneId,
@@ -115,10 +142,13 @@ fn show_ide_menu(
 #[cfg(test)]
 mod tests {
     use crate::error::Error;
+    use crate::ide::pane_group::narrow::Narrow;
+    use crate::ide::pane_group::{DEFAULT_CHAT_SHARE, PaneGroup};
     use crate::ide::presentation::Presentation;
     use crate::ide::presentation::editor_view::EditorView;
     use crate::ide::presentation::sidebar_side::SidebarSide;
     use crate::identity::tab_id::TabId;
+    use crate::layout::Layout;
     use crate::layout::command::Command;
     use crate::layout::tree::edge::Edge;
     use crate::layout::tree::geometry::rect::Rect;
@@ -237,5 +267,79 @@ mod tests {
             view: EditorView::Open,
         };
         assert_eq!(layout.apply(command), Err(Error::PaneNotFound(id("zz"))));
+    }
+
+    fn defaults(
+        page_share: Option<u8>,
+        narrow: Option<Narrow>,
+    ) -> Command {
+        Command::SetIdeDefaults {
+            pane: id("a"),
+            page_share,
+            narrow,
+        }
+    }
+
+    fn page(commands: Vec<Command>) -> Layout {
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c-a"))]);
+        for command in commands {
+            layout.apply(command).unwrap();
+        }
+        layout
+    }
+
+    fn group_of(layout: &Layout) -> &PaneGroup {
+        layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap()
+    }
+
+    fn resize(share: f32) -> Command {
+        Command::ResizeChat {
+            pane: id("a"),
+            share,
+        }
+    }
+
+    #[test]
+    fn a_page_keeps_the_share_it_asks_for_until_one_is_dragged() {
+        let cases = [
+            ("unasked", vec![], DEFAULT_CHAT_SHARE),
+            ("asked", vec![defaults(Some(60), None)], 0.6),
+            ("the least", vec![defaults(Some(1), None)], 0.01),
+            ("the most", vec![defaults(Some(99), None)], 0.99),
+            (
+                "asked again",
+                vec![defaults(Some(60), None), defaults(Some(70), None)],
+                0.7,
+            ),
+            (
+                "asked no more",
+                vec![defaults(Some(60), None), defaults(None, None)],
+                DEFAULT_CHAT_SHARE,
+            ),
+            (
+                "dragged before",
+                vec![resize(0.3), defaults(Some(60), None)],
+                0.3,
+            ),
+            (
+                "dragged after",
+                vec![defaults(Some(60), None), resize(0.3)],
+                0.3,
+            ),
+        ];
+        for (name, commands, share) in cases {
+            assert_eq!(group_of(&page(commands)).chat_share(), share, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_share_that_leaves_no_room_for_either_side_is_refused() {
+        for percent in [0, 100, 255] {
+            let mut layout = page(Vec::new());
+            let before = layout.clone();
+            let command = defaults(Some(percent), None);
+            assert_eq!(layout.apply(command), Err(Error::PageShare(percent)));
+            assert_eq!(layout, before, "{percent}: unchanged");
+        }
     }
 }

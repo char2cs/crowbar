@@ -1,7 +1,6 @@
 package filesystemhost_test
 
 import (
-	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,7 +10,7 @@ import (
 )
 
 func TestFsEntriesDescribeFilesAndDirectories(t *testing.T) {
-	h := newHarness(t, http.DefaultClient)
+	h := newHarness(t)
 	files := h.files(grantBook{capabilityRead: nil})
 	file := filepath.Join(h.space, "a.txt")
 	modified := time.UnixMilli(1_700_000_000_000)

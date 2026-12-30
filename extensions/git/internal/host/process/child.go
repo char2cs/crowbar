@@ -3,12 +3,12 @@ package process
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	witprocess "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/process"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 const releasedMessage = "child already released"
@@ -29,7 +29,7 @@ func (c *child) Read() (
 	}
 	result := c.imports.Read(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return spawn.Chunk{}, false, fmt.Errorf("process: read: %w", host.Error(c.imports.Release, *witErr))
+		return spawn.Chunk{}, false, fmt.Errorf("process: read: %w", wit.Error(c.imports.Release, *witErr))
 	}
 	piece := result.OK().Some()
 	if piece == nil {
@@ -48,7 +48,7 @@ func (c *child) Wait() (
 	defer c.release()
 	result := c.imports.Wait(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return 0, fmt.Errorf("process: wait: %w", host.Error(c.imports.Release, *witErr))
+		return 0, fmt.Errorf("process: wait: %w", wit.Error(c.imports.Release, *witErr))
 	}
 	return *result.OK(), nil
 }

@@ -1,9 +1,9 @@
 package preview
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/choice"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+	"github.com/char2cs/crowbar/extensions/guest/choice"
+	"github.com/char2cs/crowbar/extensions/guest/form"
 )
 
 const (

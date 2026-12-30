@@ -1,10 +1,10 @@
 package rename
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func (s *renamer) RenameAction(

@@ -4,7 +4,6 @@ import "time"
 
 type Chat struct {
 	ID          string    `json:"id"`
-	Type        Type      `json:"type"`
 	Title       string    `json:"title"`
 	TitleLocked bool      `json:"titleLocked"`
 	CreatedAt   time.Time `json:"createdAt"`

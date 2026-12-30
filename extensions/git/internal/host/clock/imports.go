@@ -3,7 +3,7 @@ package clock
 import (
 	"time"
 
-	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
+	wallclock "github.com/char2cs/crowbar/extensions/guest/bindings/wasi/clocks/wall-clock"
 )
 
 type Imports struct {

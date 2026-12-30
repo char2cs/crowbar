@@ -28,6 +28,7 @@ fn preview(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    layout.check_loose(pane)?;
     let group = group_of(layout, pane)?;
     if !group.tabs.contains(pane) {
         return Err(Error::ChatIsNotATab(pane.clone()));
@@ -53,6 +54,7 @@ mod tests {
     use crate::layout::Layout;
     use crate::layout::command::Command;
     use crate::layout::history::layout_history::LayoutHistory;
+    use crate::test_support::fixed_fixtures::refuses_to_move_fixed_b;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open, stacked};
     use crate::test_support::tab_fixtures::id;
 
@@ -163,5 +165,10 @@ mod tests {
             Some("b"),
             "stored"
         );
+    }
+
+    #[test]
+    fn a_fixed_tab_cannot_be_a_preview() {
+        refuses_to_move_fixed_b(preview("b"), "previewed");
     }
 }

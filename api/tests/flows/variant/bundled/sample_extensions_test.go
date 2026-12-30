@@ -37,7 +37,7 @@ func TestBuildSamplesNamesEachPackageAfterItsFixtureFile(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "extensions")
 	builder := &copyBuilder{}
 	require.NoError(t, bundled.BuildSamples(context.Background(), builder.Build, "guests", out))
-	require.Equal(t, []string{"workflow", "provider", "consumer"}, builder.guests)
+	require.Equal(t, []string{"board", "provider", "consumer"}, builder.guests)
 	entries, err := os.ReadDir(out)
 	require.NoError(t, err)
 	var names []string

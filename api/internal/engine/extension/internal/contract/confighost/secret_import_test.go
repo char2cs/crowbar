@@ -43,7 +43,7 @@ func (h *harness) secrets(
 
 func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
 	items := map[string]string{}
-	h := newHarness(t, http.DefaultClient, memoryVault{items: items})
+	h := newHarness(t, memoryVault{items: items})
 	secrets := h.secrets(grantBook{"secret": nil})
 
 	missing, err := secrets.Get(h.ctx(), secretName)
@@ -75,7 +75,7 @@ func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			items := map[string]string{}
-			h := newHarness(t, http.DefaultClient, memoryVault{items: items})
+			h := newHarness(t, memoryVault{items: items})
 			secrets := h.secrets(tt.grants)
 
 			got, err := secrets.Get(h.ctx(), secretName)
@@ -95,7 +95,7 @@ func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 }
 
 func TestSecretImportAnswersUnavailableWithoutAKeychain(t *testing.T) {
-	h := newHarness(t, http.DefaultClient, memoryVault{err: keychain.ErrNoKeychain})
+	h := newHarness(t, memoryVault{err: keychain.ErrNoKeychain})
 	secrets := h.secrets(grantBook{"secret": nil})
 
 	got, err := secrets.Get(h.ctx(), secretName)
@@ -164,7 +164,6 @@ const (
 
 func newHarness(
 	t *testing.T,
-	client *http.Client,
 	vault memoryVault,
 ) (
 	h *harness,
@@ -183,7 +182,8 @@ func newHarness(
 		broker.SystemClock(),
 		t.TempDir(),
 		home,
-		client,
+		&http.Transport{},
+		nil,
 		vault,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
