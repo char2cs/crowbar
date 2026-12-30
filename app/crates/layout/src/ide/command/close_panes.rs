@@ -25,7 +25,8 @@ fn close_if_open(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
-    if layout.pane(pane).is_none() || layout.check_loose(pane).is_err() {
+    let is_gone_or_stays = layout.pane(pane).is_none() || layout.check_loose(pane).is_err();
+    if is_gone_or_stays {
         return Ok(Vec::new());
     }
     pane_commands::close(layout, pane)
