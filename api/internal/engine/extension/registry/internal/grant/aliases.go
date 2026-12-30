@@ -20,20 +20,27 @@ type (
 )
 
 const (
-	AgentsStart    = ask.AgentsStart
-	MCP            = ask.MCP
-	Secret         = ask.Secret
-	FSRead         = ask.FSRead
-	FSReadWrite    = ask.FSReadWrite
-	Approved       = entry.Approved
-	NeedsApproval  = entry.NeedsApproval
-	Revoked        = entry.Revoked
-	BasisInstall   = entry.BasisInstall
-	BasisTurnOn    = entry.BasisTurnOn
-	BasisApprove   = entry.BasisApprove
-	BasisReview    = entry.BasisReview
-	Applied        = ask.Applied
-	ReviewRequired = ask.ReviewRequired
+	AgentsStart      = ask.AgentsStart
+	AgentsBackground = ask.AgentsBackground
+	ThreadsRead      = ask.ThreadsRead
+	WebReturn        = ask.WebReturn
+	Instructions     = ask.Instructions
+	MCP              = ask.MCP
+	Secret           = ask.Secret
+	FSRead           = ask.FSRead
+	FSReadWrite      = ask.FSReadWrite
+	ProcessAny       = ask.ProcessAny
+	NetAny           = ask.NetAny
+	UseAny           = ask.UseAny
+	Approved         = entry.Approved
+	NeedsApproval    = entry.NeedsApproval
+	Revoked          = entry.Revoked
+	BasisInstall     = entry.BasisInstall
+	BasisTurnOn      = entry.BasisTurnOn
+	BasisApprove     = entry.BasisApprove
+	BasisReview      = entry.BasisReview
+	Applied          = ask.Applied
+	ReviewRequired   = ask.ReviewRequired
 )
 
 var ErrUnknown = entry.ErrUnknown

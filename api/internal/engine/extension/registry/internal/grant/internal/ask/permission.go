@@ -1,19 +1,31 @@
 package ask
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
+)
 
 type Permission string
 
 const (
-	AgentsStart Permission = "agents:start"
-	MCP         Permission = "mcp"
-	Secret      Permission = "secret"
-	FSRead      Permission = "fs:read"
-	FSReadWrite Permission = "fs:read-write"
+	AgentsStart      Permission = "agents:start"
+	AgentsBackground Permission = "agents:background"
+	ThreadsRead      Permission = "threads:read"
+	WebReturn        Permission = "web-return"
+	Instructions     Permission = "instructions"
+	MCP              Permission = "mcp"
+	Secret           Permission = "secret"
+	FSRead           Permission = "fs:read"
+	FSReadWrite      Permission = "fs:read-write"
+	ProcessAny       Permission = processPrefix + anyName
+	NetAny           Permission = netPrefix + fetch.AnyHost
+	UseAny           Permission = usePrefix + anyName
 
 	processPrefix = "process:"
 	netPrefix     = "net:"
 	usePrefix     = "use:"
+	anyName       = "*"
 )
 
 func Process(name string) Permission {
@@ -28,8 +40,8 @@ func Use(iface string) Permission {
 	return Permission(usePrefix + iface)
 }
 
-func (c Permission) IsUse() bool {
-	return strings.HasPrefix(string(c), usePrefix)
+func (c Permission) NamesInterface() bool {
+	return c != UseAny && strings.HasPrefix(string(c), usePrefix)
 }
 
 func (c Permission) IsNet() bool {

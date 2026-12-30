@@ -245,6 +245,34 @@ func TestPending(t *testing.T) {
 	require.Equal(t, []grant.Capability{grant.Net("new.example")}, more.Grants)
 }
 
+func TestPendingShowsEachWideGrant(t *testing.T) {
+	tests := []struct {
+		name  string
+		added grant.Capability
+	}{
+		{name: "any program", added: grant.ProcessAny},
+		{name: "any address", added: grant.NetAny},
+		{name: "agents in the background", added: grant.AgentsBackground},
+		{name: "reading threads", added: grant.ThreadsRead},
+		{name: "web return", added: grant.WebReturn},
+		{name: "any use", added: grant.UseAny},
+		{name: "instructions", added: grant.Instructions},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			grants, _ := newGrants()
+			require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
+			wider := gitAsk()
+			wider.Capabilities = append(wider.Capabilities, tt.added)
+
+			pending, err := grants.Pending(context.Background(), gitID, wider)
+
+			require.NoError(t, err)
+			require.Equal(t, []grant.Capability{tt.added}, pending.Grants)
+		})
+	}
+}
+
 func TestOwner(t *testing.T) {
 	owner, _, err := grant.ParseID("git:process:git")
 	require.NoError(t, err)
@@ -440,6 +468,14 @@ func TestHosts(t *testing.T) {
 			want: []string{"a.example", "b.example", "c.example"},
 		},
 		{
+			name: "the any grant is every host",
+			prepare: func(grants grant.Approvals) error {
+				wide := grant.Ask{Capabilities: []grant.Capability{grant.NetAny}}
+				return grants.RegisterBundled(context.Background(), gitID, wide, grant.Decision{At: moment()})
+			},
+			want: []string{"*"},
+		},
+		{
 			name: "revoked host dropped",
 			prepare: func(grants grant.Approvals) error {
 				if err := grants.RegisterBundled(context.Background(), gitID, ask, grant.Decision{At: moment()}); err != nil {
@@ -526,6 +562,15 @@ func TestTurnOn(t *testing.T) {
 			require.Equal(t, tt.want, states(t, grants))
 		})
 	}
+}
+
+func TestTurnOnApprovesAnyUseWithoutAProvider(t *testing.T) {
+	grants, _ := newGrants()
+	require.NoError(t, grants.Register(context.Background(), gitID, grant.Ask{Capabilities: []grant.Capability{grant.UseAny}}))
+
+	require.NoError(t, grants.TurnOn(context.Background(), grant.Turn{Extension: gitID}))
+
+	require.Equal(t, map[grant.Capability]grant.State{grant.UseAny: grant.Approved}, states(t, grants))
 }
 
 func TestTurnOnRecordsClientAndTime(t *testing.T) {

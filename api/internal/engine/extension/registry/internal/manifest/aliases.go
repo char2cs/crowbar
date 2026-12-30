@@ -45,6 +45,9 @@ const (
 	FSRead            = permission.FSRead
 	FSReadWrite       = permission.FSReadWrite
 	AgentsStart       = permission.AgentsStart
+	AgentsBackground  = permission.AgentsBackground
+	ThreadsRead       = permission.ThreadsRead
+	UseAny            = permission.UseAny
 	SupportedManifest = world.SupportedManifest
 	WorldName         = world.Name
 	NeedsNewerReason  = world.NeedsNewerReason
