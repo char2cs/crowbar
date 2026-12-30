@@ -7,6 +7,7 @@ type Power interface {
 		ctx context.Context,
 		id string,
 		client string,
+		reviewed string,
 	) error
 	Disable(
 		ctx context.Context,

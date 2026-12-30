@@ -31,6 +31,7 @@ type Installs interface {
 		ctx context.Context,
 		id string,
 		client string,
+		reviewed string,
 	) (
 		view extensionview.View,
 		err error,

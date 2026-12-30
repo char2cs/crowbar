@@ -33,4 +33,9 @@ type Store[T any, K ~string] interface {
 		ctx context.Context,
 		fn func(tx adapterstore.Tx[T, K]) error,
 	) error
+	AtomicallyWithin(
+		ctx context.Context,
+		native any,
+		fn func(tx adapterstore.Tx[T, K]) error,
+	) error
 }

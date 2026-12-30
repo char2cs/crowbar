@@ -9,7 +9,7 @@ import (
 )
 
 func TestNew(t *testing.T) {
-	opened := local.New(t.TempDir(), "")
+	opened := local.New(t.TempDir(), "", nil)
 
 	assert.NotNil(t, opened)
 	assert.NotNil(t, opened)

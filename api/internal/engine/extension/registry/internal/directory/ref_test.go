@@ -3,6 +3,8 @@ package directory_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -25,7 +27,7 @@ func TestRefsMatchOnNameAndMajorWithMinorAtLeastRequested(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := directory.New()
-			held.Activating.Serve(offering("alpha", tt.provided), 0)
+			held.Activating.Serve(offering("alpha", tt.provided), record.Position{})
 
 			_, err := held.Routing.Route(tt.requested)
 

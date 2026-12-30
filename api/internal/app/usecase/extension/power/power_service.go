@@ -19,6 +19,7 @@ func (s *powerService) Enable(
 	ctx context.Context,
 	id string,
 	client string,
+	reviewed string,
 ) error {
 	parsed, err := extension.NewID(id)
 	if err != nil {
@@ -27,7 +28,7 @@ func (s *powerService) Enable(
 	if client == "" {
 		return ErrClientRequired
 	}
-	return s.switcher.Enable(ctx, parsed, registry.Decision{Client: client, At: s.clock.Now()})
+	return s.switcher.Enable(ctx, parsed, registry.Decision{Client: client, At: s.clock.Now(), Reviewed: reviewed})
 }
 
 func (s *powerService) Disable(

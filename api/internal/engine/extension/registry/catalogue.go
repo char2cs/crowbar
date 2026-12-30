@@ -2,7 +2,9 @@ package registry
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -25,10 +27,22 @@ func (r *holdings) Find(
 	ctx context.Context,
 	id extension.ID,
 ) (
-	*Record,
-	error,
+	found *Record,
+	err error,
 ) {
-	return r.records.Find(ctx, id)
+	found, err = r.records.Find(ctx, id)
+	if found != nil {
+		r.tellBrought(found)
+	}
+	return found, err
+}
+
+func (r *holdings) tellBrought(
+	held *Record,
+) {
+	if _, brought := r.brought.Load(held.ID); brought {
+		held.Bundled = true
+	}
 }
 
 func (r *holdings) List(
@@ -42,10 +56,12 @@ func (r *holdings) List(
 		return nil, err
 	}
 	for _, held := range listed {
+		r.tellBrought(held)
 		if reason, found := r.unreadable.Load(held.ID); found {
 			held.Reason = fmt.Sprint(reason)
 		}
 	}
+	slices.SortStableFunc(listed, byPosition)
 	return listed, nil
 }
 
@@ -162,4 +178,102 @@ func (r *holdings) Unstage(
 		held.Staged = nil
 		return nil
 	})
+}
+
+func byPosition(
+	a *Record,
+	b *Record,
+) int {
+	return a.Position().Compare(b.Position())
+}
+
+func (r *holdings) MarkBundled(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	r.brought.Store(id, true)
+	return r.changeRecorded(ctx, id, (*Record).ComeWithCrowbar)
+}
+
+func (r *holdings) ReleaseBundled(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	return r.changeRecorded(ctx, id, (*Record).LeaveCrowbar)
+}
+
+func (r *holdings) changeRecorded(
+	ctx context.Context,
+	id extension.ID,
+	change func(held *Record) error,
+) error {
+	held, err := r.records.Find(ctx, id)
+	if err != nil || held == nil {
+		return err
+	}
+	return r.records.Change(ctx, id, change)
+}
+
+func (r *holdings) TurnOn(
+	ctx context.Context,
+	turn Turn,
+) (
+	undo func(ctx context.Context) error,
+	err error,
+) {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	restore := restoresNothing
+	approve := func(
+		native any,
+	) error {
+		approved, err := r.grants.TurnOn(ctx, native, turn)
+		if err == nil {
+			restore = approved
+		}
+		return err
+	}
+	err = r.serve(turn.Extension, func() error {
+		return r.records.ChangeWith(ctx, turn.Extension, (*Record).Enable, approve)
+	})
+	if err != nil {
+		return nil, errors.Join(err, restore(ctx, nil))
+	}
+	return r.turningBack(turn.Extension, restore), nil
+}
+
+func restoresNothing(
+	context.Context,
+	any,
+) error {
+	return nil
+}
+
+func (r *holdings) turningBack(
+	id extension.ID,
+	restore func(ctx context.Context, native any) error,
+) func(
+	ctx context.Context,
+) error {
+	return func(
+		ctx context.Context,
+	) error {
+		r.writer.Lock()
+		defer r.writer.Unlock()
+		err := r.records.ChangeWith(ctx, id, (*Record).Disable, func(
+			native any,
+		) error {
+			return restore(ctx, native)
+		})
+		if err != nil {
+			return err
+		}
+		r.deactivate(id)
+		r.unreadable.Delete(id)
+		return nil
+	}
 }

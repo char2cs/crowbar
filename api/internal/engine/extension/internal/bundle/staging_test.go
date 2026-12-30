@@ -123,9 +123,10 @@ func TestBundledInstall_AFailedRepairKeepsTheCurrentVersion(t *testing.T) {
 	pkg := bundledPackage(t, "git", "1.0.0")
 	_, err := unpacker.Install(context.Background(), pkg)
 	require.NoError(t, err)
+	require.NoError(t, unpacker.Rotation.Activate("git", "1.0.0"))
 	wasm := filepath.Join(home, "git", "1.0.0", wasmFile)
 	require.NoError(t, os.Truncate(wasm, 0))
-	failing := bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid})
+	failing := bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid}, "git")
 
 	_, err = failing.Install(context.Background(), pkg)
 
@@ -162,7 +163,7 @@ func TestInstall_CompileFailure(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			unpacker, home := newUnpacker(t, &fakeCompiler{})
 			installPrior(t, unpacker, tt.prior)
-			failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid})
+			failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: os.ErrInvalid}, nil)
 
 			_, err := failing.Install(context.Background(), good("2.0.0").build(t))
 
@@ -187,7 +188,7 @@ func TestInstall_CancelledCompileIsNotRejected(t *testing.T) {
 }
 
 func TestInstall_SpecErrorPassesThrough(t *testing.T) {
-	unpacker := bundle.NewUnpacker(t.TempDir(), failingSpecs{}, &fakeCompiler{})
+	unpacker := bundle.NewUnpacker(t.TempDir(), failingSpecs{}, &fakeCompiler{}, nil)
 
 	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
 
@@ -209,7 +210,7 @@ func TestInstall_SameVersionTwiceIsIdempotent(t *testing.T) {
 func TestInstall_ReplacesLeftoverSameVersionDir(t *testing.T) {
 	unpacker, home := newUnpacker(t, &fakeCompiler{})
 	install(t, unpacker, "1.0.0")
-	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true})
+	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true}, nil)
 	var done sync.WaitGroup
 	done.Go(func() {
 		_, _ = dying.Install(context.Background(), good("2.0.0").build(t))
@@ -233,7 +234,7 @@ func TestInstall_ReinstallingThePreviousVersionKeepsItOnFailure(t *testing.T) {
 	unpacker, home := newUnpacker(t, &fakeCompiler{})
 	install(t, unpacker, "1.0.0")
 	install(t, unpacker, "2.0.0")
-	failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: errors.New("bad wasm")})
+	failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: errors.New("bad wasm")}, nil)
 
 	_, err := failing.Install(context.Background(), good("1.0.0").build(t))
 
@@ -263,7 +264,7 @@ func TestInstall_KillAtEachStepLeavesOldOrNew(t *testing.T) {
 			install(t, unpacker, "1.0.0")
 			tt.crash(t, home)
 
-			restarted := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{})
+			restarted := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}, nil)
 
 			require.Equal(t, tt.wantLive, current(t, restarted))
 			require.NoError(t, restarted.Removal.Recover())
@@ -278,7 +279,7 @@ func killWhileCompiling(
 	home string,
 ) {
 	t.Helper()
-	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true})
+	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true}, nil)
 	pkg := good("2.0.0").build(t)
 	var done sync.WaitGroup
 	done.Go(func() {
@@ -293,7 +294,7 @@ func finishUpdate(
 	home string,
 ) {
 	t.Helper()
-	install(t, bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}), "2.0.0")
+	install(t, bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}, nil), "2.0.0")
 }
 
 func installPrior(
@@ -576,7 +577,7 @@ func TestInstall_LeavesNoPartialDirectoryBehind(t *testing.T) {
 
 func TestInstalled(t *testing.T) {
 	t.Run("missing home", func(t *testing.T) {
-		stage := bundle.NewUnpacker(filepath.Join(t.TempDir(), "none"), fakeSpecs{}, &fakeCompiler{})
+		stage := bundle.NewUnpacker(filepath.Join(t.TempDir(), "none"), fakeSpecs{}, &fakeCompiler{}, nil)
 
 		ids, err := stage.Catalog.Installed()
 

@@ -10,7 +10,7 @@ crowbar_root := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 dev-web: export CROWBAR_DEV_PORT ?= $(shell printf '%s' '$(crowbar_root)' | cksum | awk '{print 5300 + ($$1 % 600)}')
 
 git_local := $(or $(ARTIFACT_DIR),$(CURDIR)/.artifacts)/.work/git/local
-git_pinned := $(shell grep '^sha256=.' api/bundled-extensions.lock)
+git_pinned := $(shell grep '^git [a-z]* [0-9]' api/bundled-extensions.lock)
 api_bundle = $(if $(git_pinned),,BUNDLE_LOCK=$(git_local)/bundled-extensions.lock BUNDLE_DIR=$(git_local))
 
 git-bundle: web-install

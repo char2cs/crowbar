@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
@@ -28,7 +29,7 @@ type Ports struct {
 	Home        string
 	UserHome    string
 	CrowbarHome string
-	Bundled     []byte
+	Bundled     bundle.Bundle
 	State       *os.Root
 	Folders     FolderPorts
 	Threads     port.ThreadPorts

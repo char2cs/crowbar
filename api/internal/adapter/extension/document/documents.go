@@ -108,6 +108,19 @@ func (d *documents[T, K]) Atomically(
 	})
 }
 
+func (d *documents[T, K]) AtomicallyWithin(
+	ctx context.Context,
+	native any,
+	fn func(tx adapterstore.Tx[T, K]) error,
+) error {
+	outer, ok := native.(*gorm.DB)
+	if !ok {
+		return fmt.Errorf("documents %s: transaction is %T, not *gorm.DB", d.table, native)
+	}
+	joined := &documents[T, K]{db: outer, table: d.table, key: d.key}
+	return joined.Atomically(ctx, fn)
+}
+
 func decodeDocument[T any](
 	row documentRow,
 ) (

@@ -17,6 +17,13 @@ type Decision interface {
 		id extension.ID,
 		decision registry.Decision,
 	) error
+	Review(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		digest string,
+		err error,
+	)
 	Waiting(
 		ctx context.Context,
 		id extension.ID,

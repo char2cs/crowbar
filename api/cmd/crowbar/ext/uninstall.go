@@ -129,7 +129,7 @@ func removable(
 func requireRemovable(
 	view list,
 ) error {
-	if view.ID == registry.ReservedID.String() {
+	if view.Bundled {
 		return fmt.Errorf("%w: %s", registry.ErrBundled, view.ID)
 	}
 	if view.Desired == desiredEnabled {

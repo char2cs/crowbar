@@ -40,33 +40,33 @@ func (d *declarationBook) Lookup(
 
 func (d *declarationBook) Add(
 	offer contribution.Offer,
-	sequence int,
+	standing record.Position,
 ) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.declared[offer.ID].Available {
 		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
 	}
-	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: sequence}
+	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: standing.Sequence, Bundled: standing.Bundled}
 	return nil
 }
 
 func (d *declarationBook) Hold(
 	offer contribution.Offer,
-	sequence int,
+	standing record.Position,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: sequence}
+	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: standing.Sequence, Bundled: standing.Bundled}
 }
 
 func (d *declarationBook) Serve(
 	offer contribution.Offer,
-	sequence int,
+	standing record.Position,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer, Available: true, Sequence: sequence}
+	d.declared[offer.ID] = Declaration{Offer: offer, Available: true, Sequence: standing.Sequence, Bundled: standing.Bundled}
 }
 
 func (d *declarationBook) Activate(
@@ -133,7 +133,8 @@ func (d *declarationBook) compare(
 func (d *declarationBook) position(
 	id domainextension.ID,
 ) record.Position {
-	return record.Position{ID: id, Sequence: d.declared[id].Sequence}
+	held := d.declared[id]
+	return record.Position{ID: id, Sequence: held.Sequence, Bundled: held.Bundled}
 }
 
 func (d *declarationBook) Template(

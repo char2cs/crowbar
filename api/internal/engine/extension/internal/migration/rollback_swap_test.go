@@ -20,7 +20,7 @@ func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			swap := migration.NewSwap(bundle.NewUnpacker(t.TempDir(), nil, nil), installed(t, tt.held...))
+			swap := migration.NewSwap(bundle.NewUnpacker(t.TempDir(), nil, nil, nil), installed(t, tt.held...))
 
 			restored, err := swap.Restore(t.Context(), demoID)
 

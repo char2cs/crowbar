@@ -3,6 +3,8 @@ package directory_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -30,17 +32,17 @@ type testFolderOwnersCase struct {
 func TestFolderOwners(t *testing.T) {
 	tests := []testFolderOwnersCase{
 		{"owners with bundled first", func(held directory.Declarations) {
-			held.Registering.Hold(owning("zeta", ""), 0)
-			held.Activating.Serve(owning("alpha", "alpha.remove"), 0)
-			held.Activating.Serve(owning("git", "git.remove"), 0)
-			held.Activating.Serve(offering("plain"), 0)
+			held.Registering.Hold(owning("zeta", ""), record.Position{})
+			held.Activating.Serve(owning("alpha", "alpha.remove"), record.Position{})
+			held.Activating.Serve(owning("git", "git.remove"), record.Position{Bundled: true})
+			held.Activating.Serve(offering("plain"), record.Position{})
 		}, []directory.FolderOwner{
 			{ID: "git", Name: "git name", Enabled: true, Remove: "git.remove"},
 			{ID: "alpha", Name: "alpha name", Enabled: true, Remove: "alpha.remove"},
 			{ID: "zeta", Name: "zeta name"},
 		}},
 		{"no owners", func(held directory.Declarations) {
-			held.Activating.Serve(offering("plain"), 0)
+			held.Activating.Serve(offering("plain"), record.Position{})
 		}, nil},
 	}
 	for _, tt := range tests {

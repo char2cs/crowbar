@@ -24,5 +24,6 @@ func Staged(
 		Tools:     changed,
 		Grants:    review.Grants,
 		Templates: review.Commands,
+		Review:    review.Digest,
 	}
 }

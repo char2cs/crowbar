@@ -77,6 +77,21 @@ func (r *entryRepository) Change(
 	id domainextension.ID,
 	mutate func(*Entry) error,
 ) error {
+	return r.ChangeWith(ctx, id, mutate, alone)
+}
+
+func alone(
+	any,
+) error {
+	return nil
+}
+
+func (r *entryRepository) ChangeWith(
+	ctx context.Context,
+	id domainextension.ID,
+	mutate func(*Entry) error,
+	alongside func(native any) error,
+) error {
 	return r.atomically(ctx, id, func(
 		tx store.Tx[Entry, domainextension.ID],
 	) error {
@@ -89,6 +104,9 @@ func (r *entryRepository) Change(
 		}
 		before := found.clone()
 		if err := mutate(found); err != nil {
+			return err
+		}
+		if err := alongside(tx.Native()); err != nil {
 			return err
 		}
 		if reflect.DeepEqual(before, *found) {
@@ -307,7 +325,7 @@ func Decide(
 	outcome Outcome,
 	err error,
 ) {
-	if offered.ID == ReservedID {
+	if installed != nil && installed.Bundled {
 		return "", Reserved{ID: offered.ID}
 	}
 	if offered.Compat == CompatNeedsNewer {

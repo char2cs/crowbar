@@ -38,11 +38,19 @@ func (b *Book) approve(
 }
 
 func (b *Book) turnOn(turn Turn) {
+	reviewed := turn.Decision.Reviewed != ""
 	for index, item := range b.Grants {
-		if item.State == NeedsApproval && providerReady(item.Capability, turn.Providers) {
+		waiting := item.State == NeedsApproval && providerReady(item.Capability, turn.Providers)
+		seen := reviewed && item.State != Approved
+		if waiting || seen {
 			b.approve(index, turn.Decision, BasisTurnOn)
 		}
 	}
+}
+
+func (b Book) clone() Book {
+	b.Grants = slices.Clone(b.Grants)
+	return b
 }
 
 func (b *Book) accept(

@@ -174,6 +174,17 @@ func newWorld(
 	return given
 }
 
+func (w *world) contain(
+	_ context.Context,
+	held *registry.Record,
+	failure error,
+) error {
+	if failure != nil {
+		w.record("contain " + held.ID.String())
+	}
+	return nil
+}
+
 func (w *world) record(
 	step string,
 ) {
@@ -246,6 +257,7 @@ func (w *world) build() (
 		Refresh:     w.refresh,
 		Reactivate:  w.told("reactivate"),
 		Announce:    w.told("announce"),
+		Contain:     w.contain,
 	})
 }
 
@@ -328,6 +340,7 @@ type recoverCase struct {
 	staged  bool
 	current string
 	blamed  []extension.ID
+	upgrade error
 	steps   []string
 }
 
@@ -337,6 +350,7 @@ func (tt recoverCase) check(t *testing.T) {
 		given.stageUpdate(t)
 	}
 	given.versions.current = tt.current
+	given.upgrade = tt.upgrade
 	_, recovery := given.build()
 
 	require.NoError(t, recovery.Recover(t.Context(), tt.blamed))
@@ -350,6 +364,10 @@ func TestApplier_Recover(t *testing.T) {
 		{name: "an extension with nothing staged is left alone", current: "1.0.0"},
 		{name: "an update that never became current is left staged", staged: true, current: "1.0.0"},
 		{name: "a half applied update is finished", staged: true, current: "1.1.0", steps: finished},
+		{
+			name: "a half applied update that fails is for startup to contain", staged: true, current: "1.1.0", upgrade: errBroken,
+			steps: []string{"suspend demo", "upgrade", "resume demo", "contain demo"},
+		},
 		{name: "a blamed update that migrated nothing is finished too", staged: true, current: "1.1.0", blamed: []extension.ID{demoID}, steps: finished},
 	}
 	for _, tt := range tests {

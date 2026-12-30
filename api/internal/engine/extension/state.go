@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/offer"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -34,19 +35,19 @@ func (e *engine) Enable(
 	id domainextension.ID,
 	decision registry.Decision,
 ) error {
-	turnedOn := false
+	var undo func(ctx context.Context) error
 	err := e.exclusively(id, func() (err error) {
-		turnedOn, err = e.turnOn(ctx, id, decision)
+		undo, err = e.turnOn(ctx, id, decision)
 		return err
 	})
 	if err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if !turnedOn || e.standing.Crashed(id) {
+	if undo == nil || e.standing.Crashed(id) {
 		return nil
 	}
 	if err := e.register(id); err != nil {
-		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
+		return errors.Join(fmt.Errorf(enableFailure, id, err), undo(ctx))
 	}
 	e.activate(id)
 	return nil
@@ -57,23 +58,58 @@ func (e *engine) turnOn(
 	id domainextension.ID,
 	decision registry.Decision,
 ) (
-	turnedOn bool,
+	undo func(ctx context.Context) error,
 	err error,
 ) {
+	if err = e.requireReviewed(ctx, id, decision); err != nil {
+		return nil, err
+	}
 	if e.enabled(id) {
-		return false, nil
+		return nil, nil
 	}
 	if err = e.declare(ctx, id); err != nil {
-		return false, err
+		return nil, err
 	}
-	if err = e.approveListed(ctx, id, decision); err != nil {
-		return false, err
+	switchOn := func(
+		ctx context.Context,
+		id domainextension.ID,
+	) (err error) {
+		undo, err = e.registry.Switching.TurnOn(ctx, registry.Turn{
+			Extension: id,
+			Decision:  decision,
+			Providers: e.providers(id),
+		})
+		return err
 	}
-	if err = e.powerOn(ctx, id, e.registry.Powering.Disable); err != nil {
+	turnBack := func(
+		ctx context.Context,
+		_ domainextension.ID,
+	) error {
+		return undo(ctx)
+	}
+	if err = e.powerOn(ctx, id, switchOn, turnBack); err != nil {
 		e.registry.Records.Explain(id, err.Error())
-		return false, err
+		return nil, err
 	}
-	return true, nil
+	return undo, nil
+}
+
+func (e *engine) requireReviewed(
+	ctx context.Context,
+	id domainextension.ID,
+	decision registry.Decision,
+) error {
+	if decision.Reviewed == "" {
+		return nil
+	}
+	current, err := e.Review(ctx, id)
+	if err != nil {
+		return err
+	}
+	if decision.Reviewed != current {
+		return offer.ErrReviewChanged
+	}
+	return nil
 }
 
 func (e *engine) Disable(
@@ -166,29 +202,17 @@ func (e *engine) declare(
 	if held == nil {
 		return fault.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
-	offer, _, _, err := e.reader.Read(currentPackage(held))
+	offered, _, _, err := e.reader.Read(currentPackage(held))
 	if err != nil {
 		return err
 	}
-	return e.registry.Installing.Declare(ctx, offer)
+	return e.registry.Installing.Declare(ctx, offered)
 }
 
 func currentPackage(
 	held *registry.Record,
 ) unpack.Result {
 	return unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
-}
-
-func (e *engine) approveListed(
-	ctx context.Context,
-	id domainextension.ID,
-	decision registry.Decision,
-) error {
-	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
-		Extension: id,
-		Decision:  decision,
-		Providers: e.providers(id),
-	})
 }
 
 func (e *engine) providers(

@@ -32,6 +32,8 @@ pub(crate) struct RecordView {
     #[serde(default)]
     pub description: String,
     #[serde(default)]
+    pub bundled: bool,
+    #[serde(default)]
     pub facts: Option<FactsView>,
     #[serde(default)]
     pub adds: Vec<AddView>,
@@ -74,6 +76,7 @@ mod tests {
         );
         assert_eq!((bare.adds.len(), bare.tools.len()), (0, 0));
         assert_eq!((bare.description.as_str(), bare.facts), ("", None));
+        assert!(!bare.bundled);
     }
 
     fn a_record_carries_its_status_lines_the_agents_without_it_and_waiting_update() {
@@ -134,11 +137,12 @@ mod tests {
 
     fn a_record_carries_its_description_and_the_facts_it_reports() {
         let listed: RecordView = serde_json::from_str(
-            r#"{"id":"dw","desired":"enabled","state":"running","description":"Checklists.","facts":{"title":"Programs","rows":[{"label":"One","value":"1","tone":"neutral"}]}}"#,
+            r#"{"id":"dw","desired":"enabled","state":"running","bundled":true,"description":"Checklists.","facts":{"title":"Programs","rows":[{"label":"One","value":"1","tone":"neutral"}]}}"#,
         )
         .unwrap();
         let facts = listed.facts.unwrap();
         assert_eq!(listed.description, "Checklists.");
+        assert!(listed.bundled);
         assert_eq!((facts.title.as_str(), facts.rows.len()), ("Programs", 1));
     }
 

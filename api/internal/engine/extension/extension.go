@@ -1,9 +1,11 @@
 package extension
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/admin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/call"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 )
 
 type Extension struct {
@@ -23,4 +25,11 @@ type Extension struct {
 	Decision     admin.Decision
 	Process      admin.Process
 	Power        admin.Power
+}
+
+func Bundled() (
+	carried bundle.Bundle,
+	err error,
+) {
+	return seed.Embedded()
 }

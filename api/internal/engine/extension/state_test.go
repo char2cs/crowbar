@@ -1326,3 +1326,167 @@ func (tt deniedCase) check(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, tt.want, status.DeniedGrants)
 }
+
+func (r *rig) review(
+	t *testing.T,
+) string {
+	t.Helper()
+	digest, err := r.ext.Decision.Review(t.Context(), demoID)
+	require.NoError(t, err)
+	require.NotEmpty(t, digest)
+	return digest
+}
+
+func (r *rig) revokedOnce(
+	t *testing.T,
+) (
+	states map[registry.Capability]string,
+) {
+	t.Helper()
+	r.turnOn(t)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), "demo:net:example.org", decision()))
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	return r.states(t)
+}
+
+func (r *rig) states(
+	t *testing.T,
+) (
+	states map[registry.Capability]string,
+) {
+	t.Helper()
+	grants, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	states = map[registry.Capability]string{}
+	for _, item := range grants {
+		states[item.Capability] = string(item.State)
+	}
+	return states
+}
+
+func TestEnable_WithWhatThePersonSaw(t *testing.T) {
+	tests := []struct {
+		name     string
+		reviewed func(current string) string
+		conflict bool
+		want     string
+		on       bool
+	}{
+		{name: "approves all of it, what was revoked once too", reviewed: func(current string) string { return current }, want: "approved", on: true},
+		{name: "nothing changes when it is not what would be approved now", reviewed: func(string) string { return "stale" }, conflict: true, want: "revoked"},
+		{name: "without it only what waits is approved", reviewed: func(string) string { return "" }, want: "revoked", on: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.revokedOnce(t)
+			seen := decision()
+			seen.Reviewed = tt.reviewed(r.review(t))
+
+			err := r.ext.Power.Enable(t.Context(), demoID, seen)
+
+			require.Equal(t, tt.conflict, err != nil && problem.CodeOf(err) == problem.Conflict, err)
+			require.Equal(t, tt.want, r.states(t)["net:example.org"])
+			require.Equal(t, tt.on, r.ext.Registry.On(demoID))
+		})
+	}
+}
+
+type breaking func(
+	t *testing.T,
+	r *rig,
+)
+
+func refuseRecords(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	records, ok := r.records.(*memory[registry.Record, domainextension.ID])
+	require.True(t, ok)
+	records.refuse = diskFull{}
+}
+
+func failMigration(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.guest.migrated = badSchema()
+}
+
+func TestEnable_AFailureLeavesItOffWithWhatWasApprovedBefore(t *testing.T) {
+	tests := []struct {
+		name   string
+		breaks breaking
+	}{
+		{name: "the switch cannot be written", breaks: refuseRecords},
+		{name: "its storage cannot be migrated", breaks: failMigration},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+			require.NoError(t, r.ext.Grant.Approve(t.Context(), "demo:net:example.org", decision()))
+			require.NoError(t, r.ext.Grant.Revoke(t.Context(), "demo:net:example.org", decision()))
+			before := r.states(t)
+			seen := decision()
+			seen.Reviewed = r.review(t)
+			tt.breaks(t, r)
+
+			err := r.ext.Power.Enable(t.Context(), demoID, seen)
+
+			require.Error(t, err)
+			require.Equal(t, before, r.states(t))
+			require.False(t, r.ext.Registry.On(demoID))
+			require.Equal(t, "disabled", string(r.held(t).Desired))
+		})
+	}
+}
+
+func TestAccept_WithWhatThePersonSaw(t *testing.T) {
+	tests := []struct {
+		name     string
+		reviewed func(waiting string) string
+		applied  bool
+	}{
+		{name: "what waits is accepted", reviewed: func(waiting string) string { return waiting }, applied: true},
+		{name: "the digest of what is installed is not the update's", reviewed: func(string) string { return "stale" }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			current := r.review(t)
+			r.stageWidened(t, identity)
+			waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+			require.NoError(t, err)
+			require.True(t, found)
+			require.NotEqual(t, current, waiting.Digest)
+			require.Equal(t, current, r.review(t))
+			before := r.states(t)
+			seen := decision()
+			seen.Reviewed = tt.reviewed(waiting.Digest)
+
+			err = r.ext.Decision.Accept(t.Context(), demoID, seen)
+
+			require.Equal(t, !tt.applied, err != nil && problem.CodeOf(err) == problem.Conflict, err)
+			require.Equal(t, tt.applied, r.held(t).Staged == nil)
+			require.Equal(t, tt.applied, len(r.states(t)) > len(before))
+		})
+	}
+}
+
+func TestReview_IsTheSameForTheSameRelease(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	first, err := r.ext.Decision.Review(t.Context(), gitID)
+	require.NoError(t, err)
+
+	for range 20 {
+		r.bootGit(t, "1.0.0", identity)
+		again, err := r.ext.Decision.Review(t.Context(), gitID)
+		require.NoError(t, err)
+		require.Equal(t, first, again)
+	}
+}

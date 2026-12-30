@@ -2,6 +2,9 @@ package extension_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -16,6 +19,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 
 	"github.com/stretchr/testify/require"
@@ -668,6 +672,15 @@ func gitPackage(
 	return bytes
 }
 
+func gitAlone(
+	pkg []byte,
+) domainbundle.Bundle {
+	if pkg == nil {
+		return nil
+	}
+	return domainbundle.Bundle{{ID: gitID, OnAtStart: true, Package: pkg}}
+}
+
 func (r *rig) bootGit(
 	t *testing.T,
 	version string,
@@ -820,13 +833,14 @@ func TestBoot_ABundledPackageThatFailsDoesNotStopTheEngine(t *testing.T) {
 
 	_, err := r.ext.Process.Boot(context.Background())
 
-	require.Error(t, err)
+	require.NoError(t, err)
 	held, findErr := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, findErr)
 	require.NotNil(t, held)
+	require.True(t, held.Bundled)
 	require.Equal(t, "queue-failed", string(held.State))
 	require.Equal(t, "disabled", string(held.Desired))
-	require.Contains(t, held.Reason, "bundled: install")
+	require.Contains(t, held.Reason, "bundled: install git")
 }
 
 func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
@@ -836,12 +850,14 @@ func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
 
 	_, err := r.ext.Process.Boot(context.Background())
 
-	require.Error(t, err)
+	require.NoError(t, err)
 	held, findErr := r.reg.Records.Find(context.Background(), gitID)
 	require.NoError(t, findErr)
 	require.Equal(t, "1.0.0", held.Current.Version.String())
 	require.Equal(t, "enabled", string(held.Desired))
 	require.Empty(t, held.Reason)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Contains(t, r.listedReason(t, gitID), "bundled: install git")
 }
 
 func TestBoot_RepairsWhatACutShortStartLeft(t *testing.T) {
@@ -1899,10 +1915,12 @@ func TestBoot_ARefusedRetirementKeepsTheBundledGitAtItsVersion(t *testing.T) {
 
 	_, err := r.ext.Process.Boot(t.Context())
 
-	require.ErrorIs(t, err, errRetire)
+	require.NoError(t, err)
 	held, err := r.reg.Records.Find(t.Context(), gitID)
 	require.NoError(t, err)
 	require.Equal(t, "1.0.0", held.Current.Version.String())
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Contains(t, r.listedReason(t, gitID), errRetire.Error())
 }
 
 func TestBoot_AnOlderOrNeedsNewerBundledGitRetiresNothing(t *testing.T) {
@@ -2115,8 +2133,9 @@ func TestBoot_AFailedBundledUpdateKeepsThePreviousVersionRunning(t *testing.T) {
 
 	_, err := r.ext.Process.Boot(context.Background())
 
-	require.ErrorContains(t, err, "bad schema")
+	require.NoError(t, err)
 	require.True(t, r.ext.Registry.On(gitID))
+	require.Contains(t, r.listedReason(t, gitID), "bad schema")
 	require.Equal(t, "1.0.0", r.heldGit(t).Current.Version.String())
 	require.Nil(t, r.heldGit(t).Staged)
 	require.Equal(t, 1, r.heldGit(t).StorageVersion)
@@ -2402,4 +2421,312 @@ func TestRegression_AFailedUpdateNeitherActivatesNorEmptiesWhatIsShown(t *testin
 			require.NotZero(t, shown)
 		})
 	}
+}
+
+const lanternID = domainextension.ID("lantern")
+
+func lanternPackage(
+	t *testing.T,
+	version string,
+	edit func(manifest string) string,
+) []byte {
+	t.Helper()
+	asLantern := func(manifest string) string {
+		return edit(strings.NewReplacer("id: demo\n", "id: lantern\n", "demo.changed", "lantern.changed").Replace(manifest))
+	}
+	bytes, err := os.ReadFile(packageAt(t, version, asLantern))
+	require.NoError(t, err)
+	return bytes
+}
+
+func gitAndLantern(
+	git []byte,
+	lantern []byte,
+) domainbundle.Bundle {
+	return domainbundle.Bundle{
+		{ID: gitID, OnAtStart: true, Package: git},
+		{ID: lanternID, Package: lantern},
+	}
+}
+
+func (r *rig) bootCarrying(
+	t *testing.T,
+	carried domainbundle.Bundle,
+) {
+	t.Helper()
+	r.restartWith(t, carried)
+	_, err := r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+}
+
+func (r *rig) listed(
+	t *testing.T,
+) []*registry.Record {
+	t.Helper()
+	listed, err := r.reg.Records.List(t.Context())
+	require.NoError(t, err)
+	return listed
+}
+
+func (r *rig) found(
+	t *testing.T,
+	id domainextension.ID,
+) *registry.Record {
+	t.Helper()
+	held, err := r.reg.Records.Find(t.Context(), id)
+	require.NoError(t, err)
+	require.NotNil(t, held)
+	return held
+}
+
+func (r *rig) lanternGrants(
+	t *testing.T,
+) (
+	states map[registry.Capability]string,
+) {
+	t.Helper()
+	grants, err := r.ext.Grant.Grants(t.Context(), lanternID)
+	require.NoError(t, err)
+	states = map[registry.Capability]string{}
+	for _, item := range grants {
+		states[item.Capability] = string(item.State)
+	}
+	return states
+}
+
+func TestBoot_AnExtensionThatIsOffFromTheStart(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	first := gitAndLantern(git, lanternPackage(t, "1.0.0", identity))
+	second := gitAndLantern(git, lanternPackage(t, "2.0.0", widened))
+
+	r.bootCarrying(t, first)
+
+	listed := r.listed(t)
+	require.Len(t, listed, 2)
+	require.Equal(t, []domainextension.ID{gitID, lanternID}, []domainextension.ID{listed[0].ID, listed[1].ID})
+	require.True(t, listed[0].Bundled)
+	require.True(t, listed[1].Bundled)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.False(t, r.ext.Registry.On(lanternID))
+	require.Equal(t, map[registry.Capability]string{"net:example.org": "needs-approval"}, r.lanternGrants(t))
+	require.ErrorIs(t, r.ext.Package.BeginRemoval(t.Context(), lanternID), registry.ErrBundled)
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), lanternID, decision()))
+	require.True(t, r.ext.Registry.On(lanternID))
+	require.ErrorIs(t, r.ext.Package.BeginRemoval(t.Context(), lanternID), registry.ErrBundled)
+
+	r.bootCarrying(t, first)
+	require.True(t, r.ext.Registry.On(lanternID))
+	require.Equal(t, map[registry.Capability]string{"net:example.org": "approved"}, r.lanternGrants(t))
+
+	for range 2 {
+		r.bootCarrying(t, second)
+		held := r.found(t, lanternID)
+		require.Equal(t, "1.0.0", held.Current.Version.String())
+		require.NotNil(t, held.Staged)
+		require.Equal(t, "2.0.0", held.Staged.Version.String())
+		require.True(t, r.ext.Registry.On(lanternID))
+		require.Equal(t, map[registry.Capability]string{"net:example.org": "approved"}, r.lanternGrants(t))
+	}
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), lanternID)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "2.0.0", waiting.Version)
+	require.Equal(t, []string{"net:other.org"}, waiting.Grants)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), lanternID, decision()))
+	r.bootCarrying(t, second)
+
+	held := r.found(t, lanternID)
+	require.Equal(t, "2.0.0", held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.True(t, held.Bundled)
+	require.True(t, r.ext.Registry.On(lanternID))
+	require.Equal(t, map[registry.Capability]string{"net:example.org": "approved", "net:other.org": "approved"}, r.lanternGrants(t))
+}
+
+func TestBoot_AnUpdateThatAsksNothingMoreNeedsNobody(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "1.0.0", identity)))
+
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "2.0.0", identity)))
+
+	held := r.found(t, lanternID)
+	require.Equal(t, "2.0.0", held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.False(t, r.ext.Registry.On(lanternID))
+}
+
+func TestBoot_ABrokenOneLeavesTheOthersToStart(t *testing.T) {
+	broken := []byte("not a package")
+	git := gitPackage(t, "1.0.0", identity)
+	lantern := lanternPackage(t, "1.0.0", identity)
+	tests := []struct {
+		name    string
+		carried domainbundle.Bundle
+		broken  domainextension.ID
+		sound   domainextension.ID
+	}{
+		{name: "the one that is off", carried: gitAndLantern(git, broken), broken: lanternID, sound: gitID},
+		{name: "the one that is on", carried: gitAndLantern(broken, lantern), broken: gitID, sound: lanternID},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+
+			r.bootCarrying(t, tt.carried)
+
+			failed := r.found(t, tt.broken)
+			require.Equal(t, "queue-failed", string(failed.State))
+			require.True(t, failed.Bundled)
+			require.Contains(t, r.listedReason(t, tt.broken), "install "+tt.broken.String())
+			require.NoError(t, r.ext.Power.Enable(t.Context(), tt.sound, decision()))
+			require.True(t, r.ext.Registry.On(tt.sound))
+		})
+	}
+}
+
+func TestInstall_RefusesTheIDOfOneThatComesWithCrowbar(t *testing.T) {
+	r := newRig(t)
+	r.bootCarrying(t, gitAndLantern(gitPackage(t, "1.0.0", identity), lanternPackage(t, "1.0.0", identity)))
+	path := filepath.Join(t.TempDir(), "lantern-2.0.0.crowbar-ext")
+	require.NoError(t, os.WriteFile(path, lanternPackage(t, "2.0.0", identity), 0o600))
+
+	_, _, err := r.ext.Package.Install(t.Context(), path)
+
+	require.ErrorContains(t, err, "comes with Crowbar")
+	require.Equal(t, "1.0.0", r.found(t, lanternID).Current.Version.String())
+}
+
+func (r *rig) asWrittenBeforeTheMark(
+	t *testing.T,
+	pkg []byte,
+) (
+	written registry.Record,
+	book registry.Book,
+) {
+	t.Helper()
+	for file, row := range map[string]any{"record.json": &written, "book.json": &book} {
+		body, err := os.ReadFile(filepath.Join("testdata", "home-before-bundled-mark", file))
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(body, row))
+	}
+	sum := sha256.Sum256(pkg)
+	written.Current.Digest = hex.EncodeToString(sum[:])
+	require.NoError(t, r.records.Save(t.Context(), written))
+	require.NoError(t, r.books.Save(t.Context(), book))
+	return written, book
+}
+
+func TestBoot_AnExistingHomeGetsTheMarkThoughGitDidNotChange(t *testing.T) {
+	r := newRig(t)
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.bootGit(t, "1.0.0", identity)
+	written, book := r.asWrittenBeforeTheMark(t, pkg)
+	require.False(t, written.Bundled)
+	migrations := len(r.guest.called(migrateExit))
+	r.restart(t, pkg)
+
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	written.Bundled = true
+	require.Equal(t, written, *r.found(t, gitID))
+	kept, err := r.ext.Grant.Grants(t.Context(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, book.Grants, kept)
+	require.Len(t, r.guest.called(migrateExit), migrations)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.NoError(t, r.ext.Power.Disable(t.Context(), gitID))
+	require.ErrorIs(t, r.ext.Package.BeginRemoval(t.Context(), gitID), registry.ErrBundled)
+}
+
+func TestBoot_AnExistingHomeGetsTheMarkThoughGitCannotBeSeeded(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	r.asWrittenBeforeTheMark(t, gitPackage(t, "1.0.0", identity))
+
+	r.bootCarrying(t, gitAlone([]byte("not a package")))
+
+	require.True(t, r.found(t, gitID).Bundled)
+}
+
+func TestAccept_AnUpdateOfOneNeverTurnedOnLeavesItOff(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "1.0.0", identity)))
+	second := gitAndLantern(git, lanternPackage(t, "2.0.0", widened))
+	r.bootCarrying(t, second)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), lanternID, decision()))
+	r.bootCarrying(t, second)
+
+	held := r.found(t, lanternID)
+	require.Equal(t, "2.0.0", held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.False(t, r.ext.Registry.On(lanternID))
+}
+
+func TestBoot_SomebodysOwnExtensionUnderTheIDStaysTheirs(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	r.bootCarrying(t, gitAlone(git))
+	path := filepath.Join(t.TempDir(), "lantern-1.0.0.crowbar-ext")
+	require.NoError(t, os.WriteFile(path, lanternPackage(t, "1.0.0", renamed), 0o600))
+	_, _, err := r.ext.Package.Install(t.Context(), path)
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), lanternID, decision()))
+	require.NoError(t, r.reg.Accepting.IdentifyAll(t.Context()))
+	theirs := *r.found(t, lanternID)
+	manifest := filepath.Join(r.home, "lantern", "1.0.0", "crowbar.extension.yaml")
+	before, err := os.ReadFile(manifest)
+	require.NoError(t, err)
+
+	r.bootCarrying(t, gitAndLantern(git, lanternPackage(t, "1.0.0", widened)))
+
+	require.Equal(t, theirs, *r.found(t, lanternID))
+	after, err := os.ReadFile(manifest)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.True(t, r.ext.Registry.On(lanternID))
+	require.Equal(t, map[registry.Capability]string{"net:example.org": "approved"}, r.lanternGrants(t))
+	require.Contains(t, r.listedReason(t, lanternID), "installed under this id")
+	require.NoError(t, r.ext.Power.Disable(t.Context(), lanternID))
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), lanternID))
+}
+
+func TestBoot_OneNoLongerCarriedIsAnOrdinaryExtension(t *testing.T) {
+	r := newRig(t)
+	git := gitPackage(t, "1.0.0", identity)
+	both := gitAndLantern(git, lanternPackage(t, "1.0.0", identity))
+	r.bootCarrying(t, both)
+
+	r.bootCarrying(t, gitAlone(git))
+
+	require.False(t, r.found(t, lanternID).Bundled)
+	require.True(t, r.found(t, gitID).Bundled)
+	r.bootCarrying(t, both)
+	require.True(t, r.found(t, lanternID).Bundled, "untouched, it comes with Crowbar again")
+	r.bootCarrying(t, gitAlone(git))
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), lanternID))
+}
+
+func TestBoot_WhatItBroughtCannotBeUninstalledThoughTheMarkWasNeverWritten(t *testing.T) {
+	r := newRig(t)
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.bootGit(t, "1.0.0", identity)
+	r.asWrittenBeforeTheMark(t, pkg)
+	r.restart(t, pkg)
+	records, ok := r.records.(*memory[registry.Record, domainextension.ID])
+	require.True(t, ok)
+	records.refuse = diskFull{}
+	_, err := r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+	records.refuse = nil
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), gitID))
+	require.ErrorIs(t, r.ext.Package.BeginRemoval(t.Context(), gitID), registry.ErrBundled)
+	require.True(t, r.found(t, gitID).Bundled)
 }

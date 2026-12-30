@@ -4,12 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"maps"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 )
@@ -26,13 +24,13 @@ func (b bundled) Install(
 	err error,
 ) {
 	if len(pkg) > quota.MaxPackageBytes {
-		return b.packages.Install(ctx, pkg)
+		return b.unpackWithinLimit(ctx, pkg)
 	}
 	unpacked, intact, err := b.installed(pkg)
 	if err != nil || intact {
 		return unpacked, err
 	}
-	return b.packages.Install(ctx, pkg)
+	return b.unpackWithinLimit(ctx, pkg)
 }
 
 func (b bundled) installed(
@@ -56,16 +54,6 @@ func (b bundled) installed(
 	}
 	if err = archive.VerifyListing(spec, members); err != nil {
 		return unpack.Result{}, false, err
-	}
-	current, err := b.Current(id)
-	if errors.Is(err, fault.ErrNotFound) {
-		return unpack.Result{}, false, nil
-	}
-	if err != nil {
-		return unpack.Result{}, false, err
-	}
-	if current != spec.Version {
-		return unpack.Result{}, false, nil
 	}
 	digests := maps.Clone(spec.Files)
 	digests[layout.ManifestName] = hexSum(manifest)

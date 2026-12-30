@@ -18,6 +18,7 @@ pub(super) fn row(
         version: "1.0.0".to_owned(),
         author: "Crowbar".to_owned(),
         description: String::new(),
+        bundled: false,
         desired: Desired::Enabled,
         state,
         last_error: None,

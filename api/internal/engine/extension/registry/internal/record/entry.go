@@ -16,6 +16,8 @@ type Entry struct {
 	StorageVersion int
 	InstallID      string
 	Sequence       int
+	Bundled        bool
+	WasBundled     bool
 }
 
 func New(
@@ -71,7 +73,7 @@ func (r *Entry) Identify(
 }
 
 func (r *Entry) Position() Position {
-	return Position{ID: r.ID, Sequence: r.Sequence, Released: r.hasRelease()}
+	return Position{ID: r.ID, Sequence: r.Sequence, Released: r.hasRelease(), Bundled: r.Bundled}
 }
 
 func (r *Entry) Place(
@@ -85,6 +87,21 @@ func (r *Entry) Place(
 		highest = max(highest, other.Sequence)
 	}
 	r.Sequence = highest + 1
+}
+
+func (r *Entry) ComeWithCrowbar() error {
+	r.Bundled = true
+	r.WasBundled = false
+	return nil
+}
+
+func (r *Entry) LeaveCrowbar() error {
+	if !r.Bundled {
+		return nil
+	}
+	r.Bundled = false
+	r.WasBundled = true
+	return nil
 }
 
 func (r *Entry) Live() bool {
@@ -176,7 +193,7 @@ func (r *Entry) Settle() {
 }
 
 func (r *Entry) BeginUninstall() error {
-	if r.ID == ReservedID {
+	if r.Bundled {
 		return Bundled{ID: r.ID}
 	}
 	if r.Desired == DesiredEnabled {
@@ -224,4 +241,5 @@ func (r *Entry) swapTo(
 	r.Previous = &previous
 	r.Current = next
 	r.Staged = nil
+	r.WasBundled = false
 }

@@ -188,7 +188,7 @@ func TestRecord_BeginUninstall(t *testing.T) {
 	require.NoError(t, on.Enable())
 	off := record.New(candidate("1.0.0", "a"))
 	bundled := record.New(candidate("1.0.0", "a"))
-	bundled.ID = record.ReservedID
+	bundled.Bundled = true
 
 	tests := []struct {
 		name    string
@@ -221,4 +221,77 @@ func TestRecord_LiveWhenEnabledAndFit(t *testing.T) {
 
 	held.State = record.StateNeedsNewerCrowbar
 	assert.False(t, held.Live())
+}
+
+type leavingCase struct {
+	name    string
+	act     func(t *testing.T, rec *record.Entry)
+	bundled bool
+	was     bool
+}
+
+func TestRecord_ComingWithCrowbarAndLeaving(t *testing.T) {
+	tests := []leavingCase{
+		{name: "comes with it", act: stays, bundled: true},
+		{name: "is dropped from it", act: leaves, was: true},
+		{name: "comes again", act: leavesAndReturns, bundled: true},
+		{name: "is dropped and updated by its owner", act: leavesAndIsUpdated},
+		{name: "never came with it", act: neverCame},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt leavingCase) run(
+	t *testing.T,
+) {
+	rec := record.New(candidate("1.0.0", "a"))
+	require.NoError(t, rec.ComeWithCrowbar())
+
+	tt.act(t, &rec)
+
+	assert.Equal(t, tt.bundled, rec.Bundled)
+	assert.Equal(t, tt.was, rec.WasBundled)
+}
+
+func stays(
+	*testing.T,
+	*record.Entry,
+) {
+}
+
+func leaves(
+	t *testing.T,
+	rec *record.Entry,
+) {
+	t.Helper()
+	require.NoError(t, rec.LeaveCrowbar())
+}
+
+func leavesAndReturns(
+	t *testing.T,
+	rec *record.Entry,
+) {
+	t.Helper()
+	require.NoError(t, rec.LeaveCrowbar())
+	require.NoError(t, rec.ComeWithCrowbar())
+}
+
+func leavesAndIsUpdated(
+	t *testing.T,
+	rec *record.Entry,
+) {
+	t.Helper()
+	require.NoError(t, rec.LeaveCrowbar())
+	require.NoError(t, rec.Upgrade(candidate("1.1.0", "b")))
+}
+
+func neverCame(
+	t *testing.T,
+	rec *record.Entry,
+) {
+	t.Helper()
+	*rec = record.New(candidate("1.0.0", "a"))
+	require.NoError(t, rec.LeaveCrowbar())
 }

@@ -14,7 +14,7 @@ import (
 
 const (
 	populatedEngine = `{"success":true,"data":{"extensions":[
-{"id":"git","desired":"enabled","state":"idle","version":"1.0.0","digest":"g"},
+{"id":"git","desired":"disabled","state":"off","version":"1.0.0","digest":"g","bundled":true},
 {"id":"busy","desired":"enabled","state":"running","version":"2.0.0","digest":"b"},
 {"id":"quill","desired":"disabled","state":"off","version":"1.2.0","digest":"q"}
 ]}}`
@@ -24,7 +24,7 @@ const (
 
 func populatedRecords() []string {
 	return []string{
-		`{"ID":"git","Desired":"enabled","State":"idle","Current":{"Version":"1.0.0","Digest":"g"}}`,
+		`{"ID":"git","Desired":"disabled","State":"off","Current":{"Version":"1.0.0","Digest":"g"},"Bundled":true}`,
 		`{"ID":"busy","Desired":"enabled","State":"running","Current":{"Version":"2.0.0","Digest":"b"}}`,
 		`{"ID":"quill","Desired":"disabled","State":"off","Current":{"Version":"1.2.0","Digest":"q"}}`,
 	}
@@ -43,7 +43,7 @@ func decisions(
 	return []uninstallCase{
 		{name: "an extension that is off", id: "quill", want: "quill 1.2.0 " + removed + "\n"},
 		{name: "unknown id", id: "ghost", want: "ghost not-installed\n"},
-		{name: "the bundled extension", id: "git", wantExit: 16},
+		{name: "one that came with Crowbar, even while it is off", id: "git", wantExit: 16},
 		{name: "an extension that is on", id: "busy", wantExit: 15},
 	}
 }

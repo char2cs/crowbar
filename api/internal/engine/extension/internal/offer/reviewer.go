@@ -17,4 +17,12 @@ type Reviewer interface {
 		found bool,
 		err error,
 	)
+
+	Review(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		digest string,
+		err error,
+	)
 }

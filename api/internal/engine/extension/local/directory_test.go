@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 
 	glebarez "github.com/glebarez/sqlite"
@@ -69,7 +70,7 @@ const (
 func newLocal(
 	home string,
 ) local.Local {
-	return local.New(home, filepath.Join(home, "extension.db"))
+	return local.New(home, filepath.Join(home, "extension.db"), nil)
 }
 
 func queuedNames(
@@ -230,7 +231,7 @@ func TestAuthor(t *testing.T) {
 func (c authorCase) check(t *testing.T) {
 	home := t.TempDir()
 	if c.installed {
-		unpacker := bundle.NewUnpacker(home, declaration.Decoder(registry.Decode), noCompiler{})
+		unpacker := bundle.NewUnpacker(home, declaration.Decoder(registry.Decode), noCompiler{}, nil)
 		pkg, err := os.ReadFile(packageOf(t))
 		require.NoError(t, err)
 		_, err = unpacker.Install(t.Context(), pkg)
@@ -395,7 +396,7 @@ func TestRecords(t *testing.T) {
 		{name: "no database yet"},
 		{name: "a database without the records table", table: "other"},
 		{name: "every record the engine keeps", table: "registry_records", seeded: []registry.Record{enabled, disabled}, want: []registry.Record{disabled, enabled}},
-		{name: "bundled git first, then install order", table: "registry_records", seeded: placed("c", "a", "git", "b"), want: placed("git", "c", "a", "b")},
+		{name: "what came with Crowbar first, then install order", table: "registry_records", seeded: placed("c", "a", "git", "b"), want: placed("git", "c", "a", "b")},
 		{name: "installed records without a sequence before a queue failure", table: "registry_records", seeded: []registry.Record{broken, enabled, disabled}, want: []registry.Record{disabled, enabled, broken}},
 		{name: "a file that is not a database", garbage: true, fails: true},
 	}
@@ -411,7 +412,7 @@ func placed(
 ) {
 	sequences := map[extension.ID]int{"c": 1, "a": 2, "git": 3, "b": 4}
 	for _, id := range ids {
-		records = append(records, registry.Record{ID: id, Sequence: sequences[id]})
+		records = append(records, registry.Record{ID: id, Sequence: sequences[id], Bundled: id == "git"})
 	}
 	return records
 }
@@ -446,4 +447,60 @@ func TestRecords_LeavesTheDatabaseUntouched(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 	require.Equal(t, []string{"extension.db"}, dirNames(t, home))
+}
+
+func TestQueue_RefusesTheIDOfOneThatComesWithCrowbar(t *testing.T) {
+	tests := []struct {
+		name    string
+		carried domainbundle.Bundle
+		refused bool
+	}{
+		{name: "carried by this build", carried: domainbundle.Bundle{{ID: "demo"}}, refused: true},
+		{name: "not carried", carried: domainbundle.Bundle{{ID: "git"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			opened := local.New(home, filepath.Join(home, "extension.db"), tt.carried)
+
+			_, err := opened.Queue(t.Context(), goodPackage.path(t))
+
+			require.Equal(t, tt.refused, err != nil, err)
+		})
+	}
+}
+
+type toldCase struct {
+	name    string
+	carried domainbundle.Bundle
+	record  registry.Record
+	bundled bool
+}
+
+func TestRecords_AreToldByWhatThisBuildCarries(t *testing.T) {
+	carried := domainbundle.Bundle{{ID: "git", OnAtStart: true}, {ID: "lantern"}}
+	tests := []toldCase{
+		{name: "one on from the start, before the engine ever marked it", carried: carried, record: registry.Record{ID: "git"}, bundled: true},
+		{name: "somebody's own under the id of one that is off", carried: carried, record: registry.Record{ID: "lantern"}},
+		{name: "one that is off and marked", carried: carried, record: registry.Record{ID: "lantern", Bundled: true}, bundled: true},
+		{name: "one no longer carried", carried: carried, record: registry.Record{ID: "gone", Bundled: true}},
+		{name: "a build without a list keeps what is written", record: registry.Record{ID: "gone", Bundled: true}, bundled: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt toldCase) run(
+	t *testing.T,
+) {
+	home := t.TempDir()
+	path := filepath.Join(home, "extension.db")
+	seedDatabase(t, path, "registry_records", tt.record)
+
+	got, err := local.New(home, path, tt.carried).Records(t.Context())
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, tt.bundled, got[0].Bundled)
 }

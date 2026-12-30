@@ -7,8 +7,6 @@ import (
 
 const ExitReserved = 11
 
-const ReservedID extension.ID = "git"
-
 var ErrReserved = problem.New(problem.Forbidden, "id is reserved")
 
 type Reserved struct {

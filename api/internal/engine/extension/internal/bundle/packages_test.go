@@ -16,6 +16,8 @@ import (
 	"slices"
 	"testing"
 
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -47,7 +49,7 @@ func TestRecover(t *testing.T) {
 			seedAll(t, home, tt.gone)
 			seedAll(t, home, tt.kept)
 
-			require.NoError(t, bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}).Removal.Recover())
+			require.NoError(t, bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}, nil).Removal.Recover())
 
 			requireGone(t, home, tt.gone)
 			requireKept(t, home, tt.kept)
@@ -89,7 +91,7 @@ func requireKept(
 }
 
 func TestRecover_MissingHome(t *testing.T) {
-	unpacker := bundle.NewUnpacker(filepath.Join(t.TempDir(), "absent"), fakeSpecs{}, &fakeCompiler{})
+	unpacker := bundle.NewUnpacker(filepath.Join(t.TempDir(), "absent"), fakeSpecs{}, &fakeCompiler{}, nil)
 
 	require.NoError(t, unpacker.Removal.Recover())
 }
@@ -98,7 +100,7 @@ func TestRecover_HomeIsAFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(path, []byte("x"), 0o600))
 
-	require.Error(t, bundle.NewUnpacker(path, fakeSpecs{}, &fakeCompiler{}).Removal.Recover())
+	require.Error(t, bundle.NewUnpacker(path, fakeSpecs{}, &fakeCompiler{}, nil).Removal.Recover())
 }
 
 func TestVersions_UpdateRollbackSettle(t *testing.T) {
@@ -625,7 +627,7 @@ func newUnpacker(
 ) {
 	t.Helper()
 	home = t.TempDir()
-	return bundle.NewUnpacker(home, fakeSpecs{}, compiler), home
+	return bundle.NewUnpacker(home, fakeSpecs{}, compiler, domainbundle.Bundle{{ID: "git"}}), home
 }
 
 func install(
@@ -649,10 +651,13 @@ func current(
 	return version
 }
 
-func TestInstall_ReservedID(t *testing.T) {
-	user := func(home string) bundle.Unpacker { return bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}) }
-	bundled := func(home string) bundle.Unpacker {
-		return bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{})
+func TestInstall_WhoMayHaveAnID(t *testing.T) {
+	carried := domainbundle.Bundle{{ID: "git"}, {ID: "lantern"}}
+	user := func(home string) bundle.Unpacker {
+		return bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}, carried)
+	}
+	listed := func(home string) bundle.Unpacker {
+		return bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{}, "git")
 	}
 	tests := []struct {
 		name  string
@@ -660,10 +665,11 @@ func TestInstall_ReservedID(t *testing.T) {
 		id    string
 		check func(t *testing.T, err error, home, id string)
 	}{
-		{name: "user package with the reserved id is refused", build: user, id: "git", check: requireRefused},
-		{name: "user package with another id installs", build: user, id: "demo", check: requireAdmitted},
-		{name: "bundled package with the reserved id installs", build: bundled, id: "git", check: requireAdmitted},
-		{name: "bundled package with another id is refused", build: bundled, id: "demo", check: requireRefused},
+		{name: "a user package with the id of one that comes with Crowbar is refused", build: user, id: "git", check: requireRefused},
+		{name: "so is one with the id of another", build: user, id: "lantern", check: requireRefused},
+		{name: "a user package with another id installs", build: user, id: "demo", check: requireAdmitted},
+		{name: "the listed package installs", build: listed, id: "git", check: requireAdmitted},
+		{name: "a package listed under another id is refused", build: listed, id: "demo", check: requireRefused},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -706,6 +712,7 @@ type fakeEnroller struct {
 func (e *fakeEnroller) Enroll(
 	_ context.Context,
 	unpacked unpack.Result,
+	_ domainbundle.Entry,
 ) error {
 	e.seen = append(e.seen, unpacked)
 	return e.err
@@ -723,7 +730,6 @@ func bundledPackage(
 type seedCase struct {
 	name     string
 	id       string
-	empty    bool
 	enroll   error
 	compile  error
 	wantErr  error
@@ -733,7 +739,6 @@ type seedCase struct {
 
 func TestSeed(t *testing.T) {
 	tests := []seedCase{
-		{name: "no embedded package does nothing", empty: true},
 		{name: "installs the package and enrolls it", id: "git", enrolled: 1},
 		{name: "refuses a package with another id", id: "demo", wantAs: &archive.Rejected{}},
 		{name: "reports an enroll failure", id: "git", enroll: errEnroll, wantErr: errEnroll, enrolled: 1},
@@ -751,13 +756,10 @@ func runSeed(
 	tt seedCase,
 ) {
 	t.Helper()
-	var pkg []byte
-	if !tt.empty {
-		pkg = bundledPackage(t, tt.id, "1.0.0")
-	}
+	member := domainbundle.Entry{ID: "git", Package: bundledPackage(t, tt.id, "1.0.0")}
 	unpacker, home := newBundledUnpacker(t, &fakeCompiler{err: tt.compile})
 	enroller := &fakeEnroller{err: tt.enroll}
-	err := seed.Seed(context.Background(), unpacker, enroller, pkg)
+	err := seed.Seed(context.Background(), unpacker, enroller, member)
 	requireOutcome(t, err, tt.wantErr, tt.wantAs)
 	require.Len(t, enroller.seen, tt.enrolled)
 	requireNoStaged(t, home)
@@ -772,7 +774,7 @@ func newBundledUnpacker(
 ) {
 	t.Helper()
 	home = t.TempDir()
-	return bundle.NewBundledUnpacker(home, fakeSpecs{}, compiler), home
+	return bundle.NewBundledUnpacker(home, fakeSpecs{}, compiler, "git"), home
 }
 
 func requireOutcome(
@@ -792,40 +794,31 @@ func requireOutcome(
 	}
 }
 
-func TestSeed_Versions(t *testing.T) {
+func TestBundledInstall_LeavesWhatIsCurrentToItsCaller(t *testing.T) {
 	tests := []struct {
 		name     string
 		versions []string
-		want     string
 	}{
-		{name: "same version twice keeps it", versions: []string{"1.0.0", "1.0.0"}, want: "1.0.0"},
-		{name: "a newer binary moves forward", versions: []string{"1.0.0", "1.1.0"}, want: "1.1.0"},
-		{name: "an older binary runs its own git", versions: []string{"1.1.0", "1.0.0"}, want: "1.0.0"},
+		{name: "a first package", versions: []string{"1.0.0"}},
+		{name: "a newer one beside what is current", versions: []string{"1.0.0", "1.1.0"}},
+		{name: "an older one beside what is current", versions: []string{"1.1.0", "1.0.0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			runVersions(t, tt.versions, tt.want)
+			unpacker, home := newBundledUnpacker(t, &fakeCompiler{})
+			last := len(tt.versions) - 1
+			makeCurrent(t, unpacker, tt.versions[:last])
+			before, beforeErr := unpacker.Catalog.Current("git")
+
+			unpacked, err := unpacker.Install(t.Context(), bundledPackage(t, "git", tt.versions[last]))
+
+			require.NoError(t, err)
+			require.DirExists(t, filepath.Join(home, "git", unpacked.Version))
+			after, afterErr := unpacker.Catalog.Current("git")
+			require.Equal(t, before, after)
+			require.Equal(t, beforeErr, afterErr)
 		})
 	}
-}
-
-func runVersions(
-	t *testing.T,
-	versions []string,
-	want string,
-) {
-	t.Helper()
-	unpacker, _ := newBundledUnpacker(t, &fakeCompiler{})
-	enroller := &fakeEnroller{}
-	for _, version := range versions {
-		pkg := bundledPackage(t, "git", version)
-		require.NoError(t, seed.Seed(context.Background(), unpacker, enroller, pkg))
-	}
-	current, err := unpacker.Catalog.Current("git")
-	require.NoError(t, err)
-	require.Equal(t, want, current)
-	require.Len(t, enroller.seen, len(versions))
-	require.Equal(t, want, enroller.seen[len(versions)-1].Version)
 }
 
 func requireNoStaged(
@@ -858,4 +851,17 @@ func TestInstall_ReportsAFailedClose(t *testing.T) {
 	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
 
 	require.ErrorIs(t, err, failure)
+}
+
+func makeCurrent(
+	t *testing.T,
+	unpacker bundle.Unpacker,
+	versions []string,
+) {
+	t.Helper()
+	for _, version := range versions {
+		_, err := unpacker.Install(t.Context(), bundledPackage(t, "git", version))
+		require.NoError(t, err)
+		require.NoError(t, unpacker.Rotation.Activate("git", version))
+	}
 }

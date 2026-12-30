@@ -516,6 +516,7 @@ func TestTurnOn(t *testing.T) {
 		name      string
 		revoke    []string
 		providers []string
+		reviewed  string
 		want      map[grant.Capability]grant.State
 	}{
 		{
@@ -544,6 +545,16 @@ func TestTurnOn(t *testing.T) {
 				forge:                grant.NeedsApproval,
 			},
 		},
+		{
+			name:     "what was reviewed is approved whole, what was revoked once too",
+			revoke:   []string{"git:mcp"},
+			reviewed: "abc",
+			want: map[grant.Capability]grant.State{
+				grant.Process("git"): grant.Approved,
+				grant.MCP:            grant.Approved,
+				forge:                grant.Approved,
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -552,9 +563,9 @@ func TestTurnOn(t *testing.T) {
 			require.NoError(t, grants.Register(context.Background(), gitID, ask))
 			revokeAll(t, grants, tt.revoke)
 
-			err := grants.TurnOn(context.Background(), grant.Turn{
+			_, err := grants.TurnOn(context.Background(), nil, grant.Turn{
 				Extension: gitID,
-				Decision:  grant.Decision{Client: clientB, At: later()},
+				Decision:  grant.Decision{Client: clientB, At: later(), Reviewed: tt.reviewed},
 				Providers: tt.providers,
 			})
 
@@ -568,7 +579,8 @@ func TestTurnOnApprovesAnyUseWithoutAProvider(t *testing.T) {
 	grants, _ := newGrants()
 	require.NoError(t, grants.Register(context.Background(), gitID, grant.Ask{Capabilities: []grant.Capability{grant.UseAny}}))
 
-	require.NoError(t, grants.TurnOn(context.Background(), grant.Turn{Extension: gitID}))
+	_, err := grants.TurnOn(context.Background(), nil, grant.Turn{Extension: gitID})
+	require.NoError(t, err)
 
 	require.Equal(t, map[grant.Capability]grant.State{grant.UseAny: grant.Approved}, states(t, grants))
 }
@@ -577,10 +589,11 @@ func TestTurnOnRecordsClientAndTime(t *testing.T) {
 	grants, _ := newGrants()
 	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
 
-	require.NoError(t, grants.TurnOn(context.Background(), grant.Turn{
+	_, turned := grants.TurnOn(context.Background(), nil, grant.Turn{
 		Extension: gitID,
 		Decision:  grant.Decision{Client: clientB, At: later()},
-	}))
+	})
+	require.NoError(t, turned)
 
 	item := grantOf(t, grants, grant.MCP)
 	require.Equal(t, grant.BasisTurnOn, item.Basis)
@@ -590,7 +603,7 @@ func TestTurnOnRecordsClientAndTime(t *testing.T) {
 func TestTurnOnUnknownExtension(t *testing.T) {
 	grants, _ := newGrants()
 
-	err := grants.TurnOn(context.Background(), grant.Turn{Extension: gitID})
+	_, err := grants.TurnOn(context.Background(), nil, grant.Turn{Extension: gitID})
 
 	require.ErrorIs(t, err, grant.ErrUnknown)
 }
@@ -948,7 +961,8 @@ func TestGrantChangesAreAnnounced(t *testing.T) {
 			return g.Revoke(ctx, "git:process:git", decision)
 		}, want: []announced{changed}},
 		{name: "turn on", run: func(g grant.Approvals) error {
-			return g.TurnOn(ctx, grant.Turn{Extension: gitID, Decision: decision})
+			_, err := g.TurnOn(ctx, nil, grant.Turn{Extension: gitID, Decision: decision})
+			return err
 		}, want: []announced{changed}},
 		{name: "accept", run: func(g grant.Approvals) error {
 			return g.Accept(ctx, gitID, gitAsk(), decision)
@@ -1017,4 +1031,22 @@ func TestGrantChangesThatDoNotPersist(t *testing.T) {
 			require.False(t, grant.IsApproved(stored.items[gitID].Grants, grant.Process("git")))
 		})
 	}
+}
+
+func TestTurnOnRestoresWhatItReplaced(t *testing.T) {
+	ctx := context.Background()
+	grants, _ := newGrants()
+	require.NoError(t, grants.Register(ctx, gitID, gitAsk()))
+	require.NoError(t, grants.Revoke(ctx, "git:mcp", grant.Decision{Client: clientA, At: moment()}))
+	before, err := grants.List(ctx, gitID)
+	require.NoError(t, err)
+	kept := slices.Clone(before)
+	restore, err := grants.TurnOn(ctx, nil, grant.Turn{Extension: gitID, Decision: grant.Decision{Client: clientB, Reviewed: "abc"}})
+	require.NoError(t, err)
+
+	require.NoError(t, restore(ctx, nil))
+
+	listed, err := grants.List(ctx, gitID)
+	require.NoError(t, err)
+	require.Equal(t, kept, listed)
 }

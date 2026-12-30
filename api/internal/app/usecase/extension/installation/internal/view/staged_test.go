@@ -29,6 +29,7 @@ func TestStagedListsOnlyWhatIsNew(t *testing.T) {
 		Grants:   []string{"net:other.org"},
 		Commands: []string{"forge"},
 		Tools:    []string{"demo_stop"},
+		Digest:   "abc",
 	}
 
 	got := view.Staged(review)
@@ -39,5 +40,6 @@ func TestStagedListsOnlyWhatIsNew(t *testing.T) {
 		Tools:     []extensionview.Tool{{Name: "demo_stop", Description: "Stops demo"}},
 		Grants:    []string{"net:other.org"},
 		Templates: []string{"forge"},
+		Review:    "abc",
 	}, got)
 }

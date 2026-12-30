@@ -3,6 +3,7 @@ package registry_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -28,8 +29,9 @@ const (
 )
 
 type backend struct {
-	rows  map[extension.ID]registry.Record
-	facts []event.Fact
+	rows   map[extension.ID]registry.Record
+	facts  []event.Fact
+	refuse error
 }
 
 func newBackend() *backend {
@@ -70,6 +72,9 @@ func (b *backend) Atomically(
 	_ context.Context,
 	fn func(tx store.Tx[registry.Record, extension.ID]) error,
 ) error {
+	if b.refuse != nil {
+		return b.refuse
+	}
 	return fn(b)
 }
 
@@ -547,4 +552,28 @@ func TestExtensionsWithoutAPlaceComeInIDOrder(t *testing.T) {
 		got = append(got, held.ID)
 	}
 	assert.Equal(t, []extension.ID{"alpha", "zeta", "delta", "aaron", "bravo"}, got)
+}
+
+func TestMarkBundled_HoldsForTheRunThoughItCannotBeWritten(t *testing.T) {
+	ctx := context.Background()
+	stored := newBackend()
+	reg := registry.New(stored, newShelf(), stored)
+	stored.rows["git"] = registry.Record{ID: "git", Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0"}, Sequence: 2}
+	stored.rows["demo"] = registry.Record{ID: "demo", Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0"}, Sequence: 1}
+	full := errors.New("disk full")
+	stored.refuse = full
+	require.ErrorIs(t, reg.Marking.MarkBundled(ctx, "git"), full)
+	stored.refuse = nil
+
+	held, err := reg.Records.Find(ctx, "git")
+
+	require.NoError(t, err)
+	assert.True(t, held.Bundled)
+	listed, err := reg.Records.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 2)
+	assert.Equal(t, extension.ID("git"), listed[0].ID)
+	assert.True(t, listed[0].Bundled)
+	require.ErrorIs(t, reg.Removing.BeginRemoval(ctx, "git"), registry.ErrBundled)
+	require.NoError(t, reg.Removing.BeginRemoval(ctx, "demo"))
 }

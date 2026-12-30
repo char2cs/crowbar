@@ -212,8 +212,9 @@ func fileCases() map[string]scene.Args {
 
 func systemCases() map[string]scene.Args {
 	return map[string]scene.Args{
-		"extension.enable":  func(scene.World) map[string]any { return map[string]any{"id": "git"} },
-		"extension.disable": func(scene.World) map[string]any { return map[string]any{"id": "git"} },
+		"extension.enable":    func(scene.World) map[string]any { return map[string]any{"id": "git"} },
+		"extension.disable":   func(scene.World) map[string]any { return map[string]any{"id": "git"} },
+		"extension.uninstall": func(scene.World) map[string]any { return map[string]any{"id": "git"} },
 		"extension.action": func(w scene.World) map[string]any {
 			return map[string]any{"id": "git", "actionId": "git.add-repo", "origin": "user", "spaceId": w.RepoSpace, "values": map[string]any{"path": w.RepoDir, "name": "app"}}
 		},
@@ -242,13 +243,14 @@ func fresh(
 
 func Rejections() map[string]int {
 	return map[string]int{
-		"git.folder.retry":   http.StatusNotFound,
-		"legacy.thread.send": http.StatusUpgradeRequired,
-		"operation.delete":   http.StatusNotFound,
-		"perf.post":          http.StatusBadRequest,
-		"pair.redeem":        http.StatusUnauthorized,
-		"thread.runner.hook": http.StatusUnauthorized,
-		"thread.runner.mcp":  http.StatusUnauthorized,
+		"extension.uninstall": http.StatusForbidden,
+		"git.folder.retry":    http.StatusNotFound,
+		"legacy.thread.send":  http.StatusUpgradeRequired,
+		"operation.delete":    http.StatusNotFound,
+		"perf.post":           http.StatusBadRequest,
+		"pair.redeem":         http.StatusUnauthorized,
+		"thread.runner.hook":  http.StatusUnauthorized,
+		"thread.runner.mcp":   http.StatusUnauthorized,
 	}
 }
 

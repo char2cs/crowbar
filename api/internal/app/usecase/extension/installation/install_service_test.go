@@ -36,13 +36,25 @@ type fakeLife struct {
 	Left      []tool.Limits
 	LeftFail  error
 	Sick      domainhealth.Health
-	Review    *notice.Review[registry.Entry]
+	Pending   *notice.Review[registry.Entry]
 	ReadFail  error
 	Keychain  bool
 	KeyFail   error
 	KeyAsked  int
 	Granted   []registry.Grant
 	GrantFail error
+	Digest    string
+	Seen      string
+}
+
+func (f *fakeLife) Review(
+	context.Context,
+	extension.ID,
+) (
+	string,
+	error,
+) {
+	return f.Digest, f.ReadFail
 }
 
 func (f *fakeLife) Waiting(
@@ -53,10 +65,10 @@ func (f *fakeLife) Waiting(
 	bool,
 	error,
 ) {
-	if f.Review == nil {
+	if f.Pending == nil {
 		return notice.Review[registry.Entry]{}, false, f.ReadFail
 	}
-	return *f.Review, true, f.ReadFail
+	return *f.Pending, true, f.ReadFail
 }
 
 func (f *fakeLife) StatusLines(
@@ -124,6 +136,7 @@ func (f *fakeLife) Accept(
 	id extension.ID,
 	decision registry.Decision,
 ) error {
+	f.Seen = decision.Reviewed
 	f.Steps = append(f.Steps, "accept "+id.String()+" by "+decision.Client+" at "+decision.At.UTC().Format(time.RFC3339))
 	return f.Fail
 }
@@ -269,7 +282,7 @@ func TestAccept(t *testing.T) {
 			t.Parallel()
 			life := &fakeLife{Fail: tc.fail, FindFail: tc.findFail, Record: &registry.Record{ID: "demo"}}
 
-			view, err := newInstalls(life).Accept(context.Background(), tc.id, tc.client)
+			view, err := newInstalls(life).Accept(context.Background(), tc.id, tc.client, "")
 
 			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errBoom))
 			assert.Equal(t, tc.wantCode, codeOf(err))
@@ -343,7 +356,7 @@ func TestListReadsWhatEachExtensionIsDoing(t *testing.T) {
 		Reported: notice.Facts{Title: "Programs", Rows: []notice.Fact{{Label: "Git", Value: "2"}}},
 		Left:     []tool.Limits{{DisplayName: "Hermes", Servers: 16}},
 		Sick:     domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
-		Review:   &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
+		Pending:  &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
 		Granted:  []registry.Grant{{Capability: registry.SecretCapability}},
 	}
 
@@ -419,7 +432,7 @@ func TestEveryAnswerCarriesTheDeclaredSettingsOfAnExtensionThatIsOff(t *testing.
 			require.NoError(t, err)
 			installed, err := installs.Install(context.Background(), "/tmp/a.crowbar-ext")
 			require.NoError(t, err)
-			accepted, err := installs.Accept(context.Background(), "demo", "phone")
+			accepted, err := installs.Accept(context.Background(), "demo", "phone", "")
 			require.NoError(t, err)
 
 			assertSettings(t, tc.want, listed[0], installed, accepted)
@@ -479,4 +492,25 @@ func TestListFailsWhenAReadFails(t *testing.T) {
 			require.ErrorIs(t, err, errBoom)
 		})
 	}
+}
+
+func TestAcceptCarriesWhatThePersonSaw(t *testing.T) {
+	t.Parallel()
+	life := &fakeLife{Record: &registry.Record{ID: "demo"}}
+
+	_, err := newInstalls(life).Accept(context.Background(), "demo", "desktop", "abc")
+
+	require.NoError(t, err)
+	assert.Equal(t, "abc", life.Seen)
+}
+
+func TestListCarriesTheDigestOfWhatTurningOnWouldApprove(t *testing.T) {
+	t.Parallel()
+	life := &fakeLife{Records: []*registry.Record{{ID: "demo"}}, Digest: "abc"}
+
+	views, err := newInstalls(life).List(context.Background())
+
+	require.NoError(t, err)
+	require.Len(t, views, 1)
+	assert.Equal(t, "abc", views[0].Review)
 }
