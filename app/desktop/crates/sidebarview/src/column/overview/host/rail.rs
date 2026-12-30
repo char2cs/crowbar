@@ -1,7 +1,9 @@
 mod host_icon;
 mod host_tab;
+mod rail_face;
 
 pub(crate) use host_icon::{BUTTON_GLYPH, host_icon};
+pub use rail_face::RailFace;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{

@@ -4,6 +4,7 @@ mod search;
 mod space;
 mod view;
 
+pub use host::RailFace;
 pub(crate) use host::{BUTTON_GLYPH, host_icon};
 pub(crate) use motion::Shares;
 pub(crate) use space::Opener;
