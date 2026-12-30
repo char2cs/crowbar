@@ -3,9 +3,7 @@ package github
 import (
 	"fmt"
 	"net/url"
-	"path"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/github/shape"
@@ -16,16 +14,15 @@ import (
 )
 
 const (
-	stateOpen    = "open"
-	stateClosed  = "closed"
-	stateMerged  = "merged"
-	stateAll     = "all"
-	unknownState = "state must be open, closed, merged or all"
-	newestFirst  = "sort=created&direction=desc"
-	patchHeader  = "diff --git a/%s b/%s\n%s\n"
-	noPatch      = "(no patch: a binary file, or one too large to show)"
-	issueKind    = "c"
-	reviewKind   = "r"
+	stateOpen     = "open"
+	stateClosed   = "closed"
+	stateMerged   = "merged"
+	stateAll      = "all"
+	noMergedIssue = "an issue is never merged: its state is open, closed or all"
+	unknownState  = "state must be open, closed, merged or all"
+	newestFirst   = "sort=created&direction=desc"
+	patchHeader   = "diff --git a/%s b/%s\n%s\n"
+	noPatch       = "(no patch: a binary file, or one too large to show)"
 )
 
 func stateOf(asked string) (
@@ -132,6 +129,9 @@ func (g *github) Issues(query request.Query) (
 	if err != nil {
 		return list, err
 	}
+	if query.State == stateMerged {
+		return list, problem.Invalid(noMergedIssue)
+	}
 	found, complete, err := g.issues(query)
 	if err != nil {
 		return list, err
@@ -151,100 +151,6 @@ func (g *github) Issues(query request.Query) (
 		})
 	}
 	return list, nil
-}
-
-func (g *github) Comments(query request.Query) (
-	list record.List[record.Comment],
-	err error,
-) {
-	login, err := g.viewer()
-	if err != nil {
-		return list, err
-	}
-	keep, complete, err := g.numbers(query)
-	if err != nil {
-		return list, err
-	}
-	list, err = g.comments(login, g.path("/issues/comments?%s", newestFirst), g.path("/pulls/comments?%s", newestFirst))
-	if err != nil {
-		return list, err
-	}
-	list.Complete = list.Complete && complete
-	list.Items = slices.DeleteFunc(list.Items, func(comment record.Comment) bool {
-		hidden := comment.Mine && !query.Mine
-		return hidden || !keep(comment.Number)
-	})
-	return list, nil
-}
-
-func (g *github) numbers(query request.Query) (
-	keep func(number int) bool,
-	complete bool,
-	err error,
-) {
-	if query.State == "" && len(query.Labels) == 0 {
-		return func(int) bool { return true }, true, nil
-	}
-	found, complete, err := g.issues(query)
-	if err != nil {
-		return nil, false, err
-	}
-	held := map[int]bool{}
-	for _, issue := range found {
-		held[issue.Number] = true
-	}
-	return func(number int) bool { return held[number] }, complete, nil
-}
-
-func (g *github) comments(
-	login string,
-	onIssues string,
-	onLines string,
-) (
-	list record.List[record.Comment],
-	err error,
-) {
-	first, firstComplete, err := rest.Pages[shape.Comment](g.client, onIssues, rest.MostPages)
-	if err != nil {
-		return list, err
-	}
-	second, secondComplete, err := rest.Pages[shape.Comment](g.client, onLines, rest.MostPages)
-	if err != nil {
-		return list, err
-	}
-	list = record.List[record.Comment]{Items: []record.Comment{}, Complete: firstComplete && secondComplete}
-	for _, comment := range first {
-		list.Items = append(list.Items, commentRecord(issueKind, comment, login))
-	}
-	for _, comment := range second {
-		list.Items = append(list.Items, commentRecord(reviewKind, comment, login))
-	}
-	return list, nil
-}
-
-func commentRecord(
-	kind string,
-	comment shape.Comment,
-	login string,
-) record.Comment {
-	number, err := strconv.Atoi(path.Base(comment.IssueURL + comment.PullRequestURL))
-	if err != nil {
-		number = 0
-	}
-	on := record.OnIssue
-	onPull := comment.PullRequestURL != "" || strings.Contains(comment.HTMLURL, "/pull/")
-	if onPull {
-		on = record.OnPullRequest
-	}
-	return record.Comment{
-		ID:     kind + strconv.FormatInt(comment.ID, 10),
-		Number: number,
-		On:     on,
-		Author: comment.User.Login,
-		Mine:   comment.User.Login == login,
-		Text:   comment.Body,
-		URL:    comment.HTMLURL,
-	}
 }
 
 func (g *github) pull(number int) (
@@ -282,7 +188,7 @@ func (g *github) Detail(number int) (
 	if err != nil {
 		return detail, err
 	}
-	said, err := g.comments(login, g.path("/issues/%d/comments", number), g.path("/pulls/%d/comments", number))
+	said, err := g.comments(login, g.path("/issues/%d/comments", number), g.path("/pulls/%d/comments", number), rest.MostPages)
 	if err != nil {
 		return detail, err
 	}
@@ -290,12 +196,16 @@ func (g *github) Detail(number int) (
 	if err != nil {
 		return detail, err
 	}
+	reviews, reviewed, err := g.reviewTexts(number, login)
+	if err != nil {
+		return detail, err
+	}
 	detail = record.Detail{
 		PullRequest: g.pullRecord(pull, login),
 		Text:        pull.Body,
-		Comments:    said.Items,
+		Comments:    append(said.Items, reviews...),
 		Files:       []record.File{},
-		Complete:    said.Complete && complete,
+		Complete:    said.Complete && reviewed && complete,
 	}
 	for _, file := range files {
 		detail.Files = append(detail.Files, record.File{Path: file.Filename, State: file.Status})

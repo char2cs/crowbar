@@ -49,6 +49,7 @@ func commented() *double.Exec {
 	{"note":{"id":3,"body":"sys","system":true,"author":{"username":"eve"}}},
 	{}]`)
 	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests?state=opened&order_by=created_at&sort=desc"+firstOne, `[]`)
+	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/merge_requests?state=merged&order_by=created_at&sort=desc"+firstOne, `[{"iid":4}]`)
 	exec.Ok("glab api --hostname gitlab.com projects/acme%2Fapp/issues?state=opened&order_by=created_at&sort=desc"+firstOne, `[{"iid":4}]`)
 	return exec
 }
@@ -75,6 +76,7 @@ func TestCommentsLeaveOutTheirOwnUnlessAsked(t *testing.T) {
 		{"others", request.Query{}, []string{onRequest}},
 		{"mine too", request.Query{Mine: true}, []string{onRequest, onIssue}},
 		{"by state", request.Query{State: "open", Mine: true}, []string{onIssue}},
+		{"merged is only merge requests", request.Query{State: "merged", Mine: true}, []string{onRequest}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -96,4 +98,9 @@ func TestDetailHoldsTextCommentsFilesAndPatch(t *testing.T) {
 	expect.Equal(t, detail.Comments, []record.Comment{{ID: "n1", Number: 4, On: "pull-request", Author: "eve", Text: "a", URL: "P/-/merge_requests/4#note_1"}})
 	expect.Equal(t, detail.Files, []record.File{{Path: "a", State: "added"}, {Path: "b", State: "removed"}, {Path: "c", State: "renamed"}, {Path: "d", State: "modified"}})
 	expect.Equal(t, detail.Patch, "diff --git a/a b/a\n@@\ndiff --git a/b b/b\n(no patch: a binary file, or one too large to show)\ndiff --git a/c b/c\n@@\ndiff --git a/d b/d\n@@\n")
+}
+
+func TestAnIssueIsNeverMerged(t *testing.T) {
+	_, err := forge(signedIn()).Issues(request.Query{State: "merged"})
+	requireKind(t, err, problem.KindInvalid)
 }

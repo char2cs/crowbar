@@ -194,3 +194,14 @@ func TestAWrongOnIsRefused(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestAPullRequestWhoseLabelsFailIsStillGivenBack(t *testing.T) {
+	exec := signedIn()
+	exec.Ok("gh api --hostname github.com repos/acme/api", `{"default_branch":"main"}`)
+	exec.Ok(writing("POST", "repos/acme/api/pulls"), `{"number":9,"html_url":"made"}`)
+	exec.Exit(writing("PUT", "repos/acme/api/issues/9/labels"), "gh: Validation Failed (HTTP 422)")
+	posted, err := forge(exec).OpenPullRequest(request.Opening{Title: "t", Branch: "b", Labels: []string{"l"}})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, posted.Number, 9)
+	expect.Equal(t, posted.Note, "The pull request is open, but its labels l could not be set: Validation Failed (HTTP 422)")
+}

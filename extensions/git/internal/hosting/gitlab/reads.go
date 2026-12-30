@@ -15,21 +15,23 @@ import (
 )
 
 const (
-	stateOpen    = "open"
-	stateOpened  = "opened"
-	stateClosed  = "closed"
-	stateMerged  = "merged"
-	stateAll     = "all"
-	unknownState = "state must be open, closed, merged or all"
-	newestFirst  = "order_by=created_at&sort=desc"
-	patchHeader  = "diff --git a/%s b/%s\n%s\n"
-	noPatch      = "(no patch: a binary file, or one too large to show)"
-	noteKind     = "n"
-	onRequest    = "MergeRequest"
-	onIssue      = "Issue"
-	requestsPage = "merge_requests"
-	issuesPage   = "issues"
-	noteAnchor   = "%s/-/%s/%d#note_%d"
+	stateOpen     = "open"
+	stateOpened   = "opened"
+	stateClosed   = "closed"
+	stateMerged   = "merged"
+	stateAll      = "all"
+	noMergedIssue = "an issue is never merged: its state is open, closed or all"
+	unknownState  = "state must be open, closed, merged or all"
+	newestFirst   = "order_by=created_at&sort=desc"
+	patchHeader   = "diff --git a/%s b/%s\n%s\n"
+	noPatch       = "(no patch: a binary file, or one too large to show)"
+	filterPages   = 50
+	noteKind      = "n"
+	onRequest     = "MergeRequest"
+	onIssue       = "Issue"
+	requestsPage  = "merge_requests"
+	issuesPage    = "issues"
+	noteAnchor    = "%s/-/%s/%d#note_%d"
 )
 
 func stateOf(asked string) (
@@ -82,7 +84,7 @@ func (g *gitlab) issues(query request.Query) (
 		return nil, false, err
 	}
 	if state == stateMerged {
-		state = stateClosed
+		return nil, false, problem.Invalid(noMergedIssue)
 	}
 	return rest.Pages[shape.Issue](g.client, g.filtered(issuesPage, state, query.Labels), rest.MostPages)
 }
@@ -201,7 +203,7 @@ func (g *gitlab) Comments(query request.Query) (
 	if err != nil {
 		return list, err
 	}
-	events, all, err := rest.Pages[shape.Event](g.client, g.path("/events?action=commented&target_type=note&sort=desc"), rest.MostPages)
+	events, all, err := rest.Pages[shape.Event](g.client, g.path("/events?action=commented&target_type=note&sort=desc"), rawPages(query))
 	if err != nil {
 		return list, err
 	}
@@ -231,6 +233,13 @@ func shown(
 	return !hidden && keep(*note)
 }
 
+func rawPages(query request.Query) int {
+	if query.State == "" && len(query.Labels) == 0 {
+		return rest.MostPages
+	}
+	return filterPages
+}
+
 func (g *gitlab) targets(query request.Query) (
 	keep func(note shape.Note) bool,
 	complete bool,
@@ -243,7 +252,7 @@ func (g *gitlab) targets(query request.Query) (
 	if err != nil {
 		return nil, false, err
 	}
-	issues, issuesAll, err := g.issues(query)
+	issues, issuesAll, err := g.issuesDiscussed(query)
 	if err != nil {
 		return nil, false, err
 	}
@@ -256,6 +265,17 @@ func (g *gitlab) targets(query request.Query) (
 	}
 	keep = func(note shape.Note) bool { return held[note.NoteableType+strconv.Itoa(note.NoteableIID)] }
 	return keep, requestsAll && issuesAll, nil
+}
+
+func (g *gitlab) issuesDiscussed(query request.Query) (
+	found []shape.Issue,
+	complete bool,
+	err error,
+) {
+	if query.State == stateMerged {
+		return nil, true, nil
+	}
+	return g.issues(query)
 }
 
 func (g *gitlab) request(number int) (

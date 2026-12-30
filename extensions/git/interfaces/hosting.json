@@ -108,7 +108,6 @@
             "enum": [
               "open",
               "closed",
-              "merged",
               "all"
             ]
           },
@@ -628,6 +627,9 @@
             "type": "integer"
           },
           "url": {
+            "type": "string"
+          },
+          "note": {
             "type": "string"
           }
         },

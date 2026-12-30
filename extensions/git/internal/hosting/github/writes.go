@@ -3,6 +3,7 @@ package github
 import (
 	"cmp"
 	"fmt"
+	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/github/sent"
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/github/shape"
@@ -27,6 +28,7 @@ const (
 	movedReason    = "Someone pushed to pull request #%d since it was read. Read it again."
 	verdictReason  = "verdict must be approve, comment or request-changes"
 	emptyReason    = "a comment review needs text or remarks"
+	unlabelledNote = "The pull request is open, but its labels %s could not be set: %s"
 	notIssueReason = "#%d is a pull request, not an issue"
 	otherReason    = "#%d is the %s, there is no %s of that number"
 )
@@ -191,8 +193,10 @@ func (g *github) OpenPullRequest(opening request.Opening) (
 	if len(opening.Labels) == 0 {
 		return result, nil
 	}
-	_, err = g.SetLabels(request.Change{Number: made.Number, Labels: opening.Labels})
-	return result, err
+	if _, unlabelled := g.SetLabels(request.Change{Number: made.Number, Labels: opening.Labels}); unlabelled != nil {
+		result.Note = fmt.Sprintf(unlabelledNote, strings.Join(opening.Labels, ", "), problem.AsError(unlabelled).Message)
+	}
+	return result, nil
 }
 
 func (g *github) Merge(change request.Change) (

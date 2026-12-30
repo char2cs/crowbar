@@ -21,9 +21,10 @@ func forgeReplies() *double.Exec {
 	exec.Ok("gh api --hostname github.com repos/acme/api/issues/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
 	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/comments?sort=created&direction=desc&per_page=100&page=1", "[]")
 	exec.Ok("gh api --hostname github.com repos/acme/api/pulls/1", `{"number":1,"title":"T","head":{"sha":"c"}}`)
-	for _, path := range []string{"issues/1/comments", "pulls/1/comments", "pulls/1/files"} {
+	for _, path := range []string{"issues/1/comments", "pulls/1/comments", "pulls/1/files", "pulls/1/reviews"} {
 		exec.Ok("gh api --hostname github.com repos/acme/api/"+path+"?per_page=100&page=1", "[]")
 	}
+	exec.Ok("gh api --hostname github.com graphql --method POST --header Content-Type: application/json --input -", "{}")
 	return exec
 }
 

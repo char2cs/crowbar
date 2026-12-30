@@ -6,4 +6,5 @@ type Posted struct {
 	Commit  string   `json:"commit,omitempty"`
 	Verdict string   `json:"verdict,omitempty"`
 	Labels  []string `json:"labels,omitempty"`
+	Note    string   `json:"note,omitempty"`
 }
