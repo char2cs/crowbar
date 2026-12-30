@@ -1,0 +1,757 @@
+{
+  "requests": [
+    {
+      "kind": "show",
+      "sheet": {
+        "kind": "models",
+        "title": "Model",
+        "providers": [
+          {
+            "id": "first",
+            "title": "First",
+            "icon": {"kind": "picture", "data": "iVBORw0KGgo="},
+            "models": [
+              {
+                "id": "large",
+                "title": "Large",
+                "detail": "For hard work",
+                "icon": {"kind": "symbol", "name": "Robot"}
+              },
+              {
+                "id": "small",
+                "title": "Small",
+                "detail": "Fast",
+                "icon": {"kind": "symbol", "name": "Robot"}
+              }
+            ]
+          }
+        ],
+        "provider": "first",
+        "model": "large",
+        "efforts": [
+          {
+            "id": "low",
+            "title": "Low",
+            "detail": "Answers sooner",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          },
+          {
+            "id": "high",
+            "title": "High",
+            "detail": "Thinks longer",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          }
+        ],
+        "effort": "high",
+        "permissions": [
+          {
+            "id": "ask",
+            "title": "Ask",
+            "detail": "Asks before each step",
+            "icon": {"kind": "symbol", "name": "Lock"}
+          }
+        ],
+        "permission": "ask"
+      }
+    },
+    {
+      "kind": "change",
+      "sheet": {
+        "kind": "theme",
+        "title": "Work",
+        "dots": [
+          {
+            "at": {"x": 0.25, "y": 0.5},
+            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+          },
+          {
+            "at": {"x": 0.75, "y": 0.5},
+            "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+          }
+        ],
+        "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+        "textures": [
+          {
+            "id": "grain",
+            "title": "Grain",
+            "detail": "Fine",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          },
+          {
+            "id": "sand",
+            "title": "Sand",
+            "detail": "Coarse",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          }
+        ],
+        "texture": "grain",
+        "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+        "scheme": "auto",
+        "swatches": [
+          {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+          {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+        ],
+        "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+      }
+    },
+    {"kind": "close"},
+    {
+      "kind": "menu",
+      "id": "new-tab",
+      "anchor": {"x": 340.0, "y": 780.0, "width": 44.0, "height": 44.0},
+      "groups": [
+        {
+          "title": "Thread",
+          "entries": [
+            {
+              "id": "rename",
+              "title": "Rename",
+              "detail": "Its name in the list",
+              "icon": {"kind": "symbol", "name": "PencilSimpleLine"},
+              "role": "plain",
+              "enabled": true
+            },
+            {
+              "id": "fork",
+              "title": "Fork",
+              "detail": "Not while it works",
+              "icon": {"kind": "symbol", "name": "GitBranch"},
+              "role": "plain",
+              "enabled": false
+            }
+          ]
+        },
+        {
+          "title": "Remove",
+          "entries": [
+            {
+              "id": "delete",
+              "title": "Delete",
+              "detail": "For good",
+              "icon": {"kind": "symbol", "name": "Trash"},
+              "role": "dangerous",
+              "enabled": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "row",
+      "row": {
+        "id": "thread-1",
+        "frame": {"x": 16.0, "y": 240.0, "width": 370.0, "height": 44.0},
+        "corner": 12.0,
+        "groups": [
+          {
+            "title": "Thread",
+            "entries": [
+              {
+                "id": "rename",
+                "title": "Rename",
+                "detail": "Its name in the list",
+                "icon": {"kind": "symbol", "name": "PencilSimpleLine"},
+                "role": "plain",
+                "enabled": true
+              },
+              {
+                "id": "fork",
+                "title": "Fork",
+                "detail": "Not while it works",
+                "icon": {"kind": "symbol", "name": "GitBranch"},
+                "role": "plain",
+                "enabled": false
+              }
+            ]
+          },
+          {
+            "title": "Remove",
+            "entries": [
+              {
+                "id": "delete",
+                "title": "Delete",
+                "detail": "For good",
+                "icon": {"kind": "symbol", "name": "Trash"},
+                "role": "dangerous",
+                "enabled": true
+              }
+            ]
+          }
+        ],
+        "movable": true
+      }
+    },
+    {"kind": "swipe", "begins": true},
+    {
+      "kind": "alert",
+      "id": "rename-1",
+      "title": "Rename",
+      "message": "Everyone who uses this computer sees it",
+      "field": {"text": "Fix the login", "placeholder": "A name"},
+      "buttons": [
+        {"id": "cancel", "title": "Cancel", "role": "cancel", "enabled": true},
+        {"id": "rename", "title": "Rename", "role": "main", "enabled": true}
+      ]
+    },
+    {
+      "kind": "share",
+      "text": "Fix the login",
+      "link": "https://example.com/pull/7",
+      "anchor": {"x": 340.0, "y": 60.0, "width": 44.0, "height": 44.0}
+    },
+    {
+      "kind": "camera",
+      "frame": {"x": 0.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "target": {"x": 71.0, "y": 280.0, "width": 260.0, "height": 260.0}
+    },
+    {"kind": "closeCamera"},
+    {
+      "kind": "newThread",
+      "title": "New thread",
+      "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
+    },
+    {"kind": "hideNewThread"},
+    {
+      "kind": "page",
+      "id": "chat-1",
+      "frame": {"x": -120.0, "y": 100.0, "width": 402.0, "height": 774.0},
+      "seen": {"x": 0.0, "y": 100.0, "width": 282.0, "height": 774.0},
+      "shade": 0.125
+    },
+    {"kind": "tick", "tick": "selection"},
+    {
+      "kind": "look",
+      "scheme": "dark",
+      "colors": {
+        "surface": {"red": 0.0, "green": 0.0, "blue": 0.0, "alpha": 1.0},
+        "raised": {"red": 0.125, "green": 0.125, "blue": 0.125, "alpha": 1.0},
+        "text": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0},
+        "quiet": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 0.5},
+        "accent": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+        "danger": {"red": 1.0, "green": 0.25, "blue": 0.25, "alpha": 1.0}
+      }
+    }
+  ],
+  "answers": [
+    {"kind": "closed"},
+    {"kind": "pickModel", "provider": "first", "model": "small"},
+    {"kind": "pickEffort", "effort": "low"},
+    {"kind": "pickPermission", "permission": "ask"},
+    {"kind": "pickPlace", "place": "branch"},
+    {"kind": "addFrom", "source": "command"},
+    {
+      "kind": "addFiles",
+      "files": [{"name": "photo.jpg", "path": "/tmp/photo.jpg", "mime": "image/jpeg", "bytes": 3145728}]
+    },
+    {"kind": "removeFile", "file": "file-1"},
+    {"kind": "retryFile", "file": "file-3"},
+    {"kind": "attach"},
+    {"kind": "set", "id": "lineHeight", "value": {"kind": "number", "number": 1.2}},
+    {"kind": "press", "id": "terminal"},
+    {"kind": "leavePage", "page": "agents"},
+    {"kind": "moveRow", "section": "agents", "row": "first", "to": 2},
+    {"kind": "moveDot", "dot": 1, "at": {"x": 0.5, "y": 0.25}, "phase": "moved"},
+    {"kind": "setStrength", "strength": 0.625, "phase": "ended"},
+    {"kind": "setDepth", "depth": 5.0, "phase": "moved"},
+    {"kind": "pickTexture", "texture": "sand"},
+    {"kind": "pickSwatch", "swatch": 1},
+    {"kind": "pickScheme", "scheme": "light"},
+    {"kind": "stepTheme", "step": "addDot"},
+    {"kind": "pickEntry", "menu": "thread-1", "entry": "rename"},
+    {"kind": "pressButton", "alert": "rename-1", "button": "rename", "text": "Fix the sign-in"},
+    {"kind": "findRow", "at": {"x": 200.0, "y": 260.0}},
+    {"kind": "carry", "row": "thread-1", "at": {"x": 210.0, "y": 300.0}, "phase": "began"},
+    {
+      "kind": "findSwipe",
+      "at": {"x": 12.0, "y": 400.0},
+      "movement": {"x": 9.0, "y": 1.0},
+      "across": {"before": 0.0, "after": 120.0},
+      "along": {"before": 40.0, "after": 900.0}
+    },
+    {
+      "kind": "slide",
+      "side": "edge",
+      "at": {"x": 150.0, "y": 410.0},
+      "travelled": {"x": 138.0, "y": 10.0},
+      "speed": {"x": 900.0, "y": -20.0},
+      "phase": "ended"
+    },
+    {"kind": "readCode", "text": "crowbar://pair?a=studio.local:3737&c=482913"},
+    {"kind": "cameraRefused"},
+    {"kind": "newThread"},
+    {"kind": "keyboard", "height": 336.0, "duration": 0.25},
+    {
+      "kind": "surroundings",
+      "safeArea": {"top": 62.0, "left": 0.0, "bottom": 34.0, "right": 0.0},
+      "dark": true,
+      "textScale": 1.25,
+      "reduceMotion": false
+    },
+    {"kind": "openLink", "link": "crowbar://pair?a=studio.local:3737&c=482913"},
+    {"kind": "leave"},
+    {"kind": "return"}
+  ],
+  "sheets": [
+    {
+      "kind": "models",
+      "title": "Model",
+      "providers": [
+        {
+          "id": "first",
+          "title": "First",
+          "icon": {"kind": "picture", "data": "iVBORw0KGgo="},
+          "models": [
+            {
+              "id": "large",
+              "title": "Large",
+              "detail": "For hard work",
+              "icon": {"kind": "symbol", "name": "Robot"}
+            },
+            {
+              "id": "small",
+              "title": "Small",
+              "detail": "Fast",
+              "icon": {"kind": "symbol", "name": "Robot"}
+            }
+          ]
+        }
+      ],
+      "provider": "first",
+      "model": "large",
+      "efforts": [
+        {
+          "id": "low",
+          "title": "Low",
+          "detail": "Answers sooner",
+          "icon": {"kind": "symbol", "name": "Circle"}
+        },
+        {
+          "id": "high",
+          "title": "High",
+          "detail": "Thinks longer",
+          "icon": {"kind": "symbol", "name": "Circle"}
+        }
+      ],
+      "effort": "high",
+      "permissions": [
+        {
+          "id": "ask",
+          "title": "Ask",
+          "detail": "Asks before each step",
+          "icon": {"kind": "symbol", "name": "Lock"}
+        }
+      ],
+      "permission": "ask"
+    },
+    {
+      "kind": "add",
+      "title": "Add",
+      "note": "Files go to the computer",
+      "sources": [
+        {
+          "id": "camera",
+          "title": "Camera",
+          "icon": {"kind": "symbol", "name": "Camera"},
+          "opens": "camera"
+        },
+        {
+          "id": "photos",
+          "title": "Photo library",
+          "icon": {"kind": "symbol", "name": "Images"},
+          "opens": "photos"
+        },
+        {
+          "id": "files",
+          "title": "File from this phone",
+          "icon": {"kind": "symbol", "name": "File"},
+          "opens": "files"
+        },
+        {
+          "id": "command",
+          "title": "Command",
+          "icon": {"kind": "symbol", "name": "Terminal"},
+          "opens": "nothing"
+        }
+      ],
+      "files": [
+        {
+          "id": "file-1",
+          "name": "plan.pdf",
+          "detail": "1.2 MB",
+          "state": {"kind": "uploading", "percent": 40}
+        },
+        {"id": "file-2", "name": "photo.jpg", "detail": "3 MB", "state": {"kind": "done"}},
+        {
+          "id": "file-3",
+          "name": "notes.txt",
+          "detail": "Too large",
+          "state": {"kind": "failed", "retry": true}
+        }
+      ],
+      "hint": "One file is too large",
+      "attach": {"id": "attach", "title": "Add 2 files", "role": "main", "enabled": true}
+    },
+    {
+      "kind": "settings",
+      "pages": [
+        {
+          "id": "settings",
+          "title": "Settings",
+          "detail": "For this phone",
+          "sections": [
+            {
+              "id": "app",
+              "title": "App",
+              "detail": "How it looks",
+              "columns": ["Value"],
+              "rows": [
+                {
+                  "id": "row-switch",
+                  "title": "Use tools",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "switch",
+                      "id": "tools",
+                      "label": "Use tools",
+                      "on": true,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "id": "row-select",
+                  "title": "Permission",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "select",
+                      "id": "permission",
+                      "label": "Permission",
+                      "choices": [
+                        {
+                          "id": "ask",
+                          "title": "Ask",
+                          "detail": "Asks before each step",
+                          "icon": {"kind": "symbol", "name": "Lock"}
+                        },
+                        {
+                          "id": "free",
+                          "title": "Free",
+                          "detail": "Never asks",
+                          "icon": {"kind": "symbol", "name": "LockOpen"}
+                        }
+                      ],
+                      "chosen": "ask"
+                    }
+                  ]
+                },
+                {
+                  "id": "row-segmented",
+                  "title": "Mode",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "segmented",
+                      "id": "mode",
+                      "label": "Mode",
+                      "choices": [
+                        {
+                          "id": "light",
+                          "title": "Light",
+                          "detail": "Always light",
+                          "icon": {"kind": "symbol", "name": "Sun"}
+                        },
+                        {
+                          "id": "dark",
+                          "title": "Dark",
+                          "detail": "Always dark",
+                          "icon": {"kind": "symbol", "name": "Moon"}
+                        }
+                      ],
+                      "chosen": "dark"
+                    }
+                  ]
+                },
+                {
+                  "id": "row-number",
+                  "title": "Line height",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "number",
+                      "id": "lineHeight",
+                      "label": "Line height",
+                      "value": 1.1,
+                      "least": 1.0,
+                      "most": 2.0,
+                      "step": 0.1
+                    }
+                  ]
+                },
+                {
+                  "id": "row-text",
+                  "title": "Branch",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "text",
+                      "id": "branch",
+                      "label": "Branch",
+                      "text": "main",
+                      "placeholder": "A branch"
+                    }
+                  ]
+                },
+                {
+                  "id": "row-texts",
+                  "title": "Folders",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "texts",
+                      "id": "folders",
+                      "label": "Folders",
+                      "texts": ["src", "docs"],
+                      "placeholder": "A folder"
+                    }
+                  ]
+                },
+                {
+                  "id": "row-readout",
+                  "title": "A row",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [{"kind": "readout", "text": "1.0.0"}]
+                },
+                {
+                  "id": "row-mark",
+                  "title": "Installed",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [{"kind": "mark", "label": "Installed", "on": true}]
+                },
+                {
+                  "id": "row-button",
+                  "title": "A row",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [
+                    {
+                      "kind": "button",
+                      "button": {"id": "remove", "title": "Remove", "role": "dangerous", "enabled": true}
+                    }
+                  ]
+                },
+                {
+                  "id": "row-open",
+                  "title": "A row",
+                  "detail": "What it does",
+                  "icon": {"kind": "symbol", "name": "Gear"},
+                  "tone": "neutral",
+                  "controls": [{"kind": "open", "id": "terminal", "text": "14 points"}]
+                }
+              ],
+              "movable": false,
+              "loading": false
+            }
+          ],
+          "buttons": [
+            {"id": "later", "title": "Not now", "role": "cancel", "enabled": true},
+            {"id": "on", "title": "Turn on", "role": "main", "enabled": true}
+          ]
+        },
+        {
+          "id": "agents",
+          "title": "Agents",
+          "detail": "In the order you use them",
+          "sections": [
+            {
+              "id": "agents",
+              "title": "Agents",
+              "detail": "Hold a row to move it",
+              "columns": ["Installed", "Enabled"],
+              "rows": [
+                {
+                  "id": "first",
+                  "title": "First",
+                  "detail": "Not signed in",
+                  "icon": {"kind": "picture", "data": "iVBORw0KGgo="},
+                  "tone": "warning",
+                  "controls": [
+                    {"kind": "mark", "label": "Installed", "on": true},
+                    {
+                      "kind": "switch",
+                      "id": "tools",
+                      "label": "Use tools",
+                      "on": true,
+                      "enabled": true
+                    }
+                  ]
+                }
+              ],
+              "movable": true,
+              "loading": true
+            }
+          ],
+          "buttons": [{"id": "refresh", "title": "Look again", "role": "plain", "enabled": true}]
+        }
+      ]
+    },
+    {
+      "kind": "theme",
+      "title": "Work",
+      "dots": [
+        {
+          "at": {"x": 0.25, "y": 0.5},
+          "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+        },
+        {
+          "at": {"x": 0.75, "y": 0.5},
+          "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+        }
+      ],
+      "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+      "textures": [
+        {
+          "id": "grain",
+          "title": "Grain",
+          "detail": "Fine",
+          "icon": {"kind": "symbol", "name": "Circle"}
+        },
+        {
+          "id": "sand",
+          "title": "Sand",
+          "detail": "Coarse",
+          "icon": {"kind": "symbol", "name": "Circle"}
+        }
+      ],
+      "texture": "grain",
+      "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+      "scheme": "auto",
+      "swatches": [
+        {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+        {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+      ],
+      "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+    },
+    {
+      "kind": "places",
+      "title": "Where it works",
+      "places": [
+        {
+          "id": "here",
+          "title": "shop/main",
+          "detail": "Your folder",
+          "icon": {"kind": "symbol", "name": "Lock"}
+        },
+        {
+          "id": "branch",
+          "title": "New branch",
+          "detail": "Named after the thread",
+          "icon": {"kind": "symbol", "name": "GitBranch"}
+        }
+      ],
+      "chosen": "here"
+    }
+  ],
+  "controls": [
+    {"kind": "switch", "id": "tools", "label": "Use tools", "on": true, "enabled": true},
+    {
+      "kind": "select",
+      "id": "permission",
+      "label": "Permission",
+      "choices": [
+        {
+          "id": "ask",
+          "title": "Ask",
+          "detail": "Asks before each step",
+          "icon": {"kind": "symbol", "name": "Lock"}
+        },
+        {
+          "id": "free",
+          "title": "Free",
+          "detail": "Never asks",
+          "icon": {"kind": "symbol", "name": "LockOpen"}
+        }
+      ],
+      "chosen": "ask"
+    },
+    {
+      "kind": "segmented",
+      "id": "mode",
+      "label": "Mode",
+      "choices": [
+        {
+          "id": "light",
+          "title": "Light",
+          "detail": "Always light",
+          "icon": {"kind": "symbol", "name": "Sun"}
+        },
+        {
+          "id": "dark",
+          "title": "Dark",
+          "detail": "Always dark",
+          "icon": {"kind": "symbol", "name": "Moon"}
+        }
+      ],
+      "chosen": "dark"
+    },
+    {
+      "kind": "number",
+      "id": "lineHeight",
+      "label": "Line height",
+      "value": 1.1,
+      "least": 1.0,
+      "most": 2.0,
+      "step": 0.1
+    },
+    {"kind": "text", "id": "branch", "label": "Branch", "text": "main", "placeholder": "A branch"},
+    {
+      "kind": "texts",
+      "id": "folders",
+      "label": "Folders",
+      "texts": ["src", "docs"],
+      "placeholder": "A folder"
+    },
+    {"kind": "readout", "text": "1.0.0"},
+    {"kind": "mark", "label": "Installed", "on": true},
+    {
+      "kind": "button",
+      "button": {"id": "remove", "title": "Remove", "role": "dangerous", "enabled": true}
+    },
+    {"kind": "open", "id": "terminal", "text": "14 points"}
+  ],
+  "values": [
+    {"kind": "switch", "on": true},
+    {"kind": "choice", "choice": "dark"},
+    {"kind": "number", "number": 1.2},
+    {"kind": "text", "text": "main"},
+    {"kind": "texts", "texts": ["src", "docs"]}
+  ],
+  "icons": [{"kind": "symbol", "name": "Trash"}, {"kind": "picture", "data": "iVBORw0KGgo="}],
+  "fileStates": [{"kind": "uploading", "percent": 40}, {"kind": "done"}, {"kind": "failed", "retry": true}],
+  "phases": ["began", "moved", "ended", "cancelled"],
+  "roles": ["plain", "main", "cancel", "dangerous"],
+  "ticks": ["selection", "light", "success", "refusal"],
+  "schemes": ["auto", "light", "dark"],
+  "sides": ["edge", "page"],
+  "opens": ["camera", "photos", "files", "nothing"],
+  "tones": ["neutral", "success", "warning", "error", "pending"],
+  "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+}
