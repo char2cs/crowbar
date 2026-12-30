@@ -1,9 +1,10 @@
 use gpui::{
-    AnyElement, Div, Hsla, IntoElement as _, ParentElement as _, Styled as _, div, px, rgb,
+    AnyElement, Div, Hsla, IntoElement as _, ParentElement as _, Rgba, Styled as _, div, px, rgb,
 };
 
+use crate::view::camera::ink::ink;
+
 const GROUND: u32 = 0x0014_1413;
-const FOUND: u32 = 0x00cf_e0a2;
 const ARM: f32 = 38.0;
 const ROUND: f32 = 18.0;
 const STROKE: f32 = 3.5;
@@ -13,7 +14,14 @@ pub(crate) fn ground() -> Hsla {
 }
 
 fn color_of(lock: f32) -> Hsla {
-    gpui::white().blend(Hsla::from(rgb(FOUND)).opacity(lock))
+    let ink = ink(lock);
+    let color = Rgba {
+        r: ink.red,
+        g: ink.green,
+        b: ink.blue,
+        a: ink.alpha,
+    };
+    color.into()
 }
 
 pub(crate) fn camera_marks(

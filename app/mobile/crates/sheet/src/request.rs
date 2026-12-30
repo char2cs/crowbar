@@ -19,6 +19,7 @@ use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
 use crate::request::shared_file::SharedFile;
 use crate::request::tick::Tick;
+use crate::shape::color::Color;
 use crate::shape::frame::Frame;
 use crate::sheet::Sheet;
 
@@ -65,6 +66,8 @@ pub enum Request {
     Camera {
         frame: Frame,
         target: Frame,
+        corner: f32,
+        ink: Color,
     },
     CloseCamera,
     PickPicture {
