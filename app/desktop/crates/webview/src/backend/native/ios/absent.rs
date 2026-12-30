@@ -15,6 +15,8 @@ use crate::dialog::menu::MenuRequest;
 use crate::error::{Error, Result};
 use crate::hosted_page::view::{Id, ParentWindow, Visibility};
 
+const ALERT: &str = "an alert";
+
 impl DesktopSettings for UikitPlatform {
     fn follow_caret(
         &self,
@@ -97,20 +99,42 @@ impl AlertAsking for UikitPlatform {
         _request: AlertRequest,
         _answer: ChosenButton,
     ) -> Result<()> {
-        Err(Error::Unsupported("an alert"))
+        Err(Error::Unsupported(ALERT))
     }
 
     fn dismiss_alerts(
         &self,
         _parent: ParentWindow,
     ) -> Result<()> {
-        Err(Error::Unsupported("an alert"))
+        Err(Error::Unsupported(ALERT))
     }
 
     fn raise_alert(
         &self,
         _parent: ParentWindow,
     ) -> Result<()> {
-        Err(Error::Unsupported("an alert"))
+        Err(Error::Unsupported(ALERT))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backend::native::ios::test_support::without_pages;
+
+    const WINDOW: ParentWindow = ParentWindow::UiKit(1);
+
+    #[test]
+    fn what_a_phone_does_not_have_is_said_and_not_pretended() {
+        let platform = without_pages();
+        let answers = [
+            platform.move_window(Id(1)),
+            platform.draw_widgets_in(ColorScheme::Dark),
+            platform.dismiss_alerts(WINDOW),
+            platform.raise_alert(WINDOW),
+        ];
+        for answer in answers {
+            assert!(matches!(answer, Err(Error::Unsupported(_))));
+        }
     }
 }

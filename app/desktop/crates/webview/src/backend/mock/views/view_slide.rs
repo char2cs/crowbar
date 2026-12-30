@@ -33,3 +33,19 @@ impl ViewSlide for MockPlatform {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::Error;
+
+    #[test]
+    fn only_a_live_view_is_darkened() {
+        let mock = MockPlatform::default();
+        assert!(matches!(
+            mock.darken(Id(4), 0.2),
+            Err(Error::UnknownWebView(_))
+        ));
+        assert_eq!(mock.calls(), []);
+    }
+}

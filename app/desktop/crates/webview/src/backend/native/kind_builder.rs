@@ -61,17 +61,7 @@ pub(crate) fn builder_for<'a>(
 
 #[cfg(test)]
 mod tests {
-    use raw_window_handle::{HandleError, WindowHandle};
-
     use super::*;
-
-    struct NoWindow;
-
-    impl HasWindowHandle for NoWindow {
-        fn window_handle(&self) -> std::result::Result<WindowHandle<'_>, HandleError> {
-            Err(HandleError::Unavailable)
-        }
-    }
 
     #[test]
     fn the_shell_s_own_pages_are_see_through_and_a_browser_page_is_not() {
@@ -100,14 +90,5 @@ mod tests {
         for (name, other) in others {
             assert_ne!(base, other, "{name}");
         }
-    }
-
-    #[test]
-    fn a_scratch_view_needs_a_live_window_to_sit_in() {
-        let result = scratch_browser_view(None::<NoWindow>);
-        assert!(
-            matches!(result, Err(Error::UnsupportedParent(_))),
-            "no window"
-        );
     }
 }

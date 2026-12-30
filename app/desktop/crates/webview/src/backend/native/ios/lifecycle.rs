@@ -1,5 +1,6 @@
 use std::rc::{Rc, Weak};
 
+use objc2::MainThreadMarker;
 use platform::{PageFrame, UikitParent};
 use wry::{WebViewBuilder, WebViewBuilderExtDarwin as _, WebViewBuilderExtIos as _};
 
@@ -28,10 +29,10 @@ fn uikit_address(parent: ParentWindow) -> Result<usize> {
 }
 
 fn shown_view(
-    platform: &UikitPlatform,
     address: usize,
+    main_thread: MainThreadMarker,
 ) -> Result<UikitParent> {
-    UikitParent::find(address, platform.main_thread)
+    UikitParent::find(address, main_thread)
         .ok_or(Error::UnsupportedParent("no open window shows that UIView"))
 }
 
@@ -86,9 +87,10 @@ impl ViewLifecycle for UikitPlatform {
         config: Config,
     ) -> Result<()> {
         let address = uikit_address(parent)?;
-        let parent = shown_view(self, address)?;
+        let main_thread = MainThreadMarker::new().ok_or(Error::NotMainThread)?;
+        let parent = shown_view(address, main_thread)?;
         let config = clear_unless_colored(config);
-        let frame = PageFrame::within(&parent, self.main_thread);
+        let frame = PageFrame::within(&parent, main_thread);
         frame.place(place_of(Placement::whole(config.bounds)));
         let builder = builder_for((&self.scheme, &self.protocol), &config);
         let pages = Rc::downgrade(&self.pages);
@@ -127,7 +129,8 @@ impl ViewParent for UikitPlatform {
         parent: ParentWindow,
     ) -> Result<()> {
         let address = uikit_address(parent)?;
-        let view = shown_view(self, address)?;
+        let main_thread = MainThreadMarker::new().ok_or(Error::NotMainThread)?;
+        let view = shown_view(address, main_thread)?;
         self.page(id)?.frame.move_into(&view);
         self.last_parent.set(Some(address));
         Ok(())

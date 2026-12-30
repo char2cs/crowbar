@@ -168,8 +168,13 @@ mod tests {
 
     #[test]
     fn only_an_appkit_window_can_be_a_parent() {
-        assert!(matches!(appkit_address(ParentWindow::AppKit(7)), Ok(7)));
-        let refused = appkit_address(ParentWindow::X11(7));
-        assert!(matches!(refused, Err(Error::UnsupportedParent(_))));
+        const CASES: [(ParentWindow, Option<usize>); 3] = [
+            (ParentWindow::AppKit(7), Some(7)),
+            (ParentWindow::X11(7), None),
+            (ParentWindow::UiKit(7), None),
+        ];
+        for (parent, want) in CASES {
+            assert_eq!(appkit_address(parent).ok(), want, "{parent:?}");
+        }
     }
 }

@@ -31,3 +31,18 @@ impl BrowsingData for AppkitPlatform {
         Ok(scratch.clear_all_browsing_data()?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::Error;
+
+    #[test]
+    fn a_scratch_view_needs_a_live_window_to_sit_in() {
+        let result = scratch_browser_view(None::<AppkitParent>);
+        assert!(
+            matches!(result, Err(Error::UnsupportedParent(_))),
+            "no window"
+        );
+    }
+}

@@ -12,6 +12,7 @@ use std::rc::Rc;
 use raw_window_handle::HasWindowHandle;
 
 use crate::backend::HostConfig;
+use crate::backend::NativePlatform;
 use crate::backend::Platform;
 use crate::error::Result;
 use crate::hosted_page::view::Config;
@@ -34,7 +35,7 @@ impl std::fmt::Debug for Host {
 
 impl Host {
     pub fn native(config: HostConfig) -> Result<Self> {
-        Ok(Self::with_platform(start_native(config)?))
+        Ok(Self::with_platform(Rc::new(NativePlatform::start(config)?)))
     }
 
     #[must_use]
@@ -95,21 +96,6 @@ impl Host {
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "ios")))]
 compile_error!("webview hosts web views on Linux, macOS and iOS only");
-
-#[cfg(target_os = "linux")]
-fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
-    Ok(Rc::new(crate::backend::GtkPlatform::start(config)?))
-}
-
-#[cfg(target_os = "macos")]
-fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
-    Ok(Rc::new(crate::backend::AppkitPlatform::start(config)?))
-}
-
-#[cfg(target_os = "ios")]
-fn start_native(config: HostConfig) -> Result<Rc<dyn Platform>> {
-    Ok(Rc::new(crate::backend::UikitPlatform::start(config)?))
-}
 
 #[cfg(test)]
 mod tests {

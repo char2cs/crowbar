@@ -19,18 +19,16 @@ pub(crate) struct UikitPlatform {
     pub(super) protocol: Arc<dyn ProtocolHandler>,
     pub(super) pages: Pages,
     pub(super) last_parent: Cell<Option<usize>>,
-    pub(super) main_thread: MainThreadMarker,
 }
 
 impl UikitPlatform {
     pub(crate) fn start(config: HostConfig) -> Result<Self> {
-        let main_thread = MainThreadMarker::new().ok_or(Error::NotMainThread)?;
+        MainThreadMarker::new().ok_or(Error::NotMainThread)?;
         Ok(Self {
             scheme: config.scheme,
             protocol: config.protocol,
             pages: Pages::default(),
             last_parent: Cell::new(None),
-            main_thread,
         })
     }
 
@@ -51,24 +49,13 @@ impl Platform for UikitPlatform {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hosted_page::scheme::{ProtocolRequest, ProtocolResponder};
-
-    struct Silent;
-
-    impl ProtocolHandler for Silent {
-        fn handle(
-            &self,
-            _: ProtocolRequest,
-            _: ProtocolResponder,
-        ) {
-        }
-    }
+    use crate::backend::native::ios::test_support::Silent;
 
     #[test]
     fn web_views_are_started_on_the_main_thread_only() {
         let config = HostConfig {
             scheme: "crowbar".into(),
-            protocol: Arc::new(Silent),
+            protocol: Arc::new(Silent::default()),
             data_dir: None,
         };
         let refused = std::thread::spawn(|| UikitPlatform::start(config).err().is_some());

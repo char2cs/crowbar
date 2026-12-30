@@ -2,11 +2,8 @@ use platform::KeyboardMotion;
 
 use crate::backend::native::ios::page::{clockwise, place_of};
 use crate::backend::native::ios::uikit_platform::UikitPlatform;
-use crate::backend::view_driver::page_control::PageControl;
 use crate::backend::view_driver::view_cutout::ViewCutout;
-use crate::backend::view_driver::view_focus::ViewFocus;
 use crate::backend::view_driver::view_layout::ViewLayout;
-use crate::backend::view_driver::view_probe::ViewProbe;
 use crate::backend::view_driver::view_slide::ViewSlide;
 use crate::error::{Error, Result};
 use crate::hosted_page::view::{Bounds, Color, Corners, Id, Placement, Visibility};
@@ -87,58 +84,37 @@ impl ViewCutout for UikitPlatform {
     }
 }
 
-impl PageControl for UikitPlatform {
-    fn eval(
-        &self,
-        id: Id,
-        script: &str,
-    ) -> Result<()> {
-        Ok(self.page(id)?.view.evaluate_script(script)?)
-    }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backend::native::ios::test_support::without_pages;
 
-    fn navigate(
-        &self,
-        id: Id,
-        url: &str,
-    ) -> Result<()> {
-        Ok(self.page(id)?.view.load_url(url)?)
-    }
-
-    fn zoom(
-        &self,
-        id: Id,
-        factor: f64,
-    ) -> Result<()> {
-        Ok(self.page(id)?.view.zoom(factor)?)
-    }
-}
-
-impl ViewProbe for UikitPlatform {
-    fn ask(
-        &self,
-        id: Id,
-        script: &str,
-        reply: Box<dyn Fn(String) + Send>,
-    ) -> Result<()> {
-        let page = self.page(id)?;
-        Ok(page.view.evaluate_script_with_callback(script, reply)?)
-    }
-}
-
-impl ViewFocus for UikitPlatform {
-    fn focus(
-        &self,
-        id: Id,
-    ) -> Result<()> {
-        self.page(id)?.frame.take_keyboard();
-        Ok(())
-    }
-
-    fn focus_parent(
-        &self,
-        id: Id,
-    ) -> Result<()> {
-        self.page(id)?.frame.let_keyboard_go();
-        Ok(())
+    #[test]
+    fn a_page_that_is_gone_is_neither_placed_nor_shown() {
+        let platform = without_pages();
+        let bounds = Bounds {
+            x: 0.0,
+            y: 116.0,
+            width: 393.0,
+            height: 700.0,
+        };
+        let placement = Placement::whole(bounds);
+        let motion = KeyboardMotion {
+            height: 336.0,
+            seconds: 0.25,
+            curve: 7,
+        };
+        let id = Id(4);
+        let answers = [
+            platform.place(id, placement),
+            platform.place_with_keyboard(id, placement, motion),
+            platform.darken(id, 0.2),
+            platform.set_visibility(id, Visibility::Shown),
+            platform.set_corners(id, Corners::default()),
+            platform.set_cutout(id, Some(bounds)),
+        ];
+        for answer in answers {
+            assert!(matches!(answer, Err(Error::UnknownWebView(Id(4)))));
+        }
     }
 }

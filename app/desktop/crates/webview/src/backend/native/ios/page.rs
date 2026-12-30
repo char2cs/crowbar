@@ -1,3 +1,6 @@
+mod control;
+mod surface;
+
 use platform::{PageFrame, PagePlace};
 use wry::WebView;
 
