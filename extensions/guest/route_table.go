@@ -53,7 +53,7 @@ func (r *routeTable) Event(
 ) error {
 	handler, found := r.routes.Events[event.Name]
 	if !found {
-		return unknown("event", event.Name)
+		return nil
 	}
 	err := handler(call, event)
 	if needsApproval(err) {

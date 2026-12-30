@@ -147,9 +147,8 @@ func unroutedError(
 	case "serve":
 		_, err := router.Serve(slot.ServeKey{Interface: "forge", Function: "missing"}, invocation.Call{}, "{}")
 		return err
-	default:
-		return router.Event(invocation.Call{}, invocation.Event{Name: "missing"})
 	}
+	return nil
 }
 
 func TestRouterRejectsUnroutedIDs(t *testing.T) {
@@ -160,7 +159,6 @@ func TestRouterRejectsUnroutedIDs(t *testing.T) {
 	}{
 		{"action", problem.Invalid("unknown action: git.missing")},
 		{"tool", problem.Invalid("unknown tool: missing")},
-		{"event", problem.Invalid("unknown event: missing")},
 		{"serve", problem.Invalid("unknown serve: forge.missing")},
 	}
 	for _, tc := range cases {
@@ -168,6 +166,12 @@ func TestRouterRejectsUnroutedIDs(t *testing.T) {
 			requireEqual(t, problem.AsError(unroutedError(router, tc.kind)), tc.want)
 		})
 	}
+}
+
+func TestAnEventNobodyAskedForIsHandledWithoutAWord(t *testing.T) {
+	router := guest.NewRouter(guest.Routes{})
+	err := router.Event(invocation.Call{}, invocation.Event{Name: "crowbar.started"})
+	requireEqual(t, err, nil)
 }
 
 func TestRouterPassesCallAndPayload(t *testing.T) {
