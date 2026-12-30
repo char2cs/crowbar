@@ -1,6 +1,6 @@
-use layout::{Command, Edge, EditorView, Half, SpaceId};
+use layout::{Command, Edge, EditorView, Half, PaneInstance, SpaceId};
 use proptest::prelude::*;
-use protocol::PaneState;
+use protocol::{PaneState, PaneTypeId, Params};
 use serde_json::json;
 
 use crate::fixture::{Fixture, Kind, SCREEN, add_tab, instance, open, pane_id, placement, tab_id};
@@ -8,6 +8,7 @@ use crate::fixture::{Fixture, Kind, SCREEN, add_tab, instance, open, pane_id, pl
 const TABS: u8 = 4;
 const PANES: u8 = 8;
 const CHATS: u8 = 3;
+const PAGES: u8 = 2;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Step {
@@ -28,6 +29,7 @@ pub(crate) enum Step {
         onto: u8,
         index: Option<u8>,
     },
+    OpenPage(u8, u8),
     Reorder(u8, u8),
     Close(u8),
     Fix(u8),
@@ -109,6 +111,46 @@ pub(crate) fn sequence() -> impl Strategy<Value = Vec<Step>> {
     proptest::collection::vec(step(), 1..60)
 }
 
+#[derive(Debug, Clone)]
+pub(crate) enum Move {
+    Apply(Step),
+    Undo,
+    Redo,
+    Withdraw(u8),
+}
+
+fn beside_the_first_chat() -> impl Strategy<Value = Step> {
+    let pane = 1..PANES;
+    prop_oneof![
+        4 => (pane.clone(), 0..PAGES).prop_map(|(pane, page)| Step::OpenPage(pane, page)),
+        3 => pane.clone().prop_map(Step::Close),
+        3 => pane.clone().prop_map(Step::Fix),
+        1 => pane.prop_map(Step::Unfix),
+    ]
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct Session {
+    pub(crate) room: Option<usize>,
+    pub(crate) moves: Vec<Move>,
+}
+
+pub(crate) fn session() -> impl Strategy<Value = Session> {
+    let room = proptest::option::of(0..6_usize);
+    (room, moves()).prop_map(|(room, moves)| Session { room, moves })
+}
+
+fn moves() -> impl Strategy<Value = Vec<Move>> {
+    let one = prop_oneof![
+        8 => beside_the_first_chat().prop_map(Move::Apply),
+        3 => step().prop_map(Move::Apply),
+        6 => Just(Move::Undo),
+        2 => Just(Move::Redo),
+        1 => (0..PANES).prop_map(Move::Withdraw),
+    ];
+    proptest::collection::vec(one, 1..80)
+}
+
 pub(crate) fn command(step: &Step) -> Fixture<Command> {
     match tab_command(step) {
         Some(command) => Ok(command),
@@ -161,6 +203,17 @@ fn composer_command(step: &Step) -> Fixture<Option<Command>> {
     Ok(Some(command))
 }
 
+fn page_instance(
+    pane: u8,
+    page: u8,
+) -> Fixture<PaneInstance> {
+    Ok(PaneInstance {
+        type_id: PaneTypeId::new("ext.sample.page")?,
+        params: Params::default().with("threadId", format!("t{page}"))?,
+        ..instance(pane, Kind::Terminal)?
+    })
+}
+
 fn group_command(step: &Step) -> Fixture<Option<Command>> {
     let command = match step.clone() {
         Step::Open {
@@ -178,6 +231,11 @@ fn group_command(step: &Step) -> Fixture<Option<Command>> {
             instance: instance(pane, kind)?,
             onto: pane_id(onto)?,
             index: index.map(usize::from),
+        },
+        Step::OpenPage(pane, page) => Command::OpenPaneInGroup {
+            instance: page_instance(pane, page)?,
+            onto: pane_id(0)?,
+            index: None,
         },
         Step::Reorder(p, index) => Command::ReorderPane {
             pane: pane_id(p)?,

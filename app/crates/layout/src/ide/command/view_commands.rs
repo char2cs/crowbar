@@ -3,6 +3,7 @@ use protocol::PaneId;
 use crate::error::{Error, Result};
 use crate::ide::command::pin_commands::group_of;
 use crate::ide::pane_group::ide_spread::IdeSpread;
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands};
@@ -112,12 +113,12 @@ fn resize_chat(
 fn set_ide_defaults(
     layout: &mut Layout,
     pane: &PaneId,
-    (page_share, narrow): (Option<u8>, Option<Edge>),
+    (page_share, narrow): (Option<u8>, Option<Narrow>),
 ) -> Result<()> {
     let share = page_share.map(fraction).transpose()?;
     let group = group_of(layout, pane)?;
     group.page_share = share;
-    group.narrow_edge = narrow;
+    group.narrow = narrow;
     Ok(())
 }
 
@@ -141,6 +142,7 @@ fn show_ide_menu(
 #[cfg(test)]
 mod tests {
     use crate::error::Error;
+    use crate::ide::pane_group::narrow::Narrow;
     use crate::ide::pane_group::{DEFAULT_CHAT_SHARE, PaneGroup};
     use crate::ide::presentation::Presentation;
     use crate::ide::presentation::editor_view::EditorView;
@@ -148,8 +150,6 @@ mod tests {
     use crate::identity::tab_id::TabId;
     use crate::layout::Layout;
     use crate::layout::command::Command;
-    use crate::layout::history::layout_history::LayoutHistory;
-    use crate::layout::stored::model::{load, store};
     use crate::layout::tree::edge::Edge;
     use crate::layout::tree::geometry::rect::Rect;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open};
@@ -271,7 +271,7 @@ mod tests {
 
     fn defaults(
         page_share: Option<u8>,
-        narrow: Option<Edge>,
+        narrow: Option<Narrow>,
     ) -> Command {
         Command::SetIdeDefaults {
             pane: id("a"),
@@ -286,14 +286,6 @@ mod tests {
             layout.apply(command).unwrap();
         }
         layout
-    }
-
-    fn sized(width: f32) -> Rect {
-        Rect {
-            width,
-            height: 600.0,
-            ..AREA
-        }
     }
 
     fn group_of(layout: &Layout) -> &PaneGroup {
@@ -349,69 +341,5 @@ mod tests {
             assert_eq!(layout.apply(command), Err(Error::PageShare(percent)));
             assert_eq!(layout, before, "{percent}: unchanged");
         }
-    }
-
-    #[test]
-    fn a_narrow_page_puts_its_ide_where_it_asked_unless_one_was_dragged() {
-        let below = || defaults(None, Some(Edge::Bottom));
-        let place = Command::PlaceIde {
-            pane: id("a"),
-            edge: Edge::Left,
-            view: EditorView::Open,
-        };
-        let cases = [
-            ("narrow", vec![below()], 699.0, Edge::Bottom),
-            ("wide", vec![below()], 700.0, Edge::Right),
-            ("narrow and unasked", vec![], 699.0, Edge::Right),
-            ("dragged", vec![below(), place], 699.0, Edge::Left),
-        ];
-        for (name, commands, width, edge) in cases {
-            let area = sized(width);
-            let layout = page(commands);
-            let found = group_of(&layout).ide_edge_in(area, SidebarSide::Left);
-            assert_eq!(found, edge, "{name}");
-        }
-    }
-
-    #[test]
-    fn what_a_page_asks_survives_the_stored_form() {
-        let layout = page(vec![defaults(Some(60), Some(Edge::Bottom))]);
-        let bytes = store(&layout, &[]).unwrap();
-        assert_eq!(load(&bytes).unwrap().layout(), &layout, "round trip");
-    }
-
-    #[test]
-    fn a_layout_stored_before_pages_could_ask_has_the_usual_ide() {
-        let bytes = store(&page(Vec::new()), &[]).unwrap();
-        let written = String::from_utf8(bytes).unwrap();
-        for absent in ["pageShare", "narrowEdge"] {
-            assert!(!written.contains(absent), "{written}");
-        }
-        let loaded = load(written.as_bytes()).unwrap();
-        assert_eq!(group_of(loaded.layout()).chat_share(), DEFAULT_CHAT_SHARE);
-    }
-
-    #[test]
-    fn a_stored_page_share_out_of_range_falls_back_to_the_default() {
-        let layout = page(vec![defaults(Some(60), None)]);
-        let written = String::from_utf8(store(&layout, &[]).unwrap()).unwrap();
-        let broken = written.replace("\"pageShare\":0.6", "\"pageShare\":7");
-        assert_ne!(broken, written, "{written}");
-        let loaded = load(broken.as_bytes()).unwrap();
-        assert_eq!(group_of(loaded.layout()).chat_share(), DEFAULT_CHAT_SHARE);
-    }
-
-    #[test]
-    fn undo_keeps_what_the_page_asks_now() {
-        let mut history = LayoutHistory::new(page(Vec::new()));
-        history.apply(open(1, instance("t"))).unwrap();
-        history
-            .apply(defaults(Some(60), Some(Edge::Bottom)))
-            .unwrap();
-        assert!(history.undo(), "the tab");
-        let group = group_of(history.layout());
-        assert_eq!(group.chat_share(), 0.6, "share");
-        let edge = group.ide_edge_in(sized(600.0), SidebarSide::Left);
-        assert_eq!(edge, Edge::Bottom);
     }
 }

@@ -105,6 +105,7 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::fixed_fixtures::marked_strip;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -271,5 +272,36 @@ mod tests {
     fn a_pin_run_longer_than_the_strip_is_inconsistent() {
         assert!(pinned_group(&["a", "b"], 2).is_consistent(), "all pinned");
         assert!(!pinned_group(&["a", "b"], 3).is_consistent(), "too many");
+    }
+
+    fn with_fixed_b() -> PaneGroup {
+        let mut stack = PaneGroup {
+            chat: Some(id("chat")),
+            ..group(&["a", "b", "c"], "c")
+        };
+        stack.fix(&id("b"));
+        stack
+    }
+
+    #[test]
+    fn nothing_is_pinned_or_dragged_in_front_of_a_fixed_tab() {
+        let mut dragged = with_fixed_b();
+        dragged.reorder(&id("c"), 0).unwrap();
+        assert_eq!(marked_strip(&dragged), "=b c a", "a loose one");
+        let mut pinned = with_fixed_b();
+        pinned.pin(&id("c"));
+        assert_eq!(marked_strip(&pinned), "=b [c] a", "pinned");
+        pinned.reorder(&id("c"), 0).unwrap();
+        assert_eq!(marked_strip(&pinned), "=b [c] a", "a pinned one");
+        pinned.pin(&id("b"));
+        assert_eq!(marked_strip(&pinned), "=b [c] a", "pinned again");
+    }
+
+    #[test]
+    fn closing_others_to_the_right_or_all_leaves_the_fixed_tab() {
+        for scope in [CloseScope::Others, CloseScope::ToRight, CloseScope::All] {
+            let closable = with_fixed_b().closable(&id("b"), scope);
+            assert_eq!(closable, [id("a"), id("c")], "{scope:?}");
+        }
     }
 }

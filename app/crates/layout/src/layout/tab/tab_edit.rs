@@ -188,6 +188,8 @@ fn keep_pin(
 
 #[cfg(test)]
 mod tests {
+    use crate::layout::command::Command;
+    use crate::test_support::fixed_fixtures::refuses_to_move_fixed_b;
     use protocol::PaneState;
     use serde_json::json;
 
@@ -426,6 +428,24 @@ mod tests {
             let mut tab = tab_with(&["a", "b"]);
             break_it(&mut tab);
             assert!(tab.validate().is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_fixed_tab_cannot_be_swapped_or_split_off() {
+        let swap = |a: &str, b: &str| Command::SwapPanes { a: id(a), b: id(b) };
+        let split_off = Command::MovePane {
+            pane: id("b"),
+            placement: at("D", Edge::Left),
+        };
+        let cases = [
+            ("swapped away", swap("b", "a")),
+            ("swapped onto", swap("a", "b")),
+            ("swapped into another group", swap("b", "f")),
+            ("split off", split_off),
+        ];
+        for (name, command) in cases {
+            refuses_to_move_fixed_b(command, name);
         }
     }
 }

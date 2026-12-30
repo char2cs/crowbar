@@ -5,6 +5,8 @@ use protocol::PaneId;
 use crate::ide::pane_group::PaneGroup;
 use crate::identity::space_id::SpaceId;
 use crate::identity::tab_id::TabId;
+use crate::layout::is_same_thing;
+use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::tab_shape::TabShape;
 use crate::layout::tree::split::split_node::SplitNode;
 
@@ -45,26 +47,19 @@ impl Arrangement {
         crate::layout::command::tab_commands::adopt_shown(&mut self.shown, id, handed);
     }
 
-    pub(crate) fn has_room_for(
-        &self,
-        current: &Self,
-    ) -> bool {
-        let tops: BTreeSet<&PaneId> = self.groups().filter_map(PaneGroup::top).collect();
-        let mut fixed = current.groups().filter_map(PaneGroup::fixed);
-        !fixed.any(|pane| tops.contains(pane))
-    }
-
     pub(crate) fn take_over_from(
         &mut self,
         current: &Self,
+        pool: &BTreeMap<PaneId, PaneInstance>,
     ) {
         let chats: BTreeSet<&PaneId> = self.groups().filter_map(PaneGroup::chat).collect();
         let held: Vec<&PaneGroup> = current
             .groups()
             .filter(|group| group.chat().is_some_and(|chat| chats.contains(chat)))
             .collect();
+        let copies = copies_of_fixed(&held, pool);
         for tab in &mut self.tabs {
-            tab.take_over_from(&held);
+            tab.take_over_from(&held, &copies);
         }
     }
 
@@ -88,6 +83,26 @@ impl Arrangement {
             .flat_map(SplitNode::pane_ids)
             .collect()
     }
+}
+
+fn copies_of_fixed(
+    held: &[&PaneGroup],
+    pool: &BTreeMap<PaneId, PaneInstance>,
+) -> Vec<PaneId> {
+    let pages: Vec<&PaneInstance> = held
+        .iter()
+        .filter_map(|group| pool.get(group.fixed()?))
+        .collect();
+    let copies = pool.values().filter(|other| is_copy(other, &pages));
+    copies.map(|copy| copy.pane_id.clone()).collect()
+}
+
+fn is_copy(
+    other: &PaneInstance,
+    pages: &[&PaneInstance],
+) -> bool {
+    let mut others = pages.iter().filter(|page| page.pane_id != other.pane_id);
+    others.any(|page| is_same_thing(other, &page.type_id, &page.params))
 }
 
 #[cfg(test)]
@@ -126,5 +141,22 @@ mod tests {
             [id("a"), id("b")],
             "leaves in tab order"
         );
+    }
+
+    #[test]
+    fn only_another_copy_of_a_fixed_page_counts_as_one() {
+        let page = |name: &str, thread: &str| PaneInstance {
+            pane_id: id(name),
+            type_id: protocol::PaneTypeId::new("ext.sample.page").unwrap(),
+            params: protocol::Params::default()
+                .with("threadId", thread)
+                .unwrap(),
+            state: protocol::PaneState::default(),
+        };
+        let pages = [page("w", "t1"), page("copy", "t1"), page("other", "t2")];
+        let pool = pages.map(|page| (page.pane_id.clone(), page)).into();
+        let mut group = PaneGroup::single(id("w"));
+        group.fixed = Some(id("w"));
+        assert_eq!(copies_of_fixed(&[&group], &pool), [id("copy")]);
     }
 }

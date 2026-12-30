@@ -1,3 +1,5 @@
+use protocol::PaneId;
+
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tree::split::split_node::SplitNode;
 
@@ -12,12 +14,13 @@ impl SplitNode {
     pub(crate) fn take_over_from(
         &mut self,
         current: &[&PaneGroup],
+        copies: &[PaneId],
     ) {
         match self {
-            Self::Leaf(group) => group.take_over_from(current),
+            Self::Leaf(group) => group.take_over_from(current, copies),
             Self::Split { first, second, .. } => {
-                first.take_over_from(current);
-                second.take_over_from(current);
+                first.take_over_from(current, copies);
+                second.take_over_from(current, copies);
             },
         }
     }

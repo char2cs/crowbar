@@ -165,6 +165,7 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::fixed_fixtures::marked_strip;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -289,5 +290,16 @@ mod tests {
             ..group(&["a", "b"], "b")
         };
         assert!(!chat_among_tabs.is_consistent(), "chat among the tabs");
+    }
+
+    #[test]
+    fn a_pane_inserted_in_front_of_a_fixed_tab_lands_behind_it() {
+        let mut stack = PaneGroup {
+            chat: Some(id("chat")),
+            ..group(&["a", "b"], "a")
+        };
+        stack.fix(&id("b"));
+        stack.insert(id("n"), Some(0)).unwrap();
+        assert_eq!(marked_strip(&stack), "=b n a");
     }
 }

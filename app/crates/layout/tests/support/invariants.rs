@@ -69,7 +69,10 @@ pub(crate) fn check_transition(
             let expected: BTreeSet<_> = was.difference(&gone).cloned().collect();
             assert_eq!(now, expected, "{step:?}: exactly the tab's panes are gone");
         },
-        Step::Open { .. } | Step::OpenInGroup { .. } | Step::OpenComposed(..) => {
+        Step::Open { .. }
+        | Step::OpenInGroup { .. }
+        | Step::OpenPage(..)
+        | Step::OpenComposed(..) => {
             assert!(
                 was.is_subset(&now) && now.len() <= was.len() + 1,
                 "{step:?}: opens at most one pane and loses none"

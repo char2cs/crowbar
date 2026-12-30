@@ -5,6 +5,7 @@ pub(super) mod tab_commands;
 
 use protocol::{PaneId, PaneState, Params};
 
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::identity::space_id::SpaceId;
 use crate::identity::tab_id::TabId;
@@ -113,7 +114,7 @@ pub enum Command {
     SetIdeDefaults {
         pane: PaneId,
         page_share: Option<u8>,
-        narrow: Option<Edge>,
+        narrow: Option<Narrow>,
     },
     PreviewPane {
         pane: PaneId,

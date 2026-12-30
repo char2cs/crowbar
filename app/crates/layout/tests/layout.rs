@@ -7,14 +7,16 @@ mod steps;
 
 use std::collections::BTreeMap;
 
-use layout::{Command, Layout, LayoutHistory, Rect, SpaceId, Tab, TabId};
+use layout::{
+    Command, Layout, LayoutHistory, MAX_PANES_PER_TAB, PaneInstance, Rect, SpaceId, Tab, TabId,
+};
 use proptest::prelude::*;
-use protocol::{PaneId, PaneState};
+use protocol::{PaneId, PaneState, PaneTypeId, Params};
 use serde_json::json;
 
 use crate::fixture::{Fixture, Kind, SCREEN, pane_id, tab_id};
 use crate::invariants::check_transition;
-use crate::steps::{Step, command, sequence};
+use crate::steps::{Move, Step, command, sequence, session};
 
 fn failed(error: &dyn std::error::Error) -> TestCaseError {
     TestCaseError::fail(error.to_string())
@@ -63,11 +65,13 @@ proptest! {
             history.apply(command(step).map_err(|error| failed(&*error))?).ok();
         }
         let last = history.layout().clone();
-        while history.undo() {
+        while history.can_undo() {
+            history.undo();
             history.layout().validate().unwrap();
         }
         prop_assert_eq!(without_composers(history.layout()), Layout::default());
-        while history.redo() {
+        while history.can_redo() {
+            history.redo();
             history.layout().validate().unwrap();
         }
         prop_assert_eq!(without_composers(history.layout()), without_composers(&last));
@@ -96,23 +100,16 @@ proptest! {
     }
 
     #[test]
-    fn neither_undo_nor_redo_takes_a_fixed_pane_from_a_chat_that_stays(
-        steps in sequence(),
-        undos in 1..20_usize,
+    fn every_move_leaves_a_loadable_layout_and_keeps_what_is_fixed(
+        session in session(),
     ) {
-        let mut history = LayoutHistory::default();
-        for step in &steps {
-            history.apply(command(step).map_err(|error| failed(&*error))?).ok();
-        }
-        for _ in 0..undos {
+        let mut history = start(session.room).map_err(|error| failed(&*error))?;
+        for one in &session.moves {
             let before = fixed_by_chat(history.layout());
-            history.undo();
-            prop_assert!(still_fixed(&before, history.layout()));
-        }
-        for _ in 0..undos {
-            let before = fixed_by_chat(history.layout());
-            history.redo();
-            prop_assert!(still_fixed(&before, history.layout()));
+            let kept = play(&mut history, one).map_err(|error| failed(&*error))?;
+            let valid = history.layout().validate();
+            prop_assert!(valid.is_ok(), "{one:?}: {valid:?}");
+            prop_assert!(!kept || still_fixed(&before, history.layout()), "{one:?}");
         }
     }
 
@@ -124,6 +121,58 @@ proptest! {
             prop_assert!(slots.iter().all(|slot| on_screen(slot.rect)), "a pane left the screen");
             prop_assert!(first_overlap(&slots).is_none(), "{:?}", first_overlap(&slots));
         }
+    }
+}
+
+fn filler(index: usize) -> Fixture<PaneInstance> {
+    Ok(PaneInstance {
+        pane_id: PaneId::new(format!("f{index}"))?,
+        type_id: PaneTypeId::new("core.terminal")?,
+        params: Params::default(),
+        state: PaneState::default(),
+    })
+}
+
+fn start(room: Option<usize>) -> Fixture<LayoutHistory> {
+    let mut history = LayoutHistory::default();
+    let fillers = room.map_or(0, |room| MAX_PANES_PER_TAB - 1 - room);
+    history.apply(command(&Step::AddTab(0))?)?;
+    history.apply(command(&opening(0, 0, Kind::Chat(0)))?)?;
+    for index in 0..fillers {
+        history.apply(beside_the_first(filler(index)?)?)?;
+    }
+    Ok(history)
+}
+
+fn beside_the_first(instance: PaneInstance) -> Fixture<Command> {
+    Ok(Command::OpenPaneInGroup {
+        instance,
+        onto: pane_id(0)?,
+        index: None,
+    })
+}
+
+fn play(
+    history: &mut LayoutHistory,
+    one: &Move,
+) -> Fixture<bool> {
+    match one {
+        Move::Apply(step) => {
+            history.apply(command(step)?).ok();
+            Ok(false)
+        },
+        Move::Undo => {
+            history.undo();
+            Ok(true)
+        },
+        Move::Redo => {
+            history.redo();
+            Ok(true)
+        },
+        Move::Withdraw(pane) => {
+            history.withdraw(&pane_id(*pane)?).ok();
+            Ok(false)
+        },
     }
 }
 

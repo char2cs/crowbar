@@ -2,12 +2,14 @@ pub(crate) mod close_scope;
 mod edit;
 mod ide_edge;
 pub(crate) mod ide_spread;
+pub(crate) mod narrow;
 pub(crate) mod strip_step;
 
 use protocol::PaneId;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::ide::pane_group::ide_spread::IdeSpread;
+use crate::ide::pane_group::narrow::Narrow;
 use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tree::edge::Edge;
@@ -40,7 +42,7 @@ pub struct PaneGroup {
     )]
     pub(crate) page_share: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) narrow_edge: Option<Edge>,
+    pub(crate) narrow: Option<Narrow>,
     #[serde(skip)]
     pub(crate) spread: IdeSpread,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -73,7 +75,7 @@ impl PaneGroup {
             preview: None,
             chat_share: None,
             page_share: None,
-            narrow_edge: None,
+            narrow: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
             peeked: None,
@@ -92,7 +94,7 @@ impl PaneGroup {
             preview: None,
             chat_share: None,
             page_share: None,
-            narrow_edge: None,
+            narrow: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
             peeked: None,
@@ -152,7 +154,9 @@ mod tests {
     use crate::error::Error;
     use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
+    use crate::layout::stored::model::{load, store};
     use crate::layout::tree::edge::Edge;
+    use crate::test_support::fixed_fixtures::{group_of, strip, with_fixed_b};
     use crate::test_support::group_fixtures::{apply, fixture, focused, refuses, strips};
     use crate::test_support::tab_fixtures::{at, id};
     use protocol::{PaneState, PaneTypeId, Params};
@@ -293,12 +297,8 @@ mod tests {
     #[test]
     fn stacked_layouts_survive_the_stored_form() {
         let layout = fixture();
-        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
-        assert_eq!(
-            crate::layout::stored::model::load(&bytes).unwrap().layout(),
-            &layout,
-            "round trip"
-        );
+        let bytes = store(&layout, &[]).unwrap();
+        assert_eq!(load(&bytes).unwrap().layout(), &layout, "round trip");
     }
 
     fn stored_group(
@@ -323,7 +323,7 @@ mod tests {
             serde_json::from_str(&stored_group(&two, "a", "a")).unwrap();
         document["tabs"][0]["tree"]["chatShare"] = stored.clone();
         let bytes = document.to_string().into_bytes();
-        let loaded = crate::layout::stored::model::load(&bytes).unwrap();
+        let loaded = load(&bytes).unwrap();
         let tab = loaded.layout().tab(TabId(1)).unwrap();
         tab.group_of(&id("c")).unwrap().chat_share()
     }
@@ -338,12 +338,8 @@ mod tests {
                 share: 0.7,
             },
         );
-        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
-        assert_eq!(
-            crate::layout::stored::model::load(&bytes).unwrap().layout(),
-            &layout,
-            "round trip"
-        );
+        let bytes = store(&layout, &[]).unwrap();
+        assert_eq!(load(&bytes).unwrap().layout(), &layout, "round trip");
     }
 
     #[test]
@@ -389,8 +385,71 @@ mod tests {
             ),
         ];
         for (name, document, loads) in cases {
-            let loaded = crate::layout::stored::model::load(document.as_bytes());
+            let loaded = load(document.as_bytes());
             assert_eq!(loaded.is_ok(), loads, "{name}: {loaded:?}");
         }
+    }
+
+    #[test]
+    fn a_fixed_tab_survives_the_stored_form() {
+        let layout = with_fixed_b();
+        let loaded = load(&store(&layout, &[]).unwrap()).unwrap();
+        assert_eq!(loaded.layout(), &layout, "round trip");
+        assert_eq!(strip(loaded.layout()), "=b a c");
+    }
+
+    #[test]
+    fn a_stored_fixed_tab_out_of_place_is_refused() {
+        let cases = [("not first", "c"), ("not a tab", "D"), ("a stranger", "zz")];
+        let layout = with_fixed_b();
+        let written = String::from_utf8(store(&layout, &[]).unwrap()).unwrap();
+        for (name, fixed) in cases {
+            let broken = written.replace("\"fixed\":\"b\"", &format!("\"fixed\":\"{fixed}\""));
+            assert!(load(broken.as_bytes()).is_err(), "{name}");
+        }
+    }
+
+    fn asked(
+        page_share: Option<u8>,
+        narrow: Option<Narrow>,
+    ) -> crate::layout::Layout {
+        let mut layout = fixture();
+        let command = Command::SetIdeDefaults {
+            pane: id("A"),
+            page_share,
+            narrow,
+        };
+        apply(&mut layout, command);
+        layout
+    }
+
+    #[test]
+    fn what_a_page_asks_survives_the_stored_form() {
+        let layout = asked(Some(60), Some(Narrow::Below));
+        let loaded = load(&store(&layout, &[]).unwrap()).unwrap();
+        assert_eq!(loaded.layout(), &layout, "round trip");
+    }
+
+    #[test]
+    fn a_layout_stored_before_tabs_were_fixed_or_pages_asked_has_neither() {
+        let written = String::from_utf8(store(&fixture(), &[]).unwrap()).unwrap();
+        for absent in ["fixed", "pageShare", "narrow"] {
+            assert!(!written.contains(absent), "{written}");
+        }
+        let loaded = load(written.as_bytes()).unwrap();
+        let group = group_of(loaded.layout(), "A");
+        assert_eq!(group.fixed(), None);
+        assert_eq!(group.chat_share(), DEFAULT_CHAT_SHARE);
+    }
+
+    #[test]
+    fn a_stored_page_share_out_of_range_falls_back_to_the_default() {
+        let layout = asked(Some(60), None);
+        let written = String::from_utf8(store(&layout, &[]).unwrap()).unwrap();
+        let broken = written.replace("\"pageShare\":0.6", "\"pageShare\":7");
+        assert_ne!(broken, written, "{written}");
+        let loaded = load(broken.as_bytes()).unwrap();
+        let group = group_of(loaded.layout(), "A");
+        assert_eq!(group.chat_share(), DEFAULT_CHAT_SHARE);
     }
 }

@@ -40,7 +40,11 @@ impl PaneGroup {
     pub(crate) fn take_over_from(
         &mut self,
         current: &[&Self],
+        copies: &[PaneId],
     ) {
+        for copy in copies {
+            self.take(copy);
+        }
         for now in current {
             self.take_over_one(now);
         }
@@ -55,7 +59,7 @@ impl PaneGroup {
             return;
         }
         self.page_share = now.page_share;
-        self.narrow_edge = now.narrow_edge;
+        self.narrow = now.narrow;
         if let Some(old) = self.fixed.clone().filter(|old| now.fixed() != Some(old)) {
             self.unfix(&old);
         }
@@ -81,7 +85,7 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::tree::edge::Edge;
+    use crate::ide::pane_group::narrow::Narrow;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -154,7 +158,7 @@ mod tests {
         let mut here = chatting(&["a", "w"], 0);
         let mut there = fixing(&["w"], "w");
         there.chat = Some(id("other"));
-        here.take_over_from(&[&there]);
+        here.take_over_from(&[&there], &[]);
         assert_eq!(names(&here), ["a"]);
     }
 
@@ -163,12 +167,19 @@ mod tests {
         let mut earlier = chatting(&["a"], 0);
         let current = PaneGroup {
             page_share: Some(0.6),
-            narrow_edge: Some(Edge::Bottom),
+            narrow: Some(Narrow::Below),
             ..chatting(&["a"], 0)
         };
-        earlier.take_over_from(&[&current]);
+        earlier.take_over_from(&[&current], &[]);
         assert_eq!(earlier.page_share, current.page_share);
-        assert_eq!(earlier.narrow_edge, current.narrow_edge);
+        assert_eq!(earlier.narrow, current.narrow);
+    }
+
+    #[test]
+    fn a_copy_of_a_fixed_page_is_taken_out_of_the_group() {
+        let mut earlier = chatting(&["a", "copy"], 0);
+        earlier.take_over_from(&[], &[id("copy")]);
+        assert_eq!(names(&earlier), ["a"]);
     }
 
     #[test]
@@ -190,7 +201,7 @@ mod tests {
         ];
         for (name, mut earlier, fixed, expected) in cases {
             let current = holding(fixed);
-            earlier.take_over_from(&[&current]);
+            earlier.take_over_from(&[&current], &[]);
             assert_eq!(names(&earlier), expected, "{name}");
             assert_eq!(earlier.fixed(), current.fixed(), "{name}");
             assert!(earlier.fixed_stands(), "{name}");

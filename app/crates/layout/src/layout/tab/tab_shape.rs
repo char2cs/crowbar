@@ -19,10 +19,11 @@ impl TabShape {
     pub(crate) fn take_over_from(
         &mut self,
         current: &[&PaneGroup],
+        copies: &[PaneId],
     ) {
         let chat = self.focused_group().and_then(PaneGroup::chat).cloned();
         if let Some(tree) = self.tree.as_mut() {
-            tree.take_over_from(current);
+            tree.take_over_from(current, copies);
         }
         let held = self.focused.as_ref();
         let still_shown = self.focused_group().and_then(PaneGroup::shown) == held;
@@ -52,7 +53,7 @@ mod tests {
         let mut elsewhere = tab.group_of(&id("a")).unwrap().clone();
         elsewhere.fix(&id("w"));
         elsewhere.chat = Some(id("other"));
-        shape.take_over_from(&[&elsewhere]);
+        shape.take_over_from(&[&elsewhere], &[]);
         assert_eq!(shape.focused, Some(id("a")));
     }
 }

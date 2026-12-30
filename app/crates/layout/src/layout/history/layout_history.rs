@@ -5,12 +5,12 @@ use crate::identity::space_id::SpaceId;
 use crate::layout::Layout;
 use crate::layout::command::Command;
 use crate::layout::history::arrangement::Arrangement;
-use crate::layout::history::layout_history::applicable::next_step;
+use crate::layout::history::layout_history::turn_back::turn_back;
 use crate::layout::history::undo_step::UndoStep;
 use crate::layout::tab::pane_instance::PaneInstance;
 
 mod adopt;
-mod applicable;
+mod turn_back;
 mod withdraw;
 
 pub const MAX_UNDO_STEPS: usize = 64;
@@ -117,10 +117,7 @@ impl LayoutHistory {
     }
 
     pub fn undo(&mut self) -> bool {
-        let Some(step) = next_step(&mut self.undo, &self.current) else {
-            return false;
-        };
-        let Ok(inverse) = self.current.swap_arrangement(step) else {
+        let Some(inverse) = turn_back(&mut self.undo, &mut self.current) else {
             return false;
         };
         self.redo.push_back(inverse);
@@ -129,10 +126,7 @@ impl LayoutHistory {
     }
 
     pub fn redo(&mut self) -> bool {
-        let Some(step) = next_step(&mut self.redo, &self.current) else {
-            return false;
-        };
-        let Ok(inverse) = self.current.swap_arrangement(step) else {
+        let Some(inverse) = turn_back(&mut self.redo, &mut self.current) else {
             return false;
         };
         self.undo.push_back(inverse);
@@ -143,6 +137,12 @@ impl LayoutHistory {
 
 #[cfg(test)]
 mod tests {
+    use crate::ide::pane_group::narrow::Narrow;
+    use crate::ide::presentation::sidebar_side::SidebarSide;
+    use crate::layout::tree::geometry::rect::Rect;
+    use crate::test_support::fixed_fixtures::{group_of, strip};
+    use crate::test_support::group_fixtures::{fixture, open_cmd};
+    use crate::test_support::tab_fixtures::editor;
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
     use serde_json::json;
 
@@ -555,5 +555,236 @@ mod tests {
         assert_eq!(standing(&history), [(1, false), (2, false)]);
         assert!(history.redo(), "redo");
         assert_eq!(standing(&history), [(2, true), (1, false)]);
+    }
+
+    fn page(name: &str) -> PaneInstance {
+        PaneInstance {
+            type_id: PaneTypeId::new("ext.sample.page").unwrap(),
+            params: Params::default().with("threadId", "t1").unwrap(),
+            ..instance(name)
+        }
+    }
+
+    fn open_onto_a(instance: PaneInstance) -> Command {
+        Command::OpenPaneInGroup {
+            instance,
+            onto: id("a"),
+            index: None,
+        }
+    }
+
+    fn close(name: &str) -> Command {
+        Command::ClosePane { pane: id(name) }
+    }
+
+    fn fix(name: &str) -> Command {
+        Command::FixPane { pane: id(name) }
+    }
+
+    fn assert_fixed_and_loadable(
+        history: &LayoutHistory,
+        fixed: &str,
+    ) {
+        let layout = history.layout();
+        assert_eq!(layout.validate(), Ok(()));
+        let tab = layout.tab_of(&id("a")).unwrap();
+        let group = tab.group_of(&id("a")).unwrap();
+        assert_eq!(group.fixed(), Some(&id(fixed)));
+    }
+
+    #[test]
+    fn undo_never_opens_a_fixed_page_a_second_time() {
+        let mut history = history();
+        apply_all(
+            &mut history,
+            vec![
+                open_onto_a(page("w")),
+                close("w"),
+                open_onto_a(page("again")),
+                fix("again"),
+            ],
+        );
+        for press in ["the second opening", "past the close"] {
+            assert!(history.undo(), "{press}");
+            assert_fixed_and_loadable(&history, "again");
+            assert!(
+                history.layout().pane(&id("w")).is_none(),
+                "{press}: one page"
+            );
+        }
+        while history.redo() {
+            assert_eq!(history.layout().validate(), Ok(()));
+        }
+    }
+
+    #[test]
+    fn a_step_that_would_overfill_a_tab_with_the_fixed_one_is_dropped() {
+        let mut history = history();
+        let room = crate::layout::tab::MAX_PANES_PER_TAB - 2;
+        for index in 0..room {
+            history
+                .apply(open_onto_a(page_of(&format!("f{index}"))))
+                .unwrap();
+        }
+        apply_all(
+            &mut history,
+            vec![close("f0"), open_onto_a(page("w")), fix("w")],
+        );
+        assert!(history.undo(), "opening the page");
+        assert_fixed_and_loadable(&history, "w");
+        assert!(!history.undo(), "the close cannot come back");
+        assert_fixed_and_loadable(&history, "w");
+    }
+
+    fn page_of(name: &str) -> PaneInstance {
+        PaneInstance {
+            params: Params::default().with("threadId", name).unwrap(),
+            ..page(name)
+        }
+    }
+
+    #[test]
+    fn undo_goes_on_past_a_copy_it_took_out() {
+        let mut history = history();
+        apply_all(
+            &mut history,
+            vec![
+                open_onto_a(page("w")),
+                open_onto_a(instance_of("x")),
+                close("w"),
+                open_onto_a(page("again")),
+                fix("again"),
+            ],
+        );
+        assert!(history.undo(), "opening it again");
+        assert!(history.undo(), "opening x, past the close");
+        assert!(history.layout().pane(&id("x")).is_none(), "x is gone");
+        assert_fixed_and_loadable(&history, "again");
+    }
+
+    fn instance_of(name: &str) -> PaneInstance {
+        PaneInstance {
+            params: Params::default(),
+            ..page(name)
+        }
+    }
+
+    fn over_the_fixture(commands: Vec<Command>) -> LayoutHistory {
+        let mut history = LayoutHistory::new(fixture());
+        apply_all(&mut history, commands);
+        history
+    }
+
+    fn pin(name: &str) -> Command {
+        Command::PinPane { pane: id(name) }
+    }
+
+    fn unfix(name: &str) -> Command {
+        Command::UnfixPane { pane: id(name) }
+    }
+
+    #[test]
+    fn undo_and_redo_keep_the_fixed_tab_as_it_is_now() {
+        let cases = [
+            (
+                "undoing an older close",
+                vec![close("a"), fix("b")],
+                "=b a c",
+            ),
+            (
+                "undoing a later close",
+                vec![fix("b"), close("a")],
+                "=b a c",
+            ),
+            ("undoing a pin", vec![pin("c"), fix("b")], "=b a c"),
+            (
+                "undoing from before another was fixed",
+                vec![fix("a"), close("c"), unfix("a"), fix("b")],
+                "=b a c",
+            ),
+            (
+                "undoing from after it was released",
+                vec![fix("b"), close("a"), unfix("b")],
+                "b a c",
+            ),
+        ];
+        for (name, commands, expected) in cases {
+            let mut history = over_the_fixture(commands);
+            assert!(history.undo(), "{name}: undo");
+            history.layout().validate().unwrap();
+            assert_eq!(strip(history.layout()), expected, "{name}");
+            assert!(history.redo(), "{name}: redo");
+            history.layout().validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn undo_never_takes_away_a_tab_fixed_after_it_was_opened() {
+        let behind = Command::OpenPaneBehind {
+            instance: editor("n"),
+            onto: id("A"),
+        };
+        let mut history = over_the_fixture(vec![close("a"), behind, fix("n")]);
+        assert!(history.undo(), "the close before");
+        assert_eq!(strip(history.layout()), "=n a b c");
+    }
+
+    #[test]
+    fn undoing_a_move_that_came_before_fixing_leaves_one_fixed_tab() {
+        let opened = open_cmd(editor("n"), ("Z", None));
+        let carried = Command::MovePaneToTab {
+            pane: id("n"),
+            to: TabId(1),
+            placement: None,
+        };
+        let mut history = over_the_fixture(vec![opened, carried, fix("n")]);
+        assert!(history.undo(), "the move");
+        history.layout().validate().unwrap();
+        assert_eq!(strip(history.layout()), "=n a b c");
+        assert_eq!(group_of(history.layout(), "Z").tabs(), [id("z")]);
+    }
+
+    fn right_of(name: &str) -> Placement {
+        Placement {
+            target: id(name),
+            edge: Edge::Right,
+        }
+    }
+
+    #[test]
+    fn a_step_that_knows_the_fixed_id_as_a_chat_is_dropped() {
+        let chat = Command::OpenPane {
+            tab: TabId(3),
+            instance: crate::test_support::group_fixtures::chat("q"),
+            placement: Some(right_of("Z")),
+        };
+        let reused = open_cmd(editor("q"), ("A", Some(0)));
+        let commands = vec![pin("a"), chat, close("q"), reused, fix("q")];
+        let mut history = over_the_fixture(commands);
+        for (name, applied) in [("the reuse", true), ("the close", false), ("older", true)] {
+            assert_eq!(history.undo(), applied, "{name}");
+            assert_eq!(history.layout().validate(), Ok(()), "{name}");
+            assert_eq!(group_of(history.layout(), "A").fixed(), Some(&id("q")));
+        }
+    }
+
+    #[test]
+    fn undo_keeps_what_the_page_asks_now() {
+        let asked = Command::SetIdeDefaults {
+            pane: id("A"),
+            page_share: Some(60),
+            narrow: Some(Narrow::Below),
+        };
+        let mut history = over_the_fixture(vec![close("a"), asked]);
+        assert!(history.undo(), "the close");
+        let group = group_of(history.layout(), "A");
+        assert_eq!(group.chat_share(), 0.6, "share");
+        let narrow = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 600.0,
+            height: 600.0,
+        };
+        assert_eq!(group.ide_edge_in(narrow, SidebarSide::Left), Edge::Bottom);
     }
 }
