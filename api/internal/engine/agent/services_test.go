@@ -36,6 +36,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
 )
 
 func TestThreadsSetSurface_HandsTheAPIProcessOverToTheNativeView(t *testing.T) {
@@ -2264,4 +2265,29 @@ func TestProvidersUploadDescriptor_RefusesABrokenMCPWire(t *testing.T) {
 			require.ErrorContains(t, err, "mcp_wire")
 		})
 	}
+}
+
+func TestClaims_AKeyStartsOneChatAndACancelledKeyStartsNone(t *testing.T) {
+	w := newAssembledWorld(t)
+	keys := w.built.Claims
+	create := func(
+		ctx context.Context,
+		id string,
+	) error {
+		_, err := w.agent.ThreadEditor.Create(ctx, agent.ThreadSpec{
+			ID: id, SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+		})
+		return err
+	}
+	require.NoError(t, keys.Start(t.Context(), "tracker", "run-1", create))
+	require.NoError(t, keys.Start(t.Context(), "tracker", "run-1", create))
+	require.NoError(t, keys.Cancel(t.Context(), "tracker", "run-2"))
+
+	refused := keys.Start(t.Context(), "tracker", "run-2", create)
+
+	require.ErrorIs(t, refused, claim.ErrCancelled)
+	made, err := w.agent.ThreadReader.List(t.Context(), spaceID)
+	require.NoError(t, err)
+	require.Len(t, made, 1)
+	assert.Equal(t, keys.Thread("tracker", "run-1"), made[0].ID)
 }

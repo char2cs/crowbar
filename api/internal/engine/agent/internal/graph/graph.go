@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -24,6 +26,7 @@ func Build(
 		Desk:       answer.NewDesk(ports.Ledger, ports.Now, ports.AnswerAfter),
 		Sigils:     typed.NewMarks(),
 		Injections: injection.NewRegistry(),
+		Claims:     claim.New(ports.ClaimCancellations, exclusion.NewLocks()),
 	}
 	linkSubstrate(ports, built)
 	linkIngest(ctx, ports, built)

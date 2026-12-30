@@ -30,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
 	snapshotstore "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/claim"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -50,6 +51,7 @@ type Built struct {
 	Transcript   substrate.TranscriptStages
 	Terminal     live.TerminalStages
 	Desk         *answer.Desk
+	Claims       claim.Keys
 	Sigils       typed.Marks
 	Injections   injection.Registry
 	Thread       *thread.Thread
