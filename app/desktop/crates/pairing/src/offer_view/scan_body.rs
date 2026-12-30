@@ -14,6 +14,7 @@ const LABEL_TEXT: gpui::Rems = text_size::of(11.0);
 const VALUE_TEXT: gpui::Rems = text_size::of(12.0);
 const SIDE_GAP: gpui::Pixels = px(20.0);
 const TYPED_GAP: gpui::Pixels = px(8.0);
+const GROUPS_IN_A_ROW: usize = 3;
 
 fn typed(
     label: &'static str,
@@ -47,12 +48,21 @@ fn addresses(
     field
 }
 
+fn two_rows(fingerprint: &str) -> Vec<String> {
+    let middle = fingerprint.match_indices(' ').nth(GROUPS_IN_A_ROW - 1);
+    let rows = middle.map(|(at, _)| fingerprint.split_at(at));
+    rows.map_or_else(
+        || vec![fingerprint.to_owned()],
+        |(first, second)| vec![first.to_owned(), second.trim_start().to_owned()],
+    )
+}
+
 fn by_hand(
     offer: &Offer,
     (palette, mono): (&Palette, &'static str),
 ) -> Div {
     let code = std::slice::from_ref(&offer.code);
-    let fingerprint = std::slice::from_ref(&offer.fingerprint);
+    let fingerprint = two_rows(&offer.fingerprint);
     let until = format!("Works once, until {}.", offer.until);
     div()
         .flex()
@@ -60,7 +70,7 @@ fn by_hand(
         .gap(TYPED_GAP)
         .child(addresses(offer, (palette, mono)))
         .child(typed("Pairing code", palette, code, mono))
-        .child(typed("Fingerprint", palette, fingerprint, mono))
+        .child(typed("Fingerprint", palette, &fingerprint, mono))
         .child(muted(palette).text_size(LABEL_TEXT).child(until))
 }
 
@@ -106,6 +116,13 @@ mod tests {
             let bodies = scan.map(|scan| scan_body(&self.0, scan, (&palette, "mono"), 1.0));
             div().w(px(480.0)).children(bodies)
         }
+    }
+
+    #[test]
+    fn a_fingerprint_reads_in_two_rows_of_three_groups() {
+        let rows = two_rows("SHA256:7c1e 94ab 0011 2233 4455 6677");
+        assert_eq!(rows, ["SHA256:7c1e 94ab 0011", "2233 4455 6677"]);
+        assert_eq!(two_rows("SHA256:7c1e"), ["SHA256:7c1e"]);
     }
 
     #[gpui::test]
