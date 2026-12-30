@@ -10,7 +10,9 @@ final class AnchorMenuTests: XCTestCase {
     let symbols = SymbolShelf(.main)
     let request: MenuRequest = try Contract.read("requests", "menu")
     AnchorMenu(in: stage.view, symbols: symbols) { _ in }.show(request)
-    let anchor = try XCTUnwrap(stage.view.subviews.last as? MenuAnchor)
+    let anchor = try XCTUnwrap(
+      stage.view.subviews.lazy.compactMap { $0 as? MenuAnchor }.first
+    )
     XCTAssertEqual(anchor.frame, request.anchor.rect)
     XCTAssertEqual(anchor.menu?.children.count, request.groups.count)
   }
