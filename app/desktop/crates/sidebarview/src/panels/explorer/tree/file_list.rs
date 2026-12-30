@@ -10,7 +10,6 @@ pub(crate) use list_key::ListKey;
 pub(crate) use slot::Slot;
 
 use draft::Draft;
-use sidebar::matching_files;
 
 use crate::sidebar::Sidebar;
 
@@ -23,24 +22,13 @@ pub(crate) struct FileList {
     key: ListKey,
 }
 
-fn collapsed(
-    view: &FileTreeView,
-    shown: Vec<FileRow>,
-) -> Vec<FileRow> {
-    if view.compact_folders {
-        return FileRow::compacted(&shown);
-    }
-    shown
-}
-
 impl FileList {
     pub(crate) fn of(
         files: Vec<FileRow>,
         key: ListKey,
     ) -> Self {
         let listed = files.len();
-        let shown = matching_files(key.view.visible(files), &key.query);
-        let rows = collapsed(&key.view, shown);
+        let rows = key.view.listed(files, &key.query);
         let draft = key
             .draft
             .as_deref()

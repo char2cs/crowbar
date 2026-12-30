@@ -8,7 +8,7 @@ fn needle(query: &str) -> String {
 }
 
 #[must_use]
-pub fn matching_files(
+pub(super) fn matching_files(
     rows: Vec<FileRow>,
     query: &str,
 ) -> Vec<FileRow> {
