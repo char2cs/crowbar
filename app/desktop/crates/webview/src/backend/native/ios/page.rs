@@ -91,6 +91,9 @@ mod tests {
     use super::*;
     use crate::hosted_page::view::Bounds;
 
+    const URL: &str = "crowbar://local/?g=2";
+    const CASES: [(Kind, Option<&str>); 2] = [(Kind::Core, Some(URL)), (Kind::Browser, None)];
+
     #[test]
     fn a_page_that_slides_under_another_stays_where_it_was_drawn() {
         let page = Bounds {
@@ -118,9 +121,9 @@ mod tests {
 
     #[test]
     fn the_app_s_page_loads_its_address_and_a_browser_page_where_it_went() {
-        const URL: &str = "crowbar://local/?g=2";
-        assert_eq!(own_address(&Kind::Core, URL).as_deref(), Some(URL));
-        assert_eq!(own_address(&Kind::Browser, URL), None);
+        for (kind, address) in CASES {
+            assert_eq!(own_address(&kind, URL).as_deref(), address);
+        }
     }
 
     #[test]

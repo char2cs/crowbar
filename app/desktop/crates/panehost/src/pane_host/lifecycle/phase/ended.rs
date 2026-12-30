@@ -34,7 +34,12 @@ mod tests {
     use crate::test_support::{Fixture, fixture, instance, register};
 
     const CHAT: &str = "core.chat";
-    const CASES: [(&str, bool); 2] = [("while it loads", false), ("while it waits", true)];
+    type Case = (&'static str, fn(&mut Fixture, &str));
+
+    const CASES: [Case; 2] = [
+        ("while it loads", |_, _| {}),
+        ("while it waits", |f, page| drop(register(f, page, CHAT))),
+    ];
 
     fn show(
         f: &mut Fixture,
@@ -66,12 +71,10 @@ mod tests {
         assert_eq!(f.delivered(), []);
     }
 
-    fn assert_a_new_page_waits_after((case, has_loaded): (&str, bool)) {
+    fn assert_a_new_page_waits_after((case, before): Case) {
         let mut f = opened();
         let page = ready(&f).unwrap();
-        if has_loaded {
-            register(&mut f, &page, CHAT);
-        }
+        before(&mut f, &page);
         let view = f.view_of(&page);
         end(&mut f, view);
         assert_eq!((ready(&f), f.host.web_view_count()), (None, 1), "{case}");
