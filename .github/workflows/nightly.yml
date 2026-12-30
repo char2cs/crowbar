@@ -26,7 +26,7 @@ jobs:
       - id: v
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          VERSION=$(grep -m1 '^version' app/mobile/src-tauri/Cargo.toml | grep -oP '[\d.]+')
+          VERSION=$(grep -m1 '^version' app/Cargo.toml | grep -oP '[\d.]+')
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
