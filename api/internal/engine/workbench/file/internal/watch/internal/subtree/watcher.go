@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/bmatcuk/doublestar/v4"
@@ -18,6 +20,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
 
+const (
+	moves     = stream.OpCreate | stream.OpRemove | stream.OpRename
+	parentDir = ".."
+)
+
 type Watcher struct {
 	key        string
 	root       string
@@ -25,6 +32,7 @@ type Watcher struct {
 	skip       Matcher
 	report     model.Report
 	dispatcher Dispatcher
+	anchor     Anchor
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -42,6 +50,7 @@ func New(
 	skip Matcher,
 	report model.Report,
 	dispatcher Dispatcher,
+	anchor Anchor,
 ) (
 	w *Watcher,
 	err error,
@@ -61,6 +70,7 @@ func New(
 		skip:       skip,
 		report:     report,
 		dispatcher: dispatcher,
+		anchor:     anchor,
 		loopDone:   make(chan struct{}),
 	}, nil
 }
@@ -71,7 +81,7 @@ func (w *Watcher) Start(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	be, err := backend.New(ctx, stream.Spec{Tree: w.root, Skip: w.skipDir})
+	be, err := backend.New(ctx, stream.Spec{Tree: w.root, Skip: w.skipDir, Anchors: w.anchor.Entries})
 	if err != nil {
 		return fmt.Errorf("watch: start %s: %w", w.root, err)
 	}
@@ -153,7 +163,7 @@ func (w *Watcher) step(
 			w.flush(ctx, be, pending.Take())
 			return errs, retiring, false
 		}
-		pending.Add(evt.Name, evt.Op)
+		w.take(pending, evt)
 		return errs, retiring, true
 	case _, ok := <-errs:
 		if !ok {
@@ -168,6 +178,33 @@ func (w *Watcher) step(
 	case <-ctx.Done():
 		return errs, retiring, false
 	}
+}
+
+func (w *Watcher) take(
+	pending *backend.Burst,
+	evt stream.Event,
+) {
+	if w.moved(evt) {
+		w.anchor.Moved()
+		return
+	}
+	if w.outside(evt.Name) {
+		return
+	}
+	pending.Add(evt.Name, evt.Op)
+}
+
+func (w *Watcher) moved(
+	evt stream.Event,
+) bool {
+	return evt.Op&moves != 0 && slices.Contains(w.anchor.Entries, filepath.Clean(evt.Name))
+}
+
+func (w *Watcher) outside(
+	path string,
+) bool {
+	rel := w.relPath(path)
+	return rel == parentDir || strings.HasPrefix(rel, parentDir+string(filepath.Separator))
 }
 
 func (w *Watcher) drain(
