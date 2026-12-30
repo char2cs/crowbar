@@ -16,8 +16,9 @@ function applySafeArea(root: HTMLElement, safeArea: SafeArea): void {
 }
 
 function applyTraits(root: HTMLElement, traits: DeviceTrait[]): void {
+  const held = new Set<string>(traits)
   Object.entries(TRAIT_ATTRIBUTES).forEach(([trait, attribute]) =>
-    root.toggleAttribute(attribute, traits.includes(trait as DeviceTrait)),
+    root.toggleAttribute(attribute, held.has(trait)),
   )
 }
 
