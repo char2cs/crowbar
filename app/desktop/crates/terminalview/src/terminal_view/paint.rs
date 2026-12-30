@@ -10,8 +10,7 @@ pub(crate) use cursor::{BLINK_INTERVAL, FocusState, Look, PreeditSite, cursor_bo
 use gpui::{App, Bounds, Context, ElementInputHandler, Pixels, Window, px};
 use terminal::{ScrollbarThumb, Snapshot};
 
-use crate::paint_inputs::base_font;
-use crate::paint_inputs::terminal_palette;
+use crate::paint_inputs::{base_font, terminal_palette};
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
 use crate::terminal_view::paint::cursor::paint_cursor;
@@ -106,13 +105,7 @@ impl TerminalView {
         if let Some(frames) = self.unread.take() {
             self.start_frame_task(frames, cx);
         }
-        let Ok(columns) = u16::try_from(size.0) else {
-            return;
-        };
-        let Ok(rows) = u16::try_from(size.1) else {
-            return;
-        };
-        self.send(terminal::ClientMessage::Resize { columns, rows });
+        self.claim_size();
     }
 
     pub(crate) fn paint_frame(

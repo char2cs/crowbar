@@ -4,15 +4,13 @@ mod report;
 mod wheel;
 
 use gpui::{Context, CursorStyle, MouseButton, MouseDownEvent, Pixels, Point, Window};
-use terminal::{CellHit, MouseAction, MouseEvent};
-use terminal::{ClientMessage, MouseTracking};
+use terminal::{CellHit, ClientMessage, MouseAction, MouseEvent, MouseTracking, SelectionKind};
 
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::input::key_conversion::link_modifier_held;
 use crate::terminal_view::input::pointer::button_event::ButtonEvent;
 use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
-use crate::terminal_view::input::pointer::report::Report;
-use crate::terminal_view::input::pointer::report::{pointer_report, reported_button};
+use crate::terminal_view::input::pointer::report::{Report, pointer_report, reported_button};
 
 impl TerminalView {
     pub(crate) fn pointer_style(&self) -> CursorStyle {
@@ -122,6 +120,19 @@ impl TerminalView {
         }
     }
 
+    pub fn select_word_at(
+        &mut self,
+        position: Point<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(hit) = self.hit_at(position) else {
+            return;
+        };
+        self.terminal
+            .begin_selection(hit.point, hit.side, SelectionKind::Word);
+        cx.notify();
+    }
+
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub(crate) fn paste_primary(
         &mut self,
@@ -183,6 +194,18 @@ mod tests {
             line: Some(3),
         };
         assert_eq!(events.borrow().as_slice(), [expected]);
+    }
+
+    #[gpui::test]
+    fn a_held_finger_selects_the_word_under_it(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        feed(&harness, cx, "hello world");
+        let position = cell_position(&harness, cx, 8);
+        harness
+            .view
+            .update(cx, |view, cx| view.select_word_at(position, cx));
+        let selected = harness.view.read_with(cx, |view, _| view.selected_text());
+        assert_eq!(selected.as_deref(), Some("world"));
     }
 
     #[gpui::test]

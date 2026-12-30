@@ -6,9 +6,7 @@ use gpui::{
 };
 
 use crate::terminal_view::TerminalView;
-use crate::terminal_view::paint::Look;
-use crate::terminal_view::paint::PreeditSite;
-use crate::terminal_view::paint::cursor_bounds;
+use crate::terminal_view::paint::{Look, PreeditSite, cursor_bounds};
 
 const COMPOSITION_UNDERLINE: f32 = 1.0;
 
@@ -128,7 +126,7 @@ impl EntityInputHandler for TerminalView {
     ) {
         self.preedit = None;
         if !text.is_empty() {
-            self.send_text(text, cx);
+            self.type_text(text, cx);
         }
         cx.notify();
     }
