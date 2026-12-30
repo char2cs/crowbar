@@ -3,7 +3,6 @@ RUN npm install -g --no-fund --no-audit typescript@5.6.3 typescript-language-ser
 
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 TZ=UTC
-COPY stage/crowbar-desktop.deb /tmp/crowbar-desktop.deb
 RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb openbox x11vnc novnc websockify tini xdotool x11-utils procps git ca-certificates \
       python3 python3-xlib python3-numpy python3-pil \
@@ -12,8 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       xclip x11-xkb-utils dbus-daemon at-spi2-core python3-pyatspi ibus ibus-libpinyin ibus-gtk3 nodejs \
       fcitx5 fcitx5-pinyin fcitx5-frontend-gtk3 fonts-wqy-microhei python3-gi gir1.2-gtk-3.0 \
       xdg-desktop-portal xdg-desktop-portal-gtk gnome-keyring \
-      /tmp/crowbar-desktop.deb \
-    && rm -rf /var/lib/apt/lists/* /tmp/crowbar-desktop.deb \
+      libwebkit2gtk-4.1-0 libgtk-3-0t64 \
+    && rm -rf /var/lib/apt/lists/* \
     && userdel -r ubuntu && useradd -m -u 1000 -s /bin/bash user \
     && mkdir -p /opt/rig/git-bin \
     && mv /usr/bin/git /usr/bin/git-receive-pack /usr/bin/git-shell /usr/bin/git-upload-archive \
