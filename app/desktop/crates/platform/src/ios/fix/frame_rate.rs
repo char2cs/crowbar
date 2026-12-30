@@ -3,7 +3,7 @@ use objc2::{MainThreadMarker, msg_send, sel};
 use objc2_quartz_core::{CADisplayLink, CAFrameRateRange};
 
 use crate::ios::page::uikit_parent::frames_a_second;
-use crate::macos::runtime::{replace, untyped};
+use crate::macos::apple::{replace, untyped};
 
 const STEADY: f32 = 80.0;
 

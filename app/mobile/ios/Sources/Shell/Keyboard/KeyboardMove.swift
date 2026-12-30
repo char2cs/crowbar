@@ -3,6 +3,7 @@ import UIKit
 struct KeyboardMove: Encodable, Equatable {
   let height: Double
   let duration: Double
+  let curve: UInt
   let holder: KeyboardHolder
 
   @MainActor
@@ -18,6 +19,7 @@ struct KeyboardMove: Encodable, Equatable {
     height = note.name == UIResponder.keyboardWillHideNotification ? 0 : covered
     duration =
       info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? Motion.keyboardDuration
+    curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? Motion.keyboardCurve
     holder = height > 0 ? KeyboardHolder(under: host) : .nobody
   }
 }

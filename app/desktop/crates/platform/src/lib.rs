@@ -25,13 +25,13 @@ pub use linux::{
     Rounded, UsKey, XdndProxy, XlibParent, force_x11, move_with_pointer, picture_in_picture,
 };
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-pub use macos::on_main_thread;
+pub use macos::apple::{on_main_thread, on_next_turn};
 #[cfg(target_os = "macos")]
 pub use macos::{
     AppkitParent, ClipShape, CloseWatch, ContextMenu, DropPoints, FloatPlacer, Frost,
     HistoryRefusal, MenuRow, OnPress, OpenPanel, PageClip, PagePixels, PictureTaken, ProcessExit,
     ScrollMonitor, alignment_tick, draw_continuous_corners, follow_motion, frost_window,
-    on_next_turn, open_panel, picture_in_picture,
+    open_panel, picture_in_picture,
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
 pub use macos::{DragProbe, SwallowingHolder, dismiss_panel, file_drag_target, web_page};

@@ -18,7 +18,7 @@ impl FileChoosing for AppkitPlatform {
         let main_thread = self.main_thread;
         let asked = Cell::new(Some(answer));
         let what = panel_of(choice.kind);
-        platform::on_next_turn(main_thread, move || {
+        platform::on_next_turn(move || {
             show(asked.take(), what, main_thread);
         });
         Ok(())

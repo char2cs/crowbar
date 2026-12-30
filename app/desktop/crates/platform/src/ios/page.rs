@@ -1,4 +1,5 @@
 mod keyboard_curve;
+mod keyboard_room;
 pub(super) mod page_frame;
 mod page_look;
 pub(super) mod page_place;

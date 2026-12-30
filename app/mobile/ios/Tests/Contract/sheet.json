@@ -326,7 +326,7 @@
     {"kind": "readCode", "text": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "cameraRefused"},
     {"kind": "newThread"},
-    {"kind": "keyboard", "height": 336.0, "duration": 0.25, "holder": "gpui"},
+    {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {
       "kind": "surroundings",
       "safeArea": {"top": 62.0, "left": 0.0, "bottom": 34.0, "right": 0.0},

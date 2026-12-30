@@ -3,13 +3,14 @@ use protocol::{Lifecycle, PaneId, PaneTypeId, Params};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::pane_host::lifecycle::keeps::Keeps;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::panel::sidebar_panel::instance_of;
 use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
-    pub(super) fn registered(
+    pub(crate) fn registered(
         &mut self,
         pane: PaneId,
         type_id: &PaneTypeId,
@@ -49,6 +50,10 @@ impl PaneHost {
                 runtime.type_id
             );
             return self.fail(pane, message);
+        }
+        if runtime.keeps == Keeps::AnEmptyPage {
+            runtime.phase = PanePhase::Empty;
+            return Ok(());
         }
         runtime.phase = PanePhase::Mounted;
         let mount = runtime.lifecycle_frame(

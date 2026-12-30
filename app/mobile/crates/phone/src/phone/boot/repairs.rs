@@ -8,7 +8,7 @@ type Part<Parent> = (&'static str, fn(&Parent) -> bool);
 const PARTS: [Part<UikitParent>; 3] = [
     ("the frame timer", |_| platform::finds_frame_timer()),
     ("the gestures", platform::finds_gestures),
-    ("the end of a frame", |_| platform::finds_frame_end()),
+    ("the end of a frame", platform::finds_frame_end),
 ];
 
 pub(super) fn repair(window: &Window) {

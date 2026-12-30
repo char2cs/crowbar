@@ -1,16 +1,14 @@
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSApplication, NSView, NSWindow};
-use objc2_foundation::NSRunLoop;
 use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
-use crate::macos::runtime::first_in_tree;
+use crate::macos::apple::first_in_tree;
 
 #[derive(Debug, Clone)]
 pub struct AppkitParent(Retained<NSView>);
@@ -36,18 +34,6 @@ impl AppkitParent {
     #[must_use]
     pub fn window(&self) -> Option<Retained<NSWindow>> {
         self.0.window()
-    }
-}
-
-#[expect(unsafe_code, reason = "performBlock is unsafe in objc2")]
-pub fn on_next_turn(
-    _on_main: MainThreadMarker,
-    task: impl Fn() + 'static,
-) {
-    let block = RcBlock::new(task);
-    // SAFETY: the marker proves the main thread queues on its own run loop, so nothing crosses threads.
-    unsafe {
-        NSRunLoop::mainRunLoop().performBlock(&block);
     }
 }
 
@@ -77,19 +63,23 @@ impl HasWindowHandle for AppkitParent {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
-    use std::rc::Rc;
+    use objc2::MainThreadOnly as _;
+    use objc2_foundation::NSRect;
 
     use super::*;
 
     #[test]
-    #[expect(unsafe_code, reason = "queues from a test, which is no main thread")]
-    fn a_task_never_runs_in_the_turn_that_asked_for_it() {
-        let ran = Rc::new(Cell::new(false));
-        let seen = Rc::clone(&ran);
-        // SAFETY: the test process never runs the main loop, so the task stays with this thread.
+    #[expect(unsafe_code, reason = "makes views in a test that has no main loop")]
+    fn a_view_is_found_at_its_own_address_only() {
+        // SAFETY: the test process never runs the main loop, so no other thread uses the views.
         let main_thread = unsafe { MainThreadMarker::new_unchecked() };
-        on_next_turn(main_thread, move || seen.set(true));
-        assert!(!ran.get());
+        let view = || NSView::initWithFrame(NSView::alloc(main_thread), NSRect::ZERO);
+        let (window, page, other) = (view(), view(), view());
+        window.addSubview(&page);
+        let cases = [(&window, true), (&page, true), (&other, false)];
+        for (asked, there) in cases {
+            let address = Retained::as_ptr(asked).addr();
+            assert_eq!(view_at(window.clone(), address).is_some(), there);
+        }
     }
 }

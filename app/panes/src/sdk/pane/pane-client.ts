@@ -31,7 +31,7 @@ import type { SlotComposerAttach } from '../slot/slot-composer-attach.js'
 import type { SlotBlockRenderer } from '../slot/feed/slot-block-renderer.js'
 import type { SlotChip } from '../slot/slot-chip.js'
 import type { SlotComposerAction } from '../slot/slot-composer-action.js'
-import { SlotFeed } from '../slot/feed/slot-feed.js'
+import { SlotFeeds } from '../slot/feed/slot-feeds.js'
 import { StateFeed } from '../slot/feed/state-feed.js'
 import type { SlotFooter } from '../slot/footer/slot-footer.js'
 import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
@@ -96,16 +96,7 @@ export class PaneClient {
   private readonly fileDrops = new Set<Listener<FileDrop>>()
   private readonly windowHeaders = new Set<Listener<WindowHeader>>()
   private readonly panelContexts = new StateFeed<PanelContext>()
-  private readonly chips = new SlotFeed<SlotChip[]>([])
-  private readonly notices = new SlotFeed<SlotNotice[]>([])
-  private readonly footers = new SlotFeed<SlotFooter[]>([])
-  private readonly footerStates = new SlotFeed<SlotFooterState>({
-    waiting: [],
-    didNotAnswer: [],
-  })
-  private readonly composerActions = new SlotFeed<SlotComposerAction[]>([])
-  private readonly attachmentTypes = new SlotFeed<SlotAttachmentType[]>([])
-  private readonly blockRenderers = new SlotFeed<SlotBlockRenderer[]>([])
+  private readonly slots = new SlotFeeds()
   private readonly composerAttaches = new Set<Listener<SlotComposerAttach>>()
   private currentParams: PaneParams = {}
   private dismissHandler: (() => boolean | Promise<boolean>) | null = null
@@ -160,59 +151,59 @@ export class PaneClient {
   }
 
   threadChips(): SlotChip[] {
-    return this.chips.current()
+    return this.slots.chips.current()
   }
 
   onThreadChips(listener: Listener<SlotChip[]>): () => void {
-    return this.chips.subscribe(listener)
+    return this.slots.chips.subscribe(listener)
   }
 
   threadNotices(): SlotNotice[] {
-    return this.notices.current()
+    return this.slots.notices.current()
   }
 
   onThreadNotices(listener: Listener<SlotNotice[]>): () => void {
-    return this.notices.subscribe(listener)
+    return this.slots.notices.subscribe(listener)
   }
 
   newThreadFooters(): SlotFooter[] {
-    return this.footers.current()
+    return this.slots.footers.current()
   }
 
   onNewThreadFooters(listener: Listener<SlotFooter[]>): () => void {
-    return this.footers.subscribe(listener)
+    return this.slots.footers.subscribe(listener)
   }
 
   newThreadFooterState(): SlotFooterState {
-    return this.footerStates.current()
+    return this.slots.footerStates.current()
   }
 
   onNewThreadFooterState(listener: Listener<SlotFooterState>): () => void {
-    return this.footerStates.subscribe(listener)
+    return this.slots.footerStates.subscribe(listener)
   }
 
   composerActionItems(): SlotComposerAction[] {
-    return this.composerActions.current()
+    return this.slots.composerActions.current()
   }
 
   onComposerActions(listener: Listener<SlotComposerAction[]>): () => void {
-    return this.composerActions.subscribe(listener)
+    return this.slots.composerActions.subscribe(listener)
   }
 
   attachmentTypeItems(): SlotAttachmentType[] {
-    return this.attachmentTypes.current()
+    return this.slots.attachmentTypes.current()
   }
 
   onAttachmentTypes(listener: Listener<SlotAttachmentType[]>): () => void {
-    return this.attachmentTypes.subscribe(listener)
+    return this.slots.attachmentTypes.subscribe(listener)
   }
 
   blockRendererItems(): SlotBlockRenderer[] {
-    return this.blockRenderers.current()
+    return this.slots.blockRenderers.current()
   }
 
   onBlockRenderers(listener: Listener<SlotBlockRenderer[]>): () => void {
-    return this.blockRenderers.subscribe(listener)
+    return this.slots.blockRenderers.subscribe(listener)
   }
 
   onComposerAttach(listener: Listener<SlotComposerAttach>): () => void {
@@ -453,20 +444,11 @@ export class PaneClient {
   }
 
   private dispatchSlot(frame: ShellFrame): void {
-    if (frame.kind === 'slot.thread-header.chips') this.chips.set(frame.items)
-    if (frame.kind === 'slot.thread.notices') this.notices.set(frame.items)
-    if (frame.kind === 'slot.new-thread.footer') this.footers.set(frame.items)
-    if (frame.kind === 'slot.composer.actions') this.composerActions.set(frame.items)
-    if (frame.kind === 'slot.attachment-types') this.attachmentTypes.set(frame.items)
-    if (frame.kind === 'slot.block-renderers') this.blockRenderers.set(frame.items)
-    if (frame.kind === 'slot.composer.attach') {
-      const { typeId, blobKey } = frame
-      this.composerAttaches.forEach((listener) => listener({ typeId, blobKey }))
-    }
-    if (frame.kind === 'slot.new-thread.footer.state') {
-      const { waiting, didNotAnswer } = frame
-      this.footerStates.set({ waiting, didNotAnswer })
-    }
+    if (frame.kind === 'lifecycle' && frame.event === 'park') this.slots.forget()
+    this.slots.receive(frame)
+    if (frame.kind !== 'slot.composer.attach') return
+    const { typeId, blobKey } = frame
+    this.composerAttaches.forEach((listener) => listener({ typeId, blobKey }))
   }
 
   private askToDismiss(): void {

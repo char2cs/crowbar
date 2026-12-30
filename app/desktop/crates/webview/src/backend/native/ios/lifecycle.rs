@@ -1,9 +1,11 @@
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use objc2::MainThreadMarker;
 use platform::{PageFrame, UikitParent};
 use wry::{WebViewBuilder, WebViewBuilderExtDarwin as _, WebViewBuilderExtIos as _};
 
+use crate::backend::native::ios::page::page_life::PageLife;
 use crate::backend::native::ios::page::{Page, place_of};
 use crate::backend::native::ios::uikit_platform::{Pages, UikitPlatform};
 use crate::backend::native::kind_builder::builder_for;
@@ -11,7 +13,9 @@ use crate::backend::native::wry_builder::common_attributes;
 use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::backend::view_driver::view_parent::ViewParent;
 use crate::error::{Error, Result};
-use crate::hosted_page::view::{Color, Config, Id, Kind, ParentWindow, Placement};
+use crate::hosted_page::view::{
+    Color, Config, Id, Kind, PageEvent, PageHandler, ParentWindow, Placement,
+};
 
 const PAGE_SCALE: &str = include_str!("page_scale.js");
 const CLEAR: Color = Color {
@@ -40,6 +44,10 @@ const fn is_own_page(kind: &Kind) -> bool {
     !matches!(kind, Kind::Browser)
 }
 
+const fn stands_still(kind: &Kind) -> bool {
+    matches!(kind, Kind::Core)
+}
+
 fn clear_unless_colored(config: Config) -> Config {
     let clear = is_own_page(&config.kind).then_some(CLEAR);
     Config {
@@ -62,7 +70,7 @@ fn as_a_part_of_the_app<'a>(
     builder
 }
 
-fn load_again(
+fn end(
     pages: &Weak<<Pages as std::ops::Deref>::Target>,
     id: Id,
 ) {
@@ -73,9 +81,35 @@ fn load_again(
     let Some(page) = page else {
         return;
     };
-    tracing::info!(view = %id, "iOS ended a page; it is loaded again");
-    if let Err(error) = page.view.reload() {
+    tracing::info!(view = %id, "iOS ended a page");
+    page.life.end();
+    if let Err(error) = page.load_when_due() {
         tracing::warn!(%error, view = %id, "a page that iOS ended could not be loaded again");
+    }
+}
+
+fn follow(
+    life: &PageLife,
+    event: &PageEvent,
+) {
+    if matches!(event, PageEvent::Loaded(_)) {
+        life.loaded();
+    }
+}
+
+fn following_loads(
+    config: Config,
+    life: &Arc<PageLife>,
+) -> Config {
+    let life = Arc::clone(life);
+    let asked = config.on_page;
+    let on_page: PageHandler = Arc::new(move |event| {
+        follow(&life, &event);
+        asked.as_ref().is_none_or(|asked| asked(event))
+    });
+    Config {
+        on_page: Some(on_page),
+        ..config
     }
 }
 
@@ -89,7 +123,8 @@ impl ViewLifecycle for UikitPlatform {
         let address = uikit_address(parent)?;
         let main_thread = MainThreadMarker::new().ok_or(Error::NotMainThread)?;
         let parent = shown_view(address, main_thread)?;
-        let config = clear_unless_colored(config);
+        let life = Arc::new(PageLife::begun());
+        let config = following_loads(clear_unless_colored(config), &life);
         let frame = PageFrame::within(&parent, main_thread);
         frame.place(place_of(Placement::whole(config.bounds)));
         let builder = builder_for((&self.scheme, &self.protocol), &config);
@@ -97,15 +132,17 @@ impl ViewLifecycle for UikitPlatform {
         let id_text = id.to_string();
         let view =
             as_a_part_of_the_app(common_attributes(builder, &id_text, &config), &config.kind)
-                .with_on_web_content_process_terminate_handler(move || load_again(&pages, id))
+                .with_on_web_content_process_terminate_handler(move || end(&pages, id))
                 .build_as_child(&frame)?;
-        if is_own_page(&config.kind) {
+        frame.make_room_alone();
+        if stands_still(&config.kind) {
             frame.hold_page_still();
         }
         let page = Page {
             view,
             frame,
             kind: config.kind,
+            life,
         };
         page.hold(config.visibility);
         self.pages.borrow_mut().insert(id, Rc::new(page));
@@ -139,7 +176,12 @@ impl ViewParent for UikitPlatform {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
+    use protocol::{ExtensionId, HostId};
+
     use super::*;
+    use crate::backend::native::ios::test_support::hidden_page;
 
     #[test]
     fn only_a_uikit_window_can_be_a_parent() {
@@ -149,9 +191,41 @@ mod tests {
     }
 
     #[test]
-    fn the_app_s_own_pages_stand_still_and_a_site_scrolls() {
-        for (kind, own) in [(Kind::Core, true), (Kind::Browser, false)] {
-            assert_eq!(is_own_page(&kind), own, "{kind:?}");
+    fn a_core_page_stands_still_and_every_other_page_scrolls() {
+        let extension = Kind::Extension {
+            scheme: "extension".into(),
+            host: HostId::new("local").unwrap(),
+            extension: ExtensionId::new("notes").unwrap(),
+            install: "a1".into(),
+        };
+        let cases = [
+            (Kind::Core, true, true),
+            (extension, true, false),
+            (Kind::Browser, false, false),
+        ];
+        for (kind, own, still) in cases {
+            assert_eq!((is_own_page(&kind), stands_still(&kind)), (own, still));
         }
+    }
+
+    #[test]
+    fn a_page_s_loads_are_followed_and_still_told() {
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&told);
+        let on_page: PageHandler = Arc::new(move |event| {
+            log.lock().unwrap().push(event);
+            false
+        });
+        let life = Arc::new(PageLife::begun());
+        let config = following_loads(hidden_page(Some(on_page)), &life);
+        let event = PageEvent::Loaded("crowbar://local/".into());
+        life.show();
+        assert!(
+            !config.on_page.unwrap()(event.clone()),
+            "the asker's answer"
+        );
+        assert_eq!(*told.lock().unwrap(), [event]);
+        life.end();
+        assert!(life.is_due(), "it was whole and is seen");
     }
 }

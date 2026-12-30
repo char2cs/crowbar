@@ -30,7 +30,7 @@ sim: booted pages project
 	$(RUST) --target $(SIM_TARGET)
 	$(XCODEBUILD) -configuration Release -destination "id=$(SIM)" build
 	xcrun simctl install $(SIM) $(BUILT)/Build/Products/Release-iphonesimulator/Crowbar.app
-	xcrun simctl launch --terminate-running-process $(SIM) $(BUNDLE) $(ARGS)
+	xcrun simctl launch --terminate-running-process $(SIM) $(BUNDLE)
 
 shell-test: booted pages project
 	cd $(APP) && rustup target add $(SIM_TARGET)

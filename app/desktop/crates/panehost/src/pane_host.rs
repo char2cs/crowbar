@@ -58,6 +58,7 @@ pub struct PaneHost {
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
     pub(crate) agents_revision: u64,
     pub(crate) shown_clock: u64,
+    pub(crate) kept_ready: Option<PaneTypeId>,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
     pub(crate) handed: Option<KeyHolder>,
@@ -113,6 +114,7 @@ impl PaneHost {
             paired_hosts: None,
             agents_revision: 0,
             shown_clock: 0,
+            kept_ready: None,
             focused: None,
             keyboard: Keyboard::default(),
             handed: None,
@@ -191,10 +193,13 @@ impl PaneHost {
             self.track((snapshot.layout, snapshot.kinds), &id);
         }
         self.hide_unlisted(snapshot, &mut events, &mut failures);
+        failures.note(self.make_room_to_show(snapshot));
         self.show_windows(snapshot, &mut failures);
         failures.note(self.trim_warm_pool(snapshot.layout));
+        failures.note(self.keep_one_ready(snapshot));
         self.focused.clone_from(&snapshot.focused);
         let held_by = std::mem::replace(&mut self.keyboard, snapshot.wanted_keyboard());
+        self.mount_handed_over(snapshot.layout, &mut events, &mut failures);
         failures.note(self.route_activation(snapshot.layout));
         failures.note(self.settle_keyboard(&held_by));
         SyncReport {

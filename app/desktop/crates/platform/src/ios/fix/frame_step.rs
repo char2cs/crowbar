@@ -1,3 +1,4 @@
+use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Sel};
 use objc2::{msg_send, sel};
 use objc2_metal::{
@@ -6,11 +7,10 @@ use objc2_metal::{
 use objc2_quartz_core::CAMetalLayer;
 
 use crate::ios::page::uikit_parent::UikitParent;
-use crate::macos::runtime::{replace, untyped};
+use crate::macos::apple::{replace, untyped};
 
 pub fn draw_in_step(parent: &UikitParent) {
-    let layer = parent.view().layer().downcast::<CAMetalLayer>();
-    let (Ok(layer), Some(buffer)) = (layer, buffer()) else {
+    let Some((layer, buffer)) = layer(parent).zip(buffer()) else {
         return;
     };
     let present: extern "C-unwind" fn(_, _, _) = present;
@@ -29,8 +29,12 @@ pub fn draw_in_step(parent: &UikitParent) {
 }
 
 #[must_use]
-pub fn finds_frame_end() -> bool {
-    buffer().is_some()
+pub fn finds_frame_end(parent: &UikitParent) -> bool {
+    layer(parent).is_some() && buffer().is_some()
+}
+
+fn layer(parent: &UikitParent) -> Option<Retained<CAMetalLayer>> {
+    parent.view().layer().downcast().ok()
 }
 
 fn buffer() -> Option<&'static AnyClass> {
@@ -83,7 +87,13 @@ fn is_open(status: MTLCommandBufferStatus) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use objc2::ClassType as _;
+    use objc2::rc::Allocated;
+    use objc2::runtime::ClassBuilder;
+    use objc2_ui_kit::UIView;
+
     use super::*;
+    use crate::ios::page::test_support::parentless;
 
     #[test]
     fn only_a_buffer_that_was_not_committed_yet_is_committed() {
@@ -98,8 +108,34 @@ mod tests {
         }
     }
 
+    extern "C-unwind" fn metal(
+        _: &AnyClass,
+        _: Sel,
+    ) -> &'static AnyClass {
+        CAMetalLayer::class()
+    }
+
+    #[expect(unsafe_code, reason = "declares a class that draws as GPUI's does")]
+    fn drawing() -> UikitParent {
+        let mut builder = ClassBuilder::new(c"MetalView", UIView::class()).unwrap();
+        let method: extern "C-unwind" fn(_, _) -> _ = metal;
+        // SAFETY: the function's signature is the selector's.
+        unsafe { builder.add_class_method(sel!(layerClass), method) };
+        let class = builder.register();
+        // SAFETY: the class just registered is a `UIView`.
+        let view: Allocated<UIView> = unsafe { msg_send![class, alloc] };
+        // SAFETY: `init` of an allocated view returns that view.
+        UikitParent::of(unsafe { msg_send![view, init] })
+    }
+
     #[test]
-    fn the_system_still_ends_a_frame_the_way_that_is_replaced() {
-        assert!(finds_frame_end());
+    fn only_a_view_that_draws_with_metal_is_drawn_in_step() {
+        let (plain, _) = parentless();
+        assert!(!finds_frame_end(&plain), "a plain view has no such layer");
+        let parent = drawing();
+        assert!(finds_frame_end(&parent));
+        draw_in_step(&parent);
+        let layer = layer(&parent).unwrap();
+        assert!(layer.presentsWithTransaction());
     }
 }

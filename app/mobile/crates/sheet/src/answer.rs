@@ -130,6 +130,7 @@ pub enum Answer {
     Keyboard {
         height: f32,
         duration: f32,
+        curve: u8,
         holder: KeyboardHolder,
     },
     Surroundings {

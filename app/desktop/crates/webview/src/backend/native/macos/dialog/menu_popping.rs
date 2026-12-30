@@ -25,7 +25,7 @@ impl MenuPopping for AppkitPlatform {
         let main_thread = self.main_thread;
         let asked = Cell::new(Some((request, answer)));
         let tone = self.widget_scheme.get().map(tone_of);
-        platform::on_next_turn(main_thread, move || {
+        platform::on_next_turn(move || {
             pop_up(asked.take(), (address, tone), main_thread);
         });
         Ok(())

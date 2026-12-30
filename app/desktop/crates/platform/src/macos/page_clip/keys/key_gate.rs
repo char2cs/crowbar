@@ -4,9 +4,9 @@ use objc2::{Message as _, msg_send, sel};
 use objc2_app_kit::{NSResponder, NSView, NSWindow};
 
 use crate::error::Error;
+use crate::macos::apple::{replace, untyped};
 use crate::macos::page_clip::keys::key_owner::KeyOwner;
 use crate::macos::page_clip::{ClipView, PageClip};
-use crate::macos::runtime::{replace, untyped};
 
 #[expect(unsafe_code, reason = "asks a window its class")]
 pub(crate) fn guard(window: &NSWindow) {

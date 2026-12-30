@@ -2,17 +2,15 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use diagnostics::LogPaths;
-use gpui::{AnyWindowHandle, App, AppContext as _, WindowOptions};
+use gpui::{App, AppContext as _, WindowOptions};
 use platform::Shell;
 
-use crate::phone::boot::cover::Cover;
 use crate::phone::boot::{look, places, repairs};
-use crate::phone::proof;
-use crate::phone::proof::launch;
+use crate::phone::cover::Cover;
 
 const HOME: &str = "HOME";
 
-pub(crate) fn run(shell: Shell) {
+pub(crate) fn run(_: Shell) {
     let home = std::env::var_os(HOME).map_or_default(PathBuf::from);
     if let Err(error) = keep_a_log(&home) {
         let said = writeln!(std::io::stderr(), "Crowbar keeps no log: {error}");
@@ -20,22 +18,15 @@ pub(crate) fn run(shell: Shell) {
     }
     gpui_platform::application()
         .with_assets(ui::assets())
-        .run(move |cx: &mut App| start(&shell, cx));
+        .run(start);
 }
 
-fn start(
-    shell: &Shell,
-    cx: &mut App,
-) {
+fn start(cx: &mut App) {
     if let Err(error) = look::dress(cx) {
         tracing::error!(%error, "could not install the design system");
     }
-    let window = match window(cx) {
-        Ok(window) => window,
-        Err(error) => return tracing::error!(%error, "could not open the window"),
-    };
-    if launch::is_asked(std::env::args()) {
-        proof::open::open(shell, window, cx);
+    if let Err(error) = open_the_window(cx) {
+        tracing::error!(%error, "could not open the window");
     }
 }
 
@@ -44,12 +35,12 @@ fn keep_a_log(home: &Path) -> Result<(), diagnostics::Error> {
     diagnostics::start(&log, env!("CARGO_PKG_VERSION"))
 }
 
-fn window(cx: &mut App) -> anyhow::Result<AnyWindowHandle> {
-    let window = cx.open_window(WindowOptions::default(), |window, cx| {
+fn open_the_window(cx: &mut App) -> anyhow::Result<()> {
+    cx.open_window(WindowOptions::default(), |window, cx| {
         repairs::repair(window);
         cx.new(|_| Cover::new(window))
     })?;
-    Ok(window.into())
+    Ok(())
 }
 
 #[cfg(test)]

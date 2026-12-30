@@ -1,9 +1,15 @@
 mod control;
+pub(super) mod page_life;
+mod stage;
 mod surface;
+
+use std::sync::Arc;
 
 use platform::{PageFrame, PagePlace};
 use wry::WebView;
 
+use crate::backend::native::ios::page::page_life::PageLife;
+use crate::error::Result;
 use crate::hosted_page::view::{Corners, Kind, Placement, Visibility};
 
 const CORNERS: usize = 4;
@@ -12,6 +18,7 @@ pub(super) struct Page {
     pub(super) view: WebView,
     pub(super) frame: PageFrame,
     pub(super) kind: Kind,
+    pub(super) life: Arc<PageLife>,
 }
 
 impl Page {
@@ -20,9 +27,23 @@ impl Page {
         visibility: Visibility,
     ) {
         match visibility {
-            Visibility::Shown => self.frame.show(),
-            Visibility::Hidden | Visibility::Covered => self.frame.hide(),
+            Visibility::Shown => {
+                self.life.show();
+                self.frame.show();
+            },
+            Visibility::Hidden | Visibility::Covered => {
+                self.life.hide();
+                self.frame.hide();
+            },
         }
+    }
+
+    pub(super) fn load_when_due(&self) -> Result<()> {
+        if !self.life.is_due() {
+            return Ok(());
+        }
+        self.life.begin();
+        Ok(self.view.reload()?)
     }
 }
 

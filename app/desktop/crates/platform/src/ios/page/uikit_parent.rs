@@ -8,7 +8,7 @@ use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, UiKitWindowHandle, WindowHandle,
 };
 
-use crate::macos::runtime::first_in_tree;
+use crate::macos::apple::first_in_tree;
 
 #[derive(Debug, Clone)]
 pub struct UikitParent(Retained<UIView>);

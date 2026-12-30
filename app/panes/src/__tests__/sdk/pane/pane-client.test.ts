@@ -279,6 +279,16 @@ describe('PaneClient', () => {
     expect(cases.map(observeFeed)).toEqual(feedsAs(cases))
   })
 
+  it('forgets what was pushed for a thread after its listeners heard the park', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard: unknown[] = []
+    client.onLifecycle(() => heard.push(client.threadChips()))
+    pane.deliver({ sdk: 1, kind: 'slot.thread-header.chips', items: [{ extensionId: 'git' }] })
+    pane.deliver({ kind: 'lifecycle', event: 'park', paneId: 'p1', params: {}, state: null })
+    expect(heard).toEqual([[{ extensionId: 'git' }]])
+    expect(client.threadChips()).toEqual([])
+  })
+
   it('starts every slot empty', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     expect(client.threadChips()).toEqual([])

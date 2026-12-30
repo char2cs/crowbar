@@ -6,7 +6,7 @@ use objc2_ui_kit::{
 };
 
 use crate::ios::page::page_frame::PageFrame;
-use crate::macos::runtime::first_in_tree;
+use crate::macos::apple::first_in_tree;
 
 const CORNERS: usize = 4;
 
