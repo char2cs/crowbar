@@ -26,6 +26,7 @@ import {
   SETTINGS_FRAME_VERSION,
 } from '../sdk-limits.js'
 import { PaneRequestError } from './pane-request-error.js'
+import type { HostCall } from '../host/host-call.js'
 import type { SlotAttachmentType } from '../slot/slot-attachment-type.js'
 import type { SlotComposerAttach } from '../slot/slot-composer-attach.js'
 import type { SlotBlockRenderer } from '../slot/feed/slot-block-renderer.js'
@@ -77,6 +78,10 @@ const NO_PANEL_CONTEXT: PanelContext = Object.freeze({})
 
 const NO_SETTINGS: SettingValues = Object.freeze({})
 
+const NO_PARAMS: PaneParams = Object.freeze({})
+
+const PUT_AWAY = new Set<LifecycleMessage['event']>(['park', 'destroy'])
+
 type DocumentTextListener = (text: string, revision: number) => void
 
 export class PaneClient {
@@ -107,7 +112,7 @@ export class PaneClient {
   private readonly attachmentTypes = new SlotFeed<SlotAttachmentType[]>([])
   private readonly blockRenderers = new SlotFeed<SlotBlockRenderer[]>([])
   private readonly composerAttaches = new Set<Listener<SlotComposerAttach>>()
-  private currentParams: PaneParams = {}
+  private readonly shownParams = new StateFeed<PaneParams>()
   private dismissHandler: (() => boolean | Promise<boolean>) | null = null
 
   private readonly joinDialog = dialogEscape(() => this.askToDismiss())
@@ -256,7 +261,11 @@ export class PaneClient {
   }
 
   params(): PaneParams {
-    return this.currentParams
+    return this.shownParams.current() ?? NO_PARAMS
+  }
+
+  followParams(listener: Listener<PaneParams>): () => void {
+    return this.shownParams.subscribe(listener)
   }
 
   settings(): SettingValues {
@@ -352,6 +361,10 @@ export class PaneClient {
     return this.call((id) => ({ kind: 'request', id, method, params }))
   }
 
+  ask(call: HostCall): Promise<void> {
+    return this.call((id) => ({ ...call, id })).then(() => undefined)
+  }
+
   setSetting(key: string, value: unknown): void {
     this.send({ kind: 'settings.set', version: SETTINGS_FRAME_VERSION, key, value })
   }
@@ -413,7 +426,7 @@ export class PaneClient {
 
   private dispatch(frame: ShellFrame): void {
     if (frame.kind === 'lifecycle') {
-      this.currentParams = frame.params
+      if (!PUT_AWAY.has(frame.event)) this.shownParams.set(frame.params)
       if (frame.event === 'mount') this.joinDialog(frame.paneId)
       this.lifecycle.forEach((listener) => listener(frame))
     }

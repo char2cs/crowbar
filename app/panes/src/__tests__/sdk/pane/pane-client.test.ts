@@ -85,7 +85,7 @@ describe('PaneClient', () => {
     [
       'registers its pane type with the SDK version',
       (client: PaneClient) => client.register(),
-      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.1' },
+      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.2' },
     ],
     [
       'sends the title cleaned for the shell tab',

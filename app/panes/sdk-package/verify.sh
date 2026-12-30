@@ -14,9 +14,9 @@ cd "$project"
 printf '{"name":"consumer","private":true,"type":"module"}\n' >package.json
 npm install --silent --no-audit --no-fund "$tarball"
 printf '%s\n' \
-  "import { PaneClient, events, modal, open, panel, request, settings, shellChannel, followTheme, popShellMenu, page, type PaneToast, type SettingValues } from '@crowbar/pane-sdk'" \
-  "export const used = [modal, settings, PaneClient, shellChannel, followTheme, popShellMenu, request, open, page, panel, events]" \
-  "export type Used = [PaneToast, SettingValues]" >check.ts
+  "import { PaneClient, events, modal, open, panel, request, settings, shellChannel, followTheme, popShellMenu, page, onParams, openFile, openRow, openThread, newThread, openSettings, openLink, type PaneToast, type SettingValues, type NewThreadRequest, type PaneParams } from '@crowbar/pane-sdk'" \
+  "export const used = [modal, settings, PaneClient, shellChannel, followTheme, popShellMenu, request, open, page, panel, events, onParams, openFile, openRow, openThread, newThread, openSettings, openLink]" \
+  "export type Used = [PaneToast, SettingValues, NewThreadRequest, PaneParams]" >check.ts
 node --input-type=module -e "await import('@crowbar/pane-sdk')"
 dist=node_modules/@crowbar/pane-sdk/dist
 node -e "require.resolve('@crowbar/pane-sdk/fonts.css')"

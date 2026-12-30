@@ -2,6 +2,7 @@ import type { PaneParams } from './pane-params.js'
 import type { OpenTarget } from '../payload/open-target.js'
 import type { ModalResult } from '../dialog/modal-result.js'
 import type { PaneToast } from '../toast/pane-toast.js'
+import type { HostCall } from '../host/host-call.js'
 
 export type PaneFrame =
   | { kind: 'pane.register'; typeId: string; sdkVersion: string }
@@ -16,6 +17,7 @@ export type PaneFrame =
   | { kind: 'subscribe'; id: number; event: string }
   | { kind: 'unsubscribe'; id: number }
   | { kind: 'command.run'; command: string }
+  | (HostCall & { id: number })
   | { kind: 'shell.openExternal'; url: string }
   | { kind: 'shell.reveal'; path: string }
   | { kind: 'settings.set'; version: number; key: string; value: unknown }
