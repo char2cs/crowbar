@@ -9,8 +9,7 @@ use gpui_kit::component::input::{EditorState, RangeDecorationCollection};
 use crate::document::Document;
 use crate::look::chrome::goto_line::GotoLine;
 use crate::look::chrome::toolbar::Toolbar;
-use crate::look::theme::highlight_name;
-use crate::look::theme::ink;
+use crate::look::theme::{highlight_name, ink};
 use crate::view::editor_view::find::occurrence_session::OccurrenceSession;
 use crate::view::editor_view::widget::text_area::presented_scroll::PresentedScroll;
 use crate::view::save_key::CONTEXT;
@@ -93,6 +92,11 @@ impl EditorView {
     #[must_use]
     pub const fn document(&self) -> &Entity<Document> {
         &self.document
+    }
+
+    #[must_use]
+    pub const fn state(&self) -> &Entity<EditorState> {
+        &self.state
     }
 
     fn follow_document(
