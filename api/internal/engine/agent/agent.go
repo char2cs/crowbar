@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/engagement"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/thread"
@@ -49,6 +50,7 @@ type Agent struct {
 	Recover          recovery.Recover
 	DueMoves         due.Moves
 	ExtensionThreads extension.Threads
+	Engagement       engagement.Engagement
 	Importer         importer.Importer
 	ToolLimits       limit.ToolLimits
 	Lifecycle        interface {

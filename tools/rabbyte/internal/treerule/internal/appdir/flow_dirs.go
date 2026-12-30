@@ -20,6 +20,8 @@ func Flow() []string {
 		"internal/app/flow/structure/internal/retrial",
 		"internal/app/flow/structure/internal/rule",
 		"internal/app/flow/structure/internal/space",
+		"internal/app/flow/structure/internal/subtree",
+		"internal/app/flow/structure/internal/subtree/port",
 		"internal/app/flow/structure/internal/space/operation",
 		"internal/app/flow/structure/internal/space/port",
 		"internal/app/flow/extensionlife",

@@ -90,6 +90,7 @@ func folderImports(
 		Lister:      ports.Folders.Lister,
 		Writer:      ports.Folders.Writer,
 		Options:     ports.Folders.Options,
+		Subtree:     ports.Folders.Subtree,
 		Ignore:      ports.Folders.Ignore,
 		Icons:       ports.Folders.Icons,
 		Allocator:   ports.Folders.Allocator,

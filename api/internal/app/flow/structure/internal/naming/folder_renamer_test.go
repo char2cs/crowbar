@@ -1,12 +1,13 @@
 package naming_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 	"context"
 	"encoding/json"
 	"errors"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder/option"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

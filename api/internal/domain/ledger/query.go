@@ -3,6 +3,7 @@ package ledger
 import (
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
 	"github.com/char2cs/crowbar/api/internal/domain/choice"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
@@ -20,6 +21,8 @@ import (
 func (s State) PendingPrompts() []prompt.Prompt { return s.prompts.Pending() }
 
 func (s State) JoinedPrompts() []prompt.Prompt { return s.prompts.Joined() }
+
+func (s State) PromptedBy(author background.Author) bool { return s.prompts.SentBy(author) }
 
 func (s State) Receipt(requestID string) (
 	prompt.Prompt,

@@ -3,6 +3,9 @@ package ledger_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent/background"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -91,4 +94,16 @@ func TestState_ReplyBeforeNamesThePreviousTurnsReplyOfTheSameRunner(t *testing.T
 	st.Apply(withSeq(text(t, "T2", "m", 0, "spoke"), 9))
 	_, _, ok = st.ReplyBefore("T2")
 	assert.False(t, ok, "a turn that spoke needs no earlier reply")
+}
+
+func TestState_PromptedByAsksThePromptBook(t *testing.T) {
+	message, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "T1", "", prompt.UserMessage{
+		RequestID: "r1", Text: "hi", Origin: prompt.OriginCrowbar,
+	})
+	require.NoError(t, err)
+
+	st := ledger.Fold("chat", []ledgerrow.Row{message})
+
+	assert.True(t, st.PromptedBy(background.AuthorPerson))
+	assert.False(t, st.PromptedBy(background.AuthorAgent))
 }

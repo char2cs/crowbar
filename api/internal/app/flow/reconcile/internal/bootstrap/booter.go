@@ -19,6 +19,7 @@ type booter struct {
 	stopped    func(ctx context.Context) error
 	paths      func(ctx context.Context) error
 	extensions func(ctx context.Context) error
+	removals   func(ctx context.Context) error
 	outbox     func(ctx context.Context) error
 }
 
@@ -30,6 +31,7 @@ func New(
 	stopped func(ctx context.Context) error,
 	paths func(ctx context.Context) error,
 	extensions func(ctx context.Context) error,
+	removals func(ctx context.Context) error,
 	outbox func(ctx context.Context) error,
 ) Boot {
 	return &booter{
@@ -40,6 +42,7 @@ func New(
 		stopped:    stopped,
 		paths:      paths,
 		extensions: extensions,
+		removals:   removals,
 		outbox:     outbox,
 	}
 }
@@ -55,6 +58,7 @@ func (b *booter) Run(
 		named("paths", b.paths(ctx)),
 		named("extensions", b.extensions(ctx)),
 		named("resume", b.operations.Resume(ctx)),
+		named("removals", b.removals(ctx)),
 		named("stopped", b.stopped(ctx)),
 		named("relay", b.outbox(ctx)),
 	)

@@ -55,6 +55,7 @@ func newReconcile(
 		RetryThreads:     threads.Reprovision,
 		FailedRows:       repos.Folder.Extension.Folders,
 		Extensions:       view.Boot(host.Process),
+		Removals:         structure.NewSubtreeRemover(repos.Folder, agents.Engagement, editor, repos.Space.Reader).Resume,
 		Outbox:           events.Drain,
 	})
 }
