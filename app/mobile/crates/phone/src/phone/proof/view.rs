@@ -216,7 +216,6 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let moment = moment(window, cx);
-        self.stage.fit(moment);
         let scene = self.stage.scene(moment);
         self.place_the_page(&scene, window);
         if self.stage.is_moving(moment) {

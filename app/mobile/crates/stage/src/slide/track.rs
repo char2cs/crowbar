@@ -1,24 +1,25 @@
+use crate::slide::ways::Ways;
+
 const THROW: f32 = 0.18;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Track {
-    pub limits: (f32, f32),
-    pub give: (f32, f32),
-    pub stops: (f32, f32),
-    pub throw: f32,
+pub(crate) struct Track {
+    pub(crate) limits: (f32, f32),
+    pub(crate) give: (f32, f32),
+    pub(crate) throw: f32,
+    pub(crate) ways: Ways,
 }
 
 impl Track {
-    #[must_use]
-    pub fn between(
-        low: f32,
-        high: f32,
+    pub(crate) fn between(
+        limits: (f32, f32),
+        ways: Ways,
     ) -> Self {
         Self {
-            limits: (low, high),
+            limits,
             give: (0.0, 0.0),
-            stops: (low, high),
             throw: THROW,
+            ways,
         }
     }
 
@@ -47,11 +48,7 @@ impl Track {
         position: f32,
         speed: f32,
     ) -> f32 {
-        let (first, last) = self.stops;
-        speed
-            .mul_add(self.throw, position)
-            .round()
-            .clamp(first, last)
+        self.inside(speed.mul_add(self.throw, position).round())
     }
 
     fn inside(
@@ -76,16 +73,18 @@ impl Track {
 mod tests {
     use super::*;
 
+    const WAYS: Ways = Ways::alike(400.0);
+
     #[test]
     fn beyond_its_limits_a_track_gives_way_a_little_or_not_at_all() {
         let soft = Track {
             give: (0.0, 0.5),
-            ..Track::between(0.0, 1.0)
+            ..Track::between((0.0, 1.0), WAYS)
         };
         let cases = [
-            (Track::between(1.0, 2.0), 0.5, 1.0),
-            (Track::between(1.0, 2.0), 1.5, 1.5),
-            (Track::between(1.0, 2.0), 2.5, 2.0),
+            (Track::between((1.0, 2.0), WAYS), 0.5, 1.0),
+            (Track::between((1.0, 2.0), WAYS), 1.5, 1.5),
+            (Track::between((1.0, 2.0), WAYS), 2.5, 2.0),
             (soft, 1.5, 1.25),
             (soft, -1.0, 0.0),
         ];
@@ -107,7 +106,7 @@ mod tests {
             (0.1, -20.0, 0.0),
         ];
         for (position, speed, landing) in CASES {
-            let found = Track::between(0.0, 1.0).landing(position, speed);
+            let found = Track::between((0.0, 1.0), WAYS).landing(position, speed);
             assert_eq!(found, landing, "{position} at {speed}");
         }
     }

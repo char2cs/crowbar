@@ -14,12 +14,11 @@ const SEAM: f32 = 0.01;
 impl Stage {
     #[must_use]
     pub fn scene(
-        &self,
+        &mut self,
         moment: Moment,
     ) -> Scene {
-        let mut fitted = *self;
-        fitted.fit(moment);
-        fitted.drawn(moment.now)
+        self.fit(moment);
+        self.drawn(moment.now)
     }
 
     pub(crate) fn is_beneath_others(
@@ -39,7 +38,7 @@ impl Stage {
         is_on_screen && covered_up_to >= right
     }
 
-    fn drawn(
+    pub(crate) fn drawn(
         &self,
         now: Instant,
     ) -> Scene {
@@ -218,7 +217,8 @@ mod tests {
             inward.open_level(2, began);
             outward.open_level(1, began);
             let moment = later(began, milliseconds);
-            let [going_in, coming_out] = [inward, outward].map(|stage| stage.scene(moment).levels);
+            let [going_in, coming_out] =
+                [inward, outward].map(|mut stage| stage.scene(moment).levels);
             assert_eq!((going_in.len(), coming_out.len()), (2, 2), "{milliseconds}");
             let together = |index: usize| going_in[index].x + coming_out[index].x;
             assert!((together(1) - across).abs() < 0.01, "after {milliseconds}");

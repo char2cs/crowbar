@@ -1,14 +1,9 @@
-pub(crate) mod grip;
-pub(crate) mod hold;
-
 use crate::gesture::Gesture;
 use crate::gesture::layer::Layer;
 use crate::page::Page;
 use crate::page::arrangement::Arrangement;
-use crate::slide::Slide;
 use crate::slide::track::Track;
-use crate::stage::drag::grip::Grip;
-use crate::stage::drag::hold::Hold;
+use crate::slide::ways::Ways;
 use crate::stage::moment::Moment;
 use crate::stage::{STRIP_WIDTH, Stage};
 
@@ -23,21 +18,15 @@ impl Stage {
         gesture: Gesture,
         moment: Moment,
     ) {
-        self.fit(moment);
-        self.skip_pages_that_look_alike(moment);
-        let (hold, track) = match gesture {
-            Gesture::Back(Layer::Pages) => (Hold::Pages, self.one_page(ONE_BACK, moment)),
-            Gesture::Deeper(Layer::Pages) => (Hold::Pages, self.one_page(ONE_DEEPER, moment)),
-            Gesture::Back(Layer::Path) => (Hold::Path, self.one_level(ONE_BACK, moment)),
-            Gesture::Deeper(Layer::Path) => (Hold::Path, self.one_level(ONE_DEEPER, moment)),
-            Gesture::Strip => (Hold::Strip, strip_track()),
-            Gesture::NextSpace | Gesture::Search => return,
-        };
-        self.slide_mut(hold).hold(track, moment.now);
-        self.grip = Some(Grip {
-            hold,
-            travelled: 0.0,
-        });
+        self.let_go(moment);
+        match gesture {
+            Gesture::Back(Layer::Pages) => self.hold_a_page(ONE_BACK, moment),
+            Gesture::Deeper(Layer::Pages) => self.hold_a_page(ONE_DEEPER, moment),
+            Gesture::Back(Layer::Path) => self.hold_a_level(ONE_BACK, moment),
+            Gesture::Deeper(Layer::Path) => self.hold_a_level(ONE_DEEPER, moment),
+            Gesture::Strip => self.strip.hold(strip_track(), moment.now),
+            Gesture::NextSpace | Gesture::Search => {},
+        }
     }
 
     pub fn follow(
@@ -46,13 +35,9 @@ impl Stage {
         moment: Moment,
     ) {
         self.fit(moment);
-        let Some(grip) = self.grip else {
-            return;
-        };
-        let points = travelled - grip.travelled;
-        let by = points / self.points_in_one((grip.hold, points), moment);
-        self.slide_mut(grip.hold).follow(by);
-        self.grip = Some(Grip { travelled, ..grip });
+        self.pages.follow(-travelled);
+        self.path.follow(-travelled);
+        self.strip.follow(travelled);
     }
 
     pub fn release(
@@ -61,74 +46,52 @@ impl Stage {
         moment: Moment,
     ) {
         self.fit(moment);
-        let Some(grip) = self.grip.take() else {
-            return;
-        };
-        let speed = speed / self.points_in_one((grip.hold, speed), moment);
-        self.slide_mut(grip.hold)
-            .release(speed, moment.now, moment.motion);
+        self.pages.release(-speed, moment.now, moment.motion);
+        self.path.release(-speed, moment.now, moment.motion);
+        self.strip.release(speed, moment.now, moment.motion);
     }
 
-    fn one_page(
-        &self,
+    fn hold_a_page(
+        &mut self,
         step: f32,
         moment: Moment,
-    ) -> Track {
+    ) {
+        self.skip_pages_that_look_alike(moment);
         let first = Arrangement::of(self.width).first_stop();
         let position = self.pages.position(moment.now);
-        one_stop((position, step), (first, Page::Files.stop()))
+        let limits = one_stop((position, step), (first, Page::Files.stop()));
+        let track = Track::between(limits, self.page_ways());
+        self.pages.hold(track, moment.now);
     }
 
-    fn one_level(
-        &self,
+    fn hold_a_level(
+        &mut self,
         step: f32,
         moment: Moment,
-    ) -> Track {
+    ) {
         let position = self.path.position(moment.now);
         let deepest = position.ceil().max(self.path.target());
-        one_stop((position, step), (0.0, deepest))
-    }
-
-    fn slide_mut(
-        &mut self,
-        hold: Hold,
-    ) -> &mut Slide {
-        match hold {
-            Hold::Pages => &mut self.pages,
-            Hold::Path => &mut self.path,
-            Hold::Strip => &mut self.strip,
-        }
-    }
-
-    fn points_in_one(
-        &self,
-        (hold, points): (Hold, f32),
-        moment: Moment,
-    ) -> f32 {
-        let position = self.pages.position(moment.now);
-        match hold {
-            Hold::Pages => -Arrangement::of(self.width).travel((position, -points), self.width),
-            Hold::Path => -self.place(Page::Threads, moment.now).width(),
-            Hold::Strip => STRIP_WIDTH,
-        }
+        let limits = one_stop((position, step), (0.0, deepest));
+        let track = Track::between(limits, self.level_ways(moment.now));
+        self.path.hold(track, moment.now);
     }
 }
 
 fn one_stop(
     (position, step): (f32, f32),
     (first, last): (f32, f32),
-) -> Track {
+) -> (f32, f32) {
     let next = position.round() + step;
     let low = position.floor().min(next).clamp(first, last);
     let high = position.ceil().max(next).clamp(first, last);
-    Track::between(low, high)
+    (low, high)
 }
 
 fn strip_track() -> Track {
     Track {
         give: (0.0, STRIP_GIVE),
         throw: STRIP_THROW,
-        ..Track::between(0.0, 1.0)
+        ..Track::between((0.0, 1.0), Ways::alike(STRIP_WIDTH))
     }
 }
 
@@ -136,12 +99,115 @@ fn strip_track() -> Track {
 mod tests {
     use super::*;
     use crate::page::Page::{Code, Files, Thread, Threads};
+    use crate::scene::Scene;
     use crate::test_support::{
-        ON_ITS_SIDE, PHONE, UPRIGHT, each_with, largest_jump, later, place, reduced, start, turned,
+        ON_ITS_SIDE, PHONE, UPRIGHT, at_rest, each_with, largest_jump, later, place, reduced,
+        start, turned,
     };
 
     const BACK: Gesture = Gesture::Back(Layer::Pages);
     const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
+    const OUT: Gesture = Gesture::Back(Layer::Path);
+
+    fn tapped(
+        stage: &mut Stage,
+        gesture: Gesture,
+        moment: Moment,
+    ) {
+        stage.begin(gesture, moment);
+        stage.release(0.0, moment);
+    }
+
+    type Told = (Page, u16, bool);
+    type Act = (fn(&mut Stage, Moment), Told);
+
+    fn gripped(
+        gesture: Gesture,
+        travelled: f32,
+    ) -> (Stage, Moment) {
+        let moment = start(PHONE);
+        let mut stage = Stage::resting(Thread, 2, PHONE);
+        stage.begin(gesture, moment);
+        stage.follow(travelled, moment);
+        (stage, moment)
+    }
+
+    fn led<const STEPS: usize>(
+        stage: &mut Stage,
+        way: [f32; STEPS],
+        moment: Moment,
+    ) {
+        for travelled in way {
+            stage.follow(travelled, moment);
+        }
+    }
+
+    fn told(stage: &Stage) -> Told {
+        (stage.opened(), stage.level(), stage.shows_strip())
+    }
+
+    fn standing(told: Told) -> Scene {
+        let (page, level, strip) = told;
+        let moment = reduced(start(PHONE));
+        let mut stage = Stage::resting(page, level, PHONE);
+        if strip {
+            stage.open_strip(moment);
+        }
+        stage.scene(moment)
+    }
+
+    #[test]
+    fn whatever_happens_while_a_finger_holds_something_everything_comes_to_rest() {
+        let holds = [
+            (BACK, 150.0),
+            (DEEPER, -150.0),
+            (OUT, 150.0),
+            (Gesture::Strip, 40.0),
+        ];
+        let acts: [Act; 8] = [
+            (|stage, now| stage.open(Code, now), (Code, 2, false)),
+            (|stage, now| stage.open_level(0, now), (Thread, 0, false)),
+            (|stage, now| stage.open_strip(now), (Thread, 2, true)),
+            (|stage, now| stage.shut_strip(now), (Thread, 2, false)),
+            (|stage, now| tapped(stage, DEEPER, now), (Thread, 2, false)),
+            (|stage, now| tapped(stage, OUT, now), (Thread, 2, false)),
+            (
+                |stage, now| tapped(stage, Gesture::Strip, now),
+                (Thread, 2, false),
+            ),
+            (
+                |stage, now| stage.begin(Gesture::Search, now),
+                (Thread, 2, false),
+            ),
+        ];
+        for ((gesture, travelled), (act, expected)) in each_with(holds, acts) {
+            let (mut stage, moment) = gripped(gesture, travelled);
+            act(&mut stage, moment);
+            let rest = at_rest(moment);
+            assert_eq!(told(&stage), expected, "{gesture:?}");
+            assert!(!stage.is_moving(rest), "{gesture:?} {expected:?}");
+            assert_eq!(stage.scene(rest), standing(expected), "{gesture:?}");
+        }
+    }
+
+    #[test]
+    fn the_way_back_is_as_long_as_the_way_out() {
+        let holds = each_with([Thread, Code, Files], [(BACK, 1.0), (DEEPER, -1.0)]);
+        let ways = each_with(holds, [-100.0, 10.0, 100.0, 300.0]);
+        for (((opened, (gesture, side)), back), width) in
+            each_with(ways, [PHONE, UPRIGHT, ON_ITS_SIDE])
+        {
+            let moment = start(width);
+            let mut stage = Stage::resting(opened, 0, width);
+            stage.begin(gesture, moment);
+            let mut direct = stage;
+            let way = [300.0, 600.0, 900.0, 200.0, -300.0, -600.0, back];
+            led(&mut stage, way.map(|travelled| travelled * side), moment);
+            direct.follow(back * side, moment);
+            let jump = largest_jump(&direct.scene(moment), &stage.scene(moment));
+            assert!(jump < 0.05, "{opened:?} {gesture:?} {back} {width}: {jump}");
+        }
+    }
 
     #[test]
     fn a_page_follows_the_finger_point_by_point() {
@@ -204,6 +270,7 @@ mod tests {
             (shut, 40.0, 0.0, false),
             (shut, 50.0, 0.0, true),
             (shut, 20.0, 250.0, true),
+            (shut, 20.0, 180.0, false),
             (open, -50.0, 0.0, false),
             (open, -40.0, 0.0, true),
             (open, -10.0, -300.0, false),
@@ -304,6 +371,19 @@ mod tests {
         stage.follow(-100.0, soon);
         stage.release(-1200.0, soon);
         assert_eq!(stage.opened(), Code);
+    }
+
+    #[test]
+    fn a_folder_caught_on_its_way_to_a_deeper_one_can_still_get_there() {
+        let began = start(PHONE);
+        let mut stage = Stage::resting(Threads, 0, PHONE);
+        stage.open_level(2, began);
+        let caught = (0..200).map(|step| later(began, step));
+        let mut near = caught.filter(|now| stage.path.position(now.now) > 0.7);
+        let caught = near.next().unwrap();
+        stage.begin(Gesture::Deeper(Layer::Path), caught);
+        stage.release(-3000.0, caught);
+        assert_eq!(stage.level(), 2);
     }
 
     #[test]

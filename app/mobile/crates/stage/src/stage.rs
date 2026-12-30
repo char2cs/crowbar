@@ -9,7 +9,6 @@ use crate::page::Page;
 use crate::page::arrangement::Arrangement;
 use crate::slide::Slide;
 use crate::slide::spring::Spring;
-use crate::stage::drag::grip::Grip;
 use crate::stage::moment::Moment;
 use crate::stage::settling::Settling;
 
@@ -24,7 +23,6 @@ pub struct Stage {
     strip: Slide,
     deepest: u16,
     width: f32,
-    grip: Option<Grip>,
     settling: Option<Settling>,
 }
 
@@ -41,7 +39,6 @@ impl Stage {
             strip: Slide::resting(SHUT, Spring::Strip),
             deepest: level,
             width,
-            grip: None,
             settling: None,
         }
     }
@@ -68,10 +65,11 @@ impl Stage {
         &self,
         moment: Moment,
     ) -> bool {
-        let is_settling = self
+        let fitted = self.fitted(moment);
+        let is_settling = fitted
             .settling
             .is_some_and(|settling| !settling.is_over(moment.now));
-        let slides = [self.pages, self.path, self.strip];
+        let slides = [fitted.pages, fitted.path, fitted.strip];
         is_settling || slides.iter().any(|slide| slide.is_moving(moment.now))
     }
 
@@ -80,9 +78,8 @@ impl Stage {
         page: Page,
         moment: Moment,
     ) {
-        self.fit(moment);
+        self.let_go(moment);
         self.skip_pages_that_look_alike(moment);
-        self.grip = None;
         let first = Arrangement::of(self.width).first_stop();
         self.pages
             .go(page.stop().max(first), moment.now, moment.motion);
@@ -93,8 +90,7 @@ impl Stage {
         level: u16,
         moment: Moment,
     ) {
-        self.fit(moment);
-        self.grip = None;
+        self.let_go(moment);
         if !self.path.is_moving(moment.now) {
             self.deepest = self.level();
         }
@@ -121,9 +117,15 @@ impl Stage {
         target: f32,
         moment: Moment,
     ) {
-        self.fit(moment);
-        self.grip = None;
+        self.let_go(moment);
         self.strip.go(target, moment.now, moment.motion);
+    }
+
+    fn let_go(
+        &mut self,
+        moment: Moment,
+    ) {
+        self.release(0.0, moment);
     }
 
     fn skip_pages_that_look_alike(
@@ -160,7 +162,7 @@ mod tests {
             let mut stage = Stage::resting(from, 0, width);
             stage.open(to, began);
             let moment = later(began, 90);
-            let before = stage;
+            let mut before = stage;
             stage.open(other, moment);
             let jump = largest_jump(&before.scene(moment), &stage.scene(moment));
             assert!(jump < 0.05, "{from:?} {to:?} {other:?} {width}: {jump}");
