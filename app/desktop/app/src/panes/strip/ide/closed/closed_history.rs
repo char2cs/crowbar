@@ -1,14 +1,11 @@
 use layout::{Command, Layout, PaneInstance, Tab};
-use protocol::{PaneId, PaneTypeId};
+use panehost::PaneSpec;
+use protocol::PaneId;
 
 use crate::panes::strip::ide::closed::closed_item::ClosedItem;
 use crate::panes::strip::ide::closed::closed_tab::ClosedTab;
-use crate::panes::strip::tracking::focus::tab_context::context_of;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-use crate::panes::surface::terminals::session::terminal_ids::without_session;
 
 const REMEMBERED: usize = 10;
-const UNTITLED: &str = "untitled";
 
 #[derive(Debug, Default)]
 pub(crate) struct ClosedHistory {
@@ -34,7 +31,7 @@ impl ClosedHistory {
         let panes = closed
             .iter()
             .filter_map(|pane| layout.pane(pane))
-            .filter_map(reopenable_tab)
+            .filter_map(PaneSpec::reopened)
             .map(ClosedItem::Pane);
         let emptied = layout.tabs().iter().rev();
         let emptied = emptied.filter(|tab| empties(&closed, tab)).cloned();
@@ -120,25 +117,13 @@ fn empties(
     !tab.is_empty() && tab.pane_ids().iter().all(|pane| closed.contains(pane))
 }
 
-fn reopenable_tab(instance: &PaneInstance) -> Option<PaneSpec> {
-    let view = instance.type_id.is_chat() || instance.type_id.as_str() == PaneTypeId::FOLDER;
-    let ide = !view
-        && context_of(&instance.params).is_some()
-        && instance.state.as_value().get(UNTITLED).is_none();
-    let mut spec = ide.then(|| PaneSpec::of(instance))?;
-    if let Some(state) = without_session(instance) {
-        spec.state = state;
-    }
-    Some(spec)
-}
-
 #[cfg(test)]
 mod tests {
     use layout::TabId;
-    use protocol::PaneId;
+    use panehost::{chat_params, chat_type};
+    use protocol::{PaneId, PaneTypeId};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 
     const PATH: &str = "path";
 

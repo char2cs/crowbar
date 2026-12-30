@@ -2,16 +2,14 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use editorview::EditorPanes;
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Styled, Window, div,
 };
-use layout::{Layout, Tab};
+use layout::{EDITOR, Layout, THREAD_ID, Tab};
+use panehost::marks_view;
 use protocol::PaneId;
 use ui::{Surface, Theme, spacing, text_size};
-
-use crate::panes::surface::editor::document::editor_panes::EditorPanes;
-use crate::panes::surface::kinds::core::core_panes::{EDITOR, THREAD_ID};
-use crate::panes::surface::kinds::extension::extension_view::params::marks_view;
 
 const GONE: &str = "This thread is no longer here.";
 

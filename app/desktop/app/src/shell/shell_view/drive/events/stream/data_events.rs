@@ -1,14 +1,13 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use gpui::{AsyncApp, ClipboardItem, Context, WeakEntity, Window};
-use panehost::PageNotice;
-use std::sync::atomic::Ordering;
+use panehost::{PageNotice, chat_type};
 use store::Outcome as DataOutcome;
 use ui::ToastKind;
 
 use crate::panes::strip::frozen::page_painted::PagePainted;
-use crate::panes::surface::kinds::core::core_panes::chat_type;
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::ports::file::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
@@ -183,7 +182,7 @@ impl ShellView {
 
     pub(crate) fn open_chat(
         &mut self,
-        params: crate::error::Result<protocol::Params>,
+        params: protocol::Result<protocol::Params>,
         born: Option<&str>,
         cx: &mut Context<'_, Self>,
     ) {

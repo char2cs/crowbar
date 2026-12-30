@@ -1,11 +1,9 @@
 use layout::{Layout, PaneInstance, Tab};
+use panehost::{PaneSpec, context_of, held_tab, host_pane};
 use serde::{Deserialize, Serialize};
 
 use crate::panes::strip::ide::closed::closed_tab::ClosedTab;
 use crate::panes::strip::ide::closed::known_chats::KnownChats;
-use crate::panes::strip::tracking::focus::tab_context::{context_of, host_pane};
-use crate::panes::surface::kinds::host::pane_opener::held_tab;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -16,13 +16,8 @@ use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
-use crate::daemon::rest::Binding;
-use crate::daemon::rest::Rest;
-use crate::daemon::rest::SessionPaths;
-use crate::daemon::stream::Attachment;
-use crate::daemon::stream::CONNECT_TIMEOUT;
-use crate::daemon::stream::End;
-use crate::daemon::stream::{Dial, tcp_dial};
+use crate::daemon::rest::{Binding, Rest, SessionPaths};
+use crate::daemon::stream::{Attachment, CONNECT_TIMEOUT, Dial, End, tcp_dial};
 use crate::error::{Error, Result};
 use crate::journal_sink::emit;
 use crate::terminal_sessions::terminal_session_event::TerminalSessionEvent;
@@ -176,6 +171,9 @@ impl TerminalSessions {
             report(reports, Report::Gone).await;
             return Ok(());
         }
+        if binding.outlives_its_view() {
+            return Ok(());
+        }
         let released = self.rest.kill(base, &session).await;
         if let (End::ViewGone, Err(error)) = (end, released) {
             report(reports, Report::StopFailed(error.words())).await;
@@ -213,7 +211,7 @@ mod tests {
     struct Case {
         name: &'static str,
         relay: Relay,
-        saved: Option<&'static str>,
+        binding: fn() -> Binding,
         rest_calls: &'static [&'static str],
         first_report: Option<&'static str>,
     }
@@ -222,7 +220,7 @@ mod tests {
         Case {
             name: "a session is created, reported, streamed and killed",
             relay: Relay::Output,
-            saved: None,
+            binding: || Binding::Create,
             rest_calls: &[
                 "POST /v1/threads/c1/terminals",
                 "DELETE /v1/threads/c1/terminals/s1",
@@ -232,7 +230,7 @@ mod tests {
         Case {
             name: "a dropped stream reattaches to the same session, still listed, without killing it",
             relay: Relay::DropsOnce,
-            saved: None,
+            binding: || Binding::Create,
             rest_calls: &[
                 "POST /v1/threads/c1/terminals",
                 "GET /v1/threads/c1/terminals",
@@ -243,11 +241,18 @@ mod tests {
         Case {
             name: "a saved session the daemon still lists is attached, not created",
             relay: Relay::Output,
-            saved: Some("s1"),
+            binding: || Binding::Saved("s1".into()),
             rest_calls: &[
                 "GET /v1/threads/c1/terminals",
                 "DELETE /v1/threads/c1/terminals/s1",
             ],
+            first_report: None,
+        },
+        Case {
+            name: "a borrowed session is attached and left running",
+            relay: Relay::Output,
+            binding: || Binding::Borrowed("s1".into()),
+            rest_calls: &["GET /v1/threads/c1/terminals"],
             first_report: None,
         },
     ];
@@ -263,7 +268,7 @@ mod tests {
             Relay::Output => tokio::spawn(async move { serve_output(&mut accepted).await }),
             Relay::DropsOnce => tokio::spawn(serve_then_drop(accepted)),
         };
-        let view = View::open(&sessions(&daemon, dial), binding(case.saved));
+        let view = View::open(&sessions(&daemon, dial), (case.binding)());
         let shown = view.all_output().await;
         server.await.unwrap();
         assert_eq!(shown, "ok", "{}", case.name);

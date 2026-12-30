@@ -36,6 +36,7 @@ pub use ide::swipe::track::trail::drawn_point::DrawnPoint;
 pub use ide::swipe::track::trail::finger_trail::FingerTrail;
 pub use ide::swipe::track::trail::track_point::TrackPoint;
 pub use identity::drag_subject::DragSubject;
+pub use identity::pane_kinds::{CONSOLE, EDITOR, FOLDER_ID, TERMINAL, THREAD_ID, UNTITLED};
 pub use identity::space_id::SpaceId;
 pub use identity::tab_id::TabId;
 pub use layout::command::Command;

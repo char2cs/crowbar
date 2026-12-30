@@ -1,9 +1,8 @@
+use editorview::{DocumentRequest, PaneView};
 use gpui::{Context, Window};
+use panehost::PaneSpec;
 use protocol::{PaneId, ShellFrame};
 
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::editor_panes::PaneView;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
@@ -94,11 +93,10 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use layout::EDITOR;
+    use panehost::PaneSpec;
 
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::open_shell;
-    use crate::shell::shell_view::test_support::panes_of;
+    use crate::shell::shell_view::test_support::{open_shell, panes_of};
 
     #[gpui::test]
     fn the_preview_button_opens_the_file_s_preview_beside_its_editor(cx: &mut TestAppContext) {

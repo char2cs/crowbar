@@ -1644,6 +1644,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 name = "daemonapi"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "daemonapi",
  "futures-util",
  "getrandom 0.3.4",
@@ -1937,13 +1938,19 @@ dependencies = [
 name = "editorview"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
+ "daemonapi",
  "editor",
+ "editorview",
  "gpui-kit",
  "gpui-pre",
  "gpui-pre-wgpu",
  "layout",
  "lsp-types",
+ "panehost",
+ "protocol",
  "serde_json",
+ "store",
  "tracing",
  "ui",
 ]
@@ -3998,10 +4005,14 @@ checksum = "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3"
 name = "ideshell"
 version = "0.1.0"
 dependencies = [
+ "browser",
  "chord",
  "gpui-pre",
+ "keymap",
  "layout",
  "protocol",
+ "serde_json",
+ "sidebar",
  "ui",
 ]
 
@@ -5722,8 +5733,10 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "browser",
+ "editor",
  "getrandom 0.3.4",
  "layout",
+ "panehost",
  "protocol",
  "serde",
  "serde_json",
@@ -7586,6 +7599,7 @@ name = "sidebarview"
 version = "0.1.0"
 dependencies = [
  "gpui-pre",
+ "ideshell",
  "sidebar",
  "slotview",
  "stage",
@@ -8236,9 +8250,17 @@ name = "terminalview"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "daemonapi",
  "gpui-pre",
  "layout",
+ "panehost",
+ "protocol",
+ "ptysession",
+ "serde_json",
+ "store",
  "terminal",
+ "terminalview",
+ "tokio",
  "tracing",
  "ui",
 ]

@@ -1,14 +1,12 @@
-use crate::shell::shell_state::session::reopened::Reopened;
-use layout::{Command, SpaceId, Tab, TabId};
-use panehost::PaneHost;
+use layout::{Command, SpaceId, THREAD_ID, Tab, TabId};
+use panehost::{PaneHost, without_session};
 use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::panes::strip::ide::closed::closed_item::ClosedItem;
 use crate::panes::strip::ide::closed::closed_tab::ClosedTab;
 use crate::panes::strip::ide::closed::known_chats::KnownChats;
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-use crate::panes::surface::terminals::session::terminal_ids::without_session;
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_state::session::reopened::Reopened;
 
 impl ShellState {
     pub(crate) fn reopenable(&self) -> bool {
@@ -142,14 +140,11 @@ fn fresh_shell(
 
 #[cfg(test)]
 mod tests {
-    use layout::PaneInstance;
+    use layout::{PaneInstance, TERMINAL};
+    use panehost::{PaneSpec, chat_params, chat_type, folder_type, folder_view};
     use protocol::PaneState;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::folder_type;
-    use crate::panes::surface::kinds::core::core_panes::{TERMINAL, chat_params, chat_type};
-    use crate::panes::surface::kinds::extension::extension_view::params::folder_view;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::system::test_support::{
         FakeSpace, GIT_REVIEW, MemoryFiles, ShellRig, git_review, git_tables, local,
         mock_host_over, open_chat, open_chat_beside, restarted, shell_rig,

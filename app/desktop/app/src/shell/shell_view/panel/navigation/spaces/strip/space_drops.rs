@@ -1,10 +1,10 @@
 use gpui::Context;
 use layout::{Edge, Layout, Placement, TabId};
+use panehost::panes_showing;
 use ui::ToastKind;
 use viewtabs::TabDrop;
 
-use crate::panes::strip::ide::tab::tab_scope::TabScope;
-use crate::panes::strip::tracking::focus::open_chats::panes_showing;
+use crate::panes::strip::ide::tab_scope::TabScope;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -144,12 +144,12 @@ pub(super) fn crosses(
 
 #[cfg(test)]
 mod tests {
-    use crate::shell::shell_view::test_support::{drop_row, open_chats, strip, tab_of, tabs};
     use gpui::TestAppContext;
 
     use super::*;
-
-    use crate::shell::shell_view::test_support::open_shell;
+    use crate::shell::shell_view::test_support::{
+        drop_row, open_chats, open_shell, strip, tab_of, tabs,
+    };
 
     #[gpui::test]
     fn a_row_of_an_open_chat_dropped_on_a_tab_middle_moves_the_chat_into_that_tab(

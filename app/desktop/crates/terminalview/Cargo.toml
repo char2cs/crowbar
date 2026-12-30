@@ -8,15 +8,27 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+fake = ["dep:daemonapi", "daemonapi/fake", "dep:tokio"]
+
 [dependencies]
 async-channel.workspace = true
+daemonapi = { workspace = true, optional = true }
 gpui.workspace = true
 layout.workspace = true
+panehost.workspace = true
+protocol.workspace = true
+ptysession.workspace = true
+store.workspace = true
 terminal.workspace = true
+tokio = { version = "1", features = ["rt", "time", "net"], optional = true }
 tracing.workspace = true
 ui.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
+panehost = { workspace = true, features = ["fake"] }
+terminalview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 
 [lints]

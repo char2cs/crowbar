@@ -1,10 +1,9 @@
+use editorview::EditorTarget;
 use layout::Command;
+use panehost::{PaneSpec, focus_commands};
 use protocol::PaneId;
 
 use crate::error::Result;
-use crate::panes::surface::editor::document::editor_panes::EditorTarget;
-use crate::panes::surface::kinds::host::pane_opener::focus_commands;
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::change::placing::open::preview::keeping;
 
@@ -17,7 +16,7 @@ impl ShellState {
         if let Some(holder) = self.document_holder(&spec) {
             return Ok(focus_commands(layout, &holder));
         }
-        spec.open_beside_host(layout, &self.serials)
+        Ok(spec.open_beside_host(layout, &self.serials)?)
     }
 
     pub(crate) fn open_spec_onto(

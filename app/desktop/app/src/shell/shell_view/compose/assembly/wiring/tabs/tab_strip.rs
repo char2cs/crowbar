@@ -6,7 +6,7 @@ use sidebar::{Activity, Mark, Row, Titling};
 use store::UNTITLED_CHAT;
 use viewtabs::{MemberFocus, MemberKind, MemberView, TabView};
 
-use crate::panes::strip::ide::tab::tab_scope::TabScope;
+use crate::panes::strip::ide::tab_scope::TabScope;
 use crate::panes::strip::tracking::focus::group_focus;
 use crate::panes::surface::kinds::core::chat_label::LOADING_CHAT;
 use crate::shell::shell_view::ShellView;

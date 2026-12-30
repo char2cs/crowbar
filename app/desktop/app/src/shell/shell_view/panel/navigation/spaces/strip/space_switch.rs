@@ -1,7 +1,7 @@
 use gpui::Context;
 use layout::Tab;
 
-use crate::panes::strip::ide::tab::tab_scope::TabScope;
+use crate::panes::strip::ide::tab_scope::TabScope;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -29,8 +29,7 @@ mod tests {
     use layout::TabId;
 
     use super::*;
-    use crate::shell::shell_view::test_support::list_tabs;
-    use crate::shell::shell_view::test_support::{Opened, SPACE, open_shell};
+    use crate::shell::shell_view::test_support::{Opened, SPACE, list_tabs, open_shell};
 
     fn shown(opened: &mut Opened) -> (Option<TabId>, bool) {
         opened.shell.read_with(&opened.window, |shell, cx| {

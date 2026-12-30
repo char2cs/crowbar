@@ -29,7 +29,7 @@ impl TerminalView {
             self.run_shortcut(shortcut, window, cx);
             return;
         }
-        let Some(bytes) = self.terminal.encode_key(&input) else {
+        let Some(bytes) = self.encode_held(&input) else {
             return;
         };
         cx.stop_propagation();

@@ -2,14 +2,12 @@
 mod tests {
 
     use gpui::TestAppContext;
-
-    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
-    use crate::shell::shell_view::ShellView;
     use keymap::ShellCommand;
     use layout::Command;
+    use panehost::panes_showing;
 
-    use crate::shell::shell_view::test_support::{Opened, SPACE};
-    use crate::shell::shell_view::test_support::{listed, run};
+    use crate::shell::shell_view::ShellView;
+    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, run};
 
     fn lit(opened: &mut Opened) -> Vec<f32> {
         let shell = opened.shell.clone();

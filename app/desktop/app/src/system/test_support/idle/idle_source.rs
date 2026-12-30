@@ -1,19 +1,19 @@
+use editorview::idle_editors;
 use layout::Layout;
+use panehost::{Serials, Titles};
+use terminalview::{TerminalIds, idle_terminals};
 
-use crate::panes::strip::tracking::dirty::titles::Titles;
 use crate::panes::surface::browser::browser_bars::BrowserBars;
 use crate::panes::surface::browser::browser_ids::BrowserIds;
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::surface::content::source::native_panes::NativePanes;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
-use crate::panes::surface::kinds::core::serials::Serials;
-use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-use crate::system::test_support::{idle_editors, idle_settings, idle_terminals};
+use crate::system::test_support::idle_settings;
 
 pub(crate) fn idle_source() -> ShellPaneSource {
     let bars = BrowserBars::new(BrowserIds::default(), async_channel::unbounded().0);
     let native = NativePanes::new(
-        idle_terminals(TerminalIds::default()),
+        idle_terminals(TerminalIds::default()).unwrap(),
         IdeMenuPanes::new(async_channel::unbounded().0),
         idle_editors(),
         idle_settings(),

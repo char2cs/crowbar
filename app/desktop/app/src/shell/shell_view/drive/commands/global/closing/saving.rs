@@ -1,8 +1,7 @@
+use editorview::{DocumentRequest, FileQuestion, save_failed};
 use gpui::{Context, TaskExt as _, Window};
 use protocol::{PaneId, ShellFrame};
 
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
@@ -58,10 +57,10 @@ impl ShellView {
         let Some(name) = self.source.native().editors().file_name(pane) else {
             return;
         };
-        let create = ui::AlertButton::new("Create It Again", ui::AlertRole::Accept);
-        let said = "Saving creates it again with the text shown here.";
-        let title = format!("{name} is gone from disk");
-        let request = ui::AlertRequest::confirm(title, said, "Cancel", create);
+        let question = FileQuestion::Recreate { name };
+        let create = ui::AlertButton::new(question.agreement(), ui::AlertRole::Accept);
+        let title = question.title().unwrap_or_default();
+        let request = ui::AlertRequest::confirm(title, question.message(), "Cancel", create);
         let answer = ui::NativeAlert::ask(request, window, cx);
         let pane = pane.clone();
         cx.spawn(async move |this, cx| {
@@ -87,7 +86,8 @@ impl ShellView {
         &self,
         pane: &PaneId,
     ) {
-        send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
+        let abandoned = DocumentRequest::SaveAbandoned { pane: pane.clone() };
+        send(&self.requests, ShellRequest::Document(abandoned));
     }
 
     fn request_save(
@@ -101,7 +101,8 @@ impl ShellView {
             );
         }
         if let Err(error) = self.state.host().send(pane, &ShellFrame::Save) {
-            send(&self.requests, save_failed(pane.clone(), &error));
+            let failed = save_failed(pane.clone(), &error);
+            send(&self.requests, ShellRequest::Document(failed));
         }
     }
 }
@@ -525,10 +526,7 @@ mod tests {
     fn saved_untitled_under(
         cx: &mut gpui::TestAppContext,
         name: &str,
-    ) -> (
-        Opened,
-        std::rc::Rc<crate::system::test_support::FakeDocuments>,
-    ) {
+    ) -> (Opened, std::rc::Rc<editorview::FakeDocuments>) {
         asked_to_name(cx, name, |opened, pane| {
             document(opened, DocumentRequest::Save { pane });
         })
@@ -538,10 +536,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
         name: &str,
         ask: fn(&mut Opened, PaneId),
-    ) -> (
-        Opened,
-        std::rc::Rc<crate::system::test_support::FakeDocuments>,
-    ) {
+    ) -> (Opened, std::rc::Rc<editorview::FakeDocuments>) {
         let (mut opened, documents) = open_over_files(cx);
         let pane = untitled_typed(&mut opened);
         let chat = opened.shell.read_with(&opened.window, |shell, _| {

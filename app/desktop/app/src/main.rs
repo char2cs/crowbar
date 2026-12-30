@@ -7,14 +7,14 @@ mod system;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use store::extensions::HostExtensionSet;
 
 use diagnostics::LogPaths;
+use editorview::DRAFTS_FILE;
 use gpui::{App, AppContext as _, Entity, Window};
 use panehost::{PaneHost, PaneTables};
+use store::extensions::HostExtensionSet;
 
 use crate::daemon::daemon_link::DaemonLink;
-use crate::panes::surface::editor::document::editor_panes::DRAFTS_FILE;
 use crate::panes::surface::kinds::extension::extension_digests::ExtensionDigests;
 use crate::panes::surface::kinds::host::desktop_reports::DesktopReports;
 use crate::panes::surface::kinds::host::host_builder::build_host;
@@ -27,13 +27,10 @@ use crate::shell::shell_state::session::active_space;
 use crate::shell::shell_state::session::persistence::disk::layout_store::LayoutStore;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
-use crate::shell::window::frame::window_corners;
-use crate::shell::window::frame::window_vibrancy;
-use crate::shell::window::lifecycle::app_menu;
-use crate::shell::window::lifecycle::desktop_follower;
+use crate::shell::window::frame::{window_corners, window_vibrancy};
 use crate::shell::window::lifecycle::home_refusal::HomeRefusal;
-use crate::shell::window::lifecycle::quitting;
 use crate::shell::window::lifecycle::window_memory::WindowMemory;
+use crate::shell::window::lifecycle::{app_menu, desktop_follower, quitting};
 #[cfg(not(feature = "automation"))]
 use crate::system::adapters::desktop::system_clock::SystemClock;
 use crate::system::adapters::desktop::system_haptics::SystemHaptics;

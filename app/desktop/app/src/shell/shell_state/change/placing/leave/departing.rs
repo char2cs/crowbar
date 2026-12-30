@@ -1,11 +1,9 @@
-use layout::{Command, Layout, SpaceId, Tab, TabId};
+use layout::{Command, Layout, SpaceId, THREAD_ID, Tab, TabId};
+use panehost::{chat_of_pane, move_to_new_tab};
 use protocol::PaneId;
 
-use crate::panes::strip::ide::tab::tab_scope::TabScope;
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_pane;
-use crate::panes::strip::tracking::focus::{group_focus, open_chats};
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
-use crate::panes::surface::kinds::host::pane_opener::move_to_new_tab;
+use crate::panes::strip::ide::tab_scope::TabScope;
+use crate::panes::strip::tracking::focus::group_focus;
 use crate::shell::shell_state::ShellState;
 
 type Departures<'a> = (&'a [String], &'a [String]);
@@ -38,7 +36,7 @@ impl ShellState {
         let tops = layout.tabs().iter().flat_map(group_focus::listed);
         let leaves = |top: &PaneId| self.leaves(top, (chats, spaces), scope);
         let mut leaving: Vec<PaneId> = tops.filter(leaves).collect();
-        let shown = open_chats::panes_showing(layout, chats);
+        let shown = panehost::panes_showing(layout, chats);
         let elsewhere: Vec<PaneId> = shown
             .into_iter()
             .filter(|pane| !leaving.contains(pane))
@@ -152,8 +150,9 @@ fn composers_leaving(
 
 #[cfg(test)]
 mod tests {
+    use panehost::{chat_params, chat_type};
+
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
     use crate::system::test_support::{ShellRig, open_chat, open_chat_beside, shell_rig};
 
     fn draft_in(

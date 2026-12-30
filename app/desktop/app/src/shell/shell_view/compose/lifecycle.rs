@@ -1,3 +1,10 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use gpui::{Context, FocusHandle, Window};
+use keymap::Keymap;
+use store::SettingsAdapter;
+
 use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -11,13 +18,6 @@ use crate::shell::shell_view::drive::events::notice::first_run::first_run_state:
 use crate::shell::shell_view::drive::events::stream::backend;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_memory::ThemeMemory;
 use crate::shell::window::notice::readout::view::readout_state;
-use gpui::Context;
-use gpui::FocusHandle;
-use gpui::Window;
-use keymap::Keymap;
-use std::path::Path;
-use std::sync::Arc;
-use store::SettingsAdapter;
 
 const REVIEW_MARKS_FILE: &str = "review-viewed.json";
 
@@ -487,7 +487,7 @@ mod tests {
         let close = layout::Command::ClosePane {
             pane: PaneId::new("e").unwrap(),
         };
-        let held = crate::system::test_support::memory_drafts(&opened.drafts);
+        let held = editorview::memory_drafts(&opened.drafts);
         assert!(held.get(&kept().uri).is_some(), "kept until then");
         let asks = opened.shell.read_with(&opened.window, |shell, _| {
             shell.state.dirty().contains(&PaneId::new("e").unwrap())
@@ -497,7 +497,7 @@ mod tests {
             shell.apply_guarded(vec![close], cx);
         });
         opened.window.run_until_parked();
-        let held = crate::system::test_support::memory_drafts(&opened.drafts);
+        let held = editorview::memory_drafts(&opened.drafts);
         assert!(held.get(&kept().uri).is_none());
     }
 }

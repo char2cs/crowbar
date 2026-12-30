@@ -1,12 +1,9 @@
 use gpui::{AnyElement, App, Window};
+use panehost::{DirtyPanes, Serials, Titles};
 use protocol::PaneId;
 
-use crate::panes::strip::ide::tab::tab_looks;
-use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
-use crate::panes::strip::tracking::dirty::titles::Titles;
 use crate::panes::surface::browser::browser_bars::BrowserBars;
 use crate::panes::surface::content::source::native_panes::NativePanes;
-use crate::panes::surface::kinds::core::serials::Serials;
 
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
@@ -17,7 +14,7 @@ mod read_only;
 
 pub(crate) type ChatGlyphs = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
 type ChatNames = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
-use crate::panes::surface::editor::chat::chat_locks::ChatLocks;
+use editorview::ChatLocks;
 type FileIcons = std::rc::Rc<dyn Fn() -> sidebar::IconTheme>;
 pub(crate) type PanePreviews = std::rc::Rc<dyn Fn(&PaneId, &App) -> Option<AnyElement>>;
 
@@ -140,8 +137,8 @@ impl ideshell::TabLooks for ShellPaneSource {
                 .get(&instance.pane_id)
                 .map(|title| title.to_string())
         });
-        let mut look = self.file_icon(instance, tab_looks::tab_look(instance, title.as_deref()));
-        if let Some(artwork) = tab_looks::chat_of(instance).and_then(|chat| (self.glyphs)(chat)) {
+        let mut look = self.file_icon(instance, ideshell::tab_look(instance, title.as_deref()));
+        if let Some(artwork) = ideshell::chat_of(instance).and_then(|chat| (self.glyphs)(chat)) {
             look = look.drawn(artwork);
         }
         if let Some(reason) = self.locked(instance) {
@@ -156,10 +153,10 @@ impl ideshell::TabLooks for ShellPaneSource {
 
 #[cfg(test)]
 mod tests {
+    use terminalview::{TerminalIds, idle_terminals};
+
     use super::*;
     use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
-    use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-    use crate::system::test_support::idle_terminals;
 
     fn no_bars() -> BrowserBars {
         BrowserBars::new(
@@ -219,9 +216,9 @@ mod tests {
             Serials::above(&layout::Layout::default()),
             no_bars(),
             NativePanes::new(
-                idle_terminals(TerminalIds::default()),
+                idle_terminals(TerminalIds::default()).unwrap(),
                 IdeMenuPanes::new(async_channel::unbounded().0),
-                crate::system::test_support::idle_editors(),
+                editorview::idle_editors(),
                 crate::system::test_support::idle_settings(),
             ),
         )
@@ -257,9 +254,9 @@ mod tests {
             Serials::above(&layout::Layout::default()),
             no_bars(),
             NativePanes::new(
-                idle_terminals(TerminalIds::default()),
+                idle_terminals(TerminalIds::default()).unwrap(),
                 IdeMenuPanes::new(async_channel::unbounded().0),
-                crate::system::test_support::idle_editors(),
+                editorview::idle_editors(),
                 crate::system::test_support::idle_settings(),
             ),
         )

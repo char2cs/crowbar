@@ -4,13 +4,11 @@ use anyhow::Context as _;
 use browser::{AgentAnswer, PageUrl};
 use browseragent::{AgentOp, PeerSession, TabCommands, TabSummary};
 use layout::Command;
-use panehost::Keyboard;
+use panehost::{Keyboard, PaneSpec, chat_pane};
 use protocol::PaneId;
 use serde_json::{Value, json};
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_pane;
 use crate::panes::surface::browser::browser_tabs::{address_of, browser_tabs, chat_browser};
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 
 const TAB_CLOSED: &str = "the tab was closed before the page loaded";

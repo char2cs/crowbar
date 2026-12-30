@@ -9,7 +9,6 @@ use sidebarview::Sidebar;
 use ui::ToastKind;
 
 use crate::panes::strip::tracking::dirty::close_guard::split_unsaved;
-use crate::panes::surface::kinds::core::core_panes;
 use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::shell_state::ShellState;
@@ -175,7 +174,7 @@ impl ShellView {
             LayoutEvent::OpenFile { path, chat, onto } => self.drop_file((path, chat, onto), cx),
             LayoutEvent::OpenHostFiles { paths, onto } => self.drop_host_files((paths, onto)),
             LayoutEvent::StageChat { chat } => {
-                self.open_chat(core_panes::chat_params(chat), None, cx);
+                self.open_chat(panehost::chat_params(chat), None, cx);
             },
             LayoutEvent::DropTab {
                 tab,
@@ -285,12 +284,12 @@ pub(super) fn save_failure<E: std::fmt::Display>(saved: &Result<(), E>) -> Optio
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+    use panehost::PaneSpec;
+
     use super::*;
-    use crate::panes::strip::tracking::focus::open_chats;
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
     use crate::shell::shell_view::test_support::{Opened, open_shell};
-    use gpui::TestAppContext;
 
     #[derive(Clone, Copy, Debug)]
     enum Leaving {
@@ -326,7 +325,7 @@ mod tests {
             let file = shell.state.document_pane(&spec).unwrap();
             shell.state.mark_dirty(file.clone());
             crate::system::test_support::open_chat_beside(&mut shell.state, "t2");
-            let second = open_chats::panes_showing(shell.state.layout(), &["t2".to_owned()]);
+            let second = panehost::panes_showing(shell.state.layout(), &["t2".to_owned()]);
             shell.refresh(cx);
             [chat, file, second[0].clone()]
         })

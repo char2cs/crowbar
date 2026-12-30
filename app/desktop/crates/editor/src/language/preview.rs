@@ -2,6 +2,8 @@ const SEPARATOR: char = '/';
 const EXTENSION: char = '.';
 const MARKDOWN: [&str; 2] = ["md", "markdown"];
 const HTML: [&str; 2] = ["html", "htm"];
+const MARKDOWN_NAME: &str = "markdown";
+const HTML_NAME: &str = "html";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Preview {
@@ -19,6 +21,21 @@ impl Preview {
             return Some(Self::Markdown);
         }
         HTML.contains(&extension.as_str()).then_some(Self::Html)
+    }
+
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Markdown => MARKDOWN_NAME,
+            Self::Html => HTML_NAME,
+        }
+    }
+
+    #[must_use]
+    pub fn named(name: &str) -> Option<Self> {
+        [Self::Markdown, Self::Html]
+            .into_iter()
+            .find(|preview| preview.name() == name)
     }
 
     #[must_use]
@@ -47,5 +64,13 @@ mod tests {
             assert_eq!(Preview::of_path(path), preview, "{path}");
             assert_eq!(Preview::has_rich_view(path), rich, "{path}");
         }
+    }
+
+    #[test]
+    fn a_preview_is_found_again_by_its_name() {
+        for preview in [Preview::Markdown, Preview::Html] {
+            assert_eq!(Preview::named(preview.name()), Some(preview));
+        }
+        assert_eq!(Preview::named("pdf"), None, "no such preview");
     }
 }

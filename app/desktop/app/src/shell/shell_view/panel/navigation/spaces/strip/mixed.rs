@@ -1,16 +1,16 @@
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-
-    use super::super::space_drops::{after_last_pane, crosses, space_of};
-    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
-    use crate::shell::shell_view::test_support::{drop_row, open_chats, strip, tab_of, tabs};
     use layout::{Layout, TabId};
+    use layoutview::LayoutEvent;
+    use panehost::panes_showing;
     use viewtabs::TabDrop;
 
-    use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
-    use crate::shell::shell_view::test_support::{Opened, SPACE};
-    use layoutview::LayoutEvent;
+    use super::super::space_drops::{after_last_pane, crosses, space_of};
+    use crate::shell::shell_view::test_support::{
+        OTHER, Opened, SPACE, drop_row, list_tabs, listed, open_chats, strip, switch_to, tab_of,
+        tabs,
+    };
 
     #[gpui::test]
     fn a_place_between_tabs_counts_only_the_tabs_the_strip_lists(cx: &mut TestAppContext) {

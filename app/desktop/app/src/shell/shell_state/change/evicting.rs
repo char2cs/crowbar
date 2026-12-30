@@ -1,6 +1,5 @@
 use layout::Command;
 
-use crate::panes::strip::ide::tab::tab_cap;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -8,7 +7,7 @@ impl ShellState {
         &mut self,
         setting: Option<f64>,
     ) {
-        self.open_limit = tab_cap::limit(setting);
+        self.open_limit = panehost::limit(setting);
     }
 
     pub(in crate::shell) fn take_evicted(&mut self) -> Vec<String> {
@@ -20,7 +19,7 @@ impl ShellState {
         commands: Vec<Command>,
     ) -> Vec<Command> {
         let layout = self.history.layout();
-        let victims = tab_cap::evictions(layout, &commands, self.open_limit, &self.dirty);
+        let victims = panehost::evictions(layout, &commands, self.open_limit, &self.dirty);
         let names: Vec<String> = victims
             .iter()
             .map(|pane| {
@@ -37,7 +36,8 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use panehost::PaneSpec;
+
     use crate::system::test_support::{open_chat, shell_rig};
 
     #[test]

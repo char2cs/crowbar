@@ -1,12 +1,11 @@
 use gpui::Context;
+use ideshell::page_toast;
 use protocol::{DisplayText, PaneId};
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_view::ShellView;
-use crate::shell::window::notice::notices::{
-    pane_of_toast_key, pane_toast_content, pane_toast_key,
-};
+use crate::shell::window::notice::notices::{pane_of_toast_key, pane_toast_key};
 
 impl ShellView {
     pub(crate) fn show_pane_toasts(
@@ -27,7 +26,7 @@ impl ShellView {
         match change {
             PaneToastChange::Shown(pane, toast) => {
                 let key = pane_toast_key(&pane, toast.key.as_str());
-                self.show_keyed(&key, pane_toast_content(&toast), cx);
+                self.show_keyed(&key, page_toast(&toast), cx);
             },
             PaneToastChange::Closed(pane, key) => {
                 self.clear_keyed(&pane_toast_key(&pane, key.as_str()), cx);

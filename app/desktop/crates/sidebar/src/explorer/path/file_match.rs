@@ -1,0 +1,178 @@
+use std::collections::HashSet;
+use std::ops::Range;
+
+use crate::{FileKind, FileRow};
+
+fn needle(query: &str) -> String {
+    query.trim().to_lowercase()
+}
+
+#[must_use]
+pub fn matching_files(
+    rows: Vec<FileRow>,
+    query: &str,
+) -> Vec<FileRow> {
+    let needle = needle(query);
+    if needle.is_empty() {
+        return rows;
+    }
+    let kept = kept_rows(&rows, &needle);
+    let kept = kept.into_iter();
+    rows.into_iter()
+        .zip(kept)
+        .filter_map(|(row, kept)| kept.then_some(row))
+        .collect()
+}
+
+fn add_holders<'a>(
+    holders: &mut HashSet<&'a str>,
+    path: &'a str,
+) {
+    path.rmatch_indices('/')
+        .map(|(at, _)| path.get(..at).unwrap_or_default())
+        .take_while(|holder| holders.insert(*holder))
+        .for_each(drop);
+}
+
+fn kept_rows(
+    rows: &[FileRow],
+    needle: &str,
+) -> Vec<bool> {
+    let hits: Vec<bool> = rows
+        .iter()
+        .map(|row| row.name.to_lowercase().contains(needle))
+        .collect();
+    let mut holders: HashSet<&str> = HashSet::new();
+    let hit_rows = rows.iter().zip(&hits).filter(|(_, hit)| **hit);
+    for (row, _) in hit_rows {
+        add_holders(&mut holders, &row.path);
+    }
+    let is_directory = |row: &FileRow| matches!(row.kind, FileKind::Directory(_));
+    let rows = rows.iter().zip(hits);
+    rows.map(|(row, hit)| hit || (is_directory(row) && holders.contains(row.path.as_str())))
+        .collect()
+}
+
+#[must_use]
+pub fn highlighted_name(
+    name: &str,
+    query: &str,
+) -> Option<Range<usize>> {
+    let needle = needle(query);
+    let lower = name.to_lowercase();
+    if needle.is_empty() || lower.len() != name.len() {
+        return None;
+    }
+    let start = lower.find(&needle)?;
+    Some(start..start + needle.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Expansion;
+
+    fn row(
+        path: &str,
+        kind: FileKind,
+    ) -> FileRow {
+        FileRow {
+            path: path.into(),
+            name: path.rsplit('/').next().unwrap_or(path).into(),
+            depth: 0,
+            kind,
+            badges: Vec::new(),
+        }
+    }
+
+    fn tree() -> Vec<FileRow> {
+        let open = FileKind::Directory(Expansion::Expanded);
+        vec![
+            row("src", open),
+            row("src/main.rs", FileKind::File),
+            row("src/lib.rs", FileKind::File),
+            row("docs", open),
+            row("docs/Guide.md", FileKind::File),
+            row("README.md", FileKind::File),
+        ]
+    }
+
+    fn paths(rows: Vec<FileRow>) -> Vec<String> {
+        rows.into_iter().map(|row| row.path).collect()
+    }
+
+    #[test]
+    fn the_highlight_is_the_first_case_insensitive_hit_in_the_name() {
+        let cases = [
+            ("Guide.md", "gui", Some(0..3)),
+            ("main.rs", ".RS", Some(4..7)),
+            ("main.rs", "  ", None),
+            ("main.rs", "zzz", None),
+        ];
+        for (name, query, expected) in cases {
+            assert_eq!(highlighted_name(name, query), expected, "{name} {query}");
+        }
+    }
+
+    #[test]
+    fn a_query_keeps_matching_names_and_the_folders_that_hold_them() {
+        type Case = (&'static str, &'static [&'static str]);
+        const CASES: [Case; 6] = [
+            (
+                "",
+                &[
+                    "src",
+                    "src/main.rs",
+                    "src/lib.rs",
+                    "docs",
+                    "docs/Guide.md",
+                    "README.md",
+                ],
+            ),
+            (
+                "   ",
+                &[
+                    "src",
+                    "src/main.rs",
+                    "src/lib.rs",
+                    "docs",
+                    "docs/Guide.md",
+                    "README.md",
+                ],
+            ),
+            ("main", &["src", "src/main.rs"]),
+            ("GUIDE", &["docs", "docs/Guide.md"]),
+            (".md", &["docs", "docs/Guide.md", "README.md"]),
+            ("zzz", &[]),
+        ];
+        for (query, expected) in CASES {
+            assert_eq!(
+                paths(matching_files(tree(), query)),
+                expected,
+                "query {query:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_hit_keeps_every_folder_above_it_and_no_folder_that_only_shares_a_prefix() {
+        let open = FileKind::Directory(Expansion::Expanded);
+        let rows = vec![
+            row("a", open),
+            row("a/b", open),
+            row("a/b/needle.rs", FileKind::File),
+            row("a/other.rs", FileKind::File),
+            row("a2", open),
+            row("a2/other.rs", FileKind::File),
+        ];
+        assert_eq!(
+            paths(matching_files(rows, "needle")),
+            ["a", "a/b", "a/b/needle.rs"]
+        );
+    }
+
+    #[test]
+    fn a_folder_whose_name_matches_is_kept_without_its_children() {
+        assert_eq!(paths(matching_files(tree(), "docs")), ["docs"]);
+    }
+}

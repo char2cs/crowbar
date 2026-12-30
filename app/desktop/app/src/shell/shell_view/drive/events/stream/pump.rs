@@ -110,7 +110,6 @@ impl ShellView {
             ShellRequest::SelectProject(slot) => self.select_project(slot, cx),
             ShellRequest::ResumeClosing => self.resume_closing(window, cx),
             ShellRequest::NameNextUntitled => self.name_next_untitled(window, cx),
-            ShellRequest::SaveAbandoned(pane) => self.on_save_abandoned(&pane, window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::SettingsWebviewMoved => self.sync(cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
@@ -225,13 +224,13 @@ async fn stepped<V: 'static, T>(
 mod tests {
     use daemonapi::FakeDaemon;
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext};
+    use protocol::PaneId;
 
     use super::*;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell_to, open_started_shell, own_keyboard_by_page,
     };
     use crate::shell::shell_view::test_support::{listed, shown_and_focused};
-    use protocol::PaneId;
 
     const DIAL_TURNS: usize = 1000;
 

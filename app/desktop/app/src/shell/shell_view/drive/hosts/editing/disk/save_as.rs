@@ -1,10 +1,9 @@
+use editorview::{Adoption, FileNotice, SaveAsPanes, SavedFile};
 use gpui::{AppContext as _, Context, Window};
+use layout::UNTITLED;
 use protocol::{DocumentPath, PaneId};
-use ui::{ToastContent, ToastKind, ToastLifetime};
+use ui::ToastLifetime;
 
-use crate::panes::strip::ide::tab::tab_looks::UNTITLED;
-use crate::panes::surface::editor::document::editor_panes::{Adoption, SaveAsPanes};
-use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::dialogs::prompt::prompts::name::name_event::NameEvent;
 use crate::shell::dialogs::prompt::prompts::name::name_prompt::{NamePrompt, SAVE_AS};
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -110,7 +109,7 @@ impl ShellView {
             .iter()
             .any(|holder| self.state.dirty().contains(holder))
         {
-            let said = ToastContent::new(ToastKind::Error, held_by(&path));
+            let said = FileNotice::HeldElsewhere { path }.content();
             self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
             return self.drop_save_as(pane, window, cx);
         }
@@ -183,29 +182,24 @@ impl ShellView {
     }
 }
 
-fn held_by(path: &DocumentPath) -> String {
-    format!("Save or discard changes in {} first", name_of(path))
-}
-
-pub(super) fn name_of(path: &DocumentPath) -> &str {
-    path.as_str().rsplit('/').next().unwrap_or(path.as_str())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use gpui::TestAppContext;
 
-    #[test]
-    fn the_refusal_names_the_open_file_by_its_name() {
-        let cases = [
-            (
-                "src/pricing.ts",
-                "Save or discard changes in pricing.ts first",
-            ),
-            ("notes.md", "Save or discard changes in notes.md first"),
-        ];
-        for (path, expected) in cases {
-            assert_eq!(held_by(&DocumentPath::new(path).unwrap()), expected);
-        }
+    use crate::shell::shell_state::seat::Seat;
+    use crate::shell::shell_view::test_support::open_shell;
+
+    #[gpui::test]
+    fn saving_a_file_without_a_name_asks_for_one(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let shell = opened.shell.clone();
+        let asked = shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_file(Seat::Main, cx);
+            let focused = shell.state.showing().and_then(layout::Tab::focused);
+            let pane = focused.cloned().expect("the untitled pane has focus");
+            shell.save_document(&pane, window, cx);
+            shell.name_prompt.as_ref().map(|(asked, _)| asked == &pane)
+        });
+        assert_eq!(asked, Some(true));
     }
 }

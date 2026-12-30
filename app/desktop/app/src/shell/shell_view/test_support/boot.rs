@@ -1,11 +1,12 @@
-use daemonapi::FakeDaemon;
-use gpui::TestAppContext;
-use protocol::PaneId;
 use std::rc::Rc;
 use std::sync::Arc;
+
+use daemonapi::FakeDaemon;
+use gpui::TestAppContext;
+use layout::TERMINAL;
+use protocol::PaneId;
 use store::extensions::HostExtensionSet;
 
-use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::shell::shell_view::test_support::opened::Opened;
 use crate::shell::shell_view::test_support::pane::panes_of;
 use crate::shell::shell_view::test_support::rig::{shell_rig, window_over};
@@ -66,12 +67,12 @@ pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
 
 pub(crate) fn open_shell_over(
     cx: &mut TestAppContext,
-    documents: &Rc<crate::system::test_support::FakeDocuments>,
+    documents: &Rc<editorview::FakeDocuments>,
 ) -> Opened {
     let mut rig = shell_rig(cx);
     let documents = Rc::clone(documents);
-    let source = move |_: &store::Store| -> crate::panes::surface::editor::document::document_source::SharedSource {
-        Rc::<crate::system::test_support::FakeDocuments>::clone(&documents)
+    let source = move |_: &store::Store| -> editorview::SharedSource {
+        Rc::<editorview::FakeDocuments>::clone(&documents)
     };
     rig.parts.ports.documents = Rc::new(source);
     placed(settled(window_over(rig, cx)))

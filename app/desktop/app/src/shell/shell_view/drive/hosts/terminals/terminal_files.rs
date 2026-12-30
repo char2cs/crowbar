@@ -1,16 +1,13 @@
 use gpui::Context;
 use layout::Command;
+use panehost::{FileTarget, PaneSpec, terminal_root};
 use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
-use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-use crate::panes::surface::terminals::link::file_target::FileTarget;
-use crate::panes::surface::terminals::session::terminal_root;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
 const CANNOT_OPEN: &str = "Cannot open file";
-const LINE: &str = "line";
 
 impl ShellView {
     pub(super) fn terminal_chat(
@@ -37,7 +34,7 @@ impl ShellView {
             .pane(pane)
             .and_then(|instance| instance.state.as_value().get("directory").cloned());
         let directory = directory.as_ref().and_then(serde_json::Value::as_str);
-        let root = terminal_root::terminal_root(directory, workspace.as_deref());
+        let root = terminal_root(directory, workspace.as_deref());
         let Some(absolute) = terminal::resolve_file_path(printed, root.as_deref()) else {
             let detail = format!("Could not resolve {printed} to a path.");
             return self.cannot_open(detail, cx);
@@ -80,28 +77,21 @@ impl ShellView {
 }
 
 pub(crate) fn at_line(
-    spec: crate::error::Result<PaneSpec>,
+    spec: protocol::Result<PaneSpec>,
     line: Option<u32>,
-) -> crate::error::Result<PaneSpec> {
-    let spec = spec?;
+) -> protocol::Result<PaneSpec> {
     let Some(line) = line else {
-        return Ok(spec);
+        return spec;
     };
-    let mut fields = spec.state.as_value().clone();
-    let Some(object) = fields.as_object_mut() else {
-        return Ok(spec);
-    };
-    object.insert(LINE.to_owned(), serde_json::Value::from(line));
-    let state = protocol::PaneState::new(fields)?;
-    Ok(PaneSpec { state, ..spec })
+    spec?.at_line(line)
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use layout::EDITOR;
     use terminalview::Event;
 
-    use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::shell_view::test_support::{panes_of, tell, with_terminal};
 
     #[gpui::test]

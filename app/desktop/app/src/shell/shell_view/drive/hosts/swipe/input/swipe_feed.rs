@@ -188,10 +188,10 @@ fn reply_into(
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use layout::{Edge, IdeStop};
+    use layout::{Edge, IdeStop, TERMINAL};
     use platform::{ScrollPhase, ScrollVerdict};
 
-    use crate::panes::surface::kinds::core::core_panes::{BROWSER, TERMINAL};
+    use crate::panes::surface::kinds::core::core_panes::BROWSER;
     use crate::shell::shell_view::drive::hosts::swipe::test_support::{
         MESSAGES, Trackpad, first_chat, sample,
     };

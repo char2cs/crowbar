@@ -1,12 +1,13 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use panehost::{DirBundle, ExtensionBundles, PaneBundles, PaneHost, PaneProtocol};
+use panehost::{
+    DirBundle, ExtensionBundles, PaneBundles, PaneHost, PaneProtocol, register_core_panes,
+};
 use protocol::HostId;
 use webview::HostConfig;
 
 use crate::error::Result;
-use crate::panes::surface::kinds::core::core_panes::register_core_panes;
 use crate::panes::surface::kinds::host::host_inputs::HostInputs;
 use crate::system::app_options::AppOptions;
 
@@ -57,6 +58,7 @@ pub(crate) fn build_host(
 mod tests {
     use std::path::PathBuf;
 
+    use daemonapi::NoDaemon;
     use panehost::PaneTables;
     use protocol::DaemonTransport;
     use store::extensions::HostExtensionSet;
@@ -65,7 +67,6 @@ mod tests {
     use crate::error::Error;
     use crate::panes::surface::kinds::extension::extension_digests::ExtensionDigests;
     use crate::panes::surface::kinds::host::desktop_reports::DesktopReports;
-    use crate::system::test_support::NoDaemon;
 
     fn options(panes: PathBuf) -> AppOptions {
         AppOptions {

@@ -1,7 +1,6 @@
-use layout::{Command, SpaceId, Tab};
+use layout::{Command, SpaceId, THREAD_ID, Tab};
 
 use crate::panes::surface::content::setting::settings_lookup::{is_settings, settings_of};
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {

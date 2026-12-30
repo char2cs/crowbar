@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use gpui::TestAppContext;
 
     use super::super::driver::Driver;
@@ -7,7 +9,6 @@ mod tests {
     use crate::system::automation::drive::outcome::Outcome;
     use crate::system::automation::input::keyboard::page_key;
     use crate::system::automation::report::wire::request::Request;
-    use std::sync::Arc;
 
     #[gpui::test]
     fn text_the_window_leaves_unhandled_is_replayed_in_the_page_and_answered_by_it(
@@ -145,8 +146,7 @@ mod tests {
     ) {
         let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            let terminal =
-                crate::panes::surface::kinds::host::pane_spec::PaneSpec::terminal("t9", "t1", None);
+            let terminal = panehost::PaneSpec::terminal("t9", "t1", None);
             shell.open_spec(terminal, cx);
         });
         opened.window.run_until_parked();

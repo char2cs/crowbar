@@ -1,14 +1,14 @@
+use editorview::EditorPanes;
 use gpui::{AnyElement, App, IntoElement as _, Window, div};
 use keymap::Keymap;
 use layout::ScrollFacts;
 use protocol::PaneId;
+use terminalview::TerminalPanes;
 
 use crate::panes::surface::content::setting::settings_panes::SettingsPanes;
 use crate::panes::surface::content::source::disabled_view::DisabledView;
 use crate::panes::surface::content::source::gone_view::{self, GoneView};
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
-use crate::panes::surface::editor::document::editor_panes::EditorPanes;
-use crate::panes::surface::terminals::session::terminal_panes::TerminalPanes;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
@@ -156,16 +156,15 @@ ui::opaque_debug!(NativePanes);
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use terminalview::{TerminalIds, idle_terminals};
 
     use super::*;
-    use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-    use crate::system::test_support::idle_terminals;
 
     fn native() -> NativePanes {
         NativePanes::new(
-            idle_terminals(TerminalIds::default()),
+            idle_terminals(TerminalIds::default()).unwrap(),
             IdeMenuPanes::new(async_channel::unbounded().0),
-            crate::system::test_support::idle_editors(),
+            editorview::idle_editors(),
             crate::system::test_support::idle_settings(),
         )
     }
@@ -175,11 +174,11 @@ mod tests {
         cx.executor().allow_parking();
         cx.update(|cx| ui::init(cx).unwrap());
         let ids = TerminalIds::default();
-        ids.follow(&crate::system::test_support::terminal_layout(Some("c1")));
+        ids.follow(&panehost::terminal_layout(Some("c1")).unwrap());
         let native = NativePanes::new(
-            idle_terminals(ids.clone()),
+            idle_terminals(ids.clone()).unwrap(),
             IdeMenuPanes::new(async_channel::unbounded().0),
-            crate::system::test_support::idle_editors(),
+            editorview::idle_editors(),
             crate::system::test_support::idle_settings(),
         );
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);

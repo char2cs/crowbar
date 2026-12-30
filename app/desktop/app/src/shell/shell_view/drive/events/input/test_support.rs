@@ -5,7 +5,6 @@ pub(super) mod users;
 use gpui::{Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, point, px};
 use keymap::ContextualCommand;
 
-use crate::panes::surface::kinds::core::core_panes;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::test_support::{
     Opened, open_started_shell, own_keyboard_by_page, register_chat, shown_and_focused,
@@ -16,7 +15,7 @@ fn is_terminal(
     pane: &protocol::PaneId,
 ) -> bool {
     let kind = layout.pane(pane).map(|instance| instance.type_id.as_str());
-    kind == Some(core_panes::TERMINAL)
+    kind == Some(layout::TERMINAL)
 }
 
 pub(super) fn terminals(shell: &ShellView) -> Vec<protocol::PaneId> {

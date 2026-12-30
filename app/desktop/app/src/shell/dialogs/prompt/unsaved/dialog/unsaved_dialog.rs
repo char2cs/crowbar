@@ -1,45 +1,20 @@
+use editorview::FileQuestion;
+
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
 
-const LISTED_NAMES: usize = 5;
-
-const ASK: &str = "Do you want to save before closing?";
-const TITLE: &str = "Unsaved Changes";
-
-fn more_than_listed(names: &[String]) -> String {
-    match names.len().saturating_sub(LISTED_NAMES) {
-        0 => String::new(),
-        more => format!(" and {more} more"),
-    }
-}
-
-fn message_for(names: &[String]) -> String {
-    match names {
-        [] => format!("Some files have unsaved changes. {ASK}"),
-        [only] => format!("{only} has unsaved changes. {ASK}"),
-        many => {
-            let shown: Vec<&str> = many.iter().take(LISTED_NAMES).map(String::as_str).collect();
-            let tail = more_than_listed(many);
-            let count = many.len();
-            format!(
-                "{count} files have unsaved changes: {}{tail}. {ASK}",
-                shown.join(", ")
-            )
-        },
-    }
-}
-
-pub(crate) fn native_request(names: &[String]) -> webview::AlertRequest {
+pub(crate) fn native_request(names: Vec<String>) -> webview::AlertRequest {
+    let question = FileQuestion::Unsaved { names };
     let button = |label: &str, role| webview::AlertButton {
         label: label.to_owned(),
         role,
     };
     webview::AlertRequest {
-        title: Some(TITLE.to_owned()),
-        message: message_for(names),
+        title: question.title(),
+        message: question.message(),
         buttons: vec![
             button("Cancel", webview::AlertRole::Cancel),
             button("Discard", webview::AlertRole::Destructive),
-            button("Save", webview::AlertRole::Accept),
+            button(question.agreement(), webview::AlertRole::Accept),
         ],
     }
 }
@@ -57,24 +32,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_question_names_the_file_or_counts_the_files() {
-        let names = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
+    fn each_button_does_what_it_says() {
+        let request = native_request(vec!["a.rs".to_owned()]);
+        let said = "a.rs has unsaved changes. Do you want to save before closing?";
+        assert_eq!(request.message, said);
         let cases = [
-            (
-                names(&["a.rs"]),
-                "a.rs has unsaved changes. Do you want to save before closing?",
-            ),
-            (
-                names(&["a.rs", "b.rs"]),
-                "2 files have unsaved changes: a.rs, b.rs. Do you want to save before closing?",
-            ),
-            (
-                names(&["1", "2", "3", "4", "5", "6", "7"]),
-                "7 files have unsaved changes: 1, 2, 3, 4, 5 and 2 more. Do you want to save before closing?",
-            ),
+            ("Cancel", CloseChoice::Cancel),
+            ("Discard", CloseChoice::Discard),
+            ("Save", CloseChoice::Save),
         ];
-        for (list, expected) in cases {
-            assert_eq!(message_for(&list), expected);
+        assert_eq!(request.buttons.len(), cases.len());
+        for (index, (label, choice)) in cases.into_iter().enumerate() {
+            assert_eq!(request.buttons[index].label, label);
+            assert_eq!(choice_of(Some(index)), choice, "{label}");
         }
     }
 }

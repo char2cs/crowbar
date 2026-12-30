@@ -8,9 +8,9 @@ pub(crate) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../panes/surface/content/source/ide_menu/ide_menu_view.rs"),
     ),
     (
-        "app/src/panes/surface/editor/document/editor_panes/load/land/unavailable_panel.rs",
+        "crates/editorview/src/panes/editor_panes/load/land/unavailable_panel.rs",
         include_str!(
-            "../../../../../panes/surface/editor/document/editor_panes/load/land/unavailable_panel.rs"
+            "../../../../../../../crates/editorview/src/panes/editor_panes/load/land/unavailable_panel.rs"
         ),
     ),
     (

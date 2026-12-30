@@ -52,25 +52,23 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
     use layoutview::PaneChrome as _;
+    use panehost::{Serials, Titles};
     use protocol::PaneId;
+    use terminalview::{TerminalIds, idle_terminals};
     use viewtabs::{MemberFocus, MemberKind, MemberView, TabView};
 
     use super::*;
-    use crate::panes::strip::tracking::dirty::titles::Titles;
     use crate::panes::surface::browser::browser_bars::BrowserBars;
     use crate::panes::surface::browser::browser_ids::BrowserIds;
     use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
     use crate::panes::surface::content::source::native_panes::NativePanes;
-    use crate::panes::surface::kinds::core::serials::Serials;
-    use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
-    use crate::system::test_support::idle_terminals;
 
     fn source() -> ShellPaneSource {
         let bars = BrowserBars::new(BrowserIds::default(), async_channel::unbounded().0);
         let native = NativePanes::new(
-            idle_terminals(TerminalIds::default()),
+            idle_terminals(TerminalIds::default()).unwrap(),
             IdeMenuPanes::new(async_channel::unbounded().0),
-            crate::system::test_support::idle_editors(),
+            editorview::idle_editors(),
             crate::system::test_support::idle_settings(),
         );
         let serials = Serials::above(&layout::Layout::default());

@@ -1,12 +1,10 @@
-use layout::{Layout, PaneInstance, Tab};
+use layout::{Layout, PaneInstance, THREAD_ID, Tab};
+use panehost::{chat_pane, composers_showing};
 use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
 use crate::panes::strip::ide::closed::known_chats::KnownChats;
-use crate::panes::strip::tracking::focus::focused_chat::chat_pane;
-use crate::panes::strip::tracking::focus::open_chats::composers_showing;
 use crate::panes::surface::content::setting::settings_lookup::settings_of;
-use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ClosedTab {
@@ -88,8 +86,9 @@ impl ClosedTab {
 
 #[cfg(test)]
 mod tests {
+    use panehost::{chat_params, chat_type};
+
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
     use crate::system::test_support::{ShellRig, open_chat, open_chat_beside, shell_rig};
 
     fn closed_split() -> (ShellRig, ClosedTab) {

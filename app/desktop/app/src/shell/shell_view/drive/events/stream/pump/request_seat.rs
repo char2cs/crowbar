@@ -1,6 +1,6 @@
+use editorview::DocumentRequest;
 use protocol::PaneId;
 
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
@@ -21,9 +21,10 @@ impl ShellView {
             | ShellRequest::Browse { pane, .. }
             | ShellRequest::Link { pane, .. }
             | ShellRequest::IdeMenuChoice { chat: pane, .. }
-            | ShellRequest::SaveAbandoned(pane)
             | ShellRequest::ReloadDiscarding(pane) => self.seat_of_pane(pane),
-            ShellRequest::Document(request) => self.seat_of_pane(document_pane(request)),
+            ShellRequest::Document(request) => {
+                document_pane(request).map_or(Seat::Main, |pane| self.seat_of_pane(pane))
+            },
             ShellRequest::Closing(_)
             | ShellRequest::ResumeClosing
             | ShellRequest::NameNextUntitled => self.closing_seat(),
@@ -80,7 +81,7 @@ const fn action_seat(
     }
 }
 
-const fn document_pane(request: &DocumentRequest) -> &PaneId {
+const fn document_pane(request: &DocumentRequest) -> Option<&PaneId> {
     match request {
         DocumentRequest::Read { pane, .. }
         | DocumentRequest::Retry { pane }
@@ -106,7 +107,9 @@ const fn document_pane(request: &DocumentRequest) -> &PaneId {
         | DocumentRequest::Preview { pane }
         | DocumentRequest::Definition { pane, .. }
         | DocumentRequest::DefinitionOutside { pane, .. }
-        | DocumentRequest::SaveFailed { pane, .. } => pane,
+        | DocumentRequest::SaveAbandoned { pane }
+        | DocumentRequest::SaveFailed { pane, .. } => Some(pane),
+        DocumentRequest::Said(_) => None,
     }
 }
 
@@ -140,7 +143,12 @@ mod tests {
             ),
             (ShellRequest::Document(save(&inside)), pinned),
             (ShellRequest::Document(save(&outside)), Seat::Main),
-            (ShellRequest::SaveAbandoned(inside.clone()), pinned),
+            (
+                ShellRequest::Document(DocumentRequest::SaveAbandoned {
+                    pane: inside.clone(),
+                }),
+                pinned,
+            ),
             (ShellRequest::DataChanged, Seat::Main),
             (ShellRequest::ResumeClosing, Seat::Main),
         ];

@@ -59,7 +59,8 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
+    use panehost::PaneSpec;
+
     use crate::system::test_support::{open_chat, shell_rig};
 
     #[test]
