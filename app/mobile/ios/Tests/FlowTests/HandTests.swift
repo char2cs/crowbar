@@ -4,16 +4,21 @@ import XCTest
 final class HandTests: XCTestCase {
   private static let port = "CROWBAR_FLOW_PORT"
 
-  private let issues = OSAllocatedUnfairLock(initialState: [String]())
+  private let issues = OSAllocatedUnfairLock(initialState: Issues())
 
   override func record(_ issue: XCTIssue) {
-    issues.withLock { $0.append(issue.compactDescription) }
+    let text = issue.compactDescription
+    let isWarning = issue.severity == .warning
+    issues.withLock { heard in
+      if isWarning { return heard.warnings.append(text) }
+      heard.problems.append(text)
+    }
     super.record(issue)
   }
 
-  private func heard() -> [String] {
+  private func heard() -> Issues {
     issues.withLock { heard in
-      defer { heard = [] }
+      defer { heard = Issues() }
       return heard
     }
   }

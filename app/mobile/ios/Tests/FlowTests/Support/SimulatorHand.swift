@@ -2,13 +2,13 @@ import XCTest
 
 @MainActor
 final class SimulatorHand: Hand {
-  private let heard: () -> [String]
+  private let heard: () -> Issues
   private let clock: RestClock
   private let apps: AppHand
   private let touch: TouchHand
   private let looks: LookHand
 
-  init(heard: @escaping () -> [String]) {
+  init(heard: @escaping () -> Issues) {
     let app = XCUIApplication()
     self.heard = heard
     clock = RestClock(app: app)
@@ -26,8 +26,9 @@ final class SimulatorHand: Hand {
     answer.id = order.id
     answer.timesAtRest = clock.times()
     let issues = heard()
-    let isUntold = answer.problem == nil && !issues.isEmpty
-    if isUntold { answer.problem = issues.joined(separator: "\n") }
+    let isUntold = answer.problem == nil && !issues.problems.isEmpty
+    if isUntold { answer.problem = issues.problems.joined(separator: "\n") }
+    if !issues.warnings.isEmpty { answer.warnings = issues.warnings }
     return answer
   }
 

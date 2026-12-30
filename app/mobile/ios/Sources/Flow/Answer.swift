@@ -6,4 +6,5 @@ struct Answer: Encodable, Equatable {
   var screen: Screen?
   var picture: Data?
   var problem: String?
+  var warnings: [String]?
 }
