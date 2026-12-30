@@ -63,3 +63,11 @@ func (e Spec) AcceptsAnswer() bool {
 	}
 	return len(e.Reply) > 0
 }
+
+func (e Spec) LeavesRunningOn(channel wire.Channel) []string {
+	block := e.BlockFor(channel)
+	if block == nil {
+		return nil
+	}
+	return block.LeavesRunning
+}

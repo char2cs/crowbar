@@ -9,6 +9,7 @@ type ChannelBlock struct {
 	Unverified       bool                         `yaml:"unverified"`
 	UnverifiedFields []string                     `yaml:"unverified_fields"`
 	ByWire           map[string]map[string]string `yaml:"by_wire"`
+	LeavesRunning    []string                     `yaml:"leaves_running"`
 }
 
 func (b *ChannelBlock) WireEvent() (

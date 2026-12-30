@@ -1214,3 +1214,26 @@ func SpawnCall(
 	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledgertool.KindSubagent, scope, "Read a.txt"
 	return ev
 }
+
+func TestIngestCommit_ACommandThatOutlivesItsTurnIsEndedByItsLateCompletion(
+	t *testing.T,
+) {
+	f := NewIngestFixture(t)
+	BindMain(t, f)
+	command := func(kind string) canonical.Event {
+		return canonical.Event{
+			Kind: kind, SessionID: "main", TurnID: "pt-1",
+			Tool: &tool.Event{ID: "c1", Name: "runProgram", Kind: "execute", Target: "serve"},
+		}
+	}
+	f.Api(t, canonical.Event{Kind: canonical.HookUserPrompt, SessionID: "main", Message: "go", TurnID: "pt-1"})
+	f.Api(t, command(canonical.HookToolPre))
+	f.Api(t, canonical.Event{Kind: canonical.HookTurnStop, SessionID: "main", TurnID: "pt-1", LeavesRunning: []string{"runProgram"}})
+	_, running := f.State(t).RunningTurn()
+	require.False(t, running)
+	require.Equal(t, []string{"c1"}, f.State(t).LiveShells())
+
+	f.Api(t, command(canonical.HookToolPost))
+
+	assert.Empty(t, f.State(t).LiveShells())
+}

@@ -124,3 +124,25 @@ func decodeDescriptor(
 	require.NoError(t, yaml.Unmarshal([]byte(document), &descriptor))
 	return descriptor
 }
+
+func TestSpecLeavesRunningOn(t *testing.T) {
+	declared := event.Spec{
+		API:   &wire.ChannelBlock{LeavesRunning: []string{"runProgram"}},
+		Hooks: &wire.ChannelBlock{},
+	}
+	tests := []struct {
+		name    string
+		spec    event.Spec
+		channel wire.Channel
+		want    []string
+	}{
+		{name: "the channel that says so", spec: declared, channel: wire.ChannelAPI, want: []string{"runProgram"}},
+		{name: "the channel that does not", spec: declared, channel: wire.ChannelHooks},
+		{name: "an event without channel blocks", channel: wire.ChannelAPI},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, tc.spec.LeavesRunningOn(tc.channel))
+		})
+	}
+}

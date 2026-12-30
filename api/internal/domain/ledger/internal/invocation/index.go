@@ -105,6 +105,21 @@ func (i Index) OpenOfRef(
 	return found.id, found.id != ""
 }
 
+func (i Index) OpenNamed(
+	turnID string,
+	names []string,
+) (ids []string) {
+	for key, t := range i.tools {
+		scope, toolID := ledgerrow.SplitScopedKey(key)
+		running := t.turnID == turnID && slices.Contains(names, t.name) && !t.closed()
+		if scope == "" && running {
+			ids = append(ids, toolID)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}
+
 func (i Index) IsOpen(
 	scope,
 	toolID string,

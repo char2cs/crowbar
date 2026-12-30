@@ -3,6 +3,9 @@ package stop_test
 import (
 	"testing"
 
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
+	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -219,4 +222,72 @@ func TestSalvage_RecordsWhatNoRowHolds(
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "kept", BodyOf[ledgermessage.AssistantText](t, rows[0]).MessageID)
+}
+
+func toolEvent(
+	kind string,
+	toolKind string,
+) canonical.Event {
+	return canonical.Event{Kind: kind, TurnID: "pt-1", Tool: &modeltool.Event{
+		ID: "c1", Name: "commandExecution", Kind: toolKind, Target: "serve", ShellRef: "p-c1",
+	}}
+}
+
+func TestMap_ACommandStillRunningWhenItsTurnEndsKeepsTheChatBusy(t *testing.T) {
+	const pre, post = canonical.HookToolPre, canonical.HookToolPost
+	edit := toolEvent(canonical.HookToolPre, ledgertool.KindEdit)
+	edit.Tool.Name = "fileChange"
+	tests := []struct {
+		name   string
+		leaves []string
+		before []canonical.Event
+		after  []canonical.Event
+		want   []string
+	}{
+		{name: "a command still running", leaves: []string{"commandExecution"}, before: []canonical.Event{toolEvent(pre, ledgertool.KindExecute)}, want: []string{"c1"}},
+		{
+			name: "it reports its end later, under the old turn", leaves: []string{"commandExecution"},
+			before: []canonical.Event{toolEvent(pre, ledgertool.KindExecute)},
+			after:  []canonical.Event{toolEvent(post, ledgertool.KindExecute)},
+			want:   []string{},
+		},
+		{
+			name: "a command that finished", leaves: []string{"commandExecution"},
+			before: []canonical.Event{toolEvent(pre, ledgertool.KindExecute), toolEvent(post, ledgertool.KindExecute)},
+			want:   []string{},
+		},
+		{
+			name: "it reports its end after a later turn", leaves: []string{"commandExecution"},
+			before: []canonical.Event{toolEvent(pre, ledgertool.KindExecute)},
+			after: []canonical.Event{
+				{Kind: canonical.HookTurnStop, TurnID: "pt-2"}, toolEvent(post, ledgertool.KindExecute),
+			},
+			want: []string{},
+		},
+		{name: "a call that is not one that goes on", leaves: []string{"commandExecution"}, before: []canonical.Event{edit}, want: []string{}},
+		{name: "a command the provider calls a read", leaves: []string{"commandExecution"}, before: []canonical.Event{toolEvent(pre, ledgertool.KindRead)}, want: []string{"c1"}},
+		{name: "a provider whose commands end with the turn", before: []canonical.Event{toolEvent(pre, ledgertool.KindExecute)}, want: []string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.ElementsMatch(t, tc.want, running(t, tc.leaves, tc.before, tc.after))
+		})
+	}
+}
+
+func running(
+	t *testing.T,
+	leaves []string,
+	before []canonical.Event,
+	after []canonical.Event,
+) []string {
+	t.Helper()
+	c := LiveChatRows(t)
+	c.Typed("go")
+	source := HooksSource()
+	stopped := append(before, canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", LeavesRunning: leaves})
+	for _, ev := range append(stopped, after...) {
+		c.Mapped(ev, source)
+	}
+	return c.St.LiveShells()
 }

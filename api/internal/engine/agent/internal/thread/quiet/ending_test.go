@@ -44,6 +44,16 @@ func TestJudgeOf_SaysWhyAQuietChatEnded(t *testing.T) {
 			end:   background.EndInterrupted,
 		},
 		{
+			name:  "the agent's program ended with a command it had left running",
+			world: world{record: ready(), steps: after(command(), ended(turn.StatusDone, ""), gone("exited", 0))},
+			end:   background.EndFailed, reason: "The agent's program ended before it was done (exit code 0).",
+		},
+		{
+			name:  "Crowbar was restarted with a command left running",
+			world: world{record: ready(), steps: after(command(), ended(turn.StatusDone, ""), gone("daemon_restart", 0))},
+			end:   background.EndInterrupted,
+		},
+		{
 			name:  "the provider is at its limit",
 			world: world{record: ready(), steps: after(failed(turn.Failed{Reason: turn.ReasonTurnFailed, Detail: "limit until 15:00", Kind: "limit"}))},
 			end:   background.EndLimit, reason: "limit until 15:00",

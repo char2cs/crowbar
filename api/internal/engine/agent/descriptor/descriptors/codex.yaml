@@ -61,6 +61,7 @@ events:
     required: [session_id]
     status_map: { completed: completed, interrupted: interrupted }
     api:
+      leaves_running: [commandExecution]
       in: turn/completed
       map:
         session_id: threadId
@@ -80,6 +81,7 @@ events:
     status_map: { '401': auth, '403': auth, unauthorized: auth, '429': limit, usageLimitExceeded: limit,
       '529': overloaded, serverOverloaded: overloaded }
     api:
+      leaves_running: [commandExecution]
       in: turn/completed
       when: { turn.status: failed }
       map:

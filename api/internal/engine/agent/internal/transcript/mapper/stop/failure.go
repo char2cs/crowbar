@@ -2,6 +2,7 @@ package stop
 
 import (
 	"cmp"
+	"slices"
 
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -46,7 +47,11 @@ func MapFailure(
 	if err != nil {
 		return nil, ingest.Effects{}, err
 	}
-	return append(rows, compacted...), ingest.Effects{Ended: failed.TurnID}, nil
+	left, err := leftRunning(st, failed.TurnID, ev.LeavesRunning)
+	if err != nil {
+		return nil, ingest.Effects{}, err
+	}
+	return slices.Concat(rows, compacted, left), ingest.Effects{Ended: failed.TurnID}, nil
 }
 
 func turnFailure(

@@ -1,6 +1,8 @@
 package stop
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
@@ -47,7 +49,22 @@ func MapStop(
 	if err != nil {
 		return nil, ingest.Effects{}, err
 	}
-	return append(rows, compacted...), ingest.Effects{Ended: turnID}, nil
+	left, err := leftRunning(st, turnID, ev.LeavesRunning)
+	if err != nil {
+		return nil, ingest.Effects{}, err
+	}
+	return slices.Concat(rows, compacted, left), ingest.Effects{Ended: turnID}, nil
+}
+
+func leftRunning(
+	st modelledger.State,
+	turnID string,
+	names []string,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return ledger.KeepRunning(st, turnID, names)
 }
 
 func MapIdle(

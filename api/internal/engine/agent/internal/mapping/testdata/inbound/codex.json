@@ -2021,6 +2021,7 @@
   "codex/api/turn_failed/turn_completed.failed-schema.json": {
     "Kind": "turn_failed",
     "SessionID": "01a0306b-8589-7d72-b688-c1de62c9db37",
+    "LeavesRunning": ["commandExecution"],
     "Message": "",
     "TurnID": "01a0306b-8633-71d1-a176-a421b13cf2da",
     "TurnStatus": "",
@@ -2064,6 +2065,7 @@
   "codex/api/turn_failed/turn_completed.failed.unauthorized.json": {
     "Kind": "turn_failed",
     "SessionID": "01a1b2f7-14b1-7502-ab1b-2b7aa30f2722",
+    "LeavesRunning": ["commandExecution"],
     "Message": "",
     "TurnID": "01a1b2f7-173c-75f0-b7c1-5fd572f5f718",
     "TurnStatus": "",
@@ -2112,6 +2114,7 @@
   "codex/api/turn_stop/turn_completed.json": {
     "Kind": "turn_stop",
     "SessionID": "01a0306b-8589-7d72-b688-c1de62c9db37",
+    "LeavesRunning": ["commandExecution"],
     "Message": "OK",
     "TurnID": "01a0306b-8633-71d1-a176-a421b13cf2da",
     "TurnStatus": "completed",
