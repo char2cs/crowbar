@@ -67,13 +67,9 @@ impl Sidebar {
         &mut self,
         time: (Instant, Motion),
     ) {
-        let listed = self.listed();
+        let index = self.index_on(self.data.shown_host());
         let tree = &self.tree;
-        let expansion_of = |id: &RowId| {
-            let mut rows = listed.iter().flat_map(|(_, space)| &space.rows);
-            rows.find(|row| &row.id == id)
-                .map(|row| tree.expansion_of(row))
-        };
+        let expansion_of = |id: &RowId| index.row(id).map(|row| tree.expansion_of(row));
         self.lists.folds.retarget(expansion_of, time);
     }
 

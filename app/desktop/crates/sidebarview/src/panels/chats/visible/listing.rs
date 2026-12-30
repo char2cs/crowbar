@@ -1,23 +1,22 @@
 use std::rc::Rc;
 
 use gpui::App;
-use sidebar::{Attention, Command, Error, HostId, Project, ProjectTree, ScopeSync};
+use sidebar::{Attention, Command, Error, HostId, Project, ScopeSync};
 
 use crate::panels::chats::visible::listed_space::ListedSpace;
+use crate::panels::chats::visible::listing_index::{Listed, ListingIndex};
 use crate::sidebar::Sidebar;
-
-pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
 
 #[derive(Debug)]
 pub(crate) enum Listing {
-    Read(Listed),
-    Pruned(Listed),
+    Read(Rc<ListingIndex>),
+    Pruned(Rc<ListingIndex>),
 }
 
 impl Listing {
-    fn spaces(&self) -> Listed {
+    fn index(&self) -> &Rc<ListingIndex> {
         match self {
-            Self::Read(spaces) | Self::Pruned(spaces) => Rc::clone(spaces),
+            Self::Read(index) | Self::Pruned(index) => index,
         }
     }
 }
@@ -25,13 +24,13 @@ impl Listing {
 impl Sidebar {
     pub(crate) fn listed(&mut self) -> Listed {
         let host = self.data.shown_host();
-        if let Some(Listing::Pruned(spaces)) = self.listed.get(&host) {
-            return Rc::clone(spaces);
+        if let Some(Listing::Pruned(index)) = self.listed.get(&host) {
+            return index.spaces();
         }
-        let spaces = self.read_spaces();
+        let index = self.index_on(host.clone());
+        let spaces = index.spaces();
         self.forget_gone(&spaces);
-        self.listed
-            .insert(host, Listing::Pruned(Rc::clone(&spaces)));
+        self.listed.insert(host, Listing::Pruned(index));
         spaces
     }
 
@@ -65,9 +64,8 @@ impl Sidebar {
         &mut self,
         project: &Project,
     ) -> Attention {
-        let spaces = self.spaces_on(Some(project.host.clone()));
-        let held = spaces.iter().find(|(space, _)| space.id == project.id);
-        held.map_or(Attention::Quiet, |(_, tree)| Attention::worst(&tree.rows))
+        let index = self.index_on(Some(project.host.clone()));
+        index.attention(&project.id)
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {
@@ -78,8 +76,15 @@ impl Sidebar {
         &mut self,
         host: Option<HostId>,
     ) -> Listed {
+        self.index_on(host).spaces()
+    }
+
+    pub(crate) fn index_on(
+        &mut self,
+        host: Option<HostId>,
+    ) -> Rc<ListingIndex> {
         if let Some(listing) = self.listed.get(&host) {
-            return listing.spaces();
+            return Rc::clone(listing.index());
         }
         let shown = self.data.shown_host();
         let projects = match host.as_ref().filter(|&host| Some(host) != shown.as_ref()) {
@@ -93,8 +98,9 @@ impl Sidebar {
                 (project, tree)
             })
             .collect();
-        self.listed.insert(host, Listing::Read(Rc::clone(&spaces)));
-        spaces
+        let index = Rc::new(ListingIndex::of(spaces));
+        self.listed.insert(host, Listing::Read(Rc::clone(&index)));
+        index
     }
 
     pub(crate) fn data_moved(
@@ -150,6 +156,90 @@ mod tests {
             this.listed.clear();
             this.listed();
         });
+    }
+
+    const SPACES: [&str; 10] = [
+        "inv", "website", "api", "s4", "s5", "s6", "s7", "s8", "s9", "s10",
+    ];
+    const ROWS_EACH: usize = 50;
+    const FRAMES: usize = 20;
+
+    fn row_id(
+        space: &str,
+        nth: usize,
+    ) -> RowId {
+        RowId::from(format!("{space}-{nth}").as_str())
+    }
+
+    fn fifty_rows(space: &str) -> Vec<Row> {
+        let row = |nth| Row::new(row_id(space, nth), RowKind::Folder, 0, "row");
+        let mut rows: Vec<Row> = (0..ROWS_EACH).map(row).collect();
+        rows[ROWS_EACH - 1].attention = Attention::Failed;
+        rows
+    }
+
+    fn five_hundred_rows(
+        cx: &mut TestAppContext
+    ) -> (Rc<Recorder>, Entity<Sidebar>, &mut VisualTestContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        for space in SPACES.iter().skip(3) {
+            recorder.lend("local", space);
+        }
+        for space in SPACES {
+            recorder.fill(space, fifty_rows(space));
+        }
+        sidebar.update(cx, |this, cx| {
+            this.listed.clear();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        (recorder, sidebar, cx)
+    }
+
+    fn index_of(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> Rc<ListingIndex> {
+        sidebar.update(cx, |this, _| this.index_on(this.data.shown_host()))
+    }
+
+    fn indexes_over_frames(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> usize {
+        let mut held: Vec<Rc<ListingIndex>> = vec![index_of(sidebar, cx)];
+        for _ in 0..FRAMES {
+            sidebar.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            held.push(index_of(sidebar, cx));
+        }
+        held.dedup_by(|a, b| Rc::ptr_eq(a, b));
+        held.len()
+    }
+
+    #[gpui::test]
+    fn five_hundred_rows_are_indexed_once_however_often_they_are_drawn(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = five_hundred_rows(cx);
+        let read = recorder.trees_read();
+        assert_eq!(indexes_over_frames(&sidebar, cx), 1);
+        assert_eq!(recorder.trees_read(), read, "no tree is read to draw");
+    }
+
+    #[gpui::test]
+    fn the_index_answers_for_every_row_and_space_of_its_listing(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = five_hundred_rows(cx);
+        let index = index_of(&sidebar, cx);
+        let found = SPACES
+            .iter()
+            .flat_map(|space| (0..ROWS_EACH).map(move |nth| row_id(space, nth)))
+            .filter(|id| index.row(id).is_some_and(|row| &row.id == id))
+            .count();
+        assert_eq!(found, SPACES.len() * ROWS_EACH);
+        for space in SPACES {
+            let worst = index.attention(&ProjectId::from(space));
+            assert_eq!(worst, Attention::Failed, "{space}");
+        }
+        assert_eq!(index.attention(&ProjectId::from("gone")), Attention::Quiet);
     }
 
     #[gpui::test]
