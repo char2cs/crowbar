@@ -33,7 +33,7 @@ fn css_of(color: Hsla) -> String {
     format!("#{packed:08x}")
 }
 
-pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
+pub fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
     let window = theme.palette(Surface::Window);
     let colours = [
         ("primary", window.primary()),
@@ -68,19 +68,22 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         })
 }
 
-pub(crate) fn color_scheme(theme: Theme) -> webview::ColorScheme {
+#[must_use]
+pub fn color_scheme(theme: Theme) -> webview::ColorScheme {
     match theme.appearance() {
         Appearance::Light => webview::ColorScheme::Light,
         Appearance::Dark => webview::ColorScheme::Dark,
     }
 }
 
-pub(crate) fn surface_color(theme: Theme) -> webview::Color {
+#[must_use]
+pub fn surface_color(theme: Theme) -> webview::Color {
     let background = theme.palette(Surface::Window).pane_background();
     page_color(gpui::Rgba::from(background))
 }
 
-pub(crate) fn page_color(color: gpui::Rgba) -> webview::Color {
+#[must_use]
+pub fn page_color(color: gpui::Rgba) -> webview::Color {
     let [red, green, blue, alpha] = u32::from(color).to_be_bytes();
     webview::Color {
         red,

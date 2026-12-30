@@ -6,7 +6,6 @@ use protocol::PaneId;
 use ui::Theme;
 
 use crate::panes::strip::tracking::focus::active_file::active_file_of;
-use crate::panes::surface::content::setting::pane_theme;
 use crate::panes::surface::content::source::holes::{local_of, overlays, visible_panes};
 use crate::shell::shell_state::bridge::host::state::host_settings::window_look;
 use crate::shell::shell_state::seat::{FloatingWindows, Seat};
@@ -87,7 +86,7 @@ impl ShellView {
         visible.extend(webviews.visible_in(layout, layout.tab(tab)));
         let overlays = overlays(pip.cover.read(cx), view.handle_hole(cx), area);
         let look = panehost::WindowLook {
-            sidebar_background: pip.ground.map(pane_theme::page_color),
+            sidebar_background: pip.ground.map(ideshell::page_color),
             ..window_look(Theme::in_window(pip.id(), cx), pip.width)
         };
         let window = PaneWindow::new(parent, visible)

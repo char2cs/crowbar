@@ -1,6 +1,8 @@
 use gpui::SharedString;
-use ui::IconName;
+use sidebar::{FileKind, IconTheme};
+use ui::{IconName, MaterialTable};
 
+use crate::tabbar::look::file_glyph::FileGlyph;
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_keep::TabKeep;
 
@@ -46,6 +48,18 @@ impl TabLook {
     ) -> Self {
         self.artwork = Some(artwork.into());
         self
+    }
+
+    #[must_use]
+    pub fn pictured(
+        self,
+        (theme, icons): (IconTheme, &MaterialTable),
+    ) -> Self {
+        match FileGlyph::of((theme, FileKind::File), &self.label, icons) {
+            FileGlyph::Phosphor(icon) => Self { icon, ..self },
+            FileGlyph::Monochrome(svg) => self.drawn(svg),
+            FileGlyph::Colored(svg) => self.drawn(svg),
+        }
     }
 
     #[must_use]

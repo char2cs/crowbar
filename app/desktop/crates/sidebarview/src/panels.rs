@@ -13,7 +13,7 @@ pub(crate) use chats::{
     spinner_of, washed_on_hover,
 };
 pub(crate) use explorer::{FileDragState, FileList, FileSearch};
+pub(crate) use extension::PanelBounds;
 pub use extension::PanelHole;
-pub(crate) use extension::{PanelBounds, panel_icons};
 pub(crate) use form::{Field, Outcome, SpaceDraft};
 pub(crate) use list::{HeldLists, Scrolls};

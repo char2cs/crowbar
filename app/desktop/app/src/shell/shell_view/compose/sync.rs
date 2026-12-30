@@ -1,13 +1,14 @@
 use gpui::Context;
 use layoutview::ChromeContext;
 use panehost::{Overlays, PaneWindow, focused_chat};
-use ui::Theme;
+use ui::{Theme, ToastKind};
 use viewtabs::SidebarState;
 
 use crate::panes::strip::tracking::focus::active_file;
 use crate::panes::surface::content::source::holes::overlays;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::frame::chrome;
+use crate::shell::window::notice::notice_key::NoticeKey;
 
 impl ShellView {
     fn chrome(
@@ -77,6 +78,15 @@ impl ShellView {
         let outcome = self.state.sync((main, floating), self.source.as_ref());
         self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
+    }
+
+    fn announce_evictions(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(text) = ideshell::closed_for_room(&self.state.take_evicted()) {
+            self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
+        }
     }
 }
 
