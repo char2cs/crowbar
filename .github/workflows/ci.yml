@@ -48,6 +48,7 @@ jobs:
               - 'tools/scripts/check-test-names.sh'
               - 'tools/scripts/test-name-baseline.txt'
               - 'extensions/git/**'
+              - 'extensions/guest/**'
               - 'tools/rabbyte/**'
               - 'tools/scripts/artifact.sh'
               - 'tools/scripts/macos-go-packages.sh'
@@ -71,6 +72,7 @@ jobs:
               - '.github/actions/**'
             ext:
               - 'extensions/git/**'
+              - 'extensions/guest/**'
               - 'api/wit/**'
               - 'api/tests/extkit/**'
               - 'api/bundled-extensions.lock'
@@ -310,13 +312,22 @@ jobs:
           cache-dependency-path: |
             api/go.sum
             extensions/git/go.sum
+            extensions/guest/go.sum
       - uses: ./.github/actions/extension-toolchain
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.14.0
+          install-only: true
       - name: Publish the WIT package, extkit and pane-sdk artifacts
         run: |
           make -C api wit-package extkit-package
           make -C app pane-sdk
+      - name: Shared guest module (build, vet, tests, TinyGo tests, lint, dead code, coverage)
+        run: |
+          go install golang.org/x/tools/cmd/deadcode@v0.54.0
+          make -C extensions/guest verify lint deadcode coverage
       - name: Git extension tests
-        run: make -C extensions/git verify
+        run: make -C extensions/git verify deadcode coverage
       - name: Git extension page (types, lint, dead code, tests)
         run: |
           make -C extensions/git ui
@@ -437,6 +448,7 @@ jobs:
           cache-dependency-path: |
             api/go.sum
             extensions/git/go.sum
+            extensions/guest/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Publish the WIT package, extkit and pane-sdk artifacts, then the git package
         run: |
