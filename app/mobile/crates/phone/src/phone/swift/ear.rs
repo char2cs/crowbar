@@ -116,6 +116,7 @@ mod tests {
     use crate::phone::shown::test_support::opened::{Opened, open};
 
     const PHONE: gpui::Pixels = px(402.0);
+    const PAD: gpui::Pixels = px(834.0);
 
     fn swipe(
         x: f32,
@@ -139,13 +140,15 @@ mod tests {
         let mut with_a_thread = Route::default();
         with_a_thread.enter_host("local");
         with_a_thread.open_thread("t1");
-        for (route, x, across, want) in [
-            (Route::default(), 10.0, 12.0, true),
-            (Route::default(), 200.0, -12.0, false),
-            (with_a_thread.clone(), 200.0, -12.0, true),
-            (with_a_thread, 200.0, 12.0, true),
+        for (route, width, (x, across), want) in [
+            (Route::default(), PHONE, (10.0, 12.0), true),
+            (Route::default(), PHONE, (200.0, -12.0), false),
+            (Route::default(), PAD, (600.0, -12.0), false),
+            (with_a_thread.clone(), PAD, (600.0, -12.0), true),
+            (with_a_thread.clone(), PHONE, (200.0, -12.0), true),
+            (with_a_thread, PHONE, (200.0, 12.0), true),
         ] {
-            let opened = open(cx, (route.clone(), PHONE));
+            let opened = open(cx, (route.clone(), width));
             assert_eq!(begins(&opened, x, across), want, "{route:?} {x} {across}");
         }
     }

@@ -141,7 +141,7 @@ mod tests {
         use Spot::{Code, Files, Level, Thread};
         const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
         type Case<'a> = ((Page, u16, f32), Option<(Gesture, f32)>, &'a [Row]);
-        let cases: [Case<'_>; 7] = [
+        let cases: [Case<'_>; 8] = [
             ((Page::Threads, 0, 402.0), None, &[(Level(0), 0.0, 402.0)]),
             ((Page::Thread, 1, 402.0), None, &[(Thread, 0.0, 402.0)]),
             (
@@ -158,6 +158,11 @@ mod tests {
                 (Page::Files, 0, 402.0),
                 None,
                 &[(Code, 0.0, 50.0), (Files, 50.0, 402.0)],
+            ),
+            (
+                (Page::Code, 0, 402.0),
+                Some((DEEPER, -201.0)),
+                &[(Code, 0.0, 201.0), (Files, 201.0, 402.0)],
             ),
             (
                 (Page::Threads, 0, 402.0),
