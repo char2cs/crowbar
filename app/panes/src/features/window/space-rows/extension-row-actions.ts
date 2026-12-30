@@ -51,7 +51,8 @@ function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
 
 function doesSomething({ input, opens }: Declared): boolean {
   if (input) return false
-  const actsHere = !opens || opens.newThread || opens.modal
+  if (opens?.newThread) return Boolean(opens.newThread.mode)
+  const actsHere = !opens || opens.modal
   if (actsHere) return true
   return !opens.ideTab && !opens.sidebar
 }

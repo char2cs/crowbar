@@ -22,7 +22,7 @@ import (
 const (
 	wasmName         = "extension.wasm"
 	oversizedPackage = 33 << 20
-	quietManifest    = `manifest: 1
+	quietManifest    = `manifest: 2
 id: demo
 name: Demo
 version: 1.0.0

@@ -4,11 +4,14 @@ import { gitExtension, reviewTab } from '@/__tests__/__fixtures__/extension-page
 
 describe('offered tabs', () => {
   it.each([
-    ['thread', 1],
-    ['any', 1],
-    ['', 1],
-    ['folder', 0],
-  ])('offers a %s tab to a thread %i times', (when, times) => {
+    [['thread'], 1],
+    [['any'], 1],
+    [[], 1],
+    [['folder', 'thread'], 1],
+    [['folder'], 0],
+    [['own-thread'], 0],
+    [['folder', 'own-thread'], 0],
+  ])('offers a %j tab to a thread %i times', (when, times) => {
     expect(threadTabs([gitExtension([{ ...reviewTab, when }])])).toHaveLength(times)
   })
 

@@ -8,13 +8,13 @@ export const reviewTab = {
   title: 'Branch review',
   icon: 'git-pull-request',
   entry: 'ui/index.html#review',
-  when: 'thread',
+  when: ['thread'],
 }
 
 const command = (id: string, opens?: { ideTab: string; sidebar: string }) => ({
   id,
   title: id,
-  when: '',
+  when: [] as string[],
   keybinding: '',
   opens: opens && { modal: '', onClose: '', when: '', ...opens },
 })

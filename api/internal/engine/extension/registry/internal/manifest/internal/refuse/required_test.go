@@ -3,6 +3,7 @@ package refuse_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
@@ -37,4 +38,8 @@ func (tt testChecksRejectWithTheirKeyCase) run(
 		return
 	}
 	require.NoError(t, tt.err)
+}
+
+func TestMissing(t *testing.T) {
+	assert.Equal(t, refuse.BadPackage{Key: "k", Reason: "is required"}, refuse.Missing("k"))
 }

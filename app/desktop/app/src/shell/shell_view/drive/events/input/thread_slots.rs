@@ -451,7 +451,7 @@ mod tests {
         assert_eq!(actions_posted(&daemon), Vec::<serde_json::Value>::new());
     }
 
-    const COMMANDS: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","title":"Sync","when":"space"}]}]}"#;
+    const COMMANDS: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","title":"Sync","when":["space"]}]}]}"#;
 
     fn declare_sync(opened: &mut Opened) {
         let records = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;

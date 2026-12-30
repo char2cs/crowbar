@@ -1,6 +1,7 @@
 package action
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
@@ -12,6 +13,7 @@ const (
 	surfaceRow        = "row"
 	surfaceSpace      = "space"
 	surfaceComposer   = "composer"
+	surfaceNewThread  = "new-thread"
 	placementHover    = "hover"
 	placementMenu     = "menu"
 	onAlways          = "always"
@@ -21,6 +23,9 @@ const (
 	reasonOrder       = "must be before:<entry>"
 	reasonParentMenu  = "needs a menu item without a parent on the same surface"
 	reasonHoverParent = "a hover item has no parent"
+	reasonNoPlacement = "the button on the New thread row has no placement"
+	reasonOneButton   = "at most one action may be on the surface new-thread"
+	reasonNoCommand   = "only a command opens a command of Crowbar"
 )
 
 type Declaration struct {
@@ -41,14 +46,34 @@ type Declaration struct {
 }
 
 func CheckActions(
+	listing check.Listing,
 	actions []Declaration,
 	pages open.Pages,
 ) error {
 	key := refuse.Member(refuse.KeyContrib, "actions")
 	for index, action := range actions {
-		if err := validateAction(actions, pages, refuse.Element(key, index), action); err != nil {
+		at := refuse.Element(key, index)
+		if err := validateAction(actions, pages, at, action); err != nil {
 			return err
 		}
+		if err := check.RequireIcon(listing, refuse.Member(at, "icon"), action.Icon); err != nil {
+			return err
+		}
+	}
+	return validateOneButton(key, actions)
+}
+
+func validateOneButton(
+	key string,
+	actions []Declaration,
+) error {
+	surfaces := make([]string, 0, len(actions))
+	for _, action := range actions {
+		surfaces = append(surfaces, action.Surface)
+	}
+	first := slices.Index(surfaces, surfaceNewThread)
+	if first >= 0 && slices.Contains(surfaces[first+1:], surfaceNewThread) {
+		return refuse.Reject(key, reasonOneButton)
 	}
 	return nil
 }
@@ -78,13 +103,28 @@ func validateActionEnums(
 	key string,
 	action Declaration,
 ) error {
-	if err := refuse.OneOf(refuse.Member(key, "surface"), action.Surface, surfaceRow, surfaceSpace, surfaceComposer); err != nil {
+	err := refuse.OneOf(refuse.Member(key, "surface"), action.Surface, surfaceRow, surfaceSpace, surfaceComposer, surfaceNewThread)
+	if err != nil {
 		return err
 	}
-	if err := refuse.OneOf(refuse.Member(key, "placement"), action.Placement, placementHover, placementMenu); err != nil {
+	if err = validatePlacement(key, action); err != nil {
 		return err
 	}
 	return refuse.OneOf(refuse.Member(key, "on"), action.On, onAlways, onOwned, onStated)
+}
+
+func validatePlacement(
+	key string,
+	action Declaration,
+) error {
+	at := refuse.Member(key, "placement")
+	if action.Surface != surfaceNewThread {
+		return refuse.OneOf(at, action.Placement, placementHover, placementMenu)
+	}
+	if action.Placement != "" {
+		return refuse.Reject(at, reasonNoPlacement)
+	}
+	return refuse.Fields(refuse.Required{Key: refuse.Member(key, "icon"), Value: action.Icon})
 }
 
 func validateActionParts(
@@ -149,6 +189,9 @@ func validateActionTargets(
 	}
 	if action.Opens == nil {
 		return nil
+	}
+	if action.Opens.Command != "" {
+		return refuse.Reject(refuse.Member(refuse.Member(key, "opens"), "command"), reasonNoCommand)
 	}
 	return open.Check(pages, refuse.Member(key, "opens"), action.Opens)
 }

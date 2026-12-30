@@ -97,7 +97,7 @@ mod tests {
 
     const ENTRY: &str = r#"{
         "id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-7",
-        "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":"thread"}],
+        "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":["thread"]}],
         "views":[{"id":"v","entry":"ui/v.html","for":"folder"}],
         "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
         "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],

@@ -5,5 +5,5 @@ type IDETab struct {
 	Title string
 	Icon  string
 	Entry string
-	When  string
+	When  []string
 }

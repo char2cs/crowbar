@@ -45,7 +45,7 @@ type testCheckCase struct {
 func TestCheck(t *testing.T) {
 	tests := []testCheckCase{
 		{"valid", func(*document.Manifest) {}, ""},
-		{"wrong schema", func(m *document.Manifest) { m.Manifest = 2 }, "manifest"},
+		{"wrong schema", func(m *document.Manifest) { m.Manifest = 3 }, "manifest"},
 		{"bad id", func(m *document.Manifest) { m.ID = "Bad" }, "id"},
 		{"missing name", func(m *document.Manifest) { m.Name = "" }, "name"},
 		{"missing author", func(m *document.Manifest) { m.Author = "" }, "author"},

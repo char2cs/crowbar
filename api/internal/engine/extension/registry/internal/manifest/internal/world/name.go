@@ -5,7 +5,7 @@ import (
 )
 
 const (
-	SupportedManifest = 1
+	SupportedManifest = 2
 	Name              = "crowbar:extension/extension"
 	Separator         = "@"
 	supportedMajor    = 1

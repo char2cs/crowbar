@@ -98,7 +98,7 @@ const (
 	demoWasmName = "extension.wasm"
 	spaceOne     = "space-1"
 	spaceTwo     = "space-2"
-	demoManifest = `manifest: 1
+	demoManifest = `manifest: 2
 id: demo
 name: Demo
 version: 1.0.0

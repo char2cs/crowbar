@@ -3,6 +3,7 @@ use std::sync::Arc;
 use keymap::ExtensionCommand;
 
 use crate::extensions::ActionOrigin;
+use crate::extensions::CommandDecl;
 use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
@@ -65,7 +66,7 @@ fn listed(state: &State) -> Vec<ExtensionCommand> {
 fn target_of(
     state: &State,
     (follower, space): (Follower, String),
-    when: &str,
+    when: &[String],
 ) -> Option<ActionTarget> {
     let thread = Some(files::followed_thread(state, follower)).filter(|id| !id.is_empty());
     let folder = thread
@@ -77,6 +78,12 @@ fn target_of(
         thread: thread.map(str::to_owned),
     };
     target.satisfies(when).then_some(target)
+}
+
+fn posts(decl: &CommandDecl) -> bool {
+    decl.opens
+        .as_ref()
+        .is_none_or(|opens| opens.shell().is_some())
 }
 
 fn plan_of(
@@ -93,6 +100,9 @@ fn plan_of(
         .commands
         .iter()
         .find(|decl| decl.id == command)?;
+    if !posts(decl) {
+        return None;
+    }
     let target = target_of(state, (window.0, space), &decl.when)?;
     let followed = Followed::new(extension, target.space.as_deref());
     let call = ActionCall {
@@ -131,7 +141,7 @@ mod tests {
         id: &str,
         when: &str,
     ) -> Value {
-        json!({"id": id, "when": when})
+        json!({"id": id, "when": [when]})
     }
 
     fn contributions() -> Value {
@@ -247,6 +257,24 @@ mod tests {
         state.panels.follow(window, Some("bo".into()));
         let of_its_thread = plan_of(&state, (window, ""), (GIT, SYNC)).expect("planned");
         assert_eq!(body_of(&of_its_thread)["threadId"], "bo");
+    }
+
+    #[test]
+    fn only_a_command_the_shell_cannot_open_is_left_unplanned() {
+        let cases = [
+            (json!({}), true),
+            (json!({"opens": {"sidebar": "changes"}}), true),
+            (json!({"opens": {"command": "tabs.openFile"}}), false),
+        ];
+        for (declared, runs) in cases {
+            let mut value = json!({"id": "git.x", "when": ["space"]});
+            value
+                .as_object_mut()
+                .expect("an object")
+                .extend(declared.as_object().expect("an object").clone());
+            let decl: CommandDecl = serde_json::from_value(value).expect("a command");
+            assert_eq!(posts(&decl), runs, "{declared}");
+        }
     }
 
     #[tokio::test]

@@ -8,6 +8,7 @@ const (
 	whenAny             = "any"
 	forThread           = "thread"
 	forFolder           = "folder"
+	whenOwnThread       = "own-thread"
 	reasonOneThreadView = "at most one view may be for: thread"
 )
 
@@ -39,7 +40,7 @@ func checkTabs(tabs []IDETab) error {
 		if err != nil {
 			return err
 		}
-		if err = check.OneOf(check.Member(at, "when"), tab.When, forThread, forFolder, whenAny); err != nil {
+		if err = check.Places(check.Member(at, "when"), tab.When, forThread, forFolder, whenAny, whenOwnThread); err != nil {
 			return err
 		}
 		ids = append(ids, tab.ID)

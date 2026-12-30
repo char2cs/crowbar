@@ -49,7 +49,7 @@ func validSet() contribution.Set {
 		Handlers:    []string{"git.rename", "git.change-icon", "git.remove", "git.discard-done"},
 		Slots:       []string{"new-thread.footer"},
 		Constraints: []string{"move", "file-write"},
-		IDETabs:     []contribution.IDETab{{ID: "review", Title: "Branch review", Icon: "git-pull-request", Entry: "ui/index.html#review", When: "thread"}},
+		IDETabs:     []contribution.IDETab{{ID: "review", Title: "Branch review", Icon: "git-pull-request", Entry: "ui/index.html#review", When: []string{"thread"}}},
 		Views:       []contribution.View{{ID: "board", Entry: "ui/index.html#board", For: "folder"}},
 		Sidebars:    []contribution.Sidebar{{ID: "changes", Title: "Changes", Icon: "git-diff", Entry: "ui/index.html#changes"}},
 		Modals: []contribution.Modal{
@@ -57,8 +57,8 @@ func validSet() contribution.Set {
 		},
 		AttachmentTypes: []contribution.AttachmentType{{ID: "sketch", Title: "Sketch", Icon: "pen", Mime: []string{"image/png"}, Open: "git.rename"}},
 		Commands: []contribution.Command{
-			{ID: "git.openReview", Title: "Open branch review", When: "thread", Opens: &contribution.Opens{IDETab: "review"}},
-			{ID: "git.showChanges", Title: "Show changes", When: "space", Keybinding: "mod+3", Opens: &contribution.Opens{Sidebar: "changes"}},
+			{ID: "git.openReview", Title: "Open branch review", When: []string{"thread"}, Opens: &contribution.Opens{IDETab: "review"}},
+			{ID: "git.showChanges", Title: "Show changes", When: []string{"space"}, Keybinding: "mod+3", Opens: &contribution.Opens{Sidebar: "changes"}},
 		},
 	}
 }
@@ -125,7 +125,7 @@ func TestCheckCommands(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "bad id", change: func(s *contribution.Set) { s.Commands[0].ID = "git open" }, key: "contributes.commands[0].id"},
 		{name: "no title", change: func(s *contribution.Set) { s.Commands[0].Title = "" }, key: "contributes.commands[0].title"},
-		{name: "unknown when", change: func(s *contribution.Set) { s.Commands[0].When = "window" }, key: "contributes.commands[0].when"},
+		{name: "unknown when", change: func(s *contribution.Set) { s.Commands[0].When = []string{"window"} }, key: "contributes.commands[0].when"},
 	})
 }
 
@@ -182,7 +182,7 @@ func TestCheckPages(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "tab without title", change: func(s *contribution.Set) { s.IDETabs[0].Title = "" }, key: "contributes.ide-tabs[0].title"},
 		{name: "tab without entry", change: func(s *contribution.Set) { s.IDETabs[0].Entry = "" }, key: "contributes.ide-tabs[0].entry"},
-		{name: "tab with unknown when", change: func(s *contribution.Set) { s.IDETabs[0].When = "space" }, key: "contributes.ide-tabs[0].when"},
+		{name: "tab with unknown when", change: func(s *contribution.Set) { s.IDETabs[0].When = []string{"space"} }, key: "contributes.ide-tabs[0].when"},
 		{name: "duplicate tab", change: func(s *contribution.Set) { s.IDETabs = append(s.IDETabs, s.IDETabs[0]) }, key: "contributes.ide-tabs"},
 		{name: "view for an unknown kind", change: func(s *contribution.Set) { s.Views[0].For = "space" }, key: "contributes.views[0].for"},
 		{name: "view without a kind", change: func(s *contribution.Set) { s.Views[0].For = "" }, key: "contributes.views[0].for"},

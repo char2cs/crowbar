@@ -268,7 +268,7 @@ func TestEnroll_PackageUnreadable(t *testing.T) {
 
 func TestEnroll_ManifestRejected(t *testing.T) {
 	e := newEnrolment(t)
-	e.pack.manifests["1.0.0"] = []byte("manifest: 1\nid: git\n")
+	e.pack.manifests["1.0.0"] = []byte("manifest: 2\nid: git\n")
 
 	require.Error(t, e.enroll("1.0.0"))
 

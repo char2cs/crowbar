@@ -848,7 +848,7 @@ func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, problem.DaemonMigrating.Status())
 }
 
-const sampleManifest = `manifest: 1
+const sampleManifest = `manifest: 2
 id: sample
 name: Sample
 version: %s

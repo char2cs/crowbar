@@ -32,7 +32,7 @@ type extensionID = extension.ID
 const (
 	demoID    = extension.ID("demo")
 	component = "\x00asm\x0d\x00\x01\x00"
-	manifest  = `manifest: 1
+	manifest  = `manifest: 2
 id: demo
 name: Demo
 version: 1.0.0

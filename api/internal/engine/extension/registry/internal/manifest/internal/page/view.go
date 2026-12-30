@@ -5,12 +5,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
-const reasonOneThreadView = "at most one view may be for: thread"
+const (
+	reasonOneThreadView = "at most one view may be for: thread"
+	reasonShare         = "must be from 1 to 99"
+	leastShare          = 1
+	mostShare           = 99
+)
 
 type View struct {
-	ID    string `yaml:"id"`
-	Entry string `yaml:"entry"`
-	For   string `yaml:"for"`
+	ID        string `yaml:"id"`
+	Entry     string `yaml:"entry"`
+	For       string `yaml:"for"`
+	PageShare *int   `yaml:"page-share"`
+	Narrow    string `yaml:"narrow"`
 }
 
 func CheckViews(
@@ -46,7 +53,23 @@ func validateView(
 	if err := refuse.OneOf(refuse.Member(key, "for"), view.For, forFolder, forThread); err != nil {
 		return err
 	}
+	if err := validatePlacing(key, view); err != nil {
+		return err
+	}
 	return check.RequireEntry(listing, refuse.Member(key, "entry"), view.Entry)
+}
+
+func validatePlacing(
+	key string,
+	view View,
+) error {
+	if view.PageShare != nil {
+		outside := *view.PageShare < leastShare || *view.PageShare > mostShare
+		if outside {
+			return refuse.Reject(refuse.Member(key, "page-share"), reasonShare)
+		}
+	}
+	return refuse.OneOf(refuse.Member(key, "narrow"), view.Narrow, "", narrowBelow)
 }
 
 func CheckSettingsPage(

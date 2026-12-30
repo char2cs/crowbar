@@ -23,11 +23,11 @@ func TestDecode(t *testing.T) {
 		{name: "git manifest", raw: manifestWith(t)},
 		{
 			name:   "declared limits",
-			raw:    manifestWith(t, edit{old: "manifest: 1\n", replacement: "manifest: 1\nlimits:\n  memory-mib: 128\n  cpu-ms:\n    action: 50\n    on-event: 5000\n"}),
+			raw:    manifestWith(t, edit{old: "manifest: 2\n", replacement: "manifest: 2\nlimits:\n  memory-mib: 128\n  cpu-ms:\n    action: 50\n    on-event: 5000\n"}),
 			memory: 128 << 20,
 			cpu:    map[string]time.Duration{"action": 50 * time.Millisecond, "on-event": 5 * time.Second},
 		},
-		{name: "bad manifest", raw: []byte("manifest: 1\n"), wantErr: true},
+		{name: "bad manifest", raw: []byte("manifest: 2\n"), wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

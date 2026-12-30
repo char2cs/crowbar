@@ -25,7 +25,7 @@ import (
 const (
 	demoID    = extension.ID("demo")
 	component = "wasm"
-	manifest  = `manifest: 1
+	manifest  = `manifest: 2
 id: demo
 name: Demo
 version: %s

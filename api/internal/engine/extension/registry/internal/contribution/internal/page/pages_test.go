@@ -10,9 +10,9 @@ import (
 )
 
 func TestIDETabFrom(t *testing.T) {
-	got := page.IDETabFrom(manifest.IDETab{ID: "t", Title: "T", Icon: "i", Entry: "t.html", When: "any"})
+	got := page.IDETabFrom(manifest.IDETab{ID: "t", Title: "T", Icon: "i", Entry: "t.html", When: []string{"any"}})
 
-	assert.Equal(t, page.IDETab{ID: "t", Title: "T", Icon: "i", Entry: "t.html", When: "any"}, got)
+	assert.Equal(t, page.IDETab{ID: "t", Title: "T", Icon: "i", Entry: "t.html", When: []string{"any"}}, got)
 }
 
 func TestViewFrom(t *testing.T) {

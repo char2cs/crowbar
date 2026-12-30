@@ -169,7 +169,7 @@ mod tests {
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-9","actions":["#,
         r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}],"#,
-        r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":"thread"}],"#,
+        r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":["thread"]}],"#,
         r#""views":[{"id":"board","entry":"ui/index.html#board","for":"folder"},{"id":"odd","for":"nowhere"}],"#,
         r#""commands":[{"id":"git.openReview","opens":{"ideTab":"review"}},{"id":"git.other"}]}]}"#,
     );

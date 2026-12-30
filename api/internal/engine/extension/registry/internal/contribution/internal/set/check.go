@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/action"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/command"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/open"
@@ -76,6 +77,7 @@ func targets(set Contributions) open.Targets {
 		Modals:   idsOf(set.Modals, func(item modal.Declaration) string { return item.ID }),
 		IDETabs:  idsOf(set.IDETabs, func(item page.IDETab) string { return item.ID }),
 		Sidebars: idsOf(set.Sidebars, func(item page.Sidebar) string { return item.ID }),
+		Flows:    idsOf(set.Flows, func(item flow.Declaration) string { return item.ID }),
 	}
 }
 

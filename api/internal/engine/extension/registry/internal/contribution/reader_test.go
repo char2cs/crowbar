@@ -114,7 +114,7 @@ func TestRead_Refuses(t *testing.T) {
 		{name: "manifest unreadable", pack: pack{err: errMissing}, want: errMissing},
 		{name: "tool schema missing", pack: pack{manifest: manifestWith(t), missing: "tools/branch_out.schema.json"}, want: errMissing},
 		{name: "event schema missing", pack: pack{manifest: manifestWith(t), missing: "events/review-changed.schema.json"}, want: errMissing},
-		{name: "manifest rejected", pack: pack{manifest: []byte("manifest: 1\n")}},
+		{name: "manifest rejected", pack: pack{manifest: []byte("manifest: 2\n")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -249,7 +249,7 @@ func TestCommands(t *testing.T) {
 	require.Len(t, commands, 2)
 	assert.Equal(t, "git.showChanges", commands[1].ID)
 	assert.Equal(t, "Show changes", commands[1].Title)
-	assert.Equal(t, "space", commands[1].When)
+	assert.Equal(t, []string{"space"}, commands[1].When)
 	assert.Equal(t, "mod+3", commands[1].Keybinding)
 }
 
@@ -375,7 +375,7 @@ func TestPages(t *testing.T) {
 	declared := got.Entry.Contributions
 
 	assert.Equal(t, []contribution.IDETab{{
-		ID: "review", Title: "Branch review", Icon: "git-pull-request", Entry: "ui/index.html#review", When: "thread",
+		ID: "review", Title: "Branch review", Icon: "git-pull-request", Entry: "ui/index.html#review", When: []string{"thread"},
 	}}, declared.IDETabs)
 	assert.Equal(t, []contribution.Sidebar{{
 		ID: "changes", Title: "Changes", Icon: "git-diff", Entry: "ui/index.html#changes",

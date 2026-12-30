@@ -11,13 +11,17 @@ impl ActionTarget {
     #[must_use]
     pub fn satisfies(
         &self,
-        when: &str,
+        when: &[String],
     ) -> bool {
-        match when {
-            "thread" => self.thread.is_some(),
+        let holds = |place: &String| match place.as_str() {
+            "thread" | "own-thread" => self.thread.is_some(),
             "folder" => self.folder.is_some(),
             _ => self.space.is_some(),
+        };
+        if when.is_empty() {
+            return self.space.is_some();
         }
+        when.iter().any(holds)
     }
 
     pub(crate) fn write(
@@ -48,7 +52,7 @@ mod tests {
         Value::Object(body)
     }
 
-    type Rule = (&'static str, ActionTarget, bool);
+    type Rule = (&'static [&'static str], ActionTarget, bool);
 
     fn target(
         thread: Option<&str>,
@@ -65,18 +69,22 @@ mod tests {
     fn a_when_names_what_a_command_needs_to_be_offered() {
         let (bare, threaded) = (target(None, None), target(Some("c"), None));
         let owning = target(Some("c"), Some("f"));
-        let cases: [Rule; 8] = [
-            ("space", bare.clone(), true),
-            ("thread", bare.clone(), false),
-            ("thread", threaded.clone(), true),
-            ("folder", bare.clone(), false),
-            ("folder", threaded, false),
-            ("folder", owning, true),
-            ("", bare, true),
-            ("space", ActionTarget::default(), false),
+        let cases: [Rule; 11] = [
+            (&["space"], bare.clone(), true),
+            (&["thread"], bare.clone(), false),
+            (&["thread"], threaded.clone(), true),
+            (&["own-thread"], threaded.clone(), true),
+            (&["folder"], bare.clone(), false),
+            (&["folder"], threaded.clone(), false),
+            (&["folder"], owning, true),
+            (&["folder", "own-thread"], threaded, true),
+            (&["folder", "own-thread"], bare.clone(), false),
+            (&[], bare, true),
+            (&["space"], ActionTarget::default(), false),
         ];
         for (when, target, offered) in cases {
-            assert_eq!(target.satisfies(when), offered, "{when} {target:?}");
+            let named: Vec<String> = when.iter().map(ToString::to_string).collect();
+            assert_eq!(target.satisfies(&named), offered, "{when:?} {target:?}");
         }
     }
 

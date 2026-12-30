@@ -8,7 +8,7 @@ pub struct CommandDecl {
     #[serde(default)]
     pub title: String,
     #[serde(default)]
-    pub when: String,
+    pub when: Vec<String>,
     #[serde(default)]
     pub keybinding: String,
     #[serde(default)]

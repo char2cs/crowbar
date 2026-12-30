@@ -23,6 +23,10 @@ func Gate(data []byte) error {
 	if found.Manifest > SupportedManifest {
 		return NeedsNewer{Key: refuse.KeyManifest, Reason: fmt.Sprintf("schema version %d, this Crowbar reads %d", found.Manifest, SupportedManifest)}
 	}
+	earlier := found.Manifest > 0 && found.Manifest < SupportedManifest
+	if earlier {
+		return refuse.Reject(refuse.KeyManifest, reasonEarlier)
+	}
 	return checkWorld(found.World)
 }
 

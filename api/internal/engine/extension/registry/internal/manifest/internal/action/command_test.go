@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/action"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/open"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/visibility"
 )
 
 type testCheckCommandsCase struct {
@@ -21,7 +22,7 @@ func TestCheckCommands(t *testing.T) {
 		{"valid", func(*document.Manifest) {}, ""},
 		{"bad id", func(m *document.Manifest) { m.Contributes.Commands[0].ID = "a b" }, "commands[0].id"},
 		{"missing title", func(m *document.Manifest) { m.Contributes.Commands[0].Title = "" }, "commands[0].title"},
-		{"bad when", func(m *document.Manifest) { m.Contributes.Commands[0].When = "x" }, "commands[0].when"},
+		{"bad when", func(m *document.Manifest) { m.Contributes.Commands[0].When = visibility.List{"x"} }, "commands[0].when"},
 		{"opens a modal", func(m *document.Manifest) { m.Contributes.Commands[0].Opens = &open.Targets{Modal: "discard"} }, "opens.modal"},
 		{"opens an undeclared tab", func(m *document.Manifest) { m.Contributes.Commands[0].Opens = &open.Targets{IDETab: "x"} }, "opens"},
 	}
@@ -36,7 +37,7 @@ func (tt testCheckCommandsCase) run(
 	parsed := valid(t)
 	tt.change(&parsed)
 
-	err := action.CheckCommands(parsed.Contributes.Commands, pages(parsed))
+	err := action.CheckCommands(listing(parsed), parsed.Contributes.Commands, pages(parsed))
 
 	if tt.key == "" {
 		require.NoError(t, err)

@@ -14,7 +14,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
-const gitManifestPath = "testdata/git.yaml"
+const (
+	gitManifestPath      = "testdata/git.yaml"
+	workflowManifestPath = "testdata/workflow.yaml"
+)
 
 type rejection struct {
 	name        string
@@ -101,9 +104,30 @@ func TestParse_GitManifest(t *testing.T) {
 	assert.Equal(t, "git", parsed.Grants.Process["git"].Program)
 }
 
+func TestParse_TheManifestOfTheRFC(t *testing.T) {
+	data, err := os.ReadFile(workflowManifestPath)
+	require.NoError(t, err)
+
+	parsed, err := manifest.Parse(data)
+
+	require.NoError(t, err)
+	assert.Equal(t, "workflow", parsed.ID)
+	assert.True(t, parsed.Grants.Instructions)
+	require.Len(t, parsed.Contributes.Flows, 2)
+	assert.Equal(t, manifest.FlowBadge{Icon: "tree-structure", Label: "New workflow"}, *parsed.Contributes.Flows[0].Badge)
+	assert.Equal(t, "workflow.start", parsed.Contributes.Flows[0].Submit)
+	assert.Empty(t, parsed.Contributes.Flows[1].Submit)
+	assert.Equal(t, manifest.Visibility{"own-thread"}, parsed.Contributes.IDETabs[0].When)
+	assert.True(t, parsed.Contributes.IDETabs[0].Fixed)
+	assert.Equal(t, manifest.Visibility{"folder", "own-thread"}, parsed.Contributes.Commands[0].When)
+	assert.Equal(t, 60, *parsed.Contributes.Views[0].PageShare)
+	assert.Equal(t, "new-workflow", parsed.Contributes.Actions[0].Opens.NewThread.Flow)
+	assert.Len(t, parsed.Contributes.Shortcuts[0].Show, 5)
+}
+
 func TestParse_ErrorClasses(t *testing.T) {
 	_, bad := manifest.Parse([]byte(""))
-	_, newer := manifest.Parse(edited(t, "manifest: 1", "manifest: 2"))
+	_, newer := manifest.Parse(edited(t, "manifest: 2", "manifest: 3"))
 
 	require.ErrorIs(t, bad, manifest.ErrBadPackage)
 	require.NotErrorIs(t, bad, manifest.ErrNeedsNewer)
@@ -146,4 +170,8 @@ func TestInterfaceFile(t *testing.T) {
 			assert.Equal(t, tt.want, manifest.InterfaceFile(tt.reference))
 		})
 	}
+}
+
+func TestHostCommands(t *testing.T) {
+	assert.Equal(t, []string{"tabs.openFile", "tabs.newTerminal"}, manifest.HostCommands())
 }

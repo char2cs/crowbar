@@ -7,4 +7,5 @@ type Opens struct {
 	NewThread *NewThread `json:"newThread,omitempty"`
 	IDETab    string     `json:"ideTab"`
 	Sidebar   string     `json:"sidebar"`
+	Command   string     `json:"command,omitempty"`
 }

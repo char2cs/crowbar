@@ -42,3 +42,7 @@ func Names(
 	}
 	return Duplicate(key, names)
 }
+
+func Missing(key string) error {
+	return Reject(key, reasonRequired)
+}

@@ -54,7 +54,7 @@ func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
 
 const (
 	emptyComponent = "\x00asm\x0d\x00\x01\x00"
-	stateManifest  = `manifest: 1
+	stateManifest  = `manifest: 2
 id: state
 name: State
 version: 1.0.0

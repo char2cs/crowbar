@@ -10,5 +10,5 @@ pub struct IdeTab {
     #[serde(default)]
     pub entry: String,
     #[serde(default)]
-    pub when: String,
+    pub when: Vec<String>,
 }

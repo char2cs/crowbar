@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const source = "manifest: 1\nid: panel\nversion: 1.0.0\nwasm: extension.wasm\ncontributes:\n  handlers: [panel.ping]\n"
+const source = "manifest: 2\nid: panel\nversion: 1.0.0\nwasm: extension.wasm\ncontributes:\n  handlers: [panel.ping]\n"
 
 func packed(
 	t *testing.T,

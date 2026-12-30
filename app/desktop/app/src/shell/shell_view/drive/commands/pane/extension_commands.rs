@@ -91,10 +91,10 @@ impl ShellView {
     fn declared_when(
         &self,
         command: &ExtensionCommand,
-    ) -> String {
+    ) -> Vec<String> {
         let space = self.space_of_seat(self.state.seat());
         let Some(host) = self.host_of_space(&space) else {
-            return String::new();
+            return Vec::new();
         };
         let entries = self.ports.extensions.on(&host).entries();
         let declared = entries
@@ -102,7 +102,7 @@ impl ShellView {
             .filter(|entry| entry.id == command.extension)
             .flat_map(|entry| entry.commands)
             .find(|declared| declared.id == command.id);
-        declared.map_or_else(String::new, |declared| declared.when)
+        declared.map_or_else(Vec::new, |declared| declared.when)
     }
 
     fn show_sidebar_panel(
@@ -189,7 +189,7 @@ mod tests {
     ) -> Opened {
         let daemon = FakeDaemon::shared();
         let contributed = format!(
-            r#"{{"extensions":[{{"id":"git","name":"Git","commands":[{{"id":"git.openReview","when":"{when}","opens":{{"ideTab":"review"}}}}]}}]}}"#
+            r#"{{"extensions":[{{"id":"git","name":"Git","commands":[{{"id":"git.openReview","when":["{when}"],"opens":{{"ideTab":"review"}}}}]}}]}}"#
         );
         daemon.ok("GET", "/v1/extensions/contributions", &contributed);
         daemon.ok(
@@ -249,7 +249,7 @@ mod tests {
     }
 
     const ACTION: &str = "/v1/ext/git/action";
-    const SHORTCUT: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":"thread","keybinding":"mod+9"}]}]}"#;
+    const SHORTCUT: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":["thread"],"keybinding":"mod+9"}]}]}"#;
 
     #[gpui::test]
     fn a_shortcut_runs_against_the_thread_of_the_window_it_was_pressed_in(cx: &mut TestAppContext) {
