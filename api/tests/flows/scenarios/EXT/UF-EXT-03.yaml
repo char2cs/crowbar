@@ -29,6 +29,10 @@ when:
   - only-in: [steady]
     click: {target: flag-board-enabled}
   - only-in: [steady]
+    shell-wait: {id: settings-dialog, text: "Turn on Board?", deadline: 10s}
+  - only-in: [steady]
+    click: {target: settings-review-go-0}
+  - only-in: [steady]
     click: {target: rail-keybindings}
   - only-in: [steady]
     shell-wait: {id: "settings-row:board.openBoard", deadline: 10s}
