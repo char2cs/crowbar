@@ -7,7 +7,7 @@ mod presence_look;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::chrome::{Rotation, badges_view};
+use crate::chrome::badges_view;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
@@ -15,7 +15,7 @@ use gpui::{
 };
 use sidebar::{Expansion, Row};
 use slotview::Badges;
-use ui::{Palette, Pose, Surface, Tooltip};
+use ui::{Palette, Pose, Rotation, Surface, Tooltip};
 
 use crate::panels::chats::reorder::GhostBuild;
 use crate::panels::chats::reorder::draggable;
