@@ -51,7 +51,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
       note={props.providerId ? undefined : missingAgentNote(props)}
       error={state.draft.composer.error}
       composer={{ ...composerProps(props, state, input), surface }}
-      footer={footerProps(props, state)}
+      footer={footerProps(props, state, input.scope)}
     />
   )
 }

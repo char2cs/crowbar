@@ -11,6 +11,11 @@ import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-v
 import { usePromptTakeBack } from '@/features/agent/chat/send/use-prompt-take-back'
 import type { ChatComposer } from '@/features/agent/chat/send/chat-composer'
 import type { ChatDraft } from '@/features/agent/chat/input/chat-draft'
+import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
+import { refusalsOf, takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
+import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
+import { UNREACHED } from '@/lib/errors/report'
+import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import type { ChatState } from '@/features/agent/chat/chat-state'
 
 export function missingAgentNote(props: AgentChatViewProps) {
@@ -51,6 +56,36 @@ function enqueueDraft(
   history.reset()
 }
 
+async function refuseAsks({ wsId, chatId }: AgentChatViewProps, asks: AskItem[]): Promise<void> {
+  await Promise.all(
+    asks.map((ask) => answerChoice(wsId, chatId, ask.choice.id, { optionIds: refusalsOf(ask) })),
+  )
+}
+
+function useSend(
+  props: AgentChatViewProps,
+  draft: ChatDraft,
+  asks: AskItem[],
+  sending: SendingDeps,
+) {
+  const [isRefusing, setRefusing] = useState(false)
+  const sendInstead = (text?: string) => {
+    setRefusing(true)
+    void refuseAsks(props, asks)
+      .then(() => enqueueDraft(props, draft, sending, text))
+      .catch((failure: unknown) => draft.composer.setError(actionErrorMessage(failure, UNREACHED)))
+      .finally(() => setRefusing(false))
+  }
+  return (text?: string) => {
+    if (isRefusing) return
+    const words = text ?? draft.composer.read()
+    const isHeard = !props.offline && !props.threadBlocked && words.trim() !== ''
+    const isInstead = isHeard && takesWordsInstead(asks)
+    if (isInstead) return sendInstead(text)
+    enqueueDraft(props, draft, sending, text)
+  }
+}
+
 function keyHandler(props: AgentChatViewProps, state: ChatState, parts: InputParts) {
   const { composer, history } = state.draft
   const bindings = {
@@ -78,8 +113,8 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
   const working = state.feed.facts.working
   const scope = useChatPlace(chatId).route?.name
   const [memo] = useState(() => new SendMemo())
-  const send = (text?: string) =>
-    enqueueDraft(props, state.draft, { noteArrival: state.blank.noteArrival, memo }, text)
+  const { asks } = state.feed.facts
+  const send = useSend(props, state.draft, asks, { noteArrival: state.blank.noteArrival, memo })
   const { stop, retract } = usePromptTakeBack({
     wsId,
     chatId,

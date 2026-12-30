@@ -1,5 +1,8 @@
-import { renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import * as commands from '@/features/agent/api/chat/agent-chat-commands'
+import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatState } from '@/features/agent/chat/chat-state'
 import { missingAgentNote, useChatInput } from '@/features/agent/chat/input/use-chat-input'
@@ -8,6 +11,8 @@ const provider = (over: Record<string, unknown>) => ({ id: 'claude', ...over })
 
 const propsOf = (over: Record<string, unknown>) =>
   ({ provider: '', providers: [], ...over }) as unknown as AgentChatViewProps
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('missingAgentNote', () => {
   it.each([
@@ -39,7 +44,22 @@ describe('missingAgentNote', () => {
 
 const OFFLINE = 'You are offline. Your draft is kept; reconnect to send it.'
 
-function setup(over: Record<string, unknown>, send: { ok: boolean; error?: string }) {
+const permission = (id: string) =>
+  askItem({
+    id,
+    kind: 'tool_permission',
+    answerable: true,
+    options: [
+      { id: 'yes', label: 'Allow', kind: 'allow' },
+      { id: 'no', label: 'Deny', kind: 'deny' },
+    ],
+  })
+
+function setup(
+  over: Record<string, unknown>,
+  send: { ok: boolean; error?: string },
+  asks: AskItem[] = [],
+) {
   const composer = {
     read: vi.fn(() => 'hello'),
     setError: vi.fn(),
@@ -58,7 +78,7 @@ function setup(over: Record<string, unknown>, send: { ok: boolean; error?: strin
   const noteArrival = vi.fn()
   const state = {
     draft: { composer, prompts, history },
-    feed: { facts: { working: false } },
+    feed: { facts: { working: false, asks } },
     blank: { blank: false, noteArrival },
   } as unknown as ChatState
   const props = {
@@ -131,5 +151,41 @@ describe('useChatInput send', () => {
     const t = setup(over, { ok: true })
     t.send('given')
     expect(t.prompts.send).toHaveBeenCalledWith({ text: 'given', ...sent })
+  })
+})
+
+describe('useChatInput send while the agent asks for permission', () => {
+  it('refuses every permission first, and then says what to do instead, once', async () => {
+    let refused = () => {}
+    const answer = vi
+      .spyOn(commands, 'answerChoice')
+      .mockImplementation(() => new Promise((resolve) => (refused = resolve)))
+    const t = setup({}, { ok: true }, [permission('k1')])
+
+    act(() => t.send())
+    expect(answer).toHaveBeenCalledExactlyOnceWith('ws', 'chat', 'k1', { optionIds: ['no'] })
+    expect(t.prompts.send).not.toHaveBeenCalled()
+
+    await act(async () => refused())
+    expect(t.prompts.send).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the words when the refusal does not arrive', async () => {
+    vi.spyOn(commands, 'answerChoice').mockRejectedValue(new Error('gone'))
+    const t = setup({}, { ok: true }, [permission('k1')])
+
+    await act(async () => t.send())
+
+    expect(t.prompts.send).not.toHaveBeenCalled()
+    expect(t.composer.clear).not.toHaveBeenCalled()
+    expect(t.composer.setError).toHaveBeenCalledWith(expect.stringMatching(/./))
+  })
+
+  it('refuses nothing while the host is offline', () => {
+    const answer = vi.spyOn(commands, 'answerChoice')
+    const t = setup({ offline: true }, { ok: true }, [permission('k1')])
+    t.send()
+    expect(answer).not.toHaveBeenCalled()
+    expect(t.composer.setError).toHaveBeenCalledWith(OFFLINE)
   })
 })

@@ -444,3 +444,15 @@ describe('ChatMarkdownEditor key handling', () => {
     expect(onKeyDown).not.toHaveBeenCalled()
   })
 })
+
+describe('ChatMarkdownEditor — help of the keyboard', () => {
+  it.each([
+    { pointer: 'coarse' as const, spelling: 'true', correcting: 'on' },
+    { pointer: 'fine' as const, spelling: 'false', correcting: 'off' },
+  ])('corrects words with a $pointer pointer: $correcting', ({ pointer, spelling, correcting }) => {
+    setPointer(pointer)
+    const field = drawEditor().getByRole('textbox')
+    expect(field).toHaveAttribute('spellcheck', spelling)
+    expect(field).toHaveAttribute('autocorrect', correcting)
+  })
+})

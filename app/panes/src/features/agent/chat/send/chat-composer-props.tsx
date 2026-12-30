@@ -81,7 +81,7 @@ export function composerProps(props: AgentChatViewProps, state: ChatState, input
   }
 }
 
-export function footerProps(props: AgentChatViewProps, state: ChatState) {
+export function footerProps(props: AgentChatViewProps, state: ChatState, place?: string) {
   return {
     ...selectionProps(props, state),
     model: state.view.shownModel,
@@ -89,5 +89,6 @@ export function footerProps(props: AgentChatViewProps, state: ChatState) {
     compacting: state.feed.facts.compacting,
     onCompact: state.actions.onCompact,
     viewSwitch: touchViewSwitch(props, state),
+    place,
   }
 }

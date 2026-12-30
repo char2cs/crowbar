@@ -474,6 +474,16 @@ describe('useTranscriptAnchor', () => {
     expect(second.scroller.scrollTop).toBe(3000)
   })
 
+  it('lands at the top when the saved place is less than a screen above the first row', () => {
+    const held = { stuck: false, distanceFromBottom: 3025 }
+    const { scroller, grow } = mount({ initialPosition: held, measuring: true })
+    grow(3000, { measuring: false })
+    expect(scroller.scrollTop).toBe(0)
+    grow(3400)
+    frames(1500)
+    expect(scroller.scrollTop).toBe(0)
+  })
+
   it('lands on the newest end, and follows, when the chat no longer holds the distance', () => {
     const held = { stuck: false, distanceFromBottom: 5000 }
     const { scroller, grow } = mount({ initialPosition: held, measuring: true })

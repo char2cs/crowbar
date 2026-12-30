@@ -2,6 +2,7 @@ import { act, createRef } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
@@ -500,6 +501,30 @@ describe('AgentComposer pill compaction rain', () => {
     const { container } = draw()
 
     expect(container.querySelector('svg.rain')).toBeNull()
+  })
+})
+
+describe('AgentComposer below a permission', () => {
+  const options = [
+    { id: 'yes', label: 'Allow', kind: 'allow' },
+    { id: 'no', label: 'Deny', kind: 'deny' },
+  ]
+  const permission = askItem({ kind: 'tool_permission', answerable: true, options })
+  const question = askItem({ kind: 'question', answerable: true, options })
+
+  afterEach(() => setPointer('fine'))
+
+  it.each([
+    { name: 'a permission with fingers', ask: permission, pointer: 'coarse' as const, box: true },
+    { name: 'a permission with a mouse', ask: permission, pointer: 'fine' as const, box: false },
+    { name: 'a question with fingers', ask: question, pointer: 'coarse' as const, box: false },
+  ])('keeps the box for other words: $name is $box', async ({ ask, pointer, box }) => {
+    setPointer(pointer)
+    draw({ asks: [ask], working: true })
+
+    expect(screen.getByTestId('agent-choice-prompt')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Message the agent' }) !== null).toBe(box)
+    await waitFor(() => expect(screen.queryByText('Or say what to do instead') !== null).toBe(box))
   })
 })
 

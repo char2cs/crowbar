@@ -7,6 +7,7 @@ import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { recordCarriedPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const chat = vi.hoisted(() => ({ title: '', workspaceId: '' }))
@@ -76,6 +77,7 @@ function windowControls() {
 
 afterEach(() => {
   windowHeader.setState(windowHeader.getInitialState(), true)
+  leaveSheetShell()
   chat.title = ''
   chat.workspaceId = ''
   resetChatStore()
@@ -83,6 +85,16 @@ afterEach(() => {
 })
 
 describe('ChatPaneHost', () => {
+  it.each(['chat-1', 'draft-1'])('draws no header for %s when the shell draws it', (chatId) => {
+    windowHeader.setState({ height: 48 })
+    enterSheetShell('header')
+    chatSession.setState({ chatId, active: true })
+    render(<ChatPaneHost client={clientOf()} />)
+    expect(screen.getByTestId('gate')).toBeTruthy()
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.queryByTestId('window-grip')).toBeNull()
+  })
+
   it.each([
     ['sends the chat title to the shell tab', 'Fix pricing rounding', 1],
     ['leaves the shell label alone while the chat is untitled', '', 0],

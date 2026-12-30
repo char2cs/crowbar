@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, describe, expect, it } from 'vitest'
+import { useDeviceTraits } from '@/lib/shell/device-traits'
 
 const { isSendKey } = await import('@/features/agent/chat/keyboard/send-key')
 
@@ -14,6 +15,7 @@ const press = (init: object) =>
 
 afterEach(() => {
   setPointer('fine')
+  useDeviceTraits.setState({ traits: [] })
 })
 
 describe('isSendKey', () => {
@@ -46,5 +48,12 @@ describe('isSendKey', () => {
   ])('$name', ({ init, pointer, sends }) => {
     setPointer(pointer)
     expect(isSendKey(press(init))).toBe(sends)
+  })
+
+  it('sends with the Return of a keyboard that is plugged into a phone', () => {
+    setPointer('coarse')
+    useDeviceTraits.setState({ traits: ['hardwareKeyboard'] })
+    expect(isSendKey(press({}))).toBe(true)
+    expect(isSendKey(press({ shiftKey: true }))).toBe(false)
   })
 })

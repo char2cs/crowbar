@@ -6,6 +6,7 @@ import {
   summarize,
 } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
+import { fileSources, symbol } from '@/features/agent/composer/attach/add/file-sources'
 import { useStagedUploads } from '@/features/agent/composer/attach/use-staged-uploads'
 import { messageItems } from '@/features/agent/composer/attach/picker/message-items'
 import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item'
@@ -16,7 +17,6 @@ import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 import type { AddWish } from '@/sdk/wish/ask/add-wish'
 import type { WishFileState } from '@/sdk/wish/part/file/wish-file-state'
 import type { WishSource } from '@/sdk/wish/part/file/wish-source'
-import type { WishIcon } from '@/sdk/wish/part/wish-icon'
 import type { WishStagedFile } from '@/sdk/wish/part/file/wish-staged-file'
 
 const TITLE = 'Add'
@@ -29,31 +29,6 @@ interface AddSheetProps extends MessageActions {
   chatId: string
   onClose: () => void
   onInsertMarkdown: (markdown: string) => void
-}
-
-const symbol = (name: string): WishIcon => ({ kind: 'symbol', name })
-
-function fileSources(): WishSource[] {
-  return [
-    {
-      id: 'photos',
-      title: 'Photo library',
-      icon: symbol('Images'),
-      opens: 'photos',
-    },
-    {
-      id: 'camera',
-      title: 'Take a photo',
-      icon: symbol('Camera'),
-      opens: 'camera',
-    },
-    {
-      id: 'files',
-      title: 'Attach files',
-      icon: symbol('Paperclip'),
-      opens: 'files',
-    },
-  ]
 }
 
 function itemSource({ id, label, glyph, checked }: PlusItem): WishSource {

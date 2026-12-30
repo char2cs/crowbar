@@ -8,6 +8,7 @@ import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-
 import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
+import { takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
 import { ComposerField } from '@/features/agent/composer/field/composer-field'
 import { CompactionRain } from '@/features/agent/composer/field/compaction-rain'
 import { ComposerHandle } from '@/features/agent/composer/composer-handle'
@@ -155,6 +156,7 @@ function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {
 
 function placeholderOf(props: AgentComposerProps): string {
   if (isDocument(props)) return props.greeting
+  if (props.asks.length > 0) return 'Or say what to do instead'
   if (props.working || props.sending) {
     return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
   }
@@ -336,13 +338,21 @@ function useFieldBox(placement: AgentComposerProps['placement']) {
   return { docRef, fieldBoxRef }
 }
 
+function useBox(props: AgentComposerProps, state: ReturnType<typeof composerStateOf>) {
+  const touch = useCoarsePointer()
+  if (isDocument(props)) return { input: true, isOccupied: false }
+  const answersInWords = touch && state.kind === 'choices' && takesWordsInstead(state.asks)
+  const isReading = acceptsTyping(state)
+  return { input: isReading || answersInWords, isOccupied: !isReading }
+}
+
 export function AgentComposer(props: AgentComposerProps) {
   const [attachOpen, setAttachOpen] = useState(false)
   const { docRef, fieldBoxRef } = useFieldBox(props.placement)
   const shape = useComposerShape(props.onShapeChange)
   const drops = useFileDrops(props)
   const state = composerStateOf(props)
-  const input = isDocument(props) || acceptsTyping(state)
+  const { input, isOccupied } = useBox(props, state)
   useKeyboardTarget(props.focused && input ? props.editorRef : null)
   const openAttach = () => setAttachOpen(true)
   const plusButton = <PlusButton props={props} drops={drops} onAttach={openAttach} />
@@ -365,7 +375,7 @@ export function AgentComposer(props: AgentComposerProps) {
   }
   return (
     <>
-      {!input && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
+      {isOccupied && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
       <ComposerPill {...pill} />
       {attachOpen && (
         <AttachDialog props={props} drops={drops} onClose={() => setAttachOpen(false)} />

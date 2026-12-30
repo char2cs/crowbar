@@ -127,4 +127,13 @@ describe('ProviderBar', () => {
     })
     expect(screen.getByTestId('agent-selection-picker')).toHaveTextContent('Model X 4.5')
   })
+
+  it.each([
+    { pointer: 'coarse' as const, isShown: true },
+    { pointer: 'fine' as const, isShown: false },
+  ])('says where the thread works with a $pointer pointer: $isShown', ({ pointer, isShown }) => {
+    setPointer(pointer)
+    renderBar({ place: 'crowbar' })
+    expect(screen.queryByText('crowbar') !== null).toBe(isShown)
+  })
 })

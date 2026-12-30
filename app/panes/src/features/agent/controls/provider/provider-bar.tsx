@@ -20,6 +20,7 @@ interface ProviderBarProps {
   modelHot?: boolean
   onCompact?: () => void
   viewSwitch?: ReactNode
+  place?: string
 }
 
 export function ProviderBar({
@@ -36,6 +37,7 @@ export function ProviderBar({
   modelHot,
   onCompact,
   viewSwitch,
+  place,
 }: ProviderBarProps) {
   const touch = useCoarsePointer()
   return (
@@ -53,6 +55,7 @@ export function ProviderBar({
           onSelectionChange={onSelectionChange}
         />
       </div>
+      {touch && place && <span className="place">{place}</span>}
       {viewSwitch && <div className="mid">{viewSwitch}</div>}
       <div className="right">
         {compacting && <span className="ctx-compacting">Compacting…</span>}

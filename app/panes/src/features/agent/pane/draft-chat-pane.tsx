@@ -1,7 +1,6 @@
 import {
   useRef,
   useState,
-  type ChangeEvent,
   type CSSProperties,
   type Dispatch,
   type DragEvent,
@@ -14,11 +13,10 @@ import {
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
-import { Button } from '@/components/ui/button/button'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
-import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
+import { DraftActions } from '@/features/agent/composer/attach/add/draft-actions'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
@@ -34,8 +32,6 @@ import {
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
 import { report, UNREACHED } from '@/lib/errors/report'
-import { formatChord } from '@/features/keymaps/lib/chord'
-import { SEND_DOCUMENT_CHORD } from '@/features/agent/chat/keyboard/send-key'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
@@ -49,7 +45,6 @@ import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
 import type { ChatPlacement } from '@/features/panes/types/chat-placement'
-import { PlusIcon } from '@/features/agent/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { useFileDrop } from '@/features/file-system/file-drop'
@@ -82,7 +77,7 @@ const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
-const tooLarge = (file: DraftFile) => file instanceof File && file.size > LIMIT_BYTES
+const tooLarge = (file: DraftFile) => (file.size ?? 0) > LIMIT_BYTES
 
 function useDraftAttachments(
   { chatId, sending }: { chatId: string; sending: boolean },
@@ -303,56 +298,14 @@ function DraftBar({
           onOpenTerminal={draft.openTerminal}
         />
         {footer}
-        <span className="thread-actions">
-          <AttachButton disabled={draft.sending} onChoose={draft.attach} />
-          <ComposerActionButton
-            idleLabel="Start thread"
-            sendKeys={formatChord(SEND_DOCUMENT_CHORD)}
-            hasText={(hasText || draft.files.length > 0) && !draft.sending}
-            working={false}
-            canStop={false}
-            sending={draft.sending}
-            onSend={onSend}
-          />
-        </span>
+        <DraftActions
+          hostId={selection.hostId}
+          sending={draft.sending}
+          hasContent={hasText || draft.files.length > 0}
+          onAttach={draft.attach}
+          onSend={onSend}
+        />
       </div>
-    </>
-  )
-}
-
-function AttachButton({
-  disabled,
-  onChoose,
-}: {
-  disabled: boolean
-  onChoose: (files: File[]) => void
-}) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const chosen = (event: ChangeEvent<HTMLInputElement>) => {
-    onChoose(Array.from(event.target.files ?? []))
-    event.target.value = ''
-  }
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        className="plusbtn rounded-full"
-        aria-label="Attach"
-        tooltip="Attach"
-        disabled={disabled}
-        onClick={() => inputRef.current?.click()}
-      >
-        <PlusIcon />
-      </Button>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        hidden
-        aria-label="Attach files"
-        onChange={chosen}
-      />
     </>
   )
 }

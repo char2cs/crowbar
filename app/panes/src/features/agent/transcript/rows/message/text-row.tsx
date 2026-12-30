@@ -1,4 +1,5 @@
-import { memo, useState } from 'react'
+import { memo, useState, type MouseEvent } from 'react'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
@@ -67,6 +68,22 @@ function TurnBar({ item, effort, model }: { item: TextItem; effort?: string; mod
   )
 }
 
+const OWN_TAPS = 'a, button, summary, img, input, [role="button"]'
+
+function isPlainTap({ target }: MouseEvent): boolean {
+  const isTaken = target instanceof Element && target.closest(OWN_TAPS) !== null
+  return !isTaken && document.getSelection()?.isCollapsed !== false
+}
+
+function useTapForActions() {
+  const touch = useCoarsePointer()
+  const [isTapped, setTapped] = useState(false)
+  const onTap = (event: MouseEvent) => {
+    if (isPlainTap(event)) setTapped((was) => !was)
+  }
+  return { areActionsShown: !touch || isTapped, onTap: touch ? onTap : undefined }
+}
+
 function TextRowBody({
   chatId,
   item,
@@ -83,6 +100,8 @@ function TextRowBody({
   turnbar: boolean
 }) {
   const [live] = useState(() => !item.settled)
+  const { areActionsShown, onTap } = useTapForActions()
+  const hasActions = item.settled && turnbar
   return (
     <article
       className="row"
@@ -91,7 +110,11 @@ function TextRowBody({
       data-phase={item.phase || undefined}
       data-first-reply={firstReply ? 'true' : undefined}
     >
-      <div className={cn('assistant', firstReply && 'frozen')}>
+      <div
+        role="presentation"
+        className={cn('assistant', firstReply && 'frozen')}
+        onClick={hasActions ? onTap : undefined}
+      >
         <MessageBoundary text={item.text}>
           {live ? (
             <LiveText chatId={chatId} item={item} />
@@ -101,7 +124,7 @@ function TextRowBody({
             </MarkdownMessageStatic>
           )}
         </MessageBoundary>
-        {item.settled && turnbar && <TurnBar item={item} effort={effort} model={model} />}
+        {hasActions && areActionsShown && <TurnBar item={item} effort={effort} model={model} />}
       </div>
     </article>
   )

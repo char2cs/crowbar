@@ -406,8 +406,10 @@ export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
         autoFocusOnEditable={autoFocus}
         readOnly={locked}
         placeholder={props.placeholder}
-        spellCheck={false}
-        autoCorrect="off"
+        spellCheck={touch}
+        autoCorrect={touch ? 'on' : 'off'}
+        autoCapitalize={touch ? 'sentences' : undefined}
+        enterKeyHint={touch ? 'enter' : undefined}
         aria-label={props.ariaLabel}
         aria-expanded={props.expanded}
         aria-controls={props.controls}
