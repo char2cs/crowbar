@@ -8,4 +8,5 @@ type Position struct {
 	NewPath      string `json:"new_path"`
 	OldPath      string `json:"old_path"`
 	NewLine      int    `json:"new_line"`
+	OldLine      int    `json:"old_line,omitempty"`
 }

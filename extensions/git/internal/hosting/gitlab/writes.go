@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/hosting/gitlab/sent"
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/gitlab/shape"
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/internal/rest"
 	"github.com/char2cs/crowbar/extensions/git/internal/hosting/record"
@@ -18,16 +17,9 @@ const (
 	methodPost = "POST"
 	methodPut  = "PUT"
 
-	verdictApprove = "approve"
-	verdictComment = "comment"
-	verdictChanges = "request-changes"
-	changesHeading = "Changes requested."
-
-	movedReason   = "Someone pushed to merge request !%d since it was read. Read it again."
-	verdictReason = "verdict must be approve, comment or request-changes"
-	emptyReason   = "a comment review needs text or remarks"
-	absentReason  = "there is no issue or merge request %d of that kind here"
-	bothReason    = "%d is both an issue and a merge request here. Say which with `on`."
+	movedReason  = "Someone pushed to merge request !%d since it was read. Read it again."
+	absentReason = "there is no issue or merge request %d of that kind here"
+	bothReason   = "%d is both an issue and a merge request here. Say which with `on`."
 )
 
 func (g *gitlab) has(
@@ -140,87 +132,6 @@ func (g *gitlab) unmoved(
 		return found, problem.Conflict(fmt.Sprintf(movedReason, number))
 	}
 	return found, nil
-}
-
-func wordsOf(asked request.Review) (
-	words string,
-	err error,
-) {
-	switch asked.Verdict {
-	case verdictApprove:
-		return asked.Text, nil
-	case verdictChanges:
-		return strings.TrimSpace(changesHeading + "\n\n" + asked.Text), nil
-	case verdictComment:
-		silent := asked.Text == "" && len(asked.Remarks) == 0
-		if silent {
-			return "", problem.Invalid(emptyReason)
-		}
-		return asked.Text, nil
-	}
-	return "", problem.Invalid(verdictReason)
-}
-
-func (g *gitlab) PostReview(asked request.Review) (
-	posted record.Posted,
-	err error,
-) {
-	words, err := wordsOf(asked)
-	if err != nil {
-		return posted, err
-	}
-	found, err := g.unmoved(asked.Number, asked.Commit)
-	if err != nil {
-		return posted, err
-	}
-	if err = g.remark(asked, found.DiffRefs); err != nil {
-		return posted, err
-	}
-	if err = g.conclude(asked, words); err != nil {
-		return posted, err
-	}
-	return record.Posted{Number: asked.Number, URL: found.WebURL, Commit: asked.Commit, Verdict: asked.Verdict}, nil
-}
-
-func (g *gitlab) remark(
-	asked request.Review,
-	refs shape.Refs,
-) error {
-	for _, line := range asked.Remarks {
-		body := sent.Discussion{Body: line.Text, Position: sent.Position{
-			PositionType: "text",
-			BaseSha:      refs.BaseSha,
-			HeadSha:      refs.HeadSha,
-			StartSha:     refs.StartSha,
-			NewPath:      line.Path,
-			OldPath:      line.Path,
-			NewLine:      line.Line,
-		}}
-		var made any
-		if err := g.client.Send(methodPost, g.path("/merge_requests/%d/discussions", asked.Number), body, &made); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (g *gitlab) conclude(
-	asked request.Review,
-	words string,
-) error {
-	if words != "" {
-		if _, err := g.say(requestsPage, asked.Number, words); err != nil {
-			return err
-		}
-	}
-	if asked.Verdict != verdictApprove {
-		return nil
-	}
-	body := struct {
-		Sha string `json:"sha"`
-	}{asked.Commit}
-	var made any
-	return g.client.Send(methodPost, g.path("/merge_requests/%d/approve", asked.Number), body, &made)
 }
 
 func (g *gitlab) OpenIssue(opening request.Opening) (

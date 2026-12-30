@@ -67,6 +67,9 @@ func (c Client) call(
 	if done.ExitCode != 0 {
 		return c.refused(done.Stderr)
 	}
+	if strings.TrimSpace(done.Stdout) == "" {
+		return nil
+	}
 	if err = codec.DecodeJSON([]byte(done.Stdout), out); err != nil {
 		return fmt.Errorf("rest: read the answer of %s: %w", c.Site.Tool, err)
 	}

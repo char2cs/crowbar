@@ -68,3 +68,9 @@ func TestEveryCallNamesItsHost(t *testing.T) {
 	named.Host = "github.com"
 	expect.Equal(t, named.Get("user", &item{}), nil)
 }
+
+func TestAWriteThatAnswersNothingIsNotAFailure(t *testing.T) {
+	exec := double.NewExec()
+	exec.Ok("gh api x --method DELETE --header Content-Type: application/json --input -", "")
+	expect.Equal(t, client(exec).Send("DELETE", "x", item{}, &item{}), nil)
+}

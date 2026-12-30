@@ -41,6 +41,7 @@ func writable() *double.Exec {
 	} {
 		exec.Ok(writing(write[0], write[1]), `{"id":1,"iid":9,"web_url":"made","merge_commit_sha":"m"}`)
 	}
+	reviewReplies(exec)
 	return exec
 }
 
@@ -71,18 +72,19 @@ func commenting(number int) func(port.Forge) error {
 }
 
 func TestEveryWriteSendsItsTextOnStandardInput(t *testing.T) {
-	notes := writing("POST", "projects/acme%2Fapp/merge_requests/4/notes")
-	approve := writing("POST", "projects/acme%2Fapp/merge_requests/4/approve") + ` {"sha":"abc"}`
 	cases := []writeCase{
-		{"comment on a merge request", commenting(4), []string{notes + ` {"body":"hi"}`}},
+		{"comment on a merge request", commenting(4), []string{writing("POST", requestPath+"/notes") + ` {"body":"hi"}`}},
 		{"comment on an issue", commenting(5), []string{writing("POST", "projects/acme%2Fapp/issues/5/notes") + ` {"body":"hi"}`}},
-		{"approve", reviewing(request.Review{Number: 4, Commit: "abc", Verdict: "approve"}), []string{approve}},
+		{"approve", reviewing(request.Review{Number: 4, Commit: "abc", Verdict: "approve"}), []string{approve + ` {"sha":"abc"}`}},
 		{"comment review with a remark", reviewing(request.Review{Number: 4, Commit: "abc", Verdict: "comment", Text: "see", Remarks: []request.Remark{{Path: "a", Line: 2, Text: "r"}}}), []string{
-			writing("POST", "projects/acme%2Fapp/merge_requests/4/discussions") +
-				` {"body":"r","position":{"position_type":"text","base_sha":"b","head_sha":"abc","start_sha":"s","new_path":"a","old_path":"a","new_line":2}}`,
-			notes + ` {"body":"see"}`,
+			drafting + ` {"note":"r","position":{"position_type":"text","base_sha":"b","head_sha":"abc","start_sha":"s","new_path":"a","old_path":"was","new_line":2,"old_line":2}}`,
+			drafting + ` {"note":"see"}`,
+			publish + ` {}`,
 		}},
-		{"request changes", reviewing(request.Review{Number: 4, Commit: "abc", Verdict: "request-changes", Text: "no"}), []string{notes + ` {"body":"Changes requested.\n\nno"}`}},
+		{"request changes", reviewing(request.Review{Number: 4, Commit: "abc", Verdict: "request-changes", Text: "no"}), []string{
+			drafting + ` {"note":"Changes requested.\n\nno"}`,
+			publish + ` {}`,
+		}},
 		{"issue", func(forge port.Forge) error {
 			_, err := forge.OpenIssue(request.Opening{Title: "-t", Text: "b", Labels: []string{"x", "y"}})
 			return err
@@ -162,10 +164,26 @@ func TestANumberThatBothHaveIsNeverGuessed(t *testing.T) {
 	cases := []whichCase{
 		{"not said", request.Change{Number: 4, Text: "t"}, problem.KindRefused, ""},
 		{"the issue", request.Change{Number: 4, Text: "t", On: "issue"}, "", writing("POST", "projects/acme%2Fapp/issues/4/notes")},
-		{"the merge request", request.Change{Number: 4, Text: "t", On: "pull-request"}, "", writing("POST", "projects/acme%2Fapp/merge_requests/4/notes")},
+		{"the merge request", request.Change{Number: 4, Text: "t", On: "pull-request"}, "", writing("POST", requestPath+"/notes")},
 		{"neither", request.Change{Number: 5, Text: "t", On: "pull-request"}, problem.KindNotFound, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	expect.Equal(t, err, nil)
+}
+
+func requireNothingWritten(
+	t *testing.T,
+	exec *double.Exec,
+) {
+	t.Helper()
+	expect.Equal(t, len(bodiesOf(exec)), 0)
 }
