@@ -6,7 +6,6 @@ use protocol::{
 use tokio::runtime::Handle;
 
 use crate::error::Error;
-use crate::host::hosts::Target;
 use crate::transport::shell::daemon_wire::{from_http, refusal, to_http};
 use crate::transport::shell::host_limits::HostLimits;
 use crate::transport::shell::reply::Reply;
@@ -48,6 +47,7 @@ impl ShellTransport {
 pub(crate) fn into_protocol(error: Error) -> protocol::Error {
     match error {
         Error::UnknownHost(id) => protocol::Error::UnknownHost(id.as_str().to_owned()),
+        Error::NoHostNamed => protocol::Error::NoHostNamed,
         other => protocol::Error::HostUnavailable(Box::new(other)),
     }
 }
@@ -89,12 +89,10 @@ impl DaemonTransport for ShellTransport {
         &self,
         scope: &RelayScope,
     ) -> protocol::Result<RelayEndpoint> {
-        if let Target::Remote(id) = Target::of(scope.host())
-            && self.transport.registry().get(&id).is_none()
-        {
-            return Err(protocol::Error::UnknownHost(id.as_str().to_owned()));
-        }
-        self.access.issue(scope).map_err(into_protocol)
+        self.transport
+            .check_served(scope.host())
+            .and_then(|()| self.access.issue(scope))
+            .map_err(into_protocol)
     }
 
     fn revoke_pane(
@@ -230,6 +228,23 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn without_a_local_daemon_no_relay_endpoint_is_issued_for_it() {
+        let access = Arc::new(RecordingAccess::default());
+        let transport = Transport::remote_only(
+            Arc::new(HostRegistry::in_memory()),
+            Arc::new(MemoryTokenStore::default()),
+        );
+        let shell = ShellTransport::new(
+            Handle::current(),
+            Arc::new(transport),
+            Arc::clone(&access) as Arc<dyn StreamAccess>,
+        );
+        let error = shell.relay_endpoint(&scope("local")).unwrap_err();
+        assert!(matches!(error, protocol::Error::NoHostNamed), "{error}");
+        assert_eq!(access.issued.lock().unwrap().len(), 0);
+    }
+
     type Kind = fn(&protocol::Error) -> bool;
 
     #[tokio::test]
@@ -244,7 +259,10 @@ mod tests {
 
     #[test]
     fn errors_map_to_the_protocol_kinds() {
-        let cases: [(Error, Kind); 2] = [
+        let cases: [(Error, Kind); 3] = [
+            (Error::NoHostNamed, |mapped| {
+                matches!(mapped, protocol::Error::NoHostNamed)
+            }),
             (
                 Error::UnknownHost(HostId::new("host-1").unwrap()),
                 |mapped| matches!(mapped, protocol::Error::UnknownHost(_)),

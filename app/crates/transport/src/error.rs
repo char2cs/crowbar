@@ -5,7 +5,7 @@ use protocol::HostId;
 use thiserror::Error;
 
 use crate::proxy::response::{
-    HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST,
+    HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED, UNKNOWN_HOST,
 };
 
 type Cause = Box<dyn std::error::Error + Send + Sync>;
@@ -71,6 +71,8 @@ pub enum Error {
     Body(String),
     #[error("unknown remote host {0}")]
     UnknownHost(HostId),
+    #[error("the request names no host")]
+    NoHostNamed,
     #[error("no stored credential for this host \u{2014} pair it again")]
     NoCredential,
     #[error("the stored credential is not a valid header value: {0}")]
@@ -164,6 +166,7 @@ impl Error {
             Self::HostUnreachable(_) | Self::UpgradeTimeout => Some(HOST_UNREACHABLE),
             Self::IdentityChanged(_) => Some(HOST_IDENTITY_CHANGED),
             Self::NoCredential => Some(NO_CREDENTIAL),
+            Self::NoHostNamed => Some(NO_HOST_NAMED),
             Self::UnknownHost(_) => Some(UNKNOWN_HOST),
             _ => None,
         }
@@ -174,7 +177,7 @@ impl Error {
 mod tests {
     use super::*;
     use crate::proxy::response::{
-        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST,
+        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED, UNKNOWN_HOST,
     };
 
     #[test]
@@ -188,6 +191,7 @@ mod tests {
             (Error::HostUnreachable("x".into()), Some(HOST_UNREACHABLE)),
             (Error::UpgradeTimeout, Some(HOST_UNREACHABLE)),
             (Error::NoCredential, Some(NO_CREDENTIAL)),
+            (Error::NoHostNamed, Some(NO_HOST_NAMED)),
             (Error::UnknownHost(host), Some(UNKNOWN_HOST)),
             (Error::Forbidden("x".into()), None),
             (Error::TooLarge, None),

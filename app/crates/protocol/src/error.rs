@@ -28,6 +28,8 @@ pub enum Error {
     UnsupportedSdk { found: Option<u64>, expected: u32 },
     #[error("unknown host {0}")]
     UnknownHost(String),
+    #[error("the request names no host")]
+    NoHostNamed,
     #[error("host unavailable: {0}")]
     HostUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
     #[error("denied: {0}")]

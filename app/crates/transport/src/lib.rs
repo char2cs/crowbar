@@ -8,8 +8,8 @@ pub use error::Error;
 pub use host::hosts::{Endpoint, HostRegistry};
 pub use host::pairing::{PairRequest, greet_remote_host, pair_remote_host, probe_fingerprint};
 pub use proxy::response::{
-    DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, PROXY_HEADER,
-    UNKNOWN_HOST, marker_of,
+    DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED,
+    PROXY_HEADER, UNKNOWN_HOST, marker_of,
 };
 pub use relay::{
     Acceptor, ExactOrigins, IDLE_SUBPROTOCOL_PREFIX, OriginPolicy, RELAY_SUBPROTOCOL, Relay,

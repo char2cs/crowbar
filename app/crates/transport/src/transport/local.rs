@@ -1,10 +1,12 @@
 mod adapters;
 mod get;
+mod local_daemon;
 mod local_event;
 pub(crate) mod socket_locator;
 mod socket_trust;
 
 pub use get::local_get;
+pub(crate) use local_daemon::LocalDaemon;
 pub use socket_locator::SocketLocator;
 
 use std::future::Future;

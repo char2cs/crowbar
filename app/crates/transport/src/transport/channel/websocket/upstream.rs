@@ -39,7 +39,7 @@ async fn connect(
 ) -> Result<BoxedStream, Error> {
     match target {
         Target::Local => {
-            let socket = crate::transport::local::connect_once(transport.locator()).await?;
+            let socket = crate::transport::local::connect_once(transport.locator()?).await?;
             Ok(Box::new(socket))
         },
         Target::Remote(id) => {
