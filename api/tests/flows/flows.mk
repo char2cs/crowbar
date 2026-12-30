@@ -12,7 +12,7 @@ FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
 export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
 
-.PHONY: flows-app flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
+.PHONY: flows-app flows-carried flows-killwrite flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat flows-budgets flows-chaos flows-soak flows-soak-nightly flows-soak-weekly
 
 flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
 
@@ -55,6 +55,9 @@ flows-repeat:
 
 flows-killwrite:
 	@$(FLOWS_RUN)/killwrite.sh
+
+flows-carried:
+	@$(FLOWS_RUN)/carried.sh
 
 flows-budgets:
 	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<testhooks crowbar binary> PACKAGE=<non-bundled extension package> [APP=<desktop app binary>] (dedicated runner only)' && exit 1)

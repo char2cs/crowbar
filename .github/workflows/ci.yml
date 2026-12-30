@@ -355,6 +355,8 @@ jobs:
       - uses: ./.github/actions/extension-toolchain
       - name: User-flow fast set
         run: make -C api flows-pr
+      - name: Install flows of a bundled extension that is off
+        run: make -C api flows-carried
 
   app-flows:
     needs: changes
