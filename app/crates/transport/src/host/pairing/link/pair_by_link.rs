@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use http::StatusCode;
 use protocol::HostId;
 
 use crate::error::Error;
@@ -19,7 +18,9 @@ pub async fn pair_by_link(
     let host_id = HostId::new(request.host_id)?;
     check_registrable(&host_id)?;
     let redeemed = redeemed(request.link, request.name).await?;
-    let known = request.link.known_at(redeemed.endpoint.clone());
+    let known = request
+        .link
+        .known_at(redeemed.endpoint.clone(), registry.known(&host_id));
     keep(registry, tokens, (host_id, known), redeemed).await
 }
 
@@ -30,44 +31,27 @@ async fn redeemed(
     let named: Vec<String> = link.addresses().iter().map(ToString::to_string).collect();
     let greeted = within_deadline(&named.join(", "), greeted(link.hosts())).await?;
     let endpoint = greeted.endpoint.clone();
-    within_deadline(&endpoint, redeem(greeted, link.code(), name))
-        .await
-        .map_err(told_apart)
-}
-
-fn told_apart(error: Error) -> Error {
-    let Error::Refused { status, .. } = &error else {
-        return error;
-    };
-    match StatusCode::from_u16(*status) {
-        Ok(StatusCode::UNAUTHORIZED) => Error::CodeRefused,
-        Ok(StatusCode::CONFLICT) => Error::DeviceConnectionsOff,
-        _ => error,
-    }
+    within_deadline(&endpoint, redeem(greeted, link.code(), name)).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transport::MemoryTokenStore;
 
-    const CASES: [(u16, &str); 3] = [
-        (401, "the pairing code is used or too old"),
-        (409, "device connections are off on this computer"),
-        (429, "the host refused (429): try again shortly"),
-    ];
+    const LINK: &str = "crowbar://pair?a=a.local:1&c=482913&f=7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab";
 
-    fn refused(status: u16) -> Error {
-        Error::Refused {
-            status,
-            reason: "try again shortly".into(),
-        }
-    }
-
-    #[test]
-    fn a_refused_code_and_closed_connections_are_told_apart() {
-        for (status, wanted) in CASES {
-            let error = told_apart(refused(status));
-            assert_eq!(error.to_string(), wanted);
-        }
+    #[tokio::test]
+    async fn a_link_cannot_pair_as_this_computer() {
+        let registry = Arc::new(HostRegistry::in_memory());
+        let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+        let link = PairingLink::parse(LINK).unwrap();
+        let request = LinkPairRequest {
+            host_id: "local",
+            link: &link,
+            name: "phone",
+        };
+        let refused = pair_by_link(&registry, &tokens, &request).await;
+        assert!(matches!(refused, Err(Error::BadHostId { .. })));
     }
 }

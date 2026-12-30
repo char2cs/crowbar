@@ -63,10 +63,28 @@ impl KnownHost {
         &self,
         endpoint: Endpoint,
     ) -> Self {
+        self.moved_to(endpoint, Vec::new())
+    }
+
+    pub(crate) fn moved_to(
+        &self,
+        endpoint: Endpoint,
+        others: Vec<Endpoint>,
+    ) -> Self {
         Self {
+            others: without(&endpoint, others),
             endpoint,
-            others: Vec::new(),
             ..self.clone()
+        }
+    }
+
+    pub(crate) fn named(
+        self,
+        name: Option<String>,
+    ) -> Self {
+        Self {
+            name: self.name.or(name),
+            ..self
         }
     }
 
@@ -123,7 +141,20 @@ mod tests {
 
     type Case = (&'static str, Change, &'static [&'static str]);
 
-    const CASES: [Case; 5] = [
+    const CASES: [Case; 7] = [
+        (
+            "a computer that is paired again brings its addresses",
+            |host| {
+                let [first, other] = ["c.local:1", "b.local:1"].map(at);
+                host.moved_to(first.clone(), vec![other, first])
+            },
+            &["c.local:1", "b.local:1"],
+        ),
+        (
+            "a name it has is not replaced",
+            |host| host.clone().named(Some("Another".into())),
+            &["a.local:1", "10.0.0.2:1"],
+        ),
         (
             "an address it never had is not taken up",
             |host| host.first_at(Endpoint::parse("b.local:1").unwrap()),
@@ -159,5 +190,11 @@ mod tests {
             assert_eq!(addresses, wanted, "{what}");
             assert_eq!(host.name(), Some("Studio Mac"), "{what}");
         }
+    }
+
+    #[test]
+    fn a_host_without_a_name_takes_the_one_it_is_given() {
+        let host = KnownHost::at(at("a.local:1")).named(Some("Studio Mac".into()));
+        assert_eq!(host.name(), Some("Studio Mac"));
     }
 }

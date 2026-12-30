@@ -44,7 +44,7 @@ pub async fn pair_remote_host(
     .await?;
     let known = match registry.known(&host_id) {
         Some(known) => known.only_at(endpoint),
-        None => KnownHost::at(endpoint),
+        None => KnownHost::at(endpoint).named(redeemed.computer.clone()),
     };
     keep(registry, tokens, (host_id, known), redeemed).await
 }

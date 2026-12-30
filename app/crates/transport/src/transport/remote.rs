@@ -17,5 +17,5 @@ pub use secrets::{CachedTokenStore, Keychain, MemoryTokenStore, ReadError, Token
 pub use tls::fingerprint_of;
 pub(crate) use tls::{
     CertificateDigest, DIGEST_BYTES, Pin, UnpinnedProbeVerifier, certificate_digest,
-    client_config_with, digest_of_hex,
+    client_config_with, digest_of_hex, display_fingerprint,
 };

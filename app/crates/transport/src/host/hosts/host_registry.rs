@@ -50,13 +50,17 @@ impl HostRegistry {
         self.ledger.read().hosts.get(host_id).cloned()
     }
 
+    pub(crate) fn entries(&self) -> Vec<(HostId, KnownHost)> {
+        let held = self.ledger.read();
+        let entry = |(id, host): (&HostId, &KnownHost)| (id.clone(), host.clone());
+        held.hosts.iter().map(entry).collect()
+    }
+
     #[must_use]
     pub fn list(&self) -> Vec<(HostId, Endpoint)> {
-        self.ledger
-            .read()
-            .hosts
-            .iter()
-            .map(|(id, host)| (id.clone(), host.endpoint().clone()))
+        self.entries()
+            .into_iter()
+            .map(|(id, host)| (id, host.endpoint().clone()))
             .collect()
     }
 
