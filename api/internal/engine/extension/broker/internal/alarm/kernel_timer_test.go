@@ -2,6 +2,7 @@ package alarm
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"testing"
@@ -103,6 +104,16 @@ func TestKernelTimer_Arm_PassesOnARefusal(t *testing.T) {
 	timer := running(t, kernel)
 
 	require.ErrorIs(t, timer.Arm(time.Now()), errRefused)
+}
+
+func TestKernelTimer_Arm_AClockSetNobodyHasHeardOfWakesTheOwner(t *testing.T) {
+	kernel := newFakeKernel()
+	kernel.refusal = fmt.Errorf("set: %w", errClockSet)
+	timer := running(t, kernel)
+
+	require.NoError(t, timer.Arm(time.Now()))
+
+	<-timer.Fired()
 }
 
 func TestKernelTimer_Close(t *testing.T) {

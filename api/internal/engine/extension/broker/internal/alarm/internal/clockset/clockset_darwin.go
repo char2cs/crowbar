@@ -10,6 +10,7 @@ import "C"
 
 import (
 	"fmt"
+	"syscall"
 	"unsafe"
 )
 
@@ -23,10 +24,13 @@ func Watch() (
 	name := C.CString(noticeName)
 	defer C.free(unsafe.Pointer(name))
 	readable, token := C.int(0), C.int(0)
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
 	status := C.notify_register_file_descriptor(name, &readable, 0, &token)
 	if status != C.NOTIFY_STATUS_OK {
 		return 0, nil, fmt.Errorf("clockset: register: notify status %d", int(status))
 	}
+	syscall.CloseOnExec(int(readable))
 	cancel = func() error {
 		return stop(int(C.notify_cancel(token)))
 	}

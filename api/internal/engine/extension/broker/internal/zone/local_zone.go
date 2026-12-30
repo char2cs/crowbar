@@ -38,6 +38,9 @@ func follow(
 	err error,
 ) {
 	data, location, err := load(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		location, err = time.UTC, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -126,9 +129,6 @@ func load(
 	err error,
 ) {
 	data, err = os.ReadFile(filepath.Clean(file))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, time.UTC, nil
-	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("read %s: %w", file, err)
 	}

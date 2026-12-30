@@ -48,13 +48,13 @@ func watchedFile(t *testing.T) (
 	t.Helper()
 	file = filepath.Join(t.TempDir(), "localtime")
 	require.NoError(t, os.WriteFile(file, []byte("old"), 0o600))
-	watched, err := watchDirectory(filepath.Dir(file))
+	watched, err := watchFile(file)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, watched.Close()) })
 	return watched, file
 }
 
-func TestDirectoryWatch_WaitReturnsForAChange(t *testing.T) {
+func TestFileWatch_WaitReturnsForAChange(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(*testing.T, string)
@@ -75,8 +75,8 @@ func TestDirectoryWatch_WaitReturnsForAChange(t *testing.T) {
 	}
 }
 
-func TestDirectoryWatch_CloseEndsTheWait(t *testing.T) {
-	watched, err := watchDirectory(t.TempDir())
+func TestFileWatch_CloseEndsTheWait(t *testing.T) {
+	watched, err := watchFile(filepath.Join(t.TempDir(), "localtime"))
 	require.NoError(t, err)
 	waited := make(chan error, 1)
 	go func() { waited <- watched.Wait() }()

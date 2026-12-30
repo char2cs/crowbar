@@ -15,8 +15,9 @@ import (
 func TestWatch_GivesADescriptorUntilCancelled(t *testing.T) {
 	descriptor, cancel, err := clockset.Watch()
 	require.NoError(t, err)
-	_, err = unix.FcntlInt(uintptr(descriptor), unix.F_GETFD, 0)
-	assert.NoError(t, err)
+	flags, err := unix.FcntlInt(uintptr(descriptor), unix.F_GETFD, 0)
+	require.NoError(t, err)
+	assert.NotZero(t, flags&unix.FD_CLOEXEC, "a program the daemon starts would inherit it")
 
 	require.NoError(t, cancel())
 }

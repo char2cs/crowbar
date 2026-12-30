@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/unix"
 )
@@ -13,16 +14,17 @@ const (
 	eventRoom    = unix.SizeofInotifyEvent + unix.NAME_MAX + 1
 )
 
-type directoryWatch struct {
+type fileWatch struct {
 	events *os.File
 }
 
-func watchDirectory(
-	directory string,
+func watchFile(
+	path string,
 ) (
 	watched watch,
 	err error,
 ) {
+	directory := filepath.Dir(path)
 	descriptor, err := unix.InotifyInit1(unix.IN_NONBLOCK | unix.IN_CLOEXEC)
 	if err != nil {
 		return nil, fmt.Errorf("create inotify: %w", err)
@@ -30,17 +32,17 @@ func watchDirectory(
 	if _, err = unix.InotifyAddWatch(descriptor, directory, entryChanges); err != nil {
 		return nil, errors.Join(fmt.Errorf("watch %s: %w", directory, err), unix.Close(descriptor))
 	}
-	return &directoryWatch{events: os.NewFile(uintptr(descriptor), "inotify")}, nil
+	return &fileWatch{events: os.NewFile(uintptr(descriptor), "inotify")}, nil
 }
 
-func (w *directoryWatch) Wait() (err error) {
+func (w *fileWatch) Wait() (err error) {
 	if _, err = w.events.Read(make([]byte, eventRoom)); err != nil {
 		return fmt.Errorf("read inotify: %w", err)
 	}
 	return nil
 }
 
-func (w *directoryWatch) Close() (err error) {
+func (w *fileWatch) Close() (err error) {
 	if err = w.events.Close(); err != nil {
 		return fmt.Errorf("close inotify: %w", err)
 	}

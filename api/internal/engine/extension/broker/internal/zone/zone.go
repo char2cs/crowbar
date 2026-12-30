@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"time"
 )
 
@@ -25,7 +24,7 @@ func New(
 	local Zone,
 	err error,
 ) {
-	watched, err := watchDirectory(filepath.Dir(file))
+	watched, err := watchFile(file)
 	if err != nil {
 		return nil, fmt.Errorf("zone: %w", err)
 	}

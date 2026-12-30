@@ -115,3 +115,54 @@ func TestLocalZone_StopsFollowingWhenTheWatchFails(t *testing.T) {
 
 	assert.Contains(t, <-lines, "stopped following")
 }
+
+func zoneFile(
+	t *testing.T,
+	name string,
+) (data []byte) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", name))
+	require.NoError(t, err)
+	return data
+}
+
+func hourInUTC(
+	t *testing.T,
+	local *localZone,
+) (hour int) {
+	t.Helper()
+	moment, err := local.Resolve("2026-12-31T09:00")
+	require.NoError(t, err)
+	return moment.UTC().Hour()
+}
+
+func TestLocalZone_AFileTakenAwayKeepsTheZoneUntilAnotherIsThere(t *testing.T) {
+	watched := newFakeWatch()
+	local, file := followed(t.Context(), t, watched, slog.DiscardHandler)
+	<-watched.waiting
+
+	require.NoError(t, os.Remove(file))
+	watched.report()
+
+	assert.Empty(t, local.Changed())
+	assert.Equal(t, 8, hourInUTC(t, local))
+
+	require.NoError(t, os.WriteFile(file, zoneFile(t, "tokyo.tzif"), 0o600))
+	watched.report()
+
+	assert.Len(t, local.Changed(), 1)
+	assert.Equal(t, 0, hourInUTC(t, local))
+}
+
+func TestLocalZone_AFileThatCannotBeReadKeepsTheZone(t *testing.T) {
+	watched := newFakeWatch()
+	local, file := followed(t.Context(), t, watched, slog.DiscardHandler)
+	<-watched.waiting
+
+	require.NoError(t, os.Remove(file))
+	require.NoError(t, os.Mkdir(file, 0o700))
+	watched.report()
+
+	assert.Empty(t, local.Changed())
+	assert.Equal(t, 8, hourInUTC(t, local))
+}

@@ -146,6 +146,14 @@ func TestNew_Refuses(t *testing.T) {
 	}
 }
 
+func writtenOver(
+	t *testing.T,
+	file string,
+) {
+	t.Helper()
+	require.NoError(t, os.WriteFile(file, tokyo, 0o600))
+}
+
 func replacedByAFile(
 	t *testing.T,
 	file string,
@@ -169,6 +177,7 @@ func TestNew_AChangedZoneChangesTheAnswer(t *testing.T) {
 		name   string
 		change func(*testing.T, string)
 	}{
+		{"written in place", writtenOver},
 		{"replaced by another file", replacedByAFile},
 		{"replaced by a link", replacedByALink},
 	}
@@ -185,12 +194,12 @@ func TestNew_AChangedZoneChangesTheAnswer(t *testing.T) {
 	}
 }
 
-func TestNew_ARemovedZoneFileMeansUTC(t *testing.T) {
-	file := installed(t, berlin)
+func TestNew_AZoneFileThatAppearsLaterIsFollowed(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "localtime")
 	local := opened(t, file)
 
-	require.NoError(t, os.Remove(file))
+	require.NoError(t, os.Rename(installed(t, tokyo), file))
 	<-local.Changed()
 
-	assert.Equal(t, "2026-12-31T09:00:00Z", resolved(t, local, "2026-12-31T09:00"))
+	assert.Equal(t, "2026-12-31T00:00:00Z", resolved(t, local, "2026-12-31T09:00"))
 }

@@ -38,8 +38,17 @@ func (t *timerfd) Set(
 	controlled := connection.Control(func(descriptor uintptr) {
 		err = unix.TimerfdSettime(int(descriptor), unix.TFD_TIMER_ABSTIME|unix.TFD_TIMER_CANCEL_ON_SET, moment, nil)
 	})
-	if err = cmp.Or(controlled, err); err != nil {
-		return fmt.Errorf("set timerfd: %w", err)
+	return armed(cmp.Or(controlled, err))
+}
+
+func armed(
+	answer error,
+) (err error) {
+	if errors.Is(answer, unix.ECANCELED) {
+		return errClockSet
+	}
+	if answer != nil {
+		return fmt.Errorf("set timerfd: %w", answer)
 	}
 	return nil
 }

@@ -38,7 +38,12 @@ func (t *kernelTimer) Arm(
 	if err = t.unusable(); err != nil {
 		return fmt.Errorf("alarm: arm: %w", err)
 	}
-	if err = t.kernel.Set(bounded(at)); err != nil {
+	err = t.kernel.Set(bounded(at))
+	if errors.Is(err, errClockSet) {
+		t.ring()
+		return nil
+	}
+	if err != nil {
 		return fmt.Errorf("alarm: arm: %w", err)
 	}
 	return nil

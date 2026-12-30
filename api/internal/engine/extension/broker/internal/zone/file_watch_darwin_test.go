@@ -9,6 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func writtenInPlace(
+	t *testing.T,
+	file string,
+) {
+	t.Helper()
+	require.NoError(t, os.WriteFile(file, []byte("new"), 0o600))
+}
+
 func removed(
 	t *testing.T,
 	file string,
@@ -40,17 +48,18 @@ func watchedFile(t *testing.T) (
 	t.Helper()
 	file = filepath.Join(t.TempDir(), "localtime")
 	require.NoError(t, os.WriteFile(file, []byte("old"), 0o600))
-	watched, err := watchDirectory(filepath.Dir(file))
+	watched, err := watchFile(file)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, watched.Close()) })
 	return watched, file
 }
 
-func TestDirectoryWatch_WaitReturnsForAChange(t *testing.T) {
+func TestFileWatch_WaitReturnsForAChange(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(*testing.T, string)
 	}{
+		{"a file written in place", writtenInPlace},
 		{"a file removed", removed},
 		{"a file renamed away", renamedAway},
 		{"a link made", linked},
@@ -66,8 +75,24 @@ func TestDirectoryWatch_WaitReturnsForAChange(t *testing.T) {
 	}
 }
 
-func TestDirectoryWatch_CloseEndsTheWait(t *testing.T) {
-	watched, err := watchDirectory(t.TempDir())
+func TestFileWatch_FollowsAFileMadeAfterwards(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "localtime")
+	watched, err := watchFile(file)
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, watched.Close()) }()
+	made, err := os.Create(file)
+	require.NoError(t, err)
+	require.NoError(t, watched.Wait())
+
+	_, err = made.WriteString("zone")
+	require.NoError(t, err)
+	require.NoError(t, made.Close())
+
+	require.NoError(t, watched.Wait())
+}
+
+func TestFileWatch_CloseEndsTheWait(t *testing.T) {
+	watched, err := watchFile(filepath.Join(t.TempDir(), "localtime"))
 	require.NoError(t, err)
 	waited := make(chan error, 1)
 	go func() { waited <- watched.Wait() }()
@@ -77,8 +102,8 @@ func TestDirectoryWatch_CloseEndsTheWait(t *testing.T) {
 	require.ErrorIs(t, <-waited, os.ErrClosed)
 }
 
-func TestDirectoryWatch_WaitAfterCloseSaysItIsClosed(t *testing.T) {
-	watched, err := watchDirectory(t.TempDir())
+func TestFileWatch_WaitAfterCloseSaysItIsClosed(t *testing.T) {
+	watched, err := watchFile(filepath.Join(t.TempDir(), "localtime"))
 	require.NoError(t, err)
 	require.NoError(t, watched.Close())
 
