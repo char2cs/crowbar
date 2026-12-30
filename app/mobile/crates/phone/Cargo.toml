@@ -1,0 +1,35 @@
+[package]
+name = "phone"
+description = "The Crowbar app for iPhone and iPad: a GPUI window that hosts pages as web views."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+gpui.workspace = true
+panehost.workspace = true
+sheet.workspace = true
+stage.workspace = true
+tracing.workspace = true
+ui.workspace = true
+webview.workspace = true
+
+[target.'cfg(target_os = "ios")'.dependencies]
+anyhow = "1"
+diagnostics.workspace = true
+gpui_platform.workspace = true
+objc2 = "0.6"
+platform.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+webview = { workspace = true, features = ["mock"] }
+
+[lints]
+workspace = true

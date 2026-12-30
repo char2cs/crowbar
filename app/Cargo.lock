@@ -6003,6 +6003,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "phone"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "diagnostics",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "objc2 0.6.5",
+ "panehost",
+ "platform",
+ "sheet",
+ "stage",
+ "tracing",
+ "ui",
+ "webview",
+]
+
+[[package]]
 name = "pico-args"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
