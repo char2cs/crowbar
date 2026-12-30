@@ -20,6 +20,7 @@ type Deps struct {
 		Fail(ctx context.Context, id, reason string) (record.Record, error)
 		Retry(ctx context.Context, id string) (record.Record, error)
 		Delete(ctx context.Context, id string) ([]string, error)
+		DeleteUnless(ctx context.Context, id string, keep func(context.Context, string) (bool, error)) (bool, error)
 		Rename(ctx context.Context, id, title, source string) error
 		SetSurface(ctx context.Context, id, surface string) error
 		SetPermissionLevel(ctx context.Context, id, level string) error

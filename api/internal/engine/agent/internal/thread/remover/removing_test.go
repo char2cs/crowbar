@@ -2,6 +2,8 @@ package remover_test
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -229,4 +231,70 @@ func TestRemoverDelete_HoldsBackNewWorkOnTheParentUntilItIsGone(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, <-stops.opened)
+}
+
+func TestRemoverDeleteUnless_AsksAfterEveryAgentHasExitedAndBeforeForgetting(t *testing.T) {
+	w := newWorld("root", "child")
+	var askedAt [][2]int
+	ask := func(
+		context.Context,
+		string,
+	) (
+		bool,
+		error,
+	) {
+		askedAt = append(askedAt, [2]int{len(w.dormancy.forgottenFirst), len(w.records.forgotten)})
+		return false, nil
+	}
+
+	kept, err := w.removing.DeleteUnless(t.Context(), "root", ask)
+
+	require.NoError(t, err)
+	assert.False(t, kept)
+	assert.Equal(t, [][2]int{{2, 0}, {2, 0}}, askedAt)
+	assert.Empty(t, w.records.rows)
+}
+
+func TestRemoverDeleteUnless_ForgetsNothing(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name    string
+		busy    string
+		kept    []string
+		failure error
+		want    bool
+		err     error
+	}{
+		{name: "when the thread is kept", kept: []string{"root"}, want: true},
+		{name: "when a sub-thread is kept", kept: []string{"child"}, want: true},
+		{name: "when the question fails", failure: boom, err: boom},
+		{name: "while one of them works", busy: "child", err: record.ErrSubtreeWorking},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld("root", "child")
+			w.running[tc.busy] = true
+
+			kept, err := w.removing.DeleteUnless(t.Context(), "root", answering(tc.kept, tc.failure))
+
+			require.ErrorIs(t, err, tc.err)
+			assert.Equal(t, tc.want, kept)
+			assert.Empty(t, w.records.forgotten)
+		})
+	}
+}
+
+func answering(
+	kept []string,
+	failure error,
+) func(context.Context, string) (bool, error) {
+	return func(
+		_ context.Context,
+		id string,
+	) (
+		bool,
+		error,
+	) {
+		return slices.Contains(kept, id), failure
+	}
 }

@@ -26,6 +26,17 @@ func (t *Thread) Delete(
 	return t.removing.Delete(ctx, id)
 }
 
+func (t *Thread) DeleteUnless(
+	ctx context.Context,
+	id string,
+	keep func(context.Context, string) (bool, error),
+) (
+	bool,
+	error,
+) {
+	return t.removing.DeleteUnless(ctx, id, keep)
+}
+
 func (t *Thread) ApplyMove(
 	ctx context.Context,
 	id string,

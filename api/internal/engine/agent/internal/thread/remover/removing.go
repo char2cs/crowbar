@@ -98,6 +98,53 @@ func (o *removing) DeleteStopping(
 	return o.remove(ctx, ids)
 }
 
+func (o *removing) DeleteUnless(
+	ctx context.Context,
+	id string,
+	keep func(context.Context, string) (bool, error),
+) (
+	bool,
+	error,
+) {
+	ids, err := o.subtree.Subtree(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("thread: delete %s: subtree: %w", id, err)
+	}
+	if slices.ContainsFunc(ids, o.running.Is) {
+		return false, fmt.Errorf("thread: delete %s: %w", id, record.ErrSubtreeWorking)
+	}
+	defer o.hold(ids)()
+	if err = o.end(ctx, ids); err != nil {
+		return false, err
+	}
+	kept, err := anyKept(ctx, ids, keep)
+	if err != nil {
+		return false, fmt.Errorf("thread: delete %s: %w", id, err)
+	}
+	if kept {
+		return true, nil
+	}
+	_, err = o.forgetAll(ctx, ids)
+	return false, err
+}
+
+func anyKept(
+	ctx context.Context,
+	ids []string,
+	keep func(context.Context, string) (bool, error),
+) (
+	bool,
+	error,
+) {
+	for _, id := range ids {
+		kept, err := keep(ctx, id)
+		if err != nil || kept {
+			return kept, err
+		}
+	}
+	return false, nil
+}
+
 func (o *removing) remove(
 	ctx context.Context,
 	ids []string,
@@ -105,16 +152,37 @@ func (o *removing) remove(
 	[]string,
 	error,
 ) {
-	for _, id := range ids {
-		defer o.parks.Preempt(id)()
-	}
-	if err := o.stopAll(ctx, ids); err != nil {
-		return nil, err
-	}
-	if err := o.awaitAll(ctx, ids); err != nil {
+	defer o.hold(ids)()
+	if err := o.end(ctx, ids); err != nil {
 		return nil, err
 	}
 	return o.forgetAll(ctx, ids)
+}
+
+func (o *removing) hold(
+	ids []string,
+) (
+	release func(),
+) {
+	releases := make([]func(), 0, len(ids))
+	for _, id := range ids {
+		releases = append(releases, o.parks.Preempt(id))
+	}
+	return func() {
+		for _, held := range slices.Backward(releases) {
+			held()
+		}
+	}
+}
+
+func (o *removing) end(
+	ctx context.Context,
+	ids []string,
+) error {
+	if err := o.stopAll(ctx, ids); err != nil {
+		return err
+	}
+	return o.awaitAll(ctx, ids)
 }
 
 func (o *removing) awaitAll(

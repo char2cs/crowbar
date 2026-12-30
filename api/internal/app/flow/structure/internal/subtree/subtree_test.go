@@ -40,6 +40,7 @@ type world struct {
 	sealed   map[string]bool
 	anchored map[string]string
 	onDelete func(id string)
+	onEnded  func(id string)
 }
 
 func (w *world) step(
@@ -201,24 +202,31 @@ func (w *world) PersonWrote(
 	return w.wrote[id], w.failing["wrote"]
 }
 
-func (w *world) Delete(
-	_ context.Context,
+func (w *world) DeleteUnless(
+	ctx context.Context,
 	id string,
+	keep func(context.Context, string) (bool, error),
 ) (
-	[]string,
+	bool,
 	error,
 ) {
 	if slices.Contains(w.deleted, id) {
-		return nil, problem.New(problem.NotFound, "thread: not found")
+		return false, problem.New(problem.NotFound, "thread: not found")
+	}
+	if w.onEnded != nil {
+		w.onEnded(id)
+	}
+	if kept, err := keep(ctx, id); err != nil || kept {
+		return kept, err
 	}
 	if err := w.step("delete"); err != nil {
-		return nil, err
+		return false, err
 	}
 	w.deleted = append(w.deleted, id)
 	if w.onDelete != nil {
 		w.onDelete(id)
 	}
-	return []string{id}, nil
+	return false, nil
 }
 
 func (w *world) List(
@@ -373,6 +381,25 @@ func TestRemoveWithThreads_AChatAPersonWritesInWhileAnotherGoesMovesUpToo(t *tes
 	require.True(t, stays)
 	assert.Empty(t, placed.Parent())
 	assert.NotContains(t, w.deleted, "agents")
+	assert.Empty(t, w.tree.Folders())
+}
+
+func TestRemoveWithThreads_AMessageTypedWhileTheRunnerEndsKeepsTheChat(t *testing.T) {
+	w := newWorld(t)
+	w.onEnded = func(id string) {
+		if id == "agents" {
+			w.wrote["agents"] = true
+		}
+	}
+
+	require.NoError(t, w.remover().RemoveWithThreads(t.Context(), owner, spaceID, rowKey))
+
+	placed, stays := w.tree.Placement("agents")
+	require.True(t, stays)
+	assert.Empty(t, placed.Parent())
+	assert.NotContains(t, w.deleted, "agents")
+	assert.Equal(t, "/work/run", w.anchored["agents"])
+	assert.NotContains(t, w.sealed, "agents")
 	assert.Empty(t, w.tree.Folders())
 }
 

@@ -23,6 +23,7 @@ type writing struct {
 		Fail(ctx context.Context, id, reason string) (record.Record, error)
 		Retry(ctx context.Context, id string) (record.Record, error)
 		Delete(ctx context.Context, id string) ([]string, error)
+		DeleteUnless(ctx context.Context, id string, keep func(context.Context, string) (bool, error)) (bool, error)
 		Rename(ctx context.Context, id, title, source string) error
 		SetSurface(ctx context.Context, id, surface string) error
 		SetPermissionLevel(ctx context.Context, id, level string) error
@@ -92,6 +93,17 @@ func (w writing) Delete(
 	error,
 ) {
 	return w.thread.Delete(ctx, id)
+}
+
+func (w writing) DeleteUnless(
+	ctx context.Context,
+	id string,
+	keep func(context.Context, string) (bool, error),
+) (
+	bool,
+	error,
+) {
+	return w.thread.DeleteUnless(ctx, id, keep)
 }
 
 func (w writing) Rename(

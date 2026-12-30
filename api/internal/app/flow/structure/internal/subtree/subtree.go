@@ -207,10 +207,11 @@ func (r *subtree) deleteUnlessWritten(
 	if written {
 		return true, nil
 	}
-	if err = r.delete(ctx, id); err != nil {
+	written, err = r.delete(ctx, id)
+	if written || err != nil {
 		r.seals.Unseal(id)
 	}
-	return false, err
+	return written, err
 }
 
 func (r *subtree) requireStill(
@@ -230,12 +231,15 @@ func (r *subtree) requireStill(
 func (r *subtree) delete(
 	ctx context.Context,
 	id string,
-) error {
-	_, err := r.deleter.Delete(ctx, id)
+) (
+	written bool,
+	err error,
+) {
+	written, err = r.deleter.DeleteUnless(ctx, id, r.chats.PersonWrote)
 	if err != nil && problem.CodeOf(err) != problem.NotFound {
-		return fmt.Errorf("delete: %w", err)
+		return false, fmt.Errorf("delete: %w", err)
 	}
-	return nil
+	return written, nil
 }
 
 func (r *subtree) Resume(

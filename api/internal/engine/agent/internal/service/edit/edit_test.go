@@ -82,6 +82,18 @@ func (e *edits) Delete(
 	return []string{id}, nil
 }
 
+func (e *edits) DeleteUnless(
+	_ context.Context,
+	id string,
+	_ func(context.Context, string) (bool, error),
+) (
+	bool,
+	error,
+) {
+	e.done = append(e.done, "delete unless "+id)
+	return true, nil
+}
+
 func (e *edits) Rename(
 	_ context.Context,
 	id string,
@@ -169,6 +181,7 @@ func TestNew_EveryEditReachesItsOwner(t *testing.T) {
 	_, retryErr := writer.Retry(ctx, "t1")
 	require.NoError(t, writer.Stop(ctx, "t1"))
 	_, deleteErr := writer.Delete(ctx, "t1")
+	kept, unlessErr := writer.DeleteUnless(ctx, "t1", nil)
 	require.NoError(t, writer.Rename(ctx, "t1", "title", "user"))
 	require.NoError(t, writer.SetSelection(ctx, "t1", "opus", "high"))
 	require.NoError(t, writer.SetPermissionLevel(ctx, "t1", "trusted"))
@@ -178,5 +191,7 @@ func TestNew_EveryEditReachesItsOwner(t *testing.T) {
 	require.NoError(t, failErr)
 	require.NoError(t, retryErr)
 	require.NoError(t, deleteErr)
-	assert.Equal(t, []string{"create t1", "start t1", "fail t1", "retry t1", "stop t1", "delete t1", "rename t1", "select opus", "level trusted"}, recorded.done)
+	require.NoError(t, unlessErr)
+	assert.True(t, kept)
+	assert.Equal(t, []string{"create t1", "start t1", "fail t1", "retry t1", "stop t1", "delete t1", "delete unless t1", "rename t1", "select opus", "level trusted"}, recorded.done)
 }

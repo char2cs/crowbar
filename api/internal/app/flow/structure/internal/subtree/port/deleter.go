@@ -3,11 +3,12 @@ package port
 import "context"
 
 type Deleter interface {
-	Delete(
+	DeleteUnless(
 		ctx context.Context,
 		id string,
+		keep func(context.Context, string) (bool, error),
 	) (
-		[]string,
+		bool,
 		error,
 	)
 }
