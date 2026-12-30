@@ -1,3 +1,4 @@
+mod bar_form;
 mod browser_bar;
 mod event;
 
