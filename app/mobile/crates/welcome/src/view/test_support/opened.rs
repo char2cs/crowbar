@@ -1,0 +1,308 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::{
+    AppContext as _, Context, Entity, IntoElement, Modifiers, ParentElement as _, Render,
+    Styled as _, TestAppContext, VisualTestContext, Window, div, point, px, size,
+};
+use protocol::HostId;
+use sheet::{Answer, Element, ElementState, Frame, Phase, Point, Request};
+use tokio::runtime::Runtime;
+use transport::{HostRegistry, MemoryTokenStore, Transport};
+
+use crate::event::Event;
+use crate::journey::step::Step;
+use crate::meeting::connected::Connected;
+use crate::parts::Parts;
+use crate::parts::start::Start;
+use crate::view::View;
+use crate::view::test_support::shelf::Shelf;
+
+pub(crate) type Device = (f32, f32);
+
+pub(crate) const PHONE: Device = (402.0, 874.0);
+pub(crate) const WIDE: Device = (1210.0, 834.0);
+pub(crate) const UPRIGHT: Device = (834.0, 1210.0);
+const HOST: &str = "host-1";
+const NAME: &str = "Studio Mac";
+const FRAMES: usize = 40;
+const FRAME: Duration = Duration::from_millis(100);
+
+struct Shell(Entity<View>);
+
+impl Render for Shell {
+    fn render(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        div().size_full().child(self.0.clone())
+    }
+}
+
+pub(crate) struct Opened<'a> {
+    pub(crate) view: Entity<View>,
+    pub(crate) cx: &'a mut VisualTestContext,
+    told: Rc<RefCell<Vec<Event>>>,
+    pub(crate) shelf: Rc<Shelf>,
+    _runtime: Runtime,
+}
+
+fn slide(
+    phase: Phase,
+    along: f32,
+) -> Answer {
+    let still = Point { x: 0.0, y: 0.0 };
+    Answer::Slide {
+        at: still,
+        travelled: Point { x: along, y: 0.0 },
+        speed: still,
+        phase,
+    }
+}
+
+impl<'a> Opened<'a> {
+    pub(crate) fn first(cx: &'a mut TestAppContext) -> Self {
+        Self::with(Start::First, cx)
+    }
+
+    pub(crate) fn with(
+        start: Start,
+        cx: &'a mut TestAppContext,
+    ) -> Self {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let registry = Arc::new(HostRegistry::in_memory());
+        let tokens = Arc::new(MemoryTokenStore::default());
+        let shelf = Rc::new(Shelf::default());
+        let parts = Parts {
+            transport: Arc::new(Transport::remote_only(registry, tokens)),
+            runtime: runtime.handle().clone(),
+            spaces: Rc::<Shelf>::clone(&shelf),
+            device: "phone".to_owned(),
+            start,
+        };
+        let view = cx.new(|cx| View::new(parts, cx));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let heard = Rc::clone(&told);
+        let hear = move |_: Entity<View>, event: &Event, _: &mut gpui::App| {
+            heard.borrow_mut().push(event.clone());
+        };
+        cx.update(|cx| cx.subscribe(&view, hear).detach());
+        let shown = view.clone();
+        let (_, cx) = cx.add_window_view(move |_, _| Shell(shown));
+        cx.simulate_resize(size(px(PHONE.0), px(PHONE.1)));
+        cx.run_until_parked();
+        Self {
+            view,
+            cx,
+            told,
+            shelf,
+            _runtime: runtime,
+        }
+    }
+
+    pub(crate) fn connected(
+        names: &[&str],
+        cx: &'a mut TestAppContext,
+    ) -> Self {
+        let mut opened = Self::first(cx);
+        opened.stand_at(Step::Scan);
+        opened.shelf.has(names);
+        let connected = Connected {
+            host: HostId::new(HOST).unwrap(),
+            name: NAME.to_owned(),
+        };
+        opened.change(|view, cx| {
+            view.connected = Some(connected);
+            view.go_to(Step::Spaces, cx);
+        });
+        opened
+    }
+
+    pub(crate) fn change(
+        &mut self,
+        change: impl FnOnce(&mut View, &mut Context<'_, View>),
+    ) {
+        self.view.update(self.cx, |view, cx| {
+            change(view, cx);
+            cx.notify();
+        });
+        self.settle();
+    }
+
+    pub(crate) fn drag(
+        &mut self,
+        end: Phase,
+        along: f32,
+    ) {
+        for phase in [Phase::Began, Phase::Moved, end] {
+            self.answer(&slide(phase, along));
+        }
+        self.settle();
+    }
+
+    pub(crate) fn stand_at(
+        &mut self,
+        step: Step,
+    ) {
+        const WAY: [Step; 3] = [Step::Welcome, Step::Scan, Step::Address];
+        let reached = WAY.iter().position(|passed| *passed == step);
+        let way = WAY.iter().take(reached.map_or(WAY.len(), |at| at + 1));
+        for passed in way {
+            self.change(|view, cx| view.go_to(*passed, cx));
+        }
+    }
+
+    pub(crate) fn resize(
+        &mut self,
+        (width, height): Device,
+    ) {
+        self.cx.simulate_resize(size(px(width), px(height)));
+        self.settle();
+    }
+
+    pub(crate) fn one_under_the_other(
+        &mut self,
+        ids: &[&str],
+    ) -> f32 {
+        ids.iter().fold(0.0, |above, id| {
+            let frame = self.frame_of(id);
+            assert!(frame.y >= above, "{id} is over the one before: {frame:?}");
+            frame.y + frame.height
+        })
+    }
+
+    pub(crate) fn frame_of(
+        &mut self,
+        id: &str,
+    ) -> Frame {
+        self.element(id).frame
+    }
+
+    pub(crate) fn pass(
+        &mut self,
+        time: Duration,
+    ) {
+        self.cx.executor().advance_clock(time);
+        self.cx.update(Window::simulate_next_frame);
+        self.view.update(self.cx, |_, cx| cx.notify());
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn settle(&mut self) {
+        for _ in 0..FRAMES {
+            self.pass(FRAME);
+        }
+    }
+
+    pub(crate) fn elements(&mut self) -> Vec<Element> {
+        self.view.read_with(self.cx, |view, _| view.elements())
+    }
+
+    pub(crate) fn shows(
+        &mut self,
+        id: &str,
+    ) -> bool {
+        self.elements().iter().any(|element| element.id == id)
+    }
+
+    fn element(
+        &mut self,
+        id: &str,
+    ) -> Element {
+        let shown = self.elements();
+        let found = shown.iter().find(|element| element.id == id).cloned();
+        found.unwrap_or_else(|| panic!("{id} is not among {shown:#?}"))
+    }
+
+    pub(crate) fn label_of(
+        &mut self,
+        id: &str,
+    ) -> String {
+        self.element(id).label
+    }
+
+    pub(crate) fn value_of(
+        &mut self,
+        id: &str,
+    ) -> String {
+        self.element(id).value.unwrap_or_default()
+    }
+
+    pub(crate) fn is_enabled(
+        &mut self,
+        id: &str,
+    ) -> bool {
+        !self.element(id).states.contains(&ElementState::Disabled)
+    }
+
+    pub(crate) fn press(
+        &mut self,
+        id: &str,
+    ) {
+        let frame = self.element(id).frame;
+        let middle = point(
+            px(frame.x + frame.width / 2.0),
+            px(frame.y + frame.height / 2.0),
+        );
+        self.cx.simulate_click(middle, Modifiers::default());
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn write(
+        &mut self,
+        text: &str,
+    ) {
+        self.cx.simulate_input(text);
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn write_address(
+        &mut self,
+        address: &str,
+    ) {
+        let field = self.view.read_with(self.cx, |view, _| view.address.clone());
+        field.update(self.cx, |field, cx| field.set_text("", cx));
+        self.write(address);
+    }
+
+    pub(crate) fn answer(
+        &mut self,
+        answer: &Answer,
+    ) {
+        self.view.update_in(self.cx, |view, window, cx| {
+            view.answer(answer, window, cx);
+        });
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn reduce_motion(&mut self) {
+        self.cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        self.pass(Duration::ZERO);
+    }
+
+    pub(crate) fn events(&self) -> Vec<Event> {
+        self.told.borrow().clone()
+    }
+
+    pub(crate) fn requests(&self) -> Vec<Request> {
+        let told = self.events().into_iter();
+        let shown = told.filter_map(|event| match event {
+            Event::Show(request) => Some(request),
+            _ => None,
+        });
+        shown.collect()
+    }
+
+    pub(crate) fn cameras(&self) -> Vec<Request> {
+        let shown = self.requests().into_iter();
+        let is_camera =
+            |request: &Request| matches!(request, Request::Camera { .. } | Request::CloseCamera);
+        shown.filter(is_camera).collect()
+    }
+}
