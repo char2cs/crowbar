@@ -123,3 +123,24 @@ func TestRunSkipsTestsTree(t *testing.T) {
 		t.Errorf("got %v", finding.Strings(findings))
 	}
 }
+
+func TestRunNamesTheOwnerOfEachTerm(t *testing.T) {
+	allowed, err := allowlist.Parse("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(filepath.Join("testdata", "workflow"))
+	findings, err := nogitrule.Run([]string{"."}, allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := finding.Strings(findings)
+	want := []string{
+		"internal/flow/names.go:4  rule 17  identifier WorkflowName names the workflow concept Workflow; workflow belongs to extensions/workflow",
+		"internal/flow/names.go:5  rule 17  identifier workflows names the workflow concept workflow; workflow belongs to extensions/workflow",
+		"internal/flow/names.go:6  rule 17  identifier Branch names the git concept Branch" + suffix,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
