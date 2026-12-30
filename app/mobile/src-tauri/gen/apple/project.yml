@@ -30,7 +30,7 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
-      - path: ../../icons/crowbar.icon
+      - path: ../../../icons/crowbar.icon
       - path: Externals
       - path: crowbar-desktop_iOS
       - path: assets
