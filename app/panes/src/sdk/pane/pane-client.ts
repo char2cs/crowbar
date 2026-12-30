@@ -407,7 +407,6 @@ export class PaneClient {
       this.currentParams = frame.params
       if (frame.event === 'mount') this.joinDialog(frame.paneId)
       this.lifecycle.forEach((listener) => listener(frame))
-      if (frame.event === 'park') this.slots.forget()
     }
     if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
     if (frame.kind === 'response') this.answer(frame)
@@ -445,6 +444,7 @@ export class PaneClient {
   }
 
   private dispatchSlot(frame: ShellFrame): void {
+    if (frame.kind === 'lifecycle' && frame.event === 'park') this.slots.forget()
     this.slots.receive(frame)
     if (frame.kind !== 'slot.composer.attach') return
     const { typeId, blobKey } = frame
