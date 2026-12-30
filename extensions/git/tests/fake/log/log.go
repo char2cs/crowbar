@@ -5,8 +5,8 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	hostlog "github.com/char2cs/crowbar/extensions/git/internal/host/log"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
 )
 
 type Log struct {

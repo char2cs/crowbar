@@ -22,6 +22,17 @@ func RequireFile(
 	return nil
 }
 
+func RequireIcon(
+	listing Listing,
+	key string,
+	icon string,
+) error {
+	if !strings.HasSuffix(icon, drawingSuffix) {
+		return nil
+	}
+	return RequireFile(listing, key, icon)
+}
+
 func RequireEntry(
 	listing Listing,
 	key string,

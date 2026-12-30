@@ -1,7 +1,7 @@
 package crowbar:tinyguest@1.0.0;
 
 world guest {
-  include crowbar:extension/extension@1.0.0;
+  include crowbar:extension/extension@1.1.0;
   import wasi:io/error@0.2.0;
   import wasi:io/poll@0.2.0;
   import wasi:io/streams@0.2.0;

@@ -4,20 +4,21 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
+	"github.com/char2cs/crowbar/extensions/guest"
 )
 
-func Build(host port.Imports) (
+func Build(imports host.Imports) (
 	routes guest.Routes,
 	err error,
 ) {
 	calls := appsession.New()
-	p := port.New(host)
+	p := port.New(imports)
 	c := flow.NewCore(p, calls)
 	calls.OnEnter(c.Forget)
 	c.Listings.OnMove(c.ForgetPlaces)

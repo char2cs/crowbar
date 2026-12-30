@@ -8,8 +8,8 @@ import (
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type files struct {

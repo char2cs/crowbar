@@ -848,13 +848,13 @@ func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, problem.DaemonMigrating.Status())
 }
 
-const sampleManifest = `manifest: 1
+const sampleManifest = `manifest: 2
 id: sample
 name: Sample
 version: %s
 author: Tester
 description: A sample extension.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 files:
   extension.wasm: %s

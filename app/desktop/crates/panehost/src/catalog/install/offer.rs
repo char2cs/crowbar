@@ -7,11 +7,16 @@ pub enum Offer {
 
 impl Offer {
     #[must_use]
-    pub fn parse(declared: &str) -> Self {
-        match declared {
-            "thread" => Self::Thread,
-            "folder" => Self::Folder,
-            _ => Self::Any,
+    pub fn parse(declared: &[&str]) -> Option<Self> {
+        let names = |word| declared.contains(&word);
+        if declared.is_empty() || names("any") {
+            return Some(Self::Any);
+        }
+        match (names("thread"), names("folder")) {
+            (true, true) => Some(Self::Any),
+            (true, false) => Some(Self::Thread),
+            (false, true) => Some(Self::Folder),
+            (false, false) => None,
         }
     }
 
@@ -28,22 +33,39 @@ impl Offer {
 mod tests {
     use super::*;
 
+    type Case = (&'static [&'static str], Option<Offer>);
+
+    const CASES: [Case; 10] = [
+        (&[], Some(Offer::Any)),
+        (&["any"], Some(Offer::Any)),
+        (&["thread"], Some(Offer::Thread)),
+        (&["folder"], Some(Offer::Folder)),
+        (&["thread", "folder"], Some(Offer::Any)),
+        (&["folder", "any"], Some(Offer::Any)),
+        (&["folder", "own-thread"], Some(Offer::Folder)),
+        (&["folder", "unknown"], Some(Offer::Folder)),
+        (&["own-thread"], None),
+        (&["unknown"], None),
+    ];
+
     #[test]
-    fn an_offer_admits_the_context_it_names_and_any_admits_all() {
+    fn a_tab_is_offered_where_its_words_reach_and_nowhere_else() {
+        for (declared, offered) in CASES {
+            let words: Vec<&str> = declared.to_vec();
+            assert_eq!(Offer::parse(&words), offered, "{declared:?}");
+        }
+    }
+
+    #[test]
+    fn an_offer_admits_the_place_it_names_and_any_admits_all() {
         let cases = [
-            ("thread", Offer::Thread, true),
-            ("thread", Offer::Folder, false),
-            ("folder", Offer::Folder, true),
-            ("folder", Offer::Thread, false),
-            ("any", Offer::Thread, true),
-            ("", Offer::Folder, true),
+            (Offer::Thread, Offer::Thread, true),
+            (Offer::Thread, Offer::Folder, false),
+            (Offer::Folder, Offer::Thread, false),
+            (Offer::Any, Offer::Folder, true),
         ];
-        for (declared, context, admitted) in cases {
-            assert_eq!(
-                Offer::parse(declared).admits(context),
-                admitted,
-                "{declared:?} in {context:?}"
-            );
+        for (offer, context, admitted) in cases {
+            assert_eq!(offer.admits(context), admitted, "{offer:?} in {context:?}");
         }
     }
 }

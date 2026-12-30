@@ -3,7 +3,7 @@ package log
 import (
 	"go.bytecodealliance.org/cm"
 
-	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
+	witlog "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/log"
 )
 
 type Imports struct {

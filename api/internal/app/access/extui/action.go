@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"maps"
 	"slices"
 
@@ -272,8 +273,20 @@ func followUpOf(
 		return &followupview.View{Kind: followupview.OpenNewThread, Parent: f.Value.Parent, Mode: f.Value.Mode}
 	case wittypes.FollowUpAttach:
 		return &followupview.View{Kind: followupview.Attach, AttachmentType: f.Value.F0, Blob: f.Value.F1}
+	case wittypes.FollowUpOpenFile:
+		return openFileOf(f.Value)
 	}
 	return nil
+}
+
+func openFileOf(
+	below string,
+) *followupview.View {
+	outside := !fs.ValidPath(below) || below == "."
+	if outside {
+		return nil
+	}
+	return &followupview.View{Kind: followupview.OpenFile, Path: below}
 }
 
 func paramsOf(

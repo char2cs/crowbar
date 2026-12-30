@@ -32,6 +32,7 @@ COPY api/tests/flows/flows.mk api/tests/flows/flows.mk
 COPY api/wit api/wit
 COPY app/Makefile app/Makefile
 COPY app/panes app/panes
+COPY extensions/guest extensions/guest
 COPY extensions/git extensions/git
 RUN (cd app/panes && bun install --frozen-lockfile) \
     && make -C api wit-package \

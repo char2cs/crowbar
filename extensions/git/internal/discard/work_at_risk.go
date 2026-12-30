@@ -9,8 +9,8 @@ import (
 	discardrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/submission"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	domainanswer "github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	domainanswer "github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 func (s *discarding) WorkAtRisk(req request.CountRequest) (

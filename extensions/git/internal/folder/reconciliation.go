@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"

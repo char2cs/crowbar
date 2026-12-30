@@ -7,18 +7,18 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"go.bytecodealliance.org/cm"
 
-	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
 	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/net"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	witnet "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/net"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func requireEqual[T any](

@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/migration@1.0.0"
+const ID = "crowbar:extension/migration@1.1.0"
 
 type Host interface {
 	Handoff(ctx context.Context) (abi.Result[[]abi.Tuple2[string, []uint8], types.Error], error)

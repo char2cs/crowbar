@@ -1,8 +1,8 @@
 package provisionhost
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type Importer struct {

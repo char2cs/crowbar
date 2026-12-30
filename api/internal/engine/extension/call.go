@@ -2,11 +2,8 @@ package extension
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
-	"math"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -15,16 +12,12 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -36,13 +29,7 @@ const (
 	signalPayload   = "{}"
 	targetSeparator = "/"
 	jobPlace        = " in "
-	maxWait         = time.Duration(math.MaxInt64)
-	unexpectedTool  = "guest returned an unexpected tool outcome"
-	decodeWaitError = "extension: decode awaited result: %w"
-
-	encodeResultError = "extension: encode tool result: %w"
-	keySeparator      = "/"
-	readWaitError     = "extension: tool wait of agent %s: %w"
+	keySeparator    = "/"
 )
 
 func (e *engine) Action(
@@ -56,7 +43,7 @@ func (e *engine) Action(
 	result wittypes.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.standard)
+	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.guard.Standard)
 	if err != nil {
 		return result, err
 	}
@@ -74,7 +61,7 @@ func (e *engine) Prepare(
 	result wittypes.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.standard)
+	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: action}), e.guard.Standard)
 	if err != nil {
 		return result, err
 	}
@@ -90,7 +77,7 @@ func (e *engine) Slot(
 	items [][]wittypes.SlotItem,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.Slot, Kind: surface}), e.pulled)
+	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.Slot, Kind: surface}), e.guard.Pulled)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +103,7 @@ func (e *engine) Tool(
 	result wittypes.ToolResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: name}), e.standard)
+	exports, err := e.instances.Exports(ctx, id, host.CallRoute(pool.Demand{Lane: pool.User, Kind: name}), e.guard.Standard)
 	if err != nil {
 		return result, err
 	}
@@ -124,56 +111,26 @@ func (e *engine) Tool(
 	if err != nil {
 		return result, err
 	}
-	run := func(
+	ask := func(
 		ctx context.Context,
 	) (
-		wittypes.ToolResult,
+		wittypes.ToolOutcome,
 		error,
 	) {
-		outcome, err := exports.McpCall(ctx, name, args, built)
-		if err != nil {
-			return wittypes.ToolResult{}, err
-		}
-		return e.settleTool(ctx, outcome, provider)
+		return exports.McpCall(ctx, name, args, built)
 	}
-	if call.IdempotencyKey == "" {
-		return run(ctx)
-	}
-	key := idempotency.Key(id.String() + keySeparator + name + keySeparator + call.IdempotencyKey.String())
-	return e.once(ctx, key, run)
+	return e.tools.Call(ctx, replayKey(id, name, call), provider, ask)
 }
 
-func (e *engine) once(
-	ctx context.Context,
-	key idempotency.Key,
-	run func(ctx context.Context) (wittypes.ToolResult, error),
-) (
-	result wittypes.ToolResult,
-	err error,
-) {
-	kept, err := e.replays.Call(ctx, key, func(
-		ctx context.Context,
-	) (
-		[]byte,
-		error,
-	) {
-		ran, err := run(ctx)
-		if err != nil {
-			return nil, err
-		}
-		encoded, err := json.Marshal(ran)
-		if err != nil {
-			return nil, fmt.Errorf(encodeResultError, err)
-		}
-		return encoded, nil
-	})
-	if err != nil {
-		return result, err
+func replayKey(
+	id domainextension.ID,
+	name string,
+	call scope.ContextCall,
+) idempotency.Key {
+	if call.IdempotencyKey == "" {
+		return ""
 	}
-	if err = json.Unmarshal(kept, &result); err != nil {
-		return result, fmt.Errorf(decodeWaitError, err)
-	}
-	return result, nil
+	return idempotency.Key(id.String() + keySeparator + name + keySeparator + call.IdempotencyKey.String())
 }
 
 func (e *engine) Event(
@@ -211,7 +168,7 @@ func (e *engine) deliver(
 	if e.containment.Status.Stopped(id, job) {
 		return nil
 	}
-	exports, err := e.exports(ctx, id, delivery, e.job(job))
+	exports, err := e.instances.Exports(ctx, id, delivery, e.guard.Job(job))
 	if err != nil {
 		return err
 	}
@@ -220,80 +177,6 @@ func (e *engine) deliver(
 		return err
 	}
 	return exports.OnEvent(ctx, eventID, name, payload, built)
-}
-
-func (e *engine) settleTool(
-	ctx context.Context,
-	outcome wittypes.ToolOutcome,
-	provider string,
-) (
-	result wittypes.ToolResult,
-	err error,
-) {
-	switch settled := outcome.(type) {
-	case wittypes.ToolOutcomeDone:
-		return settled.Value, nil
-	case wittypes.ToolOutcomePending:
-		limit, err := e.toolWait(ctx, provider)
-		if err != nil {
-			return result, err
-		}
-		return e.awaitTool(ctx, settled.Value, limit)
-	}
-	return result, fault.Failed{Reason: unexpectedTool}
-}
-
-func (e *engine) toolWait(
-	ctx context.Context,
-	provider string,
-) (
-	limit time.Duration,
-	err error,
-) {
-	limits, err := e.toolLimits.List(ctx)
-	if err != nil {
-		return 0, fmt.Errorf(readWaitError, provider, err)
-	}
-	for _, held := range limits {
-		if held.ProviderID == provider && held.Wait > 0 {
-			return held.Wait, nil
-		}
-	}
-	return maxWait, nil
-}
-
-func (e *engine) awaitTool(
-	ctx context.Context,
-	waitID string,
-	limit time.Duration,
-) (
-	result wittypes.ToolResult,
-	err error,
-) {
-	encoded, err := e.continuations.Waiter.Await(ctx, waitID, limit)
-	if err != nil {
-		return result, err
-	}
-	if err = json.Unmarshal(encoded, &result); err != nil {
-		return result, fmt.Errorf(decodeWaitError, err)
-	}
-	return result, nil
-}
-
-func (e *engine) exports(
-	ctx context.Context,
-	id domainextension.ID,
-	delivery host.Route,
-	run host.Runner,
-) (
-	exports exporter.Exports,
-	err error,
-) {
-	started, err := e.host(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run), id, e.displayName(id)), nil
 }
 
 func (e *engine) Pending(
@@ -327,7 +210,7 @@ func (e *engine) Crash(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	_, err := e.standard(ctx, id, requestCrash)
+	_, err := e.guard.Standard(ctx, id, requestCrash)
 	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
@@ -343,29 +226,17 @@ func requestCrash(
 	return nil, &crash.Error{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
-func (e *engine) RenameAction(
-	owner domainextension.ID,
-) (
-	action string,
-	declared bool,
-) {
-	return e.registry.Actions.RenameAction(owner)
-}
-
-func (e *engine) RetryAction(
-	owner domainextension.ID,
-) (
-	action string,
-	declared bool,
-) {
-	return e.registry.Actions.RetryAction(owner)
-}
-
 func (e *engine) HeldAction(
 	owner domainextension.ID,
 	action string,
 ) bool {
 	return e.registry.Actions.HeldAction(owner, action)
+}
+
+func (e *engine) Tools(
+	id domainextension.ID,
+) []registry.ToolDefinition {
+	return e.registry.Cataloguing.Tools(id)
 }
 
 func (e *engine) SpaceOpened(
@@ -410,78 +281,6 @@ func (e *engine) CallIn(
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return call, nil
-}
-
-func (e *engine) Advance(
-	space string,
-) uint64 {
-	revision, err := e.decorations.Advance(context.Background(), space)
-	if err != nil {
-		e.logger.Error("extension: advance slot revision", slog.String("space", space), slog.Any("error", err))
-		return 0
-	}
-	return revision
-}
-
-func (e *engine) CloseSpace(
-	ctx context.Context,
-	space string,
-) error {
-	return e.decorations.CloseSpace(ctx, space)
-}
-
-func (e *engine) DeleteTarget(
-	ctx context.Context,
-	space string,
-	kind string,
-	id string,
-) error {
-	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
-}
-
-func (e *engine) Tools(
-	id domainextension.ID,
-) []registry.ToolDefinition {
-	return e.registry.Cataloguing.Tools(id)
-}
-
-func (e *engine) Catalogue() registry.Catalogue {
-	return e.registry.Routing.Catalogue()
-}
-
-func (e *engine) Decorations(
-	ctx context.Context,
-	spaceID string,
-) (
-	snapshot stored.Snapshot,
-	err error,
-) {
-	return e.decorations.Snapshot(ctx, spaceID)
-}
-
-func (e *engine) Constraints(
-	ctx context.Context,
-	owner domainextension.ID,
-	folder string,
-) (
-	rules []constraint.Rule,
-	err error,
-) {
-	return e.constraints.Constraints(ctx, owner.String(), folder)
-}
-
-func (e *engine) ConstraintsByFolder(
-	ctx context.Context,
-	owner domainextension.ID,
-) (
-	rules map[string][]constraint.Rule,
-	err error,
-) {
-	return e.constraints.ByFolder(ctx, owner.String())
-}
-
-func (e *engine) Contributions() registry.Snapshot {
-	return e.registry.Cataloguing.Contributions()
 }
 
 func (e *engine) Announce(

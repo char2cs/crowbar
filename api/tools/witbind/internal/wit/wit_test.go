@@ -74,7 +74,7 @@ func TestLoadWitRealContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadWit: %v", err)
 	}
-	world, found := loaded.World("crowbar:extension/extension@1.0.0")
+	world, found := loaded.World("crowbar:extension/extension@1.1.0")
 	if !found {
 		t.Fatal("versioned world id not resolved")
 	}
@@ -84,7 +84,7 @@ func TestLoadWitRealContract(t *testing.T) {
 	if _, found = loaded.Interface("wasi:clocks/wall-clock@0.2.0"); !found {
 		t.Fatal("versioned import wasi:clocks/wall-clock@0.2.0 not found")
 	}
-	types, found := loaded.Interface("crowbar:extension/types@1.0.0")
+	types, found := loaded.Interface("crowbar:extension/types@1.1.0")
 	if !found {
 		t.Fatal("types interface not found")
 	}

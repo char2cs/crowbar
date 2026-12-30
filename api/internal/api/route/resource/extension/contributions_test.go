@@ -27,7 +27,7 @@ func TestContributionsCarryTheStreamCursor(t *testing.T) {
 			snapshot: gitSnapshot(),
 			want: []string{
 				`"cursor":3`, `"id":"git"`, `"name":"Git"`, `"uiDigest":"abc"`, `"slots":["git.badge"]`,
-				`"ideTabs":[{"id":"tab","title":"Git","icon":"","entry":"e.html","when":""}]`,
+				`"ideTabs":[{"id":"tab","title":"Git","icon":"","entry":"e.html","when":["folder"]}]`,
 				`"confirmLabel":"Go"`,
 			},
 		},
@@ -48,7 +48,7 @@ func TestContributionsCarryTheStreamCursor(t *testing.T) {
 func gitSnapshot() contributioncatalog.Catalog {
 	return contributioncatalog.Catalog{Cursor: 3, Extensions: []contributioncatalog.Extension{{
 		ID: "git", Name: "Git", UIDigest: "abc", Slots: []string{"git.badge"},
-		IDETabs: []contributionview.IDETab{{ID: "tab", Title: "Git", Entry: "e.html"}},
+		IDETabs: []contributionview.IDETab{{ID: "tab", Title: "Git", Entry: "e.html", When: []string{"folder"}}},
 		Actions: []actionview.Action{{ID: "a", Confirm: &actionview.Confirm{ConfirmLabel: "Go"}}},
 	}}}
 }

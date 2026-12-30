@@ -84,7 +84,7 @@ mod tests {
             id: id.to_owned(),
             title: "Review".to_owned(),
             entry: "ui/index.html#review".to_owned(),
-            offer: Offer::parse(offer),
+            offer: Offer::parse(&[offer]).unwrap(),
             opened_by: opened_by.iter().map(ToString::to_string).collect(),
         }
     }

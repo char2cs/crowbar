@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/open"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
 )
 
@@ -25,4 +26,8 @@ func InterfaceFile(
 	reference string,
 ) string {
 	return interop.InterfaceFile(reference)
+}
+
+func HostCommands() []string {
+	return open.HostCommands()
 }

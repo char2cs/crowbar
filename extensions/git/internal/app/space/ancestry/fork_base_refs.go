@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 const headRef = "HEAD"

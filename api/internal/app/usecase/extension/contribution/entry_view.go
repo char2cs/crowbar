@@ -29,7 +29,9 @@ func entryViewOf(
 		SettingsDeclaration: contributioncatalog.SettingsDeclarationOf(set.Settings, set.SettingsPage),
 	}
 	for _, tab := range set.IDETabs {
-		view.IDETabs = append(view.IDETabs, contributionview.IDETab(tab))
+		shown := contributionview.IDETab(tab)
+		shown.When = append([]string{}, tab.When...)
+		view.IDETabs = append(view.IDETabs, shown)
 	}
 	for _, sidebar := range set.Sidebars {
 		view.Sidebars = append(view.Sidebars, contributioncatalog.Sidebar(sidebar))
@@ -45,7 +47,7 @@ func entryViewOf(
 	}
 	for _, command := range set.Commands {
 		view.Commands = append(view.Commands, actionview.Command{
-			ID: command.ID, Title: command.Title, When: command.When,
+			ID: command.ID, Title: command.Title, When: append([]string{}, command.When...),
 			Keybinding: command.Keybinding, Opens: opensViewOf(command.Opens),
 		})
 	}
@@ -102,10 +104,10 @@ func opensViewOf(
 	}
 	view = &actionview.Opens{
 		Modal: opens.Modal, OnClose: opens.OnClose, When: opens.When,
-		IDETab: opens.IDETab, Sidebar: opens.Sidebar,
+		IDETab: opens.IDETab, Sidebar: opens.Sidebar, Command: opens.Command,
 	}
 	if opens.NewThread != nil {
-		view.NewThread = &actionview.NewThread{Mode: opens.NewThread.Mode}
+		view.NewThread = &actionview.NewThread{Mode: opens.NewThread.Mode, Flow: opens.NewThread.Flow}
 	}
 	return view
 }

@@ -3,7 +3,7 @@ package call
 import (
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
 )
 
 type Waits interface {

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const (

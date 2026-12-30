@@ -3,9 +3,6 @@ package spawn
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
@@ -15,6 +12,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/guest/answer"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func (s *spawner) NewBranch(

@@ -78,10 +78,10 @@ fn target_of(
     (target, owned.map(|folder| folder.owner.clone()))
 }
 
-fn runs_in_the_shell(decl: &CommandDecl) -> bool {
+fn posts(decl: &CommandDecl) -> bool {
     decl.opens
         .as_ref()
-        .is_some_and(|opens| !opens.command.is_empty())
+        .is_none_or(|opens| opens.shell().is_some())
 }
 
 fn plan_of(
@@ -98,11 +98,14 @@ fn plan_of(
         .commands
         .iter()
         .find(|decl| decl.id == command)?;
+    if !posts(decl) {
+        return None;
+    }
     let (target, stands_under) = target_of(state, (window.0, space));
-    let offered = decl
+    if !decl
         .when
-        .admits(&target, stands_under.as_deref(), extension);
-    if !offered || runs_in_the_shell(decl) {
+        .admits(&target, stands_under.as_deref(), extension)
+    {
         return None;
     }
     let followed = Followed::new(extension, target.space.as_deref());
@@ -283,6 +286,24 @@ mod tests {
         state.panels.follow(window, Some("bo".into()));
         let of_its_thread = plan_of(&state, (window, ""), (GIT, SYNC)).expect("planned");
         assert_eq!(body_of(&of_its_thread)["threadId"], "bo");
+    }
+
+    #[test]
+    fn only_a_command_the_shell_cannot_open_is_left_unplanned() {
+        let cases = [
+            (json!({}), true),
+            (json!({"opens": {"sidebar": "changes"}}), true),
+            (json!({"opens": {"command": "tabs.openFile"}}), false),
+        ];
+        for (declared, runs) in cases {
+            let mut value = json!({"id": "git.x", "when": ["space"]});
+            value
+                .as_object_mut()
+                .expect("an object")
+                .extend(declared.as_object().expect("an object").clone());
+            let decl: CommandDecl = serde_json::from_value(value).expect("a command");
+            assert_eq!(posts(&decl), runs, "{declared}");
+        }
     }
 
     #[tokio::test]

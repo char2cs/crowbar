@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 )
 
 type removalCase struct {

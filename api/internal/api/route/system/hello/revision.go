@@ -3,7 +3,7 @@ package hello
 const (
 	APIRevision       = 1
 	MinClientRevision = 1
-	WitWorld          = "crowbar:extension@1.0.0"
+	WitWorld          = "crowbar:extension@1.1.0"
 	FeaturePaneModal  = "pane-modal"
 	FeatureConstraint = "constraints"
 )

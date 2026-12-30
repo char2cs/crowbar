@@ -20,7 +20,7 @@ func writeGuest(
 ) string {
 	t.Helper()
 	dir := t.TempDir()
-	fake.WriteManifest(t, dir, "id: sample\nversion: 1.0.0\nworld: crowbar:extension/extension@1.0.0\n")
+	fake.WriteManifest(t, dir, "id: sample\nversion: 1.0.0\nworld: crowbar:extension/extension@1.1.0\n")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, marker), nil, 0o600))
 	for _, name := range extra {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, name), 0o700))
@@ -50,7 +50,7 @@ func TestBuildTinyGo(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(out, "sample-1.0.0.crowbar-ext"), path)
 	require.Equal(t, "tinygo", recorded.Calls[0][0])
-	require.Contains(t, strings.Join(recorded.Calls[0], " "), "-wit-world crowbar:extension/extension@1.0.0")
+	require.Contains(t, strings.Join(recorded.Calls[0], " "), "-wit-world crowbar:extension/extension@1.1.0")
 	entries := fake.ReadArchive(t, path)
 	require.Equal(t, "wasm", entries["extension.wasm"])
 	require.Equal(t, "{}", entries["tools/f.json"])

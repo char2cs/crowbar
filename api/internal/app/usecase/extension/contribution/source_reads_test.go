@@ -94,7 +94,8 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
 
 	rich := view.Extensions[1]
-	assert.Equal(t, contributionview.IDETab{ID: "t", Title: "T", Entry: "e"}, rich.IDETabs[0])
+	assert.Equal(t, contributionview.IDETab{ID: "t", Title: "T", Entry: "e", When: []string{}}, rich.IDETabs[0])
+	assert.Equal(t, []string{}, rich.Commands[0].When, "when is always an array on the wire")
 	assert.Equal(t, contributionview.View{ID: "v", Entry: "e", For: "f"}, rich.Views[0])
 	assert.Equal(t, []string{"p"}, rich.Modals[0].Params)
 	assert.Equal(t, "m", rich.Commands[0].Opens.Modal)

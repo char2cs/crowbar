@@ -1,6 +1,8 @@
 package manifest_test
 
 import (
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -62,11 +64,11 @@ func TestGate_NeedsNewer(t *testing.T) {
 		replacement string
 		key         string
 	}{
-		{name: "newer manifest version", old: "manifest: 1", replacement: "manifest: 2", key: "manifest"},
-		{name: "newer manifest with keys this Crowbar does not know", old: "manifest: 1", replacement: "manifest: 2\nfuture: true", key: "manifest"},
-		{name: "newer world patch", old: "extension@1.0.0", replacement: "extension@1.0.1", key: "world"},
-		{name: "newer world minor", old: "extension@1.0.0", replacement: "extension@1.1.0", key: "world"},
-		{name: "newer world major", old: "extension@1.0.0", replacement: "extension@2.0.0", key: "world"},
+		{name: "newer manifest version", old: "manifest: 2", replacement: "manifest: 3", key: "manifest"},
+		{name: "newer manifest with keys this Crowbar does not know", old: "manifest: 2", replacement: "manifest: 3\nfuture: true", key: "manifest"},
+		{name: "newer world patch", old: "extension@1.1.0", replacement: "extension@1.1.1", key: "world"},
+		{name: "newer world minor", old: "extension@1.1.0", replacement: "extension@1.2.0", key: "world"},
+		{name: "newer world major", old: "extension@1.1.0", replacement: "extension@2.0.0", key: "world"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -83,8 +85,8 @@ func TestGate_NeedsNewer(t *testing.T) {
 
 func TestGate_IgnoresWorldsItCannotRead(t *testing.T) {
 	requireRejections(t, []rejection{
-		{name: "world of another package", old: "crowbar:extension/extension@1.0.0", replacement: "crowbar:other/extension@9.0.0", key: "world"},
-		{name: "manifest not a number", old: "manifest: 1", replacement: "manifest: one", key: "line 1"},
+		{name: "world of another package", old: "crowbar:extension/extension@1.1.0", replacement: "crowbar:other/extension@9.0.0", key: "world"},
+		{name: "manifest not a number", old: "manifest: 2", replacement: "manifest: one", key: "line 1"},
 	})
 }
 
@@ -264,7 +266,7 @@ func TestValidateGrants(t *testing.T) {
 
 func TestValidateIdentity(t *testing.T) {
 	requireRejections(t, []rejection{
-		{name: "schema version zero", old: "manifest: 1", replacement: "manifest: 0", key: "manifest"},
+		{name: "schema version zero", old: "manifest: 2", replacement: "manifest: 0", key: "manifest"},
 		{name: "id uppercase", old: `id: git
 name`, replacement: `id: Git
 name`, key: "id"},
@@ -427,9 +429,10 @@ func TestValidateTools(t *testing.T) {
 
 func TestValidateWorld(t *testing.T) {
 	requireRejections(t, []rejection{
-		{name: "world of another name", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:other/extension@1.0.0", key: "world"},
-		{name: "world without version", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension", key: "world"},
-		{name: "world older than supported", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@0.9.0", key: "world"},
+		{name: "world of another name", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:other/extension@1.1.0", key: "world"},
+		{name: "world without version", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension", key: "world"},
+		{name: "world older than supported", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@0.9.0", key: "world"},
+		{name: "world of the contract before", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1.0.0", key: "world"},
 		{name: "wasm not listed", old: "wasm: extension.wasm", replacement: "wasm: other.wasm", key: "wasm"},
 		{name: "ui without trailing slash", old: "ui: ui/", replacement: "ui: ui", key: "ui"},
 		{name: "ui escaping the package", old: "ui: ui/", replacement: "ui: ../ui/", key: "ui"},
@@ -440,8 +443,8 @@ func TestVersionRules(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "version with sign", old: "version: 1.0.0", replacement: "version: 1.+1.0", key: "version"},
 		{name: "version with four parts", old: "version: 1.0.0", replacement: "version: 1.0.0.0", key: "version"},
-		{name: "world version with three dots", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@1.0.0.0", key: "world"},
-		{name: "world version with empty part", old: "world: crowbar:extension/extension@1.0.0", replacement: "world: crowbar:extension/extension@1..0", key: "world"},
+		{name: "world version with three dots", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1.1.0.0", key: "world"},
+		{name: "world version with empty part", old: "world: crowbar:extension/extension@1.1.0", replacement: "world: crowbar:extension/extension@1..0", key: "world"},
 	})
 }
 
@@ -449,6 +452,87 @@ func TestWorld_Supported(t *testing.T) {
 	parsed, err := manifest.Parse([]byte(gitManifest(t)))
 
 	require.NoError(t, err)
-	assert.Equal(t, manifest.WorldName+"@1.0.0", parsed.World)
+	assert.Equal(t, manifest.WorldName+"@1.1.0", parsed.World)
 	assert.Equal(t, manifest.SupportedManifest, parsed.Manifest)
+}
+
+func editedWorkflow(
+	t *testing.T,
+	old string,
+	replacement string,
+) []byte {
+	t.Helper()
+	base, err := os.ReadFile(workflowManifestPath)
+	require.NoError(t, err)
+	require.Contains(t, string(base), old)
+	return []byte(strings.Replace(string(base), old, replacement, 1))
+}
+
+func TestValidate_RefusesEachMisuseByItsKey(t *testing.T) {
+	const (
+		tabs      = "contributes.ide-tabs"
+		drawing   = "when: own-thread, fixed: true, narrow: below }"
+		newAction = "{ new-thread: { flow: new-workflow } }"
+		shown     = "show: [workflow.file,"
+		share     = "page-share: 60"
+		badge     = "badge: { icon: tree-structure, label: New workflow }"
+		starting  = "instructions: flows/new.md, submit: workflow.start"
+		fileIcon  = "title: workflow.yaml, icon: ui/icons/file.svg, when: [folder, own-thread]"
+	)
+	tests := []rejection{
+		{name: "the manifest before", old: "manifest: 2", replacement: "manifest: 1", key: "manifest"},
+		{name: "no manifest version", old: "manifest: 2\n", replacement: "", key: "manifest"},
+		{name: "flows without the grant", old: "  - instructions\n", replacement: "", key: "contributes.flows"},
+		{name: "flow without an id", old: "{ id: change-workflow,", replacement: "{", key: "contributes.flows[1].id"},
+		{name: "flow declared twice", old: "id: change-workflow", replacement: "id: new-workflow", key: "contributes.flows"},
+		{name: "flow without a question", old: `question: "What should change?", `, replacement: "", key: "contributes.flows[1].question"},
+		{name: "flow without instructions", old: ", instructions: flows/change.md", replacement: "", key: "contributes.flows[1].instructions"},
+		{name: "instructions outside the package", old: "instructions: flows/change.md", replacement: "instructions: flows/gone.md", key: "contributes.flows[1].instructions"},
+		{name: "badge without a label", old: badge, replacement: "badge: { icon: tree-structure }", key: "contributes.flows[0].badge.label"},
+		{name: "badge without an icon", old: badge, replacement: "badge: { label: New }", key: "contributes.flows[0].badge.icon"},
+		{name: "badge drawing not packed", old: badge, replacement: "badge: { icon: ui/gone.svg, label: New }", key: "contributes.flows[0].badge.icon"},
+		{name: "submit nobody declares", old: starting, replacement: "instructions: flows/new.md, submit: workflow.gone", key: "contributes.flows[0].submit"},
+		{name: "unknown key of a flow", old: starting, replacement: starting + ", model: big", key: "model"},
+		{name: "when of no such kind", old: fileIcon, replacement: "title: workflow.yaml, when: [folder, galaxy]", key: "contributes.commands[0].when"},
+		{name: "when named twice", old: fileIcon, replacement: "title: workflow.yaml, when: [folder, folder]", key: "contributes.commands[0].when"},
+		{name: "when left empty", old: fileIcon, replacement: "title: workflow.yaml, when: []", key: "contributes.commands[0].when"},
+		{name: "a tab in a Space", old: drawing, replacement: "when: space }", key: tabs + "[0].when"},
+		{name: "command drawing not packed", old: fileIcon, replacement: "title: workflow.yaml, icon: ui/gone.svg, when: folder", key: "contributes.commands[0].icon"},
+		{name: "tab drawing not packed", old: "icon: ui/icons/step.svg", replacement: "icon: ui/gone.svg", key: tabs + "[1].icon"},
+		{name: "fixed outside own threads", old: drawing, replacement: "when: [folder, own-thread], fixed: true }", key: tabs + "[0].fixed"},
+		{name: "two fixed tabs", old: "title: Step,     icon: ui/icons/step.svg,     entry: \"ui/index.html#step\",     when: [folder, own-thread]", replacement: "title: Step, icon: star, entry: \"ui/index.html#step\", when: own-thread, fixed: true", key: tabs},
+		{name: "a tab narrow another way", old: drawing, replacement: "when: own-thread, narrow: above }", key: tabs + "[0].narrow"},
+		{name: "page share of nothing", old: share, replacement: "page-share: 0", key: "contributes.views[0].page-share"},
+		{name: "page share of everything", old: share, replacement: "page-share: 100", key: "contributes.views[0].page-share"},
+		{name: "a view narrow another way", old: share + ", narrow: below", replacement: share + ", narrow: aside", key: "contributes.views[0].narrow"},
+		{name: "shortcuts without when", old: "- { when: [folder, own-thread], show:", replacement: "- { show:", key: "contributes.shortcuts[0].when"},
+		{name: "shortcuts in a Space", old: "- { when: [folder, own-thread], show:", replacement: "- { when: space, show:", key: "contributes.shortcuts[0].when"},
+		{name: "shortcuts showing nothing", old: "show: [workflow.file, workflow.log, workflow.settings, tabs.openFile, tabs.newTerminal]", replacement: "show: []", key: "contributes.shortcuts[0].show"},
+		{name: "shortcut to nobody's command", old: shown, replacement: "show: [workflow.gone,", key: "contributes.shortcuts[0].show"},
+		{name: "shortcut twice", old: shown, replacement: "show: [tabs.openFile,", key: "contributes.shortcuts[0].show"},
+		{name: "new-thread button with a placement", old: "surface: new-thread,", replacement: "surface: new-thread, placement: menu,", key: "contributes.actions[0].placement"},
+		{name: "new-thread button without an icon", old: "surface: new-thread, icon: tree-structure,", replacement: "surface: new-thread,", key: "contributes.actions[0].icon"},
+		{name: "two new-thread buttons", old: "{ id: workflow.empty,  surface: space, placement: menu,", replacement: "{ id: workflow.empty, surface: new-thread, icon: star,", key: "contributes.actions"},
+		{name: "new thread with mode and flow", old: newAction, replacement: "{ new-thread: { mode: new, flow: new-workflow } }", key: "contributes.actions[0].opens.new-thread"},
+		{name: "new thread with neither", old: newAction, replacement: "{ new-thread: {} }", key: "contributes.actions[0].opens.new-thread"},
+		{name: "new thread with a flow nobody declares", old: newAction, replacement: "{ new-thread: { flow: gone } }", key: "contributes.actions[0].opens.new-thread.flow"},
+		{name: "an action opening a command of Crowbar", old: newAction, replacement: "{ command: tabs.openFile }", key: "contributes.actions[0].opens.command"},
+		{name: "a command of Crowbar that is none", old: "opens: { ide-tab: log }", replacement: "opens: { command: tabs.closeAll }", key: "contributes.commands[1].opens.command"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := manifest.Parse(editedWorkflow(t, tc.old, tc.replacement))
+
+			var bad manifest.BadPackage
+			require.ErrorAs(t, err, &bad)
+			assert.Equal(t, tc.key, bad.Key)
+		})
+	}
+}
+
+func TestValidate_AcceptsACommandOfCrowbar(t *testing.T) {
+	parsed, err := manifest.Parse(editedWorkflow(t, "opens: { ide-tab: log }", "opens: { command: tabs.newTerminal }"))
+
+	require.NoError(t, err)
+	assert.Equal(t, "tabs.newTerminal", parsed.Contributes.Commands[1].Opens.Command)
 }

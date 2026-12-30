@@ -1,12 +1,12 @@
 package review
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/viewed"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 const markAndClear = "review: viewed takes marks or clears, not both"

@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/workingside"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type reading struct {

@@ -20,8 +20,8 @@ func TestReadManifest(t *testing.T) {
 	}{
 		{
 			name: "wasm defaults",
-			body: "id: sample\nversion: 1.2.0\nworld: crowbar:extension/extension@1.0.0\n",
-			want: manifest.Manifest{ID: "sample", Version: "1.2.0", World: "crowbar:extension/extension@1.0.0", Wasm: "extension.wasm"},
+			body: "id: sample\nversion: 1.2.0\nworld: crowbar:extension/extension@1.1.0\n",
+			want: manifest.Manifest{ID: "sample", Version: "1.2.0", World: "crowbar:extension/extension@1.1.0", Wasm: "extension.wasm"},
 		},
 		{
 			name: "wasm named",

@@ -72,7 +72,7 @@ func (tt testCheckActionsCase) run(
 	parsed := valid(t)
 	tt.change(&parsed)
 
-	err := action.CheckActions(parsed.Contributes.Actions, pages(parsed))
+	err := action.CheckActions(listing(parsed), parsed.Contributes.Actions, pages(parsed))
 
 	if tt.key == "" {
 		require.NoError(t, err)

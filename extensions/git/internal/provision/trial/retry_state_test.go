@@ -3,11 +3,11 @@ package trial_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 func TestRetryStateIsSavedAgainByEachAttempt(t *testing.T) {

@@ -5,7 +5,7 @@ use panehost::{
     UiDigests, ViewScope,
 };
 use protocol::{ExtensionId, HostId};
-use store::extensions::{EntryView, HostExtensionSet, When};
+use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
 
 pub(crate) struct ExtensionDigests {
@@ -134,18 +134,9 @@ fn declared_tab(
         id: tab.id.clone(),
         title: tab.title.clone(),
         entry: tab.entry.clone(),
-        offer: offer_of(&tab.when)?,
+        offer: Offer::parse(&tab.when.words())?,
         opened_by: opened_by(entry, &tab.id),
     })
-}
-
-fn offer_of(when: &When) -> Option<Offer> {
-    match (when.in_threads(), when.on_folders()) {
-        (true, true) => Some(Offer::Any),
-        (true, false) => Some(Offer::Thread),
-        (false, true) => Some(Offer::Folder),
-        (false, false) => None,
-    }
 }
 
 fn opened_by(

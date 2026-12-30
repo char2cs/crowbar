@@ -14,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/excerpt"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/hunk"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 func commitFile(

@@ -1,8 +1,8 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
+	"github.com/char2cs/crowbar/extensions/guest/route"
 )
 
 const (

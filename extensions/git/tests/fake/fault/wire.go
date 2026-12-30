@@ -3,7 +3,7 @@ package fault
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 func Wire(err error) types.Error {

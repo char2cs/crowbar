@@ -14,9 +14,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
@@ -24,6 +21,9 @@ import (
 	fakethread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 	fakeview "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/guest/problem"
 )
 
 type serveCase struct {

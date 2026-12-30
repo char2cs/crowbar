@@ -28,6 +28,7 @@ func extensionPorts(
 	}
 	ports = wire.Ports{
 		State:       in.State,
+		Clock:       e.Budget,
 		Broker:      in.Broker,
 		Wasm:        in.Wasm,
 		Identifiers: system.NewIdentifiers(),

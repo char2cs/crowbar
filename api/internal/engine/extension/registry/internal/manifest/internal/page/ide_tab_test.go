@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/page"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/visibility"
 )
 
 func valid(
@@ -53,7 +54,7 @@ func TestCheckTabs(t *testing.T) {
 	tests := []testCheckTabsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"tab without a title", func(m *document.Manifest) { m.Contributes.IDETabs[0].Title = "" }, "ide-tabs[0].title"},
-		{"tab with a bad when", func(m *document.Manifest) { m.Contributes.IDETabs[0].When = "never" }, "ide-tabs[0].when"},
+		{"tab with a bad when", func(m *document.Manifest) { m.Contributes.IDETabs[0].When = visibility.List{"never"} }, "ide-tabs[0].when"},
 		{"tab entry outside ui", func(m *document.Manifest) { m.Contributes.IDETabs[0].Entry = "other/x.html" }, "ide-tabs[0].entry"},
 	}
 	for _, tt := range tests {

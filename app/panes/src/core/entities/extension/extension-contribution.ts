@@ -2,7 +2,7 @@ interface Opens {
   modal: string
   onClose: string
   when: string
-  newThread?: { mode: string }
+  newThread?: { mode?: string; flow?: string }
   ideTab: string
   sidebar: string
 }
@@ -36,10 +36,10 @@ export interface ExtensionContribution {
   id: string
   name: string
   uiDigest: string
-  ideTabs: { id: string; title: string; icon: string; entry: string; when: string }[]
+  ideTabs: { id: string; title: string; icon: string; entry: string; when: string[] }[]
   views: { id: string; entry: string; for: string }[]
   modals: { id: string; title: string; entry: string; size: string; params: string[] }[]
-  commands: { id: string; title: string; when: string; keybinding: string; opens?: Opens }[]
+  commands: { id: string; title: string; when: string[]; keybinding: string; opens?: Opens }[]
   actions: Action[]
   slots: string[]
   folders: Folders

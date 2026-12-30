@@ -1,6 +1,7 @@
 package set_test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
 type testCheckCase struct {
@@ -30,6 +32,15 @@ func TestCheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
 	}
+}
+
+func TestCheckAcceptsTheManifestOfTheRFC(t *testing.T) {
+	data, err := os.ReadFile("../../../manifest/testdata/workflow.yaml")
+	require.NoError(t, err)
+	parsed, err := manifest.Parse(data)
+	require.NoError(t, err)
+
+	require.NoError(t, set.Check(set.From(parsed)))
 }
 
 func (tt testCheckCase) run(

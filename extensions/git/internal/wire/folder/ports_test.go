@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
@@ -22,16 +22,11 @@ import (
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/guest/invocation"
 
 	"go.bytecodealliance.org/cm"
 
-	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
-	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
-	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
@@ -57,6 +52,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	witconstraints "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/constraints"
+	witdecorations "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/decorations"
+	witsettings "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/settings"
+	witstorage "github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/storage"
+	"github.com/char2cs/crowbar/extensions/guest/bindings/crowbar/extension/types"
 )
 
 var (

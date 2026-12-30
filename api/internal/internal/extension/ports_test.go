@@ -19,7 +19,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
+
+type markedClock struct {
+	system.Clock
+}
+
+func TestExtensionPorts_HandTheEngineTheBudgetClock(t *testing.T) {
+	env := testEnv(t)
+	built := openSteps(t, env, beforeExtension()).Layers
+	budgeted := &markedClock{}
+	env.Budget = budgeted
+
+	ports, _, err := extensionPorts(env, built)
+
+	require.NoError(t, err)
+	assert.Same(t, budgeted, ports.Clock)
+}
 
 func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
 	env := testEnv(t)
@@ -37,13 +54,13 @@ func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
 
 const (
 	emptyComponent = "\x00asm\x0d\x00\x01\x00"
-	stateManifest  = `manifest: 1
+	stateManifest  = `manifest: 2
 id: state
 name: State
 version: 1.0.0
 author: Tester
 description: An extension named after a core folder.
-world: crowbar:extension/extension@1.0.0
+world: crowbar:extension/extension@1.1.0
 wasm: extension.wasm
 files:
   extension.wasm: %x

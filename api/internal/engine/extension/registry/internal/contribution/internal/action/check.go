@@ -12,6 +12,7 @@ const (
 	surfaceRow        = "row"
 	surfaceSpace      = "space"
 	surfaceComposer   = "composer"
+	surfaceNewThread  = "new-thread"
 	placementHover    = "hover"
 	placementMenu     = "menu"
 	onAlways          = "always"
@@ -23,6 +24,8 @@ const (
 	reasonParentMenu  = "needs a menu item without a parent on the same surface"
 	reasonHoverParent = "a hover item has no parent"
 	reasonModalRow    = "a modal opens only from a row button or menu item"
+	reasonNoPlacement = "the button on the New thread row has no placement"
+	reasonNoCommand   = "only a command opens a command of Crowbar"
 )
 
 func isCoreSpaceEntry(entry string) bool {
@@ -92,13 +95,28 @@ func checkActionEnums(
 	key string,
 	action Declaration,
 ) error {
-	if err := check.OneOf(check.Member(key, "surface"), action.Surface, surfaceRow, surfaceSpace, surfaceComposer); err != nil {
+	at := check.Member(key, "surface")
+	if err := check.OneOf(at, action.Surface, surfaceRow, surfaceSpace, surfaceComposer, surfaceNewThread); err != nil {
 		return err
 	}
-	if err := check.OneOf(check.Member(key, "placement"), action.Placement, placementHover, placementMenu); err != nil {
+	if err := checkPlacement(key, action); err != nil {
 		return err
 	}
 	return check.OneOf(check.Member(key, "on"), action.On, onAlways, onOwned, onStated)
+}
+
+func checkPlacement(
+	key string,
+	action Declaration,
+) error {
+	at := check.Member(key, "placement")
+	if action.Surface != surfaceNewThread {
+		return check.OneOf(at, action.Placement, placementHover, placementMenu)
+	}
+	if action.Placement != "" {
+		return check.Reject(at, reasonNoPlacement)
+	}
+	return check.Fields(check.Field{Key: check.Member(key, "icon"), Value: action.Icon})
 }
 
 func checkActionParts(
@@ -179,6 +197,9 @@ func checkOpens(
 		return nil
 	}
 	at := check.Member(key, "opens")
+	if action.Opens.Command != "" {
+		return check.Reject(check.Member(at, "command"), reasonNoCommand)
+	}
 	if action.Opens.Modal != "" && action.Surface != surfaceRow {
 		return check.Reject(check.Member(at, "modal"), reasonModalRow)
 	}

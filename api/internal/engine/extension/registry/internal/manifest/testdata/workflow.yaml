@@ -1,0 +1,49 @@
+manifest: 2
+id: workflow
+name: Deterministic Workflows
+version: 1.0.0
+author: Crowbar
+description: Steps that follow in a fixed order, some of them chats with an agent.
+world: crowbar:extension/extension@1.1.0
+wasm: extension.wasm
+ui: ui/
+files:
+  extension.wasm: 0000000000000000000000000000000000000000000000000000000000000000
+  flows/new.md: 0000000000000000000000000000000000000000000000000000000000000000
+  flows/change.md: 0000000000000000000000000000000000000000000000000000000000000000
+  ui/index.html: 0000000000000000000000000000000000000000000000000000000000000000
+  ui/icons/step.svg: 0000000000000000000000000000000000000000000000000000000000000000
+  ui/icons/log.svg: 0000000000000000000000000000000000000000000000000000000000000000
+  ui/icons/settings.svg: 0000000000000000000000000000000000000000000000000000000000000000
+  ui/icons/file.svg: 0000000000000000000000000000000000000000000000000000000000000000
+grants:
+  - process: any
+  - agents: background
+  - threads: read
+  - net: any
+  - web-return
+  - use: "*"
+  - instructions
+contributes:
+  handlers: [workflow.start]
+  actions:
+    - { id: workflow.new,    surface: new-thread, icon: tree-structure, label: New workflow, on: stated, opens: { new-thread: { flow: new-workflow } } }
+    - { id: workflow.empty,  surface: space, placement: menu, label: New Empty Workflow, on: stated, order: before:new-folder }
+    - { id: workflow.import, surface: space, placement: menu, label: Import a Workflow…, on: stated, order: before:new-folder, input: { directory: { title: Import a workflow, submit: Import } } }
+  flows:
+    - { id: new-workflow,    question: "What should happen, and when?", badge: { icon: tree-structure, label: New workflow },
+        instructions: flows/new.md, submit: workflow.start }
+    - { id: change-workflow, question: "What should change?", instructions: flows/change.md }
+  views:
+    - { id: page, entry: "ui/index.html#page", for: folder, page-share: 60, narrow: below }
+  ide-tabs:
+    - { id: drawing,  title: Workflow, icon: tree-structure,        entry: "ui/index.html#page", when: own-thread, fixed: true, narrow: below }
+    - { id: step,     title: Step,     icon: ui/icons/step.svg,     entry: "ui/index.html#step",     when: [folder, own-thread] }
+    - { id: log,      title: Log,      icon: ui/icons/log.svg,      entry: "ui/index.html#log",      when: [folder, own-thread] }
+    - { id: settings, title: Settings, icon: ui/icons/settings.svg, entry: "ui/index.html#settings", when: [folder, own-thread] }
+  commands:
+    - { id: workflow.file, title: workflow.yaml, icon: ui/icons/file.svg, when: [folder, own-thread] }
+    - { id: workflow.log,  title: Log,           icon: ui/icons/log.svg,  when: [folder, own-thread], opens: { ide-tab: log } }
+    - { id: workflow.settings, title: Settings,  icon: ui/icons/settings.svg, when: [folder, own-thread], opens: { ide-tab: settings } }
+  shortcuts:
+    - { when: [folder, own-thread], show: [workflow.file, workflow.log, workflow.settings, tabs.openFile, tabs.newTerminal] }

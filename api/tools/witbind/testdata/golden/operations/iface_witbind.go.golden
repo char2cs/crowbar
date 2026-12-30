@@ -13,7 +13,7 @@ import (
 	"example.com/bindings/types"
 )
 
-const ID = "crowbar:extension/operations@1.0.0"
+const ID = "crowbar:extension/operations@1.1.0"
 
 type Outcome interface{ isOutcome() }
 

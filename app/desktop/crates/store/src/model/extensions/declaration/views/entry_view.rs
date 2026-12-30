@@ -261,7 +261,7 @@ mod tests {
         );
         let shortcut = entry.shortcuts.first().unwrap();
         assert_eq!(shortcut.show, ["workflows.file", "tabs.newTerminal"]);
-        assert!(shortcut.when.on_folders() && !shortcut.when.in_threads());
+        assert_eq!(shortcut.when.words(), ["folder", "own-thread"]);
     }
 
     #[test]

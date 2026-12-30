@@ -10,6 +10,7 @@ const (
 	whenSpace          = "space"
 	whenThread         = "thread"
 	whenFolder         = "folder"
+	whenOwnThread      = "own-thread"
 )
 
 func Check(
@@ -36,7 +37,8 @@ func checkCommand(
 	if err := check.Fields(check.Field{Key: check.Member(key, "title"), Value: command.Title}); err != nil {
 		return err
 	}
-	if err := check.OneOf(check.Member(key, "when"), command.When, whenSpace, whenThread, whenFolder); err != nil {
+	at := check.Member(key, "when")
+	if err := check.Places(at, command.When, whenSpace, whenThread, whenFolder, whenOwnThread); err != nil {
 		return err
 	}
 	if command.Opens == nil {

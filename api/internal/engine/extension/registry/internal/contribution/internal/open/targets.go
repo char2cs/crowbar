@@ -4,13 +4,15 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
 const (
 	modeNew             = "new"
 	modeImport          = "import"
 	whenWorkAtRisk      = "work-at-risk"
-	reasonOneTarget     = "must open exactly one of modal, new-thread, ide-tab or sidebar"
+	reasonOneTarget     = "must open exactly one of modal, new-thread, ide-tab, sidebar or command"
+	reasonOneWay        = "must name exactly one of mode or flow"
 	reasonModalOnly     = "on-close and when belong to a modal"
 	reasonModalWhenOnly = "must be " + whenWorkAtRisk
 )
@@ -19,6 +21,7 @@ type Targets struct {
 	Modals   []string
 	IDETabs  []string
 	Sidebars []string
+	Flows    []string
 }
 
 func Check(
@@ -40,7 +43,7 @@ func Check(
 }
 
 func countTargets(opens *Contribution) int {
-	named := []string{opens.Modal, opens.IDETab, opens.Sidebar}
+	named := []string{opens.Modal, opens.IDETab, opens.Sidebar, opens.Command}
 	count := len(slices.DeleteFunc(named, func(name string) bool { return name == "" }))
 	if opens.NewThread != nil {
 		count++
@@ -60,6 +63,23 @@ func resolveTarget(
 		return check.Declared(check.Member(key, "ide-tab"), opens.IDETab, targets.IDETabs)
 	case opens.Sidebar != "":
 		return check.Declared(check.Member(key, "sidebar"), opens.Sidebar, targets.Sidebars)
+	case opens.Command != "":
+		return check.OneOf(check.Member(key, "command"), opens.Command, manifest.HostCommands()...)
 	}
-	return check.OneOf(check.Member(check.Member(key, "new-thread"), "mode"), opens.NewThread.Mode, modeNew, modeImport)
+	return resolveNewThread(targets, check.Member(key, "new-thread"), *opens.NewThread)
+}
+
+func resolveNewThread(
+	targets Targets,
+	key string,
+	opened NewThread,
+) error {
+	named := []string{opened.Mode, opened.Flow}
+	if len(slices.DeleteFunc(named, func(name string) bool { return name == "" })) != 1 {
+		return check.Reject(key, reasonOneWay)
+	}
+	if opened.Flow != "" {
+		return check.Declared(check.Member(key, "flow"), opened.Flow, targets.Flows)
+	}
+	return check.OneOf(check.Member(key, "mode"), opened.Mode, modeNew, modeImport)
 }

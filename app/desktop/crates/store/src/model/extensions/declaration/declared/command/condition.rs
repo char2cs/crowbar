@@ -17,6 +17,16 @@ impl Condition {
             _ => Self::Unknown,
         }
     }
+
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Self::Anywhere => "any",
+            Self::Thread => "thread",
+            Self::Folder => "folder",
+            Self::OwnThread => "own-thread",
+            Self::Unknown => "unknown",
+        }
+    }
 }
 
 #[cfg(test)]
@@ -36,6 +46,19 @@ mod tests {
         ];
         for (word, expected) in cases {
             assert_eq!(Condition::read(word), expected, "{word:?}");
+        }
+    }
+
+    #[test]
+    fn every_condition_reads_back_from_its_word() {
+        for condition in [
+            Condition::Anywhere,
+            Condition::Thread,
+            Condition::Folder,
+            Condition::OwnThread,
+            Condition::Unknown,
+        ] {
+            assert_eq!(Condition::read(condition.word()), condition);
         }
     }
 }

@@ -54,6 +54,12 @@ func LiftFlatFollowUp(a *abi.Ctx, in *abi.In) (v FollowUp, err error) {
 			return v, err
 		}
 		v = FollowUpAttach{Value: p}
+	case 7:
+		p, err := abi.LiftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenFile{Value: p}
 	default:
 		return v, fmt.Errorf("FollowUp: invalid case %d", disc)
 	}
@@ -109,6 +115,12 @@ func LoadMemFollowUp(a *abi.Ctx, ptr uint32) (v FollowUp, err error) {
 			return v, err
 		}
 		v = FollowUpAttach{Value: p}
+	case 7:
+		p, err := abi.LoadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenFile{Value: p}
 	default:
 		return v, fmt.Errorf("FollowUp: invalid case %d", raw)
 	}
@@ -432,53 +444,6 @@ func LoadMemTarget(a *abi.Ctx, ptr uint32) (v Target, err error) {
 		v = TargetPanel{Value: p}
 	default:
 		return v, fmt.Errorf("Target: invalid case %d", raw)
-	}
-	return v, nil
-}
-
-func LiftFlatToolOutcome(a *abi.Ctx, in *abi.In) (v ToolOutcome, err error) {
-	start := in.Position()
-	disc := uint32(in.Next())
-	switch disc {
-	case 0:
-		p, err := LiftFlatToolResult(a, in)
-		if err != nil {
-			return v, err
-		}
-		v = ToolOutcomeDone{Value: p}
-	case 1:
-		p, err := abi.LiftFlatString(a, in)
-		if err != nil {
-			return v, err
-		}
-		v = ToolOutcomePending{Value: p}
-	default:
-		return v, fmt.Errorf("ToolOutcome: invalid case %d", disc)
-	}
-	in.Seek(start + 6)
-	return v, nil
-}
-
-func LoadMemToolOutcome(a *abi.Ctx, ptr uint32) (v ToolOutcome, err error) {
-	raw, err := a.Read8(ptr)
-	if err != nil {
-		return v, err
-	}
-	switch uint64(raw) {
-	case 0:
-		p, err := LoadMemToolResult(a, ptr+4)
-		if err != nil {
-			return v, err
-		}
-		v = ToolOutcomeDone{Value: p}
-	case 1:
-		p, err := abi.LoadMemString(a, ptr+4)
-		if err != nil {
-			return v, err
-		}
-		v = ToolOutcomePending{Value: p}
-	default:
-		return v, fmt.Errorf("ToolOutcome: invalid case %d", raw)
 	}
 	return v, nil
 }

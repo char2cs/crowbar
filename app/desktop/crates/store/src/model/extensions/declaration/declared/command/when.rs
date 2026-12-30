@@ -26,13 +26,8 @@ impl When {
     }
 
     #[must_use]
-    pub fn in_threads(&self) -> bool {
-        self.lists(|condition| matches!(condition, Condition::Anywhere | Condition::Thread))
-    }
-
-    #[must_use]
-    pub fn on_folders(&self) -> bool {
-        self.lists(|condition| matches!(condition, Condition::Anywhere | Condition::Folder))
+    pub fn words(&self) -> Vec<&'static str> {
+        self.0.iter().map(|condition| condition.word()).collect()
     }
 
     fn lists(
@@ -126,21 +121,15 @@ mod tests {
     }
 
     #[test]
-    fn a_when_says_whether_it_reaches_threads_and_folders() {
-        let cases = [
-            ("[]", (true, true)),
-            (r#"["any"]"#, (true, true)),
-            (r#"["thread"]"#, (true, false)),
-            (r#"["folder","own-thread"]"#, (false, true)),
-            (r#"["own-thread"]"#, (false, false)),
+    fn a_when_gives_the_words_of_its_conditions() {
+        let cases: [(&str, &[&str]); 4] = [
+            ("[]", &[]),
+            (r#"["space","own-thread"]"#, &["any", "own-thread"]),
+            (r#"["moon",7]"#, &["unknown", "unknown"]),
+            (r#""thread""#, &["unknown"]),
         ];
-        for (declared, reaches) in cases {
-            let when = when(declared);
-            assert_eq!(
-                (when.in_threads(), when.on_folders()),
-                reaches,
-                "{declared}"
-            );
+        for (declared, words) in cases {
+            assert_eq!(when(declared).words(), words, "{declared}");
         }
     }
 }

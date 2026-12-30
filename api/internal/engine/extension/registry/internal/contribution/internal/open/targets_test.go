@@ -10,7 +10,7 @@ import (
 )
 
 func TestCheck(t *testing.T) {
-	targets := open.Targets{Modals: []string{"m"}, IDETabs: []string{"t"}, Sidebars: []string{"s"}}
+	targets := open.Targets{Modals: []string{"m"}, IDETabs: []string{"t"}, Sidebars: []string{"s"}, Flows: []string{"f"}}
 	tests := []struct {
 		name  string
 		opens open.Contribution
@@ -21,6 +21,11 @@ func TestCheck(t *testing.T) {
 		{"tab", open.Contribution{IDETab: "t"}, nil},
 		{"sidebar", open.Contribution{Sidebar: "s"}, nil},
 		{"new thread", open.Contribution{NewThread: &open.NewThread{Mode: "import"}}, nil},
+		{"new thread with a flow", open.Contribution{NewThread: &open.NewThread{Flow: "f"}}, nil},
+		{"new thread with a mode and a flow", open.Contribution{NewThread: &open.NewThread{Mode: "new", Flow: "f"}}, check.ErrRejected},
+		{"new thread with neither", open.Contribution{NewThread: &open.NewThread{}}, check.ErrRejected},
+		{"new thread with an undeclared flow", open.Contribution{NewThread: &open.NewThread{Flow: "x"}}, check.ErrRejected},
+		{"a command of Crowbar", open.Contribution{Command: "tabs.openFile"}, nil},
 		{"nothing", open.Contribution{}, check.ErrRejected},
 		{"two targets", open.Contribution{Modal: "m", IDETab: "t"}, check.ErrRejected},
 		{"on-close without a modal", open.Contribution{IDETab: "t", OnClose: "a.x"}, check.ErrRejected},

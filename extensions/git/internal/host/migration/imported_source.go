@@ -5,10 +5,10 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+	"github.com/char2cs/crowbar/extensions/guest/handover"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/guest/wit"
 )
 
 type importedSource struct {
@@ -25,7 +25,7 @@ func (s *importedSource) Handoff() (
 ) {
 	result := s.imports.Handoff()
 	if failure := result.Err(); failure != nil {
-		return nil, fmt.Errorf("migration: handoff: %w", host.Error(s.imports.Release, *failure))
+		return nil, fmt.Errorf("migration: handoff: %w", wit.Error(s.imports.Release, *failure))
 	}
 	return handover.Records(s.imports.Release, *result.OK(), decodeEntry), nil
 }

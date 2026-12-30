@@ -3,8 +3,8 @@ package migrate
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/guest/codec"
 )
 
 const viewedSegment = "/viewed"

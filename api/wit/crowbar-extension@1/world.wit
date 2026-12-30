@@ -1,4 +1,4 @@
-package crowbar:extension@1.0.0;
+package crowbar:extension@1.1.0;
 
 world extension {
   import spaces; import folders; import decorations; import constraints; import threads;

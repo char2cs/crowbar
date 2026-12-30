@@ -256,6 +256,7 @@ mod tests {
             json!({"kind": "open-new-thread", "parent": "f", "mode": "clone"}),
             json!({"kind": "open-thread"}),
             json!({"kind": "unheard-of"}),
+            json!({"kind": "open-file", "path": "a/b.rs"}),
             json!("open-thread"),
         ];
         for then in cases {

@@ -9,12 +9,16 @@ interface OfferedTab {
   tab: IdeTab
 }
 
-const FOLDER_ONLY = 'folder'
+const IN_EVERY_THREAD = ['thread', 'any']
 const THREAD_PARAM = 'threadId'
+
+function inEveryThread({ when }: IdeTab): boolean {
+  return when.length === 0 || when.some((place) => IN_EVERY_THREAD.includes(place))
+}
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {
   return contributions.flatMap((extension) =>
-    extension.ideTabs.flatMap((tab) => (tab.when === FOLDER_ONLY ? [] : [{ extension, tab }])),
+    extension.ideTabs.flatMap((tab) => (inEveryThread(tab) ? [{ extension, tab }] : [])),
   )
 }
 
