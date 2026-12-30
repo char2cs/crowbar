@@ -7,7 +7,8 @@
     "doctor.config.ts",
     "src/__tests__/**/*.{ts,tsx}",
     "src/lib/markdown/remark-mdx.ts",
-    "src/sdk/pane-sdk.ts!"
+    "src/sdk/{events,dialog/modal,page-api,panel,settings}.ts",
+    "src/sdk/pane-sdk.ts"
   ],
   "project": ["src/**/*.{ts,tsx,css}!", "scripts/**/*.mjs"]
 }

@@ -18,7 +18,7 @@ function reachesEveryThread({ when }: IdeTab): boolean {
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {
   return contributions.flatMap((extension) =>
-    extension.ideTabs.filter(reachesEveryThread).map((tab) => ({ extension, tab })),
+    extension.ideTabs.flatMap((tab) => (reachesEveryThread(tab) ? [{ extension, tab }] : [])),
   )
 }
 
