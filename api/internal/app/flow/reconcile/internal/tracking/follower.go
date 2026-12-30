@@ -63,6 +63,7 @@ func newFollower(
 		event.ThreadDeleted:    r.settleDeletedThread,
 		event.FolderDeleted:    r.settleRemovedFolder,
 		event.SpaceClosed:      r.settleClosedSpace,
+		event.SpaceDeleted:     r.settleDeletedSpace,
 	}
 	return r
 }

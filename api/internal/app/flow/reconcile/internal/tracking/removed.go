@@ -31,6 +31,16 @@ func (r *follower) settleClosedSpace(
 	return nil
 }
 
+func (r *follower) settleDeletedSpace(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	if err := r.decorations.ForgetSpace(ctx, fact.Target); err != nil {
+		return fmt.Errorf("reconcile: forget space %s: %w", fact.Target, err)
+	}
+	return nil
+}
+
 func (r *follower) reapFolderTerminals(
 	ctx context.Context,
 	folder string,

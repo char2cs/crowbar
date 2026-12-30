@@ -13,4 +13,8 @@ type RemovedDecorations interface {
 		ctx context.Context,
 		space string,
 	) error
+	ForgetSpace(
+		ctx context.Context,
+		space string,
+	) error
 }

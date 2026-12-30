@@ -252,6 +252,8 @@ type fakeDecorations struct {
 	closed    []string
 	deleteErr error
 	closeErr  error
+	forgotten []string
+	forgetErr error
 }
 
 func (f *fakeDecorations) DeleteTarget(
@@ -270,6 +272,14 @@ func (f *fakeDecorations) CloseSpace(
 ) error {
 	f.closed = append(f.closed, spaceID)
 	return f.closeErr
+}
+
+func (f *fakeDecorations) ForgetSpace(
+	_ context.Context,
+	spaceID string,
+) error {
+	f.forgotten = append(f.forgotten, spaceID)
+	return f.forgetErr
 }
 
 type fakeTerminals struct {

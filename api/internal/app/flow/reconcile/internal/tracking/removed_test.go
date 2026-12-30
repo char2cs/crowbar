@@ -48,6 +48,28 @@ func TestSpaceClosedDropsFileDecorations(t *testing.T) {
 	}
 }
 
+func TestSpaceDeletedTakesWhatExtensionsSetForIt(t *testing.T) {
+	tests := []struct {
+		name    string
+		err     error
+		wantErr bool
+	}{
+		{name: "what was set for the Space is forgotten"},
+		{name: "a failure is reported", err: errors.New("boom"), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, treeOf())
+			r.decorations.forgetErr = tc.err
+
+			err := r.deliver(t, event.Fact{Name: event.SpaceDeleted, Target: spaceID})
+
+			assert.Equal(t, tc.wantErr, err != nil)
+			assert.Equal(t, []string{spaceID}, r.decorations.forgotten)
+		})
+	}
+}
+
 func TestFolderDeletedKillsTheTerminalsOfDeletedThreads(t *testing.T) {
 	deleted := domainterminal.FolderSession{ID: "gone", ThreadID: "t-gone"}
 	alive := domainterminal.FolderSession{ID: "alive", ThreadID: "t-alive"}
