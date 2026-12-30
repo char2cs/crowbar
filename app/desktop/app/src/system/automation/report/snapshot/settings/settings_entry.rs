@@ -45,7 +45,7 @@ mod tests {
 
     const CONTRIBUTED: &str = r#"{"extensions":[{"id":"workflow","name":"Workflow"}]}"#;
     const LISTED: &str = concat!(
-        r#"{"extensions":[{"id":"workflow","name":"Workflow","desired":"disabled","state":"off"}],"#,
+        r#"{"extensions":[{"id":"workflow","name":"Workflow","desired":"disabled","state":"off","review":"d1"}],"#,
         r#""safeMode":{"active":false,"blamed":[]}}"#,
     );
     const GRANTS: &str = r#"[
@@ -96,7 +96,6 @@ mod tests {
         daemon.ok("GET", "/v1/extensions", LISTED);
         daemon.ok("GET", "/v1/permissions", GRANTS);
         daemon.ok("GET", "/v1/settings", "[]");
-        daemon.ok("POST", "/v1/permissions", r#""workflow:mcp""#);
         daemon.ok("POST", "/v1/extensions/workflow/enable", r#""workflow""#);
         let opened = connected(cx, &daemon);
         Driven { opened, daemon }
@@ -134,7 +133,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn switching_an_extension_on_asks_and_turn_on_approves_all_it_asks_for(
+    fn switching_an_extension_on_asks_and_turn_on_agrees_to_what_was_shown(
         cx: &mut TestAppContext
     ) {
         let mut driven = driven(cx);
@@ -160,13 +159,10 @@ mod tests {
         );
         click(cx, &mut driven, TURN_ON);
         assert_eq!(reported(cx)["settings"]["dialog"], Value::Null);
-        let mcp = json!({"extension": "workflow", "grant": "mcp"});
+        let seen = json!({"reviewed": "d1"});
         assert_eq!(
             decided(&driven),
-            [
-                json!(["POST", "/v1/permissions", mcp]),
-                json!(["POST", "/v1/extensions/workflow/enable", null]),
-            ]
+            [json!(["POST", "/v1/extensions/workflow/enable", seen])]
         );
     }
 }

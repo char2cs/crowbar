@@ -43,6 +43,8 @@ mod tests {
             asks: Vec::new(),
             tools: Vec::new(),
             commands: Vec::new(),
+            reviewed: String::new(),
+            refused_answer: None,
         };
         let backend = FakeBackend::default()
             .with_cards(source.clone(), vec![Card::new("About")])

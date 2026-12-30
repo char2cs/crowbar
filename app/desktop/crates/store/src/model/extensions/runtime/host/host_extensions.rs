@@ -90,6 +90,7 @@ impl HostExtensions {
         };
         let error = Error::from(refusal);
         self.held().fail(&command, (undo, error.reason()));
+        self.note_outdated(&command, &error).await;
         self.changed.hear(&self.entries());
         Err(error)
     }
@@ -131,6 +132,7 @@ mod tests {
     use daemonapi::FakeDaemon;
     use protocol::{DaemonTransport, HostId};
     use serde_json::json;
+    use settings::ReviewPurpose;
 
     use super::*;
     use crate::test_support::SlowDaemon;
@@ -311,7 +313,10 @@ mod tests {
         let (extensions, daemon) = connected().await;
         daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
         extensions
-            .run(Command::Enable("dw".to_owned()))
+            .run(Command::Enable {
+                extension: "dw".to_owned(),
+                reviewed: String::new(),
+            })
             .await
             .unwrap();
         daemon.ok(
@@ -330,7 +335,10 @@ mod tests {
         let (extensions, daemon) = connected().await;
         daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
         extensions
-            .run(Command::Enable("dw".to_owned()))
+            .run(Command::Enable {
+                extension: "dw".to_owned(),
+                reviewed: String::new(),
+            })
             .await
             .unwrap();
         assert!(row(&extensions, "dw").enabled());
@@ -367,7 +375,10 @@ mod tests {
         let after_connect = heard.load(Ordering::SeqCst);
         daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
         extensions
-            .run(Command::Enable("dw".to_owned()))
+            .run(Command::Enable {
+                extension: "dw".to_owned(),
+                reviewed: String::new(),
+            })
             .await
             .unwrap();
         assert_eq!(heard.load(Ordering::SeqCst), after_connect + 1);
@@ -393,31 +404,65 @@ mod tests {
             409,
             r#"{"success":false,"error":"needs a newer Crowbar"}"#,
         );
-        let refused = extensions.run(Command::Enable("dw".to_owned())).await;
+        let refused = extensions
+            .run(Command::Enable {
+                extension: "dw".to_owned(),
+                reviewed: String::new(),
+            })
+            .await;
         assert!(refused.is_err());
         let dw = row(&extensions, "dw");
         assert!(!dw.enabled());
         assert_eq!(dw.last_error.as_deref(), Some("needs a newer Crowbar"));
         daemon.ok("POST", "/v1/extensions/dw/enable", r#""dw""#);
         extensions
-            .run(Command::Enable("dw".to_owned()))
+            .run(Command::Enable {
+                extension: "dw".to_owned(),
+                reviewed: String::new(),
+            })
             .await
             .unwrap();
         assert_eq!(row(&extensions, "dw").last_error, None);
     }
 
+    const CHANGED_SINCE: &str =
+        r#"{"success":false,"error":"it asks for something else now","code":"conflict"}"#;
+
+    fn listing(review: &str) -> String {
+        RECORDS.replace(
+            r#""state":"off","#,
+            &format!(r#""state":"off","review":"{review}","#),
+        )
+    }
+
+    async fn refused_after_seeing(review: &str) -> Option<String> {
+        let (extensions, daemon) = rig();
+        daemon.ok("GET", "/v1/extensions", &listing("d1"));
+        extensions.connect().await.unwrap();
+        daemon.ok("GET", "/v1/extensions", &listing(review));
+        daemon.answer(("POST", "/v1/extensions/dw/enable"), 409, CHANGED_SINCE);
+        let enable = Command::Enable {
+            extension: "dw".to_owned(),
+            reviewed: "d1".to_owned(),
+        };
+        assert!(extensions.run(enable).await.is_err());
+        let asked = extensions.review("dw", ReviewPurpose::TurnOn, None);
+        asked.and_then(|review| review.refused_answer)
+    }
+
+    #[tokio::test]
+    async fn an_answer_is_outdated_only_when_what_is_asked_for_changed_under_it() {
+        let changed = refused_after_seeing("d2").await;
+        assert_eq!(changed.as_deref(), Some("d1"));
+        assert_eq!(refused_after_seeing("d1").await, None);
+    }
+
     #[tokio::test]
     async fn every_other_command_flips_its_own_state() {
         let (extensions, daemon) = connected().await;
-        daemon.ok("POST", "/v1/permissions", r#""dw:agents:start""#);
         daemon.ok("POST", "/v1/extensions/git/disable", r#""git""#);
         daemon.ok("DELETE", "/v1/extensions/dw", r#""dw""#);
-        let approve = Command::Approve {
-            extension: "dw".to_owned(),
-            capability: "agents:start".to_owned(),
-        };
         let commands = [
-            approve,
             Command::Disable("git".to_owned()),
             Command::Uninstall("dw".to_owned()),
         ];

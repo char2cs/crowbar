@@ -29,7 +29,19 @@ pub enum Error {
     },
 }
 
+const CONFLICT: u16 = 409;
+
 impl Error {
+    pub(crate) fn is_conflict(&self) -> bool {
+        matches!(
+            self,
+            Self::Daemon(daemonapi::Error::Refused {
+                status: CONFLICT,
+                ..
+            })
+        )
+    }
+
     pub(crate) fn reason(&self) -> String {
         match self {
             Self::Daemon(daemonapi::Error::Refused { message, .. }) => message.clone(),

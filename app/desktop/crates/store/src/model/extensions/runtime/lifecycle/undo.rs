@@ -1,4 +1,4 @@
-use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::held_setting::HeldSetting;
@@ -14,10 +14,10 @@ pub(crate) enum Undo {
         id: String,
         prior: RunState,
     },
-    Grant {
-        extension: String,
-        capability: String,
-        prior: GrantState,
+    Switched {
+        id: String,
+        prior: Desired,
+        grants: Vec<GrantView>,
     },
     Setting {
         key: String,

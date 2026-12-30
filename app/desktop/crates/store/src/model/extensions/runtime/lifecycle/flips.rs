@@ -1,4 +1,5 @@
 use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
 use crate::extensions::invocation::commands::dispatch::command::Command;
@@ -15,17 +16,14 @@ impl Registry {
     ) -> Option<Undo> {
         if let Some(id) = command.extension() {
             self.failures.remove(id);
+            self.outdated.remove(id);
         }
         match command {
-            Command::Enable(id) => self.set_desired(id, Desired::Enabled),
+            Command::Enable { extension, .. } => self.switch_on(extension),
             Command::Disable(id) => self.set_desired(id, Desired::Disabled),
             Command::Uninstall(id) => self.set_desired(id, Desired::Uninstalling),
             Command::Restart(id) => self.set_run(id, RunState::Idle),
-            Command::Accept(id) => self.take_update(id),
-            Command::Approve {
-                extension,
-                capability,
-            } => self.set_grant((extension, capability), GrantState::Approved),
+            Command::Accept { extension, .. } => self.take_update(extension),
             Command::PutSetting { key, value, space } => {
                 let next = HeldSetting::chosen(value.clone());
                 Some(self.swap_setting((key, space.as_deref()), Some(next)))
@@ -113,21 +111,27 @@ impl Registry {
         })
     }
 
-    fn set_grant(
+    fn switch_on(
         &mut self,
-        (extension, capability): (&str, &str),
-        next: GrantState,
+        id: &str,
     ) -> Option<Undo> {
-        let grant = self
-            .grants
-            .iter_mut()
-            .find(|grant| grant.extension == extension && grant.capability == capability)?;
-        let prior = std::mem::replace(&mut grant.state, next);
-        Some(Undo::Grant {
-            extension: extension.to_owned(),
-            capability: capability.to_owned(),
-            prior,
-        })
+        let Some(Undo::Desired { id, prior }) = self.set_desired(id, Desired::Enabled) else {
+            return None;
+        };
+        let of_it = |grant: &&mut GrantView| grant.extension == id;
+        let held = self.grants.iter_mut().filter(of_it);
+        let grants = held.map(approved).collect();
+        Some(Undo::Switched { id, prior, grants })
+    }
+
+    fn switch_back(
+        &mut self,
+        (id, prior): (&str, Desired),
+        grants: Vec<GrantView>,
+    ) -> Option<Undo> {
+        self.grants.retain(|grant| grant.extension != id);
+        self.grants.extend(grants);
+        self.set_desired(id, prior)
     }
 
     fn swap_setting(
@@ -151,11 +155,7 @@ impl Registry {
         match undo {
             Undo::Desired { id, prior } => self.set_desired(&id, prior),
             Undo::Run { id, prior } => self.set_run(&id, prior),
-            Undo::Grant {
-                extension,
-                capability,
-                prior,
-            } => self.set_grant((&extension, &capability), prior),
+            Undo::Switched { id, prior, grants } => self.switch_back((&id, prior), grants),
             Undo::Setting { key, space, prior } => {
                 Some(self.swap_setting((&key, space.as_deref()), prior))
             },
@@ -169,6 +169,12 @@ impl Registry {
             },
         }
     }
+}
+
+fn approved(grant: &mut GrantView) -> GrantView {
+    let before = grant.clone();
+    grant.state = GrantState::Approved;
+    before
 }
 
 #[cfg(test)]
@@ -227,7 +233,10 @@ mod tests {
     }
 
     fn accepting_drops_the_waiting_line_at_once_and_a_refusal_returns_it_with_the_reason() {
-        let accept = Command::Accept("dw".to_owned());
+        let accept = Command::Accept {
+            extension: "dw".to_owned(),
+            reviewed: String::new(),
+        };
         let mut registry = waiting();
         let desired = registry.rows()[0].desired;
         let undo = registry.flip(&accept);
@@ -240,7 +249,10 @@ mod tests {
     }
 
     fn a_refusal_keeps_its_reason_when_the_same_update_was_read_meanwhile() {
-        let accept = Command::Accept("dw".to_owned());
+        let accept = Command::Accept {
+            extension: "dw".to_owned(),
+            reviewed: String::new(),
+        };
         let mut registry = waiting();
         let undo = registry.flip(&accept);
         registry.records[0].staged_version = "2".to_owned();
@@ -250,7 +262,10 @@ mod tests {
     }
 
     fn a_refusal_never_puts_an_older_update_over_one_read_meanwhile() {
-        let accept = Command::Accept("dw".to_owned());
+        let accept = Command::Accept {
+            extension: "dw".to_owned(),
+            reviewed: String::new(),
+        };
         let mut registry = waiting();
         let undo = registry.flip(&accept);
         registry.records[0].staged_version = "3".to_owned();
@@ -260,14 +275,27 @@ mod tests {
         assert_eq!(update(&registry).0, reviewable("3", None));
     }
 
+    fn turning_on_shows_every_permission_approved_and_a_refusal_takes_them_back() {
+        let enable = Command::Enable {
+            extension: "dw".to_owned(),
+            reviewed: String::new(),
+        };
+        let mut registry = loaded();
+        let undo = registry.flip(&enable);
+        let row = registry.rows().remove(0);
+        assert!(row.enabled() && !row.lacks_approval());
+        registry.fail(&enable, (undo, "no".to_owned()));
+        assert_eq!(registry.grants[0].state, GrantState::NeedsApproval);
+        assert!(!registry.rows()[0].enabled());
+    }
+
     fn a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing() {
         let commands = [
-            Command::Enable("dw".to_owned()),
-            Command::Restart("dw".to_owned()),
-            Command::Approve {
+            Command::Enable {
                 extension: "dw".to_owned(),
-                capability: "c".to_owned(),
+                reviewed: String::new(),
             },
+            Command::Restart("dw".to_owned()),
             put(),
         ];
         let mut registry = loaded();
@@ -285,10 +313,17 @@ mod tests {
         );
         assert_eq!(reasons, [Some("no".to_owned())]);
         assert_eq!(registry.setting("dw.k", None), None);
-        assert_eq!(registry.flip(&Command::Enable("none".to_owned())), None);
+        assert_eq!(
+            registry.flip(&Command::Enable {
+                extension: "none".to_owned(),
+                reviewed: String::new()
+            }),
+            None
+        );
     }
 
-    const CASES: [fn(); 4] = [
+    const CASES: [fn(); 5] = [
+        turning_on_shows_every_permission_approved_and_a_refusal_takes_them_back,
         a_refusal_keeps_its_reason_when_the_same_update_was_read_meanwhile,
         accepting_drops_the_waiting_line_at_once_and_a_refusal_returns_it_with_the_reason,
         a_refusal_never_puts_an_older_update_over_one_read_meanwhile,

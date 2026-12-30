@@ -48,7 +48,7 @@ impl SettingsCore {
             value: json,
             space: decl.space_of(self.active_space().as_deref()),
         };
-        self.run_extension_commands(extensions, vec![command]);
+        self.run_extension_command(extensions, command);
         true
     }
 }

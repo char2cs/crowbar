@@ -90,6 +90,8 @@ mod tests {
             asks: vec![run_git()],
             tools: Vec::new(),
             commands: Vec::new(),
+            reviewed: String::new(),
+            refused_answer: None,
         };
         let shown = ShownGroup::of_review(&review);
         let rows = shown.rows.iter();

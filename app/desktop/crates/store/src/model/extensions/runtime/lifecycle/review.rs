@@ -1,5 +1,6 @@
 use settings::{Review, ReviewAsk, ReviewPurpose, ReviewTool};
 
+use crate::error::Error;
 use crate::extensions::declaration::permissions::additions::additions;
 use crate::extensions::declaration::permissions::permission_label::permission_label;
 use crate::extensions::declaration::permissions::permission_sentence::permission_sentence;
@@ -7,6 +8,8 @@ use crate::extensions::declaration::views::placement::tool_view::ToolView;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
+use crate::extensions::invocation::commands::dispatch::command::Command;
+use crate::extensions::runtime::follow::change_feed::change::Change;
 use crate::extensions::runtime::host::host_extensions::HostExtensions;
 use crate::extensions::runtime::lifecycle::registry::Registry;
 
@@ -32,12 +35,60 @@ impl Registry {
     ) -> Option<Review> {
         let row = self.rows().into_iter().find(|row| row.id == id)?;
         let record = self.records.iter().find(|record| record.id == id)?;
-        match purpose {
-            ReviewPurpose::TurnOn => (!row.enabled()).then(|| turn_on(&row, record, host)),
-            ReviewPurpose::Update => {
-                let staged = record.staged.as_ref().filter(|_| row.offers_update())?;
-                Some(update(&row, staged, host))
-            },
+        let review = version_asked((&row, record), purpose, host)?;
+        let refused_answer = self.outdated.get(id).cloned();
+        Some(Review {
+            refused_answer,
+            ..review
+        })
+    }
+}
+
+fn version_asked(
+    (row, record): (&Row, &RecordView),
+    purpose: ReviewPurpose,
+    host: Option<&str>,
+) -> Option<Review> {
+    match purpose {
+        ReviewPurpose::TurnOn => (!row.enabled()).then(|| turn_on(row, record, host)),
+        ReviewPurpose::Update => {
+            let staged = record.staged.as_ref().filter(|_| row.offers_update())?;
+            Some(update(row, staged, host))
+        },
+    }
+}
+
+impl HostExtensions {
+    pub(in crate::model::extensions) async fn note_outdated(
+        &self,
+        command: &Command,
+        error: &Error,
+    ) {
+        let agreement = command.agreement().filter(|_| error.is_conflict());
+        let Some((id, purpose, reviewed)) = agreement else {
+            return;
+        };
+        if let Err(error) = self.hear(Change { id: id.to_owned() }).await {
+            tracing::warn!(%error, "what was refused as outdated could not be read again");
+            return;
+        }
+        self.held().note_outdated((id, purpose), reviewed);
+    }
+}
+
+impl Registry {
+    fn note_outdated(
+        &mut self,
+        (id, purpose): (&str, ReviewPurpose),
+        reviewed: &str,
+    ) {
+        let record = self.records.iter().find(|record| record.id == id);
+        let current = record.and_then(|record| match purpose {
+            ReviewPurpose::TurnOn => Some(record.review.as_str()),
+            ReviewPurpose::Update => record.staged.as_ref().map(|staged| staged.review.as_str()),
+        });
+        if current.is_some_and(|current| current != reviewed) {
+            self.outdated.insert(id.to_owned(), reviewed.to_owned());
         }
     }
 }
@@ -54,6 +105,8 @@ fn turn_on(
         tools: tools(&record.tools),
         adds: additions(&record.adds),
         commands: Vec::new(),
+        reviewed: record.review.clone(),
+        refused_answer: None,
         name: row.name.clone(),
         description: row.description.clone(),
         version: row.version.clone(),
@@ -74,6 +127,8 @@ fn update(
         tools: tools(&staged.tools),
         adds: additions(&staged.adds),
         commands: staged.templates.clone(),
+        reviewed: staged.review.clone(),
+        refused_answer: None,
         name: row.name.clone(),
         description: row.description.clone(),
         version: staged.version.clone(),
@@ -252,6 +307,16 @@ mod tests {
         assert_eq!(registry.review("dw", ReviewPurpose::Update, None), None);
     }
 
+    fn a_review_carries_the_digest_of_the_version_it_is_about() {
+        const DIGESTS: &str = r#"[{"id":"dw","desired":"disabled","state":"off","review":"d1","staged":{"version":"2","review":"d2"}}]"#;
+        let registry = registry(DIGESTS, "[]");
+        let cases = [(ReviewPurpose::TurnOn, "d1"), (ReviewPurpose::Update, "d2")];
+        for (purpose, digest) in cases {
+            let review = registry.review("dw", purpose, None).unwrap();
+            assert_eq!(review.reviewed, digest, "{purpose:?}");
+        }
+    }
+
     fn a_review_says_what_the_extension_is_in_its_own_words() {
         const DESCRIBED: &str = r#"[{"id":"dw","desired":"disabled","state":"off","version":"1.2.0","description":"Runs checklists."}]"#;
         let review = registry(DESCRIBED, "[]")
@@ -298,7 +363,8 @@ mod tests {
         );
     }
 
-    const CASES: [fn(); 6] = [
+    const CASES: [fn(); 7] = [
+        a_review_carries_the_digest_of_the_version_it_is_about,
         a_review_says_what_the_extension_is_in_its_own_words,
         each_review_lists_the_permissions_of_the_version_it_is_about,
         switching_on_asks_about_the_installed_version_and_leaves_its_update_waiting,

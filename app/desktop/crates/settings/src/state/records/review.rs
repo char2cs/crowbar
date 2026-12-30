@@ -25,4 +25,6 @@ pub struct Review {
     pub asks: Vec<ReviewAsk>,
     pub tools: Vec<ReviewTool>,
     pub commands: Vec<String>,
+    pub reviewed: String,
+    pub refused_answer: Option<String>,
 }

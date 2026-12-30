@@ -105,6 +105,8 @@ mod tests {
             asks: vec![run_git()],
             tools: vec![undescribed()],
             commands: Vec::new(),
+            reviewed: String::new(),
+            refused_answer: None,
         }
     }
 
@@ -114,6 +116,8 @@ mod tests {
             author: "Ada".to_owned(),
             host: Some("build-box".to_owned()),
             commands: vec!["git clean -fd".to_owned()],
+            reviewed: String::new(),
+            refused_answer: None,
             ..turn_on()
         }
     }

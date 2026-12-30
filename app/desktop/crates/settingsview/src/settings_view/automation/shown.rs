@@ -225,6 +225,8 @@ mod tests {
             asks: vec![run_git()],
             tools: Vec::new(),
             commands: Vec::new(),
+            reviewed: String::new(),
+            refused_answer: None,
         }
     }
 

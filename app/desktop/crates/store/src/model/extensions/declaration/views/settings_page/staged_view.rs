@@ -15,6 +15,8 @@ pub(crate) struct StagedView {
     pub grants: Vec<String>,
     #[serde(default)]
     pub templates: Vec<String>,
+    #[serde(default)]
+    pub review: String,
     #[serde(skip)]
     pub refused: Option<String>,
 }

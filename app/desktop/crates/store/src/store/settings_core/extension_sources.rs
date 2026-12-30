@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 use protocol::HostId;
 use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
 
-use self::commands::{extension_command, preceded_by_approvals};
+use self::commands::extension_command;
 use self::pages::listed;
 use self::source::{Source, section_records};
 use self::spec::spec_on;
@@ -91,8 +91,7 @@ impl SettingsCore {
                 "{record} cannot be changed from here"
             ))));
         };
-        let commands = preceded_by_approvals(command, &extensions.rows());
-        self.run_extension_commands(extensions, commands);
+        self.run_extension_command(extensions, command);
         Some(Ok(()))
     }
 
@@ -114,14 +113,13 @@ impl SettingsCore {
         Some(self.extensions.on(&host))
     }
 
-    fn run_extension_commands(
+    fn run_extension_command(
         self: &Arc<Self>,
         extensions: Arc<HostExtensions>,
-        commands: Vec<Command>,
+        command: Command,
     ) {
         let core = Arc::clone(self);
-        self.handle
-            .spawn(run_and_report(core, extensions, commands));
+        self.handle.spawn(run_and_report(core, extensions, command));
     }
 
     fn refuse(
@@ -139,13 +137,13 @@ impl SettingsCore {
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
-    commands: Vec<Command>,
+    command: Command,
 ) {
-    let put = commands.iter().find_map(|command| match command {
+    let put = match &command {
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
-    });
-    match run_in_order(&extensions, commands).await {
+    };
+    match extensions.run(command).await {
         Ok(notice) => notice
             .into_iter()
             .for_each(|text| (core.outcome)(Outcome::Noted(text))),
@@ -159,17 +157,6 @@ async fn run_and_report(
     if let Some((key, value)) = held {
         core.push(Change::Setting(settings::Key::new(key), value));
     }
-}
-
-async fn run_in_order(
-    extensions: &HostExtensions,
-    commands: Vec<Command>,
-) -> crate::error::Result<Option<String>> {
-    let mut notice = None;
-    for command in commands {
-        notice = extensions.run(command).await?;
-    }
-    Ok(notice)
 }
 
 #[cfg(test)]
@@ -233,7 +220,7 @@ mod tests {
         rig.extensions.ok("DELETE", "/v1/extensions/git", &answer);
         let extensions = rig.core.host_extensions().unwrap();
         let removal = Command::Uninstall("git".to_owned());
-        run_and_report(Arc::clone(&rig.core), extensions, vec![removal]).await;
+        run_and_report(Arc::clone(&rig.core), extensions, removal).await;
         let told = rig.told.lock().unwrap().clone();
         assert_eq!(told, [Outcome::Noted(NOTICE.to_owned())]);
     }
@@ -279,58 +266,23 @@ mod tests {
     const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
     const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
 
-    const GRANTED: &str = r#"[
-        {"extension":"dw","capability":"agents:start","state":"revoked"},
-        {"extension":"dw","capability":"mcp","state":"needs-approval"},
-        {"extension":"dw","capability":"secret","state":"approved"}
-    ]"#;
-    const APPROVAL: &str = "/v1/permissions";
     const ENABLE: &str = "/v1/extensions/dw/enable";
 
-    async fn switched_off_with_a_revoked_grant() -> SettingsRig {
+    #[tokio::test]
+    async fn turning_on_is_one_act_that_carries_what_the_person_saw() {
         let rig = rig_with_settings().await;
-        rig.extensions.ok("GET", "/v1/permissions", GRANTED);
         standing(&rig, (OFF, r#"{"extensions":[]}"#)).await;
-        rig
-    }
-
-    fn turn_on(rig: &SettingsRig) {
-        let action = settings::RecordCommand::Run {
-            action: "turn-on".to_owned(),
+        rig.extensions.ok("POST", ENABLE, r#""dw""#);
+        let agreed = settings::RecordCommand::Agreed {
+            purpose: settings::ReviewPurpose::TurnOn,
+            reviewed: "d1".to_owned(),
         };
         rig.core
-            .apply(settings::EXTENSION_RECORDS, "dw", action)
+            .apply(settings::EXTENSION_RECORDS, "dw", agreed)
             .unwrap();
-    }
-
-    #[tokio::test]
-    async fn turning_on_gives_back_what_was_revoked_and_then_switches_on() {
-        let rig = switched_off_with_a_revoked_grant().await;
-        rig.extensions.ok("POST", APPROVAL, r#""dw:agents:start""#);
-        rig.extensions.ok("POST", ENABLE, r#""dw""#);
-        turn_on(&rig);
         rig.called(ENABLE).await;
-        let revoked = json!({"extension": "dw", "grant": "agents:start"});
-        assert_eq!(
-            written(&rig),
-            [
-                (APPROVAL.to_owned(), Some(revoked)),
-                (ENABLE.to_owned(), None),
-            ]
-        );
-    }
-
-    #[tokio::test]
-    async fn an_approval_the_engine_refuses_leaves_the_extension_off() {
-        let rig = switched_off_with_a_revoked_grant().await;
-        rig.extensions.answer(("POST", APPROVAL), 503, STARTING);
-        turn_on(&rig);
-        rig.changes_until(|_| !rig.told.lock().unwrap().is_empty())
-            .await;
-        let paths: Vec<String> = written(&rig).into_iter().map(|(path, _)| path).collect();
-        assert_eq!(paths, [APPROVAL]);
-        let extensions = rig.core.host_extensions().unwrap();
-        assert!(extensions.rows().iter().all(|row| !row.enabled()));
+        let seen = Some(json!({"reviewed": "d1"}));
+        assert_eq!(written(&rig), [(ENABLE.to_owned(), seen)]);
     }
 
     const CASES: [(&str, &str, &str); 2] = [

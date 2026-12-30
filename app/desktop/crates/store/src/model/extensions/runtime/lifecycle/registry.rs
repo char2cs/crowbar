@@ -23,6 +23,7 @@ pub(crate) struct Registry {
     pub(in crate::model::extensions) grants: Vec<GrantView>,
     pub(in crate::model::extensions) settings: HeldSettings,
     pub(in crate::model::extensions) failures: BTreeMap<String, String>,
+    pub(in crate::model::extensions) outdated: BTreeMap<String, String>,
     pub(in crate::model::extensions) safe_mode: SafeModeView,
 }
 

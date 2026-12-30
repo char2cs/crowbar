@@ -34,6 +34,8 @@ pub(crate) struct RecordView {
     #[serde(default)]
     pub bundled: bool,
     #[serde(default)]
+    pub review: String,
+    #[serde(default)]
     pub facts: Option<FactsView>,
     #[serde(default)]
     pub adds: Vec<AddView>,

@@ -21,6 +21,7 @@ impl SettingsView {
         else {
             return effect;
         };
+        self.answered = None;
         self.dialog = Some(OpenedDialog {
             shown: self.reviewed(&extension, purpose)?,
             extension,
@@ -54,8 +55,17 @@ impl SettingsView {
     }
 
     pub(super) fn settle(&mut self) {
-        self.dialog = self.dialog.take().and_then(|opened| self.kept(opened));
+        let opened = self.dialog.take().or_else(|| self.outdated());
+        self.dialog = opened.and_then(|opened| self.kept(opened));
         self.sync_webview();
+    }
+
+    fn outdated(&mut self) -> Option<OpenedDialog> {
+        let answered = self.answered.as_ref()?;
+        let seen = &answered.shown.review;
+        let current = self.records.review(&answered.extension, seen.purpose)?;
+        let refused = current.refused_answer.as_ref() == Some(&seen.reviewed);
+        refused.then(|| self.answered.take()).flatten()
     }
 
     fn kept(

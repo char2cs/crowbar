@@ -68,6 +68,8 @@ mod tests {
             asks: Vec::new(),
             tools: Vec::new(),
             commands: Vec::new(),
+            reviewed: String::new(),
+            refused_answer: None,
         }
     }
 

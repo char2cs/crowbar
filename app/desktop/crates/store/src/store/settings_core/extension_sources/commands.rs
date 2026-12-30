@@ -1,11 +1,8 @@
-use settings::{ExtensionSection, RecordCommand};
+use settings::{ExtensionSection, RecordCommand, ReviewPurpose};
 
 use super::source::Source;
-use crate::extensions::declaration::permissions::grant_state::GrantState;
-use crate::extensions::declaration::settings_lists::{
-    ACCEPT, ENABLED, RESTART, TURN_ON, UNINSTALL,
-};
-use crate::extensions::{Command, Row};
+use crate::extensions::Command;
+use crate::extensions::declaration::settings_lists::{ENABLED, RESTART, UNINSTALL};
 
 pub(super) fn extension_command(
     source: &Source<'_>,
@@ -13,31 +10,12 @@ pub(super) fn extension_command(
     command: &RecordCommand,
 ) -> Option<Command> {
     match (source, command) {
-        (Source::Overview, command) => switched_off(record, command)
-            .or_else(|| turned_on(record, command))
-            .or_else(|| accepted(record, command)),
+        (Source::Overview, command) => {
+            switched_off(record, command).or_else(|| agreed(record, command))
+        },
         (Source::Section(section, id), command) => section_command(*section, id, command),
         _ => None,
     }
-}
-
-pub(super) fn preceded_by_approvals(
-    command: Command,
-    rows: &[Row],
-) -> Vec<Command> {
-    let Command::Enable(id) = &command else {
-        return vec![command];
-    };
-    let id = id.clone();
-    let grants = rows.iter().filter(|row| row.id == id);
-    let revoked = grants
-        .flat_map(|row| &row.grants)
-        .filter(|grant| grant.state == GrantState::Revoked);
-    let approvals = revoked.map(|grant| Command::Approve {
-        extension: id.clone(),
-        capability: grant.capability.clone(),
-    });
-    approvals.chain([command]).collect()
 }
 
 fn switched_off(
@@ -50,24 +28,24 @@ fn switched_off(
     (flag == ENABLED).then(|| Command::Disable(extension.to_owned()))
 }
 
-fn turned_on(
+fn agreed(
     extension: &str,
     command: &RecordCommand,
 ) -> Option<Command> {
-    let RecordCommand::Run { action } = command else {
+    let RecordCommand::Agreed { purpose, reviewed } = command else {
         return None;
     };
-    (action == TURN_ON).then(|| Command::Enable(extension.to_owned()))
-}
-
-fn accepted(
-    extension: &str,
-    command: &RecordCommand,
-) -> Option<Command> {
-    let RecordCommand::Run { action } = command else {
-        return None;
-    };
-    (action == ACCEPT).then(|| Command::Accept(extension.to_owned()))
+    let (extension, reviewed) = (extension.to_owned(), reviewed.clone());
+    Some(match purpose {
+        ReviewPurpose::TurnOn => Command::Enable {
+            extension,
+            reviewed,
+        },
+        ReviewPurpose::Update => Command::Accept {
+            extension,
+            reviewed,
+        },
+    })
 }
 
 fn section_command(
@@ -97,6 +75,13 @@ mod tests {
         }
     }
 
+    fn agreement(purpose: ReviewPurpose) -> RecordCommand {
+        RecordCommand::Agreed {
+            purpose,
+            reviewed: "d1".to_owned(),
+        }
+    }
+
     fn switched_on() -> RecordCommand {
         RecordCommand::SetFlag {
             flag: "enabled".to_owned(),
@@ -122,8 +107,11 @@ mod tests {
             (&Source::Overview, switched_on(), None),
             (
                 &Source::Overview,
-                run("turn-on"),
-                Some(Command::Enable(id("dw"))),
+                agreement(ReviewPurpose::TurnOn),
+                Some(Command::Enable {
+                    extension: id("dw"),
+                    reviewed: id("d1"),
+                }),
             ),
             (
                 &Source::Overview,
@@ -139,8 +127,11 @@ mod tests {
             (&Source::Overview, run("review"), None),
             (
                 &Source::Overview,
-                run("accept"),
-                Some(Command::Accept(id("dw"))),
+                agreement(ReviewPurpose::Update),
+                Some(Command::Accept {
+                    extension: id("dw"),
+                    reviewed: id("d1"),
+                }),
             ),
             (&Source::Overview, run("approve:agents:start"), None),
             (&Source::SafeMode, run("revoke"), None),

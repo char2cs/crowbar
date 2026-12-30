@@ -1,25 +1,19 @@
 use gpui::{Context, Window};
-use settings::{EXTENSION_RECORDS, Effect, RecordCommand, Review, ReviewPurpose};
+use settings::{EXTENSION_RECORDS, Effect, RecordCommand, Review};
 
 use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
 
-const TURN_ON_ACTION: &str = "turn-on";
-const ACCEPT_ACTION: &str = "accept";
-
 fn confirmed(
-    purpose: ReviewPurpose,
+    seen: &Review,
     extension: &str,
 ) -> Effect {
-    let action = match purpose {
-        ReviewPurpose::TurnOn => TURN_ON_ACTION,
-        ReviewPurpose::Update => ACCEPT_ACTION,
-    };
     Effect::Record {
         source: EXTENSION_RECORDS.to_owned(),
         record: extension.to_owned(),
-        command: RecordCommand::Run {
-            action: action.to_owned(),
+        command: RecordCommand::Agreed {
+            purpose: seen.purpose,
+            reviewed: seen.reviewed.clone(),
         },
     }
 }
@@ -39,7 +33,8 @@ impl SettingsView {
         if self.records.review(extension, seen.purpose).as_ref() != Some(seen) {
             return None;
         }
-        let go = confirmed(seen.purpose, extension);
+        let go = confirmed(seen, extension);
+        self.answered.clone_from(&self.dialog);
         self.close_dialog(window, cx);
         Some(go)
     }
@@ -72,6 +67,8 @@ mod tests {
             asks: vec![asked("Run git")],
             tools: vec![run_one()],
             commands: Vec::new(),
+            reviewed: "d1".to_owned(),
+            refused_answer: None,
         }
     }
 
@@ -177,10 +174,18 @@ mod tests {
             .collect()
     }
 
-    fn enable() -> RecordCommand {
-        RecordCommand::Run {
-            action: "turn-on".to_owned(),
+    fn agreed(
+        purpose: ReviewPurpose,
+        reviewed: &str,
+    ) -> RecordCommand {
+        RecordCommand::Agreed {
+            purpose,
+            reviewed: reviewed.to_owned(),
         }
+    }
+
+    fn enable() -> RecordCommand {
+        agreed(ReviewPurpose::TurnOn, "d1")
     }
 
     fn disable() -> RecordCommand {
@@ -191,9 +196,7 @@ mod tests {
     }
 
     fn accept() -> RecordCommand {
-        RecordCommand::Run {
-            action: "accept".to_owned(),
-        }
+        agreed(ReviewPurpose::Update, "d1")
     }
 
     fn off() -> RecordFlag {
@@ -403,6 +406,52 @@ mod tests {
         assert!(cx.debug_bounds("review-changed").is_some());
         press(cx, "review-go");
         assert_eq!(sent(&harness), [enable()]);
+    }
+
+    fn refused_as_outdated(answer: &str) -> Review {
+        Review {
+            reviewed: "d2".to_owned(),
+            refused_answer: Some(answer.to_owned()),
+            ..wants_more()
+        }
+    }
+
+    fn heard(
+        harness: &Harness,
+        cx: &mut VisualTestContext,
+        review: Review,
+    ) {
+        let backend = harness.backend.clone().with_review("dw", review);
+        backend.notify(&Change::Records(EXTENSION_RECORDS.to_owned()));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn an_answer_refused_as_outdated_shows_the_new_list_and_says_it_changed(
+        cx: &mut TestAppContext
+    ) {
+        let (harness, cx) = opened(cx, turn_on());
+        press(cx, "review-go");
+        assert!(!shown(cx), "answered");
+        heard(&harness, cx, refused_as_outdated("d1"));
+        assert!(shown(cx), "asked again");
+        assert!(cx.debug_bounds("review-item-Run rm").is_some());
+        assert!(cx.debug_bounds("review-changed").is_some());
+        press(cx, "review-go");
+        assert_eq!(
+            sent(&harness),
+            [enable(), agreed(ReviewPurpose::TurnOn, "d2")]
+        );
+        heard(&harness, cx, refused_as_outdated("d1"));
+        assert!(!shown(cx), "the earlier refusal does not ask a third time");
+    }
+
+    #[gpui::test]
+    fn a_change_that_refused_nothing_does_not_bring_the_dialog_back(cx: &mut TestAppContext) {
+        let (harness, cx) = opened(cx, turn_on());
+        press(cx, "review-go");
+        heard(&harness, cx, wants_more());
+        assert!(!shown(cx));
     }
 
     fn swapped() -> Review {
