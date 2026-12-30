@@ -561,6 +561,9 @@ flows:
   - id: UF-EXT-09
     area: EXT
     destination: "Engine"
+  - id: UF-EXT-10
+    area: EXT
+    destination: "git ext"
   - id: UF-APR-01
     area: APR
     destination: "Engine"
