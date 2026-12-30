@@ -3,7 +3,6 @@ package computer_test
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -43,14 +42,10 @@ func assertName(
 	tt nameCase,
 ) {
 	t.Helper()
-	run := func(
-		_ context.Context,
-		command ...string,
-	) (
+	sharing := func(context.Context) (
 		[]byte,
 		error,
 	) {
-		assert.Equal(t, "/usr/sbin/scutil --get ComputerName", strings.Join(command, " "))
 		return []byte(tt.shared), tt.sharedErr
 	}
 	host := func() (
@@ -60,5 +55,5 @@ func assertName(
 		return tt.host, tt.hostErr
 	}
 
-	assert.Equal(t, tt.want, computer.Name(context.Background(), tt.goos, run, host))
+	assert.Equal(t, tt.want, computer.Name(context.Background(), tt.goos, sharing, host))
 }

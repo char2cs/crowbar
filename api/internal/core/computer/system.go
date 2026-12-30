@@ -7,18 +7,22 @@ import (
 	"runtime"
 )
 
+const (
+	sharingTool    = "/usr/sbin/scutil"
+	sharingSetting = "ComputerName"
+)
+
 func System(
 	ctx context.Context,
 ) string {
-	return Name(ctx, runtime.GOOS, output, os.Hostname)
+	return Name(ctx, runtime.GOOS, sharingName, os.Hostname)
 }
 
-func output(
+func sharingName(
 	ctx context.Context,
-	command ...string,
 ) (
-	out []byte,
+	name []byte,
 	err error,
 ) {
-	return exec.CommandContext(ctx, command[0], command[1:]...).Output()
+	return exec.CommandContext(ctx, sharingTool, "--get", sharingSetting).Output()
 }

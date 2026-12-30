@@ -6,21 +6,18 @@ import (
 )
 
 const (
-	macOS          = "darwin"
-	mDNSSuffix     = ".local"
-	sharingTool    = "/usr/sbin/scutil"
-	sharingGet     = "--get"
-	sharingSetting = "ComputerName"
+	macOS      = "darwin"
+	mDNSSuffix = ".local"
 )
 
 func Name(
 	ctx context.Context,
 	goos string,
-	run func(context.Context, ...string) ([]byte, error),
+	sharingName func(context.Context) ([]byte, error),
 	hostname func() (string, error),
 ) string {
 	if goos == macOS {
-		shared, err := run(ctx, sharingTool, sharingGet, sharingSetting)
+		shared, err := sharingName(ctx)
 		if name := strings.TrimSpace(string(shared)); err == nil && name != "" {
 			return name
 		}
