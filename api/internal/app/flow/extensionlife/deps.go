@@ -10,6 +10,7 @@ import (
 type Deps struct {
 	Packages apply.CommandPackages
 	Power    apply.CommandPower
+	Chats    apply.CommandChats
 	Spaces   apply.CommandSpaces
 	Folders  apply.CommandFolders
 	Settings record.CommandSettings

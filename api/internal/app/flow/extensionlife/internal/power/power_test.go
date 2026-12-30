@@ -68,8 +68,22 @@ func (f *fakeCancel) Cancel(
 	return f.fail
 }
 
+type fakeChats struct {
+	journal *journal
+	fail    error
+}
+
+func (f *fakeChats) HaltOwned(
+	_ context.Context,
+	id extension.ID,
+) error {
+	f.journal.add("halt the chats of " + id.String())
+	return f.fail
+}
+
 type rig struct {
 	journal *journal
+	chats   *fakeChats
 	cancel  *fakeCancel
 	power   *fakePower
 }
@@ -78,13 +92,14 @@ func newRig() *rig {
 	steps := &journal{}
 	return &rig{
 		journal: steps,
+		chats:   &fakeChats{journal: steps},
 		cancel:  &fakeCancel{journal: steps},
 		power:   &fakePower{journal: steps},
 	}
 }
 
 func (r *rig) switcher() power.Switcher {
-	return power.New(r.cancel, r.power)
+	return power.New(r.cancel, r.power, r.chats)
 }
 
 func TestSwitching(t *testing.T) {
@@ -97,7 +112,7 @@ func TestSwitching(t *testing.T) {
 		{"enable", func(s power.Switcher) error {
 			return s.Enable(context.Background(), extensionID, registry.Decision{Client: "phone"})
 		}, []string{"cancel flow", "enable flow by phone"}},
-		{"disable", func(s power.Switcher) error { return s.Disable(context.Background(), extensionID) }, []string{"disable flow"}},
+		{"disable", func(s power.Switcher) error { return s.Disable(context.Background(), extensionID) }, []string{"disable flow", "halt the chats of flow"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -120,4 +135,12 @@ func TestRestartReachesTheExtension(t *testing.T) {
 	setup.switcher().Restart(extensionID)
 
 	assert.Equal(t, []string{"restart flow"}, setup.journal.steps)
+}
+
+func TestSwitchingOffReportsAChatItCouldNotEnd(t *testing.T) {
+	t.Parallel()
+	setup := newRig()
+	setup.chats.fail = errBoom
+
+	require.ErrorIs(t, setup.switcher().Disable(context.Background(), extensionID), errBoom)
 }

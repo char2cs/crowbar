@@ -199,6 +199,18 @@ func (f *fakePurger) Purge(
 	return f.fail
 }
 
+type fakeChats struct {
+	journal *journal
+}
+
+func (f fakeChats) HaltOwned(
+	_ context.Context,
+	id extension.ID,
+) error {
+	f.journal.add("halt the chats of " + id.String())
+	return nil
+}
+
 type rig struct {
 	journal  *journal
 	packages *fakePackages
@@ -225,7 +237,7 @@ func newRig() *rig {
 }
 
 func (r *rig) life() installation.Installer {
-	return installation.New(r.packages, r.cancel, r.spaces, r.folders, r.settings, r.storage, r.secrets)
+	return installation.New(r.packages, r.cancel, r.spaces, r.folders, r.settings, r.storage, r.secrets, fakeChats{journal: r.journal})
 }
 
 func TestInstallReturnsTheRecord(t *testing.T) {
@@ -275,6 +287,7 @@ func TestUninstallRemovesTheRecordAfterTheCleanup(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"begin flow",
+		"halt the chats of flow",
 		"detach s1 flow",
 		"sweep s1 flow",
 		"detach s2 flow",
@@ -338,6 +351,7 @@ func TestUninstallKeepsGoingAfterEachFailure(t *testing.T) {
 	t.Parallel()
 	full := []string{
 		"begin flow",
+		"halt the chats of flow",
 		"detach s1 flow",
 		"sweep s1 flow",
 		"detach s2 flow",
@@ -350,8 +364,8 @@ func TestUninstallKeepsGoingAfterEachFailure(t *testing.T) {
 		fail func(r *rig)
 		want []string
 	}{
-		{"spaces", func(r *rig) { r.spaces.fail = errBoom }, []string{"begin flow", "storage flow", "secrets flow"}},
-		{"detach", func(r *rig) { r.folders.detach = errBoom }, []string{"begin flow", "detach s1 flow", "detach s2 flow", "storage flow", "secrets flow"}},
+		{"spaces", func(r *rig) { r.spaces.fail = errBoom }, []string{"begin flow", "halt the chats of flow", "storage flow", "secrets flow"}},
+		{"detach", func(r *rig) { r.folders.detach = errBoom }, []string{"begin flow", "halt the chats of flow", "detach s1 flow", "detach s2 flow", "storage flow", "secrets flow"}},
 		{"sweep", func(r *rig) { r.folders.sweep = errBoom }, full},
 		{"settings list", func(r *rig) { r.settings.list = errBoom }, full},
 		{"storage", func(r *rig) { r.storage.fail = errBoom }, full},

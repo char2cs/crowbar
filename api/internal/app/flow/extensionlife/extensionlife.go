@@ -12,12 +12,15 @@ func New(
 	deps Deps,
 ) Flows {
 	cancel := cancellation.New(deps.Files, deps.Settler)
-	install := installation.New(deps.Packages, cancel, deps.Spaces, deps.Folders, deps.Settings, deps.Storage, deps.Secrets)
+	install := installation.New(
+		deps.Packages, cancel, deps.Spaces, deps.Folders, deps.Settings, deps.Storage, deps.Secrets, deps.Chats,
+	)
+	switcher := power.New(cancel, deps.Power, deps.Chats)
 	return Flows{
 		Install: install,
-		Switch:  power.New(cancel, deps.Power),
+		Switch:  switcher,
 		Cancel:  cancel,
 		Drain:   queue.New(deps.Files, deps.Settler, install, deps.Records, deps.Failures, deps.Changes),
-		Sync:    reconciler.New(deps.Sweep, deps.Events, deps.Listing, deps.Power, install),
+		Sync:    reconciler.New(deps.Sweep, deps.Events, deps.Listing, switcher, install),
 	}
 }

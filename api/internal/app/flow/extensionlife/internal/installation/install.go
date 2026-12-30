@@ -22,6 +22,7 @@ type install struct {
 	settings record.CommandSettings
 	storage  record.CommandStorage
 	secrets  record.CommandSecrets
+	chats    apply.CommandChats
 }
 
 func New(
@@ -32,6 +33,7 @@ func New(
 	settings record.CommandSettings,
 	storage record.CommandStorage,
 	secrets record.CommandSecrets,
+	chats apply.CommandChats,
 ) Installer {
 	return &install{
 		packages: packages,
@@ -41,6 +43,7 @@ func New(
 		settings: settings,
 		storage:  storage,
 		secrets:  secrets,
+		chats:    chats,
 	}
 }
 
@@ -70,6 +73,7 @@ func (l *install) Uninstall(
 		return fmt.Errorf(uninstallFailure, id, err)
 	}
 	cleaned := errors.Join(
+		wrapUninstall(id, l.chats.HaltOwned(ctx, id)),
 		wrapUninstall(id, l.detachFolders(ctx, id)),
 		wrapUninstall(id, l.deleteSettings(ctx, id)),
 		wrapUninstall(id, l.storage.Purge(ctx, id)),

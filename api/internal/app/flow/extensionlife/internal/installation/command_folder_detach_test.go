@@ -19,6 +19,7 @@ func TestUninstallDetachesEverySpace(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"begin flow",
+		"halt the chats of flow",
 		"detach only flow",
 		"sweep only flow",
 		"storage flow",
@@ -34,5 +35,5 @@ func TestUninstallWithoutSpacesTouchesNoFolder(t *testing.T) {
 
 	require.NoError(t, setup.life().Uninstall(context.Background(), extensionID))
 
-	assert.Equal(t, []string{"begin flow", "storage flow", "secrets flow", "remove flow"}, setup.journal.steps)
+	assert.Equal(t, []string{"begin flow", "halt the chats of flow", "storage flow", "secrets flow", "remove flow"}, setup.journal.steps)
 }
