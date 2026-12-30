@@ -348,7 +348,7 @@ mod tests {
 
     const ACTION: &str = "/v1/ext/git/action";
     const SYNCING: &str = concat!(
-        r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":"thread","keybinding":"mod+9"}],"#,
+        r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":["thread"],"keybinding":"mod+9"}],"#,
         r#""sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
     );
     const REVIEW: &str = r#"{"value":"{}","then":{"kind":"open-ide-tab","tab":"review"}}"#;

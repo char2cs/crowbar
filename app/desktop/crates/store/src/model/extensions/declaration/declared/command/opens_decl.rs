@@ -18,6 +18,8 @@ pub struct OpensDecl {
     pub ide_tab: String,
     #[serde(default)]
     pub sidebar: String,
+    #[serde(default)]
+    pub command: String,
 }
 
 impl OpensDecl {

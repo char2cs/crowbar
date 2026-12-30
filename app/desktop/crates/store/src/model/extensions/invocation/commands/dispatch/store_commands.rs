@@ -3,6 +3,7 @@ use std::sync::Arc;
 use keymap::ExtensionCommand;
 
 use crate::extensions::ActionOrigin;
+use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
 use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
@@ -65,18 +66,22 @@ fn listed(state: &State) -> Vec<ExtensionCommand> {
 fn target_of(
     state: &State,
     (follower, space): (Follower, String),
-    when: &str,
-) -> Option<ActionTarget> {
+) -> (ActionTarget, Option<String>) {
     let thread = Some(files::followed_thread(state, follower)).filter(|id| !id.is_empty());
-    let folder = thread
-        .and_then(|id| owned_folder(&files::host_of_followed(state, follower)?.store, id))
-        .map(|folder| folder.id.clone());
+    let owned =
+        thread.and_then(|id| owned_folder(&files::host_of_followed(state, follower)?.store, id));
     let target = ActionTarget {
         space: Some(space),
-        folder,
+        folder: owned.map(|folder| folder.id.clone()),
         thread: thread.map(str::to_owned),
     };
-    target.satisfies(when).then_some(target)
+    (target, owned.map(|folder| folder.owner.clone()))
+}
+
+fn runs_in_the_shell(decl: &CommandDecl) -> bool {
+    decl.opens
+        .as_ref()
+        .is_some_and(|opens| !opens.command.is_empty())
 }
 
 fn plan_of(
@@ -93,7 +98,13 @@ fn plan_of(
         .commands
         .iter()
         .find(|decl| decl.id == command)?;
-    let target = target_of(state, (window.0, space), &decl.when)?;
+    let (target, stands_under) = target_of(state, (window.0, space));
+    let offered = decl
+        .when
+        .admits(&target, stands_under.as_deref(), extension);
+    if !offered || runs_in_the_shell(decl) {
+        return None;
+    }
     let followed = Followed::new(extension, target.space.as_deref());
     let call = ActionCall {
         origin: ActionOrigin::User,
@@ -124,6 +135,8 @@ mod tests {
     const SHOW_CHANGES: &str = "git.showChanges";
     const SYNC: &str = "git.sync";
     const PRUNE: &str = "git.prune";
+    const OWN: &str = "git.own";
+    const TERMINAL: &str = "git.terminal";
     const MAIN_WINDOW: (Follower, &str) = (Follower::MAIN, "");
     const CASES: [(&str, &str); 2] = [(GIT, "git.ghost"), ("dw", SYNC)];
 
@@ -131,14 +144,22 @@ mod tests {
         id: &str,
         when: &str,
     ) -> Value {
-        json!({"id": id, "when": when})
+        json!({"id": id, "when": [when]})
     }
 
     fn contributions() -> Value {
         let mut show = command(SHOW_CHANGES, "space");
         show["keybinding"] = json!("mod+3");
         show["opens"] = json!({"sidebar": "changes"});
-        let commands = [show, command(SYNC, "thread"), command(PRUNE, "folder")];
+        let mut terminal = command(TERMINAL, "space");
+        terminal["opens"] = json!({"command": "tabs.newTerminal"});
+        let commands = [
+            show,
+            command(SYNC, "thread"),
+            command(PRUNE, "folder"),
+            command(OWN, "own-thread"),
+            terminal,
+        ];
         json!({"extensions": [{"id": GIT, "name": "Git", "commands": commands}]})
     }
 
@@ -193,7 +214,7 @@ mod tests {
             .into_iter()
             .map(|command| command.id)
             .collect();
-        assert_eq!(ids, [SHOW_CHANGES, SYNC, PRUNE]);
+        assert_eq!(ids, [SHOW_CHANGES, SYNC, PRUNE, OWN, TERMINAL]);
     }
 
     #[tokio::test]
@@ -217,6 +238,21 @@ mod tests {
         state.panels.follow(Follower::MAIN, Some("bo".into()));
         let folder = plan_for(&state, PRUNE).expect("the followed thread's folder");
         assert_eq!(body_of(&folder)["folderId"], "b");
+    }
+
+    #[tokio::test]
+    async fn an_own_thread_command_runs_only_in_a_thread_under_a_row_of_its_extension() {
+        let mut state = with_git().await;
+        for (thread, planned) in [("hc", false), ("bo", true)] {
+            state.panels.follow(Follower::MAIN, Some(thread.into()));
+            assert_eq!(plan_for(&state, OWN).is_some(), planned, "{thread}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_command_that_opens_one_of_crowbars_own_never_calls_the_extension() {
+        let state = with_git().await;
+        assert!(plan_for(&state, TERMINAL).is_none());
     }
 
     fn assert_unplanned(state: &State) {

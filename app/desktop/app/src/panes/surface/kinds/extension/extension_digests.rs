@@ -5,7 +5,7 @@ use panehost::{
     UiDigests, ViewScope,
 };
 use protocol::{ExtensionId, HostId};
-use store::extensions::{EntryView, HostExtensionSet};
+use store::extensions::{EntryView, HostExtensionSet, When};
 use tokio::runtime::Handle;
 
 pub(crate) struct ExtensionDigests {
@@ -124,15 +124,26 @@ fn tabs_of(entry: &EntryView) -> Vec<IdeTab> {
     entry
         .ide_tabs
         .iter()
-        .map(|tab| IdeTab {
-            extension: extension.clone(),
-            id: tab.id.clone(),
-            title: tab.title.clone(),
-            entry: tab.entry.clone(),
-            offer: Offer::parse(&tab.when),
-            opened_by: opened_by(entry, &tab.id),
+        .filter_map(|tab| {
+            Some(IdeTab {
+                extension: extension.clone(),
+                id: tab.id.clone(),
+                title: tab.title.clone(),
+                entry: tab.entry.clone(),
+                offer: offer_of(&tab.when)?,
+                opened_by: opened_by(entry, &tab.id),
+            })
         })
         .collect()
+}
+
+fn offer_of(when: &When) -> Option<Offer> {
+    match (when.in_threads(), when.on_folders()) {
+        (true, true) => Some(Offer::Any),
+        (true, false) => Some(Offer::Thread),
+        (false, true) => Some(Offer::Folder),
+        (false, false) => None,
+    }
 }
 
 fn opened_by(
@@ -169,7 +180,7 @@ mod tests {
     const CONTRIBUTIONS: &str = concat!(
         r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-9","actions":["#,
         r#"{"id":"git.lock","placement":"menu"},{"id":"git.hover","placement":"hover"}],"#,
-        r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":"thread"}],"#,
+        r#""ideTabs":[{"id":"review","title":"Review","entry":"ui/index.html#review","when":["thread"]}],"#,
         r#""views":[{"id":"board","entry":"ui/index.html#board","for":"folder"},{"id":"odd","for":"nowhere"}],"#,
         r#""commands":[{"id":"git.openReview","opens":{"ideTab":"review"}},{"id":"git.other"}]}]}"#,
     );
@@ -263,6 +274,26 @@ mod tests {
     ) -> Vec<bool> {
         let declares = |(who, id): &(Owner, &str)| menus.declared().declares(who, id);
         cases.iter().map(declares).collect()
+    }
+
+    #[test]
+    fn a_tab_is_offered_where_its_when_reaches_and_left_out_where_it_reaches_nowhere() {
+        let cases = [
+            ("[]", Some(Offer::Any)),
+            (r#"["any"]"#, Some(Offer::Any)),
+            (r#"["thread","folder"]"#, Some(Offer::Any)),
+            (r#"["thread"]"#, Some(Offer::Thread)),
+            (r#"["folder","own-thread"]"#, Some(Offer::Folder)),
+            (r#"["folder","moon"]"#, Some(Offer::Folder)),
+            (r#"["own-thread"]"#, None),
+            (r#"["moon"]"#, None),
+        ];
+        for (when, offered) in cases {
+            let json = format!(r#"{{"id":"dw","ideTabs":[{{"id":"t","when":{when}}}]}}"#);
+            let entry: EntryView = serde_json::from_str(&json).unwrap();
+            let found = tabs_of(&entry).first().map(|tab| tab.offer);
+            assert_eq!(found, offered, "{when}");
+        }
     }
 
     #[tokio::test]

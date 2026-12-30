@@ -6,16 +6,18 @@ use crate::model::sidebar::rows::appearance::decor::Decor;
 pub struct OwnerOf {
     pub space: String,
     pub folder: String,
+    pub extension: String,
 }
 
 impl OwnerOf {
     pub(crate) fn new(
         space: &str,
-        folder: &str,
+        (folder, extension): (&str, &str),
     ) -> Self {
         Self {
             space: space.to_owned(),
             folder: folder.to_owned(),
+            extension: extension.to_owned(),
         }
     }
 }
@@ -36,7 +38,7 @@ fn in_slot(
 ) -> Option<OwnerOf> {
     let thread = slot.store.threads.get(chat)?;
     let owned = owned_folder(&slot.store, chat)?;
-    Some(OwnerOf::new(&thread.space_id, &owned.id))
+    Some(OwnerOf::new(&thread.space_id, (&owned.id, &owned.owner)))
 }
 
 pub(crate) fn outside_gone_folder(
@@ -180,7 +182,7 @@ mod tests {
     fn a_thread_reads_the_nearest_owned_folder_at_or_above_it() {
         let (mut state, _) = state();
         folders(&mut state);
-        let owned = Some(OwnerOf::new("p", "w"));
+        let owned = Some(OwnerOf::new("p", ("w", "ext")));
         let cases = [
             ("on the owned folder", "a", owned.clone()),
             ("in a user folder inside it", "b", owned.clone()),

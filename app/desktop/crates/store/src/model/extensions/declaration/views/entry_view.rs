@@ -5,14 +5,17 @@ use slotview::SpaceAction;
 use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
 use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
 use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
+use crate::extensions::declaration::declared::command::shortcut_decl::ShortcutDecl;
 use crate::extensions::declaration::declared::content::attachment_type_decl::AttachmentTypeDecl;
 use crate::extensions::declaration::declared::content::block_renderer_decl::BlockRendererDecl;
+use crate::extensions::declaration::declared::flow::flow_decl::FlowDecl;
 use crate::extensions::declaration::declared::surface::folders_decl::FoldersDecl;
 use crate::extensions::declaration::declared::surface::sidebar_decl::SidebarDecl;
 use crate::extensions::declaration::declared::surface::view_decl::ViewDecl;
 use crate::extensions::declaration::modal::modal_decl::ModalDecl;
 use crate::extensions::declaration::views::placement::ide_tab::IdeTab;
 use crate::extensions::declaration::views::row::Row;
+use crate::model::wire;
 
 pub(crate) const ROW_SURFACE: &str = "row";
 
@@ -41,26 +44,30 @@ pub struct EntryView {
     pub ui_digest: String,
     #[serde(default)]
     pub install_id: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub ide_tabs: Vec<IdeTab>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub views: Vec<ViewDecl>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub modals: Vec<ModalDecl>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub commands: Vec<CommandDecl>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub actions: Vec<ActionDecl>,
     #[serde(default)]
     pub slots: Vec<String>,
     #[serde(default)]
     pub folders: FoldersDecl,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub sidebars: Vec<SidebarDecl>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub attachment_types: Vec<AttachmentTypeDecl>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "wire::list")]
     pub block_renderers: Vec<BlockRendererDecl>,
+    #[serde(default, deserialize_with = "wire::list")]
+    pub flows: Vec<FlowDecl>,
+    #[serde(default, deserialize_with = "wire::list")]
+    pub shortcuts: Vec<ShortcutDecl>,
 }
 
 impl EntryView {
@@ -97,7 +104,7 @@ mod tests {
 
     const ENTRY: &str = r#"{
         "id":"git","name":"Git","uiDigest":"sha256:ab","installId":"i-7",
-        "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":"thread"}],
+        "ideTabs":[{"id":"review","title":"Review","icon":"git","entry":"ui/index.html#review","when":["thread"]}],
         "views":[{"id":"v","entry":"ui/v.html","for":"folder"}],
         "modals":[{"id":"m","title":"M","entry":"ui/m.html","size":"md","params":["thread"]}],
         "commands":[{"id":"git.openReview","title":"Open review","opens":{"ideTab":"review","newThread":{"mode":"chat"}}}],
@@ -212,6 +219,100 @@ mod tests {
             ),
             ("changes", "Changes", "git-branch", "ui/changes.html")
         );
+    }
+
+    const DECLARED: &str = r#"{
+        "id":"dw",
+        "flows":[
+            {"id":"new-workflow","question":"What should happen?","badge":{"icon":"tree-structure","label":"New workflow"},"submit":true},
+            {"id":"change-workflow","question":"What should change?"}
+        ],
+        "shortcuts":[{"when":["folder","own-thread"],"show":["workflows.file","tabs.newTerminal"]}],
+        "ideTabs":[{"id":"drawing","icon":"<svg/>","when":["own-thread"],"fixed":true,"narrow":"below"}],
+        "views":[{"id":"page","for":"folder","pageShare":60,"narrow":"below"}],
+        "commands":[{"id":"workflows.log","icon":"ui/icons/log.svg","when":["folder"],"opens":{"command":"tabs.newTerminal"}}],
+        "actions":[{"id":"workflows.new","surface":"new-thread","opens":{"newThread":{"flow":"new-workflow"}}}]
+    }"#;
+
+    #[test]
+    fn an_entry_decodes_its_flows_and_shortcuts() {
+        let entry: EntryView = serde_json::from_str(DECLARED).unwrap();
+        let flows: Vec<(&str, &str, Option<&str>, bool)> = entry
+            .flows
+            .iter()
+            .map(|flow| {
+                let badge = flow.badge.as_ref().map(|badge| badge.label.as_str());
+                (flow.id.as_str(), flow.question.as_str(), badge, flow.submit)
+            })
+            .collect();
+        assert_eq!(
+            flows,
+            [
+                (
+                    "new-workflow",
+                    "What should happen?",
+                    Some("New workflow"),
+                    true
+                ),
+                ("change-workflow", "What should change?", None, false),
+            ]
+        );
+        let shortcut = entry.shortcuts.first().unwrap();
+        assert_eq!(shortcut.show, ["workflows.file", "tabs.newTerminal"]);
+        assert!(shortcut.when.on_folders() && !shortcut.when.in_threads());
+    }
+
+    #[test]
+    fn an_entry_decodes_what_tabs_pages_and_commands_newly_say() {
+        let entry: EntryView = serde_json::from_str(DECLARED).unwrap();
+        let tab = entry.ide_tabs.first().unwrap();
+        assert_eq!(
+            (tab.fixed, tab.narrow.as_str(), tab.icon.as_str()),
+            (true, "below", "<svg/>")
+        );
+        let view = entry.views.first().unwrap();
+        assert_eq!((view.page_share, view.narrow.as_str()), (Some(60), "below"));
+        let command = entry.commands.first().unwrap();
+        let opens = command.opens.as_ref().map(|opens| opens.command.as_str());
+        assert_eq!(
+            (command.icon.as_str(), opens),
+            ("ui/icons/log.svg", Some("tabs.newTerminal"))
+        );
+        let action = entry.actions.first().unwrap();
+        let new_thread = action
+            .opens
+            .as_ref()
+            .and_then(|opens| opens.new_thread.as_ref());
+        assert_eq!(
+            (
+                action.surface.as_str(),
+                new_thread.map(|opens| opens.flow.as_str())
+            ),
+            ("new-thread", Some("new-workflow"))
+        );
+    }
+
+    #[test]
+    fn what_cannot_be_read_is_left_out_and_the_rest_stays() {
+        let cases = [
+            (
+                r#"{"id":"x","ideTabs":null,"flows":null,"shortcuts":null}"#,
+                0,
+            ),
+            (r#"{"id":"x","ideTabs":{"a":1}}"#, 0),
+            (
+                r#"{"id":"x","ideTabs":[{"title":"no id"},{"id":"kept"}]}"#,
+                1,
+            ),
+            (
+                r#"{"id":"x","ideTabs":[7,{"id":"kept","fixed":"yes"},{"id":"other"}]}"#,
+                1,
+            ),
+        ];
+        for (json, kept) in cases {
+            let entry: EntryView = serde_json::from_str(json).unwrap();
+            assert_eq!(entry.ide_tabs.len(), kept, "{json}");
+        }
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use serde::Deserialize;
 
 use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
+use crate::extensions::declaration::declared::command::when::When;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct CommandDecl {
@@ -8,7 +9,9 @@ pub struct CommandDecl {
     #[serde(default)]
     pub title: String,
     #[serde(default)]
-    pub when: String,
+    pub icon: String,
+    #[serde(default)]
+    pub when: When,
     #[serde(default)]
     pub keybinding: String,
     #[serde(default)]

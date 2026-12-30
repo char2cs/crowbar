@@ -4,7 +4,7 @@ use layout::Command;
 use panehost::Offer;
 use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
-use store::extensions::ActionTarget;
+use store::extensions::{ActionTarget, When};
 
 use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
 use crate::panes::strip::tracking::focus::tab_context::tab_context;
@@ -70,16 +70,20 @@ impl ShellView {
         let shown = self.state.showing();
         let focused = shown.and_then(|shown| chat_of_tab(layout, shown));
         let followed = focused.filter(|chat| self.data.chat_project(chat).is_some());
-        let folder = self.viewed_folder().or_else(|| {
-            let chat = followed.as_deref()?;
-            self.data.chat_owned_folder(chat).map(|owned| owned.folder)
-        });
+        let owned = followed
+            .as_deref()
+            .and_then(|chat| self.data.chat_owned_folder(chat));
+        let folder = self
+            .viewed_folder()
+            .or_else(|| owned.as_ref().map(|owned| owned.folder.clone()));
         let target = ActionTarget {
             space: Some(self.space_of_seat(self.state.seat())),
             thread: followed,
             folder,
         };
-        target.satisfies(&self.declared_when(command))
+        let stands_under = owned.as_ref().map(|owned| owned.extension.as_str());
+        self.declared_when(command)
+            .admits(&target, stands_under, &command.extension)
     }
 
     fn viewed_folder(&self) -> Option<String> {
@@ -91,10 +95,10 @@ impl ShellView {
     fn declared_when(
         &self,
         command: &ExtensionCommand,
-    ) -> String {
+    ) -> When {
         let space = self.space_of_seat(self.state.seat());
         let Some(host) = self.host_of_space(&space) else {
-            return String::new();
+            return When::default();
         };
         let entries = self.ports.extensions.on(&host).entries();
         let declared = entries
@@ -102,7 +106,7 @@ impl ShellView {
             .filter(|entry| entry.id == command.extension)
             .flat_map(|entry| entry.commands)
             .find(|declared| declared.id == command.id);
-        declared.map_or_else(String::new, |declared| declared.when)
+        declared.map_or_else(When::default, |declared| declared.when)
     }
 
     fn show_sidebar_panel(
@@ -189,7 +193,7 @@ mod tests {
     ) -> Opened {
         let daemon = FakeDaemon::shared();
         let contributed = format!(
-            r#"{{"extensions":[{{"id":"git","name":"Git","commands":[{{"id":"git.openReview","when":"{when}","opens":{{"ideTab":"review"}}}}]}}]}}"#
+            r#"{{"extensions":[{{"id":"git","name":"Git","commands":[{{"id":"git.openReview","when":["{when}"],"opens":{{"ideTab":"review"}}}}]}}]}}"#
         );
         daemon.ok("GET", "/v1/extensions/contributions", &contributed);
         daemon.ok(
@@ -249,7 +253,7 @@ mod tests {
     }
 
     const ACTION: &str = "/v1/ext/git/action";
-    const SHORTCUT: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":"thread","keybinding":"mod+9"}]}]}"#;
+    const SHORTCUT: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","when":["thread"],"keybinding":"mod+9"}]}]}"#;
 
     #[gpui::test]
     fn a_shortcut_runs_against_the_thread_of_the_window_it_was_pressed_in(cx: &mut TestAppContext) {
