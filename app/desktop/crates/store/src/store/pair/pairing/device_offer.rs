@@ -69,19 +69,30 @@ impl DeviceOffer {
     }
 
     async fn mint(&self) {
-        let minted = match self.client.fetch::<Offer>(Call::post(CODE_PATH)).await {
-            Ok(minted) => minted,
-            Err(error) => {
-                tracing::warn!(%error, "no pairing code could be made");
-                return self.settle(OfferState::Failed);
-            },
-        };
+        match self.client.fetch::<Offer>(Call::post(CODE_PATH)).await {
+            Ok(minted) => self.show_until_it_runs_out(minted).await,
+            Err(error) => self.fail(&error),
+        }
+    }
+
+    async fn show_until_it_runs_out(
+        &self,
+        minted: Offer,
+    ) {
         let lasts = minted.lasts((self.now)());
         self.settle(OfferState::Ready(minted.shown()));
         if let Some(lasts) = lasts {
             tokio::time::sleep(lasts).await;
             self.settle(OfferState::Lapsed);
         }
+    }
+
+    fn fail(
+        &self,
+        error: &daemonapi::Error,
+    ) {
+        tracing::warn!(%error, "no pairing code could be made");
+        self.settle(OfferState::Failed);
     }
 
     fn settle(
@@ -170,35 +181,45 @@ mod tests {
         assert_eq!(mints, 2);
     }
 
-    const CASES: [(Option<u64>, u64, bool); 3] = [
-        (None, 299, false),
-        (None, 301, true),
-        (Some(240), 240, false),
-    ];
+    const CASES: [(u64, bool); 2] = [(299, false), (301, true)];
 
-    async fn lapsed_after(
-        renewed_after: Option<u64>,
-        waited: u64,
-    ) -> bool {
+    async fn minted() -> (Arc<DeviceOffer>, Arc<Notify>) {
         let daemon = FakeDaemon::shared();
         daemon.ok("POST", CODE_PATH, MINTED);
         let (offer, changed) = offer_on(&daemon);
         settled(&offer, &changed).await;
-        if let Some(seconds) = renewed_after {
-            tokio::time::advance(Duration::from_secs(seconds)).await;
-            offer.renew();
-            settled(&offer, &changed).await;
-        }
-        tokio::time::advance(Duration::from_secs(waited)).await;
+        (offer, changed)
+    }
+
+    async fn pass(seconds: u64) {
+        tokio::time::advance(Duration::from_secs(seconds)).await;
         tokio::task::yield_now().await;
+    }
+
+    async fn lapsed_after(seconds: u64) -> bool {
+        let (offer, _changed) = minted().await;
+        pass(seconds).await;
         offer.state() == OfferState::Lapsed
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn a_code_runs_out_at_its_expiry_and_a_newer_one_is_not_cut_short() {
-        for (renewed_after, waited, lapsed) in CASES {
-            let got = lapsed_after(renewed_after, waited).await;
-            assert_eq!(got, lapsed, "{renewed_after:?} then {waited}s");
+    async fn each_wait_ends_as_its_case_says() {
+        for (waited, lapsed) in CASES {
+            assert_eq!(lapsed_after(waited).await, lapsed, "{waited}s");
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_code_runs_out_at_its_expiry() {
+        each_wait_ends_as_its_case_says().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_newer_code_is_not_cut_short_by_the_one_before_it() {
+        let (offer, changed) = minted().await;
+        pass(240).await;
+        offer.renew();
+        settled(&offer, &changed).await;
+        pass(240).await;
+        assert!(matches!(offer.state(), OfferState::Ready(_)));
     }
 }
