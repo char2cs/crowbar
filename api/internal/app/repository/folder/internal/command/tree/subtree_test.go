@@ -20,7 +20,7 @@ func TestSubtreeCommands_RemoveARowInThreeSteps(t *testing.T) {
 
 	marked, err := Send(t, ax, commandtree.MarkRemoving(TestSpace, "u-a"))
 	require.NoError(t, err)
-	lifted, err := Send(t, ax, commandtree.Lift(TestSpace, "u-a", []thread.ID{"t-a"}))
+	lifted, err := Send(t, ax, commandtree.Lift(TestSpace, "u-a", []thread.ID{"t-a"}, marked))
 	require.NoError(t, err)
 	removed, err := Send(t, ax, commandtree.RemoveSubtree(TestSpace, "u-a", nil))
 	require.NoError(t, err)
@@ -42,7 +42,7 @@ func TestSubtreeCommands_Refused(t *testing.T) {
 		code problem.Code
 	}{
 		{"marking an unknown row", commandtree.MarkRemoving(TestSpace, "nowhere"), problem.NotFound},
-		{"lifting from an unknown row", commandtree.Lift(TestSpace, "nowhere", nil), problem.NotFound},
+		{"lifting from an unknown row", commandtree.Lift(TestSpace, "nowhere", nil, Fixture(t, TestSpace)), problem.NotFound},
 		{"removing with a chat that stays", commandtree.RemoveSubtree(TestSpace, "u-a", nil), problem.Conflict},
 	}
 	for _, tc := range cases {

@@ -13,6 +13,7 @@ type Edits interface {
 		space string,
 		id string,
 		kept []thread.ID,
+		was tree.Tree,
 	) (
 		tree.Tree,
 		error,

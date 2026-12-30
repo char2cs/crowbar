@@ -153,6 +153,7 @@ func (w *world) Lift(
 	_ string,
 	id string,
 	kept []thread.ID,
+	was tree.Tree,
 ) (
 	tree.Tree,
 	error,
@@ -161,7 +162,7 @@ func (w *world) Lift(
 		tree.Tree,
 		error,
 	) {
-		return w.tree.Lift(id, kept)
+		return w.tree.Lift(id, kept, was)
 	})
 }
 
@@ -382,25 +383,27 @@ func TestRemoveWithThreads_AChatAPersonWritesInWhileAnotherGoesMovesUpToo(t *tes
 	assert.Empty(t, placed.Parent())
 	assert.NotContains(t, w.deleted, "agents")
 	assert.Empty(t, w.tree.Folders())
+	assert.Equal(t, []string{"agents", "mine", "also-mine", "above"}, topOf(w))
 }
 
 func TestRemoveWithThreads_AMessageTypedWhileTheRunnerEndsKeepsTheChat(t *testing.T) {
 	w := newWorld(t)
 	w.onEnded = func(id string) {
-		if id == "agents" {
-			w.wrote["agents"] = true
+		if id == "theirs" {
+			w.wrote["theirs"] = true
 		}
 	}
 
 	require.NoError(t, w.remover().RemoveWithThreads(t.Context(), owner, spaceID, rowKey))
 
-	placed, stays := w.tree.Placement("agents")
+	placed, stays := w.tree.Placement("theirs")
 	require.True(t, stays)
 	assert.Empty(t, placed.Parent())
-	assert.NotContains(t, w.deleted, "agents")
-	assert.Equal(t, "/work/run", w.anchored["agents"])
-	assert.NotContains(t, w.sealed, "agents")
+	assert.NotContains(t, w.deleted, "theirs")
+	assert.Equal(t, "/work/run", w.anchored["theirs"])
+	assert.NotContains(t, w.sealed, "theirs")
 	assert.Empty(t, w.tree.Folders())
+	assert.Equal(t, []string{"mine", "also-mine", "theirs", "above"}, topOf(w))
 }
 
 func TestRemoveWithThreads_AChatThatWorksAgainEndsItWithNothingMarked(t *testing.T) {
@@ -544,4 +547,15 @@ func TestResume_AFailingSpaceListSurfaces(t *testing.T) {
 	w.failing["spaces"] = errCrash
 
 	assert.ErrorIs(t, w.remover().Resume(t.Context()), errCrash)
+}
+
+func topOf(
+	w *world,
+) (
+	names []string,
+) {
+	for _, item := range w.tree.Children("") {
+		names = append(names, item.ID)
+	}
+	return names
 }

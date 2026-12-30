@@ -226,7 +226,7 @@ func TestLift_MovesTheKeptChatsToTheTopOfTheSpace(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := subtree(t).Lift("top", tc.keep)
+			got, err := subtree(t).Lift("top", tc.keep, subtree(t))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.top, ids(got.Children(noParent)))
@@ -239,7 +239,7 @@ func TestLift_MovesTheKeptChatsToTheTopOfTheSpace(t *testing.T) {
 func TestLift_CrossesAnOwnedRowWithACheckout(t *testing.T) {
 	current := fixture(t)
 
-	got, err := current.Lift("repo", []thread.ID{"t-a"})
+	got, err := current.Lift("repo", []thread.ID{"t-a"}, current)
 
 	require.NoError(t, err)
 	placed, _ := got.Placement("t-a")
@@ -247,7 +247,7 @@ func TestLift_CrossesAnOwnedRowWithACheckout(t *testing.T) {
 }
 
 func TestLift_AnUnknownRowIsRefused(t *testing.T) {
-	_, err := subtree(t).Lift("nowhere", nil)
+	_, err := subtree(t).Lift("nowhere", nil, subtree(t))
 
 	requireCode(t, problem.NotFound, err)
 }
@@ -322,7 +322,7 @@ func TestLift_AKeptChatBelowOneThatGoesMovesUnderTheKeptOneAbove(t *testing.T) {
 	current = withThread(t, current, "helper", folder.Placement{Folder: "top", ParentThread: "mine"})
 	current = withThread(t, current, "mine-too", folder.Placement{Folder: "top", ParentThread: "helper"})
 
-	got, err := current.Lift("top", []thread.ID{"mine", "mine-too"})
+	got, err := current.Lift("top", []thread.ID{"mine", "mine-too"}, current)
 
 	require.NoError(t, err)
 	assertPlacedUnder(t, got, []thread.ID{"mine", "mine-too"}, map[thread.ID]string{"mine-too": "mine"})
@@ -343,4 +343,34 @@ func TestUnmarkRemoving_AnUnknownRowIsRefused(t *testing.T) {
 	_, err := fixture(t).UnmarkRemoving("nowhere")
 
 	requireCode(t, problem.NotFound, err)
+}
+
+func TestLift_AChatKeptLaterTakesTheSamePlaceAsIfItHadBeenKeptAtOnce(t *testing.T) {
+	tests := []struct {
+		name  string
+		first []thread.ID
+		later thread.ID
+	}{
+		{"between two that already moved", []thread.ID{"one", "deep"}, "two"},
+		{"above the ones that already moved", []thread.ID{"two", "deep"}, "one"},
+		{"below them", []thread.ID{"one", "two"}, "deep"},
+		{"under its kept parent", []thread.ID{"one", "two"}, "sub"},
+		{"over its sub-thread that already moved", []thread.ID{"sub", "two"}, "one"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			was := subtree(t)
+			all := append(slices.Clone(tc.first), tc.later)
+			atOnce, err := was.Lift("top", all, was)
+			require.NoError(t, err)
+			first, err := was.Lift("top", tc.first, was)
+			require.NoError(t, err)
+
+			got, err := first.Lift("top", all, was)
+
+			require.NoError(t, err)
+			assert.Equal(t, ids(atOnce.Children(noParent)), ids(got.Children(noParent)))
+			assert.Equal(t, ids(atOnce.Children("one")), ids(got.Children("one")))
+		})
+	}
 }

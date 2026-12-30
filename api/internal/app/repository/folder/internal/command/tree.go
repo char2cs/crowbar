@@ -101,11 +101,12 @@ func (w *Writer) Lift(
 	space string,
 	id string,
 	kept []domainthread.ID,
+	was domaintree.Tree,
 ) (
 	domaintree.Tree,
 	error,
 ) {
-	return w.tree(ctx, tree.Lift(space, id, kept))
+	return w.tree(ctx, tree.Lift(space, id, kept, was))
 }
 
 func (w *Writer) RemoveSubtree(

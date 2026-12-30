@@ -109,11 +109,11 @@ func (r *subtree) remove(
 	if err = r.anchor(ctx, held.Tree, id, kept); err != nil {
 		return fmt.Errorf("structure: finish removing %s: %w", id, err)
 	}
-	if _, err = r.edits.Lift(ctx, spaceID, id, kept); err != nil {
+	if _, err = r.edits.Lift(ctx, spaceID, id, kept, held.Tree); err != nil {
 		return fmt.Errorf("structure: finish removing %s: lift: %w", id, err)
 	}
 	doomed := slices.DeleteFunc(under, func(member thread.ID) bool { return slices.Contains(kept, member) })
-	gone, err := r.dispose(ctx, held.Tree, id, doomed)
+	gone, err := r.dispose(ctx, held.Tree, id, kept, doomed)
 	if err != nil {
 		return fmt.Errorf("structure: finish removing %s: %w", id, err)
 	}
@@ -165,6 +165,7 @@ func (r *subtree) dispose(
 	ctx context.Context,
 	layout tree.Tree,
 	id string,
+	kept []thread.ID,
 	doomed []thread.ID,
 ) (
 	gone []thread.ID,
@@ -182,7 +183,8 @@ func (r *subtree) dispose(
 		if err = r.anchor(ctx, layout, id, []thread.ID{member}); err != nil {
 			return nil, err
 		}
-		if _, err = r.edits.Lift(ctx, layout.Space(), id, []thread.ID{member}); err != nil {
+		kept = append(kept, member)
+		if _, err = r.edits.Lift(ctx, layout.Space(), id, kept, layout); err != nil {
 			return nil, fmt.Errorf("lift chat %s: %w", member, err)
 		}
 	}

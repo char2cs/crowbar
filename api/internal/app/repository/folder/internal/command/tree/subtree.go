@@ -27,6 +27,7 @@ func Lift(
 	space string,
 	id string,
 	kept []thread.ID,
+	was domaintree.Tree,
 ) Edit {
 	return Edit{
 		Space: space,
@@ -37,7 +38,7 @@ func Lift(
 			domaintree.Tree,
 			error,
 		) {
-			return tree.Lift(id, kept)
+			return tree.Lift(id, kept, was)
 		},
 	}
 }

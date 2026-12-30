@@ -136,6 +136,7 @@ func (t Tree) ThreadsUnder(
 func (t Tree) Lift(
 	id string,
 	kept []thread.ID,
+	was Tree,
 ) (
 	lifted Tree,
 	err error,
@@ -143,7 +144,7 @@ func (t Tree) Lift(
 	if _, found := t.folders[id]; !found {
 		return Tree{}, row.Missing("lift the chats of folder " + id)
 	}
-	under := t.ThreadsUnder(id)
+	under := was.ThreadsUnder(id)
 	lifted = t.clone()
 	top := 0
 	for _, member := range under {
@@ -151,7 +152,7 @@ func (t Tree) Lift(
 			lifted.leaveIn(id, member, kept)
 			continue
 		}
-		parent := t.keptAncestor(member, under, kept)
+		parent := was.keptAncestor(member, under, kept)
 		if parent != "" {
 			lifted.nest(member, parent)
 			continue
