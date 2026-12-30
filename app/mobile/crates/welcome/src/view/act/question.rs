@@ -87,9 +87,7 @@ mod tests {
     use sheet::Answer;
 
     use super::*;
-    use crate::view::test_support::opened::Opened;
-
-    const LINK: &str = "crowbar://pair?a=127.0.0.1:1&c=482913&f=00&n=Studio%20Mac";
+    use crate::view::test_support::opened::{LINK, Opened};
 
     fn questions(opened: &Opened<'_>) -> Vec<String> {
         let asked = opened.requests().into_iter();
@@ -102,15 +100,17 @@ mod tests {
 
     #[gpui::test]
     fn a_link_that_is_refused_leaves_the_page_as_it_was(cx: &mut TestAppContext) {
-        let link = LINK.replace("f=00", &format!("f={}", "ab".repeat(32)));
         let mut opened = Opened::first(cx);
         opened.stand_at(Step::Address);
         opened.answer(&Answer::OpenLink {
             link: "crowbar://elsewhere".to_owned(),
         });
         assert!(questions(&opened).is_empty(), "it is no pairing link");
-        opened.answer(&Answer::OpenLink { link });
+        opened.answer(&Answer::OpenLink {
+            link: LINK.to_owned(),
+        });
         assert_eq!(questions(&opened), ["Connect to Studio Mac?"]);
+        assert!(!opened.is_connecting(), "nobody has said yes");
         opened.answer(&Answer::PressButton {
             alert: QUESTION.to_owned(),
             button: CANCEL.to_owned(),
