@@ -1,0 +1,89 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { Agent } from './agent.mjs'
+import { Computer } from './computer.mjs'
+import { BRANCHES, FOLDERS, Household, QUESTION, SPACES, THREADS } from './household.mjs'
+
+const LONG = 300_000
+let computer
+let agent
+let household
+
+const threadsIn = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[name]}/threads`)
+const treeOf = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[name]}/tree`)
+
+beforeAll(async () => {
+  computer = new Computer()
+  await computer.start()
+  agent = new Agent(computer)
+  household = new Household(computer, agent)
+  await household.moveIn()
+}, LONG)
+
+afterAll(() => computer.close({ keep: false }), LONG)
+
+describe('what the phone finds on the computer', () => {
+  test('two spaces, and folders three deep', async () => {
+    const spaces = await computer.daemon.get('/v1/spaces')
+    expect(spaces.map((space) => space.name).toSorted()).toEqual(SPACES.toSorted())
+    const { folders } = await treeOf(SPACES[0])
+    const parents = FOLDERS.map((name) => folders.find((one) => one.style.label === name).parentId)
+    const above = [undefined, ...FOLDERS.slice(0, -1).map((name) => household.folders[name])]
+    expect(parents).toEqual(above)
+  })
+
+  test('a repository with its branches', async () => {
+    const labels = (await treeOf(SPACES[0])).folders.map((one) => one.style.label)
+    for (const branch of BRANCHES) expect(labels).toContain(branch)
+  })
+
+  test.each([
+    ['working', true],
+    ['asking', true],
+    ['failed', false],
+    ['resting', false],
+  ])('a thread that is %s', async (name, isWorking) => {
+    const found = await agent.thread(household.threads[name])
+    expect([found.title, found.working]).toEqual([THREADS[name], isWorking])
+  })
+
+  test('a question that waits for the answer', async () => {
+    const waiting = Symbol('waiting')
+    const answer = await Promise.race([household.answered, Promise.resolve(waiting)])
+    expect(answer).toBe(waiting)
+    expect(QUESTION).toBeTruthy()
+  })
+
+  test('a message is counted as often as it was sent', async () => {
+    expect(await agent.messages(household.threads.working)).toEqual([THREADS.working])
+  })
+
+  test('a crowd of threads', async () => {
+    const before = (await threadsIn(SPACES[1])).length
+    await household.crowd(45)
+    expect(await threadsIn(SPACES[1])).toHaveLength(before + 45)
+  }, LONG)
+})
+
+describe('the way to the computer', () => {
+  test('a link leads through the detour and pairs one phone', async () => {
+    const link = new URL(await computer.link())
+    expect(link.searchParams.getAll('a')).toEqual([`127.0.0.1:${computer.detour.port}`])
+    const origin = `https://${link.searchParams.get('a')}`
+    const answer = await fetch(`${origin}/v1/pair`, {
+      method: 'POST',
+      tls: { rejectUnauthorized: false },
+      body: JSON.stringify({ code: link.searchParams.get('c'), name: 'Phone' }),
+    })
+    expect(answer.status).toBe(200)
+    expect((await computer.devices()).map((device) => device.name)).toEqual(['Phone'])
+    await computer.forgetDevices()
+    expect((await computer.devices()).filter((device) => !device.revokedAt)).toEqual([])
+  })
+
+  test('it sleeps, wakes and still has everything', async () => {
+    const before = (await threadsIn(SPACES[0])).length
+    await computer.sleep()
+    await computer.wake()
+    expect(await threadsIn(SPACES[0])).toHaveLength(before)
+  }, LONG)
+})
