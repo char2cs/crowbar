@@ -16,7 +16,10 @@ import (
 )
 
 func TestSystemNamesThisComputer(t *testing.T) {
-	assert.NotContains(t, computer.System(context.Background()), ".local")
+	name := computer.System(context.Background())
+
+	assert.NotEmpty(t, name)
+	assert.NotContains(t, name, ".local")
 }
 
 func TestSystemLocalIsANameInTheLocalNetworkOrNone(t *testing.T) {
