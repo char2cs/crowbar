@@ -18,6 +18,7 @@ pub struct Row {
     pub version: String,
     pub author: String,
     pub description: String,
+    pub bundled: bool,
     pub desired: Desired,
     pub state: RunState,
     pub last_error: Option<String>,
@@ -56,6 +57,7 @@ impl Row {
             version: record.version.clone(),
             author: record.author.clone(),
             description: record.description.clone(),
+            bundled: record.bundled,
             desired: record.desired,
             state: record.state,
             last_error: failure.or(reported).cloned(),
@@ -161,6 +163,10 @@ mod tests {
         listed.name = "Workflows".into();
         assert_eq!(Row::of(&listed, None, Vec::new(), None).name, "Workflows");
         assert!(!named.enabled());
+        let mut carried = record("disabled", "", "");
+        carried.bundled = true;
+        assert!(Row::of(&carried, None, Vec::new(), None).bundled);
+        assert!(!named.bundled);
     }
 
     const CASES: [fn(); 3] = [

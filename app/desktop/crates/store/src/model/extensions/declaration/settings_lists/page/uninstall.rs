@@ -3,14 +3,13 @@ use settings::{Confirm, Line, Record, RecordAction};
 use crate::extensions::declaration::settings_lists::UNINSTALL;
 use crate::extensions::declaration::views::row::Row;
 
-const BUNDLED: &str = "git";
 const LABEL: &str = "Uninstall";
 
 pub(crate) fn uninstall(
     row: &Row,
     host: &str,
 ) -> Option<Record> {
-    if row.id == BUNDLED {
+    if row.bundled {
         return None;
     }
     let what = format!("Removes it and all its data from {host}");
@@ -42,11 +41,20 @@ mod tests {
     use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
     #[test]
-    fn a_bundled_extension_stays_and_any_other_goes_once_it_is_off() {
+    fn what_came_with_crowbar_stays_and_any_other_goes_once_it_is_off() {
+        let carried = |mut extension: Row| {
+            extension.bundled = true;
+            extension
+        };
         let mut off = row("dw", RunState::Off);
         off.desired = Desired::Disabled;
         let cases = [
-            (row(BUNDLED, RunState::Running), None),
+            (carried(row("git", RunState::Running)), None),
+            (carried(off.clone()), None),
+            (
+                row("git", RunState::Running),
+                Some(Some("Turn it off first")),
+            ),
             (
                 row("dw", RunState::Running),
                 Some(Some("Turn it off first")),
