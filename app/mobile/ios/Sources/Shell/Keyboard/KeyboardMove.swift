@@ -1,0 +1,23 @@
+import UIKit
+
+struct KeyboardMove: Encodable, Equatable {
+  let height: Double
+  let duration: Double
+  let holder: KeyboardHolder
+
+  @MainActor
+  init?(
+    _ note: Notification,
+    over host: UIView
+  ) {
+    guard let info = note.userInfo,
+      let end = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+    else { return nil }
+    let keyboard = host.convert(end, from: nil)
+    let covered = max(0, host.bounds.maxY - keyboard.minY)
+    height = note.name == UIResponder.keyboardWillHideNotification ? 0 : covered
+    duration =
+      info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? Motion.keyboardDuration
+    holder = height > 0 ? KeyboardHolder(under: host) : .nobody
+  }
+}

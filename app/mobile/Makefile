@@ -13,3 +13,42 @@ test-coverage:
 lint:
 	cd src-tauri && cargo fmt --check && cargo clippy -- -D warnings
 	node ios-plugin/scripts/gen-icons.mjs --check
+
+APP := ..
+XCODE := xcode
+BUILT := $(XCODE)/build
+BUNDLE := software.rabbyte.crowbar
+DEVICE_TARGET := aarch64-apple-ios
+SIM_TARGET := aarch64-apple-ios-sim
+RUST := cd $(APP) && CARGO_INCREMENTAL=0 IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked --release -p phone
+XCODEBUILD := xcodebuild -project $(XCODE)/Crowbar.xcodeproj -scheme Crowbar -derivedDataPath $(BUILT)
+
+.PHONY: sim device shell-test pages project booted
+
+sim: booted pages project
+	cd $(APP) && rustup target add $(SIM_TARGET)
+	$(RUST) --target $(SIM_TARGET)
+	$(XCODEBUILD) -configuration Release -destination "id=$(SIM)" build
+	xcrun simctl install $(SIM) $(BUILT)/Build/Products/Release-iphonesimulator/Crowbar.app
+	xcrun simctl launch --terminate-running-process $(SIM) $(BUNDLE) $(ARGS)
+
+shell-test: booted pages project
+	cd $(APP) && rustup target add $(SIM_TARGET)
+	$(RUST) --target $(SIM_TARGET)
+	$(XCODEBUILD) -destination "id=$(SIM)" test
+
+device: pages project
+	cd $(APP) && rustup target add $(DEVICE_TARGET)
+	$(RUST) --target $(DEVICE_TARGET)
+	$(XCODEBUILD) -configuration Release -destination "generic/platform=iOS" \
+		-archivePath $(BUILT)/Crowbar.xcarchive -allowProvisioningUpdates \
+		$(if $(TEAM),DEVELOPMENT_TEAM=$(TEAM),CODE_SIGNING_ALLOWED=NO) archive
+
+booted:
+	@test -n "$(SIM)" || { echo "Name the simulator: make $(MAKECMDGOALS) SIM=<id>"; exit 1; }
+
+pages:
+	$(MAKE) -C $(APP)/panes install build
+
+project:
+	cd $(XCODE) && xcodegen generate --quiet
