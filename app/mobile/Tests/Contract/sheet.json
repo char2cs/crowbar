@@ -242,7 +242,9 @@
     {
       "kind": "camera",
       "frame": {"x": 0.0, "y": 0.0, "width": 402.0, "height": 874.0},
-      "target": {"x": 71.0, "y": 280.0, "width": 260.0, "height": 260.0}
+      "target": {"x": 71.0, "y": 280.0, "width": 260.0, "height": 260.0},
+      "corner": 44.0,
+      "ink": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0}
     },
     {"kind": "closeCamera"},
     {
