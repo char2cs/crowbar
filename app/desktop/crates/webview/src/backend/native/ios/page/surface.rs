@@ -27,7 +27,8 @@ impl ViewLayout for UikitPlatform {
     ) -> Result<()> {
         let page = self.page(id)?;
         page.hold(visibility);
-        Ok(page.view.set_visible(visibility == Visibility::Shown)?)
+        page.view.set_visible(visibility == Visibility::Shown)?;
+        page.load_when_due()
     }
 
     fn set_background(
@@ -100,7 +101,6 @@ mod tests {
         };
         let placement = Placement::whole(bounds);
         let motion = KeyboardMotion {
-            height: 336.0,
             seconds: 0.25,
             curve: 7,
         };

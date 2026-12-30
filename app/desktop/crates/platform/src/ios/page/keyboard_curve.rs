@@ -5,7 +5,7 @@ use crate::intent::keyboard_motion::KeyboardMotion;
 const CURVE_SHIFT: usize = 16;
 
 pub(super) fn options(motion: KeyboardMotion) -> UIViewAnimationOptions {
-    UIViewAnimationOptions(motion.curve << CURVE_SHIFT)
+    UIViewAnimationOptions(usize::from(motion.curve) << CURVE_SHIFT)
         | UIViewAnimationOptions::BeginFromCurrentState
         | UIViewAnimationOptions::AllowUserInteraction
 }
@@ -17,7 +17,6 @@ mod tests {
     #[test]
     fn the_keyboard_s_curve_is_asked_of_uikit_where_it_reads_curves() {
         let motion = |curve| KeyboardMotion {
-            height: 336.0,
             seconds: 0.25,
             curve,
         };

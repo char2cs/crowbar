@@ -54,7 +54,6 @@ mod tests {
         opacity: 1.0,
     };
     const KEYBOARD: KeyboardMotion = KeyboardMotion {
-        height: 336.0,
         seconds: 0.25,
         curve: 7,
     };
