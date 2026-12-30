@@ -11,6 +11,13 @@ import (
 )
 
 type Reads interface {
+	Review(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		digest string,
+		err error,
+	)
 	Waiting(
 		ctx context.Context,
 		id extension.ID,

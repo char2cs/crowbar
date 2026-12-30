@@ -6,4 +6,5 @@ type StagedView struct {
 	Tools     []Tool   `json:"tools,omitempty"`
 	Grants    []string `json:"grants,omitempty"`
 	Templates []string `json:"templates,omitempty"`
+	Review    string   `json:"review,omitempty"`
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
 
@@ -41,7 +42,11 @@ func newSession(
 	if err != nil {
 		return session{}, usage(err)
 	}
-	installed := local.New(resolved.Extensions(), filepath.Join(resolved.Store(), extensionDatabase))
+	carried, err := extension.Bundled()
+	if err != nil {
+		return session{}, fmt.Errorf("ext: %w", err)
+	}
+	installed := local.New(resolved.Extensions(), filepath.Join(resolved.Store(), extensionDatabase), carried)
 	deps = session{
 		transport: transport.New(socket, client.Timeout),
 		local:     installed,

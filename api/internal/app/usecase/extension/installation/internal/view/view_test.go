@@ -59,3 +59,22 @@ func TestListDescribesAnExtensionByItsManifest(t *testing.T) {
 
 	assert.Equal(t, "Does demo things.", got.Description)
 }
+
+func TestListTellsWhatCameWithCrowbar(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		bundled bool
+	}{
+		{name: "one that came with Crowbar", bundled: true},
+		{name: "one somebody installed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := view.Of(&registry.Record{ID: "git", Bundled: tt.bundled}, registry.Entry{})
+
+			assert.Equal(t, tt.bundled, got.Bundled)
+		})
+	}
+}

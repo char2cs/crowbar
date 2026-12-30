@@ -281,16 +281,54 @@ func (a *approvalBook) Hosts(
 
 func (a *approvalBook) TurnOn(
 	ctx context.Context,
+	native any,
 	turn Turn,
-) error {
+) (
+	restore func(ctx context.Context, native any) error,
+	err error,
+) {
 	changed, err := changedFact(turn.Extension)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return a.mutate(ctx, turn.Extension, func(book *Book) error {
+	replaced := Book{}
+	err = a.within(native).mutate(ctx, turn.Extension, func(book *Book) error {
+		replaced = book.clone()
 		book.turnOn(turn)
 		return nil
 	}, changed)
+	if err != nil {
+		return nil, err
+	}
+	return a.restoring(replaced, changed), nil
+}
+
+func (a *approvalBook) restoring(
+	replaced Book,
+	changed event.Fact,
+) func(
+	ctx context.Context,
+	native any,
+) error {
+	return func(
+		ctx context.Context,
+		native any,
+	) error {
+		return a.within(native).mutate(ctx, replaced.Extension, func(book *Book) error {
+			*book = replaced
+			return nil
+		}, changed)
+	}
+}
+
+func (a *approvalBook) within(
+	native any,
+) *approvalBook {
+	joinable, ok := a.atomic.(store.Joinable[Book, extension.ID])
+	if !ok || native == nil {
+		return a
+	}
+	return newApprovals(a.books, joinedBooks{books: joinable, native: native}, a.emitter)
 }
 
 func (a *approvalBook) Update(

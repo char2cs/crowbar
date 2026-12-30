@@ -20,6 +20,7 @@ type list struct {
 	Digest        string `json:"digest"`
 	Outcome       string `json:"outcome"`
 	StagedVersion string `json:"stagedVersion"`
+	Bundled       bool   `json:"bundled,omitempty"`
 }
 
 func newListCmd() (
@@ -95,6 +96,7 @@ func localExtensions(
 			Reason:  record.Reason,
 			Version: record.Current.Version.String(),
 			Digest:  record.Current.Digest,
+			Bundled: record.Bundled,
 		})
 	}
 	return held, nil

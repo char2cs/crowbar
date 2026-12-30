@@ -33,7 +33,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/running"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
@@ -106,10 +105,6 @@ type engine struct {
 	closed        atomic.Bool
 }
 
-func BundledGit() []byte {
-	return seed.EmbeddedGit()
-}
-
 func New(
 	ctx context.Context,
 	ports wire.Ports,
@@ -118,7 +113,7 @@ func New(
 ) {
 	timer := ports.Clock
 	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
-	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
+	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm, ports.Bundled)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	replays := idempotency.New(ports.Stores.Idempotency, timer)
 	impl := &engine{
@@ -139,7 +134,7 @@ func New(
 		statusLines:   logstatus.New(ports.Signals),
 		opened:        space.NewSet(),
 		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
-		local:         local.New(ports.Home, ""),
+		local:         local.New(ports.Home, "", ports.Bundled),
 		signals:       ports.Signals,
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
@@ -162,19 +157,20 @@ func New(
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll, ports.Logger)
 	retire := startup.Retiring(ports.Logger, impl.offers.Current, ports.Retirer)
-	impl.updateWith(ports, retire)
 	impl.startup = startup.New(startup.Ports{
 		Home:      ports.Home,
 		Logger:    ports.Logger,
 		Leftovers: unpacker.Removal,
 		Records:   ports.Registry.Records,
 		Failing:   ports.Registry.Accepting,
-		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
-		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, retire),
+		Marking:   ports.Registry.Marking,
+		Installer: startup.Installers(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.offers.Of, unpacker.Rotation.Activate, timer.Now, retire),
 		Bundled:   ports.Bundled,
 		Declare:   impl.declare,
 		Live:      impl.goLive,
 	})
+	impl.updateWith(ports, retire)
 	go impl.runBackground(background, impl.timers, impl.errands)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,
@@ -259,6 +255,7 @@ func (e *engine) updateWith(
 		Refresh:     e.refresh,
 		Reactivate:  e.reactivate,
 		Announce:    e.announce,
+		Contain:     e.startup.Contain,
 	})
 }
 

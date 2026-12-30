@@ -50,6 +50,15 @@ type Registry struct {
 			id extension.ID,
 		) error
 	}
+	Switching interface {
+		TurnOn(
+			ctx context.Context,
+			turn Turn,
+		) (
+			undo func(ctx context.Context) error,
+			err error,
+		)
+	}
 	Removing interface {
 		BeginRemoval(
 			ctx context.Context,
@@ -76,6 +85,12 @@ type Registry struct {
 		) error
 
 		Unstage(
+			ctx context.Context,
+			id extension.ID,
+		) error
+	}
+	Marking interface {
+		MarkBundled(
 			ctx context.Context,
 			id extension.ID,
 		) error
@@ -310,7 +325,7 @@ func New(
 ) Registry {
 	held := newHoldings(records, grants, emitter)
 	return Registry{
-		Installing: held, Powering: held, Removing: held, Staging: held, Accepting: held, Records: held,
+		Installing: held, Powering: held, Switching: held, Removing: held, Staging: held, Marking: held, Accepting: held, Records: held,
 		Cataloguing: held, Reading: held, Contributing: held, Routing: held, Declared: held,
 		Actions: held, Footing: held, Subscriptions: held, Approvals: held, held: held,
 	}

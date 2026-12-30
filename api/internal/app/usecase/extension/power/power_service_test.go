@@ -62,7 +62,7 @@ func enable(
 	p power.Power,
 	id string,
 ) error {
-	return p.Enable(context.Background(), id, "local")
+	return p.Enable(context.Background(), id, "local", "")
 }
 
 func disable(
@@ -135,12 +135,14 @@ func TestCommandsRejectABadID(t *testing.T) {
 func TestEnableRecordsTheApprovingClient(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name   string
-		client string
-		fail   error
-		want   []registry.Decision
+		name     string
+		client   string
+		reviewed string
+		fail     error
+		want     []registry.Decision
 	}{
 		{name: "named", client: "phone", want: []registry.Decision{{Client: "phone", At: fixedClock{}.Now()}}},
+		{name: "named, having looked", client: "desktop", reviewed: "abc", want: []registry.Decision{{Client: "desktop", At: fixedClock{}.Now(), Reviewed: "abc"}}},
 		{name: "unnamed", fail: power.ErrClientRequired},
 	}
 	for _, tc := range tests {
@@ -148,7 +150,7 @@ func TestEnableRecordsTheApprovingClient(t *testing.T) {
 			t.Parallel()
 			switcher := &fakeSwitcher{}
 
-			err := power.New(switcher, fixedClock{}).Enable(context.Background(), "demo", tc.client)
+			err := power.New(switcher, fixedClock{}).Enable(context.Background(), "demo", tc.client, tc.reviewed)
 
 			assert.Equal(t, tc.want, switcher.decisions)
 			assert.ErrorIs(t, err, tc.fail)

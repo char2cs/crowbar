@@ -21,6 +21,16 @@ type fakeLife struct {
 	steps []string
 }
 
+func (f *fakeLife) Review(
+	context.Context,
+	domainextension.ID,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
 func (f *fakeLife) Install(
 	_ context.Context,
 	path string,
@@ -177,7 +187,7 @@ func TestNewWiresEveryRole(t *testing.T) {
 	cases := extension.New(life, life, life, life, life, life, life)
 
 	_, installErr := cases.Installs.Install(context.Background(), "/tmp/a.crowbar-ext")
-	enableErr := cases.Power.Enable(context.Background(), "demo", "phone")
+	enableErr := cases.Power.Enable(context.Background(), "demo", "phone", "")
 
 	require.NoError(t, installErr)
 	require.NoError(t, enableErr)

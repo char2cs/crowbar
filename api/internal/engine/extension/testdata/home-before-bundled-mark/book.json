@@ -1,0 +1,1 @@
+{"Extension":"git","Ask":{"Capabilities":["net:example.org"],"Templates":null,"Tools":null},"Grants":[{"Extension":"git","Capability":"net:example.org","State":"revoked","Basis":"","Decision":{"Client":"desktop","At":"0001-01-01T00:00:00Z"}}],"NeverSecrets":true}

@@ -26,4 +26,5 @@ type Ports struct {
 	Refresh     func(id extension.ID) error
 	Reactivate  func(id extension.ID)
 	Announce    func(id extension.ID)
+	Contain     func(ctx context.Context, held *registry.Record, failure error) error
 }

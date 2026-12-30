@@ -70,7 +70,7 @@ func (e *engine) startIfLive(
 	if !held.Live() || e.enabled(id) {
 		return nil
 	}
-	if err = e.powerOn(ctx, id, e.registry.Powering.Withdraw); err == nil {
+	if err = e.powerOn(ctx, id, e.registry.Powering.Enable, e.registry.Powering.Withdraw); err == nil {
 		err = e.register(id)
 	}
 	if err != nil {
@@ -128,7 +128,7 @@ func (e *engine) goLive(
 	id domainextension.ID,
 ) error {
 	err := e.exclusively(id, func() error {
-		return e.powerOn(ctx, id, e.registry.Powering.Withdraw)
+		return e.powerOn(ctx, id, e.registry.Powering.Enable, e.registry.Powering.Withdraw)
 	})
 	if err != nil {
 		return err
@@ -139,9 +139,10 @@ func (e *engine) goLive(
 func (e *engine) powerOn(
 	ctx context.Context,
 	id domainextension.ID,
+	switchOn func(ctx context.Context, id domainextension.ID) error,
 	undo func(ctx context.Context, id domainextension.ID) error,
 ) error {
-	if err := e.registry.Powering.Enable(ctx, id); err != nil {
+	if err := switchOn(ctx, id); err != nil {
 		return err
 	}
 	name := e.standing.Name(id)

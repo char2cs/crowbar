@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
@@ -39,25 +41,24 @@ func (f *fakeInstaller) Install(
 }
 
 type fakeEnroller struct {
-	enrolled []unpack.Result
+	enrolled []domainbundle.Entry
 	failure  error
 }
 
 func (f *fakeEnroller) Enroll(
 	_ context.Context,
-	unpacked unpack.Result,
+	_ unpack.Result,
+	member domainbundle.Entry,
 ) error {
-	f.enrolled = append(f.enrolled, unpacked)
+	f.enrolled = append(f.enrolled, member)
 	return f.failure
 }
 
 type testSeedCase struct {
 	name         string
-	pkg          []byte
 	installer    *fakeInstaller
 	enroller     *fakeEnroller
 	wantErr      error
-	wantPackage  []byte
 	wantEnrolled int
 }
 
@@ -65,30 +66,23 @@ func TestSeed(t *testing.T) {
 	errInstall := errors.New("install failed")
 	errEnroll := errors.New("enroll failed")
 	tests := []testSeedCase{
-		{name: "no bundled package", installer: &fakeInstaller{}, enroller: &fakeEnroller{}},
 		{
 			name:         "installed and enrolled",
-			pkg:          []byte("zip"),
 			installer:    &fakeInstaller{result: unpack.Result{ID: "git"}},
 			enroller:     &fakeEnroller{},
-			wantPackage:  []byte("zip"),
 			wantEnrolled: 1,
 		},
 		{
-			name:        "install failure",
-			pkg:         []byte("zip"),
-			installer:   &fakeInstaller{failure: errInstall},
-			enroller:    &fakeEnroller{},
-			wantErr:     errInstall,
-			wantPackage: []byte("zip"),
+			name:      "install failure",
+			installer: &fakeInstaller{failure: errInstall},
+			enroller:  &fakeEnroller{},
+			wantErr:   errInstall,
 		},
 		{
 			name:         "enroll failure",
-			pkg:          []byte("zip"),
 			installer:    &fakeInstaller{result: unpack.Result{ID: "git"}},
 			enroller:     &fakeEnroller{failure: errEnroll},
 			wantErr:      errEnroll,
-			wantPackage:  []byte("zip"),
 			wantEnrolled: 1,
 		},
 	}
@@ -100,11 +94,13 @@ func TestSeed(t *testing.T) {
 func (tt testSeedCase) run(
 	t *testing.T,
 ) {
-	err := seed.Seed(t.Context(), tt.installer, tt.enroller, tt.pkg)
+	member := domainbundle.Entry{ID: "git", Package: []byte("zip")}
+
+	err := seed.Seed(t.Context(), tt.installer, tt.enroller, member)
 
 	require.ErrorIs(t, err, tt.wantErr)
 	assert.Len(t, tt.enroller.enrolled, tt.wantEnrolled)
-	assert.Equal(t, tt.wantPackage, tt.installer.received)
+	assert.Equal(t, member.Package, tt.installer.received)
 }
 
 type fakeSpecs struct{}
@@ -166,9 +162,9 @@ func gitPackage(
 
 func TestSeed_WritesNothingUnderIncoming(t *testing.T) {
 	home := t.TempDir()
-	installer := bundle.NewBundledUnpacker(home, fakeSpecs{}, fakeCompiler{})
+	installer := bundle.NewBundledUnpacker(home, fakeSpecs{}, fakeCompiler{}, "git")
 
-	require.NoError(t, seed.Seed(t.Context(), installer, &fakeEnroller{}, gitPackage(t)))
+	require.NoError(t, seed.Seed(t.Context(), installer, &fakeEnroller{}, domainbundle.Entry{ID: "git", Package: gitPackage(t)}))
 
 	assert.FileExists(t, filepath.Join(home, "git", "1.0.0", "extension.wasm"))
 	assert.NoDirExists(t, filepath.Join(home, layout.IncomingDir))

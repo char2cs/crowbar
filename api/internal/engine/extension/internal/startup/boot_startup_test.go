@@ -13,25 +13,28 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type world struct {
-	records   []*registry.Record
-	listing   error
-	declaring map[extension.ID]error
-	going     map[extension.ID]error
-	explained map[extension.ID]string
-	live      []extension.ID
-	failed    []extension.ID
-	reasons   []string
-	marking   error
-	installed error
-	unpacked  unpack.Result
-	enrolls   int
-	enrolled  error
+	records    []*registry.Record
+	listing    error
+	declaring  map[extension.ID]error
+	going      map[extension.ID]error
+	explained  map[extension.ID]string
+	live       []extension.ID
+	failed     []extension.ID
+	reasons    []string
+	marking    error
+	installed  map[string]error
+	enrolls    []extension.ID
+	enrolled   error
+	marked     []extension.ID
+	unmarkable error
 }
 
 func (w *world) List(
@@ -65,21 +68,36 @@ func (w *world) Recover() error {
 }
 
 func (w *world) Install(
-	context.Context,
-	[]byte,
+	_ context.Context,
+	pkg []byte,
 ) (
 	unpack.Result,
 	error,
 ) {
-	return w.unpacked, w.installed
+	return unpack.Result{ID: extension.ID(pkg)}, w.installed[string(pkg)]
 }
 
 func (w *world) Enroll(
-	context.Context,
-	unpack.Result,
+	_ context.Context,
+	_ unpack.Result,
+	member bundle.Entry,
 ) error {
-	w.enrolls++
+	w.enrolls = append(w.enrolls, member.ID)
 	return w.enrolled
+}
+
+func (w *world) MarkBundled(
+	_ context.Context,
+	id extension.ID,
+) error {
+	w.marked = append(w.marked, id)
+	return w.unmarkable
+}
+
+func (w *world) installer(
+	extension.ID,
+) seed.Installer {
+	return w
 }
 
 func (w *world) declare(
@@ -102,13 +120,23 @@ func (w *world) goLive(
 
 func (w *world) startup(
 	t *testing.T,
-	bundled []byte,
+	carried bundle.Bundle,
 ) startup.Startup {
 	t.Helper()
 	return startup.New(startup.Ports{
 		Home: t.TempDir(), Logger: slog.New(slog.DiscardHandler), Leftovers: w, Records: w, Failing: w,
-		Installer: w, Enroller: w, Bundled: bundled, Declare: w.declare, Live: w.goLive,
+		Marking: w, Installer: w.installer, Enroller: w, Bundled: carried, Declare: w.declare, Live: w.goLive,
 	})
+}
+
+func member(
+	id extension.ID,
+) bundle.Entry {
+	return bundle.Entry{ID: id, OnAtStart: id == "git", Package: []byte(id)}
+}
+
+func both() bundle.Bundle {
+	return bundle.Bundle{member("git"), member("lantern")}
 }
 
 func enabled(
@@ -122,7 +150,7 @@ func newWorld(
 ) *world {
 	return &world{
 		records: records, declaring: map[extension.ID]error{}, going: map[extension.ID]error{},
-		explained: map[extension.ID]string{},
+		explained: map[extension.ID]string{}, installed: map[string]error{},
 	}
 }
 
@@ -178,91 +206,155 @@ func TestReviveReportsAListingFailure(t *testing.T) {
 	require.ErrorIs(t, w.startup(t, nil).Revive(t.Context(), nil), w.listing)
 }
 
-func TestSeedBundledMarksAPackageThatFails(t *testing.T) {
-	w := newWorld()
-	w.installed = errors.New("broken package")
+func TestSeedBundledSeedsAndMarksEachByItself(t *testing.T) {
+	broken := errors.New("broken package")
+	tests := []struct {
+		name    string
+		broken  string
+		enrolls []extension.ID
+		failed  []extension.ID
+	}{
+		{name: "all of them", enrolls: []extension.ID{"git", "lantern"}},
+		{name: "the first is broken and the next is still seeded", broken: "git", enrolls: []extension.ID{"lantern"}, failed: []extension.ID{"git"}},
+		{name: "the last is broken", broken: "lantern", enrolls: []extension.ID{"git"}, failed: []extension.ID{"lantern"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld()
+			w.installed[tt.broken] = broken
 
-	require.ErrorContains(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()), "broken package")
-	require.Equal(t, []extension.ID{"git"}, w.failed)
+			require.NoError(t, w.startup(t, both()).SeedBundled(t.Context()))
+
+			require.Equal(t, tt.enrolls, w.enrolls)
+			require.Equal(t, tt.failed, w.failed)
+			require.ElementsMatch(t, []extension.ID{"git", "lantern"}, w.marked)
+		})
+	}
 }
 
-func TestSeedBundledStartsWhenThePackageCannotBeWritten(t *testing.T) {
+func TestSeedBundledMarksAfterAFailureOnlyWhatIsItsOwn(t *testing.T) {
+	tests := []struct {
+		name    string
+		id      extension.ID
+		records []*registry.Record
+		marked  []extension.ID
+	}{
+		{name: "an installed one that is on from the start", id: "git", records: []*registry.Record{enabled("git")}, marked: []extension.ID{"git"}},
+		{name: "one never installed", id: "lantern", marked: []extension.ID{"lantern"}},
+		{name: "a record of a failure alone", id: "lantern", records: []*registry.Record{{ID: "lantern"}}, marked: []extension.ID{"lantern"}},
+		{name: "not an install somebody else made under the id", id: "lantern", records: []*registry.Record{enabled("lantern")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld(tt.records...)
+			w.installed[tt.id.String()] = errors.New("broken package")
+
+			require.NoError(t, w.startup(t, bundle.Bundle{member(tt.id)}).SeedBundled(t.Context()))
+
+			require.Equal(t, tt.marked, w.marked)
+		})
+	}
+}
+
+func TestSeedBundledStartsWhenNothingCanBeWritten(t *testing.T) {
 	tests := []struct {
 		name    string
 		failure error
-		marking error
 	}{
 		{name: "no space", failure: &os.PathError{Op: "write", Path: "extension.wasm", Err: syscall.ENOSPC}},
 		{name: "no permission", failure: &os.PathError{Op: "mkdir", Path: "git", Err: syscall.EACCES}},
 		{name: "a failing disk", failure: syscall.EIO},
 		{name: "a full store", failure: sqliteError(13)},
-		{name: "the mark cannot be written either", failure: syscall.ENOSPC, marking: sqliteError(13)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld()
-			w.installed, w.marking = fmt.Errorf("unpack: %w", tt.failure), tt.marking
+			w.installed["git"] = fmt.Errorf("unpack: %w", tt.failure)
+			w.marking, w.unmarkable = tt.failure, tt.failure
 
-			require.NoError(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()))
+			require.NoError(t, w.startup(t, bundle.Bundle{member("git")}).SeedBundled(t.Context()))
 
-			require.Equal(t, []extension.ID{"git"}, w.failed)
 			require.Contains(t, w.reasons[0], tt.failure.Error())
 		})
 	}
 }
 
-func TestSeedBundledOverAnInstalledGit(t *testing.T) {
-	full := &os.PathError{Op: "write", Path: "extension.wasm", Err: syscall.ENOSPC}
+func TestSeedBundledStopsTheStartWhenTheMarkIsRefused(t *testing.T) {
+	w := newWorld()
+	w.unmarkable = errors.New("store is closed")
+
+	require.ErrorIs(t, w.startup(t, both()).SeedBundled(t.Context()), w.unmarkable)
+
+	require.Equal(t, []extension.ID{"git", "lantern"}, w.enrolls)
+}
+
+type starting func(
+	t *testing.T,
+	started startup.Startup,
+) error
+
+func revive(
+	t *testing.T,
+	started startup.Startup,
+) error {
+	t.Helper()
+	return started.Revive(t.Context(), nil)
+}
+
+func load(
+	t *testing.T,
+	started startup.Startup,
+) error {
+	t.Helper()
+	return started.Load(t.Context())
+}
+
+func TestWhatFailedIsShownUnderItsIDAfterTheOthersStarted(t *testing.T) {
 	tests := []struct {
-		name    string
-		install error
-		enroll  error
-		records []*registry.Record
-		wantErr error
+		name  string
+		start starting
+		live  []extension.ID
 	}{
-		{name: "files that cannot be written leave the old version", install: full, records: []*registry.Record{enabled("git")}},
-		{name: "new files that cannot be recorded stop the start", enroll: sqliteError(13), records: []*registry.Record{enabled("git")}, wantErr: sqliteError(13)},
-		{name: "a first record that cannot be written does not", enroll: sqliteError(13), records: []*registry.Record{{ID: "git"}}},
+		{name: "revived", start: revive, live: []extension.ID{"git", "lantern"}},
+		{name: "only loaded", start: load},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(tt.records...)
-			w.installed, w.enrolled = tt.install, tt.enroll
+			w := newWorld(enabled("git"), enabled("lantern"))
+			w.installed["lantern"] = errors.New("broken package")
+			started := w.startup(t, both())
+			require.NoError(t, started.SeedBundled(t.Context()))
 
-			err := w.startup(t, []byte("pkg")).SeedBundled(t.Context())
+			require.NoError(t, tt.start(t, started))
 
-			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.live, w.live)
+			require.Len(t, w.explained, 1)
+			require.Contains(t, w.explained["lantern"], "broken package")
 		})
 	}
 }
 
-func TestSeedBundledRecordsOnlyAChange(t *testing.T) {
-	bundled := unpack.Result{ID: "git", Version: "1.0.0", Digest: "d1"}
-	held := func(version registry.Release) *registry.Record {
-		record := enabled("git")
-		record.Current = version
-		return record
-	}
+func TestContainKeepsWhatCameWithCrowbarFromStoppingTheStart(t *testing.T) {
+	broken := errors.New("bad schema")
 	tests := []struct {
 		name    string
-		records []*registry.Record
-		enrolls int
-		wantErr error
+		bundled bool
+		failure error
+		want    error
 	}{
-		{name: "the recorded release is not written again", records: []*registry.Record{held(registry.Release{Version: "1.0.0", Digest: "d1"})}},
-		{name: "another version is", records: []*registry.Record{held(registry.Release{Version: "0.9.0", Digest: "d1"})}, enrolls: 1, wantErr: sqliteError(13)},
-		{name: "other bytes of the version are", records: []*registry.Record{held(registry.Release{Version: "1.0.0", Digest: "d0"})}, enrolls: 1, wantErr: sqliteError(13)},
-		{name: "a first record is", enrolls: 1},
+		{name: "nothing failed", bundled: true},
+		{name: "one that came with Crowbar", bundled: true, failure: broken},
+		{name: "one somebody installed", failure: broken, want: broken},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(tt.records...)
-			w.unpacked, w.enrolled = bundled, sqliteError(13)
+			w := newWorld()
+			held := enabled("lantern")
+			held.Bundled = tt.bundled
 
-			err := w.startup(t, []byte("pkg")).SeedBundled(t.Context())
+			err := w.startup(t, nil).Contain(t.Context(), held, tt.failure)
 
-			require.ErrorIs(t, err, tt.wantErr)
-			require.Equal(t, tt.enrolls, w.enrolls)
+			require.ErrorIs(t, err, tt.want)
 		})
 	}
 }
@@ -271,8 +363,8 @@ func TestSeedBundledReportsAnUnreadableRecordList(t *testing.T) {
 	w := newWorld()
 	w.listing = errors.New("unreadable")
 
-	require.ErrorIs(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()), w.listing)
-	require.Zero(t, w.enrolls)
+	require.ErrorIs(t, w.startup(t, both()).SeedBundled(t.Context()), w.listing)
+	require.Empty(t, w.enrolls)
 }
 
 type sqliteError int

@@ -18,6 +18,7 @@ pub struct Row {
     pub version: String,
     pub author: String,
     pub description: String,
+    pub bundled: bool,
     pub desired: Desired,
     pub state: RunState,
     pub last_error: Option<String>,
@@ -32,7 +33,6 @@ pub struct Row {
     pub left_out_by: Vec<AgentLimitView>,
     pub settings: Vec<SettingDecl>,
     pub settings_page: String,
-    pub bundled: bool,
 }
 
 impl Row {
@@ -57,6 +57,7 @@ impl Row {
             version: record.version.clone(),
             author: record.author.clone(),
             description: record.description.clone(),
+            bundled: record.bundled,
             desired: record.desired,
             state: record.state,
             last_error: failure.or(reported).cloned(),
@@ -71,7 +72,6 @@ impl Row {
             left_out_by: record.left_out_by.clone(),
             settings: record.settings.clone(),
             settings_page: record.settings_page.clone(),
-            bundled: record.bundled,
         }
     }
 
@@ -194,6 +194,10 @@ mod tests {
         listed.name = "Workflows".into();
         assert_eq!(Row::of(&listed, None, Vec::new(), None).name, "Workflows");
         assert!(!named.enabled());
+        let mut carried = record("disabled", "", "");
+        carried.bundled = true;
+        assert!(Row::of(&carried, None, Vec::new(), None).bundled);
+        assert!(!named.bundled);
     }
 
     const CASES: [fn(); 5] = [

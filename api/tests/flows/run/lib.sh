@@ -40,7 +40,7 @@ flows_bundle_lock() {
 	version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$repo_root/extensions/git/crowbar.extension.yaml")
 	package="${ARTIFACT_DIR:-$repo_root/.artifacts}/.work/git/package/git-$version.crowbar-ext"
 	sha=$("$repo_root/tools/scripts/artifact.sh" publish extension git "$version" "$package")
-	printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >"$lock"
+	printf 'git on %s %s\n' "$version" "$sha" >"$lock"
 }
 
 flows_build() {

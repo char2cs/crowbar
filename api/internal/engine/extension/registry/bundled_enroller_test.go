@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -133,10 +134,12 @@ func (p *pack) File(
 }
 
 type enrolment struct {
-	records  *backend
-	books    *shelf
-	pack     *pack
-	registry registry.Registry
+	records   *backend
+	books     *shelf
+	pack      *pack
+	registry  registry.Registry
+	member    bundle.Entry
+	activated []string
 }
 
 func gitManifest(
@@ -155,7 +158,7 @@ func newEnrolment(t *testing.T) (e *enrolment) {
 	t.Helper()
 	withoutMCP := func(text string) string { return strings.Replace(text, baseMCP, "", 1) }
 	keep := func(text string) string { return text }
-	e = &enrolment{records: newBackend(), books: newShelf()}
+	e = &enrolment{records: newBackend(), books: newShelf(), member: bundle.Entry{ID: gitID, OnAtStart: true}}
 	e.pack = &pack{manifests: map[string][]byte{
 		"1.0.0": gitManifest(t, "1.0.0", withoutMCP),
 		"1.1.0": gitManifest(t, "1.1.0", keep),
@@ -172,12 +175,27 @@ func (e *enrolment) enroll(
 	version string,
 ) error {
 	e.pack.version = version
-	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp, retiresNothing)
+	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack).Read, e.activate, stamp, retiresNothing)
 	unpacked := unpack.Result{ID: gitID, Version: version, Digest: "d-" + version}
-	if err := enroller.Enroll(context.Background(), unpacked); err != nil {
+	if err := enroller.Enroll(context.Background(), unpacked, e.member); err != nil {
 		return err
 	}
 	return e.load(unpacked)
+}
+
+func (e *enrolment) activate(
+	_ extension.ID,
+	version string,
+) error {
+	e.activated = append(e.activated, version)
+	return nil
+}
+
+func (e *enrolment) current() string {
+	if len(e.activated) == 0 {
+		return ""
+	}
+	return e.activated[len(e.activated)-1]
 }
 
 func retiresNothing(
@@ -407,4 +425,137 @@ func TestEnroll_AnUpdateCutShortBeforeItsGrantsIsFinishedByTheNextStart(t *testi
 	require.NoError(t, e.enroll("1.1.0"))
 
 	assert.Equal(t, approved, e.state(t, capMCP))
+}
+
+type offCase struct {
+	name        string
+	before      func(t *testing.T, e *enrolment)
+	version     string
+	wantCurrent string
+	wantStaged  string
+	wantEnabled bool
+	wantWrite   string
+	wantMCP     string
+}
+
+func offFromStart(
+	t *testing.T,
+) (
+	e *enrolment,
+) {
+	t.Helper()
+	e = newEnrolment(t)
+	e.member.OnAtStart = false
+	return e
+}
+
+func agreed(
+	t *testing.T,
+	e *enrolment,
+) {
+	t.Helper()
+	ctx := context.Background()
+	_, err := e.registry.Approvals.Grants().TurnOn(ctx, nil, registry.Turn{Extension: gitID, Decision: registry.Decision{Client: "desktop"}})
+	require.NoError(t, err)
+	require.NoError(t, e.registry.Powering.Enable(ctx, gitID))
+}
+
+func untouched(
+	*testing.T,
+	*enrolment,
+) {
+}
+
+func TestEnroll_OffFromStart(t *testing.T) {
+	tests := []offCase{
+		{name: "it is recorded off with nothing approved", version: "1.0.0", wantCurrent: "1.0.0", wantWrite: "needs-approval"},
+		{name: "an update that asks for more waits, although nothing was agreed to yet", before: untouched, version: "1.1.0", wantCurrent: "1.0.0", wantStaged: "1.1.0", wantWrite: "needs-approval"},
+		{name: "an update that asks for more waits while the agreed version stays on", before: agreed, version: "1.1.0", wantCurrent: "1.0.0", wantStaged: "1.1.0", wantEnabled: true, wantWrite: approved},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt offCase) run(
+	t *testing.T,
+) {
+	e := offFromStart(t)
+	if tt.before != nil {
+		require.NoError(t, e.enroll("1.0.0"))
+		tt.before(t, e)
+		e.boot()
+	}
+
+	require.NoError(t, e.enroll(tt.version))
+
+	got, err := e.registry.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	assert.True(t, got.Bundled)
+	assert.Equal(t, tt.wantCurrent, got.Current.Version.String())
+	assert.Equal(t, tt.wantCurrent, e.current())
+	assert.Equal(t, tt.wantStaged, stagedVersion(got))
+	assert.Equal(t, tt.wantEnabled, got.Live())
+	assert.Equal(t, tt.wantWrite, e.state(t, capWrite))
+	assert.Equal(t, tt.wantMCP, e.state(t, capMCP))
+}
+
+func stagedVersion(
+	held *registry.Record,
+) string {
+	if held.Staged == nil {
+		return ""
+	}
+	return held.Staged.Version.String()
+}
+
+func TestEnroll_OffFromStartMovesOnWhenNothingMoreIsAsked(t *testing.T) {
+	e := offFromStart(t)
+	e.pack.manifests["1.0.0"] = e.pack.manifests["1.1.0"]
+	require.NoError(t, e.enroll("1.0.0"))
+	e.boot()
+
+	require.NoError(t, e.enroll("1.1.0"))
+
+	got, err := e.registry.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	assert.Equal(t, "1.1.0", got.Current.Version.String())
+	assert.Equal(t, "1.1.0", e.current())
+	assert.Nil(t, got.Staged)
+	assert.False(t, got.Live())
+	assert.Equal(t, "needs-approval", e.state(t, capMCP))
+}
+
+func TestEnroll_AWaitingUpdateNoLongerCarriedIsDropped(t *testing.T) {
+	e := offFromStart(t)
+	require.NoError(t, e.enroll("1.0.0"))
+	e.boot()
+	require.NoError(t, e.enroll("1.1.0"))
+	e.boot()
+
+	require.NoError(t, e.enroll("1.0.0"))
+
+	got, err := e.registry.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	assert.Nil(t, got.Staged)
+	assert.Equal(t, "1.0.0", e.current())
+}
+
+func TestEnroll_AnInstallThatDidNotComeWithCrowbarKeepsNoApprovals(t *testing.T) {
+	ctx := context.Background()
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.0.0"))
+	held := e.records.rows[gitID]
+	held.Bundled = false
+	e.records.rows[gitID] = held
+	e.member.OnAtStart = false
+	e.boot()
+
+	require.NoError(t, e.enroll("1.1.0"))
+
+	got, err := e.registry.Records.Find(ctx, gitID)
+	require.NoError(t, err)
+	assert.True(t, got.Bundled)
+	assert.False(t, got.Live())
+	assert.Equal(t, "needs-approval", e.state(t, capWrite))
 }

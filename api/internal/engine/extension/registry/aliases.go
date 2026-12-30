@@ -63,7 +63,6 @@ const (
 	OutcomeInstall             = record.OutcomeInstall
 	OutcomeAlreadyInstalled    = record.OutcomeAlreadyInstalled
 	OutcomeUpdate              = record.OutcomeUpdate
-	ReservedID                 = record.ReservedID
 )
 
 var (

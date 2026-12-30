@@ -2,6 +2,8 @@ package extension
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -9,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	extensionpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func enable(
@@ -16,15 +19,22 @@ func enable(
 ) (
 	handler gin.HandlerFunc,
 ) {
-	return switched(
-		func(
-			ctx context.Context,
-			id string,
-		) error {
-			return power.Enable(ctx, id, paired.ClientID(ctx))
-		},
-		http.StatusOK,
-	)
+	return func(c *gin.Context) {
+		reviewed, err := reviewedIn(c)
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		switched(
+			func(
+				ctx context.Context,
+				id string,
+			) error {
+				return power.Enable(ctx, id, paired.ClientID(ctx), reviewed)
+			},
+			http.StatusOK,
+		)(c)
+	}
 }
 
 func disable(
@@ -68,4 +78,21 @@ func switched(
 		}
 		response.WriteMutationOK(c, status, id)
 	}
+}
+
+func reviewedIn(
+	c *gin.Context,
+) (
+	reviewed string,
+	err error,
+) {
+	body := reviewBody{}
+	err = c.ShouldBindJSON(&body)
+	if errors.Is(err, io.EOF) {
+		return "", nil
+	}
+	if err != nil {
+		return "", problem.New(problem.InvalidArgument, "body must be {reviewed}")
+	}
+	return body.Reviewed, nil
 }

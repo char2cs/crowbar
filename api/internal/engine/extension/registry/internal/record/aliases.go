@@ -40,7 +40,6 @@ const (
 	ExitReserved       = refusal.ExitReserved
 	ExitStillOn        = refusal.ExitStillOn
 	NeedsNewerReason   = refusal.NeedsNewerReason
-	ReservedID         = refusal.ReservedID
 )
 
 var (

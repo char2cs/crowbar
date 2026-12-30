@@ -88,8 +88,12 @@ type Approvals interface {
 
 	TurnOn(
 		ctx context.Context,
+		native any,
 		turn Turn,
-	) error
+	) (
+		restore func(ctx context.Context, native any) error,
+		err error,
+	)
 }
 
 func Process(

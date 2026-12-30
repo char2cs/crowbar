@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -35,10 +36,18 @@ type Ports struct {
 			reason string,
 		) error
 	}
-	Installer seed.Installer
-	Enroller  seed.Enroller
-	Bundled   []byte
-	Declare   func(
+	Marking interface {
+		MarkBundled(
+			ctx context.Context,
+			id extension.ID,
+		) error
+	}
+	Installer func(
+		listed extension.ID,
+	) seed.Installer
+	Enroller seed.Enroller
+	Bundled  bundle.Bundle
+	Declare  func(
 		ctx context.Context,
 		id extension.ID,
 	) error

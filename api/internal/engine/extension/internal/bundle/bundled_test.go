@@ -140,9 +140,6 @@ func (c restoreCase) check(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, compiler.seen, 2)
-	got, err := unpacker.Catalog.Current("git")
-	require.NoError(t, err)
-	require.Equal(t, c.version, got)
 	fresh, freshHome := newBundledUnpacker(t, &fakeCompiler{})
 	_, err = fresh.Install(context.Background(), bundledPackage(t, "git", c.version))
 	require.NoError(t, err)

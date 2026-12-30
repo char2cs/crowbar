@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -162,4 +163,77 @@ func (r *holdings) Unstage(
 		held.Staged = nil
 		return nil
 	})
+}
+
+func (r *holdings) MarkBundled(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	held, err := r.records.Find(ctx, id)
+	if err != nil || held == nil {
+		return err
+	}
+	return r.records.Change(ctx, id, (*Record).ComeWithCrowbar)
+}
+
+func (r *holdings) TurnOn(
+	ctx context.Context,
+	turn Turn,
+) (
+	undo func(ctx context.Context) error,
+	err error,
+) {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	restore := restoresNothing
+	approve := func(
+		native any,
+	) error {
+		approved, err := r.grants.TurnOn(ctx, native, turn)
+		if err == nil {
+			restore = approved
+		}
+		return err
+	}
+	err = r.serve(turn.Extension, func() error {
+		return r.records.ChangeWith(ctx, turn.Extension, (*Record).Enable, approve)
+	})
+	if err != nil {
+		return nil, errors.Join(err, restore(ctx, nil))
+	}
+	return r.turningBack(turn.Extension, restore), nil
+}
+
+func restoresNothing(
+	context.Context,
+	any,
+) error {
+	return nil
+}
+
+func (r *holdings) turningBack(
+	id extension.ID,
+	restore func(ctx context.Context, native any) error,
+) func(
+	ctx context.Context,
+) error {
+	return func(
+		ctx context.Context,
+	) error {
+		r.writer.Lock()
+		defer r.writer.Unlock()
+		err := r.records.ChangeWith(ctx, id, (*Record).Disable, func(
+			native any,
+		) error {
+			return restore(ctx, native)
+		})
+		if err != nil {
+			return err
+		}
+		r.deactivate(id)
+		r.unreadable.Delete(id)
+		return nil
+	}
 }

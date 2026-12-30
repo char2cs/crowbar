@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainbundle "github.com/char2cs/crowbar/api/internal/domain/extension/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
@@ -19,8 +20,8 @@ import (
 
 const (
 	keyID           = "id"
-	reasonReserved  = "id is reserved for the extension bundled in the Engine: %s"
-	reasonNotGit    = "the bundled package must have id %s, not %s"
+	reasonReserved  = "id is reserved for an extension that comes with Crowbar: %s"
+	reasonOtherID   = "the package listed as %s has id %s"
 	reasonOverLimit = "larger than %d bytes"
 )
 
@@ -44,10 +45,7 @@ func (u *packages) Install(
 	unpacked unpack.Result,
 	err error,
 ) {
-	if len(pkg) > quota.MaxPackageBytes {
-		return unpack.Result{}, archive.Rejectf(archive.PackageKey, reasonOverLimit, quota.MaxPackageBytes)
-	}
-	unpacked, err = u.unpackBytes(ctx, pkg, hexSum(pkg))
+	unpacked, err = u.unpackWithinLimit(ctx, pkg)
 	if err != nil {
 		return unpack.Result{}, err
 	}
@@ -55,6 +53,19 @@ func (u *packages) Install(
 		return unpack.Result{}, err
 	}
 	return unpacked, nil
+}
+
+func (u *packages) unpackWithinLimit(
+	ctx context.Context,
+	pkg []byte,
+) (
+	unpacked unpack.Result,
+	err error,
+) {
+	if len(pkg) > quota.MaxPackageBytes {
+		return unpack.Result{}, archive.Rejectf(archive.PackageKey, reasonOverLimit, quota.MaxPackageBytes)
+	}
+	return u.unpackBytes(ctx, pkg, hexSum(pkg))
 }
 
 func (u *packages) Activate(
@@ -234,22 +245,34 @@ func (u *packages) Receive(
 	return incoming, archive.Unwritten(layout.SyncDir(dir))
 }
 
-func refuseReserved(
+func refusing(
+	reserved domainbundle.Bundle,
+) func(
 	id extension.ID,
 ) error {
-	if id == GitID {
-		return archive.Rejectf(keyID, reasonReserved, id)
+	return func(
+		id extension.ID,
+	) error {
+		if reserved.Holds(id) {
+			return archive.Rejectf(keyID, reasonReserved, id)
+		}
+		return nil
 	}
-	return nil
 }
 
-func requireReserved(
+func requiring(
+	listed extension.ID,
+) func(
 	id extension.ID,
 ) error {
-	if id != GitID {
-		return archive.Rejectf(keyID, reasonNotGit, GitID, id)
+	return func(
+		id extension.ID,
+	) error {
+		if id != listed {
+			return archive.Rejectf(keyID, reasonOtherID, listed, id)
+		}
+		return nil
 	}
-	return nil
 }
 
 func abandon(
@@ -266,16 +289,18 @@ func NewUnpacker(
 	home string,
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
+	reserved domainbundle.Bundle,
 ) Unpacker {
-	return assemble(newPackages(version.New(home), home, specs, compiler, refuseReserved))
+	return assemble(newPackages(version.New(home), home, specs, compiler, refusing(reserved)))
 }
 
 func NewBundledUnpacker(
 	home string,
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
+	listed extension.ID,
 ) Unpacker {
-	opened := newPackages(version.NewRebuildable(home), home, specs, compiler, requireReserved)
+	opened := newPackages(version.NewRebuildable(home), home, specs, compiler, requiring(listed))
 	unpacker := assemble(opened)
 	unpacker.Staging = bundled{opened}
 	return unpacker

@@ -1,11 +1,6 @@
 package bundle
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
-)
-
-const GitID = extension.ID("git")
+import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 
 type Unpacker struct {
 	Staging
