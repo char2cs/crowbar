@@ -5,7 +5,7 @@ use objc2_foundation::{NSDictionary, NSString, NSURL};
 use objc2_ui_kit::UIApplication;
 
 use crate::error::Error;
-use crate::macos::runtime::on_main_thread;
+use crate::macos::apple::on_main_thread;
 
 pub(crate) fn open(link: &str) -> Result<(), Error> {
     let url = NSURL::URLWithString(&NSString::from_str(link)).ok_or_else(|| Error::Refused {

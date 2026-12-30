@@ -4,7 +4,7 @@ use objc2::{ffi, msg_send, sel};
 use objc2_foundation::NSString;
 use objc2_metal::{MTLCopyAllDevices, MTLCreateSystemDefaultDevice};
 
-use crate::macos::runtime::replace;
+use crate::macos::apple::replace;
 
 const PATCH: &str = include_str!("continuous_corners.patch");
 

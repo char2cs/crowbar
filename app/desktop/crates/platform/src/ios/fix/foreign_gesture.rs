@@ -3,7 +3,7 @@ use objc2::{ClassType as _, msg_send, sel};
 use objc2_ui_kit::{UIGestureRecognizer, UIScreenEdgePanGestureRecognizer, UIView};
 
 use crate::ios::page::uikit_parent::UikitParent;
-use crate::macos::runtime::{replace, untyped};
+use crate::macos::apple::{replace, untyped};
 
 pub fn allow_foreign_gestures(parent: &UikitParent) {
     let Some(drawn) = drawn(parent) else {

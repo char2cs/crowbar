@@ -6,7 +6,7 @@ use objc2_metal::{
 use objc2_quartz_core::CAMetalLayer;
 
 use crate::ios::page::uikit_parent::UikitParent;
-use crate::macos::runtime::{replace, untyped};
+use crate::macos::apple::{replace, untyped};
 
 pub fn draw_in_step(parent: &UikitParent) {
     let layer = parent.view().layer().downcast::<CAMetalLayer>();

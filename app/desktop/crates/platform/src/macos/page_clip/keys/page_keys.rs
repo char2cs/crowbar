@@ -2,9 +2,9 @@ use objc2::runtime::{AnyClass, Bool, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSStandardKeyBindingResponding as _, NSView};
 
+use crate::macos::apple::{replace, untyped};
 use crate::macos::page_clip::PageClip;
 use crate::macos::page_clip::keys::key_gate;
-use crate::macos::runtime::{replace, untyped};
 use crate::macos::window::appkit_parent::AppkitParent;
 
 #[expect(unsafe_code, reason = "reads the superview")]

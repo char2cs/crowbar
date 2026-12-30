@@ -13,8 +13,8 @@ use objc2_app_kit::{NSBackingStoreType, NSWindow, NSWindowStyleMask};
 #[cfg(feature = "appkit-probe")]
 use objc2_foundation::{NSPoint, NSRect};
 
+use crate::macos::apple::{replace, untyped};
 use crate::macos::page_clip::{ClipView, PageClip};
-use crate::macos::runtime::{replace, untyped};
 
 const RETURN_KEY: u16 = 36;
 const SPACE_KEY: u16 = 49;

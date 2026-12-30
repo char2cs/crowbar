@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::ios::swift::answer::Answer;
 use crate::ios::swift::listener::Listener;
-use crate::ios::swift::next_turn::on_next_turn;
+use crate::macos::apple::on_next_turn;
 
 #[derive(Default)]
 pub(crate) struct Ear {
@@ -68,6 +68,7 @@ pub(super) extern "C" fn done(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::macos::apple::test_support::take_a_turn;
 
     #[derive(Default)]
     struct Heard(RefCell<Vec<String>>);
@@ -104,5 +105,7 @@ mod tests {
             assert_eq!(tell(&ear, message), 0);
         }
         assert!(heard.0.borrow().is_empty(), "still in the same turn");
+        take_a_turn();
+        assert_eq!(*heard.0.borrow(), ["first", "second"]);
     }
 }
