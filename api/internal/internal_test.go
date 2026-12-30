@@ -986,13 +986,19 @@ func TestNew_AnUpdateIsReviewedAcceptedAndRetiresItsSettings(t *testing.T) {
 	daemon.call(t, http.MethodPut, "/v1/settings/sample.compact", `{"value":true}`)
 	require.Equal(t, "awaiting-review", daemon.install(t, samplePackage(t, "2.0.0", sampleAfter)))
 
+	staged, ok := daemon.listed(t)["staged"].(map[string]any)
+	require.True(t, ok)
+	review, ok := staged["review"].(string)
+	require.True(t, ok)
+	require.NotEmpty(t, review)
 	assert.Equal(t, map[string]any{
 		"version": "2.0.0",
 		"adds":    []any{map[string]any{"kind": "decoration", "title": "thread-header.chips"}},
 		"grants":  []any{"net:other.org"},
-	}, daemon.listed(t)["staged"])
+		"review":  review,
+	}, staged)
 
-	daemon.call(t, http.MethodPost, "/v1/extensions/sample/accept", "")
+	daemon.call(t, http.MethodPost, "/v1/extensions/sample/accept", `{"reviewed":"`+review+`"}`)
 
 	accepted := daemon.listed(t)
 	assert.Equal(t, "2.0.0", accepted["version"])
