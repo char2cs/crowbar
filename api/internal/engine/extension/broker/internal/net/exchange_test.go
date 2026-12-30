@@ -289,6 +289,43 @@ func TestFetchRedirects(t *testing.T) {
 	}
 }
 
+func TestFetchFollowsAnyRedirectWithTheAnyGrant(t *testing.T) {
+	landing := httptest.NewServer(http.HandlerFunc(serve))
+	defer landing.Close()
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL+"/?body=landed", http.StatusFound))
+	defer front.Close()
+	fetcher, _ := newFetcher(front)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodGet,
+		URL:    front.URL,
+		Hosts:  []string{fetch.AnyHost},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "landed", string(got.Body))
+}
+
+func TestFetchLeavesKeysBehindOnAnotherHost(t *testing.T) {
+	landing := httptest.NewTLSServer(http.HandlerFunc(echo))
+	defer landing.Close()
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL, http.StatusTemporaryRedirect))
+	defer front.Close()
+	fetcher := newAliasFetcher(front, landing)
+
+	got, err := fetcher.Fetch(context.Background(), fetch.Request{
+		Method: http.MethodPost,
+		URL:    "https://" + aliasHost + ":" + portOf(t, front),
+		Header: http.Header{"X-Token": {"abc"}},
+		Body:   []byte("ping"),
+		Hosts:  []string{aliasHost, hostOf(t, landing)},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, "POST:ping", string(got.Body))
+	require.Empty(t, got.Header.Get("X-Seen"))
+}
+
 func TestFetchTimeout(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(hang))
 	defer srv.Close()
