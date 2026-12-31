@@ -80,7 +80,7 @@ jobs:
           VITE_BUILD_CHANNEL: ${{ inputs.channel }}
           VITE_BUILD_VERSION: ${{ inputs.build-version }}
           VITE_BUILD_TIMESTAMP: ${{ inputs.timestamp }}
-        run: cd app/panes && bun install --frozen-lockfile && bun run build
+        run: make -C app/mobile pages
       - uses: ./.github/actions/ios-app
         with:
           version: ${{ inputs.version }}

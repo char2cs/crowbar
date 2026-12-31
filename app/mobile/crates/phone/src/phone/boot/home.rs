@@ -58,9 +58,9 @@ impl Home {
     ) -> anyhow::Result<()> {
         let connection = Rc::new(connect(&self.directory, &self.inbox)?);
         let ports = self.ports(&connection, cx);
-        let dist = places::pages_dir(std::env::current_exe()?.as_path());
+        let packed = places::pages_dir(std::env::current_exe()?.as_path());
         let native = webview::Host::native;
-        let pages = connection.page_host((&dist, &self.directory), native)?;
+        let pages = connection.page_host((&packed, &self.directory), native)?;
         let view = window.update(cx, |_, window, cx| -> anyhow::Result<_> {
             let parts = self.parts(&connection, pages, (window, cx))?;
             Ok(window.replace_root(cx, |window, cx| self.phone((ports, parts), window, cx)))
