@@ -219,11 +219,12 @@ mod tests {
             (834.0, Page::Thread, STRIP),
             (PHONE, Page::Code, FILES),
         ];
-        for (width, page, turns) in CASES {
+        for (width, page, [lie_over, leave]) in CASES {
             let mut opened = open(cx, (page, px(width)));
             let web = with_a_web_page(page, &mut opened);
             assert_eq!(web.touches(), [], "nothing lies over it");
-            turns.map(|turn| opened.settle(turn));
+            opened.settle(lie_over);
+            opened.settle(leave);
             assert_eq!(web.touches(), [LetThrough, Taken], "{page:?} at {width}");
         }
     }
