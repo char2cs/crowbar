@@ -169,6 +169,13 @@ describe('ChatPaneHost', () => {
     expect(screen.getByTestId('gate').dataset.visible).toBe(visible)
   })
 
+  it('greets on a new thread that a phone shows before the keyboard is in it', () => {
+    enterSheetShell('header')
+    chatSession.setState({ chatId: 'draft-1', active: false })
+    render(<ChatPaneHost client={clientOf()} />)
+    expect(screen.getByTestId('gate').dataset.visible).toBe('true')
+  })
+
   it('offers no IDE button or review chip while the chat awaits its first message', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true, awaiting: true })

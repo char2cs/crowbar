@@ -1,7 +1,9 @@
 import { createElement, createRef, useRef, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { formatChord } from '@/features/keymaps/lib/chord'
 import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-document'
@@ -154,6 +156,46 @@ describe('handle placement under the last line', () => {
     },
   ])('$name', ({ bottoms, top, extra, text, line }) => {
     expect(placedWith(bottoms, top, extra, text).handle.style.transform).toBe(under(line))
+  })
+})
+
+describe('AgentEmptyDocument for fingers', () => {
+  afterEach(() => setPointer('fine'))
+
+  it.each([
+    { pointer: 'fine' as const, place: 'translateY(144px)' },
+    { pointer: 'coarse' as const, place: '' },
+  ])('follows the text with a $pointer pointer, or rests below it: "$place"', (told) => {
+    setPointer(told.pointer)
+    const { container } = draw({ headerClearancePx: 52 })
+    fireEvent(document, new Event('selectionchange'))
+    const handle = container.querySelector('.dochandle') as HTMLElement
+    expect(handle.style.transform).toBe(told.place)
+  })
+})
+
+describe('AgentEmptyDocument when the keyboard takes its room', () => {
+  const box = (top: number, bottom: number) => ({ top, bottom, height: bottom - top }) as DOMRect
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setPointer('fine')
+  })
+
+  it('keeps the caret above the bar', () => {
+    setPointer('coarse')
+    const observed = observeResizes()
+    const { container } = draw()
+    const doc = container.querySelector('.doc') as HTMLElement
+    vi.spyOn(doc, 'getBoundingClientRect').mockReturnValue(box(0, 400))
+    Range.prototype.getBoundingClientRect = () => box(480, 500)
+    doc.textContent = 'a line'
+    window.getSelection()?.collapse(doc.firstChild, 6)
+
+    observed.get(doc)?.([], {} as ResizeObserver)
+
+    expect(doc.scrollTop).toBe(108)
+    window.getSelection()?.removeAllRanges()
   })
 })
 

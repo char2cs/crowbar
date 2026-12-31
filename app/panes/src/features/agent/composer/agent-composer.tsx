@@ -1,4 +1,12 @@
-import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefCallback, RefObject } from 'react'
+import type {
+  DragEvent,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+  RefCallback,
+  RefObject,
+} from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
@@ -8,6 +16,7 @@ import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-
 import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
+import { pressOnEmptySpace } from '@/features/agent/pane/state/use-pane-actions'
 import { takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
 import { ComposerField } from '@/features/agent/composer/field/composer-field'
 import { CompactionRain } from '@/features/agent/composer/field/compaction-rain'
@@ -252,13 +261,19 @@ function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
   const touch = useCoarsePointer()
+  const focusFromEmptySpace = (event: MouseEvent) =>
+    pressOnEmptySpace(event, [event.currentTarget, pill.docRef.current], () =>
+      props.editorRef.current?.focus(),
+    )
   return (
     <div
+      role="presentation"
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
       className={document ? 'docwrap' : 'pill'}
       data-touch={touch || undefined}
       onKeyDown={pill.onAttachShortcut}
+      onMouseDown={document && touch ? focusFromEmptySpace : undefined}
       onDragOver={drops.onDragOver}
       onDrop={drops.onDrop}
     >

@@ -12,10 +12,9 @@ import { formatChord } from '@/features/keymaps/lib/chord'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
-import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 const FIRST_LINE_TOP_PX = 88
-const TOUCH_FIRST_LINE_TOP_PX = 68
 const HANDLE_LEAD = 4
 
 interface AgentEmptyDocumentProps {
@@ -36,15 +35,10 @@ interface AgentEmptyDocumentProps {
   ref?: Ref<AgentEmptyDocumentHandle>
 }
 
-function firstLineTop(headerClearancePx: number): number {
-  const top = isCoarsePointer() ? TOUCH_FIRST_LINE_TOP_PX : FIRST_LINE_TOP_PX
-  return top + headerClearancePx
-}
-
 function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
   const editable = doc.querySelector<HTMLElement>('[data-slate-editor]')
   const last = editable?.lastElementChild
-  if (!last || !editable?.textContent) return firstLineTop(headerClearancePx)
+  if (!last || !editable?.textContent) return FIRST_LINE_TOP_PX + headerClearancePx
   const placeholder = editable.querySelector('[data-slate-placeholder]')
   const bottom = Math.max(
     last.getBoundingClientRect().bottom,
@@ -53,20 +47,28 @@ function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
   return bottom - doc.getBoundingClientRect().top
 }
 
-function useHandlePlacement(docRef: RefObject<HTMLDivElement | null>, headerClearancePx: number) {
+interface HandlePlacement {
+  docRef: RefObject<HTMLDivElement | null>
+  headerClearancePx: number
+  isFixed: boolean
+}
+
+function useHandlePlacement({ docRef, headerClearancePx, isFixed }: HandlePlacement) {
   const handleRef = useRef<HTMLDivElement>(null)
 
   const place = useCallback(() => {
     const doc = docRef.current
     const handle = handleRef.current
     if (!doc || !handle) return
+    if (isFixed) return void handle.style.removeProperty('transform')
     const top = lastLineTop(doc, headerClearancePx)
     handle.style.transform = `translateY(${Math.round(top + HANDLE_LEAD)}px)`
-  }, [docRef, headerClearancePx])
+  }, [docRef, headerClearancePx, isFixed])
 
   useLayoutEffect(place)
 
   const onSelectionChange = useEffectEvent(() => {
+    if (isFixed) return
     const selection = document.getSelection()
     const doc = docRef.current
     const anchor = selection?.anchorNode
@@ -83,6 +85,17 @@ function useHandlePlacement(docRef: RefObject<HTMLDivElement | null>, headerClea
     return () => document.removeEventListener('selectionchange', onSelectionChange)
   }, [])
   return handleRef
+}
+
+function useCaretAboveBar(docRef: RefObject<HTMLDivElement | null>, isFixed: boolean) {
+  useEffect(() => {
+    const doc = docRef.current
+    if (!isFixed || !doc) return
+    const observer = new ResizeObserver(() => keepCaretInView(doc))
+    const watched = [doc, ...doc.children]
+    watched.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [docRef, isFixed])
 }
 
 function DocumentControls({
@@ -121,8 +134,9 @@ function DocumentControls({
 
 export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
-  const handleRef = useHandlePlacement(docRef, headerClearancePx)
   const touch = useCoarsePointer()
+  const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
+  useCaretAboveBar(docRef, touch)
 
   useImperativeHandle(
     ref,

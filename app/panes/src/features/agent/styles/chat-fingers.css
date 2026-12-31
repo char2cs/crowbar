@@ -20,6 +20,24 @@
   max-height: 132px;
 }
 
+.agent-chat .docwrap[data-touch] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.agent-chat .doc:has(+ .dochandle[data-touch]) {
+  --pad: 20px;
+  justify-content: flex-start;
+  padding-top: calc(26px + var(--agent-header-clearance, 0px));
+  padding-bottom: 12px;
+  overflow: hidden auto;
+}
+.agent-chat .dochandle[data-touch] {
+  position: static;
+  flex: none;
+  margin: 4px 0 8px;
+}
+
 .agent-chat .underbar[data-touch] {
   min-height: 48px;
   transition:
@@ -170,16 +188,6 @@
     }
     .new-thread .thread-bar .selpos {
       max-width: 60%;
-      transition:
-        max-width var(--visible-duration, 0s) cubic-bezier(0.2, 0.8, 0.2, 1),
-        opacity var(--visible-duration, 0s),
-        visibility var(--visible-duration, 0s);
-    }
-    :root[data-keyboard] .new-thread .thread-bar .selpos {
-      max-width: 0;
-      overflow: hidden;
-      opacity: 0;
-      visibility: hidden;
     }
   }
 }
