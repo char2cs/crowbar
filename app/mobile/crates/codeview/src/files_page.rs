@@ -1,0 +1,172 @@
+mod drawing;
+mod entry;
+mod listed;
+mod switch;
+mod tree;
+
+use gpui::{
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, ScrollHandle,
+    Styled as _, Subscription, Window, div, px,
+};
+use stage::Page;
+use ui::{IconName, PartRole, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle};
+use ui::{Theme, text_size};
+
+use crate::files_page::listed::Listed;
+use crate::look::hole::hole;
+use crate::workspace::Workspace;
+use crate::workspace::part::section::Section;
+
+const FILTER: &str = "Find a file";
+const FILES: &str = "Files";
+const TITLE: f32 = 22.0;
+const ROUTE: f32 = 12.0;
+const PADDING: f32 = 12.0;
+
+pub struct FilesPage {
+    workspace: Entity<Workspace>,
+    filter: Entity<TextInput>,
+    listed: Option<Listed>,
+    scroll: ScrollHandle,
+    _heard: [Subscription; 2],
+}
+
+ui::opaque_debug!(FilesPage);
+
+impl FilesPage {
+    pub fn new(
+        workspace: Entity<Workspace>,
+        cx: &mut Context<'_, Self>,
+    ) -> Self {
+        let filter = cx.new(|cx| {
+            TextInput::new(FILTER, cx)
+                .on(Surface::Window)
+                .style(TextInputStyle::Touch)
+                .leading_icon(IconName::MagnifyingGlass)
+        });
+        let heard = [
+            cx.observe(&workspace, |this, _, cx| this.follow(cx)),
+            cx.subscribe(&filter, |this, _, _: &TextInputEvent, cx| this.follow(cx)),
+        ];
+        Self {
+            workspace,
+            filter,
+            listed: None,
+            scroll: ScrollHandle::new(),
+            _heard: heard,
+        }
+    }
+
+    fn tell(
+        &self,
+        cx: &mut Context<'_, Self>,
+        act: impl FnOnce(&mut Workspace, &mut Context<'_, Workspace>),
+    ) {
+        self.workspace.update(cx, act);
+    }
+
+    fn follow(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.forget_unstamped();
+        cx.notify();
+    }
+
+    fn heading(
+        &self,
+        title: String,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> gpui::Div {
+        let theme = Theme::of(window, cx);
+        let palette = theme.palette(Surface::Window);
+        let thread = self.workspace.read(cx).thread();
+        let route = thread.map_or_default(|thread| thread.route.clone());
+        div()
+            .relative()
+            .flex_none()
+            .px(px(PADDING))
+            .pb(px(PADDING / 2.0))
+            .child(
+                div()
+                    .font_family(theme.heading_family())
+                    .text_size(text_size::of(TITLE))
+                    .text_color(palette.foreground())
+                    .child(title.clone()),
+            )
+            .child(
+                div()
+                    .truncate()
+                    .font_family(theme.mono_family())
+                    .text_size(text_size::of(ROUTE))
+                    .text_color(palette.muted_foreground())
+                    .child(route),
+            )
+            .readable(
+                ("files heading".into(), title.into(), PartRole::Heading),
+                cx,
+            )
+    }
+}
+
+impl Render for FilesPage {
+    fn render(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        self.workspace
+            .update(cx, |workspace, cx| workspace.dress(window, cx));
+        let page = div().flex().flex_col().size_full();
+        let page = page.children(self.switch(window, cx));
+        let shown = self.workspace.read(cx).shown_panel();
+        if self.workspace.read(cx).section != Section::Files {
+            let title = shown.map_or_default(|panel| panel.title);
+            let place = hole(self.workspace.clone(), Page::Files);
+            return page
+                .child(self.heading(title, window, cx))
+                .child(div().relative().flex_1().min_h_0().child(place));
+        }
+        let field = div()
+            .relative()
+            .flex_none()
+            .px(px(PADDING))
+            .pb(px(PADDING))
+            .child(self.filter.clone())
+            .readable(("filter".into(), FILTER.into(), PartRole::Field), cx);
+        page.child(self.heading(FILES.to_owned(), window, cx))
+            .child(field)
+            .child(div().flex_1().min_h_0().child(self.tree(window, cx)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn a_file_opens_a_tab_and_leads_back_to_the_code(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.documents.holding("README.md", "# hello");
+        screen.turn_to_files();
+        screen.press("file README.md");
+        assert_eq!(screen.turned(), Some(stage::Page::Code));
+        screen.turn_to_code();
+        assert_eq!(screen.tabs(), ["README.md"]);
+    }
+
+    #[gpui::test]
+    fn the_filter_keeps_what_matches_and_its_folders(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        screen.press("filter");
+        screen.keys("l i b");
+        assert_eq!(screen.files(), ["src", "src/lib.rs"]);
+        screen.keys("x");
+        assert_eq!(screen.files(), [] as [String; 0]);
+        assert_eq!(screen.words_of("files message"), "No matching files");
+    }
+}

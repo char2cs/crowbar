@@ -1,0 +1,128 @@
+use editorview::{DocumentRequest, Landing};
+use gpui::{Context, Window};
+use layout::Command;
+use protocol::PaneId;
+use ui::{ToastContent, ToastKind};
+
+use crate::workspace::Workspace;
+use crate::workspace::part::trouble::Trouble as _;
+
+type Read = Result<store::DocumentText, editor::OpenFailure>;
+
+impl Workspace {
+    pub(crate) fn document_asked(
+        &mut self,
+        request: DocumentRequest,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match request {
+            DocumentRequest::Read { pane, read } => self.land((&pane, read), window, cx),
+            DocumentRequest::Retry { pane } => {
+                self.editors.retry(&pane);
+                cx.notify();
+            },
+            DocumentRequest::Dirty { pane, dirty: true } => {
+                self.dirty.mark(pane);
+                self.refresh(cx);
+            },
+            DocumentRequest::Dirty { pane, dirty: false } => {
+                self.editors.discard_draft(&pane);
+                self.editors.take_up_disk(&pane, cx);
+                self.turned_clean(&pane, cx);
+                self.send_preview_texts(&pane, cx);
+            },
+            DocumentRequest::Paused { pane } => self.paused(&pane, cx),
+            DocumentRequest::Said(outcome) => self.hear(outcome, cx),
+            other => self.disk_asked(other, window, cx),
+        }
+    }
+
+    fn land(
+        &mut self,
+        (pane, read): (&PaneId, Read),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match self.editors.land(pane, read) {
+            Landing::Shown => self.settle(pane),
+            Landing::Refused(failure) => return self.refuse(pane, &failure, cx),
+            Landing::Quiet => {},
+        }
+        self.editors.prepare(pane, window, cx);
+        self.refresh(cx);
+        self.send_page_text(pane, cx);
+        self.send_preview_texts(pane, cx);
+    }
+
+    fn settle(
+        &mut self,
+        pane: &PaneId,
+    ) {
+        let instance = self.layout().pane(pane);
+        let settled = instance.and_then(|held| editorview::EditorTarget::settled(&held.state));
+        let Some(state) = settled else {
+            return;
+        };
+        let pane = pane.clone();
+        self.layout
+            .apply(Command::SetPaneState { pane, state })
+            .or_tell("settling a file");
+    }
+
+    fn refuse(
+        &mut self,
+        pane: &PaneId,
+        failure: &editor::OpenFailure,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let said = ToastContent::new(ToastKind::Error, failure.message()).titled(failure.title());
+        self.show_toast(&format!("refused:{pane}"), said, cx);
+        self.layout
+            .withdraw(pane)
+            .or_tell("taking back a refused tab");
+        self.refresh(cx);
+    }
+
+    fn paused(
+        &self,
+        pane: &PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.editors.leads(pane, cx) {
+            return;
+        }
+        self.editors.keep_draft(pane, cx);
+        self.send_preview_texts(pane, cx);
+        if self.choices.saves_by_itself && self.is_reachable() {
+            self.editors.autosave(pane, cx);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn a_file_that_cannot_be_read_leaves_no_tab_behind(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.documents.refusing("gone.rs", 404);
+        screen.open_path("gone.rs");
+        assert_eq!(screen.tabs(), ["New tab"]);
+        assert_eq!(screen.toasts().len(), 1, "and it is said why");
+    }
+
+    #[gpui::test]
+    fn typing_marks_the_tab_until_the_text_is_as_saved(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        assert!(!screen.is_marked("a.rs"));
+        screen.type_into_file("x");
+        assert!(screen.is_marked("a.rs"));
+        screen.keys("backspace");
+        assert!(!screen.is_marked("a.rs"));
+    }
+}

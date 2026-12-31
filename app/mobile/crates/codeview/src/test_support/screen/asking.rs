@@ -1,0 +1,121 @@
+use sheet::{Alert, Answer, Entry, Request};
+
+use crate::test_support::screen::Screen;
+use crate::workspace::part::event::Event;
+
+impl Screen<'_> {
+    pub(crate) fn alert(&self) -> Alert {
+        let asked = self.asked(|request| match request {
+            Request::Alert(alert) => Some(alert.clone()),
+            _ => None,
+        });
+        asked.expect("something is asked")
+    }
+
+    pub(crate) fn answer_alert(
+        &mut self,
+        title: &str,
+        text: Option<&str>,
+    ) {
+        let alert = self.alert();
+        let button = alert.buttons.iter().find(|button| button.title == title);
+        let button = button.expect("the button is there").id.clone();
+        self.answer(&Answer::PressButton {
+            alert: alert.id,
+            button,
+            text: text.map(str::to_owned),
+        });
+    }
+
+    pub(crate) fn pick(
+        &mut self,
+        entry: &str,
+    ) {
+        let (menu, entries) = self.menu();
+        assert!(entries.iter().any(|it| it.id == entry), "{entries:?}");
+        self.answer(&Answer::PickEntry {
+            menu,
+            entry: entry.to_owned(),
+        });
+    }
+
+    pub(crate) fn menu_anchor(&self) -> sheet::Frame {
+        let anchor = self.asked(|request| match request {
+            Request::Menu { anchor, .. } => Some(*anchor),
+            _ => None,
+        });
+        anchor.expect("a menu is asked for")
+    }
+
+    pub(crate) fn offered_keys(&self) -> Vec<String> {
+        let keys = self.asked(|request| match request {
+            Request::Keys { items } => Some(items.clone()),
+            _ => None,
+        });
+        keys.into_iter().flatten().map(|key| key.id).collect()
+    }
+
+    pub(crate) fn is_control_held(&self) -> bool {
+        let keys = self.asked(|request| match request {
+            Request::Keys { items } => Some(items.clone()),
+            _ => None,
+        });
+        let mut keys = keys.into_iter().flatten();
+        keys.any(|key| key.id == "control" && key.role == sheet::Role::Main)
+    }
+
+    pub(crate) fn press_key(
+        &mut self,
+        id: &str,
+    ) {
+        self.answer(&Answer::Press { id: id.to_owned() });
+    }
+
+    pub(crate) fn press_keys(
+        &mut self,
+        ids: &[&str],
+    ) {
+        for id in ids {
+            self.press_key(id);
+        }
+    }
+
+    pub(crate) fn link_opened(&self) -> Option<String> {
+        let told = self.told.borrow();
+        told.iter().rev().find_map(|event| match event {
+            Event::OpenLink(url) => Some(url.clone()),
+            _ => None,
+        })
+    }
+
+    pub(super) fn answer(
+        &mut self,
+        answer: &Answer,
+    ) {
+        let code = self.stand.read_with(self.cx, |stand, _| stand.code.clone());
+        code.update_in(self.cx, |code, window, cx| code.answer(answer, window, cx));
+        self.settle();
+    }
+
+    fn menu(&self) -> (String, Vec<Entry>) {
+        let menu = self.asked(|request| match request {
+            Request::Menu { id, groups, .. } => {
+                let entries = groups.iter().flat_map(|group| group.entries.clone());
+                Some((id.clone(), entries.collect()))
+            },
+            _ => None,
+        });
+        menu.expect("a menu is asked for")
+    }
+
+    fn asked<T>(
+        &self,
+        of: impl Fn(&Request) -> Option<T>,
+    ) -> Option<T> {
+        let told = self.told.borrow();
+        told.iter().rev().find_map(|event| match event {
+            Event::Ask(request) => of(request),
+            _ => None,
+        })
+    }
+}

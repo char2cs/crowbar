@@ -1,0 +1,175 @@
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, ClickEvent, Context, Div, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    px,
+};
+use ideshell::FileGlyph;
+use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
+use slotview::{Badges, Tone};
+use ui::{
+    ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartRole, Readable as _, Surface,
+    Theme, text_size, touch_wash,
+};
+
+use crate::look::glyph::of_file;
+use crate::workspace::Workspace;
+
+const TEXT: f32 = 16.0;
+const BADGE: f32 = 12.0;
+const PICTURE: f32 = 20.0;
+const TURN: f32 = 12.0;
+const GAP: f32 = 8.0;
+const EDGE: f32 = 12.0;
+const UNREADABLE: &str = "Can't be read";
+
+pub(super) struct Drawing {
+    pub(super) workspace: Entity<Workspace>,
+    pub(super) view: FileTreeView,
+}
+
+impl Drawing {
+    pub(super) fn row(
+        &self,
+        (row, height): (&FileRow, f32),
+        window: &Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let theme = Theme::of(window, cx);
+        let palette = theme.palette(Surface::Window);
+        let id: SharedString = format!("file {}", row.path).into();
+        let icons = cx.default_global::<MaterialTable>();
+        let glyph = FileGlyph::of((self.view.icons, row.kind), &row.name, icons);
+        let badges = Badges::new(&row.badges);
+        let press = self.press(row);
+        div()
+            .id(id.clone())
+            .relative()
+            .flex()
+            .items_center()
+            .gap(px(GAP))
+            .h(px(height))
+            .pl(px(EDGE + f32::from(row.depth) * self.view.indent))
+            .pr(px(EDGE))
+            .text_size(text_size::of(TEXT))
+            .text_color(palette.foreground())
+            .opacity(badges.opacity())
+            .click_target()
+            .child(touch_wash(palette.accent(), px(0.0)))
+            .child(turn(row.kind, &palette))
+            .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
+            .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
+            .child(letters(&badges, window, cx))
+            .readable((id, words_of(row), PartRole::Button), cx)
+            .on_click(press)
+            .into_any_element()
+    }
+
+    fn press(
+        &self,
+        row: &FileRow,
+    ) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+        let (workspace, path, kind) = (self.workspace.clone(), row.path.clone(), row.kind);
+        move |_, _, cx| {
+            workspace.update(cx, |workspace, cx| pressed(workspace, (&path, kind), cx));
+        }
+    }
+}
+
+fn letters(
+    badges: &Badges<'_>,
+    window: &Window,
+    cx: &App,
+) -> Div {
+    let theme = Theme::of(window, cx);
+    let palette = theme.palette(Surface::Window);
+    let told = badges.trailing().filter_map(|badge| {
+        let ink = tone(&palette, badge.tone);
+        Some(div().text_color(ink).child(badge.text.clone()?))
+    });
+    div()
+        .flex()
+        .flex_none()
+        .font_family(theme.mono_family())
+        .text_size(text_size::of(BADGE))
+        .children(told)
+}
+
+fn pressed(
+    workspace: &mut Workspace,
+    (path, kind): (&str, FileKind),
+    cx: &mut Context<'_, Workspace>,
+) {
+    match kind {
+        FileKind::File => workspace.open_file(path, cx),
+        FileKind::Directory(_) => workspace.toggle_folder(path, cx),
+        FileKind::Unreadable => {},
+    }
+}
+
+fn turn(
+    kind: FileKind,
+    palette: &Palette,
+) -> Div {
+    let icon = match kind {
+        FileKind::Directory(Expansion::Expanded) => Some(IconName::CaretDown),
+        FileKind::Directory(Expansion::Collapsed) => Some(IconName::CaretRight),
+        FileKind::File | FileKind::Unreadable => None,
+    };
+    let ink = palette.muted_foreground();
+    div()
+        .flex_none()
+        .size(px(TURN))
+        .when_some(icon, |it, icon| {
+            it.child(Icon::new(icon).size(px(TURN)).color(ink))
+        })
+}
+
+fn name_of(row: &FileRow) -> SharedString {
+    match row.kind {
+        FileKind::Unreadable => UNREADABLE.into(),
+        FileKind::File | FileKind::Directory(_) => row.name.clone().into(),
+    }
+}
+
+fn words_of(row: &FileRow) -> SharedString {
+    let badges = Badges::new(&row.badges);
+    let told = badges.trailing().filter_map(|badge| badge.text.as_deref());
+    let words = std::iter::once(row.name.as_str()).chain(told);
+    words.collect::<Vec<_>>().join(", ").into()
+}
+
+fn tone(
+    palette: &Palette,
+    tone: Tone,
+) -> gpui::Hsla {
+    match tone {
+        Tone::Neutral => palette.foreground(),
+        Tone::Muted => palette.muted_foreground(),
+        Tone::Positive => palette.success(),
+        Tone::Negative => palette.destructive(),
+        Tone::Warning => palette.warning(),
+        Tone::Accent => palette.pane_accent(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn a_folder_opens_its_files_where_it_stands(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        assert_eq!(screen.files(), ["src", "src/lib.rs", "README.md"]);
+        screen.press("file src");
+        assert_eq!(screen.files(), ["src", "README.md"]);
+        screen.press("file src");
+        assert_eq!(screen.files(), ["src", "src/lib.rs", "README.md"]);
+        let inner = screen.frame_of("file src/lib.rs");
+        assert!(inner.height >= 44.0, "{inner:?}");
+        assert_eq!(screen.words_of("file src/lib.rs"), "lib.rs, M");
+    }
+}
