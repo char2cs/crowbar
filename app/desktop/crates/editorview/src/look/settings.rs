@@ -1,5 +1,6 @@
 pub(crate) mod assists;
 pub(crate) mod highlighting;
+pub(crate) mod new_file_name;
 pub(crate) mod save_format;
 mod stored;
 pub(crate) mod word_wrap;
@@ -7,7 +8,7 @@ pub(crate) mod word_wrap;
 use editor::WhitespaceMode;
 use gpui::{App, Global, Pixels, px};
 
-use crate::{Assists, SaveFormat, WordWrap};
+use crate::{Assists, NewFileName, SaveFormat, WordWrap};
 
 const DEFAULT_FONT_SIZE: f32 = 14.0;
 const DEFAULT_LINE_HEIGHT: f32 = 1.4;
@@ -24,6 +25,7 @@ pub struct Settings {
     pub whitespace: WhitespaceMode,
     pub assists: Assists,
     pub save_format: SaveFormat,
+    pub new_file_name: NewFileName,
 }
 
 impl Default for Settings {
@@ -38,6 +40,7 @@ impl Default for Settings {
             whitespace: WhitespaceMode::None,
             assists: Assists::default(),
             save_format: SaveFormat::AsTyped,
+            new_file_name: NewFileName::Whole,
         }
     }
 }

@@ -68,7 +68,7 @@ function AttachedTerminal(props: AgentTerminalSurfaceProps) {
         flush
         ref={terminalRef}
       />
-      {touch && presentation === TERMINAL && (
+      {touch && interactive && (
         <TerminalKeyBar onSend={(bytes) => terminalRef?.current?.send(bytes)} />
       )}
     </>

@@ -4,6 +4,7 @@ use gpui::App;
 use protocol::{DocumentPath, PaneId};
 
 use crate::DiskTake;
+use crate::panes::documents::document_request::DocumentRequest;
 use crate::panes::documents::document_source::save_failed;
 use crate::panes::documents::save_answers::{checked_into, name_unchecked, saved_as_into};
 use crate::panes::editor_panes::load::follow::arrival::Arrival;
@@ -12,6 +13,13 @@ use crate::panes::editor_panes::{Adoption, EditorPanes, SaveAsPanes};
 use crate::panes::saved_file::SavedFile;
 
 impl EditorPanes {
+    pub fn ask_to_save(
+        &self,
+        pane: &PaneId,
+    ) {
+        (self.requests)(DocumentRequest::Save { pane: pane.clone() });
+    }
+
     pub fn untitled_chat(
         &self,
         pane: &PaneId,

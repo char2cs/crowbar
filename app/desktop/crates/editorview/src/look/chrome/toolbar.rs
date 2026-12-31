@@ -12,6 +12,7 @@ use crate::look::chrome::caret::Caret;
 
 use crate::document::Document;
 use crate::document::document_opening::UNTITLED_SCHEME;
+use crate::{NewFileName, Settings};
 
 const SEPARATOR: char = '/';
 const PATH: &str = "breadcrumb-path";
@@ -117,7 +118,7 @@ impl Toolbar {
         cx: &mut App,
     ) -> AnyElement {
         let xs = ScaledText::Xs.size(&Theme::of(window, cx));
-        let segments = segments(&self.path);
+        let segments = segments(&self.path, Settings::of(cx).new_file_name);
         let file_name = segments.last().copied().unwrap_or(self.path.as_str());
         let icon = file_icon(file_name, palette, cx);
         let last = segments.len().saturating_sub(1);
@@ -169,8 +170,11 @@ fn file_icon(
         .child(ProviderGlyph::new(svg, palette.muted_foreground()).size(px(ICON_SIZE)))
 }
 
-fn segments(path: &str) -> Vec<&str> {
-    if path.starts_with(UNTITLED_SCHEME) {
+fn segments(
+    path: &str,
+    new_file: NewFileName,
+) -> Vec<&str> {
+    if new_file == NewFileName::Plain && path.starts_with(UNTITLED_SCHEME) {
         return vec![layout::UNTITLED];
     }
     path.split(SEPARATOR)
@@ -278,10 +282,12 @@ mod tests {
             ("src/lib/main.rs", vec!["src", "lib", "main.rs"]),
             ("/etc/hosts", vec!["etc", "hosts"]),
             ("README.md", vec!["README.md"]),
-            ("untitled:Untitled-1", vec!["Untitled"]),
+            ("untitled:Untitled-1", vec!["untitled:Untitled-1"]),
         ];
         for (path, expected) in cases {
-            assert_eq!(segments(path), expected, "{path}");
+            assert_eq!(segments(path, NewFileName::Whole), expected, "{path}");
         }
+        let plain = segments("untitled:Untitled-1", NewFileName::Plain);
+        assert_eq!(plain, ["Untitled"], "on the phone");
     }
 }

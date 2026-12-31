@@ -15,27 +15,24 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let draft = self
-            .panes
-            .borrow()
-            .get(pane)
-            .and_then(|followed| self.draft_of(followed, cx));
-        let Some(draft) = draft else {
-            return;
-        };
-        if let Err(error) = self.write_draft(draft) {
+        if let Err(error) = self.store_draft(pane, cx) {
             tracing::warn!(%error, %pane, "an unsaved draft was not written");
         }
     }
 
-    pub fn keep_drafts(
+    pub fn store_draft(
         &self,
-        panes: &[PaneId],
+        pane: &PaneId,
         cx: &App,
-    ) {
-        for pane in panes {
-            self.keep_draft(pane, cx);
-        }
+    ) -> std::io::Result<bool> {
+        let panes = self.panes.borrow();
+        let draft = panes
+            .get(pane)
+            .and_then(|followed| self.draft_of(followed, cx));
+        let Some(draft) = draft else {
+            return Ok(false);
+        };
+        self.write_draft(draft).map(|()| true)
     }
 
     pub fn write_draft(
@@ -170,7 +167,7 @@ impl EditorPanes {
     }
 
     pub fn sweep_drafts(&self) {
-        if self.sweep.get() == Sweep::Done {
+        if self.sweep.get() != Sweep::Due {
             return;
         }
         let held: Option<BTreeSet<String>> = self

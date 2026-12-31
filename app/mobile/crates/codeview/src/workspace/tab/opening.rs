@@ -9,7 +9,6 @@ use stage::Page;
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::section::Section;
-use crate::workspace::part::trouble::Trouble as _;
 
 impl Workspace {
     pub fn open_file(
@@ -101,12 +100,7 @@ impl Workspace {
         let Some(from) = known.or_else(|| self.chat()) else {
             return;
         };
-        let shown = self.layout().tab_of(&from);
-        let Some(context) = tab_context(self.layout(), shown, &from) else {
-            return;
-        };
-        let opened = tab.open_commands(self.layout(), &context, (extra, &self.serials));
-        self.apply(opened.or_tell("opening a page").unwrap_or_default(), cx);
+        self.open_beside(&from, (tab, extra), cx);
         cx.emit(Event::Turn(Page::Code));
     }
 

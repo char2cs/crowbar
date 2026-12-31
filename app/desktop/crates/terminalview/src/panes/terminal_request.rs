@@ -20,7 +20,7 @@ impl TerminalRequest {
             Report::StopFailed(words) => {
                 ToastContent::new(ToastKind::Error, words.clone()).titled(NOT_STOPPED)
             },
-            Report::Bound(_) | Report::Gone => return None,
+            Report::Bound(_) | Report::Reattaching | Report::Gone => return None,
         };
         Some(notice)
     }

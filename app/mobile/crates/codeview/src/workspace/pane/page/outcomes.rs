@@ -1,9 +1,9 @@
 use gpui::{ClipboardItem, Context};
 use layout::{Command, PaneGroup};
-use panehost::ExtensionEvent;
+use panehost::{ExtensionEvent, IdeTab};
 use protocol::{EventName, ExtensionId, ExtensionStatus, PaneId, Params, SpaceId};
 use stage::Page;
-use store::Outcome;
+use store::{Origin, Outcome};
 
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
@@ -30,12 +30,15 @@ impl Workspace {
                 extension,
                 tab,
                 params,
-            } => self.follow_tab((&extension, &tab), params, cx),
+            } => {
+                let found = self.followed_tab((&extension, &tab), params);
+                self.open_here(found, cx);
+            },
             Outcome::ShowPanel(panel) => {
                 self.show_section(Section::Panel(panel), cx);
                 cx.emit(Event::Turn(Page::Files));
             },
-            Outcome::AskedFrom { then, .. } => self.hear(*then, cx),
+            Outcome::AskedFrom { origin, then } => self.hear_from(&origin, *then, cx),
             Outcome::PageAnswered {
                 pane,
                 request,
@@ -75,20 +78,65 @@ impl Workspace {
         }
     }
 
-    fn follow_tab(
+    fn hear_from(
         &mut self,
-        (extension, tab): (&str, &str),
-        params: Vec<(String, String)>,
+        origin: &Origin,
+        then: Outcome,
         cx: &mut Context<'_, Self>,
     ) {
+        let shown = self.thread.as_ref().map(|thread| thread.id.as_str());
+        let asking = origin.thread.as_deref();
+        let Some(asking) = asking.filter(|asking| Some(*asking) != shown) else {
+            return self.hear(then, cx);
+        };
+        match then {
+            Outcome::OpenIdeTab {
+                extension,
+                tab,
+                params,
+            } => {
+                let found = self.followed_tab((&extension, &tab), params);
+                self.open_there(asking, found, cx);
+            },
+            Outcome::ShowPanel(panel) => {
+                tracing::info!(?panel, "the thread that asked for it is not shown");
+            },
+            other => self.hear(other, cx),
+        }
+    }
+
+    fn open_here(
+        &mut self,
+        found: Option<(IdeTab, Params)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some((tab, extra)) = found {
+            self.open_extension_tab(self.shown_pane(), (&tab, extra), cx);
+        }
+    }
+
+    fn open_there(
+        &mut self,
+        thread: &str,
+        found: Option<(IdeTab, Params)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some((from, (tab, extra))) = self.page_of(thread).zip(found) {
+            self.open_beside(&from, (&tab, extra), cx);
+        }
+    }
+
+    fn followed_tab(
+        &self,
+        (extension, tab): (&str, &str),
+        params: Vec<(String, String)>,
+    ) -> Option<(IdeTab, Params)> {
         let extension = ExtensionId::new(extension).or_tell(EXTENSION);
         let tab = extension.and_then(|extension| self.pages.host.ide_tab(&extension, tab));
         let mut params = params.into_iter();
         let extra = params.try_fold(Params::default(), |all, (key, value)| all.with(key, value));
         let extra = extra.or_tell(EXTENSION);
-        if let Some((tab, extra)) = tab.zip(extra) {
-            self.open_extension_tab(self.shown_pane(), (&tab, extra), cx);
-        }
+        tab.zip(extra)
     }
 
     fn tell_the_news(
@@ -125,7 +173,7 @@ impl Workspace {
 mod tests {
     use gpui::TestAppContext;
     use sidebar::ExtensionPanel;
-    use store::Outcome;
+    use store::{Follower, Origin, Outcome};
 
     use crate::test_support::screen::Screen;
 
@@ -141,6 +189,39 @@ mod tests {
         });
         let shown = screen.shown_pane();
         assert_eq!(screen.param_of(&shown, "path").as_deref(), Some("b.rs"));
+    }
+
+    fn asked_from(
+        thread: &str,
+        then: Outcome,
+    ) -> Outcome {
+        let origin = Origin {
+            window: Follower::MAIN,
+            thread: Some(thread.to_owned()),
+        };
+        let then = Box::new(then);
+        Outcome::AskedFrom { origin, then }
+    }
+
+    #[gpui::test]
+    fn a_late_answer_stays_with_the_thread_that_asked(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_panel(cx);
+        let diff = || Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "diff".to_owned(),
+            params: Vec::new(),
+        };
+        let panel = Outcome::ShowPanel(ExtensionPanel::new("git", "changes"));
+        screen.show_thread("t2");
+        screen.hear(asked_from("t1", diff()));
+        screen.hear(asked_from("t1", panel));
+        screen.hear(asked_from("closed", diff()));
+        assert_eq!(screen.tabs(), ["New tab"], "nothing opens in front");
+        assert_eq!(screen.turned(), None);
+        screen.show_thread("t1");
+        assert_ne!(screen.tabs(), ["New tab"], "it waits where it was asked");
+        screen.hear(asked_from("t1", diff()));
+        assert_eq!(screen.turned(), Some(stage::Page::Code));
     }
 
     #[gpui::test]

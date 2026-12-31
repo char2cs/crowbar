@@ -2,10 +2,10 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use gpui::{App, AppContext as _, Entity, Focusable as _, WeakEntity, Window};
+use gpui::{App, AppContext as _, Entity, Focusable as _, Window};
 use layout::ScrollFacts;
 use protocol::PaneId;
-use ptysession::{Binding, Connection, Ends, TerminalSessions};
+use ptysession::{Connection, Ends, TerminalSessions};
 
 use crate::TerminalView;
 use crate::panes::chat_hosts::ChatHosts;
@@ -27,7 +27,6 @@ pub struct TerminalPanes {
     settings: RefCell<crate::Settings>,
     requests: TerminalRequests,
     pruned: RefCell<Vec<PrunedSession>>,
-    borrowed: RefCell<Vec<WeakEntity<TerminalView>>>,
 }
 
 impl TerminalPanes {
@@ -44,7 +43,6 @@ impl TerminalPanes {
             settings: RefCell::default(),
             requests,
             pruned: RefCell::default(),
-            borrowed: RefCell::default(),
         }
     }
 
@@ -53,11 +51,7 @@ impl TerminalPanes {
         settings: crate::Settings,
         cx: &mut App,
     ) {
-        let own = self.views.borrow();
-        let borrowed = self.borrowed.borrow();
-        let borrowed = borrowed.iter().filter_map(WeakEntity::upgrade);
-        let views: Vec<_> = own.values().cloned().chain(borrowed).collect();
-        drop(own);
+        let views: Vec<_> = self.views.borrow().values().cloned().collect();
         for view in views {
             view.update(cx, |view, cx| view.set_settings(settings.clone(), cx));
         }
@@ -131,23 +125,6 @@ impl TerminalPanes {
         self.connect(owner, connection);
         self.views.borrow_mut().insert(pane.clone(), view.clone());
         view
-    }
-
-    pub fn borrow_session(
-        &self,
-        pane: &PaneId,
-        (thread, session): (&str, &str),
-        cx: &mut App,
-    ) -> ptysession::Result<Entity<TerminalView>> {
-        let owner = TerminalOwner::thread(thread);
-        let base = owner.base()?;
-        let (view, connection) = self.open(pane, cx);
-        let binding = Binding::Borrowed(session.to_owned());
-        self.sessions_of(&owner).open(base, binding, connection);
-        let mut borrowed = self.borrowed.borrow_mut();
-        borrowed.retain(|view| view.upgrade().is_some());
-        borrowed.push(view.downgrade());
-        Ok(view)
     }
 
     fn open(
@@ -236,29 +213,6 @@ mod tests {
             format!("POST {}", created.create_path()),
             "the chat's terminal asked for a new shell, not a session already running"
         );
-    }
-
-    #[gpui::test]
-    fn an_agent_s_terminal_is_borrowed_and_no_new_shell_is_asked_for(cx: &mut TestAppContext) {
-        cx.update(|cx| ui::init(cx).unwrap());
-        let (heard, requests) = async_channel::unbounded();
-        let (panes, sessions) = heard_terminals(TerminalIds::default(), heard).unwrap();
-        let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
-        let pane = PaneId::new("agent").unwrap();
-        let shown = cx.update(|_, cx| panes.borrow_session(&pane, ("c1", "s7"), cx));
-        let first = sessions.block_on(requests.recv()).unwrap();
-        assert_eq!(first, "GET /v1/threads/c1/terminals");
-        let larger = crate::Settings {
-            font_size: 28.0,
-            ..crate::Settings::default()
-        };
-        cx.update(|_, cx| panes.apply(larger, cx));
-        let size = shown
-            .unwrap()
-            .read_with(cx, |view, _| view.settings.font_size);
-        assert_eq!(size, 28.0, "it follows the settings like the others");
-        let refused = cx.update(|_, cx| panes.borrow_session(&pane, ("../c1", "s7"), cx));
-        assert!(refused.is_err(), "a thread's id cannot name another path");
     }
 
     #[gpui::test]

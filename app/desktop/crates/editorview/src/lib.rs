@@ -16,6 +16,7 @@ pub use look::chrome::caret::Caret;
 pub use look::settings::Settings;
 pub use look::settings::assists::Assists;
 pub use look::settings::highlighting::Highlighting;
+pub use look::settings::new_file_name::NewFileName;
 pub use look::settings::save_format::SaveFormat;
 pub use look::settings::word_wrap::WordWrap;
 pub use lsp::language_server::LanguageServer;

@@ -10,6 +10,16 @@ use crate::panes::editor_panes::load::follow::followed::Followed;
 use crate::panes::editor_panes::{EditorPanes, PanePhase};
 
 impl EditorPanes {
+    pub fn keep_drafts(
+        &self,
+        panes: &[PaneId],
+        cx: &App,
+    ) {
+        for pane in panes {
+            self.keep_draft(pane, cx);
+        }
+    }
+
     pub fn rescue(
         &self,
         panes: &[PaneId],

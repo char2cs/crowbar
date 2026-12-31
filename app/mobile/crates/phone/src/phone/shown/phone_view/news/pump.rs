@@ -49,6 +49,9 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
+            Outcome::AskedFrom { ref then, .. } if belongs_to_a_thread(then) => {
+                self.pass_to_the_work(outcome, cx);
+            },
             Outcome::AskedFrom { then, .. } | Outcome::Answered { then, .. } => {
                 self.hear_outcome(*then, window, cx);
             },
@@ -108,6 +111,10 @@ impl PhoneView {
         self.toasts
             .update(cx, |toasts, cx| toasts.show(NOTE, note, cx));
     }
+}
+
+fn belongs_to_a_thread(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::OpenIdeTab { .. } | Outcome::ShowPanel(_))
 }
 
 async fn follow_changes(
@@ -192,6 +199,23 @@ mod tests {
             let (title, message) = opened.problem().expect("an alert");
             assert_eq!((title.as_str(), message.as_str()), want);
         }
+    }
+
+    #[gpui::test]
+    fn a_late_answer_does_not_turn_the_page_of_another_thread(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.hear_outcome("chat");
+        opened.settle();
+        let before = opened.standing();
+        let origin = store::Origin {
+            window: store::Follower::MAIN,
+            thread: Some("other".to_owned()),
+        };
+        let then = Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes"));
+        let then = Box::new(then);
+        opened.send(Outcome::AskedFrom { origin, then });
+        opened.settle();
+        assert_eq!(opened.standing(), before);
     }
 
     #[gpui::test]

@@ -45,7 +45,6 @@ mod tests {
         opened.settle();
         opened.at_the_desk(|desk, cx| desk.open_file("a.rs", cx));
         opened.settle();
-        opened.tell(LEAVE);
         let again = opened.open_again(cx);
         assert_eq!(panes_of(&again), panes_of(&opened));
         assert_eq!(again.route().thread_id(), Some("chat"));

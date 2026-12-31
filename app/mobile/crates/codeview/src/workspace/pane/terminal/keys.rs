@@ -57,6 +57,14 @@ impl Workspace {
         self.claimed = shown;
     }
 
+    pub(crate) fn take_the_size_back(
+        &mut self,
+        cx: &Context<'_, Self>,
+    ) {
+        self.claimed = None;
+        self.claim_shown_terminal(cx);
+    }
+
     fn terminal_said(
         &mut self,
         page: &Entity<TerminalPage>,
@@ -70,16 +78,37 @@ impl Workspace {
                 cx.notify();
                 cx.emit(Event::Ask(Box::new(Request::Keys { items })));
             },
-            Said::Left if self.typing.as_ref() == Some(&page) => {
-                self.typing = None;
-                cx.notify();
-                cx.emit(Event::Ask(Box::new(Request::Keys { items: Vec::new() })));
-            },
+            Said::Left if self.typing.as_ref() == Some(&page) => self.stop_typing(cx),
             Said::Left => {},
             Said::LookUp(selected) => Self::look_up(&selected, cx),
             Said::Held { at, offered } => {
                 self.ask(Inquiry::EditTerminal { page, at, offered }, cx);
             },
+        }
+    }
+
+    fn stop_typing(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.typing = None;
+        cx.notify();
+        cx.emit(Event::Ask(Box::new(Request::Keys { items: Vec::new() })));
+    }
+
+    pub(crate) fn drop_closed_terminals(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let layout = self.layout.layout();
+        self.terminal_pages
+            .retain(|pane, _| layout.pane(pane).is_some());
+        let Some(typing) = &self.typing else {
+            return;
+        };
+        let mut pages = self.terminal_pages.values();
+        if !pages.any(|page| page.downgrade() == *typing) {
+            self.stop_typing(cx);
         }
     }
 

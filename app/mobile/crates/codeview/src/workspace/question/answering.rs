@@ -37,6 +37,7 @@ impl Workspace {
             Answer::Closed { id } => self.leave_question(id, cx),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
             Answer::Press { id } | Answer::Shortcut { id } => self.key_pressed(id, cx),
+            Answer::Return => self.take_the_size_back(cx),
             _ => {},
         }
     }

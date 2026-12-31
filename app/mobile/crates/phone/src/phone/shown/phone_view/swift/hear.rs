@@ -45,20 +45,20 @@ impl PhoneView {
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
             Answer::CameraRefused => self.tell_the_camera_is_off(),
-            Answer::Leave | Answer::Return => self.leave_or_come_back(answer, cx),
+            Answer::Leave => self.work.desk.read(cx).keep_unsaved(cx),
+            Answer::Return => self.come_back(answer, window, cx),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
     }
 
-    fn leave_or_come_back(
-        &self,
+    fn come_back(
+        &mut self,
         answer: &Answer,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if matches!(answer, Answer::Return) {
-            return self.ports.hosts.come_back();
-        }
-        self.keep_the_tabs(cx);
+        self.ports.hosts.come_back();
+        self.tell_the_code(answer, window, cx);
     }
 
     fn tell_what_covers(

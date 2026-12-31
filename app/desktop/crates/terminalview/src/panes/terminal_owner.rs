@@ -6,10 +6,6 @@ use ptysession::SessionPaths;
 pub struct TerminalOwner(String);
 
 impl TerminalOwner {
-    pub(super) fn thread(thread: &str) -> Self {
-        Self(thread.to_owned())
-    }
-
     pub(super) fn of(params: &Params) -> Option<Self> {
         params.get(THREAD_ID).map(|chat| Self(chat.to_owned()))
     }

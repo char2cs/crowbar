@@ -186,6 +186,18 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_keys_go_with_a_terminal_that_ends(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        screen.connect_terminal();
+        screen.press("terminal");
+        assert_ne!(screen.offered_keys(), [] as [String; 0]);
+        screen.session_told(ptysession::Report::Gone);
+        assert_eq!(screen.offered_keys(), [] as [String; 0]);
+        assert_eq!(screen.shortcuts(), []);
+    }
+
+    #[gpui::test]
     fn the_keys_go_with_the_keyboard(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
         screen.press("open terminal");

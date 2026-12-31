@@ -19,7 +19,7 @@ impl Workspace {
         line: Option<u32>,
         cx: &mut Context<'_, Self>,
     ) {
-        let (Some(owner), Some(thread)) = (self.thread_of(pane), &self.thread) else {
+        let (Some(owner), Some(thread)) = (self.ids.owner_of(pane), &self.thread) else {
             return;
         };
         let workspace = self.folder.workspace_root().map(PathBuf::from);
@@ -32,8 +32,8 @@ impl Workspace {
         };
         let on = (workspace.as_deref(), Some(thread.host.as_str()));
         let spec = match FileTarget::of(&absolute, on) {
-            FileTarget::Workspace(path) => PaneSpec::editor(&owner, &path),
-            FileTarget::Host(path) => PaneSpec::host_file(&owner, &path),
+            FileTarget::Workspace(path) => PaneSpec::editor(owner.chat(), &path),
+            FileTarget::Host(path) => PaneSpec::host_file(owner.chat(), &path),
             FileTarget::Outside(path) => {
                 let text = format!("{path} is outside the current workspace.");
                 return self.cannot_open(text, cx);

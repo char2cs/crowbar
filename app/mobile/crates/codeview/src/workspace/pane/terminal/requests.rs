@@ -54,7 +54,10 @@ impl Workspace {
         match report {
             Report::Bound(session) => self.remember_session(pane, session, cx),
             Report::Gone => self.close_terminal(pane, cx),
-            Report::Failed(_) | Report::StopFailed(_) => {},
+            Report::Reattaching if self.claimed.as_ref() == Some(pane) => {
+                self.take_the_size_back(cx);
+            },
+            Report::Reattaching | Report::Failed(_) | Report::StopFailed(_) => {},
         }
     }
 

@@ -1,10 +1,8 @@
-use gpui::{AppContext as _, Entity};
+use gpui::AppContext as _;
 use protocol::PaneId;
 use ptysession::Report;
-use stage::Page;
 use terminalview::{Event, Link, TerminalRequest, TerminalView};
 
-use crate::terminal_page::TerminalPage;
 use crate::test_support::doubles::daemon::Daemon;
 use crate::test_support::screen::Screen;
 use crate::workspace::Workspace;
@@ -62,28 +60,6 @@ impl Screen<'_> {
     ) {
         let path = path.to_owned();
         self.terminal_says(Event::OpenFile { path, line: None });
-    }
-
-    pub(crate) fn agent_terminal(
-        &mut self,
-        thread: &str,
-        session: &str,
-    ) -> Entity<TerminalPage> {
-        let view = self.workspace.update_in(self.cx, |workspace, window, cx| {
-            workspace.agent_terminal((thread, session), window, cx)
-        });
-        view.expect("the agent has a terminal")
-    }
-
-    pub(crate) fn show(
-        &mut self,
-        page: &Entity<TerminalPage>,
-    ) {
-        let page = page.clone();
-        self.stand
-            .update(self.cx, |stand, _| stand.chat = Some(page));
-        self.turn_away(Page::Code);
-        self.press("terminal");
     }
 
     fn terminal_says(

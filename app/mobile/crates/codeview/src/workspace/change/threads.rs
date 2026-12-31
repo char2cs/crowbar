@@ -72,7 +72,21 @@ impl Workspace {
         let open = |thread: &Thread| gone.contains(&thread.id);
         self.thread = self.thread.take().filter(|thread| !open(thread));
         let panes = gone.iter().filter_map(|row| self.page_of(row)).collect();
-        self.apply(vec![Command::ClosePanes { panes }], cx);
+        let close = Command::ClosePanes { panes };
+        self.rescue_drafts(&close, cx);
+        self.apply(vec![close], cx);
+    }
+
+    fn rescue_drafts(
+        &self,
+        close: &Command,
+        cx: &Context<'_, Self>,
+    ) {
+        let mut closed = self.layout().closed_by(close);
+        closed.retain(|pane| self.dirty.contains(pane));
+        let rescued = self.editors.rescue(&closed, cx);
+        self.editors
+            .let_go(&rescued.into_iter().collect::<Vec<_>>());
     }
 
     #[must_use]
@@ -90,7 +104,7 @@ impl Workspace {
         self.page_of(&self.thread.as_ref()?.id)
     }
 
-    fn page_of(
+    pub(crate) fn page_of(
         &self,
         row: &str,
     ) -> Option<PaneId> {
@@ -170,6 +184,17 @@ mod tests {
         assert!(screen.params_of("draft-1").is_none());
         let became = |event: &Event| matches!(event, Event::Became(id) if id == "t9");
         assert_eq!(screen.count(became), 1);
+    }
+
+    #[gpui::test]
+    fn unsaved_text_outlives_a_thread_that_was_closed(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.type_into_file("un");
+        screen.close_thread("t1");
+        screen.show_thread("t1");
+        screen.open_path("a.rs");
+        assert_eq!(screen.text_of("a.rs"), "unsaved");
     }
 
     #[gpui::test]

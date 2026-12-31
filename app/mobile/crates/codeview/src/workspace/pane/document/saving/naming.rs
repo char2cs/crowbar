@@ -94,6 +94,7 @@ impl Workspace {
         for command in commands {
             self.layout.apply(command).or_tell("naming a new file");
         }
+        self.editors.discard_draft(untitled);
         self.editors.rebind((untitled, opened.clone()), saved, cx);
         self.dirty.clear(untitled);
         if self.editors.is_dirty(&opened, cx) {

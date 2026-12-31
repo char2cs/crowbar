@@ -166,12 +166,11 @@ impl TerminalSessions {
         if matches!(binding, Binding::Create) {
             report(reports, Report::Bound(session.clone())).await;
         }
-        let end = self.keep_attached((base, &session), attachment).await;
+        let end = self
+            .keep_attached((base, &session), attachment, reports)
+            .await;
         if end == End::Gone {
             report(reports, Report::Gone).await;
-            return Ok(());
-        }
-        if binding.outlives_its_view() {
             return Ok(());
         }
         let released = self.rest.kill(base, &session).await;
@@ -246,13 +245,6 @@ mod tests {
                 "GET /v1/threads/c1/terminals",
                 "DELETE /v1/threads/c1/terminals/s1",
             ],
-            first_report: None,
-        },
-        Case {
-            name: "a borrowed session is attached and left running",
-            relay: Relay::Output,
-            binding: || Binding::Borrowed("s1".into()),
-            rest_calls: &["GET /v1/threads/c1/terminals"],
             first_report: None,
         },
     ];

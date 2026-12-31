@@ -2,4 +2,5 @@
 pub(crate) enum Sweep {
     Due,
     Done,
+    Never,
 }
