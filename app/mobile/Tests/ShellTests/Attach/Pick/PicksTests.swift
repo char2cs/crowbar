@@ -56,6 +56,27 @@ final class PicksTests: XCTestCase {
   }
 
   @MainActor
+  func testAPickerThatAFingerClosedWhileItLoadsAddsNothingAndLeavesTheNextOneOpen() async throws {
+    let (root, rust) = (HandController(), Rust())
+    let covers = Covers(over: root, moves: HandController.moves)
+    let picks = Picks(over: covers, say: rust.say)
+    let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
+    picks.open(request)
+    root.arrive()
+    let first = try XCTUnwrap(root.shown as? PHPickerViewController)
+    let pick = try XCTUnwrap(first.delegate as? PhotoPick)
+    pick.load([NSItemProvider()])
+    root.lose()
+    covers.leave(first)
+    picks.open(request)
+    await Task {}.value
+    let second = try XCTUnwrap(root.shown as? PHPickerViewController)
+    XCTAssertNotIdentical(second, first)
+    XCTAssertNotNil(second.delegate)
+    XCTAssertEqual(rust.told, [])
+  }
+
+  @MainActor
   private func open(
     _ opens: AddSource.Opens,
     over root: HandController,

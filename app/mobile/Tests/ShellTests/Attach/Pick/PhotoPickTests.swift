@@ -1,4 +1,5 @@
 import PhotosUI
+import UIKit
 import XCTest
 
 @testable import Crowbar
@@ -16,5 +17,16 @@ final class PhotoPickTests: XCTestCase {
     }
     XCTAssertEqual(outcome.files, [])
     XCTAssertEqual(outcome.failed, 0)
+  }
+
+  @MainActor
+  func testAPickerThatWasClosedWhileItLoadsAddsNothing() async {
+    let box = PickBox(folder: FileManager.default.temporaryDirectory)
+    let pick = PhotoPick(PHPickerConfiguration(), keep: box.keep) { _ in
+      XCTFail("The person closed the picker")
+    }
+    pick.load([NSItemProvider(), NSItemProvider()])
+    pick.stop()
+    await Task {}.value
   }
 }
