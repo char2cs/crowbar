@@ -44,6 +44,10 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
     tell()
   }
 
+  func follow(_ words: UIColor) {
+    row.follow(words)
+  }
+
   func hide() {
     host?.window?.endEditing(true)
   }

@@ -14,7 +14,16 @@ final class Look {
   var text: Color { palette?.text.color ?? .primary }
   var quiet: Color { palette?.quiet.color ?? .secondary }
   var accent: Color { palette?.accent.color ?? .accentColor }
+  var onAccent: Color { palette?.onAccent.color ?? .white }
   var danger: Color { palette?.danger.color ?? .red }
+
+  func words(on button: ActionButton) -> Color {
+    switch button.role {
+    case .main: button.enabled ? onAccent : quiet
+    case .dangerous: danger
+    case .plain, .cancel: text
+    }
+  }
 
   func follow(
     _ request: LookRequest,
