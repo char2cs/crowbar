@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use sheet::{Add, Button, File, FileState, Icon, Opens, PickedFile, Role, Sheet, Source};
+use ui::IconName;
 
 use crate::look::button::{AGREE, button};
 
@@ -46,8 +47,8 @@ impl Upload {
             title: TITLE.to_owned(),
             note: into.map(|folder| format!("Into {folder}")),
             sources: vec![
-                source("Files", "folder", Opens::Files),
-                source("Photos", "photo.on.rectangle", Opens::Photos),
+                source("Files", IconName::Folder, Opens::Files),
+                source("Photos", IconName::Images, Opens::Photos),
             ],
             files: self.files.iter().map(shown).collect(),
             hint: None,
@@ -58,10 +59,10 @@ impl Upload {
 
 fn source(
     title: &str,
-    symbol: &str,
+    symbol: IconName,
     opens: Opens,
 ) -> Source {
-    let name = symbol.to_owned();
+    let name = format!("{symbol:?}");
     Source {
         id: title.to_owned(),
         title: title.to_owned(),
@@ -98,6 +99,20 @@ mod tests {
         };
         let names = add.files.into_iter().map(|file| file.name);
         (names.collect(), add.attach.enabled)
+    }
+
+    #[test]
+    fn each_place_to_pick_from_wears_an_icon_that_is_there() {
+        let Sheet::Add(add) = Upload::into_folder(String::new()).sheet() else {
+            unreachable!("files are added")
+        };
+        let icons = add.sources.into_iter().filter_map(|it| it.icon);
+        let names = icons.map(|icon| match icon {
+            Icon::Symbol { name } => name,
+            Icon::Picture { data } => data,
+        });
+        let names: Vec<_> = names.collect();
+        assert_eq!(names, ["Folder", "Images"], "as Swift finds the drawings");
     }
 
     #[test]

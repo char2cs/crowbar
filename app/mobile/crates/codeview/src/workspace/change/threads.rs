@@ -104,7 +104,7 @@ impl Workspace {
         self.page_of(&self.thread.as_ref()?.id)
     }
 
-    fn page_of(
+    pub(crate) fn page_of(
         &self,
         row: &str,
     ) -> Option<PaneId> {

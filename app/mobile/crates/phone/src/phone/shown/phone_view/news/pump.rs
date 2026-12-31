@@ -50,6 +50,11 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
+            Outcome::AskedFrom { ref then, .. }
+                if matches!(**then, Outcome::OpenIdeTab { .. } | Outcome::ShowPanel(_)) =>
+            {
+                self.pass_to_the_work(outcome, cx);
+            },
             Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
             Outcome::Failed(reason) => self.ports.fail(&reason),
             Outcome::Refused {
@@ -188,6 +193,23 @@ mod tests {
             let (title, message) = opened.problem().expect("an alert");
             assert_eq!((title.as_str(), message.as_str()), want);
         }
+    }
+
+    #[gpui::test]
+    fn a_late_answer_does_not_turn_the_page_of_another_thread(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.hear_outcome("chat");
+        opened.settle();
+        let before = opened.standing();
+        let origin = store::Origin {
+            window: store::Follower::MAIN,
+            thread: Some("other".to_owned()),
+        };
+        let then = Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes"));
+        let then = Box::new(then);
+        opened.send(Outcome::AskedFrom { origin, then });
+        opened.settle();
+        assert_eq!(opened.standing(), before);
     }
 
     #[gpui::test]
