@@ -362,6 +362,55 @@ fn say(
     });
 }
 
+const OLD_KEY: &str =
+    r#"{"token":"tok-0","pin":"0000000000000000000000000000000000000000000000000000000000000000"}"#;
+
+type Come = fn(&mut Walk<'_>, String);
+
+type Coming = (&'static str, Come, (&'static str, usize));
+
+const COMES: [Coming; 2] = [
+    ("scanned", |walk, link| walk.read(link), ("tok-1", 1)),
+    ("sent from outside", follow, ("tok-0", 2)),
+];
+
+fn follow(
+    walk: &mut Walk<'_>,
+    link: String,
+) {
+    walk.answer(&Answer::OpenLink { link });
+    say(walk, "Connect");
+}
+
+async fn pair_again_with_another_key(
+    (how, come, wanted): Coming,
+    cx: &mut TestAppContext,
+) -> Built<()> {
+    let town = Town::open(computer())?;
+    let host = HostId::new("host-1")?;
+    let old = Endpoint::parse(&town.street.right.endpoint())?;
+    let kept = town.registry.insert(host.clone(), old);
+    town.runtime.block_on(kept)?;
+    town.tokens.set("host-1", OLD_KEY)?;
+    let start = Start::Again { host, from: PLUS };
+    let mut walk = Walk::begin(start, &town, cx)?;
+    come(&mut walk, scanned(&town, &[Address::Right], RIGHT));
+    walk.until_label("title", CONNECTED).await;
+    let key = town.tokens.load_entry("host-1")?.ok_or("no key")?;
+    let has_key = |token: &str| key.contains(token);
+    assert!(has_key(wanted.0), "{how}");
+    assert_eq!(town.known().len(), wanted.1, "{how}");
+    Ok(())
+}
+
+#[gpui::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn only_a_scanned_code_may_bring_a_new_key(cx: &mut TestAppContext) {
+    for come in COMES {
+        pair_again_with_another_key(come, cx).await.unwrap();
+    }
+}
+
 #[gpui::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {

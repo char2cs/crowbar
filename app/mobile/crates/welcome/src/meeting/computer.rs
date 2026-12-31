@@ -11,7 +11,7 @@ pub(crate) struct Computer {
 impl Computer {
     pub(crate) fn known_by(introduction: Introduction) -> Self {
         let name = match &introduction {
-            Introduction::Link(link) => name_in(link),
+            Introduction::Scanned(link) | Introduction::Sent(link) => name_in(link),
             Introduction::Address { endpoint, .. } => host_of(endpoint).to_owned(),
         };
         Self { name, introduction }
@@ -55,7 +55,7 @@ mod tests {
         for (query, wanted) in CASES {
             let text = format!("crowbar://pair?{query}&c=482913&f={DIGEST}");
             let link = PairingLink::parse(&text).unwrap();
-            let computer = Computer::known_by(Introduction::Link(Box::new(link)));
+            let computer = Computer::known_by(Introduction::Scanned(Box::new(link)));
             assert_eq!(computer.name, wanted);
         }
     }

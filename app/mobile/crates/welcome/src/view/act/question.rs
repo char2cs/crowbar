@@ -4,6 +4,7 @@ use transport::PairingLink;
 
 use crate::journey::step::Step;
 use crate::meeting::computer::name_in;
+use crate::meeting::introduction::Introduction;
 use crate::view::View;
 use crate::view::act::decision::{CONNECT, Decision};
 use crate::view::ending::Ending;
@@ -79,7 +80,7 @@ impl View {
         if self.journey.step() != Step::Scan {
             self.scan(cx);
         }
-        self.meet(link, cx);
+        self.meet(Introduction::Sent(Box::new(link)), cx);
     }
 }
 

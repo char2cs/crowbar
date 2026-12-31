@@ -38,27 +38,35 @@ impl View {
         let Some(computer) = &self.meeting.computer else {
             return;
         };
-        let pairing = self.pairing();
+        let awaited = self.parts.start.awaited().cloned();
         match computer.introduction.clone() {
-            Introduction::Link(link) => {
-                self.send(pairing.by_link(*link), Self::hear_joined, cx);
+            Introduction::Scanned(link) => {
+                let work = self.pairing(awaited).by_link(*link);
+                self.send(work, Self::hear_joined, cx);
+            },
+            Introduction::Sent(link) => {
+                let work = self.pairing(None).by_link(*link);
+                self.send(work, Self::hear_joined, cx);
             },
             Introduction::Address {
                 endpoint,
                 fingerprint,
             } => {
                 let code = self.handed_in.clone();
-                let work = pairing.by_code((endpoint, fingerprint), code);
+                let work = self.pairing(awaited).by_code((endpoint, fingerprint), code);
                 self.send(work, Self::hear_joined, cx);
             },
         }
     }
 
-    fn pairing(&self) -> Pairing {
+    fn pairing(
+        &self,
+        awaited: Option<HostId>,
+    ) -> Pairing {
         Pairing {
             transport: Arc::<Transport>::clone(&self.parts.transport),
             device: self.parts.device.clone(),
-            awaited: self.parts.start.awaited().cloned(),
+            awaited,
         }
     }
 

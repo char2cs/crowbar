@@ -54,17 +54,16 @@ impl View {
             return;
         };
         self.meeting.spent = Some(text.to_owned());
-        self.meet(link, cx);
+        self.meet(Introduction::Scanned(Box::new(link)), cx);
     }
 
     pub(in crate::view) fn meet(
         &mut self,
-        link: PairingLink,
+        introduction: Introduction,
         cx: &mut Context<'_, Self>,
     ) {
         let (now, motion) = Self::clock(cx);
         self.journey.lock.go(FOUND, now, motion);
-        let introduction = Introduction::Link(Box::new(link));
         self.meeting.computer = Some(Computer::known_by(introduction));
         self.join(cx);
     }
