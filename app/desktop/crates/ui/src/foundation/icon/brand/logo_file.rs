@@ -32,7 +32,7 @@ mod tests {
     fn a_logo_file_is_read_and_rasterized_off_the_first_frame(cx: &mut TestAppContext) {
         let png = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../mobile/src-tauri/icons/32x32.png"
+            "/../../../mobile/icons/32x32.png"
         );
         let frame = size(DevicePixels(14), DevicePixels(14));
         let source = (Arc::from(Path::new(png)), frame);

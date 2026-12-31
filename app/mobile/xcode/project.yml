@@ -39,7 +39,7 @@ targets:
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
-      - path: ../src-tauri/icons/crowbar.icon
+      - path: ../icons/crowbar.icon
       - path: ../../panes/dist
         type: folder
         buildPhase: resources

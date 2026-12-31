@@ -191,7 +191,7 @@
 				F0C2CC2A6F149400EFF70BE2 /* crowbar.icon */,
 			);
 			name = icons;
-			path = ../../icons;
+			path = ../../../icons;
 			sourceTree = "<group>";
 		};
 		84C9969B96D03673CD30D7FE /* bindings */ = {

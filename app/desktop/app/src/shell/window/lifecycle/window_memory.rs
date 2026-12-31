@@ -10,7 +10,7 @@ use windowstate::{DEFAULT_SIZE, Placement, Rect, WindowState, WindowStore};
 
 const WINDOW_TITLE: &str = "Crowbar";
 pub(crate) const APP_ID: &str = "Crowbar";
-const ICON: &[u8] = include_bytes!("../../../../../../mobile/src-tauri/icons/32x32.png");
+const ICON: &[u8] = include_bytes!("../../../../../../mobile/icons/32x32.png");
 
 pub(crate) struct WindowMemory {
     store: WindowStore,
