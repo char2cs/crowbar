@@ -17,7 +17,7 @@ use layout::{Layout, LayoutHistory};
 use panehost::{DirtyPanes, PaneSpec, Serials, Titles};
 use protocol::PaneId;
 use terminalview::{TerminalIds, TerminalPanes};
-use ui::ToastQueue;
+use ui::{Theme, ToastQueue};
 
 use crate::terminal_page::TerminalPage;
 use crate::workspace::page::pages::Pages;
@@ -76,7 +76,9 @@ impl Workspace {
         let ids = TerminalIds::default();
         let terminals = TerminalPanes::new(ids.clone(), parts.terminals, told_by(sessions));
         let pages = Pages::new(parts.pages);
-        terminals.apply(parts.choices.terminal.clone(), cx);
+        let choices = parts.choices.wearing(Theme::app(cx));
+        terminals.apply(choices.terminal.clone(), cx);
+        Self::watch_theme(cx);
         let mut served = pages_served(&pages, window, cx);
         served.push(serve(asked, Self::document_asked, window, cx));
         served.push(serve(told, Self::terminal_asked, window, cx));
@@ -101,7 +103,7 @@ impl Workspace {
             folder: parts.folder,
             is_online: parts.is_online,
             toasts: parts.toasts,
-            choices: parts.choices,
+            choices,
             _served: served,
         }
     }

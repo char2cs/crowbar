@@ -1,4 +1,5 @@
 use browser::SearchEngine;
+use ui::Theme;
 
 #[derive(Debug, Clone)]
 pub struct Choices {
@@ -16,6 +17,19 @@ impl Default for Choices {
             engine: SearchEngine::DuckDuckGo,
             terminal: terminalview::Settings::default(),
         }
+    }
+}
+
+impl Choices {
+    pub(crate) fn wearing(
+        self,
+        theme: Theme,
+    ) -> Self {
+        let terminal = terminalview::Settings {
+            font_family: theme.mono_family().to_owned(),
+            ..self.terminal
+        };
+        Self { terminal, ..self }
     }
 }
 

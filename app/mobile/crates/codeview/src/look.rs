@@ -1,3 +1,4 @@
+pub(crate) mod faces;
 pub(crate) mod frame;
 pub(crate) mod glyph;
 pub(crate) mod hole;
