@@ -251,7 +251,7 @@ impl Screen<'_> {
         }
     }
 
-    pub(super) fn view_of(
+    pub(crate) fn view_of(
         &self,
         pane: &PaneId,
     ) -> Option<Id> {

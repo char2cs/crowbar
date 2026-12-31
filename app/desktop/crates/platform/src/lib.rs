@@ -12,13 +12,15 @@ pub use error::Error;
 pub use intent::card::Card;
 pub use intent::keyboard_motion::KeyboardMotion;
 pub use intent::motion_preference::MotionPreference;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub use intent::on_press::OnPress;
 pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
 pub use intent::touches::Touches;
 #[cfg(target_os = "ios")]
 pub use ios::{
-    Done, Listener, PageFrame, PagePlace, Shell, Show, UikitParent, allow_foreign_gestures,
-    device_name, draw_at_full_rate, draw_in_step, finds_frame_end, finds_frame_timer,
-    finds_gestures, follow_motion, start,
+    Done, Listener, OnWindow, PageAsks, PageFrame, PagePlace, Shell, Show, UikitParent,
+    allow_foreign_gestures, device_name, draw_at_full_rate, draw_in_step, finds_frame_end,
+    finds_frame_timer, finds_gestures, follow_motion, start,
 };
 #[cfg(target_os = "linux")]
 pub use linux::{
@@ -30,7 +32,7 @@ pub use macos::apple::{on_main_thread, on_next_turn};
 #[cfg(target_os = "macos")]
 pub use macos::{
     AppkitParent, ClipShape, CloseWatch, ContextMenu, DropPoints, FloatPlacer, Frost,
-    HistoryRefusal, MenuRow, OnPress, OpenPanel, PageClip, PagePixels, PictureTaken, ProcessExit,
+    HistoryRefusal, MenuRow, OpenPanel, PageClip, PagePixels, PictureTaken, ProcessExit,
     ScrollMonitor, alignment_tick, draw_continuous_corners, follow_motion, frost_window,
     open_panel, picture_in_picture,
 };

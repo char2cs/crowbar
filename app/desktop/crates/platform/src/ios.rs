@@ -1,3 +1,4 @@
+mod ask;
 mod browser;
 mod device_name;
 mod fix;
@@ -5,6 +6,8 @@ mod motion_watch;
 mod page;
 mod swift;
 
+pub use ask::on_window::OnWindow;
+pub use ask::page_asks::PageAsks;
 pub(crate) use browser::open;
 pub use device_name::device_name;
 pub use fix::foreign_gesture::{allow_foreign_gestures, finds_gestures};

@@ -5,23 +5,32 @@ use stage::Page;
 use webview::{Handle, Touches};
 
 use crate::workspace::Workspace;
+use crate::workspace::pane::page::pages::Cover;
 use crate::workspace::part::trouble::Trouble as _;
 
 impl Workspace {
     pub fn darken(
-        &self,
+        &mut self,
         page: Page,
         shade: f32,
     ) {
-        self.on_page(page, |handle| handle.darken(shade));
+        self.pages.cover_on(page).0 = shade;
+        self.cover_again();
     }
 
     pub fn set_touches(
-        &self,
+        &mut self,
         page: Page,
         touches: Touches,
     ) {
-        self.on_page(page, |handle| handle.set_touches(touches));
+        self.pages.cover_on(page).1 = touches;
+        self.cover_again();
+    }
+
+    pub(super) fn cover_again(&self) {
+        for (page, over) in &self.pages.covers {
+            self.on_page(*page, |handle| cover(handle, *over));
+        }
     }
 
     #[must_use]
@@ -99,6 +108,14 @@ impl Workspace {
     }
 }
 
+fn cover(
+    handle: &Handle,
+    (shade, touches): Cover,
+) -> webview::Result<()> {
+    handle.darken(shade)?;
+    handle.set_touches(touches)
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -137,5 +154,27 @@ mod tests {
         screen.say_ready(&chat);
         assert!(!screen.is_loading(Page::Thread));
         assert!(!screen.is_loading(Page::Threads), "no web page");
+    }
+
+    #[gpui::test]
+    fn a_tab_that_comes_back_is_covered_as_its_place_is_now(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open browser");
+        let web = screen.shown_pane();
+        screen.browsed_to(&web, "https://a.test/");
+        let name = screen.tabs().concat();
+        screen.open_file("two.rs");
+        screen.show_tab(&name);
+        let view = screen.view_of(&web);
+        assert!(view.is_some(), "a web page");
+        screen.cover(Page::Code, (0.2, Touches::LetThrough));
+        let covered = (Some(0.2), Some(Touches::LetThrough));
+        assert_eq!(screen.cover_of(&web), covered);
+        screen.show_tab("two.rs");
+        screen.cover(Page::Code, (0.0, Touches::Taken));
+        screen.show_tab(&name);
+        assert_eq!(screen.view_of(&web), view, "the same page");
+        let free = (Some(0.0), Some(Touches::Taken));
+        assert_eq!(screen.cover_of(&web), free);
     }
 }
