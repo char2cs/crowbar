@@ -1,4 +1,4 @@
-use platform::KeyboardMotion;
+use platform::{KeyboardMotion, Touches};
 
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
@@ -15,6 +15,16 @@ impl ViewSlide for MockPlatform {
     ) -> Result<()> {
         self.require_live(id)?;
         self.record(Call::Darken { id, amount });
+        Ok(())
+    }
+
+    fn set_touches(
+        &self,
+        id: Id,
+        touches: Touches,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::SetTouches { id, touches });
         Ok(())
     }
 
@@ -40,12 +50,15 @@ mod tests {
     use crate::error::Error;
 
     #[test]
-    fn only_a_live_view_is_darkened() {
+    fn only_a_live_view_follows() {
         let mock = MockPlatform::default();
-        assert!(matches!(
+        let answers = [
             mock.darken(Id(4), 0.2),
-            Err(Error::UnknownWebView(_))
-        ));
+            mock.set_touches(Id(4), Touches::LetThrough),
+        ];
+        for answer in answers {
+            assert!(matches!(answer, Err(Error::UnknownWebView(_))));
+        }
         assert_eq!(mock.calls(), []);
     }
 }

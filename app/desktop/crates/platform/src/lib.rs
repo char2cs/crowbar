@@ -13,6 +13,7 @@ pub use intent::card::Card;
 pub use intent::keyboard_motion::KeyboardMotion;
 pub use intent::motion_preference::MotionPreference;
 pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
+pub use intent::touches::Touches;
 #[cfg(target_os = "ios")]
 pub use ios::{
     Done, Listener, PageFrame, PagePlace, Shell, Show, UikitParent, allow_foreign_gestures,

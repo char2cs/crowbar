@@ -47,6 +47,7 @@ final class Sheets {
 
   func close(_ id: String) {
     guard let sheet = open.removeValue(forKey: id) else { return }
+    sheet.model.pen.lift()
     covers.take(sheet.cover)
   }
 
@@ -57,7 +58,7 @@ final class Sheets {
   }
 
   private func left(_ id: String) {
-    open[id] = nil
+    open.removeValue(forKey: id)?.model.pen.lift()
     say(.closed(id: id))
   }
 }

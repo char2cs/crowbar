@@ -66,15 +66,15 @@ describe('the way between phone and computer', () => {
     expect(await say(detour.port, 'again')).toBe('heard again')
   })
 
-  test.each([['the same port', false], ['another port', true]])(
-    'is gone while it is cut and comes back on %s',
-    async (_, moves) => {
-      const before = detour.port
-      await detour.cut()
-      await expect(say(before, 'hello')).rejects.toThrow()
-      await detour.comeBack(moves ? 0 : before)
-      expect(detour.port === before).toBe(!moves)
-      expect(await say(detour.port, 'back')).toBe('heard back')
-    },
-  )
+  test.each([
+    ['the same port', false],
+    ['another port', true],
+  ])('is gone while it is cut and comes back on %s', async (_, moves) => {
+    const before = detour.port
+    await detour.cut()
+    await expect(say(before, 'hello')).rejects.toThrow()
+    await detour.comeBack(moves ? 0 : before)
+    expect(detour.port === before).toBe(!moves)
+    expect(await say(detour.port, 'back')).toBe('heard back')
+  })
 })

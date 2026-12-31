@@ -2,15 +2,15 @@ import SwiftUI
 
 struct WrittenField: View {
   let label: String
-  let text: String
   let placeholder: String?
-  let write: (String) -> Void
+  let place: WrittenPlace
   @Environment(Look.self) private var look
-  @State private var draft = ""
+  @Environment(Pen.self) private var pen
+  @State private var draft = Draft()
   @FocusState private var writing: Bool
 
   var body: some View {
-    TextField(label, text: $draft, prompt: placeholder.map(Text.init))
+    TextField(label, text: $draft.text, prompt: placeholder.map(Text.init))
       .crowbarUI()
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
@@ -20,9 +20,12 @@ struct WrittenField: View {
       .frame(minHeight: Metric.tapTarget)
       .background(look.surface, in: .capsule)
       .accessibilityLabel(label)
-      .onAppear { draft = text }
-      .onChange(of: text) { draft = text }
-      .onChange(of: writing) { if !writing, draft != text { write(draft) } }
-      .onDisappear { if writing, draft != text { write(draft) } }
+      .onChange(of: place, initial: true) { draft.follow(place) }
+      .onChange(of: writing) { hold() }
+      .onDisappear { pen.leave(draft) }
+  }
+
+  private var hold: () -> Void {
+    { writing ? pen.take(draft) : pen.leave(draft) }
   }
 }

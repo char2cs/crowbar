@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{Bounds, Context, IntoElement, Pixels, Render, Styled as _, Window, canvas};
-use webview::{KeyboardMotion, Placement, Visibility};
+use webview::{KeyboardMotion, Placement, Touches, Visibility};
 
 use crate::web::web_frame::WebFrame;
 
@@ -12,6 +12,7 @@ pub struct WebPage {
     frame: Rc<dyn WebFrame>,
     placed: Option<Placement>,
     shade: f32,
+    touches: Touches,
 }
 
 impl std::fmt::Debug for WebPage {
@@ -34,6 +35,7 @@ impl WebPage {
             frame,
             placed: None,
             shade: 0.0,
+            touches: Touches::Taken,
         }
     }
 
@@ -46,6 +48,17 @@ impl WebPage {
         }
         self.shade = shade;
         said(self.frame.darken(shade));
+    }
+
+    pub(crate) fn set_touches(
+        &mut self,
+        touches: Touches,
+    ) {
+        if self.touches == touches {
+            return;
+        }
+        self.touches = touches;
+        said(self.frame.set_touches(touches));
     }
 
     pub(crate) fn hide(&mut self) {
@@ -216,5 +229,16 @@ mod tests {
             [0.0, 0.2, 0.2, 0.0].map(|shade| page.darken(shade))
         });
         assert_eq!(web.shades(), [0.2, 0.0]);
+    }
+
+    #[gpui::test]
+    fn who_gets_the_touches_is_said_once(cx: &mut TestAppContext) {
+        use Touches::{LetThrough, Taken};
+        let web = web();
+        let page = cx.new(|_| WebPage::new(Rc::clone(&web.frame)));
+        page.update(cx, |page, _| {
+            [Taken, LetThrough, LetThrough, Taken].map(|touches| page.set_touches(touches))
+        });
+        assert_eq!(web.touches(), [LetThrough, Taken]);
     }
 }

@@ -16,6 +16,7 @@ use ui::Motion;
 use crate::look::Look;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
+use crate::look::turns::Turns;
 use crate::view::View;
 
 pub(crate) const HEADER: f32 = 56.0;
@@ -28,7 +29,8 @@ impl Render for View {
     ) -> impl IntoElement {
         self.aim(cx);
         let is_pulled = self.scroll_the_edge();
-        let look = Look::of(window, cx);
+        let turns = Turns::new(self.rotation, self.clock.now(), Motion::of(cx));
+        let look = Look::of(window, cx, turns);
         let levels = self.levels(&look, cx);
         let header = self.header(&look, window, cx);
         let finder = self.finder(&look, cx);
@@ -48,11 +50,12 @@ impl Render for View {
             .children(header)
             .children(finder)
             .children(ghost)
+            .child(Self::turning(look.turns.clone(), cx))
     }
 }
 
 impl View {
-    fn is_moving(
+    pub fn is_moving(
         &self,
         cx: &Context<'_, Self>,
     ) -> bool {

@@ -1,12 +1,28 @@
 use gpui::Context;
-use sidebar::{Command, Deadline, Error, RowId, taken_title};
+use sidebar::{Command, Deadline, RowId, taken_title};
 use ui::{ToastContent, ToastKind};
 
 use crate::view::View;
+use crate::view::act::asking::extending::reason_of;
 use crate::view::event::Event;
 
 impl View {
     pub fn removal_refused(
+        &mut self,
+        row: &RowId,
+        reason: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let hold = self.tree.removals().tray().get(row);
+        let held = hold.and_then(|hold| hold.run.clone());
+        let opens = self.dialogs.refused(row, (held.as_ref(), &reason));
+        match opens {
+            Some(waiting) => self.open_dialog(row, waiting.opening, cx),
+            None => self.bring_back(row, reason, cx),
+        }
+    }
+
+    pub(crate) fn bring_back(
         &mut self,
         row: &RowId,
         reason: String,
@@ -33,16 +49,30 @@ impl View {
         id: &RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(tree) = self.active_tree() else {
+        let Some((space, row)) = self.shelf.listed(id) else {
             return;
         };
-        let Some(row) = tree.rows.iter().find(|row| &row.id == id) else {
-            return;
-        };
-        self.tree.request_removal(row, self.clock.now());
+        self.tree.request_removal(&row, self.clock.now());
         self.wait_for_removals(cx);
         cx.emit(Event::Held {
-            rows: tree.taken_with(row),
+            rows: self.shelf.tree(&space).taken_with(&row),
+        });
+        self.changed(cx);
+    }
+
+    pub(crate) fn hold_then(
+        &mut self,
+        id: &RowId,
+        run: &Command,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some((space, row)) = self.shelf.listed(id) else {
+            return;
+        };
+        self.tree.request_removal_run(&row, run, self.clock.now());
+        self.wait_for_removals(cx);
+        cx.emit(Event::Held {
+            rows: self.shelf.tree(&space).subtree(id),
         });
         self.changed(cx);
     }
@@ -88,35 +118,31 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        let mut refused = Vec::new();
         for row in self.tree.take_due_removals(self.clock.now()) {
-            let sent = self.commands.dispatch(Command::CommitRemoval(row.clone()));
-            self.removal_sent(&row, sent, cx);
+            let hold = self.tree.removals().tray().get(&row);
+            let run = hold.and_then(|hold| hold.run.clone());
+            let run = run.unwrap_or_else(|| Command::CommitRemoval(row.clone()));
+            let sent = self.commands.dispatch(run);
+            refused.extend(sent.err().map(|error| (row, reason_of(error))));
+        }
+        for (row, reason) in refused {
+            self.removal_refused(&row, reason, cx);
         }
         self.wait_for_removals(cx);
         self.changed(cx);
-    }
-
-    fn removal_sent(
-        &mut self,
-        row: &RowId,
-        sent: Result<(), Error>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match sent {
-            Ok(()) => {},
-            Err(Error::Refused { reason }) => self.removal_refused(row, reason, cx),
-            Err(error) => self.removal_refused(row, error.to_string(), cx),
-        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sidebar::RemovalTray;
+    use sidebar::{RemovalTray, ScopeSync};
 
     use super::*;
+    use crate::test_support::rows::home;
     use crate::test_support::screen::Screen;
+    use crate::test_support::shell::{Shell, project};
 
     fn removing(cx: &mut TestAppContext) -> Screen<'_> {
         let mut screen = Screen::at_home(cx);
@@ -158,5 +184,30 @@ mod tests {
             .toasts
             .read_with(screen.cx, |toasts, _| toasts.shown());
         assert_eq!(said, [("error", "It has changes".to_owned())]);
+    }
+
+    #[gpui::test]
+    fn a_removal_goes_on_whatever_is_shown_or_read_again(cx: &mut TestAppContext) {
+        let spaces = ["home", "work"].map(|name| (project("here", name), home()));
+        let changes: [fn(&mut Screen<'_>); 2] = [
+            |screen| screen.press("space work"),
+            |screen| {
+                screen.shell.reads(ScopeSync::Pending, &[]);
+                screen.refresh();
+                screen.shell.reads(ScopeSync::Ready, &home());
+            },
+        ];
+        for change in changes {
+            let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+            let row = RowId::from("locks");
+            screen
+                .view
+                .update(screen.cx, |view, cx| view.request_removal(&row, cx));
+            change(&mut screen);
+            screen.refresh();
+            wait(&mut screen);
+            let sent = screen.shell.sent.borrow().last().cloned();
+            assert_eq!(sent, Some(Command::CommitRemoval(row)));
+        }
     }
 }

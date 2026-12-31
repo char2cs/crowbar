@@ -1,34 +1,30 @@
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use crate::chrome::Rotation;
 use gpui::{AsyncApp, Context, WeakEntity};
+use ui::Rotation;
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::clock::Clock;
 
-const SWAP_EVERY: Duration = Duration::from_secs(4);
 const SLIDE_WINDOW: Duration = Duration::from_millis(200);
 const FRAME: Duration = Duration::from_millis(16);
 
-fn next_wake(elapsed: Duration) -> Duration {
-    let into = Duration::from_nanos(
-        u64::try_from(elapsed.as_nanos() % SWAP_EVERY.as_nanos()).unwrap_or_default(),
-    );
-    if into < SLIDE_WINDOW {
+fn next_wake(until_swap: Duration) -> Duration {
+    if until_swap > Rotation::SWAP_EVERY.saturating_sub(SLIDE_WINDOW) {
         return FRAME;
     }
-    SWAP_EVERY.saturating_sub(into)
+    until_swap
 }
 
 async fn pulse(
     this: WeakEntity<Sidebar>,
     cx: &mut AsyncApp,
-    (clock, epoch): (Rc<dyn Clock>, Instant),
+    (clock, rotation): (Rc<dyn Clock>, Rotation),
 ) {
     let mut alive = true;
     while alive {
-        let wait = next_wake(clock.now().saturating_duration_since(epoch));
+        let wait = next_wake(rotation.until_swap(clock.now()));
         cx.background_executor().timer(wait).await;
         alive = this.update(cx, |_, cx| cx.notify()).is_ok();
     }
@@ -39,16 +35,18 @@ impl Sidebar {
         clock: &Rc<dyn Clock>,
         cx: &mut Context<'_, Self>,
     ) -> Rotation {
-        let epoch = clock.now();
+        let rotation = Rotation::new(clock.now());
         let clock = Rc::clone(clock);
-        cx.spawn(async move |this, cx| pulse(this, cx, (clock, epoch)).await)
+        cx.spawn(async move |this, cx| pulse(this, cx, (clock, rotation)).await)
             .detach();
-        Rotation::new(epoch)
+        rotation
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
     use super::*;
 
     #[test]
@@ -63,8 +61,11 @@ mod tests {
             (ms(4_100), FRAME),
             (ms(5_000), ms(3_000)),
         ];
+        let epoch = Instant::now();
+        let rotation = Rotation::new(epoch);
         for (elapsed, wake) in cases {
-            assert_eq!(next_wake(elapsed), wake, "{elapsed:?}");
+            let wait = next_wake(rotation.until_swap(epoch + elapsed));
+            assert_eq!(wait, wake, "{elapsed:?}");
         }
     }
 }

@@ -1,7 +1,9 @@
 pub(crate) mod hit;
+pub(crate) mod leaving;
 pub(crate) mod marks;
 pub(crate) mod plain;
 pub(crate) mod rows;
+pub(crate) mod turning;
 
 use std::ops::Range;
 use std::rc::Rc;
@@ -96,6 +98,10 @@ impl Rowset {
             (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent),
             _ => nothing(),
         }
+    }
+
+    fn level(&self) -> u16 {
+        self.marks.as_ref().map_or(0, |marks| marks.level)
     }
 
     fn selection(

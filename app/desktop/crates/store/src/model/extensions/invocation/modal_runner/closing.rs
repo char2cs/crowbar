@@ -2,7 +2,7 @@ use serde_json::Value;
 use sidebar::{Command, RowId};
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Closing {
+pub enum Closing {
     Restore(RowId),
     Post {
         command: Command,

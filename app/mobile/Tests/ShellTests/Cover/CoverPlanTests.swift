@@ -7,7 +7,7 @@ final class CoverPlanTests: XCTestCase {
     case add
     case remove(Int)
     case left(Int)
-    case hold
+    case hold(Int)
     case settle
   }
 
@@ -39,11 +39,16 @@ final class CoverPlanTests: XCTestCase {
       acts: [.add, .settle, .add, .settle, .remove(1), .settle],
       step: .present(2)
     ),
-    Case(name: "left by the finger", acts: [.add, .settle, .hold, .left(1), .settle], step: .rest),
-    Case(name: "held by the finger", acts: [.add, .settle, .hold, .add], step: .rest),
+    Case(
+      name: "left by the finger",
+      acts: [.add, .settle, .hold(1), .left(1), .settle],
+      step: .rest
+    ),
+    Case(name: "left while it comes", acts: [.add, .left(1), .add], step: .present(2)),
+    Case(name: "held by the finger", acts: [.add, .settle, .hold(1), .add], step: .rest),
     Case(
       name: "let go by the finger",
-      acts: [.add, .settle, .hold, .remove(1), .settle],
+      acts: [.add, .settle, .hold(1), .remove(1), .settle],
       step: .dismiss(1)
     ),
   ]
@@ -63,9 +68,21 @@ final class CoverPlanTests: XCTestCase {
     plan.remove(cover)
     XCTAssertFalse(plan.wants(cover))
     XCTAssertTrue(plan.knows(cover))
-    plan.settle()
+    plan.settle(plan.turn)
     _ = plan.next()
     XCTAssertFalse(plan.knows(cover))
+  }
+
+  func testAMoveThatIsOverDoesNotEndTheNextOne() {
+    var plan = CoverPlan()
+    _ = plan.add()
+    _ = plan.next()
+    let first = plan.turn
+    plan.hold(1)
+    plan.settle(first)
+    XCTAssertTrue(plan.isMoving(plan.turn))
+    plan.settle(plan.turn)
+    XCTAssertFalse(plan.isMoving(plan.turn))
   }
 
   private func step(
@@ -84,8 +101,8 @@ final class CoverPlanTests: XCTestCase {
     case .add: _ = plan.add()
     case .remove(let cover): plan.remove(cover)
     case .left(let cover): plan.left(cover)
-    case .hold: plan.hold()
-    case .settle: plan.settle()
+    case .hold(let cover): plan.hold(cover)
+    case .settle: plan.settle(plan.turn)
     }
   }
 }

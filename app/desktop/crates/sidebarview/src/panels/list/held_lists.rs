@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use sidebar::RowId;
 
-use crate::chrome::Rotation;
+use ui::Rotation;
 
 use crate::panels::{FileList, Folds, ReasonLines, ShownCache};
 

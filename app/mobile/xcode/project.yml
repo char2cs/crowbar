@@ -18,6 +18,7 @@ targets:
     platform: iOS
     sources:
       - path: ../Sources/Attach
+      - path: ../Sources/Camera
       - path: ../Sources/Cover
       - path: ../Sources/Driver
       - path: ../Sources/Feedback

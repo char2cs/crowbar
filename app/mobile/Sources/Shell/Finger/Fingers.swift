@@ -3,16 +3,16 @@ import UIKit
 final class Fingers: NSObject, UIGestureRecognizerDelegate {
   let pan = UIPanGestureRecognizer()
   private weak var host: UIView?
-  private let ask: (Message) -> Data
+  private let answers: Answers
   private let tell: (Message) -> Void
 
   init(
     on host: UIView,
-    ask: @escaping (Message) -> Data,
+    answers: Answers,
     tell: @escaping (Message) -> Void
   ) {
     self.host = host
-    self.ask = ask
+    self.answers = answers
     self.tell = tell
     super.init()
     pan.addTarget(self, action: #selector(slide))
@@ -35,8 +35,7 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
       speed: pan.velocity(in: host),
       in: host
     )
-    let answer = ask(.findSwipe(touch))
-    return (try? JSONDecoder().decode(Swipe.self, from: answer))?.begins ?? false
+    return answers.read(Swipe.self, to: .findSwipe(touch))?.begins ?? false
   }
 
   func gestureRecognizer(

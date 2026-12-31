@@ -6055,6 +6055,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "transport",
  "ui",
  "webview",
@@ -8329,7 +8330,9 @@ dependencies = [
 name = "threadview"
 version = "0.1.0"
 dependencies = [
+ "daemonapi",
  "gpui-pre",
+ "protocol",
  "serde_json",
  "sheet",
  "sidebar",

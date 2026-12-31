@@ -3,10 +3,10 @@ mod following;
 
 use gpui::{Context, Window};
 use sidebar::{Command, RowId, Sink as _};
-use store::extensions::{ModalOpening, RowOpening};
+use store::extensions::{ModalOpening, ModalRun, RowOpening, Waiting};
 
-use crate::shell::dialogs::modal::modal_runner::{ModalRun, Waiting, attribution_of, page_of};
 use crate::shell::dialogs::modal::modal_size::ModalSize;
+use crate::shell::dialogs::modal::page_of::{attribution_of, page_of};
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::{Requests, send};
@@ -127,10 +127,7 @@ impl ShellView {
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
         let held = self.sidebar.read(cx).held_run(row);
-        let opens = self.modal_runner.take(row).filter(|waiting| {
-            held.as_ref() == Some(&waiting.held_command())
-                && waiting.refused_for_its_reason(&reason)
-        });
+        let opens = self.modal_runner.refused(row, (held.as_ref(), &reason));
         match opens {
             Some(waiting) => self.show_modal_run(row, &waiting.opening, (window, cx)),
             None => self
@@ -210,7 +207,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::content::setting::settings_lookup::is_settings;
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
+    use crate::shell::dialogs::modal::test_support::opening;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
     };

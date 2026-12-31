@@ -13,7 +13,9 @@ impl View {
         purpose: Purpose,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(host) = self.shelf.computer().host().map(|host| host.id.clone()) else {
+        let shown = self.shelf.computer().host().map(|host| host.id.clone());
+        let asker = purpose.space().and_then(|space| self.shelf.host_of(space));
+        let Some(host) = asker.or(shown) else {
             return;
         };
         self.browse = Some(Browse::new(purpose, host));

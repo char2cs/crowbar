@@ -49,7 +49,9 @@ impl Connection {
             .build()?;
         let transport = Transport::remote_only(Arc::clone(registry), Arc::clone(tokens));
         let transport = Arc::new(transport);
-        let relay = Arc::new(runtime.block_on(Relay::serve(Arc::clone(&transport), CORE_ORIGIN))?);
+        let entered = runtime.enter();
+        let relay = Arc::new(Relay::serve(Arc::clone(&transport), CORE_ORIGIN)?);
+        drop(entered);
         let daemons = daemons(runtime.handle(), &transport, &relay);
         let desk = HostDesk::open(directory, (registry, Arc::clone(tokens)), &daemons)?;
         let hosts = desk.paired(registry);
@@ -90,15 +92,12 @@ impl Hosts for Connection {
 
     fn come_back(&self) {
         let (transport, relay) = (Arc::clone(&self.transport), Arc::clone(&self.relay));
-        self.runtime.spawn(wake(transport, relay));
+        self.runtime.spawn(reopen(relay));
+        self.runtime.spawn(async move { transport.resume().await });
     }
 }
 
-async fn wake(
-    transport: Arc<Transport>,
-    relay: Arc<Relay>,
-) {
-    transport.resume().await;
+async fn reopen(relay: Arc<Relay>) {
     let reopened = relay.reopen().await;
     reopened.map_or_else(|error| tell_of_shut_streams(&error), |_| ());
 }
@@ -122,9 +121,16 @@ fn daemons(
 
 #[cfg(test)]
 mod tests {
+    use std::io;
+    use std::result::Result as StdResult;
+    use std::sync::Mutex;
+    use std::sync::mpsc::{Receiver, channel};
+    use std::time::Duration;
+
     use protocol::HostId;
     use sidebar::HostChoice as _;
-    use transport::{Endpoint, MemoryTokenStore};
+    use tokio::io::Empty;
+    use transport::{Acceptor, Endpoint, ExactOrigins, MemoryTokenStore, RelayConfig};
 
     use super::*;
 
@@ -141,16 +147,92 @@ mod tests {
         registry
     }
 
+    struct Unplaced;
+
+    impl Acceptor for Unplaced {
+        type Stream = Empty;
+
+        fn local_port(&self) -> io::Result<u16> {
+            Ok(0)
+        }
+
+        async fn accept(&mut self) -> io::Result<Self::Stream> {
+            std::future::pending().await
+        }
+    }
+
+    struct SilentUntil(Mutex<Receiver<()>>);
+
+    impl TokenStore for SilentUntil {
+        fn load_entry(
+            &self,
+            _: &str,
+        ) -> StdResult<Option<String>, transport::Error> {
+            let _ended = self.0.lock().unwrap().recv();
+            Ok(None)
+        }
+
+        fn set(
+            &self,
+            _: &str,
+            _: &str,
+        ) -> StdResult<(), transport::Error> {
+            Ok(())
+        }
+
+        fn delete(
+            &self,
+            _: &str,
+        ) -> StdResult<(), transport::Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_pages_streams_open_again_before_a_host_that_is_off_answers() {
+        const SOONER_THAN_A_CALL_ENDS: Duration = Duration::from_secs(5);
+        let (end, ended) = channel();
+        let tokens: Arc<dyn TokenStore> = Arc::new(SilentUntil(Mutex::new(ended)));
+        let ends = (&paired(&["off"]), &tokens);
+        let mut started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+        let origins = Arc::new(ExactOrigins::new(vec![], CORE_ORIGIN));
+        let transport = Arc::clone(&started.transport);
+        let entered = started.runtime.enter();
+        let relay = Relay::start_on(Unplaced, transport, origins, RelayConfig::default());
+        drop(entered);
+        started.relay = Arc::new(relay.unwrap());
+        let mut ports = started.relay.port_changes();
+        started.come_back();
+        let placed = started.runtime.block_on(async {
+            tokio::time::timeout(SOONER_THAN_A_CALL_ENDS, ports.changed()).await
+        });
+        drop(end);
+        assert!(placed.is_ok(), "the relay waits for the host");
+    }
+
     #[test]
     fn a_phone_knows_the_hosts_it_was_paired_with_and_no_other() {
-        for hosts in [vec![], vec!["studio"], vec!["laptop", "studio"]] {
+        const CASES: [&[&str]; 3] = [&[], &["studio"], &["laptop", "studio"]];
+        for hosts in CASES {
             let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
-            let ends = (&paired(&hosts), &tokens);
+            let ends = (&paired(hosts), &tokens);
             let started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
             let listed = started.places().hosts();
             let listed: Vec<_> = listed.iter().map(|host| host.id.as_str()).collect();
             assert_eq!(listed, hosts);
             assert_eq!(started.theme(None), SpaceTheme::default());
         }
+    }
+
+    #[test]
+    fn a_start_blocks_no_thread_and_the_relay_is_open_after_it() {
+        let runtime = tokio::runtime::Builder::new_current_thread().build();
+        let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+        let registry = paired(&[]);
+        let started = runtime.unwrap().block_on(async {
+            Connection::start(Path::new(HOME), (&registry, &tokens), &Inbox::default())
+        });
+        let relay = started.unwrap().relay;
+        assert_ne!(relay.addr().port(), 0);
     }
 }

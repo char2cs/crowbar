@@ -8,6 +8,7 @@ struct SheetView: View {
     page
       .environment(art.look)
       .environment(art.symbols)
+      .environment(model.pen)
       .tint(art.look.accent)
       .foregroundStyle(art.look.text)
   }

@@ -27,6 +27,6 @@ final class Sharing {
   }
 
   func lookUp(_ term: String) {
-    covers.lay(UIReferenceLibraryViewController(term: term))
+    covers.put(UIReferenceLibraryViewController(term: term)) {}
   }
 }

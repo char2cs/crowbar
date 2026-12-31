@@ -132,7 +132,7 @@ impl View {
             .gap(look.points(GAP))
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed))
-            .on_click(cx.listener(move |view, _, _, cx| view.press_row((&space, &id), cx)))
+            .on_click(cx.listener(move |view, _, _, cx| view.press_row((&space, &id, 0), cx)))
             .children(face.parts(look));
         let sight = Sight::button(row.shown_label(), thing).valued(face.words());
         self.sights.note(shell, sight).into_any_element()

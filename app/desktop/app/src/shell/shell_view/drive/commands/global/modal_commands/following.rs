@@ -36,7 +36,7 @@ mod tests {
     use protocol::ModalResult;
     use serde_json::json;
 
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
+    use crate::shell::dialogs::modal::test_support::opening;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::drive::commands::global::modal_commands::tests::{
         click_item, in_a_chat, open, open_pane, page, page_says, records, seeded, sidebar_mode,

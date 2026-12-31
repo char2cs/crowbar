@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Agent } from './agent.mjs'
 import { Computer } from './computer.mjs'
+import { DockerComputer } from './docker-computer.mjs'
 import { BRANCHES, FOLDERS, Household, QUESTION, SPACES, THREADS } from './household.mjs'
 
 const LONG = 300_000
@@ -12,7 +13,7 @@ const threadsIn = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[n
 const treeOf = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[name]}/tree`)
 
 beforeAll(async () => {
-  computer = new Computer()
+  computer = process.env.CROWBAR_FLOW_DAEMON === 'docker' ? new DockerComputer() : new Computer()
   await computer.start()
   agent = new Agent(computer)
   household = new Household(computer, agent)
@@ -41,6 +42,7 @@ describe('what the phone finds on the computer', () => {
     ['asking', true],
     ['failed', false],
     ['resting', false],
+    ['finished', false],
   ])('a thread that is %s', async (name, isWorking) => {
     const found = await agent.thread(household.threads[name])
     expect([found.title, found.working]).toEqual([THREADS[name], isWorking])
@@ -57,11 +59,15 @@ describe('what the phone finds on the computer', () => {
     expect(await agent.messages(household.threads.working)).toEqual([THREADS.working])
   })
 
-  test('a crowd of threads', async () => {
-    const before = (await threadsIn(SPACES[1])).length
-    await household.crowd(45)
-    expect(await threadsIn(SPACES[1])).toHaveLength(before + 45)
-  }, LONG)
+  test(
+    'a crowd of threads',
+    async () => {
+      const before = (await threadsIn(SPACES[1])).length
+      await household.crowd(45)
+      expect(await threadsIn(SPACES[1])).toHaveLength(before + 45)
+    },
+    LONG,
+  )
 })
 
 describe('the way to the computer', () => {
@@ -80,10 +86,14 @@ describe('the way to the computer', () => {
     expect((await computer.devices()).filter((device) => !device.revokedAt)).toEqual([])
   })
 
-  test('it sleeps, wakes and still has everything', async () => {
-    const before = (await threadsIn(SPACES[0])).length
-    await computer.sleep()
-    await computer.wake()
-    expect(await threadsIn(SPACES[0])).toHaveLength(before)
-  }, LONG)
+  test(
+    'it sleeps, wakes and still has everything',
+    async () => {
+      const before = (await threadsIn(SPACES[0])).length
+      await computer.sleep()
+      await computer.wake()
+      expect(await threadsIn(SPACES[0])).toHaveLength(before)
+    },
+    LONG,
+  )
 })

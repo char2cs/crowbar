@@ -42,6 +42,7 @@ impl<'a> Screen<'a> {
         let parts = Parts {
             data: Rc::clone(&shell) as _,
             commands: Rc::clone(&shell) as _,
+            extensions: Rc::clone(&shell) as _,
             folders: Rc::clone(&disk) as _,
             clock: Rc::new(move || executor.now()),
             toasts: toasts.clone(),
@@ -96,6 +97,26 @@ impl<'a> Screen<'a> {
         let stand = Stand {
             level,
             levels: vec![place],
+            ..Stand::default()
+        };
+        self.view.update(self.cx, |view, cx| view.stand(stand, cx));
+        self.draw();
+    }
+
+    pub(crate) fn stand_between(
+        &mut self,
+        below: (u16, f32),
+        above: (u16, f32),
+    ) {
+        let levels = [below, above].map(|(level, x)| LevelPlace {
+            level,
+            x,
+            width: WIDTH,
+            shade: 0.0,
+        });
+        let stand = Stand {
+            level: above.0,
+            levels: levels.to_vec(),
             ..Stand::default()
         };
         self.view.update(self.cx, |view, cx| view.stand(stand, cx));

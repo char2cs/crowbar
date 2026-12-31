@@ -5,12 +5,14 @@ use sidebar::Sink;
 use ui::ToastQueue;
 
 use crate::catalog::clock::Clock;
+use crate::catalog::extensions::Extensions;
 use crate::catalog::folders::Folders;
 use crate::catalog::source::Source;
 
 pub struct Parts {
     pub data: Rc<dyn Source>,
     pub commands: Rc<dyn Sink>,
+    pub extensions: Rc<dyn Extensions>,
     pub folders: Rc<dyn Folders>,
     pub clock: Rc<dyn Clock>,
     pub toasts: Entity<ToastQueue>,
@@ -39,7 +41,8 @@ mod tests {
         let executor = cx.executor();
         let parts = Parts {
             data: Rc::clone(&shell) as _,
-            commands: shell,
+            commands: Rc::clone(&shell) as _,
+            extensions: shell,
             folders: Rc::new(Disk::default()),
             clock: Rc::new(move || executor.now()),
             toasts: gpui::AppContext::new(cx, |_| ToastQueue::new(ui::ToastPlacement::default())),

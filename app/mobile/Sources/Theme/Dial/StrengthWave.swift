@@ -5,7 +5,8 @@ struct StrengthWave: View {
 
   let theme: ThemeContent
   let say: Message.Say
-  @State private var dragging = false
+  @State private var grip = Grip<ThemeAmount>()
+  @GestureState private var isDown = false
 
   private var share: Double { theme.strength.share }
 
@@ -16,6 +17,7 @@ struct StrengthWave: View {
         .frame(maxHeight: .infinity)
         .contentShape(.rect)
         .gesture(drag(rail))
+        .onChange(of: isDown) { if !isDown { cancel() } }
     }
     .frame(height: Self.height)
     .environment(\.layoutDirection, .leftToRight)
@@ -33,17 +35,31 @@ struct StrengthWave: View {
   }
 
   private var tell: (Double, Phase) -> Void {
-    { share, phase in
-      dragging = phase != .ended
-      say(.setStrength(strength: theme.strength.value(at: share), phase: phase))
-    }
+    { value, phase in say(.setStrength(strength: value, phase: phase)) }
+  }
+
+  private var cancel: () -> Void {
+    { if grip.end() != nil { tell(theme.strength.value, .cancelled) } }
+  }
+
+  private var move: (Double) -> Void {
+    { value in if let phase = grip.move(theme.strength) { tell(value, phase) } }
+  }
+
+  private var end: (Double) -> Void {
+    { value in if grip.end() != nil { tell(value, .ended) } }
+  }
+
+  private var value: (StrengthRail, CGPoint) -> Double {
+    { rail, place in theme.strength.value(at: rail.share(at: place.x)) }
   }
 
   private var drag: (StrengthRail) -> AnyGesture<DragGesture.Value> {
     { rail in
       let slide = DragGesture(minimumDistance: 0)
-        .onChanged { tell(rail.share(at: $0.location.x), dragging ? .moved : .began) }
-        .onEnded { tell(rail.share(at: $0.location.x), .ended) }
+        .updating($isDown) { _, isDown, _ in isDown = true }
+        .onChanged { move(value(rail, $0.location)) }
+        .onEnded { end(value(rail, $0.location)) }
       return AnyGesture(slide)
     }
   }

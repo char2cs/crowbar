@@ -104,6 +104,14 @@ impl Opened {
         self.window.run_until_parked();
     }
 
+    pub(crate) fn settle(
+        &mut self,
+        change: impl FnOnce(&mut StageView, &mut Window, &mut Context<'_, StageView>),
+    ) {
+        self.change(change);
+        self.wait(Duration::from_secs(5));
+    }
+
     pub(crate) fn draw(&mut self) {
         self.window.update(|window, _| window.refresh());
         self.window.run_until_parked();

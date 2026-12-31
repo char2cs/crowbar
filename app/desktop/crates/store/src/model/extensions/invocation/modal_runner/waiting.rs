@@ -1,14 +1,15 @@
 use sidebar::{Command, RowId};
-use store::extensions::ModalOpening;
+
+use crate::extensions::declaration::modal::modal_opening::ModalOpening;
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Waiting {
-    pub(crate) row: RowId,
-    pub(crate) opening: ModalOpening,
+pub struct Waiting {
+    pub row: RowId,
+    pub opening: ModalOpening,
 }
 
 impl Waiting {
-    pub(crate) fn held_command(&self) -> Command {
+    pub fn held_command(&self) -> Command {
         Command::RunHeldRowAction {
             row: self.row.clone(),
             extension: self.opening.extension.clone(),
@@ -16,7 +17,7 @@ impl Waiting {
         }
     }
 
-    pub(crate) fn refused_for_its_reason(
+    pub(super) fn refused_for_its_reason(
         &self,
         reason: &str,
     ) -> bool {
@@ -30,7 +31,7 @@ impl Waiting {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
+    use crate::test_support::opening;
 
     #[test]
     fn only_a_refusal_that_starts_with_its_when_opens_the_modal() {

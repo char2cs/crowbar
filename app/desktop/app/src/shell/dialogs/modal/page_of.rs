@@ -22,7 +22,7 @@ pub(crate) fn attribution_of(opening: &ModalOpening) -> ModalAttribution {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
+    use crate::shell::dialogs::modal::test_support::opening;
 
     #[test]
     fn a_page_is_built_from_the_declaration_and_the_ids_the_row_resolved() {

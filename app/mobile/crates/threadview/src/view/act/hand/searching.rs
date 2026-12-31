@@ -2,10 +2,12 @@ use std::rc::Rc;
 
 use gpui::{Context, Entity, Window};
 use sheet::Request;
+use sidebar::Deadline;
 use stage::Search;
 use ui::{TextInput, TextInputEvent};
 
 use crate::page::search::finding::{matching, recent};
+use crate::page::search::found::Found;
 use crate::view::View;
 use crate::view::act::watch::movement;
 
@@ -52,7 +54,14 @@ impl View {
             "" => recent(&spaces, (&host.id, active)),
             query => matching(&spaces, &host.id, query),
         };
-        self.finder.found = Rc::new(found);
+        let tray = self.tree.removals().tray();
+        let stays = |one: &Found| match one {
+            Found::Space { .. } => true,
+            Found::Thread { row, .. } => tray
+                .get(&row.id)
+                .is_none_or(|hold| hold.deadline != Deadline::Committed),
+        };
+        self.finder.found = Rc::new(found.into_iter().filter(stays).collect());
     }
 
     pub(crate) fn search_settled(
@@ -120,7 +129,8 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, point, px};
-    use sidebar::{HostId, ProjectId, RowId};
+    use sheet::{Answer, HeldRow};
+    use sidebar::{Command, HostId, ProjectId, RemovalTray, RowId};
     use stage::{Gesture, Search};
 
     use super::*;
@@ -186,5 +196,78 @@ mod tests {
         assert_eq!(search_of(&mut screen), Search::Open);
         screen.swipe(Gesture::Search, point(px(0.0), px(-180.0)));
         assert_eq!(search_of(&mut screen), Search::Shut);
+    }
+
+    fn find(
+        screen: &mut Screen<'_>,
+        words: &str,
+    ) {
+        let field = screen
+            .view
+            .read_with(screen.cx, |view, _| view.finder.field.clone());
+        field.update(screen.cx, |field, cx| field.set_text(words, cx));
+        screen.refresh();
+    }
+
+    fn hold(
+        screen: &mut Screen<'_>,
+        id: &str,
+    ) -> HeldRow {
+        let at = screen.part_of(id, 0.5);
+        let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
+        held.expect("it can be held")
+    }
+
+    fn pick(
+        screen: &mut Screen<'_>,
+        (id, title): (&str, &str),
+    ) {
+        let groups = hold(screen, id).groups;
+        let mut entries = groups.into_iter().flat_map(|group| group.entries);
+        let entry = entries.find(|entry| entry.title == title);
+        let entry = entry.expect("the menu has it").id;
+        let menu = id.to_owned();
+        screen.answer(&Answer::PickEntry { menu, entry });
+        screen.draw();
+    }
+
+    #[gpui::test]
+    fn a_held_result_has_the_menu_of_its_row_and_is_not_carried(cx: &mut TestAppContext) {
+        let mut screen = pulled(cx);
+        let found = [
+            ("map", "found home map"),
+            ("deploy", "found work deploy"),
+            ("", "found work"),
+        ];
+        for (words, id) in found {
+            find(&mut screen, words);
+            let held = hold(&mut screen, id);
+            assert_eq!((held.id.as_str(), held.movable), (id, false));
+            assert!(!held.groups.is_empty(), "{id}");
+        }
+        find(&mut screen, "deploy");
+        pick(&mut screen, ("found work deploy", "Rename"));
+        let field = screen.alert().field.map(|field| field.text);
+        assert_eq!(field.as_deref(), Some("Deploy the map"));
+        assert_eq!(search_of(&mut screen), Search::Open);
+    }
+
+    #[gpui::test]
+    fn a_result_of_another_computer_is_removed_unless_it_is_kept(cx: &mut TestAppContext) {
+        const ID: &str = "found work deploy";
+        let mut screen = pulled(cx);
+        find(&mut screen, "deploy");
+        pick(&mut screen, (ID, "Remove"));
+        screen.press("keep deploy");
+        screen.refresh();
+        assert_eq!(screen.element(ID).label, "Deploy the map");
+        pick(&mut screen, (ID, "Remove"));
+        screen.refresh();
+        screen.wait(RemovalTray::DRAIN);
+        let sent = Command::CommitRemoval(RowId::from("deploy"));
+        assert_eq!(*screen.shell.sent.borrow(), [sent]);
+        screen.refresh();
+        assert!(!screen.ids("found").contains(&"work deploy".to_owned()));
+        assert_eq!(screen.ids("keep"), Vec::<String>::new());
     }
 }

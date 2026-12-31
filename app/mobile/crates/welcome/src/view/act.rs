@@ -70,11 +70,11 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sheet::Frame;
+    use sheet::{Answer, Frame};
 
     use crate::event::Event;
     use crate::parts::start::Start;
-    use crate::view::test_support::opened::Opened;
+    use crate::view::test_support::opened::{LINK, Opened};
 
     const PLUS: Frame = Frame {
         x: 31.0,
@@ -97,6 +97,18 @@ mod tests {
         opened.settle();
         assert_eq!(opened.events().last(), Some(&Event::Closed));
         assert_eq!(opened.elements(), []);
+    }
+
+    #[gpui::test]
+    fn cancelling_stops_what_is_under_way(cx: &mut TestAppContext) {
+        let mut opened = Opened::with(Start::Add { from: PLUS }, cx);
+        opened.settle();
+        opened.answer(&Answer::ReadCode {
+            text: LINK.to_owned(),
+        });
+        assert!(opened.is_connecting());
+        opened.press("back");
+        assert!(!opened.is_connecting());
     }
 
     #[gpui::test]
