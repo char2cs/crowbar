@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, Div, FontWeight, IntoElement as _, ParentElement, Stateful, Styled as _, div, px,
+    AnyElement, Div, FontWeight, IntoElement, ParentElement, Stateful, Styled as _, div, px,
 };
 use ui::{FlickerSpinner, PartRole, PartState, ReadPart, Readable as _};
 
@@ -8,11 +8,10 @@ use crate::layout::foot::Foot;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
 use crate::view::paint::part::scene::Scene;
-use crate::view::paint::part::wide_button::WideButton;
+use crate::view::paint::part::wide_button::{GAP, WideButton};
 use crate::view::paint::part::words::{note, titled};
 
 const TITLE_GAP: f32 = 8.0;
-const FOOT_GAP: f32 = 10.0;
 const SPINNER: f32 = 18.0;
 const SPINNER_GAP: f32 = 11.0;
 
@@ -58,7 +57,7 @@ impl Drawing<'_> {
     pub(crate) fn foot(
         &self,
         order: f32,
-        buttons: impl IntoIterator<Item = Stateful<Div>>,
+        buttons: impl IntoIterator<Item = impl IntoElement>,
     ) -> AnyElement {
         let row = match self.easel.layout.foot(self.scene.step) {
             Foot::FromTop(place) => self.at(place, order),
@@ -68,7 +67,7 @@ impl Drawing<'_> {
         };
         row.flex()
             .flex_col()
-            .gap(px(FOOT_GAP))
+            .gap(px(GAP))
             .children(buttons)
             .into_any_element()
     }
