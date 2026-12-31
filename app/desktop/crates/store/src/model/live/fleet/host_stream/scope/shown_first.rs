@@ -1,3 +1,5 @@
+use sidebar::ProjectId;
+
 use crate::model::live::fleet::host_stream::scope::scope_wire::space_of;
 use crate::model::live::state::State;
 use crate::model::sidebar::reads::active_project;
@@ -7,7 +9,7 @@ pub(crate) fn shown_first<'a>(
     scopes: impl Iterator<Item = &'a String>,
 ) -> Vec<&'a String> {
     let shown = active_project(state);
-    let shown = shown.as_ref().map(|space| space.as_str());
+    let shown = shown.as_ref().map(ProjectId::as_str);
     let mut scopes: Vec<_> = scopes.collect();
     scopes.sort_by_key(|scope| space_of(scope).is_some_and(|space| Some(space) != shown));
     scopes

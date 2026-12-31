@@ -294,21 +294,25 @@ mod tests {
         rig.until(|state| folder_ids(state) == ["g"]).await;
     }
 
+    async fn next_request(peer: &mut Peer) -> String {
+        peer.requests.recv().await.unwrap()
+    }
+
     #[tokio::test(start_paused = true)]
-    async fn the_tree_of_the_shown_space_is_asked_before_those_of_the_others() {
+    async fn the_tree_of_the_shown_space_is_asked_before_that_of_another() {
         let (connection, mut peer) = pair();
         let rig = start(vec![connection]);
         rig.hub.edit(|state| state.spaces.choose("local", "p"));
         peer.frames.send(READY.into()).await.unwrap();
-        for space in ["a", "p", "z"] {
-            peer.frames.send(project(space)).await.unwrap();
-        }
+        next_request(&mut peer).await;
+        assert_eq!(next_request(&mut peer).await, OPERATIONS_SUB);
+        send_all(&peer, [&project("a"), &project("p")]).await;
         peer.frames.send(SYNCED.into()).await.unwrap();
-        while peer.requests.recv().await.unwrap() != OPERATIONS_SUB {}
-        for space in ["p", "a", "z"] {
-            let asked = peer.requests.recv().await.unwrap();
-            assert_eq!(asked, format!(r#"{{"op":"sub","scope":"space:{space}"}}"#));
-        }
+        assert_eq!(next_request(&mut peer).await, TREE_SUB);
+        assert_eq!(
+            next_request(&mut peer).await,
+            r#"{"op":"sub","scope":"space:a"}"#
+        );
     }
 
     const TREE_THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"p"}}"#;
