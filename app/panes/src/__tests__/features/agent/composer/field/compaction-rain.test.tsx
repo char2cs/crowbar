@@ -23,13 +23,13 @@ describe('CompactionRain', () => {
     expect(Math.max(...opacities)).toBe(0.34)
   })
 
-  it('lays out the same streaks every time for a width, and fewer for the phone', () => {
+  it('lays out the same streaks every time for a width, and fewer for a narrow one', () => {
     const a = render(<CompactionRain width={720} />).container
     const b = render(<CompactionRain width={720} />).container
-    const phone = render(<CompactionRain width={330} />).container
+    const narrow = render(<CompactionRain width={330} />).container
 
     expect(a.innerHTML).toBe(b.innerHTML)
-    expect(phone.querySelectorAll('circle').length).toBeLessThan(
+    expect(narrow.querySelectorAll('circle').length).toBeLessThan(
       a.querySelectorAll('circle').length,
     )
   })

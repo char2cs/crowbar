@@ -84,7 +84,6 @@ function TabScroller({ model, paneId, showChatTab }: ModelProps) {
       data-testid="editor-tab-scroller"
       role="tablist"
       aria-label="Open files"
-      data-tauri-drag-region
       onWheel={model.handleWheel}
       className="tab-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden [overscroll-behavior-x:contain]"
     >

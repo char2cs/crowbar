@@ -6,12 +6,15 @@ use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Heading;
 use crate::schema::ListBlock;
+use crate::schema::Need;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
 use crate::schema::TitleControl;
 use crate::schema::catalog::rows::row;
 use crate::values::Value;
+
+const PLACE_ON_TOUCH: u8 = 0;
 
 pub(in crate::schema::catalog) const AGENTS: &str = "agents";
 pub(in crate::schema::catalog) const TOOLS: &str = "mcp";
@@ -23,6 +26,7 @@ const FAILED: &str = "Crowbar could not load the agent list — it could not rea
 
 pub(super) fn page() -> Page {
     Page::new("providers", "Agents", "robot")
+        .on_touch((PLACE_ON_TOUCH, "Agents"))
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::AGENTS,
         ))
@@ -43,7 +47,7 @@ pub(super) fn page() -> Page {
 }
 
 fn add() -> ButtonSpec {
-    ButtonSpec::new("Add agent…", Action::backend("agents.uploadDescriptor"))
+    ButtonSpec::new("Add agent…", Action::backend("agents.uploadDescriptor")).needing(Need::Files)
 }
 
 fn permission() -> Row {

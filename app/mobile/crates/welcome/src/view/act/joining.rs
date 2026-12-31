@@ -1,0 +1,208 @@
+use std::future::Future;
+use std::sync::Arc;
+
+use gpui::{AsyncApp, Context, WeakEntity};
+use protocol::HostId;
+use tokio::task::JoinHandle;
+use transport::{Error, Transport};
+
+use crate::event::Event;
+use crate::journey::step::Step;
+use crate::meeting::connected::Connected;
+use crate::meeting::errand::Errand;
+use crate::meeting::introduction::Introduction;
+use crate::meeting::pairing::{Paired, Pairing};
+use crate::meeting::trouble::Trouble;
+use crate::view::View;
+
+const LOST: f32 = 0.0;
+
+type Told<T> = Result<T, Error>;
+type Hear<T> = fn(&mut View, Told<T>, &mut Context<'_, View>);
+
+impl View {
+    pub(in crate::view) fn join(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(computer) = &self.meeting.computer else {
+            return;
+        };
+        let pairing = self.pairing();
+        match computer.introduction.clone() {
+            Introduction::Link(link) => {
+                self.send(pairing.by_link(*link), Self::hear_joined, cx);
+            },
+            Introduction::Address {
+                endpoint,
+                fingerprint,
+            } => {
+                let code = self.handed_in.clone();
+                let work = pairing.by_code((endpoint, fingerprint), code);
+                self.send(work, Self::hear_joined, cx);
+            },
+        }
+    }
+
+    fn pairing(&self) -> Pairing {
+        Pairing {
+            transport: Arc::<Transport>::clone(&self.parts.transport),
+            device: self.parts.device.clone(),
+            awaited: self.parts.start.awaited().cloned(),
+        }
+    }
+
+    pub(in crate::view) fn send<T: Send + 'static>(
+        &mut self,
+        work: impl Future<Output = Result<T, Error>> + Send + 'static,
+        hear: Hear<T>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let work = self.parts.runtime.spawn(work);
+        let abort = work.abort_handle();
+        let answer = cx.spawn(async move |view, cx| listen(view, work, hear, cx).await);
+        self.meeting.begin(Errand {
+            work: abort,
+            _answer: answer,
+        });
+        cx.notify();
+    }
+
+    fn hear_joined(
+        &mut self,
+        told: Result<Paired, Error>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match told {
+            Ok((host, client)) => {
+                let name = self.name_of(&host);
+                self.connect(Connected { host, name }, client, cx);
+            },
+            Err(error) => self.stumble(&error, cx),
+        }
+    }
+
+    fn name_of(
+        &self,
+        host: &HostId,
+    ) -> String {
+        let known = self.parts.transport.registry().known(host);
+        let kept = known.and_then(|known| known.name().map(str::to_owned));
+        kept.unwrap_or_else(|| self.meeting.name())
+    }
+
+    fn connect(
+        &mut self,
+        connected: Connected,
+        client: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let host = connected.host.clone();
+        self.connected = Some(connected);
+        cx.emit(Event::Paired { host, client });
+        self.go_to(Step::Spaces, cx);
+    }
+
+    fn stumble(
+        &mut self,
+        error: &Error,
+        cx: &mut Context<'_, Self>,
+    ) {
+        tracing::warn!(%error, "connecting to a computer failed");
+        let trouble = Trouble::of(error);
+        self.meeting.fail(trouble);
+        match (self.journey.step(), trouble) {
+            (Step::Scan, Trouble::CodeRefused) => self.look_again(cx),
+            (Step::Code, Trouble::CodeRefused) => self.clear_code(cx),
+            (Step::Code, Trouble::AnotherComputer) => self.doubt_address(cx),
+            _ => {},
+        }
+    }
+
+    fn look_again(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (now, motion) = Self::clock(cx);
+        self.journey.lock.go(LOST, now, motion);
+        self.meeting.computer = None;
+    }
+
+    pub(in crate::view) fn doubt_address(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.go_to(Step::Address, cx);
+        self.forget_what_was_ahead(cx);
+        self.clear_code(cx);
+        self.meeting.fail(Trouble::AnotherComputer);
+    }
+}
+
+async fn listen<T>(
+    view: WeakEntity<View>,
+    work: JoinHandle<Told<T>>,
+    hear: Hear<T>,
+    cx: &mut AsyncApp,
+) {
+    let Ok(told) = work.await else {
+        return;
+    };
+    let heard = view.update(cx, |view, cx| {
+        view.meeting.errand = None;
+        hear(view, told, cx);
+        cx.notify();
+    });
+    if let Err(gone) = heard {
+        tracing::debug!(%gone, "the pages closed before the computer answered");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use super::*;
+    use crate::meeting::computer::Computer;
+    use crate::view::test_support::opened::Opened;
+
+    const NETWORK: &str =
+        "Crowbar may not use the local network. Allow it in iOS Settings, then try again.";
+
+    fn network_closed() -> Error {
+        Error::LocalNetworkClosed {
+            endpoint: "studio-mac.local:3737".to_owned(),
+            source: std::io::ErrorKind::HostUnreachable.into(),
+        }
+    }
+
+    fn stumble(
+        opened: &mut Opened<'_>,
+        error: &Error,
+    ) {
+        let introduction = Introduction::Address {
+            endpoint: "studio-mac.local:3737".into(),
+            fingerprint: String::new(),
+        };
+        opened.change(|view, cx| {
+            view.meeting.computer = Some(Computer::known_by(introduction));
+            view.stumble(error, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn without_the_local_network_it_says_why_and_offers_another_try(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        stumble(&mut opened, &network_closed());
+        let title = opened.label_of("title");
+        assert_eq!(title, "Can\u{2019}t reach studio-mac.local");
+        assert_eq!(opened.label_of("note"), NETWORK);
+        assert_eq!(opened.label_of("again"), "Try again");
+        assert!(opened.shows("type"));
+        opened.stand_at(Step::Address);
+        stumble(&mut opened, &network_closed());
+        assert_eq!(opened.label_of("note"), format!("{title}. {NETWORK}"));
+        assert_eq!(opened.label_of("continue"), "Try again");
+    }
+}

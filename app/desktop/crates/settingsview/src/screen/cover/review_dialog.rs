@@ -3,12 +3,11 @@ use gpui::{
     AnyElement, App, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     Pixels, Styled as _, Window, div, px,
 };
-use settings::{ReviewItem, ReviewSection, Tone};
+use settings::{ReviewItem, ReviewSection, ShownReview, Tone};
 use ui::{Button, ButtonVariant, Dialog, Float, Portal, ScaledText, Surface, Theme, text_size};
 
 use crate::frame::spacing;
 use crate::interaction::Intent;
-use crate::interaction::ShownReview;
 use crate::interaction::Sink;
 use crate::screen::cover::sheet::Sheet;
 use crate::screen::pages::records::{note_text, tone_ink, written};

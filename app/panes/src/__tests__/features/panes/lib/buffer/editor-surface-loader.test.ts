@@ -6,17 +6,7 @@ vi.mock('@/features/editor/markdown/view/markdown-editor-pane', () => ({ surface
 import {
   loadEditorSurface,
   loadMarkdownEditorPane,
-  preloadEditorFor,
 } from '@/features/panes/lib/buffer/editor-surface-loader'
-
-describe('preloadEditorFor', () => {
-  it.each([
-    ['src/a.ts', 'monaco'],
-    ['notes/README.md', 'plate'],
-  ])('loads the surface that edits %s', async (path, surface) => {
-    expect(await preloadEditorFor(path)).toMatchObject({ surface })
-  })
-})
 
 describe('surface loaders', () => {
   it('load their own chunk', async () => {

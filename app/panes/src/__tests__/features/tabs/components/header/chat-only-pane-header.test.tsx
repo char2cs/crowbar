@@ -108,12 +108,6 @@ describe('ChatOnlyPaneHeader', () => {
     vi.clearAllMocks()
   })
 
-  it('carries the window drag region, same as TabBar’s own row', () => {
-    renderHeader(makePane())
-    const row = screen.getByTestId('pane-top-row')
-    expect(row).toHaveAttribute('data-tauri-drag-region')
-  })
-
   it('dissolves its edge into the chat’s own glass', () => {
     renderHeader(makePane())
     expect(screen.getByTestId('edge-dissolve')).toBeInTheDocument()

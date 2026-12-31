@@ -16,7 +16,7 @@ use ui::{ScrollArea, Theme};
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::spacing;
-use crate::screen::pages::block::{NOTE_FOOT, page_title, where_line, where_note};
+use crate::screen::pages::block::{NOTE_FOOT, page_title, where_note};
 use crate::screen::pages::block::{block_view, title_control};
 use crate::screen::pages::side::{above, beside};
 
@@ -69,11 +69,12 @@ fn main_column(
     (window, cx): (&mut Window, &mut App),
 ) -> Div {
     let selector = format!("settings-page-{}", page.id());
-    let host = frame.state.engine_host().map(|host| host.name.as_str());
     let control = page
         .title_control()
         .and_then(|control| title_control(frame, control));
-    let place = where_line(page, host)
+    let place = frame
+        .state
+        .engine_line(page)
         .map(|text| where_note(&text, window, cx).debug_selector(|| "page-note".to_owned()));
     div()
         .debug_selector(move || selector)

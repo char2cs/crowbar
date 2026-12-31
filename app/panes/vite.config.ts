@@ -16,9 +16,6 @@ export default defineConfig({
   },
   worker: { format: 'es' },
   server: { port: 5173 },
-  optimizeDeps: {
-    include: ['@tauri-apps/api/event'],
-  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -36,13 +33,6 @@ export default defineConfig({
     css: { include: [/\/styles\/text\/selection\.css$/] },
     env: { VITE_API_URL: '' },
     alias: [
-      {
-        find: '@tauri-apps/api/core',
-        replacement: path.resolve(
-          import.meta.dirname,
-          './src/__tests__/__mocks__/tauri-api-core.ts',
-        ),
-      },
       {
         find: 'katex/dist/katex.min.css',
         replacement: path.resolve(

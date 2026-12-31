@@ -39,7 +39,7 @@ mod tests {
     #[gpui::test]
     fn a_host_looks_as_it_does_on_the_desktop(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
-        opened.press("hosts-threads-0");
+        opened.open_the_hosts();
         let hosts = ["rail-host-local", "rail-host-devbox"];
         let tops = hosts.map(|host| opened.window.debug_bounds(host).expect(host).top());
         assert!(tops[0] < tops[1], "{tops:?}");

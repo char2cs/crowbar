@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use ideshell::{FileGlyph, TabLook};
+use ideshell::{TabLook, is_file};
 use layout::PaneInstance;
-use sidebar::{FileKind, FileTreeViewSource as _};
+use sidebar::FileTreeViewSource as _;
 
 use crate::panes::surface::content::source::shell_pane_source::{FileIcons, ShellPaneSource};
 
@@ -20,18 +20,10 @@ impl ShellPaneSource {
         instance: &PaneInstance,
         look: TabLook,
     ) -> TabLook {
-        if !ideshell::is_file(instance) {
+        if !is_file(instance) {
             return look;
         }
-        match FileGlyph::of(
-            ((self.icons.0)(), FileKind::File),
-            &look.label,
-            &self.icons.1,
-        ) {
-            FileGlyph::Phosphor(icon) => TabLook { icon, ..look },
-            FileGlyph::Monochrome(svg) => look.drawn(svg),
-            FileGlyph::Colored(svg) => look.drawn(svg),
-        }
+        look.pictured(((self.icons.0)(), &self.icons.1))
     }
 }
 

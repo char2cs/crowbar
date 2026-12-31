@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { tauriInstances } from '@/__tests__/__fixtures__/daemon/mock-tauri-websocket'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
+import { shellSockets } from '@/__tests__/__fixtures__/daemon/mock-shell-web-socket'
 
-const isTauri = vi.hoisted(() => vi.fn(() => false))
-vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
-vi.mock('@/lib/ws/socket/tauri-web-socket', async () => ({
-  TauriWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-tauri-websocket'))
-    .MockTauriWebSocket,
+vi.mock('@/lib/ws/socket/shell-web-socket', async () => ({
+  ShellWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-shell-web-socket'))
+    .MockShellWebSocket,
 }))
 
 class MockWebSocket {
@@ -57,8 +56,8 @@ const degraded = () => useConnectionStore.getState().degraded
 
 beforeEach(() => {
   MockWebSocket.instances = []
-  tauriInstances.length = 0
-  isTauri.mockReturnValue(false)
+  shellSockets.length = 0
+  leaveShell()
   useConnectionStore.setState(useConnectionStore.getInitialState())
   useDaemonHaltStore.getState().clear()
 })
@@ -245,15 +244,15 @@ describe('remote stream failures', () => {
   })
   afterEach(() => resetHostWorld())
 
-  describe('over the desktop transport', () => {
+  describe('over the shell relay', () => {
     const failureOn = (endpoint: string) => useConnectionStore.getState().failures[endpoint]
 
     beforeEach(() => {
       vi.useFakeTimers()
-      isTauri.mockReturnValue(true)
+      enterShell()
       greetRemoteHost('h1')
       greetRemoteHost('h2')
-      tauriInstances.length = 0
+      shellSockets.length = 0
       useConnectionStore.setState(useConnectionStore.getInitialState())
     })
     afterEach(() => {
@@ -264,8 +263,8 @@ describe('remote stream failures', () => {
     it('surfaces a changed host identity, not just that the stream closed', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      tauriInstances[0].onerror?.('host-identity-changed: the certificate no longer matches')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('host-identity-changed: the certificate no longer matches')
+      shellSockets[0].onclose?.()
 
       expect(failureOn('crowbar://h1/v1/projects')).toMatchObject({
         problem: { code: 'host_identity_changed' },
@@ -276,8 +275,8 @@ describe('remote stream failures', () => {
     it('surfaces an unreachable host as a different failure', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      tauriInstances[0].onerror?.('host-unreachable: cannot reach box:3737: connection refused')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('host-unreachable: cannot reach box:3737: connection refused')
+      shellSockets[0].onclose?.()
 
       expect(failureOn('crowbar://h1/v1/projects')).toMatchObject({
         problem: { code: 'host_unreachable' },
@@ -288,29 +287,29 @@ describe('remote stream failures', () => {
     it('records nothing for a failure that carries no marker', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      tauriInstances[0].onerror?.('ws upgrade: HTTP error: 401 Unauthorized')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('ws upgrade: HTTP error: 401 Unauthorized')
+      shellSockets[0].onclose?.()
 
       expect(useConnectionStore.getState().failures).toEqual({})
     })
 
     it('keeps the failure through reconnect attempts and drops it once the stream opens', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
-      tauriInstances[0].onerror?.('host-unreachable: dial timed out')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('host-unreachable: dial timed out')
+      shellSockets[0].onclose?.()
 
       vi.advanceTimersByTime(1000)
-      expect(tauriInstances).toHaveLength(2)
+      expect(shellSockets).toHaveLength(2)
       expect(failureOn('crowbar://h1/v1/projects')?.problem.code).toBe('host_unreachable')
 
-      tauriInstances[1].onopen?.()
+      shellSockets[1].onopen?.()
       expect(useConnectionStore.getState().failures).toEqual({})
     })
 
     it('drops the failure when the last subscriber leaves', () => {
       const unsubscribe = createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
-      tauriInstances[0].onerror?.('host-identity-changed: x')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('host-identity-changed: x')
+      shellSockets[0].onclose?.()
 
       unsubscribe()
 
@@ -322,7 +321,7 @@ describe('remote stream failures', () => {
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
       mgr.subscribe('crowbar://h2/v1/projects', vi.fn())
 
-      tauriInstances[1].onerror?.('host-identity-changed: x')
+      shellSockets[1].onerror?.('host-identity-changed: x')
 
       expect(failureOn('crowbar://h1/v1/projects')).toBeUndefined()
       expect(failureOn('crowbar://h2/v1/projects')?.hostId).toBe('h2')
@@ -331,9 +330,9 @@ describe('remote stream failures', () => {
     it('never lets a remote outage look like a local one', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      tauriInstances[0].onopen?.()
-      tauriInstances[0].onerror?.('host-identity-changed: certificate mismatch')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onopen?.()
+      shellSockets[0].onerror?.('host-identity-changed: certificate mismatch')
+      shellSockets[0].onclose?.()
 
       expect(useConnectionStore.getState().status).toBe('idle')
     })
@@ -346,25 +345,25 @@ describe('remote stream failures', () => {
       const repos = vi.fn()
       mgr.subscribe('crowbar://h1/v1/projects', projects)
       mgr.subscribe('crowbar://h1/v1/spaces/p/tree', repos)
-      tauriInstances.forEach((s) => s.onopen?.())
+      shellSockets.forEach((s) => s.onopen?.())
 
       h1.setStatus('needs-repair')
-      tauriInstances[0].onerror?.('host-identity-changed: certificate mismatch')
-      tauriInstances[0].onclose?.()
-      tauriInstances[1].onclose?.()
+      shellSockets[0].onerror?.('host-identity-changed: certificate mismatch')
+      shellSockets[0].onclose?.()
+      shellSockets[1].onclose?.()
       vi.advanceTimersByTime(120_000)
       mgr.subscribe('crowbar://h1/v1/chats/c/ws', vi.fn())
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
-      expect(tauriInstances).toHaveLength(2)
+      expect(shellSockets).toHaveLength(2)
 
       h1.setStatus('up')
-      expect(tauriInstances.slice(2).map((s) => [s.path, s.options?.hostId])).toEqual([
+      expect(shellSockets.slice(2).map((s) => [s.path, s.hostId])).toEqual([
         ['/v1/projects', 'h1'],
         ['/v1/spaces/p/tree', 'h1'],
         ['/v1/chats/c/ws', 'h1'],
       ])
-      tauriInstances[2].onopen?.()
-      tauriInstances[3].onopen?.()
+      shellSockets[2].onopen?.()
+      shellSockets[3].onopen?.()
       expect(projects).toHaveBeenCalledWith({ reconnected: true })
       expect(repos).toHaveBeenCalledWith({ reconnected: true })
       expect(useConnectionStore.getState().failures).toEqual({})
@@ -376,14 +375,14 @@ describe('remote stream failures', () => {
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
       h1.setStatus('down')
-      tauriInstances[0].onerror?.('host-unreachable: connection refused')
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onerror?.('host-unreachable: connection refused')
+      shellSockets[0].onclose?.()
       vi.advanceTimersByTime(120_000)
       h1.setStatus('down')
-      expect(tauriInstances).toHaveLength(1)
+      expect(shellSockets).toHaveLength(1)
 
       h1.setStatus('up')
-      expect(tauriInstances).toHaveLength(2)
+      expect(shellSockets).toHaveLength(2)
     })
 
     it('reopens nothing nobody holds any more', () => {
@@ -394,7 +393,7 @@ describe('remote stream failures', () => {
       unsubscribe()
       h1.setStatus('up')
 
-      expect(tauriInstances).toHaveLength(0)
+      expect(shellSockets).toHaveLength(0)
     })
 
     it('never dials a host that is not configured, however long its channel is held', () => {
@@ -402,17 +401,17 @@ describe('remote stream failures', () => {
       h1.setStatus('up')
       const mgr = createWSManager(hostPorts)
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
-      tauriInstances[0].onopen?.()
+      shellSockets[0].onopen?.()
 
       resetHostWorld()
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onclose?.()
       vi.advanceTimersByTime(60_000)
       h1.setStatus('up')
       destroyHostRuntime('h1')
       mgr.subscribe('crowbar://h1/v1/spaces/p/tree', vi.fn())
       mgr.subscribe('crowbar://h9/v1/projects', vi.fn())
 
-      expect(tauriInstances).toHaveLength(1)
+      expect(shellSockets).toHaveLength(1)
     })
 
     it('holds back no other host and never the local daemon', () => {
@@ -423,7 +422,7 @@ describe('remote stream failures', () => {
       mgr.subscribe('crowbar://h2/v1/projects', vi.fn())
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      expect(tauriInstances.map((s) => s.options?.hostId)).toEqual([undefined, 'h2'])
+      expect(shellSockets.map((s) => s.hostId)).toEqual(['local', 'h2'])
     })
 
     it('keeps redialling an unreachable host, backing off', () => {
@@ -434,12 +433,12 @@ describe('remote stream failures', () => {
         [2, 2000],
         [3, 4000],
       ]) {
-        tauriInstances[attempt - 1].onerror?.('host-unreachable: connection refused')
-        tauriInstances[attempt - 1].onclose?.()
+        shellSockets[attempt - 1].onerror?.('host-unreachable: connection refused')
+        shellSockets[attempt - 1].onclose?.()
         vi.advanceTimersByTime(wait - 1)
-        expect(tauriInstances).toHaveLength(attempt)
+        expect(shellSockets).toHaveLength(attempt)
         vi.advanceTimersByTime(1)
-        expect(tauriInstances).toHaveLength(attempt + 1)
+        expect(shellSockets).toHaveLength(attempt + 1)
       }
     })
 
@@ -448,13 +447,13 @@ describe('remote stream failures', () => {
       mgr.subscribe('/v1/projects', vi.fn())
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      tauriInstances[1].onopen?.()
+      shellSockets[1].onopen?.()
       expect(useConnectionStore.getState().status).toBe('idle')
 
-      tauriInstances[0].onopen?.()
+      shellSockets[0].onopen?.()
       expect(useConnectionStore.getState().status).toBe('connected')
 
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onclose?.()
       expect(useConnectionStore.getState().status).toBe('disconnected')
     })
   })

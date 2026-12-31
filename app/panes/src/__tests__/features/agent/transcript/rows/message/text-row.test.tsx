@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
@@ -41,6 +42,7 @@ function seed(rows: LedgerRow[]) {
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 const prose = () => document.querySelector(`[data-row-id="${ID}"] .agent-prose`)
 
+afterEach(() => setPointer('fine'))
 beforeEach(() => chatStore.setState({ feeds: {} }))
 
 describe('TextRow', () => {
@@ -332,5 +334,29 @@ describe('UserRow', () => {
       />,
     )
     expect(document.querySelector('[data-first-turn="true"] .frozen')).not.toBeNull()
+  })
+
+  it.each([
+    { pointer: 'coarse' as const, atRest: 0 },
+    { pointer: 'fine' as const, atRest: 1 },
+  ])('has $atRest actions at rest with a $pointer pointer, and all after a tap', (told) => {
+    setPointer(told.pointer)
+    const l = ledger()
+    seed([l.start('turn-1'), l.text('turn-1', 'm1', 0, 'Hello', true)])
+    render(
+      <TranscriptRow
+        actions={actions}
+        chatId="chat-1"
+        id={ID}
+        providers={providers}
+        place={{ turnbar: true }}
+      />,
+    )
+    expect(screen.queryAllByRole('button', { name: /copy/i })).toHaveLength(told.atRest)
+
+    fireEvent.click(screen.getByText('Hello'))
+    expect(screen.getAllByRole('button', { name: /copy/i })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }))
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 })

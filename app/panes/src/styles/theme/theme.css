@@ -147,7 +147,6 @@
 }
 
 [data-theme='crowbar']:not(.dark) .chrome-surface,
-[data-theme='crowbar']:not(.dark)[data-chrome-page],
 .dark {
   --background: #1c1c1a;
   --pane-background: #1c1c1a;

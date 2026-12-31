@@ -173,7 +173,7 @@ function usePaneContainerState(props: Required<PaneContainerProps>) {
   const chrome = usePaneChrome(props)
   const containerRef = useRef<HTMLDivElement>(null)
   const viewsContainerRef = useRef<HTMLDivElement>(null)
-  const drop = usePaneDropHandlers(props.pane.id, containerRef)
+  const drop = usePaneDropHandlers(props.pane.id)
   usePaneActivation(props.pane.id, containerRef)
   const presentation = usePanePresentation(props.pane, chrome.sidebarPosition, viewsContainerRef)
   return { chrome, drop, presentation, containerRef, viewsContainerRef }

@@ -1,19 +1,12 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 import { dialogQueue } from '@/components/ui/primitive-dialog/dialog-queue'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 import {
   primitiveConfirm,
   primitivePrompt,
 } from '@/components/ui/primitive-dialog/primitive-dialog'
-import {
-  hasNativeChrome,
-  nativeConfirm,
-} from '@/features/window/native-chrome/native-chrome-bridge'
-
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
-  hasNativeChrome: vi.fn(() => false),
-  nativeConfirm: vi.fn(async () => true),
-}))
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
+import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 
 let delivered: DialogRequest[] = []
 let detach = () => {}
@@ -25,8 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   detach()
-  vi.mocked(hasNativeChrome).mockReturnValue(false)
-  vi.clearAllMocks()
+  leaveSheetShell()
 })
 
 it.each([
@@ -66,26 +58,6 @@ it('queues a confirm with the options it is given', () => {
   })
 })
 
-it('hands a text confirm to the native chrome when there is one', async () => {
-  vi.mocked(hasNativeChrome).mockReturnValue(true)
-  await expect(primitiveConfirm('Sure?')).resolves.toBe(true)
-  expect(nativeConfirm).toHaveBeenCalledWith({
-    message: 'Sure?',
-    title: 'Confirm',
-    confirmLabel: 'Confirm',
-    cancelLabel: 'Cancel',
-    destructive: false,
-  })
-  expect(delivered).toEqual([])
-})
-
-it('keeps a non-text confirm in the web dialog even with native chrome', () => {
-  vi.mocked(hasNativeChrome).mockReturnValue(true)
-  void primitiveConfirm(42)
-  expect(nativeConfirm).not.toHaveBeenCalled()
-  expect(delivered).toHaveLength(1)
-})
-
 it('resolves a prompt with the entered text', async () => {
   const answer = primitivePrompt('Name?')
   const request = delivered[0] as Extract<DialogRequest, { kind: 'prompt' }>
@@ -113,4 +85,42 @@ it('queues a prompt with default labels and an empty value', () => {
 it('queues a prompt with the options it is given', () => {
   void primitivePrompt('Name?', { title: 'Rename', defaultValue: 'old', placeholder: 'name' })
   expect(delivered[0]).toMatchObject({ title: 'Rename', defaultValue: 'old', placeholder: 'name' })
+})
+
+it.each<{ answer: WishAnswer; destructive: boolean; role: string; expected: boolean }>([
+  { answer: { kind: 'confirmed' }, destructive: true, role: 'dangerous', expected: true },
+  { answer: { kind: 'closed' }, destructive: false, role: 'main', expected: false },
+])('asks a shell that confirms itself: $answer.kind', async (asked) => {
+  const shell = enterSheetShell('confirm')
+  const { destructive } = asked
+  const answer = primitiveConfirm('It is gone.', {
+    title: 'Delete?',
+    confirmLabel: 'Delete',
+    destructive,
+  })
+
+  await shell.answer(asked.answer)
+
+  await expect(answer).resolves.toBe(asked.expected)
+  expect(delivered).toEqual([])
+  expect(shell.wishOf('confirm')).toMatchObject({
+    title: 'Delete?',
+    message: 'It is gone.',
+    accept: { title: 'Delete', role: asked.role },
+    cancel: { title: 'Cancel', role: 'cancel' },
+  })
+})
+
+it.each<{ answer: WishAnswer; expected: string | null }>([
+  { answer: { kind: 'name', text: 'new' }, expected: 'new' },
+  { answer: { kind: 'closed' }, expected: null },
+])('asks a shell for a name: $answer.kind', async ({ answer, expected }) => {
+  const shell = enterSheetShell('name')
+  const name = primitivePrompt('Name?', { title: 'Rename', defaultValue: 'old' })
+
+  await shell.answer(answer)
+
+  await expect(name).resolves.toBe(expected)
+  expect(delivered).toEqual([])
+  expect(shell.wishOf('name')).toMatchObject({ title: 'Rename', text: 'old' })
 })

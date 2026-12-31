@@ -2,8 +2,8 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const drop = vi.hoisted(() => ({ handler: null as null | ((paths: string[]) => void) }))
-vi.mock('@/features/file-system/tauri-file-drop', () => ({
-  useTauriFileDrop: (_ref: unknown, handler: (paths: string[]) => void) => {
+vi.mock('@/features/file-system/file-drop', () => ({
+  useFileDrop: (_ref: unknown, handler: (paths: string[]) => void) => {
     drop.handler = handler
   },
 }))

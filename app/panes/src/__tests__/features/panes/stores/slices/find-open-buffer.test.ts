@@ -35,7 +35,6 @@ describe('findOpenBuffer', () => {
     ['an html preview when only a markdown preview is open', html, ['b3']],
     ['a new tab page the pane does not hold', newTab, []],
     ['a terminal without a session', { type: 'terminal', workspaceId: 'w1' } as const, ['b3']],
-    ['a browser', { type: 'browser', workspaceId: 'w1' } as const, ['b3']],
   ])('does not find %s', (_, spec, paneTabs) => {
     expect(findOpenBuffer(open, spec, paneTabs)).toBeUndefined()
   })

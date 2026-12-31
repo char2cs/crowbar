@@ -112,8 +112,13 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: make -C app/mobile shell-test SIM="${{ steps.simulator.outputs.udid }}"
+      - name: Build FlowTests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: make -C app/mobile flow-build
       - name: Build app for the simulator (unsigned)
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.ios }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
         run: |
           make -C app/mobile sim-app VERSION=0.1.0 BUILD=1
           bash app/mobile/scripts/check-app.sh app/mobile/xcode/build/Build/Products/Release-iphonesimulator/Crowbar.app 0.1.0 1

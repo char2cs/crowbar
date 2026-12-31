@@ -26,7 +26,6 @@ export function TerminalFontFamilyRow() {
   return (
     <SettingRow
       label="Font Family"
-      layout="stacked"
       description="Font family for the integrated terminal. Select a Nerd Font for best icon support."
       onReset={field.reset}
       canReset={field.canReset}

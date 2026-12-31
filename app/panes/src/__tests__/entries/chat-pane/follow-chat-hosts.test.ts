@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { followChatHosts } from '@/entries/chat-pane/follow-chat-hosts'
 import { persistedHostOf } from '@/features/hosts/lib/placement/host-placements'
 import { hostStatusOf } from '@/features/hosts/lib/probe/host-status'
@@ -30,13 +31,13 @@ const showChat = (chatId: string) =>
 afterEach(() => {
   windowPaneStore.setState(initialViewState())
   resetHostWorld()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  leaveShell()
   vi.unstubAllGlobals()
 })
 
 describe('followChatHosts', () => {
   it('recalls which host holds the shown chat, and greets any other host once', async () => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: async () => {} }
+    enterShell()
     const fetchMock = vi.fn(async (url: string) =>
       url.includes('host-2') ? hello() : unreachable(),
     )

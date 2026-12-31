@@ -57,7 +57,7 @@ fn next_row<'a>(
 }
 
 impl FileRow {
-    pub fn compacted(rows: &[FileRow]) -> Vec<FileRow> {
+    pub(super) fn compacted(rows: &[FileRow]) -> Vec<FileRow> {
         let mut shifts = Shifts::default();
         let mut rest = rows;
         std::iter::from_fn(|| {

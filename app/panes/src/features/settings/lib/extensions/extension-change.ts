@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch'
 import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+import type { ExtensionIntent } from '@/features/settings/types/extensions/extension-intent'
 
 const ENABLED = 'enabled'
 const CAPABILITY = 'capability'

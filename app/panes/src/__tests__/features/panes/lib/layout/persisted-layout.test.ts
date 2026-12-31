@@ -62,52 +62,12 @@ describe('validateLoadedBuffers', () => {
     expect(out.panes.root.activeEditorTabId).toBeNull()
   })
 
-  describe('browser tabs', () => {
-    const browser = (id: string, extra: object = {}) => ({
-      id,
-      type: 'browser',
-      path: `browser://${id}`,
-      name: 'Example',
-      url: 'https://a.com',
-      title: 'Example Domain',
-      workspaceId: 'w1',
-      ...extra,
-    })
-    const layoutOf = (...ids: string[]) =>
-      snapshotOf([...ids.map((id) => browser(id)), FILE], rootPane([...ids, 'e-1'], ids[0]))
-
-    it('round-trips url and title, and never carries a page load across a restart', () => {
-      const live = { ...layoutOf('b-1'), buffers: [browser('b-1', { loading: true }), FILE] }
-
-      const saved = toPersistedBuffers(live.buffers as unknown as PaneContent[])
-      expect(saved[0]).not.toHaveProperty('loading')
-
-      const out = validateLoadedBuffers({ ...live, buffers: saved } as unknown as Snapshot, ROOT)
-      expect(out.buffers[0]).toMatchObject({
-        id: 'b-1',
-        url: 'https://a.com',
-        title: 'Example Domain',
-      })
-      expect(out.panes.root.editorTabIds).toEqual(['b-1', 'e-1'])
-    })
-
-    it('restores as not loading even from a record that stored loading: true', () => {
-      const stored = { ...layoutOf('b-1'), buffers: [browser('b-1', { loading: true })] }
-      const out = validateLoadedBuffers(stored as unknown as Snapshot, ROOT)
-      expect(out.buffers[0]).not.toHaveProperty('loading')
-    })
-
-    it('drops a tab whose id could not name a native webview, repairing its pane', () => {
-      const out = validateLoadedBuffers(layoutOf('good_id-1', 'bad id!', 'a.b'), ROOT)
-      expect(out.buffers.map((b) => b.id)).toEqual(['good_id-1', 'e-1'])
-      expect(out.panes.root.editorTabIds).toEqual(['good_id-1', 'e-1'])
-    })
-
-    it('drops a tab with no usable url field', () => {
-      const broken = { ...layoutOf('b-1'), buffers: [browser('b-1', { url: undefined })] }
-      const out = validateLoadedBuffers(broken as unknown as Snapshot, ROOT)
-      expect(out.buffers).toEqual([])
-    })
+  it('drops a tab an earlier build kept of a kind that is gone, repairing its pane', () => {
+    const page = { id: 'b-1', type: 'browser', path: 'browser://b-1', url: 'https://a.test' }
+    const stored = snapshotOf([page, FILE], rootPane(['b-1', 'e-1'], 'b-1'))
+    const out = validateLoadedBuffers(stored, ROOT)
+    expect(out.buffers.map((b) => b.id)).toEqual(['e-1'])
+    expect(out.panes.root).toMatchObject({ editorTabIds: ['e-1'], activeEditorTabId: 'e-1' })
   })
 
   it('heals a pre-existing stranded id even when nothing was dropped (Finding 1)', () => {

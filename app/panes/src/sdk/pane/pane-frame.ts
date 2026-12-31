@@ -1,6 +1,7 @@
 import type { PaneParams } from './pane-params.js'
 import type { OpenTarget } from '../payload/open-target.js'
 import type { ModalResult } from '../dialog/modal-result.js'
+import type { WishFrame } from '../wish/wish-frame.js'
 import type { PaneToast } from '../toast/pane-toast.js'
 
 export type PaneFrame =
@@ -39,3 +40,4 @@ export type PaneFrame =
   | { kind: 'slot.new-thread.footer.retry' }
   | { kind: 'window.move' }
   | { kind: 'window.close' }
+  | WishFrame

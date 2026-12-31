@@ -58,6 +58,10 @@ pub enum Call {
         id: Id,
         url: String,
     },
+    Readdress {
+        id: Id,
+        url: String,
+    },
     Zoom {
         id: Id,
         factor: f64,

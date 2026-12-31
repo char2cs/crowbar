@@ -5,15 +5,4 @@ import { bindCore } from '@/entries/bind-core'
 ensureStartupAppearanceApplied()
 bindCore()
 
-const hash = window.location.hash
-const isMobileSidebar = hash.startsWith('#/mobile-sidebar')
-const isMobileSettings = hash.startsWith('#/mobile-settings')
-const isMobileFiles = hash.startsWith('#/mobile-files')
-
-void (isMobileSidebar
-  ? import('./mobile/mobile-sidebar-main')
-  : isMobileSettings
-    ? import('./mobile/mobile-settings-main')
-    : isMobileFiles
-      ? import('./mobile/mobile-files-main')
-      : import('./app-main'))
+void import('./app-main')

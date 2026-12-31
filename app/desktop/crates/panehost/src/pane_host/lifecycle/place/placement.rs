@@ -174,7 +174,6 @@ impl PaneHost {
     ) -> Result<()> {
         let browser = is_browser(&pane_type.id);
         let kind = self.web_view_kind(pane_type);
-        let url = self.page_url(pane_type, (visible, layout));
         let request = Request {
             parent,
             kind,
@@ -196,10 +195,12 @@ impl PaneHost {
             return Ok(());
         };
         if browser {
+            let url = self.page_url(pane_type, (visible, layout));
             let zoom = self.page_zoom().map(|factor| slot.handle.zoom(factor));
             zoom.transpose()?;
             return Ok(slot.handle.navigate(&url)?);
         }
+        let url = self.address_of(pane_type, generation);
         let origin = pane_type.id.origin().clone();
         let assignment = Assignment {
             pane: visible.pane.clone(),
@@ -207,9 +208,16 @@ impl PaneHost {
             host: self.config.host.clone(),
         };
         self.origins.set(slot.handle.id(), assignment);
-        Ok(slot
-            .handle
-            .navigate(&tagged(&url, &pane_type.id, generation))?)
+        Ok(slot.handle.navigate(&url)?)
+    }
+
+    pub(super) fn address_of(
+        &self,
+        pane_type: &PaneType,
+        generation: u64,
+    ) -> String {
+        let url = entry_url(&self.config.scheme, &self.config.host, pane_type);
+        tagged(&url, &pane_type.id, generation)
     }
 
     pub(crate) fn new_slot(

@@ -85,7 +85,7 @@ describe('PaneClient', () => {
     [
       'registers its pane type with the SDK version',
       (client: PaneClient) => client.register(),
-      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.1' },
+      { kind: 'pane.register', typeId: 'core.chat', sdkVersion: '1.2' },
     ],
     [
       'sends the title cleaned for the shell tab',
@@ -562,5 +562,25 @@ describe('PaneClient', () => {
     expect(heard).not.toHaveBeenCalled()
     expect(error).toHaveBeenCalled()
     error.mockRestore()
+  })
+})
+
+describe('PaneClient around the page', () => {
+  it('holds and announces what the shell draws, its surroundings and the visible height', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const parts = ['header', 'models']
+    const surroundings = {
+      safeArea: { top: 0, left: 0, bottom: 34, right: 0 },
+      traits: ['hardwareKeyboard'],
+    }
+    const visible = { height: 460, duration: 0.25, keyboard: true }
+    const heard = vi.fn()
+    client.onShellDraws(heard)
+    pane.deliver({ sdk: 1, kind: 'shell.draws', parts })
+    pane.deliver({ sdk: 1, kind: 'surroundings', ...surroundings })
+    pane.deliver({ sdk: 1, kind: 'visible.height', ...visible })
+    client.onSurroundings(heard)
+    client.onVisibleHeight(heard)
+    expect(heard.mock.calls).toEqual([[parts], [surroundings], [visible]])
   })
 })

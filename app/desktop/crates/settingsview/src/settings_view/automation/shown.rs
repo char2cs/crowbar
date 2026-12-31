@@ -1,6 +1,5 @@
 use settings::{Block, Page, RecordBackend, Records, ShortcutGroup, State, TitleControl};
 
-use crate::screen::pages::records::extension_state;
 use crate::settings_view::SettingsView;
 use crate::settings_view::automation::{ShownGroup, ShownRow};
 
@@ -68,7 +67,7 @@ fn title_switch(
     let TitleControl::ExtensionSwitch(extension) = page.title_control()? else {
         return None;
     };
-    let record = extension_state::listed(records, extension)?;
+    let record = records.extension(extension)?;
     let flag = record.flags().first()?;
     Some(ShownRow::of_flag(record.id(), flag))
 }

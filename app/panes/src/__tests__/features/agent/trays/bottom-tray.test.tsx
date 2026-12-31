@@ -1,18 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 
@@ -32,7 +25,7 @@ function startSubagents(count: number) {
 }
 
 beforeEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   chatStore.setState({ feeds: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
@@ -170,9 +163,9 @@ describe('BottomTray', () => {
   })
 })
 
-describe('BottomTray on a phone', () => {
+describe('BottomTray for fingers', () => {
   beforeEach(() => {
-    platform.mobile = true
+    setPointer('coarse')
   })
 
   function startMixed() {
@@ -185,17 +178,21 @@ describe('BottomTray on a phone', () => {
   }
 
   it.each([
-    { name: 'shows one row for a single item on a phone', mobile: true, mixed: false },
-    { name: 'leaves the desktop tray as it is', mobile: false, mixed: true },
-  ])('$name', ({ mobile, mixed }) => {
-    platform.mobile = mobile
+    {
+      name: 'shows one row for a single item for fingers',
+      pointer: 'coarse' as const,
+      mixed: false,
+    },
+    { name: 'leaves the desktop tray as it is', pointer: 'fine' as const, mixed: true },
+  ])('$name', ({ pointer, mixed }) => {
+    setPointer(pointer)
     render(<BottomTray chatId="chat-1" />)
     const start = mixed ? startMixed : () => startSubagents(1)
     start()
     const rows = screen.getAllByRole('listitem')
     expect(rows.length > 1).toBe(mixed)
     expect(screen.queryByRole('button', { name: /subagents ·/ })).toBeNull()
-    if (mobile) expect(screen.queryByRole('button', { expanded: false })).toBeNull()
+    if (pointer === 'coarse') expect(screen.queryByRole('button', { expanded: false })).toBeNull()
   })
 
   it('folds two or more items into one summary row that opens to the rows and closes again', () => {

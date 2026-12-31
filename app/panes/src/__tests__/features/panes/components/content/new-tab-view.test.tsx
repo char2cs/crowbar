@@ -12,17 +12,10 @@ const openUntitled = vi.spyOn(openDocumentModule, 'openUntitledDocument').mockRe
 
 const ensurePaneChatThenOpen = vi.hoisted(() => vi.fn())
 const openContent = vi.hoisted(() => vi.fn())
-const platform = vi.hoisted(() => ({ mobile: false }))
 
 vi.mock('@/features/panes/lib/pane-command-actions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/panes/lib/pane-command-actions')>()),
   ensurePaneChatThenOpen,
-}))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
 }))
 vi.mock('@/features/workspace/stores/hooks/use-buffer-store', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/workspace/stores/hooks/use-buffer-store')>()),
@@ -32,7 +25,6 @@ vi.mock('@/features/workspace/stores/hooks/use-buffer-store', async (importOrigi
 describe('NewTabView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    platform.mobile = false
     resetWindowPaneStoreForTests()
     resetEntities()
     resetKnownThreads()
@@ -49,13 +41,12 @@ describe('NewTabView', () => {
     expect(svgs[0]).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it.each([
-    ['desktop', false, ['New Terminal', 'New Browser', 'New File']],
-    ['phone', true, ['New Terminal']],
-  ])('on the %s offers its actions for a workspace', (_, mobile, names) => {
-    platform.mobile = mobile
+  it('offers its actions for a workspace', () => {
     render(<NewTabView paneId={ROOT_PANE_ID} wsId="w1" />)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(names)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'New Terminal',
+      'New File',
+    ])
   })
 
   it.each([
@@ -67,14 +58,6 @@ describe('NewTabView', () => {
           { type: 'terminal', workspaceId: 'w1' },
           { paneId: 'pane-x' },
         ),
-    ],
-    [
-      'New Browser',
-      undefined,
-      () =>
-        expect(openContent).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'browser' }), {
-          paneId: 'pane-x',
-        }),
     ],
     [
       'New File',
@@ -91,15 +74,6 @@ describe('NewTabView', () => {
         ),
     ],
     [
-      'New Browser',
-      'page-1',
-      () =>
-        expect(openContent).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'browser' }), {
-          paneId: 'pane-x',
-          replaceTabId: 'page-1',
-        }),
-    ],
-    [
       'New File',
       'page-1',
       () => expect(openUntitled).toHaveBeenLastCalledWith('w1', 'pane-x', 'page-1'),
@@ -109,17 +83,5 @@ describe('NewTabView', () => {
     await userEvent.click(screen.getByRole('button', { name }))
     expect(ensurePaneChatThenOpen).toHaveBeenCalledWith('w1', ROOT_PANE_ID, expect.any(Function))
     expectOpened()
-  })
-
-  it('draws the phone variant with a larger logo, and the desktop one without', () => {
-    const { container, unmount } = render(<NewTabView paneId={ROOT_PANE_ID} wsId="w1" />)
-    expect(container.firstElementChild).not.toHaveAttribute('data-variant')
-    expect(container.querySelector('svg[aria-hidden="true"]')).not.toHaveAttribute('width')
-    unmount()
-
-    platform.mobile = true
-    const phone = render(<NewTabView paneId={ROOT_PANE_ID} wsId="w1" />)
-    expect(phone.container.firstElementChild).toHaveAttribute('data-variant', 'phone')
-    expect(phone.container.querySelector('svg[aria-hidden="true"]')).toHaveAttribute('width', '154')
   })
 })

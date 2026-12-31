@@ -1,4 +1,4 @@
-import { Globe, Package, Plus, TerminalWindow as Terminal } from '@phosphor-icons/react'
+import { Package, Plus, TerminalWindow as Terminal } from '@phosphor-icons/react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 
@@ -11,8 +11,6 @@ export function TabBufferIcon({ buffer }: { buffer: PaneContent }) {
   switch (buffer.type) {
     case 'terminal':
       return <Terminal className={ICON_TONE} />
-    case 'browser':
-      return <Globe className={ICON_TONE} />
     case 'newTabPage':
       return <Plus className={ICON_TONE} />
     default:

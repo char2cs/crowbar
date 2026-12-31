@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
@@ -73,6 +74,7 @@ fn as_a_part_of_the_app<'a>(
 fn end(
     pages: &Weak<<Pages as std::ops::Deref>::Target>,
     id: Id,
+    asked: Option<&PageHandler>,
 ) {
     let page = pages.upgrade().and_then(|pages| {
         let pages = pages.borrow();
@@ -83,6 +85,9 @@ fn end(
     };
     tracing::info!(view = %id, "iOS ended a page");
     page.life.end();
+    if let Some(asked) = asked {
+        asked(PageEvent::Ended);
+    }
     if let Err(error) = page.load_when_due() {
         tracing::warn!(%error, view = %id, "a page that iOS ended could not be loaded again");
     }
@@ -130,9 +135,12 @@ impl ViewLifecycle for UikitPlatform {
         let builder = builder_for((&self.scheme, &self.protocol), &config);
         let pages = Rc::downgrade(&self.pages);
         let id_text = id.to_string();
+        let asked = config.on_page.clone();
         let view =
             as_a_part_of_the_app(common_attributes(builder, &id_text, &config), &config.kind)
-                .with_on_web_content_process_terminate_handler(move || end(&pages, id))
+                .with_on_web_content_process_terminate_handler(move || {
+                    end(&pages, id, asked.as_ref());
+                })
                 .build_as_child(&frame)?;
         frame.make_room_alone();
         if stands_still(&config.kind) {
@@ -143,6 +151,7 @@ impl ViewLifecycle for UikitPlatform {
             frame,
             kind: config.kind,
             life,
+            address: RefCell::default(),
         };
         page.hold(config.visibility);
         self.pages.borrow_mut().insert(id, Rc::new(page));

@@ -62,6 +62,7 @@ impl PaneHost {
             instance_of(&self.panels, layout, pane),
         );
         runtime.discard_state = false;
+        self.send_around(pane)?;
         self.send(pane, &mount)?;
         self.send_context(pane)?;
         self.route_activation(layout)

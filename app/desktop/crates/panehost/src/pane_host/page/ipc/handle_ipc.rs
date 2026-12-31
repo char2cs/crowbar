@@ -75,6 +75,7 @@ impl PaneHost {
             HostReport::Browser(_) => Ok(Vec::new()),
             HostReport::NewWindow(url) => Ok(self.open_beside(pane, url)),
             HostReport::Failed(reason) => self.fail(&pane, reason).map(|()| Vec::new()),
+            HostReport::Ended => self.page_ended(&pane).map(|()| Vec::new()),
             HostReport::Oversized(bytes) => self.report_oversized(&pane, bytes),
             HostReport::Coalesced => self.report_coalesced(&pane),
         }

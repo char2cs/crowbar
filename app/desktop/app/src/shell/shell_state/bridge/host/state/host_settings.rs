@@ -1,5 +1,5 @@
 use super::theme_event::ThemeEvent;
-use crate::panes::surface::content::setting::{pane_breakpoint, pane_theme};
+use crate::panes::surface::content::setting::pane_breakpoint;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
 
@@ -22,8 +22,8 @@ impl ShellState {
             return;
         };
         self.look.theme = Some(tokens);
-        self.look.background = Some(pane_theme::surface_color(theme));
-        let scheme = pane_theme::color_scheme(theme);
+        self.look.background = Some(ideshell::surface_color(theme));
+        let scheme = ideshell::color_scheme(theme);
         if let Err(error) = self.host.desktop().draw_widgets_in(scheme) {
             emit(&ThemeEvent::Undrawn { error: &error });
         }
@@ -33,7 +33,7 @@ impl ShellState {
         &mut self,
         ground: gpui::Rgba,
     ) {
-        self.look.sidebar_background = Some(pane_theme::page_color(ground));
+        self.look.sidebar_background = Some(ideshell::page_color(ground));
     }
 
     pub(crate) fn paint_sidebar_ground(
@@ -70,14 +70,14 @@ pub(crate) fn window_look(
     let theme = theme.settled();
     panehost::WindowLook {
         theme: tokens_of(theme),
-        background: Some(pane_theme::surface_color(theme)),
+        background: Some(ideshell::surface_color(theme)),
         sidebar_background: None,
         breakpoints: Some(cleared_by(width)),
     }
 }
 
 fn tokens_of(theme: ui::Theme) -> Option<protocol::ThemeTokens> {
-    pane_theme::tokens_of(theme)
+    ideshell::tokens_of(theme)
         .inspect_err(|error| emit(&ThemeEvent::Undescribed { error }))
         .ok()
 }
@@ -129,9 +129,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            painted,
-            vec![crate::panes::surface::content::setting::pane_theme::surface_color(theme)]
-        );
+        assert_eq!(painted, vec![ideshell::surface_color(theme)]);
     }
 }

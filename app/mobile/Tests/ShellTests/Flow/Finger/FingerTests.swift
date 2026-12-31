@@ -1,0 +1,45 @@
+import XCTest
+
+final class FingerTests: XCTestCase {
+  private static let most = 0.02
+  private static let exact = 0.0001
+
+  private func finger(_ points: [FingerPoint]) -> Finger {
+    Finger(starts: 1, speed: 100, points: points)
+  }
+
+  func testAFingerRestsAndMovesAtItsSpeed() throws {
+    let start = FingerPoint(across: 0, down: 0)
+    let held = FingerPoint(across: 0, down: 0, rests: 0.5)
+    let end = FingerPoint(across: 30, down: 40)
+    let rested = FingerPoint(across: 30, down: 40, rests: 0.2)
+    let cases: [(points: [FingerPoint], ends: Double)] = [
+      ([start], 1), ([held], 1.5), ([start, end], 1.5), ([held, rested], 2.2),
+      ([start, end, start], 2),
+    ]
+    for (points, ends) in cases {
+      let steps = try finger(points).steps()
+      XCTAssertEqual(steps.first?.time, 1)
+      XCTAssertEqual(steps.last?.time ?? 0, ends, accuracy: Self.exact)
+      XCTAssertEqual(steps.last?.down, points.last?.down)
+    }
+  }
+
+  func testAWayIsMadeOfSmallSteps() throws {
+    let points = [FingerPoint(across: 0, down: 0), FingerPoint(across: 100, down: 0)]
+    let steps = try finger(points).steps()
+    for (before, after) in zip(steps, steps.dropFirst()) {
+      XCTAssertLessThan(after.time - before.time, Self.most)
+      XCTAssertLessThan(before.across, after.across)
+    }
+  }
+
+  func testAFingerNeedsAPointAndASpeed() {
+    let point = FingerPoint(across: 0, down: 0)
+    let cases = [
+      Finger(starts: nil, speed: 100, points: []),
+      Finger(starts: nil, speed: 0, points: [point]),
+    ]
+    for finger in cases { XCTAssertThrowsError(try finger.steps()) }
+  }
+}

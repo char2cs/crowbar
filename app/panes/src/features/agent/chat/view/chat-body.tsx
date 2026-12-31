@@ -22,7 +22,6 @@ function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
       onOpenTerminal={onOpenTerminal}
       promptActions={state.actions.rowActions}
       dockHeight={dock.dockHeight}
-      dockTop={dock.dockTop}
       visible={visible && active}
       initialScrollPosition={state.feed.initialScrollPosition}
       onScrollPositionChange={(position) => setScrollPosition(chatId, position)}
@@ -52,7 +51,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
       note={props.providerId ? undefined : missingAgentNote(props)}
       error={state.draft.composer.error}
       composer={{ ...composerProps(props, state, input), surface }}
-      footer={footerProps(props, state)}
+      footer={footerProps(props, state, input.scope)}
     />
   )
 }

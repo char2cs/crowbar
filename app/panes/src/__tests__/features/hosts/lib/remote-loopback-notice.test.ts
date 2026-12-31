@@ -2,7 +2,7 @@ import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
+import { openWorkspaceLink } from '@/lib/workspace/workspace-link'
 import {
   loadProjects,
   pairRemoteHost,
@@ -33,10 +33,10 @@ describe('remote loopback notice', () => {
       'This link is on Build box, not this computer',
     ],
     ['an unnamed host', () => undefined, 'This link is on its workspace’s host, not this computer'],
-  ])('names %s in the toast', (_, setUp, text) => {
+  ])('names %s in the toast', async (_, setUp, text) => {
     setUp()
 
-    expect(refuseRemoteLoopback('http://localhost:3000/', 'w-remote')).toBe(true)
+    await openWorkspaceLink('http://localhost:3000/', 'w-remote')
 
     expect(info.mock.calls[0]?.[0]).toContain(text)
   })

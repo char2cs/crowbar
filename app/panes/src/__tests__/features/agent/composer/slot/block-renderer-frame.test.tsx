@@ -1,9 +1,5 @@
 import { fireEvent, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/host-config-store'
-import { LinkWorkspaceContext } from '@/lib/markdown/markdown-link'
-import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { describe, expect, it } from 'vitest'
 import { BlockRendererFrame } from '@/features/agent/composer/slot/block-renderer-frame'
 
 const RENDERER = { extensionId: 'draw', lang: 'sketch', entry: 'ui/block.html' }
@@ -72,71 +68,5 @@ describe('BlockRendererFrame', () => {
   it('draws text that ends in half a character', () => {
     render(<BlockRendererFrame renderer={RENDERER} source={'a\uD83D'} />)
     expect(sourceOf(document.querySelector('iframe')!)).toBe('a\uFFFD')
-  })
-})
-
-describe('BlockRendererFrame in the phone app', () => {
-  const phoneWindow = window as unknown as Record<string, unknown>
-  const bridge = phoneWindow.__CROWBAR__
-
-  function onThePhone() {
-    phoneWindow.__TAURI_INTERNALS__ = {}
-    phoneWindow.__CROWBAR__ = { api: 'crowbar://localhost' }
-  }
-
-  function inThread(wsId: string) {
-    return render(
-      <LinkWorkspaceContext value={wsId}>
-        <BlockRendererFrame renderer={RENDERER} source="raw" />
-      </LinkWorkspaceContext>,
-    )
-  }
-
-  function threadOnRemoteHost(pairing: 'paired' | 'forgotten') {
-    const paired = {
-      id: 'host-1',
-      name: 'host-1',
-      endpoint: 'host-1.example:3737',
-      pairedFingerprint: 'SHA256:aaaa',
-      clientId: 'client-host-1',
-    }
-    useHostConfigStore.setState({
-      hosts: pairing === 'paired' ? [paired] : [],
-      remoteEverPaired: true,
-    })
-    seedProjects([{ id: 'p1', name: 'p1', root: '/work/p1', order: 0, hostId: 'host-1' }])
-    knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-remote' })
-  }
-
-  afterEach(() => {
-    delete phoneWindow.__TAURI_INTERNALS__
-    phoneWindow.__CROWBAR__ = bridge
-    useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
-    resetEntities()
-    resetKnownThreads()
-  })
-
-  it('reads the bundle from the engine of a thread on this device', () => {
-    onThePhone()
-    inThread('ws-local')
-    expect(document.querySelector('iframe')!.getAttribute('src')).toBe(
-      'crowbar://localhost/v1/ext/draw/ui/ui/block.html#source=raw',
-    )
-  })
-
-  it('reads the bundle from the engine of a thread on a paired host', () => {
-    onThePhone()
-    threadOnRemoteHost('paired')
-    inThread('ws-remote')
-    expect(document.querySelector('iframe')!.getAttribute('src')).toBe(
-      'crowbar://host-1/v1/ext/draw/ui/ui/block.html#source=raw',
-    )
-  })
-
-  it('draws no frame while the host of the thread is unknown', () => {
-    onThePhone()
-    threadOnRemoteHost('forgotten')
-    inThread('ws-remote')
-    expect(document.querySelector('iframe')).toBeNull()
   })
 })

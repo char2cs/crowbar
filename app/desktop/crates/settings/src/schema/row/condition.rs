@@ -42,6 +42,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::schema::Client;
     use crate::values::Values;
 
     fn holds(condition: &Condition) -> bool {
@@ -52,6 +53,7 @@ mod tests {
             values: &values,
             defaults: &defaults,
             capabilities: &capabilities,
+            client: &Client::Desktop,
         })
     }
 

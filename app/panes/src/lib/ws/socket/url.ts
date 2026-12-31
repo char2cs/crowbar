@@ -1,4 +1,3 @@
-import { isTauri } from '@/lib/native/tauri-runtime'
 import { apiBaseFor } from '@/lib/api/fetch'
 import { inShell } from '@/lib/ws/daemon/in-shell'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
@@ -20,7 +19,7 @@ export function wsUrl(path: string, hostId = LOCAL_HOST_ID): string {
 }
 
 export function isWebSocketCapable(): boolean {
-  if (isTauri() || inShell()) return true
+  if (inShell()) return true
   const base = crowbar?.api || import.meta.env.VITE_API_URL || window.location.origin
   return /^(https?|wss?):\/\//i.test(base)
 }

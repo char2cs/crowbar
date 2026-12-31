@@ -11,13 +11,6 @@ import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entitie
 
 let buildBadgeOverride: string = 'auto'
 let buildReadout = true
-const chrome = vi.hoisted(() => ({ phone: false }))
-vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/window/native-chrome/native-chrome-bridge')
-  >()),
-  hasNativeChrome: () => chrome.phone,
-}))
 vi.mock('@/features/settings/stores/settings-store', () => ({
   useSettingsStore: (sel: (s: unknown) => unknown) =>
     sel({ settings: { buildBadgeOverride, buildReadout } }),
@@ -28,7 +21,6 @@ import { BuildReadout } from '@/components/layout/readout/build-readout'
 beforeEach(() => {
   buildBadgeOverride = 'beta'
   buildReadout = true
-  chrome.phone = false
   useConnectionStore.setState(useConnectionStore.getInitialState())
   resetHostWorld()
 })
@@ -56,7 +48,6 @@ describe('BuildReadout', () => {
   it.each([
     ['the override is off', () => (buildBadgeOverride = 'off')],
     ['the build readout is turned off', () => (buildReadout = false)],
-    ['the phone owns the readout in its sidebar page', () => (chrome.phone = true)],
   ])('renders nothing when %s', (_name, hide) => {
     hide()
     const { container } = render(<BuildReadout />)

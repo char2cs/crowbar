@@ -26,3 +26,7 @@ export function useModelPickerOpen(chatId: string | undefined) {
 export function openModelPicker(chatId: string) {
   useModelPickerOpenStore.getState().setOpen(chatId, true)
 }
+
+export function closeModelPickers() {
+  useModelPickerOpenStore.setState({ openFor: null })
+}

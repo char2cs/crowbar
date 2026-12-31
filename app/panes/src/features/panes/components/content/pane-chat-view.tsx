@@ -11,7 +11,7 @@ import {
   loadedAgentChatPane,
   preloadAgentChatPane,
 } from '@/features/panes/lib/chat/chat-surface-loader'
-import { PhoneThreadNotices } from '@/features/agent/transcript/thread-notices/phone-thread-notices'
+import { PushedThreadNotices } from '@/features/agent/transcript/thread-notices/pushed-thread-notices'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { sidebarSurfaceRoot } from '@/features/panes/lib/chat/sidebar-surface'
 import { ChatColumnHeader } from '@/features/tabs/components/header/chat-column-header'
@@ -45,11 +45,11 @@ function NotedSurface({
   ...shown
 }: ComponentProps<SurfaceComponent> & { Surface: SurfaceComponent }) {
   return (
-    <PhoneThreadNotices chatId={shown.chatId} runnerId={shown.runnerId}>
+    <PushedThreadNotices chatId={shown.chatId} runnerId={shown.runnerId}>
       <Suspense fallback={null}>
         <Surface {...shown} />
       </Suspense>
-    </PhoneThreadNotices>
+    </PushedThreadNotices>
   )
 }
 

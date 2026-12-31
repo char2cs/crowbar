@@ -1,4 +1,5 @@
 import { createElement } from 'react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { terminalKill } from '@/lib/terminal/terminal-sessions'
@@ -25,13 +26,6 @@ function FakeXterm(props: XtermProps) {
 }
 
 vi.mock('@/features/terminal/components/terminal', () => ({ XtermTerminal: FakeXterm }))
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 vi.mock('@/lib/terminal/terminal-sessions', () => ({ terminalKill: vi.fn(async () => {}) }))
 
 import { TerminalTab } from '@/features/terminal/components/terminal-tab'
@@ -61,9 +55,9 @@ function renderTab(paneId: string | undefined, bufferId: string, ambient = 'w1')
   )
 }
 
-describe('TerminalTab — the phone key bar', () => {
+describe('TerminalTab — the key bar for fingers', () => {
   afterEach(() => {
-    platform.mobile = false
+    setPointer('fine')
   })
 
   it('draws no key bar on the desktop', () => {
@@ -72,8 +66,8 @@ describe('TerminalTab — the phone key bar', () => {
     expect(screen.queryByRole('button', { name: 'Escape' })).not.toBeInTheDocument()
   })
 
-  it('sends its keys to this terminal on the phone', () => {
-    platform.mobile = true
+  it('sends its keys to this terminal for fingers', () => {
+    setPointer('coarse')
     seedTerminalBuffer(ROOT_PANE_ID, 'buf-term-1')
     renderTab(ROOT_PANE_ID, 'buf-term-1')
     fireEvent.click(screen.getByRole('button', { name: 'Escape' }))

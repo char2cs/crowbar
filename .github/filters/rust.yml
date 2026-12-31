@@ -36,7 +36,11 @@ package:
   - '.github/actions/**'
   - '.github/workflows/macos.yml'
 swift:
-  - 'app/mobile/ios/**'
+  - 'app/mobile/Sources/**'
+  - 'app/mobile/Tests/**'
+  - 'app/mobile/.swiftlint.yml'
+  - 'app/mobile/.swift-format'
+  - 'app/mobile/.gitignore'
   - 'tools/scripts/**'
   - '.github/workflows/rust.yml'
   - '.github/filters/**'

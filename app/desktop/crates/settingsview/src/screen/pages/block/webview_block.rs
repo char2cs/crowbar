@@ -7,7 +7,6 @@ use ui::{ScaledText, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::spacing;
-use crate::screen::pages::records::extension_state::is_on;
 use crate::screen::pages::records::note_text;
 
 const SLOT_HEIGHT: f32 = 240.0;
@@ -41,7 +40,7 @@ fn body(
     window: &Window,
     cx: &App,
 ) -> AnyElement {
-    if is_on(frame.records, section.extension()) {
+    if frame.records.extension_is_on(section.extension()) {
         return slot(frame, section.extension()).into_any_element();
     }
     let selector = format!("webview-off-{}", section.extension());

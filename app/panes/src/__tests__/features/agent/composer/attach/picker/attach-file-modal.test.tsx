@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
@@ -20,15 +20,15 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
   })),
 }))
 
-vi.mock('@/features/file-system/tauri-file-drop', () => ({
-  useTauriFileDrop: vi.fn(),
+vi.mock('@/features/file-system/file-drop', () => ({
+  useFileDrop: vi.fn(),
 }))
 
 afterEach(cleanup)
 
 beforeEach(() => {
   vi.mocked(uploadChatAttachment).mockClear()
-  vi.mocked(useTauriFileDrop).mockClear()
+  vi.mocked(useFileDrop).mockClear()
 })
 
 function draw(overrides: Partial<Parameters<typeof AttachFileModal>[0]> = {}) {
@@ -320,13 +320,13 @@ describe('AttachFileModal', () => {
     })
   })
 
-  describe('the Tauri host-path drop channel', () => {
+  describe('the host-path drop channel', () => {
     it('stages each reported host path by its file name and clears the drag-over state', async () => {
       const { props } = draw()
       const zone = screen.getByTestId('attach-file-dropzone')
       fireEvent.dragOver(zone, { dataTransfer: { types: ['Files'] } })
 
-      const onDrop = vi.mocked(useTauriFileDrop).mock.calls.at(-1)?.[1]
+      const onDrop = vi.mocked(useFileDrop).mock.calls.at(-1)?.[1]
       await act(async () => {
         onDrop?.(['/Users/me/report.csv'])
       })
@@ -350,12 +350,12 @@ describe('AttachFileModal', () => {
     it('keeps the same onDrop across a dragOver/dragLeave re-render', () => {
       draw()
       const zone = screen.getByTestId('attach-file-dropzone')
-      const firstOnDrop = vi.mocked(useTauriFileDrop).mock.calls.at(-1)?.[1]
+      const firstOnDrop = vi.mocked(useFileDrop).mock.calls.at(-1)?.[1]
 
       fireEvent.dragOver(zone, { dataTransfer: { types: ['Files'] } })
       fireEvent.dragLeave(zone)
 
-      expect(vi.mocked(useTauriFileDrop).mock.calls.at(-1)?.[1]).toBe(firstOnDrop)
+      expect(vi.mocked(useFileDrop).mock.calls.at(-1)?.[1]).toBe(firstOnDrop)
     })
   })
 

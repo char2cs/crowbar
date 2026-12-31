@@ -7,10 +7,10 @@ const MAX_WINDOW_ROWS = 1000
 
 describe('feed window policy', () => {
   it('opens on about four screens of rows, whatever the screen', () => {
-    const phone = openRows(844)
+    const narrow = openRows(844)
     const desktop = openRows(1000)
-    expect(phone).toBe(Math.ceil((4 * 844) / GUESSED_ROW_PX))
-    expect(desktop).toBeGreaterThan(phone)
+    expect(narrow).toBe(Math.ceil((4 * 844) / GUESSED_ROW_PX))
+    expect(desktop).toBeGreaterThan(narrow)
   })
 
   it('never asks for fewer rows than a turn needs nor more than the cap', () => {

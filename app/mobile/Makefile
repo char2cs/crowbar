@@ -5,6 +5,7 @@ export CARGO_HOME := $(HOME)/.cargo
 APP := ..
 XCODE := xcode
 BUILT := $(XCODE)/build
+SCHEME := Crowbar
 BUNDLE ?= software.rabbyte.crowbar
 VERSION ?= 0.0.0
 BUILD ?= 0.0.0
@@ -12,14 +13,14 @@ DEVICE_TARGET := aarch64-apple-ios
 SIM_TARGET := aarch64-apple-ios-sim
 PACKAGES = $(or $(shell ../../tools/scripts/phone-packages.sh),$(error phone-packages.sh named no package))
 RUST := cd $(APP) && CARGO_INCREMENTAL=0 IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked --release -p phone
-XCODEBUILD := xcodebuild -project $(XCODE)/Crowbar.xcodeproj -scheme Crowbar -derivedDataPath $(BUILT)
+XCODEBUILD = xcodebuild -project $(XCODE)/Crowbar.xcodeproj -scheme $(SCHEME) -derivedDataPath $(BUILT)
 STAMP := MARKETING_VERSION=$(VERSION) CURRENT_PROJECT_VERSION=$(BUILD) PRODUCT_BUNDLE_IDENTIFIER=$(BUNDLE)
 UNSIGNED := CODE_SIGNING_ALLOWED=NO
 AUTOMATIC := -allowProvisioningUpdates DEVELOPMENT_TEAM=$(TEAM)
 MANUAL := CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=$(TEAM) CODE_SIGN_IDENTITY=$(IDENTITY) PROVISIONING_PROFILE_SPECIFIER=$(PROFILE)
 SIGNING = $(if $(PROFILE),$(MANUAL),$(if $(TEAM),$(AUTOMATIC),$(UNSIGNED)))
 
-.PHONY: test test-coverage lint lint-ios sim sim-app sim-test device archive shell-test pages project booted
+.PHONY: test test-coverage lint lint-ios sim sim-app sim-test device archive shell-test flow-build pages project booted
 
 test:
 	cd $(APP) && cargo test --locked $(PACKAGES)
@@ -53,6 +54,12 @@ shell-test: booted pages project
 	cd $(APP) && rustup target add $(SIM_TARGET)
 	$(RUST) --target $(SIM_TARGET)
 	$(XCODEBUILD) -destination "id=$(SIM)" test
+
+flow-build: SCHEME := Flows
+flow-build: pages project
+	cd $(APP) && rustup target add $(SIM_TARGET)
+	$(RUST) --target $(SIM_TARGET)
+	$(XCODEBUILD) -destination "generic/platform=iOS Simulator" build-for-testing
 
 device: pages archive
 

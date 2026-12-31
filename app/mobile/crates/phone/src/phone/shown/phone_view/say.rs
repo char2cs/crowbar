@@ -74,7 +74,7 @@ mod tests {
     fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         assert_eq!(opened.button_at(), Some(328.0));
-        opened.press("hosts-threads-0");
+        opened.open_the_hosts();
         assert_eq!(opened.button_at(), Some(416.0), "it moves with its page");
         opened.press("shut-strip");
         opened.hear_outcome("t1");

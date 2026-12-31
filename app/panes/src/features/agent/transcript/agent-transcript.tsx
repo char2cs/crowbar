@@ -25,14 +25,11 @@ interface AgentTranscriptProps {
   onOpenTerminal: () => void
   promptActions: RowActions
   dockHeight?: number
-  dockTop?: number
   visible?: boolean
   initialScrollPosition?: TranscriptScrollPosition | null
   onScrollPositionChange?: (position: TranscriptScrollPosition) => void
   headerClearancePx?: number
 }
-
-const DEFAULT_DOCK_TOP = 92
 
 function jumpToLatest(anchor: ReturnType<typeof useTranscriptFeed>['scroll']['anchor']) {
   anchor.stick()
@@ -70,10 +67,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
       </ParsedMessagesContext.Provider>
       {props.tail}
       {feed.away && !layout.empty && props.visible !== false && (
-        <JumpToLatest
-          onJump={() => jumpToLatest(scroll.anchor)}
-          dockTop={props.dockTop || props.dockHeight || DEFAULT_DOCK_TOP}
-        />
+        <JumpToLatest onJump={() => jumpToLatest(scroll.anchor)} />
       )}
     </ScrollFrame>
   )

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { hostStatusOf, onHostUp, startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import {
   destroyHostRuntime,
@@ -31,13 +32,13 @@ afterEach(() => {
   resetHostWorld()
   vi.unstubAllGlobals()
   vi.useRealTimers()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  leaveShell()
 })
 
 describe('startHostStatus', () => {
   it('flags a stream’s identity change before the next probe, and the probe keeps it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: async () => {} }
+    enterShell()
     let identityChanged = false
     const health = vi.fn(async () =>
       identityChanged

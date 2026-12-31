@@ -6,11 +6,11 @@ import { ExtensionLines } from '@/features/settings/components/extensions/extens
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/settings/types/extensions/extension-intent'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
-type Extension = NativeExtensionsSettings['extensions'][number]
+type Extension = ExtensionsSnapshot['extensions'][number]
 
 type Send = (intent: ExtensionIntent) => void
 type Setting = Extension['settings'][number]

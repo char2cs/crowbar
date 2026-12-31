@@ -11,6 +11,7 @@ pub(crate) use reset_offer::ResetOffer;
 pub(crate) use scope::Scope;
 pub use storage::Storage;
 
+use crate::schema::Need;
 use crate::schema::control::Control;
 use crate::values::Key;
 use crate::values::Value;
@@ -30,6 +31,7 @@ pub struct Row {
     pub(crate) reset: ResetOffer,
     pub(crate) label_style: LabelStyle,
     host_stored: bool,
+    pub(crate) need: Option<Need>,
 }
 
 impl Row {
@@ -57,6 +59,7 @@ impl Row {
             reset: ResetOffer::Offered,
             label_style: LabelStyle::Label,
             host_stored: false,
+            need: None,
         }
     }
 
@@ -96,6 +99,15 @@ impl Row {
         condition: Condition,
     ) -> Self {
         self.when = Some(condition);
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn needing(
+        mut self,
+        need: Need,
+    ) -> Self {
+        self.need = Some(need);
         self
     }
 

@@ -1,23 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { ProviderBar } from '@/features/agent/controls/provider/provider-bar'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 beforeEach(() => {
   resetChatStore()
   writeChat({ id: 'c1', permissionLevel: 'trusted' })
 })
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
 })
 
 const provider: AgentProvider = {
@@ -67,36 +61,20 @@ describe('ProviderBar', () => {
     expect(onCompact).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    {
-      name: 'leaves the pill a plain report when the caller offers no onCompact',
-      mobile: false,
-      over: {},
-      check: (pill: HTMLElement) => expect(pill.tagName).toBe('SPAN'),
-    },
-    {
-      name: 'draws the same context pill on the phone, short',
-      mobile: true,
-      over: { onCompact: vi.fn() },
-      check: (pill: HTMLElement) => expect(pill).toHaveTextContent(/^61%$/),
-    },
-  ])('$name', ({ mobile, over, check }) => {
-    platform.mobile = mobile
-    renderBar(over)
-    check(screen.getByTestId('agent-context-gauge'))
+  it('leaves the pill a plain report when the caller offers no onCompact', () => {
+    renderBar({})
+    expect(screen.getByTestId('agent-context-gauge').tagName).toBe('SPAN')
   })
 
-  it('draws the permission chip on the desktop only', () => {
-    renderBar({
-      permission: { ...permission, levels: [...permission.levels] },
-    })
-    expect(screen.getByTestId('chat-permission-level-chip')).toHaveTextContent('Trusted')
-    platform.mobile = true
-    document.body.innerHTML = ''
-    renderBar({
-      permission: { ...permission, levels: [...permission.levels] },
-    })
-    expect(screen.queryByTestId('chat-permission-level-chip')).not.toBeInTheDocument()
+  it.each([
+    ['chip for a mouse, at its scale', 'fine', 1, false],
+    ['row without the chip for fingers, at theirs', 'coarse', 0, true],
+  ] as const)('draws the %s', (_name, pointer, chips, touch) => {
+    setPointer(pointer)
+    const levels = [...permission.levels]
+    const { container } = renderBar({ permission: { ...permission, levels } })
+    expect(screen.queryAllByTestId('chat-permission-level-chip')).toHaveLength(chips)
+    expect(container.querySelector('.underbar')?.hasAttribute('data-touch')).toBe(touch)
   })
 
   it('centres a view switch between the model chip and the pill', () => {
@@ -136,14 +114,6 @@ describe('ProviderBar', () => {
     expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
   })
 
-  it('draws the row at the touch scale on the phone only', () => {
-    const desktop = renderBar().container.querySelector('.underbar')
-    expect(desktop).not.toHaveAttribute('data-touch')
-    platform.mobile = true
-    const phone = renderBar().container.querySelector('.underbar')
-    expect(phone).toHaveAttribute('data-touch')
-  })
-
   it('passes reportedModel through to the selection cluster unchanged', () => {
     const selectableProvider: AgentProvider = {
       ...provider,
@@ -156,5 +126,14 @@ describe('ProviderBar', () => {
       reportedModel: 'Model X 4.5',
     })
     expect(screen.getByTestId('agent-selection-picker')).toHaveTextContent('Model X 4.5')
+  })
+
+  it.each([
+    { pointer: 'coarse' as const, isShown: true },
+    { pointer: 'fine' as const, isShown: false },
+  ])('says where the thread works with a $pointer pointer: $isShown', ({ pointer, isShown }) => {
+    setPointer(pointer)
+    renderBar({ place: 'crowbar' })
+    expect(screen.queryByText('crowbar') !== null).toBe(isShown)
   })
 })

@@ -36,6 +36,19 @@ impl PageControl for MockPlatform {
         Ok(())
     }
 
+    fn readdress(
+        &self,
+        id: Id,
+        url: &str,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::Readdress {
+            id,
+            url: url.to_owned(),
+        });
+        Ok(())
+    }
+
     fn zoom(
         &self,
         id: Id,

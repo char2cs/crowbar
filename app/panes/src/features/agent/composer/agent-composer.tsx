@@ -5,7 +5,10 @@ import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'
+import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
+import { takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
 import { ComposerField } from '@/features/agent/composer/field/composer-field'
 import { CompactionRain } from '@/features/agent/composer/field/compaction-rain'
 import { ComposerHandle } from '@/features/agent/composer/composer-handle'
@@ -25,9 +28,9 @@ import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-docu
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
 import { watchPillShape } from '@/features/agent/composer/pill-shape'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
+import { useFileDrop } from '@/features/file-system/file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
@@ -74,9 +77,8 @@ interface AgentComposerProps {
 }
 
 const DOCUMENT = 'document'
-const PHONE_RAIN_WIDTH_PX = 330
+const TOUCH_RAIN_WIDTH_PX = 330
 const WIDE_RAIN_WIDTH_PX = 720
-const RAIN_WIDTH_PX = IS_MOBILE ? PHONE_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
 
@@ -128,15 +130,14 @@ function useFileDrops(props: AgentComposerProps) {
     onInsertPendingImage: inserts.insertPendingImage,
     onSettlePendingImage: inserts.settlePendingImage,
   })
-  const handleTauriDrop = useCallback(
+  const handleFileDrop = useCallback(
     (paths: string[]) => {
       if (locked) return refuseLockedDrop()
       for (const path of paths) void uploadAndInsert({ path })
     },
     [locked, uploadAndInsert],
   )
-  const dropTarget =
-    useTauriFileDrop({ current: props.surface ?? null }, handleTauriDrop) && !locked
+  const dropTarget = useFileDrop({ current: props.surface ?? null }, handleFileDrop) && !locked
   const attachFiles = (files: File[]) => {
     for (const file of files) void uploadAndInsert({ file })
   }
@@ -155,10 +156,11 @@ function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {
 
 function placeholderOf(props: AgentComposerProps): string {
   if (isDocument(props)) return props.greeting
+  if (props.asks.length > 0) return 'Or say what to do instead'
   if (props.working || props.sending) {
     return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
   }
-  return IS_MOBILE ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
+  return isCoarsePointer() ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
 }
 
 type Drops = ReturnType<typeof useFileDrops>
@@ -249,18 +251,21 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
+  const touch = useCoarsePointer()
   return (
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
       className={document ? 'docwrap' : 'pill'}
-      data-touch={IS_MOBILE || undefined}
+      data-touch={touch || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}
       onDrop={drops.onDrop}
     >
       <div className="contents" inert={props.locked ?? false}>
-        {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
+        {!document && props.compacting && (
+          <CompactionRain width={touch ? TOUCH_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX} />
+        )}
         <ComposerEditor props={props} shape={shape} fieldBoxRef={pill.fieldBoxRef} />
         <ComposerFooter {...pill} />
       </div>
@@ -280,15 +285,20 @@ function composerStateOf(props: AgentComposerProps): ComposerState {
   })
 }
 
+function messageActions({ editorRef, onRestoreStash }: AgentComposerProps) {
+  return {
+    onMentionFile: () => editorRef.current?.insertTrigger('@'),
+    onStartCommand: () => editorRef.current?.startCommand(),
+    onRestoreStash,
+  }
+}
+
 function PlusButton({ props, drops, onAttach }: PlusButtonProps) {
-  const { editorRef } = props
   return (
     <ComposerPlusButton
       onOpenAttachFile={onAttach}
       onFiles={drops.attachFiles}
-      onMentionFile={() => editorRef.current?.insertTrigger('@')}
-      onStartCommand={() => editorRef.current?.startCommand()}
-      onRestoreStash={props.onRestoreStash}
+      {...messageActions(props)}
     />
   )
 }
@@ -304,15 +314,15 @@ function AttachDialog({
   drops,
   onClose,
 }: Omit<PlusButtonProps, 'onAttach'> & { onClose: () => void }) {
-  return (
-    <AttachFileModal
-      wsId={props.wsId}
-      chatId={props.chatId}
-      open
-      onClose={onClose}
-      onInsertMarkdown={drops.insertAttachmentMarkdown}
-    />
-  )
+  const isShellDrawn = useShellDraws('add')
+  const target = {
+    wsId: props.wsId,
+    chatId: props.chatId,
+    onClose,
+    onInsertMarkdown: drops.insertAttachmentMarkdown,
+  }
+  if (isShellDrawn) return <AddSheet {...target} {...messageActions(props)} />
+  return <AttachFileModal {...target} open />
 }
 
 function useFieldBox(placement: AgentComposerProps['placement']) {
@@ -328,13 +338,21 @@ function useFieldBox(placement: AgentComposerProps['placement']) {
   return { docRef, fieldBoxRef }
 }
 
+function useBox(props: AgentComposerProps, state: ReturnType<typeof composerStateOf>) {
+  const touch = useCoarsePointer()
+  if (isDocument(props)) return { input: true, isOccupied: false }
+  const answersInWords = touch && state.kind === 'choices' && takesWordsInstead(state.asks)
+  const isReading = acceptsTyping(state)
+  return { input: isReading || answersInWords, isOccupied: !isReading }
+}
+
 export function AgentComposer(props: AgentComposerProps) {
   const [attachOpen, setAttachOpen] = useState(false)
   const { docRef, fieldBoxRef } = useFieldBox(props.placement)
   const shape = useComposerShape(props.onShapeChange)
   const drops = useFileDrops(props)
   const state = composerStateOf(props)
-  const input = isDocument(props) || acceptsTyping(state)
+  const { input, isOccupied } = useBox(props, state)
   useKeyboardTarget(props.focused && input ? props.editorRef : null)
   const openAttach = () => setAttachOpen(true)
   const plusButton = <PlusButton props={props} drops={drops} onAttach={openAttach} />
@@ -357,7 +375,7 @@ export function AgentComposer(props: AgentComposerProps) {
   }
   return (
     <>
-      {!input && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
+      {isOccupied && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
       <ComposerPill {...pill} />
       {attachOpen && (
         <AttachDialog props={props} drops={drops} onClose={() => setAttachOpen(false)} />

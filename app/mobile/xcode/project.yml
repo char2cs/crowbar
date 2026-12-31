@@ -19,25 +19,25 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: ../ios/Sources/Attach
-      - path: ../ios/Sources/Cover
-      - path: ../ios/Sources/Driver
-      - path: ../ios/Sources/Feedback
-      - path: ../ios/Sources/Keyboard
-      - path: ../ios/Sources/Look
-      - path: ../ios/Sources/Menu
-      - path: ../ios/Sources/Metric
-      - path: ../ios/Sources/ModelPicker
-      - path: ../ios/Sources/NewThread
-      - path: ../ios/Sources/Part
-      - path: ../ios/Sources/Place
-      - path: ../ios/Sources/Setting
-      - path: ../ios/Sources/Shape
-      - path: ../ios/Sources/Sheet
-      - path: ../ios/Sources/Shell
-      - path: ../ios/Sources/Symbol
-      - path: ../ios/Sources/Theme
-      - path: ../ios/Sources/Typography
+      - path: ../Sources/Attach
+      - path: ../Sources/Cover
+      - path: ../Sources/Driver
+      - path: ../Sources/Feedback
+      - path: ../Sources/Keyboard
+      - path: ../Sources/Look
+      - path: ../Sources/Menu
+      - path: ../Sources/Metric
+      - path: ../Sources/ModelPicker
+      - path: ../Sources/NewThread
+      - path: ../Sources/Part
+      - path: ../Sources/Place
+      - path: ../Sources/Setting
+      - path: ../Sources/Shape
+      - path: ../Sources/Sheet
+      - path: ../Sources/Shell
+      - path: ../Sources/Symbol
+      - path: ../Sources/Theme
+      - path: ../Sources/Typography
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -86,12 +86,26 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: ../ios/Tests/ShellTests
+      - path: ../Tests/ShellTests
+      - path: ../Sources/Flow
     settings:
       base:
         GENERATE_INFOPLIST_FILE: true
         PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.tests
         SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
+    dependencies:
+      - target: Crowbar
+  FlowTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ../Tests/FlowTests
+      - path: ../Sources/Flow
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.flows
+        TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - target: Crowbar
 schemes:
@@ -102,3 +116,11 @@ schemes:
         ShellTests: [test]
     test:
       targets: [ShellTests]
+  Flows:
+    build:
+      targets:
+        Crowbar: all
+        FlowTests: [test]
+    test:
+      config: Release
+      targets: [FlowTests]

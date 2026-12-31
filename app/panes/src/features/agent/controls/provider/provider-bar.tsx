@@ -4,7 +4,7 @@ import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 interface ProviderBarProps {
   provider?: AgentProvider
@@ -20,6 +20,7 @@ interface ProviderBarProps {
   modelHot?: boolean
   onCompact?: () => void
   viewSwitch?: ReactNode
+  place?: string
 }
 
 export function ProviderBar({
@@ -36,9 +37,11 @@ export function ProviderBar({
   modelHot,
   onCompact,
   viewSwitch,
+  place,
 }: ProviderBarProps) {
+  const touch = useCoarsePointer()
   return (
-    <div className="underbar" data-touch={IS_MOBILE || undefined}>
+    <div className="underbar" data-touch={touch || undefined}>
       <div className="left">
         <SelectionCluster
           provider={provider}
@@ -52,6 +55,7 @@ export function ProviderBar({
           onSelectionChange={onSelectionChange}
         />
       </div>
+      {touch && place && <span className="place">{place}</span>}
       {viewSwitch && <div className="mid">{viewSwitch}</div>}
       <div className="right">
         {compacting && <span className="ctx-compacting">Compacting…</span>}

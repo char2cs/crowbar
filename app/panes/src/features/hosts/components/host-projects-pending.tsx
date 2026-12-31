@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
-import { Button } from '@/components/ui/button/button'
-import { HostStatusIcon } from '@/features/hosts/components/status/host-status-icon'
-import { useHostView } from '@/features/hosts/hooks/use-host-status'
+import { HostStatusIcon } from '@/features/hosts/components/host-status-icon'
+import { useHostView } from '@/features/hosts/components/use-host-status'
 import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
@@ -12,10 +11,9 @@ import { useStore } from 'zustand'
 
 interface HostProjectsPendingProps {
   onProject: (projectId: string) => void
-  onAddHost: () => void
 }
 
-export function HostProjectsPending({ onProject, onAddHost }: HostProjectsPendingProps) {
+export function HostProjectsPending({ onProject }: HostProjectsPendingProps) {
   const hosts = useHostConfigStore((s) => s.hosts)
   const projects = useSelect(selectSpaces)
 
@@ -35,9 +33,6 @@ export function HostProjectsPending({ onProject, onAddHost }: HostProjectsPendin
           <HostLine key={host.id} hostId={host.id} />
         ))}
       </ul>
-      <Button variant="outline" onClick={onAddHost}>
-        Pair another host
-      </Button>
     </div>
   )
 }

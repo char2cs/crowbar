@@ -1,6 +1,5 @@
 mod controls;
 mod drag;
-pub(crate) mod extension_state;
 mod look;
 mod opening_row;
 pub(crate) mod test_support;

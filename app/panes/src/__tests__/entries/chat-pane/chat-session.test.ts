@@ -3,6 +3,7 @@ import { chatSession } from '@/entries/chat-pane/chat-session'
 
 const EMPTY = {
   chatId: null,
+  seat: 0,
   active: false,
   surface: 'pane',
   awaiting: false,
@@ -13,6 +14,7 @@ describe('chatSession', () => {
     expect(chatSession.getState()).toEqual(EMPTY)
     const told = {
       chatId: 'c1',
+      seat: 1,
       active: true,
       surface: 'modal',
       awaiting: true,

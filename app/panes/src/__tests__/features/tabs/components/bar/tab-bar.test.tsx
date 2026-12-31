@@ -248,13 +248,12 @@ describe('TabBar — a pane holding nothing draws no chrome for it', () => {
     expect(screen.queryByTestId('editor-tab-scroller')).not.toBeInTheDocument()
   })
 
-  it('keeps the row itself — it carries the window drag region and the traffic-light inset', () => {
+  it('keeps the row itself, which carries the traffic-light inset', () => {
     const store = setupPaneStore({ chatId: null, buffers: [] })
     renderTabBar(store)
 
     const row = screen.getByTestId('pane-top-row')
     expect(row).toBeInTheDocument()
-    expect(row).toHaveAttribute('data-tauri-drag-region')
     expect(row.children).toHaveLength(0)
   })
 

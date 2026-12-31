@@ -5,10 +5,13 @@ use crate::schema::Section;
 use crate::schema::catalog::number_setting::NumberSetting;
 use crate::schema::catalog::rows::row;
 
+const PLACE_ON_TOUCH: u8 = 3;
+
 const UI_FONT_SIZE: NumberSetting = NumberSetting::normalized((10.0, 24.0, 0.5), 15.0);
 
 pub(super) fn page() -> Page {
     Page::new("appearance", "Appearance", "paint-brush")
+        .on_touch((PLACE_ON_TOUCH, "Fonts & display"))
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::APPEARANCE,
         ))

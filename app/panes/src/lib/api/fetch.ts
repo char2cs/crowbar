@@ -4,7 +4,6 @@ import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'
 import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
-import { isTauri } from '@/lib/native/tauri-runtime'
 import { inShell } from '@/lib/ws/daemon/in-shell'
 import { hostSources } from '@/lib/host/host-sources'
 import { pendingGreeting, refuseOutdated } from '@/lib/host/host-greeting'
@@ -21,7 +20,7 @@ function localApiBase(): string {
 
 export function apiBaseFor(hostId: string): string {
   if (hostId === LOCAL_HOST_ID) return localApiBase()
-  if (!isTauri() && !inShell()) {
+  if (!inShell()) {
     throw new Error(`remote host "${hostId}" is only reachable from the desktop app`)
   }
   const known = hostSources().hostIds().includes(hostId)

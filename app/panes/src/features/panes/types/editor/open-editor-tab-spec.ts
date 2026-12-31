@@ -1,5 +1,4 @@
 import type { DocumentRef } from '@/lib/api/document/documents'
-import type { ExtensionPageSpec } from '@/features/extension-page/content/extension-page-spec'
 
 export type OpenEditorTabSpec =
   | {
@@ -20,10 +19,4 @@ export type OpenEditorTabSpec =
       workspaceId: string
     }
   | { type: 'markdownPreview' | 'htmlPreview'; source: DocumentRef; name: string; content: string }
-  | {
-      type: 'browser'
-      url?: string
-      workspaceId: string
-    }
   | { type: 'newTabPage'; workspaceId: string }
-  | ExtensionPageSpec

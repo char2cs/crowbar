@@ -4,7 +4,6 @@ use ui::ButtonSize;
 
 use crate::frame::Frame;
 use crate::screen::pages::block::spec_button;
-use crate::screen::pages::records::extension_state::listed;
 use crate::screen::pages::records::flag_switch;
 
 pub(crate) fn title_control(
@@ -16,7 +15,7 @@ pub(crate) fn title_control(
             Some(spec_button(frame, spec, ButtonSize::Slim).into_any_element())
         },
         TitleControl::ExtensionSwitch(extension) => {
-            let record = listed(frame.records, extension)?;
+            let record = frame.records.extension(extension)?;
             let flag = record.flags().first()?;
             Some(flag_switch(frame.sink, (EXTENSION_RECORDS, &record), flag).into_any_element())
         },

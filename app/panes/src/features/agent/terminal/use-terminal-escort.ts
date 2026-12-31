@@ -4,7 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 interface EscortOptions {
   wsId: string
@@ -155,18 +155,18 @@ function escortHandlers(ctx: EscortContext) {
   }
 }
 
-function usePhoneRecall(options: EscortOptions) {
+function useTouchRecall(options: EscortOptions) {
   const recordedKnown = options.recordedSurface !== null
-  const takeChatOnPhone = useEffectEvent(() => {
+  const takeChatOnTouch = useEffectEvent(() => {
     const recalled =
-      IS_MOBILE &&
+      isCoarsePointer() &&
       options.isVisible &&
       options.recordedSurface === TERMINAL &&
       options.presentation !== TERMINAL
     if (recalled) void showHotswap(options, CHAT)
   })
   useEffect(() => {
-    takeChatOnPhone()
+    takeChatOnTouch()
   }, [options.chatId, options.isVisible, recordedKnown])
 }
 
@@ -186,7 +186,7 @@ function useReturnOffer(options: EscortOptions, escortRef: EscortContext['escort
 
 export function useTerminalEscort(options: EscortOptions) {
   const escortRef = useRef<EscortMark>(NONE)
-  usePhoneRecall(options)
+  useTouchRecall(options)
   useReturnOffer(options, escortRef)
   const [latest] = useState(() => ({ current: escortHandlers({ options, escortRef }) }))
   useLayoutEffect(() => {

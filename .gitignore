@@ -41,7 +41,7 @@ api/docs/superpowers/
 app/mobile/icons/Assets.car
 app/mobile/icons/crowbar.icns
 app/mobile/icons-compiler/.build/
-app/mobile/ios/.build/
+app/mobile/.build/
 app/mobile/xcode/Crowbar.xcodeproj/
 app/mobile/xcode/build/
 /core

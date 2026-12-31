@@ -1,9 +1,6 @@
-import { useCallback, useState, type RefObject } from 'react'
+import { useCallback, useState } from 'react'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useDragStore } from '@/features/panes/stores/drag-store'
-import { openDocumentsAtPaths } from '@/features/editor/documents/open/open-document'
-import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
-import { isTauri } from '@/lib/native/tauri-runtime'
 import { ensureBufferInPaneDropTarget } from '@/features/panes/lib/layout/pane-drop-actions'
 import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 
@@ -26,13 +23,7 @@ function readTabPayload(e: React.DragEvent): TabDragPayload | null {
 }
 
 function isAcceptedDrag(types: readonly string[]): boolean {
-  const hasFiles = types.includes('Files') && isTauri()
-  return (
-    types.includes(TAB_DATA) ||
-    types.includes('text/plain') ||
-    hasFiles ||
-    !!useDragStore.getState().file
-  )
+  return types.includes(TAB_DATA) || types.includes('text/plain') || !!useDragStore.getState().file
 }
 
 function leftContainer(e: React.DragEvent): boolean {
@@ -96,7 +87,7 @@ function useDragOverState() {
   return { isDragOver, isTabDragOver, clear, handleDragOver, handleDragLeave, handleDrop }
 }
 
-export function usePaneDropHandlers(paneId: string, containerRef: RefObject<HTMLElement | null>) {
+export function usePaneDropHandlers(paneId: string) {
   const { clear, ...dragOver } = useDragOverState()
   const internalHoverZone = useDragStore((s): PaneDropZone =>
     s.hover.paneId === paneId ? s.hover.zone : null,
@@ -109,12 +100,6 @@ export function usePaneDropHandlers(paneId: string, containerRef: RefObject<HTML
     },
     [paneId, clear],
   )
-
-  const handleTauriFileDrop = useCallback(
-    (paths: string[]) => openDocumentsAtPaths(paths, paneId),
-    [paneId],
-  )
-  useTauriFileDrop(containerRef, handleTauriFileDrop)
 
   return { ...dragOver, internalHoverZone, handleSplitDrop }
 }

@@ -1,3 +1,4 @@
+use crate::explorer::path::file_match::matching_files;
 use crate::explorer::path::hidden_pattern::matches;
 use crate::session::FileKind;
 use crate::session::FileRow;
@@ -62,7 +63,20 @@ fn keep(
 }
 
 impl FileTreeView {
-    pub fn visible(
+    #[must_use]
+    pub fn listed(
+        &self,
+        rows: Vec<FileRow>,
+        query: &str,
+    ) -> Vec<FileRow> {
+        let shown = matching_files(self.visible(rows), query);
+        if self.compact_folders {
+            return FileRow::compacted(&shown);
+        }
+        shown
+    }
+
+    fn visible(
         &self,
         rows: Vec<FileRow>,
     ) -> Vec<FileRow> {
@@ -193,6 +207,31 @@ mod tests {
                 .filter(|path| !hidden.contains(&path.as_str()))
                 .collect();
             assert_eq!(paths(view(setup).visible(tree())), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_search_keeps_the_folders_of_what_it_finds_and_can_join_them() {
+        let open = FileKind::Directory(Expansion::Expanded);
+        let rows = vec![
+            row("a", 0, open, Vec::new()),
+            row("a/b", 1, open, Vec::new()),
+            row("a/b/c.rs", 2, FileKind::File, Vec::new()),
+            row("d.rs", 0, FileKind::File, Vec::new()),
+        ];
+        let [apart, joined] = [false, true].map(|compact_folders| FileTreeView {
+            compact_folders,
+            ..FileTreeView::default()
+        });
+        let cases = [
+            (&apart, "c.rs", vec!["a", "a/b", "a/b/c.rs"]),
+            (&joined, "c.rs", vec!["a/b", "a/b/c.rs"]),
+            (&joined, "", vec!["a/b", "a/b/c.rs", "d.rs"]),
+        ];
+        for (view, query, expected) in cases {
+            let listed = view.listed(rows.clone(), query);
+            let paths: Vec<_> = listed.iter().map(|row| row.path.as_str()).collect();
+            assert_eq!(paths, expected, "{query:?}");
         }
     }
 }

@@ -70,7 +70,7 @@ mod tests {
         );
         opened.wait(PATIENCE);
         assert!(opened.window.debug_bounds("notice").is_some());
-        opened.press("hosts-threads-0");
+        opened.open_the_hosts();
         opened.press("rail-host-local");
         assert!(opened.window.debug_bounds("notice").is_none());
     }

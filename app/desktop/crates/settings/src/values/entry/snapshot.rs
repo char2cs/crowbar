@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use crate::schema::Client;
 use crate::values::Values;
 use crate::values::entry::Choice;
 use crate::values::entry::EngineHost;
@@ -12,6 +13,7 @@ pub struct Snapshot {
     pub(crate) choices: BTreeMap<String, Arc<[Choice]>>,
     pub(crate) engine_hosts: Vec<EngineHost>,
     pub(crate) engine_host: String,
+    pub(crate) client: Client,
 }
 
 impl Snapshot {
@@ -28,6 +30,15 @@ impl Snapshot {
         name: &str,
     ) -> Self {
         self.capabilities.insert(name.to_owned());
+        self
+    }
+
+    #[must_use]
+    pub fn on(
+        mut self,
+        client: Client,
+    ) -> Self {
+        self.client = client;
         self
     }
 
