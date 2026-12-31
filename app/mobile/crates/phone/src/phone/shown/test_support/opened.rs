@@ -39,7 +39,7 @@ pub(crate) struct Opened {
     pub(crate) desk: Rc<Desk>,
     pub(crate) web: Rc<Web>,
     settings: FakeBackend,
-    shelf: Rc<Shelf>,
+    pub(crate) shelf: Rc<Shelf>,
     pub(crate) spoken: Rc<Spoken>,
     inbox: Inbox,
     pub(crate) sides: Rc<Cell<Edges<Pixels>>>,
@@ -159,7 +159,15 @@ impl Opened {
         &self,
         cx: &mut TestAppContext,
     ) -> Self {
-        on_the_shelf(cx, (Rc::clone(&self.shelf), self.width), DemoShell::rich())
+        self.open_again_with(cx, DemoShell::rich())
+    }
+
+    pub(crate) fn open_again_with(
+        &self,
+        cx: &mut TestAppContext,
+        demo: DemoShell,
+    ) -> Self {
+        on_the_shelf(cx, (Rc::clone(&self.shelf), self.width), demo)
     }
 
     pub(crate) fn wait(

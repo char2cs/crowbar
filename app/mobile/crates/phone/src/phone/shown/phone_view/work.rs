@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use codeview::{Parts, Workspace};
 use gpui::{App, AppContext as _, Entity, Window};
 use stage::Page;
+use store::DraftThread;
 
 use crate::phone::route::keeping::keeper::Keeper;
 use crate::phone::route::keeping::tabs::kept_tabs;
@@ -24,6 +25,7 @@ pub(crate) struct Work {
     pub(super) beside: Beside,
     shown: Option<Standing>,
     wishes: BTreeMap<String, Wished>,
+    pub(super) unheard: Vec<(String, String)>,
 }
 
 impl Work {
@@ -36,11 +38,14 @@ impl Work {
         let parts = Parts { saved, ..parts };
         let desk = cx.new(|cx| Workspace::new(parts, window, cx));
         let beside = Beside::new(&desk, cx);
+        let mut unheard = desk.read(cx).rows();
+        unheard.retain(|(_, row)| !DraftThread::is_draft(row));
         Self {
             desk,
             beside,
             shown: None,
             wishes: BTreeMap::default(),
+            unheard,
         }
     }
 

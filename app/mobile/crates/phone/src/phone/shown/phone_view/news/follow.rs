@@ -16,6 +16,7 @@ impl PhoneView {
         self.threads.update(cx, threadview::View::refresh);
         self.keep_the_place(cx);
         self.leave_a_gone_thread(window, cx);
+        self.close_what_was_deleted_meanwhile(cx);
         self.tell_of_a_lost_host(window, cx);
         self.keep_the_draft_in_place(cx);
         self.feed_the_pages(cx);
