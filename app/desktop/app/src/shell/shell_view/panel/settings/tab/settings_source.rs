@@ -3,7 +3,8 @@ use std::rc::Rc;
 use gpui::{App, AppContext as _, Entity, Window};
 use settings::schema_with_extensions;
 use settingsview::{SettingsView, ViewConfig};
-use store::SettingsAdapter;
+use store::{SettingsAdapter, SystemFonts};
+use ui::InstalledFonts;
 
 use crate::error::{Error, Result};
 use crate::panes::surface::content::setting::settings_panes::BuildSettings;
@@ -11,7 +12,6 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::data_signal;
 use crate::shell::inbox::signal::logged::logged;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
-use crate::shell::shell_view::panel::settings::font::installed_fonts;
 use crate::shell::shell_view::panel::settings::tab::settings_webviews::SettingsWebviews;
 
 const NOT_OPENED: &str = "could not open settings";
@@ -24,7 +24,11 @@ pub(crate) fn open_settings_backend(
 ) -> Option<SettingsAdapter> {
     let (signal, _) = data_signal::callbacks(requests, &parts.data_queued);
     let file = parts.preferences_path.with_file_name(SETTINGS_FILE);
-    let fonts = installed_fonts::installed(cx);
+    let fonts = InstalledFonts::read(cx);
+    let fonts = SystemFonts {
+        all: fonts.all,
+        monospace: fonts.monospace,
+    };
     logged(parts.data.settings(file, signal, fonts), NOT_OPENED)
 }
 
