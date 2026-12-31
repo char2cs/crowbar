@@ -2,7 +2,8 @@ use gpui::Hsla;
 use slotview::Tone;
 use ui::Palette;
 
-pub(crate) fn tone_color(
+#[must_use]
+pub fn tone_color(
     tone: Tone,
     palette: &Palette,
 ) -> Hsla {

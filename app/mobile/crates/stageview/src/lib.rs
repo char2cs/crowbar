@@ -10,6 +10,7 @@ pub use page::filling::Filling;
 pub use page::header::Header;
 pub use page::header::header_button::HeaderButton;
 pub use page::header::title::Title;
+pub use page::header::words::Words;
 pub use page::levels::Levels;
 pub use page::standing::Standing;
 pub use rail::rail_button::RailButton;

@@ -2,7 +2,7 @@ use panehost::HostEvent;
 use protocol::PaneId;
 use sheet::Request;
 use stage::Page;
-use store::extensions::PageCall;
+use store::extensions::{PageCall, SlotAction};
 
 #[derive(Debug, Clone)]
 pub enum Event {
@@ -12,5 +12,6 @@ pub enum Event {
     PageCall(Box<PageCall>),
     Page(Box<HostEvent>),
     Command { pane: PaneId, command: String },
+    Act { pane: PaneId, action: SlotAction },
     Changed,
 }

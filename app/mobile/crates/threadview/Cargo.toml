@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 daemonapi.workspace = true
 gpui.workspace = true
+ideshell.workspace = true
 protocol.workspace = true
 serde_json.workspace = true
 sheet.workspace = true

@@ -7,6 +7,8 @@ mod mock_platform;
 #[cfg(feature = "mock")]
 mod page;
 #[cfg(feature = "mock")]
+mod started;
+#[cfg(feature = "mock")]
 mod views;
 
 #[cfg(feature = "mock")]

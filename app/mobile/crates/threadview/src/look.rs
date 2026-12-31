@@ -9,6 +9,7 @@ pub(crate) mod turns;
 use std::rc::Rc;
 
 use gpui::{App, Hsla, Pixels, Rems, SharedString, TextRun, Window, WindowTextSystem, font, px};
+use ideshell::tone_color;
 use slotview::Tone;
 use ui::{Palette, Surface, Theme, text_size};
 
@@ -110,14 +111,7 @@ impl Look {
         &self,
         tone: Tone,
     ) -> Hsla {
-        match tone {
-            Tone::Neutral => self.palette.foreground(),
-            Tone::Muted => self.palette.muted_foreground(),
-            Tone::Positive => self.palette.success(),
-            Tone::Negative => self.palette.destructive(),
-            Tone::Warning => self.palette.warning(),
-            Tone::Accent => self.palette.pane_accent(),
-        }
+        tone_color(tone, &self.palette)
     }
 }
 

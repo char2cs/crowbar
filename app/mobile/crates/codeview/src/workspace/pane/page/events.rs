@@ -83,7 +83,10 @@ impl Workspace {
                 cx.notify();
             },
             HostEvent::DirtyChanged { pane, dirty: false } => self.turned_clean(&pane, cx),
-            HostEvent::Mounted { pane } => self.send_page_text(&pane, cx),
+            HostEvent::Mounted { ref pane } => {
+                self.send_page_text(pane, cx);
+                cx.emit(Event::Page(Box::new(event)));
+            },
             HostEvent::OpenRequested { from, open } => self.page_opens(from, open, cx),
             HostEvent::CommandRequested { pane, command } => {
                 self.page_commands(pane, command.as_str(), cx);
@@ -93,6 +96,7 @@ impl Workspace {
             },
             HostEvent::BrowserPage { pane, update } => self.browsed(&pane, update, cx),
             HostEvent::PageRequested { .. } => Self::page_calls(event, cx),
+            HostEvent::SlotActionRequested { .. } => self.page_acts(event, cx),
             other => self.page_told(other, cx),
         }
     }

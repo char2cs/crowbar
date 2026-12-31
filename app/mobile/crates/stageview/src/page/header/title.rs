@@ -1,10 +1,9 @@
-use gpui::{AnyView, SharedString};
+use gpui::AnyView;
+
+use crate::page::header::words::Words;
 
 #[derive(Debug, Clone)]
 pub enum Title {
-    Words {
-        name: SharedString,
-        place: Option<SharedString>,
-    },
+    Words(Words),
     View(AnyView),
 }

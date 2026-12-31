@@ -223,10 +223,14 @@ mod tests {
         for (width, page, [lie_over, leave]) in CASES {
             let mut opened = open(cx, (page, px(width)));
             let web = with_a_web_page(page, &mut opened);
-            assert_eq!(web.touches(), [], "nothing lies over it");
+            assert_eq!(web.touches(), [Taken], "nothing lies over it");
             opened.settle(lie_over);
             opened.settle(leave);
-            assert_eq!(web.touches(), [LetThrough, Taken], "{page:?} at {width}");
+            assert_eq!(
+                web.touches(),
+                [Taken, LetThrough, Taken],
+                "{page:?} at {width}"
+            );
         }
     }
 

@@ -4,8 +4,8 @@ use gpui::{Div, InteractiveElement, ParentElement, Rems, Styled, div, rems};
 use slotview::{Segment, Subtitle};
 use ui::{Motion, Palette, Rotation};
 
-use super::tone_color;
 use crate::sidebar::SPACE_XS;
+use ideshell::tone_color;
 
 pub(crate) fn subtitle_view(
     subtitle: &Subtitle,

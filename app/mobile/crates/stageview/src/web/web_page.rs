@@ -12,8 +12,8 @@ pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
 pub struct WebPage {
     frame: Rc<dyn WebFrame>,
     placed: Option<Place>,
-    shade: f32,
-    touches: Touches,
+    shade: Option<f32>,
+    touches: Option<Touches>,
 }
 
 impl std::fmt::Debug for WebPage {
@@ -35,8 +35,8 @@ impl WebPage {
         Self {
             frame,
             placed: None,
-            shade: 0.0,
-            touches: Touches::Taken,
+            shade: None,
+            touches: None,
         }
     }
 
@@ -45,10 +45,13 @@ impl WebPage {
         shade: f32,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.shade.total_cmp(&shade).is_eq() {
+        let is_told = self
+            .shade
+            .is_some_and(|told| told.total_cmp(&shade).is_eq());
+        if is_told {
             return;
         }
-        self.shade = shade;
+        self.shade = Some(shade);
         self.frame.darken(shade, cx);
     }
 
@@ -57,10 +60,10 @@ impl WebPage {
         touches: Touches,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.touches == touches {
+        if self.touches == Some(touches) {
             return;
         }
-        self.touches = touches;
+        self.touches = Some(touches);
         self.frame.set_touches(touches, cx);
     }
 
@@ -225,7 +228,7 @@ mod tests {
         page.update(cx, |page, cx| {
             [0.0, 0.2, 0.2, 0.0].map(|shade| page.darken(shade, cx))
         });
-        assert_eq!(web.shades(), [0.2, 0.0]);
+        assert_eq!(web.shades(), [0.0, 0.2, 0.0]);
     }
 
     #[gpui::test]
@@ -236,6 +239,6 @@ mod tests {
         page.update(cx, |page, cx| {
             [Taken, LetThrough, LetThrough, Taken].map(|touches| page.set_touches(touches, cx))
         });
-        assert_eq!(web.touches(), [LetThrough, Taken]);
+        assert_eq!(web.touches(), [Taken, LetThrough, Taken]);
     }
 }
