@@ -152,9 +152,8 @@ impl Opened {
         source: &SettingsSource,
     ) {
         let backends = (source.settings.as_ref(), source.records.as_ref());
-        match self.state.perform(effect, backends) {
-            Some(reason) => self.refuse(&reason),
-            None => self.asker.clone_from(&self.touched),
+        if let Some(reason) = self.state.perform(effect, backends) {
+            self.refuse(&reason);
         }
     }
 

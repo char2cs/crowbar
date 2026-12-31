@@ -19,6 +19,7 @@ const SOUGHT = 'Seedling 777'
 export default {
   name: 'crowd',
   family: 'iPhone',
+  minutes: 15,
   async run(scene) {
     const { phone, household } = scene
     await household.crowd(COUNT)

@@ -52,7 +52,7 @@ final class PicksTests: XCTestCase {
     picks.open(request)
     XCTAssertEqual(opened.count, 2)
     XCTAssertTrue(opened.last is PHPickerViewController)
-    XCTAssertEqual(rust.told, [])
+    XCTAssertEqual(rust.told, [.closed(id: "space")])
   }
 
   @MainActor
@@ -73,7 +73,19 @@ final class PicksTests: XCTestCase {
     let second = try XCTUnwrap(root.shown as? PHPickerViewController)
     XCTAssertNotIdentical(second, first)
     XCTAssertNotNil(second.delegate)
-    XCTAssertEqual(rust.told, [])
+    XCTAssertEqual(rust.told, [.closed(id: "space")])
+  }
+
+  @MainActor
+  func testWhatAnEarlierRunPickedIsGone() throws {
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent("picked", isDirectory: true)
+    let left = try PickBox(folder: folder).keep(Data("one".utf8), as: "note.txt")
+    let picks = Picks(over: Covers(over: UIViewController()), say: { _ in })
+    XCTAssertFalse(FileManager.default.fileExists(atPath: left.path))
+    let next = try PickBox(folder: folder).keep(Data("two".utf8), as: "note.txt")
+    picks.drop([next.path])
+    XCTAssertFalse(FileManager.default.fileExists(atPath: next.path))
   }
 
   @MainActor

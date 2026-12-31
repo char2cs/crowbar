@@ -75,6 +75,7 @@ impl HeaderPlace {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ui::IconName;
 
     #[test]
     fn the_buttons_stand_at_the_outer_margins_of_their_header() {
@@ -90,7 +91,7 @@ mod tests {
             ..alone
         };
         for (place, column) in [(alone, ""), (beside, "-code")] {
-            let face = || Face::new(("a", "A"), "X");
+            let face = || Face::new(("a", "A"), IconName::X);
             let outer = place.trailing((0, face()));
             let sides = [place.leading(face()), place.trailing((1, face())), outer];
             let found = sides.map(|one| (one.spot, one.frame.x, one.frame.y));
@@ -130,7 +131,7 @@ mod tests {
         ];
         for (page, (left, right), want) in CASES {
             let place = placed(page, Sides { left, right });
-            let face = || Face::new(("a", "A"), "X");
+            let face = || Face::new(("a", "A"), IconName::X);
             let sides = [place.leading(face()), place.trailing((0, face()))];
             assert_eq!(sides.map(|one| one.frame.x), want, "{page:?}");
         }

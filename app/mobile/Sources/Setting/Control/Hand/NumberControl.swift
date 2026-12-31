@@ -9,12 +9,12 @@ struct NumberControl: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      NumberStep(icon: .named("Minus"), message: setting.less, say: say)
+      NumberStep(icon: .own(.minus), message: setting.less, say: say)
       Text(setting.words)
         .crowbarUI(.subheadline, weight: .medium)
         .monospacedDigit()
         .frame(minWidth: Self.width)
-      NumberStep(icon: .named("Plus"), message: setting.more, say: say)
+      NumberStep(icon: .own(.plus), message: setting.more, say: say)
     }
     .background(look.surface, in: .capsule)
     .accessibilityElement(children: .ignore)

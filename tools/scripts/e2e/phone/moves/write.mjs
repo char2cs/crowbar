@@ -27,8 +27,7 @@ export async function chooseTheModel(phone, model) {
   await phone.tap(PICKER)
   await phone.see(id(model))
   await phone.tap(id(model))
-  await phone.see({ id: model, state: 'selected' })
-  await phone.tap(id('close'))
+  await phone.seeGone(id(model))
   await phone.see(chosenModel(model))
 }
 

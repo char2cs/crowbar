@@ -16,13 +16,22 @@ final class AlertsTests: XCTestCase {
   }
 
   @MainActor
-  func testRustHearsThatAnAlertWasClosedWithoutAnAnswer() throws {
-    let (root, rust) = (HandController(), Rust())
-    let covers = Covers(over: root, moves: HandController.moves)
+  func testRustHearsThatAnAlertClosedUnlessItClosedItItself() throws {
     let request: AlertRequest = try Contract.read("requests", "alert")
-    Alerts(over: covers, say: rust.say).show(request)
-    root.arrive()
-    covers.clear()
-    XCTAssertEqual(rust.told, [.closed(id: request.id)])
+    let cases: [(close: @MainActor (Alerts, Covers) -> Void, isShown: Bool, told: [Message])] = [
+      ({ alerts, _ in alerts.close("another") }, true, []),
+      ({ alerts, _ in alerts.close(request.id) }, false, []),
+      ({ _, covers in covers.clear() }, false, [.closed(id: request.id)]),
+    ]
+    for item in cases {
+      let (root, rust) = (HandController(), Rust())
+      let covers = Covers(over: root, moves: HandController.moves)
+      let alerts = Alerts(over: covers, say: rust.say)
+      alerts.show(request)
+      root.arrive()
+      item.close(alerts, covers)
+      XCTAssertEqual(root.shown != nil, item.isShown)
+      XCTAssertEqual(rust.told, item.told)
+    }
   }
 }

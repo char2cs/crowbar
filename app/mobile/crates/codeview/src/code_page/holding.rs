@@ -1,6 +1,6 @@
-use gpui::{Context, Pixels, Point, point, px};
+use gpui::{Bounds, Context, Pixels, Point};
 use protocol::PaneId;
-use sheet::{HeldRow, Phase};
+use sheet::{DropOperation, Frame, HeldRow, Phase, Request};
 
 use crate::code_page::CodePage;
 use crate::code_page::held::Held;
@@ -24,21 +24,40 @@ impl CodePage {
         })
     }
 
-    pub(super) fn carry(
+    pub fn carry(
         &mut self,
         row: &str,
-        (at, phase): (sheet::Point, Phase),
+        (at, phase): (Point<Pixels>, Phase),
         cx: &mut Context<'_, Self>,
-    ) {
+    ) -> Option<Request> {
         match phase {
-            Phase::Began => self.held = self.taken(row, cx),
-            Phase::Moved => {
-                let onto = self.bar.tab_at(point(px(at.x), px(at.y)));
-                self.carry_onto(onto.map(|(tab, _)| tab), cx);
+            Phase::Began => {
+                self.held = self.taken(row, cx);
+                None
             },
-            Phase::Ended => self.held = None,
-            Phase::Cancelled => self.put_back(cx),
+            Phase::Moved => {
+                let onto = self.bar.tab_at(at);
+                let landing = onto.as_ref().map(|(_, frame)| *frame);
+                let landing = landing.or_else(|| self.held_frame());
+                self.carry_onto(onto.map(|(tab, _)| tab), cx);
+                self.held.as_ref()?;
+                Some(dropping(DropOperation::Move, landing.map(frame_of)))
+            },
+            Phase::Ended => {
+                let landing = self.held_frame().map(frame_of);
+                self.held.take()?;
+                Some(dropping(DropOperation::Move, landing))
+            },
+            Phase::Cancelled => {
+                let from = self.held.as_ref()?.from;
+                self.put_back(cx);
+                Some(dropping(DropOperation::Cancel, from))
+            },
         }
+    }
+
+    fn held_frame(&self) -> Option<Bounds<Pixels>> {
+        self.bar.frame_of_tab(&self.held.as_ref()?.pane)
     }
 
     fn carry_onto(
@@ -61,14 +80,15 @@ impl CodePage {
     ) -> Option<Held> {
         let first = self.workspace.read(cx).group()?.tabs().to_vec();
         let pane = first.iter().find(|pane| pane.as_str() == row)?.clone();
-        Some(Held { pane, first })
+        let from = self.bar.frame_of_tab(&pane).map(frame_of);
+        Some(Held { pane, first, from })
     }
 
     fn put_back(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(Held { pane, first }) = self.held.take() else {
+        let Some(Held { pane, first, .. }) = self.held.take() else {
             return;
         };
         let Some(index) = first.iter().position(|tab| *tab == pane) else {
@@ -77,6 +97,13 @@ impl CodePage {
         self.workspace
             .update(cx, |workspace, cx| workspace.move_to(&pane, index, cx));
     }
+}
+
+fn dropping(
+    operation: DropOperation,
+    frame: Option<Frame>,
+) -> Request {
+    Request::Drop { operation, frame }
 }
 
 #[cfg(test)]

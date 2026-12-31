@@ -12,6 +12,10 @@ struct ElementItem: Decodable, Equatable {
     states.map(\.trait).reduce(into: role.trait) { $0.insert($1) }
   }
 
+  private var expansion: UIAccessibilityExpandedStatus {
+    states.lazy.compactMap(\.expansion).first ?? .unsupported
+  }
+
   @MainActor
   func dress(_ element: UIAccessibilityElement) {
     element.accessibilityIdentifier = id
@@ -19,5 +23,7 @@ struct ElementItem: Decodable, Equatable {
     element.accessibilityLabel = label
     element.accessibilityValue = value
     element.accessibilityTraits = traits
+    element.accessibilityHint = role.hint
+    element.accessibilityExpandedStatus = expansion
   }
 }

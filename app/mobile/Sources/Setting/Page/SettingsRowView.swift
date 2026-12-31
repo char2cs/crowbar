@@ -10,36 +10,26 @@ struct SettingsRowView: View {
   @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
-    pressable
+    RowPress(place: row.whole, say: say) { content }
       .contextMenu { MenuGroups(groups: row.menu, menu: row.id, say: say) }
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(row.id)
   }
 
-  @ViewBuilder private var pressable: some View {
-    switch row.opens {
-    case .some(let place):
-      Button {
-        say(.press(id: place))
-      } label: {
-        content.contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-    case .none:
-      content
+  private var content: some View {
+    layout {
+      RowPress(place: row.label, say: say) { label }
+      controls
     }
   }
 
-  private var content: some View {
-    layout {
-      PartLabel(
-        title: row.title,
-        detail: row.detail,
-        icon: row.icon,
-        tone: row.tone.color(look)
-      )
-      controls
-    }
+  private var label: some View {
+    PartLabel(
+      title: row.title,
+      detail: row.detail,
+      icon: row.icon,
+      tone: row.tone.color(look)
+    )
   }
 
   private var layout: AnyLayout {
@@ -54,7 +44,7 @@ struct SettingsRowView: View {
 
   private var hands: some View {
     ForEach(Array(row.controls.enumerated()), id: \.offset) { _, control in
-      ControlView(control: control, say: say).frame(width: width)
+      RowControl(control: control, row: row, say: say).frame(width: width)
     }
   }
 

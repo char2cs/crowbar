@@ -27,4 +27,21 @@ final class PickBoxTests: XCTestCase {
       XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
   }
+
+  func testOnlyADroppedFileOfThisBoxGoesAndClearingTakesTheRest() throws {
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let box = PickBox(folder: folder.appendingPathComponent("kept", isDirectory: true))
+    let other = PickBox(folder: folder.appendingPathComponent("other", isDirectory: true))
+    box.clear()
+    let files = [
+      try box.keep(Data(), as: "a"), try box.keep(Data(), as: "b"), try other.keep(Data(), as: "c"),
+    ]
+    let isThere = { files.map { FileManager.default.fileExists(atPath: $0.path) } }
+    box.drop([files[0].path, files[2].path])
+    XCTAssertEqual(isThere(), [false, true, true])
+    box.clear()
+    XCTAssertEqual(isThere(), [false, false, true])
+  }
 }

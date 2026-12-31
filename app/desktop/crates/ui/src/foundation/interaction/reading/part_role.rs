@@ -4,6 +4,7 @@ pub enum PartRole {
     Heading,
     Text,
     Field,
+    Search,
     Tab,
     Image,
 }

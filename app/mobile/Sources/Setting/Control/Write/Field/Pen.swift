@@ -20,6 +20,14 @@ final class Pen {
     if draft === self.draft { lift() }
   }
 
+  func strike(
+    _ draft: Draft,
+    saying message: Message
+  ) {
+    if draft === self.draft { self.draft = nil }
+    say(message)
+  }
+
   func lift() {
     let message = draft?.finish()
     draft = nil

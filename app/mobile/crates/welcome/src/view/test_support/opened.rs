@@ -349,6 +349,15 @@ impl<'a> Opened<'a> {
         self.cx.run_until_parked();
     }
 
+    pub(crate) fn open_link(
+        &mut self,
+        link: &str,
+    ) {
+        self.view
+            .update(self.cx, |view, cx| view.open_link(link, cx));
+        self.cx.run_until_parked();
+    }
+
     pub(crate) fn reduce_motion(&mut self) {
         self.cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         self.pass(Duration::ZERO);

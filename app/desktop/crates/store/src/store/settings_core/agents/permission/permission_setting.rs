@@ -3,7 +3,7 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, Key, Value};
 
-use crate::model::live::Outcome;
+use crate::model::live::{Asked, Outcome};
 
 use crate::store::settings_core::agents::permission::permission_key::{
     PERMISSION, PERMISSION_PATH,
@@ -64,10 +64,11 @@ impl SettingsCore {
             let cleared = Change::Cleared(key.clone());
             self.push(previous.map_or(cleared, |old| Change::Setting(key, old)));
         }
-        (self.outcome)(Outcome::Refused {
+        let refused = Outcome::Refused {
             title: REFUSED_TITLE.to_owned(),
             reason: crate::Error::Daemon(error).reason(),
-        });
+        };
+        self.answer_from(target, Asked::Setting(Key::new(PERMISSION)), refused);
     }
 }
 
@@ -134,11 +135,12 @@ mod tests {
         until_refused(&rig, 1).await;
         assert!(rig.core.take_changes().contains(&taken_back(saved)));
         assert_eq!(level(&rig.core).as_deref(), saved);
+        let asked = Asked::Setting(Key::new(PERMISSION));
         let told = Outcome::Refused {
             title: REFUSED_TITLE.to_owned(),
             reason: "rig fault".to_owned(),
         };
-        assert_eq!(*locked(&rig.told), [told]);
+        assert_eq!(*locked(&rig.told), [told.answering(asked)]);
     }
 
     #[tokio::test]

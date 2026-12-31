@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { assertEqual } from '../../lib/wait.mjs'
 import { KEYBOARD, id } from '../driver/target.mjs'
 
-const RETURN = 'return'
+export const RETURN = '\n'
 const EAR_NAME = 'ear'
 export const EAR = `../../${EAR_NAME}`
 const earOn = (computer) => join(computer.root, EAR_NAME)
@@ -30,8 +30,7 @@ export async function openTerminal(phone) {
 }
 
 export async function run(phone, command) {
-  await phone.type(command)
-  await phone.press(RETURN)
+  await phone.type(`${command}${RETURN}`)
 }
 
 export async function writes({ computer }, text, act) {

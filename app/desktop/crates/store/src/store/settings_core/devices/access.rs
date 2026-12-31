@@ -7,7 +7,7 @@ use settings::{
     Value,
 };
 
-use crate::model::live::Outcome;
+use crate::model::live::{Asked, Outcome};
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
@@ -114,10 +114,12 @@ impl SettingsCore {
     ) {
         tracing::warn!(%error, "the device connections were not changed");
         self.put_back(target, previous);
-        (self.outcome)(Outcome::Refused {
+        let refused = Outcome::Refused {
             title: REFUSED_TITLE.to_owned(),
             reason: reason_of(error),
-        });
+        };
+        let asked = Asked::Setting(Key::new(DEVICE_CONNECTIONS));
+        self.answer_from(target, asked, refused);
     }
 
     fn put_back(
@@ -235,12 +237,11 @@ mod tests {
             rig.core.get(&Key::new(DEVICE_CONNECTIONS)),
             Some(Value::Bool(false))
         );
-        assert_eq!(
-            *locked(&rig.told),
-            [Outcome::Refused {
-                title: REFUSED_TITLE.to_owned(),
-                reason: NOT_THE_OWNER.to_owned(),
-            }]
-        );
+        let refused = Outcome::Refused {
+            title: REFUSED_TITLE.to_owned(),
+            reason: NOT_THE_OWNER.to_owned(),
+        };
+        let asked = Asked::Setting(Key::new(DEVICE_CONNECTIONS));
+        assert_eq!(*locked(&rig.told), [refused.answering(asked)]);
     }
 }

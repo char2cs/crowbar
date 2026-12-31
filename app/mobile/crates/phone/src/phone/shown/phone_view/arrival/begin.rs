@@ -55,6 +55,9 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if let Some(arrival) = &self.arrival {
+            return arrival.open_link(link, cx);
+        }
         match PairingLink::parse(link) {
             Ok(link) => self.begin(Start::Link { link }, window, cx),
             Err(error) => tracing::info!(%error, "a link that opened the app pairs nothing"),

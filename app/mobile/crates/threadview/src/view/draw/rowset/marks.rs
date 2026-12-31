@@ -1,14 +1,13 @@
 use std::time::Instant;
 
-use sidebar::{DropHint, RemovalTray, RowId};
+use sidebar::{RemovalTray, RowId};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Marks {
     pub(crate) level: u16,
     pub(crate) read: Option<(RowId, f32)>,
     pub(crate) entered: Option<(RowId, f32)>,
-    pub(crate) lifted: Option<RowId>,
-    pub(crate) hint: Option<DropHint>,
+    pub(crate) nest: Option<RowId>,
     pub(crate) tray: RemovalTray,
     pub(crate) now: Instant,
 }
@@ -45,8 +44,7 @@ mod tests {
             level: 0,
             read: Some((RowId::from("read"), 1.0)),
             entered: Some((RowId::from("entered"), 0.4)),
-            lifted: None,
-            hint: None,
+            nest: None,
             tray: RemovalTray::default(),
             now: Instant::now(),
         };

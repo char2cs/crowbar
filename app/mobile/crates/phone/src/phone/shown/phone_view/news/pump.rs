@@ -1,6 +1,5 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
-use sheet::Answer;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -50,7 +49,9 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
-            Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
+            Outcome::AskedFrom { then, .. } | Outcome::Answered { then, .. } => {
+                self.hear_outcome(*then, window, cx);
+            },
             Outcome::Failed(reason) => self.ports.fail(&reason),
             Outcome::Refused {
                 title,
@@ -135,8 +136,11 @@ async fn hear_links(
     cx: &mut AsyncWindowContext,
 ) {
     while let Ok(link) = links.recv().await {
-        let link = Answer::OpenLink { link };
-        pass_on(view, |view, window, cx| view.hear(&link, window, cx), cx);
+        pass_on(
+            view,
+            |view, window, cx| view.follow_link(&link, window, cx),
+            cx,
+        );
     }
 }
 

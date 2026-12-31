@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+use crate::part::button::drawn::Drawn;
 use crate::part::button::mark::Mark;
+use crate::part::button::symbol::Symbol;
 use crate::part::element::element_state::ElementState;
 
 const WHOLE: f32 = 1.0;
@@ -17,10 +19,10 @@ impl Face {
     #[must_use]
     pub fn new(
         (id, label): (&str, &str),
-        symbol: &str,
+        icon: impl Drawn,
     ) -> Self {
         let mark = Mark {
-            symbol: symbol.to_owned(),
+            symbol: Symbol::of(icon),
             share: WHOLE,
         };
         Self {
@@ -58,10 +60,11 @@ impl Face {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::Drawing;
 
     #[test]
     fn a_face_is_whole_until_less_of_it_is_seen() {
-        let face = Face::new(("back", "Back"), "CaretLeft");
+        let face = Face::new(("back", "Back"), Drawing("CaretLeft"));
         assert_eq!((face.share(), face.states.as_slice()), (1.0, [].as_slice()));
         let face = face
             .in_state(None)

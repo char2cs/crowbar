@@ -213,6 +213,15 @@ impl<'a> Walk<'a> {
         self.settle();
     }
 
+    pub(crate) fn open_link(
+        &mut self,
+        link: &str,
+    ) {
+        self.view
+            .update(self.cx, |view, cx| view.open_link(link, cx));
+        self.settle();
+    }
+
     pub(crate) fn read(
         &mut self,
         text: String,

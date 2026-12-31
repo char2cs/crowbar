@@ -365,20 +365,24 @@ fn say(
 const OLD_KEY: &str =
     r#"{"token":"tok-0","pin":"0000000000000000000000000000000000000000000000000000000000000000"}"#;
 
-type Come = fn(&mut Walk<'_>, String);
+type Come = fn(&mut Walk<'_>, &str);
 
 type Coming = (&'static str, Come, (&'static str, usize));
 
 const COMES: [Coming; 2] = [
-    ("scanned", |walk, link| walk.read(link), ("tok-1", 1)),
+    (
+        "scanned",
+        |walk, link| walk.read(link.to_owned()),
+        ("tok-1", 1),
+    ),
     ("sent from outside", follow, ("tok-0", 2)),
 ];
 
 fn follow(
     walk: &mut Walk<'_>,
-    link: String,
+    link: &str,
 ) {
-    walk.answer(&Answer::OpenLink { link });
+    walk.open_link(link);
     say(walk, "Connect");
 }
 
@@ -394,7 +398,7 @@ async fn pair_again_with_another_key(
     town.tokens.set("host-1", OLD_KEY)?;
     let start = Start::Again { host, from: PLUS };
     let mut walk = Walk::begin(start, &town, cx)?;
-    come(&mut walk, scanned(&town, &[Address::Right], RIGHT));
+    come(&mut walk, &scanned(&town, &[Address::Right], RIGHT));
     walk.until_label("title", CONNECTED).await;
     let key = town.tokens.load_entry("host-1")?.ok_or("no key")?;
     let has_key = |token: &str| key.contains(token);
@@ -425,7 +429,7 @@ async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
     say(&mut walk, "Connect");
     walk.until_label("title", CONNECTED).await;
     let mut opened = Walk::begin(Start::First, &town, cx).unwrap();
-    opened.answer(&Answer::OpenLink { link: text });
+    opened.open_link(&text);
     say(&mut opened, "Connect");
     opened.until_label("title", CONNECTED).await;
     assert_eq!(town.known().len(), 1, "it is the same computer");

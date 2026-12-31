@@ -18,6 +18,8 @@ use crate::look::sights::Sights;
 use crate::page::Page;
 use crate::page::line::Line;
 use crate::view::View;
+use crate::view::carry::slot::Slot;
+use crate::view::carry::spread::Spread;
 use crate::view::draw::nothing;
 use crate::view::draw::rowset::marks::Marks;
 use crate::view::spot::Spot;
@@ -29,6 +31,7 @@ pub(crate) struct Rowset {
     sights: Sights,
     view: WeakEntity<View>,
     marks: Option<Marks>,
+    spread: Option<Rc<Spread>>,
 }
 
 impl Rowset {
@@ -46,6 +49,7 @@ impl Rowset {
             sights: sights.clone(),
             view,
             marks: None,
+            spread: None,
         }
     }
 
@@ -58,6 +62,15 @@ impl Rowset {
         self
     }
 
+    #[must_use]
+    pub(crate) fn spread(
+        mut self,
+        spread: Option<Rc<Spread>>,
+    ) -> Self {
+        self.spread = spread;
+        self
+    }
+
     pub(crate) fn whole(&self) -> Div {
         div().children(self.built(0..self.page.lines.len()))
     }
@@ -66,21 +79,23 @@ impl Rowset {
         &self,
         range: Range<usize>,
     ) -> Vec<AnyElement> {
-        let lines = self.page.lines.get(range.clone()).unwrap_or_default();
-        lines
-            .iter()
-            .zip(range)
-            .map(|(line, at)| {
-                let height = px(self.page.heights.get(at).copied().unwrap_or_default());
-                let drawn = self.drawn(at, line);
-                div()
-                    .w_full()
-                    .h(height)
-                    .flex_none()
-                    .child(drawn)
-                    .into_any_element()
-            })
-            .collect()
+        range.filter_map(|at| self.slot(at)).collect()
+    }
+
+    fn slot(
+        &self,
+        at: usize,
+    ) -> Option<AnyElement> {
+        let (slot, height) = match &self.spread {
+            Some(spread) => spread.slot(at)?,
+            None => (Slot::Line(at), *self.page.heights.get(at)?),
+        };
+        let drawn = match slot {
+            Slot::Line(line) => self.drawn(line, self.page.lines.get(line)?),
+            Slot::Gap => nothing(),
+        };
+        let tall = div().w_full().h(px(height)).flex_none();
+        Some(tall.child(drawn).into_any_element())
     }
 
     fn drawn(
