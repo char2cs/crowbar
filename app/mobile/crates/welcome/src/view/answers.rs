@@ -5,7 +5,6 @@ use crate::event::Event;
 use crate::journey::step::Step;
 use crate::view::View;
 use crate::view::act::decision::Decision;
-use crate::view::act::question::QUESTION;
 use crate::view::act::spaces::way;
 use crate::view::act::swipe::Swipe;
 use crate::view::ending::Ending;
@@ -23,8 +22,8 @@ impl View {
             Answer::ReadCode { text } => self.read(text, cx),
             Answer::CameraRefused => self.go_without_camera(cx),
             Answer::OpenLink { link } => self.open_link(link, cx),
-            Answer::PressButton { alert, button, .. } if alert == QUESTION => {
-                self.decide(Decision::of(button), cx);
+            Answer::PressButton { alert, button, .. } => {
+                self.decide((alert, Decision::of(button)), cx);
             },
             Answer::Leave => self.filming.leave(),
             Answer::Return => self.filming.come_back(),

@@ -8,7 +8,7 @@ use crate::view::View;
 use crate::view::act::decision::{CONNECT, Decision};
 use crate::view::ending::Ending;
 
-pub(crate) const QUESTION: &str = "pairing-link";
+const QUESTION: &str = "pairing-link-";
 const CANCEL: &str = "cancel";
 const OPEN: f32 = 1.0;
 
@@ -37,8 +37,10 @@ impl View {
             role,
             enabled: true,
         };
+        self.asked += 1;
+        let id = format!("{QUESTION}{}", self.asked);
         let question = Alert {
-            id: QUESTION.to_owned(),
+            id: id.clone(),
             title: format!("Connect to {}?", name_in(&link)),
             message: None,
             field: None,
@@ -47,19 +49,19 @@ impl View {
                 button(CONNECT, "Connect", Role::Main),
             ],
         };
-        self.question = Some(link);
+        self.questions.insert(id, link);
         Self::show(Request::Alert(question), cx);
     }
 
     pub(in crate::view) fn decide(
         &mut self,
-        decision: Decision,
+        (question, decision): (&str, Decision),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(link) = self.question.take() else {
+        let Some(link) = self.questions.remove(question) else {
             return;
         };
-        let is_unopened = self.journey.open.target() < OPEN;
+        let is_unopened = self.journey.open.target() < OPEN && self.questions.is_empty();
         match decision {
             Decision::Connect if self.ending == Ending::Open => self.follow_link(link, cx),
             Decision::Cancel if is_unopened => self.cancel(cx),
@@ -98,6 +100,68 @@ mod tests {
         titles.collect()
     }
 
+    const OTHER: &str = "crowbar://pair?a=127.0.0.1:2&c=482914&f=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd&n=Laptop";
+
+    fn asked(opened: &Opened<'_>) -> Vec<String> {
+        let asked = opened.requests().into_iter();
+        let ids = asked.filter_map(|request| match request {
+            Request::Alert(alert) => Some(alert.id),
+            _ => None,
+        });
+        ids.collect()
+    }
+
+    fn open_link(
+        opened: &mut Opened<'_>,
+        link: &str,
+    ) -> String {
+        opened.answer(&Answer::OpenLink {
+            link: link.to_owned(),
+        });
+        asked(opened).pop().expect("a question")
+    }
+
+    fn connect(
+        opened: &mut Opened<'_>,
+        question: &str,
+    ) {
+        opened.answer(&Answer::PressButton {
+            alert: question.to_owned(),
+            button: CONNECT.to_owned(),
+            text: None,
+        });
+        opened.settle();
+    }
+
+    fn computer(opened: &Opened<'_>) -> String {
+        opened
+            .view
+            .read_with(opened.cx, |view, _| view.meeting.name())
+    }
+
+    #[gpui::test]
+    fn the_question_on_the_screen_counts_while_another_link_is_tried(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        let first = open_link(&mut opened, LINK);
+        connect(&mut opened, &first);
+        assert_eq!(computer(&opened), "Studio Mac");
+        let second = open_link(&mut opened, OTHER);
+        connect(&mut opened, &second);
+        assert_eq!(computer(&opened), "Laptop");
+        assert!(opened.is_connecting());
+    }
+
+    #[gpui::test]
+    fn each_of_two_questions_over_each_other_is_about_its_own_link(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        let below = open_link(&mut opened, LINK);
+        let above = open_link(&mut opened, OTHER);
+        connect(&mut opened, &above);
+        assert_eq!(computer(&opened), "Laptop");
+        connect(&mut opened, &below);
+        assert_eq!(computer(&opened), "Studio Mac");
+    }
+
     #[gpui::test]
     fn a_link_that_is_refused_leaves_the_page_as_it_was(cx: &mut TestAppContext) {
         let mut opened = Opened::first(cx);
@@ -106,13 +170,11 @@ mod tests {
             link: "crowbar://elsewhere".to_owned(),
         });
         assert!(questions(&opened).is_empty(), "it is no pairing link");
-        opened.answer(&Answer::OpenLink {
-            link: LINK.to_owned(),
-        });
+        let alert = open_link(&mut opened, LINK);
         assert_eq!(questions(&opened), ["Connect to Studio Mac?"]);
         assert!(!opened.is_connecting(), "nobody has said yes");
         opened.answer(&Answer::PressButton {
-            alert: QUESTION.to_owned(),
+            alert,
             button: CANCEL.to_owned(),
             text: None,
         });
