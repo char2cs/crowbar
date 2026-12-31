@@ -96,12 +96,15 @@ impl Render for OffPage {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
+    use sidebar::DemoShell;
 
+    use crate::phone::route::Route;
     use crate::phone::shown::phone_view::panels::test_support::pages;
     use crate::phone::shown::phone_view::work::page::own::test_support::{
-        ROW, Standing, unopened, with_a_page,
+        ROW, Standing, own_the_page, unopened, with_a_page,
     };
+    use crate::phone::shown::test_support::opened::begin;
 
     #[gpui::test]
     fn an_open_page_says_that_its_extension_is_off_and_comes_back(cx: &mut TestAppContext) {
@@ -123,6 +126,27 @@ mod tests {
         let page = pages(&opened).pop();
         assert_eq!(page.as_deref(), Some("extension-flows"));
         with_a_page(&mut opened, Standing::On);
+        opened.settle();
+        assert!(opened.find_part("page-off").is_none());
+        assert!(opened.web.address().contains("/panes/ext/flows/"));
+    }
+
+    #[gpui::test]
+    fn a_thread_opened_before_the_first_rest_says_that_its_extension_is_off(
+        cx: &mut TestAppContext
+    ) {
+        let start = (Route::default(), px(402.0));
+        let mut opened = begin(cx, start, DemoShell::rich());
+        own_the_page((&mut opened, "chat"), Standing::Off);
+        opened.press_part("row inv demo");
+        opened.press_part("row inv chat");
+        assert_eq!(opened.rested(), 0, "nothing came to rest yet");
+        assert_eq!(opened.part_label("page-off"), "Flows is off");
+        opened.frame();
+        assert_eq!(opened.rested(), 1, "an extension that is off is waited for");
+        opened.settle();
+        assert_eq!(opened.part_label("page-off"), "Flows is off");
+        own_the_page((&mut opened, "chat"), Standing::On);
         opened.settle();
         assert!(opened.find_part("page-off").is_none());
         assert!(opened.web.address().contains("/panes/ext/flows/"));
