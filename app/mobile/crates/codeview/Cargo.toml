@@ -24,6 +24,7 @@ ptysession.workspace = true
 serde_json.workspace = true
 sheet.workspace = true
 sidebar.workspace = true
+settings.workspace = true
 slotview.workspace = true
 stage.workspace = true
 store.workspace = true

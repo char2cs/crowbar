@@ -1,4 +1,5 @@
 use gpui::{ClipboardItem, Context};
+use layout::{Command, PaneGroup};
 use panehost::ExtensionEvent;
 use protocol::{EventName, ExtensionId, ExtensionStatus, PaneId, Params, SpaceId};
 use stage::Page;
@@ -60,7 +61,10 @@ impl Workspace {
             .host
             .extension_status(status, &everywhere, self.layout.layout())
             .or_tell("telling the pages about an extension");
-        let withdrawn = self.pages.host.withdrawn_tab_closes(self.layout());
+        let mut withdrawn = self.pages.host.withdrawn_tab_closes(self.layout());
+        let tabs = self.group().map_or_default(PaneGroup::tabs).to_vec();
+        withdrawn
+            .retain(|close| matches!(close, Command::ClosePane { pane } if tabs.contains(pane)));
         self.apply(withdrawn, cx);
     }
 

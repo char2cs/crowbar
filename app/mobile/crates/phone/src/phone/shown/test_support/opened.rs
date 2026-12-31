@@ -33,7 +33,7 @@ const SETTLED: Duration = Duration::from_secs(5);
 pub(crate) struct Opened {
     pub(crate) ear: Ear,
     pub(crate) window: VisualTestContext,
-    desk: Rc<Desk>,
+    pub(crate) desk: Rc<Desk>,
     pub(crate) web: Rc<Web>,
     settings: FakeBackend,
     shelf: Rc<Shelf>,
@@ -159,7 +159,7 @@ impl Opened {
     pub(crate) fn set(
         &mut self,
         key: &str,
-        value: &str,
+        value: impl Into<settings::Value>,
     ) {
         let kept = self.settings.set(&settings::Key::new(key), value.into());
         kept.expect("a setting");

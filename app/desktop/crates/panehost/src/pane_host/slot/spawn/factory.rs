@@ -120,17 +120,18 @@ impl Factory {
         (kind, bounds, background): (webview::Kind, Bounds, Option<Color>),
         owner: &Owner,
     ) -> webview::Config {
+        let host = match &kind {
+            webview::Kind::Extension { host, .. } => host,
+            _ => &self.config.host,
+        };
+        let script = bootstrap_script(&self.config.scheme, host, owner.token());
         webview::Config {
             url: BLANK_URL.into(),
             bounds,
             kind,
             visibility: Visibility::Hidden,
             background,
-            initialization_script: Some(bootstrap_script(
-                &self.config.scheme,
-                &self.config.host,
-                owner.token(),
-            )),
+            initialization_script: Some(script),
             on_ipc: self.ipc_for(owner),
             on_page: Some(press_handler(
                 Some(drop_handler(

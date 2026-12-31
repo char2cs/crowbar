@@ -1,9 +1,9 @@
 use layout::THREAD_ID;
+use pagefeed::{Route, route_of_folder, route_of_thread};
 use panehost::ExtensionView;
 use protocol::{ExtensionId, PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
-use crate::panes::surface::kinds::route::{Route, of_folder, of_thread};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -16,7 +16,7 @@ impl ShellState {
             return Some(view);
         };
         let target = self.space.thread_view(thread);
-        let route = of_thread(target, thread, |found| self.declared_view(found));
+        let route = route_of_thread(target, thread, |found| self.declared_view(found));
         match route.unwrap_or_else(|error| failed(&error, "thread")) {
             Route::View(type_id, params) => Some((type_id, params)),
             Route::Refuse => {
@@ -32,7 +32,7 @@ impl ShellState {
         folder: &str,
     ) -> Option<(PaneTypeId, Params)> {
         let target = self.space.folder_view(folder);
-        let route = of_folder(target, folder, |found| self.declared_view(found));
+        let route = route_of_folder(target, folder, |found| self.declared_view(found));
         match route.unwrap_or_else(|error| failed(&error, "folder")) {
             Route::View(type_id, params) => Some((type_id, params)),
             Route::Keep | Route::Refuse => {
@@ -55,7 +55,7 @@ impl ShellState {
 }
 
 fn failed(
-    error: &crate::error::Error,
+    error: &panehost::Error,
     what: &str,
 ) -> Route {
     tracing::warn!(%error, what, "the view could not be built");

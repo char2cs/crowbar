@@ -19,6 +19,8 @@ use transport::{HostRegistry, MemoryTokenStore, Transport};
 use crate::phone::link::error::Result;
 use crate::phone::shown::ports::hosts::Hosts;
 
+pub(crate) const BOARD: &str = "board";
+
 pub(crate) struct Desk {
     demo: DemoShell,
     pub(crate) shown: RefCell<Option<HostId>>,
@@ -30,6 +32,7 @@ pub(crate) struct Desk {
     pub(crate) mode: Cell<Option<&'static str>>,
     pub(crate) chord: Cell<Option<&'static str>>,
     pub(crate) state: Cell<Option<HostState>>,
+    pub(crate) viewed: Cell<Option<&'static str>>,
     pub(crate) adopted: RefCell<Vec<(String, String)>>,
     transport: Arc<Transport>,
     runtime: Runtime,
@@ -50,11 +53,26 @@ impl Desk {
             mode: Cell::default(),
             chord: Cell::default(),
             state: Cell::default(),
+            viewed: Cell::default(),
             adopted: RefCell::default(),
             transport: Arc::new(transport),
             runtime: runtime.expect("a runtime"),
             demo,
         }
+    }
+}
+
+impl Desk {
+    fn marked(
+        &self,
+        mut tree: ProjectTree,
+    ) -> ProjectTree {
+        let viewed = self.viewed.get();
+        let rows = tree.rows.iter_mut();
+        for row in rows.filter(|row| Some(row.id.as_str()) == viewed) {
+            row.view = Some(BOARD.to_owned());
+        }
+        tree
     }
 }
 
@@ -200,7 +218,7 @@ impl ActiveSpace for Desk {
         let is_shown = self.shown_host() == self.demo.shown_host();
         let is_known = self.projects().iter().any(|space| &space.id == project);
         if is_shown && is_known {
-            return self.demo.tree(project);
+            return self.marked(self.demo.tree(project));
         }
         ProjectTree::default()
     }

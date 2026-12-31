@@ -177,4 +177,21 @@ mod tests {
         opened.settle();
         assert_eq!(opened.tabs(), 0);
     }
+
+    fn open_three(opened: &mut Opened) {
+        for file in ["a.rs", "b.rs", "c.rs"] {
+            opened.at_the_desk(|desk, cx| desk.open_file(file, cx));
+        }
+        opened.settle();
+    }
+
+    #[gpui::test]
+    fn as_many_tabs_stay_open_as_the_person_chose(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        for (limit, stay) in [(2.0, 2), (9.0, 3)] {
+            opened.set("maxOpenTabs", limit);
+            open_three(&mut opened);
+            assert_eq!(opened.tabs(), stay);
+        }
+    }
 }

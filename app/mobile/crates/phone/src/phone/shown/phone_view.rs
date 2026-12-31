@@ -88,7 +88,7 @@ impl PhoneView {
             _heard: heard,
         };
         view.say_look(cx);
-        view.ports.hosts.read(view.route.thread_id());
+        view.ports.hosts.read(view.route.read_thread());
         view.follow(window, cx);
         view
     }

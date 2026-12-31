@@ -1,12 +1,14 @@
 use gpui::Context;
-use layout::{Command, THREAD_ID};
-use panehost::{HostEvent, chat_pane, chat_params, chat_type, open_view_commands};
-use protocol::{PaneId, Params};
+use layout::{Command, FOLDER_ID, THREAD_ID};
+use panehost::{HostEvent, chat_pane, chat_params, chat_type, host_pane, open_view_commands};
+use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::thread::Thread;
 use crate::workspace::part::trouble::Trouble as _;
+
+const OPENING: &str = "opening a thread";
 
 impl Workspace {
     pub fn show_thread(
@@ -14,8 +16,14 @@ impl Workspace {
         thread: Thread,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(params) = chat_params(&thread.id).or_tell("opening a thread") {
-            self.stand_at(thread, params, cx);
+        if let Some(page) = thread.page.clone() {
+            return self.stand_on(thread, page, cx);
+        }
+        let params = self.params_of(&thread.id).cloned();
+        let params = params.map_or_else(|| chat_params(&thread.id), Ok);
+        let page = params.and_then(|params| Ok((chat_type()?, params)));
+        if let Some(page) = page.or_tell(OPENING) {
+            self.stand_at(thread, page, cx);
         }
     }
 
@@ -25,27 +33,35 @@ impl Workspace {
         params: Params,
         cx: &mut Context<'_, Self>,
     ) {
-        let held = chat_pane(self.layout(), &thread.id);
+        if let Some(kind) = chat_type().or_tell(OPENING) {
+            self.stand_on(thread, (kind, params), cx);
+        }
+    }
+
+    fn stand_on(
+        &mut self,
+        thread: Thread,
+        page: (PaneTypeId, Params),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let held = self.page_of(&thread.id);
         let placed = held.map(|pane| Command::SetPaneParams {
             pane,
-            params: params.clone(),
+            params: page.1.clone(),
         });
         self.apply(placed.into_iter().collect(), cx);
-        self.stand_at(thread, params, cx);
+        self.stand_at(thread, page, cx);
     }
 
     fn stand_at(
         &mut self,
         thread: Thread,
-        params: Params,
+        page: (PaneTypeId, Params),
         cx: &mut Context<'_, Self>,
     ) {
-        let params = self.params_of(&thread.id).cloned().unwrap_or(params);
-        let commands = chat_type().and_then(|kind| {
-            open_view_commands(self.layout(), &thread.space, (kind, params), &self.serials)
-        });
+        let commands = open_view_commands(self.layout(), &thread.space, page, &self.serials);
         self.thread = Some(thread);
-        self.apply(commands.or_tell("opening a thread").unwrap_or_default(), cx);
+        self.apply(commands.or_tell(OPENING).unwrap_or_default(), cx);
     }
 
     pub fn close_threads(
@@ -61,7 +77,18 @@ impl Workspace {
 
     #[must_use]
     pub fn chat(&self) -> Option<PaneId> {
-        chat_pane(self.layout(), &self.thread.as_ref()?.id)
+        self.page_of(&self.thread.as_ref()?.id)
+    }
+
+    fn page_of(
+        &self,
+        row: &str,
+    ) -> Option<PaneId> {
+        let chat = chat_pane(self.layout(), row);
+        chat.or_else(|| {
+            let folder = Params::default().with(FOLDER_ID, row).ok()?;
+            host_pane(self.layout(), &folder)
+        })
     }
 
     #[must_use]

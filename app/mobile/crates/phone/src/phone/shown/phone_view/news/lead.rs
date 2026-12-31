@@ -33,8 +33,8 @@ impl PhoneView {
             return;
         }
         self.route.save(&*self.ports.keeper);
-        if before.thread_id() != self.route.thread_id() {
-            self.ports.hosts.read(self.route.thread_id());
+        if before.read_thread() != self.route.read_thread() {
+            self.ports.hosts.read(self.route.read_thread());
         }
     }
 }

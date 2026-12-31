@@ -243,6 +243,7 @@ fn thread(id: &str) -> Thread {
         route: "app".to_owned(),
         space: "space".to_owned(),
         host: "Studio".to_owned(),
+        page: None,
     }
 }
 

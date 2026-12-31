@@ -20,8 +20,8 @@ impl CodePage {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let workspace = self.workspace.read(cx);
-        let (reopens, tabs) = (workspace.offers_reopening(), workspace.offered_tabs());
-        let offered = |action: &&IdeMenuAction| **action != IdeMenuAction::ReopenClosed || reopens;
+        let tabs = workspace.offered_tabs();
+        let offered = |action: &&IdeMenuAction| workspace.offers(**action);
         let group = |(title, actions): (&'static str, &'static [IdeMenuAction])| {
             let rows = actions.iter().filter(offered);
             let rows: Vec<_> = rows.map(|action| entry(*action, window, cx)).collect();

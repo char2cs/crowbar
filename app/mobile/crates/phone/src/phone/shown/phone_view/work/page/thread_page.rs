@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use codeview::Thread;
-use gpui::{AppContext as _, Context};
+use gpui::{App, AppContext as _, Context};
+use pagefeed::Route;
 use sidebar::ProjectId;
 use stage::Page;
 use stageview::{Body, Filling, Header, HeaderButton, Title, WebPage, Words};
@@ -26,7 +27,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let slots = self.slots();
-        let Some(thread) = self.thread_to_show(slots.as_ref()) else {
+        let Some(thread) = self.thread_to_show(slots.as_ref(), cx) else {
             self.follow_places(cx);
             self.show_the_code(None, cx);
             return self.empty_the_page(cx);
@@ -49,8 +50,18 @@ impl PhoneView {
     fn thread_to_show(
         &self,
         slots: Option<&ThreadSlots>,
+        cx: &App,
     ) -> Option<Thread> {
-        Some(self.on_the_desk(self.route.thread()?, slots))
+        let row = self.route.thread()?;
+        let page = match self.page_of_the_row(row, cx) {
+            Route::Keep => None,
+            Route::View(kind, params) => Some((kind, params)),
+            Route::Refuse => return None,
+        };
+        Some(Thread {
+            page,
+            ..self.on_the_desk(row, slots)
+        })
     }
 
     pub(crate) fn on_the_desk(
@@ -67,6 +78,7 @@ impl PhoneView {
             route: words::route(&place),
             space: thread.space.clone(),
             host,
+            page: None,
         }
     }
 

@@ -1,10 +1,14 @@
 use editor::WhitespaceMode;
-use editorview::{Assists, Highlighting, SaveFormat, WordWrap};
 use settings::Value;
-
 use ui::single_precision;
 
-pub(super) const KEYS: [&str; 11] = [
+use crate::look::settings::Settings;
+use crate::look::settings::assists::Assists;
+use crate::look::settings::highlighting::Highlighting;
+use crate::look::settings::save_format::SaveFormat;
+use crate::look::settings::word_wrap::WordWrap;
+
+const KEYS: [&str; 11] = [
     "autoCompletion",
     "highlightOccurrences",
     "semanticHighlighting",
@@ -23,34 +27,42 @@ const LINE_HEIGHT: (f64, f64) = (1.0, 2.0);
 const LINE_HEIGHT_STEPS: f64 = 10.0;
 const TAB_SIZES: std::ops::RangeInclusive<u8> = 1..=8;
 
-pub(super) fn editor_settings(read: impl Fn(&str) -> Option<Value>) -> editorview::Settings {
-    let base = editorview::Settings::default();
-    let number = |key: &str| read(key).and_then(|value| value.as_number());
-    let flag = |key: &str| read(key).and_then(|value| value.as_bool());
-    editorview::Settings {
-        font_size: number("fontSize")
-            .map(|size| size.clamp(FONT_SIZE.0, FONT_SIZE.1))
-            .map_or(base.font_size, single_precision),
-        line_height: number("editorLineHeight")
-            .and_then(line_height)
-            .map_or(base.line_height, single_precision),
-        tab_size: number("tabSize")
-            .and_then(tab_size)
-            .unwrap_or(base.tab_size),
-        word_wrap: match flag("wordWrap") {
-            Some(true) => WordWrap::On,
-            Some(false) => WordWrap::Off,
-            None => base.word_wrap,
-        },
-        line_numbers: flag("lineNumbers").unwrap_or(base.line_numbers),
-        indent_guides: flag("renderIndentGuides").unwrap_or(base.indent_guides),
-        whitespace: whitespace(read("renderWhitespace").as_ref()).unwrap_or(base.whitespace),
-        assists: assists(&read, base.assists),
-        save_format: match flag("formatOnSave") {
-            Some(true) => SaveFormat::Formatted,
-            Some(false) => SaveFormat::AsTyped,
-            None => base.save_format,
-        },
+impl Settings {
+    #[must_use]
+    pub fn reads(key: &str) -> bool {
+        KEYS.contains(&key)
+    }
+
+    #[must_use]
+    pub fn read(read: impl Fn(&str) -> Option<Value>) -> Self {
+        let base = Self::default();
+        let number = |key: &str| read(key).and_then(|value| value.as_number());
+        let flag = |key: &str| read(key).and_then(|value| value.as_bool());
+        Self {
+            font_size: number("fontSize")
+                .map(|size| size.clamp(FONT_SIZE.0, FONT_SIZE.1))
+                .map_or(base.font_size, single_precision),
+            line_height: number("editorLineHeight")
+                .and_then(line_height)
+                .map_or(base.line_height, single_precision),
+            tab_size: number("tabSize")
+                .and_then(tab_size)
+                .unwrap_or(base.tab_size),
+            word_wrap: match flag("wordWrap") {
+                Some(true) => WordWrap::On,
+                Some(false) => WordWrap::Off,
+                None => base.word_wrap,
+            },
+            line_numbers: flag("lineNumbers").unwrap_or(base.line_numbers),
+            indent_guides: flag("renderIndentGuides").unwrap_or(base.indent_guides),
+            whitespace: whitespace(read("renderWhitespace").as_ref()).unwrap_or(base.whitespace),
+            assists: assists(&read, base.assists),
+            save_format: match flag("formatOnSave") {
+                Some(true) => SaveFormat::Formatted,
+                Some(false) => SaveFormat::AsTyped,
+                None => base.save_format,
+            },
+        }
     }
 }
 
@@ -116,7 +128,7 @@ mod tests {
 
     #[test]
     fn nothing_stored_keeps_develop_s_defaults() {
-        assert_eq!(editor_settings(|_| None), editorview::Settings::default());
+        assert_eq!(Settings::read(|_| None), Settings::default());
     }
 
     #[test]
@@ -134,7 +146,7 @@ mod tests {
             ("semanticHighlighting", Value::Bool(false)),
             ("formatOnSave", Value::Bool(true)),
         ]);
-        let expected = editorview::Settings {
+        let expected = Settings {
             font_size: 18.0,
             line_height: 1.8,
             tab_size: 4,
@@ -145,19 +157,19 @@ mod tests {
             assists: STORED_ASSISTS,
             save_format: SaveFormat::Formatted,
         };
-        assert_eq!(editor_settings(read(&stored)), expected);
+        assert_eq!(Settings::read(read(&stored)), expected);
     }
 
-    fn with(edit: impl FnOnce(&mut editorview::Settings)) -> editorview::Settings {
-        let mut settings = editorview::Settings::default();
+    fn with(edit: impl FnOnce(&mut Settings)) -> Settings {
+        let mut settings = Settings::default();
         edit(&mut settings);
         settings
     }
 
     #[test]
     fn out_of_range_or_unknown_values_are_held_to_what_develop_allows() {
-        let default = editorview::Settings::default();
-        let cases: [(&str, Value, editorview::Settings); 6] = [
+        let default = Settings::default();
+        let cases: [(&str, Value, Settings); 6] = [
             (
                 "fontSize",
                 Value::Number(99.0),
@@ -175,7 +187,7 @@ mod tests {
         ];
         for (key, value, expected) in cases {
             let stored: Stored = BTreeMap::from([(key, value.clone())]);
-            assert_eq!(editor_settings(read(&stored)), expected, "{key} {value:?}");
+            assert_eq!(Settings::read(read(&stored)), expected, "{key} {value:?}");
         }
     }
 }

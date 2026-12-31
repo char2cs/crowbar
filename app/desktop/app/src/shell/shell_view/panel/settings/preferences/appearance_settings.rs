@@ -7,19 +7,13 @@ use crate::shell::inbox::signal::logged;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_strip::TAB_LIST_SCOPE;
 use crate::shell::shell_view::panel::navigation::sidebar::panel::sidebar_position::SIDEBAR_POSITION;
-use crate::shell::shell_view::panel::settings::preferences::editor_preferences::{
-    self, editor_settings,
-};
-use crate::shell::shell_view::panel::settings::preferences::terminal_preferences::{
-    KEYS, terminal_settings,
-};
 use crate::shell::shell_view::panel::settings::tab::readout::BUILD_READOUT;
 
 fn is_appearance(key: &Key) -> bool {
     [SIDEBAR_POSITION, TAB_LIST_SCOPE, BUILD_READOUT].contains(&key.as_str())
         || LookChoice::KEYS.contains(&key.as_str())
-        || KEYS.contains(&key.as_str())
-        || editor_preferences::KEYS.contains(&key.as_str())
+        || terminalview::Settings::reads(key.as_str())
+        || editorview::Settings::reads(key.as_str())
 }
 
 fn notify_when_appearance_moves(
@@ -75,9 +69,9 @@ impl ShellView {
         };
         let theme = Theme::app(cx).preferring(preferred, &mut self.theme_memory.families);
         theme.install(cx);
-        let terminal = terminal_settings(|key| backend.get(&Key::new(key)));
+        let terminal = terminalview::Settings::read(|key| backend.get(&Key::new(key)));
         self.source.native().terminals().apply(terminal, cx);
-        editor_settings(|key| backend.get(&Key::new(key))).install(cx);
+        editorview::Settings::read(|key| backend.get(&Key::new(key))).install(cx);
         self.apply_sidebar_position(cx);
         self.apply_readout(cx);
         self.separate_per_space();

@@ -17,7 +17,10 @@ impl PhoneView {
             Event::OpenThread { space, row } => {
                 self.open_thread((space.as_str(), row.as_str()), window, cx);
             },
-            Event::OpenPage { .. } | Event::CloseDialog | Event::FollowUp { .. } => {
+            Event::OpenPage { space, row } => {
+                self.open_page((space.as_str(), row.as_str()), window, cx);
+            },
+            Event::CloseDialog | Event::FollowUp { .. } => {
                 tracing::debug!(?event, "the page that answers this is not open");
             },
             Event::OpenDialog(_) => {

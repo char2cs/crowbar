@@ -1,5 +1,5 @@
 use protocol::{ExtensionStatus, HostId, PairedHost};
-use store::extensions::{PageCall, SlotAction, ThreadSlots};
+use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
 
 pub trait Pages {
     fn hosts(&self) -> Vec<PairedHost>;
@@ -10,6 +10,16 @@ pub trait Pages {
         &self,
         thread: &str,
     ) -> Option<ThreadSlots>;
+
+    fn thread_view(
+        &self,
+        thread: &str,
+    ) -> Option<ViewTarget>;
+
+    fn folder_view(
+        &self,
+        folder: &str,
+    ) -> Option<ViewTarget>;
 
     fn departed(&self) -> Vec<String>;
 

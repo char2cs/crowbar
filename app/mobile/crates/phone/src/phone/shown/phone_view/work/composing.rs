@@ -4,6 +4,7 @@ use protocol::{PaneId, ShellFrame};
 use store::DraftThread;
 use store::footer::{Contributor, relay};
 
+use crate::phone::route::row_kind::RowKind;
 use crate::phone::route::thread::Thread;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::feeding::send_all;
@@ -36,6 +37,7 @@ impl PhoneView {
         let thread = Thread {
             space: draft.space.clone(),
             id: draft.id.clone(),
+            kind: RowKind::Thread,
         };
         let thread = self.on_the_desk(&thread, None);
         self.work

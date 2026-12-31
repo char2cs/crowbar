@@ -3,14 +3,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use daemonapi::FakeDaemon;
-use panehost::{Config, IdeTab, Offer, PaneHost, PaneTables, register_core_panes};
+use panehost::{
+    Config, ExtensionView, IdeTab, Offer, PaneHost, PaneTables, ViewScope, register_core_panes,
+};
 use protocol::{ExtensionId, ExtensionStatus, HostId, PairedHost, ShellFrame};
 use store::DraftThread;
-use store::extensions::{PageCall, SlotAction, ThreadSlots};
+use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
 use webview::{Call, Id, MockPlatform, PageEvent, Visibility};
 
 use crate::phone::shown::ports::composing::Composing;
 use crate::phone::shown::ports::pages::Pages;
+use crate::phone::shown::test_support::desk::BOARD;
 
 const READY: &str = r#"{"sdk":1,"kind":"pane.register","typeId":"core.chat","sdkVersion":"1.0"}"#;
 
@@ -24,6 +27,7 @@ pub(crate) struct Web {
     pub(crate) asked_for: RefCell<Option<(String, DraftThread)>>,
     pub(crate) asked_again: Cell<u32>,
     pub(crate) gone_folders: RefCell<Vec<String>>,
+    pub(crate) view: RefCell<Option<(String, ViewTarget)>>,
     pub(crate) called: RefCell<Vec<(String, String)>>,
 }
 
@@ -32,6 +36,7 @@ impl Web {
         let local = HostId::new("local").unwrap();
         let tables = PaneTables::default();
         tables.ide_tabs.declare(&local, [review()]);
+        tables.views.declare(&local, [board()]);
         let config = Config {
             scheme: "crowbar".into(),
             host: local,
@@ -123,6 +128,16 @@ impl Web {
         self.post(view, frame);
     }
 
+    pub(crate) fn address(&self) -> String {
+        let view = self.shown().expect("a page is shown");
+        let calls = self.mock.calls().into_iter().rev();
+        let mut addresses = calls.filter_map(|call| match call {
+            Call::Navigate { id, url } if id == view => Some(url),
+            _ => None,
+        });
+        addresses.next().expect("the page was loaded")
+    }
+
     pub(crate) fn told(
         &self,
         view: Id,
@@ -173,6 +188,15 @@ fn load_of(
     (*id == view).then(|| said.trim_end_matches(')').to_owned())
 }
 
+fn board() -> ExtensionView {
+    ExtensionView {
+        extension: ExtensionId::new("flows").unwrap(),
+        id: BOARD.to_owned(),
+        entry: "ui/index.html#board".to_owned(),
+        scope: ViewScope::Folder,
+    }
+}
+
 fn review() -> IdeTab {
     IdeTab {
         extension: ExtensionId::new("git").unwrap(),
@@ -198,6 +222,21 @@ impl Pages for Web {
         _: &str,
     ) -> Option<ThreadSlots> {
         self.slots.borrow().clone()
+    }
+
+    fn thread_view(
+        &self,
+        _: &str,
+    ) -> Option<ViewTarget> {
+        None
+    }
+
+    fn folder_view(
+        &self,
+        folder: &str,
+    ) -> Option<ViewTarget> {
+        let (owned, view) = self.view.borrow().clone()?;
+        (owned == folder).then_some(view)
     }
 
     fn departed(&self) -> Vec<String> {

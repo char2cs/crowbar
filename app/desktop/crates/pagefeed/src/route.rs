@@ -1,17 +1,15 @@
-use panehost::{ExtensionView, chat_type, folder_type};
+use panehost::{ExtensionView, Result, chat_type, folder_type};
 use protocol::{PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
-use crate::error::Result;
-
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Route {
+pub enum Route {
     Keep,
     View(PaneTypeId, Params),
     Refuse,
 }
 
-pub(crate) fn of_thread(
+pub fn route_of_thread(
     target: Option<ViewTarget>,
     thread: &str,
     declared: impl Fn(&ViewTarget) -> Option<ExtensionView>,
@@ -29,7 +27,7 @@ pub(crate) fn of_thread(
     Ok(Route::View(chat_type()?, params))
 }
 
-pub(crate) fn of_folder(
+pub fn route_of_folder(
     target: Option<ViewTarget>,
     folder: &str,
     declared: impl Fn(&ViewTarget) -> Option<ExtensionView>,
@@ -92,27 +90,33 @@ mod tests {
     #[test]
     fn a_thread_opens_its_owners_view_unless_it_has_none_and_is_refused_while_the_owner_is_off() {
         let view = Some(("core.chat".to_owned(), None, Some("t1".to_owned())));
-        assert_eq!(opened(of_thread(Some(on()), "t1", declared).unwrap()), view);
-        let keep = of_thread(None, "t1", declared).unwrap();
+        assert_eq!(
+            opened(route_of_thread(Some(on()), "t1", declared).unwrap()),
+            view
+        );
+        let keep = route_of_thread(None, "t1", declared).unwrap();
         assert_eq!(keep, Route::Keep, "a thread of no owner is a chat");
-        let unknown = of_thread(Some(on()), "t1", undeclared).unwrap();
+        let unknown = route_of_thread(Some(on()), "t1", undeclared).unwrap();
         assert_eq!(
             unknown,
             Route::Keep,
             "a view not offered yet leaves the chat"
         );
-        let refused = of_thread(Some(off()), "t1", declared).unwrap();
+        let refused = route_of_thread(Some(off()), "t1", declared).unwrap();
         assert_eq!(refused, Route::Refuse, "owner off");
     }
 
     #[test]
     fn a_folder_opens_its_view_only_while_its_owner_is_on_and_offers_it() {
         let view = Some(("core.folder".to_owned(), Some("f1".to_owned()), None));
-        assert_eq!(opened(of_folder(Some(on()), "f1", declared).unwrap()), view);
+        assert_eq!(
+            opened(route_of_folder(Some(on()), "f1", declared).unwrap()),
+            view
+        );
         let refused = [
-            of_folder(None, "f1", declared).unwrap(),
-            of_folder(Some(off()), "f1", declared).unwrap(),
-            of_folder(Some(on()), "f1", undeclared).unwrap(),
+            route_of_folder(None, "f1", declared).unwrap(),
+            route_of_folder(Some(off()), "f1", declared).unwrap(),
+            route_of_folder(Some(on()), "f1", undeclared).unwrap(),
         ];
         assert!(refused.iter().all(|route| *route == Route::Refuse));
     }

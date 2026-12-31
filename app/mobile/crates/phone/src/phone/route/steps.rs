@@ -2,6 +2,7 @@ use stage::Page;
 
 use crate::phone::route::Route;
 use crate::phone::route::place::Place;
+use crate::phone::route::row_kind::RowKind;
 use crate::phone::route::thread::Thread;
 
 impl Route {
@@ -37,11 +38,20 @@ impl Route {
 
     pub fn open_thread(
         &mut self,
+        thread: (&str, &str),
+    ) {
+        self.open_row(thread, RowKind::Thread);
+    }
+
+    pub fn open_row(
+        &mut self,
         (space, id): (&str, &str),
+        kind: RowKind,
     ) {
         let thread = Thread {
             space: space.to_owned(),
             id: id.to_owned(),
+            kind,
         };
         self.stop.thread = Some(thread);
         self.stop.place = Place::Thread;

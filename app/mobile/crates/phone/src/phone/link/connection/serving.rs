@@ -1,6 +1,6 @@
 use protocol::{ExtensionStatus, HostId, PairedHost};
 use store::Follower;
-use store::extensions::{PageCall, SlotAction, ThreadSlots};
+use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
 
 use crate::phone::link::connection::Connection;
 use crate::phone::shown::ports::pages::Pages;
@@ -19,6 +19,20 @@ impl Pages for Connection {
         thread: &str,
     ) -> Option<ThreadSlots> {
         self.store.thread_slots(thread)
+    }
+
+    fn thread_view(
+        &self,
+        thread: &str,
+    ) -> Option<ViewTarget> {
+        self.store.thread_view(thread)
+    }
+
+    fn folder_view(
+        &self,
+        folder: &str,
+    ) -> Option<ViewTarget> {
+        self.store.folder_view(folder)
     }
 
     fn departed(&self) -> Vec<String> {

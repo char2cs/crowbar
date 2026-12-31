@@ -1,9 +1,11 @@
+use codeview::Choices;
 use gpui::{App, Context};
 use pagefeed::setting_values;
 use panehost::PaneHost;
 use protocol::{
     DisplayText, ExtensionStatus, HostId, PaneId, ShellFrame, ShellPart, StatusKind, Surroundings,
 };
+use settings::Key;
 use store::extensions::ThreadSlots;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -24,14 +26,21 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let (hosts, agents) = (self.ports.pages.hosts(), self.ports.pages.agents());
-        let settings = setting_values(|key| self.ports.settings.settings.get(key));
+        let stored = &self.ports.settings.settings;
+        let settings = setting_values(|key| stored.get(key));
+        let choices = Choices::read(|key| stored.get(&Key::new(key)));
         let keys = self.ports.hosts.keymap().forwarded(&[]);
+        if let Some(host) = self.named_host() {
+            let desk = &self.work.desk;
+            desk.update(cx, |desk, _| desk.take_extensions_from(host));
+        }
         self.work.desk.update(cx, |desk, cx| {
             desk.tell_pages(|pages| pages.set_shell_parts(DRAWN_HERE.into()));
             desk.tell_pages(|pages| pages.set_paired_hosts(hosts));
             desk.tell_pages(|pages| pages.set_settings(settings?));
             desk.tell_pages(|pages| pages.set_agents_revision(agents));
             desk.tell_pages(|pages| pages.set_keybindings(keys));
+            desk.follow_choices(choices, cx);
             desk.data_changed(cx);
         });
         self.close_departed(cx);
@@ -66,7 +75,14 @@ impl PhoneView {
         host: &HostId,
         cx: &mut Context<'_, Self>,
     ) {
-        self.show_statuses(&self.ports.pages.statuses(host), cx);
+        if self.named_host().as_ref() == Some(host) {
+            self.show_statuses(&self.ports.pages.statuses(host), cx);
+        }
+    }
+
+    fn named_host(&self) -> Option<HostId> {
+        let shown = self.ports.places.shown_host()?;
+        HostId::new(shown.as_str()).ok()
     }
 
     pub(super) fn feed_a_new_page(
@@ -74,9 +90,9 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         self.send_slots(cx);
-        let host = self.chosen_host();
-        let host = host.and_then(|host| HostId::new(host.id.as_str()).ok());
-        let statuses = host.map_or_default(|host| self.ports.pages.statuses(&host));
+        let statuses = self
+            .named_host()
+            .map_or_default(|host| self.ports.pages.statuses(&host));
         let halted = |status: &ExtensionStatus| status.status() != StatusKind::Running;
         let halted: Vec<_> = statuses.into_iter().filter(halted).collect();
         self.show_statuses(&halted, cx);

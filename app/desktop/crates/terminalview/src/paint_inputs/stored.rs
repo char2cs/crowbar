@@ -1,9 +1,10 @@
 use settings::Value;
 use terminal::CursorShape;
-
 use ui::single_precision;
 
-pub(super) const KEYS: [&str; 8] = [
+use crate::paint_inputs::settings::Settings;
+
+const KEYS: [&str; 8] = [
     "terminalFontFamily",
     "terminalFontSize",
     "terminalLineHeight",
@@ -20,30 +21,38 @@ const LETTER_SPACING: (f64, f64) = (-5.0, 5.0);
 const SCROLLBACK: (f64, f64) = (1000.0, 100_000.0);
 const CURSOR_WIDTH: (f64, f64) = (1.0, 6.0);
 
-pub(super) fn terminal_settings(read: impl Fn(&str) -> Option<Value>) -> terminalview::Settings {
-    let base = terminalview::Settings::default();
-    let number = |key: &str, (low, high): (f64, f64)| {
-        read(key)
-            .and_then(|value| value.as_number())
-            .map(|value| value.clamp(low, high))
-    };
-    terminalview::Settings {
-        font_family: family(read("terminalFontFamily").as_ref()).unwrap_or(base.font_family),
-        font_size: narrowed(number("terminalFontSize", FONT_SIZE), base.font_size),
-        line_height: narrowed(number("terminalLineHeight", LINE_HEIGHT), base.line_height),
-        letter_spacing: narrowed(
-            number("terminalLetterSpacing", LETTER_SPACING),
-            base.letter_spacing,
-        ),
-        scrollback: rows(number("terminalScrollback", SCROLLBACK), base.scrollback),
-        cursor_shape: shape(read("terminalCursorStyle").as_ref()).unwrap_or(base.cursor_shape),
-        cursor_blink: read("terminalCursorBlink")
-            .and_then(|value| value.as_bool())
-            .unwrap_or(base.cursor_blink),
-        cursor_width: narrowed(
-            number("terminalCursorWidth", CURSOR_WIDTH),
-            base.cursor_width,
-        ),
+impl Settings {
+    #[must_use]
+    pub fn reads(key: &str) -> bool {
+        KEYS.contains(&key)
+    }
+
+    #[must_use]
+    pub fn read(read: impl Fn(&str) -> Option<Value>) -> Self {
+        let base = Self::default();
+        let number = |key: &str, (low, high): (f64, f64)| {
+            read(key)
+                .and_then(|value| value.as_number())
+                .map(|value| value.clamp(low, high))
+        };
+        Self {
+            font_family: family(read("terminalFontFamily").as_ref()).unwrap_or(base.font_family),
+            font_size: narrowed(number("terminalFontSize", FONT_SIZE), base.font_size),
+            line_height: narrowed(number("terminalLineHeight", LINE_HEIGHT), base.line_height),
+            letter_spacing: narrowed(
+                number("terminalLetterSpacing", LETTER_SPACING),
+                base.letter_spacing,
+            ),
+            scrollback: rows(number("terminalScrollback", SCROLLBACK), base.scrollback),
+            cursor_shape: shape(read("terminalCursorStyle").as_ref()).unwrap_or(base.cursor_shape),
+            cursor_blink: read("terminalCursorBlink")
+                .and_then(|value| value.as_bool())
+                .unwrap_or(base.cursor_blink),
+            cursor_width: narrowed(
+                number("terminalCursorWidth", CURSOR_WIDTH),
+                base.cursor_width,
+            ),
+        }
     }
 }
 
@@ -91,8 +100,8 @@ mod tests {
 
     #[test]
     fn nothing_stored_keeps_every_default() {
-        let settings = terminal_settings(|_| None);
-        assert_eq!(settings, terminalview::Settings::default());
+        let settings = Settings::read(|_| None);
+        assert_eq!(settings, Settings::default());
     }
 
     #[test]
@@ -107,7 +116,7 @@ mod tests {
             ("terminalCursorBlink", Value::Bool(false)),
             ("terminalCursorWidth", Value::Number(3.0)),
         ]);
-        let settings = terminal_settings(read(&stored));
+        let settings = Settings::read(read(&stored));
         assert_eq!(settings.font_family, "Fira Code");
         assert!((settings.font_size - 18.0).abs() < f32::EPSILON);
         assert!((settings.line_height - 1.4).abs() < 1e-6);
@@ -122,14 +131,14 @@ mod tests {
     fn the_stored_web_mono_name_draws_with_the_bundled_face() {
         let web = Value::Text("Geist Mono Variable".into());
         let stored: Stored = BTreeMap::from([("terminalFontFamily", web)]);
-        let settings = terminal_settings(read(&stored));
+        let settings = Settings::read(read(&stored));
         assert_eq!(settings.font_family, ui::font::MONO_FAMILY);
     }
 
-    type Case = (&'static str, &'static str, Value, terminalview::Settings);
+    type Case = (&'static str, &'static str, Value, Settings);
 
-    fn clamped(edit: impl FnOnce(&mut terminalview::Settings)) -> terminalview::Settings {
-        let mut settings = terminalview::Settings::default();
+    fn clamped(edit: impl FnOnce(&mut Settings)) -> Settings {
+        let mut settings = Settings::default();
         edit(&mut settings);
         settings
     }
@@ -159,18 +168,18 @@ mod tests {
                 "odd shape",
                 "terminalCursorStyle",
                 Value::Text("wavy".into()),
-                terminalview::Settings::default(),
+                Settings::default(),
             ),
             (
                 "blank font",
                 "terminalFontFamily",
                 Value::Text("  ".into()),
-                terminalview::Settings::default(),
+                Settings::default(),
             ),
         ];
         for (name, key, value, expected) in cases {
             let stored: Stored = BTreeMap::from([(key, value)]);
-            assert_eq!(terminal_settings(read(&stored)), expected, "{name}");
+            assert_eq!(Settings::read(read(&stored)), expected, "{name}");
         }
     }
 }

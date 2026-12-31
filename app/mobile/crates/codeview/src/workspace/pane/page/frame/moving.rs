@@ -1,5 +1,5 @@
-use panehost::{PaneDisplay, PaneHost};
-use protocol::{PaneId, WishAnchor};
+use panehost::{ExtensionView, PaneDisplay, PaneHost};
+use protocol::{ExtensionId, HostId, PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
 use webview::{Handle, KeyboardMotion, Placement, Touches};
@@ -76,6 +76,22 @@ impl Workspace {
         tell: impl FnOnce(&mut PaneHost) -> panehost::Result<()>,
     ) {
         tell(&mut self.pages.host).or_tell("telling the pages something");
+    }
+
+    pub fn take_extensions_from(
+        &mut self,
+        host: HostId,
+    ) {
+        self.pages.host.take_extensions_from(host);
+    }
+
+    #[must_use]
+    pub fn declared_view(
+        &self,
+        extension: &ExtensionId,
+        view: &str,
+    ) -> Option<ExtensionView> {
+        self.pages.host.extension_view(extension, view)
     }
 
     fn on_page(
