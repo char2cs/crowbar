@@ -92,11 +92,11 @@ function useDraftAttachments(
 
   useEffect(() => void openDraftFiles(chatId), [chatId])
 
-  const attach = (chosen: DraftFile[]) => {
+  const attach = async (chosen: DraftFile[]) => {
     if (sending) return
     const oversize = chosen.find(tooLarge)
     setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
-    void changeDraftFiles(chatId, (held) => [...held, ...chosen.filter((file) => !tooLarge(file))])
+    await changeDraftFiles(chatId, (held) => [...held, ...chosen.filter((file) => !tooLarge(file))])
   }
 
   const detach = (index: number) => {

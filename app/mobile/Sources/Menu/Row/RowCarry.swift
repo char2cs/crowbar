@@ -53,6 +53,15 @@ final class RowCarry: NSObject {
     say(question)
   }
 
+  private func land(after animator: any UIDragAnimating) {
+    animator.addCompletion { [say] _ in say(.landed) }
+  }
+
+  private func callOff() {
+    guard let row else { return }
+    tell(.cancelled, at: CGPoint(x: row.frame.rect.midX, y: row.frame.rect.midY))
+  }
+
   private func preview(onto frame: CGRect?) -> UITargetedDragPreview? {
     guard let host, let frame else { return nil }
     return picture?.preview(in: host, onto: frame)
@@ -107,12 +116,18 @@ extension RowCarry: UIDragInteractionDelegate {
 
   func dragInteraction(
     _ interaction: UIDragInteraction,
+    item: UIDragItem,
+    willAnimateCancelWith animator: any UIDragAnimating
+  ) {
+    callOff()
+    land(after: animator)
+  }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
     session: any UIDragSession,
     didEndWith operation: UIDropOperation
   ) {
-    guard row != nil, let host else { return }
-    if operation != .move { tell(.cancelled, at: session.location(in: host)) }
-    say(.landed)
     row = nil
     picture = nil
     landing = nil
@@ -148,6 +163,12 @@ extension RowCarry: UIDropInteractionDelegate {
     guard let host else { return }
     landing = ask(.ended, at: session.location(in: host)).frame?.rect
   }
+
+  func dropInteraction(
+    _ interaction: UIDropInteraction,
+    item: UIDragItem,
+    willAnimateDropWith animator: any UIDragAnimating
+  ) { land(after: animator) }
 
   func dropInteraction(
     _ interaction: UIDropInteraction,

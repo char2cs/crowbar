@@ -67,13 +67,21 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Request {
         let Some(carried) = self.carried.take() else {
-            return nowhere();
+            return self.flown_back();
         };
         let refusal = carried.aim.and_then(|aim| aim.refusal);
         if let Some(refusal) = refusal {
             self.say_no(refusal, cx);
         }
         self.fly_back(carried.parting, cx)
+    }
+
+    fn flown_back(&self) -> Request {
+        let landing = self.landing.as_ref();
+        Request::Drop {
+            operation: DropOperation::Cancel,
+            frame: landing.and_then(|parting| self.frame_home(parting)),
+        }
     }
 
     fn say_why_not(
@@ -148,6 +156,7 @@ mod tests {
     use sheet::{Answer, Phase};
 
     use super::*;
+    use crate::test_support::rows::home;
     use crate::test_support::screen::Screen;
 
     const SETTLE: Duration = Duration::from_millis(400);
@@ -223,5 +232,33 @@ mod tests {
         screen.answer(&Answer::Landed);
         screen.draw();
         assert_eq!(screen.ids("row").len(), 3);
+    }
+
+    #[gpui::test]
+    fn a_row_that_moved_while_it_flies_is_still_not_drawn(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        lift(&mut screen, "row home locks");
+        let above = screen.part_of("row home ideas", 0.05);
+        screen.carry("row home locks", above, Phase::Ended);
+        let mut rows = home();
+        let at = rows.iter().position(|row| row.id.as_str() == "locks");
+        let row = rows.remove(at.expect("the thread"));
+        let before = rows.iter().position(|row| row.id.as_str() == "ideas");
+        rows.insert(before.expect("the folder"), row);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        screen.wait(SETTLE);
+        assert_eq!(screen.ids("row"), ["home crowbar", "home ideas"]);
+    }
+
+    #[gpui::test]
+    fn called_off_twice_it_still_knows_where_the_picture_flies(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        lift(&mut screen, "row home locks");
+        let at = screen.part_of("row home ideas", 0.05);
+        let first = screen.carry("row home locks", at, Phase::Cancelled);
+        let again = screen.carry("row home locks", at, Phase::Cancelled);
+        assert!(matches!(first, Some(Request::Drop { frame: Some(_), .. })));
+        assert_eq!(again, first);
     }
 }

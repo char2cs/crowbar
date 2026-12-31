@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{Context, Pixels, Point, Task, px};
 use sheet::{Phase, Request, Tick};
-use sidebar::EdgeScroll;
+use sidebar::{DropMode, EdgeScroll};
 use ui::Motion;
 
 use crate::look::thing::Thing;
@@ -12,6 +12,7 @@ use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
 use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
+use crate::view::carry::spread::opens_above;
 
 const DWELL: Duration = Duration::from_millis(640);
 
@@ -86,17 +87,30 @@ impl View {
         let Some(carried) = &self.carried else {
             return;
         };
-        let wanted = match aim {
+        let room = match aim {
             None => Some(Room::Home),
-            Some(aim) => aim
-                .gap
-                .clone()
-                .filter(|room| self.has_room_for(&carried.parting, room)),
+            Some(aim) if aim.hint.is_none() => return,
+            Some(aim) => self.room_for(&carried.parting, aim),
         };
         let (now, motion) = (self.clock.now(), Motion::of(cx));
-        if let Some((room, carried)) = wanted.zip(self.carried.as_mut()) {
-            carried.parting.open(Some(&room), now, motion);
+        if let Some(carried) = &mut self.carried {
+            carried.parting.open(room.as_ref(), now, motion);
         }
+    }
+
+    fn room_for(
+        &self,
+        parting: &Parting,
+        aim: &Aim,
+    ) -> Option<Room> {
+        let gap = aim.gap.clone();
+        if let Some(room) = gap.filter(|room| self.has_room_for(parting, room)) {
+            return Some(room);
+        }
+        let hint = aim.hint.as_ref();
+        let into = hint.filter(|hint| hint.mode == DropMode::Into)?;
+        let (spot, page) = self.shown()?;
+        opens_above((&page, &spot.place), parting, &into.row).then_some(Room::Above)
     }
 
     fn rest_on(
@@ -144,10 +158,12 @@ impl View {
         door: &Door,
         cx: &mut Context<'_, Self>,
     ) {
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
         let Some(carried) = &mut self.carried else {
             return;
         };
         (carried.aim, carried.rest) = (None, None);
+        carried.parting.open(None, now, motion);
         match door {
             Door::Back => self.go_back(cx),
             Door::Into(row) => self.open_rows((row, self.stand.level), cx),
@@ -162,7 +178,9 @@ mod tests {
     use sidebar::{Command, DropMode, RowId};
 
     use super::*;
+    use crate::test_support::rows::thread;
     use crate::test_support::screen::Screen;
+    use crate::test_support::shell::{Shell, project};
 
     const SETTLE: Duration = Duration::from_millis(400);
 
@@ -321,5 +339,51 @@ mod tests {
         assert_eq!(*screen.shell.sent.borrow(), []);
         assert_eq!(screen.elements(), before);
         assert_eq!(screen.told.borrow().len(), screen.ticks().len());
+    }
+
+    fn holes(screen: &mut Screen<'_>) -> usize {
+        let shown = screen.elements().into_iter();
+        let rows = shown.filter(|part| part.id.starts_with("row "));
+        let frames: Vec<_> = rows.map(|part| part.frame).collect();
+        let pairs = frames.iter().zip(frames.iter().skip(1));
+        let apart = pairs.filter(|(above, below)| below.top() - above.bottom() > px(10.0));
+        apart.count()
+    }
+
+    fn nests(screen: &mut Screen<'_>) -> Option<RowId> {
+        let hint = |view: &View, _: &gpui::App| view.carried.as_ref()?.aim.as_ref()?.hint.clone();
+        let hint = screen.view.read_with(screen.cx, hint)?;
+        (hint.mode == DropMode::Into).then_some(hint.row)
+    }
+
+    #[gpui::test]
+    fn a_row_is_lit_or_a_gap_is_open_but_never_both(cx: &mut TestAppContext) {
+        type Case = (&'static str, f32, Option<&'static str>);
+        const CASES: [Case; 6] = [
+            ("c", 0.05, None),
+            ("c", 0.5, Some("c")),
+            ("d", 0.5, Some("d")),
+            ("d", 0.95, None),
+            ("b", 0.5, Some("b")),
+            ("c", 0.05, None),
+        ];
+        let rows = ["a", "b", "c", "d", "e"].map(|id| thread(id, 0, id));
+        let shell = Shell::new(vec![(project("here", "home"), rows.to_vec())]);
+        let mut screen = Screen::open(cx, shell);
+        lift(&mut screen, "row home a");
+        for (row, ratio, lit) in CASES {
+            let id = format!("row home {row}");
+            let at = screen.part_of(&id, ratio);
+            screen.carry("row home a", at, Phase::Moved);
+            screen.wait(SETTLE);
+            assert_eq!(nests(&mut screen), lit.map(RowId::from), "{row} {ratio}");
+            assert_eq!(
+                holes(&mut screen),
+                usize::from(lit.is_none()),
+                "{row} {ratio}"
+            );
+            let is_under = lit.is_none() || screen.element(&id).frame.contains(&at);
+            assert!(is_under, "{row} stays under the finger");
+        }
     }
 }

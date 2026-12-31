@@ -1,7 +1,10 @@
-import { report, UNREACHED } from '@/lib/errors/report'
+import { isOffline, report, reportBackground, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import {
   forgetDraftFiles,
+  moveDraftFiles,
+  storedDraftFiles,
+  whileSendingFiles,
   type DraftFile,
 } from '@/features/agent/composer/draft/persist/draft-file'
 import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
@@ -59,7 +62,7 @@ export function acceptDraft(
   if (carried) writeDraft(chatId, paragraphs([carried, readDraft(chatId)]))
   forgetDraftPick(draftId)
   forgetFooterValues(draftId)
-  void forgetDraftFiles(draftId)
+  void moveDraftFiles(draftId, chatId)
 }
 
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
@@ -79,10 +82,33 @@ export function takeBackSentThread(draft: DraftSpec, chatId: string): void {
   paneActions.holdDraftTarget(draftId, target)
 }
 
-export async function finishDraftThread(chatId: string, prompt: DraftPrompt): Promise<void> {
+async function whileLocked(chatId: string, job: () => Promise<void>): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
   const unlock = () => useDraftSendingStore.setState({ [chatId]: false })
-  await handOverPrompt(chatId, prompt).finally(unlock)
+  await job().finally(unlock)
+}
+
+export function finishDraftThread(chatId: string, prompt: DraftPrompt): Promise<void> {
+  const handOver = () => handOverPrompt(chatId, prompt)
+  const send = prompt.files?.length ? () => whileSendingFiles(chatId, handOver) : handOver
+  return whileLocked(chatId, send)
+}
+
+async function finishLeftFiles(chatId: string): Promise<void> {
+  const files = await storedDraftFiles(chatId)
+  if (!files?.length) return
+  await whileLocked(chatId, async () => {
+    const links = await uploadOrReport(chatId, files)
+    if (!links) return
+    writeDraft(chatId, paragraphs([readDraft(chatId), ...links]))
+    await forgetDraftFiles(chatId)
+  })
+}
+
+export function finishUnsentFiles(chatId: string): Promise<void> {
+  return whileSendingFiles(chatId, () => finishLeftFiles(chatId)).catch((err: unknown) =>
+    reportBackground(err, { action: 'Could not read the attached files' }),
+  )
 }
 
 async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void> {
@@ -94,6 +120,7 @@ async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void
   const unsent = sendOrKeep(chatId, message, links)
   const parts = prompt.presentation === TERMINAL ? [before, ...unsent] : [...unsent, before]
   writeDraft(chatId, paragraphs(parts))
+  if (links?.length) await forgetDraftFiles(chatId)
 }
 
 function paragraphs(parts: string[]): string {
@@ -101,7 +128,8 @@ function paragraphs(parts: string[]): string {
 }
 
 function uploadOrReport(chatId: string, files: DraftFile[]): Promise<string[] | null> {
-  return uploadDraftFiles(chatId, chatId, files).catch((err: unknown) => {
+  return uploadDraftFiles(chatId, chatId, files).catch(async (err: unknown) => {
+    if (!isOffline(err)) await forgetDraftFiles(chatId)
     report(err, { action: 'Could not attach that file', fallback: UNREACHED })
     return null
   })

@@ -67,7 +67,7 @@ impl Aim {
         room: &Room,
     ) -> Option<Self> {
         match room {
-            Room::Home => None,
+            Room::Home | Room::Above => None,
             Room::Before(row) => Some(Self::over(rows, subject, (row, 0.0))),
             Room::After(row) => Some(Self::after(rows, subject, row)),
             Room::Into(row) => Some(Self::into(rows, subject, row)),
