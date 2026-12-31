@@ -2,12 +2,12 @@ use gpui::{AppContext as _, Context, ParentElement as _, Styled as _, Window};
 use store::TemplateOutcome;
 
 use crate::shell::dialogs::prompt::prompts::file::file_prompt::FilePrompt;
-use crate::shell::dialogs::prompt::prompts::file::pending_file::PendingFile;
 use crate::shell::dialogs::prompt::prompts::name::prompt_event::PromptEvent;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_actions::ShellView;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_actions::template_request::TemplateRequest;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_reply;
+use sidebar::PendingFile;
 
 impl ShellView {
     pub(super) fn make_env_template(
