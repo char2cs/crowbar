@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use editorview::{ChatReads, DocumentSource};
@@ -26,6 +27,7 @@ pub struct Parts {
     pub is_online: Reaches,
     pub toasts: Entity<ToastQueue>,
     pub choices: Choices,
+    pub shared: PathBuf,
     pub saved: Layout,
 }
 

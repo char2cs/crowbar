@@ -98,7 +98,7 @@ impl PhoneView {
     fn press_key(
         &mut self,
         id: &str,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         match KeyCommand::of_id(id) {
@@ -106,7 +106,10 @@ impl PhoneView {
             Some(KeyCommand::CloseTab) => self.close_the_tab(cx),
             Some(KeyCommand::Settings) => self.open_settings(None),
             Some(KeyCommand::Search) => self.search(window, cx),
-            None => tracing::warn!(id, "Swift pressed a key nobody offered"),
+            None => {
+                let id = id.to_owned();
+                self.tell_the_code(&Answer::Shortcut { id }, window, cx);
+            },
         }
     }
 }

@@ -30,7 +30,7 @@ async fn make(
     if exists && overwrite == Overwrite::Ask {
         return Ok(TemplateOutcome::Exists(path));
     }
-    let text = session.read_text(source).await?;
+    let text = session.read(source).await?.content;
     if !exists {
         session.create_file(&path).await?;
     }

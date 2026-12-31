@@ -23,6 +23,19 @@ pub trait FolderWork: Sink {
         files: Vec<PathBuf>,
         done: FileDone<Vec<String>>,
     ) -> Result<(), Error>;
+
+    fn read_file(
+        &self,
+        path: &str,
+        done: FileDone<Vec<u8>>,
+    ) -> Result<(), Error>;
+
+    fn keep_alone(
+        &self,
+        copy: PathBuf,
+        bytes: Vec<u8>,
+        done: FileDone<PathBuf>,
+    );
 }
 
 impl FolderWork for SidebarCommands {
@@ -50,6 +63,23 @@ impl FolderWork for SidebarCommands {
         done: FileDone<Vec<String>>,
     ) -> Result<(), Error> {
         self.upload_files(folder, files, done)
+    }
+
+    fn read_file(
+        &self,
+        path: &str,
+        done: FileDone<Vec<u8>>,
+    ) -> Result<(), Error> {
+        self.read_file(path, done)
+    }
+
+    fn keep_alone(
+        &self,
+        copy: PathBuf,
+        bytes: Vec<u8>,
+        done: FileDone<PathBuf>,
+    ) {
+        self.keep_alone(copy, bytes, done);
     }
 }
 

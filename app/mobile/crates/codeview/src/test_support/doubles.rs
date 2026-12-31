@@ -57,6 +57,7 @@ impl Doubles {
             is_online: Rc::new(move |_| online.get()),
             toasts,
             choices: Choices::default(),
+            shared: "/shared".into(),
             saved,
         }
     }

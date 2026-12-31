@@ -1,5 +1,7 @@
+use std::ops::RangeInclusive;
+
 use gpui::Context;
-use sheet::{Button, Role};
+use sheet::{Button, Modifier, Role, Shortcut};
 use terminalview::{HeldControl, TerminalView};
 
 use crate::terminal_page::TerminalPage;
@@ -15,6 +17,8 @@ const KEYS: [(&str, &str); 7] = [
     ("up", "↑"),
     ("right", "→"),
 ];
+const WITH_CONTROL: &str = "control-";
+const LETTERS: RangeInclusive<char> = 'a'..='z';
 const SIGNS: [&str; 5] = ["/", "-", "|", "~", "."];
 
 impl TerminalPage {
@@ -53,12 +57,33 @@ fn pressed(
     if key == CONTROL {
         return view.tap_control(cx);
     }
+    if let Some(letter) = with_control(key) {
+        return view.press_with_control(letter, cx);
+    }
     if SIGNS.contains(&key) {
         return view.type_text(key, cx);
     }
     if KEYS.iter().any(|(known, _)| *known == key) {
         view.press_key(key, cx);
     }
+}
+
+fn with_control(key: &str) -> Option<&str> {
+    let letter = key.strip_prefix(WITH_CONTROL)?;
+    let is_known = letter
+        .parse::<char>()
+        .is_ok_and(|one| LETTERS.contains(&one));
+    is_known.then_some(letter)
+}
+
+pub(crate) fn letters_with_control() -> Vec<Shortcut> {
+    let shortcut = |letter: char| Shortcut {
+        id: format!("{WITH_CONTROL}{letter}"),
+        key: letter.to_string(),
+        modifiers: vec![Modifier::Control],
+        title: format!("Control {}", letter.to_uppercase()),
+    };
+    LETTERS.map(shortcut).collect()
 }
 
 fn key_row(control: HeldControl) -> Vec<Button> {
@@ -93,6 +118,7 @@ fn role_of(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::Modifier;
 
     use crate::test_support::screen::Screen;
 
@@ -136,6 +162,27 @@ mod tests {
             assert_eq!(daemon.typed(), sent, "{taps} taps");
             assert_eq!(screen.is_control_held(), stays, "{taps} taps");
         }
+    }
+
+    #[gpui::test]
+    fn control_and_a_letter_of_a_real_keyboard_reach_the_shell(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        assert_eq!(screen.shortcuts(), []);
+        screen.press("open terminal");
+        let daemon = screen.connect_terminal();
+        screen.press("terminal");
+        let shortcuts = screen.shortcuts();
+        assert_eq!(shortcuts.len(), 26);
+        assert_eq!(shortcuts[2].key, "c");
+        assert_eq!(shortcuts[2].modifiers, [Modifier::Control]);
+        screen.press_shortcut(&shortcuts[2].id);
+        assert_eq!(daemon.typed(), "\u{3}");
+        screen.press_shortcut("control-elsewhere");
+        assert_eq!(daemon.typed(), "");
+        screen.open_file("a.rs");
+        screen.cx.update(gpui::Window::blur);
+        screen.settle();
+        assert_eq!(screen.shortcuts(), []);
     }
 
     #[gpui::test]

@@ -20,8 +20,10 @@ use sidebar::FileClipboard;
 use terminalview::{TerminalIds, TerminalPanes, TerminalRequest};
 use ui::ToastQueue;
 
+use crate::look::frame::Frames;
 use crate::look::page_look::look_of;
 use crate::terminal_page::TerminalPage;
+use crate::workspace::file::carried::shared::Shared;
 use crate::workspace::file::folder_work::FolderWork;
 use crate::workspace::pane::page::pages::Pages;
 use crate::workspace::part::choices::Choices;
@@ -63,6 +65,8 @@ pub struct Workspace {
     pub(crate) is_online: Reaches,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) choices: Choices,
+    pub(crate) rows: Frames,
+    pub(crate) sharing: Shared,
     _served: Vec<Task<()>>,
 }
 
@@ -110,6 +114,8 @@ impl Workspace {
             is_online: parts.is_online,
             toasts: parts.toasts,
             choices,
+            rows: Frames::default(),
+            sharing: Shared::into_folder(parts.shared),
             _served: served,
         }
     }
