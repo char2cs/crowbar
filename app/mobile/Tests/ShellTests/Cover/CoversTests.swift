@@ -36,4 +36,49 @@ final class CoversTests: XCTestCase {
       XCTAssertEqual(told, item.told)
     }
   }
+
+  @MainActor
+  func testACoverThatIOSRefusesIsLeftAndTheNextOneComes() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    var told = 0
+    root.refuses = true
+    covers.put(HandController()) { told += 1 }
+    root.refuses = false
+    let next = HandController()
+    covers.put(next) {}
+    XCTAssertEqual(told, 1)
+    XCTAssertIdentical(root.shown, next)
+  }
+
+  @MainActor
+  func testACoverThatClosedItselfIsLeftBeforeTheNextOneComes() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    var told = 0
+    covers.put(HandController()) { told += 1 }
+    root.arrive()
+    root.lose()
+    let next = HandController()
+    let cover = covers.put(next) {}
+    root.arrive()
+    XCTAssertEqual(told, 1)
+    XCTAssertIdentical(root.shown, next)
+    covers.take(cover)
+    root.arrive()
+    XCTAssertNil(root.shown)
+  }
+
+  @MainActor
+  func testACoverWaitsForWhatIsAlreadyMoving() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let controller = HandController()
+    root.turns = true
+    covers.put(controller) { XCTFail("Nobody closed it") }
+    XCTAssertNil(root.shown)
+    root.turns = false
+    root.arrive()
+    XCTAssertIdentical(root.shown, controller)
+  }
 }

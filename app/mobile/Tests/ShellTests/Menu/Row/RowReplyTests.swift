@@ -14,7 +14,7 @@ final class RowReplyTests: XCTestCase {
     for (answer, row) in cases {
       let rust = Rust(answering: answer)
       let point = CGPoint(x: 200, y: 260)
-      XCTAssertEqual(RowReply.row(at: point, ask: rust.ask)?.id, row)
+      XCTAssertEqual(RowReply.row(at: point, from: Answers(ask: rust.ask))?.id, row)
       XCTAssertEqual(rust.told, [.findRow(place: Spot(point))])
     }
   }

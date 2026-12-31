@@ -65,6 +65,8 @@ enum Message: Encodable, Equatable {
   private static let kind = "kind"
   private static let whole = "_0"
 
+  var name: String { Mirror(reflecting: self).children.first?.label ?? "\(self)" }
+
   func json() throws -> Data {
     let written = try write(self)
     let read = try JSONSerialization.jsonObject(with: written) as? [String: [String: Any]]

@@ -7,7 +7,7 @@ final class RowCarryTests: XCTestCase {
   @MainActor
   func testAViewIsReadyToLiftItsRowsAndToTakeThem() {
     let host = UIView()
-    let carry = RowCarry(in: host, ask: { _ in Data() }, say: { _ in })
+    let carry = RowCarry(in: host, answers: Answers(ask: { _ in Data() }), say: { _ in })
     let drags = host.interactions.compactMap { $0 as? UIDragInteraction }
     let drops = host.interactions.compactMap { $0 as? UIDropInteraction }
     XCTAssertEqual(drags.map(\.isEnabled), [true])

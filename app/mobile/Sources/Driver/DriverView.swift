@@ -3,15 +3,15 @@ import UIKit
 final class DriverView: UIView {
   private static let rest = "crowbar.rest"
 
-  private let ask: Message.Ask
+  private let answers: Answers
   private lazy var quiet = UIAccessibilityElement(accessibilityContainer: self)
   private var kept: [String: UIAccessibilityElement] = [:]
 
   init(
     over host: UIView,
-    ask: @escaping Message.Ask
+    answers: Answers
   ) {
-    self.ask = ask
+    self.answers = answers
     super.init(frame: host.bounds)
     isUserInteractionEnabled = false
     autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -37,9 +37,7 @@ final class DriverView: UIView {
   }
 
   private func found() -> [UIAccessibilityElement] {
-    let answer = ask(.findElements)
-    guard let list = try? JSONDecoder().decode(ElementList.self, from: answer) else { return [] }
-    return take(list)
+    answers.read(ElementList.self, to: .findElements).map { take($0) } ?? []
   }
 
   @discardableResult

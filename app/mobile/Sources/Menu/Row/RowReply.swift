@@ -6,9 +6,8 @@ struct RowReply: Decodable {
   @MainActor
   static func row(
     at point: CGPoint,
-    ask: Message.Ask
+    from answers: Answers
   ) -> HeldRow? {
-    let answer = ask(.findRow(place: Spot(point)))
-    return (try? JSONDecoder().decode(Self.self, from: answer))?.row
+    answers.read(Self.self, to: .findRow(place: Spot(point)))?.row
   }
 }

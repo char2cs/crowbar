@@ -4,19 +4,19 @@ import UIKit
 final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   private weak var host: UIView?
   private let symbols: SymbolShelf
-  private let ask: Message.Ask
+  private let answers: Answers
   private let say: Message.Say
   private var row: HeldRow?
 
   init(
     in host: UIView,
     symbols: SymbolShelf,
-    ask: @escaping Message.Ask,
+    answers: Answers,
     say: @escaping Message.Say
   ) {
     self.host = host
     self.symbols = symbols
-    self.ask = ask
+    self.answers = answers
     self.say = say
     super.init()
     host.addInteraction(UIContextMenuInteraction(delegate: self))
@@ -26,7 +26,7 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    guard let found = RowReply.row(at: location, ask: ask), !found.groups.isEmpty else {
+    guard let found = RowReply.row(at: location, from: answers), !found.groups.isEmpty else {
       return nil
     }
     row = found

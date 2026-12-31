@@ -60,6 +60,7 @@ final class MessageTests: XCTestCase {
     for message in sheets + others {
       let written = try fields(message)
       let kind = try XCTUnwrap(written["kind"] as? String)
+      XCTAssertEqual(message.name, kind)
       let example = try Contract.example("answers", kind)
       let read = try JSONSerialization.jsonObject(with: example)
       XCTAssertEqual(written as NSDictionary, read as? NSDictionary, kind)

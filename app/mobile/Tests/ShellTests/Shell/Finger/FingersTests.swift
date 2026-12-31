@@ -15,7 +15,7 @@ final class FingersTests: XCTestCase {
       let touch = FingerTouch(at: .zero, speed: .zero, in: host)
       let fingers = Fingers(
         on: host,
-        ask: { $0 == .findSwipe(touch) ? Data(answer.utf8) : Data() },
+        answers: Answers(ask: { $0 == .findSwipe(touch) ? Data(answer.utf8) : Data() }),
         tell: { XCTFail("\($0) is no question") }
       )
       XCTAssertEqual(fingers.gestureRecognizerShouldBegin(fingers.pan), begins)
@@ -24,7 +24,7 @@ final class FingersTests: XCTestCase {
 
   @MainActor
   func testScrollersWaitForThePan() {
-    let fingers = Fingers(on: UIView(), ask: { _ in Data() }, tell: { _ in })
+    let fingers = Fingers(on: UIView(), answers: Answers(ask: { _ in Data() }), tell: { _ in })
     let scroller = UIScrollView()
     let elsewhere = UIPanGestureRecognizer()
     UIView().addGestureRecognizer(elsewhere)
