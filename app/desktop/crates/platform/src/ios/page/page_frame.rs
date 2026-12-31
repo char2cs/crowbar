@@ -13,7 +13,7 @@ use crate::ios::page::uikit_parent::UikitParent;
 #[derive(Debug)]
 pub struct PageFrame {
     pub(super) seen: Retained<UIView>,
-    pub(super) page: UikitParent,
+    pub(in crate::ios) page: UikitParent,
     pub(super) shade: Retained<UIView>,
 }
 

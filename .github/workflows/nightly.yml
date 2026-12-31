@@ -115,7 +115,9 @@ jobs:
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
       - name: Build frontend
-        run: make -C app/mobile pages
+        run: |
+          make -C app/mobile pages
+          cd app/panes && bun run build
 
       - uses: ./.github/actions/ios-app
         with:

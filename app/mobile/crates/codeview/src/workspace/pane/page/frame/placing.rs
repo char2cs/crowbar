@@ -75,6 +75,7 @@ impl Workspace {
         if let Some(error) = report.failure {
             tracing::warn!(%error, "a page did not follow the tabs");
         }
+        self.cover_again();
         self.pages_did(report.events, cx);
     }
 
