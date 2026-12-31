@@ -47,10 +47,18 @@ impl PhoneView {
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
-            Answer::Leave => self.keep_the_tabs(cx),
+            Answer::Leave => self.go_away(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn go_away(
+        &self,
+        cx: &Context<'_, Self>,
+    ) {
+        self.keep_the_tabs(cx);
+        self.ports.hosts.leave();
     }
 
     fn is_kept_from_the_pages(
@@ -160,11 +168,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_app_that_comes_back_wakes_its_hosts(cx: &mut TestAppContext) {
+    fn the_hosts_hear_that_the_app_leaves_and_comes_back(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.tell(r#"{"kind":"leave"}"#);
-        assert_eq!(opened.woken(), 0);
+        assert_eq!(opened.left_and_woken(), (1, 0));
         opened.tell(r#"{"kind":"return"}"#);
-        assert_eq!(opened.woken(), 1);
+        assert_eq!(opened.left_and_woken(), (1, 1));
     }
 }

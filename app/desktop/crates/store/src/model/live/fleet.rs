@@ -8,6 +8,7 @@ pub(crate) use catalog::{Provider, Surface, id_words};
 pub(crate) use host_desk::Roster;
 pub use host_desk::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use host_dialling::{Dialled, relay_for, slot_for};
+pub use stream::presence::Presence;
 pub(crate) use stream::slot_wiring::SlotWiring;
 pub(crate) use stream::stream_control::StreamControl;
 
@@ -35,6 +36,7 @@ pub(crate) struct Fleet {
     members: Mutex<BTreeMap<String, Member>>,
     outcome: OutcomeSink,
     footers: Arc<Footers>,
+    presence: Presence,
 }
 
 impl std::fmt::Debug for Fleet {
@@ -62,11 +64,16 @@ impl Fleet {
             members: Mutex::default(),
             footers: Arc::new(Footers::new(handle, Arc::clone(&outcome))),
             outcome,
+            presence: Presence::default(),
         })
     }
 
     pub(crate) fn hub(&self) -> &Arc<Hub> {
         &self.hub
+    }
+
+    pub(crate) fn presence(&self) -> &Presence {
+        &self.presence
     }
 
     pub(crate) fn footers(&self) -> &Arc<Footers> {
@@ -107,6 +114,7 @@ impl Fleet {
             outcome: Arc::clone(&self.outcome),
             footers: Arc::clone(&self.footers),
             redial: Arc::clone(&redial),
+            presence: self.presence.clone(),
         };
         let member = Member {
             control,

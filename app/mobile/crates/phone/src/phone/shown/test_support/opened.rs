@@ -553,8 +553,8 @@ impl Opened {
         self.desk.asked.borrow().contains(command)
     }
 
-    pub(crate) fn woken(&self) -> usize {
-        self.desk.woken.get()
+    pub(crate) fn left_and_woken(&self) -> (usize, usize) {
+        (self.desk.left.get(), self.desk.woken.get())
     }
 
     pub(crate) fn button_at(&self) -> Option<f32> {

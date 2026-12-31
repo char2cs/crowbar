@@ -15,6 +15,7 @@ use crate::extensions::Announcement;
 use crate::footer::Footers;
 use crate::journal_sink::emit;
 use crate::model::live::OutcomeSink;
+use crate::model::live::Presence;
 use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
@@ -38,6 +39,7 @@ pub(crate) struct HostStream {
     pub(crate) outcome: OutcomeSink,
     pub(crate) footers: Arc<Footers>,
     pub(crate) redial: Arc<Notify>,
+    pub(crate) presence: Presence,
 }
 
 impl HostStream {

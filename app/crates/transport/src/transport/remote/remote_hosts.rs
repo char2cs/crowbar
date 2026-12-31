@@ -57,7 +57,7 @@ impl RemoteHosts {
         until_one_era(|| self.reach_once(host)).await
     }
 
-    pub(crate) async fn resume(self: &Arc<Self>) {
+    pub(crate) fn resume(self: &Arc<Self>) -> impl Future<Output = ()> + Send + 'static {
         self.era.renew();
         let calls: JoinSet<()> = self
             .registry
@@ -65,7 +65,9 @@ impl RemoteHosts {
             .into_iter()
             .map(|(host, _)| Arc::clone(self).call(host))
             .collect();
-        calls.join_all().await;
+        async move {
+            calls.join_all().await;
+        }
     }
 
     async fn call(

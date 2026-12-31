@@ -637,6 +637,22 @@ async fn a_computer_that_took_the_key_away_says_so_to_who_opens_a_stream() -> Te
     Ok(())
 }
 
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn the_old_connections_end_before_the_computers_answer_the_call() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start()?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let mut page = phone.open_page(STREAM).await?;
+    assert!(echoes(&mut page).await, "the stream is open");
+    let called = phone.transport.resume();
+    ends(&mut page).await;
+    called.await;
+    Ok(())
+}
+
 async fn come_back_after(
     phone: &Phone,
     arrived: &mut UnboundedReceiver<String>,

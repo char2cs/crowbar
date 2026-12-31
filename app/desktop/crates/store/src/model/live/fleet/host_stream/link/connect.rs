@@ -5,7 +5,9 @@ use crate::model::live::fleet::host_stream::HostStream;
 use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
+use crate::model::live::fleet::stream::stay::Stay;
 use crate::model::live::fleet::stream::stream_control::StreamControl;
+use crate::model::live::state::State;
 
 impl HostStream {
     pub(in super::super) async fn cycle(
@@ -13,8 +15,14 @@ impl HostStream {
         controls: &mut mpsc::UnboundedReceiver<StreamControl>,
         backoff: &mut Backoff,
     ) -> Ended {
+        let mut stay = self.presence.watch();
         let ended = self.connect_once(controls, backoff).await;
         if matches!(ended, Ended::Stopped) {
+            return ended;
+        }
+        if matches!(ended, Ended::Dropped) && stay.is_over() {
+            self.wait_for_the_return(&mut stay).await;
+            backoff.reset();
             return ended;
         }
         let link = ended.link();
@@ -22,14 +30,22 @@ impl HostStream {
             state.lose_snapshot(&self.host);
             state.link(&self.host, link);
         });
-        self.rest(&ended, backoff).await;
+        self.rest(&ended, (backoff, stay)).await;
         ended
+    }
+
+    async fn wait_for_the_return(
+        &self,
+        stay: &mut Stay,
+    ) {
+        self.hub.edit(|state| abandoned(state, &self.host));
+        stay.returned().await;
     }
 
     async fn rest(
         &self,
         ended: &Ended,
-        backoff: &mut Backoff,
+        (backoff, mut stay): (&mut Backoff, Stay),
     ) {
         let called = self.redial.notified();
         if matches!(ended, Ended::Unpaired) {
@@ -39,6 +55,7 @@ impl HostStream {
         tokio::select! {
             () = tokio::time::sleep(backoff.wait()) => {},
             () = called => backoff.reset(),
+            () = stay.left_and_returned() => backoff.reset(),
         }
     }
 
@@ -65,16 +82,31 @@ impl HostStream {
     }
 }
 
+fn abandoned(
+    state: &mut State,
+    host: &str,
+) {
+    if let Some(slot) = state.host_mut(host) {
+        slot.store.abandon_snapshot();
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex, OnceLock};
+    use std::time::Duration;
 
-    use daemonapi::{Dial, Opening};
-    use tokio::sync::Notify;
+    use daemonapi::{Connection, Dial, Opening};
+    use tokio::sync::{Notify, Semaphore};
 
     use super::*;
+    use crate::model::live::Presence;
     use crate::model::live::held::{HostSpec, LinkState};
-    use crate::model::live::state::{Hub, State};
+    use crate::model::live::state::Hub;
+    use crate::test_support::rigs::stream_rig::{
+        Peer, READY, Rig, pair, refused_when_empty, start_dialling,
+    };
     use crate::test_support::{FakeDaemon, local};
 
     struct Refuses(u16);
@@ -113,9 +145,11 @@ mod tests {
                 Arc::new(|_| {}),
             )),
             redial: Arc::new(Notify::new()),
+            presence: Presence::default(),
         }
     }
 
+    #[tokio::main(flavor = "current_thread")]
     async fn link_after_refusal(status: u16) -> LinkState {
         let stream = stream(Arc::new(Refuses(status)));
         let (_, mut controls) = mpsc::unbounded_channel();
@@ -125,10 +159,133 @@ mod tests {
         ended.link()
     }
 
-    #[tokio::test]
-    async fn a_refusal_a_person_can_mend_ends_the_connection_as_such() {
-        assert_eq!(link_after_refusal(426).await, LinkState::UpdateRequired);
-        assert_eq!(link_after_refusal(401).await, LinkState::Unpaired);
-        assert_eq!(link_after_refusal(500).await, LinkState::Down);
+    const CASES: [(u16, LinkState); 3] = [
+        (426, LinkState::UpdateRequired),
+        (401, LinkState::Unpaired),
+        (500, LinkState::Down),
+    ];
+
+    #[test]
+    fn a_refusal_a_person_can_mend_ends_the_connection_as_such() {
+        for (status, link) in CASES {
+            assert_eq!(link_after_refusal(status), link, "{status}");
+        }
+    }
+
+    struct Watched {
+        hub: OnceLock<Arc<Hub>>,
+        next: Mutex<VecDeque<Connection>>,
+        seen: Mutex<Vec<LinkState>>,
+        dialled: Semaphore,
+    }
+
+    impl Dial for Watched {
+        fn open(&self) -> Opening<'_> {
+            let hub = self.hub.get();
+            let link = hub.map(|hub| hub.read(|state| state.hosts[0].link));
+            self.seen.lock().unwrap().extend(link);
+            self.dialled.add_permits(1);
+            let next = self.next.lock().unwrap().pop_front();
+            Box::pin(std::future::ready(refused_when_empty(next)))
+        }
+    }
+
+    impl Watched {
+        async fn seen_at(
+            &self,
+            dials: u32,
+        ) -> Vec<LinkState> {
+            let dialled = self.dialled.acquire_many(dials);
+            drop(dialled.await.unwrap());
+            self.seen()
+        }
+
+        fn seen(&self) -> Vec<LinkState> {
+            self.seen.lock().unwrap().clone()
+        }
+    }
+
+    fn watched(connections: impl IntoIterator<Item = Connection>) -> (Rig, Arc<Watched>) {
+        let dial = Arc::new(Watched {
+            hub: OnceLock::new(),
+            next: Mutex::new(connections.into_iter().collect()),
+            seen: Mutex::default(),
+            dialled: Semaphore::new(0),
+        });
+        let shared: Arc<Watched> = Arc::clone(&dial);
+        let rig = start_dialling(shared, FakeDaemon::shared());
+        dial.hub.set(Arc::clone(&rig.hub)).ok();
+        (rig, dial)
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    enum Cut {
+        WhileAway,
+        OnReturn,
+    }
+
+    async fn come_back_cut(
+        cut: Cut,
+        (rig, one): (&Rig, Peer),
+    ) {
+        rig.presence.leave();
+        match cut {
+            Cut::WhileAway => {
+                let requests = one.requests;
+                drop((one.frames, one.refusing));
+                hung_up(requests).await;
+            },
+            Cut::OnReturn => drop(one),
+        }
+        rig.presence.come_back();
+    }
+
+    async fn hung_up(mut requests: mpsc::UnboundedReceiver<String>) {
+        while requests.recv().await.is_some() {}
+    }
+
+    async fn seen_when_cut(cut: Cut) -> (Vec<LinkState>, Duration) {
+        let (first, one) = pair();
+        let (second, _two) = pair();
+        let (rig, dial) = watched([first, second]);
+        one.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+        let left = tokio::time::Instant::now();
+        come_back_cut(cut, (&rig, one)).await;
+        (dial.seen_at(2).await, left.elapsed())
+    }
+
+    const CUTS: [Cut; 2] = [Cut::WhileAway, Cut::OnReturn];
+    const LIVE_THROUGHOUT: [LinkState; 2] = [LinkState::Connecting, LinkState::Live];
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_the_app_ended_by_leaving_is_dialled_at_once_and_not_told_as_lost() {
+        let told = futures_util::future::join_all(CUTS.map(seen_when_cut)).await;
+        let quiet = (LIVE_THROUGHOUT.to_vec(), Duration::ZERO);
+        assert_eq!(told, [quiet.clone(), quiet], "{CUTS:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_that_was_down_is_dialled_when_the_app_comes_back() {
+        let (rig, dial) = watched([]);
+        dial.seen_at(4).await;
+        let returned = tokio::time::Instant::now();
+        rig.presence.leave();
+        rig.presence.come_back();
+        dial.seen_at(5).await;
+        assert_eq!(returned.elapsed(), Duration::ZERO);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_that_is_off_when_the_app_comes_back_is_told_as_down() {
+        let (first, one) = pair();
+        let (rig, _dial) = watched([first]);
+        one.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+        come_back_cut(Cut::OnReturn, (&rig, one)).await;
+        rig.until(|state| state.hosts[0].link == LinkState::Down)
+            .await;
     }
 }

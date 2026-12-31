@@ -126,8 +126,8 @@ impl Transport {
         self.remote.links().standing(host_id).link
     }
 
-    pub async fn resume(&self) {
-        self.remote.resume().await;
+    pub fn resume(&self) -> impl Future<Output = ()> + Send + 'static {
+        self.remote.resume()
     }
 
     pub(crate) fn removed_hosts(&self) -> broadcast::Receiver<HostId> {

@@ -5,6 +5,7 @@ use daemonapi::{Connection, Dial, Opening};
 use tokio::sync::{Notify, mpsc, oneshot};
 
 use crate::model::live::HostSpec;
+use crate::model::live::Presence;
 use crate::model::live::StreamControl;
 use crate::model::live::fleet::host_stream::HostStream;
 use crate::model::live::{Hub, State};
@@ -71,6 +72,7 @@ pub(crate) struct Rig {
     pub(crate) changed: Arc<Notify>,
     pub(crate) controls: mpsc::UnboundedSender<StreamControl>,
     pub(crate) redial: Arc<Notify>,
+    pub(crate) presence: Presence,
 }
 
 pub(crate) fn start(connections: Vec<Connection>) -> Rig {
@@ -102,6 +104,7 @@ pub(crate) fn start_dialling(
     );
     let (controls, inbox) = mpsc::unbounded_channel();
     let redial = Arc::new(Notify::new());
+    let presence = Presence::default();
     let stream = HostStream {
         hub: Arc::clone(&hub),
         host: "local".into(),
@@ -113,6 +116,7 @@ pub(crate) fn start_dialling(
             Arc::new(|_| {}),
         )),
         redial: Arc::clone(&redial),
+        presence: presence.clone(),
     };
     tokio::spawn(stream.run(inbox));
     Rig {
@@ -120,6 +124,7 @@ pub(crate) fn start_dialling(
         changed,
         controls,
         redial,
+        presence,
     }
 }
 
