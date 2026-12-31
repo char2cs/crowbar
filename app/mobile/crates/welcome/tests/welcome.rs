@@ -164,7 +164,7 @@ const FAILURES: [Failure; 4] = [
         addresses: &[Address::AnotherComputer],
         code: RIGHT,
         title: "Can\u{2019}t reach Studio Mac",
-        note: "Then this address leads to another computer. Check it.",
+        note: "Another computer answered in its place. Check that both are on the same network, or get a new code.",
         ways: &["again", "type"],
     },
     Failure {
