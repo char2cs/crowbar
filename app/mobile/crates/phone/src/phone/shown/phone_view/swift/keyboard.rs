@@ -66,7 +66,7 @@ impl PhoneView {
         let room = room_for(*holder, px(*height));
         self.work.desk.update(cx, |desk, _| desk.make_room(room));
         self.stage
-            .update(cx, |stage, cx| stage.make_room(room, motion, cx));
+            .update(cx, |stage, cx| stage.make_room((room, motion), window, cx));
         self.make_room_in_the_dialog((room, motion), window, cx);
     }
 }

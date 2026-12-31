@@ -201,6 +201,7 @@ mod tests {
         Filling {
             header: Some(header),
             body: Body::Empty,
+            ..Filling::default()
         }
     }
 
