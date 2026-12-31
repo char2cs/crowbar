@@ -18,7 +18,7 @@ impl PaneHost {
             return Ok(());
         };
         runtime.shown_at = Some(visible.clone());
-        self.tell_height(pane, motion.seconds)?;
+        self.tell_height(pane, motion.lasts())?;
         let placement = self.placement_of(visible);
         Ok(self.handle(pane)?.place_with_keyboard(placement, motion)?)
     }
@@ -181,7 +181,7 @@ mod tests {
             (
                 Some(FOLLOWS),
                 WHOLE,
-                vec![(800.0, 0.0, false), (500.0, 0.25, true)],
+                vec![(800.0, 0.0, false), (500.0, 0.5, true)],
             ),
             (None, shrunk, Vec::new()),
         ];
