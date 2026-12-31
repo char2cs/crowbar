@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use gpui::{AppContext as _, Context, Window};
 use protocol::HostId;
+use sheet::Request;
 use transport::PairingLink;
 use welcome::{Parts, Start};
 
@@ -69,6 +70,7 @@ impl PhoneView {
         if self.arrival.is_some() {
             return;
         }
+        self.ports.voice.say(&Request::CloseSheets);
         self.finish_the_dialog(None, window, cx);
         let (transport, runtime) = self.ports.hosts.line();
         let spaces = ArrivedSpaces {
@@ -108,6 +110,7 @@ mod tests {
     use sidebar::HostState;
 
     use crate::phone::route::Route;
+    use crate::phone::shown::phone_view::panels::test_support::{SETTINGS_KEY, sheet};
     use crate::phone::shown::test_support::opened::{Opened, open};
 
     const LINK: &str = "crowbar://pair?a=127.0.0.1:1&c=482913&f=abababababababababababababababababababababababababababababababab&n=Studio%20Mac";
@@ -155,6 +158,17 @@ mod tests {
             assert_eq!(title.as_deref(), asked);
             assert_eq!(is_welcomed(&mut opened), asked.is_some());
         }
+    }
+
+    #[gpui::test]
+    fn a_link_closes_the_sheets_before_it_asks(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.tell(SETTINGS_KEY);
+        assert!(sheet(&opened).is_some());
+        opened.open_link(LINK);
+        assert_eq!(sheet(&opened), None);
+        let title = opened.alert().map(|alert| alert.title);
+        assert_eq!(title.as_deref(), Some(ASKED), "it comes after the closing");
     }
 
     #[gpui::test]

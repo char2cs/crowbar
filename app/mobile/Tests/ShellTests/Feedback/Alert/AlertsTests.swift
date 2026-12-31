@@ -14,4 +14,15 @@ final class AlertsTests: XCTestCase {
     Alerts(over: covers) { _ in }.show(try Contract.read("requests", "alert"))
     XCTAssertEqual((below.shown as? UIAlertController)?.title, "Rename")
   }
+
+  @MainActor
+  func testRustHearsThatAnAlertWasClosedWithoutAnAnswer() throws {
+    let (root, rust) = (HandController(), Rust())
+    let covers = Covers(over: root, moves: HandController.moves)
+    let request: AlertRequest = try Contract.read("requests", "alert")
+    Alerts(over: covers, say: rust.say).show(request)
+    root.arrive()
+    covers.clear()
+    XCTAssertEqual(rust.told, [.closed(id: request.id)])
+  }
 }

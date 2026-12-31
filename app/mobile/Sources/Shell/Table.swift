@@ -49,6 +49,7 @@ struct Table {
       "show": each(SheetRequest.self) { sheets.show($0) },
       "change": each(SheetRequest.self) { sheets.change($0) },
       "close": each(SheetClosing.self) { sheets.close($0.id) },
+      "closeSheets": only { interface.covers.clear() },
       "pickPicture": each(PictureRequest.self) { picks.open($0) },
     ]
   }

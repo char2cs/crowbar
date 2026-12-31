@@ -492,10 +492,12 @@ impl Opened {
     }
 
     pub(crate) fn alert(&self) -> Option<Alert> {
-        self.spoken.last(|said| match said {
-            Request::Alert(alert) => Some(alert.clone()),
+        let alert = self.spoken.last(|said| match said {
+            Request::Alert(alert) => Some(Some(alert.clone())),
+            Request::CloseSheets => Some(None),
             _ => None,
-        })
+        });
+        alert.flatten()
     }
 
     pub(crate) fn press_alert(

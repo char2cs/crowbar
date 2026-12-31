@@ -66,6 +66,7 @@ pub enum Request {
         corner: f32,
         ink: Color,
     },
+    CloseSheets,
     CloseCamera,
     PickPicture {
         id: String,

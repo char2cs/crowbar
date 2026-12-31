@@ -36,6 +36,14 @@ final class Covers: NSObject {
     run()
   }
 
+  func clear() {
+    for cover in plan.wanted {
+      plan.remove(cover)
+      covers[cover]?.left()
+    }
+    run()
+  }
+
   func close(_ controller: UIViewController) {
     guard let cover = cover(of: controller) else { return }
     take(cover)

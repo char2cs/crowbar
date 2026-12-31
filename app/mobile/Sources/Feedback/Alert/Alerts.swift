@@ -19,6 +19,6 @@ final class Alerts {
       let text = alert.textFields?.first?.text
       say(.pressButton(alert: request.id, button: button.id, text: text))
     }
-    covers.put(alert) {}
+    covers.put(alert) { [say] in say(.closed(id: request.id)) }
   }
 }

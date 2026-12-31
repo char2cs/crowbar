@@ -3,6 +3,7 @@ import UIKit
 @MainActor
 final class Interface {
   let camera: Camera
+  let covers: Covers
   let sheets: Sheets
   let picks: Picks
   let menu: AnchorMenu
@@ -27,9 +28,9 @@ final class Interface {
     let view: UIView = host.view
     let say = wire.say
     let symbols = SymbolShelf(.main)
-    let covers = Covers(over: host)
     let answers = Answers(ask: wire.ask)
     self.window = window
+    covers = Covers(over: host)
     camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
     sheets = Sheets(
