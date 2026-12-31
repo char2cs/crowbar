@@ -29,12 +29,12 @@ pub(crate) struct Phone {
 }
 
 impl Phone {
-    pub(crate) async fn start() -> Built<Self> {
+    pub(crate) fn start() -> Built<Self> {
         let tokens = Arc::new(MemoryTokenStore::default());
-        Self::knowing(HostRegistry::in_memory(), tokens).await
+        Self::knowing(HostRegistry::in_memory(), tokens)
     }
 
-    pub(crate) async fn knowing(
+    pub(crate) fn knowing(
         hosts: HostRegistry,
         tokens: Arc<dyn TokenStore>,
     ) -> Built<Self> {
@@ -43,7 +43,7 @@ impl Phone {
         let transport = Arc::new(transport);
         let origins = ExactOrigins::new(vec![PAGE_ORIGIN.to_owned()], "crowbar-ext://{extension}");
         let config = RelayConfig::default();
-        let relay = Relay::start(Arc::clone(&transport), Arc::new(origins), config).await?;
+        let relay = Relay::start(Arc::clone(&transport), Arc::new(origins), config)?;
         let relay = Arc::new(relay);
         let shell = ShellTransport::new(
             tokio::runtime::Handle::current(),

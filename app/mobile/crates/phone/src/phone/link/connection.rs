@@ -49,7 +49,9 @@ impl Connection {
             .build()?;
         let transport = Transport::remote_only(Arc::clone(registry), Arc::clone(tokens));
         let transport = Arc::new(transport);
-        let relay = Arc::new(runtime.block_on(Relay::serve(Arc::clone(&transport), CORE_ORIGIN))?);
+        let entered = runtime.enter();
+        let relay = Arc::new(Relay::serve(Arc::clone(&transport), CORE_ORIGIN)?);
+        drop(entered);
         let daemons = daemons(runtime.handle(), &transport, &relay);
         let desk = HostDesk::open(directory, (registry, Arc::clone(tokens)), &daemons)?;
         let hosts = desk.paired(registry);
@@ -209,5 +211,17 @@ mod tests {
             assert_eq!(listed, hosts);
             assert_eq!(started.theme(None), SpaceTheme::default());
         }
+    }
+
+    #[test]
+    fn a_start_blocks_no_thread_and_the_relay_is_open_after_it() {
+        let runtime = tokio::runtime::Builder::new_current_thread().build();
+        let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+        let registry = paired(&[]);
+        let started = runtime.unwrap().block_on(async {
+            Connection::start(Path::new(HOME), (&registry, &tokens), &Inbox::default())
+        });
+        let relay = started.unwrap().relay;
+        assert_ne!(relay.addr().port(), 0);
     }
 }

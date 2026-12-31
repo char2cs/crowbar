@@ -41,16 +41,22 @@ impl Listening {
     }
 }
 
-pub(crate) async fn bind_any() -> io::Result<TcpListener> {
-    TcpListener::bind((Ipv4Addr::LOCALHOST, ANY_PORT)).await
+pub(crate) fn bind_any() -> io::Result<TcpListener> {
+    bind(ANY_PORT)
 }
 
-pub(crate) async fn bind_near(port: u16) -> io::Result<TcpListener> {
-    match TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await {
+fn bind(port: u16) -> io::Result<TcpListener> {
+    let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
+    listener.set_nonblocking(true)?;
+    TcpListener::from_std(listener)
+}
+
+pub(crate) fn bind_near(port: u16) -> io::Result<TcpListener> {
+    match bind(port) {
         Ok(listener) => Ok(listener),
         Err(taken) => {
             tell_moved(port, &taken);
-            bind_any().await
+            bind_any()
         },
     }
 }
@@ -73,12 +79,12 @@ mod tests {
     #[tokio::test]
     #[ignore = "real-infra: binds loopback TCP ports"]
     async fn a_port_is_taken_again_when_free_and_replaced_when_not() {
-        let first = bind_any().await.unwrap();
+        let first = bind_any().unwrap();
         let port = first.local_addr().unwrap().port();
-        let elsewhere = bind_near(port).await.unwrap();
+        let elsewhere = bind_near(port).unwrap();
         assert_ne!(elsewhere.local_addr().unwrap().port(), port);
         drop(first);
-        let again = bind_near(port).await.unwrap();
+        let again = bind_near(port).unwrap();
         assert_eq!(again.local_addr().unwrap().port(), port);
     }
 }
