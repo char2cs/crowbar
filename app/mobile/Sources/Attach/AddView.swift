@@ -6,6 +6,7 @@ struct AddView: View {
   let pick: (AddSource) -> Void
   let close: () -> Void
   @Environment(Look.self) private var look
+  @Environment(SheetRoom.self) private var room
 
   var body: some View {
     NavigationStack { list }
@@ -16,7 +17,12 @@ struct AddView: View {
       sources
       if !add.files.isEmpty { files }
     }
-    .safeAreaInset(edge: .bottom) { foot }
+    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+    .onScrollGeometryChange(for: CGFloat.self) { list in
+      list.contentSize.height + list.contentInsets.top + list.contentInsets.bottom
+    } action: { _, height in
+      room.need(height)
+    }
   }
 
   private var sources: some View {
@@ -42,6 +48,7 @@ struct AddView: View {
     }
     .padding(.horizontal, Spacing.large)
     .padding(.vertical, Spacing.small)
+    .background(look.surface)
   }
 
   private var quiet: (String) -> AnyView {

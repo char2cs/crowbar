@@ -18,10 +18,11 @@ final class SheetStyleTests: XCTestCase {
       Case(style: .clear, heights: 2, dims: false),
     ]
     for item in cases {
-      let controller = UIViewController()
-      item.style.dress(controller)
+      let (controller, room) = (UIViewController(), SheetRoom())
+      item.style.dress(controller, in: room)
       let sheet = controller.sheetPresentationController
       XCTAssertEqual(controller.modalPresentationStyle, .formSheet)
+      XCTAssertIdentical(room.sheet, sheet)
       XCTAssertEqual(sheet?.detents.count, item.heights)
       XCTAssertEqual(sheet?.largestUndimmedDetentIdentifier == nil, item.dims)
     }
