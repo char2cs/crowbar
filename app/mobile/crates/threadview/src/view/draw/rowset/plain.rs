@@ -202,7 +202,7 @@ mod tests {
     #[gpui::test]
     fn each_thing_one_can_press_has_a_name_of_its_own(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
-        screen.shell.is(HostState::Down);
+        screen.shell.is(HostState::NotAvailable);
         holds(&mut screen, &failed("no"));
         let pressed = screen.ids("press");
         let mut names = pressed.clone();

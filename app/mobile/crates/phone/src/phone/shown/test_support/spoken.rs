@@ -32,6 +32,13 @@ impl Spoken {
         self.0.borrow().iter().rev().find_map(find)
     }
 
+    pub(crate) fn all<Found>(
+        &self,
+        find: impl Fn(&Request) -> Option<Found>,
+    ) -> Vec<Found> {
+        self.0.borrow().iter().filter_map(find).collect()
+    }
+
     pub(crate) fn grounds(&self) -> Vec<Appearance> {
         self.1.borrow().clone()
     }

@@ -80,6 +80,11 @@ impl View {
         }
     }
 
+    #[must_use]
+    pub fn is_searched(&self) -> bool {
+        self.finder.slide.position(self.clock.now()) > 0.0
+    }
+
     pub fn open_search(
         &mut self,
         window: &mut Window,

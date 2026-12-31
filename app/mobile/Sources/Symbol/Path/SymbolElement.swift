@@ -24,7 +24,7 @@ struct SymbolElement {
 
   func number(_ name: String) -> Double? { value(name).flatMap(Double.init) }
 
-  private func value(_ name: String) -> String? {
+  func value(_ name: String) -> String? {
     guard let start = text.range(of: " \(name)=\"") else { return nil }
     return String(text[start.upperBound...].prefix { $0 != "\"" })
   }

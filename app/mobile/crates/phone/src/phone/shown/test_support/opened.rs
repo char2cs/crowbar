@@ -8,7 +8,7 @@ use gpui::{
     point, px, size,
 };
 use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, GlassButton, Request, Scheme};
+use sheet::{Alert, Answer, Capsule, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -323,6 +323,22 @@ impl Opened {
             _ => None,
         });
         glass.unwrap_or_default()
+    }
+
+    pub(crate) fn capsule(&self) -> Option<Capsule> {
+        let capsule = self.spoken.last(|said| match said {
+            Request::Capsule(capsule) => Some(Some(capsule.clone())),
+            Request::HideCapsule => Some(None),
+            _ => None,
+        });
+        capsule.flatten()
+    }
+
+    pub(crate) fn announced(&self) -> Vec<String> {
+        self.spoken.all(|said| match said {
+            Request::Announce { text } => Some(text.clone()),
+            _ => None,
+        })
     }
 
     fn press_glass(

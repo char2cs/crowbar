@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Context, Pixels, SharedString, Window};
+use gpui::{Context, Pixels, Window};
 use stage::Page;
 use webview::KeyboardMotion;
 
@@ -54,17 +54,6 @@ impl StageView {
         cx.notify();
     }
 
-    pub fn tell(
-        &mut self,
-        notice: Option<SharedString>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.notice != notice {
-            self.notice = notice;
-            cx.notify();
-        }
-    }
-
     pub fn make_room(
         &mut self,
         (height, motion): (Pixels, KeyboardMotion),
@@ -88,7 +77,7 @@ mod tests {
 
     use super::*;
     use crate::page::drawing::foot::Foot;
-    use crate::test_support::opened::{between, open, open_between};
+    use crate::test_support::opened::{open, open_between};
     use crate::test_support::said::Said;
     use crate::test_support::web::web;
 
@@ -136,24 +125,5 @@ mod tests {
             opened.change(|view, window, cx| view.make_room((px(height), MOTION), window, cx));
             assert_eq!(web.risen().unwrap().size.height, left);
         }
-    }
-
-    #[gpui::test]
-    fn what_is_told_stands_above_the_page(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Page::Thread, px(402.0)));
-        let before = opened.bounds("title-thread").top();
-        opened.change(|view, _, cx| view.tell(Some("Reconnecting to studio".into()), cx));
-        let title = opened.bounds("title-thread").top();
-        assert!(opened.bounds("notice").bottom() <= title);
-        opened.change(|view, _, cx| view.tell(None, cx));
-        assert_eq!(opened.bounds("title-thread").top(), before);
-    }
-
-    #[gpui::test]
-    fn what_is_told_stands_in_the_middle_between_the_sides(cx: &mut TestAppContext) {
-        let mut opened = open_between(cx, (Page::Thread, px(466.0)), between(0.0, 84.0));
-        opened.change(|view, _, cx| view.tell(Some("Reconnecting to studio".into()), cx));
-        let middle = opened.bounds("notice").center().x;
-        assert!((middle - px(191.0)).abs() < px(1.0), "{middle:?}");
     }
 }

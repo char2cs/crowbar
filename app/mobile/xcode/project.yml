@@ -21,9 +21,11 @@ targets:
     sources:
       - path: ../Sources/Attach
       - path: ../Sources/Camera
+      - path: ../Sources/Capsule
       - path: ../Sources/Cover
       - path: ../Sources/Driver
       - path: ../Sources/Feedback
+      - path: ../Sources/Glass
       - path: ../Sources/Keyboard
       - path: ../Sources/Look
       - path: ../Sources/Menu
@@ -49,6 +51,8 @@ targets:
         buildPhase: resources
       - path: ../../desktop/crates/ui/assets/icons
         type: folder
+        buildPhase: resources
+      - path: ../../panes/src/components/ui/spinner/spinners/syncing.svg
         buildPhase: resources
       - path: ../../desktop/crates/ui/assets/fonts/CalSansUI-Regular.ttf
         buildPhase: resources

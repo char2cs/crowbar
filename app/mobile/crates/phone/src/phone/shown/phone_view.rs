@@ -11,7 +11,7 @@ use std::rc::Rc;
 use codeview::Parts;
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, div, px,
+    Subscription, Window, div, px,
 };
 use sheet::Request;
 use stage::Gesture;
@@ -23,6 +23,7 @@ use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::dialog::Dialog;
+use crate::phone::shown::phone_view::news::outage::Outage;
 use crate::phone::shown::phone_view::panels::Panels;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
@@ -48,9 +49,10 @@ pub struct PhoneView {
     look: ChosenLook,
     button: Option<Request>,
     glass: Option<Request>,
+    capsule: Request,
     shortcuts: Option<Request>,
     ground: Option<Appearance>,
-    lost: Option<Task<()>>,
+    outage: Option<Outage>,
     _heard: Vec<Subscription>,
 }
 
@@ -91,9 +93,10 @@ impl PhoneView {
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             glass: None,
+            capsule: Request::HideCapsule,
             shortcuts: None,
             ground: None,
-            lost: None,
+            outage: None,
             _heard: heard,
         };
         view.start_up(window, cx);

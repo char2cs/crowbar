@@ -6,6 +6,7 @@ mod stage_view;
 mod test_support;
 mod web;
 
+pub use glass::column::Column;
 pub use page::body::Body;
 pub use page::drawing::foot::Foot;
 pub use page::filling::Filling;

@@ -1,8 +1,6 @@
 import UIKit
 
-final class HeaderView: UIView {
-  private static let aboveWebPages: CGFloat = 1
-
+final class HeaderView: GlassLayer {
   private let symbols: SymbolShelf
   private let say: Message.Say
   private var shown: [String: HeaderButton] = [:]
@@ -14,10 +12,7 @@ final class HeaderView: UIView {
   ) {
     self.symbols = symbols
     self.say = say
-    super.init(frame: host.bounds)
-    autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    layer.zPosition = Self.aboveWebPages
-    host.addSubview(self)
+    super.init(over: host)
   }
 
   @available(*, unavailable)
@@ -31,13 +26,6 @@ final class HeaderView: UIView {
   override func accessibilityPerformEscape() -> Bool {
     say(.escape)
     return true
-  }
-
-  override func point(
-    inside point: CGPoint,
-    with event: UIEvent?
-  ) -> Bool {
-    subviews.contains { $0.isUserInteractionEnabled && $0.frame.contains(point) }
   }
 
   func follow(_ items: [HeaderItem]) {

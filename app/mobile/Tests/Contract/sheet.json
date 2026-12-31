@@ -273,6 +273,17 @@
         }
       ]
     },
+    {
+      "kind": "capsule",
+      "link": "reconnecting",
+      "frame": {"x": 21.0, "y": 122.0, "width": 360.0, "height": 44.0},
+      "clip": {"x": 0.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "word": "Reconnecting",
+      "name": "Studio",
+      "label": "Reconnecting to Studio"
+    },
+    {"kind": "hideCapsule"},
+    {"kind": "announce", "text": "Reconnecting to Studio"},
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
@@ -994,6 +1005,7 @@
   "ticks": ["selection", "light", "success", "refusal"],
   "schemes": ["auto", "light", "dark"],
   "opens": ["camera", "photos", "files", "nothing"],
+  "links": ["reconnecting", "connected"],
   "tones": ["neutral", "success", "warning", "error", "pending"],
   "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
   "elementRoles": ["button", "heading", "text", "field", "tab", "image"],

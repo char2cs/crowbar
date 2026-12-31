@@ -7,6 +7,7 @@ final class Interface {
   let picks: Picks
   let menu: AnchorMenu
   let newThread: NewThreadButton
+  let capsule: CapsuleView
   let header: HeaderView
   let driver: DriverView
   let keyboard: Keyboard
@@ -14,6 +15,7 @@ final class Interface {
   let alerts: Alerts
   let sharing: Sharing
   let ticks = Ticks()
+  let announcer = Announcer()
   private let look = Look()
   private let watchers: [AnyObject]
   private weak var window: UIWindow?
@@ -40,6 +42,7 @@ final class Interface {
     )
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
+    capsule = CapsuleView(over: view, strip: DotStrip(in: .main))
     header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, answers: answers, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
@@ -59,7 +62,7 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
-    header.tintColor = request.colors.text.ink
+    for glass: UIView in [capsule, header] { glass.tintColor = request.colors.text.ink }
   }
 
   func openIosSettings() {

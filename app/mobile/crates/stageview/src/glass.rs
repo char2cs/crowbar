@@ -1,3 +1,4 @@
+pub(crate) mod column;
 mod escape;
 pub(crate) mod header_place;
 mod merged;

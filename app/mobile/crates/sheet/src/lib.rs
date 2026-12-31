@@ -27,6 +27,8 @@ pub use part::role::Role;
 pub use request::Request;
 pub use request::alert::Alert;
 pub use request::field::Field;
+pub use request::glass::capsule::Capsule;
+pub use request::glass::link::Link;
 pub use request::held_row::HeldRow;
 pub use request::palette::Palette;
 pub use request::scheme::Scheme;

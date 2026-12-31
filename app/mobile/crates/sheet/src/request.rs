@@ -1,5 +1,6 @@
 pub(crate) mod alert;
 pub(crate) mod field;
+pub(crate) mod glass;
 pub(crate) mod held_row;
 pub(crate) mod palette;
 pub(crate) mod scheme;
@@ -14,6 +15,7 @@ use crate::part::entry::Entry;
 use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
+use crate::request::glass::capsule::Capsule;
 use crate::request::held_row::HeldRow;
 use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
@@ -79,6 +81,11 @@ pub enum Request {
     HideNewThread,
     HeaderButtons {
         buttons: Vec<GlassButton>,
+    },
+    Capsule(Capsule),
+    HideCapsule,
+    Announce {
+        text: String,
     },
     Tick {
         tick: Tick,
