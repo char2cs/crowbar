@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{ProjectId, Row};
+use sidebar::{ProjectId, RemovalTray, Row};
 use ui::Motion;
 
 use crate::look::Look;
@@ -12,6 +12,7 @@ use crate::look::thing::Thing;
 use crate::page::roster::Roster;
 use crate::view::View;
 use crate::view::draw::heading;
+use crate::view::draw::rowset::leaving::Leaving;
 
 const HEAD: f32 = 36.0;
 const LABEL: f32 = 13.0;
@@ -25,6 +26,7 @@ const LOT: f32 = 236.0;
 const CORNER: f32 = 15.0;
 const RULE: f32 = 0.14;
 const WORKING: &str = "Working";
+const KEEP: &str = "keep working";
 
 impl View {
     pub(crate) fn is_at_work(
@@ -111,6 +113,24 @@ impl View {
         self.sights.note(head, sight).into_any_element()
     }
 
+    fn parting(
+        &self,
+        row: &Row,
+        look: &Look,
+        cx: &Context<'_, Self>,
+    ) -> Option<impl IntoIterator<Item = AnyElement> + use<>> {
+        let hold = self.tree.removals().tray().get(&row.id)?;
+        let left = hold.drain(self.clock.now(), RemovalTray::DRAIN);
+        let view = cx.weak_entity();
+        let leaving = Leaving {
+            look,
+            sights: &self.sights,
+            view: &view,
+            keeps: KEEP,
+        };
+        Some(leaving.parts(row, left))
+    }
+
     fn busy_row(
         &self,
         (space, row): (&ProjectId, &Row),
@@ -131,7 +151,11 @@ impl View {
             .px(look.points(GAP))
             .gap(look.points(GAP))
             .rounded(look.points(CORNER))
-            .active(move |style| style.bg(pressed))
+            .active(move |style| style.bg(pressed));
+        if let Some(parting) = self.parting(row, look, cx) {
+            return shell.overflow_hidden().children(parting).into_any_element();
+        }
+        let shell = shell
             .on_click(cx.listener(move |view, _, _, cx| view.press_row((&space, &id, 0), cx)))
             .children(face.parts(look));
         let sight = Sight::button(row.shown_label(), thing).valued(face.words());
@@ -144,9 +168,11 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{TestAppContext, px};
+    use sidebar::{RemovalTray, RowId};
 
     use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
+    use crate::test_support::shell::{Shell, project};
 
     const HALFWAY: Duration = Duration::from_millis(60);
     const DONE: Duration = Duration::from_millis(300);
@@ -177,5 +203,41 @@ mod tests {
         assert_eq!(screen.ids("working"), Vec::<String>::new());
         let is_heading = |id: &str| id == "working";
         assert!(!screen.elements().iter().any(|one| is_heading(&one.id)));
+    }
+
+    fn removing(cx: &mut TestAppContext) -> Screen<'_> {
+        let shell = Shell::new(vec![(project("here", "home"), working(home(), &["dark"]))]);
+        let mut screen = Screen::open(cx, shell);
+        assert_eq!(screen.ids("working"), ["home dark"]);
+        let row = RowId::from("dark");
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.request_removal(&row, cx));
+        screen.draw();
+        screen
+    }
+
+    #[gpui::test]
+    fn a_thread_on_its_way_out_can_be_kept_where_it_works(cx: &mut TestAppContext) {
+        let mut screen = removing(cx);
+        assert_eq!(screen.ids("working"), Vec::<String>::new());
+        assert_eq!(screen.element("keep working dark").label, "Keep Dark mode");
+        screen.press("keep working dark");
+        assert_eq!(screen.ids("working"), ["home dark"]);
+        screen.wait(RemovalTray::DRAIN);
+        assert_eq!(*screen.shell.sent.borrow(), []);
+    }
+
+    #[gpui::test]
+    fn a_thread_whose_time_is_over_leaves_working_unless_it_is_refused(cx: &mut TestAppContext) {
+        const CASES: [(Option<&str>, usize); 2] = [(None, 0), (Some("It has changes"), 1)];
+        for (reason, left) in CASES {
+            let mut screen = removing(cx);
+            screen.shell.refusal.replace(reason.map(str::to_owned));
+            screen.wait(RemovalTray::DRAIN);
+            screen.wait(DONE);
+            assert_eq!(screen.ids("keep"), Vec::<String>::new());
+            assert_eq!(screen.ids("working").len(), left, "{reason:?}");
+        }
     }
 }

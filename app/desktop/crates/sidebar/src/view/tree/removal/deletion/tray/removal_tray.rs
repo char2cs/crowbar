@@ -69,13 +69,13 @@ impl RemovalTray {
     pub(crate) fn take_due(
         &mut self,
         now: Instant,
-    ) -> Vec<RowId> {
+    ) -> Vec<(RowId, Command)> {
         self.holds
             .iter_mut()
             .filter(|hold| hold.is_due(now))
             .map(|hold| {
                 hold.deadline = Deadline::Committed;
-                hold.row.clone()
+                (hold.row.clone(), hold.command())
             })
             .collect()
     }
@@ -152,7 +152,7 @@ mod tests {
         tray.run_on_due(&RowId::from("r"), &run, now);
         assert!(tray.is_counting());
         let due = tray.take_due(now + RemovalTray::DRAIN);
-        assert_eq!(due, vec![RowId::from("r")]);
+        assert_eq!(due, [(RowId::from("r"), run.clone())]);
         assert_eq!(
             tray.get(&RowId::from("r"))
                 .and_then(|hold| hold.run.clone()),
@@ -205,7 +205,8 @@ mod tests {
         );
         assert!(tray.take_due(now).is_empty(), "nothing due yet");
         let due = tray.take_due(now + RemovalTray::DRAIN);
-        assert_eq!(due, vec![RowId::from("b")], "b is sent");
+        let plain = Command::CommitRemoval(RowId::from("b"));
+        assert_eq!(due, [(RowId::from("b"), plain)], "b is sent");
         assert!(
             tray.take_due(now + RemovalTray::DRAIN).is_empty(),
             "never sent twice"

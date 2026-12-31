@@ -52,6 +52,16 @@ pub(crate) fn put_on(
     stage.fill(Page::Threads, filling, cx);
 }
 
+pub(crate) fn level_of(
+    route: &Route,
+    threads: &View,
+) -> u16 {
+    let depth = route.path().and(threads.path());
+    let deepest = depth.map_or(0, |(_, rows)| rows.len());
+    let deepest = u16::try_from(deepest).unwrap_or(u16::MAX);
+    route.level().min(deepest)
+}
+
 fn rows(route: &Route) -> Option<(ProjectId, Vec<RowId>)> {
     let (space, path) = route.path()?;
     let rows = path.iter().map(|row| row.as_str().into());
@@ -75,5 +85,8 @@ mod tests {
         let mut opened = open(cx, (route.clone(), px(402.0)));
         assert_eq!(opened.part_label("title"), "Experiments");
         assert_eq!(opened.route(), route);
+        route.walk(("inv", Vec::new()));
+        let mut opened = open(cx, (route, px(402.0)));
+        assert_eq!(opened.standing(), (Page::Threads, 0), "no path, no page");
     }
 }

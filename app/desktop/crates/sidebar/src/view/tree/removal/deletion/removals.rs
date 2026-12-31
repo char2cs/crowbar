@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use crate::session::Command;
 use crate::session::ProjectId;
 use crate::session::Row;
 use crate::session::RowId;
@@ -65,7 +66,7 @@ impl Removals {
     pub(crate) fn take_due(
         &mut self,
         now: Instant,
-    ) -> Vec<RowId> {
+    ) -> Vec<(RowId, Command)> {
         self.tray.take_due(now)
     }
 
