@@ -49,6 +49,8 @@ mod tests {
     use super::*;
     use crate::phone::link::connection::Connection;
     use crate::phone::link::inbox::Inbox;
+    use crate::phone::panel::settings::test_support::Room;
+    use crate::phone::shown::test_support::linked::started;
 
     const HOME: &str = "/nonexistent-crowbar-home";
 
@@ -63,5 +65,19 @@ mod tests {
         assert!((source.schema)().is_ok());
         let hosts = source.records.records(HOST_RECORDS);
         assert!(matches!(hosts, Records::Ready(hosts) if hosts.is_empty()));
+    }
+
+    #[test]
+    fn each_paired_computer_is_on_the_page_of_hosts_with_what_can_be_done_with_it() {
+        let connection = started(&["laptop", "studio"]);
+        let source = SettingsSource::new(connection.settings(), SvgRenderer::new(Arc::new(())));
+        let mut room = Room::open_from(source);
+        room.press("root:host/open");
+        let rows = room.rows();
+        let found: Vec<_> = rows
+            .iter()
+            .map(|row| (row.id.as_str(), row.menu.is_empty()))
+            .collect();
+        assert_eq!(found, [("hosts:laptop", false), ("hosts:studio", false)]);
     }
 }
