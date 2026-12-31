@@ -14,8 +14,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let is_kept = self.is_kept_from_the_pages(answer);
-        self.tell_the_arrival(answer, window, cx);
-        self.tell_the_panels(answer, window, cx);
+        self.tell_what_covers(answer, window, cx);
         if is_kept {
             return;
         }
@@ -47,10 +46,22 @@ impl PhoneView {
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
+            Answer::CameraRefused => self.tell_the_camera_is_off(),
             Answer::Leave => self.keep_the_tabs(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn tell_what_covers(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.tell_the_arrival(answer, window, cx);
+        self.tell_the_panels(answer, window, cx);
+        self.answer_the_camera(answer);
     }
 
     fn is_kept_from_the_pages(
