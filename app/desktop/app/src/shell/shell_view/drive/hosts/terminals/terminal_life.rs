@@ -22,6 +22,7 @@ impl ShellView {
         }
         match report {
             Report::Bound(session) => self.remember_session(pane, &session),
+            Report::Reattaching => {},
             Report::Gone => self.close_terminal(pane, window, cx),
             Report::Failed(reason) => emit(&SessionEvent::NotStarted { reason: &reason }),
             Report::StopFailed(words) => emit(&SessionEvent::KeptRunning { words: &words }),

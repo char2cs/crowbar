@@ -191,7 +191,7 @@ mod tests {
         screen.press("open terminal");
         screen.connect_terminal();
         screen.press("terminal");
-        assert!(!screen.offered_keys().is_empty());
+        assert_ne!(screen.offered_keys(), [] as [String; 0]);
         screen.session_told(ptysession::Report::Gone);
         assert_eq!(screen.offered_keys(), [] as [String; 0]);
         assert_eq!(screen.shortcuts(), []);

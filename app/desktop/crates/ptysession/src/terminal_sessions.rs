@@ -166,7 +166,9 @@ impl TerminalSessions {
         if matches!(binding, Binding::Create) {
             report(reports, Report::Bound(session.clone())).await;
         }
-        let end = self.keep_attached((base, &session), attachment).await;
+        let end = self
+            .keep_attached((base, &session), attachment, reports)
+            .await;
         if end == End::Gone {
             report(reports, Report::Gone).await;
             return Ok(());

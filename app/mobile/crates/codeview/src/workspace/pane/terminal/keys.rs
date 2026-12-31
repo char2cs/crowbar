@@ -57,6 +57,14 @@ impl Workspace {
         self.claimed = shown;
     }
 
+    pub(crate) fn take_the_size_back(
+        &mut self,
+        cx: &Context<'_, Self>,
+    ) {
+        self.claimed = None;
+        self.claim_shown_terminal(cx);
+    }
+
     fn terminal_said(
         &mut self,
         page: &Entity<TerminalPage>,

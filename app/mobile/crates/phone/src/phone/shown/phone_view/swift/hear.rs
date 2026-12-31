@@ -48,9 +48,19 @@ impl PhoneView {
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
             Answer::Leave => self.work.desk.read(cx).keep_unsaved(cx),
-            Answer::Return => self.ports.hosts.come_back(),
+            Answer::Return => self.come_back(answer, window, cx),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn come_back(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.ports.hosts.come_back();
+        self.tell_the_code(answer, window, cx);
     }
 
     fn is_kept_from_the_pages(

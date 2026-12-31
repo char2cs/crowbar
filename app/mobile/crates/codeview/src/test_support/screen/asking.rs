@@ -96,6 +96,10 @@ impl Screen<'_> {
         workspace.read_with(self.cx, |workspace, _| workspace.shortcuts())
     }
 
+    pub(crate) fn return_to_the_app(&mut self) {
+        self.answer(&Answer::Return);
+    }
+
     pub(crate) fn press_shortcut(
         &mut self,
         id: &str,
