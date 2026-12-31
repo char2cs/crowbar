@@ -15,8 +15,8 @@ struct LookHand {
     case .alerts: return Answer(screen: try alerts())
     case .picture: return Answer(picture: XCUIScreen.main.screenshot().pngRepresentation)
     case .read(let target):
-      let screen = try screen()
-      return Answer(screen: Screen(area: screen.area, parts: [try screen.part(target)]))
+      let part = try standing(target, patience: patience)
+      return Answer(screen: Screen(area: Area(app.frame), parts: [part]))
     case .expect(let target, let wish):
       return try expect(wish, of: target, patience: patience)
     }
@@ -24,6 +24,23 @@ struct LookHand {
 
   func screen() throws -> Screen {
     try Screen(app.snapshot())
+  }
+
+  func standing(
+    _ target: Target,
+    patience: Double
+  ) throws -> SeenPart {
+    var last = try screen().part(target)
+    let isStanding: Patience.Check = {
+      let now = try? screen().part(target)
+      defer { last = now ?? last }
+      return now?.area == last.area
+    }
+    let stands = isStanding() || Patience(seconds: patience).lasts(until: isStanding)
+    guard stands else {
+      throw Problem(what: "\(target.name) did not stand still within \(patience) seconds")
+    }
+    return last
   }
 
   private func alerts() throws -> Screen {
