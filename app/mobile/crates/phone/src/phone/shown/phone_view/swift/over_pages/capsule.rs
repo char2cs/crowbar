@@ -1,6 +1,7 @@
 use gpui::{App, Window};
 use sheet::Request;
 use stage::Page;
+use stageview::Column;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::said::capsule::capsule;
@@ -11,7 +12,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) {
-        let capsule = self.capsule_over_the_list(window, cx);
+        let capsule = self.capsule_over_a_page(window, cx);
         if self.over.capsule == capsule {
             return;
         }
@@ -20,17 +21,28 @@ impl PhoneView {
         self.over.capsule = capsule;
     }
 
-    fn capsule_over_the_list(
+    fn capsule_over_a_page(
         &self,
         window: &Window,
         cx: &App,
     ) -> Option<Request> {
         let outage = self.outage.as_ref()?;
         let link = outage.link()?;
-        let is_searched = self.threads.read(cx).is_searched();
-        let column = self.stage.read(cx).column(Page::Threads, window, cx);
-        let column = column.filter(|_| !is_searched)?;
+        let column = self.column_of_the_capsule(window, cx)?;
         Some(capsule((link, outage.name()), column))
+    }
+
+    fn column_of_the_capsule(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Option<Column> {
+        let stage = self.stage.read(cx);
+        let Some(list) = stage.column(Page::Threads, window, cx) else {
+            return stage.column(Page::Code, window, cx);
+        };
+        let is_searched = self.threads.read(cx).is_searched();
+        (!is_searched).then_some(list)
     }
 }
 
@@ -110,5 +122,39 @@ mod tests {
         opened.settle();
         assert!(opened.capsule().is_some());
         assert_eq!(opened.announced().len(), 1, "it is said once");
+    }
+    fn over(
+        opened: &mut Opened,
+        page: &'static str,
+    ) -> bool {
+        let column = opened.window.debug_bounds(page).expect("it is drawn");
+        let frame = opened.capsule().expect("a capsule").frame;
+        px(frame.x) >= column.left() && px(frame.x + frame.width) <= column.right()
+    }
+
+    #[gpui::test]
+    fn on_the_code_page_the_same_capsule_goes_along_with_it(cx: &mut TestAppContext) {
+        let mut opened = on_a_lost_computer(cx, (in_a_thread(), 402.0));
+        opened.tell(r#"{"kind":"pressHeaderButton","id":"open-code-thread"}"#);
+        opened.wait(Duration::from_millis(60));
+        let (sliding, _) = left_and_seen(&opened).expect("it comes with its page");
+        assert!(sliding > 21.0, "{sliding}");
+        opened.settle();
+        assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
+        opened.press("open-files-code");
+        opened.settle();
+        let pushed = left_and_seen(&opened).expect("a part of the page is seen");
+        assert!(pushed.0 < 21.0 && pushed.1 < 402.0, "{pushed:?}");
+        assert_eq!(opened.announced().len(), 1, "it is said once");
+    }
+
+    #[gpui::test]
+    fn beside_the_list_the_code_page_has_none_of_its_own(cx: &mut TestAppContext) {
+        for (width, page) in [(1210.0, "page-threads"), (834.0, "page-code")] {
+            let mut opened = on_a_lost_computer(cx, (in_a_thread(), width));
+            opened.press("open-code-thread");
+            opened.settle();
+            assert!(over(&mut opened, page), "{width}");
+        }
     }
 }
