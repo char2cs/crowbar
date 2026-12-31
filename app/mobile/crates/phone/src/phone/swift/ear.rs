@@ -31,7 +31,7 @@ impl Ear {
         &self,
         question: &str,
     ) -> Option<Request> {
-        match Answer::from_json(question).ok()? {
+        match understood(question)? {
             Answer::FindElements => self.elements(),
             Answer::FindRow { .. } => Some(Request::Row { row: None }),
             question => self.swipe(&question),
@@ -42,9 +42,8 @@ impl Ear {
         &self,
         message: &str,
     ) {
-        match Answer::from_json(message) {
-            Ok(answer) => self.pass_on(&answer),
-            Err(error) => tracing::error!(%error, "Swift said something unknown"),
+        if let Some(answer) = understood(message) {
+            self.pass_on(&answer);
         }
     }
 
@@ -89,6 +88,13 @@ impl Ear {
     }
 }
 
+fn understood(said: &str) -> Option<Answer> {
+    let answer = Answer::from_json(said);
+    let answer =
+        answer.inspect_err(|error| tracing::error!(%error, "Swift said something unknown"));
+    answer.ok()
+}
+
 #[cfg(target_os = "ios")]
 impl platform::Listener for Ear {
     fn answer(
@@ -108,8 +114,12 @@ impl platform::Listener for Ear {
 
 #[cfg(test)]
 mod tests {
+    use std::io;
+    use std::sync::mpsc::{Sender, channel};
+
     use gpui::{TestAppContext, px};
     use sheet::ElementRole;
+    use tracing::Dispatch;
 
     use super::*;
     use crate::phone::route::Route;
@@ -186,5 +196,42 @@ mod tests {
         }
         let row = opened.ear.asked(r#"{"kind":"findRow","at":{"x":1,"y":1}}"#);
         assert_eq!(row, Some(Request::Row { row: None }));
+    }
+
+    struct Lines(Sender<String>);
+
+    impl io::Write for Lines {
+        fn write(
+            &mut self,
+            line: &[u8],
+        ) -> io::Result<usize> {
+            let said = String::from_utf8_lossy(line).into_owned();
+            self.0.send(said).map_err(io::Error::other)?;
+            Ok(line.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[gpui::test]
+    fn a_kind_that_nobody_knows_is_logged(cx: &mut TestAppContext) {
+        const UNKNOWN: &str = r#"{"kind":"findUnicorn"}"#;
+        const CASES: [fn(&Ear); 2] = [
+            |ear| assert_eq!(ear.asked(UNKNOWN), None),
+            |ear| ear.told(UNKNOWN),
+        ];
+        let opened = open(cx, (Route::default(), PHONE));
+        for say in CASES {
+            let (sender, lines) = channel();
+            let log = tracing_subscriber::fmt().with_writer(move || Lines(sender.clone()));
+            let log = Dispatch::new(log.finish());
+            let so_no_thread_decides_alone = Dispatch::new(tracing_subscriber::fmt().finish());
+            tracing::dispatcher::with_default(&log, || say(&opened.ear));
+            drop((log, so_no_thread_decides_alone));
+            let lines: String = lines.iter().collect();
+            assert!(lines.contains("findUnicorn"), "{lines}");
+        }
     }
 }
