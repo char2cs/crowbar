@@ -19,10 +19,11 @@ impl WebFrame for DialogFrame {
     fn place_with_keyboard(
         &self,
         place: (Bounds<Pixels>, Bounds<Pixels>),
-        _: KeyboardMotion,
+        motion: KeyboardMotion,
         cx: &mut App,
     ) {
-        self.place(place, cx);
+        self.0
+            .update(cx, |desk, _| desk.place_dialog_with_keyboard(place, motion));
     }
 
     fn darken(

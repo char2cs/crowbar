@@ -94,6 +94,9 @@ impl PhoneView {
         });
         self.stage
             .update(cx, |stage, cx| stage.cover(Some(cover), cx));
+        cx.defer_in(window, |view, window, cx| {
+            view.give_the_keyboard_to_the_shown_page(window, cx);
+        });
         self.follow(window, cx);
     }
 }

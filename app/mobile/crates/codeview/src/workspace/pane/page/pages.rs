@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use browserbar::BrowserBar;
 use gpui::{Bounds, Entity, Pixels, Subscription};
-use panehost::{PaneHost, VisiblePane, WindowLook, chat_type};
+use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook, chat_type};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
@@ -20,6 +20,8 @@ pub(crate) struct Pages {
     pub(crate) chat: Option<Place>,
     pub(crate) dialog: Option<(VisiblePane, Option<Place>)>,
     pub(crate) look: WindowLook,
+    pub(crate) keys: Keyboard,
+    pub(crate) is_raised: bool,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }
 
@@ -38,6 +40,8 @@ impl Pages {
             chat: None,
             dialog: None,
             look: WindowLook::default(),
+            keys: Keyboard::Shell,
+            is_raised: false,
             bars: BTreeMap::new(),
         }
     }
@@ -80,7 +84,7 @@ impl Pages {
     clippy::cast_possible_truncation,
     reason = "a place on the screen fits an f32"
 )]
-fn narrowed(length: f64) -> f32 {
+pub(crate) fn narrowed(length: f64) -> f32 {
     length as f32
 }
 

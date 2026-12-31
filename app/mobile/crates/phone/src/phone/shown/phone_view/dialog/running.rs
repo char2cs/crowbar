@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Context, Window};
+use gpui::{App, AppContext as _, Context, Pixels, Window};
 use pagefeed::{modal_attribution, modal_page};
 use panehost::VisiblePane;
 use protocol::ModalResult;
 use stageview::{Cover, WebPage};
 use store::extensions::ModalOpening;
-use webview::{Bounds, Corners};
+use webview::{Bounds, Corners, KeyboardMotion};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::dialog::Dialog;
@@ -19,7 +19,7 @@ impl PhoneView {
     pub(crate) fn open_dialog(
         &mut self,
         opening: &ModalOpening,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if self.arrival.is_some() {
@@ -43,7 +43,7 @@ impl PhoneView {
     pub(crate) fn show_dialog(
         &mut self,
         shown: ((&str, &str), VisiblePane),
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let (words, page) = shown;
@@ -62,6 +62,7 @@ impl PhoneView {
             _heard: heard,
         });
         self.lay_the_cover(cx);
+        self.give_the_keyboard_to_the_shown_page(window, cx);
     }
 
     pub(crate) fn is_covered(&self) -> bool {
@@ -86,6 +87,19 @@ impl PhoneView {
         let cover = dialog.map(|dialog| Rc::new(DialogCover(dialog.view.clone())) as Rc<dyn Cover>);
         self.stage.update(cx, |stage, cx| stage.cover(cover, cx));
         cx.notify();
+    }
+
+    pub(crate) fn make_room_in_the_dialog(
+        &self,
+        moved: (Pixels, KeyboardMotion),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(dialog) = &self.dialog {
+            dialog
+                .view
+                .update(cx, |view, cx| view.make_room(moved, window, cx));
+        }
     }
 
     fn hear_the_dialog_s_header(

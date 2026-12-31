@@ -1,5 +1,5 @@
 use gpui::{Bounds, point, px, size};
-use panehost::{ModalPage, VisiblePane};
+use panehost::{Keyboard, ModalPage, VisiblePane};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
@@ -37,6 +37,20 @@ impl Screen<'_> {
     ) {
         self.workspace.update(self.cx, |workspace, _| {
             workspace.place_with_keyboard(Page::Thread, below_the_header(height), MOTION);
+        });
+    }
+
+    pub(crate) fn keyboard(&self) -> Keyboard {
+        self.workspace
+            .read_with(self.cx, |workspace, _| workspace.pages.keys.clone())
+    }
+
+    pub(crate) fn give_keyboard_to(
+        &mut self,
+        page: Option<Page>,
+    ) {
+        self.workspace.update(self.cx, |workspace, cx| {
+            workspace.give_keyboard_to(page, cx);
         });
     }
 

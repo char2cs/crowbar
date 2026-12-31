@@ -129,39 +129,19 @@ fn farther(
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use gpui::{TestAppContext, px};
     use sidebar::{Command, ProjectId};
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::open;
 
     const PHONE: Pixels = px(402.0);
-
-    fn swipe(
-        opened: &mut Opened,
-        (x, y): (f32, f32),
-    ) -> bool {
-        let movement = format!(r#""movement":{{"x":{},"y":{}}}"#, x / 10.0, y / 10.0);
-        let asked = format!(
-            r#"{{"kind":"findSwipe","at":{{"x":200,"y":300}},{movement},"across":{{"before":0,"after":0}},"along":{{"before":0,"after":0}}}}"#
-        );
-        let begins = opened.ear.asked(&asked) == Some(sheet::Request::Swipe { begins: true });
-        for phase in ["began", "moved", "ended"] {
-            opened.tell(&format!(
-                r#"{{"kind":"slide","at":{{"x":200,"y":300}},"travelled":{{"x":{x},"y":{y}}},"speed":{{"x":{x},"y":{y}}},"phase":"{phase}"}}"#
-            ));
-        }
-        opened.settle();
-        begins
-    }
 
     #[gpui::test]
     fn sideways_leads_to_the_next_space(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), PHONE));
-        assert!(swipe(&mut opened, (-300.0, 0.0)));
+        assert!(opened.swipe((-300.0, 0.0)));
         assert!(opened.asked(&Command::SelectProject(ProjectId::from("website"))));
         assert_eq!(opened.left_of("page-threads"), px(0.0), "the page stays");
     }
@@ -169,10 +149,8 @@ mod tests {
     #[gpui::test]
     fn down_opens_the_search_and_what_is_found_opens(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), PHONE));
-        assert!(swipe(&mut opened, (0.0, 200.0)));
-        opened.window.simulate_input("spike");
-        opened.wait(Duration::from_secs(1));
-        opened.press_part("found inv child");
+        opened.search("spike");
+        opened.open_the_found_thread();
         assert_eq!(opened.route().thread_id(), Some("child"));
     }
 
@@ -194,7 +172,7 @@ mod tests {
             panic!("{found:?}");
         };
         assert_eq!((row.id.as_str(), row.movable), ("p2", true));
-        assert!(swipe(&mut opened, (300.0, 0.0)));
+        assert!(opened.swipe((300.0, 0.0)));
         assert_eq!(opened.standing().0, Page::Thread);
     }
 }

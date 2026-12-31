@@ -1,10 +1,12 @@
 use gpui::Context;
-use panehost::{PaneDisplay, VisiblePane};
+use panehost::{Keyboard, PaneDisplay, VisiblePane};
 use protocol::{PaneId, ShellFrame};
 
 use crate::workspace::Workspace;
-use crate::workspace::pane::page::frame::placing::within;
+use crate::workspace::pane::page::frame::placing::{placement, within};
 use crate::workspace::pane::page::pages::Place;
+use crate::workspace::part::trouble::Trouble as _;
+use webview::KeyboardMotion;
 
 impl Workspace {
     pub fn show_dialog(
@@ -30,11 +32,27 @@ impl Workspace {
         }
     }
 
+    pub fn place_dialog_with_keyboard(
+        &mut self,
+        place: Place,
+        motion: KeyboardMotion,
+    ) {
+        let Some((page, held)) = &mut self.pages.dialog else {
+            return;
+        };
+        *held = Some(place);
+        if let Ok(handle) = self.pages.host.handle(&page.pane) {
+            let moved = handle.place_with_keyboard(placement(place), motion);
+            moved.or_tell("making room in a dialog");
+        }
+    }
+
     pub fn close_dialog(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
         if self.pages.dialog.take().is_some() {
+            self.pages.keys = Keyboard::Shell;
             self.sync(cx);
         }
     }

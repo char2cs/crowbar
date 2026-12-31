@@ -1,6 +1,5 @@
-use gpui::{Context, Pixels, Window, px};
-use sheet::{Answer, KeyboardHolder};
-use webview::KeyboardMotion;
+use gpui::{Context, Window};
+use sheet::Answer;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::heard::around::around;
@@ -27,7 +26,7 @@ impl PhoneView {
             Answer::OpenLink { link } => self.follow_link(link, window, cx),
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => {
-                self.make_room(answer, cx);
+                self.make_room(answer, window, cx);
                 self.tell_threads(answer, cx);
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
@@ -84,29 +83,6 @@ impl PhoneView {
         }
     }
 
-    fn make_room(
-        &self,
-        told: &Answer,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Answer::Keyboard {
-            height,
-            duration,
-            curve,
-            holder,
-        } = told
-        else {
-            return;
-        };
-        let motion = KeyboardMotion {
-            seconds: f64::from(*duration),
-            curve: *curve,
-        };
-        let room = room_for(*holder, px(*height));
-        self.stage
-            .update(cx, |stage, cx| stage.make_room(room, motion, cx));
-    }
-
     fn press_key(
         &mut self,
         id: &str,
@@ -121,24 +97,13 @@ impl PhoneView {
     }
 }
 
-fn room_for(
-    holder: KeyboardHolder,
-    height: Pixels,
-) -> Pixels {
-    match holder {
-        KeyboardHolder::Gpui | KeyboardHolder::Web => height,
-        KeyboardHolder::Sheet | KeyboardHolder::Nobody => Pixels::ZERO,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use stage::Page;
 
-    use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
 
@@ -184,17 +149,5 @@ mod tests {
         assert_eq!(opened.woken(), 0);
         opened.tell(r#"{"kind":"return"}"#);
         assert_eq!(opened.woken(), 1);
-    }
-
-    #[test]
-    fn only_a_page_of_ours_makes_room() {
-        for (holder, room) in [
-            (KeyboardHolder::Gpui, 300.0),
-            (KeyboardHolder::Web, 300.0),
-            (KeyboardHolder::Sheet, 0.0),
-            (KeyboardHolder::Nobody, 0.0),
-        ] {
-            assert_eq!(room_for(holder, px(300.0)), px(room), "{holder:?}");
-        }
     }
 }

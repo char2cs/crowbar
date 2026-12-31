@@ -28,4 +28,36 @@ impl Opened {
         let desk = |view: &PhoneView, cx: &App| view.work.desk.read(cx).dialog();
         self.ear.view.read_with(&self.window, desk)
     }
+
+    pub(crate) fn swipe(
+        &mut self,
+        (x, y): (f32, f32),
+    ) -> bool {
+        let movement = format!(r#""movement":{{"x":{},"y":{}}}"#, x / 10.0, y / 10.0);
+        let asked = format!(
+            r#"{{"kind":"findSwipe","at":{{"x":200,"y":300}},{movement},"across":{{"before":0,"after":0}},"along":{{"before":0,"after":0}}}}"#
+        );
+        let begins = self.ear.asked(&asked) == Some(sheet::Request::Swipe { begins: true });
+        for phase in ["began", "moved", "ended"] {
+            self.tell(&format!(
+                r#"{{"kind":"slide","at":{{"x":200,"y":300}},"travelled":{{"x":{x},"y":{y}}},"speed":{{"x":{x},"y":{y}}},"phase":"{phase}"}}"#
+            ));
+        }
+        self.settle();
+        begins
+    }
+
+    pub(crate) fn search(
+        &mut self,
+        words: &str,
+    ) {
+        assert!(self.swipe((0.0, 200.0)));
+        self.window.simulate_input(words);
+        self.settle();
+    }
+
+    pub(crate) fn open_the_found_thread(&mut self) {
+        self.press_part("found inv child");
+        self.settle();
+    }
 }

@@ -8,6 +8,8 @@ use ui::{
     ClickTarget as _, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme, touch_wash,
 };
 
+use webview::KeyboardMotion;
+
 use crate::phone::shown::phone_view::dialog::dialog_event::DialogEvent;
 
 const CANCEL: (&str, &str, DialogEvent) = ("dialog-cancel", "Cancel", DialogEvent::Cancelled);
@@ -32,6 +34,7 @@ pub(super) struct DialogView {
     page: Entity<WebPage>,
     is_busy: bool,
     lacks_approval: bool,
+    keyboard: Pixels,
 }
 
 impl EventEmitter<DialogEvent> for DialogView {}
@@ -47,6 +50,7 @@ impl DialogView {
             page,
             is_busy: false,
             lacks_approval: false,
+            keyboard: Pixels::ZERO,
         }
     }
 
@@ -84,6 +88,19 @@ impl DialogView {
         cx: &mut Context<'_, Self>,
     ) {
         self.lacks_approval = true;
+        cx.notify();
+    }
+
+    pub(super) fn make_room(
+        &mut self,
+        (height, motion): (Pixels, KeyboardMotion),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let below = window.insets().safe_area.bottom;
+        let by = height.max(below) - self.keyboard.max(below);
+        self.keyboard = height;
+        self.page.update(cx, |page, cx| page.rise(by, motion, cx));
         cx.notify();
     }
 
@@ -174,7 +191,7 @@ impl Render for DialogView {
             .flex_col()
             .size_full()
             .pt(safe.top)
-            .pb(safe.bottom)
+            .pb(safe.bottom.max(self.keyboard))
             .child(bar)
             .child(div().flex_1().min_h_0().child(self.page.clone()))
     }

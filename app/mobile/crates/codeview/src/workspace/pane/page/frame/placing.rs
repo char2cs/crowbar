@@ -1,16 +1,18 @@
 use gpui::{App, Bounds, Context, Pixels, Window};
-use panehost::{Keyboard, LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
 use ui::Theme;
-use webview::Corners;
+use webview::{Corners, Placement};
 
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
 use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::section::Section;
 use crate::workspace::part::trouble::Trouble as _;
+
+const OPAQUE: f32 = 1.0;
 
 impl Workspace {
     pub fn place(
@@ -25,6 +27,7 @@ impl Workspace {
         if *held != place {
             *held = place;
             self.sync(cx);
+            self.tell_the_chat_its_height(0.0);
         }
     }
 
@@ -54,7 +57,7 @@ impl Workspace {
             self.layout.layout(),
             window.with_look(self.pages.look.clone()),
         )
-        .with_keyboard(Keyboard::Shell)
+        .with_keyboard(self.pages.keys.clone())
         .with_kinds(&kinds);
         let report = self.pages.host.sync(&snapshot);
         if let Some(error) = report.failure {
@@ -133,6 +136,14 @@ fn look_of(
         theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
         background: Some(ideshell::surface_color(theme)),
         ..WindowLook::default()
+    }
+}
+
+pub(super) fn placement((page, seen): Place) -> Placement {
+    Placement {
+        page: within(page),
+        clip: within(seen),
+        opacity: OPAQUE,
     }
 }
 

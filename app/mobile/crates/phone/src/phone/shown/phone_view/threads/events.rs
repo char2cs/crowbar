@@ -1,4 +1,5 @@
 use gpui::{Context, Window};
+use sheet::Request;
 use sidebar::RowId;
 use threadview::Event;
 
@@ -14,9 +15,11 @@ impl PhoneView {
         match event {
             Event::OpenThread { space, row } => {
                 self.open_thread((space.as_str(), row.as_str()), window, cx);
+                self.give_the_keyboard_to_the_shown_page(window, cx);
             },
             Event::OpenPage { space, row } => {
                 self.open_page((space.as_str(), row.as_str()), window, cx);
+                self.give_the_keyboard_to_the_shown_page(window, cx);
             },
             Event::CloseDialog => self.take_down_the_dialog(cx),
             Event::FollowUp {
@@ -36,6 +39,7 @@ impl PhoneView {
                 .update(cx, |stage, cx| stage.open_level(*level, window, cx)),
             Event::NewThread { command } => self.ports.ask(command.clone()),
             Event::Held { rows } => self.leave_what_goes(rows, window, cx),
+            Event::Ask(request) if **request == Request::HideKeyboard => window.blur(cx),
             Event::Ask(request) => self.ports.voice.say(request),
         }
     }

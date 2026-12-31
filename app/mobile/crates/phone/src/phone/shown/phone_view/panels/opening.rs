@@ -65,7 +65,7 @@ impl PhoneView {
     pub(super) fn open_extension_page(
         &mut self,
         asked: (&str, &str, &str),
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let (extension, name, entry) = asked;

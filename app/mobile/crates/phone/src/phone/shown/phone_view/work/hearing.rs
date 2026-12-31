@@ -28,9 +28,14 @@ impl PhoneView {
     pub(crate) fn hear_the_work(
         &mut self,
         event: &Event,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let is_pressed =
+            matches!(event, Event::Page(told) if matches!(**told, HostEvent::PageFocused { .. }));
+        if is_pressed {
+            return window.blur(cx);
+        }
         match event {
             Event::Turn(page) => self.turn_to(*page, window, cx),
             Event::Ask(request) => self.ports.voice.say(request),

@@ -1,7 +1,7 @@
 use editorview::DocumentRequest;
 use gpui::{Context, Window};
 use ideshell::page_toast;
-use panehost::{HostEvent, Inbound, MenuAsk, PageNotice};
+use panehost::{HostEvent, Inbound, Keyboard, MenuAsk, PageNotice};
 use protocol::{DisplayText, PaneId};
 use store::extensions::PageCall;
 use ui::{ToastContent, ToastKind};
@@ -98,6 +98,10 @@ impl Workspace {
             },
             HostEvent::OpenExternal { url } => {
                 cx.emit(Event::OpenLink(url.as_str().to_owned()));
+            },
+            HostEvent::PageFocused { ref pane } => {
+                self.hold_keyboard(Keyboard::Panel(pane.clone()), cx);
+                cx.emit(Event::Page(Box::new(event)));
             },
             HostEvent::BrowserPage { pane, update } => self.browsed(&pane, update, cx),
             HostEvent::PageRequested { .. } => Self::page_calls(event, cx),

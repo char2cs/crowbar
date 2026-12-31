@@ -76,7 +76,7 @@ impl WebPage {
         }
     }
 
-    pub(crate) fn rise(
+    pub fn rise(
         &mut self,
         by: Pixels,
         motion: KeyboardMotion,

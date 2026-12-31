@@ -90,7 +90,11 @@ impl Web {
     ) -> Option<webview::Bounds> {
         let calls = self.mock.calls();
         calls.iter().rev().find_map(|call| match call {
-            Call::Place { id, placement } if *id == view => Some(placement.clip),
+            Call::Place { id, placement } | Call::PlaceWithKeyboard { id, placement, .. }
+                if *id == view =>
+            {
+                Some(placement.clip)
+            },
             Call::Create { id, bounds, .. } if *id == view => Some(*bounds),
             _ => None,
         })
@@ -148,6 +152,16 @@ impl Web {
             _ => None,
         });
         addresses.next().expect("the page was loaded")
+    }
+
+    pub(crate) fn keys(&self) -> Vec<&'static str> {
+        let calls = self.mock.calls().into_iter();
+        let keys = calls.filter_map(|call| match call {
+            Call::Focus { .. } => Some("focus"),
+            Call::FocusParent { .. } => Some("focus_parent"),
+            _ => None,
+        });
+        keys.collect()
     }
 
     pub(crate) fn told(

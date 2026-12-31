@@ -12,7 +12,10 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            StageEvent::Moved => self.keep_the_place(cx),
+            StageEvent::Moved => {
+                self.keep_the_place(cx);
+                self.give_the_keyboard_to_the_shown_page(window, cx);
+            },
             StageEvent::Host(host) => self.pick_host(host, window, cx),
             StageEvent::Rail(RailButton::AddHost) => Self::add_host(window, cx),
             StageEvent::Title(page) => self.press_the_title(*page, cx),
