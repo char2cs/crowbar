@@ -1,22 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-const { shellOpen } = vi.hoisted(() => ({ shellOpen: vi.fn(async (_url: string) => {}) }))
-vi.mock('@tauri-apps/plugin-shell', () => ({ open: shellOpen }))
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { openExternalUrl } from '@/lib/native/external-open'
 
 afterEach(() => {
-  platform.mobile = false
   vi.restoreAllMocks()
-  shellOpen.mockClear()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  leaveShell()
 })
 
 const OPENABLE = [
@@ -53,37 +41,17 @@ describe('openExternalUrl in the browser', () => {
   })
 })
 
-describe('openExternalUrl in the desktop app', () => {
-  it('hands a web link to the OS opener and refuses anything else before it', async () => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    await openExternalUrl('https://example.com/a')
-    await expect(openExternalUrl('file:///etc/passwd')).rejects.toThrow()
-    expect(shellOpen.mock.calls).toEqual([['https://example.com/a']])
-  })
-})
-
-describe('openExternalUrl in the phone app', () => {
-  it('refuses, opening nothing in or over the app', async () => {
-    platform.mobile = true
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: vi.fn() }
+describe('openExternalUrl in the shell', () => {
+  it('asks the shell to open a web link, and refuses anything else before it', async () => {
+    const post = vi.spyOn(enterShell(), 'post')
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
 
-    await expect(openExternalUrl('https://example.com/a')).rejects.toThrow(/phone app/)
-
-    expect(shellOpen).not.toHaveBeenCalled()
-    expect(open).not.toHaveBeenCalled()
-  })
-
-  it('posts a shell.openExternal frame inside the shell instead of opening it itself', async () => {
-    const post = vi.fn()
-    ;(window as unknown as Record<string, unknown>).crowbar = { post, onmessage: null }
     await openExternalUrl('https://example.com/a')
-    delete (window as unknown as Record<string, unknown>).crowbar
-    expect(JSON.parse(post.mock.calls[0][0])).toEqual({
-      sdk: 1,
-      kind: 'shell.openExternal',
-      url: 'https://example.com/a',
-    })
-    expect(shellOpen).not.toHaveBeenCalled()
+    await expect(openExternalUrl('file:///etc/passwd')).rejects.toThrow()
+
+    expect(post.mock.calls.map(([frame]) => JSON.parse(frame))).toEqual([
+      { sdk: 1, kind: 'shell.openExternal', url: 'https://example.com/a' },
+    ])
+    expect(open).not.toHaveBeenCalled()
   })
 })

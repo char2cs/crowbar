@@ -1,7 +1,7 @@
 import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 
-type Row = NativeExtensionsSettings['extensions'][number]['settings'][number]
+type Row = ExtensionsSnapshot['extensions'][number]['settings'][number]
 type Declared = NonNullable<ExtensionsRead['records'][number]['settings']>[number]
 type Stored = ExtensionsRead['values'][number]
 

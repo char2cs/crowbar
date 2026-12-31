@@ -11,12 +11,6 @@ vi.mock('@/lib/terminal/terminal-sessions', async (importOriginal) => ({
   terminalKill,
 }))
 
-const browserClose = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
-vi.mock('@/lib/browser/browser-bridge', () => ({
-  browserApi: { close: browserClose },
-}))
-
-import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer/buffer-release'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
@@ -103,29 +97,8 @@ describe('buffer ownership (invariant C2)', () => {
   let store: WindowPaneStore
   beforeEach(() => {
     terminalKill.mockClear()
-    browserClose.mockClear()
     store = freshWindowPaneStore()
     store.getState().paneActions.setActiveProject('p1')
-  })
-
-  it.each([
-    ['closing a view closes the native webview of a browser tab that has one', 'has a webview'],
-    ['closing a browser tab that never got a webview closes nothing native', 'has no webview'],
-  ])('%s', async (_, webview) => {
-    const { paneActions, bufferActions } = store.getState()
-    paneActions.openChat('chat-a')
-    const id = bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
-    if (webview === 'has a webview')
-      useWebviewRegistryStore.getState().register(id, Promise.resolve())
-
-    paneActions.closeView(store.getState().activeViewId!)
-
-    await Promise.resolve()
-    if (webview === 'has a webview') {
-      await vi.waitFor(() => expect(browserClose).toHaveBeenCalledWith(id))
-      return
-    }
-    expect(browserClose).not.toHaveBeenCalled()
   })
 
   it('closing a view kills the terminal its pane held, in the same set', async () => {
@@ -258,15 +231,17 @@ const fileBuffer = (id: string, path: string) => ({
 })
 
 describe('releaseUnreferencedBuffers', () => {
-  it('drops only buffers no pane lists and records file buffers for reopen', () => {
+  it.each([
+    ['nothing while a pane lists every buffer', ['keep', 'gone'], [], []],
+    ['only what no pane lists, kept for reopening', ['keep'], ['gone'], ['g']],
+  ])('drops %s', (_name, editorTabIds, dropped, reopenable) => {
     const state: BufferOwnershipState = {
-      panes: { a: { editorTabIds: ['keep'] } },
+      panes: { a: { editorTabIds } },
       buffers: [fileBuffer('keep', 'k'), fileBuffer('gone', 'g')] as unknown as PaneContent[],
       closedBuffersHistory: [],
     }
-    const released = releaseUnreferencedBuffers(state)
-    expect(released.map((b) => b.id)).toEqual(['gone'])
-    expect(state.buffers.map((b) => b.id)).toEqual(['keep'])
-    expect(state.closedBuffersHistory.map((b) => b.path)).toEqual(['g'])
+    expect(releaseUnreferencedBuffers(state).map((b) => b.id)).toEqual(dropped)
+    expect(state.buffers.map((b) => b.id)).toEqual(editorTabIds)
+    expect(state.closedBuffersHistory.map((b) => b.path)).toEqual(reopenable)
   })
 })

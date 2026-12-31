@@ -11,7 +11,7 @@ WIT_BINDGEN_GO_VERSION := v0.7.0
 
 WIT_VERSION := 1.0.0
 EXTKIT_VERSION := 1.0.0
-PANE_SDK_VERSION := 1.1.0
+PANE_SDK_VERSION := 1.2.0
 WIT_WORLD := crowbar:extension/extension@$(WIT_VERSION)
 BUILD_WORLD := crowbar:fetch/fetch@0.0.0
 WASI_CLI := wasi:cli/imports@0.2.0

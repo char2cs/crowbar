@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button/button'
 import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
 import { ChoiceOptionKey } from '@/features/agent/composer/choice/option/choice-option-key'
+import { refuses } from '@/features/agent/composer/choice/ask/refusal'
 import { optionLabel } from '@/features/agent/composer/choice/ask/ask-labels'
 
 const ALLOW = 'allow'
@@ -8,17 +9,16 @@ const ROLE = { refuse: 'refuse', primary: 'primary', grant: 'grant' } as const
 
 type Role = (typeof ROLE)[keyof typeof ROLE]
 
-const refusing = (option: AgentChoiceOption) => option.kind === 'deny' || option.kind === 'decline'
-const granting = (option: AgentChoiceOption) => !refusing(option) && option.kind !== ALLOW
+const granting = (option: AgentChoiceOption) => !refuses(option) && option.kind !== ALLOW
 
 function roleOf(option: AgentChoiceOption): Role {
-  if (refusing(option)) return ROLE.refuse
+  if (refuses(option)) return ROLE.refuse
   return option.kind === ALLOW ? ROLE.primary : ROLE.grant
 }
 
 function orderedOptions(options: AgentChoiceOption[]): AgentChoiceOption[] {
   return [
-    ...options.filter(refusing),
+    ...options.filter(refuses),
     ...options.filter(granting),
     ...options.filter((option) => option.kind === ALLOW),
   ]

@@ -1,32 +1,8 @@
 use gpui::{Context, Window};
-use settings::{EXTENSION_RECORDS, Effect, RecordCommand, Review, ReviewPurpose};
+use settings::{Effect, Review, ShownReview};
 
 use crate::interaction::DialogContent;
-use crate::interaction::ShownReview;
 use crate::settings_view::SettingsView;
-
-const ENABLED_FLAG: &str = "enabled";
-const ACCEPT_ACTION: &str = "accept";
-
-fn confirmed(
-    purpose: ReviewPurpose,
-    extension: &str,
-) -> Effect {
-    let command = match purpose {
-        ReviewPurpose::TurnOn => RecordCommand::SetFlag {
-            flag: ENABLED_FLAG.to_owned(),
-            on: true,
-        },
-        ReviewPurpose::Update => RecordCommand::Run {
-            action: ACCEPT_ACTION.to_owned(),
-        },
-    };
-    Effect::Record {
-        source: EXTENSION_RECORDS.to_owned(),
-        record: extension.to_owned(),
-        command,
-    }
-}
 
 impl SettingsView {
     pub(in crate::settings_view) fn review_shown(&self) -> Option<&ShownReview> {
@@ -46,7 +22,7 @@ impl SettingsView {
         if self.records.review(extension).as_ref() != Some(seen) {
             return None;
         }
-        let go = confirmed(seen.purpose, extension);
+        let go = seen.accepted(extension);
         self.close_dialog(window, cx);
         Some(go)
     }

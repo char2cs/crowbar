@@ -10,12 +10,13 @@ import {
 } from '@/features/agent/pane/frame/use-thread-lifecycle'
 import { usePaneState } from '@/features/agent/pane/state/use-pane-state'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)
   const actions = usePaneActions(props, state)
   const thread = useThreadLifecycle(props.hostId, state.shownChatId)
+  const touch = useCoarsePointer()
   const deleting = useThreadDeleting(state.shownChatId)
   const signpost = usePaneSignpost(props, state, actions, thread)
   const { view, refs } = state
@@ -31,7 +32,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
       <div
         ref={refs.column}
         data-slot="chat-column"
-        data-touch={IS_MOBILE || undefined}
+        data-touch={touch || undefined}
         className={cn(
           'agent-chat-pane',
           'mx-auto flex min-h-0 w-full flex-1 flex-col',

@@ -8,10 +8,10 @@ import type { PermissionTarget } from '@/features/agent/composer/permission/perm
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
 import { UpDownIcon } from '@/features/agent/agent-icons'
+import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
-import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import {
   effortLabel,
   effortLevelsFor,
@@ -19,8 +19,8 @@ import {
 } from '@/features/agent/controls/model/agent-selection-efforts'
 import { EffortSlider } from '@/features/agent/controls/provider/effort-slider'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
+import { ModelSheet } from '@/features/agent/controls/model/model-sheet'
 import { ModelSections } from '@/features/agent/controls/model/model-sections'
-import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
 import {
   buildSections,
   type ProviderSection,
@@ -237,7 +237,8 @@ function usePermissionChoice({
   open: boolean
   permission: PermissionTarget | undefined
 }): PermissionChoice | undefined {
-  const level = usePermissionLevel(IS_MOBILE && open && permission ? permission : null)
+  const touch = useCoarsePointer()
+  const level = usePermissionLevel(touch && open && permission ? permission : null)
   return level.options.length > 0 ? { ...level, onPick: level.setLevel } : undefined
 }
 
@@ -289,23 +290,9 @@ function useModelMenu({ provider, model, effort, onSelectionChange, ...menu }: M
 }
 
 function AgentSelectionMenu(props: MenuProps) {
-  const { provider, model, effort, onSelectionChange, catalogue, close, isOpen } = props
+  const { close, isOpen } = props
   const menu = useModelMenu(props)
 
-  if (hasNativeChrome()) {
-    return (
-      <NativeModelPicker
-        open={isOpen}
-        providers={catalogue}
-        provider={provider}
-        model={model}
-        effort={effort}
-        permission={menu.permissionChoice}
-        onSelectionChange={onSelectionChange}
-        onClose={close}
-      />
-    )
-  }
   return (
     <Dropdown
       isOpen={isOpen}
@@ -334,6 +321,7 @@ export function AgentSelectionPicker(props: AgentSelectionPickerProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const catalogue = useMemo(() => props.providers.filter(isCatalogued), [props.providers])
   const close = useCallback(() => setOpen(false), [setOpen])
+  const isShellDrawn = useShellDraws('models')
 
   if (catalogue.length === 0) return null
 
@@ -345,13 +333,16 @@ export function AgentSelectionPicker(props: AgentSelectionPickerProps) {
         isOpen={isOpen}
         onToggle={() => setOpen(!isOpen)}
       />
-      <AgentSelectionMenu
-        {...props}
-        anchorRef={anchorRef}
-        catalogue={catalogue}
-        isOpen={isOpen}
-        close={close}
-      />
+      {isShellDrawn && isOpen && <ModelSheet {...props} catalogue={catalogue} close={close} />}
+      {!isShellDrawn && (
+        <AgentSelectionMenu
+          {...props}
+          anchorRef={anchorRef}
+          catalogue={catalogue}
+          isOpen={isOpen}
+          close={close}
+        />
+      )}
     </>
   )
 }

@@ -3,10 +3,9 @@ use gpui::{
     ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, div, px,
 };
-use stage::Scene;
+use stage::{Page, Scene};
 use ui::{Fingertip, PartRole, Readable as _, Spinner, Surface, Theme};
 
-use crate::page::spot::Spot;
 use crate::stage_view::StageView;
 use crate::stage_view::moves::moment;
 use crate::stage_view::seen::Seen;
@@ -42,8 +41,8 @@ impl StageView {
         seen: &[Seen],
         cx: &mut Context<'_, Self>,
     ) {
-        let is_seen = |spot: Spot| seen.iter().any(|seen| seen.spot == spot);
-        let unseen = self.slots.iter().filter(|(spot, _)| !is_seen(**spot));
+        let is_seen = |page: Page| seen.iter().any(|seen| seen.page == page);
+        let unseen = self.slots.iter().filter(|(page, _)| !is_seen(**page));
         unseen.for_each(|(_, slot)| slot.hide_web(cx));
     }
 
@@ -73,7 +72,7 @@ impl StageView {
         let rail = (scene.push > 0.0).then(|| self.rail(scene.push, window, cx));
         let sheets: Vec<_> = seen
             .into_iter()
-            .map(|seen| self.sheet(seen, window, cx).into_any_element())
+            .map(|seen| self.sheet((seen, scene), window, cx).into_any_element())
             .collect();
         let shut = self.way_to_shut(scene.push, cx);
         let rail = rail.map(IntoElement::into_any_element);
@@ -178,7 +177,6 @@ impl Render for StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, TestAppContext};
-    use stage::Page;
     use webview::Visibility;
 
     use super::*;
@@ -201,7 +199,7 @@ mod tests {
     fn a_cover_has_the_whole_screen_and_hides_web_pages(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Thread, px(1210.0)));
         let web = web();
-        opened.change(|view, _, cx| view.fill(Spot::Thread, web.filling(cx), cx));
+        opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
         opened.change(|view, _, cx| view.cover(Some(cx.new(|_| Welcome).into()), cx));
         assert_eq!(opened.bounds("welcome").size.width, px(1210.0));
         assert!(opened.window.debug_bounds("page-thread").is_none());

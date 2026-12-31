@@ -1,4 +1,5 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { act, cleanup, render, screen } from '@testing-library/react'
@@ -88,6 +89,7 @@ afterEach(() => {
   useKeymapStore.getState().actions.resetOverrides()
   resetHostWorld()
   destroyHostRuntime('host-1')
+  leaveShell()
   vi.unstubAllGlobals()
 })
 
@@ -138,7 +140,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('reads a remote chat from its own host once the list lands', async () => {
-    vi.stubGlobal('__TAURI_INTERNALS__', {})
+    enterShell()
     knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
     expect(requested()).toEqual([])

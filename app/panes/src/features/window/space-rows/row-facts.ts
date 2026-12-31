@@ -2,18 +2,10 @@ import type { SpaceDecorations } from '@/core/entities/extension/space-decoratio
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
-import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey } from '@/core/stream/scope/host-scope'
-import { rowBadges } from '@/features/window/space-rows/row-decorations'
 
 export interface RowFacts {
   folder?: Folder
-  thread?: Thread
-  owner: string | null
-  ownerOff: boolean
-  ready: boolean
-  failed: boolean
-  locked: boolean
   decorations: NonNullable<SpaceDecorations['folder']>[string]
 }
 
@@ -21,22 +13,10 @@ interface Records {
   spaceId: string
   hostId: string
   folders: EntityState['byKind']['folder']
-  threads: EntityState['byKind']['thread']
   decorations: SpaceDecorations | undefined
 }
 
 type FolderById = (id: string) => Folder | undefined
-
-const MAX_DEPTH = 64
-
-const ownerOf = (folder: Folder | undefined) =>
-  folder && folder.owner && folder.owner !== 'user' ? folder.owner : null
-
-function nearestOwned(byId: FolderById, at: Folder | undefined, depth = 0): Folder | undefined {
-  if (!at || depth >= MAX_DEPTH) return undefined
-  if (ownerOf(at)) return at
-  return nearestOwned(byId, at.parentId ? byId(at.parentId) : undefined, depth + 1)
-}
 
 function keyedByThread({ spaceId, hostId, folders }: Records): Map<string, Folder> {
   const attached = Object.entries(folders).flatMap(([key, { data }]) => {
@@ -64,20 +44,7 @@ function decorationsOf(
 
 function factsFor({ records, byId, keyed }: Lookups, rowId: string): RowFacts {
   const folder = keyed.get(rowId) ?? byId(rowId)
-  const thread = records.threads[entityKey(records.hostId, rowId)]?.data
-  const decorations = decorationsOf(records.decorations, rowId, folder)
-  const startId = folder?.id ?? thread?.folderId
-  const owned = nearestOwned(byId, startId ? byId(startId) : undefined)
-  return {
-    folder,
-    thread,
-    owner: ownerOf(folder),
-    ownerOff: owned ? !owned.enabled : false,
-    ready: Boolean(folder ?? thread) && folder?.state.kind !== 'busy',
-    failed: folder?.state.kind === 'failed',
-    locked: rowBadges(decorations).some((badge) => badge.lead),
-    decorations,
-  }
+  return { folder, decorations: decorationsOf(records.decorations, rowId, folder) }
 }
 
 export function rowFactsOf(records: Records): (row: TreeRow) => RowFacts {

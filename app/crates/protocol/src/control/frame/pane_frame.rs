@@ -17,6 +17,7 @@ use crate::control::payload::PaneState;
 use crate::control::payload::PaneTitle;
 use crate::control::payload::PaneToast;
 use crate::control::payload::Params;
+use crate::control::wish::Wish;
 use crate::identity::CommandId;
 use crate::identity::ExtensionId;
 use crate::identity::PaneTypeId;
@@ -140,6 +141,20 @@ pub enum PaneFrame {
     WindowMove,
     #[serde(rename = "window.close")]
     WindowClose,
+    #[serde(rename = "sheet.show")]
+    SheetShow {
+        id: RequestId,
+        wish: Wish,
+    },
+    #[serde(rename = "sheet.change")]
+    SheetChange {
+        id: RequestId,
+        wish: Wish,
+    },
+    #[serde(rename = "sheet.close")]
+    SheetClose {
+        id: RequestId,
+    },
 }
 
 #[cfg(test)]
@@ -163,6 +178,8 @@ mod tests {
             r#"{"kind":"shell.reveal","path":"relative"}"#,
             r#"{"kind":"shell.toast","key":"t1","tone":"shout","title":"x"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":""}}"#,
+            r#"{"kind":"sheet.show","id":1,"wish":{"kind":"unheard"}}"#,
+            r#"{"kind":"sheet.show","id":1,"wish":{"kind":"menu","groups":[]}}"#,
         ];
         for text in cases {
             assert!(serde_json::from_str::<PaneFrame>(text).is_err(), "{text}");

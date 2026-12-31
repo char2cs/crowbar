@@ -5,14 +5,17 @@ mod protocol;
 mod proxy;
 
 pub use control::{
-    AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,
-    DisplayText, DocumentPath, ErrorCode, EventName, ExtensionStatus, ExternalUrl, Field,
-    FieldKind, Footer, FooterState, FsPath, KeyBinding, KeyChord, Lifecycle, MethodName,
-    ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PANE_SETTING_KEYS, PairedHost,
-    PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext, Params, RequestId,
-    ResponsePart, RpcError, RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION,
-    SdkVersion, Segment, SettingKey, SettingValues, ShellFrame, SlotItems, SlotTone, StatusKind,
-    ThemeTokens, ToastTone, Unanswered, WindowHeader,
+    AddWish, AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, ConfirmWish,
+    Contribution, DeviceTrait, DisplayText, DocumentPath, EntryRole, ErrorCode, EventName,
+    ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FooterState, FsPath, KeyBinding,
+    KeyChord, Lifecycle, MenuWish, MethodName, ModalConsent, ModalResult, ModelsWish, NameWish,
+    Notice, OpenMode, OptionsSource, PANE_SETTING_KEYS, PairedHost, PaneFrame, PaneOpen, PaneState,
+    PaneTitle, PaneToast, PanelContext, Params, PickedFile, PlacesWish, RequestId, ResponsePart,
+    RpcError, RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SafeArea, SdkVersion,
+    Segment, SettingKey, SettingValues, ShellFrame, ShellPart, SlotItems, SlotTone, SourceOpens,
+    StagedFile, StagedFileState, StatusKind, Surroundings, ThemeTokens, ToastTone, Unanswered,
+    VisibleHeight, WindowHeader, Wish, WishAnchor, WishAnswer, WishChoice, WishEntry, WishGroup,
+    WishIcon, WishProvider, WishSource,
 };
 pub use error::{Error, Result};
 pub use identity::{

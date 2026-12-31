@@ -2,11 +2,11 @@ use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window, div,
 };
+use ideshell::panel_icons;
 use sidebar::{Focus, Mode, PanelEntry, Scope};
 use ui::{IconName, Surface, TabItem, Tabs};
 
 use crate::column::mark::LabelVisibility;
-use crate::panels::panel_icons;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{SPACE_MD, SPACE_SM};
 

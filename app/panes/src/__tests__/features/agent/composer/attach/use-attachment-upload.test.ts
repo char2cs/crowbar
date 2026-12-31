@@ -131,7 +131,7 @@ describe('useAttachmentUpload — optimistic image preview', () => {
       { file: new File(['bytes'], 'report.pdf', { type: 'application/pdf' }) },
       '[report.pdf](chats/c1/attachments/report.pdf)',
     ],
-    ['a Tauri path input', { path: '/tmp/a.png' }, '![a.png](chats/c1/attachments/a.png)'],
+    ['a path input', { path: '/tmp/a.png' }, '![a.png](chats/c1/attachments/a.png)'],
   ])(
     'does not use the optimistic path for %s, even with callbacks supplied',
     async (_, input, markdown) => {

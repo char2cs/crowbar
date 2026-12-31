@@ -12,6 +12,9 @@ use crate::values::Key;
 use crate::values::Value;
 use chord::Chord;
 
+const CAPTURE_PROMPT: &str = "Press keys\u{2026}";
+const UNBOUND: &str = "Unbound";
+
 impl State {
     pub fn chord(
         &self,
@@ -35,6 +38,19 @@ impl State {
 
     pub fn has_custom_chords(&self) -> bool {
         Keymap::new(&self.schema, &self.document).has_custom()
+    }
+
+    #[must_use]
+    pub fn chord_text(
+        &self,
+        command: &str,
+        chord: Option<&Chord>,
+    ) -> String {
+        if self.capturing() != Some(command) {
+            return chord.map_or(UNBOUND.to_owned(), |chord| self.label(chord));
+        }
+        let refusal = self.capture_refusal();
+        refusal.map_or(CAPTURE_PROMPT, Refusal::message).to_owned()
     }
 
     pub fn label(

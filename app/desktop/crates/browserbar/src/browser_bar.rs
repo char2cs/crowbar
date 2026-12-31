@@ -3,11 +3,9 @@ use gpui::{
     AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement, ParentElement,
     Render, Styled, Subscription, Window, div, px,
 };
-use ui::{
-    Button, ButtonSize, ButtonVariant, IconName, Surface, TextInput, TextInputEvent,
-    TextInputStyle, Theme, Tooltip,
-};
+use ui::{Button, ButtonVariant, IconName, Surface, TextInput, TextInputEvent, Theme, Tooltip};
 
+use crate::bar_form::BarForm;
 use crate::event::Event;
 
 const PLACEHOLDER: &str = "Search or enter address";
@@ -21,6 +19,7 @@ pub struct BrowserBar {
     picking: bool,
     address: String,
     in_use: bool,
+    form: BarForm,
     _input_events: Subscription,
 }
 
@@ -37,10 +36,21 @@ impl EventEmitter<Event> for BrowserBar {}
 
 impl BrowserBar {
     pub fn new(cx: &mut Context<'_, Self>) -> Self {
+        Self::shaped(BarForm::Pointer, cx)
+    }
+
+    pub fn for_touch(cx: &mut Context<'_, Self>) -> Self {
+        Self::shaped(BarForm::Touch, cx)
+    }
+
+    fn shaped(
+        form: BarForm,
+        cx: &mut Context<'_, Self>,
+    ) -> Self {
         let input = cx.new(|cx| {
             TextInput::new(PLACEHOLDER, cx)
                 .on(Surface::Window)
-                .style(TextInputStyle::Compact)
+                .style(form.field())
         });
         let subscription =
             cx.subscribe(&input, |bar: &mut Self, _, event, cx| bar.heard(event, cx));
@@ -49,6 +59,7 @@ impl BrowserBar {
             picking: false,
             address: String::new(),
             in_use: false,
+            form,
             _input_events: subscription,
         }
     }
@@ -135,15 +146,16 @@ impl Render for BrowserBar {
         let has_page = !self.address.is_empty();
         let step = |id: &'static str, icon: IconName, event: Event| {
             Button::icon_only(id, icon)
-                .size(ButtonSize::Sm)
+                .size(self.form.button())
                 .on(Surface::Window)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(event.clone())))
                 .when(!has_page, Button::disabled)
         };
-        let mut pick = step("browser-pick", IconName::Crosshair, Event::TogglePick);
-        if self.picking {
-            pick = pick.variant(ButtonVariant::Secondary);
-        }
+        let pick = self.form.picks().then(|| {
+            let pick = step("browser-pick", IconName::Crosshair, Event::TogglePick)
+                .when(self.picking, |pick| pick.variant(ButtonVariant::Secondary));
+            Tooltip::new("browser-pick-tip", PICK_TIP, pick)
+        });
         let palette = Theme::of(window, cx).palette(Surface::Window);
         div()
             .flex()
@@ -166,7 +178,7 @@ impl Render for BrowserBar {
                 IconName::ArrowClockwise,
                 Event::Reload,
             ))
-            .child(Tooltip::new("browser-pick-tip", PICK_TIP, pick))
+            .children(pick)
             .child(div().flex_1().child(self.input.clone()))
     }
 }
@@ -272,5 +284,22 @@ mod tests {
         ] {
             assert!(seen.contains(&expected), "{expected:?} in {seen:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_finger_gets_the_same_buttons_without_the_pick(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (bar, cx) = cx.add_window_view(|_, cx| BrowserBar::for_touch(cx));
+        let events: Events = Rc::default();
+        let sink = Rc::clone(&events);
+        let push = move |_, event: &Event, _: &mut gpui::App| sink.borrow_mut().push(event.clone());
+        cx.update(|_, cx| cx.subscribe(&bar, push).detach());
+        bar.update(cx, |bar, cx| bar.set_address("example.com", cx));
+        click_everywhere(cx);
+        let seen = events.borrow();
+        for expected in [Event::Back, Event::Forward, Event::Reload] {
+            assert!(seen.contains(&expected), "{expected:?} in {seen:?}");
+        }
+        assert!(!seen.contains(&Event::TogglePick), "{seen:?}");
     }
 }

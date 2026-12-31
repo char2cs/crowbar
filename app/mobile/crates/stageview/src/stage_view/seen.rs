@@ -1,10 +1,8 @@
-use stage::{LevelPlace, Page, PagePlace, Scene};
-
-use crate::page::spot::Spot;
+use stage::{Page, PagePlace, Scene};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Seen {
-    pub(crate) spot: Spot,
+    pub(crate) page: Page,
     pub(crate) x: f32,
     pub(crate) width: f32,
     pub(crate) shade: f32,
@@ -13,18 +11,14 @@ pub(crate) struct Seen {
 }
 
 impl Seen {
-    fn of(
-        spot: Spot,
-        x: f32,
-        (width, shade): (f32, f32),
-    ) -> Self {
+    fn of(place: &PagePlace) -> Self {
         Self {
-            spot,
-            x,
-            width,
-            shade,
-            from: x,
-            to: x + width,
+            page: place.page,
+            x: place.x,
+            width: place.width,
+            shade: place.shade,
+            from: place.x,
+            to: place.x + place.width,
         }
     }
 
@@ -62,8 +56,7 @@ impl Seen {
         let room = (scene.push, width);
         let places: Vec<_> = scene
             .visible()
-            .flat_map(|place| spots(scene, place))
-            .map(|seen| seen.within(room))
+            .map(|place| Self::of(place).within(room))
             .collect();
         let cut = |(nth, place): (usize, &Self)| {
             let above = places.iter().skip(nth + 1);
@@ -78,31 +71,6 @@ impl Seen {
     }
 }
 
-fn spots(
-    scene: &Scene,
-    place: &PagePlace,
-) -> Vec<Seen> {
-    let alone = |spot| vec![Seen::of(spot, place.x, (place.width, place.shade))];
-    match place.page {
-        Page::Thread => alone(Spot::Thread),
-        Page::Code => alone(Spot::Code),
-        Page::Files => alone(Spot::Files),
-        Page::Threads => scene
-            .levels
-            .iter()
-            .map(|level| of_level(level, place.shade))
-            .collect(),
-    }
-}
-
-fn of_level(
-    level: &LevelPlace,
-    shade: f32,
-) -> Seen {
-    let shade = level.shade.max(shade);
-    Seen::of(Spot::Level(level.level), level.x, (level.width, shade))
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Instant;
@@ -111,7 +79,10 @@ mod tests {
 
     use super::*;
 
-    type Row = (Spot, f32, f32);
+    const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
+
+    type Row = (Page, f32, f32);
+    type Case<'a> = ((Page, u16, f32), Option<(Gesture, f32)>, &'a [Row]);
 
     fn seen(
         (page, level, width): (Page, u16, f32),
@@ -130,7 +101,7 @@ mod tests {
         let seen = Seen::from_bottom_to_top(&stage.scene(moment), width);
         let mut rows: Vec<Row> = seen
             .into_iter()
-            .map(|seen| (seen.spot, seen.from.round(), seen.to.round()))
+            .map(|seen| (seen.page, seen.from.round(), seen.to.round()))
             .collect();
         rows.sort_by(|one, other| one.1.total_cmp(&other.1));
         rows
@@ -138,36 +109,39 @@ mod tests {
 
     #[test]
     fn each_page_is_seen_from_where_it_begins_to_where_another_lies_on_it() {
-        use Spot::{Code, Files, Level, Thread};
-        const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
-        type Case<'a> = ((Page, u16, f32), Option<(Gesture, f32)>, &'a [Row]);
-        let cases: [Case<'_>; 7] = [
-            ((Page::Threads, 0, 402.0), None, &[(Level(0), 0.0, 402.0)]),
-            ((Page::Thread, 1, 402.0), None, &[(Thread, 0.0, 402.0)]),
+        use Page::{Code, Files, Thread, Threads};
+        let cases: [Case<'_>; 8] = [
+            ((Threads, 0, 402.0), None, &[(Threads, 0.0, 402.0)]),
+            ((Thread, 1, 402.0), None, &[(Thread, 0.0, 402.0)]),
             (
-                (Page::Threads, 0, 402.0),
+                (Threads, 0, 402.0),
                 Some((DEEPER, -100.0)),
-                &[(Level(0), 0.0, 302.0), (Thread, 302.0, 402.0)],
+                &[(Threads, 0.0, 302.0), (Thread, 302.0, 402.0)],
             ),
             (
-                (Page::Threads, 1, 402.0),
+                (Threads, 1, 402.0),
                 Some((Gesture::Back(Layer::Path), 100.0)),
-                &[(Level(0), 0.0, 100.0), (Level(1), 100.0, 402.0)],
+                &[(Threads, 0.0, 402.0)],
             ),
             (
-                (Page::Files, 0, 402.0),
+                (Files, 0, 402.0),
                 None,
                 &[(Code, 0.0, 50.0), (Files, 50.0, 402.0)],
             ),
             (
-                (Page::Threads, 0, 402.0),
-                Some((Gesture::Strip, 88.0)),
-                &[(Level(0), 88.0, 402.0)],
+                (Code, 0, 402.0),
+                Some((DEEPER, -201.0)),
+                &[(Code, 0.0, 201.0), (Files, 201.0, 402.0)],
             ),
             (
-                (Page::Thread, 0, 834.0),
+                (Threads, 0, 402.0),
+                Some((Gesture::Strip, 88.0)),
+                &[(Threads, 88.0, 402.0)],
+            ),
+            (
+                (Thread, 0, 834.0),
                 None,
-                &[(Level(0), 0.0, 360.0), (Thread, 360.0, 834.0)],
+                &[(Threads, 0.0, 360.0), (Thread, 360.0, 834.0)],
             ),
         ];
         for (start, slide, want) in cases {

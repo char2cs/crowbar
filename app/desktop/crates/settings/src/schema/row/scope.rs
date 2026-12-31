@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use crate::schema::Client;
 use crate::values::Key;
 use crate::values::Value;
 use crate::values::Values;
@@ -9,6 +10,7 @@ pub(crate) struct Scope<'a> {
     pub(crate) values: &'a Values,
     pub(crate) defaults: &'a Values,
     pub(crate) capabilities: &'a BTreeSet<String>,
+    pub(crate) client: &'a Client,
 }
 
 impl Scope<'_> {
@@ -23,6 +25,7 @@ impl Scope<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schema::Client;
 
     #[test]
     fn stored_values_win_over_defaults() {
@@ -35,6 +38,7 @@ mod tests {
             values: &values,
             defaults: &defaults,
             capabilities: &capabilities,
+            client: &Client::Desktop,
         };
         assert_eq!(scope.lookup(&Key::from("a")), Some(&Value::Bool(true)));
         assert_eq!(scope.lookup(&Key::from("b")), Some(&Value::Number(3.0)));

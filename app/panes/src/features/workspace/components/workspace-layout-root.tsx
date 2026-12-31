@@ -1,12 +1,13 @@
 import { EditorHostRegistry } from '@/features/panes/components/editor/editor-host-registry'
-import { MobileChatStage } from '@/features/panes/components/content/mobile-chat-stage'
+import { ChatStage } from '@/features/panes/components/content/chat-stage'
 import { SplitViewRoot } from '@/features/panes/components/split/split-view-root'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
 export function WorkspaceLayoutRoot() {
+  const coarse = useCoarsePointer()
   return (
     <div className="min-h-0 flex-1">
-      {IS_MOBILE ? <MobileChatStage /> : <SplitViewRoot />}
+      {coarse ? <ChatStage /> : <SplitViewRoot />}
       <EditorHostRegistry />
     </div>
   )

@@ -1,6 +1,5 @@
 import { HOST_OUTDATED_MESSAGE } from '@/lib/host/host-greeting'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
-import { cn } from '@/lib/styling/class-names'
 
 const LABEL: Record<HostDotState, string> = {
   unknown: 'Status unknown',
@@ -41,22 +40,4 @@ export function hostTone(state: HostDotState): HostTone {
 
 export function hostIsUnreachable(state: HostDotState): boolean {
   return TONE[state] === OFFLINE || TONE[state] === NEEDS_ATTENTION
-}
-
-const TONE_TEXT: Record<HostTone, string> = {
-  [ONLINE]:
-    'text-success-foreground hover:text-success-foreground dark:text-success dark:hover:text-success',
-  [OFFLINE]:
-    'text-destructive-foreground hover:text-destructive-foreground dark:text-destructive dark:hover:text-destructive',
-  [NEEDS_ATTENTION]:
-    'text-warning-foreground hover:text-warning-foreground dark:text-warning dark:hover:text-warning',
-  [UNSETTLED]: 'text-muted-foreground hover:text-muted-foreground',
-}
-
-export function hostToneText(state: HostDotState, className?: string) {
-  return {
-    'data-host-state': state,
-    'data-host-tone': TONE[state],
-    className: cn(className, TONE_TEXT[TONE[state]]),
-  }
 }

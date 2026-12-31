@@ -1,4 +1,5 @@
 import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
@@ -226,7 +227,7 @@ describe('uploadChatAttachment on a remote host', () => {
   const remoteBase = 'crowbar://h1/v1/spaces/p1/threads'
 
   beforeEach(() => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+    enterShell()
     vi.spyOn(scopeUrl, 'threadsBaseForWorkspace').mockReturnValue(remoteBase)
     useHostConfigStore.setState({
       hosts: [
@@ -236,7 +237,7 @@ describe('uploadChatAttachment on a remote host', () => {
     greetRemoteHost('h1')
   })
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+    leaveShell()
     useHostConfigStore.setState({ hosts: [] })
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -429,96 +430,5 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     const [url, init] = uploads[0]
     expect(url).toBe('crowbar://local/v1/spaces/p-local/threads/c1/attachments')
     expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/dropped.png', id: 'x' })
-  })
-})
-
-const assetMethods: string[] = []
-
-function stubFetch(fileResponse: Response, head?: () => Promise<Response>) {
-  const uploads: [string, RequestInit][] = []
-  assetMethods.length = 0
-  const answerAsset = (init?: RequestInit) => {
-    assetMethods.push(init?.method ?? 'GET')
-    if (init?.method === 'HEAD' && head) return head()
-    const headOnly = init?.method === 'HEAD'
-    const headers = { status: fileResponse.status, headers: fileResponse.headers }
-    return Promise.resolve(headOnly ? new Response(null, headers) : fileResponse)
-  }
-  const route = (url: string, init?: RequestInit) => {
-    if (url.startsWith('asset://')) return answerAsset(init)
-    uploads.push([url, init ?? {}])
-    return Promise.resolve(chunkReply(url, init ?? {}, () => jsonResponse(UPLOADED)))
-  }
-  vi.stubGlobal('fetch', vi.fn(route))
-  return uploads
-}
-
-describe('uploadChatAttachment from a path picked on the phone', () => {
-  beforeEach(() => {
-    win.__TAURI_INTERNALS__ = {}
-    seedRemoteChat()
-  })
-  afterEach(() => {
-    delete win.__TAURI_INTERNALS__
-    resetHostWorld()
-    vi.unstubAllGlobals()
-  })
-
-  const assetResponse = (bytes: string, headers: Record<string, string> = {}) =>
-    Object.assign(new Response(null, { headers }), {
-      blob: vi.fn(async () => new Blob([bytes], { type: 'image/png' })),
-    })
-
-  it('refuses an oversized file on its HEAD, never fetching its bytes', async () => {
-    const answer = assetResponse('x', { 'content-length': String(25 * 1024 * 1024 + 1) })
-    const uploads = stubFetch(answer)
-
-    await expect(
-      uploadChatAttachment({
-        wsId: 'ws1',
-        chatId: 'c1',
-        input: { path: '/Users/me/big.mov' },
-        id: 'x',
-      }),
-    ).rejects.toThrow(/big\.mov.*25 MB/)
-    expect(assetMethods).toEqual(['HEAD'])
-    expect(answer.blob).not.toHaveBeenCalled()
-    expect(uploads).toEqual([])
-  })
-
-  it.each([
-    ['answers HEAD with an error', () => Promise.resolve(new Response(null, { status: 405 }))],
-    ['rejects HEAD', () => Promise.reject(new Error('unsupported'))],
-  ])('still sends the bytes when the asset protocol %s', async (_name, head) => {
-    const uploads = stubFetch(assetResponse('pixels'), head)
-
-    await uploadChatAttachment({
-      wsId: 'ws1',
-      chatId: 'c1',
-      input: { path: '/Users/me/pics/pic.png' },
-      id: 'x',
-    })
-
-    expect(assetMethods).toEqual(['HEAD', 'GET'])
-    expect(sentText(uploads)).toBe('pixels')
-    expect(everythingSent(uploads)).not.toContain('/Users/me')
-  })
-
-  it('refuses a file whose size only shows once read, before sending it', async () => {
-    const answer = Object.assign(new Response(null), {
-      blob: vi.fn(async () => ({ size: 25 * 1024 * 1024 + 1, type: 'video/quicktime' }) as Blob),
-    })
-    const uploads = stubFetch(answer)
-
-    await expect(
-      uploadChatAttachment({
-        wsId: 'ws1',
-        chatId: 'c1',
-        input: { path: '/Users/me/big.mov' },
-        id: 'x',
-      }),
-    ).rejects.toThrow(/big\.mov.*25 MB/)
-    expect(assetMethods).toEqual(['HEAD', 'GET'])
-    expect(uploads).toEqual([])
   })
 })

@@ -14,7 +14,3 @@ export function deleteThread(space: ThreadSpace, threadId: string): Promise<unkn
 export function retryThread(space: ThreadSpace, threadId: string): Promise<unknown> {
   return apiFetch(threadPath(space, threadId, '/retry'), { method: 'POST' })
 }
-
-export function cancelThreadMove(space: ThreadSpace, threadId: string): Promise<unknown> {
-  return apiFetch(threadPath(space, threadId, '/move/cancel'), { method: 'POST' })
-}

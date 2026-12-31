@@ -2,9 +2,8 @@ import { Fragment } from 'react'
 import type { BuildInfo } from '@/lib/build/build-info'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { cn } from '@/lib/styling/class-names'
-import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { useFrameStats, type FrameStats } from '@/lib/perf/frame-stats'
-import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
+import { useHostDotState } from '@/features/hosts/components/use-host-status'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   useResolvedBuildInfo,
@@ -43,10 +42,8 @@ function Lines({ info, frame }: { info: BuildInfo; frame: FrameStats }) {
 export function BuildReadout({ className }: { className?: string }) {
   const info = useResolvedBuildInfo()
   const visible = useSettingsStore((s) => s.settings.buildReadout)
-  const phone = hasNativeChrome()
-  const frame = useFrameStats({ enabled: visible && !phone })
-  const hidden = !visible || !info || phone
-  if (hidden) return null
+  const frame = useFrameStats({ enabled: visible })
+  if (!visible || !info) return null
 
   return (
     <ReadoutFace

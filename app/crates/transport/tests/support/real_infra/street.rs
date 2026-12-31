@@ -52,14 +52,23 @@ impl Street {
         addresses: &[Address],
         code: &str,
     ) -> Built<PairingLink> {
+        Ok(PairingLink::parse(&self.link_text(addresses, code)?)?)
+    }
+
+    pub(crate) fn link_text(
+        &self,
+        addresses: &[Address],
+        code: &str,
+    ) -> std::io::Result<String> {
         let endpoints: std::io::Result<Vec<String>> = addresses
             .iter()
             .map(|address| self.endpoint(*address))
             .collect();
         let named = endpoints?.join("&a=");
         let fingerprint = digest_hex(&self.right.cert_der);
-        let text = format!("crowbar://pair?a={named}&c={code}&f={fingerprint}&n=Studio%20Mac");
-        Ok(PairingLink::parse(&text)?)
+        Ok(format!(
+            "crowbar://pair?a={named}&c={code}&f={fingerprint}&n=Studio%20Mac"
+        ))
     }
 }
 

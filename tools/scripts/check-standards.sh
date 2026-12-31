@@ -86,8 +86,8 @@ run_rabbyte crossfolder .
 run_rabbyte contrast app/panes/src/styles/theme
 run_script check-rust-rules.sh ${changed_args[@]+"${changed_args[@]}"}
 run_script check-ts-rules.sh ${changed_args[@]+"${changed_args[@]}"} "$repo/app/panes/src" "$repo/extensions/git/ui"
-swift_changed() { [[ -z $base ]] || git -C "$repo" diff --name-only "$base" -- app/mobile/ios | grep -q .; }
-swift_changed && run_script check-swift-rules.sh app/mobile/ios
+swift_changed() { [[ -z $base ]] || git -C "$repo" diff --name-only "$base" -- app/mobile/{Sources,Tests,.swiftlint.yml,.swift-format,.gitignore} | grep -q .; }
+swift_changed && run_script check-swift-rules.sh app/mobile
 
 ((status)) && echo "check-standards: FAILED" || echo "check-standards: clean"
 exit $status

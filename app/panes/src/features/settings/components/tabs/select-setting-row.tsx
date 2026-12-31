@@ -14,7 +14,6 @@ interface SelectSettingRowProps<K extends StringSetting> {
   description: string
   options: readonly { value: string; label: string }[]
   width?: keyof typeof SETTINGS_CONTROL_WIDTHS
-  layout?: 'inline' | 'stacked'
 }
 
 export function SelectSettingRow<K extends StringSetting>({
@@ -23,7 +22,6 @@ export function SelectSettingRow<K extends StringSetting>({
   description,
   options,
   width,
-  layout,
 }: SelectSettingRowProps<K>) {
   const field = useSettingField(setting)
   const select = (value: string | null) => {
@@ -33,7 +31,6 @@ export function SelectSettingRow<K extends StringSetting>({
     <SettingRow
       label={label}
       description={description}
-      layout={layout}
       onReset={field.reset}
       canReset={field.canReset}
     >

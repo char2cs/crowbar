@@ -5,6 +5,7 @@ pub use action::Action;
 pub use confirm::Confirm;
 
 use crate::schema::Condition;
+use crate::schema::Need;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ButtonSpec {
@@ -14,6 +15,7 @@ pub struct ButtonSpec {
     pub(crate) confirm: Option<Confirm>,
     pub(crate) enabled: Option<Condition>,
     pub(crate) disabled_note: Option<String>,
+    pub(crate) need: Option<Need>,
 }
 
 impl ButtonSpec {
@@ -43,6 +45,7 @@ impl ButtonSpec {
             confirm: None,
             enabled: None,
             disabled_note: None,
+            need: None,
         }
     }
 
@@ -70,6 +73,15 @@ impl ButtonSpec {
         condition: Condition,
     ) -> Self {
         self.enabled = Some(condition);
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn needing(
+        mut self,
+        need: Need,
+    ) -> Self {
+        self.need = Some(need);
         self
     }
 

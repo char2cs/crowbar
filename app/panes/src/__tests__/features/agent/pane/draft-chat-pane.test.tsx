@@ -1,4 +1,5 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
@@ -6,7 +7,7 @@ import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import * as drafts from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
-import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
+import { deliverShellFileDrop } from '@/features/file-system/file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
@@ -39,15 +40,8 @@ const agent = provider('agent-a', 'Agent A', {
   ...{ models: ['m1'], efforts: { m1: ['low', 'high'] }, permissionLevels: ['guarded', 'trusted'] },
 })
 
-const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
@@ -80,7 +74,7 @@ async function sendThenPark() {
 }
 
 beforeEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   catalog.providers = [agent]
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
@@ -320,10 +314,10 @@ describe('DraftChatPane', () => {
   })
 
   it.each([
-    ['leaves the phone keyboard down', true, false],
-    ['puts the desktop caret in the box', false, true],
-  ])('%s when it becomes active', async (_name, mobile, focused) => {
-    platform.mobile = mobile
+    ['leaves the keyboard down for fingers', 'coarse', false],
+    ['puts the desktop caret in the box', 'fine', true],
+  ] as const)('%s when it becomes active', async (_name, pointer, focused) => {
+    setPointer(pointer)
     const view = render(pane({ isActive: false }))
     act(() => grabbed.editor!.tf.blur())
     await act(async () => view.rerender(pane()))
@@ -432,7 +426,7 @@ describe('DraftChatPane', () => {
   })
 
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {
-    platform.mobile = true
+    setPointer('coarse')
     const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
     render(pane())
     await type('fix the bug')

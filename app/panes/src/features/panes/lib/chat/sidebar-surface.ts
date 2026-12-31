@@ -10,9 +10,7 @@ const SURFACE_BY_TYPE: Record<PaneContent['type'], SidebarTab> = {
   markdownPreview: FILES,
   htmlPreview: FILES,
   terminal: CHATS,
-  browser: CHATS,
   newTabPage: CHATS,
-  extensionPage: CHATS,
 }
 
 export function sidebarSurfaceOf(type: PaneContent['type']): SidebarTab {

@@ -159,7 +159,7 @@ describe('useThreadLifecycle', () => {
     stop()
   })
 
-  it('drops the phone’s row at once on the banner’s delete and brings it back when refused', async () => {
+  it('drops the row at once on the banner’s delete and brings it back when refused', async () => {
     const answer = deferred<unknown>()
     apiFetch.mockReturnValue(answer.promise)
     const { failed } = failedThread()
@@ -172,7 +172,7 @@ describe('useThreadLifecycle', () => {
         threads: entityStore.getState().byKind.thread,
         decorations: undefined,
         operations: useLocalOperationsStore.getState().ops,
-      }).rows.map((row) => row.id)
+      }).map((row) => row.id)
     expect(rows()).toEqual(['c1'])
 
     act(() => failed().remove())

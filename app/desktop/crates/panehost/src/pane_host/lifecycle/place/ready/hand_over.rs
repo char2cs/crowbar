@@ -45,6 +45,11 @@ impl PaneHost {
             self.origins.set(view, Assignment { pane, ..before });
         }
         let generation = slot.owner.assign(pane.clone());
+        let runtime = self.panes.get(pane);
+        if let Some(pane_type) = runtime.and_then(|held| self.registry.get(&held.type_id)) {
+            slot.handle
+                .readdress(&self.address_of(pane_type, generation))?;
+        }
         Ok(slot
             .handle
             .eval(&format!("window.__crowbarReaddress({generation})"))?)
@@ -145,7 +150,7 @@ mod tests {
     fn a_page_that_loads_again_shows_its_new_thread_again() {
         let mut f = opened();
         sync(&mut f, "t2");
-        let events = register(&mut f, "t2", CHAT);
+        let events = f.load_again("t2", CHAT);
         let pane = PaneId::new("t2").unwrap();
         assert!(events.contains(&HostEvent::Mounted { pane }), "{events:?}");
     }

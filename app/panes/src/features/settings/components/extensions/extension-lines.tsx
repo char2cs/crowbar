@@ -1,7 +1,7 @@
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
 import { cn } from '@/lib/styling/class-names'
 
-type Extension = NativeExtensionsSettings['extensions'][number]
+type Extension = ExtensionsSnapshot['extensions'][number]
 
 const TONES: Record<Extension['state']['tone'], string> = {
   plain: 'text-muted-foreground',

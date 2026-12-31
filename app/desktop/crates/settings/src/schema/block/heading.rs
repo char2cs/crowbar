@@ -1,6 +1,9 @@
+use crate::schema::Need;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Heading {
     pub(crate) description: String,
+    pub(crate) need: Option<Need>,
 }
 
 impl Heading {
@@ -12,7 +15,17 @@ impl Heading {
     pub(crate) fn new(description: impl Into<String>) -> Self {
         Self {
             description: description.into(),
+            need: None,
         }
+    }
+
+    #[must_use]
+    pub(crate) fn needing(
+        mut self,
+        need: Need,
+    ) -> Self {
+        self.need = Some(need);
+        self
     }
 }
 

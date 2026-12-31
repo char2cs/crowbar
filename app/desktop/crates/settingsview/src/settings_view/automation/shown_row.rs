@@ -2,8 +2,6 @@ use settings::{
     Control, Fact, Line, Record, RecordFlag, ReviewItem, Row, Shortcut, ShortcutGroup, State,
 };
 
-use crate::screen::pages::shortcuts::row::chord_text;
-
 const ON: &str = "on";
 const OFF: &str = "off";
 
@@ -88,7 +86,7 @@ impl ShownRow {
         Self {
             key: shortcut.command().to_owned(),
             label: shortcut.label().to_owned(),
-            value: chord_text(state, (shortcut.command(), chord.as_ref())).to_string(),
+            value: state.chord_text(shortcut.command(), chord.as_ref()),
         }
     }
 }

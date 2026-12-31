@@ -7,7 +7,7 @@ import type { ComposerRevival } from '@/features/agent/composer/draft/persist/co
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
-import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
+import { useHostDotState } from '@/features/hosts/components/use-host-status'
 import { hostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/probe/host-tone'
 import type { TerminalAttachment } from '@/features/agent/terminal/terminal-attachment'

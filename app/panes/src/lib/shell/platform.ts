@@ -34,8 +34,7 @@ export const currentPlatform: Platform = detectPlatform()
 export const IS_MAC: boolean = currentPlatform === MACOS
 export const IS_LINUX: boolean = currentPlatform === LINUX
 export const IS_WINDOWS: boolean = currentPlatform === WINDOWS
-export const IS_MOBILE: boolean = currentPlatform === IOS
-export const APPLE_KEYBOARD: boolean = IS_MAC || IS_MOBILE
+export const APPLE_KEYBOARD: boolean = IS_MAC || currentPlatform === IOS
 
 export function normalizeKey(key: string): string {
   if (APPLE_KEYBOARD) return key

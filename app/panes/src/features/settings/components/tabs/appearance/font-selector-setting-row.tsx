@@ -20,7 +20,6 @@ export function FontSelectorSettingRow({
   return (
     <SettingRow
       label={label}
-      layout="stacked"
       description={description}
       onReset={field.reset}
       canReset={field.canReset}

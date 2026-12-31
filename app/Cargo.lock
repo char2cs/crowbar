@@ -4014,6 +4014,7 @@ dependencies = [
  "serde_json",
  "sidebar",
  "ui",
+ "webview",
 ]
 
 [[package]]
@@ -5657,7 +5658,6 @@ name = "oobe"
 version = "0.1.0"
 dependencies = [
  "gpui-pre",
- "tracing",
  "ui",
 ]
 
@@ -9595,6 +9595,29 @@ name = "weezl"
 version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
+
+[[package]]
+name = "welcome"
+version = "0.1.0"
+dependencies = [
+ "backdrop",
+ "futures-util",
+ "gpui-pre",
+ "gradient",
+ "protocol",
+ "rcgen",
+ "rustls",
+ "sha2 0.10.9",
+ "sheet",
+ "stage",
+ "store",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tracing",
+ "transport",
+ "ui",
+]
 
 [[package]]
 name = "wgpu"

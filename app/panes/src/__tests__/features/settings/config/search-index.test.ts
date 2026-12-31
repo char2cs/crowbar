@@ -9,12 +9,10 @@ import { AppearanceSettings } from '@/features/settings/components/tabs/appearan
 import { EditorSettings } from '@/features/settings/components/tabs/editor/editor-settings'
 import { FileTreeSettings } from '@/features/settings/components/tabs/files/file-tree-settings'
 import { ProvidersSettings } from '@/features/settings/components/tabs/provider/providers-settings'
-import { BrowserSettings } from '@/features/settings/components/tabs/browser/browser-settings'
 import { TerminalSettings } from '@/features/settings/components/tabs/terminal/terminal-settings'
 import type { SettingsTab } from '@/features/window/stores/settings-tab'
 const TAB_COMPONENTS: Partial<Record<SettingsTab, () => React.ReactNode>> = {
   appearance: AppearanceSettings,
-  browser: BrowserSettings,
   editor: EditorSettings,
   'file-explorer': FileTreeSettings,
   providers: ProvidersSettings,

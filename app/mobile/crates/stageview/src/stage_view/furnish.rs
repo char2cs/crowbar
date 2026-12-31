@@ -1,8 +1,8 @@
 use gpui::{AnyView, Context, Pixels, SharedString};
+use stage::Page;
 use webview::KeyboardMotion;
 
 use crate::page::filling::Filling;
-use crate::page::spot::Spot;
 use crate::rail::rail_button::RailButton;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::StageView;
@@ -10,11 +10,11 @@ use crate::stage_view::StageView;
 impl StageView {
     pub fn fill(
         &mut self,
-        spot: Spot,
+        page: Page,
         filling: Filling,
         cx: &mut Context<'_, Self>,
     ) {
-        let filled = self.filled(spot, cx);
+        let filled = self.filled(page, cx);
         filled.hide_web(cx);
         filled.filling = filling;
         cx.notify();
@@ -78,7 +78,6 @@ impl StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use stage::Page;
     use webview::{Call, Visibility};
 
     use super::*;
@@ -94,8 +93,8 @@ mod tests {
     fn a_web_page_that_is_replaced_goes(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Thread, px(402.0)));
         let web = web();
-        opened.change(|view, _, cx| view.fill(Spot::Thread, web.filling(cx), cx));
-        opened.change(|view, _, cx| view.fill(Spot::Thread, Filling::default(), cx));
+        opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
+        opened.change(|view, _, cx| view.fill(Page::Thread, Filling::default(), cx));
         let shown = web.visibilities();
         assert_eq!(shown, [Visibility::Shown, Visibility::Hidden]);
     }
@@ -104,7 +103,7 @@ mod tests {
     fn the_keyboard_takes_its_room_from_the_page_in_one_step(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Thread, px(402.0)));
         let web = web();
-        opened.change(|view, _, cx| view.fill(Spot::Thread, web.filling(cx), cx));
+        opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
         let before = web.placement().unwrap().page.height;
         for (height, left) in [(300.0, before - 300.0), (0.0, before)] {
             opened.change(|view, _, cx| view.make_room(px(height), MOTION, cx));

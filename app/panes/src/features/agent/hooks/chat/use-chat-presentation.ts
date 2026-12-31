@@ -6,7 +6,7 @@ import {
 } from '@/features/settings/lib/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'
 
 const TERMINAL = 'terminal'
@@ -89,7 +89,9 @@ function useChosenPresentation(
   held: LandingChatPresentation | null,
   recorded: LandingChatPresentation | null,
 ) {
-  const splitEnabled = useSplitPresentationEnabled() && !IS_MOBILE
+  const touch = useCoarsePointer()
+  const splitOffered = useSplitPresentationEnabled()
+  const splitEnabled = splitOffered && !touch
   const stored = useChatStore((s) => s.presentations[shownChatId])
   const [picked, setPicked] = useState<ChatPresentation | null>(null)
   const setChosen = useCallback(
@@ -99,7 +101,7 @@ function useChosenPresentation(
     },
     [shownChatId],
   )
-  const unchosen = IS_MOBILE ? CHAT : (recorded ?? getDefaultChatPresentation())
+  const unchosen = touch ? CHAT : (recorded ?? getDefaultChatPresentation())
   const carriesSplit = picked === SPLIT && splitEnabled && held !== TERMINAL
   const chosen = carriesSplit ? SPLIT : (stored ?? unchosen)
   return { chosen, setChosen, splitEnabled }

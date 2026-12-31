@@ -10,7 +10,6 @@ publish.workspace = true
 
 [dependencies]
 gpui.workspace = true
-tracing.workspace = true
 ui.workspace = true
 
 [dev-dependencies]

@@ -1,4 +1,5 @@
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
+import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { Operation } from '@/core/entities/operation/operation'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
@@ -6,12 +7,8 @@ import { entityKey } from '@/core/stream/scope/host-scope'
 import { folderMark, rowBadges, rowSubtitle } from '@/features/window/space-rows/row-decorations'
 import { rowFactsOf, type RowFacts } from '@/features/window/space-rows/row-facts'
 
-export interface SpaceRows {
-  rows: SidebarRow[]
-  facts: ReadonlyMap<string, RowFacts>
-}
-
 type Input = Parameters<typeof rowFactsOf>[0] & {
+  threads: EntityState['byKind']['thread']
   tree: readonly TreeRow[]
   operations: Readonly<Record<string, Operation>>
 }
@@ -86,13 +83,9 @@ function drawn(row: TreeRow, spaceId: string, { folder, decorations }: RowFacts)
   }
 }
 
-export function spaceRows(input: Input): SpaceRows {
+export function spaceRows(input: Input): SidebarRow[] {
   const factsOf = rowFactsOf(input)
-  const facts = new Map<string, RowFacts>()
-  const rows = withoutRemoved(input.tree, removedRows(input)).map((row) => {
-    const held = factsOf(row)
-    facts.set(row.id, held)
-    return drawn(row, input.spaceId, held)
-  })
-  return { rows, facts }
+  return withoutRemoved(input.tree, removedRows(input)).map((row) =>
+    drawn(row, input.spaceId, factsOf(row)),
+  )
 }

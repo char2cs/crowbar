@@ -192,7 +192,7 @@ jobs:
       - name: Swift rules
         run: |
           bash tools/scripts/check-swift-rules.sh --self-test
-          bash tools/scripts/check-swift-rules.sh --full app/mobile/ios
+          bash tools/scripts/check-swift-rules.sh --full app/mobile
 
   standards:
     name: standards (Rabbyte manifest)

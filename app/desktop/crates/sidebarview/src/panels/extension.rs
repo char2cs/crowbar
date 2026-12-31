@@ -1,11 +1,9 @@
 mod panel_bounds;
 mod panel_hole;
-mod panel_icon;
 mod panel_watch;
 
 pub(crate) use panel_bounds::PanelBounds;
 pub use panel_hole::PanelHole;
-pub(crate) use panel_icon::panel_icons;
 use panel_watch::PanelWatch;
 
 use gpui::{

@@ -1,12 +1,14 @@
 mod modal_frames;
 mod slot_frames;
 mod toast_frames;
+mod wish_frames;
 
 use layout::Layout;
 use protocol::{PaneFrame, PaneId};
 
 use self::modal_frames::modal_events;
 use self::slot_frames::slot_events;
+use self::wish_frames::wish_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
@@ -54,6 +56,7 @@ impl PaneHost {
             | PaneFrame::ModalSetBusy { .. }
             | PaneFrame::ModalHandlesDismiss
             | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
+            wish => return Ok(wish_events(pane, wish)),
         };
         Ok(vec![event])
     }

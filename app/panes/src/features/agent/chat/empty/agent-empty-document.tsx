@@ -12,10 +12,10 @@ import { formatChord } from '@/features/keymaps/lib/chord'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
-import { IS_MOBILE } from '@/lib/shell/platform'
+import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
 
-const FIRST_LINE_TOP_PX = IS_MOBILE ? 30 : 48
-const UNDER_HEADER_PX = IS_MOBILE ? 38 : 40
+const FIRST_LINE_TOP_PX = 88
+const TOUCH_FIRST_LINE_TOP_PX = 68
 const HANDLE_LEAD = 4
 
 interface AgentEmptyDocumentProps {
@@ -37,7 +37,8 @@ interface AgentEmptyDocumentProps {
 }
 
 function firstLineTop(headerClearancePx: number): number {
-  return FIRST_LINE_TOP_PX + headerClearancePx + UNDER_HEADER_PX
+  const top = isCoarsePointer() ? TOUCH_FIRST_LINE_TOP_PX : FIRST_LINE_TOP_PX
+  return top + headerClearancePx
 }
 
 function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
@@ -121,6 +122,7 @@ function DocumentControls({
 export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
   const handleRef = useHandlePlacement(docRef, headerClearancePx)
+  const touch = useCoarsePointer()
 
   useImperativeHandle(
     ref,
@@ -131,7 +133,7 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   )
 
   return (
-    <div ref={handleRef} className="dochandle" data-touch={IS_MOBILE || undefined}>
+    <div ref={handleRef} className="dochandle" data-touch={touch || undefined}>
       <div className="inner">
         {banner ? <div className="banner">{banner}</div> : <DocumentControls {...props} />}
       </div>

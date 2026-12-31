@@ -1,16 +1,8 @@
-import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPO_ROOT } from '../../e2e/lib/instance.mjs'
-import { STUB_PROVIDER_ID } from '../../e2e/lib/stub-provider.mjs'
+import { addBranchThread, addRepository, folderOf, git } from '../../e2e/lib/repository.mjs'
 import { until } from '../../e2e/lib/wait.mjs'
-
-export function git(cwd, ...args) {
-  const env = { ...process.env, GIT_CEILING_DIRECTORIES: join(cwd, '..') }
-  for (const key of Object.keys(env))
-    if (key.startsWith('GIT_') && key !== 'GIT_CEILING_DIRECTORIES') delete env[key]
-  return execFileSync('git', args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-}
 
 export function createCloneFixture(runDir) {
   const origin = join(runDir, 'remotes', 'github.com', 'meter', 'crowbar-fixture.git')
@@ -44,12 +36,7 @@ export function advanceOrigin(fx, label) {
 
 export async function importRepository(daemon, fx) {
   const spaceId = (await daemon.post('/v1/spaces', { name: 'meter', path: fx.projectDir })).id
-  await daemon.post('/v1/ext/git/action', {
-    id: 'git.add-repo',
-    origin: 'user',
-    spaceId,
-    values: { path: fx.repoDir, name: 'crowbar-fixture' },
-  })
+  await addRepository(daemon, spaceId, { path: fx.repoDir, name: 'crowbar-fixture' })
   const folder = await until('git to own the fixture repo', () =>
     folderOf(daemon, spaceId, (f) => f.path === fx.repoDir),
   )
@@ -57,27 +44,13 @@ export async function importRepository(daemon, fx) {
 }
 
 export async function startBranchThread(daemon, repository, branch) {
-  const { spaceId, folderId } = repository
-  await daemon.post(`/v1/spaces/${spaceId}/threads`, {
-    id: crypto.randomUUID(),
-    folder: folderId,
-    provider: STUB_PROVIDER_ID,
-    prompt: 'meter',
-    footers: [
-      { ext: 'git', submit: 'git.new-thread', values: { where: 'new-branch', name: branch } },
-    ],
-  })
+  await addBranchThread(daemon, repository, { branch, prompt: 'meter' })
   const folder = await until(`the worktree of ${branch}`, () =>
     folderOf(
       daemon,
-      spaceId,
+      repository.spaceId,
       (f) => f.state.kind === 'ready' && f.style.label === branch && f.path,
     ),
   )
   return folder.path
-}
-
-async function folderOf(daemon, spaceId, matches) {
-  const tree = await daemon.get(`/v1/spaces/${spaceId}/tree`)
-  return tree.folders.find(matches) ?? null
 }

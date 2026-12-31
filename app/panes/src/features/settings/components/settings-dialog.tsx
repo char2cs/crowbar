@@ -11,14 +11,11 @@ import { AppearanceSettings } from './tabs/appearance/appearance-settings'
 import { EditorSettings } from './tabs/editor/editor-settings'
 import { FileTreeSettings } from './tabs/files/file-tree-settings'
 import { TerminalSettings } from './tabs/terminal/terminal-settings'
-import { BrowserSettings } from './tabs/browser/browser-settings'
 import { ProvidersSettings } from './tabs/provider/providers-settings'
 import { ExtensionsTab } from './extensions/extensions-tab'
 import { DeveloperSettings } from './tabs/developer/developer-settings'
 import { KeybindingsSettings } from './tabs/keybinding/keybindings-settings'
-import { ActiveSessionsSettings } from './tabs/device/active-sessions-settings'
-import { HostsSettings } from './tabs/device/hosts-settings'
-import { DevicesSettings } from './tabs/device/devices-settings'
+import { ActiveSessionsSettings } from './tabs/terminal/active-sessions-settings'
 
 interface DialogOpenState {
   isOpen: boolean
@@ -92,8 +89,6 @@ function SettingsTabContent({ tab }: { tab: SettingsTab }) {
       return <FileTreeSettings />
     case 'terminal':
       return <TerminalSettings />
-    case 'browser':
-      return <BrowserSettings />
     case 'providers':
       return <ProvidersSettings />
     case 'extensions':
@@ -102,10 +97,6 @@ function SettingsTabContent({ tab }: { tab: SettingsTab }) {
       return <KeybindingsSettings />
     case 'active-sessions':
       return <ActiveSessionsSettings />
-    case 'hosts':
-      return <HostsSettings />
-    case 'devices':
-      return <DevicesSettings />
     case 'developer':
       return <DeveloperSettings />
     default:

@@ -3,7 +3,7 @@ import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-s
 import { normalizeSettings } from '@/features/settings/lib/storage/settings-normalization'
 import type { Settings } from '@/features/settings/types/settings'
 
-export const SHELL_KEYS: readonly string[] = [
+const SHELL_KEYS: readonly string[] = [
   'autoSave',
   'fontFamily',
   'fontSize',

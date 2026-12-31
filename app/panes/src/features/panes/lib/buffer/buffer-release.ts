@@ -14,8 +14,6 @@ import { clearDraft } from '@/features/editor/documents/draft-store'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 import { reportBackground } from '@/lib/errors/report'
-import { browserApi } from '@/lib/browser/browser-bridge'
-import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 
 function referencedIds(state: BufferOwnershipState): Set<string> {
   const ids = Object.values(state.panes).flatMap((pane) => pane.editorTabIds)
@@ -65,20 +63,10 @@ function stopTerminalOf(buf: PaneContent): void {
   )
 }
 
-function closeBrowserOf(buf: PaneContent): void {
-  const webview =
-    buf.type === 'browser' ? useWebviewRegistryStore.getState().unregister(buf.id) : undefined
-  if (!webview) return
-  void webview
-    .then(() => browserApi.close(buf.id))
-    .catch((err: unknown) => reportBackground(err, { action: 'Close the browser tab' }))
-}
-
 export function disposeBuffers(released: readonly PaneContent[]): void {
   for (const buf of released) {
     stopTerminalOf(buf)
     releaseDocumentOf(buf)
-    closeBrowserOf(buf)
     if (isEditorContent(buf) && buf.path) clearDraft(documentUri(documentRefOf(buf)))
     useMarkdownViewStore.getState().clearView(buf.id)
   }

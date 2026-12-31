@@ -30,7 +30,6 @@ beforeEach(() => {
 describe('usePaneNewTabActions', () => {
   it.each<[string, (a: Actions) => () => void]>([
     ['a terminal', (a) => a.onNewTerminal],
-    ['a browser', (a) => a.onNewBrowser],
     ['a file', (a) => a.onNewFile],
   ])('opens nothing for %s without a workspace', (_, pick) => {
     const { result } = renderHook(() => usePaneNewTabActions(null, 'pane-1'))
@@ -48,18 +47,6 @@ describe('usePaneNewTabActions', () => {
     result.current.onNewTerminal()
     expect(ensurePaneChatThenOpen).toHaveBeenCalledWith('w1', 'pane-1', expect.any(Function))
     expect(openContent).toHaveBeenCalledWith({ type: 'terminal', workspaceId: 'w1' }, placement)
-  })
-
-  it.each([
-    ['into a new tab', undefined, { paneId: 'pane-x' }],
-    ['over the New Tab page', 'page-1', { paneId: 'pane-x', replaceTabId: 'page-1' }],
-  ])('opens a browser %s through the pane-chat guard', (_, replaceTabId, placement) => {
-    const { result } = renderHook(() => usePaneNewTabActions('w1', 'pane-1', replaceTabId))
-    result.current.onNewBrowser()
-    expect(openContent).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'browser', workspaceId: 'w1' }),
-      placement,
-    )
   })
 
   it.each([

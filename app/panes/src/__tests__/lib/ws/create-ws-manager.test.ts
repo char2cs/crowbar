@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { tauriInstances } from '@/__tests__/__fixtures__/daemon/mock-tauri-websocket'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
+import { shellSockets } from '@/__tests__/__fixtures__/daemon/mock-shell-web-socket'
 import { probeDaemon } from '@/lib/ws/daemon/daemon-probe'
 
-const isTauri = vi.hoisted(() => vi.fn(() => false))
-vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
-vi.mock('@/lib/ws/socket/tauri-web-socket', async () => ({
-  TauriWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-tauri-websocket'))
-    .MockTauriWebSocket,
+vi.mock('@/lib/ws/socket/shell-web-socket', async () => ({
+  ShellWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-shell-web-socket'))
+    .MockShellWebSocket,
 }))
 
 vi.mock('@/lib/ws/daemon/daemon-probe', () => ({
@@ -49,8 +48,8 @@ class MockWebSocket {
 
 beforeEach(() => {
   MockWebSocket.instances = []
-  tauriInstances.length = 0
-  isTauri.mockReturnValue(false)
+  shellSockets.length = 0
+  leaveShell()
   vi.mocked(probeDaemon).mockClear()
 })
 
@@ -429,116 +428,81 @@ describe('WSManager over a transport', () => {
 
   describe('WSManager transport selection', () => {
     it('uses the native WebSocket in the browser', () => {
-      isTauri.mockReturnValue(false)
+      leaveShell()
       const mgr = createWSManager(hostPorts)
       mgr.subscribe('/v1/spaces/p/threads', vi.fn())
       expect(MockWebSocket.instances).toHaveLength(1)
-      expect(tauriInstances).toHaveLength(0)
+      expect(shellSockets).toHaveLength(0)
     })
 
-    it('uses the TauriWebSocket shim on desktop', () => {
-      isTauri.mockReturnValue(true)
+    it('uses the relay of the shell inside it', () => {
+      enterShell()
       const mgr = createWSManager(hostPorts)
       mgr.subscribe('/v1/spaces/p/threads', vi.fn())
-      expect(tauriInstances).toHaveLength(1)
+      expect(shellSockets).toHaveLength(1)
       expect(MockWebSocket.instances).toHaveLength(0)
-      expect(tauriInstances[0].path).toBe('/v1/spaces/p/threads')
+      expect(shellSockets[0].path).toBe('/v1/spaces/p/threads')
     })
 
-    it('delivers frames through the Tauri shim onmessage to subscribers', () => {
-      isTauri.mockReturnValue(true)
+    it('delivers frames through the shell relay to subscribers', () => {
+      enterShell()
       const mgr = createWSManager(hostPorts)
       const cb = vi.fn()
       mgr.subscribe('/v1/spaces/p/threads', cb)
-      tauriInstances[0].onmessage?.({ data: '{"id":"ws-1"}' })
+      shellSockets[0].onmessage?.({ data: '{"id":"ws-1"}' })
       expect(cb).toHaveBeenCalledWith({ id: 'ws-1' })
-    })
-  })
-
-  describe('WSManager in the GPUI shell', () => {
-    afterEach(() => {
-      vi.unstubAllGlobals()
-      vi.stubGlobal('WebSocket', MockWebSocket)
-      delete (window as unknown as Record<string, unknown>).crowbar
-      delete (window as unknown as Record<string, unknown>).__CROWBAR__
-    })
-
-    it('dials the shell relay with the pane token as a subprotocol', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () => {
-          throw new TypeError('lookup unreachable')
-        }),
-      )
-      const win = window as unknown as Record<string, unknown>
-      win.crowbar = { post: vi.fn(), onmessage: null }
-      win.__CROWBAR__ = {
-        api: 'crowbar://local',
-        host: 'local',
-        ws: { url: 'ws://127.0.0.1:4100', token: 'abc' },
-      }
-      createWSManager(hostPorts).subscribe('/v1/stream', vi.fn())
-      await vi.waitFor(() => expect(MockWebSocket.instances).toHaveLength(1))
-      expect(MockWebSocket.instances[0]).toMatchObject({
-        url: 'ws://127.0.0.1:4100/v1/stream',
-        protocols: ['crowbar.relay.v1', 'crowbar.token.abc'],
-      })
-      expect(tauriInstances).toHaveLength(0)
     })
   })
 
   describe('WSManager host routing', () => {
     it('dials a qualified endpoint on the desktop shim for that host, prefix stripped', () => {
-      isTauri.mockReturnValue(true)
+      enterShell()
       createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      expect(tauriInstances).toHaveLength(1)
-      expect(tauriInstances[0].path).toBe('/v1/projects')
-      expect(tauriInstances[0].options).toEqual({ hostId: 'h1', idleTimeoutMs: 60_000 })
+      expect(shellSockets).toHaveLength(1)
+      expect(shellSockets[0].path).toBe('/v1/projects')
+      expect(shellSockets[0].hostId).toBe('h1')
     })
 
-    it('has a remote stream silent for two pings closed and reopened, its subscribers caught up', () => {
+    it('has a remote stream that closed reopened, its subscribers caught up', () => {
       vi.useFakeTimers()
-      isTauri.mockReturnValue(true)
+      enterShell()
       const mgr = createWSManager(hostPorts)
       const remote = vi.fn()
       const local = vi.fn()
       mgr.subscribe('crowbar://h1/v1/spaces/p/tree', remote)
       mgr.subscribe('/v1/projects', local)
-      expect(tauriInstances.map((s) => s.options)).toEqual([
-        { hostId: 'h1', idleTimeoutMs: 60_000 },
-        undefined,
-      ])
-      tauriInstances.forEach((s) => s.onopen?.())
+      expect(shellSockets.map((s) => s.hostId)).toEqual(['h1', 'local'])
+      shellSockets.forEach((s) => s.onopen?.())
 
-      tauriInstances[0].onclose?.()
+      shellSockets[0].onclose?.()
       vi.advanceTimersByTime(1_000)
-      tauriInstances[2].onopen?.()
+      shellSockets[2].onopen?.()
 
-      expect(tauriInstances[2].options).toEqual({ hostId: 'h1', idleTimeoutMs: 60_000 })
+      expect(shellSockets[2].hostId).toBe('h1')
       expect(remote).toHaveBeenCalledWith({ reconnected: true })
       expect(local).not.toHaveBeenCalled()
       vi.useRealTimers()
     })
 
-    it('dials an unqualified endpoint exactly as before: the path alone, no options', () => {
-      isTauri.mockReturnValue(true)
+    it('dials an unqualified endpoint exactly as before: the path alone', () => {
+      enterShell()
       createWSManager(hostPorts).subscribe('/v1/projects', vi.fn())
 
-      expect(tauriInstances[0].path).toBe('/v1/projects')
-      expect(tauriInstances[0].options).toBeUndefined()
+      expect(shellSockets[0].path).toBe('/v1/projects')
+      expect(shellSockets[0].hostId).toBe('local')
     })
 
     it('reads the desktop spelling of the local daemon as local', () => {
-      isTauri.mockReturnValue(true)
+      enterShell()
       createWSManager(hostPorts).subscribe('crowbar://localhost/v1/projects', vi.fn())
 
-      expect(tauriInstances[0].path).toBe('/v1/projects')
-      expect(tauriInstances[0].options).toBeUndefined()
+      expect(shellSockets[0].path).toBe('/v1/projects')
+      expect(shellSockets[0].hostId).toBe('local')
     })
 
     it('keeps one stream per host: the same path on two hosts shares nothing', () => {
-      isTauri.mockReturnValue(true)
+      enterShell()
       const mgr = createWSManager(hostPorts)
       const local = vi.fn()
       const h1 = vi.fn()
@@ -548,21 +512,21 @@ describe('WSManager over a transport', () => {
       mgr.subscribe('crowbar://h2/v1/projects', h2)
       mgr.subscribe('crowbar://h1/v1/projects', vi.fn())
 
-      expect(tauriInstances.map((s) => s.options?.hostId)).toEqual([undefined, 'h1', 'h2'])
+      expect(shellSockets.map((s) => s.hostId)).toEqual(['local', 'h1', 'h2'])
 
-      tauriInstances[1].onmessage?.({ data: '{"id":"from-h1"}' })
+      shellSockets[1].onmessage?.({ data: '{"id":"from-h1"}' })
       expect(h1).toHaveBeenCalledExactlyOnceWith({ id: 'from-h1' })
       expect(local).not.toHaveBeenCalled()
       expect(h2).not.toHaveBeenCalled()
 
       mgr.send('crowbar://h2/v1/projects', { ping: 1 })
-      expect(tauriInstances[2].send).toHaveBeenCalledExactlyOnceWith('{"ping":1}')
-      expect(tauriInstances[0].send).not.toHaveBeenCalled()
-      expect(tauriInstances[1].send).not.toHaveBeenCalled()
+      expect(shellSockets[2].send).toHaveBeenCalledExactlyOnceWith('{"ping":1}')
+      expect(shellSockets[0].send).not.toHaveBeenCalled()
+      expect(shellSockets[1].send).not.toHaveBeenCalled()
     })
 
     it('cannot dial a remote host from the browser, and does not fall back to local', () => {
-      isTauri.mockReturnValue(false)
+      leaveShell()
 
       expect(() =>
         createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects', vi.fn()),
@@ -573,10 +537,10 @@ describe('WSManager over a transport', () => {
     it.each(['CROWBAR://h1/v1/projects', ' crowbar://h1/v1/projects', 'crowbar://h1//v1/projects'])(
       'refuses the malformed endpoint %j rather than dialling the local daemon',
       (endpoint) => {
-        isTauri.mockReturnValue(true)
+        enterShell()
 
         expect(() => createWSManager(hostPorts).subscribe(endpoint, vi.fn())).toThrow()
-        expect(tauriInstances).toHaveLength(0)
+        expect(shellSockets).toHaveLength(0)
       },
     )
   })

@@ -125,7 +125,8 @@ mod tests {
         opened.change(|view, _, cx| {
             view.offer(vec![RailButton::AddHost, RailButton::Settings], cx);
         });
-        opened.press("hosts-threads-0");
+        opened.change(|view, window, cx| view.open_strip(window, cx));
+        opened.wait(std::time::Duration::from_secs(5));
         let [studio, laptop, add, settings] =
             ["studio", "laptop", "rail-add-host", "rail-settings"].map(|id| opened.bounds(id));
         let tops = [studio, laptop, add, settings].map(|bounds| bounds.top());

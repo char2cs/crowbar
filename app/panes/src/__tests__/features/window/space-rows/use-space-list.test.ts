@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { useSpaceList } from '@/features/window/space-rows/use-space-list'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import {
@@ -12,6 +14,7 @@ import {
 const projects = [projectDTO({ id: 'p1' })]
 
 beforeEach(() => {
+  resetWindowPaneStoreForTests()
   resetEntities()
   resetOperations()
   seedProjects(projects)
@@ -22,18 +25,21 @@ beforeEach(() => {
 })
 
 describe('useSpaceList', () => {
-  it('lists a Space’s rows with their menus, and the drops of the row being dragged', () => {
-    const { result } = renderHook(() => useSpaceList('p1', 'local', projects))
-
-    expect(result.current.snapshot.rows.map((r) => r.id)).toEqual(['f-1', 'c-a'])
-    expect(Object.keys(result.current.snapshot.actions)).toEqual(['f-1', 'c-a'])
-    expect(result.current.snapshot.drop).toBeNull()
-    act(() => result.current.setDragged('c-a'))
-    expect(result.current.snapshot.drop?.targets['f-1']?.modes.into).toBe(true)
+  it.each([
+    ['a Space’s rows in their order', 'p1', ['f-1', 'c-a']],
+    ['nothing while no Space is open', null, []],
+  ])('lists %s', (_name, spaceId, rows) => {
+    const { result } = renderHook(() => useSpaceList(spaceId, 'local'))
+    expect(result.current.map((row) => row.id)).toEqual(rows)
   })
 
-  it('lists nothing while no Space is open', () => {
-    const { result } = renderHook(() => useSpaceList(null, 'local', []))
-    expect(result.current.snapshot.rows).toEqual([])
+  it('marks the thread that is open', () => {
+    const { result } = renderHook(() => useSpaceList('p1', 'local'))
+    act(() =>
+      windowPaneStore
+        .getState()
+        .paneActions.openChat('c-a', { projectId: 'p1', workspaceId: 'p1' }),
+    )
+    expect(result.current.filter((row) => row.hasView).map((row) => row.id)).toEqual(['c-a'])
   })
 })

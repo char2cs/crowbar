@@ -1,4 +1,4 @@
-use crate::interaction::ShownReview;
+use settings::ShownReview;
 
 #[derive(Debug, Clone)]
 pub(crate) enum DialogContent {

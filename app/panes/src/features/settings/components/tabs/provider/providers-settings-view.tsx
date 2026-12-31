@@ -6,8 +6,6 @@ import { ProvidersListNotice } from '@/features/settings/components/tabs/provide
 import { SortableProviderList } from '@/features/settings/components/tabs/provider-order/sortable-provider-list'
 import type { RemovalTarget } from '@/features/settings/types/removal-target'
 import type { AgentProvidersStatus } from '@/features/settings/types/agent-providers-status'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/shell/platform'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 interface ProvidersSettingsViewProps {
@@ -25,12 +23,10 @@ interface ProvidersSettingsViewProps {
 
 function ProvidersIntro() {
   return (
-    <div className={cn('mb-2', IS_MOBILE ? 'px-4' : 'px-1 py-1.5')}>
-      {!IS_MOBILE && (
-        <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
-          Agents
-        </h3>
-      )}
+    <div className="mb-2 px-1 py-1.5">
+      <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
+        Agents
+      </h3>
       <p className="ui-font ui-text-sm text-muted-foreground">
         Agents are the coding CLIs Crowbar runs your chats on — the ones it comes with and any
         others you add. Crowbar starts one for you when you open a chat, and each keeps its own

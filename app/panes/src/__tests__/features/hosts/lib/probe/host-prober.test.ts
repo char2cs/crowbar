@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { startHostProber } from '@/features/hosts/lib/probe/host-prober'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
@@ -51,7 +52,7 @@ const timed = (probedAt: number[], answer: (nth: number) => Promise<Response>) =
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: async () => {} }
+  enterShell()
   answers = {}
   fetchMock = vi.fn((url: string) => {
     const hostId = /^crowbar:\/\/([^/]+)\//.exec(url)?.[1] ?? ''
@@ -67,7 +68,7 @@ afterEach(() => {
   resetHostWorld()
   vi.unstubAllGlobals()
   vi.useRealTimers()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  leaveShell()
 })
 
 describe('startHostProber', () => {
@@ -278,27 +279,5 @@ describe('startHostProber', () => {
     await vi.advanceTimersByTimeAsync(INTERVAL * 2)
 
     expect(probesOf('h1')).toBe(1)
-  })
-
-  it('sends no probe before the saved hosts are registered with the desktop proxy', async () => {
-    const registration = parked()
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
-      invoke: registration.answer,
-    }
-    vi.resetModules()
-    const config = await import('@/features/hosts/host-config-store')
-    config.useHostConfigStore.setState({
-      hosts: [{ id: 'h1', name: 'h1', endpoint: 'h1:1', pairedFingerprint: '', clientId: 'c' }],
-    })
-    await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
-    const prober = await import('@/features/hosts/lib/probe/host-prober')
-    answers = { h1: healthy }
-
-    stop = prober.startHostProber()
-    await vi.advanceTimersByTimeAsync(INTERVAL)
-    expect(fetchMock).not.toHaveBeenCalled()
-
-    registration.release()
-    await vi.waitFor(() => expect(probesOf('h1')).toBe(1))
   })
 })

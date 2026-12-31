@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use crate::page::Page;
+use crate::page::arrangement::Arrangement;
 use crate::page::cover::slid;
 use crate::page::place::Place;
 use crate::scene::Scene;
@@ -19,6 +20,17 @@ impl Stage {
     ) -> Scene {
         self.fit(moment);
         self.drawn(moment.now)
+    }
+
+    #[must_use]
+    pub fn share_of_the_thread(
+        &self,
+        moment: Moment,
+    ) -> f32 {
+        let first = Arrangement::of(moment.width).first_stop();
+        let fitted = self.fitted(moment);
+        let position = fitted.pages.position(moment.now).max(first);
+        position.clamp(Page::Threads.stop(), Page::Thread.stop())
     }
 
     pub(crate) fn is_beneath_others(
@@ -108,6 +120,8 @@ fn further_covered(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gesture::Gesture;
+    use crate::gesture::layer::Layer;
     use crate::page::Page::{Code, Files, Thread, Threads};
     use crate::test_support::{
         LARGE, ON_ITS_SIDE, PHONE, UPRIGHT, at_rest, each_with, from_left_to_right, later, place,
@@ -248,6 +262,28 @@ mod tests {
                 seen.collect::<Vec<_>>(),
                 [(level, 0.0, across)],
                 "at {width}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_thread_has_its_share_of_the_list_while_it_slides_and_all_of_it_beside_it() {
+        let deeper = Gesture::Deeper(Layer::Pages);
+        let mut sliding = Stage::resting(Threads, 0, PHONE);
+        sliding.begin(deeper, start(PHONE));
+        sliding.follow(-PHONE / 4.0, start(PHONE));
+        let cases = [
+            (Stage::resting(Threads, 0, PHONE), PHONE, 0.0),
+            (sliding, PHONE, 0.25),
+            (Stage::resting(Files, 0, PHONE), PHONE, 1.0),
+            (Stage::resting(Threads, 0, UPRIGHT), UPRIGHT, 1.0),
+            (Stage::resting(Threads, 0, PHONE), UPRIGHT, 1.0),
+        ];
+        for (stage, width, share) in cases {
+            let found = stage.share_of_the_thread(start(width));
+            assert!(
+                (found - share).abs() < 0.01,
+                "{stage:?} at {width}: {found}"
             );
         }
     }

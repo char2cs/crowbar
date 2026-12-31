@@ -43,13 +43,8 @@ function renderLanding() {
     path: '/ide/$spaceId',
     component: ProjectHome,
   })
-  const addHost = createRoute({
-    getParentRoute: () => root,
-    path: '/add-host',
-    component: () => <p>add a host</p>,
-  })
   const router = createRouter({
-    routeTree: root.addChildren([landing, home, addHost]),
+    routeTree: root.addChildren([landing, home]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   return render(<RouterProvider router={router} />)
@@ -69,7 +64,6 @@ describe('the landing', () => {
     renderLanding()
     expect(await screen.findByRole('heading', { name: 'No spaces yet.' })).toBeTruthy()
     expect(screen.getByText('A space is the place where your repositories live.')).toBeTruthy()
-    expect(screen.queryByText('add a host')).toBeNull()
   })
 
   it('does not ask for a Space before the local daemon has listed its own', async () => {
@@ -89,12 +83,6 @@ describe('the landing', () => {
     act(() => seedProjects([projectDTO({ id: 'proj-1' })]))
 
     expect(await screen.findByText('project home proj-1')).toBeTruthy()
-  })
-
-  it('with no local daemon and no host, asks for one at once', async () => {
-    install.localDaemon = false
-    renderLanding()
-    expect(await screen.findByText('add a host')).toBeTruthy()
   })
 
   it('waits on the paired hosts, then enters the project the first one lists', async () => {
@@ -133,7 +121,7 @@ describe('the landing', () => {
   })
 })
 
-describe('the landing of a phone with a paired host that has not listed', () => {
+describe('the landing with a paired host that has not listed', () => {
   const WAITING = /Waiting for your hosts to list their projects/
 
   beforeEach(() => {

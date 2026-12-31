@@ -2,7 +2,6 @@ use gpui::{App, Context, Window};
 use stage::{Gesture, List, Moment, Motion, Page, Stage, Touch};
 use ui::Fingertip;
 
-use crate::page::spot::Spot;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
 
@@ -73,7 +72,7 @@ impl StageView {
         });
     }
 
-    pub(crate) fn open_strip(
+    pub fn open_strip(
         &mut self,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -91,14 +90,10 @@ impl StageView {
 
     pub(crate) fn go_back(
         &mut self,
-        spot: Spot,
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.shift((window, cx), |stage, moment| match spot {
-            Spot::Level(level) => stage.open_level(level.saturating_sub(1), moment),
-            _ => stage.go_back(moment),
-        });
+        self.shift((window, cx), Stage::go_back);
     }
 
     fn shift(
@@ -138,7 +133,7 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{Modifiers, TestAppContext, px};
-    use stage::{Layer, PagePlace, Scene};
+    use stage::{Layer, PagePlace};
 
     use super::*;
     use crate::test_support::opened::{Opened, open};
@@ -161,7 +156,7 @@ mod tests {
             .flat_map(|width| Page::ALL.map(|page| (f32::from(width), page)));
         for (width, page) in cases {
             let mut opened = open(cx, (page, px(width)));
-            let scene = scene(&mut opened);
+            let scene = opened.scene();
             let is_there = scene.visible().all(|place| stands_at(*place, &mut opened));
             assert!(is_there, "{page:?} at {width}: {scene:?}");
         }
@@ -177,15 +172,9 @@ mod tests {
         left.abs() < CLOSE && width.abs() < CLOSE
     }
 
-    fn scene(opened: &mut Opened) -> Scene {
-        let view = opened.view.clone();
-        let scene = |window: &mut Window, cx: &mut App| view.read(cx).scene(window, cx);
-        opened.window.update(scene)
-    }
-
     fn page_name(page: Page) -> &'static str {
         match page {
-            Page::Threads => "page-threads-0",
+            Page::Threads => "page-threads",
             Page::Thread => "page-thread",
             Page::Code => "page-code",
             Page::Files => "page-files",
@@ -220,9 +209,10 @@ mod tests {
             assert_eq!(opened.stage().opened(), now, "{button}");
         }
         assert_eq!(opened.heard(), [StageEvent::Moved, StageEvent::Moved]);
-        opened.press("hosts-threads-0");
+        opened.change(|view, window, cx| view.open_strip(window, cx));
+        opened.wait(Duration::from_secs(5));
         assert!(opened.stage().shows_strip());
-        assert_eq!(left_of(&mut opened, "page-threads-0"), 88.0);
+        assert_eq!(left_of(&mut opened, "page-threads"), 88.0);
         opened.press("shut-strip");
         assert!(!opened.stage().shows_strip());
         assert_eq!(opened.heard(), [], "no page was opened");

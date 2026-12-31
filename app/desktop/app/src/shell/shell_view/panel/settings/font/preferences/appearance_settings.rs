@@ -266,7 +266,7 @@ mod tests {
         });
         assert_eq!(
             last_widget_scheme(&opened),
-            Some(crate::panes::surface::content::setting::pane_theme::color_scheme(shown))
+            Some(ideshell::color_scheme(shown))
         );
     }
 

@@ -1,6 +1,26 @@
+use crate::schema::Need;
+use crate::schema::TouchPlace;
 use crate::schema::page::{CardSource, Page, TitleControl};
 
 impl Page {
+    #[must_use]
+    pub(crate) fn needing(
+        mut self,
+        need: Need,
+    ) -> Self {
+        self.need = Some(need);
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn on_touch(
+        mut self,
+        (rank, label): (u8, &'static str),
+    ) -> Self {
+        self.touch = Some(TouchPlace { rank, label });
+        self
+    }
+
     #[must_use]
     pub(crate) fn titled_with(
         mut self,

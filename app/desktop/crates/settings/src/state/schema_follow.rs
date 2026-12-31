@@ -1,3 +1,4 @@
+use crate::schema::Client;
 use crate::schema::Schema;
 use crate::state::State;
 
@@ -8,6 +9,14 @@ impl State {
     ) {
         self.document.defaults = schema.defaults().clone();
         self.schema = schema;
+        self.refresh();
+    }
+
+    pub fn follow_client(
+        &mut self,
+        client: Client,
+    ) {
+        self.client = client;
         self.refresh();
     }
 }

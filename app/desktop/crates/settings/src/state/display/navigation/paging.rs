@@ -1,3 +1,4 @@
+use crate::schema::Client;
 use crate::schema::Page;
 use crate::schema::PageId;
 use crate::schema::Schema;
@@ -11,17 +12,35 @@ impl State {
 
     pub fn visible_pages(&self) -> Vec<&Page> {
         let ids = self.visibility.pages();
+        let shown = self.schema.pages().iter();
+        let mut shown: Vec<&Page> = shown.filter(|page| ids.contains(&page.id)).collect();
+        if self.client != Client::Desktop {
+            shown.sort_by_key(|page| page.touch.as_ref().map_or(u8::MAX, |place| place.rank));
+        }
+        shown
+    }
+
+    pub fn page_label<'a>(
+        &self,
+        page: &'a Page,
+    ) -> &'a str {
+        match (&self.client, &page.touch) {
+            (Client::Touch { .. }, Some(place)) => place.label,
+            _ => page.label(),
+        }
+    }
+
+    pub fn visible_page(
+        &self,
+        id: &PageId,
+    ) -> Option<&Page> {
         self.schema
-            .pages()
-            .iter()
-            .filter(|page| ids.contains(&page.id))
-            .collect()
+            .page(id)
+            .filter(|page| self.visibility.pages().contains(&page.id))
     }
 
     pub fn page(&self) -> Option<&Page> {
-        self.schema
-            .page(self.navigation.active())
-            .filter(|page| self.visibility.pages().contains(&page.id))
+        self.visible_page(self.navigation.active())
     }
 
     pub fn select_page(

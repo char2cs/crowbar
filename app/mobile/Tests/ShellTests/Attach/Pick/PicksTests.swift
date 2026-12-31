@@ -1,0 +1,65 @@
+import PhotosUI
+import UIKit
+import XCTest
+
+@testable import Crowbar
+
+final class PicksTests: XCTestCase {
+  @MainActor
+  func testPhotosAndFilesOpenThePickerOfThePhone() {
+    let cases: [(AddSource.Opens, UIViewController.Type)] = [
+      (.photos, PHPickerViewController.self), (.files, UIDocumentPickerViewController.self),
+    ]
+    for (opens, picker) in cases {
+      let (root, rust) = (HandController(), Rust())
+      open(opens, over: root, rust)
+      XCTAssertEqual(root.shown.map { type(of: $0) == picker }, true)
+      XCTAssertEqual(rust.told, [])
+    }
+  }
+
+  @MainActor
+  func testASourceThatOpensNothingIsForRust() {
+    let (root, rust) = (HandController(), Rust())
+    open(.nothing, over: root, rust)
+    XCTAssertNil(root.shown)
+    XCTAssertEqual(rust.told, [.addFrom(source: "one")])
+  }
+
+  @MainActor
+  func testAPictureIsAskedForOnceAndAgainOnlyAfterThePersonCancelled() async throws {
+    let (root, rust) = (UIViewController(), Rust())
+    var opened: [UIViewController] = []
+    let moves = CoverMoves(
+      present: { controller, _, done in
+        opened.append(controller)
+        done()
+      },
+      dismiss: { _, done in done() }
+    )
+    let picks = Picks(over: Covers(over: root, moves: moves), say: rust.say)
+    let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
+    picks.open(request)
+    picks.open(request)
+    XCTAssertEqual(opened.count, 1)
+    let picker = try XCTUnwrap(opened.first as? PHPickerViewController)
+    XCTAssertEqual(picker.configuration.selectionLimit, 1)
+    XCTAssertEqual(picker.configuration.filter, .images)
+    picker.delegate?.picker(picker, didFinishPicking: [])
+    await Task {}.value
+    picks.open(request)
+    XCTAssertEqual(opened.count, 2)
+    XCTAssertTrue(opened.last is PHPickerViewController)
+    XCTAssertEqual(rust.told, [])
+  }
+
+  @MainActor
+  private func open(
+    _ opens: AddSource.Opens,
+    over root: HandController,
+    _ rust: Rust
+  ) {
+    let picks = Picks(over: Covers(over: root, moves: HandController.moves), say: rust.say)
+    picks.open(AddSource(id: "one", title: "One", icon: nil, opens: opens))
+  }
+}

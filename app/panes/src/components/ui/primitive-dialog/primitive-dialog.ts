@@ -1,13 +1,13 @@
-import type { Dispatch, ReactNode } from 'react'
+import type { Dispatch } from 'react'
+import { askShell, shellDraws } from '@/lib/shell/sheet/shell-sheets'
+import type { WishEntry } from '@/sdk/wish/part/wish-entry'
 import { dialogQueue } from '@/components/ui/primitive-dialog/dialog-queue'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
-import {
-  hasNativeChrome,
-  nativeConfirm,
-} from '@/features/window/native-chrome/native-chrome-bridge'
 
 const CONFIRM_LABEL = 'Confirm'
 const CANCEL_LABEL = 'Cancel'
+const CONFIRM = 'confirm'
+const NAME = 'name'
 
 interface DialogLabels {
   title?: string
@@ -34,13 +34,13 @@ function confirmLabels(options: ConfirmOptions) {
 }
 
 function confirmRequest(
-  message: ReactNode,
+  message: string,
   options: ConfirmOptions,
   resolve: Dispatch<boolean>,
 ): DialogRequest {
   return {
     id: dialogQueue.requestId(),
-    kind: 'confirm',
+    kind: CONFIRM,
     message,
     ...confirmLabels(options),
     onConfirm: () => resolve(true),
@@ -48,39 +48,71 @@ function confirmRequest(
   }
 }
 
+function promptLabels(options: PromptOptions) {
+  return {
+    title: options.title ?? 'Input',
+    confirmLabel: options.confirmLabel ?? 'OK',
+    cancelLabel: options.cancelLabel ?? CANCEL_LABEL,
+  }
+}
+
 function promptRequest(
-  message: ReactNode,
+  message: string,
   options: PromptOptions,
   resolve: Dispatch<string | null>,
 ): DialogRequest {
   return {
     id: dialogQueue.requestId(),
     kind: 'prompt',
-    title: options.title ?? 'Input',
     message,
+    ...promptLabels(options),
     defaultValue: options.defaultValue ?? '',
     placeholder: options.placeholder,
-    confirmLabel: options.confirmLabel ?? 'OK',
-    cancelLabel: options.cancelLabel ?? CANCEL_LABEL,
     onConfirm: (value) => resolve(value),
     onDismiss: () => resolve(null),
   }
 }
 
-export function primitiveConfirm(
-  message: ReactNode,
-  options: ConfirmOptions = {},
-): Promise<boolean> {
-  if (hasNativeChrome() && typeof message === 'string') {
-    return nativeConfirm({ message, ...confirmLabels(options) })
+function buttonsOf(
+  labels: { confirmLabel: string; cancelLabel: string },
+  role: WishEntry['role'],
+): { accept: WishEntry; cancel: WishEntry } {
+  const { confirmLabel, cancelLabel } = labels
+  return {
+    accept: { id: 'accept', title: confirmLabel, role, enabled: true },
+    cancel: { id: 'cancel', title: cancelLabel, role: 'cancel', enabled: true },
   }
+}
 
+async function askConfirm(message: string, options: ConfirmOptions): Promise<boolean> {
+  const labels = confirmLabels(options)
+  const buttons = buttonsOf(labels, labels.destructive ? 'dangerous' : 'main')
+  const answer = await askShell({ kind: CONFIRM, title: labels.title, message, ...buttons })
+  return answer.kind === 'confirmed'
+}
+
+async function askName(message: string, options: PromptOptions): Promise<string | null> {
+  const labels = promptLabels(options)
+  const answer = await askShell({
+    kind: NAME,
+    title: labels.title,
+    message,
+    placeholder: options.placeholder,
+    text: options.defaultValue ?? '',
+    ...buttonsOf(labels, 'main'),
+  })
+  return answer.kind === NAME ? answer.text : null
+}
+
+export function primitiveConfirm(message: string, options: ConfirmOptions = {}): Promise<boolean> {
+  if (shellDraws(CONFIRM)) return askConfirm(message, options)
   return new Promise((resolve) => dialogQueue.enqueue(confirmRequest(message, options, resolve)))
 }
 
 export function primitivePrompt(
-  message: ReactNode,
+  message: string,
   options: PromptOptions = {},
 ): Promise<string | null> {
+  if (shellDraws(NAME)) return askName(message, options)
   return new Promise((resolve) => dialogQueue.enqueue(promptRequest(message, options, resolve)))
 }

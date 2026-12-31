@@ -1,3 +1,4 @@
+pub(crate) mod around;
 mod chat_zoom;
 mod mount_context;
 mod peer;

@@ -21,5 +21,13 @@
   "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}",
   "{\"kind\":\"slot.new-thread.footer.retry\"}",
   "{\"kind\":\"window.move\"}",
-  "{\"kind\":\"window.close\"}"
+  "{\"kind\":\"window.close\"}",
+  "{\"kind\":\"sheet.show\",\"id\":1,\"wish\":{\"kind\":\"models\",\"title\":\"Model\",\"providers\":[{\"id\":\"one\",\"title\":\"One\",\"icon\":{\"kind\":\"picture\",\"data\":\"aGk=\"},\"models\":[{\"id\":\"big\",\"title\":\"Big\",\"detail\":\"Slow\"}]}],\"provider\":\"one\",\"model\":\"big\",\"efforts\":[{\"id\":\"high\",\"title\":\"High\"}],\"effort\":\"high\",\"permissions\":[{\"id\":\"ask\",\"title\":\"Ask first\"}],\"permission\":\"ask\"}}",
+  "{\"kind\":\"sheet.show\",\"id\":2,\"wish\":{\"kind\":\"add\",\"title\":\"Add\",\"sources\":[{\"id\":\"photos\",\"title\":\"Photo library\",\"icon\":{\"kind\":\"symbol\",\"name\":\"Image\"},\"opens\":\"photos\"}],\"files\":[{\"id\":\"f1\",\"name\":\"a.png\",\"state\":{\"kind\":\"uploading\",\"percent\":40}},{\"id\":\"f2\",\"name\":\"b.png\",\"detail\":\"2 MB\",\"state\":{\"kind\":\"done\"}},{\"id\":\"f3\",\"name\":\"c.png\",\"state\":{\"kind\":\"failed\",\"retry\":true}}],\"attach\":{\"id\":\"attach\",\"title\":\"Attach\",\"role\":\"main\",\"enabled\":true}}}",
+  "{\"kind\":\"sheet.show\",\"id\":3,\"wish\":{\"kind\":\"menu\",\"anchor\":{\"x\":10.5,\"y\":20.5,\"width\":44.5,\"height\":44.5},\"groups\":[{\"title\":\"Message\",\"entries\":[{\"id\":\"copy\",\"title\":\"Copy\",\"icon\":{\"kind\":\"symbol\",\"name\":\"Copy\"},\"role\":\"plain\",\"enabled\":true}]}]}}",
+  "{\"kind\":\"sheet.show\",\"id\":4,\"wish\":{\"kind\":\"places\",\"title\":\"Where it runs\",\"places\":[{\"id\":\"here\",\"title\":\"main\",\"icon\":{\"kind\":\"symbol\",\"name\":\"GitBranch\"}}],\"chosen\":\"here\"}}",
+  "{\"kind\":\"sheet.show\",\"id\":5,\"wish\":{\"kind\":\"name\",\"title\":\"Rename\",\"text\":\"Old\",\"accept\":{\"id\":\"accept\",\"title\":\"Rename\",\"role\":\"main\",\"enabled\":true},\"cancel\":{\"id\":\"cancel\",\"title\":\"Cancel\",\"role\":\"cancel\",\"enabled\":true}}}",
+  "{\"kind\":\"sheet.show\",\"id\":6,\"wish\":{\"kind\":\"confirm\",\"title\":\"Delete the thread?\",\"message\":\"This can\u2019t be undone.\",\"accept\":{\"id\":\"accept\",\"title\":\"Delete\",\"role\":\"dangerous\",\"enabled\":true},\"cancel\":{\"id\":\"cancel\",\"title\":\"Cancel\",\"role\":\"cancel\",\"enabled\":true}}}",
+  "{\"kind\":\"sheet.change\",\"id\":4,\"wish\":{\"kind\":\"places\",\"title\":\"Where it runs\",\"places\":[{\"id\":\"here\",\"title\":\"main\",\"icon\":{\"kind\":\"symbol\",\"name\":\"GitBranch\"}}],\"chosen\":\"here\"}}",
+  "{\"kind\":\"sheet.close\",\"id\":4}"
 ]

@@ -1,4 +1,5 @@
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
@@ -30,14 +31,6 @@ import {
   setProviders,
   writeChat,
 } from '@/__tests__/__fixtures__/chat/agent-chat'
-
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
 
 const toTerminal = vi.spyOn(commandsApi, 'switchToTerminal')
 const toNative = vi.spyOn(commandsApi, 'switchToNative')
@@ -102,7 +95,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   chatStore.setState({ presentations: {} })
 })
 
@@ -144,9 +137,9 @@ describe('useTerminalEscort — a hot-swap chat records every surface it is show
   )
 })
 
-describe('useTerminalEscort — on the phone, which shows only the chat', () => {
+describe('useTerminalEscort — for fingers, which shows only the chat', () => {
   beforeEach(() => {
-    platform.mobile = true
+    setPointer('coarse')
   })
 
   it('brings a chat recorded on its TUI back to the chat once its record lands', () => {

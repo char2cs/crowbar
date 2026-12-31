@@ -23,7 +23,7 @@ const CHROME = process.env.CROWBAR_E2E_CHROME ?? PLATFORM_CHROME
 const SANDBOX_ARGS =
   process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
 
-function freePort() {
+export function freePort() {
   const server = Bun.listen({
     hostname: '127.0.0.1',
     port: 0,
@@ -107,6 +107,11 @@ export class Instance {
   }
 
   async start() {
+    this.startDaemon()
+    await this.startPages()
+  }
+
+  startDaemon() {
     installStubProvider(this.home, this.runDir)
     this.sh('make', ['witbind'], join(REPO_ROOT, 'api'))
     this.sh(
@@ -116,6 +121,9 @@ export class Instance {
     )
     this.daemon = daemonClient(`http://127.0.0.1:${this.apiPort}`)
     this.startDaemonProcess()
+  }
+
+  async startPages() {
     this.vite = this.spawnLogged(
       'vite',
       'bunx',

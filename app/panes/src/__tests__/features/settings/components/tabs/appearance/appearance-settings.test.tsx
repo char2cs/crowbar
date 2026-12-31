@@ -49,7 +49,7 @@ describe('AppearanceSettings color theme picker', () => {
   })
 })
 
-describe('AppearanceSettings layout on the phone shell', () => {
+describe('AppearanceSettings layout for fingers shell', () => {
   it.each(['Sidebar Position', 'Tab list', 'Sidebar follows focus'])(
     'neither draws nor finds %s, which has no sidebar or tab strip to act on',
     async (label) => {

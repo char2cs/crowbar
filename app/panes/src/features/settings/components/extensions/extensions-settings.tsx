@@ -8,14 +8,14 @@ import { ExtensionReview } from '@/features/settings/components/extensions/exten
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
-import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+import type { ExtensionsSnapshot } from '@/features/settings/types/extensions/extensions-snapshot'
+import type { ExtensionIntent } from '@/features/settings/types/extensions/extension-intent'
 
-type Extension = NativeExtensionsSettings['extensions'][number]
+type Extension = ExtensionsSnapshot['extensions'][number]
 
 type Send = (intent: ExtensionIntent) => void
 
-const NOTICES: Record<NativeExtensionsSettings['status'], string> = {
+const NOTICES: Record<ExtensionsSnapshot['status'], string> = {
   loading: 'Loading extensions…',
   failed: 'Crowbar could not load the extensions — it could not reach the daemon.',
   ready: 'No extensions yet',
@@ -70,7 +70,7 @@ function ExtensionRow({ extension, ...opening }: { extension: Extension } & Open
 function ExtensionList({
   snapshot,
   ...opening
-}: { snapshot: NativeExtensionsSettings | null } & Opening) {
+}: { snapshot: ExtensionsSnapshot | null } & Opening) {
   const extensions = snapshot?.extensions ?? []
   return (
     <Section title="Extensions" plain>
@@ -105,7 +105,7 @@ export function ExtensionsSettings({
   snapshot,
   send,
 }: {
-  snapshot: NativeExtensionsSettings | null
+  snapshot: ExtensionsSnapshot | null
   send: Send
 }) {
   const [shown, setShown] = useState<Shown | null>(null)

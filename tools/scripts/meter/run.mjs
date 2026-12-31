@@ -4,11 +4,11 @@ import { appendFileSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'no
 import { join } from 'node:path'
 import { enableStubProviderAlone } from '../e2e/lib/fixture.mjs'
 import { Instance } from '../e2e/lib/instance.mjs'
+import { git } from '../e2e/lib/repository.mjs'
 import { newThread, showSpace, untilActive } from '../e2e/lib/ui.mjs'
 import {
   advanceOrigin,
   createCloneFixture,
-  git,
   importRepository,
   startBranchThread,
 } from './lib/fixture.mjs'

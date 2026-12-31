@@ -10,7 +10,6 @@ export function DaemonHaltGate({ children }: { children: ReactNode }) {
   if (message === null) return <>{children}</>
   return (
     <div role="alert" className="relative flex min-h-screen items-center justify-center p-8">
-      <div data-tauri-drag-region className="absolute inset-x-0 top-0 z-20 h-8" />
       <Card className="w-full max-w-md border-destructive/20 bg-destructive/10">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-destructive">Crowbar could not start</CardTitle>

@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
-import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
+import { deliverShellFileDrop } from '@/features/file-system/file-drop'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import {
   loadPromptStashes,
@@ -41,14 +42,6 @@ import {
   type,
 } from '@/__tests__/__fixtures__/chat/agent-chat-view'
 
-const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/shell/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
-  get IS_MOBILE() {
-    return platform.mobile
-  },
-}))
-
 const rect = { top: 0, left: 0, right: 768, bottom: 800, width: 768, height: 800, x: 0, y: 0 }
 const originalRect = HTMLElement.prototype.getBoundingClientRect
 
@@ -66,7 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  platform.mobile = false
+  setPointer('fine')
   HTMLElement.prototype.getBoundingClientRect = originalRect
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -528,12 +521,12 @@ describe('AgentChatView empty document', () => {
   })
 })
 
-describe('AgentChatView on a phone', () => {
+describe('AgentChatView for fingers', () => {
   beforeEach(() => {
-    platform.mobile = true
+    setPointer('coarse')
   })
 
-  it('draws the empty document with the phone composer’s metrics', () => {
+  it('draws the empty document with the finger-sized composer’s metrics', () => {
     seedFeed('c1', [])
     draw('c1')
 
