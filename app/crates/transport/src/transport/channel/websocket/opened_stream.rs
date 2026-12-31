@@ -41,6 +41,7 @@ mod tests {
     use tokio_util::sync::CancellationToken;
 
     use super::*;
+    use crate::host::hosts::{Endpoint, HostRegistry};
     use crate::transport::HostLink;
     use crate::transport::remote::link::HostLinks;
 
@@ -54,8 +55,11 @@ mod tests {
 
     #[tokio::test]
     async fn only_a_stream_to_a_host_tells_that_it_was_lost() {
-        let links = Arc::new(HostLinks::default());
         let host = HostId::new("host-1").unwrap();
+        let registry = Arc::new(HostRegistry::in_memory());
+        let endpoint = Endpoint::parse("a.local:1").unwrap();
+        registry.insert_blocking(host.clone(), endpoint).unwrap();
+        let links = Arc::new(HostLinks::new(registry));
         let attempt = Attempt::start(Arc::clone(&links), host.clone(), CancellationToken::new());
         (OpenedStream::lasting(socket().await).on_lost)();
         assert_eq!(links.standing(&host).link, None);

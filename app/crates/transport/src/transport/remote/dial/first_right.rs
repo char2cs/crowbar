@@ -3,8 +3,11 @@ use std::future::Future;
 use tokio::task::{JoinError, JoinSet};
 
 use crate::error::Error;
+use crate::transport::remote::dial::slower::Slower;
 
-pub(crate) async fn first_right<T, F>(calls: impl IntoIterator<Item = F>) -> Result<T, Error>
+pub(crate) async fn first_right<T, F>(
+    calls: impl IntoIterator<Item = F>
+) -> Result<(T, Slower<T>), Error>
 where
     T: Send + 'static,
     F: Future<Output = Result<T, Error>> + Send + 'static,
@@ -13,7 +16,7 @@ where
     let mut failure = None;
     while let Some(joined) = running.join_next().await {
         match settled(joined) {
-            Ok(right) => return Ok(right),
+            Ok(right) => return Ok((right, Slower::new(running))),
             Err(error) => failure = Some(graver(failure, error)),
         }
     }
@@ -108,7 +111,7 @@ mod tests {
     async fn every_case() {
         for (what, addresses, wanted) in CASES {
             let outcome = first_right(addresses.iter().copied().map(call)).await;
-            let seen = outcome.map_or_else(|e| e.to_string(), |which| which.to_string());
+            let seen = outcome.map_or_else(|e| e.to_string(), |(which, _)| which.to_string());
             assert_eq!(seen, wanted, "{what}");
         }
     }

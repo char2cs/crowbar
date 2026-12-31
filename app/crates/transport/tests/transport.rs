@@ -1,5 +1,9 @@
+#[path = "support/real_infra/daemon.rs"]
+mod daemon;
 #[path = "support/http_daemon.rs"]
 mod http_daemon;
+#[path = "support/journal.rs"]
+mod journal;
 #[path = "support/real_infra/phone.rs"]
 mod phone;
 #[path = "support/real_infra/street.rs"]
@@ -16,10 +20,12 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_tungstenite::tungstenite::Message;
 use transport::{
     EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, PairRequest,
-    Sighting, Transport, fingerprint_of, pair_remote_host, recognized_host,
+    PairingLink, Sighting, Transport, fingerprint_of, pair_remote_host, recognized_host,
 };
 
+use crate::daemon::Daemon;
 use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
+use crate::journal::Journal;
 use crate::phone::{Page, Phone};
 use crate::street::{Address, Street};
 
@@ -286,7 +292,6 @@ fn redeemed(body: &[u8]) -> (u16, &'static str) {
             r#"{"data":{"token":"tok-1","clientId":"c1","name":"Studio Mac"}}"#,
         ),
         text if text.contains("000401") => (401, r#"{"error":"pairing code is not valid"}"#),
-        text if text.contains("000409") => (409, r#"{"error":"device connections are off"}"#),
         _ => (403, r#"{"error":"not now"}"#),
     }
 }
@@ -301,6 +306,7 @@ fn computer() -> Handler {
             ("POST", "/v1/pair") => redeemed(&seen.body),
             _ if !paired => (401, "{}"),
             ("GET", STREAM) => (UPGRADES, ""),
+            ("GET", "/v1/silent") => (NEVER_ANSWERS, ""),
             (_, "/v1/slow") if first() => (NEVER_ANSWERS, ""),
             _ => (200, THREADS),
         };
@@ -334,14 +340,13 @@ async fn a_link_pairs_with_the_right_computer_wherever_it_answers() -> TestResul
 
 #[ignore = "real-infra: writes a hosts file to a temporary folder"]
 fn hosts_file(
-    street: &Street,
-    addresses: [Address; 2],
+    addresses: [String; 2]
 ) -> Result<tempfile::NamedTempFile, Box<dyn std::error::Error>> {
     let [first, other] = addresses;
     let hosts = serde_json::json!({ "version": 1, "hosts": [{
         "id": "host-1",
-        "endpoint": street.endpoint(first)?,
-        "otherAddresses": [street.endpoint(other)?],
+        "endpoint": first,
+        "otherAddresses": [other],
         "name": "Studio Mac",
     }] });
     let file = tempfile::NamedTempFile::new()?;
@@ -358,9 +363,11 @@ async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResu
         before
             .pair(&street.link(&[Address::Right], "482913")?)
             .await?;
-        let file = hosts_file(&street, [elsewhere, Address::Right])?;
+        let file = hosts_file([street.endpoint(elsewhere)?, street.right.endpoint()])?;
         let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
+        let mut journal = Journal::listen();
         assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
+        journal.tells("remote_address_kept").await;
         let kept = HostRegistry::open(file.path())?.known(&HostId::new("host-1")?);
         let kept = kept.ok_or("the host is gone")?;
         assert_eq!(kept.endpoint().to_string(), street.right.endpoint());
@@ -371,13 +378,35 @@ async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResu
     Ok(())
 }
 
+const REQUESTS_WHILE_SLOW: usize = 5;
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
+async fn a_first_address_that_is_only_slower_stays_first() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let before = Phone::start().await?;
+    before
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let slow = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
+    let file = hosts_file([slow.local_addr()?.to_string(), street.right.endpoint()])?;
+    let written = std::fs::read(file.path())?;
+    let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
+    for _ in 0..REQUESTS_WHILE_SLOW {
+        assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
+    }
+    assert_eq!(std::fs::read(file.path())?, written);
+    Ok(())
+}
+
 #[tokio::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
 async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult {
     let street = Street::open(computer()).await?;
-    let file = hosts_file(&street, [Address::Nobody, Address::Nobody])?;
+    let nobody = street.endpoint(Address::Nobody)?;
+    let file = hosts_file([nobody.clone(), nobody])?;
     let named = std::fs::read_to_string(file.path())?.replace("Studio Mac", "My Mac");
-    let marked = named.replace("\"version\":1", "\"version\":1,\"later\":true");
+    let marked = named.replace("\"id\":", "\"colour\":\"red\",\"id\":");
     std::fs::write(file.path(), marked)?;
     let registry = HostRegistry::open(file.path())?;
     let phone = Phone::knowing(registry, Arc::new(MemoryTokenStore::default())).await?;
@@ -386,6 +415,8 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
     let known = phone.registry.known(&HostId::new("host-1")?);
     let known = known.ok_or("the host is not known")?;
     assert_eq!(known.name(), Some("My Mac"));
+    let kept: serde_json::Value = serde_json::from_slice(&std::fs::read(file.path())?)?;
+    assert_eq!(kept["hosts"][0]["colour"], "red");
     assert_eq!(known.endpoint().to_string(), street.right.endpoint());
     let shown = link.fingerprint();
     let seen = Sighting {
@@ -400,14 +431,11 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
 
 type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
 
-const TYPED: [Typed; 4] = [
+const TYPED: [Typed; 3] = [
     ("482913", |answer| {
         answer.as_ref().is_ok_and(|client| client == "c1")
     }),
     ("000401", |answer| matches!(answer, Err(Error::CodeRefused))),
-    ("000409", |answer| {
-        matches!(answer, Err(Error::DeviceConnectionsOff))
-    }),
     ("000403", |answer| {
         matches!(answer, Err(Error::Refused { status: 403, .. }))
     }),
@@ -446,7 +474,7 @@ type Refusal = fn(&Error) -> bool;
 
 type Unpaired = (&'static [Address], &'static str, Refusal);
 
-const UNPAIRED: [Unpaired; 5] = [
+const UNPAIRED: [Unpaired; 4] = [
     (&[Address::Nobody, Address::Nobody], "482913", |error| {
         matches!(error, Error::HostUnreachable(_))
     }),
@@ -457,9 +485,6 @@ const UNPAIRED: [Unpaired; 5] = [
     ),
     (&[Address::Right], "000401", |error| {
         matches!(error, Error::CodeRefused)
-    }),
-    (&[Address::Right], "000409", |error| {
-        matches!(error, Error::DeviceConnectionsOff)
     }),
     (&[Address::Right], "000403", |error| {
         matches!(error, Error::Refused { status: 403, .. })
@@ -556,4 +581,153 @@ async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> Tes
         assert_eq!(link, Some(HostLink::Connected), "{method}");
     }
     Ok(())
+}
+
+type Release = std::sync::mpsc::Receiver<()>;
+
+fn wait_for_release(
+    asked: &str,
+    released: &Mutex<Release>,
+) {
+    if asked != "/v1/threads" {
+        return;
+    }
+    let released = released.lock();
+    tokio::task::block_in_place(|| released.map(|held| held.recv().ok()).ok());
+}
+
+fn holding(
+    released: Release,
+    handler: Handler,
+) -> Handler {
+    let released = Mutex::new(released);
+    Arc::new(move |seen| {
+        wait_for_release(&seen.target, &released);
+        handler(seen)
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_removed_computer_stays_removed_when_an_answer_comes_after_all() -> TestResult {
+    let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    let street = Street::open(telling(tell, holding(released, computer()))).await?;
+    let phone = Phone::start().await?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let mut events = phone.transport.host_events();
+    let host = HostId::new("host-1")?;
+    let removal = async {
+        arrival(&mut arrived, "/v1/threads").await;
+        let removed = phone.transport.remove_host(&host).await;
+        release.send(()).ok();
+        removed
+    };
+    let (answer, removed) = tokio::join!(phone.ask("GET", "/v1/threads"), removal);
+    removed?;
+    assert_eq!(answer?.status(), 200);
+    assert_eq!(phone.transport.host_link(&host), None);
+    assert!(events.try_recv().is_err(), "nothing is told of it");
+    Ok(())
+}
+
+async fn pass_the_limit(arrived: &mut UnboundedReceiver<String>) {
+    arrival(arrived, "/v1/silent").await;
+    tokio::time::pause();
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_computer_that_never_answers_is_unreachable_once_the_limit_has_passed() -> TestResult {
+    let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+    let street = Street::open(telling(tell, computer())).await?;
+    let phone = Phone::start().await?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let host = HostId::new("host-1")?;
+    let link = || phone.transport.host_link(&host);
+
+    phone.ask("GET", "/v1/threads").await?;
+    assert_eq!(link(), Some(HostLink::Connected));
+    let asked = phone.ask("GET", "/v1/silent");
+    let (answer, ()) = tokio::join!(asked, pass_the_limit(&mut arrived));
+    assert_eq!(answer?.status(), 504);
+    assert_eq!(link(), Some(HostLink::Unreachable));
+
+    tokio::time::resume();
+    phone.ask("GET", "/v1/threads").await?;
+    assert_eq!(link(), Some(HostLink::Connected));
+    let mut page = phone.open_page("/v1/silent").await?;
+    pass_the_limit(&mut arrived).await;
+    ends(&mut page).await;
+    assert_eq!(link(), Some(HostLink::Unreachable));
+    Ok(())
+}
+
+const THREAD: &str = "6f1c0f9e-7f0e-4d7b-9f5e-1a2b3c4d5e6f";
+
+fn text_at<'a>(
+    value: &'a serde_json::Value,
+    place: &str,
+) -> Option<&'a str> {
+    value.pointer(place).and_then(serde_json::Value::as_str)
+}
+
+async fn offered_link(daemon: &Daemon) -> Result<PairingLink, Failure> {
+    let offer = daemon.ask("POST", "/v1/pair/code", serde_json::json!({}));
+    let offer = offer.await?;
+    let link = text_at(&offer, "/link").ok_or("the daemon offers no link")?;
+    Ok(PairingLink::parse(link)?)
+}
+
+async fn threads_of_a_new_space(daemon: &Daemon) -> Result<String, Failure> {
+    let space = serde_json::json!({ "name": "work", "path": daemon.home() });
+    let space = daemon.ask("POST", "/v1/spaces", space).await?;
+    let id = text_at(&space, "/id").ok_or("the space has no id")?;
+    let threads = format!("/v1/spaces/{id}/threads");
+    let thread = serde_json::json!({ "id": THREAD });
+    daemon.ask("POST", &threads, thread).await?;
+    Ok(threads)
+}
+
+async fn lists_its_threads(
+    daemon: &Daemon,
+    phone: &Phone,
+) -> TestResult {
+    let threads = threads_of_a_new_space(daemon).await?;
+    phone.pair(&offered_link(daemon).await?).await?;
+    let listed = phone.ask("GET", &threads).await?;
+    let listed: serde_json::Value = serde_json::from_slice(listed.body())?;
+    let first = text_at(&listed, "/data/0/id");
+    assert_eq!(first, Some(THREAD), "the thread is listed");
+    Ok(())
+}
+
+async fn is_gone_with_device_connections_off(
+    daemon: &Daemon,
+    phone: &Phone,
+) -> TestResult {
+    let link = offered_link(daemon).await?;
+    let off = serde_json::json!({ "enabled": false });
+    daemon.ask("PUT", "/v1/access", off).await?;
+    let refused = phone.pair(&link).await;
+    let is_unreachable = matches!(refused, Err(Error::HostUnreachable(_)));
+    assert!(is_unreachable, "nobody answers: {refused:?}");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
+async fn a_real_daemon_pairs_by_its_own_link_and_lists_its_threads() -> TestResult {
+    use std::io::Write;
+    let Some(binary) = std::env::var_os("CROWBAR_DAEMON") else {
+        writeln!(std::io::stderr(), "not run: CROWBAR_DAEMON names no daemon")?;
+        return Ok(());
+    };
+    let daemon = Daemon::start(binary)?;
+    lists_its_threads(&daemon, &Phone::start().await?).await?;
+    is_gone_with_device_connections_off(&daemon, &Phone::start().await?).await
 }

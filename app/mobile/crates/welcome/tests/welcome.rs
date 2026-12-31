@@ -18,7 +18,7 @@ use tokio::sync::mpsc::unbounded_channel;
 use transport::{Endpoint, fingerprint_of};
 use welcome::{Event, Start};
 
-use crate::computer::{CONNECTIONS_OFF, RIGHT, SILENT, USED, computer};
+use crate::computer::{NOT_NOW, RIGHT, SILENT, USED, computer};
 use crate::http_daemon::{arrival, telling};
 use crate::street::Address;
 use crate::walk::{Built, Town, Walk};
@@ -33,8 +33,8 @@ const CONNECTED: &str = "Studio Mac is connected";
 const PAIR: &str = "/v1/pair";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const LOOKING: &str = "Scan the code";
-const OFF: &str = "Device connections are off on the computer. Turn on Allow device connections in its Settings, then try again.";
-const SLEEPS: &str = "It may be asleep or on another network. Wake it, then try again.";
+const TURNED_AWAY: &str = "The computer turned this device away. Wait a moment, then try again.";
+const SLEEPS: &str = "It may be asleep, on another network, or have device connections off. Check it, then try again.";
 
 fn scanned(
     town: &Town,
@@ -175,9 +175,9 @@ const FAILURES: [Failure; 4] = [
     },
     Failure {
         addresses: &[Address::Right],
-        code: CONNECTIONS_OFF,
+        code: NOT_NOW,
         title: "Can\u{2019}t reach Studio Mac",
-        note: OFF,
+        note: TURNED_AWAY,
         ways: &["again", "type"],
     },
 ];
@@ -215,7 +215,10 @@ const TYPED: [(&str, &str); 2] = [
         USED,
         "That code didn\u{2019}t work. It may be mistyped or too old. Get a new one on the computer.",
     ),
-    (CONNECTIONS_OFF, OFF),
+    (
+        NOT_NOW,
+        "Can\u{2019}t reach 127.0.0.1. The computer turned this device away. Wait a moment, then try again.",
+    ),
 ];
 
 async fn fail_by_code(

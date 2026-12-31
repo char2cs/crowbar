@@ -28,6 +28,8 @@ func TestName(t *testing.T) {
 		{name: "mac with an empty name takes the host name", goos: "darwin", shared: " \n", host: "studio-mac.local", want: "studio-mac"},
 		{name: "elsewhere the host name without .local", goos: "linux", shared: "ignored", host: "homelab.local", want: "homelab"},
 		{name: "a plain host name stays", goos: "windows", host: "DESKTOP-1", want: "DESKTOP-1"},
+		{name: "what cannot be seen or turns the text is left out", goos: "darwin", shared: "\u202ecaM\x1b\u2066 oidutS\u200f\n", want: "caM oidutS"},
+		{name: "a host name of nothing to see is no name", goos: "linux", host: "\u202e\u2069", want: ""},
 		{name: "no host name is no name", goos: "linux", hostErr: boom, want: ""},
 	}
 	for _, tt := range cases {

@@ -3,6 +3,7 @@ package computer
 import (
 	"context"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -18,7 +19,7 @@ func Name(
 ) string {
 	if goos == macOS {
 		shared, err := sharingName(ctx)
-		if name := strings.TrimSpace(string(shared)); err == nil && name != "" {
+		if name := shown(string(shared)); err == nil && name != "" {
 			return name
 		}
 	}
@@ -26,5 +27,20 @@ func Name(
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSuffix(host, mDNSSuffix)
+	return strings.TrimSuffix(shown(host), mDNSSuffix)
+}
+
+func shown(
+	name string,
+) string {
+	return strings.TrimSpace(strings.Map(shownRune, name))
+}
+
+func shownRune(
+	r rune,
+) rune {
+	if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+		return -1
+	}
+	return r
 }
