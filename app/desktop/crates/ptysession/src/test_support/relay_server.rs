@@ -51,6 +51,13 @@ pub(crate) async fn serve_then_drop(mut accepted: Accepted) {
     serve_output(&mut accepted).await;
 }
 
+pub(crate) async fn first_heard(accepted: &mut Accepted) -> String {
+    let tcp = accepted.recv().await.unwrap();
+    let mut socket = accept_hdr_async(tcp, SELECT_RELAY).await.unwrap();
+    let heard = socket.next().await.unwrap().unwrap();
+    heard.into_text().unwrap().to_string()
+}
+
 pub(crate) async fn serve_held(mut accepted: Accepted) {
     let tcp = accepted.recv().await.unwrap();
     let mut socket = accept_hdr_async(tcp, SELECT_RELAY).await.unwrap();

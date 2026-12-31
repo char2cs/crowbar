@@ -7,6 +7,7 @@ pub use attachment::Ends;
 pub(crate) use attachment::{Attachment, End};
 pub(crate) use dial::{CONNECT_TIMEOUT, Dial, header, stream_error, tcp_dial, within};
 pub(crate) use recovery::{Reconnect, recover};
+pub(crate) use wire::message_of;
 
 use std::ops::ControlFlow;
 use std::pin::pin;
@@ -20,7 +21,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::daemon::stream::wire::{frame_of, message_of};
+use crate::daemon::stream::wire::frame_of;
 
 pub(crate) async fn pump<S>(
     socket: WebSocketStream<S>,
