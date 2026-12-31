@@ -8,6 +8,7 @@ const ASKS_FIRST = 'com.apple.launchservices.schemeapproval'
 const OPENER = 'com.apple.CoreSimulator.CoreSimulatorBridge'
 const STATE = 'Library/Application Support/Crowbar'
 const ASKED = ['camera', 'photos']
+const SAMPLED_SECONDS = '2'
 const USUAL = { look: 'light', text: 'large', reducesMotion: false }
 
 const simctl = (...args) => tool('xcrun', ['simctl', ...args])
@@ -50,6 +51,16 @@ export class Simulator {
   async pid() {
     const running = await simctl('spawn', this.udid, 'launchctl', 'list')
     return pidIn(running)
+  }
+
+  endApp() {
+    return simctl('terminate', this.udid, BUNDLE)
+  }
+
+  async sample(file) {
+    const pid = await this.pid()
+    if (!pid) throw new Error('the app does not run any more')
+    return tool('sample', [String(pid), SAMPLED_SECONDS, '-file', file])
   }
 
   picture(file) {

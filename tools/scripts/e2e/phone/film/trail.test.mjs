@@ -35,9 +35,9 @@ describe('how far a web page trails behind ours', () => {
     expect(trails(ours, webs)).toEqual([0, 1, 10])
   })
 
-  test('one that has left the screen or not begun is compared with the side of the screen', () => {
+  test('one that has left the screen or not begun is compared with the side of the screen, and no edge is no frame', () => {
     const ours = film(picture(null), picture(12), picture(null), picture(117))
     const webs = film(picture(null), picture(null), picture(60), picture(null))
-    expect(trails(ours, webs)).toEqual([0, 4, 20, 1])
+    expect(trails(ours, webs)).toEqual([4, 20, 1])
   })
 })

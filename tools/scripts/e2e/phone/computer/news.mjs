@@ -4,7 +4,10 @@ export class News extends Signal {
   constructor(origin, access = {}) {
     super()
     const { tls, headers } = access
-    this.socket = new WebSocket(`${origin.replace(/^http/, 'ws')}/v1/stream`, { tls, headers })
+    this.socket = new WebSocket(`${origin.replace(/^http/, 'ws')}/v1/stream`, {
+      tls,
+      headers,
+    })
     this.scopes = new Set()
     this.opened = new Promise((resolve, reject) => {
       this.socket.addEventListener('open', resolve)

@@ -5,8 +5,8 @@ import { DriverLink } from './link.mjs'
 const QUICK = { settles: 'still', patience: 1 }
 let link
 
-async function driverThat(answers) {
-  link = new DriverLink()
+async function driverThat(answers, spare) {
+  link = new DriverLink(spare)
   const port = await link.listen()
   const driver = connect(port, '127.0.0.1')
   driver.setEncoding('utf8')
@@ -39,5 +39,11 @@ describe('the line to the driver', () => {
     await driverThat((driver) => driver.destroy())
     await expect(link.send('one', QUICK)).rejects.toThrow(/driver/)
     await expect(link.send('two', QUICK)).rejects.toThrow(/driver/)
+  })
+
+  test('says that the app does not answer, once and for all', async () => {
+    await driverThat(() => {}, 0)
+    await expect(link.send('one', { patience: 0.02 })).rejects.toThrow('the app does not answer')
+    await expect(link.send('two', QUICK)).rejects.toThrow('the app does not answer')
   })
 })

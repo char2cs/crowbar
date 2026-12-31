@@ -1,10 +1,11 @@
 import { createServer } from 'node:net'
 
 const HOST = '127.0.0.1'
-const SPARE_MS = 120_000
+const SPARE_SECONDS = 25
 
 export class DriverLink {
-  constructor() {
+  constructor(spare = SPARE_SECONDS) {
+    this.spare = spare
     this.waiting = new Map()
     this.next = 1
     this.text = ''
@@ -57,10 +58,9 @@ export class DriverLink {
     if (this.gone) throw this.gone
     const id = this.next++
     const answered = new Promise((resolve, reject) => this.waiting.set(id, { resolve, reject }))
-    const limit = setTimeout(
-      () => this.waiting.get(id)?.reject(new Error('the driver does not answer')),
-      patience * 1000 + SPARE_MS,
-    )
+    const seconds = patience + this.spare
+    const silence = `the app does not answer: nothing was heard of it for ${seconds} seconds`
+    const limit = setTimeout(() => this.lose(silence), seconds * 1000)
     this.socket.write(`${JSON.stringify({ id, settles, patience, command })}\n`)
     try {
       return await answered

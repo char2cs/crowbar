@@ -9,6 +9,7 @@ export class DriverRun {
     this.args = ['-xctestrun', run, '-destination', `id=${udid}`, '-only-testing:FlowTests']
     this.link = link
     this.log = log
+    this.child = null
     this.over = null
   }
 
@@ -18,6 +19,7 @@ export class DriverRun {
       env: { ...process.env, [PORT]: String(port) },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
+    this.child = child
     const kept = createWriteStream(this.log)
     child.stdout.pipe(kept, { end: false })
     child.stderr.pipe(kept, { end: false })
@@ -30,6 +32,7 @@ export class DriverRun {
   }
 
   async finish() {
+    if (this.link.gone) this.child?.kill('SIGTERM')
     this.link.close()
     await this.over
   }

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { tool } from '../simulator/tool.mjs'
-import { Film } from './film.mjs'
+import { Film, lightOf } from './film.mjs'
 
 const [WIDTH, HEIGHT, FRAMES, SPEED, BEHIND] = [300, 600, 20, 10, 24]
 let folder
@@ -29,4 +29,25 @@ test('a web page that follows late is found in a film', async () => {
   const trails = await film.trails({ ours: 50, web: 150, points: WIDTH / 3 })
   expect(trails).toHaveLength(FRAMES)
   expect(Math.max(...trails)).toBe(BEHIND / 3)
+})
+
+test('the film says when the picture came that stays', async () => {
+  const stands = join(folder, 'opening.mp4')
+  const grown = `[0][1]overlay=x=0:y=0:enable='gte(n,6)'[a];[a][2]overlay=x=0:y=0:enable='gte(n,24)'`
+  const color = (name) => ['-f', 'lavfi', '-i', `color=${name}:s=${WIDTH}x${HEIGHT}:r=60`]
+  const colors = ['gray', 'black', 'white'].flatMap(color)
+  const made = ['-filter_complex', grown, '-frames:v', '40', '-pix_fmt', 'yuv420p', stands]
+  await tool('ffmpeg', ['-v', 'error', ...colors, ...made])
+  const seconds = await new Film('none', stands).opening({ middle: 50, points: WIDTH / 3 })
+  expect(seconds).toBeCloseTo(18 / 60, 2)
+})
+
+test.each([
+  ['white', 255],
+  ['black', 0],
+])('a %s picture has the light %p', async (name, light) => {
+  const picture = join(folder, `${name}.png`)
+  const color = ['-f', 'lavfi', '-i', `color=${name}:s=40x60`]
+  await tool('ffmpeg', ['-v', 'error', '-y', ...color, '-frames:v', '1', picture])
+  expect(Math.abs((await lightOf(picture)) - light)).toBeLessThan(3)
 })

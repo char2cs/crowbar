@@ -1,0 +1,39 @@
+import { FOLDERS, THREADS } from '../../computer/household.mjs'
+import { middleOf } from '../../driver/phone.mjs'
+import { row } from '../../driver/target.mjs'
+import { carrying } from '../../moves/carry.mjs'
+import { start } from '../../moves/connect.mjs'
+import { LIST_BACK, inFolder, openFolder } from '../../moves/walk.mjs'
+
+const [PLANS, SUMMER] = FOLDERS
+const TAP_SPEED = 400
+const A_TAP = 0.08
+const SECOND_FINGER_STARTS = 1.6
+const UNTIL_IT_IS_OPEN = 2.5
+const ASIDE = 40
+
+export default {
+  name: 'two-fingers',
+  family: 'iPhone',
+  async run(scene) {
+    const { phone, agent, household } = scene
+    await start(scene)
+    await openFolder(phone, PLANS)
+    const inside = middleOf(await phone.read(row(SUMMER)))
+    await phone.tap(LIST_BACK)
+    await phone.see(row(THREADS.resting))
+    const from = middleOf(await phone.read(row(THREADS.resting)))
+    const folder = middleOf(await phone.read(row(PLANS)))
+    const waiting = { x: from.x + ASIDE, y: from.y, rests: UNTIL_IT_IS_OPEN }
+    const opening = { ...folder, rests: A_TAP }
+    phone.step('one finger carries a thread, the other opens a folder')
+    await phone.move([
+      { starts: 0, ...carrying(from, waiting, inside) },
+      { starts: SECOND_FINGER_STARTS, speed: TAP_SPEED, points: [opening] },
+    ])
+    await phone.see(inFolder(PLANS))
+    await agent.staysIn(household.threads.resting, household.folders[SUMMER])
+    await openFolder(phone, SUMMER)
+    await phone.see(row(THREADS.resting))
+  },
+}

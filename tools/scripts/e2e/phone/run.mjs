@@ -22,7 +22,12 @@ async function playOn(simulator, built) {
   const flows = flowsFor(FLOWS, { ...options, family })
   if (!flows.length) return
   console.log(`${simulator.name} (${simulator.udid})`)
-  const bench = new Bench({ simulator, built, folder: artifacts, makeComputer })
+  const bench = new Bench({
+    simulator,
+    built,
+    folder: artifacts,
+    makeComputer,
+  })
   try {
     await bench.open()
     for (const flow of flows) await playOne(bench, flow)
@@ -32,9 +37,11 @@ async function playOn(simulator, built) {
   }
 }
 
+const lost = (error) => ({ ok: false, story: error.stack ?? String(error) })
+
 async function playOne(bench, flow) {
   const started = Date.now()
-  const { ok, story } = await bench.play(flow)
+  const { ok, story } = await bench.play(flow).catch(lost)
   results.push(ok)
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
   console.log(`  ${ok ? 'PASS' : 'FAIL'} ${flow.name} (${seconds}s)`)
@@ -52,7 +59,11 @@ mkdirSync(artifacts, { recursive: true })
 const chosen = await simulators()
 if (options.daemon === 'docker') await buildImage()
 const built = options.built ? takeApp(options.built) : await buildApp()
-for (const simulator of chosen) await playOn(simulator, built)
+for (const simulator of chosen)
+  await playOn(simulator, built).catch((error) => {
+    results.push(false)
+    console.log(`  FAIL ${simulator.name}: ${error.stack ?? error}`)
+  })
 
 const passed = results.filter(Boolean).length
 const isGood = passed === results.length && results.length > 0
