@@ -5,7 +5,7 @@ use sheet::Frame;
 use stage::Page;
 use stageview::WebPlace;
 use ui::Theme;
-use webview::{Call, Corners, KeyboardMotion};
+use webview::{Call, Corners, KeyboardMotion, Touches};
 
 use crate::test_support::hole::uncovered;
 use crate::test_support::screen::Screen;
@@ -85,6 +85,35 @@ impl Screen<'_> {
             _ => None,
         });
         moves.filter(|height| *height > 0.0).collect()
+    }
+
+    pub(crate) fn cover(
+        &mut self,
+        page: Page,
+        (shade, touches): (f32, Touches),
+    ) {
+        self.workspace.update(self.cx, |workspace, _| {
+            workspace.darken(page, shade);
+            workspace.set_touches(page, touches);
+        });
+    }
+
+    pub(crate) fn cover_of(
+        &self,
+        pane: &PaneId,
+    ) -> (Option<f32>, Option<Touches>) {
+        let view = self.view_of(pane);
+        let calls = self.doubles.mock.calls();
+        let last = || calls.iter().rev();
+        let shade = last().find_map(|call| match call {
+            Call::Darken { id, amount } => (Some(*id) == view).then_some(*amount),
+            _ => None,
+        });
+        let touches = last().find_map(|call| match call {
+            Call::SetTouches { id, touches } => (Some(*id) == view).then_some(*touches),
+            _ => None,
+        });
+        (shade, touches)
     }
 
     pub(crate) fn frame_in(
