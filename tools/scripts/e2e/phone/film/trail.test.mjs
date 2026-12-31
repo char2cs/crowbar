@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { edgeIn, trailsIn } from './trail.mjs'
+import { edgeIn, tellTrails, trailsIn } from './trail.mjs'
 
 const SIDES = { width: 120, rows: 6 }
 const SHORT_LINES = 4
@@ -27,7 +27,8 @@ describe('the edge of a page', () => {
 })
 
 describe('how far a web page trails behind ours', () => {
-  const trails = (ours, webs) => trailsIn(ours, webs, { ...SIDES, scale: 3 })
+  const seen = (ours, webs) => trailsIn(ours, webs, { ...SIDES, scale: 3 })
+  const trails = (ours, webs) => seen(ours, webs).map((trail) => trail.apart)
 
   test('frame by frame, in points', () => {
     const ours = film(picture(30), picture(60), picture(90))
@@ -39,5 +40,17 @@ describe('how far a web page trails behind ours', () => {
     const ours = film(picture(null), picture(12), picture(null), picture(117))
     const webs = film(picture(null), picture(null), picture(60), picture(null))
     expect(trails(ours, webs)).toEqual([4, 20, 1])
+  })
+
+  test('it is told which of the two is ahead, and when one was not seen', () => {
+    const ours = film(picture(30), picture(60), picture(90))
+    const webs = film(picture(30), picture(30), picture(null))
+    expect(tellTrails(seen(ours, webs), 1)).toBe(
+      [
+        '2 of 3 frames are apart',
+        '  frame 1: our edge at 20.0, the web page’s at 10.0',
+        '  frame 2: our edge at 30.0, the web page’s at not seen',
+      ].join('\n'),
+    )
   })
 })
