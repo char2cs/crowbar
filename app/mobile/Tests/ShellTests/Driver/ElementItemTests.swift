@@ -21,7 +21,7 @@ final class ElementItemTests: XCTestCase {
   @MainActor
   func testAnElementTellsWhetherItIsOpenAndForgetsItAgain() {
     let element = UIAccessibilityElement(accessibilityContainer: UIView())
-    let cases: [([ElementState], UIAccessibilityExpandedStatus)] = [
+    let cases: [([ElementState], UIAccessibility.ExpandedStatus)] = [
       ([.expanded], .expanded), ([.selected, .collapsed], .collapsed), ([], .unsupported),
     ]
     for (states, status) in cases {

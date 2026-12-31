@@ -12,7 +12,7 @@ struct ElementItem: Decodable, Equatable {
     states.map(\.trait).reduce(into: role.trait) { $0.insert($1) }
   }
 
-  private var expansion: UIAccessibilityExpandedStatus {
+  private var expansion: UIAccessibility.ExpandedStatus {
     states.lazy.compactMap(\.expansion).first ?? .unsupported
   }
 
