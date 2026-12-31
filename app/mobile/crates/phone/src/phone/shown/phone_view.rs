@@ -103,7 +103,7 @@ impl PhoneView {
         cx: &Context<'_, Self>,
     ) {
         let is_moving = self.stage.read(cx).is_moving(window, cx);
-        let is_waiting = self.is_loading() || self.lost.is_some();
+        let is_waiting = self.is_loading() || self.is_patient();
         let is_busy = is_moving || is_waiting;
         if !is_busy {
             self.rest.arrive(drawings);
