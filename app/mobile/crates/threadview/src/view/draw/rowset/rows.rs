@@ -142,6 +142,7 @@ impl Rowset {
         end: Div,
     ) -> AnyElement {
         let (view, id) = (self.view.clone(), row.id.clone());
+        let page = self.level();
         let button = end
             .id("inside")
             .relative()
@@ -150,7 +151,7 @@ impl Rowset {
             .min_w(self.look.points(FINGER))
             .on_click(move |_, _, cx| {
                 cx.stop_propagation();
-                tell(&view, cx, |view, cx| view.open_rows(&id, cx));
+                tell(&view, cx, |view, cx| view.open_rows((&id, page), cx));
             });
         let sight = Sight::button(
             format!("Threads in {}", row.shown_label()),
@@ -167,11 +168,13 @@ impl Rowset {
     ) -> Stateful<Div> {
         let (view, id) = (self.view.clone(), row.id.clone());
         let space = self.spot.space.clone();
+        let page = self.level();
         let pressed = self.look.pressed();
         self.shell(row, indent, height)
             .active(move |style| style.bg(pressed))
             .on_click(move |_, _, cx| {
-                tell(&view, cx, |view, cx| view.press_row((&space, &id), cx));
+                let pressed = (&space, &id, page);
+                tell(&view, cx, |view, cx| view.press_row(pressed, cx));
             })
     }
 

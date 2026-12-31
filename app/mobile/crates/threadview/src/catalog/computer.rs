@@ -33,6 +33,10 @@ impl Computer {
         may_answer && self.spaces == ScopeSync::Pending
     }
 
+    pub(crate) fn is_read(&self) -> bool {
+        self.host.is_some() && self.spaces == ScopeSync::Ready
+    }
+
     fn tone(&self) -> Option<HostTone> {
         self.host.as_ref().map(|host| host.state.tone())
     }

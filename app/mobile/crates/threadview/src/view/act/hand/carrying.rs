@@ -112,7 +112,7 @@ impl View {
         (carried.aim, carried.rest) = (None, None);
         match door {
             Door::Back => self.go_back(cx),
-            Door::Into(row) => self.open_rows(row, cx),
+            Door::Into(row) => self.open_rows((row, self.stand.level), cx),
         }
     }
 

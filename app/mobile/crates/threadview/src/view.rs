@@ -43,6 +43,7 @@ pub struct View {
     tree: Tree,
     stand: Stand,
     path: Vec<RowId>,
+    path_in: Option<ProjectId>,
     spaces: Slide,
     rosters: HashMap<ProjectId, Roster>,
     scrolls: HashMap<Spot, ScrollHandle>,
@@ -89,9 +90,8 @@ impl View {
                 .style(TextInputStyle::Touch)
         });
         let typed = cx.subscribe(&field, Self::typed);
-        let shelf = Shelf::new(parts.data);
+        let (shelf, now) = (Shelf::new(parts.data), parts.clock.now());
         let at = along(shelf.at());
-        let rotation = Rotation::new(parts.clock.now());
         Self {
             shelf,
             commands: parts.commands,
@@ -102,6 +102,7 @@ impl View {
             tree: Tree::default(),
             stand: Stand::default(),
             path: Vec::new(),
+            path_in: None,
             spaces: Slide::resting(at, Spring::Page),
             rosters: HashMap::new(),
             scrolls: HashMap::new(),
@@ -118,7 +119,7 @@ impl View {
             finder: Finder::new(field, typed),
             follows: None,
             keyboard: 0.0,
-            rotation,
+            rotation: Rotation::new(now),
             turn: None,
         }
     }

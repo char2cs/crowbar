@@ -21,10 +21,14 @@ impl View {
         self.shelf.refresh();
         let is = self.shelf.active().map(|space| space.id.clone());
         if was != is {
+            self.drop_carried(cx);
+        }
+        if self.is_path_elsewhere() {
             self.leave_for_home(cx);
         }
         self.settle_space(cx);
         self.follow_threads(cx);
+        self.follow_removals();
         self.follow_path(cx);
         self.close_gone_dialog(cx);
         self.look_again(cx);
@@ -44,17 +48,13 @@ impl View {
         cx.notify();
     }
 
-    fn follow_removals(
-        &mut self,
-        tree: &ProjectTree,
-    ) {
+    fn follow_removals(&mut self) {
         if self.tree.removals().tray().is_empty() {
-            return self.tree.reconcile(tree.rows.iter().map(|row| &row.id));
+            return;
         }
-        let spaces = self.shelf.data().search_spaces();
-        let rows = spaces.iter().flat_map(|space| &space.rows);
-        let rows = rows.chain(&tree.rows).map(|row| &row.id);
-        self.tree.reconcile(rows);
+        if let Some(rows) = self.shelf.every_row() {
+            self.tree.reconcile(&rows);
+        }
     }
 
     pub(crate) fn changed(
@@ -92,7 +92,6 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        self.drop_carried(cx);
         self.path.clear();
         if self.stand.level > 0 {
             cx.emit(Event::OpenLevel { level: 0 });
@@ -131,7 +130,6 @@ impl View {
         let Some(tree) = self.active_tree() else {
             return;
         };
-        self.follow_removals(&tree);
         let is_there = |id: &RowId| tree.rows.iter().any(|row| &row.id == id);
         let held = self.path.iter().take_while(|id| is_there(id)).count();
         if tree.sync == ScopeSync::Pending || held == self.path.len() {

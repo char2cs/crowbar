@@ -100,6 +100,10 @@ impl Rowset {
         }
     }
 
+    fn level(&self) -> u16 {
+        self.marks.as_ref().map_or(0, |marks| marks.level)
+    }
+
     fn selection(
         &self,
         row: &sidebar::RowId,

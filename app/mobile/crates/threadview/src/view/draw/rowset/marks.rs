@@ -4,6 +4,7 @@ use sidebar::{DropHint, RemovalTray, RowId};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Marks {
+    pub(crate) level: u16,
     pub(crate) read: Option<(RowId, f32)>,
     pub(crate) entered: Option<(RowId, f32)>,
     pub(crate) lifted: Option<RowId>,
@@ -41,6 +42,7 @@ mod tests {
     fn the_open_thread_and_the_page_that_was_entered_are_marked() {
         const CASES: [(&str, f32); 3] = [("read", 1.0), ("entered", 0.4), ("other", 0.0)];
         let marks = Marks {
+            level: 0,
             read: Some((RowId::from("read"), 1.0)),
             entered: Some((RowId::from("entered"), 0.4)),
             lifted: None,
