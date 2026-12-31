@@ -4,22 +4,30 @@ import XCTest
 @testable import Crowbar
 
 final class HeaderButtonTests: XCTestCase {
+  private struct Case {
+    let states: [ElementState]
+    let isSelected: Bool
+    let isEnabled: Bool
+  }
+
   @MainActor
   func testAChosenButtonStaysGlassAndOnlyItsSymbolIsLit() {
     let stage = Stage.lit()
     let made = button(in: stage)
     let accent = stage.window.tintColor
-    let cases: [([ElementState], Bool, Bool)] = [
-      ([], false, true), ([.selected], true, true), ([.disabled], false, false),
+    let cases = [
+      Case(states: [], isSelected: false, isEnabled: true),
+      Case(states: [.selected], isSelected: true, isEnabled: true),
+      Case(states: [.disabled], isSelected: false, isEnabled: false),
     ]
-    for (states, isSelected, isEnabled) in cases {
-      made.show(item(states))
+    for item in cases {
+      made.show(self.item(item.states))
       let symbol = made.button.subviews.compactMap { $0 as? UIImageView }.last
       XCTAssertFalse(made.button.isSelected)
-      XCTAssertEqual(made.button.accessibilityTraits.contains(.selected), isSelected)
+      XCTAssertEqual(made.button.accessibilityTraits.contains(.selected), item.isSelected)
       XCTAssertTrue(made.button.accessibilityTraits.contains(.button))
-      XCTAssertEqual(symbol?.tintColor == accent, isSelected)
-      XCTAssertEqual(made.button.isEnabled, isEnabled)
+      XCTAssertEqual(symbol?.tintColor == accent, item.isSelected)
+      XCTAssertEqual(made.button.isEnabled, item.isEnabled)
     }
   }
 

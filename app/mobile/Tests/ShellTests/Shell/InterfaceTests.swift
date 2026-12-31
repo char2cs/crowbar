@@ -1,18 +1,68 @@
+import AVFoundation
 import UIKit
 import XCTest
 
 @testable import Crowbar
 
 final class InterfaceTests: XCTestCase {
+  private struct Case {
+    let access: AVAuthorizationStatus
+    let steps: [String]
+    let told: [Message]
+  }
+
   @MainActor
   func testRustIsToldTheSurroundingsAtOnceAndTheWindowTakesTheLook() throws {
     let stage = Stage.lit()
     let rust = Rust()
     let look: LookRequest = try Contract.read("requests", "look")
-    let interface = Interface(in: stage.window, host: stage.host, ask: rust.ask, say: rust.say)
+    let interface = interface(on: stage, HandCamera(access: .denied), rust)
     XCTAssertEqual(rust.told, [.surroundings(Surroundings(around: stage.view))])
     interface.follow(look)
     XCTAssertEqual(interface.header.tintColor, look.colors.text.ink)
     XCTAssertEqual(stage.window.overrideUserInterfaceStyle, .dark)
+  }
+
+  @MainActor
+  func testRustOpensAndClosesTheCameraAndHearsThatItIsRefused() async throws {
+    let cases = [
+      Case(access: .denied, steps: ["stop"], told: [.cameraRefused]),
+      Case(access: .authorized, steps: ["start", "stop"], told: []),
+    ]
+    for item in cases {
+      let (stage, rust, hand) = (Stage.lit(), Rust(), HandCamera(access: item.access))
+      let interface = interface(on: stage, hand, rust)
+      let (table, camera, told) = (Table(interface), interface.camera, rust.told)
+      try table.draw(Contract.example("requests", "camera"))()
+      await camera.opening?.value
+      XCTAssertEqual(rust.told, told + item.told)
+      XCTAssertEqual(camera.view.isHidden, !item.told.isEmpty)
+      try table.draw(Contract.example("requests", "closeCamera"))()
+      XCTAssertEqual(hand.steps, item.steps)
+      XCTAssertTrue(camera.view.isHidden)
+    }
+  }
+
+  @MainActor
+  func testTheCameraStandsUnderTheHeaderAndOverTheNewThreadButton() throws {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    let layers: [UIView] = [interface.newThread.button, interface.camera.view, interface.header]
+    let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }
+    XCTAssertEqual(places, places.sorted())
+  }
+
+  @MainActor
+  private func interface(
+    on stage: Stage,
+    _ hand: HandCamera,
+    _ rust: Rust
+  ) -> Interface {
+    Interface(
+      in: stage.window,
+      host: stage.host,
+      camera: hand.source,
+      wire: Wire(ask: rust.ask, say: rust.say)
+    )
   }
 }
