@@ -24,6 +24,7 @@ impl PhoneView {
             pane: pane.clone(),
             id,
             wish: wished.clone(),
+            picked: Vec::new(),
         };
         self.work.wishes.insert(name, wished);
     }
@@ -48,21 +49,24 @@ impl PhoneView {
         asker: Asker<'_>,
     ) {
         let id = name(asker);
-        if self.work.wishes.remove(&id).is_some() {
-            self.ports.voice.say(&Request::Close { id });
-        }
+        let Some(wished) = self.work.wishes.remove(&id) else {
+            return;
+        };
+        self.ports.voice.say(&Request::Close { id });
+        self.let_go_of_files(wished);
     }
 
     pub(crate) fn forget_wishes(
         &mut self,
         stays: impl Fn(&PaneId) -> bool,
     ) {
-        let gone = self
-            .work
-            .wishes
-            .extract_if(.., |_, wished| !stays(&wished.pane));
-        for (id, _) in gone {
+        let wishes = &mut self.work.wishes;
+        let gone: Vec<_> = wishes
+            .extract_if(.., |_, wished| !stays(&wished.pane))
+            .collect();
+        for (id, wished) in gone {
             self.ports.voice.say(&Request::Close { id });
+            self.let_go_of_files(wished);
         }
     }
 
@@ -86,11 +90,17 @@ impl PhoneView {
         answer: &Answer,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(wished) = self.work.wishes.get(name).cloned() else {
+        let Some(held) = self.work.wishes.get_mut(name) else {
             return;
         };
+        if let Answer::AddFiles { files } = answer {
+            held.picked
+                .extend(files.iter().map(|file| file.path.clone()));
+        }
+        let wished = held.clone();
         if is_last(answer) {
             self.work.wishes.remove(name);
+            self.let_go_of_files(wished.clone());
         }
         let told = match wish_answer(&wished.wish, answer) {
             Ok(told) => told,
@@ -99,6 +109,16 @@ impl PhoneView {
         self.work.desk.update(cx, |desk, _| {
             desk.tell_pages(|pages| pages.answer_wish(&wished.pane, wished.id, told));
         });
+    }
+
+    fn let_go_of_files(
+        &self,
+        wished: Wished,
+    ) {
+        let paths = wished.picked;
+        if !paths.is_empty() {
+            self.ports.voice.say(&Request::DropFiles { paths });
+        }
     }
 
     fn say_or_tell(
@@ -206,6 +226,37 @@ mod tests {
         opened.page_says(CONFIRM);
         opened.press_alert("Stop", None);
         assert!(opened.web.heard("confirmed"));
+    }
+
+    #[gpui::test]
+    fn picked_files_are_let_go_with_the_sheet_that_asked_for_them(cx: &mut TestAppContext) {
+        const PICKED: &str =
+            r#"{"kind":"addFiles","files":[{"name":"a","path":"/tmp/1/a","mime":"","bytes":3}]}"#;
+        const CLOSED: &str = r#"{"sdk":1,"kind":"sheet.close","id":9}"#;
+        type End = fn(&mut Opened, String);
+        let ends: [End; 3] = [
+            |opened, _| opened.page_says(CLOSED),
+            |opened, id| opened.tell(&format!(r#"{{"kind":"closed","id":"{id}"}}"#)),
+            |opened, _| {
+                opened.web.end();
+                opened.load();
+            },
+        ];
+        let let_go = |opened: &Opened| {
+            opened.spoken.all(|said| match said {
+                Request::DropFiles { paths } => Some(paths.clone()),
+                _ => None,
+            })
+        };
+        let mut opened = at_a_thread(cx);
+        for (ended, end) in ends.into_iter().enumerate() {
+            opened.page_says(FILES);
+            let (id, _) = sheet(&opened);
+            opened.tell(PICKED);
+            assert_eq!(let_go(&opened).len(), ended, "the page still reads it");
+            end(&mut opened, id);
+            assert_eq!(let_go(&opened), vec![["/tmp/1/a"]; ended + 1]);
+        }
     }
 
     #[gpui::test]
