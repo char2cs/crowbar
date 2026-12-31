@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
 })
 
 const props = {
@@ -38,21 +38,21 @@ describe('ChatViewSwitch', () => {
   it.each([
     {
       name: 'for fingers, whose switch is in the dock footer',
-      pointer: 'coarse' as const,
+      device: 'phone' as const,
       over: {},
     },
     {
       name: 'on the terminal, which carries its own',
-      pointer: 'fine' as const,
+      device: 'computer' as const,
       over: { presentation: 'terminal' as const },
     },
     {
       name: 'for a provider with no terminal',
-      pointer: 'fine' as const,
+      device: 'computer' as const,
       over: { hasTerminal: false },
     },
-  ])('is absent $name', ({ pointer, over }) => {
-    setPointer(pointer)
+  ])('is absent $name', ({ device, over }) => {
+    setDevice(device)
     render(
       <ChatHeaderSlotProvider>
         <ChatHeaderSlot />

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerPlusButton } from '@/features/agent/composer/attach/picker/composer-plus-button'
@@ -10,7 +10,7 @@ import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell
 afterEach(() => {
   leaveSheetShell()
   cleanup()
-  setPointer('fine')
+  setDevice('computer')
   useSlotFeed.setState({ actions: [], run: () => undefined })
 })
 
@@ -153,7 +153,7 @@ describe('ComposerPlusButton with composer actions', () => {
 
 describe('ComposerPlusButton for fingers', () => {
   const openMenu = async () => {
-    setPointer('coarse')
+    setDevice('phone')
     const view = draw()
     await userEvent.setup().click(screen.getByRole('button', { name: /add to this message/i }))
     return view

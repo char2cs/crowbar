@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { DraftActions } from '@/features/agent/composer/attach/add/draft-actions'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/draft/composer-state'
@@ -16,7 +16,7 @@ function draw() {
   return actions
 }
 
-beforeEach(() => setPointer('coarse'))
+beforeEach(() => setDevice('phone'))
 afterEach(() => {
   leaveSheetShell()
   vi.restoreAllMocks()

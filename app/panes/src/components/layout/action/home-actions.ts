@@ -9,7 +9,7 @@ import {
 import { releaseAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { startThread, startingProvider } from './thread-create'
 
 function draftIdFor(target: DraftTarget): string {
@@ -37,7 +37,7 @@ export function handleCreateHomeThread(
   homeWorkspaceId: string,
   navigate: NavigateFn,
 ): Promise<void> {
-  if (isCoarsePointer() || createSurfaceFor(startingProvider(projectId)) !== 'terminal') {
+  if (isPhone() || createSurfaceFor(startingProvider(projectId)) !== 'terminal') {
     const target = { spaceId: projectId, folderId: '', parentThreadId: '' }
     return openDraft({ ...target, mode: 'new' }, homeWorkspaceId, navigate)
   }
