@@ -1,7 +1,7 @@
 import type { IDBPDatabase } from 'idb'
 import type { CrowbarDb } from './crowbar-db'
 
-export const SCHEMA_VERSION = 17
+export const SCHEMA_VERSION = 18
 
 const EDITOR_STATE = 'editor-state'
 const QUERY_CACHE = 'query-cache'
@@ -119,6 +119,10 @@ function addHostPlacements(db: Schema): void {
   db.createObjectStore('host-placements', BY_KEY).createIndex(HOST_ID, HOST_ID)
 }
 
+function addDraftFiles(db: Schema): void {
+  db.createObjectStore('draft-files')
+}
+
 interface Migration {
   version: number
   apply: (db: Schema) => void
@@ -140,6 +144,7 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 15, apply: addChatFeeds },
   { version: 16, apply: addHostPlacements },
   { version: 17, apply: dropLegacyReviewStore },
+  { version: 18, apply: addDraftFiles },
 ]
 
 export function upgradeSchema(db: Schema, oldVersion: number): void {

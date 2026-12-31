@@ -18,7 +18,7 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import {
   resolvedValue,
   setFooterValue,
-  useFooterValues,
+  useHeldFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 
@@ -49,7 +49,7 @@ function Unanswered({ name, onRetry }: { name: SlotUnanswered['name']; onRetry: 
 
 function useChips(draftId: string): Placed[] {
   const footers = useFooterFeed((state) => state.footers)
-  const held = useFooterValues((state) => state[draftId])
+  const held = useHeldFooterValues(draftId)
   return footers.flatMap((footer) =>
     visibleFields(footer.fields, held?.[footer.extensionId]).map((field) => ({ footer, field })),
   )
@@ -63,7 +63,7 @@ function asksFirst({ field }: Placed): boolean {
 
 function useWaitingList({ paneId, draftId, visible }: FooterDraft, chips: Placed[]) {
   const mode = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft?.mode)
-  const held = useFooterValues((state) => state[draftId])
+  const held = useHeldFooterValues(draftId)
   if (mode !== IMPORT_MODE || !visible) return undefined
   const waiting = chips.find((placed) => {
     const chosen = held?.[placed.footer.extensionId]?.[placed.field.id]
@@ -75,7 +75,7 @@ function useWaitingList({ paneId, draftId, visible }: FooterDraft, chips: Placed
 function ChipOf({ placed, paneId, draftId, opens, onDone }: ChipProps) {
   const target = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft ?? NO_DRAFT)
   const { footer, field } = placed
-  const held = useFooterValues((state) => state[draftId]?.[footer.extensionId]?.[field.id])
+  const held = useHeldFooterValues(draftId)?.[footer.extensionId]?.[field.id]
   return (
     <FieldChip
       extensionId={footer.extensionId}

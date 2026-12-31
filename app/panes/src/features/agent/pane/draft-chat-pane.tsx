@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -23,14 +24,14 @@ import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import {
-  holdDraftFiles,
-  useDraftFilesStore,
+  changeDraftFiles,
+  openDraftFiles,
+  useDraftFiles,
   type DraftFile,
 } from '@/features/agent/composer/draft/persist/draft-file'
 import {
-  NO_PICK,
   pickForDraft,
-  useDraftPickStore,
+  useDraftPick,
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
 import { report, UNREACHED } from '@/lib/errors/report'
@@ -86,20 +87,20 @@ function useDraftAttachments(
   { chatId, sending }: { chatId: string; sending: boolean },
   setError: (error: string) => void,
 ) {
-  const files = useDraftFilesStore((s) => s[chatId]) ?? NO_FILES
+  const files = useDraftFiles(chatId) ?? NO_FILES
+
+  useEffect(() => void openDraftFiles(chatId), [chatId])
 
   const attach = (chosen: DraftFile[]) => {
     if (sending) return
-    const held = useDraftFilesStore.getState()[chatId] ?? NO_FILES
     const oversize = chosen.find(tooLarge)
     setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
-    holdDraftFiles(chatId, [...held, ...chosen.filter((file) => !tooLarge(file))])
+    void changeDraftFiles(chatId, (held) => [...held, ...chosen.filter((file) => !tooLarge(file))])
   }
 
   const detach = (index: number) => {
     if (sending) return
-    const kept = files.filter((_, at) => at !== index)
-    holdDraftFiles(chatId, kept)
+    void changeDraftFiles(chatId, (held) => held.filter((_, at) => at !== index))
   }
 
   const attachPaths = (paths: string[]) =>
@@ -155,7 +156,7 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const surfaceRef = useRef<HTMLElement>(null)
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
-  const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
+  const pick = useDraftPick(props.chatId)
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
   useFileDrop(surfaceRef, draft.attachPaths)

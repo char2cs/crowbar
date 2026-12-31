@@ -11,7 +11,7 @@ import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
-import { acceptDraftText, showSentThread, takeBackSentThread } from './draft-thread'
+import { acceptDraft, showSentThread, takeBackSentThread } from './draft-thread'
 import {
   attemptDraft,
   forgetDraftAttempt,
@@ -125,7 +125,7 @@ export async function startDraftThread(start: DraftStart): Promise<void> {
   if (!opensWindow) show()
   if (!(await posted(start, id))) return takeBack(start, id)
   forgetDraftAttempt(draftId)
-  acceptDraftText(start.draft, id, pressed, presentation)
+  acceptDraft(start.draft, id, pressed, presentation)
   if (opensWindow) show()
   putLocalOperation({ ...local, state: 'succeeded' })
   await start.onCreated(id)

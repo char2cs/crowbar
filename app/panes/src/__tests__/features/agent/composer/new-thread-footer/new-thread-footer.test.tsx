@@ -6,7 +6,7 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import {
   footerEntries,
   forgetFooterValues,
-  useFooterValues,
+  setFooterValue,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
@@ -82,7 +82,6 @@ beforeEach(() => {
   drafting('new')
   retry.mockReset()
   useFooterFeed.setState({ footers: [], state: SETTLED })
-  useFooterValues.setState({}, true)
   forgetFooterValues(SHOWN.draftId)
 })
 
@@ -157,7 +156,9 @@ describe('NewThreadFooter', () => {
     ['a list that already has a value', 'import', { remote: 'main', base: 'main' }, true],
   ] as const)('opens nothing by itself for %s', (_name, mode, values, visible) => {
     drafting(mode)
-    useFooterValues.setState({ [SHOWN.draftId]: { git: values } })
+    Object.entries(values).forEach(([field, value]) =>
+      setFooterValue(SHOWN.draftId, 'git', field, value),
+    )
     render(<NewThreadFooter {...SHOWN} visible={visible} />)
     feed([importing])
 
@@ -252,7 +253,7 @@ describe('NewThreadFooter', () => {
   }
 
   function drawForking(chosen = 'tree') {
-    useFooterValues.setState({ [SHOWN.draftId]: { git: { where: chosen } } })
+    setFooterValue(SHOWN.draftId, 'git', 'where', chosen)
     render(<textarea aria-label="Message" />)
     const message = screen.getByRole('textbox', { name: 'Message' })
     render(<NewThreadFooter {...SHOWN} onSettled={() => message.focus()} />)

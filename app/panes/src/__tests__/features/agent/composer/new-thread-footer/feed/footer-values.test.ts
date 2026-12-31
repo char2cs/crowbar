@@ -5,7 +5,6 @@ import {
   forgetFooterValues,
   resolvedValue,
   setFooterValue,
-  useFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
@@ -19,7 +18,7 @@ const where = field({ id: 'where', kind: { kind: 'text' }, default: 'worktree' }
 const name = field({ id: 'name', kind: { kind: 'text' }, showIf: ['where', 'branch'] })
 
 beforeEach(() => {
-  useFooterValues.setState({}, true)
+  localStorage.clear()
   useFooterFeed.setState({
     footers: [{ extensionId: 'git', fields: [where, name], submit: 'git.create' }],
   })
