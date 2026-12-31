@@ -82,6 +82,18 @@ pub(crate) fn held(
     start..beneath.unwrap_or(start + 1)
 }
 
+pub(crate) fn opens_above(
+    (page, place): (&Page, &Place),
+    parting: &Parting,
+    row: &RowId,
+) -> bool {
+    let wanted = parting.wanted();
+    let open = wanted.and_then(|room| position((page, place), &parting.row, room));
+    let target = line_of(page, row);
+    open.zip(target)
+        .is_some_and(|(open, target)| open <= target)
+}
+
 pub(crate) fn has_room(
     (page, place): (&Page, &Place),
     row: &RowId,
@@ -99,10 +111,10 @@ fn position(
         Room::Home => line_of(page, subject),
         Room::Before(row) => line_of(page, row),
         Room::After(row) => under_row(page, row),
+        Room::Above => page.lines.iter().position(|line| line.row().is_some()),
         Room::Into(row) => {
             let is_this_page = matches!(place, Place::Inside(id) if id == row);
-            let end = is_this_page.then_some(page.lines.len());
-            end.or_else(|| under_row(page, row).filter(|_| page.is_heading(row)))
+            is_this_page.then_some(page.lines.len())
         },
     }
 }
@@ -130,8 +142,10 @@ fn under_row(
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
+    use std::time::Instant;
 
     use sidebar::{ProjectTree, RemovalTray};
+    use ui::Motion;
 
     use super::*;
     use crate::page::outline::Outline;
@@ -198,19 +212,41 @@ mod tests {
     }
 
     #[test]
-    fn the_gap_at_the_end_of_a_page_or_a_branch_is_a_place_as_well() {
+    fn a_page_has_a_gap_at_its_end_and_above_its_first_row() {
         let id = |id: &str| RowId::from(id);
-        let ideas = [("locks", Room::Into(id("ideas")), "game map _")];
+        let ideas = [
+            ("locks", Room::Into(id("ideas")), "game map _"),
+            ("locks", Room::Above, "_ game map"),
+        ];
         shows(&Place::Inside(id("ideas")), &ideas);
         let branches = [
             ("drafts", Room::Home, "main _ later release notes old -"),
             (
                 "notes",
                 Room::Into(id("main")),
-                "main drafts stops later _ release old -",
+                "main drafts stops later release old -",
             ),
         ];
         shows(&Place::Inside(id("crowbar")), &branches);
+    }
+
+    #[test]
+    fn room_above_a_row_is_room_that_may_move_to_the_top() {
+        let place = Place::Home;
+        let page = page(&place);
+        let ideas = RowId::from("ideas");
+        let cases = [
+            (Room::Before(ideas.clone()), true),
+            (Room::Above, true),
+            (Room::Home, false),
+            (Room::After(ideas.clone()), false),
+        ];
+        for (room, wanted) in cases {
+            let mut parting = parting("locks");
+            parting.open(Some(&room), Instant::now(), Motion::default());
+            let is_above = opens_above((&page, &place), &parting, &ideas);
+            assert_eq!(is_above, wanted, "{room:?}");
+        }
     }
 
     #[test]

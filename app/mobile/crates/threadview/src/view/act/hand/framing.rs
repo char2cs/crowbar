@@ -6,7 +6,6 @@ use crate::look::thing::Thing;
 use crate::page::Page;
 use crate::page::line::Line;
 use crate::view::View;
-use crate::view::act::hand::aiming::spread_at_rest;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
 use crate::view::carry::parting::Parting;
@@ -32,9 +31,9 @@ impl View {
         }
         let hint = aim.hint.as_ref()?;
         let (spot, page) = self.shown()?;
-        let nests = hint.mode == DropMode::Into && !page.is_heading(&hint.row);
-        if nests && self.standing_in() != Some(&hint.row) {
-            let spread = spread_at_rest((&spot, &page), &carried.parting);
+        let nests = hint.mode == DropMode::Into && self.standing_in() != Some(&hint.row);
+        if nests {
+            let spread = Spread::of((&page, &spot.place), &carried.parting, []);
             let line = held(&page, &hint.row).start;
             let folder = self.frame_in((&spot, &page), &spread, Slot::Line(line))?;
             return Some(shrunk(folder, INTO_A_ROW));
@@ -62,7 +61,7 @@ impl View {
         let anchor = match room {
             Room::Home => Some(&parting.row),
             Room::Before(row) | Room::After(row) => Some(row),
-            Room::Into(_) => None,
+            Room::Into(_) | Room::Above => None,
         };
         let indent = anchor.map_or(0, |row| indent_of(page, row));
         let deeper = STEP * f32::from(indent) * page.scale();
