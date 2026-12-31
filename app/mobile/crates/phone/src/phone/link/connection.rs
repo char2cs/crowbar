@@ -90,15 +90,12 @@ impl Hosts for Connection {
 
     fn come_back(&self) {
         let (transport, relay) = (Arc::clone(&self.transport), Arc::clone(&self.relay));
-        self.runtime.spawn(wake(transport, relay));
+        self.runtime.spawn(reopen(relay));
+        self.runtime.spawn(async move { transport.resume().await });
     }
 }
 
-async fn wake(
-    transport: Arc<Transport>,
-    relay: Arc<Relay>,
-) {
-    transport.resume().await;
+async fn reopen(relay: Arc<Relay>) {
     let reopened = relay.reopen().await;
     reopened.map_or_else(|error| tell_of_shut_streams(&error), |_| ());
 }
@@ -122,9 +119,14 @@ fn daemons(
 
 #[cfg(test)]
 mod tests {
+    use std::io;
+    use std::net::{Ipv4Addr, TcpListener};
+    use std::time::Duration;
+
     use protocol::HostId;
     use sidebar::HostChoice as _;
-    use transport::{Endpoint, MemoryTokenStore};
+    use tokio::io::Empty;
+    use transport::{Acceptor, Endpoint, ExactOrigins, MemoryTokenStore, RelayConfig};
 
     use super::*;
 
@@ -139,6 +141,61 @@ mod tests {
             runtime.block_on(registry.insert(id, endpoint)).unwrap();
         }
         registry
+    }
+
+    struct Taken(u16);
+
+    impl Acceptor for Taken {
+        type Stream = Empty;
+
+        fn local_port(&self) -> io::Result<u16> {
+            Ok(self.0)
+        }
+
+        async fn accept(&mut self) -> io::Result<Self::Stream> {
+            std::future::pending().await
+        }
+    }
+
+    fn listener() -> (TcpListener, u16) {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        (listener, port)
+    }
+
+    fn with_a_silent_host(port: u16) -> Connection {
+        let registry = paired(&[]);
+        let tokens = MemoryTokenStore::default();
+        let pin = "00".repeat(32);
+        let credential = format!(r#"{{"token":"t","pin":"{pin}"}}"#);
+        tokens.set("off", &credential).unwrap();
+        let tokens: Arc<dyn TokenStore> = Arc::new(tokens);
+        let ends = (&registry, &tokens);
+        let started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+        let endpoint = Endpoint::parse(&format!("127.0.0.1:{port}")).unwrap();
+        let insert = registry.insert(HostId::new("off").unwrap(), endpoint);
+        started.runtime.block_on(insert).unwrap();
+        started
+    }
+
+    #[test]
+    fn the_pages_streams_open_again_before_a_host_that_is_off_answers() {
+        const SOONER_THAN_A_CALL_ENDS: Duration = Duration::from_secs(5);
+        let (_off, silent) = listener();
+        let (_thief, taken) = listener();
+        let mut started = with_a_silent_host(silent);
+        let origins = Arc::new(ExactOrigins::new(vec![], CORE_ORIGIN));
+        let transport = Arc::clone(&started.transport);
+        let entered = started.runtime.enter();
+        let relay = Relay::start_on(Taken(taken), transport, origins, RelayConfig::default());
+        drop(entered);
+        started.relay = Arc::new(relay.unwrap());
+        let mut ports = started.relay.port_changes();
+        started.come_back();
+        let moved = started.runtime.block_on(async {
+            tokio::time::timeout(SOONER_THAN_A_CALL_ENDS, ports.changed()).await
+        });
+        assert!(moved.is_ok(), "the relay waits for the host");
     }
 
     #[test]

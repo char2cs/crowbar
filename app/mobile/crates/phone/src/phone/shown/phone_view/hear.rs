@@ -145,7 +145,8 @@ mod tests {
     fn a_finger_leads_the_page_and_lets_go(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread("t1");
+        route.enter_space("inv");
+        route.open_thread("chat");
         for (phase, speed, page) in [
             ("ended", 900.0, Page::Threads),
             ("cancelled", 900.0, Page::Thread),

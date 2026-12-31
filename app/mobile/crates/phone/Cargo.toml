@@ -45,6 +45,7 @@ transport = { workspace = true, features = ["os-keychain"] }
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 sidebar = { workspace = true, features = ["fixtures"] }
+tokio = { version = "1", features = ["io-util", "time"] }
 
 [lints]
 workspace = true

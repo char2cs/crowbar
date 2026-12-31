@@ -27,6 +27,7 @@ pub struct PhoneView {
     stage: Entity<StageView>,
     cover: Entity<Cover>,
     route: Route,
+    awaited: Option<String>,
     ports: Ports,
     chosen: Option<Gesture>,
     rest: Rest,
@@ -57,6 +58,7 @@ impl PhoneView {
             stage,
             cover: cx.new(|_| Cover::default()),
             route,
+            awaited: None,
             ports,
             chosen: None,
             rest: Rest::default(),
@@ -141,12 +143,12 @@ mod tests {
     fn the_app_opens_where_it_was_closed(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.tell(r#"{"kind":"newThread"}"#);
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         assert_eq!(opened.standing(), (Page::Thread, 0));
         let mut again = opened.open_again(cx);
         assert_eq!(again.standing(), (Page::Thread, 0));
         assert_eq!(again.route(), opened.route());
-        assert_eq!(again.route().thread(), Some("t1"));
+        assert_eq!(again.route().thread(), Some("chat"));
     }
 
     #[gpui::test]
@@ -157,7 +159,7 @@ mod tests {
         assert_eq!(opened.rested(), first);
         opened.frame();
         assert_eq!(opened.rested(), first, "nothing was drawn");
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         opened.wait(Duration::from_millis(60));
         opened.frame();
         assert_eq!(opened.rested(), first, "it slides");

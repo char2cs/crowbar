@@ -62,6 +62,7 @@ impl PhoneView {
         let level = self.route.level();
         self.stage
             .update(cx, |stage, cx| stage.open_level(level, window, cx));
+        self.awaited = Some(thread.to_owned());
         self.open_thread(thread, window, cx);
         self.follow(window, cx);
     }
