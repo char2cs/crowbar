@@ -62,6 +62,7 @@ impl Settings {
                 Some(false) => SaveFormat::AsTyped,
                 None => base.save_format,
             },
+            new_file_name: base.new_file_name,
         }
     }
 }
@@ -113,6 +114,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::NewFileName;
 
     type Stored = BTreeMap<&'static str, Value>;
 
@@ -156,6 +158,7 @@ mod tests {
             whitespace: WhitespaceMode::Boundary,
             assists: STORED_ASSISTS,
             save_format: SaveFormat::Formatted,
+            new_file_name: NewFileName::Whole,
         };
         assert_eq!(Settings::read(read(&stored)), expected);
     }

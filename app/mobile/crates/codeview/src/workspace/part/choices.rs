@@ -1,4 +1,5 @@
 use browser::SearchEngine;
+use editorview::NewFileName;
 use settings::Value;
 use ui::Theme;
 
@@ -49,7 +50,15 @@ impl Choices {
             typing: terminalview::Typing::OnScreen,
             ..self.terminal
         };
-        Self { terminal, ..self }
+        let editor = editorview::Settings {
+            new_file_name: NewFileName::Plain,
+            ..self.editor
+        };
+        Self {
+            terminal,
+            editor,
+            ..self
+        }
     }
 }
 
@@ -77,10 +86,12 @@ mod tests {
     }
 
     #[test]
-    fn a_phone_that_was_told_nothing_does_what_a_new_desktop_does() {
+    fn a_phone_that_was_told_nothing_does_what_a_new_desktop_does_in_its_own_look() {
         let choices = Choices::default();
         assert_eq!(choices.open_limit, 10);
         assert!(!choices.saves_by_itself, "the person saves");
         assert!(matches!(choices.engine, SearchEngine::DuckDuckGo));
+        let worn = choices.wearing(Theme::default());
+        assert_eq!(worn.editor.new_file_name, NewFileName::Plain);
     }
 }
