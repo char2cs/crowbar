@@ -61,6 +61,10 @@ impl CodePage {
             self.carry(row, (point(px(at.x), px(at.y)), *phase), cx);
             return;
         }
+        if matches!(answer, Answer::Landed) {
+            self.bar.landed();
+            return cx.notify();
+        }
         self.workspace
             .update(cx, |workspace, cx| workspace.answer(answer, window, cx));
     }

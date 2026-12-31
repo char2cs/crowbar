@@ -109,6 +109,30 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_thread_that_waits_to_move_says_so_and_can_be_kept_from_its_menu(cx: &mut TestAppContext) {
+        const TOLD: &str = "Working, Moving to feat after this turn";
+        let mut screen = Screen::at_home(cx);
+        let mut rows = working(home(), &["locks"]);
+        rows.iter_mut()
+            .filter(|row| row.id.as_str() == "locks")
+            .for_each(|row| row.pending_move = Some("feat".to_owned()));
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        screen.wait(std::time::Duration::from_secs(1));
+        for id in ["row home locks", "working home locks"] {
+            assert_eq!(screen.element(id).value.as_deref(), Some(TOLD), "{id}");
+            let at = screen.part_of(id, 0.5);
+            let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
+            let groups = held.expect("it can be held").groups;
+            let mut entries = groups.iter().flat_map(|group| &group.entries);
+            assert!(entries.any(|entry| entry.title == "Cancel move"), "{id}");
+        }
+        screen.shell.put("home", &home());
+        screen.refresh();
+        assert_eq!(screen.element("row home locks").value, None);
+    }
+
+    #[gpui::test]
     fn where_nothing_is_nothing_is_held(cx: &mut TestAppContext) {
         let screen = Screen::at_home(cx);
         let away = point(px(200.0), px(600.0));

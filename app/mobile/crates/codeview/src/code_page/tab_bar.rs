@@ -1,6 +1,7 @@
 mod centring;
 mod drawn;
 mod fading;
+pub(super) mod rounding;
 
 use std::rc::Rc;
 
@@ -16,12 +17,12 @@ use ui::{
 use crate::code_page::CodePage;
 use crate::code_page::tab_bar::drawn::Drawn;
 use crate::code_page::tab_bar::fading::{CORNERS, color_of, fades};
+use crate::code_page::tab_bar::rounding::PADDING;
 use crate::workspace::Workspace;
 
 pub const TABS_ROOM: f32 = MARGIN.0 + HEIGHT + MARGIN.2;
 const HEIGHT: f32 = 52.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
-const PADDING: f32 = 4.0;
 const REACH: f32 = 44.0;
 const PLUS: f32 = 20.0;
 const NAME: &str = "Open files";
@@ -41,6 +42,7 @@ impl CodePage {
         let tabs = tabs.into_iter().map(|tab| Drawn {
             pose: Pose::from(tab.what == shown),
             frames: Rc::clone(&self.bar.frames),
+            scroll: self.bar.scroll.clone(),
             of: tab,
         });
         let row = div()
@@ -113,6 +115,7 @@ fn framed(
 mod tests {
     use gpui::TestAppContext;
 
+    use super::{MARGIN, PADDING};
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -134,5 +137,23 @@ mod tests {
             "{last:?}"
         );
         assert!(!screen.is_seen("tab a.rs"), "the first is scrolled away");
+    }
+
+    #[gpui::test]
+    fn the_shown_tab_is_round_where_the_bar_cuts_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        for nth in 0..9 {
+            screen.open_file(&format!("file-{nth}.rs"));
+        }
+        screen.show_tab("file-4.rs");
+        screen.come_to_rest();
+        let bar = screen.frame_of("new tab").x - PADDING / 2.0;
+        for by in [-180.0, 360.0] {
+            screen.scroll_tabs(by);
+            let ends = screen.ends_of_the_pill();
+            let (left, right) = ends.expect("a part of it is seen");
+            assert!(left >= MARGIN.1 + PADDING - 0.5, "{by}: {left}");
+            assert!(right <= bar + 0.5, "{by}: {right} of {bar}");
+        }
     }
 }

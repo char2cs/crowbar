@@ -15,6 +15,7 @@ pub(super) struct Bar {
     pub(super) frames: Frames,
     pub(super) centred: Option<(Shown, usize)>,
     pub(super) slide: Option<Slide>,
+    pub(super) is_landing: bool,
 }
 
 impl Bar {
@@ -23,6 +24,13 @@ impl Bar {
         at: Point<Pixels>,
     ) -> bool {
         self.scroll.bounds().contains(&at)
+    }
+
+    pub(super) fn landed(&mut self) {
+        if self.is_landing {
+            self.is_landing = false;
+            self.centred = None;
+        }
     }
 
     pub(super) fn reach(&self) -> Reach {

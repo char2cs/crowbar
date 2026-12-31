@@ -77,6 +77,7 @@ impl<'a> Face<'a> {
         let told: Vec<String> = [self.failure(), self.place.map(str::to_owned), state]
             .into_iter()
             .flatten()
+            .chain(self.row.waiting_move())
             .chain(lines.filter(|line| !line.is_empty()))
             .collect();
         (!told.is_empty()).then(|| told.join(", "))
@@ -156,6 +157,9 @@ impl<'a> Face<'a> {
         if self.attention == Attention::Needed {
             return Some(line.child(WAITS));
         }
+        if let Some(waits) = self.row.waiting_move() {
+            return Some(line.child(waits));
+        }
         let subtitle = &self.row.subtitle;
         if self.place.is_none() && subtitle.is_empty() {
             return None;
@@ -225,6 +229,12 @@ mod tests {
         row
     }
 
+    fn moving(attention: Attention) -> Row {
+        let mut row = in_state(Activity::Working, attention);
+        row.pending_move = Some("feat".to_owned());
+        row
+    }
+
     fn in_state(
         activity: Activity,
         attention: Attention,
@@ -244,6 +254,14 @@ mod tests {
             ),
             (in_state(Activity::Working, Attention::Needed), Some(WAITS)),
             (failed("No provider"), Some("No provider")),
+            (
+                moving(Attention::Unneeded),
+                Some("Working, Moving to feat after this turn"),
+            ),
+            (
+                moving(Attention::Needed),
+                Some("Waiting for you, Moving to feat after this turn"),
+            ),
         ];
         for (row, wanted) in cases {
             assert_eq!(Face::of(&row).words().as_deref(), wanted, "{row:?}");

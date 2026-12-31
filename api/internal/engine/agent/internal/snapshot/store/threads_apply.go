@@ -92,7 +92,7 @@ func (t *liveThreads) ApplyLedger(
 	}
 	st := t.stateLocked(threadID)
 	changed := st.Facts.DiffersFrom(change.Facts)
-	flipped := st.Facts.Busy != change.Facts.Busy || st.Facts.Asking != change.Facts.Asking
+	flipped := st.Facts.FlipsTo(change.Facts)
 	st.Facts, st.HasFacts = change.Facts, true
 	if change.Moved || changed {
 		t.emitLocked(ctx, threadID)

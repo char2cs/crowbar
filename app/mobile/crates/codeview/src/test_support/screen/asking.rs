@@ -141,7 +141,7 @@ impl Screen<'_> {
         })
     }
 
-    pub(super) fn answer(
+    pub(crate) fn answer(
         &mut self,
         answer: &Answer,
     ) {
