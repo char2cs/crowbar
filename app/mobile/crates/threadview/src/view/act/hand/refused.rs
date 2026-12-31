@@ -20,7 +20,8 @@ impl View {
         let tree = self.shelf.tree(&dropped.space);
         let is_back = standing(&tree.rows, &dropped.row) == dropped.from;
         if is_back {
-            dropped.returns = Some((title, reason));
+            dropped.returns = true;
+            dropped.problem = Some((title, reason));
         }
         self.dropped = Some(dropped);
         if is_back && self.landing.is_none() {
@@ -46,7 +47,7 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let refused = self.dropped.take_if(|dropped| dropped.returns.is_some());
+        let refused = self.dropped.take_if(|dropped| dropped.returns);
         let Some(mut parting) = refused else {
             return;
         };
@@ -60,8 +61,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let is_back =
-            |parting: &mut Parting| parting.returns.is_some() && !parting.is_moving(now, motion);
+        let is_back = |parting: &mut Parting| parting.returns && !parting.is_moving(now, motion);
         if let Some(parting) = self.landing.take_if(is_back) {
             self.say_what_is_left(parting, cx);
             cx.notify();
@@ -86,7 +86,7 @@ impl View {
         if let Some((title, reason)) = parting.unsaid {
             self.refuse(title, reason, cx);
         }
-        if let Some((title, reason)) = parting.returns {
+        if let Some((title, reason)) = parting.problem {
             cx.emit(Event::Problem { title, reason });
         }
     }

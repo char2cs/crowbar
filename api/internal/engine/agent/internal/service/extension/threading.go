@@ -255,11 +255,11 @@ func (e threading) pendingKey(
 
 func movingTo(
 	move *runner.Move,
-) *string {
+) *folder.Placement {
 	if move == nil {
 		return nil
 	}
-	return &move.To
+	return new(move.Placement())
 }
 
 func toKey(

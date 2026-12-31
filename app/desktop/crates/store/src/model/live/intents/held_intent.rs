@@ -73,7 +73,7 @@ impl HeldIntent {
             return false;
         }
         let heard = store.heard(self.intent.record()) > self.heard_when_sent;
-        heard && !self.intent.waits(store) || self.intent.is_recorded(store)
+        heard || self.intent.is_recorded(store)
     }
 }
 
@@ -82,7 +82,6 @@ mod tests {
     use daemonapi::Frame;
 
     use super::*;
-    use crate::model::live::intents::placing::Placing;
     use crate::test_support::store_of;
 
     const HOST: &str = "local";
@@ -116,43 +115,6 @@ mod tests {
         assert_eq!(errors.map_or(0, |errors| errors.len()), 0);
         answered.then(|| held.answer());
         held.is_over((host, &store))
-    }
-
-    fn moving(data: &str) -> Frame {
-        Frame::decode(&format!(
-            r#"{{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":2,"data":{{"thread":"t",{data}}}}}"#
-        ))
-        .unwrap()
-    }
-
-    fn placed_in_f() -> Intent {
-        let placing = Placing {
-            row: "t".into(),
-            under: "f".into(),
-            parent: "f".into(),
-            index: 0,
-        };
-        Intent::ThreadPlaced {
-            thread: "t".into(),
-            placing,
-        }
-    }
-
-    #[test]
-    fn a_placed_thread_stays_where_it_was_put_while_its_move_waits() {
-        const CASES: [(&str, bool); 4] = [
-            (r#""movingTo":"f""#, false),
-            (r#""movingTo":"""#, false),
-            (r#""pendingMove":"wt""#, false),
-            (r#""title":"Else""#, true),
-        ];
-        for (data, over) in CASES {
-            let mut store = store_of(&[("thread", "t", r#"{"thread":"t"}"#)]);
-            let mut held = HeldIntent::sent(1, (HOST, placed_in_f()), &store);
-            held.answer();
-            assert_eq!(store.apply(moving(data)).len(), 0);
-            assert_eq!(held.is_over((HOST, &store)), over, "{data}");
-        }
     }
 
     #[test]

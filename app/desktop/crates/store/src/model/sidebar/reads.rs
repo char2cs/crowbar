@@ -13,7 +13,7 @@ pub(crate) use panels::{panel_context, panels};
 pub(crate) use project::listing::{host_of_slot, projects, projects_among, projects_on};
 
 use sidebar::{
-    DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach,
+    DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowId,
     RowKind, RowTree, ScopeSync,
 };
 
@@ -112,7 +112,7 @@ pub(crate) fn focus(
 
 pub(crate) fn move_targets(
     state: &State,
-    row: &sidebar::RowId,
+    row: &RowId,
 ) -> Vec<MoveTarget> {
     let Some(project) = active_project(state) else {
         return Vec::new();
@@ -127,7 +127,16 @@ pub(crate) fn move_targets(
     };
     let nesting = RowTree::new(&rows);
     let held_by = nesting.parent(at);
-    rows.iter()
+    let space = held_by
+        .filter(|_| DropModes::reaches_the_top(&rows, at))
+        .and_then(|_| store.spaces.get(project.as_str()));
+    let space = space.map(|space| MoveTarget {
+        id: RowId::from(project.as_str()),
+        label: space.name.clone(),
+        kind: RowKind::Folder,
+    });
+    let within = rows
+        .iter()
         .enumerate()
         .filter(|(index, _)| Some(*index) != held_by)
         .filter(|(_, candidate)| candidate.kind == RowKind::Folder || candidate.owner.is_some())
@@ -137,8 +146,8 @@ pub(crate) fn move_targets(
             id: candidate.id.clone(),
             label: path_to(&store, &rows, index),
             kind: candidate.kind,
-        })
-        .collect()
+        });
+    space.into_iter().chain(within).collect()
 }
 
 fn path_to(
@@ -189,7 +198,7 @@ pub(crate) fn files(
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Focus, ProjectId, Reach, RowId, ScopeSync};
+    use sidebar::{Focus, ProjectId, Reach, ScopeSync};
 
     use super::*;
     use crate::model::live::LinkState;
@@ -271,20 +280,28 @@ mod tests {
     }
 
     fn move_targets_are_the_places_the_row_can_go_named_by_their_path(state: &mut State) {
+        let space = ("p", "Demo");
         let repo = ("rdo", "crowbar");
         let stuff = ("f", "crowbar / Stuff");
-        assert_eq!(offered(state, "t"), named(&[repo, stuff]));
+        assert_eq!(offered(state, "t"), named(&[space, repo, stuff]));
         assert_eq!(offered(state, "f"), named(&[]), "feat has no checkout");
         let checked_out = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"b","v":2,"data":{"id":"b","spaceId":"p","parentId":"r","owner":"git","path":"/w","forThread":"bo","style":{"titleFrom":"thread","label":"feat"}}}"#;
         state.apply("local", daemonapi::Frame::decode(checked_out).unwrap());
         let branch = ("bo", "crowbar / feat");
-        assert_eq!(offered(state, "t"), named(&[repo, stuff]));
+        assert_eq!(offered(state, "t"), named(&[space, repo, stuff]));
         assert_eq!(offered(state, "f"), named(&[]), "a user folder stays");
         let home = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"here","v":1,"data":{"thread":"here","spaceId":"p","folderId":"r"}}"#;
         state.apply("local", daemonapi::Frame::decode(home).unwrap());
-        assert_eq!(offered(state, "here"), named(&[stuff, branch]));
+        assert_eq!(offered(state, "here"), named(&[space, stuff, branch]));
         let anywhere = named(&[repo, stuff, branch]);
         assert_eq!(offered(state, "hc"), anywhere, "a plain thread");
+        let plain = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"g","v":1,"data":{"id":"g","spaceId":"p","style":{"label":"Plans"}}}"#;
+        let summer = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"h","v":1,"data":{"id":"h","spaceId":"p","parentId":"g","style":{"label":"Summer"}}}"#;
+        for folder in [plain, summer] {
+            state.apply("local", daemonapi::Frame::decode(folder).unwrap());
+        }
+        assert_eq!(offered(state, "h"), named(&[space]), "a folder");
+        assert_eq!(offered(state, "g"), named(&[]), "it is there already");
     }
 
     async fn targets_while_git_is_off(row: &str) -> Vec<String> {

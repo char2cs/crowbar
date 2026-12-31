@@ -1,7 +1,9 @@
 use serde::Deserialize;
 
 use crate::model::live::held::entities::records::thread::last_turn::LastTurn;
+use crate::model::live::held::entities::records::thread::moving_to::MovingTo;
 use crate::model::live::held::entities::records::thread::thread_state::ThreadState;
+use crate::model::live::intents::Placing;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
@@ -18,7 +20,7 @@ pub(crate) struct ThreadRecord {
     pub(crate) asking: bool,
     pub(crate) last_turn: LastTurn,
     pub(crate) pending_move: String,
-    pub(crate) moving_to: Option<String>,
+    pub(crate) moving_to: Option<MovingTo>,
     pub(crate) move_failed: String,
     pub(crate) live_runner_id: String,
     pub(crate) created_at: String,
@@ -27,6 +29,23 @@ pub(crate) struct ThreadRecord {
 impl ThreadRecord {
     pub(crate) fn is_running(&self) -> bool {
         self.state == Some(ThreadState::Running)
+    }
+
+    pub(crate) fn parent(&self) -> &str {
+        if self.parent_thread_id.is_empty() {
+            return &self.folder_id;
+        }
+        &self.parent_thread_id
+    }
+
+    pub(crate) fn destination(&self) -> Option<Placing> {
+        let to = self.moving_to.as_ref()?;
+        Some(Placing {
+            row: self.thread.clone(),
+            under: to.parent().to_owned(),
+            parent: to.parent().to_owned(),
+            index: to.order,
+        })
     }
 
     pub(crate) fn is_moving(&self) -> bool {
@@ -61,8 +80,8 @@ mod tests {
     fn a_thread_moves_until_it_is_to_stay() {
         const CASES: [(&str, bool); 4] = [
             ("{}", false),
-            (r#"{"movingTo":""}"#, true),
-            (r#"{"movingTo":"f"}"#, true),
+            (r#"{"movingTo":{"order":0}}"#, true),
+            (r#"{"movingTo":{"folderId":"f","order":0}}"#, true),
             (r#"{"pendingMove":"wt"}"#, true),
         ];
         for (json, moves) in CASES {

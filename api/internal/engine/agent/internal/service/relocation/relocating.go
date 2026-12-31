@@ -1,13 +1,18 @@
 package relocation
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 type relocating struct {
+	names   placement.Names
 	request command.Request
 	cancel  interface {
 		Cancel(ctx context.Context, threadID, reason string) error
@@ -26,6 +31,11 @@ func (r relocating) Move(
 	bool,
 	error,
 ) {
+	name, err := r.names.PlaceName(ctx, thread.ID(id), move.To)
+	if err != nil {
+		return false, fmt.Errorf("agent: move %s: %w", id, err)
+	}
+	move.Label = cmp.Or(move.Label, name, move.ToKey)
 	return r.request.Request(ctx, id, move)
 }
 

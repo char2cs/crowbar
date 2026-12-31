@@ -47,19 +47,6 @@ impl Intent {
         }
     }
 
-    pub(crate) fn waits(
-        &self,
-        store: &Entities,
-    ) -> bool {
-        let Self::ThreadPlaced { thread, .. } = self else {
-            return false;
-        };
-        store
-            .threads
-            .get(thread)
-            .is_some_and(ThreadRecord::is_moving)
-    }
-
     fn is_named(
         &self,
         store: &Entities,
@@ -87,7 +74,7 @@ fn thread_is_at(
     thread: &ThreadRecord,
     placing: &Placing,
 ) -> bool {
-    let level = (thread.space_id.as_str(), parent_of(thread));
+    let level = (thread.space_id.as_str(), thread.parent());
     level.1 == placing.parent && rows_before(store, level, thread.order) == placing.index
 }
 
@@ -100,11 +87,6 @@ fn folder_is_at(
     level.1 == placing.parent && rows_before(store, level, folder.order) == placing.index
 }
 
-fn parent_of(thread: &ThreadRecord) -> &str {
-    let filed = Some(&thread.parent_thread_id).filter(|parent| !parent.is_empty());
-    filed.unwrap_or(&thread.folder_id)
-}
-
 fn rows_before(
     store: &Entities,
     level: (&str, &str),
@@ -113,7 +95,7 @@ fn rows_before(
     let threads = store
         .threads
         .values()
-        .filter(|thread| (thread.space_id.as_str(), parent_of(thread)) == level)
+        .filter(|thread| (thread.space_id.as_str(), thread.parent()) == level)
         .map(|thread| thread.order);
     let folders = store
         .folders

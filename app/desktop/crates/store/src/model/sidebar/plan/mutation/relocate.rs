@@ -12,7 +12,7 @@ use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::relocate::dropped::Dropped;
-use crate::model::sidebar::plan::mutation::relocate::placement::slot_for;
+use crate::model::sidebar::plan::mutation::relocate::placement::{slot_at_the_top, slot_for};
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::owner_of::folder_of;
 use crate::model::sidebar::reads::{active_project, host_of, tree};
@@ -28,7 +28,10 @@ pub(crate) fn drop_row(
     let held = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let view = state.intents.view(held);
     rows.retain(|row| has_place(&view, row) || row.id.as_str() == target);
-    let slot = slot_for(&rows, (row, target), mode).ok_or(PlanError::CannotGoThere)?;
+    let is_space = target == project.as_str();
+    let at_the_top = || is_space.then(|| slot_at_the_top(&rows, row)).flatten();
+    let slot = slot_for(&rows, (row, target), mode).or_else(at_the_top);
+    let slot = slot.ok_or(PlanError::CannotGoThere)?;
     let dropped = Dropped {
         project: &project,
         rows: &rows,
@@ -99,6 +102,44 @@ mod tests {
         assert_eq!(body, want);
     }
 
+    fn a_thread_moved_to_the_space_leaves_every_folder() {
+        let (state, _) = state();
+        let (path, body) = sent(&state, ("t", "p"), DropMode::Into);
+        assert_eq!(path, "/v1/spaces/p/threads/t/placement");
+        assert_eq!(body, json!({"parentId": "", "index": 2}));
+    }
+
+    fn a_waiting_thread_dropped_where_it_works_is_not_to_move_any_more() {
+        const BACK: [(&str, DropMode); 2] = [("bo", DropMode::Into), ("p", DropMode::Into)];
+        let placed = [
+            json!({"folderId": "b", "parentThreadId": "bo"}),
+            json!({"folderId": ""}),
+        ];
+        for ((target, mode), place) in BACK.into_iter().zip(placed) {
+            let (mut state, _) = state();
+            let mut data =
+                json!({"thread": "t", "spaceId": "p", "movingTo": {"folderId": "f", "order": 0}});
+            let place = place.as_object().unwrap().clone();
+            data.as_object_mut().unwrap().extend(place);
+            state.apply("local", waiting(data));
+            let (path, _) = sent(&state, ("t", target), mode);
+            assert_eq!(path, "/v1/spaces/p/threads/t/move/cancel", "{target}");
+            let (path, _) = sent(&state, ("t", "f"), DropMode::After);
+            assert_eq!(path, "/v1/spaces/p/threads/t/placement", "{target}");
+        }
+    }
+
+    fn waiting(data: Value) -> Frame {
+        Frame::Entity {
+            scope: "space:p".into(),
+            kind: "thread".into(),
+            id: "t".into(),
+            v: 2,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
     fn a_folder_reordered_where_it_is_sends_only_its_order() {
         let (state, _) = state();
         let (path, body) = sent(&state, ("f", "bo"), DropMode::After);
@@ -165,7 +206,9 @@ mod tests {
         assert!(has_place(&state.intents.view(held), &row));
     }
 
-    const CASES: [fn(); 6] = [
+    const CASES: [fn(); 8] = [
+        a_thread_moved_to_the_space_leaves_every_folder,
+        a_waiting_thread_dropped_where_it_works_is_not_to_move_any_more,
         a_thread_that_owns_a_folder_still_holds_its_place,
         a_thread_that_failed_to_start_still_holds_its_place,
         a_thread_dropped_into_a_folder_of_another_workspace_moves_there,

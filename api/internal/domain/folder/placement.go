@@ -18,3 +18,12 @@ func (p Placement) Parent() string {
 	}
 	return p.Folder
 }
+
+func (p Placement) KeepingParent(
+	current Placement,
+) Placement {
+	if p.ParentThread == "" {
+		p.ParentThread = current.ParentThread
+	}
+	return p
+}

@@ -32,6 +32,20 @@ pub(crate) fn slot_for(
     })
 }
 
+pub(crate) fn slot_at_the_top(
+    rows: &[Row],
+    moved: &str,
+) -> Option<Slot> {
+    let subject = rows.iter().position(|row| row.id.as_str() == moved)?;
+    let tree = RowTree::new(rows);
+    let holder = tree.parent(subject).and_then(|at| rows.get(at));
+    Some(Slot {
+        parent: String::new(),
+        from: holder.map_or_default(|row| row.id.as_str().to_owned()),
+        index: tree.children(None).filter(|at| *at != subject).count(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use sidebar::RowKind;

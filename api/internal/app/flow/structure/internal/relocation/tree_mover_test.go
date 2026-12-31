@@ -182,6 +182,7 @@ type threadsFake struct {
 	ready   bool
 	moves   []ledgermove.Move
 	applied []string
+	kept    []string
 	err     error
 }
 
@@ -214,6 +215,15 @@ func (f *threadsFake) ApplyMove(
 	_ string,
 ) error {
 	f.applied = append(f.applied, requestID)
+	return f.err
+}
+
+func (f *threadsFake) CancelMove(
+	_ context.Context,
+	id string,
+	_ string,
+) error {
+	f.kept = append(f.kept, id)
 	return f.err
 }
 

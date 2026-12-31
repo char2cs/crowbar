@@ -17,7 +17,8 @@ pub(crate) struct Parting {
     pub(crate) unsaid: Option<(Option<String>, String)>,
     pub(crate) from: Standing,
     pub(crate) to: Option<Room>,
-    pub(crate) returns: Option<(String, String)>,
+    pub(crate) returns: bool,
+    pub(crate) problem: Option<(String, String)>,
     openings: Vec<(Room, Glide)>,
 }
 
@@ -35,7 +36,8 @@ impl Parting {
             unsaid: None,
             from: Standing::default(),
             to: None,
-            returns: None,
+            returns: false,
+            problem: None,
             openings: vec![(Room::Home, slip::glide(1.0))],
         }
     }

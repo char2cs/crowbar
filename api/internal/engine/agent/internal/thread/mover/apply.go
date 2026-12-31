@@ -45,18 +45,11 @@ func (o *moving) place(
 	record modelrecord.Record,
 	applying runner.Move,
 ) error {
-	placement := folder.Placement{Folder: applying.To, Order: folder.NoPosition}
-	if applying.ParentID != applying.To {
-		placement.ParentThread = domainthread.ID(applying.ParentID)
-	}
-	if applying.Order != nil {
-		placement.Order = *applying.Order
-	}
 	write := o.placement.Place
 	if applying.By == event.OriginKindUser {
 		write = o.placement.Put
 	}
-	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
+	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), applying.Placement()); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {
