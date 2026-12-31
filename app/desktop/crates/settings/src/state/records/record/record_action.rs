@@ -17,6 +17,11 @@ impl RecordAction {
     }
 
     #[must_use]
+    pub fn name(&self) -> &str {
+        self.label().unwrap_or(&self.tooltip)
+    }
+
+    #[must_use]
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -103,7 +108,8 @@ mod tests {
         let action = RecordAction::new("kill", "skull", "Kill the agent")
             .labelled("Kill")
             .confirm(Confirm::new("Kill?", "Ends it.", "Kill"));
-        assert_eq!(action.label.as_deref(), Some("Kill"));
+        assert_eq!(action.name(), "Kill");
+        assert_eq!(RecordAction::new("kill", "skull", "End").name(), "End");
         assert!(action.confirm.is_some());
         assert_eq!(action.disabled_reason(), None);
         assert_eq!((action.id(), action.icon()), ("kill", Some("skull")));

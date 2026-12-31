@@ -1,11 +1,10 @@
 use gradient::Conditions;
 use themepicker::PickerMemory;
-use ui::Theme;
+use ui::{FamilyNames, Theme};
 
 use crate::shell::shell_view::panel::navigation::spaces::strip::followed::Followed;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 use crate::shell::shell_view::panel::navigation::spaces::theme::worn_tints::WornTints;
-use crate::shell::shell_view::panel::settings::font::family_names::FamilyNames;
 
 #[derive(Default)]
 pub(crate) struct ThemeMemory {

@@ -1,7 +1,8 @@
 use gpui::{Context, Div, ParentElement as _, Styled as _, div, px};
+use gradient::ColorStep;
+use ui::IconName;
 
-use crate::knob::knob_button::PickerButton;
-use crate::palette::dot_field::bar::color_action::ColorAction;
+use crate::knob::knob_button::{ButtonState, PickerButton};
 use crate::palette::look::BUTTON_GAP;
 use crate::theme_picker::ThemePicker;
 
@@ -11,7 +12,7 @@ pub(in super::super) fn action_bar(
     colors: usize,
     cx: &mut Context<'_, ThemePicker>,
 ) -> Div {
-    let buttons = ColorAction::ALL.map(|action| button(action, colors, cx));
+    let buttons = ColorStep::ALL.map(|step| button(step, colors, cx));
     div()
         .absolute()
         .bottom(px(BOTTOM))
@@ -24,13 +25,31 @@ pub(in super::super) fn action_bar(
 }
 
 fn button(
-    action: ColorAction,
+    step: ColorStep,
     colors: usize,
     cx: &mut Context<'_, ThemePicker>,
 ) -> PickerButton {
-    let (selector, icon) = action.face();
-    PickerButton::new(selector, icon, action.state(colors))
-        .on_press(cx.listener(move |picker, _, _, cx| picker.edit(|theme| action.apply(theme), cx)))
+    let (selector, icon) = face(step);
+    PickerButton::new(selector, icon, state(step, colors))
+        .on_press(cx.listener(move |picker, _, _, cx| picker.change(|theme| step.apply(theme), cx)))
+}
+
+fn state(
+    step: ColorStep,
+    colors: usize,
+) -> ButtonState {
+    if step.is_possible(colors) {
+        return ButtonState::Ready;
+    }
+    ButtonState::Disabled
+}
+
+fn face(step: ColorStep) -> (&'static str, IconName) {
+    match step {
+        ColorStep::Add => ("theme-add", IconName::Plus),
+        ColorStep::Remove => ("theme-remove", IconName::Minus),
+        ColorStep::Harmony => ("theme-harmony", IconName::ShareNetwork),
+    }
 }
 
 #[cfg(test)]

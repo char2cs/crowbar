@@ -1,15 +1,12 @@
 use gpui::{AppContext as _, Context};
 use gradient::SpaceTheme;
-use settings::{Key, Value, Write as _};
+use settings::{Key, LookChoice, Value, Write as _};
 use themepicker::{PickerEvent, ThemePicker};
 use ui::{Theme, ThemeMode};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_tree_flag::refusal;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_editor::ThemeEditor;
-use crate::shell::shell_view::panel::settings::font::preferences::appearance_settings::{
-    MODE, mode_name,
-};
 use crate::shell::window::notice::notice_key::NoticeKey;
 use backdrop::conditions_of;
 
@@ -52,8 +49,8 @@ impl ShellView {
         let Some(settings) = self.settings_backend() else {
             return;
         };
-        let value = Value::Text(mode_name(mode).into());
-        if let Err(error) = settings.set(&Key::new(MODE), value) {
+        let value = Value::Text(mode.name().into());
+        if let Err(error) = settings.set(&Key::new(LookChoice::MODE), value) {
             self.show_notice(NoticeKey::Command, refusal(&error), cx);
         }
     }

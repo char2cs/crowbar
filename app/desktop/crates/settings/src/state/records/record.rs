@@ -27,6 +27,8 @@ pub struct Record {
     pub(crate) actions: Vec<RecordAction>,
     pub(crate) movable: bool,
     pub(crate) opens: Option<PageId>,
+    pub(crate) held: Vec<RecordAction>,
+    pub(crate) renamable: bool,
 }
 
 impl Record {
@@ -46,6 +48,8 @@ impl Record {
             actions: Vec::new(),
             movable: false,
             opens: None,
+            held: Vec::new(),
+            renamable: false,
         }
     }
 

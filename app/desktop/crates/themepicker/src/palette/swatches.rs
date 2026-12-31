@@ -1,4 +1,3 @@
-mod page_turn;
 mod swatch_art;
 mod swatch_row;
 
@@ -6,11 +5,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::RenderImage;
-use gradient::pages;
+use gradient::{PageTurn, last_page};
 use ui::{CubicBezier, Glide, Motion};
 
 use crate::knob::knob_button::ButtonState;
-use page_turn::PageTurn;
 use swatch_art::SwatchArt;
 
 const SLIDE_SPAN: Duration = Duration::from_millis(300);
@@ -24,7 +22,7 @@ pub(crate) struct Swatches {
 
 impl Swatches {
     pub(crate) fn on_page(page: usize) -> Self {
-        let page = page.min(pages().len().saturating_sub(1));
+        let page = page.min(last_page());
         Self {
             page,
             slide: Glide::resting(offset(page), SLIDE_SPAN, CubicBezier::EASE),
@@ -52,7 +50,7 @@ impl Swatches {
         turn: PageTurn,
         (now, motion): (Instant, Motion),
     ) {
-        self.page = turn.land(self.page, pages().len());
+        self.page = turn.land(self.page);
         self.slide.go_to(offset(self.page), now, motion);
     }
 
@@ -60,10 +58,10 @@ impl Swatches {
         &self,
         turn: PageTurn,
     ) -> ButtonState {
-        if turn.land(self.page, pages().len()) == self.page {
-            return ButtonState::Disabled;
+        if turn.is_possible(self.page) {
+            return ButtonState::Ready;
         }
-        ButtonState::Ready
+        ButtonState::Disabled
     }
 }
 

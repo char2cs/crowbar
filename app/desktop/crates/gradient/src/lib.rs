@@ -15,3 +15,4 @@ pub use paint::backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide
 pub use paint::texture::{Error, Texture, TextureKind, Tile, Turn};
 pub use theme::preset::{Preset, pages};
 pub use theme::space_theme::SpaceTheme;
+pub use theme::{ColorStep, PageTurn, ThemeEdit, Touch, last_page};

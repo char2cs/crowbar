@@ -14,6 +14,7 @@ crate-type = ["staticlib"]
 [dependencies]
 async-channel.workspace = true
 atomicfile.workspace = true
+chord.workspace = true
 daemonapi.workspace = true
 gpui.workspace = true
 gradient.workspace = true
@@ -21,6 +22,7 @@ keymap.workspace = true
 protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+settings.workspace = true
 sheet.workspace = true
 sidebar.workspace = true
 sidebarview.workspace = true
@@ -44,6 +46,7 @@ transport = { workspace = true, features = ["os-keychain"] }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+settings = { workspace = true, features = ["fake"] }
 sidebar = { workspace = true, features = ["fixtures"] }
 tokio = { version = "1", features = ["io-util", "time"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }

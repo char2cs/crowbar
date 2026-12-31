@@ -8,7 +8,7 @@ use gpui::{
     App, Context, Div, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, RenderImage, Styled as _, Window, div, px,
 };
-use gradient::{Backing, SpaceTheme};
+use gradient::{Backing, SpaceTheme, ThemeEdit};
 use ui::{Motion, radius};
 
 use crate::knob::opacity_wave::OpacityWave;
@@ -22,14 +22,12 @@ pub use picker_memory::PickerMemory;
 
 #[derive(Debug)]
 pub struct ThemePicker {
-    pub(crate) theme: SpaceTheme,
-    pub(crate) backing: Backing,
+    pub(crate) edit: ThemeEdit,
     pub(crate) field: DotField,
     pub(crate) swatches: Swatches,
     pub(crate) wave: OpacityWave,
     pub(crate) knob: TextureKnob,
     focus: FocusHandle,
-    unsaved: bool,
 }
 
 impl ThemePicker {
@@ -45,9 +43,7 @@ impl ThemePicker {
             wave: OpacityWave::new(cx.focus_handle().tab_stop(true), memory.ticked),
             knob: TextureKnob::resting(theme.texture()),
             focus: cx.focus_handle(),
-            unsaved: false,
-            theme,
-            backing,
+            edit: ThemeEdit::new(theme, backing),
         };
         if memory.swallows_click {
             picker.knob.swallow_click();
@@ -56,7 +52,7 @@ impl ThemePicker {
     }
 
     pub fn theme(&self) -> &SpaceTheme {
-        &self.theme
+        self.edit.theme()
     }
 
     pub fn memory(&self) -> PickerMemory {

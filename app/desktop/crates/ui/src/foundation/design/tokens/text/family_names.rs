@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 
-#[derive(Default)]
-pub(crate) struct FamilyNames {
+#[derive(Debug, Default)]
+pub struct FamilyNames {
     held: HashSet<&'static str>,
 }
 
 impl FamilyNames {
-    pub(super) fn intern(
+    pub(crate) fn intern(
         &mut self,
         name: &str,
     ) -> Option<&'static str> {

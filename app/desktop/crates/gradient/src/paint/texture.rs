@@ -26,8 +26,14 @@ pub struct Texture {
 }
 
 impl Texture {
+    pub const LAST_STEP: u8 = NOTCH_COUNT - 1;
+
     pub fn kind(self) -> TextureKind {
         self.kind
+    }
+
+    pub fn step(self) -> u8 {
+        self.step
     }
 
     pub fn value(self) -> f64 {
@@ -51,7 +57,14 @@ impl Texture {
             .by_ref()
             .skip_while(|kind| *kind != self.kind)
             .nth(offset);
-        self.kind = next.unwrap_or_default();
+        self.become_kind(next.unwrap_or_default());
+    }
+
+    pub fn become_kind(
+        &mut self,
+        kind: TextureKind,
+    ) {
+        self.kind = kind;
         self.step = match (self.kind, self.step) {
             (TextureKind::None, _) => 0,
             (_, 0) => DEFAULT_STEP,
@@ -65,7 +78,14 @@ impl Texture {
         dy: f64,
     ) {
         let degrees = (dy.atan2(dx).to_degrees() + QUARTER_TURN).rem_euclid(FULL_TURN);
-        self.step = byte(degrees / FULL_TURN * NOTCHES) % NOTCH_COUNT;
+        self.step_to(byte(degrees / FULL_TURN * NOTCHES) % NOTCH_COUNT);
+    }
+
+    pub fn step_to(
+        &mut self,
+        step: u8,
+    ) {
+        self.step = step.min(Self::LAST_STEP);
         if self.step > 0 && self.kind == TextureKind::None {
             self.kind = TextureKind::Grain;
         }
@@ -73,7 +93,7 @@ impl Texture {
 
     #[must_use]
     pub(crate) fn sanitized(mut self) -> Self {
-        self.step = self.step.min(NOTCH_COUNT - 1);
+        self.step = self.step.min(Self::LAST_STEP);
         self
     }
 }
@@ -124,6 +144,24 @@ mod tests {
             let mut turned = texture(TextureKind::None, 0);
             turned.turn_to(dx, dy);
             assert_eq!(turned.kind(), kind, "({dx}, {dy})");
+        }
+    }
+
+    #[test]
+    fn a_step_is_kept_below_a_full_turn_and_brings_a_texture() {
+        use TextureKind::{Denim, Grain, None};
+        type Case = ((TextureKind, u8), u8, (TextureKind, u8));
+        const CASES: &[Case] = &[
+            ((Denim, 3), 9, (Denim, 9)),
+            ((Denim, 3), 0, (Denim, 0)),
+            ((Denim, 3), 40, (Denim, 15)),
+            ((None, 0), 4, (Grain, 4)),
+            ((None, 0), 0, (None, 0)),
+        ];
+        for &((kind, step), to, (after, landed)) in CASES {
+            let mut stepped = texture(kind, step);
+            stepped.step_to(to);
+            assert_eq!((stepped.kind(), stepped.step()), (after, landed), "{to}");
         }
     }
 

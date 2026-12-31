@@ -10,7 +10,6 @@ use gradient::Backing;
 
 use crate::palette::look::narrow;
 
-const STEP: f64 = 0.001;
 const TENTHS: f64 = 10.0;
 const INPUT_PADDING: f32 = 5.0;
 const THUMB: [f32; 2] = [10.0, 40.0];
@@ -79,25 +78,13 @@ fn value_at(
     let share = ((x - INPUT_PADDING - thumb / 2.0) / travel).clamp(0.0, 1.0);
     let floor = backing.opacity_floor();
     let ceiling = backing.opacity_ceiling();
-    let steps = (f64::from(share) * (ceiling - floor) / STEP).round();
-    (floor + steps * STEP).min(ceiling)
-}
-
-fn nudged(
-    value: f64,
-    steps: f64,
-    backing: Backing,
-) -> f64 {
-    let floor = backing.opacity_floor();
-    let from = ((value - floor) / STEP).round();
-    (floor + (from + steps) * STEP).clamp(floor, backing.opacity_ceiling())
+    let steps = (f64::from(share) * (ceiling - floor) / Backing::OPACITY_STEP).round();
+    (floor + steps * Backing::OPACITY_STEP).min(ceiling)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    type Nudge = (f64, f64, Backing, f64);
 
     type Case = (f32, (f32, f32), Backing, f64);
 
@@ -127,21 +114,6 @@ mod tests {
         assert!((progress(0.9, Backing::Opaque) - 1.0).abs() < 1e-6, "above");
         assert_eq!(thumb_size(0.0), [10.0, 40.0], "small");
         assert_eq!(thumb_size(1.0), [25.0, 55.0], "large");
-    }
-
-    #[test]
-    fn a_nudge_moves_one_step_and_stops_at_the_ends() {
-        const CASES: &[Nudge] = &[
-            (0.5, 1.0, Backing::Opaque, 0.501),
-            (0.5, -1.0, Backing::Opaque, 0.499),
-            (0.25, -1.0, Backing::Opaque, 0.25),
-            (0.8, 1.0, Backing::Opaque, 0.8),
-            (0.3, -1.0, Backing::Translucent, 0.3),
-        ];
-        for &(value, steps, backing, next) in CASES {
-            let found = nudged(value, steps, backing);
-            assert!((found - next).abs() < 1e-9, "{value} {steps}: {found}");
-        }
     }
 
     #[gpui::test]

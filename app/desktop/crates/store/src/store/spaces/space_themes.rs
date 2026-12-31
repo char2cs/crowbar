@@ -10,14 +10,14 @@ const SPACE_THEMES: &str = "spaceThemes";
 const LAST_SPACE: &str = "lastSpace";
 
 pub fn space_theme(
-    settings: &impl Read,
+    settings: &(impl Read + ?Sized),
     space: &str,
 ) -> SpaceTheme {
     read_stored(settings, space.to_owned()).read()
 }
 
 pub fn stored_theme(
-    settings: &impl Read,
+    settings: &(impl Read + ?Sized),
     active: Option<&str>,
 ) -> Option<StoredTheme> {
     let space = active
@@ -27,7 +27,7 @@ pub fn stored_theme(
 }
 
 fn read_stored(
-    settings: &impl Read,
+    settings: &(impl Read + ?Sized),
     space: String,
 ) -> StoredTheme {
     let text = stored_themes(settings).remove(&space);
@@ -35,7 +35,7 @@ fn read_stored(
 }
 
 pub fn save_space_theme(
-    settings: &(impl Read + Write),
+    settings: &(impl Read + Write + ?Sized),
     space: &str,
     theme: &SpaceTheme,
 ) -> Result<(), Error> {
@@ -49,7 +49,7 @@ pub fn save_space_theme(
 }
 
 pub fn remember_space(
-    settings: &(impl Read + Write),
+    settings: &(impl Read + Write + ?Sized),
     space: &str,
 ) -> Result<(), Error> {
     if remembered_space(settings).as_deref() == Some(space) {
@@ -58,7 +58,7 @@ pub fn remember_space(
     settings.set(&Key::from(LAST_SPACE), Value::Text(space.to_owned()))
 }
 
-fn stored_themes(settings: &impl Read) -> BTreeMap<String, String> {
+fn stored_themes(settings: &(impl Read + ?Sized)) -> BTreeMap<String, String> {
     match settings.get(&Key::from(SPACE_THEMES)) {
         None => BTreeMap::new(),
         Some(Value::Map(pairs)) => pairs,
@@ -72,7 +72,7 @@ fn stored_themes(settings: &impl Read) -> BTreeMap<String, String> {
     }
 }
 
-fn remembered_space(settings: &impl Read) -> Option<String> {
+fn remembered_space(settings: &(impl Read + ?Sized)) -> Option<String> {
     settings
         .get(&Key::from(LAST_SPACE))
         .and_then(|value| value.as_text().map(str::to_owned))

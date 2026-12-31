@@ -1,0 +1,137 @@
+use gradient::{Backing, ColorStep, PageTurn, Point, SpaceTheme, Texture, ThemeEdit, Touch, pages};
+use sheet::{Answer, Phase, ThemeStep};
+
+use crate::phone::panel::theme::texture_name::texture_named;
+
+const FIRST_DOT: [f64; 2] = [0.52, 0.68];
+
+#[derive(Debug)]
+pub(super) struct Picker {
+    pub(super) edit: ThemeEdit,
+    pub(super) page: usize,
+}
+
+impl Picker {
+    pub(super) fn new(
+        theme: SpaceTheme,
+        backing: Backing,
+    ) -> Self {
+        Self {
+            edit: ThemeEdit::new(theme, backing),
+            page: 0,
+        }
+    }
+
+    pub(super) fn follow(
+        &mut self,
+        theme: SpaceTheme,
+        backing: Backing,
+    ) {
+        let is_held = self.edit.unsaved().is_some();
+        if !is_held {
+            self.edit = ThemeEdit::new(theme, backing);
+        }
+    }
+
+    pub(super) fn hear(
+        &mut self,
+        answer: &Answer,
+    ) -> Option<SpaceTheme> {
+        match answer {
+            Answer::MoveDot { dot, at, phase } => {
+                let spot = Point::at_share([f64::from(at.x), f64::from(at.y)]);
+                let dot = usize::try_from(*dot).ok()?;
+                self.led(*phase, |theme| theme.field_mut().drag(dot, spot))
+            },
+            Answer::SetStrength { strength, phase } => {
+                let strength = f64::from(*strength);
+                self.led(*phase, |theme| theme.set_opacity(strength))
+            },
+            Answer::SetDepth { depth, phase } => {
+                let step = nearest_step(*depth);
+                self.led(*phase, |theme| theme.texture_mut().step_to(step))
+            },
+            Answer::PickTexture { texture } => {
+                let kind = texture_named(texture)?;
+                self.picked(|theme| theme.texture_mut().become_kind(kind))
+            },
+            Answer::PickSwatch { swatch } => self.pick_swatch(*swatch),
+            Answer::StepTheme { step } => self.step(*step),
+            Answer::Closed { .. } => self.edit.settle().cloned(),
+            _ => None,
+        }
+    }
+
+    fn led(
+        &mut self,
+        phase: Phase,
+        change: impl FnOnce(&mut SpaceTheme),
+    ) -> Option<SpaceTheme> {
+        self.edit.change(Touch::Held, change);
+        match phase {
+            Phase::Began | Phase::Moved => None,
+            Phase::Ended | Phase::Cancelled => self.edit.settle().cloned(),
+        }
+    }
+
+    fn picked(
+        &mut self,
+        change: impl FnOnce(&mut SpaceTheme),
+    ) -> Option<SpaceTheme> {
+        self.led(Phase::Ended, change)
+    }
+
+    fn pick_swatch(
+        &mut self,
+        swatch: u32,
+    ) -> Option<SpaceTheme> {
+        let place = usize::try_from(swatch).ok()?;
+        let preset = pages().get(self.page)?.get(place)?;
+        self.picked(|theme| theme.field_mut().apply(preset))
+    }
+
+    fn step(
+        &mut self,
+        step: ThemeStep,
+    ) -> Option<SpaceTheme> {
+        let color = match step {
+            ThemeStep::AddDot if self.edit.theme().color_count() == 0 => {
+                let spot = Point::at_share(FIRST_DOT);
+                return self.picked(|theme| theme.field_mut().place(spot));
+            },
+            ThemeStep::AddDot => ColorStep::Add,
+            ThemeStep::RemoveDot => ColorStep::Remove,
+            ThemeStep::NextHarmony => ColorStep::Harmony,
+            ThemeStep::NextSwatches => return self.turn(PageTurn::Forward),
+            ThemeStep::PreviousSwatches => return self.turn(PageTurn::Back),
+        };
+        self.picked(|theme| color.apply(theme))
+    }
+
+    fn turn(
+        &mut self,
+        turn: PageTurn,
+    ) -> Option<SpaceTheme> {
+        self.page = turn.land(self.page);
+        None
+    }
+}
+
+fn nearest_step(depth: f32) -> u8 {
+    let away = |step: &u8| (f32::from(*step) - depth).abs();
+    let steps = 0..=Texture::LAST_STEP;
+    let nearest = steps.min_by(|one, other| away(one).total_cmp(&away(other)));
+    nearest.unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_depth_lands_on_a_step_of_the_knob() {
+        for (depth, step) in [(-3.0, 0), (4.4, 4), (4.6, 5), (99.0, Texture::LAST_STEP)] {
+            assert_eq!(nearest_step(depth), step, "{depth}");
+        }
+    }
+}
