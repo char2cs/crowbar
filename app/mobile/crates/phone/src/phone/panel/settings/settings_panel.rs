@@ -108,10 +108,13 @@ impl SettingsPanel {
         let Some(opened) = self.opened.as_mut() else {
             return false;
         };
-        let (Outcome::Failed(reason) | Outcome::Refused { reason, .. }) = outcome else {
+        let Outcome::Answered { asked, then } = outcome else {
             return false;
         };
-        if !opened.takes_the_failure(reason) {
+        let (Outcome::Failed(reason) | Outcome::Refused { reason, .. }) = &**then else {
+            return false;
+        };
+        if !opened.takes_the_failure(asked, reason) {
             return false;
         }
         self.follow();
@@ -135,6 +138,7 @@ impl std::fmt::Debug for SettingsPanel {
 mod tests {
     use settings::{Key, Read as _, Write as _};
     use sheet::Value;
+    use store::Asked;
 
     use super::*;
     use crate::phone::panel::settings::test_support::{Room, backend};
@@ -203,31 +207,27 @@ mod tests {
 
     #[test]
     fn a_refusal_of_the_computer_stands_in_the_row_that_asked() {
-        let refused = Outcome::Refused {
+        let refused = || Outcome::Refused {
             title: "Not now".into(),
             reason: "The computer is busy.".into(),
         };
+        let asked = || Asked::Setting(Key::new("defaultPermissionLevel"));
         let mut room = Room::open(backend());
-        assert!(!room.panel.hear_outcome(&refused), "nothing was asked");
         room.press("root:providers/open");
         room.set("row:defaultPermissionLevel/value", choice("trusted"));
-        assert!(room.panel.hear_outcome(&refused));
-        assert!(!room.panel.hear_outcome(&Outcome::Noted("Done".into())));
+        assert!(!room.panel.hear_outcome(&refused()), "of another command");
+        let noted = Outcome::Noted("Done".into()).answering(asked());
+        assert!(!room.panel.hear_outcome(&noted));
+        assert!(room.panel.hear_outcome(&refused().answering(asked())));
         let row = room.row("row:defaultPermissionLevel");
         assert_eq!(row.detail.as_deref(), Some("The computer is busy."));
     }
 
     #[test]
-    fn a_failure_nobody_here_asked_for_is_left_to_the_app() {
+    fn a_failure_whose_row_is_not_shown_is_left_to_the_app() {
         type Step = fn(&mut Room);
-        const QUIET: [Step; 4] = [
+        const AWAY: [Step; 2] = [
             |_| {},
-            |room| drop(room.press("root:host/open")),
-            |room| {
-                room.press("root:host/open");
-                room.press("hosts:box/rename");
-                room.answer("no", None);
-            },
             |room| {
                 room.press("root:host/open");
                 room.press("hosts:box/reconnect");
@@ -235,8 +235,9 @@ mod tests {
                 room.panel.hear(&Answer::LeavePage { page });
             },
         ];
-        let failed = Outcome::Failed("Push failed".into());
-        for (at, step) in QUIET.into_iter().enumerate() {
+        let failed = Outcome::Failed("No answer".into());
+        let failed = failed.answering(Asked::record("hosts", "box"));
+        for (at, step) in AWAY.into_iter().enumerate() {
             let mut room = Room::open(backend());
             step(&mut room);
             assert!(!room.panel.hear_outcome(&failed), "step {at}");

@@ -29,12 +29,16 @@ pub(super) fn section(
     })
 }
 
+pub(in crate::phone::panel::settings) fn id_of(key: &settings::Key) -> String {
+    format!("row:{key}")
+}
+
 fn setting(
     drawing: &mut Drawing<'_>,
     page: &Page,
     row: &settings::Row,
 ) -> Row {
-    let id = format!("row:{}", row.key());
+    let id = id_of(row.key());
     let (detail, tone) = words(drawing, page, row);
     let controls = control::control(drawing, &id, row);
     let menu = drawing.state.resettable(row).then(|| {

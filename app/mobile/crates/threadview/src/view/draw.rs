@@ -1,5 +1,4 @@
 pub(crate) mod finder;
-pub(crate) mod ghost;
 pub(crate) mod header;
 pub(crate) mod levels;
 pub(crate) mod pages;
@@ -41,7 +40,6 @@ impl Render for View {
         let levels = self.levels(&look, cx);
         let header = self.header(&look, window, cx);
         let finder = self.finder(&look, cx);
-        let ghost = self.ghost(&look, cx);
         if is_pulled || self.is_moving(cx) {
             window.request_animation_frame();
         }
@@ -56,7 +54,6 @@ impl Render for View {
             .children(levels)
             .children(header)
             .children(finder)
-            .children(ghost)
             .child(Self::turning(look.turns.clone(), cx))
     }
 }
@@ -70,7 +67,10 @@ impl View {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let slides = self.spaces.is_moving(now) || self.finder.slide.is_moving(now);
         let slips = self.rosters.values().any(|one| one.is_moving(now, motion));
-        slides || slips || self.landing.is_some() || self.is_draining()
+        let parts = self
+            .parting()
+            .is_some_and(|parting| parting.is_moving(now, motion));
+        slides || slips || parts || self.is_draining()
     }
 
     fn scroll_the_edge(&mut self) -> bool {

@@ -1,15 +1,20 @@
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
 use sheet::Insets;
+use sidebar::DropMode;
 use stage::LevelPlace;
-use ui::VirtualRows;
+use ui::{Motion, VirtualRows};
 
 use crate::look::Look;
 use crate::look::along::along;
+use crate::page::Page;
 use crate::page::place::Place;
 use crate::view::View;
+use crate::view::carry::spread::Spread;
 use crate::view::draw::rowset::Rowset;
 use crate::view::draw::rowset::marks::Marks;
 use crate::view::draw::{HEADER, grown};
@@ -130,12 +135,15 @@ impl View {
         cx: &Context<'_, Self>,
     ) -> AnyElement {
         let page = self.page(spot, self.width(), look);
-        let extents = page.extents.clone();
+        let spread = self.spread_on((spot, &page), cx);
+        let extents = spread
+            .as_ref()
+            .map_or_else(|| page.extents.clone(), |spread| spread.extents());
         let scroll = self.scrolls.entry(spot.clone()).or_default();
         let scroll = scroll.clone();
         let marks = self.marks(at);
         let rows = Rowset::new((spot.clone(), page), look, &self.sights, cx.weak_entity());
-        let rows = rows.marked(marks);
+        let rows = rows.marked(marks).spread(spread);
         let is_at_work = self.is_at_work(&spot.space);
         let tail = match (&spot.place, is_at_work) {
             (Place::Home, true) => OVER_WORKING,
@@ -157,6 +165,18 @@ impl View {
             .into_any_element()
     }
 
+    fn spread_on(
+        &self,
+        (spot, page): (&Spot, &Page),
+        cx: &Context<'_, Self>,
+    ) -> Option<Rc<Spread>> {
+        let parting = self
+            .parting()
+            .filter(|parting| parting.space == spot.space)?;
+        let openings = parting.shares(self.clock.now(), Motion::of(cx));
+        Some(Rc::new(Spread::of((page, &spot.place), parting, openings)))
+    }
+
     pub(crate) fn foot(&self) -> f32 {
         FOOT + self.stand.insets.bottom
     }
@@ -169,13 +189,17 @@ impl View {
         let tray = self.tree.removals().tray();
         let level = self.stand.levels.get(at).map_or(0, |place| place.level);
         let entered = self.path.get(usize::from(level)).cloned();
-        let carried = self.carried.as_ref();
+        let aim = self
+            .carried
+            .as_ref()
+            .and_then(|carried| carried.aim.as_ref());
+        let hint = aim.and_then(|aim| aim.hint.as_ref());
+        let into = hint.filter(|hint| hint.mode == DropMode::Into);
         Marks {
             level,
             read: self.shelf.current().cloned().zip(Some(self.stand.read)),
             entered: entered.zip(Some(self.stand.share_above(at))),
-            lifted: carried.map(|carried| carried.row.id.clone()),
-            hint: carried.and_then(|carried| carried.aim.as_ref()?.hint.clone()),
+            nest: into.map(|hint| hint.row.clone()),
             now,
             tray: tray.clone(),
         }

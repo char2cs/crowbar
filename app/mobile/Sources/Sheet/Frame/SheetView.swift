@@ -20,7 +20,7 @@ struct SheetView: View {
     case .add(let add):
       AddView(add: add, say: model.say, pick: model.pick, close: model.close)
     case .settings(let settings):
-      SettingsView(settings: settings, say: model.say, close: model.close)
+      SettingsView(settings: settings, model: model)
     case .theme(let theme):
       ThemeView(theme: theme, say: model.say, close: model.close)
     case .places(let places):

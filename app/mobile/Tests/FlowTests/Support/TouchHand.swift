@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor
 struct TouchHand {
+  private static let untilLifted = 0.9
+
   let app: XCUIApplication
   let looks: LookHand
 
@@ -14,6 +16,7 @@ struct TouchHand {
     case .tap(let target): try middle(target).tap()
     case .tapTwice(let target): try middle(target).doubleTap()
     case .hold(let target, let seconds): try middle(target).press(forDuration: seconds)
+    case .carry(let target, let end): try carry(middle(target), to: end)
     case .move(let fingers): try TouchEvent(fingers).happen()
     }
   }
@@ -41,7 +44,25 @@ struct TouchHand {
     patience: Double
   ) throws -> XCUICoordinate {
     let middle = try looks.standing(target, patience: patience).area.middle
-    let offset = CGVector(dx: middle.across, dy: middle.down)
-    return app.coordinate(withNormalizedOffset: .zero).withOffset(offset)
+    return place(across: middle.across, down: middle.down)
+  }
+
+  private func carry(
+    _ start: XCUICoordinate,
+    to end: FingerPoint
+  ) {
+    start.press(
+      forDuration: Self.untilLifted,
+      thenDragTo: place(across: end.across, down: end.down),
+      withVelocity: .slow,
+      thenHoldForDuration: end.lies ?? 0
+    )
+  }
+
+  private func place(
+    across: Double,
+    down: Double
+  ) -> XCUICoordinate {
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: across, dy: down))
   }
 }

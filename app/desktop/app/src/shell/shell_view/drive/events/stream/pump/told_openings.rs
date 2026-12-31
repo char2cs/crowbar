@@ -20,6 +20,22 @@ impl ShellView {
         }
     }
 
+    pub(in crate::shell::shell_view) fn rows_told(
+        &mut self,
+        told: DataOutcome,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match told {
+            DataOutcome::RemovalRefused { row, reason } => {
+                self.removal_refused(&row, reason, (window, cx));
+            },
+            DataOutcome::AlsoRemoved { titles } => self.tell_also_removed(&titles, cx),
+            DataOutcome::RowKept(row) => self.row_kept(&row, cx),
+            _ => {},
+        }
+    }
+
     fn open_made(
         &mut self,
         (chat, project): (String, String),

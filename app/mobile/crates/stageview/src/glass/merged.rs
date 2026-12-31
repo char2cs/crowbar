@@ -71,42 +71,60 @@ fn with(
 
 #[cfg(test)]
 mod tests {
+    use ui::IconName;
+
     use super::*;
+    use crate::test_support::named::named;
+
+    type Way = (&'static str, IconName);
+
+    const CODE: Way = ("Code", IconName::Code);
+    const X: Way = ("X", IconName::X);
 
     fn button(
         spot: &str,
-        symbol: &str,
+        way: Way,
         (x, share): (f32, f32),
     ) -> GlassButton {
         let frame = Frame::square((x, 0.0), 44.0);
         GlassButton {
             spot: spot.to_owned(),
             frame,
-            face: Face::new((symbol, symbol), symbol).seen_by(share),
+            face: Face::new((way.0, way.0), way.1).seen_by(share),
         }
     }
 
-    type Shown<'a> = Option<(&'a str, f32, &'a [(&'a str, f32)])>;
+    type Shown<'a> = Option<(&'a str, f32, &'a [(IconName, f32)])>;
 
     #[test]
     fn two_that_share_a_spot_turn_into_one_another_on_the_same_glass() {
-        type Case<'a> = (f32, f32, &'a str, [(&'a str, f32); 2]);
+        type Case<'a> = (f32, f32, &'a str, [(IconName, f32); 2]);
         const CASES: [Case<'_>; 2] = [
-            (0.75, 24.5, "Code", [("Code", 0.75), ("X", 0.25)]),
-            (0.25, 49.5, "X", [("Code", 0.25), ("X", 0.75)]),
+            (
+                0.75,
+                24.5,
+                "Code",
+                [(IconName::Code, 0.75), (IconName::X, 0.25)],
+            ),
+            (
+                0.25,
+                49.5,
+                "X",
+                [(IconName::Code, 0.25), (IconName::X, 0.75)],
+            ),
         ];
         for (share, x, id, marks) in CASES {
             let found = merged(vec![
-                button("one", "Code", (12.0, share)),
-                button("one", "X", (62.0, 1.0 - share)),
+                button("one", CODE, (12.0, share)),
+                button("one", X, (62.0, 1.0 - share)),
             ]);
             assert_eq!(found.len(), 1);
             assert_eq!((found[0].frame.x, found[0].face.id.as_str()), (x, id));
             let found = found[0].face.marks.iter();
             let found: Vec<_> = found
-                .map(|mark| (mark.symbol.as_str(), mark.share))
+                .map(|mark| (mark.symbol.clone(), mark.share))
                 .collect();
-            assert_eq!(found, marks);
+            assert_eq!(found, named(&marks));
         }
     }
 
@@ -115,28 +133,30 @@ mod tests {
         const CASES: [(f32, Shown<'_>); 4] = [
             (0.25, None),
             (0.5, Some(("X", 12.0, &[]))),
-            (0.75, Some(("X", 12.0, &[("X", 0.5)]))),
-            (1.0, Some(("X", 12.0, &[("X", 1.0)]))),
+            (0.75, Some(("X", 12.0, &[(IconName::X, 0.5)]))),
+            (1.0, Some(("X", 12.0, &[(IconName::X, 1.0)]))),
         ];
         for (share, want) in CASES {
-            let found = merged(vec![button("one", "X", (12.0, share))]);
+            let found = merged(vec![button("one", X, (12.0, share))]);
             let marks: Vec<_> = found
                 .iter()
                 .flat_map(|button| &button.face.marks)
-                .map(|mark| (mark.symbol.as_str(), mark.share))
+                .map(|mark| (mark.symbol.clone(), mark.share))
                 .collect();
             let shown = found.first();
-            let shown = shown.map(|one| (one.face.id.as_str(), one.frame.x, marks.as_slice()));
-            assert_eq!(shown, want, "{share}");
+            let shown = shown.map(|one| (one.face.id.as_str(), one.frame.x));
+            assert_eq!(shown, want.map(|(id, x, _)| (id, x)), "{share}");
+            let wanted = want.map_or_default(|(_, _, marks)| named(marks));
+            assert_eq!(marks, wanted, "{share}");
         }
     }
 
     #[test]
     fn the_same_symbol_stays_as_it_is_and_other_spots_are_left_alone() {
         let found = merged(vec![
-            button("one", "X", (12.0, 0.5)),
-            button("two", "X", (80.0, 1.0)),
-            button("one", "X", (12.0, 0.5)),
+            button("one", X, (12.0, 0.5)),
+            button("two", X, (80.0, 1.0)),
+            button("one", X, (12.0, 0.5)),
         ]);
         let shares = found.iter().map(|button| button.face.marks.len());
         assert_eq!(shares.collect::<Vec<_>>(), [1, 1]);

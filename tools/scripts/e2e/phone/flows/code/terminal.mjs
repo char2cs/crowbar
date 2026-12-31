@@ -1,7 +1,16 @@
 import { THREADS } from '../../computer/household.mjs'
 import { id } from '../../driver/target.mjs'
 import { start } from '../../moves/connect.mjs'
-import { EAR, TERMINAL, makeEar, openCode, openTerminal, run, writes } from '../../moves/code.mjs'
+import {
+  EAR,
+  RETURN,
+  TERMINAL,
+  makeEar,
+  openCode,
+  openTerminal,
+  run,
+  writes,
+} from '../../moves/code.mjs'
 import { inThread, openThread } from '../../moves/walk.mjs'
 
 const LINES = 5000
@@ -38,7 +47,7 @@ async function useTheKeys(scene) {
   phone.step('the arrow brings the last command back')
   await writes(scene, 'twice', async () => {
     await phone.tap(id('up'))
-    await phone.press('return')
+    await phone.type(RETURN)
   })
   phone.step('a sign, and control with a letter')
   await writes(scene, 'piped', async () => {

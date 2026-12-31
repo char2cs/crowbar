@@ -1,6 +1,8 @@
+pub(crate) mod drawn;
 pub(crate) mod face;
 pub(crate) mod glass_button;
 pub(crate) mod mark;
+pub(crate) mod symbol;
 
 use serde::{Deserialize, Serialize};
 

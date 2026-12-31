@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use settings::Error;
 
-use crate::model::live::{Outcome, Provider, id_words};
+use crate::model::live::{Asked, Outcome, Provider, id_words};
 use crate::store::settings_core::agents::descriptor::descriptors;
 use crate::store::settings_core::devices::engine_target::EngineTarget;
-use crate::store::settings_core::{SettingsCore, locked};
+use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
 impl SettingsCore {
     pub(crate) fn remove_agent(
@@ -29,7 +29,7 @@ impl SettingsCore {
     ) {
         match descriptors::remove(&target.client, id).await {
             Ok(()) => self.agents_saved(),
-            Err(error) => self.removal_refused(id, &error),
+            Err(error) => self.removal_refused((target, id), &error),
         }
         self.read_agents(target).await;
         self.read_descriptors(target).await;
@@ -37,14 +37,15 @@ impl SettingsCore {
 
     fn removal_refused(
         &self,
-        id: &str,
+        (target, id): (&EngineTarget, &str),
         error: &crate::error::Error,
     ) {
         tracing::warn!(%error, "an agent was not removed");
-        (self.outcome)(Outcome::Refused {
+        let refused = Outcome::Refused {
             title: format!("Couldn't remove {}", self.agent_name(id)),
             reason: error.reason(),
-        });
+        };
+        self.answer_from(target, Asked::record(AGENTS, id), refused);
     }
 
     fn agent_name(
@@ -135,11 +136,12 @@ mod tests {
         rig.daemon.answer(("DELETE", MINE), 409, refusal);
         remove(&rig);
         rig.changes_until(checked).await;
+        let asked = Asked::record(AGENTS, "mine");
         let refused = Outcome::Refused {
             title: "Couldn't remove In-house agent".into(),
             reason: "a chat is still running on it".into(),
         };
-        assert_eq!(*rig.told.lock().unwrap(), [refused]);
+        assert_eq!(*rig.told.lock().unwrap(), [refused.answering(asked)]);
         assert_eq!(ids(&rig), ["a", "mine"]);
         assert_eq!(rig.core.agents_revision(), 0, "nothing changed");
     }

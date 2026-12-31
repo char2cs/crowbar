@@ -17,7 +17,7 @@ final class FlowTests: XCTestCase {
   @MainActor
   private struct Counting: Hand {
     func follow(_ order: Order) -> Answer {
-      Answer(id: order.id, timesAtRest: order.id + 1)
+      Answer(id: order.id)
     }
   }
 
@@ -27,7 +27,7 @@ final class FlowTests: XCTestCase {
     let cases: [(lines: [String], want: [String])] = [
       ([], []),
       ([order], [#""id":4"#]),
-      (["{}", order], ["can't read this order", #""timesAtRest":5"#]),
+      (["{}", order], ["can't read this order", #""id":4"#]),
     ]
     for (lines, want) in cases {
       let runner = Lines(lines)

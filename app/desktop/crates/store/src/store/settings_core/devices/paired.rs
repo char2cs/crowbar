@@ -3,7 +3,7 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, DEVICE_RECORDS};
 
-use crate::model::live::Outcome;
+use crate::model::live::{Asked, Outcome};
 use crate::store::settings_core::devices::device::{Device, still_paired};
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{Loadable, SettingsCore, locked};
@@ -39,28 +39,30 @@ impl SettingsCore {
         let Some(target) = self.engine_target() else {
             return;
         };
-        let path = format!("{CLIENTS_PATH}/{id}");
         self.handle
-            .spawn(Arc::clone(self).revoke_then_list(target, path));
+            .spawn(Arc::clone(self).revoke_then_list(target, id.to_owned()));
     }
 
     async fn revoke_then_list(
         self: Arc<Self>,
         target: EngineTarget,
-        path: String,
+        id: String,
     ) {
+        let path = format!("{CLIENTS_PATH}/{id}");
         if let Err(error) = target.client.send(Call::delete(path)).await {
-            self.revoke_failed(error);
+            self.revoke_failed((&target, &id), error);
         }
         self.read_devices(&target).await;
     }
 
     fn revoke_failed(
         &self,
+        (target, id): (&EngineTarget, &str),
         error: daemonapi::Error,
     ) {
         tracing::warn!(%error, "a device could not be revoked");
-        (self.outcome)(Outcome::Failed(crate::Error::Daemon(error).reason()));
+        let failed = Outcome::Failed(crate::Error::Daemon(error).reason());
+        self.answer_from(target, Asked::record(DEVICE_RECORDS, id), failed);
     }
 }
 
@@ -116,7 +118,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn revoking_a_device_tells_the_daemon_and_lists_the_devices_again() {
+    async fn revoking_a_device_tells_the_daemon_lists_again_and_names_a_refusal() {
         let rig = SettingsRig::open(&[CLIENTS, ("DELETE", "/v1/clients/new", "{}")]);
         rig.changes_until(devices_listed).await;
         let run = RecordCommand::Run {
@@ -132,5 +134,13 @@ mod tests {
             .filter(|seen| seen.path == CLIENTS_PATH)
             .count();
         assert_eq!(lists, 2, "listed on open and again after the revoke");
+        let refusal = r#"{"success":false,"error":"disk"}"#;
+        rig.daemon
+            .answer(("DELETE", "/v1/clients/new"), 500, refusal);
+        rig.core.revoke_device("new");
+        rig.changes_until(devices_listed).await;
+        let failed = Outcome::Failed("disk".to_owned());
+        let asked = Asked::record(DEVICE_RECORDS, "new");
+        assert_eq!(*locked(&rig.told), [failed.answering(asked)]);
     }
 }

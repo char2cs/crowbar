@@ -23,6 +23,7 @@ pub(crate) use intents::{HeldAction, Intent, Placing};
 pub(crate) use panel_loader::{
     DocumentBody, FileTarget, ReloadTarget, load_all, load_directory, tree_path,
 };
+pub use results::asked::Asked;
 pub use results::draft_thread::DraftThread;
 pub use results::file_move::FileMove;
 pub use results::origin::Origin;

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct OpenMark: View {
-  private static let caret = Symbol.named("CaretRight")
+  private static let caret = Symbol.own(.caretRight)
 
   let setting: OpenSetting
   @Environment(Look.self) private var look
