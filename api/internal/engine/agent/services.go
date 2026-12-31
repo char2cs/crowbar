@@ -39,6 +39,7 @@ func newServices(
 		Attached:  stage.Live.Attached,
 	})
 	relocator := relocation.New(relocation.Deps{
+		Names:   ports.PlaceNames,
 		Request: stage.Moves.Request,
 		Cancel:  stage.Stop.Moves,
 		Thread:  stage.Thread,

@@ -19,4 +19,5 @@ func TestAgentFolders_WiresEveryFolderPort(t *testing.T) {
 	assert.NotNil(t, ports.PlacementTree)
 	assert.NotNil(t, ports.ThreadFolders)
 	assert.NotNil(t, ports.OwnedFolders)
+	assert.NotNil(t, ports.PlaceNames)
 }

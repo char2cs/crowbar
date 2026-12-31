@@ -537,6 +537,7 @@ func newPorts(
 		LedgerFeed:          w.ledger,
 		ThreadFolders:       w.threadsAt,
 		OwnedFolders:        w.owned,
+		PlaceNames:          unnamed{},
 		ThreadOffset:        fakeOffset(offsetSeq),
 		Operations:          w.operations,
 		ParkedOperations:    w.parked,
@@ -2033,4 +2034,17 @@ func (w world) busy(
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, started)
 	require.NoError(t, err)
+}
+
+type unnamed struct{}
+
+func (unnamed) PlaceName(
+	context.Context,
+	thread.ID,
+	string,
+) (
+	string,
+	error,
+) {
+	return "", nil
 }

@@ -249,10 +249,10 @@ func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
 		to    string
 		err   error
 		want  error
-		moves *string
+		moves *folder.Placement
 	}{
-		{name: "to the space root", err: problem.ErrNotFound, moves: new("")},
-		{name: "to a folder that is gone", to: "gone", err: problem.ErrNotFound, moves: new("gone")},
+		{name: "to the space root", err: problem.ErrNotFound, moves: &folder.Placement{Order: folder.NoPosition}},
+		{name: "to a folder that is gone", to: "gone", err: problem.ErrNotFound, moves: &folder.Placement{Folder: "gone", Order: folder.NoPosition}},
 		{name: "a folder that cannot be read", to: "f1", err: broken, want: broken},
 	}
 	for _, tc := range tests {

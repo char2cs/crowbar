@@ -16,4 +16,5 @@ func agentFolders(
 	ports.PlacementFolders = roles.Roots
 	ports.ThreadFolders = roles.Folders
 	ports.OwnedFolders = roles.Owned
+	ports.PlaceNames = roles.Names
 }

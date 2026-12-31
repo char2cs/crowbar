@@ -87,6 +87,7 @@ func agentRoles(
 		Roots:     agent.NewRoots(roots),
 		Folders:   agent.NewFolders(look),
 		Owned:     agent.NewOwned(look),
+		Names:     agent.NewNames(look, roots),
 	}
 }
 

@@ -18,6 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
+const droppedBackReason = "dropped back"
+
 func (m *treeMover) MoveThread(
 	ctx context.Context,
 	req request.MoveThread,
@@ -66,12 +68,34 @@ func (m *treeMover) bringCompanions(
 ) error {
 	moved := thread.ID(req.ID)
 	if from, _ := layout.Placement(moved); from.Folder == folderID {
-		return nil
+		return m.keepCompanions(ctx, layout.Companions(moved))
 	}
 	for _, companion := range layout.Companions(moved) {
 		if err := m.bring(ctx, layout, req, companion, folderID); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (m *treeMover) keepCompanions(
+	ctx context.Context,
+	companions []thread.ID,
+) error {
+	for _, companion := range companions {
+		if err := m.keep(ctx, companion); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *treeMover) keep(
+	ctx context.Context,
+	stays thread.ID,
+) error {
+	if err := m.threads.CancelMove(ctx, stays.String(), droppedBackReason); err != nil {
+		return fmt.Errorf("structure: keep thread %s: %w", stays, err)
 	}
 	return nil
 }
@@ -162,7 +186,7 @@ func (m *treeMover) placeInPlace(
 	if err := m.folders.Put(ctx, req.Space, moved, at, m.working); err != nil {
 		return fmt.Errorf("structure: place thread %s: %w", req.ID, err)
 	}
-	return nil
+	return m.keep(ctx, moved)
 }
 
 func (m *treeMover) requestMove(

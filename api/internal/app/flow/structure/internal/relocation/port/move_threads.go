@@ -21,4 +21,9 @@ type MoveThreads interface {
 		requestID string,
 		note string,
 	) error
+	CancelMove(
+		ctx context.Context,
+		id string,
+		reason string,
+	) error
 }

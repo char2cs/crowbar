@@ -69,10 +69,7 @@ func keepingParent(
 	current folder.Placement,
 	at folder.Placement,
 ) folder.Placement {
-	if at.ParentThread == "" {
-		at.ParentThread = current.ParentThread
-	}
-	return at
+	return at.KeepingParent(current)
 }
 
 func alreadyThere(

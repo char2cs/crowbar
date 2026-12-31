@@ -1,6 +1,11 @@
 package move
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 const (
 	Requested = "requested"
@@ -33,6 +38,19 @@ type Move struct {
 
 func (m Move) Open() bool {
 	return m.Phase == Requested || m.Phase == Applying
+}
+
+func (m Move) Placement() (
+	placement folder.Placement,
+) {
+	placement = folder.Placement{Folder: m.To, Order: folder.NoPosition}
+	if m.ParentID != m.To {
+		placement.ParentThread = thread.ID(m.ParentID)
+	}
+	if m.Order != nil {
+		placement.Order = *m.Order
+	}
+	return placement
 }
 
 func knownPhase(phase string) bool {

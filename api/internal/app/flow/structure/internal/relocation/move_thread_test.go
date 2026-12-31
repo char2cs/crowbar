@@ -89,6 +89,30 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 	}
 }
 
+func TestMoveThread_ARowPutBackWhereItWorksCallsItsWaitingMoveOff(t *testing.T) {
+	tests := []struct {
+		name string
+		cwd  string
+		want []string
+	}{
+		{"it works there", "/r", []string{"t1", "near"}},
+		{"it is to work there", "/e", []string{"near"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threadWorld(tc.cwd)
+			placements := w.repo.tree.Placements()
+			placements["near"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1"}
+			w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
+
+			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", RequestID: "r1"})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, w.threads.kept)
+		})
+	}
+}
+
 func TestMoveThread_RefusedRowsReturnWithTheirReason(t *testing.T) {
 	tests := []struct {
 		name     string
