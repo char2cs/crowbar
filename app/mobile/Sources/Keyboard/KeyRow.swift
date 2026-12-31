@@ -48,7 +48,6 @@ final class KeyRow: UIScrollView {
   func follow(_ items: [ActionButton]) {
     for key in keys.arrangedSubviews { key.removeFromSuperview() }
     for item in items { keys.addArrangedSubview(button(item)) }
-    isUserInteractionEnabled = !items.isEmpty
   }
 
   private func button(_ item: ActionButton) -> UIButton {
