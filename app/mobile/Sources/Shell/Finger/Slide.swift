@@ -14,11 +14,13 @@ struct Slide: Encodable, Equatable {
   @MainActor
   init?(
     _ pan: UIPanGestureRecognizer,
+    after covered: CGPoint,
     in host: UIView
   ) {
     guard let phase = Phase(pan.state) else { return nil }
     place = Spot(pan.location(in: host))
-    travelled = Spot(pan.translation(in: host))
+    let moved = pan.translation(in: host)
+    travelled = Spot(CGPoint(x: covered.x + moved.x, y: covered.y + moved.y))
     speed = Spot(pan.velocity(in: host))
     self.phase = phase
   }

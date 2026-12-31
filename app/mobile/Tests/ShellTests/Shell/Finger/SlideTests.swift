@@ -6,9 +6,9 @@ import XCTest
 final class SlideTests: XCTestCase {
   final class HeldPan: UIPanGestureRecognizer {
     var touches = 0
-    private let held: UIGestureRecognizer.State
+    var held: UIGestureRecognizer.State
     private let now: CGPoint
-    private let moved: CGPoint
+    var moved: CGPoint
     private let speed: CGPoint
 
     init(
@@ -42,8 +42,10 @@ final class SlideTests: XCTestCase {
   func testASlideKnowsWhereItIsAndHowFarItWent() {
     let moved = CGPoint(x: 120, y: -4)
     let now = CGPoint(x: 149, y: 400)
-    let slide = Slide(HeldPan(.changed, at: now, moved: moved), in: UIView())
+    let covered = CGPoint(x: 10, y: 1)
+    let pan = HeldPan(.changed, at: now, moved: moved)
+    let slide = Slide(pan, after: covered, in: UIView())
     XCTAssertEqual(slide?.place, Spot(now))
-    XCTAssertEqual(slide?.travelled, Spot(moved))
+    XCTAssertEqual(slide?.travelled, Spot(CGPoint(x: 130, y: -3)))
   }
 }

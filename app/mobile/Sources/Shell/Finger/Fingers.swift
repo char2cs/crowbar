@@ -1,18 +1,21 @@
 import UIKit
 
 final class Fingers: NSObject, UIGestureRecognizerDelegate {
-  let pan = UIPanGestureRecognizer()
+  let pan: UIPanGestureRecognizer
   private weak var host: UIView?
   private let answers: Answers
   private let tell: (Message) -> Void
   private var landed = CGPoint.zero
+  private var covered = CGPoint.zero
 
   init(
     on host: UIView,
+    pan: UIPanGestureRecognizer = UIPanGestureRecognizer(),
     answers: Answers,
     tell: @escaping (Message) -> Void
   ) {
     self.host = host
+    self.pan = pan
     self.answers = answers
     self.tell = tell
     super.init()
@@ -22,8 +25,8 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     host.addGestureRecognizer(pan)
   }
 
-  @objc private func slide() {
-    guard let host, let slide = Slide(pan, in: host) else { return }
+  @objc func slide() {
+    guard let host, let slide = Slide(pan, after: covered, in: host) else { return }
     tell(.slide(slide))
   }
 
@@ -37,6 +40,7 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
 
   func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
     guard let host else { return false }
+    covered = pan.translation(in: host)
     let now = gesture.location(in: host)
     let touch = FingerTouch(
       at: landed,
