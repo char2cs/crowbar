@@ -1,7 +1,5 @@
-use gradient::SpaceTheme;
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThemeEvent {
-    Worn(SpaceTheme),
+    Worn,
     Closed,
 }

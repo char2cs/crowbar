@@ -19,7 +19,8 @@ impl PhoneView {
         self.answer_the_approval(answer);
         let settings = self.panels.settings.hear(answer);
         let theme = self.panels.theme.hear(answer);
-        if let Some(ThemeEvent::Worn(theme)) = theme {
+        if theme == Some(ThemeEvent::Worn) {
+            let theme = self.worn_theme();
             self.stage
                 .update(cx, |stage, cx| stage.wear(theme, window, cx));
         }
@@ -101,6 +102,18 @@ mod tests {
         opened.tell(ANOTHER_THEME);
         assert_ne!(worn(&mut opened), before);
         opened.tell(CLOSED);
+    }
+
+    #[gpui::test]
+    fn the_theme_of_a_space_left_behind_colours_no_other(cx: &mut TestAppContext) {
+        let mut opened = at_home(cx);
+        opened.open_the_hosts();
+        opened.press_part("rail-theme");
+        opened.show_host("elsewhere");
+        let ground = opened.ground();
+        assert!(ground.is_some());
+        opened.tell(ANOTHER_THEME);
+        assert_eq!(opened.ground(), ground);
     }
 
     #[gpui::test]

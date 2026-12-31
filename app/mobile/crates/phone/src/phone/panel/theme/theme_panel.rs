@@ -72,7 +72,7 @@ impl ThemePanel {
         }
         let before = picker.edit.theme().clone();
         let unsaved = picker.hear(answer);
-        let after = picker.edit.theme().clone();
+        let is_worn = picker.edit.theme() != &before;
         let space = opening.space.clone();
         if let Some(theme) = unsaved {
             self.tell(store::save_space_theme(&*self.settings, &space, &theme));
@@ -85,7 +85,7 @@ impl ThemePanel {
             self.pick(*scheme);
         }
         self.show();
-        (before != after).then_some(ThemeEvent::Worn(after))
+        is_worn.then_some(ThemeEvent::Worn)
     }
 
     pub fn follow(
