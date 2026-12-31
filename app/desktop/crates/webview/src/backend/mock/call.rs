@@ -29,6 +29,10 @@ pub enum Call {
         id: Id,
         amount: f32,
     },
+    SetTouches {
+        id: Id,
+        touches: platform::Touches,
+    },
     PlaceWithKeyboard {
         id: Id,
         placement: Placement,

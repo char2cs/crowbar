@@ -5,6 +5,7 @@ use objc2_ui_kit::{
     UIScrollViewContentInsetAdjustmentBehavior, UIView,
 };
 
+use crate::intent::touches::Touches;
 use crate::ios::page::page_frame::PageFrame;
 use crate::macos::apple::first_in_tree;
 
@@ -16,6 +17,14 @@ impl PageFrame {
         amount: f32,
     ) {
         self.shade.setAlpha(f64::from(amount.clamp(0.0, 1.0)));
+    }
+
+    pub fn set_touches(
+        &self,
+        touches: Touches,
+    ) {
+        self.seen
+            .setUserInteractionEnabled(touches == Touches::Taken);
     }
 
     pub fn set_opacity(
@@ -69,6 +78,7 @@ fn scroller_in(view: &UIView) -> Option<Retained<UIScrollView>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::intent::touches::Touches;
     use crate::ios::page::page_frame::PageFrame;
     use crate::ios::page::test_support::parentless;
 
@@ -79,6 +89,16 @@ mod tests {
         for (asked, dark) in [(-1.0, 0.0), (0.5, 0.5), (2.0, 1.0)] {
             frame.darken(asked);
             assert!((frame.shade.alpha() - dark).abs() < f64::EPSILON, "{asked}");
+        }
+    }
+
+    #[test]
+    fn what_lies_over_a_page_gets_its_touches() {
+        let (parent, main_thread) = parentless();
+        let frame = PageFrame::within(&parent, main_thread);
+        for (touches, takes) in [(Touches::LetThrough, false), (Touches::Taken, true)] {
+            frame.set_touches(touches);
+            assert_eq!(frame.seen.isUserInteractionEnabled(), takes, "{touches:?}");
         }
     }
 }
