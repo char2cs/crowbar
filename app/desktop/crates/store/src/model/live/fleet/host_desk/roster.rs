@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::Call;
 use protocol::HostId;
+use settings::HOST_RECORDS;
 use tokio::runtime::Handle;
 
 use crate::error::{Error, Result};
@@ -9,6 +10,7 @@ use crate::journal_sink::emit;
 use crate::model::live::fleet::Fleet;
 use crate::model::live::fleet::host_desk::roster_event::RosterEvent;
 use crate::model::live::fleet::host_desk::{HostDesk, Note};
+use crate::model::live::results::asked::Asked;
 use crate::model::live::results::outcome::{Outcome, OutcomeSink};
 use crate::model::live::state::ChangeSignal;
 
@@ -125,8 +127,17 @@ impl Roster {
         self.fleet.hub().edit(|state| {
             state.unrevoked.insert(host.to_owned(), message.clone());
         });
-        (self.outcome)(Outcome::Failed(message));
+        self.fail(host, message);
         (self.signal)();
+    }
+
+    fn fail(
+        &self,
+        host: &str,
+        why: String,
+    ) {
+        let asked = Asked::record(HOST_RECORDS, host);
+        (self.outcome)(Outcome::Failed(why).answering(asked));
     }
 
     async fn forget(
@@ -139,7 +150,7 @@ impl Roster {
         }
         if let Err(error) = &self.desk.book.unpair(host).await {
             emit(&RosterEvent::KeyKept { error, host });
-            (self.outcome)(Outcome::Failed(error.to_string()));
+            self.fail(host, error.to_string());
         }
         if let Err(error) = &self.desk.notes.remove(host) {
             emit(&RosterEvent::NoteKept { error, host });
@@ -241,6 +252,18 @@ mod tests {
         assert!(rig.told.lock().unwrap().is_empty());
     }
 
+    fn assert_failed_for_the_lab(
+        rig: &Rig,
+        why: &str,
+    ) {
+        let told = rig.told.lock().unwrap();
+        let [Outcome::Answered { asked, then }] = &told[..] else {
+            panic!("{told:?}");
+        };
+        assert_eq!(*asked, Asked::record(HOST_RECORDS, "lab"));
+        assert!(matches!(&**then, Outcome::Failed(text) if text.contains(why)));
+    }
+
     async fn a_failed_revoke_keeps_the_host_until_it_is_removed_anyway() {
         let rig = rig();
         rig.daemon.answer(
@@ -251,9 +274,7 @@ mod tests {
         rig.roster.revoke_now("lab").await;
         assert_eq!(listed(&rig), 2);
         assert!(rig.hub.read(|state| state.unrevoked.contains_key("lab")));
-        assert!(
-            matches!(&rig.told.lock().unwrap()[..], [Outcome::Failed(text)] if text.contains("still list"))
-        );
+        assert_failed_for_the_lab(&rig, "still list");
         rig.roster.forget("lab").await;
         assert_eq!(listed(&rig), 1);
         assert!(rig.hub.read(|state| state.unrevoked.is_empty()));
@@ -272,9 +293,7 @@ mod tests {
         rig.roster.desk.notes.remove("lab").unwrap();
         rig.roster.rename("lab", "Attic").unwrap();
         rig.roster.revoke_now("lab").await;
-        assert!(
-            matches!(&rig.told.lock().unwrap()[..], [Outcome::Failed(text)] if text.contains("no record"))
-        );
+        assert_failed_for_the_lab(&rig, "no record");
     }
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;

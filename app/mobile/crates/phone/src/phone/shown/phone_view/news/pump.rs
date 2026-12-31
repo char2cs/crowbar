@@ -50,7 +50,9 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
-            Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
+            Outcome::AskedFrom { then, .. } | Outcome::Answered { then, .. } => {
+                self.hear_outcome(*then, window, cx);
+            },
             Outcome::Failed(reason) => self.ports.fail(&reason),
             Outcome::Refused {
                 title,

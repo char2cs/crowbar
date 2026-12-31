@@ -23,10 +23,6 @@ fn name_of(
     }
 }
 
-fn id_of(name: &RecordName) -> String {
-    format!("{}:{}", name.source, name.record)
-}
-
 pub(in crate::phone::panel::settings::draw) fn switches(
     drawing: &mut Drawing<'_>,
     source: &str,
@@ -48,7 +44,7 @@ fn worded(
         detail,
         tone,
         icon: icon(drawing, record),
-        ..piece::row(&id_of(name), record.title())
+        ..piece::row(&name.row(), record.title())
     }
 }
 
@@ -131,7 +127,7 @@ fn switch(
 ) -> Control {
     let deed = Deed::Flag(name.clone(), flag.id().to_owned());
     Control::Switch {
-        id: drawing.offer((&id_of(name), flag.id()), deed),
+        id: drawing.offer((&name.row(), flag.id()), deed),
         label: flag.label().to_owned(),
         on: flag.is_on(),
         enabled: true,

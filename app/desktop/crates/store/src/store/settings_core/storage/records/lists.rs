@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::Call;
 
-use crate::model::live::{Outcome, OutcomeSink};
+use crate::model::live::{Asked, Outcome};
 use settings::{Error, RecordCommand, Records};
 
 use crate::store::settings_core::agents::records::REMOVE;
@@ -10,21 +10,6 @@ use crate::store::settings_core::devices::device::{self, REVOKE_DEVICE};
 use crate::store::settings_core::storage::records::live_hosts;
 use crate::store::settings_core::storage::records::live_records::{self, KILL};
 use crate::store::settings_core::{AGENTS, HOSTS, SESSIONS, SettingsCore, locked};
-
-async fn end_session(
-    client: daemonapi::Client,
-    (path, title): (String, String),
-    outcome: OutcomeSink,
-) {
-    let Err(error) = client.send(Call::post(path)).await else {
-        return;
-    };
-    tracing::warn!(%error, "a session could not be ended");
-    outcome(Outcome::Refused {
-        title: format!("Couldn't kill the agent on {title}"),
-        reason: crate::Error::Daemon(error).reason(),
-    });
-}
 
 pub(super) fn unchangeable(source: &str) -> Error {
     Error::Unavailable(format!("the {source} list cannot be changed from here"))
@@ -98,10 +83,26 @@ impl SettingsCore {
             .read(|state| live_records::session_space(state, chat))
             .ok_or_else(|| Error::Unavailable("this session's space is not known".to_owned()))?;
         let path = format!("{}/kill", daemonapi::Route::thread(&space, chat));
-        let outcome = Arc::clone(&self.outcome);
-        self.handle
-            .spawn(end_session(client, (path, title), outcome));
+        let core = Arc::clone(self);
+        let chat = chat.to_owned();
+        self.handle.spawn(async move {
+            let ended = client.send(Call::post(path)).await.map(drop);
+            ended.unwrap_or_else(|error| core.kill_refused((&chat, &title), error));
+        });
         Ok(())
+    }
+
+    fn kill_refused(
+        &self,
+        (chat, title): (&str, &str),
+        error: daemonapi::Error,
+    ) {
+        tracing::warn!(%error, "a session could not be ended");
+        let refused = Outcome::Refused {
+            title: format!("Couldn't kill the agent on {title}"),
+            reason: crate::Error::Daemon(error).reason(),
+        };
+        self.answer(Some(Asked::record(SESSIONS, chat)), refused);
     }
 }
 
@@ -140,10 +141,12 @@ mod tests {
             .answer(("POST", KILL_PATH), 500, r#"{"error":"rig fault"}"#);
         refused.core.apply("sessions", "bo", kill()).unwrap();
         let told = first_told(&refused).await;
-        assert!(
-            matches!(&told, Some(Outcome::Refused { title, .. }) if title == "Couldn't kill the agent on Idea"),
-            "{told:?}"
-        );
+        let refusal = Outcome::Refused {
+            title: "Couldn't kill the agent on Idea".to_owned(),
+            reason: "rig fault".to_owned(),
+        };
+        let asked = Asked::record(SESSIONS, "bo");
+        assert_eq!(told, Some(refusal.answering(asked)));
     }
 
     #[tokio::test]
