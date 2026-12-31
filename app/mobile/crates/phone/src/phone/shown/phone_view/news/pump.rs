@@ -56,11 +56,8 @@ impl PhoneView {
                 self.hear_outcome(*then, window, cx);
             },
             Outcome::Failed(reason) => self.ports.fail(&reason),
-            Outcome::Refused {
-                title,
-                reason: message,
-            }
-            | Outcome::Alert { title, message } => {
+            Outcome::Refused { title, reason } => self.tell_refusal((title, reason), cx),
+            Outcome::Alert { title, message } => {
                 self.ports.voice.say(&problem((&title, &message)));
             },
             Outcome::RemovalRefused { row, reason } => self
@@ -74,6 +71,20 @@ impl PhoneView {
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
             Outcome::Noted(text) => self.show_note(text, cx),
             other => self.hear_for_the_pages(other, cx),
+        }
+    }
+
+    fn tell_refusal(
+        &self,
+        words: (String, String),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (title, reason) = words.clone();
+        let is_of_a_drop = self
+            .threads
+            .update(cx, |threads, cx| threads.turned_down(words, cx));
+        if !is_of_a_drop {
+            self.ports.voice.say(&problem((&title, &reason)));
         }
     }
 
@@ -170,11 +181,45 @@ fn pass_on(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Pixels, Point, TestAppContext, px};
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
+
+    #[gpui::test]
+    fn a_drop_the_computer_refuses_is_said_once_the_row_is_back(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        let rows = opened.ids_of("row inv");
+        let [onto, .., held] = &rows[..] else {
+            panic!("two rows: {rows:?}");
+        };
+        let from = opened.part(held).center();
+        let onto = opened.part(onto).center();
+        let carry = |at: Point<Pixels>, phase: &str| {
+            format!(
+                r#"{{"kind":"carry","row":"{held}","at":{{"x":{},"y":{}}},"phase":"{phase}"}}"#,
+                f32::from(at.x),
+                f32::from(at.y)
+            )
+        };
+        opened.tell(&carry(from, "began"));
+        assert!(opened.ear.asked(&carry(onto, "ended")).is_some());
+        opened.send(Outcome::Refused {
+            title: "Move".into(),
+            reason: "It is still working".into(),
+        });
+        assert_eq!(
+            opened.problem(),
+            None,
+            "nothing is put up while the picture flies"
+        );
+        opened.tell(r#"{"kind":"landed"}"#);
+        opened.settle();
+        let said = ("Move".to_owned(), "It is still working".to_owned());
+        assert_eq!(opened.problem(), Some(said));
+    }
 
     #[gpui::test]
     fn what_goes_wrong_is_said_in_an_alert(cx: &mut TestAppContext) {

@@ -4,7 +4,6 @@ use sidebar::{Command, DropHint, DropRefusal, Row};
 use ui::Motion;
 
 use crate::view::View;
-use crate::view::act::send::words;
 use crate::view::carry::aim::Aim;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::parting::Parting;
@@ -15,10 +14,11 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let unsaid = self.landing.take().and_then(|landing| landing.unsaid);
-        if let Some((title, reason)) = unsaid {
+        let landed = self.landing.take_if(|landing| landing.returns.is_none());
+        if let Some((title, reason)) = landed.and_then(|landing| landing.unsaid) {
             self.refuse(title, reason, cx);
         }
+        self.turn_around(cx);
         cx.notify();
     }
 
@@ -63,11 +63,7 @@ impl View {
             mode: hint.mode,
         };
         self.settle(carried.parting, gap, cx);
-        let sent = self.commands.dispatch(command);
-        if let (Err(error), Some(landing)) = (sent, self.landing.as_mut()) {
-            landing.unsaid = Some(words(error));
-        }
-        self.refresh(cx);
+        self.hand_over(command, cx);
         Request::Drop {
             operation: DropOperation::Move,
             frame,
@@ -130,6 +126,7 @@ impl View {
     ) {
         let room = room.filter(|room| self.has_room_for(&parting, room));
         parting.open(room.as_ref(), self.clock.now(), Motion::of(cx));
+        parting.to = room;
         self.landing = Some(parting);
     }
 }

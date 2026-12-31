@@ -6,6 +6,8 @@ use ui::{Glide, Motion};
 use crate::page::slip;
 use crate::view::carry::room::Room;
 
+pub(crate) type Standing = (Option<RowId>, Option<RowId>);
+
 #[derive(Debug, Clone)]
 pub(crate) struct Parting {
     pub(crate) space: ProjectId,
@@ -13,6 +15,9 @@ pub(crate) struct Parting {
     pub(crate) height: f32,
     pub(crate) head: f32,
     pub(crate) unsaid: Option<(Option<String>, String)>,
+    pub(crate) from: Standing,
+    pub(crate) to: Option<Room>,
+    pub(crate) returns: Option<(String, String)>,
     openings: Vec<(Room, Glide)>,
 }
 
@@ -28,6 +33,9 @@ impl Parting {
             height,
             head,
             unsaid: None,
+            from: Standing::default(),
+            to: None,
+            returns: None,
             openings: vec![(Room::Home, slip::glide(1.0))],
         }
     }
@@ -48,6 +56,16 @@ impl Parting {
             let wanted = f32::from(u8::from(room == Some(held)));
             share.go_to(wanted, now, motion);
         }
+    }
+
+    pub(crate) fn turn_around(
+        &mut self,
+        now: Instant,
+        motion: Motion,
+    ) {
+        let left = self.to.take().map(|room| (room, slip::glide(1.0)));
+        self.openings = left.into_iter().collect();
+        self.open(Some(&Room::Home), now, motion);
     }
 
     pub(crate) fn shares(
@@ -99,6 +117,21 @@ mod tests {
         assert_eq!(shares(&parting, start + LATER, motion), opened);
         parting.open(None, start + LATER, motion);
         assert_eq!(shares(&parting, start + LATER * 2, motion), [(next, 0.0)]);
+    }
+
+    #[test]
+    fn turned_around_the_gap_it_went_to_closes_and_its_old_place_opens() {
+        let cases = [Some(Room::Before("b".into())), None];
+        for to in cases {
+            let (start, motion) = (Instant::now(), Motion::default());
+            let mut parting = Parting::new("home".into(), "a".into(), (54.0, 54.0));
+            parting.to.clone_from(&to);
+            parting.turn_around(start, motion);
+            assert!(parting.is_moving(start, motion), "{to:?}");
+            let left = to.iter().map(|room| (room.clone(), 0.0));
+            let wanted: Vec<_> = left.chain([(Room::Home, 1.0)]).collect();
+            assert_eq!(shares(&parting, start + LATER, motion), wanted);
+        }
     }
 
     #[test]

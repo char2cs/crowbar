@@ -34,6 +34,7 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.aim(cx);
+        self.finish_return(cx);
         let is_pulled = self.scroll_the_edge();
         let turns = Turns::new(self.rotation, self.clock.now(), Motion::of(cx));
         let look = Look::of(window, cx, turns);

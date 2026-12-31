@@ -4,6 +4,7 @@ use sidebar::RowId;
 use threadview::Event;
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::said::problem::problem;
 
 impl PhoneView {
     pub(crate) fn hear_threads(
@@ -41,6 +42,9 @@ impl PhoneView {
             Event::Held { rows } => self.leave_what_goes(rows, window, cx),
             Event::Ask(request) if **request == Request::HideKeyboard => window.blur(cx),
             Event::Ask(request) => self.ports.voice.say(request),
+            Event::Problem { title, reason } => {
+                self.ports.voice.say(&problem((title, reason)));
+            },
         }
     }
 
