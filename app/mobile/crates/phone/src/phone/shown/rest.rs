@@ -23,11 +23,9 @@ impl Rest {
         &mut self,
         after: u64,
     ) {
-        if after != self.drawings {
-            return;
+        if after == self.drawings {
+            self.times += 1;
         }
-        self.times += 1;
-        tracing::info!(times = self.times, "at rest");
     }
 }
 
