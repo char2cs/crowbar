@@ -1,5 +1,5 @@
 use codeview::Workspace;
-use gpui::{App, Bounds, Entity, Pixels};
+use gpui::{App, Bounds, Corners, Entity, Pixels};
 use stageview::WebFrame;
 use webview::{KeyboardMotion, Touches};
 
@@ -29,6 +29,13 @@ impl WebFrame for DialogFrame {
     fn darken(
         &self,
         _: f32,
+        _: &mut App,
+    ) {
+    }
+
+    fn round(
+        &self,
+        _: Corners<Pixels>,
         _: &mut App,
     ) {
     }

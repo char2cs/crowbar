@@ -31,8 +31,9 @@ impl PhoneView {
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
         let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered());
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
-        let settings = (!self.is_covered()).then_some(KeyCommand::Settings);
-        let commands = new_thread.into_iter().chain(close_tab).chain(settings);
+        let everywhere = [KeyCommand::Settings, KeyCommand::Search];
+        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
+        let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
         let items = commands
             .filter_map(|command| command.shortcut(&keymap))
             .collect();
@@ -112,7 +113,7 @@ mod tests {
             DemoShell::on_empty_host(),
         );
         assert_eq!(opened.button_at(), None);
-        assert_eq!(opened.shortcuts(), ["settings"]);
+        assert_eq!(opened.shortcuts(), ["settings", "search"]);
     }
 
     #[gpui::test]
@@ -121,15 +122,18 @@ mod tests {
         route.enter_host("local");
         route.open_thread(("inv", "chat"));
         let mut opened = open(cx, (route, px(402.0)));
-        assert_eq!(opened.shortcuts(), ["new-thread", "settings"]);
+        assert_eq!(opened.shortcuts(), ["new-thread", "settings", "search"]);
         opened.at_the_desk(|desk, cx| desk.open_file("main.rs", cx));
-        assert_eq!(opened.shortcuts(), ["new-thread", "close-tab", "settings"]);
-        assert_eq!(opened.keys(), ["n", "w", ","]);
+        assert_eq!(
+            opened.shortcuts(),
+            ["new-thread", "close-tab", "settings", "search"]
+        );
+        assert_eq!(opened.keys(), ["n", "w", ",", "k"]);
         opened.choose(Some("mod+shift+y"), None);
-        assert_eq!(opened.keys(), ["y", "w", ","]);
+        assert_eq!(opened.keys(), ["y", "w", ",", "k"]);
         opened.tell(r#"{"kind":"shortcut","id":"close-tab"}"#);
         opened.settle();
         assert_eq!(opened.tabs(), 0);
-        assert_eq!(opened.shortcuts(), ["new-thread", "settings"]);
+        assert_eq!(opened.shortcuts(), ["new-thread", "settings", "search"]);
     }
 }

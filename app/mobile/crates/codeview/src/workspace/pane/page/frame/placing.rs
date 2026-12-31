@@ -31,6 +31,18 @@ impl Workspace {
         }
     }
 
+    pub fn round_the_chat(
+        &mut self,
+        corners: gpui::Corners<Pixels>,
+    ) {
+        self.pages.chat_corners = Corners {
+            top_left: corners.top_left.into(),
+            top_right: corners.top_right.into(),
+            bottom_right: corners.bottom_right.into(),
+            bottom_left: corners.bottom_left.into(),
+        };
+    }
+
     pub(crate) fn dress(
         &mut self,
         window: &Window,
@@ -77,7 +89,10 @@ impl Workspace {
     fn chat_place(&self) -> Option<VisiblePane> {
         let nowhere = (Bounds::default(), Bounds::default());
         let place = self.pages.chat.unwrap_or(nowhere);
-        Some(placed(self.chat()?, place))
+        Some(VisiblePane {
+            corners: self.pages.chat_corners,
+            ..placed(self.chat()?, place)
+        })
     }
 
     fn tab_place(&self) -> Option<VisiblePane> {

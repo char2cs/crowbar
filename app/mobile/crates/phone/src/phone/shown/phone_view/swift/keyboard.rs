@@ -1,5 +1,6 @@
 use gpui::{Context, Pixels, Window, px};
 use sheet::{Answer, KeyboardHolder};
+use stage::Page;
 use webview::KeyboardMotion;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -16,6 +17,19 @@ impl PhoneView {
         self.work
             .desk
             .update(cx, |desk, cx| desk.give_keyboard_to(page, cx));
+    }
+
+    pub(super) fn search(
+        &self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.stage
+            .update(cx, |stage, cx| stage.open(Page::Threads, window, cx));
+        cx.defer_in(window, |view, window, cx| {
+            view.threads
+                .update(cx, |threads, cx| threads.open_search(window, cx));
+        });
     }
 
     pub(crate) fn keep_the_keyboard_with_a_field(
@@ -70,7 +84,6 @@ fn room_for(
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use stage::Page;
 
     use super::*;
     use crate::phone::route::Route;
@@ -116,6 +129,18 @@ mod tests {
         assert_eq!(opened.standing().0, Page::Thread);
         assert!(!is_typed_here(&mut opened));
         assert_eq!(opened.web.keys().last(), Some(&"focus"));
+    }
+
+    #[gpui::test]
+    fn a_key_leads_from_the_chat_to_the_search(cx: &mut TestAppContext) {
+        let mut opened = with_a_thread(cx, 402.0);
+        opened.tell(r#"{"kind":"shortcut","id":"search"}"#);
+        opened.settle();
+        assert_eq!(opened.standing().0, Page::Threads);
+        assert!(is_typed_here(&mut opened));
+        opened.window.simulate_input("spike");
+        opened.settle();
+        assert!(opened.find_part("found inv child").is_some());
     }
 
     #[gpui::test]

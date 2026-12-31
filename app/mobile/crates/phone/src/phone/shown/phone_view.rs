@@ -160,6 +160,7 @@ impl Render for PhoneView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.rest.draw();
+        self.blend_the_spaces(cx);
         self.keep_the_keyboard_with_a_field(window, cx);
         self.say_new_thread(window, cx);
         self.say_shortcuts(cx);

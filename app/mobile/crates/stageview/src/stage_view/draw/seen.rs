@@ -1,5 +1,8 @@
 use stage::{Page, PagePlace, Scene};
 
+const CORNER: f32 = 52.0;
+const QUICKLY: f32 = 8.0;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Seen {
     pub(crate) page: Page,
@@ -8,6 +11,8 @@ pub(crate) struct Seen {
     pub(crate) shade: f32,
     pub(crate) from: f32,
     pub(crate) to: f32,
+    pub(crate) body: (f32, f32),
+    pub(crate) round: (f32, f32),
 }
 
 impl Seen {
@@ -19,7 +24,23 @@ impl Seen {
             shade: place.shade,
             from: place.x,
             to: place.x + place.width,
+            body: (place.x, place.x + place.width),
+            round: (0.0, 0.0),
         }
+    }
+
+    fn rounded(
+        mut self,
+        (screen, files): (f32, Option<f32>),
+    ) -> Self {
+        let is_card = matches!(self.page, Page::Thread | Page::Code) && self.width >= screen;
+        if !is_card {
+            return self;
+        }
+        self.round.0 = radius(self.x / screen);
+        let files = files.filter(|_| self.page == Page::Code);
+        self.round.1 = files.map_or_default(|files| radius(-self.x / files));
+        self
     }
 
     fn within(
@@ -29,6 +50,7 @@ impl Seen {
         Self {
             from: self.from.max(left),
             to: self.to.min(right),
+            body: (self.body.0.max(left), self.body.1.min(right)),
             ..self
         }
     }
@@ -42,10 +64,12 @@ impl Seen {
             return self;
         }
         if from <= self.from {
-            self.from = to;
+            self.from = to - above.round.1;
+            self.body.0 = to;
             return self;
         }
-        self.to = from;
+        self.to = from + above.round.0;
+        self.body.1 = from;
         self
     }
 
@@ -54,9 +78,11 @@ impl Seen {
         width: f32,
     ) -> Vec<Self> {
         let room = (scene.push, width);
+        let files = scene.visible().find(|place| place.page == Page::Files);
+        let files = files.map(|files| files.width);
         let places: Vec<_> = scene
             .visible()
-            .map(|place| Self::of(place).within(room))
+            .map(|place| Self::of(place).rounded((width, files)).within(room))
             .collect();
         let cut = |(nth, place): (usize, &Self)| {
             let above = places.iter().skip(nth + 1);
@@ -69,6 +95,10 @@ impl Seen {
             .filter(|seen| seen.from < seen.to)
             .collect()
     }
+}
+
+fn radius(moved: f32) -> f32 {
+    (moved * QUICKLY).clamp(0.0, 1.0) * CORNER
 }
 
 #[cfg(test)]
@@ -101,7 +131,7 @@ mod tests {
         let seen = Seen::from_bottom_to_top(&stage.scene(moment), width);
         let mut rows: Vec<Row> = seen
             .into_iter()
-            .map(|seen| (seen.page, seen.from.round(), seen.to.round()))
+            .map(|seen| (seen.page, seen.body.0.round(), seen.body.1.round()))
             .collect();
         rows.sort_by(|one, other| one.1.total_cmp(&other.1));
         rows
@@ -147,5 +177,35 @@ mod tests {
         for (start, slide, want) in cases {
             assert_eq!(seen(start, slide), want, "{start:?} {slide:?}");
         }
+    }
+
+    #[test]
+    fn what_lies_beneath_reaches_into_the_round_corners() {
+        let place = |page, x: f32, width: f32| PagePlace {
+            page,
+            x,
+            width,
+            visible: true,
+            shade: 0.0,
+        };
+        let cases = [
+            (
+                place(Page::Threads, -30.0, 402.0),
+                place(Page::Thread, 302.0, 402.0),
+                (-30.0, 354.0),
+            ),
+            (
+                place(Page::Threads, 0.0, 402.0),
+                place(Page::Thread, 0.0, 402.0),
+                (402.0, 402.0),
+            ),
+        ];
+        for (below, above, want) in cases {
+            let above = Seen::of(&above).rounded((402.0, None));
+            let seen = Seen::of(&below).beneath(&above);
+            assert_eq!((seen.from, seen.to), want, "{below:?}");
+        }
+        let code = Seen::of(&place(Page::Code, -352.0, 402.0)).rounded((402.0, Some(352.0)));
+        assert_eq!(code.round, (0.0, CORNER));
     }
 }

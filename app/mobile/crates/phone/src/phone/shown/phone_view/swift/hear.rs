@@ -44,7 +44,7 @@ impl PhoneView {
             | Answer::AddFiles { .. }
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
-            Answer::Shortcut { id } => self.press_key(id, cx),
+            Answer::Shortcut { id } => self.press_key(id, window, cx),
             Answer::Leave => self.keep_the_tabs(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
@@ -86,12 +86,14 @@ impl PhoneView {
     fn press_key(
         &mut self,
         id: &str,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         match KeyCommand::of_id(id) {
             Some(KeyCommand::NewThread) => self.tell_threads(&Answer::NewThread, cx),
             Some(KeyCommand::CloseTab) => self.close_the_tab(cx),
             Some(KeyCommand::Settings) => self.open_settings(None),
+            Some(KeyCommand::Search) => self.search(window, cx),
             None => tracing::warn!(id, "Swift pressed a key nobody offered"),
         }
     }

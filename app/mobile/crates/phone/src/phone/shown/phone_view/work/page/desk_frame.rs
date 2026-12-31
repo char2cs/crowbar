@@ -1,5 +1,5 @@
 use codeview::Workspace;
-use gpui::{App, Bounds, Entity, Pixels};
+use gpui::{App, Bounds, Corners, Entity, Pixels};
 use stage::Page;
 use stageview::WebFrame;
 use webview::{KeyboardMotion, Touches};
@@ -35,6 +35,16 @@ impl WebFrame for DeskFrame {
         cx: &mut App,
     ) {
         self.0.read(cx).darken(self.1, shade);
+    }
+
+    fn round(
+        &self,
+        corners: Corners<Pixels>,
+        cx: &mut App,
+    ) {
+        if self.1 == Page::Thread {
+            self.0.update(cx, |desk, _| desk.round_the_chat(corners));
+        }
     }
 
     fn set_touches(

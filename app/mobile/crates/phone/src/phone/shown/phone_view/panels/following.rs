@@ -23,8 +23,23 @@ impl PhoneView {
     }
 
     pub(crate) fn worn_theme(&self) -> SpaceTheme {
-        let space = self.ports.places.active_project();
-        let space = space.as_ref().map(ProjectId::as_str);
+        self.theme_of(self.ports.places.active_project().as_ref())
+    }
+
+    pub(crate) fn blend_the_spaces(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let blend = self.threads.read(cx).space_blend();
+        let blend = blend.map(|(ends, come)| (ends.map(|space| self.theme_of(Some(&space))), come));
+        self.stage.update(cx, |stage, cx| stage.blend(blend, cx));
+    }
+
+    fn theme_of(
+        &self,
+        space: Option<&ProjectId>,
+    ) -> SpaceTheme {
+        let space = space.map(ProjectId::as_str);
         let tried = space.and_then(|space| self.panels.theme.worn(space));
         tried
             .cloned()
@@ -56,5 +71,21 @@ mod tests {
         opened.open_the_hosts();
         assert!(opened.find_part("rail-theme").is_none());
         assert!(opened.find_part("rail-settings").is_some());
+    }
+
+    #[gpui::test]
+    fn the_grounds_of_two_spaces_mix_while_a_finger_is_between_them(cx: &mut TestAppContext) {
+        const AT: &str = r#"{"kind":"slide","at":{"x":200,"y":300},"travelled":{"x":-150,"y":0},"speed":{"x":0,"y":0},"phase":"#;
+        const ASKS: &str = r#"{"kind":"findSwipe","at":{"x":200,"y":300},"movement":{"x":-12,"y":0},"across":{"before":0,"after":0},"along":{"before":0,"after":0}}"#;
+        let mut opened = at_home(cx);
+        let ground = opened.ground();
+        assert!(ground.is_some());
+        assert!(opened.ear.asked(ASKS).is_some());
+        opened.tell(&format!(r#"{AT}"began"}}"#));
+        opened.tell(&format!(r#"{AT}"moved"}}"#));
+        assert_ne!(opened.ground(), ground);
+        opened.tell(&format!(r#"{AT}"cancelled"}}"#));
+        opened.settle();
+        assert_eq!(opened.ground(), ground);
     }
 }

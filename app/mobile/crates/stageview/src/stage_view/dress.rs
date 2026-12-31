@@ -1,5 +1,5 @@
 use gpui::{Context, Window};
-use gradient::SpaceTheme;
+use gradient::{Conditions, SpaceTheme};
 use ui::{SpaceLook, Theme};
 
 use crate::stage_view::StageView;
@@ -17,12 +17,33 @@ impl StageView {
         let conditions = backdrop::conditions_of(&Theme::app(cx));
         let look = SpaceLook::new(backdrop::solved(&self.theme, conditions));
         Theme::wear(window.window_handle().window_id(), look, cx);
-        let theme = &self.theme;
+        self.paint_the_grounds(conditions, cx);
+        cx.notify();
+    }
+
+    pub fn blend(
+        &mut self,
+        blend: Option<([SpaceTheme; 2], f32)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.blend != blend {
+            self.blend = blend;
+            self.paint_the_grounds(backdrop::conditions_of(&Theme::app(cx)), cx);
+        }
+    }
+
+    fn paint_the_grounds(
+        &self,
+        conditions: Conditions,
+        cx: &mut Context<'_, Self>,
+    ) {
         let slots = self.slots.values().map(|slot| &slot.ground);
         for ground in slots.chain([&self.ground]) {
-            ground.update(cx, |ground, cx| ground.show(theme, conditions, cx));
+            ground.update(cx, |ground, cx| match &self.blend {
+                Some((ends, come)) => ground.blend(ends, (*come, conditions), cx),
+                None => ground.show(&self.theme, conditions, cx),
+            });
         }
-        cx.notify();
     }
 
     pub fn follow_look(

@@ -3,16 +3,23 @@ use sheet::{Modifier, Shortcut};
 
 const JOINT: char = '+';
 const SETTINGS: &str = "mod+,";
+const SEARCH: &str = "mod+k";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyCommand {
     NewThread,
     CloseTab,
     Settings,
+    Search,
 }
 
 impl KeyCommand {
-    const ALL: [Self; 3] = [Self::NewThread, Self::CloseTab, Self::Settings];
+    const ALL: [Self; 4] = [
+        Self::NewThread,
+        Self::CloseTab,
+        Self::Settings,
+        Self::Search,
+    ];
 
     #[must_use]
     pub fn of_id(id: &str) -> Option<Self> {
@@ -24,8 +31,11 @@ impl KeyCommand {
         self,
         keymap: &Keymap,
     ) -> Option<Shortcut> {
-        let bound = self.on_the_desktop();
-        let chord = bound.map_or(Some(SETTINGS), |bound| keymap.chord_of(bound))?;
+        let chord = match self {
+            Self::Settings => SETTINGS,
+            Self::Search => SEARCH,
+            Self::NewThread | Self::CloseTab => keymap.chord_of(self.on_the_desktop()?)?,
+        };
         let (modifiers, key) = chord.rsplit_once(JOINT)?;
         Some(Shortcut {
             id: self.id().to_owned(),
@@ -45,7 +55,7 @@ impl KeyCommand {
         match self {
             Self::NewThread => Some(ShellCommand::NewChat),
             Self::CloseTab => Some(ShellCommand::CloseTab),
-            Self::Settings => None,
+            Self::Settings | Self::Search => None,
         }
     }
 
@@ -54,6 +64,7 @@ impl KeyCommand {
             Self::NewThread => "new-thread",
             Self::CloseTab => "close-tab",
             Self::Settings => "settings",
+            Self::Search => "search",
         }
     }
 
@@ -62,6 +73,7 @@ impl KeyCommand {
             Self::NewThread => "New thread",
             Self::CloseTab => "Close tab",
             Self::Settings => "Settings",
+            Self::Search => "Search threads",
         }
     }
 }
@@ -87,7 +99,8 @@ mod tests {
             &'a str,
             &'a [Modifier],
         );
-        let cases: [Case<'_>; 4] = [
+        let cases: [Case<'_>; 5] = [
+            (KeyCommand::Search, &[], "k", &[Modifier::Command]),
             (KeyCommand::Settings, &[], ",", &[Modifier::Command]),
             (KeyCommand::NewThread, &[], "n", &[Modifier::Command]),
             (KeyCommand::CloseTab, &[], "w", &[Modifier::Command]),

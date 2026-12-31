@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Bounds, Pixels};
+use gpui::{App, AppContext as _, Bounds, Corners, Pixels};
 use webview::{KeyboardMotion, Touches};
 
 use crate::page::body::Body;
@@ -42,6 +42,14 @@ impl WebFrame for Web {
         _: &mut App,
     ) {
         self.0.borrow_mut().push(Said::Darken(shade));
+    }
+
+    fn round(
+        &self,
+        corners: Corners<Pixels>,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Round(corners));
     }
 
     fn set_touches(
@@ -103,6 +111,13 @@ impl Web {
     pub(crate) fn touches(&self) -> Vec<Touches> {
         self.all(|said| match said {
             Said::Touches(touches) => Some(touches),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn corners(&self) -> Vec<Corners<Pixels>> {
+        self.all(|said| match said {
+            Said::Round(corners) => Some(corners),
             _ => None,
         })
     }

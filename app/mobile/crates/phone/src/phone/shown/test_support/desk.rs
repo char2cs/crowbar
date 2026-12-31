@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
-use gradient::SpaceTheme;
+use gradient::{Point, SpaceTheme};
 use keymap::Keymap;
 use settings::LookChoice;
 use sidebar::{
@@ -260,9 +260,13 @@ impl Sink for Desk {
 impl Hosts for Desk {
     fn theme(
         &self,
-        _: Option<&str>,
+        space: Option<&str>,
     ) -> SpaceTheme {
-        SpaceTheme::default()
+        let mut theme = SpaceTheme::default();
+        if space == Some("website") {
+            theme.field_mut().place(Point::at_share([0.2, 0.2]));
+        }
+        theme
     }
 
     fn read(

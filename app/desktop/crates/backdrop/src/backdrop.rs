@@ -4,8 +4,8 @@ mod pixels;
 mod wash;
 
 use gpui::{
-    Bounds, Context, Div, Entity, IntoElement, ParentElement as _, Pixels, Render, Styled as _,
-    Window, canvas, div,
+    Bounds, Context, Corners, Div, Entity, IntoElement, ParentElement as _, Pixels, Render,
+    Styled as _, Window, canvas, div,
 };
 use gradient::{Conditions, SpaceTheme};
 use ui::Motion;
@@ -16,13 +16,15 @@ pub(crate) use crate::backdrop::pixels::color_of;
 const HALFWAY: f32 = 0.5;
 
 type Select = fn(&mut Backdrop) -> &mut Layer;
-type Paint = fn(&mut Layer, Bounds<Pixels>, &mut Window);
+type Shape = (Bounds<Pixels>, Corners<Pixels>);
+type Paint = fn(&mut Layer, Shape, &mut Window);
 
 #[derive(Debug, Default)]
 pub struct Backdrop {
     shown: Layer,
     incoming: Layer,
     blend: Option<f32>,
+    corners: Corners<Pixels>,
 }
 
 impl Backdrop {
@@ -57,6 +59,17 @@ impl Backdrop {
         }
     }
 
+    pub fn round(
+        &mut self,
+        corners: Corners<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.corners != corners {
+            self.corners = corners;
+            cx.notify();
+        }
+    }
+
     fn land(
         &mut self,
         look: (&SpaceTheme, Conditions),
@@ -70,6 +83,16 @@ impl Backdrop {
         cx.notify();
     }
 
+    fn paint(
+        &mut self,
+        (select, paint): (Select, Paint),
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+    ) {
+        let shape = (bounds, self.corners);
+        paint(select(self), shape, window);
+    }
+
     fn front(&mut self) -> &mut Layer {
         &mut self.shown
     }
@@ -81,10 +104,10 @@ impl Backdrop {
 
 fn sheet(
     backdrop: Entity<Backdrop>,
-    (select, paint): (Select, Paint),
+    layer: (Select, Paint),
 ) -> impl IntoElement {
     let paint = move |bounds, (), window: &mut Window, cx: &mut gpui::App| {
-        backdrop.update(cx, |backdrop, _| paint(select(backdrop), bounds, window));
+        backdrop.update(cx, |backdrop, _| backdrop.paint(layer, bounds, window));
     };
     canvas(|_, _, _| (), paint).absolute().inset_0()
 }

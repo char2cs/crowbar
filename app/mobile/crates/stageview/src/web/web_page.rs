@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{Bounds, Context, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size};
+use gpui::{
+    Bounds, Context, Corners, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size,
+};
 use webview::{KeyboardMotion, Touches};
 
 use crate::web::web_frame::WebFrame;
@@ -14,6 +16,7 @@ pub struct WebPage {
     placed: Option<Place>,
     shade: Option<f32>,
     touches: Option<Touches>,
+    corners: Corners<Pixels>,
 }
 
 impl std::fmt::Debug for WebPage {
@@ -37,6 +40,7 @@ impl WebPage {
             placed: None,
             shade: None,
             touches: None,
+            corners: Corners::default(),
         }
     }
 
@@ -65,6 +69,22 @@ impl WebPage {
         }
         self.touches = Some(touches);
         self.frame.set_touches(touches, cx);
+    }
+
+    pub(crate) fn round(
+        &mut self,
+        page: Corners<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let below = Corners {
+            top_left: Pixels::ZERO,
+            top_right: Pixels::ZERO,
+            ..page
+        };
+        if self.corners != below {
+            self.corners = below;
+            self.frame.round(below, cx);
+        }
     }
 
     pub(crate) fn hide(

@@ -1,5 +1,5 @@
 use codeview::Workspace;
-use gpui::{App, Context};
+use gpui::{App, Context, Hsla, Window};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::test_support::opened::Opened;
@@ -59,5 +59,10 @@ impl Opened {
     pub(crate) fn open_the_found_thread(&mut self) {
         self.press_part("found inv child");
         self.settle();
+    }
+
+    pub(crate) fn ground(&mut self) -> Option<Hsla> {
+        let first = |window: &mut Window, _: &mut App| window.painted_quads().into_iter().next();
+        self.window.update(first)?.background.as_solid()
     }
 }

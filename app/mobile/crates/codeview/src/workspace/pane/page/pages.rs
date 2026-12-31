@@ -6,7 +6,7 @@ use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook, chat_type};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::ParentWindow;
+use webview::{Corners, ParentWindow};
 
 use crate::workspace::part::trouble::Trouble as _;
 
@@ -22,6 +22,7 @@ pub(crate) struct Pages {
     pub(crate) look: WindowLook,
     pub(crate) keys: Keyboard,
     pub(crate) is_raised: bool,
+    pub(crate) chat_corners: Corners,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }
 
@@ -42,6 +43,7 @@ impl Pages {
             look: WindowLook::default(),
             keys: Keyboard::Shell,
             is_raised: false,
+            chat_corners: Corners::default(),
             bars: BTreeMap::new(),
         }
     }
