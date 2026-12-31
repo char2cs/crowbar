@@ -4,5 +4,6 @@ struct Palette: Decodable, Equatable {
   let text: Tint
   let quiet: Tint
   let accent: Tint
+  let onAccent: Tint
   let danger: Tint
 }

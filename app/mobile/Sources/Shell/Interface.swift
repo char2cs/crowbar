@@ -68,6 +68,8 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
+    newThread.follow(request.colors.onAccent.ink)
+    keyboard.follow(request.colors.onAccent.ink)
     for glass: UIView in [capsule, notes, header] { glass.tintColor = request.colors.text.ink }
   }
 

@@ -328,6 +328,7 @@
         "text": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0},
         "quiet": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 0.5},
         "accent": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+        "onAccent": {"red": 1.0, "green": 0.75, "blue": 1.0, "alpha": 1.0},
         "danger": {"red": 1.0, "green": 0.25, "blue": 0.25, "alpha": 1.0}
       }
     }
