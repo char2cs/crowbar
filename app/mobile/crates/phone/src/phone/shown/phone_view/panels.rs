@@ -48,14 +48,16 @@ mod tests {
 
     #[gpui::test]
     fn a_refused_setting_is_told_in_its_row_and_not_twice(cx: &mut TestAppContext) {
-        const HOSTS: &str = r#"{"kind":"press","id":"root:host/open"}"#;
+        const PAGE: &str = r#"{"kind":"press","id":"root:appearance/open"}"#;
+        const SIZE: &str =
+            r#"{"kind":"set","id":"row:uiFontSize/value","value":{"kind":"number","number":20}}"#;
         let refused = || Outcome::Failed("The computer is busy".to_owned());
         let mut opened = at_home(cx);
         opened.tell(SETTINGS_KEY);
-        opened.tell(HOSTS);
+        opened.tell(PAGE);
+        opened.tell(SIZE);
         opened.send(refused());
         assert_eq!(opened.problem(), None);
-        let mut opened = at_home(cx);
         opened.send(refused());
         assert!(opened.problem().is_some());
     }
