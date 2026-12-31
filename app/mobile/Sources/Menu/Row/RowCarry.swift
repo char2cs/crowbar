@@ -2,6 +2,8 @@ import UIKit
 
 @MainActor
 final class RowCarry: NSObject {
+  private static let type = "software.rabbyte.crowbar.row"
+
   private weak var host: UIView?
   private let answers: Answers
   private let say: Message.Say
@@ -41,7 +43,8 @@ extension RowCarry: UIDragInteractionDelegate {
       found.movable
     else { return [] }
     row = found
-    return [UIDragItem(itemProvider: NSItemProvider())]
+    let carried = NSItemProvider(item: found.id as NSString, typeIdentifier: Self.type)
+    return [UIDragItem(itemProvider: carried)]
   }
 
   func dragInteraction(
