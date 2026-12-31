@@ -7,9 +7,8 @@ use settings::{Error, RecordCommand, Records};
 
 use crate::store::settings_core::agents::records::REMOVE;
 use crate::store::settings_core::devices::device::{self, REVOKE_DEVICE};
-use crate::store::settings_core::storage::records::live_records::{
-    self, KILL, REMOVE_ANYWAY, REVOKE,
-};
+use crate::store::settings_core::storage::records::live_hosts;
+use crate::store::settings_core::storage::records::live_records::{self, KILL};
 use crate::store::settings_core::{AGENTS, HOSTS, SESSIONS, SettingsCore, locked};
 
 async fn end_session(
@@ -27,6 +26,10 @@ async fn end_session(
     });
 }
 
+pub(super) fn unchangeable(source: &str) -> Error {
+    Error::Unavailable(format!("the {source} list cannot be changed from here"))
+}
+
 impl SettingsCore {
     pub(crate) fn records(
         &self,
@@ -35,7 +38,7 @@ impl SettingsCore {
         match source {
             AGENTS => self.agent_records(),
             SESSIONS => Records::Ready(self.hub.read(live_records::sessions)),
-            HOSTS => Records::Ready(self.hub.read(live_records::hosts)),
+            HOSTS => Records::Ready(self.hub.read(live_hosts::hosts)),
             settings::DEVICE_RECORDS => locked(&self.devices).records(|all| device::records(all)),
             other => self.extension_records(other).unwrap_or(Records::Failed),
         }
@@ -58,13 +61,8 @@ impl SettingsCore {
                 self.edit_agents(record, command)
             },
             (SESSIONS, RecordCommand::Run { action }) if action == KILL => self.kill(record),
-            (HOSTS, RecordCommand::Run { action }) if action == REVOKE => {
-                self.roster.revoke(&self.handle, record);
-                Ok(())
-            },
-            (HOSTS, RecordCommand::Run { action }) if action == REMOVE_ANYWAY => {
-                self.roster.remove_anyway(&self.handle, record);
-                Ok(())
+            (HOSTS, command) if command != RecordCommand::Refresh => {
+                self.change_host(record, command)
             },
             (settings::DEVICE_RECORDS, RecordCommand::Run { action })
                 if action == REVOKE_DEVICE =>
@@ -80,9 +78,7 @@ impl SettingsCore {
                 self.refresh();
                 Ok(())
             },
-            (source, _) => Err(Error::Unavailable(format!(
-                "the {source} list cannot be changed from here"
-            ))),
+            (source, _) => Err(unchangeable(source)),
         }
     }
 
