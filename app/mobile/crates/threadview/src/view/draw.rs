@@ -55,7 +55,7 @@ impl Render for View {
 }
 
 impl View {
-    fn is_moving(
+    pub fn is_moving(
         &self,
         cx: &Context<'_, Self>,
     ) -> bool {

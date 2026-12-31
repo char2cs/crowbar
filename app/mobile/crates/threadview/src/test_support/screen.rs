@@ -103,6 +103,26 @@ impl<'a> Screen<'a> {
         self.draw();
     }
 
+    pub(crate) fn stand_between(
+        &mut self,
+        below: (u16, f32),
+        above: (u16, f32),
+    ) {
+        let levels = [below, above].map(|(level, x)| LevelPlace {
+            level,
+            x,
+            width: WIDTH,
+            shade: 0.0,
+        });
+        let stand = Stand {
+            level: above.0,
+            levels: levels.to_vec(),
+            ..Stand::default()
+        };
+        self.view.update(self.cx, |view, cx| view.stand(stand, cx));
+        self.draw();
+    }
+
     pub(crate) fn draw(&mut self) {
         self.view.update(self.cx, |_, cx| cx.notify());
         self.cx.run_until_parked();

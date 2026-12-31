@@ -21,7 +21,7 @@ impl View {
 
     pub(crate) fn press_row(
         &mut self,
-        (space, id): (&ProjectId, &RowId),
+        (space, id, page): (&ProjectId, &RowId, u16),
         cx: &mut Context<'_, Self>,
     ) {
         let Some(row) = self.shelf.row(space, id) else {
@@ -29,7 +29,7 @@ impl View {
         };
         let is_free = self.carried.is_none();
         match (row.greyed, row.view.is_some(), row.is_container()) {
-            (false, false, true) => self.open_rows(id, cx),
+            (false, false, true) => self.open_rows((id, page), cx),
             (false, true, _) if is_free => cx.emit(Event::OpenPage {
                 space: space.clone(),
                 row: id.clone(),
@@ -44,15 +44,17 @@ impl View {
 
     pub(crate) fn open_rows(
         &mut self,
-        row: &RowId,
+        (row, page): (&RowId, u16),
         cx: &mut Context<'_, Self>,
     ) {
-        self.path.truncate(usize::from(self.stand.level));
-        if self.path.last() == Some(row) {
+        let (at, level) = (usize::from(page), page.saturating_add(1));
+        let is_open = self.path.get(at) == Some(row);
+        if is_open && self.stand.level == level {
             return;
         }
+        self.path.truncate(at);
         self.path.push(row.clone());
-        let level = self.stand.level.saturating_add(1);
+        self.path_in = self.shelf.active().map(|space| space.id.clone());
         if let Some(spot) = self.spot(level) {
             self.scrolls.remove(&spot);
         }
@@ -152,5 +154,17 @@ mod tests {
         screen.press("space work");
         let chosen = Command::SelectProject(ProjectId::from("work"));
         assert_eq!(*screen.shell.sent.borrow(), [chosen]);
+    }
+
+    #[gpui::test]
+    fn a_folder_pressed_during_a_slide_opens_beside_the_first(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        screen.press("row home crowbar");
+        screen.stand_between((0, -60.0), (1, 200.0));
+        screen.press("row home ideas");
+        assert_eq!(screen.ids("row"), ["home game", "home map"]);
+        assert_eq!(screen.element("title").value.as_deref(), Some("home"));
+        screen.press("back");
+        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 0 }));
     }
 }
