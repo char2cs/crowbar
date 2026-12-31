@@ -73,7 +73,7 @@ impl View {
             };
         };
         let title = self.title(&spot.space, id, &tree.rows);
-        if title.is_none() && false && tree.sync == ScopeSync::Pending {
+        if title.is_none() && tree.sync == ScopeSync::Pending {
             return vec![Line::Loading; LOADING];
         }
         let empty = rows.is_empty().then(|| Line::Note(NO_THREADS.to_owned()));
