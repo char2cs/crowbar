@@ -14,12 +14,11 @@ impl Stage {
         &mut self,
         moment: Moment,
     ) {
-        let has_same_width = moment.width.total_cmp(&self.width).is_eq();
-        if has_same_width {
+        if moment.room == self.room {
             return;
         }
         let before = *self;
-        self.width = moment.width;
+        self.room = moment.room;
         self.pages.measure_with(self.page_ways());
         self.path.measure_with(self.level_ways(moment.now));
         self.settling =
@@ -36,8 +35,8 @@ impl Stage {
     }
 
     pub(crate) fn page_ways(&self) -> Ways {
-        let arrangement = Arrangement::of(self.width);
-        let travel = |from: Page| arrangement.travel(from.stop(), self.width);
+        let arrangement = Arrangement::of(self.room);
+        let travel = |from: Page| arrangement.travel(from.stop(), self.room);
         Ways {
             first: travel(Page::Threads),
             second: travel(Page::Thread),
@@ -97,17 +96,16 @@ impl Stage {
         let speed = before
             .place_speed(page, now)
             .minus(self.target_speed(page, now));
-        let left_sticks = was.left >= before.width && target.left >= self.width;
-        let right_sticks = was.right >= before.width && target.right >= self.width;
-        let moves = Place {
-            left: f32::from(u8::from(!left_sticks)),
-            right: f32::from(u8::from(!right_sticks)),
-            shade: 1.0,
-        };
+        let left_sticks = was.left >= before.room.width && target.left >= self.room.width;
+        let right_sticks = was.right >= before.room.width && target.right >= self.room.width;
+        let moves = (
+            f32::from(u8::from(!left_sticks)),
+            f32::from(u8::from(!right_sticks)),
+        );
         let kept = |place: Place| Place {
-            left: place.left * moves.left,
-            right: place.right * moves.right,
-            shade: place.shade,
+            left: place.left * moves.0,
+            right: place.right * moves.1,
+            ..place
         };
         (kept(apart), kept(speed))
     }
@@ -117,7 +115,7 @@ impl Stage {
         page: Page,
         now: Instant,
     ) -> Place {
-        Arrangement::of(self.width).place(page, (self.pages.position(now), self.width))
+        Arrangement::of(self.room).place(page, (self.pages.position(now), self.room))
     }
 
     fn target_speed(
@@ -125,8 +123,8 @@ impl Stage {
         page: Page,
         now: Instant,
     ) -> Place {
-        Arrangement::of(self.width)
-            .change(page, (self.pages.position(now), self.width))
+        Arrangement::of(self.room)
+            .change(page, (self.pages.position(now), self.room))
             .times(self.pages.speed(now))
     }
 
@@ -149,8 +147,8 @@ mod tests {
     use crate::scene::Scene;
     use crate::scene::page_place::PagePlace;
     use crate::test_support::{
-        LARGE, ON_ITS_SIDE, PHONE, UPRIGHT, at_rest, each_with, largest_jump, later, place,
-        reduced, start, turned,
+        LARGE, ON_ITS_SIDE, PHONE, SIDEWAYS, UPRIGHT, at_rest, each_with, largest_jump, later,
+        place, reduced, start, turned,
     };
 
     const LARGE_UPRIGHT: f32 = 1032.0;
@@ -338,6 +336,24 @@ mod tests {
             let page = place(&stage.scene(wider), opened);
             let short_of = (page.x + page.width - width - 7.0).abs();
             assert!(short_of < 0.01, "{opened:?} at {width}: {short_of}");
+        }
+    }
+
+    #[test]
+    fn sides_that_change_move_what_is_read_without_a_jump() {
+        const ROUND: f32 = 874.0;
+        for (from, to) in [(ROUND.into(), SIDEWAYS), (SIDEWAYS, ROUND.into())] {
+            let moment = turned(start(from), to);
+            let mut stage = Stage::resting(Thread, 0, from);
+            let (was, fresh) = (
+                stage.scene(start(from)),
+                Stage::resting(Thread, 0, to).scene(moment),
+            );
+            let left = |scene: &Scene| place(scene, Threads).sides.left;
+            assert!(stage.is_moving(moment), "{from:?}");
+            let is = stage.scene(moment);
+            assert!((left(&was) - left(&is)).abs() < 0.05, "{from:?}");
+            assert_eq!(stage.scene(at_rest(moment)), fresh, "{from:?}");
         }
     }
 

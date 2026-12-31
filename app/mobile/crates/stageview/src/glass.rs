@@ -14,7 +14,6 @@ use crate::page::drawing::bar::middle_of_the_bar;
 use crate::page::filling::Filling;
 use crate::page::part::part;
 use crate::stage_view::StageView;
-use crate::stage_view::moves::moment;
 
 const BACK: (&str, &str) = ("back", "Back");
 const CARET: &str = "CaretLeft";
@@ -48,13 +47,20 @@ impl StageView {
     pub(crate) fn trailing(
         &self,
         page: Page,
-    ) -> Option<Face> {
+    ) -> Vec<Face> {
         let are_files_open = self.stage().opened() == Page::Files;
         let chosen = are_files_open.then_some(ElementState::Selected);
-        let header = self.filling_of(page)?.header.as_ref()?;
-        let button = header.button.clone()?;
-        let id = part(&button.id, page).to_string();
-        Some(Face { id, ..button }.in_state(chosen.filter(|_| page == Page::Code)))
+        let header = self.filling_of(page).and_then(|it| it.header.as_ref());
+        let buttons = header.map_or_default(|header| header.buttons.clone());
+        let named = buttons.into_iter().map(|button| {
+            let id = part(&button.id, page).to_string();
+            Face { id, ..button }
+        });
+        let mut named: Vec<_> = named.collect();
+        let outermost = named.pop();
+        let chosen = chosen.filter(|_| page == Page::Code);
+        named.extend(outermost.map(|button| button.in_state(chosen)));
+        named
     }
 
     pub(crate) fn filling_of(
@@ -70,8 +76,8 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> Vec<GlassButton> {
-        let share = self.stage().share_of(page.page, moment(window, cx));
-        let place = self.header_place((page, scene.push), window, cx);
+        let share = self.stage().share_of(page.page, self.moment(window, cx));
+        let place = self.header_place((page, scene), window, cx);
         let levels = match self.filling_of(page.page).map(|filling| &filling.body) {
             Some(Body::Levels(levels)) => shares(&scene.levels, page.x)
                 .into_iter()
@@ -81,8 +87,8 @@ impl StageView {
         };
         let leading = levels.into_iter().chain(self.leading(page.page));
         let leading = leading.map(|face| place.leading(face.seen_by(share)));
-        let trailing = self.trailing(page.page);
-        let trailing = trailing.map(|face| place.trailing(face.seen_by(share)));
+        let trailing = self.trailing(page.page).into_iter().rev().enumerate();
+        let trailing = trailing.map(|(nth, face)| place.trailing((nth, face.seen_by(share))));
         let is_free = |button: &GlassButton| {
             is_on_screen(button) && (place.column.is_none() || is_seen(button, page, scene))
         };
@@ -91,15 +97,15 @@ impl StageView {
 
     fn header_place(
         &self,
-        (page, push): (&PagePlace, f32),
+        (page, scene): (&PagePlace, &Scene),
         window: &Window,
         cx: &App,
     ) -> HeaderPlace {
         let middle = f32::from(self.top(window)) + middle_of_the_bar(page.page, window, cx);
         let is_alone = self.stage().shows_one_page();
-        let screen = push + f32::from(window.viewport_size().width);
+        let screen = scene.shift + f32::from(window.viewport_size().width);
         let is_the_code = page.page == Page::Code;
-        let aside = is_the_code.then_some(page.x - push);
+        let aside = is_the_code.then_some(page.x - scene.push);
         let aside = aside.map_or(0.0, |by| by.min(0.0));
         let alone = is_alone.then_some(screen - page.width + aside);
         let left = alone.unwrap_or(page.x);
@@ -108,6 +114,7 @@ impl StageView {
             left,
             right: left + page.width,
             middle,
+            sides: page.sides,
         }
     }
 }
@@ -156,7 +163,7 @@ mod tests {
     use crate::page::header::title::Title;
     use crate::stage_view::draw::cover::Cover;
     use crate::test_support::list::List;
-    use crate::test_support::opened::{Opened, open};
+    use crate::test_support::opened::{Opened, between, open, open_between};
     use crate::test_support::web::web;
     use crate::web::web_page::WebPage;
 
@@ -170,13 +177,17 @@ mod tests {
         (page, width): (Page, f32),
     ) -> Opened {
         let mut opened = open(cx, (page, px(width)));
+        furnish(&mut opened);
+        opened
+    }
+
+    fn furnish(opened: &mut Opened) {
         let list = opened.window.update(|_, cx| List::new(cx));
         opened.change(|view, _, cx| {
             view.fill(Page::Threads, list.filling(), cx);
             view.fill(Page::Thread, with_a_button("code", "Code"), cx);
             view.fill(Page::Code, with_a_button("files", FILES), cx);
         });
-        opened
     }
 
     fn with_a_button(
@@ -185,7 +196,7 @@ mod tests {
     ) -> Filling {
         let header = Header {
             title: Title::Blank,
-            button: Some(Face::new((id, id), symbol)),
+            buttons: vec![Face::new((id, id), symbol)],
         };
         Filling {
             header: Some(header),
@@ -251,6 +262,38 @@ mod tests {
             let mut opened = furnished(cx, place);
             let want: Vec<Row> = want.iter().map(|(id, x)| ((*id).to_owned(), *x)).collect();
             assert_eq!(shown(&mut opened), want, "{place:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_buttons_and_their_rooms_stand_between_the_sides(cx: &mut TestAppContext) {
+        type Case<'a> = ((f32, f32), f32, Page, &'a [(&'a str, f32)]);
+        const CASES: [Case<'_>; 4] = [
+            (
+                (0.0, 84.0),
+                466.0,
+                Page::Thread,
+                &[("back-thread", 12.0), ("code-thread", 326.0)],
+            ),
+            ((0.0, 84.0), 466.0, Page::Files, &[("files-code", 3.0)]),
+            (
+                (59.0, 59.0),
+                874.0,
+                Page::Thread,
+                &[("way-0", 71.0), ("code-thread", 759.0)],
+            ),
+            (
+                (59.0, 59.0),
+                874.0,
+                Page::Files,
+                &[("back-code", 71.0), ("files-code", 423.0)],
+            ),
+        ];
+        for ((left, right), width, page, want) in CASES {
+            let mut opened = open_between(cx, (page, px(width)), between(left, right));
+            furnish(&mut opened);
+            let want: Vec<Row> = want.iter().map(|(id, x)| ((*id).to_owned(), *x)).collect();
+            assert_eq!(shown(&mut opened), want, "{page:?} on {width}");
         }
     }
 
@@ -364,6 +407,34 @@ mod tests {
             let found = glass.iter().find(|button| button.face.id == id);
             let states = found.map(|button| button.face.states.as_slice());
             assert_eq!(states, Some(want), "{place:?}");
+        }
+    }
+
+    fn with_two_buttons() -> Filling {
+        let mut filling = with_a_button("files", FILES);
+        let header = filling.header.as_mut().expect("a header");
+        let save = Face::new(("save", "Save"), "FloppyDisk");
+        header.buttons.insert(0, save);
+        filling
+    }
+
+    #[gpui::test]
+    fn a_second_button_stands_inside_the_first_and_is_never_chosen(cx: &mut TestAppContext) {
+        type Case<'a> = ((Page, f32), &'a str, Option<(f32, bool)>);
+        const CASES: [Case<'_>; 5] = [
+            ((Page::Code, PHONE), "save-code", Some((292.0, false))),
+            ((Page::Code, PHONE), "files-code", Some((346.0, false))),
+            ((Page::Files, PHONE), "save-code", None),
+            ((Page::Files, PAD), "save-code", Some((690.0, false))),
+            ((Page::Files, PAD), "files-code", Some((744.0, true))),
+        ];
+        for (place, id, want) in CASES {
+            let mut opened = furnished(cx, place);
+            opened.change(|view, _, cx| view.fill(Page::Code, with_two_buttons(), cx));
+            let glass = opened.glass();
+            let found = glass.iter().find(|button| button.face.id == id);
+            let found = found.map(|it| (it.frame.x.round(), !it.face.states.is_empty()));
+            assert_eq!(found, want, "{id} at {place:?}");
         }
     }
 

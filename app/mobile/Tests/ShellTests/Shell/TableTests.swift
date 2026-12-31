@@ -5,14 +5,12 @@ import XCTest
 
 final class TableTests: XCTestCase {
   private static let answers: Set<String> = ["row", "swipe"]
-  private static let camera: Set<String> = ["camera", "closeCamera"]
 
   @MainActor
   func testEachRequestOfTheContractHasOneThatDrawsIt() throws {
     let drawn = table(Stage.lit()).lines.kinds
-    let elsewhere = Self.answers.union(Self.camera)
-    XCTAssertTrue(drawn.isDisjoint(with: elsewhere))
-    XCTAssertEqual(drawn.union(elsewhere), try Contract.kinds("requests"))
+    XCTAssertTrue(drawn.isDisjoint(with: Self.answers))
+    XCTAssertEqual(drawn.union(Self.answers), try Contract.kinds("requests"))
   }
 
   @MainActor
@@ -30,7 +28,12 @@ final class TableTests: XCTestCase {
   @MainActor
   private func table(_ stage: Stage) -> Table {
     Table(
-      Interface(in: stage.window, host: stage.host, ask: { _ in Data() }, say: { _ in })
+      Interface(
+        in: stage.window,
+        host: stage.host,
+        camera: HandCamera(access: .denied).source,
+        wire: Wire(ask: { _ in Data() }, say: { _ in })
+      )
     )
   }
 }

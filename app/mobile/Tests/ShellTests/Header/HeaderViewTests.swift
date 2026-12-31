@@ -27,7 +27,7 @@ final class HeaderViewTests: XCTestCase {
   @MainActor
   func testEverySymbolThatRustNamesIsOnTheShelf() {
     let symbols = SymbolShelf(.main)
-    let cases = ["CaretLeft", "Code", "SidebarToggle", "SidebarToggleRight", "X"]
+    let cases = ["CaretLeft", "Code", "FloppyDisk", "SidebarToggle", "SidebarToggleRight", "X"]
     for name in cases {
       XCTAssertNotNil(symbols.drawing(name), name)
     }

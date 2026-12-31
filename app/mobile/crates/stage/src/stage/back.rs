@@ -6,7 +6,7 @@ use crate::stage::moment::Moment;
 impl Stage {
     #[must_use]
     pub fn shows_one_page(&self) -> bool {
-        Arrangement::of(self.width) == Arrangement::OnePage
+        Arrangement::of(self.room) == Arrangement::OnePage
     }
 
     #[must_use]
@@ -14,7 +14,7 @@ impl Stage {
         &self,
         page: Page,
     ) -> bool {
-        let last = Arrangement::of(self.width).last_with_a_way_back(self.opened(), self.width);
+        let last = Arrangement::of(self.room).last_with_a_way_back(self.opened(), self.room);
         page != Page::Threads && page <= last
     }
 

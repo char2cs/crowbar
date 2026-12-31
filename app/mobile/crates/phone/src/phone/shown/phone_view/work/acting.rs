@@ -6,7 +6,7 @@ use stage::Page;
 use store::extensions::SlotAction;
 
 use crate::phone::shown::phone_view::PhoneView;
-use crate::phone::shown::phone_view::work::page::code_page::TO_THE_FILES;
+use crate::phone::shown::phone_view::work::page::code_page::{TO_SAVE, TO_THE_FILES};
 use crate::phone::shown::phone_view::work::page::thread_page::TO_THE_CODE;
 
 impl PhoneView {
@@ -30,12 +30,16 @@ impl PhoneView {
     pub(crate) fn press_in_the_header(
         &self,
         button: &str,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         match button {
             TO_THE_CODE => self.turn_to(Page::Code, window, cx),
             TO_THE_FILES => self.turn_the_files(window, cx),
+            TO_SAVE => self
+                .work
+                .desk
+                .update(cx, |desk, cx| desk.save_shown(window, cx)),
             other => tracing::warn!(other, "nobody put this button there"),
         }
     }

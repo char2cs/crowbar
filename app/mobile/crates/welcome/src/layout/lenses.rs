@@ -145,7 +145,7 @@ impl Layout {
             Step::Spaces => spaces,
         };
         let frame = Frame {
-            x: block.left.of(self.width),
+            x: self.left + block.left.of(self.width),
             y: block.top.of(self.height),
             width: block.width.of(self.width),
             height: height.of(self.height),
@@ -159,7 +159,7 @@ impl Layout {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{px, size};
+    use gpui::{Edges, px, size};
 
     use super::*;
 
@@ -217,11 +217,26 @@ mod tests {
     #[test]
     fn the_button_the_camera_and_the_computer_have_their_places_on_each_device() {
         for ((width, height), step, wanted) in CASES {
-            let layout = Layout::of(size(px(width), px(height)), 0.0);
+            let layout = Layout::of((size(px(width), px(height)), Edges::default()), 0.0);
             let found = numbers(layout.lens(step));
             let mut pairs = found.iter().zip(wanted);
             let is_there = pairs.all(|(found, wanted)| (found - wanted).abs() < 0.01);
             assert!(is_there, "{step:?} at {width}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn what_lies_beside_the_screen_moves_the_camera() {
+        for (width, height) in [(402.0, 874.0), (1210.0, 834.0), (834.0, 1210.0)] {
+            let alone = Layout::of((size(px(width), px(height)), Edges::default()), 0.0);
+            let mut beside = alone;
+            beside.left = 59.0;
+            let [found, want] = [beside, alone].map(|layout| layout.lens(Step::Scan).frame);
+            assert_eq!(
+                (found.x, found.width),
+                (want.x + 59.0, want.width),
+                "{width}"
+            );
         }
     }
 }

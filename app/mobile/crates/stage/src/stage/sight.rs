@@ -4,6 +4,7 @@ use crate::page::Page;
 use crate::page::arrangement::Arrangement;
 use crate::page::cover::slid;
 use crate::page::place::Place;
+use crate::page::sides::Sides;
 use crate::scene::Scene;
 use crate::scene::level_place::LevelPlace;
 use crate::scene::page_place::PagePlace;
@@ -27,7 +28,7 @@ impl Stage {
         &self,
         moment: Moment,
     ) -> f32 {
-        let first = Arrangement::of(moment.width).first_stop();
+        let first = Arrangement::of(moment.room).first_stop();
         let fitted = self.fitted(moment);
         let position = fitted.pages.position(moment.now).max(first);
         position.clamp(Page::Threads.stop(), Page::Thread.stop())
@@ -42,7 +43,7 @@ impl Stage {
         let last = Page::Code.stop();
         let position = self.fitted(moment).pages.position(moment.now).min(last);
         let apart = (position - page.stop().min(last)).abs();
-        match Arrangement::of(moment.width) {
+        match Arrangement::of(moment.room) {
             Arrangement::OnePage => (1.0 - apart).clamp(0.0, 1.0),
             Arrangement::SideBySide => 1.0,
         }
@@ -54,7 +55,7 @@ impl Stage {
         now: Instant,
     ) -> bool {
         let place = self.place(page, now);
-        let (left, right) = (place.left.max(0.0), place.right.min(self.width));
+        let (left, right) = (place.left.max(0.0), place.right.min(self.room.width));
         let is_on_screen = left < right;
         let covered_up_to = Page::ALL
             .into_iter()
@@ -69,25 +70,38 @@ impl Stage {
         &self,
         now: Instant,
     ) -> Scene {
-        let push = self.strip.position(now) * STRIP_WIDTH;
+        let open = self.strip.position(now);
+        let shift = open * STRIP_WIDTH;
+        let push = open * (STRIP_WIDTH + self.room.sides.left);
+        let page_place = |page| self.page_place(page, (shift, push), now);
         Scene {
-            pages: Page::BOTTOM_TO_TOP.map(|page| self.page_place(page, push, now)),
-            levels: self.levels(push, now),
+            pages: Page::BOTTOM_TO_TOP.map(page_place),
+            levels: self.levels(page_place(Page::Threads), now),
             push,
+            shift,
         }
     }
 
     fn page_place(
         &self,
         page: Page,
-        push: f32,
+        (shift, push): (f32, f32),
         now: Instant,
     ) -> PagePlace {
         let place = self.place(page, now);
+        let x = place.left + shift;
+        let most = place.sides.left.min(push - shift);
+        let under_the_strip = (push - x).min(most).max(0.0);
+        let left = place.sides.left - under_the_strip;
+        let sides = Sides {
+            left,
+            ..place.sides
+        };
         PagePlace {
             page,
-            x: place.left + push,
-            width: place.width(),
+            x: x + under_the_strip,
+            width: place.width() - under_the_strip,
+            sides,
             visible: self.is_seen(place) && !self.is_beneath_others(page, now),
             shade: place.shade,
         }
@@ -95,19 +109,18 @@ impl Stage {
 
     fn levels(
         &self,
-        push: f32,
+        threads: PagePlace,
         now: Instant,
     ) -> Vec<LevelPlace> {
-        let threads = self.place(Page::Threads, now);
         let deepest = f32::from(self.deepest);
         let depth = self.path.position(now).clamp(0.0, deepest);
         (0..=self.deepest)
             .map(|level| (level, f32::from(level) - depth))
             .filter(|(_, ahead)| ahead.abs() < 1.0)
-            .map(|(level, ahead)| (level, slid(ahead, threads.width())))
+            .map(|(level, ahead)| (level, slid(ahead, threads.width)))
             .map(|(level, place)| LevelPlace {
                 level,
-                x: threads.left + place.left + push,
+                x: threads.x + place.left,
                 width: place.width(),
                 shade: place.shade,
             })
@@ -118,7 +131,7 @@ impl Stage {
         &self,
         place: Place,
     ) -> bool {
-        place.left < self.width && place.right > 0.0
+        place.left < self.room.width && place.right > 0.0
     }
 }
 
@@ -138,9 +151,10 @@ mod tests {
     use crate::gesture::Gesture;
     use crate::gesture::layer::Layer;
     use crate::page::Page::{Code, Files, Thread, Threads};
+    use crate::page::room::Room;
     use crate::test_support::{
-        LARGE, ON_ITS_SIDE, PHONE, UPRIGHT, at_rest, each_with, from_left_to_right, later, place,
-        start,
+        DUO, LARGE, ON_ITS_SIDE, PHONE, SIDEWAYS, UPRIGHT, at_rest, each_with, from_left_to_right,
+        later, place, start,
     };
 
     fn seen(
@@ -260,6 +274,111 @@ mod tests {
             let (was, is) = (place(&before, page), place(&after, page));
             assert_eq!((is.x, is.width), (was.x + 88.0, was.width), "{page:?}");
         }
+    }
+
+    const NARROW: Room = Room {
+        width: 700.0,
+        ..SIDEWAYS
+    };
+
+    type Read = (Page, (f32, f32), (f32, f32));
+
+    fn read(scene: &Scene) -> Vec<Read> {
+        let places = scene.visible().map(|place| {
+            let (from, to) = (place.x, place.x + place.width);
+            let read = (from + place.sides.left, to - place.sides.right);
+            (place.page, (from, to), read)
+        });
+        places.collect()
+    }
+
+    type Ground<'a> = (Room, Page, &'a [Read]);
+    const GROUNDS: [Ground<'_>; 7] = [
+        (DUO, Threads, &[(Threads, (0.0, 466.0), (0.0, 382.0))]),
+        (DUO, Thread, &[(Thread, (0.0, 466.0), (0.0, 382.0))]),
+        (
+            DUO,
+            Files,
+            &[
+                (Files, (50.0, 466.0), (50.0, 382.0)),
+                (Code, (-416.0, 50.0), (-416.0, -34.0)),
+            ],
+        ),
+        (
+            SIDEWAYS,
+            Thread,
+            &[
+                (Threads, (0.0, 419.0), (59.0, 419.0)),
+                (Thread, (419.0, 874.0), (419.0, 815.0)),
+            ],
+        ),
+        (SIDEWAYS, Code, &[(Code, (0.0, 874.0), (59.0, 815.0))]),
+        (
+            SIDEWAYS,
+            Files,
+            &[
+                (Files, (479.0, 874.0), (479.0, 815.0)),
+                (Code, (0.0, 479.0), (59.0, 479.0)),
+            ],
+        ),
+        (
+            NARROW,
+            Files,
+            &[
+                (Files, (109.0, 700.0), (109.0, 641.0)),
+                (Code, (-591.0, 109.0), (-532.0, 50.0)),
+            ],
+        ),
+    ];
+
+    #[test]
+    fn the_ground_reaches_the_edges_and_what_is_read_stays_between_the_sides() {
+        for (room, opened, want) in GROUNDS {
+            let scene = Stage::resting(opened, 0, room).scene(start(room));
+            assert_eq!(read(&scene), want, "{opened:?} in {room:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_that_slides_between_the_sides_leaves_no_gap_and_ends_at_the_edges() {
+        for (from, to) in each_with([Thread, Code, Files], [Thread, Code, Files]) {
+            let began = start(SIDEWAYS);
+            let mut stage = Stage::resting(from, 0, SIDEWAYS);
+            stage.open(to, began);
+            let mut places = read(&stage.scene(later(began, 90)));
+            places.sort_by(|(_, one, _), (_, other, _)| one.0.total_cmp(&other.0));
+            let is_whole = places
+                .windows(2)
+                .all(|two| (two[0].1.1 - two[1].1.0).abs() < 0.05);
+            let ends = places.first().zip(places.last());
+            let reaches = ends.is_some_and(|(first, last)| first.1.0 <= 0.0 && last.1.1 >= 874.0);
+            assert!(is_whole && reaches, "{from:?} {to:?}: {places:?}");
+        }
+    }
+
+    #[test]
+    fn the_hosts_open_beside_the_left_side_and_nothing_read_changes_its_width() {
+        let began = start(SIDEWAYS);
+        let mut stage = Stage::resting(Thread, 0, SIDEWAYS);
+        let shut = read(&stage.scene(began));
+        stage.open_strip(began);
+        for moment in [later(began, 60), at_rest(began)] {
+            let scene = stage.scene(moment);
+            let first = place(&scene, Threads);
+            assert!((first.x - scene.push).abs() < 0.01, "beside the hosts");
+            let open = read(&scene);
+            let pairs = shut
+                .iter()
+                .zip(&open)
+                .map(|((.., was), (.., is))| (was, is));
+            let ends = pairs.flat_map(|(was, is)| [is.0 - was.0, is.1 - was.1]);
+            let mut apart = ends.map(|by| (by - scene.shift).abs());
+            assert!(apart.all(|apart| apart < 0.01), "{shut:?} {open:?}");
+            let levels = scene.levels.first().map(|level| (level.x, level.width));
+            assert_eq!(levels, Some((first.x, first.width)));
+        }
+        let scene = stage.scene(at_rest(began));
+        assert_eq!((scene.push, scene.shift), (147.0, 88.0));
     }
 
     #[test]

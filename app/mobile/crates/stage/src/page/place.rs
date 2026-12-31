@@ -1,8 +1,11 @@
+use crate::page::sides::Sides;
+
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(crate) struct Place {
     pub(crate) left: f32,
     pub(crate) right: f32,
     pub(crate) shade: f32,
+    pub(crate) sides: Sides,
 }
 
 impl Place {
@@ -13,7 +16,23 @@ impl Place {
         Self {
             left,
             right: left + width,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn between(
+        (left, right): (f32, f32),
+        (beside_left, beside_right): (f32, f32),
+    ) -> Self {
+        let sides = Sides {
+            left: beside_left,
+            right: beside_right,
+        };
+        Self {
+            left,
+            right,
             shade: 0.0,
+            sides,
         }
     }
 
@@ -22,6 +41,13 @@ impl Place {
         shade: f32,
     ) -> Self {
         Self { shade, ..self }
+    }
+
+    pub(crate) fn beside(
+        self,
+        sides: Sides,
+    ) -> Self {
+        Self { sides, ..self }
     }
 
     pub(crate) fn width(self) -> f32 {
@@ -62,10 +88,15 @@ impl Place {
         other: Self,
         join: impl Fn(f32, f32) -> f32,
     ) -> Self {
+        let sides = Sides {
+            left: join(self.sides.left, other.sides.left),
+            right: join(self.sides.right, other.sides.right),
+        };
         Self {
             left: join(self.left, other.left),
             right: join(self.right, other.right),
             shade: join(self.shade, other.shade),
+            sides,
         }
     }
 }
@@ -78,20 +109,27 @@ mod tests {
         left: 0.0,
         right: 400.0,
         shade: 0.0,
+        sides: Sides {
+            left: 60.0,
+            right: 0.0,
+        },
     };
     const THERE: Place = Place {
         left: -100.0,
         right: 200.0,
         shade: 0.2,
+        sides: Sides {
+            left: 0.0,
+            right: 80.0,
+        },
     };
 
     #[test]
     fn a_place_moves_to_another_edge_by_edge() {
-        let cases = [
-            (0.0, HERE),
-            (0.5, Place::spanning(-50.0, 350.0).shaded(0.1)),
-            (1.0, THERE),
-        ];
+        let (left, right) = (30.0, 40.0);
+        let half_way = Place::spanning(-50.0, 350.0).shaded(0.1);
+        let half_way = half_way.beside(Sides { left, right });
+        let cases = [(0.0, HERE), (0.5, half_way), (1.0, THERE)];
         for (share, expected) in cases {
             assert_eq!(HERE.toward(THERE, share), expected, "at {share}");
         }

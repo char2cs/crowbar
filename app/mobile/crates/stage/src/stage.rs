@@ -8,6 +8,7 @@ pub(crate) mod sight;
 
 use crate::page::Page;
 use crate::page::arrangement::Arrangement;
+use crate::page::room::Room;
 use crate::slide::Slide;
 use crate::slide::spring::Spring;
 use crate::stage::moment::Moment;
@@ -23,7 +24,7 @@ pub struct Stage {
     path: Slide,
     strip: Slide,
     deepest: u16,
-    width: f32,
+    room: Room,
     settling: Option<Settling>,
 }
 
@@ -32,14 +33,14 @@ impl Stage {
     pub fn resting(
         page: Page,
         level: u16,
-        width: f32,
+        room: impl Into<Room>,
     ) -> Self {
         Self {
             pages: Slide::resting(page.stop(), Spring::Page),
             path: Slide::resting(f32::from(level), Spring::Page),
             strip: Slide::resting(SHUT, Spring::Strip),
             deepest: level,
-            width,
+            room: room.into(),
             settling: None,
         }
     }
@@ -81,7 +82,7 @@ impl Stage {
     ) {
         self.let_go(moment);
         self.skip_pages_that_look_alike(moment);
-        let first = Arrangement::of(self.width).first_stop();
+        let first = Arrangement::of(self.room).first_stop();
         self.pages
             .go(page.stop().max(first), moment.now, moment.motion);
     }
@@ -133,7 +134,7 @@ impl Stage {
         &mut self,
         moment: Moment,
     ) {
-        let first = Arrangement::of(self.width).first_stop();
+        let first = Arrangement::of(self.room).first_stop();
         if self.pages.position(moment.now) < first {
             self.pages = Slide::resting(first, Spring::Page);
         }

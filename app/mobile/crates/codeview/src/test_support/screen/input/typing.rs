@@ -60,6 +60,11 @@ impl Screen<'_> {
         self.words_of(&format!("tab {name}")).ends_with("not saved")
     }
 
+    pub(crate) fn is_shown_unsaved(&self) -> bool {
+        let workspace = &self.workspace;
+        workspace.read_with(self.cx, |workspace, _| workspace.is_shown_unsaved())
+    }
+
     pub(crate) fn text_of(
         &mut self,
         name: &str,

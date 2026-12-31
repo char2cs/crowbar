@@ -80,6 +80,7 @@ impl PhoneView {
             runtime,
             spaces: Rc::new(spaces),
             device: self.ports.device.clone(),
+            safe_area: Rc::clone(&self.ports.safe_area),
             start,
         };
         let view = cx.new(|cx| welcome::View::new(parts, cx));

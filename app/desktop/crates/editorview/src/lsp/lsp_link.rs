@@ -5,10 +5,10 @@ use std::time::Duration;
 use gpui::{App, AppContext as _, Task};
 use serde_json::{Map, Value, json};
 
+use crate::document::document_opening::UNTITLED_SCHEME;
 use crate::{LanguageServer, LspError};
 
 pub(crate) const CHANGE_DEBOUNCE: Duration = Duration::from_millis(400);
-const UNTITLED: &str = "untitled:";
 const HOST_ROOT: char = '/';
 const PATH: &str = "path";
 
@@ -40,7 +40,7 @@ impl LspLink {
         cx: &mut App,
     ) {
         self.close(cx);
-        if path.starts_with(UNTITLED) || path.starts_with(HOST_ROOT) {
+        if path.starts_with(UNTITLED_SCHEME) || path.starts_with(HOST_ROOT) {
             return;
         }
         let Some(text) = self.text(cx) else {

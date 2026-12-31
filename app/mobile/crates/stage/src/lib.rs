@@ -13,6 +13,8 @@ pub use gesture::search::Search;
 pub use gesture::touch::Touch;
 pub use gesture::touch::reach::Reach;
 pub use page::Page;
+pub use page::room::Room;
+pub use page::sides::Sides;
 pub use scene::Scene;
 pub use scene::level_place::LevelPlace;
 pub use scene::page_place::PagePlace;

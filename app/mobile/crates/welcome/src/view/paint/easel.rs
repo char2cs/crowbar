@@ -35,7 +35,7 @@ impl Easel {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{px, size};
+    use gpui::{Edges, px, size};
 
     use super::*;
     use crate::journey::Journey;
@@ -44,7 +44,7 @@ mod tests {
         let now = Instant::now();
         Easel {
             pose: Journey::begin(Step::Scan, 1.0).pose(now),
-            layout: Layout::of(size(px(width), px(834.0)), 0.0),
+            layout: Layout::of((size(px(width), px(834.0)), Edges::default()), 0.0),
             entrance: None,
             theme: Theme::default(),
             now,

@@ -152,6 +152,7 @@ icon_names! {
     "upload-simple" { UploadSimple: regular },
     "download-simple" { DownloadSimple: regular, DownloadSimpleBold: bold },
     "pencil-simple" { PencilSimple: regular },
+    "floppy-disk" { FloppyDisk: regular },
     "sidebar-toggle" { SidebarToggle: regular },
     "sidebar-toggle-right" { SidebarToggleRight: regular },
     "sun" { Sun: regular },

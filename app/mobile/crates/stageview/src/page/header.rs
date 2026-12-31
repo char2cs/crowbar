@@ -8,5 +8,5 @@ use crate::page::header::title::Title;
 #[derive(Debug, Clone)]
 pub struct Header {
     pub title: Title,
-    pub button: Option<Face>,
+    pub buttons: Vec<Face>,
 }

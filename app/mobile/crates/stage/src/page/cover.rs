@@ -1,5 +1,7 @@
 use crate::page::Page;
 use crate::page::place::Place;
+use crate::page::room::Room;
+use crate::page::sides::Sides;
 
 pub(crate) const CODE_LEFT_OVER: f32 = 50.0;
 const DRIFT: f32 = 0.3;
@@ -8,16 +10,18 @@ const SHADE: f32 = 0.22;
 pub(crate) fn cover(
     page: Page,
     opened: Page,
-    width: f32,
+    Room { width, sides }: Room,
 ) -> Place {
+    let left_over = sides.left + CODE_LEFT_OVER;
+    let of_the_drawer = Sides { left: 0.0, ..sides };
     let is_past_the_code = opened == Page::Files;
     match page {
         Page::Files if opened < Page::Code => {
-            Place::spanning(width + CODE_LEFT_OVER, width - CODE_LEFT_OVER)
+            Place::spanning(width + left_over, width - left_over).beside(of_the_drawer)
         },
-        Page::Files => Place::spanning(CODE_LEFT_OVER, width - CODE_LEFT_OVER),
-        Page::Code if is_past_the_code => Place::spanning(CODE_LEFT_OVER - width, width),
-        _ => slid(page.stop() - opened.stop(), width),
+        Page::Files => Place::spanning(left_over, width - left_over).beside(of_the_drawer),
+        Page::Code if is_past_the_code => Place::spanning(left_over - width, width).beside(sides),
+        _ => slid(page.stop() - opened.stop(), width).beside(sides),
     }
 }
 
@@ -53,7 +57,7 @@ mod tests {
             (Page::Files, Page::Files, (50.0, 352.0, 0.0)),
         ];
         for (page, opened, (left, width, shade)) in cases {
-            let place = cover(page, opened, WIDTH);
+            let place = cover(page, opened, WIDTH.into());
             let expected = Place::spanning(left, width).shaded(shade);
             let apart = place.minus(expected);
             let farthest = apart.left.abs().max(apart.right.abs());

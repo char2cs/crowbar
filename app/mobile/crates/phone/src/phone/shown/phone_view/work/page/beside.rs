@@ -2,16 +2,19 @@ use std::rc::Rc;
 
 use codeview::{CodePage, FilesPage, Workspace};
 use gpui::{App, AppContext as _, Entity};
+use sheet::Face;
 use stage::Page;
 use stageview::{Body, WebPage, Words};
 
 use crate::phone::shown::phone_view::work::page::desk_frame::DeskFrame;
 
+pub(super) type Top = (Words, Vec<Face>);
+
 #[derive(Debug)]
 pub(crate) struct Beside {
     pub(crate) code: Entity<CodePage>,
     pub(crate) files: Entity<FilesPage>,
-    pub(super) words: Option<Words>,
+    pub(super) top: Option<Top>,
     holes: [Entity<WebPage>; 2],
 }
 
@@ -28,7 +31,7 @@ impl Beside {
         Self {
             code: cx.new(|cx| CodePage::new(desk.clone(), in_code.into(), cx)),
             files: cx.new(|cx| FilesPage::new(desk.clone(), in_files.into(), cx)),
-            words: None,
+            top: None,
             holes,
         }
     }
