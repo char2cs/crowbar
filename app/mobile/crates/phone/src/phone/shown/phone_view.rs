@@ -17,6 +17,7 @@ use stage::{Gesture, List, Stage, Touch};
 use stageview::StageView;
 
 use crate::phone::cover::Cover;
+use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::ports::Ports;
@@ -31,6 +32,7 @@ pub struct PhoneView {
     ports: Ports,
     chosen: Option<Gesture>,
     rest: Rest,
+    look: ChosenLook,
     button: Option<Request>,
     shortcuts: Option<Request>,
     lost: Option<Task<()>>,
@@ -62,6 +64,7 @@ impl PhoneView {
             ports,
             chosen: None,
             rest: Rest::default(),
+            look: ChosenLook::default(),
             button: None,
             shortcuts: None,
             lost: None,

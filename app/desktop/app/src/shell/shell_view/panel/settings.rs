@@ -1,3 +1,3 @@
-pub(super) mod font;
 mod pane;
+pub(super) mod preferences;
 pub(crate) mod tab;

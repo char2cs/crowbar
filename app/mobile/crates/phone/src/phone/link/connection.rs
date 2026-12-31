@@ -3,7 +3,11 @@ use std::sync::Arc;
 
 use daemonapi::CORE_ORIGIN;
 use gradient::SpaceTheme;
+use keymap::Keymap;
 use protocol::DaemonTransport;
+use settings::{
+    KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, LookChoice, Read as _, chosen_chords,
+};
 use sidebar::Sink;
 use store::{Follower, HostDesk, Ports, SettingsAdapter, Store, StoredTheme, SystemFonts};
 use tokio::runtime::{Handle, Runtime};
@@ -41,8 +45,9 @@ impl Connection {
     pub fn start(
         directory: &Path,
         (registry, tokens): (&Arc<HostRegistry>, &Arc<dyn TokenStore>),
-        inbox: &Inbox,
+        own: (&Inbox, SystemFonts),
     ) -> Result<Self> {
+        let (inbox, fonts) = own;
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(THREADS)
             .enable_all()
@@ -62,7 +67,7 @@ impl Connection {
         };
         let store = Store::start(runtime.handle(), &daemons, hosts, ports);
         let file = directory.join(SETTINGS_FILE);
-        let settings = store.settings(file, inbox.signal(), SystemFonts::default())?;
+        let settings = store.settings(file, inbox.signal(), fonts)?;
         Ok(Self {
             store,
             settings,
@@ -92,6 +97,16 @@ impl Hosts for Connection {
     ) -> SpaceTheme {
         let stored = store::stored_theme(&self.settings, space);
         stored.map_or_default(|stored| StoredTheme::read(&stored))
+    }
+
+    fn look(&self) -> LookChoice {
+        LookChoice::read(&self.settings)
+    }
+
+    fn keymap(&self) -> Keymap {
+        let stored = |key: &str| self.settings.get(&Key::from(key));
+        let (own, preset) = (stored(KEYBINDING_OVERRIDES), stored(KEYBINDING_PRESET));
+        Keymap::with_overrides(chosen_chords(own.as_ref(), preset.as_ref()))
     }
 
     fn come_back(&self) {
@@ -125,6 +140,8 @@ fn daemons(
 
 #[cfg(test)]
 mod tests {
+    use keymap::ShellCommand;
+    use settings::Write as _;
     use std::io;
     use std::result::Result as StdResult;
     use std::sync::Mutex;
@@ -198,7 +215,8 @@ mod tests {
         let (end, ended) = channel();
         let tokens: Arc<dyn TokenStore> = Arc::new(SilentUntil(Mutex::new(ended)));
         let ends = (&paired(&["off"]), &tokens);
-        let mut started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+        let own = (&Inbox::default(), SystemFonts::default());
+        let mut started = Connection::start(Path::new(HOME), ends, own).unwrap();
         let origins = Arc::new(ExactOrigins::new(vec![], CORE_ORIGIN));
         let transport = Arc::clone(&started.transport);
         let entered = started.runtime.enter();
@@ -220,7 +238,8 @@ mod tests {
         for hosts in CASES {
             let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
             let ends = (&paired(hosts), &tokens);
-            let started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+            let own = (&Inbox::default(), SystemFonts::default());
+            let started = Connection::start(Path::new(HOME), ends, own).unwrap();
             let listed = started.places().hosts();
             let listed: Vec<_> = listed.iter().map(|host| host.id.as_str()).collect();
             assert_eq!(listed, hosts);
@@ -229,12 +248,33 @@ mod tests {
     }
 
     #[test]
+    fn what_is_chosen_in_the_settings_is_what_the_app_reads() {
+        let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+        let ends = (&paired(&[]), &tokens);
+        let own = (&Inbox::default(), SystemFonts::default());
+        let started = Connection::start(Path::new(HOME), ends, own).unwrap();
+        let settings = started.settings();
+        let chord = [("agent.newChat".to_owned(), "mod+shift+y".to_owned())];
+        for (key, value) in [
+            (LookChoice::MODE, "dark".into()),
+            (KEYBINDING_OVERRIDES, settings::Value::Map(chord.into())),
+        ] {
+            settings.set(&Key::from(key), value).unwrap();
+        }
+        assert_eq!(started.look().mode.as_deref(), Some("dark"));
+        let keymap = started.keymap();
+        let chord = keymap.chord_of(ShellCommand::NewChat);
+        assert_eq!(chord, Some("mod+shift+y"));
+    }
+
+    #[test]
     fn a_start_blocks_no_thread_and_the_relay_is_open_after_it() {
         let runtime = tokio::runtime::Builder::new_current_thread().build();
         let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
         let registry = paired(&[]);
         let started = runtime.unwrap().block_on(async {
-            Connection::start(Path::new(HOME), (&registry, &tokens), &Inbox::default())
+            let own = (&Inbox::default(), SystemFonts::default());
+            Connection::start(Path::new(HOME), (&registry, &tokens), own)
         });
         let relay = started.unwrap().relay;
         assert_ne!(relay.addr().port(), 0);

@@ -6,7 +6,9 @@ use std::sync::Arc;
 use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, Entity, Window, WindowOptions};
 use platform::Shell;
+use store::SystemFonts;
 use transport::{CachedTokenStore, HostRegistry, OsKeychain, TokenStore};
+use ui::InstalledFonts;
 
 use crate::phone::boot::{look, places, repairs};
 use crate::phone::cover::Cover;
@@ -57,11 +59,11 @@ fn keep_a_log(home: &Path) -> std::result::Result<(), diagnostics::Error> {
 
 fn connect(
     directory: &Path,
-    inbox: &Inbox,
+    ends: (&Inbox, SystemFonts),
 ) -> Result<Connection> {
     let registry = Arc::new(HostRegistry::open(directory.join(HOSTS_FILE))?);
     let tokens: Arc<dyn TokenStore> = Arc::new(CachedTokenStore::new(OsKeychain::phone()));
-    Connection::start(directory, (&registry, &tokens), inbox)
+    Connection::start(directory, (&registry, &tokens), ends)
 }
 
 fn open_the_window(
@@ -70,7 +72,12 @@ fn open_the_window(
     cx: &mut App,
 ) -> anyhow::Result<()> {
     let inbox = Inbox::default();
-    let connection = match connect(directory, &inbox) {
+    let fonts = InstalledFonts::read(cx);
+    let fonts = SystemFonts {
+        all: fonts.all,
+        monospace: fonts.monospace,
+    };
+    let connection = match connect(directory, (&inbox, fonts)) {
         Ok(connection) => Rc::new(connection),
         Err(error) => return stay_covered(shell, &error.to_string(), cx),
     };

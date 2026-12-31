@@ -7,10 +7,10 @@ use crate::shell::inbox::signal::logged;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_strip::TAB_LIST_SCOPE;
 use crate::shell::shell_view::panel::navigation::sidebar::panel::sidebar_position::SIDEBAR_POSITION;
-use crate::shell::shell_view::panel::settings::font::preferences::editor_preferences::{
+use crate::shell::shell_view::panel::settings::preferences::editor_preferences::{
     self, editor_settings,
 };
-use crate::shell::shell_view::panel::settings::font::preferences::terminal_preferences::{
+use crate::shell::shell_view::panel::settings::preferences::terminal_preferences::{
     KEYS, terminal_settings,
 };
 use crate::shell::shell_view::panel::settings::tab::readout::BUILD_READOUT;

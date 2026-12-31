@@ -1,9 +1,14 @@
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD as STANDARD;
 use settings::{Line, Record};
 use sheet::{Icon, Tone};
+use ui::png_of;
 
+use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::draw::piece::glyph;
 
 const LINE: &str = "\n";
+const PICTURE: u16 = 72;
 const TAG: &str = " \u{b7} ";
 
 pub(in crate::phone::panel::settings::draw) fn words(record: &Record) -> (Option<String>, Tone) {
@@ -35,8 +40,16 @@ pub(in crate::phone::panel::settings::draw) fn tone_of(tone: settings::Tone) -> 
     }
 }
 
-pub(in crate::phone::panel::settings::draw) fn icon(record: &Record) -> Option<Icon> {
-    record.icon_stem().map(glyph)
+pub(in crate::phone::panel::settings::draw) fn icon(
+    drawing: &Drawing<'_>,
+    record: &Record,
+) -> Option<Icon> {
+    let picture = record.artwork_svg();
+    let picture = picture.and_then(|svg| png_of(svg, PICTURE, &drawing.source.renderer));
+    let picture = picture.map(|file| Icon::Picture {
+        data: STANDARD.encode(file),
+    });
+    picture.or_else(|| record.icon_stem().map(glyph))
 }
 
 #[cfg(test)]
