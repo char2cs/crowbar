@@ -76,20 +76,15 @@ impl Rowset {
 
     pub(super) fn press(
         &self,
-        at: usize,
-        label: &str,
+        id: &'static str,
+        (label, icon): (&str, IconName),
         intent: &Intent,
     ) -> AnyElement {
         let look = &self.look;
-        let icon = match intent {
-            Intent::StartCreateSpace => IconName::Plus,
-            _ => IconName::ArrowClockwise,
-        };
-        let id = format!("press {label}");
         let (view, intent) = (self.view.clone(), intent.clone());
         let pressed = look.pressed();
         let row = div()
-            .id(("press", at))
+            .id(id)
             .relative()
             .mx(look.points(NOTE_TOP))
             .h(look.points(ROW))
@@ -107,7 +102,7 @@ impl Rowset {
                     .line_height(look.points(NAME_LINE))
                     .child(label.to_owned()),
             );
-        let sight = Sight::button(label, Thing::Other(id));
+        let sight = Sight::button(label, Thing::Other(format!("press {id}")));
         self.sights.note(row, sight).into_any_element()
     }
 
@@ -128,11 +123,21 @@ impl Rowset {
     }
 }
 
+pub(crate) fn note_height(
+    text: &str,
+    width: f32,
+    look: &Look,
+) -> f32 {
+    let room = width - 2.0 * SIDE * look.scale;
+    let lines = look.lines(text, (NOTE, room));
+    NOTE_LINE * lines
+}
+
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{App, TestAppContext, Window, px};
 
-    use sidebar::ScopeSync;
+    use sidebar::{HostState, Notice, OperationId, OperationPhase, ScopeSync, SpaceOperation};
 
     use crate::test_support::screen::Screen;
 
@@ -154,5 +159,52 @@ mod tests {
         screen.refresh();
         let ids: Vec<String> = screen.elements().into_iter().map(|one| one.id).collect();
         assert_eq!(ids, ["hosts", "space home"]);
+    }
+
+    fn failed(reason: &str) -> SpaceOperation {
+        let phase = OperationPhase::Failed {
+            reason: reason.to_owned(),
+        };
+        let mut held = SpaceOperation::new(OperationId::from("op"), "Import".to_owned(), phase);
+        held.operation.id = Some(OperationId::from("op"));
+        held
+    }
+
+    fn holds(
+        screen: &mut Screen<'_>,
+        held: &SpaceOperation,
+    ) {
+        for (_, tree) in screen.shell.spaces.borrow_mut().iter_mut() {
+            tree.operation = Some(held.clone());
+            tree.notice = Some(Notice::Project);
+        }
+        screen.refresh();
+    }
+
+    #[gpui::test]
+    fn a_long_error_ends_above_what_follows_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        holds(&mut screen, &failed(&"it is not a repository ".repeat(8)));
+        for scale in [1.0, 2.0] {
+            let size = |window: &mut Window, _: &mut App| window.set_rem_size(px(16.0 * scale));
+            screen.cx.update(size);
+            screen.refresh();
+            let note = screen.element("note 2").frame;
+            let next = screen.element("press retry").frame.y;
+            assert!(note.y + note.height <= next, "{note:?} {next}");
+        }
+    }
+
+    #[gpui::test]
+    fn each_thing_one_can_press_has_a_name_of_its_own(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        screen.shell.is(HostState::Down);
+        holds(&mut screen, &failed("no"));
+        let pressed = screen.ids("press");
+        let mut names = pressed.clone();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), pressed.len(), "{pressed:?}");
+        assert!(names.len() > 3);
     }
 }

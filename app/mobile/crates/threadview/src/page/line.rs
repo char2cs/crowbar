@@ -1,4 +1,5 @@
 use sidebar::Intent;
+use ui::IconName;
 
 use crate::page::tally::Tally;
 
@@ -26,7 +27,9 @@ pub(crate) enum Line {
     },
     Note(String),
     Press {
+        id: &'static str,
         label: &'static str,
+        icon: IconName,
         intent: Box<Intent>,
     },
     Loading,
@@ -36,18 +39,18 @@ const TITLE: f32 = 80.0;
 const HEADING: f32 = 50.0;
 const FOLDER: f32 = 58.0;
 const ROW: f32 = 54.0;
-const NOTE: f32 = 44.0;
-const LONG_NOTE: f32 = 66.0;
-const LONG_FROM: usize = 44;
+const NOTE: f32 = 24.0;
 
 impl Line {
-    pub(crate) fn height(&self) -> f32 {
+    pub(crate) fn height(
+        &self,
+        measured: impl Fn(&str) -> f32,
+    ) -> f32 {
         match self {
             Self::Title { .. } => TITLE,
             Self::Heading { .. } => HEADING,
             Self::Folder { .. } => FOLDER,
-            Self::Note(text) if text.chars().count() > LONG_FROM => LONG_NOTE,
-            Self::Note(_) => NOTE,
+            Self::Note(text) => NOTE + measured(text),
             _ => ROW,
         }
     }
@@ -75,20 +78,14 @@ mod tests {
             Line::Heading { at: 0 },
             Line::Gone { at: 0, indent: 0 },
             Line::Press {
+                id: "new-space",
+                icon: IconName::Plus,
                 label: "New space",
                 intent: Box::new(Intent::StartCreateSpace),
             },
         ];
         for line in cases {
-            assert!(line.height() > FINGER, "{line:?}");
+            assert!(line.height(|_| 0.0) > FINGER, "{line:?}");
         }
-    }
-
-    #[test]
-    fn a_line_that_wraps_takes_two_lines() {
-        let short = Line::Note("No threads yet.".to_owned());
-        let long =
-            Line::Note("Turn the computer on, or check that Crowbar is running there.".to_owned());
-        assert!(long.height() > short.height());
     }
 }

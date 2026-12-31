@@ -54,7 +54,7 @@ impl View {
         (asked, alert): (Asked, Alert),
         cx: &mut Context<'_, Self>,
     ) {
-        self.asked = Some(asked);
+        self.asked = Some((asked, alert.clone()));
         Self::ask(Request::Alert(alert), cx);
     }
 

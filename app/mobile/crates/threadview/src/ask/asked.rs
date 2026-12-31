@@ -3,6 +3,7 @@ use sidebar::{Command, Confirmation, HostId, ProjectId, Question, RowId, SpaceIc
 use slotview::Confirm;
 
 use crate::ask::purpose::Purpose;
+use crate::ask::wrong::Wrong;
 
 const CANCEL: &str = "Cancel";
 pub(crate) const GO: &str = "go";
@@ -87,14 +88,25 @@ impl Asked {
         self,
         button: &str,
         text: &str,
-    ) -> Option<Command> {
+    ) -> Result<Option<Command>, Wrong> {
         if let (Self::Icon(project), PLAIN) = (&self, button) {
             let (project, icon) = (project.clone(), SpaceIcon::Default);
-            return Some(Command::SetSpaceIcon { project, icon });
+            return Ok(Some(Command::SetSpaceIcon { project, icon }));
         }
         if button != GO {
-            return None;
+            return Ok(None);
         }
+        let wrong = match &self {
+            Self::Icon(_) => Wrong::NotAnEmoji,
+            _ => Wrong::NoName,
+        };
+        self.done(text).map(Some).ok_or(wrong)
+    }
+
+    fn done(
+        self,
+        text: &str,
+    ) -> Option<Command> {
         let name = Some(text.trim().to_owned()).filter(|name| !name.is_empty());
         match self {
             Self::Sure(command) => Some(command),
@@ -174,6 +186,21 @@ impl Asked {
     }
 }
 
+pub(crate) fn again(
+    alert: Alert,
+    (text, wrong): (&str, Wrong),
+) -> Alert {
+    let field = alert.field.map(|field| Field {
+        text: text.to_owned(),
+        ..field
+    });
+    Alert {
+        message: Some(wrong.to_string()),
+        field,
+        ..alert
+    }
+}
+
 fn cancel(title: &str) -> Button {
     Button {
         id: "cancel".to_owned(),
@@ -200,7 +227,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_name_becomes_the_command_and_an_empty_one_nothing() {
+    fn a_name_becomes_the_command_and_an_empty_one_is_told() {
         let (row, space) = (RowId::from("a"), ProjectId::from("home"));
         let renamed = |name: &str| Command::Rename {
             row: row.clone(),
@@ -223,13 +250,13 @@ mod tests {
         let named = || Asked::RowName(row.clone());
         let marked = || Asked::Icon(space.clone());
         let cases = [
-            (named(), GO, " Sync ", Some(renamed("Sync"))),
-            (named(), GO, "  ", None),
-            (named(), "cancel", "Sync", None),
-            (folder, GO, "Later", Some(made)),
-            (marked(), GO, "🚀", Some(icon(rocket))),
-            (marked(), GO, "too long", None),
-            (marked(), PLAIN, "", Some(icon(SpaceIcon::Default))),
+            (named(), GO, " Sync ", Ok(Some(renamed("Sync")))),
+            (named(), GO, "  ", Err(Wrong::NoName)),
+            (named(), "cancel", "Sync", Ok(None)),
+            (folder, GO, "Later", Ok(Some(made))),
+            (marked(), GO, "🚀", Ok(Some(icon(rocket)))),
+            (marked(), GO, "too long", Err(Wrong::NotAnEmoji)),
+            (marked(), PLAIN, "", Ok(Some(icon(SpaceIcon::Default)))),
         ];
         for (asked, button, text, wanted) in cases {
             assert_eq!(asked.command(button, text), wanted, "{text:?}");
@@ -245,6 +272,6 @@ mod tests {
         assert_eq!(alert.message, Some(question.body));
         let titles: Vec<&str> = alert.buttons.iter().map(|one| one.title.as_str()).collect();
         assert_eq!(titles, [question.cancel, question.confirm]);
-        assert_eq!(asked.command(GO, ""), Some(question.command));
+        assert_eq!(asked.command(GO, ""), Ok(Some(question.command)));
     }
 }

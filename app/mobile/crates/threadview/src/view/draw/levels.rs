@@ -84,7 +84,7 @@ impl View {
         let position = self.spaces.position(self.clock.now());
         let spaces = self.shelf.spaces().to_vec();
         if spaces.is_empty() {
-            let (spot, page) = self.without_spaces(look);
+            let (spot, page) = self.without_spaces(width, look);
             let rows = Rowset::new((spot, page), look, &self.sights, cx.weak_entity());
             return div()
                 .size_full()
@@ -122,7 +122,9 @@ impl View {
         look: &Look,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
-        let page = self.page(spot, look);
+        let place = self.stand.levels.get(at);
+        let width = place.map_or(0.0, |place| place.width);
+        let page = self.page(spot, width, look);
         let extents = page.extents.clone();
         let scroll = self.scrolls.entry(spot.clone()).or_default();
         let scroll = scroll.clone();

@@ -18,6 +18,7 @@ sidebar.workspace = true
 slotview.workspace = true
 stage.workspace = true
 store.workspace = true
+thiserror.workspace = true
 tracing.workspace = true
 ui.workspace = true
 
