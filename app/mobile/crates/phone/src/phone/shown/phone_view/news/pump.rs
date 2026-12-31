@@ -39,6 +39,9 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.panels.settings_took(&outcome) {
+            return;
+        }
         match outcome {
             Outcome::OpenChat { chat, project } => {
                 self.open_thread((&project, &chat), window, cx);
@@ -71,7 +74,7 @@ impl PhoneView {
     }
 
     fn hear_for_the_pages(
-        &self,
+        &mut self,
         outcome: Outcome,
         cx: &mut Context<'_, Self>,
     ) {
@@ -81,6 +84,7 @@ impl PhoneView {
                 space,
                 contributors,
             } => self.offer_places((&pane, &space), &contributors, cx),
+            Outcome::NeedsApproval { extension, message } => self.ask_approval(extension, message),
             Outcome::ExtensionsChanged(host) => self.follow_extensions(&host, cx),
             Outcome::Attach {
                 pane,

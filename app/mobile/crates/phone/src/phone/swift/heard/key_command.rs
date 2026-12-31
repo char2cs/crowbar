@@ -2,15 +2,17 @@ use keymap::{Keymap, ShellCommand};
 use sheet::{Modifier, Shortcut};
 
 const JOINT: char = '+';
+const SETTINGS: &str = "mod+,";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyCommand {
     NewThread,
     CloseTab,
+    Settings,
 }
 
 impl KeyCommand {
-    const ALL: [Self; 2] = [Self::NewThread, Self::CloseTab];
+    const ALL: [Self; 3] = [Self::NewThread, Self::CloseTab, Self::Settings];
 
     #[must_use]
     pub fn of_id(id: &str) -> Option<Self> {
@@ -22,7 +24,8 @@ impl KeyCommand {
         self,
         keymap: &Keymap,
     ) -> Option<Shortcut> {
-        let chord = keymap.chord_of(self.on_the_desktop())?;
+        let bound = self.on_the_desktop();
+        let chord = bound.map_or(Some(SETTINGS), |bound| keymap.chord_of(bound))?;
         let (modifiers, key) = chord.rsplit_once(JOINT)?;
         Some(Shortcut {
             id: self.id().to_owned(),
@@ -32,10 +35,17 @@ impl KeyCommand {
         })
     }
 
-    fn on_the_desktop(self) -> ShellCommand {
+    #[must_use]
+    pub fn rebindable() -> Vec<String> {
+        let bound = Self::ALL.into_iter().filter_map(Self::on_the_desktop);
+        bound.map(|command| command.id().to_owned()).collect()
+    }
+
+    fn on_the_desktop(self) -> Option<ShellCommand> {
         match self {
-            Self::NewThread => ShellCommand::NewChat,
-            Self::CloseTab => ShellCommand::CloseTab,
+            Self::NewThread => Some(ShellCommand::NewChat),
+            Self::CloseTab => Some(ShellCommand::CloseTab),
+            Self::Settings => None,
         }
     }
 
@@ -43,6 +53,7 @@ impl KeyCommand {
         match self {
             Self::NewThread => "new-thread",
             Self::CloseTab => "close-tab",
+            Self::Settings => "settings",
         }
     }
 
@@ -50,6 +61,7 @@ impl KeyCommand {
         match self {
             Self::NewThread => "New thread",
             Self::CloseTab => "Close tab",
+            Self::Settings => "Settings",
         }
     }
 }
@@ -75,7 +87,8 @@ mod tests {
             &'a str,
             &'a [Modifier],
         );
-        let cases: [Case<'_>; 3] = [
+        let cases: [Case<'_>; 4] = [
+            (KeyCommand::Settings, &[], ",", &[Modifier::Command]),
             (KeyCommand::NewThread, &[], "n", &[Modifier::Command]),
             (KeyCommand::CloseTab, &[], "w", &[Modifier::Command]),
             (

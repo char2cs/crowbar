@@ -27,6 +27,7 @@ impl PhoneView {
             Event::OpenDialog(opening) => self.open_dialog(opening, window, cx),
             Event::Follow(outcome) => self.hear_outcome((**outcome).clone(), window, cx),
             Event::PairAgain { host } => Self::pair_again(host, window, cx),
+            Event::EditTheme { space } => self.open_theme(space, window, cx),
             Event::OpenHosts => self
                 .stage
                 .update(cx, |stage, cx| stage.open_strip(window, cx)),

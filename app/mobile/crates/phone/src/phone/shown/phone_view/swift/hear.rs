@@ -14,8 +14,10 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let is_kept = self.is_kept_from_the_pages(answer);
         self.tell_the_arrival(answer, window, cx);
-        if self.is_kept_from_the_pages(answer) {
+        self.tell_the_panels(answer, window, cx);
+        if is_kept {
             return;
         }
         if let Some(wish) = self.wish_of(answer) {
@@ -55,7 +57,8 @@ impl PhoneView {
         answer: &Answer,
     ) -> bool {
         let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
-        is_for_a_page && self.is_covered()
+        let is_covered = is_for_a_page && self.is_covered();
+        is_covered || self.is_for_a_panel(answer)
     }
 
     fn tell_threads(
@@ -112,6 +115,7 @@ impl PhoneView {
         match KeyCommand::of_id(id) {
             Some(KeyCommand::NewThread) => self.tell_threads(&Answer::NewThread, cx),
             Some(KeyCommand::CloseTab) => self.close_the_tab(cx),
+            Some(KeyCommand::Settings) => self.open_settings(None),
             None => tracing::warn!(id, "Swift pressed a key nobody offered"),
         }
     }

@@ -33,4 +33,6 @@ pub trait Hosts {
     ) -> Result<()>;
 
     fn come_back(&self);
+
+    fn deliver_settings(&self);
 }

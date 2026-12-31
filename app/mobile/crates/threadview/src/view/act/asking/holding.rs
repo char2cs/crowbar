@@ -1,12 +1,13 @@
 use gpui::{Pixels, Point};
 use sheet::HeldRow;
-use sidebar::{MenuContext, MenuEntry, Row, row_menu, space_menu};
+use sidebar::{Command, Intent, MenuContext, MenuEntry, Row, row_menu, space_menu};
 
 use crate::ask::menu::groups;
 use crate::look::sight::frame_of;
 use crate::look::thing::Thing;
 use crate::view::View;
 
+const THEME: &str = "Edit Theme…";
 const ROW_CORNER: f32 = 15.0;
 const SPACE_CORNER: f32 = 14.0;
 
@@ -35,7 +36,9 @@ impl View {
         thing: &Thing,
     ) -> Option<Vec<MenuEntry>> {
         if let Thing::Space(space) | Thing::FoundSpace(space) = thing {
-            return Some(space_menu(&**self.shelf.data(), space));
+            let theme = MenuEntry::action(THEME, Intent::Send(Command::EditTheme));
+            let more = space_menu(&**self.shelf.data(), space);
+            return Some([theme].into_iter().chain(more).collect());
         }
         let row = self.row_of(thing)?;
         let context = MenuContext::of(&**self.shelf.data(), &row.id);

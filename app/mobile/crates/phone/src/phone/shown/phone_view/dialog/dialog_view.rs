@@ -10,7 +10,12 @@ use ui::{
 
 use crate::phone::shown::phone_view::dialog::dialog_event::DialogEvent;
 
-const CANCEL: &str = "dialog-cancel";
+const CANCEL: (&str, &str, DialogEvent) = ("dialog-cancel", "Cancel", DialogEvent::Cancelled);
+const APPROVAL: (&str, &str, DialogEvent) = (
+    "dialog-approval",
+    "Open Settings",
+    DialogEvent::OpensSettings,
+);
 const TITLE: &str = "dialog-title";
 const HEIGHT: f32 = 56.0;
 const EDGE: f32 = 8.0;
@@ -26,6 +31,7 @@ pub(super) struct DialogView {
     from: SharedString,
     page: Entity<WebPage>,
     is_busy: bool,
+    lacks_approval: bool,
 }
 
 impl EventEmitter<DialogEvent> for DialogView {}
@@ -40,6 +46,7 @@ impl DialogView {
             from: from.to_owned().into(),
             page,
             is_busy: false,
+            lacks_approval: false,
         }
     }
 
@@ -72,15 +79,25 @@ impl DialogView {
         cx.notify();
     }
 
-    fn cancel(
+    pub(super) fn needs_approval(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.lacks_approval = true;
+        cx.notify();
+    }
+
+    fn button(
+        button: (&'static str, &'static str, DialogEvent),
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> Stateful<Div> {
+        let (id, name, event) = button;
         let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         div()
-            .id(CANCEL)
-            .debug_selector(|| CANCEL.into())
+            .id(id)
+            .debug_selector(move || id.into())
             .relative()
             .flex()
             .flex_none()
@@ -91,9 +108,9 @@ impl DialogView {
             .text_size(px(NAME * theme.ui_scale()))
             .click_target()
             .child(touch_wash(palette.accent(), px(REACH.0 / 2.0)))
-            .child("Cancel")
-            .readable(ReadPart::button(CANCEL, "Cancel"))
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(DialogEvent::Cancelled)))
+            .child(name)
+            .readable(ReadPart::button(id, name))
+            .on_click(cx.listener(move |_, _, _, cx| cx.emit(event)))
     }
 
     fn heading(
@@ -138,6 +155,9 @@ impl Render for DialogView {
         let busy = self
             .is_busy
             .then(|| Spinner::new("dialog-busy").size(px(SPINNER)));
+        let approval = self
+            .lacks_approval
+            .then(|| Self::button(APPROVAL, window, cx));
         let bar = div()
             .flex()
             .flex_none()
@@ -145,8 +165,9 @@ impl Render for DialogView {
             .gap(px(GAP))
             .h(height(window, cx))
             .px(px(EDGE))
-            .child(Self::cancel(window, cx))
+            .child(Self::button(CANCEL, window, cx))
             .child(self.heading(window, cx))
+            .children(approval)
             .children(busy);
         div()
             .flex()
@@ -162,6 +183,9 @@ impl Render for DialogView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use protocol::{DisplayText, ErrorCode, RequestId, RpcError};
+    use sheet::Request;
+    use store::Outcome;
 
     use crate::phone::shown::phone_view::dialog::test_support::{REGISTER, RESTS, WORKS, asked};
 
@@ -190,5 +214,29 @@ mod tests {
             assert_eq!(opened.rested() > rested, comes_to_rest, "{frame}");
             rested = opened.rested();
         }
+    }
+
+    #[gpui::test]
+    fn a_page_that_lacks_approval_offers_the_settings(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        opened.web.say(REGISTER);
+        let pane = opened.desk_dialog().expect("a page");
+        let reason = DisplayText::new("Approve this first.").unwrap();
+        opened.send(Outcome::PageAnswered {
+            pane: pane.to_string(),
+            request: RequestId::new(1),
+            result: Err(RpcError::new(ErrorCode::NeedsApproval, reason)),
+        });
+        opened.press_part("dialog-approval");
+        assert!(opened.find_part("dialog-approval").is_none());
+        assert!(
+            opened
+                .spoken
+                .last(|said| match said {
+                    Request::Show { id, .. } => Some(id == "settings"),
+                    _ => None,
+                })
+                .unwrap_or_default()
+        );
     }
 }

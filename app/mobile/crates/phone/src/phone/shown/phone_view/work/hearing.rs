@@ -47,6 +47,7 @@ impl PhoneView {
             Event::Command { command, .. } if command == SHOW_THE_CODE => {
                 self.turn_to(Page::Code, window, cx);
             },
+            Event::Command { command, .. } if self.open_settings_of(command) => {},
             Event::Command { command, .. } if command == DISMISS => {
                 self.leave_the_thread(window, cx);
             },

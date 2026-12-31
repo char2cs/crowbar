@@ -91,6 +91,7 @@ impl Room {
             host: Some("studio".into()),
             space: Some("Inventory".into()),
             client,
+            page: None,
         });
         Self {
             backend,

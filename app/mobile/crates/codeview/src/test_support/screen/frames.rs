@@ -1,9 +1,9 @@
 use gpui::{Bounds, point, px, size};
-use panehost::ModalPage;
+use panehost::{ModalPage, VisiblePane};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::{Call, KeyboardMotion};
+use webview::{Call, Corners, KeyboardMotion};
 
 use crate::test_support::screen::Screen;
 use crate::workspace::Workspace;
@@ -80,6 +80,8 @@ impl Screen<'_> {
             entry: "ui/discard.html".to_owned(),
             params: Vec::new(),
         };
+        let page = VisiblePane::modal(page, webview::Bounds::default(), Corners::default());
+        let page = page.expect("a page");
         let bounds = Bounds::new(point(px(0.0), px(top)), size(px(402.0), px(600.0)));
         self.workspace.update(self.cx, |desk, cx| {
             desk.show_dialog(page, cx);

@@ -106,7 +106,7 @@ impl PhoneView {
             .update(cx, |stage, cx| stage.open(Page::Threads, window, cx));
     }
 
-    fn lead_the_desk_to(
+    pub(crate) fn lead_the_desk_to(
         &self,
         space: &str,
     ) {

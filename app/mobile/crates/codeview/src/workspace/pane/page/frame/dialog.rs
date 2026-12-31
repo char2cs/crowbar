@@ -1,19 +1,15 @@
 use gpui::Context;
-use panehost::{ModalPage, PaneDisplay, VisiblePane};
+use panehost::{PaneDisplay, VisiblePane};
 use protocol::{PaneId, ShellFrame};
-use webview::Corners;
 
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::frame::placing::within;
 use crate::workspace::pane::page::pages::Place;
-use crate::workspace::part::trouble::Trouble as _;
-
-const SHOWING: &str = "showing a dialog";
 
 impl Workspace {
     pub fn show_dialog(
         &mut self,
-        page: ModalPage,
+        page: VisiblePane,
         cx: &mut Context<'_, Self>,
     ) {
         self.pages.dialog = Some((page, None));
@@ -46,7 +42,7 @@ impl Workspace {
     #[must_use]
     pub fn dialog(&self) -> Option<PaneId> {
         let (page, _) = self.pages.dialog.as_ref()?;
-        page.pane_id().or_tell(SHOWING)
+        Some(page.pane.clone())
     }
 
     #[must_use]
@@ -66,11 +62,10 @@ impl Workspace {
     pub(super) fn dialog_place(&self) -> Option<VisiblePane> {
         let (page, place) = self.pages.dialog.as_ref()?;
         let (whole, seen) = (*place)?;
-        let placed = VisiblePane::modal(page.clone(), within(seen), Corners::default());
-        let placed = placed.or_tell(SHOWING)?;
         Some(VisiblePane {
+            bounds: within(seen),
             page: within(whole),
-            ..placed
+            ..page.clone()
         })
     }
 }

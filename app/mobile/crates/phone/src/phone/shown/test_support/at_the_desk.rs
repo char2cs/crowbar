@@ -23,4 +23,9 @@ impl Opened {
         };
         self.ear.view.read_with(&self.window, tabs)
     }
+
+    pub(crate) fn desk_dialog(&mut self) -> Option<protocol::PaneId> {
+        let desk = |view: &PhoneView, cx: &App| view.work.desk.read(cx).dialog();
+        self.ear.view.read_with(&self.window, desk)
+    }
 }

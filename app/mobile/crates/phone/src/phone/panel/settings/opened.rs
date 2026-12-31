@@ -41,10 +41,11 @@ impl Opened {
     ) -> Self {
         let snapshot = source.settings.snapshot().on(opening.client.clone());
         let state = State::new(schema, snapshot, None, Primary::Platform);
+        let path = opening.page.clone().map(Place::Page);
         let mut opened = Self {
             state,
             opening,
-            path: Vec::new(),
+            path: path.into_iter().collect(),
             touched: None,
             trouble: None,
             renamed: None,
@@ -56,6 +57,7 @@ impl Opened {
         opened
             .state
             .follow_agents(&source.records.records(AGENT_RECORDS));
+        opened.keep_what_is_there(source);
         opened.draw(source);
         opened
     }

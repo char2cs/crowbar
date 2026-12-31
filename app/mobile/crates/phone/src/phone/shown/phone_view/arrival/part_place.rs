@@ -1,9 +1,11 @@
-use gpui::{Bounds, Context, Pixels, Window};
+use gpui::{Bounds, Context, Pixels, Size, Window, point};
 use sheet::Frame;
 use ui::Readout;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::said::elements::frame;
+
+const HALF: f32 = 0.5;
 
 impl PhoneView {
     pub(super) fn with_place_of(
@@ -16,11 +18,16 @@ impl PhoneView {
         window.defer(cx, move |window, cx| {
             let parts = Readout::of(window, cx);
             let part = parts.iter().find(|part| part.id == id);
-            let place: Bounds<Pixels> = part.map_or_default(|part| part.frame);
+            let place: Bounds<Pixels> = part.map_or_else(|| middle_of(window), |part| part.frame);
             let told = view.update(cx, |view, cx| then(view, frame(place), window, cx));
             told.unwrap_or_default();
         });
     }
+}
+
+fn middle_of(window: &Window) -> Bounds<Pixels> {
+    let middle = window.viewport_size().map(|side| side * HALF);
+    Bounds::new(point(middle.width, middle.height), Size::default())
 }
 
 #[cfg(test)]

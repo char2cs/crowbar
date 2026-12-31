@@ -17,9 +17,8 @@ impl PhoneView {
             StageEvent::Rail(RailButton::AddHost) => Self::add_host(window, cx),
             StageEvent::Title(page) => self.press_the_title(*page, cx),
             StageEvent::Button(_, button) => self.press_in_the_header(button, window, cx),
-            StageEvent::Rail(_) => {
-                tracing::debug!(?event, "the page that answers this is not open");
-            },
+            StageEvent::Rail(RailButton::Theme) => self.open_the_shown_theme(window, cx),
+            StageEvent::Rail(RailButton::Settings) => self.open_settings(None),
         }
     }
 

@@ -6085,6 +6085,7 @@ dependencies = [
  "anyhow",
  "async-channel",
  "atomicfile",
+ "backdrop",
  "base64 0.22.1",
  "chord",
  "codeview",

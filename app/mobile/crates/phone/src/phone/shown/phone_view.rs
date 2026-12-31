@@ -1,6 +1,7 @@
 mod arrival;
 mod dialog;
 mod news;
+mod panels;
 mod swift;
 pub(crate) mod threads;
 mod work;
@@ -14,7 +15,7 @@ use gpui::{
 };
 use sheet::Request;
 use stage::{Gesture, Stage};
-use stageview::{RailButton, StageView};
+use stageview::StageView;
 use ui::{Appearance, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
@@ -22,6 +23,7 @@ use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::dialog::Dialog;
+use crate::phone::shown::phone_view::panels::Panels;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
@@ -34,6 +36,7 @@ pub struct PhoneView {
     stage: Entity<StageView>,
     arrival: Option<Arrival>,
     dialog: Option<Dialog>,
+    panels: Panels,
     threads: Entity<threadview::View>,
     pub(crate) work: Work,
     toasts: Entity<ToastQueue>,
@@ -63,10 +66,7 @@ impl PhoneView {
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
         let toasts = parts.toasts.clone();
         let threads = threads((&ports, &route), &toasts, cx);
-        stage.update(cx, |stage, cx| {
-            put_on(stage, &threads, cx);
-            stage.offer(vec![RailButton::AddHost], cx);
-        });
+        stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
         let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
         heard.push(Self::listen_to(&work, window, cx));
@@ -74,6 +74,7 @@ impl PhoneView {
             stage,
             arrival: None,
             dialog: None,
+            panels: Panels::new(&ports),
             threads,
             work,
             toasts,

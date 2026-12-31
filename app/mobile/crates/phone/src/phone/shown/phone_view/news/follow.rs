@@ -21,9 +21,8 @@ impl PhoneView {
         self.feed_the_pages(cx);
         self.show_the_thread(cx);
         self.wear_the_chosen_look(window, cx);
-        let space = self.ports.places.active_project();
-        let space = space.as_ref().map(ProjectId::as_str);
-        let theme = self.ports.hosts.theme(space);
+        self.feed_the_panels(cx);
+        let theme = self.worn_theme();
         let chosen = self.ports.places.shown_host();
         let hosts = RailHosts { hosts, chosen };
         self.stage.update(cx, |stage, cx| {

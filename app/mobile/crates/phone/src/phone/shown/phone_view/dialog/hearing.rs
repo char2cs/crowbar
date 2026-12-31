@@ -16,6 +16,7 @@ impl PhoneView {
         | HostEvent::ModalClosed { pane, .. }
         | HostEvent::ModalBusy { pane, .. }
         | HostEvent::ModalHandlesDismiss { pane }
+        | HostEvent::ModalNeedsApproval { pane }
         | HostEvent::ModalDismissAnswered { pane, .. }) = told
         else {
             return false;
@@ -62,6 +63,9 @@ impl PhoneView {
                 self.finish_the_dialog(None, window, cx);
             },
             HostEvent::ModalDismissAnswered { close: false, .. } => dialog.is_asked = false,
+            HostEvent::ModalNeedsApproval { .. } => {
+                dialog.view.update(cx, DialogView::needs_approval);
+            },
             HostEvent::ModalHandlesDismiss { .. } => dialog.asks_the_page = true,
             HostEvent::ModalBusy { busy: true, .. } => {
                 dialog.view.update(cx, DialogView::start_work);

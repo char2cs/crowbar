@@ -2,13 +2,16 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Context, Window};
 use pagefeed::{modal_attribution, modal_page};
+use panehost::VisiblePane;
 use protocol::ModalResult;
 use stageview::{Cover, WebPage};
 use store::extensions::ModalOpening;
+use webview::{Bounds, Corners};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::dialog::Dialog;
 use crate::phone::shown::phone_view::dialog::dialog_cover::DialogCover;
+use crate::phone::shown::phone_view::dialog::dialog_event::DialogEvent;
 use crate::phone::shown::phone_view::dialog::dialog_frame::DialogFrame;
 use crate::phone::shown::phone_view::dialog::dialog_view::DialogView;
 
@@ -22,13 +25,34 @@ impl PhoneView {
         if self.arrival.is_some() {
             return self.dialog_closed(None, cx);
         }
-        let (page, from) = (modal_page(opening), modal_attribution(opening).label());
+        let page = modal_page(opening);
+        let page = VisiblePane::modal(page, Bounds::default(), Corners::default());
+        let words = (
+            opening.modal.title.as_str(),
+            &*modal_attribution(opening).label(),
+        );
+        match page {
+            Ok(page) => self.show_dialog((words, page), window, cx),
+            Err(error) => {
+                self.ports.fail(&error.to_string());
+                self.dialog_closed(None, cx);
+            },
+        }
+    }
+
+    pub(crate) fn show_dialog(
+        &mut self,
+        shown: ((&str, &str), VisiblePane),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (words, page) = shown;
         let desk = &self.work.desk;
         let frame = Rc::new(DialogFrame(desk.clone()));
         let hole = cx.new(|_| WebPage::new(frame));
-        let view = cx.new(|_| DialogView::new((&opening.modal.title, &from), hole));
-        let heard = cx.subscribe_in(&view, window, |view, _, _, window, cx| {
-            view.cancel_the_dialog(window, cx);
+        let view = cx.new(|_| DialogView::new(words, hole));
+        let heard = cx.subscribe_in(&view, window, |view, _, event, window, cx| {
+            view.hear_the_dialog_s_header(*event, window, cx);
         });
         desk.update(cx, |desk, cx| desk.show_dialog(page, cx));
         self.dialog = Some(Dialog {
@@ -62,6 +86,21 @@ impl PhoneView {
         let cover = dialog.map(|dialog| Rc::new(DialogCover(dialog.view.clone())) as Rc<dyn Cover>);
         self.stage.update(cx, |stage, cx| stage.cover(cover, cx));
         cx.notify();
+    }
+
+    fn hear_the_dialog_s_header(
+        &mut self,
+        event: DialogEvent,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            DialogEvent::Cancelled => self.cancel_the_dialog(window, cx),
+            DialogEvent::OpensSettings => {
+                self.finish_the_dialog(None, window, cx);
+                self.open_settings(None);
+            },
+        }
     }
 
     fn cancel_the_dialog(

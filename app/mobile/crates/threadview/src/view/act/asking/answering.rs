@@ -1,11 +1,13 @@
 use gpui::{Context, point, px};
 use sheet::Answer;
+use sidebar::{Command, Intent};
 
 use crate::ask::asked::{Asked, PICTURE, again};
 use crate::ask::browse::FOLDERS;
 use crate::ask::menu::picked;
 use crate::look::thing::Thing;
 use crate::view::View;
+use crate::view::event::Event;
 
 impl View {
     pub fn answer(
@@ -44,11 +46,18 @@ impl View {
         (menu, entry): (&str, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let thing = Thing::named(menu);
-        let entries = thing.and_then(|thing| self.entries_of(&thing));
+        let Some(thing) = Thing::named(menu) else {
+            return;
+        };
+        let entries = self.entries_of(&thing);
         let intent = entries.and_then(|entries| picked(&entries, entry));
-        if let Some(intent) = intent {
-            self.perform(intent, cx);
+        match (thing, intent) {
+            (
+                Thing::Space(space) | Thing::FoundSpace(space),
+                Some(Intent::Send(Command::EditTheme)),
+            ) => cx.emit(Event::EditTheme { space }),
+            (_, Some(intent)) => self.perform(intent, cx),
+            (_, None) => {},
         }
     }
 

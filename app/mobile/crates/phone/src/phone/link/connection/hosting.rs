@@ -53,6 +53,10 @@ impl Hosts for Connection {
         Ok(self.store.adopt(host, registry, client.to_owned())?)
     }
 
+    fn deliver_settings(&self) {
+        self.settings.deliver_pending();
+    }
+
     fn come_back(&self) {
         let (transport, relay) = (Arc::clone(&self.transport), Arc::clone(&self.relay));
         self.runtime.spawn(reopen(relay));

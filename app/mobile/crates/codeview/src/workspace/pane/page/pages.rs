@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use browserbar::BrowserBar;
 use gpui::{Bounds, Entity, Pixels, Subscription};
-use panehost::{ModalPage, PaneHost, WindowLook, chat_type};
+use panehost::{PaneHost, VisiblePane, WindowLook, chat_type};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
@@ -18,7 +18,7 @@ pub(crate) struct Pages {
     pub(crate) code: Option<Place>,
     pub(crate) panel: Option<Place>,
     pub(crate) chat: Option<Place>,
-    pub(crate) dialog: Option<(ModalPage, Option<Place>)>,
+    pub(crate) dialog: Option<(VisiblePane, Option<Place>)>,
     pub(crate) look: WindowLook,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }

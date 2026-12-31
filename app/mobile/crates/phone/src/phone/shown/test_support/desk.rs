@@ -299,6 +299,8 @@ impl Hosts for Desk {
         Ok(())
     }
 
+    fn deliver_settings(&self) {}
+
     fn come_back(&self) {
         self.woken.update(|woken| woken + 1);
     }
