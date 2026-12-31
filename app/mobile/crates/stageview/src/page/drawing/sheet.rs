@@ -109,6 +109,7 @@ impl StageView {
         };
         Standing {
             leading: place.leading_frame(),
+            words: self.share_of_the_words(seen.page, window, cx),
             level: self.stage().level(),
             levels: scene.levels.clone(),
             x: seen.x,

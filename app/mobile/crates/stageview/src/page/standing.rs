@@ -9,6 +9,7 @@ pub struct Standing {
     pub x: f32,
     pub share_of_the_thread: f32,
     pub leading: Frame,
+    pub words: f32,
     pub top: Pixels,
     pub bottom: Pixels,
 }
