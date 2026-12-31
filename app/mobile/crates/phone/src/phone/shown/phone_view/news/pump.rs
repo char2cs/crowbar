@@ -49,9 +49,7 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
-            Outcome::AskedFrom { ref then, .. }
-                if matches!(**then, Outcome::OpenIdeTab { .. } | Outcome::ShowPanel(_)) =>
-            {
+            Outcome::AskedFrom { ref then, .. } if belongs_to_a_thread(then) => {
                 self.pass_to_the_work(outcome, cx);
             },
             Outcome::AskedFrom { then, .. } | Outcome::Answered { then, .. } => {
@@ -113,6 +111,10 @@ impl PhoneView {
         self.toasts
             .update(cx, |toasts, cx| toasts.show(NOTE, note, cx));
     }
+}
+
+fn belongs_to_a_thread(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::OpenIdeTab { .. } | Outcome::ShowPanel(_))
 }
 
 async fn follow_changes(
