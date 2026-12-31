@@ -1,5 +1,5 @@
 import { act, createRef } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
@@ -501,6 +501,25 @@ describe('AgentComposer pill compaction rain', () => {
     const { container } = draw()
 
     expect(container.querySelector('svg.rain')).toBeNull()
+  })
+})
+
+describe('AgentComposer pressed beside the text of an empty thread', () => {
+  afterEach(() => setPointer('fine'))
+
+  it.each([
+    { pointer: 'coarse' as const, isTaken: true },
+    { pointer: 'fine' as const, isTaken: false },
+  ])('takes the focus with a $pointer pointer: $isTaken', ({ pointer, isTaken }) => {
+    setPointer(pointer)
+    draw({ placement: 'document', focused: false })
+    const page = screen.getByTestId('agent-empty-document')
+    const text = within(page).getByRole('textbox')
+    expect(text).not.toHaveFocus()
+
+    fireEvent.mouseDown(text.closest('.doc')!)
+
+    expect(document.activeElement === text).toBe(isTaken)
   })
 })
 

@@ -9,7 +9,7 @@ export function ConsolePane() {
   return (
     <section
       aria-label="Console"
-      className="bg-code text-code-foreground flex h-screen w-screen flex-col overflow-hidden"
+      className="text-code-foreground flex h-screen w-screen flex-col overflow-hidden"
     >
       <ConsoleLog entries={entries} expandedId={expandedId} onToggle={toggleExpanded} open />
     </section>

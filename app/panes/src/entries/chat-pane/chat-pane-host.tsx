@@ -59,7 +59,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
               wsId={wsId ?? ''}
               paneId={ROOT_PANE_ID}
               isActivePane={active}
-              isVisible={active || !isDraftChatId(chatId)}
+              isVisible={active || isHeaderDrawn || !isDraftChatId(chatId)}
               draftSurface={surface}
               onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
               onDraftHeight={(height) => client.setHeight(height)}
