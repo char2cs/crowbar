@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { chatSession } from '@/entries/chat-pane/chat-session'
-import { draftOfPane } from '@/components/layout/draft/draft-thread'
+import {
+  draftOfPane,
+  showSentThread,
+  takeBackSentThread,
+} from '@/components/layout/draft/draft-thread'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { NO_DRAFT } from '@/entries/document/draft-target'
@@ -197,6 +201,22 @@ describe('ChatPaneMount', () => {
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)
     expect(chatSession.getState().chatId).toBe('c9')
     await vi.waitFor(() => expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]]))
+  })
+
+  it('names the whole place again when the first message of a draft fails', async () => {
+    const send = startedMount()
+    const place = { spaceId: 's1', folderId: 'f1', parentThreadId: 'bo' }
+    send('mount', { threadId: 'draft-1', ...place })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
+    const draft = draftOfPane(ROOT_PANE_ID)!
+    showSentThread(draft, 'c9', { text: '', presentation: 'chat' })
+    await vi.waitFor(() => expect(setParams).toHaveBeenCalledOnce())
+
+    takeBackSentThread(draft, 'c9')
+
+    await vi.waitFor(() =>
+      expect(setParams).toHaveBeenLastCalledWith({ threadId: 'draft-1', ...place, mode: 'new' }),
+    )
   })
 
   it('passes the placement a chat was retargeted with, and only for that retarget', async () => {
