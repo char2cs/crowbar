@@ -64,14 +64,13 @@ impl Workspace {
         self.editors.follow(layout, None);
         self.titles.retain(|pane| layout.pane(pane).is_some());
         self.dirty.retain(|pane| layout.pane(pane).is_some());
-        self.terminal_pages
-            .retain(|pane, _| layout.pane(pane).is_some());
         self.pages
             .bars
             .retain(|pane, _| layout.pane(pane).is_some());
         self.waiting.retain(|pane| layout.pane(pane).is_some());
         self.closing.retain(|pane| layout.pane(pane).is_some());
         self.ids.name_into(&self.titles);
+        self.drop_closed_terminals(cx);
         self.sync(cx);
         cx.notify();
     }
