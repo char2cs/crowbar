@@ -52,6 +52,7 @@ pub enum Request {
         times_at_rest: u64,
         items: Vec<Element>,
     },
+    ScreenChanged,
     Swipe {
         begins: bool,
     },
@@ -71,6 +72,9 @@ pub enum Request {
         id: String,
         types: Vec<String>,
         max_bytes: u64,
+    },
+    DropFiles {
+        paths: Vec<String>,
     },
     NewThread {
         title: String,

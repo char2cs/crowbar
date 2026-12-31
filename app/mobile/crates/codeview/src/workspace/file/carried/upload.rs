@@ -24,8 +24,13 @@ impl Upload {
     pub(crate) fn leave_out(
         &mut self,
         file: &str,
-    ) {
-        self.files.retain(|picked| picked.path != file);
+    ) -> Vec<String> {
+        let left = self.files.extract_if(.., |picked| picked.path == file);
+        left.map(|picked| picked.path).collect()
+    }
+
+    pub(crate) fn picked(&self) -> Vec<String> {
+        self.files.iter().map(|file| file.path.clone()).collect()
     }
 
     pub(crate) fn paths(&self) -> Vec<PathBuf> {
@@ -105,7 +110,7 @@ mod tests {
         let mut upload = Upload::into_folder("src".to_owned());
         assert_eq!(shown_by(&upload), (Vec::new(), false));
         upload.files = vec![picked("a.txt"), picked("b.txt")];
-        upload.leave_out("/tmp/a.txt");
+        assert_eq!(upload.leave_out("/tmp/a.txt"), ["/tmp/a.txt"]);
         assert_eq!(shown_by(&upload), (vec!["b.txt".to_owned()], true));
         assert_eq!(upload.paths(), [PathBuf::from("/tmp/b.txt")]);
     }

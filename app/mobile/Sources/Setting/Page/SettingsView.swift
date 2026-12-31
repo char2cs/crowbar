@@ -2,8 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
   let settings: SettingsContent
-  let say: Message.Say
-  let close: () -> Void
+  let model: SheetModel
   @State private var left: Set<String> = []
 
   private var shown: SettingsContent { settings.without(left) }
@@ -19,7 +18,8 @@ struct SettingsView: View {
   private var page: (SettingsPage?) -> SettingsPageView? {
     { page in
       let isFirst = page?.id == settings.pages.first?.id
-      return page.map { SettingsPageView(page: $0, say: say, close: isFirst ? close : nil) }
+      let close = isFirst ? model.close : nil
+      return page.map { SettingsPageView(page: $0, say: model.say, close: close) }
     }
   }
 
@@ -30,7 +30,7 @@ struct SettingsView: View {
   private var leave: ([String]) -> Void {
     { pages in
       left.formUnion(pages)
-      for page in pages { say(.leavePage(page: page)) }
+      for page in pages { model.leave(page) }
     }
   }
 }

@@ -1,6 +1,5 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
-use sheet::Answer;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -135,8 +134,11 @@ async fn hear_links(
     cx: &mut AsyncWindowContext,
 ) {
     while let Ok(link) = links.recv().await {
-        let link = Answer::OpenLink { link };
-        pass_on(view, |view, window, cx| view.hear(&link, window, cx), cx);
+        pass_on(
+            view,
+            |view, window, cx| view.follow_link(&link, window, cx),
+            cx,
+        );
     }
 }
 

@@ -21,7 +21,6 @@ impl View {
         match answer {
             Answer::ReadCode { text } => self.read(text, cx),
             Answer::CameraRefused => self.go_without_camera(cx),
-            Answer::OpenLink { link } => self.open_link(link, cx),
             Answer::PressButton { alert, button, .. } => {
                 self.decide((alert, Decision::of(button)), cx);
             },

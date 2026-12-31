@@ -90,6 +90,11 @@ impl View {
     }
 
     #[must_use]
+    pub fn step(&self) -> Step {
+        self.journey.step()
+    }
+
+    #[must_use]
     pub fn lets_through(
         &self,
         cx: &App,

@@ -62,6 +62,12 @@ final class Interface {
     header.tintColor = request.colors.text.ink
   }
 
+  func close(_ id: String) {
+    sheets.close(id)
+    alerts.close(id)
+    menu.close(id)
+  }
+
   func openIosSettings() {
     guard let place = URL(string: UIApplication.openSettingsURLString) else { return }
     UIApplication.shared.open(place)

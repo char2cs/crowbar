@@ -178,7 +178,7 @@ impl Screen<'_> {
         self.part(id).frame.center()
     }
 
-    fn part(
+    pub(crate) fn part(
         &mut self,
         id: &str,
     ) -> ReadPart {

@@ -30,6 +30,13 @@ enum SettingsControl: Decodable, Equatable {
     }
   }
 
+  var isStill: Bool {
+    switch self {
+    case .readout, .mark, .open: true
+    default: false
+    }
+  }
+
   var opens: String? {
     guard case .open(let open) = self else { return nil }
     return open.id

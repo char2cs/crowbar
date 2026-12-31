@@ -38,9 +38,8 @@ final class DriverView: UIView {
     header.accessibilityPerformEscape()
   }
 
-  func follow(_ list: ElementList) {
-    take(list)
-    UIAccessibility.post(notification: .layoutChanged, argument: nil)
+  func announce() {
+    UIAccessibility.post(notification: .screenChanged, argument: nil)
   }
 
   private func found() -> [NSObject] {
@@ -52,7 +51,6 @@ final class DriverView: UIView {
       }
   }
 
-  @discardableResult
   private func take(_ list: ElementList) -> [UIAccessibilityElement] {
     let known = kept
     let elements = list.items.map { item in

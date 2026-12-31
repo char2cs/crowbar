@@ -6,7 +6,6 @@ import XCTest
 final class MessageTests: XCTestCase {
   private static let link = "crowbar://pair?a=studio.local:3737&c=482913"
   private static let measured: Set<String> = ["findSwipe", "slide", "keyboard", "surroundings"]
-  private static let toldByGPUI: Set<String> = ["openLink"]
 
   private let sheets: [Message] = [
     .closed(id: "sheet-1"),
@@ -58,7 +57,7 @@ final class MessageTests: XCTestCase {
   ]
 
   func testEachMessageIsTheExampleOfTheContract() throws {
-    var kinds = Self.measured.union(Self.toldByGPUI)
+    var kinds = Self.measured
     for message in sheets + others {
       let written = try fields(message)
       let kind = try XCTUnwrap(written["kind"] as? String)

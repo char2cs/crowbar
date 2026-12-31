@@ -1,3 +1,4 @@
+import OSLog
 import UIKit
 import UniformTypeIdentifiers
 
@@ -29,11 +30,29 @@ struct PickBox: Sendable {
     try keep(Self.jpeg(image), as: name)
   }
 
+  func drop(_ paths: [String]) {
+    let kept = folder.standardizedFileURL
+    let own = paths.map { URL(fileURLWithPath: $0).standardizedFileURL.deletingLastPathComponent() }
+    for place in own where place.deletingLastPathComponent().path == kept.path { delete(place) }
+  }
+
+  func clear() {
+    if FileManager.default.fileExists(atPath: folder.path) { delete(folder) }
+  }
+
   static func jpeg(_ image: UIImage) throws -> Data {
     guard let data = image.jpegData(compressionQuality: quality) else {
       throw CocoaError(.fileWriteUnknown)
     }
     return data
+  }
+
+  private func delete(_ place: URL) {
+    do {
+      try FileManager.default.removeItem(at: place)
+    } catch {
+      Logger().error("Picked files could not be deleted: \(error)")
+    }
   }
 
   private func place(for name: String) throws -> URL {

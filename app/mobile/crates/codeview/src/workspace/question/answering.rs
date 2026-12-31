@@ -34,7 +34,7 @@ impl Workspace {
             Answer::AddFiles { files } => self.change_upload(files.clone(), "", cx),
             Answer::RemoveFile { file } => self.change_upload(Vec::new(), file, cx),
             Answer::Attach => self.upload(cx),
-            Answer::Closed { id } => drop(self.questions.take(id)),
+            Answer::Closed { id } => self.leave_question(id, cx),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
             Answer::Press { id } | Answer::Shortcut { id } => self.key_pressed(id, cx),
             _ => {},
