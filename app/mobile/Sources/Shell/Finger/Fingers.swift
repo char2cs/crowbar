@@ -5,6 +5,7 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
   private weak var host: UIView?
   private let answers: Answers
   private let tell: (Message) -> Void
+  private var landed = CGPoint.zero
 
   init(
     on host: UIView,
@@ -26,13 +27,20 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     tell(.slide(slide))
   }
 
+  func gestureRecognizer(
+    _ gesture: UIGestureRecognizer,
+    shouldReceive touch: UITouch
+  ) -> Bool {
+    if gesture.numberOfTouches == 0 { landed = touch.location(in: host) }
+    return true
+  }
+
   func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
     guard let host else { return false }
-    let moved = pan.translation(in: host)
-    let now = pan.location(in: host)
+    let now = gesture.location(in: host)
     let touch = FingerTouch(
-      at: CGPoint(x: now.x - moved.x, y: now.y - moved.y),
-      speed: pan.velocity(in: host),
+      at: landed,
+      movement: CGPoint(x: now.x - landed.x, y: now.y - landed.y),
       in: host
     )
     return answers.read(Swipe.self, to: .findSwipe(touch))?.begins ?? false
