@@ -14,6 +14,7 @@ import {
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
+import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
 import { NewThreadHints } from '@/features/agent/chat/empty/new-thread-hints'
@@ -305,7 +306,7 @@ function DraftBar({
           {draft.error}
         </p>
       )}
-      <div className="thread-bar" data-touch={touch || undefined}>
+      <div ref={tellMessageBoxRoom} className="thread-bar" data-touch={touch || undefined}>
         <DraftSelection
           {...selection}
           sending={draft.sending}

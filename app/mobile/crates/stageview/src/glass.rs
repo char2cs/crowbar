@@ -1,6 +1,8 @@
+pub(crate) mod column;
 mod escape;
 pub(crate) mod header_place;
 mod merged;
+mod message_room;
 mod press;
 
 use gpui::{App, Window};

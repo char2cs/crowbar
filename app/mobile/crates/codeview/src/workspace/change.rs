@@ -67,6 +67,9 @@ impl Workspace {
         self.terminal_pages
             .retain(|pane, _| layout.pane(pane).is_some());
         self.pages
+            .docks
+            .retain(|pane, _| layout.pane(pane).is_some());
+        self.pages
             .bars
             .retain(|pane, _| layout.pane(pane).is_some());
         self.waiting.retain(|pane| layout.pane(pane).is_some());

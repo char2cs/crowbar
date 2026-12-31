@@ -18,6 +18,7 @@ use crate::code_page::tab_bar::drawn::Drawn;
 use crate::code_page::tab_bar::fading::{CORNERS, color_of, fades};
 use crate::workspace::Workspace;
 
+pub const TABS_ROOM: f32 = MARGIN.0 + HEIGHT + MARGIN.2;
 const HEIGHT: f32 = 52.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
 const PADDING: f32 = 4.0;

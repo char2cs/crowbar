@@ -54,3 +54,23 @@ func TestCopyTable_RefusesAConflictingRow(t *testing.T) {
 
 	require.ErrorIs(t, err, splitviewdb.ErrRowsMissing)
 }
+
+func TestCopyTable_FillsATableThatHasSinceGainedAColumn(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedLegacy(t, h)
+	target := filepath.Join(h.Store(), location.SpaceFile)
+	WithDB(t, target, func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
+		require.NoError(t, db.Exec("ALTER TABLE projects ADD COLUMN gained TEXT").Error)
+	})
+
+	rows, err := splitviewdb.CopyTable(context.Background(), h, projectsCopy(), func(string) {})
+
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, rows)
+	WithDB(t, target, func(db *gormdb.DB) {
+		var held int64
+		require.NoError(t, db.Table("projects").Where("gained IS NULL").Count(&held).Error)
+		assert.EqualValues(t, 2, held)
+	})
+}

@@ -24,10 +24,20 @@ impl PhoneView {
     pub(crate) fn when_all_stands(cx: &Context<'_, Self>) -> AnyElement {
         let view = cx.entity();
         let say = move |_, window: &mut Window, cx: &mut App| {
-            view.update(cx, |view, cx| view.say_header_buttons(window, cx));
+            view.update(cx, |view, cx| view.say_what_lies_over_pages(window, cx));
         };
         let last = canvas(say, |_, (), _, _| {});
         last.absolute().size_0().into_any_element()
+    }
+
+    fn say_what_lies_over_pages(
+        &mut self,
+        window: &Window,
+        cx: &App,
+    ) {
+        self.say_header_buttons(window, cx);
+        self.say_capsule(window, cx);
+        self.say_notes(window, cx);
     }
 
     fn say_header_buttons(
@@ -37,11 +47,11 @@ impl PhoneView {
     ) {
         let buttons = self.stage.read(cx).header_buttons(window, cx);
         let glass = Request::HeaderButtons { buttons };
-        if self.glass.as_ref() == Some(&glass) {
+        if self.over.glass.as_ref() == Some(&glass) {
             return;
         }
         self.ports.voice.say(&glass);
-        self.glass = Some(glass);
+        self.over.glass = Some(glass);
     }
 
     pub(crate) fn say_shortcuts(

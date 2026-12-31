@@ -11,7 +11,7 @@ use std::rc::Rc;
 use codeview::Parts;
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, div, px,
+    Subscription, Window, div,
 };
 use sheet::Request;
 use stage::Gesture;
@@ -23,14 +23,14 @@ use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::dialog::Dialog;
+use crate::phone::shown::phone_view::news::outage::Outage;
 use crate::phone::shown::phone_view::panels::Panels;
+use crate::phone::shown::phone_view::swift::over_pages::OverPages;
 use crate::phone::shown::phone_view::threads::{level_of, put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
 use crate::phone::shown::screen::Screen;
-
-const NEW_THREAD_ROOM: f32 = 60.0;
 
 #[derive(Debug)]
 pub struct PhoneView {
@@ -49,10 +49,10 @@ pub struct PhoneView {
     screen: Option<Screen>,
     look: ChosenLook,
     button: Option<Request>,
-    glass: Option<Request>,
+    over: OverPages,
     shortcuts: Option<Request>,
     ground: Option<Appearance>,
-    lost: Option<Task<()>>,
+    outage: Option<Outage>,
     _heard: Vec<Subscription>,
 }
 
@@ -93,10 +93,10 @@ impl PhoneView {
             screen: None,
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
-            glass: None,
+            over: OverPages::default(),
             shortcuts: None,
             ground: None,
-            lost: None,
+            outage: None,
             _heard: heard,
         };
         view.start_up(window, cx);
@@ -108,6 +108,7 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        cx.observe(&self.toasts, |_, _, cx| cx.notify()).detach();
         self.say_look(cx);
         self.ports.hosts.read(self.route.read_thread());
         self.follow(window, cx);
@@ -206,18 +207,11 @@ impl Render for PhoneView {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));
             rested.unwrap_or_default();
         });
-        let safe = (self.ports.safe_area)(window);
-        let toasts = div()
-            .absolute()
-            .left(safe.left)
-            .right(safe.right)
-            .bottom(safe.bottom + px(NEW_THREAD_ROOM));
         div()
             .relative()
             .size_full()
             .child(Self::feel_glides(cx))
             .child(self.stage.clone())
-            .child(toasts.child(self.toasts.clone()))
             .child(Self::when_all_stands(cx))
     }
 }
@@ -226,7 +220,7 @@ impl Render for PhoneView {
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use stage::Page;
 
     use super::*;

@@ -11,6 +11,7 @@
   "{\"kind\":\"document.save\"}",
   "{\"kind\":\"pane.setParams\",\"params\":{\"threadId\":\"c1\"}}",
   "{\"kind\":\"pane.setHeight\",\"height\":420}",
+  "{\"kind\":\"pane.setDock\",\"height\":152}",
   "{\"kind\":\"modal.close\"}",
   "{\"kind\":\"modal.close\",\"result\":{\"consent\":\"discard-work-at-risk\"}}",
   "{\"kind\":\"modal.setBusy\",\"busy\":true}",

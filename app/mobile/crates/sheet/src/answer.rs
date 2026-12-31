@@ -136,6 +136,9 @@ pub enum Answer {
     PressHeaderButton {
         id: String,
     },
+    DismissNote {
+        id: String,
+    },
     Keyboard {
         height: f32,
         duration: f32,

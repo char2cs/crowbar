@@ -2,6 +2,7 @@ import { createElement, createRef, useRef, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { dockRoomsDuring } from '@/__tests__/__fixtures__/shell/dock-frames'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
@@ -41,6 +42,11 @@ function draw(overrides: Overrides = {}) {
 }
 
 describe('AgentEmptyDocument handle', () => {
+  it('tells the phone the room of the bar while an empty thread is shown', () => {
+    expect(dockRoomsDuring(() => draw().unmount())).toEqual([100, 0])
+    vi.restoreAllMocks()
+  })
+
   it('names the chord that sends, since Enter adds a line here', async () => {
     render(<DocumentHost handle={createRef()} hasText />, { wrapper: TooltipProvider })
     await userEvent.hover(screen.getByRole('button', { name: 'Send prompt' }))

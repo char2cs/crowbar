@@ -19,8 +19,8 @@ pub use display::floating::{
 };
 pub use display::{
     Extents, FlickerSpinner, Kbd, LetterRise, ScrollArea, Skeleton, Spinner, StageAction,
-    StagePanel, StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement,
-    ToastQueue, ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
+    StagePanel, StagePose, StandingToast, Toast, ToastContent, ToastId, ToastKind, ToastLifetime,
+    ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
 };
 #[cfg(feature = "automation")]
 pub use foundation::ClickTargets;

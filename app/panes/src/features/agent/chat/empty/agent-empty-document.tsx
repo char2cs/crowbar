@@ -11,6 +11,7 @@ import { SEND_DOCUMENT_CHORD } from '@/features/agent/chat/keyboard/send-key'
 import { formatChord } from '@/features/keymaps/lib/chord'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
+import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
 import { isPhone } from '@/lib/shell/platform'
 
@@ -145,6 +146,8 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
   const touch = isPhone()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
+
+  useEffect(() => tellMessageBoxRoom(handleRef.current), [handleRef])
 
   useImperativeHandle(
     ref,

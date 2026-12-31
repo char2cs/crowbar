@@ -86,6 +86,7 @@ impl Workspace {
             HostEvent::DirtyChanged { pane, dirty: true } => self.turned_dirty(pane, cx),
             HostEvent::DirtyChanged { pane, dirty: false } => self.turned_clean(&pane, cx),
             HostEvent::Mounted { ref pane } => {
+                self.pages.docks.remove(pane);
                 self.send_page_text(pane, cx);
                 cx.emit(Event::Page(Box::new(event)));
             },
@@ -122,6 +123,10 @@ impl Workspace {
             HostEvent::ToastClosed { pane, key } => {
                 let key = toast_key(&pane, &key);
                 self.toasts.update(cx, |toasts, cx| toasts.clear(&key, cx));
+            },
+            HostEvent::DockChanged { pane, height } => {
+                self.pages.docks.insert(pane, height);
+                cx.emit(Event::Changed);
             },
             HostEvent::OpenRefused {
                 pane,

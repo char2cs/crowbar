@@ -280,6 +280,29 @@
         }
       ]
     },
+    {
+      "kind": "capsule",
+      "link": "reconnecting",
+      "frame": {"x": 21.0, "y": 122.0, "width": 360.0, "height": 44.0},
+      "clip": {"x": 0.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "word": "Reconnecting",
+      "name": "Studio",
+      "label": "Reconnecting to Studio"
+    },
+    {"kind": "hideCapsule"},
+    {
+      "kind": "notes",
+      "notes": [
+        {
+          "id": "7",
+          "color": {"red": 0.75, "green": 0.25, "blue": 0.25, "alpha": 1.0},
+          "title": "Push failed",
+          "text": "The remote has commits this branch lacks.",
+          "area": {"x": 12.0, "y": 122.0, "width": 378.0, "height": 600.0}
+        }
+      ]
+    },
+    {"kind": "announce", "text": "Reconnecting to Studio"},
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
@@ -363,6 +386,7 @@
     {"kind": "newThread"},
     {"kind": "escape"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
+    {"kind": "dismissNote", "id": "7"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {
       "kind": "surroundings",
@@ -1001,6 +1025,7 @@
   "ticks": ["selection", "light", "success", "refusal"],
   "schemes": ["auto", "light", "dark"],
   "opens": ["camera", "photos", "files", "nothing"],
+  "links": ["reconnecting", "connected"],
   "tones": ["neutral", "success", "warning", "error", "pending"],
   "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
   "elementRoles": ["button", "heading", "text", "field", "search", "tab", "image"],

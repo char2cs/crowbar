@@ -1,6 +1,7 @@
 use codeview::Workspace;
 use gpui::{App, Context, Edges, Hsla, Window, px, size};
-use ui::Readout;
+use sheet::{Note, Request};
+use ui::{Readout, ToastQueue};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::test_support::opened::Opened;
@@ -50,6 +51,33 @@ impl Opened {
         shown.into_iter().map(|(_, note)| note).collect()
     }
 
+    pub(crate) fn toast(
+        &mut self,
+        change: impl FnOnce(&mut ToastQueue, &mut Context<'_, ToastQueue>),
+    ) {
+        let toasts = |view: &PhoneView, _: &App| view.toasts.clone();
+        let toasts = self.ear.view.read_with(&self.window, toasts);
+        toasts.update(&mut self.window, change);
+        self.settle();
+    }
+
+    pub(crate) fn said_notes(&self) -> Vec<Note> {
+        let notes = self.spoken.last(|said| match said {
+            Request::Notes { notes } => Some(notes.clone()),
+            _ => None,
+        });
+        notes.unwrap_or_default()
+    }
+
+    pub(crate) fn button_top(&self) -> Option<f32> {
+        let button = self.spoken.last(|said| match said {
+            Request::NewThread { frame, .. } => Some(Some(frame.y)),
+            Request::HideNewThread => Some(None),
+            _ => None,
+        });
+        button.flatten()
+    }
+
     pub(crate) fn tabs(&self) -> usize {
         let tabs = |view: &PhoneView, cx: &App| {
             let layout = view.work.desk.read(cx).layout();
@@ -72,7 +100,7 @@ impl Opened {
         let asked = format!(
             r#"{{"kind":"findSwipe","at":{{"x":200,"y":300}},{movement},"across":{{"before":0,"after":0}},"along":{{"before":0,"after":0}}}}"#
         );
-        let begins = self.ear.asked(&asked) == Some(sheet::Request::Swipe { begins: true });
+        let begins = self.ear.asked(&asked) == Some(Request::Swipe { begins: true });
         for phase in ["began", "moved", "ended"] {
             self.tell(&format!(
                 r#"{{"kind":"slide","at":{{"x":200,"y":300}},"travelled":{{"x":{x},"y":{y}}},"speed":{{"x":{x},"y":{y}}},"phase":"{phase}"}}"#

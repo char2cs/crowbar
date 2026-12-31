@@ -51,6 +51,7 @@ final class MessageTests: XCTestCase {
     .newThread,
     .escape,
     .pressHeaderButton(id: "back-thread"),
+    .dismissNote(id: "7"),
     .leave,
     .return,
     .shortcut(id: "new-thread"),

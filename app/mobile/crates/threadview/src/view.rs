@@ -215,11 +215,21 @@ mod tests {
     }
 
     #[gpui::test]
-    fn what_was_read_stays_when_the_computer_cannot_be_reached(cx: &mut TestAppContext) {
+    fn what_was_read_stays_in_place_when_the_computer_is_lost(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx, one_space(home()));
+        let row = screen.element("row home crowbar").frame;
         screen.shell.is(HostState::Down);
         screen.refresh();
-        assert_eq!(screen.element("note 0").label, "here can't be reached.");
+        assert_eq!(screen.notes(), [] as [String; 0]);
+        assert_eq!(screen.element("row home crowbar").frame, row);
+    }
+
+    #[gpui::test]
+    fn a_computer_that_is_not_called_again_is_said_above_what_was_read(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx, one_space(home()));
+        screen.shell.is(HostState::NotAvailable);
+        screen.refresh();
+        assert_eq!(screen.notes(), ["here can't be reached."]);
         assert_eq!(screen.ids("row").len(), 3);
         screen.press("press retry-host");
         let retried = sidebar::Command::RetryHost(sidebar::HostId::from("here"));

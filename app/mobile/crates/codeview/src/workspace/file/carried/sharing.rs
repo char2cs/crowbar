@@ -8,7 +8,7 @@ use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 
-const AWAY: &str = "share-offline";
+pub(crate) const AWAY: &str = "share-offline";
 
 impl Workspace {
     pub(crate) fn share_file(

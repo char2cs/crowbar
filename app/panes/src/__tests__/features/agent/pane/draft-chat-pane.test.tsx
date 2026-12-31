@@ -1,4 +1,5 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { dockRoomsDuring } from '@/__tests__/__fixtures__/shell/dock-frames'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,6 +87,10 @@ beforeEach(() => {
 })
 
 describe('DraftChatPane', () => {
+  it('tells the phone the room of the bar while the draft is shown', () => {
+    expect(dockRoomsDuring(() => render(pane()).unmount())).toEqual([100, 0])
+  })
+
   it('draws the contributed footer between the pickers and the attach and start buttons', () => {
     const field = {
       id: 'name',

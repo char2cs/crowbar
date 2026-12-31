@@ -56,21 +56,24 @@ struct Table {
 
   private static func held(_ interface: Interface) -> [String: Lines.Read] {
     let (menu, button, screen) = (interface.menu, interface.newThread, interface.driver)
-    let header = interface.header
+    let (header, notes) = (interface.header, interface.notes)
     return [
       "menu": each(MenuRequest.self) { menu.show($0) },
       "screenChanged": only { screen.announce() },
       "newThread": each(NewThreadRequest.self) { button.show($0) },
       "hideNewThread": only { button.hide() },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },
+      "notes": each(NotesRequest.self) { notes.follow($0.notes) },
     ]
   }
 
   private static func seen(_ interface: Interface) -> [String: Lines.Read] {
-    let camera = interface.camera
+    let (camera, capsule) = (interface.camera, interface.capsule)
     return [
       "camera": each(CameraRequest.self) { camera.show($0) },
       "closeCamera": only { camera.close() },
+      "capsule": each(CapsuleRequest.self) { capsule.show($0) },
+      "hideCapsule": only { capsule.hide() },
     ]
   }
 
@@ -85,7 +88,9 @@ struct Table {
 
   private static func told(_ interface: Interface) -> [String: Lines.Read] {
     let (alerts, sharing, ticks) = (interface.alerts, interface.sharing, interface.ticks)
+    let announcer = interface.announcer
     return [
+      "announce": each(AnnounceRequest.self) { announcer.say($0) },
       "alert": each(AlertRequest.self) { alerts.show($0) },
       "share": each(ShareRequest.self) { sharing.share($0) },
       "lookUp": each(LookUpRequest.self) { sharing.lookUp($0.term) },

@@ -1,5 +1,6 @@
 mod follow;
 mod lead;
 mod left_behind;
-mod notice;
-mod pump;
+mod lost;
+pub(crate) mod outage;
+pub(crate) mod pump;

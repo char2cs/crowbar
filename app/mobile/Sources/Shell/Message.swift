@@ -39,6 +39,7 @@ enum Message: Encodable, Equatable {
   case newThread
   case escape
   case pressHeaderButton(id: String)
+  case dismissNote(id: String)
   case keyboard(KeyboardMove)
   case surroundings(Surroundings)
   case leave

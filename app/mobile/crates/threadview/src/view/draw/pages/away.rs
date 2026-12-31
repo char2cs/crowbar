@@ -18,8 +18,8 @@ impl View {
             return Some([Line::Note(note), pair_again(host)]);
         }
         let note = format!("{} can't be reached.", host.name);
-        let is_offline = self.shelf.computer().is_offline();
-        is_offline.then(|| [Line::Note(note), call_again(host)])
+        let is_given_up = self.shelf.computer().is_given_up();
+        is_given_up.then(|| [Line::Note(note), call_again(host)])
     }
 
     pub(super) fn away_with_nothing_read(&self) -> Option<Vec<Line>> {
