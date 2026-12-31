@@ -40,7 +40,7 @@ e2e-phone: git-bundle
 
 test-e2e-phone: git-bundle
 	$(MAKE) -C api bundle-git $(api_bundle)
-	@cd tools/scripts/e2e/phone && bun test
+	@cd tools/scripts/e2e && bun test
 
 meter: git-bundle
 	$(MAKE) -C api bundle-git $(api_bundle)
