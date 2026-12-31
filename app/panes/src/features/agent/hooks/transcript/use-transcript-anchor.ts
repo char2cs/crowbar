@@ -274,18 +274,25 @@ class AnchorEngine {
     return () => void this.listeners.delete(listener)
   }
 
+  private endToReach(el: HTMLElement): number {
+    const end = el.scrollHeight - el.clientHeight
+    const follows = this.stuck && this.written !== null
+    return follows ? Math.min(end, this.bottom ?? end) : end
+  }
+
   onScroll = () => {
     const el = this.scrollRef.current
     if (!el) return
     const echo = this.written !== null && Math.abs(el.scrollTop - this.written) <= SCROLL_ECHO_PX
     if (echo) return
+    const end = this.endToReach(el)
     this.written = null
     const rising = this.seen !== null && el.scrollTop < this.seen - SCROLL_ECHO_PX
     this.seen = el.scrollTop
     this.fromBottom = distanceFromBottomOf(el)
     this.place = readRowAnchor(el)
     if (this.reading && rising) return
-    this.setStuck(el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_SLACK)
+    this.setStuck(end - el.scrollTop <= STICK_SLACK)
     if (this.stuck) this.reading = false
     this.judgeAway()
   }
