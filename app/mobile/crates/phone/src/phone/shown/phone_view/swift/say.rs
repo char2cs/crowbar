@@ -101,7 +101,7 @@ impl PhoneView {
             return Request::HideNewThread;
         }
         let height = window.viewport_size().height.into();
-        let below = window.insets().safe_area.bottom.into();
+        let below = (self.ports.safe_area)(window).bottom.into();
         new_thread(&self.stage.read(cx).scene(window, cx), (height, below))
     }
 }

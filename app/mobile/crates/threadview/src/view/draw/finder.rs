@@ -38,8 +38,8 @@ impl View {
         }
         let finder = div()
             .absolute()
-            .left_0()
-            .right_0()
+            .left(px(self.stand.insets.left))
+            .right(px(self.stand.insets.right))
             .bottom_0()
             .top(px(self.stand.insets.top + TOP))
             .flex()

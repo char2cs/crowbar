@@ -34,8 +34,8 @@ impl View {
         let words = div().absolute().inset_0().opacity(self.stand.words);
         let header = div()
             .absolute()
-            .left_0()
-            .right_0()
+            .left(px(self.stand.insets.left))
+            .right(px(self.stand.insets.right))
             .top(px(self.stand.insets.top))
             .h(px(HEADER))
             .opacity(shown)
@@ -57,7 +57,7 @@ impl View {
         let frame = self.stand.leading;
         let room = div()
             .absolute()
-            .left(px(frame.x))
+            .left(px(frame.x - self.stand.insets.left))
             .top(px(frame.y - self.stand.insets.top))
             .w(px(frame.width))
             .h(px(frame.height));

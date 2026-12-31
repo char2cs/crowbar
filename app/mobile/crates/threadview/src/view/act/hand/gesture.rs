@@ -1,4 +1,5 @@
 use gpui::{Context, Pixels, Point, ScrollHandle, Window};
+use sheet::Insets;
 use sidebar::{Command, ProjectId};
 use stage::{Gesture, List, Reach, Search, Track, Ways};
 
@@ -104,8 +105,9 @@ impl View {
     }
 
     pub(crate) fn width(&self) -> f32 {
+        let Insets { left, right, .. } = self.stand.insets;
         let place = self.stand.levels.last();
-        place.map_or(ONE, |place| place.width.max(ONE))
+        place.map_or(ONE, |place| (place.width - left - right).max(ONE))
     }
 
     #[must_use]

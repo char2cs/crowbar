@@ -1,14 +1,40 @@
 use crate::page::Page;
 use crate::page::place::Place;
+use crate::page::room::Room;
+use crate::page::sides::Sides;
 
 const THREADS_MOST: f32 = 360.0;
 
 pub(crate) fn columns(
     page: Page,
     opened: Page,
+    room: Room,
+) -> Place {
+    let first = first_beside(opened, room.inside());
+    let within = between(page, (first, opened), room.inside());
+    let Sides { left, right } = room.sides;
+    if page < first {
+        return within;
+    }
+    if page > opened {
+        return Place::spanning(within.left + left + right, within.width());
+    }
+    let is_first = f32::from(u8::from(page == first));
+    let is_last = f32::from(u8::from(page == opened));
+    let sides = Sides {
+        left: left * is_first,
+        right: right * is_last,
+    };
+    let from = within.left + left - sides.left;
+    let width = within.width() + sides.left + sides.right;
+    Place::spanning(from, width).beside(sides)
+}
+
+fn between(
+    page: Page,
+    (first, opened): (Page, Page),
     width: f32,
 ) -> Place {
-    let first = first_beside(opened, width);
     let end_of_those_before = |end: Page| -> f32 {
         Page::ALL
             .into_iter()
@@ -80,7 +106,7 @@ mod tests {
     ) -> Vec<f32> {
         Page::ALL
             .into_iter()
-            .map(|page| columns(page, opened, width))
+            .map(|page| columns(page, opened, width.into()))
             .filter(|place| place.right > 0.0 && place.left < width)
             .map(Place::width)
             .collect()
@@ -110,7 +136,7 @@ mod tests {
         let opened = [Page::Thread, Page::Code, Page::Files];
         let cases = (680..=1376_u16).flat_map(|width| opened.map(|page| (page, width)));
         for (opened, width) in cases {
-            let places = Page::ALL.map(|page| columns(page, opened, f32::from(width)));
+            let places = Page::ALL.map(|page| columns(page, opened, f32::from(width).into()));
             let touching = places
                 .windows(2)
                 .all(|pair| (pair[0].right - pair[1].left).abs() < ROUNDING);

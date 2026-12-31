@@ -11,9 +11,9 @@ pub fn around(told: &Answer) -> Option<Surroundings> {
     };
     let safe_area = SafeArea {
         top: 0.0,
-        left: safe_area.left,
+        left: 0.0,
         bottom: safe_area.bottom,
-        right: safe_area.right,
+        right: 0.0,
     };
     let traits = traits.iter().copied().map(as_a_page_knows_it).collect();
     Some(Surroundings { safe_area, traits })
@@ -33,14 +33,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_page_stands_below_our_header_and_above_the_edge() {
+    fn a_page_stands_below_our_header_between_the_sides_and_above_the_edge() {
         let told = r#"{"kind":"surroundings","safeArea":{"top":59,"left":1,"bottom":34,"right":2},"dark":false,"textScale":1,"traits":["reducedMotion","hardwareKeyboard"]}"#;
         let told = around(&Answer::from_json(told).unwrap());
         let safe_area = SafeArea {
             top: 0.0,
-            left: 1.0,
+            left: 0.0,
             bottom: 34.0,
-            right: 2.0,
+            right: 0.0,
         };
         let traits = vec![DeviceTrait::ReducedMotion, DeviceTrait::HardwareKeyboard];
         assert_eq!(told, Some(Surroundings { safe_area, traits }));

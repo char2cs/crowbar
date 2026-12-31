@@ -1,3 +1,4 @@
+pub(crate) mod safe_area;
 pub(crate) mod space;
 pub(crate) mod spaces;
 pub(crate) mod start;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use tokio::runtime::Handle;
 use transport::Transport;
 
+use crate::parts::safe_area::SafeArea;
 use crate::parts::spaces::Spaces;
 use crate::parts::start::Start;
 
@@ -17,6 +19,7 @@ pub struct Parts {
     pub runtime: Handle,
     pub spaces: Rc<dyn Spaces>,
     pub device: String,
+    pub safe_area: SafeArea,
     pub start: Start,
 }
 
@@ -37,6 +40,8 @@ impl std::fmt::Debug for Parts {
 mod tests {
     use transport::{HostRegistry, MemoryTokenStore};
 
+    use gpui::Edges;
+
     use super::*;
     use crate::view::test_support::shelf::Shelf;
 
@@ -52,6 +57,7 @@ mod tests {
             runtime: runtime.handle().clone(),
             spaces: Rc::new(Shelf::default()),
             device: "phone".to_owned(),
+            safe_area: Rc::new(|_| Edges::default()),
             start: Start::First,
         };
         let told = format!("{parts:?}");

@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
+use sheet::Insets;
 use stage::LevelPlace;
 use ui::VirtualRows;
 
@@ -60,9 +61,15 @@ impl View {
         }
         let spot = self.spot(place.level).filter(|_| place.level > 0);
         let content = match spot {
-            None => self.home(place.width, look, cx),
+            None => self.home(look, cx),
             Some(spot) => self.leaf((&spot, at), look, cx),
         };
+        let Insets { left, right, .. } = self.stand.insets;
+        let within = div()
+            .relative()
+            .h_full()
+            .ml(px(left))
+            .w(px(place.width - left - right));
         let clip = div()
             .absolute()
             .top_0()
@@ -71,16 +78,16 @@ impl View {
             .w(px(shown))
             .overflow_hidden()
             .opacity(1.0 - place.shade)
-            .child(div().h_full().w(px(place.width)).relative().child(content));
+            .child(within.child(content));
         Some(clip.into_any_element())
     }
 
     fn home(
         &mut self,
-        width: f32,
         look: &Look,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
+        let width = self.width();
         let position = self.spaces.position(self.clock.now());
         let spaces = self.shelf.spaces().to_vec();
         if spaces.is_empty() {
@@ -122,9 +129,7 @@ impl View {
         look: &Look,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
-        let place = self.stand.levels.get(at);
-        let width = place.map_or(0.0, |place| place.width);
-        let page = self.page(spot, width, look);
+        let page = self.page(spot, self.width(), look);
         let extents = page.extents.clone();
         let scroll = self.scrolls.entry(spot.clone()).or_default();
         let scroll = scroll.clone();

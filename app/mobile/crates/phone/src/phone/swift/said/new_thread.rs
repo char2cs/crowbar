@@ -17,7 +17,7 @@ pub fn new_thread(
         return Request::HideNewThread;
     };
     let frame = Frame {
-        x: list.x + list.width - FROM_THE_RIGHT - SIDE,
+        x: list.x + list.width - list.sides.right - FROM_THE_RIGHT - SIDE,
         y: height - (safe_below + ABOVE_THE_EDGE).max(LEAST_BELOW) - SIDE,
         width: SIDE,
         height: SIDE,
@@ -55,7 +55,7 @@ mod tests {
     ) -> Option<f32> {
         let moment = Moment {
             now: Instant::now(),
-            width,
+            room: width.into(),
             motion: Motion::Full,
         };
         let mut stage = Stage::resting(page, 0, width);
@@ -95,7 +95,7 @@ mod tests {
     fn the_button_stands_above_the_edge_of_the_glass() {
         let moment = Moment {
             now: Instant::now(),
-            width: 402.0,
+            room: 402.0.into(),
             motion: Motion::Full,
         };
         let scene = Stage::resting(Page::Threads, 0, 402.0).scene(moment);

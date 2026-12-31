@@ -1,4 +1,4 @@
-use stage::{Page, PagePlace, Scene};
+use stage::{Page, PagePlace, Scene, Sides};
 
 const CORNER: f32 = 52.0;
 const HAIRLINE: f32 = 1.0;
@@ -9,6 +9,7 @@ pub(crate) struct Seen {
     pub(crate) page: Page,
     pub(crate) x: f32,
     pub(crate) width: f32,
+    pub(crate) sides: Sides,
     pub(crate) shade: f32,
     pub(crate) line: f32,
     pub(crate) from: f32,
@@ -24,6 +25,7 @@ impl Seen {
             page: place.page,
             x: place.x,
             width: place.width,
+            sides: place.sides,
             shade: place.shade,
             line,
             from: place.x,
@@ -82,11 +84,12 @@ impl Seen {
         width: f32,
     ) -> Vec<Self> {
         let room = (scene.push, width);
+        let card = width - (scene.push - scene.shift);
         let files = scene.visible().find(|place| place.page == Page::Files);
         let files = files.map(|files| files.width);
         let places: Vec<_> = scene
             .visible()
-            .map(|place| Self::of(place).rounded((width, files)).within(room))
+            .map(|place| Self::of(place).rounded((card, files)).within(room))
             .collect();
         let cut = |(nth, place): (usize, &Self)| {
             let above = places.iter().skip(nth + 1);
@@ -131,7 +134,7 @@ mod tests {
     ) -> Vec<Row> {
         let moment = Moment {
             now: Instant::now(),
-            width,
+            room: width.into(),
             motion: Motion::Full,
         };
         let mut stage = Stage::resting(page, level, width);
@@ -197,6 +200,7 @@ mod tests {
             x,
             width,
             visible: true,
+            sides: Sides::default(),
             shade: 0.0,
         };
         let cases = [

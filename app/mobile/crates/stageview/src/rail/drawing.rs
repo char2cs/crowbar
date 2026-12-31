@@ -20,7 +20,7 @@ impl StageView {
         cx: &Context<'_, Self>,
     ) -> Div {
         let theme = Theme::of(window, cx);
-        let safe = window.insets().safe_area;
+        let safe = self.safe_area(window);
         let buttons = self.rail_buttons().iter().copied();
         let opening = buttons.filter(|button| *button != RailButton::AddHost);
         let opening = opening.map(|button| self.rail_button(button, window, cx));
@@ -29,8 +29,9 @@ impl StageView {
             .absolute()
             .top_0()
             .bottom_0()
-            .left(px(push - STRIP_WIDTH))
-            .w(px(STRIP_WIDTH))
+            .left(px(push - STRIP_WIDTH) - safe.left)
+            .w(px(STRIP_WIDTH) + safe.left)
+            .pl(safe.left)
             .flex()
             .flex_col()
             .pt(safe.top + px(EDGE))
@@ -117,7 +118,7 @@ mod tests {
     use stage::Page;
 
     use super::*;
-    use crate::test_support::opened::open;
+    use crate::test_support::opened::{between, open, open_between};
 
     #[gpui::test]
     fn the_strip_lists_the_hosts_and_tells_which_was_pressed(cx: &mut TestAppContext) {
@@ -156,5 +157,15 @@ mod tests {
             assert_eq!(after.size, before.size, "at {width}");
             assert_eq!(after.left() - before.left(), px(STRIP_WIDTH), "at {width}");
         }
+    }
+
+    #[gpui::test]
+    fn the_hosts_stand_beside_what_lies_left_of_them(cx: &mut TestAppContext) {
+        let mut opened = open_between(cx, (Page::Thread, px(874.0)), between(59.0, 59.0));
+        opened.settle(|view, window, cx| view.open_strip(window, cx));
+        let (rail, studio) = (opened.bounds("rail"), opened.bounds("studio"));
+        assert_eq!((rail.left(), rail.right()), (px(0.0), px(147.0)));
+        assert!(studio.left() >= px(59.0), "{studio:?}");
+        assert_eq!(opened.bounds("page-threads").left(), rail.right());
     }
 }

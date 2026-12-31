@@ -85,7 +85,7 @@ mod tests {
     use gpui::{TestAppContext, px};
 
     use super::*;
-    use crate::test_support::opened::open;
+    use crate::test_support::opened::{between, open, open_between};
     use crate::test_support::said::Said;
     use crate::test_support::web::web;
 
@@ -124,5 +124,13 @@ mod tests {
         assert!(opened.bounds("notice").bottom() <= title);
         opened.change(|view, _, cx| view.tell(None, cx));
         assert_eq!(opened.bounds("title-thread").top(), before);
+    }
+
+    #[gpui::test]
+    fn what_is_told_stands_in_the_middle_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = open_between(cx, (Page::Thread, px(466.0)), between(0.0, 84.0));
+        opened.change(|view, _, cx| view.tell(Some("Reconnecting to studio".into()), cx));
+        let middle = opened.bounds("notice").center().x;
+        assert!((middle - px(191.0)).abs() < px(1.0), "{middle:?}");
     }
 }

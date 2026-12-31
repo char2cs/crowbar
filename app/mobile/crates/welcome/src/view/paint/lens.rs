@@ -92,7 +92,7 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Edges, TestAppContext};
 
     use super::*;
     use crate::journey::Journey;
@@ -119,7 +119,7 @@ mod tests {
             .view
             .update(opened.cx, |view, _| view.slot = Some(SLOT));
         let room = gpui::size(px(PHONE.0), px(PHONE.1));
-        let layout = Layout::of(room, 0.0);
+        let layout = Layout::of((room, Edges::default()), 0.0);
         let cases = [
             (Step::Scan, (0.0, 0.0), (31.0, 700.0, 26.0)),
             (Step::Scan, (1.0, 0.0), (16.0, 116.0, 370.0)),

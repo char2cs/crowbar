@@ -11,7 +11,7 @@ use crate::page::drawing::words::words;
 use crate::page::header::Header;
 use crate::page::header::title::Title;
 use crate::stage_view::StageView;
-use crate::stage_view::moves::moment;
+use crate::stage_view::draw::seen::Seen;
 
 const HEIGHT: f32 = 56.0;
 const EDGE_WITHOUT_BUTTON: f32 = 20.0;
@@ -20,10 +20,11 @@ const HALF: f32 = 0.5;
 impl StageView {
     pub(crate) fn bar(
         &self,
-        (page, header): (Page, Option<&Header>),
+        (seen, header): (Seen, Option<&Header>),
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<Div> {
+        let (page, sides) = (seen.page, seen.sides);
         let leading = self.leading(page);
         if leading.is_none() && header.is_none() {
             return None;
@@ -40,8 +41,8 @@ impl StageView {
             .items_center()
             .gap(px(GAP))
             .h(height(window, cx))
-            .pl(px(edge))
-            .pr(px(EDGE))
+            .pl(px(sides.left + edge))
+            .pr(px(sides.right + EDGE))
             .children(leading.map(room))
             .child(words.children(title))
             .children(self.trailing(page).into_iter().map(room));
@@ -54,7 +55,7 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> f32 {
-        let share = self.stage().share_of(page, moment(window, cx));
+        let share = self.stage().share_of(page, self.moment(window, cx));
         ((share - HALF) / (1.0 - HALF)).max(0.0)
     }
 }
@@ -114,7 +115,7 @@ mod tests {
     use crate::page::header::words::Words;
     use crate::stage_view::stage_event::StageEvent;
     use crate::test_support::list::List;
-    use crate::test_support::opened::{Opened, open};
+    use crate::test_support::opened::{Opened, between, open, open_between};
 
     fn with_a_button() -> Filling {
         let title = Title::Words(Words {
@@ -166,6 +167,18 @@ mod tests {
             opened.window.update(|_, cx| scaled(cx));
             opened.draw();
             stand_in_their_rooms(&mut opened);
+        }
+    }
+
+    #[gpui::test]
+    fn a_header_stands_between_the_sides(cx: &mut TestAppContext) {
+        for (width, left, right) in [(466.0, 0.0, 84.0), (874.0, 59.0, 59.0)] {
+            let mut opened = open_between(cx, (Page::Code, px(width)), between(left, right));
+            opened.change(|view, _, cx| view.fill(Page::Code, with_a_button(), cx));
+            stand_in_their_rooms(&mut opened);
+            let title = opened.bounds("title-code");
+            assert!(title.left() >= px(left), "{title:?}");
+            assert!(title.right() <= px(width - right), "{title:?}");
         }
     }
 

@@ -56,7 +56,7 @@ impl Stage {
         }
         let position = self.pages.position(moment.now).round();
         let leads_somewhere = match swipe.way {
-            Way::Right => position > Arrangement::of(moment.width).first_stop(),
+            Way::Right => position > Arrangement::of(moment.room).first_stop(),
             _ => position < Page::Files.stop(),
         };
         leads_somewhere.then(|| along(Layer::Pages, swipe.way))
@@ -69,7 +69,7 @@ impl Stage {
         moment: Moment,
     ) -> Option<Gesture> {
         let is_on_the_list = page == Page::Threads;
-        let is_one_page = Arrangement::of(moment.width) == Arrangement::OnePage;
+        let is_one_page = Arrangement::of(moment.room) == Arrangement::OnePage;
         let moves_with_the_pages = is_one_page || !is_on_the_list;
         if moves_with_the_pages && is_on_its_way(&self.pages, moment.now) {
             return Some(along(Layer::Pages, swipe.way));
@@ -136,7 +136,9 @@ mod tests {
     use super::*;
     use crate::gesture::touch::reach::Reach;
     use crate::page::Page::{Code, Files, Thread, Threads};
-    use crate::test_support::{ON_ITS_SIDE, PHONE, UPRIGHT, at_rest, each_with, later, start};
+    use crate::test_support::{
+        DUO, ON_ITS_SIDE, PHONE, SIDEWAYS, UPRIGHT, at_rest, each_with, later, start,
+    };
 
     const LEFT: (f32, f32) = (-9.0, 1.0);
     const RIGHT: (f32, f32) = (9.0, 1.0);
@@ -239,6 +241,22 @@ mod tests {
             let stage = Stage::resting(opened, 0, PHONE);
             let found = stage.gesture(touch, List::default(), start(PHONE));
             assert_eq!(found, expected, "{opened:?} {touch:?}");
+        }
+    }
+
+    #[test]
+    fn a_finger_starts_at_the_edge_of_the_screen_whatever_its_sides_are() {
+        let cases = [
+            (DUO, at(29.0, RIGHT), BACK),
+            (DUO, at(440.0, RIGHT), None),
+            (SIDEWAYS, at(29.0, RIGHT), BACK),
+            (SIDEWAYS, at(70.0, RIGHT), None),
+        ];
+        for (room, touch, expected) in cases {
+            let touch = scrolling(touch, SCROLLABLE);
+            let stage = Stage::resting(Code, 0, room);
+            let found = stage.gesture(touch, List::default(), start(room));
+            assert_eq!(found, expected, "{room:?} {touch:?}");
         }
     }
 
