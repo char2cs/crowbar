@@ -403,7 +403,7 @@ describe('DraftChatPane', () => {
     await pressSend()
     await create.accept('c1')
 
-    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt' }]
+    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt', name: 'b.txt' }]
     expect(upload.mock.calls.map(([options]) => options.input)).toEqual(held)
     const link = `![image.png](${ref})`
     expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}\n\n${link}`)

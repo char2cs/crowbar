@@ -7,6 +7,7 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
 }))
 
 const files = ['a.txt', 'b.txt'].map((name) => new File(['x'], name, { type: 'text/plain' }))
+const PICKED = { path: '/tmp/7f3a.png', name: 'Holiday.png', size: 200 }
 const uploaded = (name: string) => ({
   ref: `ref/${name}`,
   filename: name,
@@ -36,13 +37,15 @@ describe('uploadDraftFiles', () => {
     ])
   })
 
-  it('hands on the name and the size of a picked file', async () => {
+  it.each([
+    { name: 'the bytes of a file', held: files[0], input: { file: files[0] } },
+    { name: 'the name and the size of a picked file', held: PICKED, input: PICKED },
+  ])('hands on $name', async ({ held, input }) => {
     vi.mocked(uploadChatAttachment).mockResolvedValue(uploaded('Holiday.png'))
-    const picked = { path: '/tmp/7f3a.png', name: 'Holiday.png', size: 200 }
 
-    await uploadDraftFiles('w1', 'c1', [picked])
+    await uploadDraftFiles('w1', 'c1', [held])
 
-    expect(vi.mocked(uploadChatAttachment).mock.calls[0]?.[0].input).toEqual(picked)
+    expect(vi.mocked(uploadChatAttachment).mock.calls[0]?.[0].input).toEqual(input)
   })
 
   it('rejects when one upload fails', async () => {
