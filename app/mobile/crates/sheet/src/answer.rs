@@ -110,6 +110,7 @@ pub enum Answer {
         at: Point,
         phase: Phase,
     },
+    Landed,
     FindSwipe {
         at: Point,
         movement: Point,

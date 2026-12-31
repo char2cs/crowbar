@@ -1,6 +1,7 @@
 use sidebar::{DropHint, DropMode, DropModes, DropRefusal, FolderTarget, Row, RowId};
 
 use crate::view::carry::door::Door;
+use crate::view::carry::room::Room;
 
 const PAST_THE_END: f32 = 1.0;
 
@@ -9,7 +10,7 @@ pub(crate) struct Aim {
     pub(crate) hint: Option<DropHint>,
     pub(crate) refusal: Option<DropRefusal>,
     pub(crate) door: Option<Door>,
-    pub(crate) gap: Option<(RowId, DropMode)>,
+    pub(crate) gap: Option<Room>,
 }
 
 impl Aim {
@@ -60,15 +61,29 @@ impl Aim {
         }
     }
 
+    pub(crate) fn in_room(
+        rows: &[Row],
+        subject: &RowId,
+        room: &Room,
+    ) -> Option<Self> {
+        match room {
+            Room::Home => None,
+            Room::Before(row) => Some(Self::over(rows, subject, (row, 0.0))),
+            Room::After(row) => Some(Self::after(rows, subject, row)),
+            Room::Into(row) => Some(Self::into(rows, subject, row)),
+        }
+    }
+
     fn at(
         rows: &[Row],
         pair: (&RowId, &RowId),
         hint: Option<DropHint>,
     ) -> Self {
+        let (subject, _) = pair;
         Self {
             refusal: refused(rows, pair, hint.as_ref()),
             door: None,
-            gap: hint.as_ref().map(|hint| gap(rows, hint)),
+            gap: hint.as_ref().map(|hint| gap(rows, subject, hint)),
             hint,
         }
     }
@@ -76,15 +91,24 @@ impl Aim {
 
 fn gap(
     rows: &[Row],
+    subject: &RowId,
     hint: &DropHint,
-) -> (RowId, DropMode) {
+) -> Room {
     let mut onward = rows.iter().skip_while(|row| row.id != hint.row);
     let depth = onward.next().map(|row| row.depth);
-    let next = onward.find(|row| Some(row.depth) <= depth);
+    let mut lifted = None;
+    let next = onward.find(|row| {
+        let is_inside = lifted.is_some_and(|top| row.depth > top);
+        if &row.id == subject {
+            lifted = Some(row.depth);
+            return false;
+        }
+        !is_inside && Some(row.depth) <= depth
+    });
     let beside = next.filter(|next| hint.mode == DropMode::After && Some(next.depth) == depth);
     beside.map_or_else(
-        || (hint.row.clone(), hint.mode),
-        |next| (next.id.clone(), DropMode::Before),
+        || Room::of(hint.row.clone(), hint.mode),
+        |next| Room::Before(next.id.clone()),
     )
 }
 
@@ -129,23 +153,34 @@ mod tests {
         }
     }
 
-    type Gap = (&'static str, f32, (&'static str, DropMode));
-
     #[test]
     fn under_a_row_and_over_the_next_is_one_place() {
-        const CASES: [Gap; 5] = [
-            ("crowbar", 0.9, ("ideas", DropMode::Before)),
-            ("ideas", 0.1, ("ideas", DropMode::Before)),
-            ("ideas", 0.5, ("ideas", DropMode::Into)),
-            ("game", 0.9, ("map", DropMode::Before)),
-            ("map", 0.9, ("map", DropMode::After)),
+        let row = |id: &str| RowId::from(id);
+        let cases: [(&str, &str, f32, Room); 6] = [
+            ("locks", "crowbar", 0.9, Room::Before(row("ideas"))),
+            ("locks", "ideas", 0.1, Room::Before(row("ideas"))),
+            ("locks", "ideas", 0.5, Room::Into(row("ideas"))),
+            ("locks", "game", 0.9, Room::Before(row("map"))),
+            ("locks", "map", 0.9, Room::After(row("map"))),
+            ("ideas", "crowbar", 0.9, Room::Before(row("locks"))),
         ];
-        for (target, ratio, (row, mode)) in CASES {
-            let over = (&RowId::from(target), ratio);
-            let aim = Aim::over(&home(), &RowId::from("locks"), over);
-            let wanted = Some((RowId::from(row), mode));
-            assert_eq!(aim.gap, wanted, "{target} at {ratio}");
+        for (subject, target, ratio, room) in cases {
+            let over = (&row(target), ratio);
+            let aim = Aim::over(&home(), &row(subject), over);
+            assert_eq!(aim.gap, Some(room), "{subject} over {target} at {ratio}");
         }
+    }
+
+    #[test]
+    fn a_gap_is_aimed_at_as_what_opened_it() {
+        let locks = RowId::from("locks");
+        for (target, ratio) in [("ideas", 0.1), ("map", 0.9), ("game", 0.9)] {
+            let opened = Aim::over(&home(), &locks, (&RowId::from(target), ratio));
+            let room = opened.gap.clone().expect("a gap");
+            let again = Aim::in_room(&home(), &locks, &room).expect("a place");
+            assert_eq!(again.gap, Some(room), "{target}");
+        }
+        assert_eq!(Aim::in_room(&home(), &locks, &Room::Home), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use gpui::{AnyWindowHandle, AsyncApp, Context, Entity, Window};
-use sheet::{Answer, Request};
+use sheet::{Answer, Phase, Request};
 use ui::Readout;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -34,6 +34,7 @@ impl Ear {
         match understood(question)? {
             Answer::FindElements => self.elements(),
             Answer::FindRow { at } => self.row(at),
+            Answer::Carry { row, at, phase } => self.carry(&row, (at, phase)),
             question => self.swipe(&question),
         }
     }
@@ -73,6 +74,14 @@ impl Ear {
     ) -> Option<Request> {
         let row = self.with_view(|view, window, cx| view.row_at(point(at), window, cx))?;
         Some(Request::Row { row })
+    }
+
+    fn carry(
+        &self,
+        row: &str,
+        told: (sheet::Point, Phase),
+    ) -> Option<Request> {
+        self.with_view(|view, _, cx| view.carry(row, told, cx))
     }
 
     fn elements(&self) -> Option<Request> {
@@ -127,7 +136,7 @@ mod tests {
     use std::sync::mpsc::{Sender, channel};
 
     use gpui::{Edges, TestAppContext, px};
-    use sheet::ElementRole;
+    use sheet::{DropOperation, ElementRole};
     use sidebar::DemoShell;
     use tracing::Dispatch;
 
@@ -195,6 +204,31 @@ mod tests {
         let back = items.iter().find(|item| item.id == "back-thread");
         let back = back.map(|item| (item.label.as_str(), item.role, item.frame.width));
         assert_eq!(back, Some(("Back", ElementRole::Button, 44.0)));
+    }
+
+    #[gpui::test]
+    fn a_carried_row_is_answered_with_what_a_drop_would_do(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let at = opened.part("row inv demo").center();
+        let carry = |phase: &str, row: &str| {
+            format!(
+                r#"{{"kind":"carry","row":"{row}","at":{{"x":{},"y":{}}},"phase":"{phase}"}}"#,
+                f32::from(at.x),
+                f32::from(at.y)
+            )
+        };
+        let nothing = Some(Request::Drop {
+            operation: DropOperation::Cancel,
+            frame: None,
+        });
+        assert_eq!(opened.ear.asked(&carry("moved", "nobody")), nothing);
+        opened.tell(&carry("began", "row inv demo"));
+        let reply = opened.ear.asked(&carry("cancelled", "row inv demo"));
+        let Some(Request::Drop { operation, frame }) = reply else {
+            panic!("{reply:?}");
+        };
+        assert_eq!(operation, DropOperation::Cancel);
+        assert!(frame.is_some(), "it flies back to its place");
     }
 
     #[gpui::test]

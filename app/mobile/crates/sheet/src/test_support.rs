@@ -3,13 +3,13 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::{
-    Answer, Control, DeviceTrait, ElementRole, ElementState, FileState, Icon, KeyboardHolder,
-    Modifier, Opens, Phase, Request, Role, Scheme, Sheet, ThemeStep, Tick, Tone,
+    Answer, Control, DeviceTrait, DropOperation, ElementRole, ElementState, FileState, Icon,
+    KeyboardHolder, Modifier, Opens, Phase, Request, Role, Scheme, Sheet, ThemeStep, Tick, Tone,
 };
 
 type Case = (&'static str, fn(&str));
 
-pub(crate) const ASKED: [Case; 13] = [
+pub(crate) const ASKED: [Case; 14] = [
     ("requests", agrees_with::<Request>),
     ("sheets", agrees_with::<Sheet>),
     ("controls", agrees_with::<Control>),
@@ -23,6 +23,7 @@ pub(crate) const ASKED: [Case; 13] = [
     ("elementRoles", agrees_with::<ElementRole>),
     ("elementStates", agrees_with::<ElementState>),
     ("modifiers", agrees_with::<Modifier>),
+    ("dropOperations", agrees_with::<DropOperation>),
 ];
 
 pub(crate) const ANSWERED: [Case; 6] = [

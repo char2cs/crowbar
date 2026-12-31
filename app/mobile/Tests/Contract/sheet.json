@@ -207,6 +207,11 @@
       }
     },
     {
+      "kind": "drop",
+      "operation": "move",
+      "frame": {"x": 16.0, "y": 294.0, "width": 370.0, "height": 50.0}
+    },
+    {
       "kind": "elements",
       "timesAtRest": 7,
       "items": [
@@ -331,6 +336,7 @@
     {"kind": "findRow", "at": {"x": 200.0, "y": 260.0}},
     {"kind": "findElements"},
     {"kind": "carry", "row": "thread-1", "at": {"x": 210.0, "y": 300.0}, "phase": "began"},
+    {"kind": "landed"},
     {
       "kind": "findSwipe",
       "at": {"x": 12.0, "y": 400.0},
@@ -998,6 +1004,7 @@
   "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
   "elementRoles": ["button", "heading", "text", "field", "tab", "image"],
   "elementStates": ["selected", "disabled"],
+  "dropOperations": ["move", "forbidden", "cancel"],
   "modifiers": ["command", "shift", "option", "control"],
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
   "keyboardHolders": ["gpui", "web", "sheet", "nobody"]

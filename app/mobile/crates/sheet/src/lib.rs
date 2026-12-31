@@ -26,6 +26,7 @@ pub use part::keyboard::shortcut::Shortcut;
 pub use part::role::Role;
 pub use request::Request;
 pub use request::alert::Alert;
+pub use request::drop_operation::DropOperation;
 pub use request::field::Field;
 pub use request::held_row::HeldRow;
 pub use request::palette::Palette;

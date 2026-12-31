@@ -37,7 +37,8 @@ impl PhoneView {
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. } => {
+            | Answer::Carry { .. }
+            | Answer::Landed => {
                 self.tell_threads(answer, cx);
                 self.tell_the_code(answer, window, cx);
             },
