@@ -32,6 +32,7 @@ impl View {
         let title = hold.map(sidebar::Hold::refusal_title);
         self.tree.keep(row);
         self.refuse(title, reason, cx);
+        self.follow_threads(cx);
         self.changed(cx);
     }
 
@@ -128,6 +129,7 @@ impl View {
             self.removal_refused(&row, reason, cx);
         }
         self.wait_for_removals(cx);
+        self.follow_threads(cx);
         self.changed(cx);
     }
 }
