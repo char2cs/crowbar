@@ -119,19 +119,20 @@ fn listed(listing: Option<FolderListing>) -> Vec<Choice> {
 
 fn choice(
     (id, title): (&str, &str),
-    symbol: IconName,
+    icon: IconName,
 ) -> Choice {
-    let name = symbol.symbol();
     Choice {
         id: id.to_owned(),
         title: title.to_owned(),
         detail: None,
-        icon: Some(Icon::Symbol { name }),
+        icon: Some(Icon::of(icon)),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use sheet::Symbol;
+
     use super::*;
     use crate::test_support::disk::Disk;
 
@@ -183,7 +184,7 @@ mod tests {
     fn icons(
         browse: &Browse,
         disk: &Disk,
-    ) -> Vec<String> {
+    ) -> Vec<Symbol> {
         let Sheet::Places(shown) = browse.sheet(disk) else {
             return Vec::new();
         };
@@ -198,10 +199,10 @@ mod tests {
 
     #[test]
     fn every_choice_has_a_drawing() {
-        const CASES: [(&str, [&str; 2]); 3] = [
-            ("up", ["Check", "Folder"]),
-            ("into /work", ["CaretUp", "ArrowClockwise"]),
-            ("into /other", ["CaretUp", "DotsThree"]),
+        const CASES: [(&str, [IconName; 2]); 3] = [
+            ("up", [IconName::Check, IconName::Folder]),
+            ("into /work", [IconName::CaretUp, IconName::ArrowClockwise]),
+            ("into /other", [IconName::CaretUp, IconName::DotsThree]),
         ];
         let disk = Disk::default();
         disk.holds("/", &["work"]);
@@ -209,7 +210,7 @@ mod tests {
         for (place, drawings) in CASES {
             let mut browse = Browse::new(Purpose::Space, HostId::from("box"));
             browse.pick(place);
-            assert_eq!(icons(&browse, &disk), drawings, "{place}");
+            assert_eq!(icons(&browse, &disk), drawings.map(Symbol::of), "{place}");
         }
     }
 }

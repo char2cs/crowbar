@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use sheet::{Add, Button, File, FileState, Icon, Opens, PickedFile, Role, Sheet, Source};
+use ui::IconName;
 
 use crate::look::button::{AGREE, button};
 
@@ -51,8 +52,8 @@ impl Upload {
             title: TITLE.to_owned(),
             note: into.map(|folder| format!("Into {folder}")),
             sources: vec![
-                source("Files", "folder", Opens::Files),
-                source("Photos", "photo.on.rectangle", Opens::Photos),
+                source("Files", IconName::Folder, Opens::Files),
+                source("Photos", IconName::Image, Opens::Photos),
             ],
             files: self.files.iter().map(shown).collect(),
             hint: None,
@@ -63,14 +64,13 @@ impl Upload {
 
 fn source(
     title: &str,
-    symbol: &str,
+    icon: IconName,
     opens: Opens,
 ) -> Source {
-    let name = symbol.to_owned();
     Source {
         id: title.to_owned(),
         title: title.to_owned(),
-        icon: Some(Icon::Symbol { name }),
+        icon: Some(Icon::of(icon)),
         opens,
     }
 }
@@ -113,5 +113,16 @@ mod tests {
         assert_eq!(upload.leave_out("/tmp/a.txt"), ["/tmp/a.txt"]);
         assert_eq!(shown_by(&upload), (vec!["b.txt".to_owned()], true));
         assert_eq!(upload.paths(), [PathBuf::from("/tmp/b.txt")]);
+    }
+
+    #[test]
+    fn every_source_has_a_drawing() {
+        let written = serde_json::to_value(Upload::into_folder(String::new()).sheet()).unwrap();
+        let sources = written["sources"].as_array().unwrap();
+        let drawings: Vec<_> = sources
+            .iter()
+            .map(|source| &source["icon"]["name"])
+            .collect();
+        assert_eq!(drawings, ["Folder", "Image"]);
     }
 }

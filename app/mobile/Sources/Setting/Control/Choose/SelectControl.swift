@@ -24,7 +24,7 @@ struct SelectControl: View {
   private var label: some View {
     HStack(spacing: Spacing.small) {
       Text(setting.title).crowbarUI(.subheadline).lineLimit(1)
-      SymbolView(.named("CaretDown"), side: SymbolSize.small)
+      SymbolView(.own(.caretDown), side: SymbolSize.small)
     }
     .padding(.horizontal, Spacing.medium)
     .frame(minHeight: Metric.tapTarget)

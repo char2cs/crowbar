@@ -83,13 +83,15 @@ impl SettingsCore {
         &self,
         host: &str,
     ) {
-        self.edit_saved(|values| carried_record::add_carried(values, host));
+        self.edit_saved(None, |values| carried_record::add_carried(values, host));
         self.finish_git_carry();
     }
 
     fn finish_git_carry(&self) {
         let listed = self.hub.read(host_links::listed_hosts);
-        self.edit_saved(|values| carried_record::forget_once_carried(values, &listed));
+        self.edit_saved(None, |values| {
+            carried_record::forget_once_carried(values, &listed);
+        });
     }
 }
 

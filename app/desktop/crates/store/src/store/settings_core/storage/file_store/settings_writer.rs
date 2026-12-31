@@ -1,12 +1,9 @@
-use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
-use settings::Value;
-
 use crate::model::live::{Outcome, OutcomeSink};
 use crate::store::settings_core::storage::file_store::json_file::JsonFile;
-use crate::store::settings_core::storage::file_store::pending_save::PendingSave;
+use crate::store::settings_core::storage::file_store::pending_save::{PendingSave, Save};
 
 type Shared = Arc<(Mutex<PendingSave>, Condvar)>;
 
@@ -34,9 +31,9 @@ impl SettingsWriter {
 
     pub(crate) fn submit(
         &self,
-        values: BTreeMap<String, Value>,
+        save: Save,
     ) {
-        lock(&self.shared).latest = Some(values);
+        lock(&self.shared).latest = Some(save);
         self.shared.1.notify_all();
     }
 
@@ -74,8 +71,8 @@ fn run(
     file: &JsonFile,
     outcome: &OutcomeSink,
 ) {
-    while let Some(values) = next(shared) {
-        save(file, outcome, &values);
+    while let Some(latest) = next(shared) {
+        save(file, outcome, latest);
         lock(shared).writing = false;
         shared.1.notify_all();
     }
@@ -84,16 +81,17 @@ fn run(
 fn save(
     file: &JsonFile,
     outcome: &OutcomeSink,
-    values: &BTreeMap<String, Value>,
+    (values, asked): Save,
 ) {
-    let Err(error) = file.save(values) else {
+    let Err(error) = file.save(&values) else {
         return;
     };
     tracing::error!(%error, "saving the settings failed");
-    outcome(Outcome::Failed(format!(
-        "The settings were not saved: {}",
-        error.reason()
-    )));
+    let failed = Outcome::Failed(format!("The settings were not saved: {}", error.reason()));
+    outcome(match asked {
+        Some(asked) => failed.answering(asked),
+        None => failed,
+    });
 }
 
 fn idle(pending: &PendingSave) -> bool {
@@ -104,7 +102,7 @@ fn waiting(pending: &PendingSave) -> bool {
     pending.latest.is_none() && !pending.closed
 }
 
-fn next(shared: &Shared) -> Option<BTreeMap<String, Value>> {
+fn next(shared: &Shared) -> Option<Save> {
     let mut pending = lock(shared);
     while waiting(&pending) {
         pending = shared
@@ -119,7 +117,12 @@ fn next(shared: &Shared) -> Option<BTreeMap<String, Value>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use settings::{Key, Value};
+
     use super::*;
+    use crate::model::live::Asked;
     use crate::test_support::FakeFiles;
 
     const PATH: &str = "/state/settings.json";
@@ -140,8 +143,11 @@ mod tests {
         (writer, file, told)
     }
 
-    fn sized(size: f64) -> BTreeMap<String, Value> {
-        BTreeMap::from([("uiFontSize".to_owned(), Value::Number(size))])
+    const SIZE: &str = "uiFontSize";
+
+    fn sized(size: f64) -> Save {
+        let values = BTreeMap::from([(SIZE.to_owned(), Value::Number(size))]);
+        (values, Some(Asked::Setting(Key::new(SIZE))))
     }
 
     #[test]
@@ -166,9 +172,12 @@ mod tests {
         writer.submit(sized(12.0));
         writer.flush();
         let told = told.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let [Outcome::Answered { asked, then }] = told.as_slice() else {
+            panic!("{told:?}");
+        };
+        assert_eq!(*asked, Asked::Setting(Key::new(SIZE)));
         assert!(
-            matches!(told.as_slice(), [Outcome::Failed(reason)] if reason.starts_with("The settings were not saved")),
-            "{told:?}"
+            matches!(&**then, Outcome::Failed(reason) if reason.starts_with("The settings were not saved")),
         );
     }
 }

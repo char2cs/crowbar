@@ -4,6 +4,7 @@ use std::sync::atomic::Ordering;
 use daemonapi::{Call, Switch};
 use settings::{AGENT_ENABLED, AGENT_TOOLS, Change, Error, RecordCommand};
 
+use crate::model::live::Asked;
 use crate::model::live::Outcome;
 use crate::model::live::Provider;
 use crate::model::live::State;
@@ -72,8 +73,9 @@ impl SettingsCore {
             .hub
             .read(|state| self.change_agents(state, record, command))?;
         let core = Arc::clone(self);
+        let asked = Asked::record(AGENTS, record);
         self.handle
-            .spawn(async move { core.put_agents(&target, body, before).await });
+            .spawn(async move { core.put_agents((&target, asked), body, before).await });
         Ok(())
     }
 
@@ -100,7 +102,7 @@ impl SettingsCore {
 
     async fn put_agents(
         &self,
-        target: &EngineTarget,
+        (target, asked): (&EngineTarget, Asked),
         body: serde_json::Value,
         before: Vec<Provider>,
     ) {
@@ -111,7 +113,10 @@ impl SettingsCore {
         if saved.is_ok() {
             self.agents_saved();
         }
-        let next = saved.unwrap_or_else(|error| self.save_refused(&error, before));
+        let next = saved.unwrap_or_else(|error| {
+            self.save_refused((target, asked), &error);
+            before
+        });
         let kept = self.keep(target, || *locked(&self.agents) = Loadable::Ready(next));
         if kept.is_some() {
             self.push(Change::Records(AGENTS.to_owned()));
@@ -131,15 +136,15 @@ impl SettingsCore {
 
     fn save_refused(
         &self,
+        (target, asked): (&EngineTarget, Asked),
         error: &daemonapi::Error,
-        before: Vec<Provider>,
-    ) -> Vec<Provider> {
+    ) {
         tracing::warn!(%error, "the agent preferences were not saved");
-        (self.outcome)(Outcome::Refused {
+        let refused = Outcome::Refused {
             title: SAVE_FAILED.to_owned(),
             reason: UNREACHED.to_owned(),
-        });
-        before
+        };
+        self.answer_from(target, asked, refused);
     }
 }
 
@@ -230,7 +235,8 @@ mod tests {
             title: "Could not save providers".into(),
             reason: "Crowbar could not reach the daemon \u{2014} try again.".into(),
         };
-        assert_eq!(*rig.told.lock().unwrap(), [refused]);
+        let asked = Asked::record(super::AGENTS, "codex");
+        assert_eq!(*rig.told.lock().unwrap(), [refused.answering(asked)]);
         assert_eq!(rig.core.agents_revision(), 0, "nothing was saved");
     }
 }

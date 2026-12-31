@@ -1,5 +1,6 @@
 use settings::{Block, HOST_RECORDS, Records};
-use sheet::{Control, Page, Row, Section, Tone};
+use sheet::{Control, Icon, Page, Row, Section, Tone};
+use ui::IconName;
 
 use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::draw::piece::{self, glyph};
@@ -13,7 +14,6 @@ const TITLE: &str = "Settings";
 const OPEN: &str = "open";
 const HOST: &str = "root:host";
 const THEME: &str = "root:theme";
-const PALETTE: &str = "palette";
 
 pub(super) fn page(drawing: &mut Drawing<'_>) -> Page {
     let hosts = hosts(drawing);
@@ -88,7 +88,7 @@ fn theme(drawing: &mut Drawing<'_>) -> Option<Row> {
     let text = Some(space).filter(|name| !name.is_empty());
     Some(opening_row(
         (THEME, "Theme"),
-        PALETTE,
+        Some(Icon::of(IconName::Palette)),
         Control::Open { id, text },
     ))
 }
@@ -101,16 +101,20 @@ fn opening(
     let deed = Deed::Go(Place::Page(page.id().clone()));
     let id = drawing.offer((&row, OPEN), deed);
     let title = drawing.state.page_label(page);
-    opening_row((&row, title), page.icon(), Control::Open { id, text: None })
+    opening_row(
+        (&row, title),
+        glyph(page.icon()),
+        Control::Open { id, text: None },
+    )
 }
 
 fn opening_row(
     (id, title): (&str, &str),
-    icon: &str,
+    icon: Option<Icon>,
     control: Control,
 ) -> Row {
     Row {
-        icon: Some(glyph(icon)),
+        icon,
         controls: vec![control],
         ..piece::row(id, title)
     }
