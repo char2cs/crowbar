@@ -4,6 +4,7 @@ use gpui::{App, AppContext as _, Context, Pixels, Window};
 use pagefeed::{modal_attribution, modal_page};
 use panehost::VisiblePane;
 use protocol::ModalResult;
+use settings::PageId;
 use stageview::{Cover, WebPage};
 use store::extensions::ModalOpening;
 use webview::{Bounds, Corners, KeyboardMotion};
@@ -55,9 +56,11 @@ impl PhoneView {
         let heard = cx.subscribe_in(&view, window, |view, _, event, window, cx| {
             view.hear_the_dialog_s_header(*event, window, cx);
         });
+        let settings = settings_of(&page);
         desk.update(cx, |desk, cx| desk.show_dialog(page, cx));
         self.dialog = Some(Dialog {
             view,
+            settings,
             is_asked: false,
             asks_the_page: false,
             _heard: heard,
@@ -112,8 +115,10 @@ impl PhoneView {
         match event {
             DialogEvent::Cancelled => self.cancel_the_dialog(window, cx),
             DialogEvent::OpensSettings => {
+                let page = self.dialog.as_mut();
+                let page = page.and_then(|dialog| dialog.settings.take());
                 self.finish_the_dialog(None, window, cx);
-                self.open_settings(None);
+                self.open_settings(page);
             },
         }
     }
@@ -167,6 +172,14 @@ impl PhoneView {
         self.work.desk.update(cx, codeview::Workspace::close_dialog);
         self.lay_the_cover(cx);
     }
+}
+
+fn settings_of(page: &VisiblePane) -> Option<PageId> {
+    let modal = page.modal.as_ref().map(|modal| &modal.extension);
+    let panel = page.panel.as_ref().map(|panel| &panel.extension);
+    modal
+        .or(panel)
+        .map(|extension| PageId::of_extension(extension))
 }
 
 #[cfg(test)]

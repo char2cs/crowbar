@@ -8,12 +8,14 @@ mod running;
 pub(crate) mod test_support;
 
 use gpui::{Entity, Subscription};
+use settings::PageId;
 
 use crate::phone::shown::phone_view::dialog::dialog_view::DialogView;
 
 #[derive(Debug)]
 pub(crate) struct Dialog {
     view: Entity<DialogView>,
+    settings: Option<PageId>,
     is_asked: bool,
     asks_the_page: bool,
     _heard: Subscription,

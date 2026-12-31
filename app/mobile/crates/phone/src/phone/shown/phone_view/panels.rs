@@ -3,7 +3,7 @@ mod following;
 mod hearing;
 mod opening;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 use std::rc::Rc;
 
