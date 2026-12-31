@@ -108,7 +108,7 @@ impl Screen<'_> {
         menu.expect("a menu is asked for")
     }
 
-    fn asked<T>(
+    pub(super) fn asked<T>(
         &self,
         of: impl Fn(&Request) -> Option<T>,
     ) -> Option<T> {

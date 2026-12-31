@@ -49,6 +49,11 @@ impl Workspace {
                 file_alert(id, &FileQuestion::Recreate { name }, None)
             },
             Inquiry::Name(pane, taken) => self.name_alert(id, (pane, taken.as_ref())),
+            Inquiry::File(inquiry) => Request::Alert(inquiry.alert(id)),
+            Inquiry::Upload(upload) => {
+                let sheet = upload.sheet();
+                Request::Show { id, sheet }
+            },
             Inquiry::Link { at, .. } => plain_menu(id, spot(*at), LINKS.into_iter()),
             Inquiry::EditFile {
                 around, offered, ..
@@ -106,7 +111,7 @@ fn file_alert(
     })
 }
 
-fn button(
+pub(crate) fn button(
     id: &str,
     title: &str,
     role: Role,

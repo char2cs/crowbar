@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{ClipboardItem, Context};
 use panehost::ExtensionEvent;
 use protocol::{EventName, ExtensionId, ExtensionStatus, PaneId, Params, SpaceId};
 use stage::Page;
@@ -22,6 +22,7 @@ impl Workspace {
             Outcome::FileChanged { thread, path } => {
                 self.editors.disk_changed((&thread, Some(&path)), cx);
             },
+            Outcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             Outcome::FilesSynced { thread } => self.editors.disk_changed((&thread, None), cx),
             Outcome::FileMoved(moved) => self.file_moved(&moved, cx),
             Outcome::OpenIdeTab {
@@ -129,5 +130,12 @@ mod tests {
         });
         let shown = screen.shown_pane();
         assert_eq!(screen.param_of(&shown, "path").as_deref(), Some("b.rs"));
+    }
+
+    #[gpui::test]
+    fn the_content_of_a_file_that_was_copied_can_be_pasted(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.hear(Outcome::CopyText("fn main() {}".to_owned()));
+        assert_eq!(screen.clipboard().as_deref(), Some("fn main() {}"));
     }
 }

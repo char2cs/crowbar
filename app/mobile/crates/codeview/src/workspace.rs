@@ -1,4 +1,5 @@
 pub(crate) mod change;
+pub(crate) mod file;
 pub(crate) mod pane;
 pub(crate) mod part;
 pub(crate) mod question;
@@ -9,15 +10,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use async_channel::{Receiver, Sender, unbounded};
-use editorview::EditorPanes;
+use editorview::{DocumentRequest, EditorPanes};
 use gpui::{AsyncWindowContext, Context, Entity, EventEmitter, Task, WeakEntity, Window};
 use layout::{Layout, LayoutHistory};
 use panehost::{DirtyPanes, PaneSpec, Serials, Titles};
 use protocol::PaneId;
-use terminalview::{TerminalIds, TerminalPanes};
+use sidebar::FileClipboard;
+use terminalview::{TerminalIds, TerminalPanes, TerminalRequest};
 use ui::{Theme, ToastQueue};
 
 use crate::terminal_page::TerminalPage;
+use crate::workspace::file::folder_work::FolderWork;
 use crate::workspace::pane::page::pages::Pages;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
@@ -27,6 +30,11 @@ use crate::workspace::part::section::Section;
 use crate::workspace::part::thread::Thread;
 use crate::workspace::question::questions::Questions;
 
+type Served<'a> = (
+    &'a Pages,
+    Receiver<DocumentRequest>,
+    Receiver<TerminalRequest>,
+);
 type Serve<T> = fn(&mut Workspace, T, &mut Window, &mut Context<'_, Workspace>);
 
 pub struct Workspace {
@@ -48,6 +56,8 @@ pub struct Workspace {
     pub(crate) waiting: BTreeSet<PaneId>,
     pub(crate) closed: Vec<PaneSpec>,
     pub(crate) folder: Rc<dyn Folder>,
+    pub(crate) work: Rc<dyn FolderWork>,
+    pub(crate) staged: Option<FileClipboard>,
     pub(crate) is_online: Reaches,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) choices: Choices,
@@ -77,9 +87,7 @@ impl Workspace {
         let choices = parts.choices.wearing(Theme::app(cx));
         terminals.apply(choices.terminal.clone(), cx);
         Self::watch_theme(cx);
-        let mut served = pages_served(&pages, window, cx);
-        served.push(serve(asked, Self::document_asked, window, cx));
-        served.push(serve(told, Self::terminal_asked, window, cx));
+        let served = all_served((&pages, asked, told), window, cx);
         Self {
             serials: Serials::above(&parts.saved),
             layout: LayoutHistory::new(parts.saved),
@@ -99,6 +107,8 @@ impl Workspace {
             waiting: BTreeSet::new(),
             closed: Vec::new(),
             folder: parts.folder,
+            work: parts.work,
+            staged: None,
             is_online: parts.is_online,
             toasts: parts.toasts,
             choices,
@@ -117,12 +127,15 @@ impl Workspace {
     }
 }
 
-fn pages_served(
-    pages: &Pages,
+fn all_served(
+    from: Served<'_>,
     window: &Window,
     cx: &Context<'_, Workspace>,
 ) -> Vec<Task<()>> {
+    let (pages, documents, terminals) = from;
     vec![
+        serve(documents, Workspace::document_asked, window, cx),
+        serve(terminals, Workspace::terminal_asked, window, cx),
         serve(pages.host.inbox(), Workspace::page_said, window, cx),
         serve(
             pages.host.menu_asks(),
@@ -138,7 +151,7 @@ fn told_by<T: Send + 'static>(into: Sender<T>) -> Arc<dyn Fn(T) + Send + Sync> {
     Arc::new(move |request| tell(&into, request))
 }
 
-fn tell<T>(
+pub(crate) fn tell<T>(
     into: &Sender<T>,
     request: T,
 ) {

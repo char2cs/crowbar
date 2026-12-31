@@ -30,6 +30,10 @@ impl Workspace {
                 self.alert_answered(said, window, cx);
             },
             Answer::PickEntry { menu, entry } => self.menu_answered((menu, entry), window, cx),
+            Answer::AddFiles { files } => self.change_upload(files.clone(), "", cx),
+            Answer::RemoveFile { file } => self.change_upload(Vec::new(), file, cx),
+            Answer::Attach => self.upload(cx),
+            Answer::Closed { id } => drop(self.questions.take(id)),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
             Answer::Press { id } => self.key_pressed(id, cx),
             _ => {},
@@ -65,6 +69,7 @@ impl Workspace {
                 self.editors.discard_draft(&pane);
                 self.close_at_once(pane, cx);
             },
+            (Inquiry::File(inquiry), AGREE) => self.file_agreed(inquiry, text, cx),
             (Inquiry::Recreate(pane), AGREE) => self.editors.recreate(&pane, cx),
             (Inquiry::Name(pane, _), AGREE) => self.name_file(&pane, text, cx),
             (Inquiry::Recreate(pane) | Inquiry::Name(pane, _), _) => {
@@ -91,7 +96,8 @@ impl Workspace {
                 chosen.for_each(|(page, edit)| page.update(cx, |page, cx| page.edit(edit, cx)));
             },
             Some(Inquiry::PageMenu(ask)) => ask.answer(path_of(entry)),
-            _ => {},
+            Some(_) => {},
+            None => self.file_picked((menu, entry), cx),
         }
     }
 

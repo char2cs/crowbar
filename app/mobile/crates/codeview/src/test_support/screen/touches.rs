@@ -166,7 +166,7 @@ impl Screen<'_> {
         )
     }
 
-    fn middle_of(
+    pub(crate) fn middle_of(
         &mut self,
         id: &str,
     ) -> Point<Pixels> {
