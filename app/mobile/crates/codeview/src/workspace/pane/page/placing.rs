@@ -7,8 +7,8 @@ use ui::Theme;
 use webview::Corners;
 
 use crate::workspace::Workspace;
-use crate::workspace::page::kinds::Kinds;
-use crate::workspace::page::pages::Place;
+use crate::workspace::pane::page::kinds::Kinds;
+use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::section::Section;
 use crate::workspace::part::trouble::Trouble as _;
 

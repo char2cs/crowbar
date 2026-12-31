@@ -1,10 +1,8 @@
 pub(crate) mod change;
-pub(crate) mod document;
-pub(crate) mod page;
+pub(crate) mod pane;
 pub(crate) mod part;
 pub(crate) mod question;
 pub(crate) mod tab;
-pub(crate) mod terminal;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -20,7 +18,7 @@ use terminalview::{TerminalIds, TerminalPanes};
 use ui::{Theme, ToastQueue};
 
 use crate::terminal_page::TerminalPage;
-use crate::workspace::page::pages::Pages;
+use crate::workspace::pane::page::pages::Pages;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::folder::Folder;
