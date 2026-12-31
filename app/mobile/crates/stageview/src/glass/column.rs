@@ -50,6 +50,7 @@ impl StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
+    use ui::Theme;
 
     use super::*;
     use crate::test_support::opened::{between, open, open_between};
@@ -79,8 +80,14 @@ mod tests {
     #[gpui::test]
     fn a_column_begins_under_the_buttons_and_stands_between_the_sides(cx: &mut TestAppContext) {
         let mut opened = open_between(cx, (Page::Threads, px(466.0)), between(0.0, 84.0));
-        let room = column(&mut opened, Page::Threads).unwrap().room;
-        assert_eq!((room.x, room.y, room.width), (0.0, 50.0, 382.0));
-        assert_eq!(room.y + room.height, 874.0);
+        for (scale, under) in [(1.0, 50.0), (3.0, 106.0)] {
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+            opened.draw();
+            let room = column(&mut opened, Page::Threads).unwrap().room;
+            assert_eq!((room.x, room.y, room.width), (0.0, under, 382.0));
+            assert_eq!(room.y + room.height, 874.0);
+        }
     }
 }

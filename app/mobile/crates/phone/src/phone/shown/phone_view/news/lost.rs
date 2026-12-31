@@ -196,7 +196,7 @@ mod tests {
         opened.desk.state.set(Some(HostState::Probing));
         opened.show_host("local");
         let told = opened.capsule().expect("it still stands");
-        assert_ne!(told.name, "devbox");
+        assert_eq!(told.name, "This computer");
         assert_eq!(told.link, Link::Reconnecting);
         assert_eq!(opened.announced().len(), 2);
     }
