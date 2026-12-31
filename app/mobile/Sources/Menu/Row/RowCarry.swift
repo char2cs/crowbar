@@ -4,6 +4,7 @@ import UIKit
 final class RowCarry: NSObject {
   private weak var host: UIView?
   private let pictures: RowPictures
+  private let fingers: Fingers
   private let answers: Answers
   private let say: Message.Say
   private var row: HeldRow?
@@ -13,13 +14,14 @@ final class RowCarry: NSObject {
   init(
     in host: UIView,
     pictures: RowPictures,
-    answers: Answers,
-    say: @escaping Message.Say
+    fingers: Fingers,
+    wire: Wire
   ) {
     self.host = host
     self.pictures = pictures
-    self.answers = answers
-    self.say = say
+    self.fingers = fingers
+    answers = Answers(ask: wire.ask)
+    say = wire.say
     super.init()
     let drag = UIDragInteraction(delegate: self)
     drag.isEnabled = true
@@ -92,6 +94,12 @@ extension RowCarry: UIDragInteractionDelegate {
 
   func dragInteraction(
     _ interaction: UIDragInteraction,
+    willAnimateLiftWith animator: any UIDragAnimating,
+    session: any UIDragSession
+  ) { fingers.letGo() }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
     prefersFullSizePreviewsFor session: any UIDragSession
   ) -> Bool { true }
 
@@ -118,9 +126,15 @@ extension RowCarry: UIDragInteractionDelegate {
     _ interaction: UIDragInteraction,
     item: UIDragItem,
     willAnimateCancelWith animator: any UIDragAnimating
+  ) { land(after: animator) }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    session: any UIDragSession,
+    willEndWith operation: UIDropOperation
   ) {
+    guard operation == .cancel || operation == .forbidden else { return }
     callOff()
-    land(after: animator)
   }
 
   func dragInteraction(

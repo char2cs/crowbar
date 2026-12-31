@@ -57,9 +57,10 @@ final class Interface {
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
     rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
+    let fingers = Fingers(on: view, answers: answers, tell: say)
     watchers = [
-      Fingers(on: view, answers: answers, tell: say),
-      RowCarry(in: view, pictures: pictures, answers: answers, say: say),
+      fingers,
+      RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]

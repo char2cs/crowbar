@@ -61,7 +61,7 @@ impl View {
         let anchor = match room {
             Room::Home => Some(&parting.row),
             Room::Before(row) | Room::After(row) => Some(row),
-            Room::Into(_) | Room::Above => None,
+            Room::Into(_) => None,
         };
         let indent = anchor.map_or(0, |row| indent_of(page, row));
         let deeper = STEP * f32::from(indent) * page.scale();

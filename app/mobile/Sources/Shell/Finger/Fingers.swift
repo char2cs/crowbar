@@ -25,6 +25,11 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     host.addGestureRecognizer(pan)
   }
 
+  func letGo() {
+    pan.isEnabled = false
+    pan.isEnabled = true
+  }
+
   @objc func slide() {
     guard let host, let slide = Slide(pan, after: covered, in: host) else { return }
     tell(.slide(slide))

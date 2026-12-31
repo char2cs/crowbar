@@ -97,6 +97,13 @@ final class FingersTests: XCTestCase {
   }
 
   @MainActor
+  func testAPanThatIsLetGoStaysReadyForTheNextFinger() {
+    let fingers = Fingers(on: UIView(), answers: Answers(ask: { _ in Data() }), tell: { _ in })
+    fingers.letGo()
+    XCTAssertTrue(fingers.pan.isEnabled)
+  }
+
+  @MainActor
   func testScrollersWaitForThePan() {
     let fingers = Fingers(on: UIView(), answers: Answers(ask: { _ in Data() }), tell: { _ in })
     let scroller = UIScrollView()
