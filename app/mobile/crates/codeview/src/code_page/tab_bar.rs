@@ -27,17 +27,17 @@ const PLUS: f32 = 20.0;
 const NAME: &str = "Open files";
 const NEW: &str = "New tab";
 
-#[must_use]
-pub fn tabs_room(window: &Window) -> Pixels {
-    let (above, _, below) = MARGIN;
-    px(above) + height(window) + px(below)
-}
-
 fn height(window: &Window) -> Pixels {
     px(HEIGHT) + drawn::grown(window)
 }
 
 impl CodePage {
+    #[must_use]
+    pub fn room_of_the_tabs(window: &Window) -> Pixels {
+        let (above, _, below) = MARGIN;
+        px(above) + height(window) + px(below)
+    }
+
     pub(super) fn tab_bar(
         &mut self,
         window: &mut Window,

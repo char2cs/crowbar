@@ -1,4 +1,4 @@
-use codeview::tabs_room;
+use codeview::CodePage;
 use gpui::{App, Context, Window};
 use sheet::{Frame, Note, Request};
 use stage::Page;
@@ -88,7 +88,7 @@ impl PhoneView {
             Some(Page::Threads) => edge.max(self.room_of_the_button(window)),
             Some(Page::Thread) => edge.max(keyboard + self.work.desk.read(cx).message_box_room()),
             Some(Page::Files) if !self.stage.read(cx).stage().shows_one_page() => edge,
-            Some(Page::Code | Page::Files) => edge + f32::from(tabs_room(window)),
+            Some(Page::Code | Page::Files) => edge + f32::from(CodePage::room_of_the_tabs(window)),
             None => edge,
         }
     }
