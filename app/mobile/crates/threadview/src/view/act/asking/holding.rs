@@ -38,7 +38,7 @@ impl View {
         &mut self,
         thing: &Thing,
     ) -> Option<Vec<MenuEntry>> {
-        if let Thing::Space(space) = thing {
+        if let Thing::Space(space) | Thing::FoundSpace(space) = thing {
             return Some(space_menu(&**self.shelf.data(), space));
         }
         let row = self.row_of(thing)?;
@@ -50,7 +50,9 @@ impl View {
         &mut self,
         thing: &Thing,
     ) -> Option<Row> {
-        let (Thing::Row(space, row) | Thing::Working(space, row)) = thing else {
+        let (Thing::Row(space, row) | Thing::Working(space, row) | Thing::Found(space, row)) =
+            thing
+        else {
             return None;
         };
         self.shelf

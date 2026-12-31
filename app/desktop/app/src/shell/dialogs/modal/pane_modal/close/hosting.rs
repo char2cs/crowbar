@@ -1,7 +1,7 @@
 use panehost::ModalPage;
 
-use crate::shell::dialogs::modal::modal_runner::ModalRun;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
+use store::extensions::ModalRun;
 
 impl PaneModal {
     pub(crate) fn hosting(
@@ -36,8 +36,8 @@ impl PaneModal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::dialogs::modal::pane_modal::test_support::modal;
+    use crate::shell::dialogs::modal::test_support::opening;
 
     #[test]
     fn a_modal_gives_its_run_up_once() {

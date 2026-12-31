@@ -1,5 +1,6 @@
 pub(crate) mod adapters;
 pub(crate) mod curve;
+pub(crate) mod rotation;
 pub(crate) mod state;
 
 pub use curve::cubic_bezier::CubicBezier;
@@ -8,6 +9,7 @@ pub(crate) use curve::keyframes::Keyframes;
 pub use curve::spring::{SPRING, Spring};
 pub use curve::spring_tuning::SpringTuning;
 pub(crate) use curve::tween::Tween;
+pub use rotation::Rotation;
 pub use state::glide::Glide;
 pub use state::hover_fill::HoverFill;
 pub use state::letter_pose::LetterPose;

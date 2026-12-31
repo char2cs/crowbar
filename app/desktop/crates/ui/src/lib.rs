@@ -27,8 +27,8 @@ pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, ClickTarget, CubicBezier, Easing,
     Error, FileChoice, FileChooser, FileFilter, Fingertip, Glide, HoverFill, Icon, IconName,
     LetterPose, Logo, MaterialIcon, MaterialTable, Modality, Motion, Palette, PartRole, Pose,
-    ProviderGlyph, ReadPart, Readable, Readout, SPRING, ScaledText, SpaceLook, SpaceTint, Spring,
-    SpringTuning, Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound,
+    ProviderGlyph, ReadPart, Readable, Readout, Rotation, SPRING, ScaledText, SpaceLook, SpaceTint,
+    Spring, SpringTuning, Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound,
     Wordmark, app_window_width, assets, focus_ring, hear, single_precision, touch_wash,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};

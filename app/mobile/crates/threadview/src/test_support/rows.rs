@@ -1,4 +1,5 @@
 use sidebar::{Activity, Row, RowKind};
+use slotview::{Item, Segment, Subtitle, Tone};
 
 pub(crate) fn folder(
     id: &str,
@@ -64,4 +65,18 @@ pub(crate) fn working(
         .filter(|row| busy.contains(&row.id.as_str()))
         .for_each(|row| row.activity = Activity::Working);
     rows
+}
+
+pub(crate) fn subtitle(texts: &[&str]) -> Subtitle {
+    let segment = |text: &&str| Segment {
+        text: (*text).to_owned(),
+        tone: Tone::Muted,
+        mono: false,
+    };
+    let item = |text| Item::Subtitle {
+        segments: vec![segment(text)],
+        priority: 0,
+    };
+    let items: Vec<Item> = texts.iter().map(item).collect();
+    Subtitle::from_items(&items)
 }

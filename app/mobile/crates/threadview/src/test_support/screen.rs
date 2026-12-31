@@ -42,6 +42,7 @@ impl<'a> Screen<'a> {
         let parts = Parts {
             data: Rc::clone(&shell) as _,
             commands: Rc::clone(&shell) as _,
+            extensions: Rc::clone(&shell) as _,
             folders: Rc::clone(&disk) as _,
             clock: Rc::new(move || executor.now()),
             toasts: toasts.clone(),

@@ -1,21 +1,24 @@
 use std::time::{Duration, Instant};
 
-use ui::Motion;
+use crate::foundation::motion::Motion;
 
-const SWAP_EVERY: Duration = Duration::from_secs(4);
 const SLIDE_FOR: Duration = Duration::from_millis(180);
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Rotation {
+pub struct Rotation {
     epoch: Instant,
 }
 
 impl Rotation {
-    pub(crate) fn new(epoch: Instant) -> Self {
+    pub const SWAP_EVERY: Duration = Duration::from_secs(4);
+
+    #[must_use]
+    pub fn new(epoch: Instant) -> Self {
         Self { epoch }
     }
 
-    pub(crate) fn index(
+    #[must_use]
+    pub fn index(
         &self,
         now: Instant,
         count: usize,
@@ -26,7 +29,8 @@ impl Rotation {
         self.cycle(now) % count
     }
 
-    pub(crate) fn previous(
+    #[must_use]
+    pub fn previous(
         &self,
         now: Instant,
         count: usize,
@@ -38,7 +42,8 @@ impl Rotation {
         Some((self.index(now, count) + count - 1) % count)
     }
 
-    pub(crate) fn progress(
+    #[must_use]
+    pub fn progress(
         &self,
         now: Instant,
         count: usize,
@@ -48,10 +53,24 @@ impl Rotation {
         if is_static || motion.is_reduced() {
             return 1.0;
         }
+        self.since_swap(now).div_duration_f32(SLIDE_FOR).min(1.0)
+    }
+
+    #[must_use]
+    pub fn until_swap(
+        &self,
+        now: Instant,
+    ) -> Duration {
+        Self::SWAP_EVERY.saturating_sub(self.since_swap(now))
+    }
+
+    fn since_swap(
+        &self,
+        now: Instant,
+    ) -> Duration {
         let elapsed = now.saturating_duration_since(self.epoch);
-        let nanos = elapsed.as_nanos() % SWAP_EVERY.as_nanos();
-        let into_cycle = Duration::from_nanos(u64::try_from(nanos).unwrap_or_default());
-        into_cycle.div_duration_f32(SLIDE_FOR).min(1.0)
+        let nanos = elapsed.as_nanos() % Self::SWAP_EVERY.as_nanos();
+        Duration::from_nanos(u64::try_from(nanos).unwrap_or_default())
     }
 
     fn cycle(
@@ -59,7 +78,7 @@ impl Rotation {
         now: Instant,
     ) -> usize {
         let elapsed = now.saturating_duration_since(self.epoch);
-        (elapsed.as_nanos() / SWAP_EVERY.as_nanos()) as usize
+        (elapsed.as_nanos() / Self::SWAP_EVERY.as_nanos()) as usize
     }
 }
 
@@ -85,7 +104,10 @@ mod tests {
             ("none", 9_000, 0, 0),
         ];
         for (name, at, count, expected) in cases {
-            assert_eq!(rotation.index(epoch + ms(at), count), expected, "{name}");
+            let now = epoch + ms(at);
+            assert_eq!(rotation.index(now, count), expected, "{name}");
+            let next = now + rotation.until_swap(now);
+            assert_eq!(next, epoch + ms((at / 4_000 + 1) * 4_000), "{name}");
         }
     }
 

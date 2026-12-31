@@ -22,6 +22,13 @@ impl Purpose {
         }
     }
 
+    pub(crate) fn space(&self) -> Option<&ProjectId> {
+        match self {
+            Self::Space => None,
+            Self::Owner { space, .. } => Some(space),
+        }
+    }
+
     pub(crate) fn submit(&self) -> &str {
         match self {
             Self::Space => "Create",

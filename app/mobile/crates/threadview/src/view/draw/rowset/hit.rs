@@ -1,10 +1,11 @@
 use std::rc::Rc;
+use std::time::Instant;
 
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div,
 };
-use sidebar::{HostId, Project, ProjectId, Row, RowId};
+use sidebar::{HostId, Project, ProjectId, RemovalTray, Row, RowId};
 
 use crate::look::Look;
 use crate::look::face::{Face, GLYPH, NAME, NAME_LINE};
@@ -15,6 +16,7 @@ use crate::look::tile::tile;
 use crate::page::search::finder::LINE;
 use crate::page::search::found::Found;
 use crate::view::View;
+use crate::view::draw::rowset::leaving::Leaving;
 use crate::view::draw::rowset::tell;
 
 const EDGE: f32 = 8.0;
@@ -29,6 +31,8 @@ pub(crate) struct Hit {
     pub(crate) sights: Sights,
     pub(crate) view: WeakEntity<View>,
     pub(crate) found: Rc<Vec<Found>>,
+    pub(crate) tray: RemovalTray,
+    pub(crate) now: Instant,
 }
 
 impl Hit {
@@ -73,16 +77,15 @@ impl Hit {
             .text_size(Look::size(NAME))
             .line_height(look.points(NAME_LINE))
             .child(project.name.clone());
-        let id = format!("found {}", project.id.as_str());
+        let thing = Thing::FoundSpace(project.id.clone());
         let target = (project.host.clone(), project.id.clone(), None);
         let shell = self
-            .shell(&id, 0)
+            .shell(&thing.id(), 0)
             .on_click(self.opens(target))
             .child(tile(&project.mark, look.points(GLYPH), look))
             .child(name)
             .children(from);
-        let sight =
-            Sight::button(project.name.clone(), Thing::Other(id)).valued(host.map(str::to_owned));
+        let sight = Sight::button(project.name.clone(), thing).valued(host.map(str::to_owned));
         self.sights.note(shell, sight).into_any_element()
     }
 
@@ -97,13 +100,17 @@ impl Hit {
             place,
             ..Face::of(row)
         };
-        let id = format!("found {} {}", space.as_str(), row.id.as_str());
+        let thing = Thing::Found(space.clone(), row.id.clone());
+        let shell = self.shell(&thing.id(), indent);
+        if let Some(left) = self.drain(row) {
+            let parts = self.leaving().parts(row, left);
+            return shell.overflow_hidden().children(parts).into_any_element();
+        }
         let target = (host.clone(), space.clone(), Some(row.id.clone()));
-        let shell = self
-            .shell(&id, indent)
+        let shell = shell
             .on_click(self.opens(target))
             .children(face.parts(&self.look));
-        let sight = Sight::button(row.shown_label(), Thing::Other(id)).valued(face.words());
+        let sight = Sight::button(row.shown_label(), thing).valued(face.words());
         self.sights.note(shell, sight).into_any_element()
     }
 
@@ -116,6 +123,22 @@ impl Hit {
             let (host, space, row) = &target;
             let place = ((host, space), row.as_ref());
             tell(&view, cx, |view, cx| view.open_found(place, cx));
+        }
+    }
+
+    fn drain(
+        &self,
+        row: &Row,
+    ) -> Option<f32> {
+        let hold = self.tray.get(&row.id)?;
+        Some(hold.drain(self.now, RemovalTray::DRAIN))
+    }
+
+    fn leaving(&self) -> Leaving<'_> {
+        Leaving {
+            look: &self.look,
+            sights: &self.sights,
+            view: &self.view,
         }
     }
 

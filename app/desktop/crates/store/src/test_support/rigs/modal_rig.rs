@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use daemonapi::FakeDaemon;
 
+use crate::extensions::{ModalDecl, ModalOpening};
 use crate::model::live::{HostSpec, State};
 
 const GET: &str = "GET";
@@ -62,6 +63,30 @@ pub(crate) async fn rig(
         state.apply("local", frame);
     }
     Ok((state, daemon))
+}
+
+pub(crate) fn opening(
+    on_close: Option<&str>,
+    when: Option<&str>,
+) -> ModalOpening {
+    ModalOpening {
+        host_id: "local".into(),
+        host: None,
+        extension: "git".into(),
+        extension_name: "Git".into(),
+        action: "git.discard".into(),
+        modal: ModalDecl {
+            id: "discard".into(),
+            title: "Discard".into(),
+            entry: "ui/discard.html".into(),
+            size: "small".into(),
+            params: Vec::new(),
+        },
+        on_close: on_close.map(str::to_owned),
+        when: when.map(str::to_owned),
+        params: Vec::new(),
+        space: None,
+    }
 }
 
 #[cfg(test)]

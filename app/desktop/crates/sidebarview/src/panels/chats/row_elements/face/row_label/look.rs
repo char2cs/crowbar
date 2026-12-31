@@ -1,7 +1,6 @@
 use std::time::Instant;
 
-use crate::chrome::Rotation;
-use ui::{Motion, Palette};
+use ui::{Motion, Palette, Rotation};
 
 pub(crate) type Timing = (Rotation, Instant, Motion);
 

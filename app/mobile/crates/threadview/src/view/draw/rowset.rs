@@ -1,7 +1,9 @@
 pub(crate) mod hit;
+pub(crate) mod leaving;
 pub(crate) mod marks;
 pub(crate) mod plain;
 pub(crate) mod rows;
+pub(crate) mod turning;
 
 use std::ops::Range;
 use std::rc::Rc;
