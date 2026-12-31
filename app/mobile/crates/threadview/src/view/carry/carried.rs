@@ -1,5 +1,5 @@
 use gpui::{Pixels, Point, Task};
-use sidebar::Row;
+use sidebar::{DropRefusal, Row};
 
 use crate::view::carry::aim::Aim;
 use crate::view::carry::door::Door;
@@ -11,6 +11,7 @@ pub(crate) struct Carried {
     pub(crate) row: Row,
     pub(crate) at: Point<Pixels>,
     pub(crate) aim: Option<Aim>,
+    pub(crate) refused: Option<DropRefusal>,
     pub(crate) rest: Option<(Door, Task<()>)>,
 }
 
@@ -25,6 +26,7 @@ impl Carried {
             row,
             at,
             aim: None,
+            refused: None,
             rest: None,
         }
     }

@@ -10,6 +10,14 @@ final class RowCarryTests: XCTestCase {
     """
   private static let middle = CGPoint(x: 25, y: 40)
 
+  private final class Watched: UIPanGestureRecognizer {
+    private(set) var enabled: [Bool] = []
+
+    override var isEnabled: Bool {
+      didSet { enabled.append(isEnabled) }
+    }
+  }
+
   @MainActor
   func testAViewIsReadyToLiftItsRowsAndToTakeThem() {
     let host = UIView()
@@ -45,6 +53,15 @@ final class RowCarryTests: XCTestCase {
     let item = UIDragItem(itemProvider: NSItemProvider())
     let preview = carry.dragInteraction(drag, previewForLifting: item, session: HandDrag())
     XCTAssertIdentical(try XCTUnwrap(preview).view, stage.view)
+  }
+
+  @MainActor
+  func testAFingerThatLiftsARowSlidesNothingAnyMore() {
+    let (host, rust, pan) = (UIView(), Rust(), Watched())
+    let carry = carry(in: host, rust: rust, pan: pan)
+    let drag = UIDragInteraction(delegate: carry)
+    carry.dragInteraction(drag, willAnimateLiftWith: HandAnimator(), session: HandDrag())
+    XCTAssertEqual(pan.enabled, [false, true])
   }
 
   @MainActor
@@ -98,31 +115,47 @@ final class RowCarryTests: XCTestCase {
   }
 
   @MainActor
-  func testADragThatIsCancelledHasLandedWhenItIsBack() {
-    let rust = lifting("cancel")
+  func testADragThatIsCancelledHasItsPlaceBeforeItFliesAndLandsWhenItIsThere() {
+    for operation in [UIDropOperation.cancel, .forbidden] {
+      let rust = lifting("cancel")
+      let host = UIView()
+      let carry = lifted(in: host, rust: rust)
+      let drag = UIDragInteraction(delegate: carry)
+      let animator = HandAnimator()
+      let item = UIDragItem(itemProvider: NSItemProvider())
+      carry.dragInteraction(drag, session: HandDrag(), willEndWith: operation)
+      let calledOff = question(.cancelled, at: Self.middle)
+      XCTAssertEqual(rust.told.dropFirst(), [calledOff])
+      carry.dragInteraction(drag, item: item, willAnimateCancelWith: animator)
+      carry.dragInteraction(drag, session: HandDrag(), didEndWith: operation)
+      XCTAssertEqual(rust.told.dropFirst(), [calledOff])
+      animator.finish()
+      XCTAssertEqual(rust.told.dropFirst(), [calledOff, .landed])
+    }
+  }
+
+  @MainActor
+  func testADropIsNotCalledOffWhenItEnds() {
+    let rust = lifting("move")
     let host = UIView()
     let carry = lifted(in: host, rust: rust)
     let drag = UIDragInteraction(delegate: carry)
-    let animator = HandAnimator()
-    let item = UIDragItem(itemProvider: NSItemProvider())
-    carry.dragInteraction(drag, item: item, willAnimateCancelWith: animator)
-    carry.dragInteraction(drag, session: HandDrag(), didEndWith: .cancel)
-    let calledOff = question(.cancelled, at: Self.middle)
-    XCTAssertEqual(rust.told.dropFirst(), [calledOff])
-    animator.finish()
-    XCTAssertEqual(rust.told.dropFirst(), [calledOff, .landed])
+    carry.dragInteraction(drag, session: HandDrag(), willEndWith: .move)
+    XCTAssertEqual(rust.told.dropFirst(), [])
   }
 
   @MainActor
   private func carry(
     in host: UIView,
-    rust: Rust
+    rust: Rust,
+    pan: UIPanGestureRecognizer = UIPanGestureRecognizer()
   ) -> RowCarry {
-    RowCarry(
+    let answers = Answers(ask: rust.ask)
+    return RowCarry(
       in: host,
       pictures: RowPictures { _, _ in nil },
-      answers: Answers(ask: rust.ask),
-      say: rust.say
+      fingers: Fingers(on: host, pan: pan, answers: answers, tell: rust.say),
+      wire: Wire(ask: rust.ask, say: rust.say)
     )
   }
 

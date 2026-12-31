@@ -3,7 +3,6 @@ use sidebar::{DropMode, RowId};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Room {
     Home,
-    Above,
     Before(RowId),
     After(RowId),
     Into(RowId),
