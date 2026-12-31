@@ -28,7 +28,6 @@ impl View {
         self.go_to(Step::Scan, cx);
         self.forget_what_was_ahead(cx);
         self.connected = None;
-        self.meeting.spent = None;
     }
 
     pub(in crate::view) fn type_address(
@@ -109,7 +108,7 @@ mod tests {
     use sheet::Answer;
 
     use super::*;
-    use crate::view::test_support::opened::Opened;
+    use crate::view::test_support::opened::{LINK, Opened};
 
     #[gpui::test]
     fn a_code_that_is_not_crowbars_changes_nothing(cx: &mut TestAppContext) {
@@ -137,6 +136,23 @@ mod tests {
         opened.settle();
         assert_eq!(opened.label_of("title"), "The camera is off");
         assert_eq!(opened.cameras().last(), Some(&Request::CloseCamera));
+    }
+
+    #[gpui::test]
+    fn the_same_code_counts_again_after_the_way_back_to_the_camera(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        let code = Answer::ReadCode { text: LINK.into() };
+        opened.answer(&code);
+        opened.change(|view, _| view.meeting.fail(Trouble::Silent));
+        opened.answer(&code);
+        assert!(!opened.is_connecting(), "the camera still sees it");
+        opened.press("type");
+        opened.settle();
+        opened.press("back");
+        opened.settle();
+        opened.answer(&code);
+        assert!(opened.is_connecting());
     }
 
     fn refused(cx: &mut TestAppContext) -> Opened<'_> {
