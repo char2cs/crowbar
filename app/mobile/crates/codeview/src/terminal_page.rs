@@ -1,3 +1,4 @@
+pub(crate) mod chords;
 pub(crate) mod key_row;
 pub(crate) mod said;
 mod touching;
@@ -7,9 +8,11 @@ use gpui::{
     IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
+use sheet::Shortcut;
 use terminalview::{HeldControl, TerminalView};
 use ui::{PartRole, ReadPart, Readable as _};
 
+use crate::terminal_page::chords::chords;
 use crate::terminal_page::said::Said;
 
 const NAME: &str = "terminal";
@@ -45,6 +48,16 @@ impl TerminalPage {
             control: HeldControl::Up,
             _heard: heard,
         }
+    }
+
+    pub(crate) fn chords(
+        &self,
+        cx: &App,
+    ) -> Vec<Shortcut> {
+        if self.view.read(cx).is_composing() {
+            return Vec::new();
+        }
+        chords()
     }
 
     pub(crate) fn claim_size(

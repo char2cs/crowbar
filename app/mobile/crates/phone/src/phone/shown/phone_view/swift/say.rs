@@ -67,7 +67,7 @@ impl PhoneView {
         let everywhere = [KeyCommand::Settings, KeyCommand::Search];
         let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
         let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
-        let terminal = self.work.desk.read(cx).shortcuts().into_iter();
+        let terminal = self.work.desk.read(cx).shortcuts(cx).into_iter();
         let terminal = terminal.filter(|_| !self.is_covered());
         let commands = commands.filter_map(|command| command.shortcut(&keymap));
         let items = commands.chain(terminal).collect();

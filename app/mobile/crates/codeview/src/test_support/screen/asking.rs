@@ -92,8 +92,8 @@ impl Screen<'_> {
     }
 
     pub(crate) fn shortcuts(&self) -> Vec<Shortcut> {
-        let workspace = &self.workspace;
-        workspace.read_with(self.cx, |workspace, _| workspace.shortcuts())
+        self.workspace
+            .read_with(self.cx, crate::workspace::Workspace::shortcuts)
     }
 
     pub(crate) fn return_to_the_app(&mut self) {

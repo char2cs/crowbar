@@ -45,6 +45,21 @@ impl Screen<'_> {
         self.settle();
     }
 
+    pub(crate) fn compose_in_the_terminal(
+        &mut self,
+        text: &str,
+    ) {
+        let pane = self.shown_pane();
+        let view = self
+            .workspace
+            .update(self.cx, |workspace, cx| workspace.terminals.view(&pane, cx));
+        let view = view.expect("a terminal is shown");
+        view.update_in(self.cx, |view, window, cx| {
+            view.replace_and_mark_text_in_range(None, text, None, window, cx);
+        });
+        self.settle();
+    }
+
     pub(crate) fn keys(
         &mut self,
         keys: &str,

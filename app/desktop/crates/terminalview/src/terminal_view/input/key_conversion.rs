@@ -16,19 +16,18 @@ fn typed_text(
     modifiers: Modifiers,
 ) -> Option<String> {
     if modifiers.contains(Modifiers::ALT) {
-        return meta_text(keystroke, modifiers);
+        let typed = meta_text(&keystroke.key, modifiers);
+        return typed.or_else(|| keystroke.key_char.clone());
     }
     keystroke.key_char.clone()
 }
 
-fn meta_text(
-    keystroke: &Keystroke,
+pub(crate) fn meta_text(
+    key: &str,
     modifiers: Modifiers,
 ) -> Option<String> {
-    let mut characters = keystroke.key.chars();
-    let (Some(only), None) = (characters.next(), characters.next()) else {
-        return keystroke.key_char.clone();
-    };
+    let mut characters = key.chars();
+    let only = characters.next().filter(|_| characters.next().is_none())?;
     if modifiers.contains(Modifiers::SHIFT) {
         return Some(only.to_uppercase().collect());
     }
