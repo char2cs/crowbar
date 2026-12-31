@@ -1,14 +1,17 @@
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
-    TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowOptions, point, px, size,
+    AppContext as _, Bounds, Context, Edges, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
+    TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowHandle, WindowOptions,
+    point, px, size,
 };
 use settings::{FakeBackend, Read as _, Write as _};
 use sheet::{Alert, Answer, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
+use stageview::SafeArea;
 use store::Outcome;
 use ui::{Appearance, ReadPart, Readout, ToastPlacement, ToastQueue};
 use webview::ParentWindow;
@@ -39,6 +42,7 @@ pub(crate) struct Opened {
     shelf: Rc<Shelf>,
     pub(crate) spoken: Rc<Spoken>,
     inbox: Inbox,
+    pub(crate) sides: Rc<Cell<Edges<Pixels>>>,
     width: Pixels,
     _link: Linked,
 }
@@ -69,19 +73,17 @@ fn on_the_shelf(
     let (desk, spoken) = (Rc::new(Desk::of(demo)), Rc::new(Spoken::default()));
     let settings = backend();
     let (web, link) = (Rc::new(Web::default()), linked(&[]));
-    let ports = ports((&desk, &web), (&settings, &shelf), Rc::clone(&spoken));
+    let mut ports = ports((&desk, &web), (&settings, &shelf), Rc::clone(&spoken));
+    let sides = Rc::default();
+    ports.safe_area = safe_area(&sides);
     let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
     let parts = link.parts((web.host(), ParentWindow::X11(1)), toasts);
     let inbox = Inbox::default();
     let ends = inbox.clone();
-    let phone = move |window: &mut Window, cx: &mut Context<'_, PhoneView>| {
+    let window = window(cx, width, |window, cx| {
         let view = PhoneView::new((ports, parts), window, cx);
         view.listen(&ends, window, cx);
         view
-    };
-    let window = cx.update(|cx| {
-        let opened = cx.open_window(sized(width), |window, cx| cx.new(|cx| phone(window, cx)));
-        opened.expect("a window")
     });
     let view = window.root(cx).unwrap();
     let mut cx = VisualTestContext::from_window(window.into(), cx);
@@ -97,12 +99,29 @@ fn on_the_shelf(
         shelf,
         spoken,
         inbox,
+        sides,
         width,
         _link: link,
     };
     opened.wait(Duration::ZERO);
     opened.load();
     opened
+}
+
+fn window(
+    cx: &mut TestAppContext,
+    width: Pixels,
+    phone: impl FnOnce(&mut Window, &mut Context<'_, PhoneView>) -> PhoneView,
+) -> WindowHandle<PhoneView> {
+    cx.update(|cx| {
+        let opened = cx.open_window(sized(width), |window, cx| cx.new(|cx| phone(window, cx)));
+        opened.expect("a window")
+    })
+}
+
+fn safe_area(sides: &Rc<Cell<Edges<Pixels>>>) -> SafeArea {
+    let sides = Rc::clone(sides);
+    Rc::new(move |_| sides.get())
 }
 
 pub(crate) fn ports(
@@ -123,6 +142,7 @@ pub(crate) fn ports(
         keeper: Rc::clone(shelf) as _,
         voice,
         device: "phone".to_owned(),
+        safe_area: Rc::new(|_| Edges::default()),
     }
 }
 

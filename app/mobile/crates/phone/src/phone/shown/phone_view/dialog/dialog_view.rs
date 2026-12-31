@@ -4,7 +4,7 @@ use gpui::{
     Styled as _, Window, div, px,
 };
 use sheet::{Face, Frame, GlassButton};
-use stageview::WebPage;
+use stageview::{SafeArea, WebPage};
 use ui::{
     ClickTarget as _, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme, touch_wash,
 };
@@ -30,8 +30,8 @@ const NAME: f32 = 17.0;
 const FROM: f32 = 11.5;
 const SPINNER: f32 = 18.0;
 
-#[derive(Debug)]
 pub(super) struct DialogView {
+    safe_area: SafeArea,
     title: SharedString,
     from: SharedString,
     page: Entity<WebPage>,
@@ -40,14 +40,18 @@ pub(super) struct DialogView {
     keyboard: Pixels,
 }
 
+ui::opaque_debug!(DialogView);
+
 impl EventEmitter<DialogEvent> for DialogView {}
 
 impl DialogView {
     pub(super) fn new(
         (title, from): (&str, &str),
         page: Entity<WebPage>,
+        safe_area: SafeArea,
     ) -> Self {
         Self {
+            safe_area,
             title: title.to_owned().into(),
             from: from.to_owned().into(),
             page,
@@ -100,7 +104,7 @@ impl DialogView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let below = window.insets().safe_area.bottom;
+        let below = (self.safe_area)(window).bottom;
         let by = height.max(below) - self.keyboard.max(below);
         self.keyboard = height;
         self.page.update(cx, |page, cx| page.rise(by, motion, cx));
@@ -108,13 +112,15 @@ impl DialogView {
     }
 
     pub(super) fn cancel(
+        &self,
         window: &Window,
         cx: &App,
     ) -> GlassButton {
-        let top = window.insets().safe_area.top + (height(window, cx) - px(REACH.0)) / 2.0;
+        let safe = (self.safe_area)(window);
+        let top = safe.top + (height(window, cx) - px(REACH.0)) / 2.0;
         GlassButton {
             spot: SPOT.to_owned(),
-            frame: Frame::square((EDGE, top.into()), REACH.0),
+            frame: Frame::square((f32::from(safe.left) + EDGE, top.into()), REACH.0),
             face: Face::new(CANCEL, CROSS),
         }
     }
@@ -183,7 +189,7 @@ impl Render for DialogView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let safe = window.insets().safe_area;
+        let safe = (self.safe_area)(window);
         let busy = self
             .is_busy
             .then(|| Spinner::new("dialog-busy").size(px(SPINNER)));
@@ -212,6 +218,8 @@ impl Render for DialogView {
             .flex_col()
             .size_full()
             .pt(safe.top)
+            .pl(safe.left)
+            .pr(safe.right)
             .pb(safe.bottom.max(self.keyboard))
             .child(bar)
             .child(div().flex_1().min_h_0().child(self.page.clone()))

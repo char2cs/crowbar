@@ -7,6 +7,7 @@ mod view;
 
 pub use event::Event;
 pub use parts::Parts;
+pub use parts::safe_area::SafeArea;
 pub use parts::space::Space;
 pub use parts::spaces::Spaces;
 pub use parts::start::Start;

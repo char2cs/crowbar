@@ -14,7 +14,6 @@ use crate::page::drawing::bar::middle_of_the_bar;
 use crate::page::filling::Filling;
 use crate::page::part::part;
 use crate::stage_view::StageView;
-use crate::stage_view::moves::moment;
 
 const BACK: (&str, &str) = ("back", "Back");
 const CARET: &str = "CaretLeft";
@@ -70,8 +69,8 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> Vec<GlassButton> {
-        let share = self.stage().share_of(page.page, moment(window, cx));
-        let place = self.header_place((page, scene.push), window, cx);
+        let share = self.stage().share_of(page.page, self.moment(window, cx));
+        let place = self.header_place((page, scene), window, cx);
         let levels = match self.filling_of(page.page).map(|filling| &filling.body) {
             Some(Body::Levels(levels)) => shares(&scene.levels, page.x)
                 .into_iter()
@@ -91,15 +90,15 @@ impl StageView {
 
     fn header_place(
         &self,
-        (page, push): (&PagePlace, f32),
+        (page, scene): (&PagePlace, &Scene),
         window: &Window,
         cx: &App,
     ) -> HeaderPlace {
         let middle = f32::from(self.top(window)) + middle_of_the_bar(page.page, window, cx);
         let is_alone = self.stage().shows_one_page();
-        let screen = push + f32::from(window.viewport_size().width);
+        let screen = scene.shift + f32::from(window.viewport_size().width);
         let is_the_code = page.page == Page::Code;
-        let aside = is_the_code.then_some(page.x - push);
+        let aside = is_the_code.then_some(page.x - scene.push);
         let aside = aside.map_or(0.0, |by| by.min(0.0));
         let alone = is_alone.then_some(screen - page.width + aside);
         let left = alone.unwrap_or(page.x);
@@ -108,6 +107,7 @@ impl StageView {
             left,
             right: left + page.width,
             middle,
+            sides: page.sides,
         }
     }
 }
@@ -156,7 +156,7 @@ mod tests {
     use crate::page::header::title::Title;
     use crate::stage_view::draw::cover::Cover;
     use crate::test_support::list::List;
-    use crate::test_support::opened::{Opened, open};
+    use crate::test_support::opened::{Opened, between, open, open_between};
     use crate::test_support::web::web;
     use crate::web::web_page::WebPage;
 
@@ -170,13 +170,17 @@ mod tests {
         (page, width): (Page, f32),
     ) -> Opened {
         let mut opened = open(cx, (page, px(width)));
+        furnish(&mut opened);
+        opened
+    }
+
+    fn furnish(opened: &mut Opened) {
         let list = opened.window.update(|_, cx| List::new(cx));
         opened.change(|view, _, cx| {
             view.fill(Page::Threads, list.filling(), cx);
             view.fill(Page::Thread, with_a_button("code", "Code"), cx);
             view.fill(Page::Code, with_a_button("files", FILES), cx);
         });
-        opened
     }
 
     fn with_a_button(
@@ -251,6 +255,38 @@ mod tests {
             let mut opened = furnished(cx, place);
             let want: Vec<Row> = want.iter().map(|(id, x)| ((*id).to_owned(), *x)).collect();
             assert_eq!(shown(&mut opened), want, "{place:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_buttons_and_their_rooms_stand_between_the_sides(cx: &mut TestAppContext) {
+        type Case<'a> = ((f32, f32), f32, Page, &'a [(&'a str, f32)]);
+        const CASES: [Case<'_>; 4] = [
+            (
+                (0.0, 84.0),
+                466.0,
+                Page::Thread,
+                &[("back-thread", 12.0), ("code-thread", 326.0)],
+            ),
+            ((0.0, 84.0), 466.0, Page::Files, &[("files-code", 3.0)]),
+            (
+                (59.0, 59.0),
+                874.0,
+                Page::Thread,
+                &[("way-0", 71.0), ("code-thread", 759.0)],
+            ),
+            (
+                (59.0, 59.0),
+                874.0,
+                Page::Files,
+                &[("back-code", 71.0), ("files-code", 423.0)],
+            ),
+        ];
+        for ((left, right), width, page, want) in CASES {
+            let mut opened = open_between(cx, (page, px(width)), between(left, right));
+            furnish(&mut opened);
+            let want: Vec<Row> = want.iter().map(|(id, x)| ((*id).to_owned(), *x)).collect();
+            assert_eq!(shown(&mut opened), want, "{page:?} on {width}");
         }
     }
 

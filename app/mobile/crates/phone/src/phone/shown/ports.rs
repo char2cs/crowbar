@@ -5,6 +5,7 @@ pub mod pages;
 use std::rc::Rc;
 
 use sidebar::{Command, Sink};
+use stageview::SafeArea;
 use threadview::{Extensions, Folders, Source};
 
 use crate::phone::panel::settings::settings_source::SettingsSource;
@@ -30,6 +31,7 @@ pub struct Ports {
     pub keeper: Rc<dyn Keeper>,
     pub voice: Rc<dyn Voice>,
     pub device: String,
+    pub safe_area: SafeArea,
 }
 
 impl Ports {

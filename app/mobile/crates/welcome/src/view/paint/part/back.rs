@@ -67,7 +67,8 @@ impl View {
 
 fn place(layout: Layout) -> Frame {
     let on_phone = layout.is_phone().then_some(ON_PHONE);
-    Frame::square(on_phone.unwrap_or(ON_PAD), SIDE)
+    let (x, y) = on_phone.unwrap_or(ON_PAD);
+    Frame::square((layout.left + x, y), SIDE)
 }
 
 #[cfg(test)]

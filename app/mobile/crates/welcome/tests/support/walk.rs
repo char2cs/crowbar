@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use futures_util::{FutureExt as _, Stream, StreamExt as _};
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, Modifiers, ParentElement as _, Render,
+    AppContext as _, Context, Edges, Entity, IntoElement, Modifiers, ParentElement as _, Render,
     Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
@@ -96,6 +96,7 @@ impl<'a> Walk<'a> {
             runtime: town.runtime.handle().clone(),
             spaces: Rc::clone(&shelf) as _,
             device: "test phone".to_owned(),
+            safe_area: Rc::new(|_| Edges::default()),
             start,
         };
         let view = cx.new(|cx| View::new(parts, cx));

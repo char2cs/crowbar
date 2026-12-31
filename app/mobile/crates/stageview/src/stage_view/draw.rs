@@ -11,7 +11,6 @@ use ui::{Fingertip, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme};
 use crate::stage_view::StageView;
 use crate::stage_view::draw::cover::Cover;
 use crate::stage_view::draw::seen::Seen;
-use crate::stage_view::moves::moment;
 
 const SHUT_STRIP: &str = "shut-strip";
 const NOTICE: (f32, f32) = (13.0, 28.0);
@@ -27,7 +26,7 @@ impl StageView {
         cx: &App,
     ) -> Scene {
         let mut stage = self.stage;
-        stage.scene(moment(window, cx))
+        stage.scene(self.moment(window, cx))
     }
 
     #[must_use]
@@ -36,7 +35,7 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> bool {
-        self.stage.is_moving(moment(window, cx))
+        self.stage.is_moving(self.moment(window, cx))
     }
 
     fn hide_all_but(
@@ -91,7 +90,7 @@ impl StageView {
         window: &Window,
     ) -> Pixels {
         let notice = self.notice.as_ref().map_or(0.0, |_| NOTICE_ROOM);
-        window.insets().safe_area.top + px(notice)
+        self.safe_area(window).top + px(notice)
     }
 
     fn way_to_shut(
@@ -116,10 +115,12 @@ impl StageView {
     }
 
     fn notice(
+        &self,
         text: SharedString,
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> Div {
+        let safe = self.safe_area(window);
         let palette = Theme::of(window, cx).palette(Surface::Window);
         let part = ReadPart::new("notice", text.clone(), PartRole::Text);
         let line = div()
@@ -137,9 +138,9 @@ impl StageView {
             .readable(part);
         div()
             .absolute()
-            .left_0()
-            .right_0()
-            .top(window.insets().safe_area.top)
+            .left(safe.left)
+            .right(safe.right)
+            .top(safe.top)
             .flex()
             .justify_center()
             .child(line)
@@ -152,7 +153,7 @@ impl Render for StageView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let moment = moment(window, cx);
+        let moment = self.moment(window, cx);
         if self.stage.is_moving(moment) {
             window.request_animation_frame();
         }
@@ -162,7 +163,7 @@ impl Render for StageView {
             None => self.pane(&scene, window, cx),
         };
         let notice = self.notice.clone();
-        let notice = notice.map(|text| Self::notice(text, window, cx));
+        let notice = notice.map(|text| self.notice(text, window, cx));
         let theme = Theme::of(window, cx);
         div()
             .relative()

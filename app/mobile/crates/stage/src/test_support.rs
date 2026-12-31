@@ -1,6 +1,8 @@
 use std::time::{Duration, Instant};
 
 use crate::page::Page;
+use crate::page::room::Room;
+use crate::page::sides::Sides;
 use crate::scene::Scene;
 use crate::scene::page_place::PagePlace;
 use crate::slide::motion::Motion;
@@ -10,12 +12,26 @@ pub(crate) const PHONE: f32 = 402.0;
 pub(crate) const UPRIGHT: f32 = 834.0;
 pub(crate) const ON_ITS_SIDE: f32 = 1210.0;
 pub(crate) const LARGE: f32 = 1376.0;
+pub(crate) const DUO: Room = Room {
+    width: 466.0,
+    sides: Sides {
+        left: 0.0,
+        right: 84.0,
+    },
+};
+pub(crate) const SIDEWAYS: Room = Room {
+    width: 874.0,
+    sides: Sides {
+        left: 59.0,
+        right: 59.0,
+    },
+};
 const LONG_ENOUGH: u64 = 5000;
 
-pub(crate) fn start(width: f32) -> Moment {
+pub(crate) fn start(room: impl Into<Room>) -> Moment {
     Moment {
         now: Instant::now(),
-        width,
+        room: room.into(),
         motion: Motion::Full,
     }
 }
@@ -34,9 +50,10 @@ pub(crate) fn at_rest(moment: Moment) -> Moment {
 
 pub(crate) fn turned(
     moment: Moment,
-    width: f32,
+    room: impl Into<Room>,
 ) -> Moment {
-    Moment { width, ..moment }
+    let room = room.into();
+    Moment { room, ..moment }
 }
 
 pub(crate) fn place(

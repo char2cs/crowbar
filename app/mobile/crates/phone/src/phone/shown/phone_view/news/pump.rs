@@ -212,4 +212,16 @@ mod tests {
             Some("feat/link".into())
         );
     }
+
+    #[gpui::test]
+    fn a_note_stands_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        for (width, left, right) in [(466.0, 0.0, 84.0), (874.0, 59.0, 59.0)] {
+            opened.stand_on((width, 678.0), (left, right));
+            opened.send(Outcome::Noted("Moved".into()));
+            let note = opened.window.debug_bounds("ui-toast").expect("a note");
+            assert!(note.left() >= px(left), "{note:?}");
+            assert!(note.right() <= px(width - right), "{note:?}");
+        }
+    }
 }

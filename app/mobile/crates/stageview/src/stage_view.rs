@@ -4,12 +4,13 @@ mod filled;
 mod furnish;
 pub(crate) mod moves;
 pub(crate) mod stage_event;
+pub(crate) mod stage_parts;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use backdrop::Backdrop;
-use gpui::{AppContext as _, Context, Entity, EventEmitter, Pixels, SharedString, Window};
+use gpui::{AppContext as _, Context, Edges, Entity, EventEmitter, Pixels, SharedString, Window};
 use gradient::SpaceTheme;
 use stage::{Page, Stage};
 
@@ -18,10 +19,14 @@ use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::draw::cover::Cover;
 use crate::stage_view::filled::Filled;
+use crate::stage_view::moves::room::room;
+use crate::stage_view::moves::safe_area::SafeArea;
 use crate::stage_view::stage_event::StageEvent;
+use crate::stage_view::stage_parts::StageParts;
 
 pub struct StageView {
     stage: Stage,
+    safe_area: SafeArea,
     slots: BTreeMap<Page, Filled>,
     faces: Rc<dyn RailFaces>,
     hosts: RailHosts,
@@ -51,15 +56,16 @@ impl std::fmt::Debug for StageView {
 
 impl StageView {
     pub fn new(
-        stage: Stage,
-        faces: Rc<dyn RailFaces>,
+        parts: StageParts,
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
+        let room = room((parts.safe_area)(window), window);
         let mut view = Self {
-            stage,
+            stage: Stage::resting(parts.page, parts.level, room),
+            safe_area: parts.safe_area,
             slots: BTreeMap::new(),
-            faces,
+            faces: parts.faces,
             hosts: RailHosts::default(),
             buttons: Vec::new(),
             cover: None,
@@ -76,6 +82,14 @@ impl StageView {
     #[must_use]
     pub fn stage(&self) -> &Stage {
         &self.stage
+    }
+
+    #[must_use]
+    pub fn safe_area(
+        &self,
+        window: &Window,
+    ) -> Edges<Pixels> {
+        (self.safe_area)(window)
     }
 
     #[must_use]
@@ -110,19 +124,29 @@ impl StageView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::TestAppContext;
 
     use super::*;
     use crate::test_support::faces::Faces;
+
+    fn standing(
+        page: Page,
+        level: u16,
+    ) -> StageParts {
+        StageParts {
+            page,
+            level,
+            faces: Rc::new(Faces::default()),
+            safe_area: Rc::new(|_| Edges::default()),
+        }
+    }
 
     #[gpui::test]
     fn a_new_stage_stands_where_it_was_left_and_knows_no_host(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("the design system"));
         for (page, level) in [(Page::Threads, 2), (Page::Code, 0)] {
-            let stage = Stage::resting(page, level, f32::from(px(402.0)));
-            let faces = Rc::new(Faces::default());
-            let (view, cx) =
-                cx.add_window_view(|window, cx| StageView::new(stage, faces, window, cx));
+            let parts = standing(page, level);
+            let (view, cx) = cx.add_window_view(|window, cx| StageView::new(parts, window, cx));
             let (stage, hosts) = view.read_with(cx, |view, _| (view.stage, view.hosts.clone()));
             assert_eq!((stage.opened(), stage.level()), (page, level));
             assert_eq!(hosts, RailHosts::default());

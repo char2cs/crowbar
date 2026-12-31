@@ -1,8 +1,12 @@
+pub(crate) mod room;
+pub(crate) mod safe_area;
+
 use gpui::{App, Context, Window};
 use stage::{Gesture, List, Moment, Motion, Page, Stage, Touch};
 use ui::Fingertip;
 
 use crate::stage_view::StageView;
+use crate::stage_view::moves::room::room;
 use crate::stage_view::stage_event::StageEvent;
 
 impl StageView {
@@ -16,7 +20,7 @@ impl StageView {
         if self.is_covered() {
             return None;
         }
-        self.stage.gesture(touch, list, moment(window, cx))
+        self.stage.gesture(touch, list, self.moment(window, cx))
     }
 
     pub fn begin(
@@ -102,22 +106,24 @@ impl StageView {
         change: impl FnOnce(&mut Stage, Moment),
     ) {
         let before = (self.stage.opened(), self.stage.level());
-        change(&mut self.stage, moment(window, cx));
+        let moment = self.moment(window, cx);
+        change(&mut self.stage, moment);
         if before != (self.stage.opened(), self.stage.level()) {
             cx.emit(StageEvent::Moved);
         }
         cx.notify();
     }
-}
 
-pub(crate) fn moment(
-    window: &Window,
-    cx: &App,
-) -> Moment {
-    Moment {
-        now: cx.background_executor().now(),
-        width: window.viewport_size().width.into(),
-        motion: motion(cx),
+    pub(crate) fn moment(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Moment {
+        Moment {
+            now: cx.background_executor().now(),
+            room: room(self.safe_area(window), window),
+            motion: motion(cx),
+        }
     }
 }
 

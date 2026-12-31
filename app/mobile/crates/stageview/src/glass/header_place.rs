@@ -1,5 +1,5 @@
 use sheet::{Face, Frame, GlassButton};
-use stage::Page;
+use stage::{Page, Sides};
 
 use crate::page::part::part;
 
@@ -14,6 +14,7 @@ pub(crate) struct HeaderPlace {
     pub(crate) left: f32,
     pub(crate) right: f32,
     pub(crate) middle: f32,
+    pub(crate) sides: Sides,
 }
 
 impl HeaderPlace {
@@ -28,14 +29,14 @@ impl HeaderPlace {
         self,
         face: Face,
     ) -> GlassButton {
-        let at_the_margin = self.right - EDGE - SIDE;
-        let amid_what_is_left = (self.right - SIDE) / 2.0;
+        let at_the_margin = self.right - self.sides.right - EDGE - SIDE;
+        let amid_what_is_left = (self.sides.left + self.right - SIDE) / 2.0;
         let x = at_the_margin.max(amid_what_is_left);
         self.button(TRAILING, self.frame(x), face)
     }
 
     pub(crate) fn leading_frame(self) -> Frame {
-        self.frame(self.left + EDGE)
+        self.frame(self.left + self.sides.left + EDGE)
     }
 
     fn frame(
@@ -71,6 +72,7 @@ mod tests {
             left: 88.0,
             right: 490.0,
             middle: 90.0,
+            sides: Sides::default(),
         };
         let beside = HeaderPlace {
             column: Some(Page::Code),
@@ -85,6 +87,36 @@ mod tests {
             let found = sides.map(|one| (one.spot, one.frame.x, one.frame.y));
             let want = [(leading, 100.0), (trailing, 434.0)];
             assert_eq!(found, want.map(|(spot, x)| (spot.to_owned(), x, 68.0)));
+        }
+    }
+    fn placed(
+        (left, right): (f32, f32),
+        sides: Sides,
+    ) -> HeaderPlace {
+        HeaderPlace {
+            column: None,
+            left,
+            right,
+            middle: 90.0,
+            sides,
+        }
+    }
+
+    #[test]
+    fn the_buttons_stand_between_the_sides_and_amid_what_is_left_of_a_page() {
+        type Pair = (f32, f32);
+        type Case = (Pair, Pair, [f32; 2]);
+        const CASES: [Case; 4] = [
+            ((0.0, 466.0), (0.0, 84.0), [12.0, 326.0]),
+            ((0.0, 874.0), (59.0, 59.0), [71.0, 759.0]),
+            ((-416.0, 50.0), (0.0, 84.0), [-404.0, 3.0]),
+            ((-591.0, 109.0), (59.0, 59.0), [-520.0, 62.0]),
+        ];
+        for (page, (left, right), want) in CASES {
+            let place = placed(page, Sides { left, right });
+            let face = || Face::new(("a", "A"), "X");
+            let sides = [place.leading(face()), place.trailing(face())];
+            assert_eq!(sides.map(|one| one.frame.x), want, "{page:?}");
         }
     }
 }

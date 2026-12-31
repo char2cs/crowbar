@@ -2,6 +2,8 @@ pub(crate) mod arrangement;
 pub(crate) mod columns;
 pub(crate) mod cover;
 pub(crate) mod place;
+pub(crate) mod room;
+pub(crate) mod sides;
 
 const THREADS_LEAST: f32 = 300.0;
 const THREAD_LEAST: f32 = 380.0;

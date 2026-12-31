@@ -1,11 +1,11 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, Modifiers, ParentElement as _, Render,
-    Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
+    AppContext as _, Context, Edges, Entity, IntoElement, Modifiers, ParentElement as _, Pixels,
+    Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
 use sheet::{Answer, Frame, GlassButton, Phase, Point, Request};
@@ -26,6 +26,8 @@ pub(crate) type Device = (f32, f32);
 pub(crate) const PHONE: Device = (402.0, 874.0);
 pub(crate) const WIDE: Device = (1210.0, 834.0);
 pub(crate) const UPRIGHT: Device = (834.0, 1210.0);
+pub(crate) const DUO: Device = (466.0, 678.0);
+pub(crate) const SIDEWAYS: Device = (874.0, 402.0);
 pub(crate) const LINK: &str = "crowbar://pair?a=127.0.0.1:1&c=482913&f=abababababababababababababababababababababababababababababababab&n=Studio%20Mac";
 const HOST: &str = "host-1";
 const NAME: &str = "Studio Mac";
@@ -49,6 +51,7 @@ pub(crate) struct Opened<'a> {
     pub(crate) cx: &'a mut VisualTestContext,
     told: Rc<RefCell<Vec<Event>>>,
     pub(crate) shelf: Rc<Shelf>,
+    sides: Rc<Cell<Edges<Pixels>>>,
     _runtime: Runtime,
 }
 
@@ -81,11 +84,14 @@ impl<'a> Opened<'a> {
         let registry = Arc::new(HostRegistry::in_memory());
         let tokens = Arc::new(MemoryTokenStore::default());
         let shelf = Rc::new(Shelf::default());
+        let sides = Rc::new(Cell::new(Edges::default()));
+        let safe = Rc::clone(&sides);
         let parts = Parts {
             transport: Arc::new(Transport::remote_only(registry, tokens)),
             runtime: runtime.handle().clone(),
             spaces: Rc::<Shelf>::clone(&shelf),
             device: "phone".to_owned(),
+            safe_area: Rc::new(move |_| safe.get()),
             start,
         };
         let view = cx.new(|cx| View::new(parts, cx));
@@ -104,6 +110,7 @@ impl<'a> Opened<'a> {
             cx,
             told,
             shelf,
+            sides,
             _runtime: runtime,
         }
     }
@@ -181,6 +188,15 @@ impl<'a> Opened<'a> {
         for passed in way {
             self.change(|view, cx| view.go_to(*passed, cx));
         }
+    }
+
+    pub(crate) fn stand_on(
+        &mut self,
+        device: Device,
+        safe: Edges<Pixels>,
+    ) {
+        self.sides.set(safe);
+        self.resize(device);
     }
 
     pub(crate) fn resize(

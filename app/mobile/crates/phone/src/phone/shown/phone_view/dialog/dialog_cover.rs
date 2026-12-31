@@ -24,7 +24,7 @@ impl Cover for DialogCover {
         window: &Window,
         cx: &App,
     ) -> Vec<GlassButton> {
-        vec![DialogView::cancel(window, cx)]
+        vec![self.0.read(cx).cancel(window, cx)]
     }
 
     fn leave(
@@ -51,5 +51,20 @@ mod tests {
         let (cancel, title) = (opened.part("dialog-cancel"), opened.part("dialog-title"));
         assert_eq!((cancel.left(), cancel.size.width), (px(12.0), px(44.0)));
         assert!(cancel.right() < title.left());
+    }
+
+    #[gpui::test]
+    fn a_dialog_stands_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        for (width, left, right) in [(466.0, 0.0, 84.0), (874.0, 59.0, 59.0)] {
+            opened.stand_on((width, 678.0), (left, right));
+            let ends = opened.ends();
+            let is_inside =
+                |(_, from, to): &(String, f32, f32)| *from >= left && *to <= width - right;
+            assert!(ends.iter().all(is_inside), "{width}: {ends:?}");
+            let page = opened.web.place();
+            let inside = (f64::from(left), f64::from(width - left - right));
+            assert_eq!((page.x, page.width), inside);
+        }
     }
 }

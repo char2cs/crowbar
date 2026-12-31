@@ -50,7 +50,8 @@ impl PhoneView {
         let desk = &self.work.desk;
         let frame = Rc::new(DialogFrame(desk.clone()));
         let hole = cx.new(|_| WebPage::new(frame));
-        let view = cx.new(|_| DialogView::new(words, hole));
+        let safe_area = Rc::clone(&self.ports.safe_area);
+        let view = cx.new(|_| DialogView::new(words, hole, safe_area));
         let heard = cx.subscribe_in(&view, window, |view, _, event, window, cx| {
             view.hear_the_dialog_s_header(*event, window, cx);
         });
