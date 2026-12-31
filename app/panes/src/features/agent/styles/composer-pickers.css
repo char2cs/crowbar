@@ -19,7 +19,7 @@
 
 .agent-chat .slash {
   margin-bottom: 8px;
-  max-height: min(360px, calc(100dvh - 300px));
+  max-height: min(360px, calc(var(--visible-height, 100dvh) - 300px));
   overflow-y: auto;
   background: var(--popover);
 }
@@ -204,7 +204,7 @@
 
 .agent-chat .stash-picker {
   width: min(100%, 440px);
-  max-height: min(280px, calc(100dvh - 300px));
+  max-height: min(280px, calc(var(--visible-height, 100dvh) - 300px));
   overflow-y: auto;
   margin: 0 0 8px auto;
   padding: 6px;
