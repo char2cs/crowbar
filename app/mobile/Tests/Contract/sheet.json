@@ -365,7 +365,6 @@
       "textScale": 1.25,
       "traits": ["increasedContrast", "hardwareKeyboard"]
     },
-    {"kind": "openLink", "link": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "leave"},
     {"kind": "return"},
     {"kind": "shortcut", "id": "new-thread"},

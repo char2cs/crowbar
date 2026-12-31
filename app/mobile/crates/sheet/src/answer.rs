@@ -147,9 +147,6 @@ pub enum Answer {
         text_scale: f32,
         traits: Vec<DeviceTrait>,
     },
-    OpenLink {
-        link: String,
-    },
     Leave,
     Return,
     Shortcut {

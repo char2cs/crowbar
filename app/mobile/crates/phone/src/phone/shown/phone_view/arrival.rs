@@ -24,6 +24,14 @@ impl Arrival {
         self.view.update(cx, welcome::View::refresh);
     }
 
+    pub(crate) fn open_link(
+        &self,
+        link: &str,
+        cx: &mut App,
+    ) {
+        self.view.update(cx, |view, cx| view.open_link(link, cx));
+    }
+
     fn land_on(
         &self,
         slot: Frame,

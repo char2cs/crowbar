@@ -22,7 +22,6 @@ impl PhoneView {
             return self.answer_wish(&wish, answer, cx);
         }
         match answer {
-            Answer::OpenLink { link } => self.follow_link(link, window, cx),
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => {
                 self.make_room(answer, window, cx);
