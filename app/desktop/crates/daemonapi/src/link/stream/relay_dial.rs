@@ -1,20 +1,21 @@
 use std::sync::Arc;
 
-use futures_util::future::ready;
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use protocol::{DaemonTransport, HostId, PaneId, PaneOrigin, RelayScope};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::{WebSocketStream, client_async};
 
 use crate::error::{Error, Result};
 use crate::link::stream::connection::Connection;
 use crate::link::stream::dial::{Dial, Opening};
+use crate::request::client::proxy_failure::stream_refusal;
 
 const RELAY_SUBPROTOCOL: &str = "crowbar.relay.v1";
 const TOKEN_PREFIX: &str = "crowbar.token.";
@@ -102,22 +103,57 @@ where
 {
     let (sink, stream) = socket.split();
     let (frames, incoming) = mpsc::channel(QUEUE);
+    let (refusing, refusal) = oneshot::channel();
     let (outgoing, requests) = mpsc::unbounded_channel::<String>();
-    tokio::spawn(forward_frames(stream, frames));
+    tokio::spawn(forward_frames(stream, (frames, refusing)));
     tokio::spawn(forward_requests(sink, requests));
-    Connection { incoming, outgoing }
+    Connection {
+        incoming,
+        outgoing,
+        refusal,
+    }
 }
 
 async fn forward_frames<S>(
     stream: SplitStream<WebSocketStream<S>>,
-    frames: mpsc::Sender<String>,
+    (frames, refusing): (mpsc::Sender<String>, oneshot::Sender<Error>),
 ) where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let mut texts = stream.filter_map(|message| ready(text_of(message)));
-    while let Some(text) = texts.next().await
-        && frames.send(text).await.is_ok()
+    let farewell = heard_out(stream, &frames).await;
+    let refusal = farewell.and_then(|frame| stream_refusal(STREAM_PATH, &frame.reason));
+    if let Some(unheard) = refusal.and_then(|refusal| refusing.send(refusal).err()) {
+        tracing::debug!(%unheard, "nobody asks why the stream was refused");
+    }
+}
+
+async fn heard_out<S>(
+    mut stream: SplitStream<WebSocketStream<S>>,
+    frames: &mpsc::Sender<String>,
+) -> Option<CloseFrame>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut farewell = None;
+    while let Some(Ok(message)) = stream.next().await
+        && is_heard(message, frames, &mut farewell).await
     {}
+    farewell
+}
+
+async fn is_heard(
+    message: Message,
+    frames: &mpsc::Sender<String>,
+    farewell: &mut Option<CloseFrame>,
+) -> bool {
+    if let Message::Close(said) = message {
+        *farewell = said;
+        return true;
+    }
+    if let Message::Text(text) = message {
+        return frames.send(text.as_str().to_owned()).await.is_ok();
+    }
+    true
 }
 
 async fn forward_requests<S>(
@@ -129,15 +165,6 @@ async fn forward_requests<S>(
     while let Some(text) = requests.recv().await
         && sink.send(Message::text(text)).await.is_ok()
     {}
-}
-
-fn text_of(
-    message: std::result::Result<Message, tokio_tungstenite::tungstenite::Error>
-) -> Option<String> {
-    match message {
-        Ok(Message::Text(text)) => Some(text.as_str().to_owned()),
-        _ => None,
-    }
 }
 
 fn stream_error(error: impl std::fmt::Display) -> Error {
@@ -152,6 +179,7 @@ mod tests {
     use tokio_tungstenite::tungstenite::handshake::server::{
         Callback, ErrorResponse, Request, Response,
     };
+    use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
     use super::*;
 
@@ -217,6 +245,53 @@ mod tests {
             asked.into_text().unwrap().as_str(),
             r#"{"op":"sub","scope":"projects"}"#
         );
+    }
+
+    async fn turn_away(
+        server_io: DuplexStream,
+        reason: &'static str,
+    ) {
+        let mut seen = None;
+        let accepted = tokio_tungstenite::accept_hdr_async(server_io, Record(&mut seen));
+        let farewell = CloseFrame {
+            code: CloseCode::Error,
+            reason: reason.into(),
+        };
+        let mut socket = accepted.await.unwrap();
+        socket.close(Some(farewell)).await.unwrap();
+    }
+
+    async fn ended_with(reason: &'static str) -> Option<Error> {
+        let (client_io, server_io) = duplex(8192);
+        let server = tokio::spawn(turn_away(server_io, reason));
+        let url = "ws://127.0.0.1:1/v1/stream";
+        let opened = handshake(client_io, (url, "crowbar://local"), "tok");
+        let mut connection = opened.await.unwrap();
+        server.await.unwrap();
+        assert_eq!(connection.incoming.recv().await, None);
+        connection.refusal.await.ok()
+    }
+
+    type Farewell = (&'static str, Option<bool>);
+
+    const FAREWELLS: [Farewell; 4] = [
+        (protocol::KEY_REFUSED, Some(true)),
+        (protocol::NO_CREDENTIAL, Some(true)),
+        (protocol::HOST_UNREACHABLE, Some(false)),
+        ("upstream closed", None),
+    ];
+
+    async fn each_says_why(cases: [Farewell; 4]) {
+        for (reason, pairing_ended) in cases {
+            let refusal = ended_with(reason).await;
+            let told = refusal.as_ref().map(Error::pairing_ended);
+            assert_eq!(told, pairing_ended, "{reason}: {refusal:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_relay_that_reached_no_daemon_says_why() {
+        each_says_why(FAREWELLS).await;
     }
 
     #[tokio::test]

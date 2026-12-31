@@ -23,7 +23,7 @@ impl HostLink {
         match error {
             Error::UnknownHost(_) => None,
             Error::IdentityChanged(_) => Some(Self::IdentityChanged),
-            Error::NoCredential | Error::BadToken(_) => Some(Self::KeyRefused),
+            Error::NoCredential | Error::KeyRefused | Error::BadToken(_) => Some(Self::KeyRefused),
             _ => Some(Self::Unreachable),
         }
     }

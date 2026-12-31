@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use daemonapi::{Connection, Dial, Opening};
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, mpsc, oneshot};
 
 use crate::model::live::HostSpec;
 use crate::model::live::StreamControl;
@@ -28,6 +28,7 @@ impl Dial for Script {
 pub(crate) struct Peer {
     pub(crate) frames: mpsc::Sender<String>,
     pub(crate) requests: mpsc::UnboundedReceiver<String>,
+    pub(crate) refusing: oneshot::Sender<daemonapi::Error>,
 }
 
 pub(crate) async fn send_all(
@@ -42,7 +43,18 @@ pub(crate) async fn send_all(
 pub(crate) fn pair() -> (Connection, Peer) {
     let (frames, incoming) = mpsc::channel(FRAME_BUFFER);
     let (outgoing, requests) = mpsc::unbounded_channel();
-    (Connection { incoming, outgoing }, Peer { frames, requests })
+    let (refusing, refusal) = oneshot::channel();
+    let connection = Connection {
+        incoming,
+        outgoing,
+        refusal,
+    };
+    let peer = Peer {
+        frames,
+        requests,
+        refusing,
+    };
+    (connection, peer)
 }
 
 pub(crate) const READY: &str = r#"{"t":"ready","epoch":"e"}"#;

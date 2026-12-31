@@ -9,6 +9,7 @@ mod street;
 #[path = "support/real_infra/tls_host.rs"]
 mod tls_host;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use futures_util::{SinkExt, StreamExt};
@@ -17,8 +18,9 @@ use protocol::{ExtensionId, HostId, PaneOrigin};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_tungstenite::tungstenite::Message;
 use transport::{
-    EXTENSION_HEADER, Error, HostLink, HostRegistry, MemoryTokenStore, NO_HOST_NAMED, PairRequest,
-    PairingLink, Sighting, Transport, fingerprint_of, pair_remote_host, recognized_host,
+    EXTENSION_HEADER, Error, HostLink, HostRegistry, KEY_REFUSED, MemoryTokenStore, NO_HOST_NAMED,
+    PairRequest, PairingLink, Sighting, Transport, fingerprint_of, pair_remote_host,
+    recognized_host,
 };
 
 use crate::daemon::Daemon;
@@ -294,10 +296,10 @@ fn redeemed(body: &[u8]) -> (u16, &'static str) {
 }
 
 fn computer() -> Handler {
-    let silent_once = std::sync::atomic::AtomicBool::new(true);
+    let silent_once = AtomicBool::new(true);
     Arc::new(move |seen| {
         let paired = seen.header("authorization") == Some("Bearer tok-1");
-        let first = || silent_once.swap(false, std::sync::atomic::Ordering::SeqCst);
+        let first = || silent_once.swap(false, Ordering::SeqCst);
         let (status, body) = match (seen.method.as_str(), seen.target.as_str()) {
             ("GET", target) if target.starts_with("/v1/hello?") => (200, HELLO),
             ("POST", "/v1/pair") => redeemed(&seen.body),
@@ -567,6 +569,49 @@ async fn a_phone_pairs_lists_loses_the_connection_and_goes_on_after_it_comes_bac
     assert!(echoes(&mut phone.open_page(STREAM).await?).await);
     Ok(())
 }
+fn revoking(
+    computer: Handler,
+    revoked: Arc<AtomicBool>,
+) -> Handler {
+    Arc::new(move |seen| {
+        let is_open = seen.target.starts_with("/v1/hello?");
+        let is_refused = !is_open && revoked.load(Ordering::SeqCst);
+        let refused = is_refused.then(|| (401, vec![], "{}".to_owned()));
+        refused.unwrap_or_else(|| computer(seen))
+    })
+}
+
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn farewell(page: &mut Page) -> Option<String> {
+    let message = page.next().await?.ok()?;
+    let Message::Close(Some(frame)) = message else {
+        return None;
+    };
+    Some(frame.reason.to_string())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_computer_that_took_the_key_away_says_so_to_who_opens_a_stream() -> TestResult {
+    let revoked = Arc::new(AtomicBool::new(false));
+    let street = Street::open(revoking(computer(), Arc::clone(&revoked))).await?;
+    let phone = Phone::start()?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let mut page = phone.open_page(STREAM).await?;
+    assert!(echoes(&mut page).await);
+    revoked.store(true, Ordering::SeqCst);
+    street.right.close_connections();
+    ends(&mut page).await;
+    let hello = phone.ask("GET", "/v1/hello?client-revision=1").await?;
+    assert_eq!(hello.status(), 200, "the hello needs no key");
+    let told = farewell(&mut phone.open_page(STREAM).await?).await;
+    assert_eq!(told.as_deref(), Some(KEY_REFUSED));
+    let link = phone.transport.host_link(&HostId::new("host-1")?);
+    assert_eq!(link, Some(HostLink::KeyRefused));
+    Ok(())
+}
 
 async fn come_back_after(
     phone: &Phone,
@@ -739,9 +784,39 @@ async fn is_gone_with_device_connections_off(
     Ok(())
 }
 
+#[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
+async fn stream_of_a_paired(
+    daemon: &Daemon,
+    phone: &Phone,
+) -> Result<(String, Page), Failure> {
+    let client = phone.pair(&offered_link(daemon).await?).await?;
+    let mut page = phone.open_page("/v1/stream").await?;
+    let greeting = page.next().await.ok_or("the stream says nothing")??;
+    assert!(greeting.is_text(), "the stream is open: {greeting:?}");
+    Ok((client, page))
+}
+
+#[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
+async fn is_told_that_it_was_removed(
+    daemon: &Daemon,
+    phone: &Phone,
+) -> TestResult {
+    let (client, mut page) = stream_of_a_paired(daemon, phone).await?;
+    let removed = format!("/v1/clients/{client}");
+    daemon
+        .ask("DELETE", &removed, serde_json::json!({}))
+        .await?;
+    ends(&mut page).await;
+    let told = farewell(&mut phone.open_page("/v1/stream").await?).await;
+    assert_eq!(told.as_deref(), Some(KEY_REFUSED), "it was removed");
+    stream_of_a_paired(daemon, phone).await?;
+    Ok(())
+}
+
 #[tokio::test]
 #[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
-async fn a_real_daemon_pairs_by_its_own_link_and_lists_its_threads() -> TestResult {
+async fn a_real_daemon_pairs_by_its_own_link_lists_its_threads_and_tells_who_it_removed()
+-> TestResult {
     use std::io::Write;
     let Some(binary) = std::env::var_os("CROWBAR_DAEMON") else {
         writeln!(std::io::stderr(), "not run: CROWBAR_DAEMON names no daemon")?;
@@ -749,5 +824,6 @@ async fn a_real_daemon_pairs_by_its_own_link_and_lists_its_threads() -> TestResu
     };
     let daemon = Daemon::start(binary)?;
     lists_its_threads(&daemon, &Phone::start()?).await?;
+    is_told_that_it_was_removed(&daemon, &Phone::start()?).await?;
     is_gone_with_device_connections_off(&daemon, &Phone::start()?).await
 }

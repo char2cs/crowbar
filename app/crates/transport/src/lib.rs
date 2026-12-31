@@ -13,8 +13,8 @@ pub use host::pairing::{
 pub use host::recognition::recognized_host;
 pub use host::sighting::Sighting;
 pub use proxy::response::{
-    DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED,
-    PROXY_HEADER, UNKNOWN_HOST, marker_of,
+    DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED, NO_CREDENTIAL,
+    NO_HOST_NAMED, PROXY_HEADER, UNKNOWN_HOST, marker_of,
 };
 pub use relay::{
     Acceptor, ExactOrigins, IDLE_SUBPROTOCOL_PREFIX, OriginPolicy, RELAY_SUBPROTOCOL, Relay,
