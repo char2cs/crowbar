@@ -1,4 +1,5 @@
 use gpui::Context;
+use sheet::Tick;
 use sidebar::{Command, Deadline, RowId, taken_title};
 use ui::{ToastContent, ToastKind};
 
@@ -53,6 +54,7 @@ impl View {
             return;
         };
         self.tree.request_removal(&row, self.clock.now());
+        Self::feel(Tick::Success, cx);
         self.wait_for_removals(cx);
         cx.emit(Event::Held {
             rows: self.shelf.tree(&space).taken_with(&row),
@@ -70,6 +72,7 @@ impl View {
             return;
         };
         self.tree.request_removal_run(&row, run, self.clock.now());
+        Self::feel(Tick::Success, cx);
         self.wait_for_removals(cx);
         cx.emit(Event::Held {
             rows: self.shelf.tree(&space).subtree(id),
@@ -163,8 +166,10 @@ mod tests {
     fn a_removed_row_can_be_kept_until_its_time_is_over(cx: &mut TestAppContext) {
         let mut screen = removing(cx);
         assert_eq!(screen.ids("row"), ["home crowbar", "home ideas"]);
+        assert_eq!(screen.ticks(), [Tick::Success]);
         screen.press("keep locks");
         wait(&mut screen);
+        assert_eq!(screen.ticks(), [Tick::Success], "keeping is quiet");
         assert_eq!(*screen.shell.sent.borrow(), []);
         assert_eq!(screen.ids("row").len(), 3);
     }

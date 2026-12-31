@@ -151,6 +151,14 @@ mod tests {
         }
     }
 
+    fn opened(screen: &Screen<'_>) -> Option<u16> {
+        let told = screen.told.borrow();
+        told.iter().rev().find_map(|event| match event {
+            Event::OpenLevel { level } => Some(*level),
+            _ => None,
+        })
+    }
+
     #[gpui::test]
     fn a_row_that_rests_on_the_way_back_goes_there(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
@@ -162,8 +170,8 @@ mod tests {
         screen.carry("row home game", row, Phase::Began);
         screen.carry("row home game", back, Phase::Moved);
         screen.wait(Duration::from_millis(600));
-        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 1 }));
+        assert_eq!(opened(&screen), Some(1));
         screen.wait(Duration::from_millis(60));
-        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 0 }));
+        assert_eq!(opened(&screen), Some(0));
     }
 }

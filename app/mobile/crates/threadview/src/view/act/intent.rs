@@ -173,6 +173,7 @@ fn bare_action(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::Tick;
 
     use super::*;
     use crate::ask::asked::GO;
@@ -217,9 +218,13 @@ mod tests {
         let mut screen = Screen::at_home(cx);
         let space = ProjectId::from("home");
         perform(&mut screen, Intent::RequestProjectRemoval(space.clone()));
-        assert_eq!(*screen.shell.sent.borrow(), []);
+        assert_eq!(
+            (screen.shell.sent.borrow().len(), screen.ticks()),
+            (0, vec![])
+        );
         screen.say(GO, None);
         assert_eq!(*screen.shell.sent.borrow(), [Command::DeleteProject(space)]);
+        assert_eq!(screen.ticks(), [Tick::Success]);
     }
 
     #[gpui::test]

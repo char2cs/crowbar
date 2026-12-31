@@ -192,6 +192,7 @@ pub(crate) fn reason_of(error: Error) -> String {
 mod tests {
     use gpui::TestAppContext;
     use serde_json::json;
+    use sheet::Tick;
     use sidebar::{ModalClose, RemovalTray};
     use store::DraftThread;
     use store::extensions::ModalDecl;
@@ -397,6 +398,7 @@ mod tests {
     fn an_action_that_waits_can_still_be_kept(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         run(&mut screen, RowOpening::Held);
+        assert_eq!(screen.ticks(), [Tick::Success]);
         screen.press("keep locks");
         screen.wait(RemovalTray::DRAIN);
         assert_eq!(*screen.shell.sent.borrow(), []);
