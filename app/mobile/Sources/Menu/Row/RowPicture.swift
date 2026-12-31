@@ -14,13 +14,14 @@ struct RowPicture {
     let frame = row.frame.rect
     guard host.window != nil, !frame.isEmpty else { return nil }
     var isDrawn = false
-    let image = UIGraphicsImageRenderer(size: frame.size).image { _ in
-      let screen = CGRect(
-        origin: CGPoint(x: -frame.minX, y: -frame.minY),
-        size: host.bounds.size
-      )
-      isDrawn = host.drawHierarchy(in: screen, afterScreenUpdates: false)
-    }
+    let image = UIGraphicsImageRenderer(size: frame.size)
+      .image { _ in
+        let screen = CGRect(
+          origin: CGPoint(x: -frame.minX, y: -frame.minY),
+          size: host.bounds.size
+        )
+        isDrawn = host.drawHierarchy(in: screen, afterScreenUpdates: false)
+      }
     guard isDrawn else { return nil }
     self.row = row
     self.image = image
