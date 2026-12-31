@@ -294,6 +294,23 @@ mod tests {
         rig.until(|state| folder_ids(state) == ["g"]).await;
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn the_tree_of_the_shown_space_is_asked_before_those_of_the_others() {
+        let (connection, mut peer) = pair();
+        let rig = start(vec![connection]);
+        rig.hub.edit(|state| state.spaces.choose("local", "p"));
+        peer.frames.send(READY.into()).await.unwrap();
+        for space in ["a", "p", "z"] {
+            peer.frames.send(project(space)).await.unwrap();
+        }
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        while peer.requests.recv().await.unwrap() != OPERATIONS_SUB {}
+        for space in ["p", "a", "z"] {
+            let asked = peer.requests.recv().await.unwrap();
+            assert_eq!(asked, format!(r#"{{"op":"sub","scope":"space:{space}"}}"#));
+        }
+    }
+
     const TREE_THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"p"}}"#;
 
     fn tree_ids(state: &State) -> (Vec<String>, bool) {

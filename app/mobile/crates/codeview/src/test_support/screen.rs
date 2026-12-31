@@ -115,6 +115,9 @@ impl<'a> Screen<'a> {
             told,
             doubles,
         };
+        screen
+            .workspace
+            .update(screen.cx, Workspace::keep_a_chat_ready);
         screen.show_thread("t1");
         screen
     }
