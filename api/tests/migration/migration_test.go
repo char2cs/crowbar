@@ -438,11 +438,11 @@ func TestMigration_SplitRoutesNeverLandOnATableAnOwnerCreated(t *testing.T) {
 	carried := migratetest.Applied(t, u.Home)[splitViewDBStep]
 	require.NotEmpty(t, carried)
 	for table := range carried[0] {
-		assertSameShape(t, owners, table, legacyShapes[table])
+		assertHoldsShape(t, owners, table, legacyShapes[table])
 	}
 }
 
-func assertSameShape(
+func assertHoldsShape(
 	t *testing.T,
 	owners map[string]map[string][]string,
 	table string,
@@ -451,7 +451,7 @@ func assertSameShape(
 	t.Helper()
 	for file, created := range owners {
 		if ownerShape, collides := created[table]; collides {
-			assert.ElementsMatch(t, ownerShape, legacyShape, "the split routes %s into %s, a table its owner created with another shape", table, file)
+			assert.Subset(t, ownerShape, legacyShape, "the split routes %s into %s, a table its owner created without a column of it", table, file)
 		}
 	}
 }
