@@ -17,7 +17,6 @@ use crate::stage_view::draw::seen::Seen;
 use crate::stage_view::moves::moment;
 
 const WAY_TO_CODE: &str = "way-to-code";
-const HAIRLINE: f32 = 1.0;
 
 impl StageView {
     pub(crate) fn sheet(
@@ -41,9 +40,9 @@ impl StageView {
             .child(ground)
             .child(round(over(), corners).bg(palette.pane_chrome_bg()))
             .child(self.contents((seen, scene), window, cx))
-            .when(seen.x > 0.0, |page| {
+            .when(seen.line > 0.0, |page| {
                 let line = over().top(corners.top_left).bottom(corners.bottom_left);
-                page.child(line.right_auto().w(px(HAIRLINE)).bg(palette.border()))
+                page.child(line.right_auto().w(px(seen.line)).bg(palette.border()))
             })
             .when(seen.shade > 0.0, |page| {
                 page.child(round(over(), corners).bg(gpui::black().opacity(seen.shade)))
@@ -271,6 +270,20 @@ mod tests {
         let (_, seen) = *web.places().last().unwrap();
         assert_eq!(seen.right(), code);
         assert!(web.shades().last().is_some_and(|shade| *shade > 0.0));
+    }
+
+    #[gpui::test]
+    fn a_web_page_is_seen_beside_the_line_of_its_column(cx: &mut TestAppContext) {
+        for (width, line) in [(PHONE, 0.0), (834.0, 1.0), (1210.0, 1.0)] {
+            let mut opened = open(cx, (Page::Thread, px(width)));
+            let web = with_a_web_page(Page::Thread, &mut opened);
+            opened.settle(|_, _, cx| cx.notify());
+            let column = opened.bounds("page-thread");
+            let (page, seen) = *web.places().last().unwrap();
+            assert_eq!((page.left(), page.right()), (column.left(), column.right()));
+            assert_eq!(seen.left(), column.left() + px(line), "{width}");
+            assert_eq!(seen.right(), column.right());
+        }
     }
 
     #[gpui::test]
