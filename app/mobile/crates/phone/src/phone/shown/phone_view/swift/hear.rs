@@ -3,6 +3,7 @@ use sheet::{Answer, KeyboardHolder};
 use webview::KeyboardMotion;
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::heard::around::around;
 use crate::phone::swift::heard::key_command::KeyCommand;
 use crate::phone::swift::heard::surroundings::Surroundings;
 
@@ -16,6 +17,9 @@ impl PhoneView {
         self.tell_the_arrival(answer, window, cx);
         if self.is_kept_from_the_pages(answer) {
             return;
+        }
+        if let Some(wish) = self.wish_of(answer) {
+            return self.answer_wish(&wish, answer, cx);
         }
         match answer {
             Answer::OpenLink { link } => self.follow_link(link, window, cx),
@@ -62,6 +66,9 @@ impl PhoneView {
     ) {
         if let Some(surroundings) = Surroundings::of(told) {
             self.stand_in(surroundings, window, cx);
+        }
+        if let Some(around) = around(told) {
+            self.surround_the_pages(around, cx);
         }
     }
 

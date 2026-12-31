@@ -68,6 +68,7 @@ impl PhoneView {
         self.stage
             .update(cx, |stage, cx| stage.open(Page::Thread, window, cx));
         self.leave_a_gone_thread(window, cx);
+        self.show_the_thread(cx);
     }
 
     pub(crate) fn leave_the_thread(

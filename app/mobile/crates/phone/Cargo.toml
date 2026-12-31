@@ -16,20 +16,30 @@ async-channel.workspace = true
 atomicfile.workspace = true
 base64 = "0.22"
 chord.workspace = true
+codeview.workspace = true
 daemonapi.workspace = true
+editor.workspace = true
+editorview.workspace = true
 gpui.workspace = true
 gradient.workspace = true
 keymap.workspace = true
+layout.workspace = true
+pagefeed.workspace = true
+panehost.workspace = true
+platform.workspace = true
 protocol.workspace = true
+ptysession.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 settings.workspace = true
 sheet.workspace = true
 sidebar.workspace = true
 sidebarview.workspace = true
+slotview.workspace = true
 stage.workspace = true
 stageview.workspace = true
 store.workspace = true
+terminalview.workspace = true
 thiserror.workspace = true
 threadview.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread"] }
@@ -44,18 +54,19 @@ anyhow = "1"
 diagnostics.workspace = true
 gpui_platform.workspace = true
 objc2 = "0.6"
-platform.workspace = true
 transport = { workspace = true, features = ["os-keychain"] }
 
 [dev-dependencies]
 daemonapi = { workspace = true, features = ["fake"] }
+editorview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 settings = { workspace = true, features = ["fake"] }
 sidebar = { workspace = true, features = ["fixtures"] }
-slotview.workspace = true
+terminalview = { workspace = true, features = ["fake"] }
 tokio = { version = "1", features = ["io-util", "time"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
 ui = { workspace = true, features = ["test-support"] }
+webview = { workspace = true, features = ["mock"] }
 
 [lints]
 workspace = true

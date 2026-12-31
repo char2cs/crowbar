@@ -5,7 +5,7 @@ use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 
 impl PhoneView {
-    pub(super) fn hear_stage(
+    pub(crate) fn hear_stage(
         &mut self,
         event: &StageEvent,
         window: &mut Window,
@@ -15,17 +15,19 @@ impl PhoneView {
             StageEvent::Moved => self.keep_the_place(cx),
             StageEvent::Host(host) => self.pick_host(host, window, cx),
             StageEvent::Rail(RailButton::AddHost) => Self::add_host(window, cx),
-            StageEvent::Title(_) | StageEvent::Button(..) | StageEvent::Rail(_) => {
+            StageEvent::Title(page) => self.press_the_title(*page, cx),
+            StageEvent::Button(_, button) => self.press_in_the_header(button, window, cx),
+            StageEvent::Rail(_) => {
                 tracing::debug!(?event, "the page that answers this is not open");
             },
         }
     }
 
-    pub(super) fn close_tab(&mut self) {
+    pub(crate) fn close_tab(&mut self) {
         self.go(Route::close_tab);
     }
 
-    pub(super) fn go(
+    pub(crate) fn go(
         &mut self,
         change: impl FnOnce(&mut Route),
     ) {

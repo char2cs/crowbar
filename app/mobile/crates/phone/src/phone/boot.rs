@@ -1,3 +1,5 @@
+#[cfg(target_os = "ios")]
+mod home;
 pub mod look;
 pub mod places;
 #[cfg(target_os = "ios")]

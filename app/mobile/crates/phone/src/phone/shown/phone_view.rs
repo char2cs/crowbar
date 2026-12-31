@@ -1,13 +1,12 @@
 mod arrival;
-mod follow;
-mod lead;
-mod notice;
-mod pump;
+mod news;
 mod swift;
 pub(crate) mod threads;
+mod work;
 
 use std::rc::Rc;
 
+use codeview::Parts;
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Task, Window, div, px,
@@ -15,13 +14,14 @@ use gpui::{
 use sheet::Request;
 use stage::{Gesture, Stage};
 use stageview::{RailButton, StageView};
-use ui::{ToastPlacement, ToastQueue};
+use ui::ToastQueue;
 
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
+use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
 
@@ -32,6 +32,7 @@ pub struct PhoneView {
     stage: Entity<StageView>,
     arrival: Option<Arrival>,
     threads: Entity<threadview::View>,
+    work: Work,
     toasts: Entity<ToastQueue>,
     route: Route,
     awaited: Option<String>,
@@ -48,7 +49,7 @@ pub struct PhoneView {
 impl PhoneView {
     #[must_use]
     pub fn new(
-        ports: Ports,
+        (ports, parts): (Ports, Parts),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
@@ -56,17 +57,24 @@ impl PhoneView {
         let width = window.viewport_size().width.into();
         let stage = Stage::resting(route.page(), route.level(), width);
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
-        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let toasts = parts.toasts.clone();
         let threads = threads((&ports, &route), &toasts, cx);
         stage.update(cx, |stage, cx| {
             put_on(stage, &threads, cx);
             stage.offer(vec![RailButton::AddHost], cx);
         });
-        let heard = Self::ears((&stage, &threads), window, cx);
+        let work = Work::new(parts, window, cx);
+        let mut heard = Self::ears((&stage, &threads), window, cx);
+        heard.push(
+            cx.subscribe_in(&work.desk, window, |view, _, event, window, cx| {
+                view.hear_the_work(event, window, cx);
+            }),
+        );
         let mut view = Self {
             stage,
             arrival: None,
             threads,
+            work,
             toasts,
             route,
             awaited: None,
@@ -124,7 +132,7 @@ impl PhoneView {
         let arrival = self.arrival.as_ref();
         let is_waiting = match arrival {
             Some(arrival) => arrival.is_busy(cx),
-            None => self.is_loading() || self.is_patient(),
+            None => self.is_loading() || self.is_patient() || self.work.is_loading(cx),
         };
         let is_busy = is_moving || is_waiting;
         if !is_busy {

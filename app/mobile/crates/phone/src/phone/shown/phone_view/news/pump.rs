@@ -1,5 +1,5 @@
 use async_channel::Receiver;
-use gpui::{AsyncWindowContext, ClipboardItem, Context, WeakEntity, Window};
+use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
 use sheet::Answer;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
@@ -33,7 +33,7 @@ impl PhoneView {
         .detach();
     }
 
-    pub(super) fn hear_outcome(
+    pub(crate) fn hear_outcome(
         &mut self,
         outcome: Outcome,
         window: &Window,
@@ -65,8 +65,13 @@ impl PhoneView {
                 .threads
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
             Outcome::Noted(text) => self.show_note(text, cx),
-            Outcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
-            other => tracing::debug!(?other, "no page of this app answers this yet"),
+            Outcome::ExtensionsChanged(host) => self.follow_extensions(&host, cx),
+            Outcome::Attach {
+                pane,
+                type_id,
+                blob_key,
+            } => self.attach_to_the_page((&pane, &type_id, &blob_key), cx),
+            other => self.pass_to_the_work(other, cx),
         }
     }
 

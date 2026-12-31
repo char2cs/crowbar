@@ -18,6 +18,8 @@ impl PhoneView {
         self.keep_the_place(cx);
         self.leave_a_gone_thread(window, cx);
         self.tell_of_a_lost_host(window, cx);
+        self.feed_the_pages(cx);
+        self.show_the_thread(cx);
         self.say_shortcuts();
         self.wear_the_chosen_look(window, cx);
         let space = self.ports.places.active_project();
@@ -36,13 +38,13 @@ impl PhoneView {
         cx.notify();
     }
 
-    pub(super) fn chosen_host(&self) -> Option<Host> {
+    pub(crate) fn chosen_host(&self) -> Option<Host> {
         let shown = self.ports.places.shown_host()?;
         let hosts = self.ports.places.hosts();
         hosts.into_iter().find(|host| host.id == shown)
     }
 
-    pub(super) fn is_loading(&self) -> bool {
+    pub(crate) fn is_loading(&self) -> bool {
         self.chosen_host().is_some_and(|host| {
             let is_coming = matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled);
             is_coming && self.ports.places.sync_on(&host.id) == ScopeSync::Pending

@@ -8,7 +8,7 @@ use crate::phone::shown::phone_view::PhoneView;
 const PATIENCE: Duration = Duration::from_millis(500);
 
 impl PhoneView {
-    pub(super) fn tell_of_a_lost_host(
+    pub(crate) fn tell_of_a_lost_host(
         &mut self,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -29,7 +29,7 @@ impl PhoneView {
         }));
     }
 
-    pub(super) fn is_patient(&self) -> bool {
+    pub(crate) fn is_patient(&self) -> bool {
         self.lost.as_ref().is_some_and(|told| !told.is_ready())
     }
 
