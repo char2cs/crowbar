@@ -6,6 +6,8 @@ mod listed;
 mod switch;
 mod tree;
 
+use std::rc::Rc;
+
 use gpui::{
     AnyView, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     ScrollHandle, Styled as _, Subscription, Window, div, px,
@@ -15,11 +17,11 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
-use crate::files_page::framing::{Frames, framing};
+use crate::files_page::framing::framing;
 use crate::files_page::listed::Listed;
+use crate::look::frame::Frames;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::ROOT;
-use crate::workspace::part::section::Section;
 
 const FILTER: &str = "Find a file";
 const FILES: &str = "Files";
@@ -55,13 +57,14 @@ impl FilesPage {
             cx.observe(&workspace, |this, _, cx| this.follow(cx)),
             cx.subscribe(&filter, |this, _, _: &TextInputEvent, cx| this.follow(cx)),
         ];
+        let frames = Rc::clone(&workspace.read(cx).rows);
         Self {
             workspace,
             hole,
             filter,
             listed: None,
             scroll: ScrollHandle::new(),
-            frames: Frames::default(),
+            frames,
             _heard: heard,
         }
     }
@@ -125,12 +128,10 @@ impl Render for FilesPage {
         self.frames.borrow_mut().clear();
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));
-        let shown = self.workspace.read(cx).shown_panel();
-        if self.workspace.read(cx).section != Section::Files {
-            let title = shown.map_or_default(|panel| panel.title);
+        if let Some(shown) = self.workspace.read(cx).shown_panel() {
             let place = self.hole.clone();
             return page
-                .child(self.heading(title, window, cx))
+                .child(self.heading(shown.title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));
         }
         let field = div()

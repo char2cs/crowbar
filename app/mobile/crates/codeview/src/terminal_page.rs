@@ -1,4 +1,4 @@
-mod key_row;
+pub(crate) mod key_row;
 pub(crate) mod said;
 mod touching;
 

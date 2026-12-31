@@ -35,6 +35,11 @@ impl Hold {
         format!("Couldn't remove {}", self.label)
     }
 
+    pub(crate) fn command(&self) -> Command {
+        let plain = || Command::CommitRemoval(self.row.clone());
+        self.run.clone().unwrap_or_else(plain)
+    }
+
     pub(crate) fn is_due(
         &self,
         now: Instant,

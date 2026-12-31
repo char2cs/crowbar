@@ -9,6 +9,7 @@ type Client struct {
 	PairedAt  time.Time  `json:"pairedAt"`
 	LastSeen  time.Time  `json:"lastSeen"`
 	RevokedAt *time.Time `json:"revokedAt,omitempty"`
+	Replaces  string     `json:"-"`
 }
 
 func (c Client) Admits(

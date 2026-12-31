@@ -112,7 +112,7 @@ impl Workspace {
         self.ask(Inquiry::File(FileInquiry::Pending(pending)), cx);
     }
 
-    fn when_done<T: Send + 'static>(
+    pub(crate) fn when_done<T: Send + 'static>(
         &mut self,
         ask: impl FnOnce(&dyn FolderWork, FileDone<T>) -> Result<(), Error>,
         then: impl FnOnce(&mut Self, T, &mut Context<'_, Self>) + 'static,

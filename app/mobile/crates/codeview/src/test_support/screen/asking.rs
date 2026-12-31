@@ -1,5 +1,5 @@
 use protocol::PaneId;
-use sheet::{Alert, Answer, Entry, Request};
+use sheet::{Alert, Answer, Entry, Request, Shortcut};
 
 use crate::test_support::screen::Screen;
 use crate::workspace::part::event::Event;
@@ -40,6 +40,25 @@ impl Screen<'_> {
         });
     }
 
+    pub(crate) fn offered(&self) -> Vec<String> {
+        let (_, entries) = self.menu();
+        entries.into_iter().map(|entry| entry.id).collect()
+    }
+
+    pub(crate) fn looked_up(&self) -> Option<String> {
+        self.asked(|request| match request {
+            Request::LookUp { term } => Some(term.clone()),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn shared(&self) -> Option<(String, sheet::Frame)> {
+        self.asked(|request| match request {
+            Request::Share { path, anchor } => Some((path.clone(), *anchor)),
+            _ => None,
+        })
+    }
+
     pub(crate) fn menu_anchor(&self) -> sheet::Frame {
         let anchor = self.asked(|request| match request {
             Request::Menu { anchor, .. } => Some(*anchor),
@@ -70,6 +89,18 @@ impl Screen<'_> {
         id: &str,
     ) {
         self.answer(&Answer::Press { id: id.to_owned() });
+    }
+
+    pub(crate) fn shortcuts(&self) -> Vec<Shortcut> {
+        let workspace = &self.workspace;
+        workspace.read_with(self.cx, |workspace, _| workspace.shortcuts())
+    }
+
+    pub(crate) fn press_shortcut(
+        &mut self,
+        id: &str,
+    ) {
+        self.answer(&Answer::Shortcut { id: id.to_owned() });
     }
 
     pub(crate) fn press_keys(

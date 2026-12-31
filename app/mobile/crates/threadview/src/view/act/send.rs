@@ -1,5 +1,5 @@
 use gpui::Context;
-use sheet::Request;
+use sheet::{Request, Tick};
 use sidebar::{Command, Error};
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -12,7 +12,11 @@ impl View {
         command: Command,
         cx: &mut Context<'_, Self>,
     ) {
+        let removes = matches!(command, Command::DeleteProject(_));
         let sent = self.commands.dispatch(command);
+        if removes && sent.is_ok() {
+            Self::feel(Tick::Success, cx);
+        }
         self.report(sent, cx);
         self.refresh(cx);
     }
@@ -55,6 +59,13 @@ impl View {
         self.toasts.update(cx, |toasts, cx| {
             toasts.push(content, ToastLifetime::Auto, cx);
         });
+    }
+
+    pub(crate) fn feel(
+        tick: Tick,
+        cx: &mut Context<'_, Self>,
+    ) {
+        Self::ask(Request::Tick { tick }, cx);
     }
 
     pub(crate) fn ask(

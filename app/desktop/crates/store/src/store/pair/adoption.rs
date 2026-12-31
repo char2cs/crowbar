@@ -16,11 +16,7 @@ impl Store {
         let known = known.ok_or_else(|| Error::Stream(format!("{host} is not paired")))?;
         let spec = self.desk.spec(registry, (host, known.endpoint().clone()));
         let known = self.desk.notes.get(&spec.id).unwrap_or_default();
-        let note = Note {
-            name: spec.name.clone(),
-            client_id,
-            ..known
-        };
+        let note = Note { client_id, ..known };
         self.desk.notes.put(&spec.id, note)?;
         if self.fleet.follows(&spec.id) {
             self.fleet.redial(&spec.id);
@@ -62,6 +58,8 @@ mod tests {
         assert_eq!(kept_key(&store), "c1");
         store.adopt(&studio, &registry, "c2".to_owned()).unwrap();
         assert_eq!(kept_key(&store), "c2");
-        assert_eq!(names(&store), ["This computer", "studio"]);
+        assert_eq!(names(&store), ["This computer", "studio.local:3737"]);
+        let noted = store.desk.notes.get("studio").unwrap().name;
+        assert_eq!(noted, "", "an address is no name to keep");
     }
 }

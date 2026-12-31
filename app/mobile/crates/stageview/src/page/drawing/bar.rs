@@ -6,7 +6,7 @@ use sheet::Face;
 use stage::Page;
 use ui::{ReadPart, Readable as _, Theme};
 
-use crate::glass::header_place::{EDGE, GAP, SIDE};
+use crate::glass::header_place::{EDGE, GAP, HeaderPlace, SIDE};
 use crate::page::drawing::words::words;
 use crate::page::header::Header;
 use crate::page::header::title::Title;
@@ -35,6 +35,15 @@ impl StageView {
             .flex_1()
             .min_w_0()
             .opacity(self.share_of_the_words(page, window, cx));
+        let place = HeaderPlace {
+            column: None,
+            left: seen.x,
+            right: seen.x + seen.width,
+            middle: middle_of_the_bar(page, window, cx),
+            sides,
+        };
+        let aside = place.past_the_margin();
+        let trailing = self.trailing(page).into_iter();
         let bar = div()
             .flex()
             .flex_none()
@@ -43,9 +52,9 @@ impl StageView {
             .h(height(window, cx))
             .pl(px(sides.left + edge))
             .pr(px(sides.right + EDGE))
-            .children(leading.map(room))
+            .children(leading.map(|face| room(face, 0.0)))
             .child(words.children(title))
-            .children(self.trailing(page).into_iter().map(room));
+            .children(trailing.map(|face| room(face, aside)));
         Some(bar)
     }
 
@@ -72,11 +81,15 @@ pub(crate) fn middle_of_the_bar(
     height / 2.0
 }
 
-fn room(face: Face) -> Div {
+fn room(
+    face: Face,
+    aside: f32,
+) -> Div {
     let selector = face.id.clone();
     div()
         .debug_selector(move || selector)
         .relative()
+        .left(px(aside))
         .flex_none()
         .size(px(SIDE))
         .readable(ReadPart::button(face.id, face.label))
@@ -133,6 +146,7 @@ mod tests {
         Filling {
             header: Some(header),
             body: Body::Empty,
+            ..Filling::default()
         }
     }
 
@@ -179,6 +193,21 @@ mod tests {
             let title = opened.bounds("title-code");
             assert!(title.left() >= px(left), "{title:?}");
             assert!(title.right() <= px(width - right), "{title:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_button_in_the_strip_beside_the_files_has_its_room_there(cx: &mut TestAppContext) {
+        for (width, right) in [(402.0, 0.0), (466.0, 84.0)] {
+            let mut opened = open_between(cx, (Page::Files, px(width)), between(0.0, right));
+            opened.change(|view, _, cx| view.fill(Page::Code, with_a_button(), cx));
+            let frame = opened.glass().pop().expect("the button in the strip").frame;
+            let room = opened.bounds("files-code");
+            let apart = [
+                frame.x - f32::from(room.left()),
+                frame.width - f32::from(room.size.width),
+            ];
+            assert!(apart.iter().all(|by| by.abs() < 0.5), "{width}: {apart:?}");
         }
     }
 
@@ -251,6 +280,7 @@ mod tests {
         let filling = Filling {
             header: Some(header),
             body: Body::Empty,
+            ..Filling::default()
         };
         opened.change(|view, _, cx| view.fill(Page::Thread, filling, cx));
     }

@@ -181,7 +181,6 @@ mod tests {
             "Extensions",
             "Terminal",
             "Fonts & display",
-            "General",
             "Editor",
             "Files",
             "Hosts",

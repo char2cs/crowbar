@@ -51,7 +51,7 @@ describe('readDesktopFile', () => {
     },
   ])('$name', async (row) => {
     arrange(row)
-    const file = await readDesktopFile('/tmp/a.txt', LIMIT)
+    const file = await readDesktopFile({ path: '/tmp/a.txt', name: 'a.txt' }, LIMIT)
     expect({ name: file.name }).toEqual({ name: 'a.txt' })
   })
 
@@ -82,6 +82,8 @@ describe('readDesktopFile', () => {
     },
   ])('$name', async ({ message, ...row }) => {
     arrange(row)
-    await expect(readDesktopFile('/tmp/a.txt', LIMIT)).rejects.toThrow(new UserFacingError(message))
+    await expect(readDesktopFile({ path: '/tmp/a.txt', name: 'a.txt' }, LIMIT)).rejects.toThrow(
+      new UserFacingError(message),
+    )
   })
 })

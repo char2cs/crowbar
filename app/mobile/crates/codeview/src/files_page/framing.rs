@@ -1,10 +1,9 @@
-use std::cell::RefCell;
 use std::rc::Rc;
 
-use gpui::{AnyElement, Bounds, IntoElement as _, Pixels, Styled as _, canvas};
+use gpui::{AnyElement, IntoElement as _, Styled as _, canvas};
 use sidebar::FileKind;
 
-pub(super) type Frames = Rc<RefCell<Vec<(String, FileKind, Bounds<Pixels>)>>>;
+use crate::look::frame::Frames;
 
 pub(super) fn framing(
     (path, kind): (&str, FileKind),

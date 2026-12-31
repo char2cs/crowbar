@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 const STATE_DIR: &str = "Library/Application Support/Crowbar";
 const PAGES: &str = "dist-panes";
+const SHARED: &str = "shared";
 
 #[must_use]
 pub fn state_dir(home: &Path) -> PathBuf {
@@ -13,23 +14,29 @@ pub fn pages_dir(app: &Path) -> PathBuf {
     app.with_file_name(PAGES)
 }
 
+pub(crate) fn shared_dir(temporary: &Path) -> PathBuf {
+    temporary.join(SHARED)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_app_keeps_its_state_in_its_home() {
-        assert_eq!(
-            state_dir(Path::new("/data/A1")),
-            Path::new("/data/A1/Library/Application Support/Crowbar")
-        );
-    }
-
-    #[test]
-    fn the_pages_lie_beside_the_program_in_the_app() {
-        assert_eq!(
-            pages_dir(Path::new("/apps/Crowbar.app/Crowbar")),
-            Path::new("/apps/Crowbar.app/dist-panes")
-        );
+    fn everything_the_app_keeps_has_its_place() {
+        let cases = [
+            (
+                state_dir(Path::new("/data/A1")),
+                "/data/A1/Library/Application Support/Crowbar",
+            ),
+            (
+                pages_dir(Path::new("/apps/Crowbar.app/Crowbar")),
+                "/apps/Crowbar.app/dist-panes",
+            ),
+            (shared_dir(Path::new("/tmp")), "/tmp/shared"),
+        ];
+        for (place, expected) in cases {
+            assert_eq!(place, Path::new(expected));
+        }
     }
 }

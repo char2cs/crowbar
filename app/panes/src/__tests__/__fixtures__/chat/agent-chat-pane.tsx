@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { createElement } from 'react'
 import { beforeEach, vi } from 'vitest'
 import {
@@ -241,7 +241,7 @@ export function typeAndSend(text: string) {
 export const paneOf = (_store: Store, id: string) => windowPaneStore.getState().panes[id]
 
 function resetPaneHarness() {
-  setPointer('fine')
+  setDevice('computer')
   resetWindowPaneStoreForTests()
   resetChatStore()
   paneWorkspace.clear()

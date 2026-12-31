@@ -1,5 +1,6 @@
 mod act;
 pub(super) mod deed;
+mod failure;
 pub(super) mod place;
 mod question;
 pub(super) mod record_name;
@@ -26,6 +27,7 @@ pub(super) struct Opened {
     opening: Opening,
     path: Vec<Place>,
     touched: Option<String>,
+    asker: Option<String>,
     trouble: Option<Trouble>,
     renamed: Option<(RecordName, String)>,
     offers: BTreeMap<String, (String, Deed)>,
@@ -47,6 +49,7 @@ impl Opened {
             opening,
             path: path.into_iter().collect(),
             touched: None,
+            asker: None,
             trouble: None,
             renamed: None,
             offers: BTreeMap::new(),
@@ -120,20 +123,6 @@ impl Opened {
         let left = self.path.iter().position(|place| place.id() == page)?;
         self.path.truncate(left);
         None
-    }
-
-    pub(super) fn waits_for_an_answer(&self) -> bool {
-        self.touched.is_some()
-    }
-
-    pub(super) fn refuse(
-        &mut self,
-        reason: &str,
-    ) {
-        self.trouble = self.touched.clone().map(|row| Trouble {
-            row,
-            reason: reason.to_owned(),
-        });
     }
 
     pub(super) fn follow(

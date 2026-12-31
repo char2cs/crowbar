@@ -17,7 +17,8 @@ use protocol::HostId;
 use crate::error::Error;
 use crate::host::hosts::{Endpoint, HostRegistry, KnownHost, check_registrable};
 use crate::host::pairing::greeting::{greeted, within_deadline};
-use crate::host::pairing::redemption::{keep, redeem};
+use crate::host::pairing::redemption::{Claim, keep, redeem};
+use crate::transport::remote::secrets::credential_io;
 use crate::transport::{Host, Pin, TokenStore};
 
 pub async fn greet_remote_host(
@@ -38,8 +39,13 @@ pub async fn pair_remote_host(
     check_registrable(&host_id)?;
     let host = confirmed(request.endpoint, request.fingerprint)?;
     let endpoint = host.endpoint.clone();
+    let claim = Claim {
+        code: request.code,
+        name: request.name,
+        held: credential_io::held(tokens, &host_id).await?,
+    };
     let redeemed = within_deadline(&endpoint, async {
-        redeem(greeted(vec![host]).await?, request.code, request.name).await
+        redeem(greeted(vec![host]).await?, claim).await
     })
     .await?;
     let known = match registry.known(&host_id) {

@@ -1,9 +1,11 @@
 use gpui::Context;
+use sheet::Request;
 use transport::PairingLink;
 
 use crate::journey::step::Step;
 use crate::meeting::computer::Computer;
 use crate::meeting::introduction::Introduction;
+use crate::meeting::trouble::Trouble;
 use crate::view::View;
 use crate::view::ending::Ending;
 
@@ -71,10 +73,33 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        let is_known = self.filming.was_asked_again();
         self.filming.refuse();
         let is_waiting = self.journey.step() == Step::Scan && self.meeting.computer.is_none();
-        if is_waiting && self.ending == Ending::Open {
+        let goes_on = is_waiting && !is_known && self.ending == Ending::Open;
+        if goes_on {
             self.type_address(cx);
+        }
+    }
+
+    pub(in crate::view) fn open_settings(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        Self::show(Request::OpenIosSettings, cx);
+        if self.meeting.trouble != Some(Trouble::NoLocalNetwork) {
+            self.scan(cx);
+        }
+    }
+
+    pub(in crate::view) fn come_back(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.filming.come_back();
+        let is_shut_out = self.meeting.trouble == Some(Trouble::NoLocalNetwork);
+        if is_shut_out && self.ending == Ending::Open {
+            self.try_again(cx);
         }
     }
 }
@@ -82,9 +107,9 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sheet::{Answer, Request};
+    use sheet::Answer;
 
-    use crate::journey::step::Step;
+    use super::*;
     use crate::view::test_support::opened::Opened;
 
     #[gpui::test]
@@ -113,5 +138,52 @@ mod tests {
         opened.settle();
         assert_eq!(opened.label_of("title"), "The camera is off");
         assert_eq!(opened.cameras().last(), Some(&Request::CloseCamera));
+    }
+
+    fn refused(cx: &mut TestAppContext) -> Opened<'_> {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        opened.answer(&Answer::CameraRefused);
+        opened.settle();
+        opened
+    }
+
+    fn come_from_settings(opened: &mut Opened<'_>) {
+        opened.press("settings");
+        assert!(opened.requests().contains(&Request::OpenIosSettings));
+        opened.answer(&Answer::Leave);
+        opened.settle();
+        opened.answer(&Answer::Return);
+        opened.settle();
+    }
+
+    #[gpui::test]
+    fn whoever_comes_from_the_settings_is_back_at_scanning(cx: &mut TestAppContext) {
+        let mut opened = refused(cx);
+        assert_eq!(opened.label_of("settings"), "Open Settings");
+        for page in ["address", "camera"] {
+            assert!(opened.shows(page), "{page}");
+            come_from_settings(&mut opened);
+            let last = opened.cameras().pop();
+            assert!(matches!(last, Some(Request::Camera { .. })), "{last:?}");
+            assert_eq!(opened.label_of("title"), "Scan the code");
+            assert!(!opened.shows("settings"));
+            opened.answer(&Answer::CameraRefused);
+            opened.settle();
+            assert_eq!(opened.label_of("title"), "The camera is off");
+            assert_eq!(opened.cameras().last(), Some(&Request::CloseCamera));
+        }
+    }
+
+    #[gpui::test]
+    fn whoever_looks_elsewhere_meanwhile_stays_at_typing(cx: &mut TestAppContext) {
+        let mut opened = refused(cx);
+        opened.answer(&Answer::Leave);
+        opened.answer(&Answer::Return);
+        opened.settle();
+        assert!(opened.shows("address") && opened.shows("settings"));
+        opened.press("back");
+        opened.settle();
+        assert_eq!(opened.label_of("title"), "Scan the code");
     }
 }

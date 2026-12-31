@@ -47,11 +47,8 @@ async fn key_shown(
     transport: &Transport,
     host_id: &HostId,
 ) -> Result<Option<String>, Error> {
-    match credential_io::load(transport.tokens(), host_id).await {
-        Ok(credential) => Ok(Some(display_fingerprint(&credential.pin()))),
-        Err(Error::NoCredential) => Ok(None),
-        Err(error) => Err(error),
-    }
+    let held = credential_io::held(transport.tokens(), host_id).await?;
+    Ok(held.map(|credential| display_fingerprint(&credential.pin())))
 }
 
 fn is_at(

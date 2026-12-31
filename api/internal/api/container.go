@@ -75,7 +75,7 @@ func New(
 	conns := auth.NewConns()
 	v1 := mountOpen(router, cases, access, options)
 	v1.Use(
-		auth.Middleware(cases.Clients, conns),
+		auth.Middleware(cases.Clients, conns, options.Now),
 		idempotency.New(options.Idempotency, pairedClient).Handler(),
 	)
 	mountResources(v1, cases, conns, options)

@@ -1,5 +1,5 @@
 use gpui::Context;
-use panehost::{HostEvent, PaneSpec, chat_of_pane};
+use panehost::{HostEvent, PaneSpec, chat_of_pane, chat_type};
 use protocol::{PaneId, PaneOpen, Params};
 use store::extensions::SlotAction;
 
@@ -8,6 +8,16 @@ use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 
 impl Workspace {
+    pub fn keep_a_chat_ready(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
+            self.pages.host.keep_ready(chat);
+            self.sync(cx);
+        }
+    }
+
     pub(crate) fn page_opens(
         &mut self,
         from: PaneId,

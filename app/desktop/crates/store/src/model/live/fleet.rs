@@ -4,7 +4,7 @@ mod host_dialling;
 pub(crate) mod host_stream;
 pub(crate) mod stream;
 
-pub(crate) use catalog::{Provider, Surface};
+pub(crate) use catalog::{Provider, Surface, id_words};
 pub(crate) use host_desk::Roster;
 pub use host_desk::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use host_dialling::{Dialled, relay_for, slot_for};

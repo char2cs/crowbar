@@ -29,6 +29,7 @@ impl View {
         let go = WideButton::new("continue", self.going(), self.weight_of_going(cx));
         let press = cx.listener(|view, _, _, cx| view.ask_at_address(cx));
         let go = drawing.button(go).on_click(press);
+        let go = self.beside_settings(go, drawing, cx);
         vec![
             drawing.title(
                 "What\u{2019}s its address?",

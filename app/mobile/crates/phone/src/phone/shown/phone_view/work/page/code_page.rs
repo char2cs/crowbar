@@ -3,7 +3,7 @@ use gpui::{App, Context, Window};
 use sheet::{Answer, Face};
 use slotview::{Segment, Tone};
 use stage::Page;
-use stageview::{Filling, Header, Title, Words};
+use stageview::{Filling, Foot, Header, Title, Words};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::beside::Top;
@@ -45,10 +45,12 @@ impl PhoneView {
         let code = Filling {
             header: Some(header(top)),
             body: code,
+            foot: Foot::AboveTheEdge,
         };
         let files = Filling {
             header: None,
             body: files,
+            ..Filling::default()
         };
         [code, files]
     }
@@ -143,11 +145,14 @@ fn header((words, buttons): Top) -> Header {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, TestAppContext, point, px};
+    use gpui::{Edges, Modifiers, TestAppContext, point, px};
+    use protocol::HostId;
+    use store::Outcome;
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
+    use sidebar::DemoShell;
 
     fn in_a_thread(cx: &mut TestAppContext) -> Opened {
         let mut route = Route::default();
@@ -198,6 +203,25 @@ mod tests {
         assert_eq!(opened.tabs(), 0);
     }
 
+    #[gpui::test]
+    fn the_tabs_stand_right_above_the_keyboard_or_the_edge(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.sides.set(Edges {
+            bottom: px(34.0),
+            ..Edges::default()
+        });
+        opened.press("open-code-thread");
+        opened.settle();
+        for (height, room) in [(0, 34.0), (308, 308.0), (360, 360.0), (20, 34.0), (0, 34.0)] {
+            opened.tell(&format!(
+                r#"{{"kind":"keyboard","height":{height},"duration":0.25,"curve":7,"holder":"gpui"}}"#
+            ));
+            opened.settle();
+            let free = px(874.0 - room) - opened.part("New tab").bottom();
+            assert_eq!(free, px(10.0), "a keyboard of {height}");
+        }
+    }
+
     fn in_the_header(opened: &mut Opened) -> Vec<String> {
         opened.settle();
         let mut glass = opened.glass();
@@ -245,5 +269,62 @@ mod tests {
             open_three(&mut opened);
             assert_eq!(opened.tabs(), stay);
         }
+    }
+
+    #[gpui::test]
+    fn a_tab_goes_with_its_extension(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        opened.at_the_desk(|desk, cx| desk.open_file("src/main.rs", cx));
+        opened.settle();
+        assert_eq!(opened.tabs(), 2);
+        let local = HostId::new("local").unwrap();
+        opened.web.declare_no_tabs_on(&local);
+        opened.change();
+        assert_eq!(opened.tabs(), 1);
+    }
+
+    #[gpui::test]
+    fn the_tabs_of_another_computer_stay_when_the_shown_one_has_no_such_tab(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = in_a_thread(cx);
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        let devbox = HostId::new("devbox").unwrap();
+        opened.web.declare_no_tabs_on(&devbox);
+        opened.show_host("devbox");
+        opened.send(Outcome::ExtensionsChanged(devbox));
+        assert_eq!(opened.tabs(), 1);
+    }
+
+    #[gpui::test]
+    fn a_switch_before_the_first_rest_leaves_the_other_computer_its_tabs(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("devbox");
+        route.open_thread(("site", "t9"));
+        route.stand_at(Page::Threads, 0);
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = begin(cx, (route, px(402.0)), DemoShell::rich());
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        assert_eq!(opened.tabs(), 1);
+        opened
+            .web
+            .declare_no_tabs_on(&HostId::new("devbox").unwrap());
+        opened.show_host("devbox");
+        assert_eq!(opened.rested(), 0, "nothing came to rest yet");
+        assert_eq!(opened.tabs(), 1);
     }
 }

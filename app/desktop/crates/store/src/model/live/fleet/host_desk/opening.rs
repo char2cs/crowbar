@@ -44,13 +44,13 @@ impl HostDesk {
         (id, endpoint): (&HostId, Endpoint),
     ) -> HostSpec {
         let noted = self.notes.get(id.as_str()).map(|note| note.name);
+        let noted = noted.filter(|name| !name.is_empty() && name != id.as_str());
         let told = || registry.known(id)?.name().map(str::to_owned);
+        let endpoint: String = endpoint.into();
         HostSpec {
             id: id.as_str().to_owned(),
-            name: noted
-                .or_else(told)
-                .unwrap_or_else(|| id.as_str().to_owned()),
-            endpoint: Some(endpoint.into()),
+            name: noted.or_else(told).unwrap_or_else(|| endpoint.clone()),
+            endpoint: Some(endpoint),
         }
     }
 }
@@ -63,13 +63,26 @@ mod tests {
     use crate::model::live::Note;
     use crate::test_support::{FakeDaemon, FakeFiles};
 
-    #[tokio::test]
-    async fn a_paired_host_goes_by_its_note_and_else_by_its_id() {
+    async fn registry_of(hosts: [(&str, &str); 3]) -> Arc<HostRegistry> {
         let registry = Arc::new(HostRegistry::in_memory());
-        let [first, second] = ["h1", "h2"].map(|id| HostId::new(id).unwrap());
-        let endpoint = Endpoint::parse("one:1").unwrap();
-        registry.insert(first, endpoint.clone()).await.unwrap();
-        registry.insert(second, endpoint).await.unwrap();
+        for (id, endpoint) in hosts {
+            let (id, endpoint) = (HostId::new(id), Endpoint::parse(endpoint));
+            let kept = registry.insert(id.unwrap(), endpoint.unwrap());
+            kept.await.unwrap();
+        }
+        registry
+    }
+
+    fn named(name: &str) -> Note {
+        Note {
+            name: name.to_owned(),
+            ..Note::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_paired_host_goes_by_its_note_and_else_by_its_address() {
+        let registry = registry_of([("h1", "one:1"), ("h2", "two:2"), ("h3", "three:3")]).await;
         let tokens = Arc::new(MemoryTokenStore::default());
         let transport: Arc<dyn DaemonTransport> = FakeDaemon::shared();
         let files = Arc::new(FakeFiles::default());
@@ -79,16 +92,13 @@ mod tests {
             notes: Arc::new(notes),
             extensions: Arc::new(HostExtensionSet::new(transport)),
         };
-        let note = Note {
-            name: "Studio".into(),
-            ..Note::default()
-        };
-        desk.notes.put("h1", note).unwrap();
-        let named: Vec<_> = desk
+        desk.notes.put("h1", named("Studio")).unwrap();
+        desk.notes.put("h3", named("h3")).unwrap();
+        let shown: Vec<_> = desk
             .paired(&registry)
             .into_iter()
             .map(|host| host.name)
             .collect();
-        assert_eq!(named, ["Studio", "h2"]);
+        assert_eq!(shown, ["Studio", "two:2", "three:3"]);
     }
 }

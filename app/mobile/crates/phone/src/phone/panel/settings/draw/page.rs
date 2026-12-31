@@ -176,7 +176,6 @@ mod tests {
                 "row:uiFontSize=number",
             ],
         ),
-        ("general", &["row:buildReadout=switch"]),
         (
             "editor",
             &[

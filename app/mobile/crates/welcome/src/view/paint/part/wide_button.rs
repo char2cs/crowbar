@@ -7,6 +7,7 @@ use ui::FlickerSpinner;
 use crate::view::paint::look::Look;
 use crate::view::paint::part::weight::Weight;
 
+pub(crate) const GAP: f32 = 10.0;
 const HEIGHT: f32 = 54.0;
 const TEXT: f32 = 17.0;
 const SPINNER: f32 = 18.0;
@@ -65,6 +66,12 @@ impl WideButton {
             },
         }
     }
+}
+
+pub(crate) fn beside(buttons: impl IntoIterator<Item = Stateful<Div>>) -> Div {
+    let part = |button| div().flex_1().min_w_0().child(button);
+    let parts = buttons.into_iter().map(part);
+    div().flex().gap(px(GAP)).children(parts)
 }
 
 #[cfg(test)]

@@ -35,9 +35,10 @@ impl FilesPage {
             section: Section::Panel(entry.panel),
         });
         let entries = std::iter::once(files).chain(panels);
+        let section = self.workspace.read(cx).shown_section();
         let entries: Vec<_> = entries
             .map(|entry| {
-                let is_shown = self.workspace.read(cx).section == entry.section;
+                let is_shown = section == entry.section;
                 entry.draw(Pose::from(is_shown), window, cx)
             })
             .collect();
@@ -58,6 +59,7 @@ impl FilesPage {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sidebar::{ExtensionPanel, PanelEntry};
 
     use crate::test_support::screen::Screen;
 
@@ -79,5 +81,26 @@ mod tests {
         screen.press("section files");
         assert_eq!(screen.seen_pages(), [] as [protocol::PaneId; 0]);
         assert!(screen.is_seen("file README.md"));
+    }
+
+    #[gpui::test]
+    fn a_panel_whose_extension_is_off_gives_way_to_the_files_until_it_is_back(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::with_panel(cx);
+        screen.turn_to_files();
+        screen.press("section git.changes");
+        let other = ExtensionPanel::new("notes", "all");
+        let other = PanelEntry::new(other, "Notes", "note", "ui/index.html");
+        let panels = screen.work.folder.panels.replace(vec![other]);
+        screen.change();
+        assert_eq!(screen.words_of("files heading"), "Files");
+        assert_eq!(screen.selected().as_deref(), Some("Files"));
+        assert!(screen.is_seen("file README.md"));
+        assert_eq!(screen.seen_pages(), [] as [protocol::PaneId; 0]);
+        screen.work.folder.panels.replace(panels);
+        screen.change();
+        assert_eq!(screen.words_of("files heading"), "Changes");
+        assert_eq!(screen.seen_pages().len(), 1);
     }
 }

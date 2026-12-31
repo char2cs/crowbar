@@ -115,6 +115,10 @@ impl Screen<'_> {
 
     pub(crate) fn come_back(&mut self) {
         self.doubles.is_online.set(true);
+        self.change();
+    }
+
+    pub(crate) fn change(&mut self) {
         self.workspace
             .update(self.cx, crate::workspace::Workspace::data_changed);
         self.settle();

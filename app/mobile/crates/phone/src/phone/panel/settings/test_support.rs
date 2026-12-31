@@ -54,7 +54,12 @@ fn other_host() -> Record {
         .held(settings::RecordAction::text("reconnect", "Connect again"))
 }
 
-pub(crate) fn extension() -> ExtensionSpec {
+pub(crate) fn extensions() -> [ExtensionSpec; 3] {
+    let git = ExtensionSpec::new("git", "Git");
+    [extension(), git, ExtensionSpec::new("flows", "Flows")]
+}
+
+fn extension() -> ExtensionSpec {
     let compact = SettingSpec::new(
         "notes.compact",
         "Compact badges",
@@ -71,7 +76,7 @@ pub(crate) fn source(backend: FakeBackend) -> SettingsSource {
     SettingsSource {
         settings: Rc::clone(&shared) as _,
         records: shared,
-        schema: Rc::new(|| schema_with_extensions(&[extension()])),
+        schema: Rc::new(|| schema_with_extensions(&extensions())),
         renderer: gpui::SvgRenderer::new(std::sync::Arc::new(())),
     }
 }

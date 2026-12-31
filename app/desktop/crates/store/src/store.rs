@@ -205,6 +205,7 @@ mod tests {
     use super::*;
 
     use crate::model::live::Outcome;
+    use crate::test_support::rigs::stream_rig::pair;
     use crate::test_support::{FakeDaemon, frames};
 
     fn refused_when_used(taken: Option<Connection>) -> daemonapi::Result<Connection> {
@@ -253,8 +254,7 @@ mod tests {
         );
         daemon.ok("POST", "/v1/spaces/p/threads", "{}");
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let (frames_in, incoming) = mpsc::channel(64);
-        let (outgoing, requests) = mpsc::unbounded_channel();
+        let (connection, peer) = pair();
         let changed = Arc::new(Notify::new());
         let wake = Arc::clone(&changed);
         let opened = Opened::default();
@@ -264,8 +264,7 @@ mod tests {
             name: "This computer".into(),
             endpoint: None,
         };
-        let dial: Arc<dyn Dial> =
-            Arc::new(Once(Mutex::new(Some(Connection { incoming, outgoing }))));
+        let dial: Arc<dyn Dial> = Arc::new(Once(Mutex::new(Some(connection))));
         let desk = crate::test_support::desk();
         let wiring = Ports {
             desk,
@@ -275,8 +274,8 @@ mod tests {
         let data = Store::start_with(&Handle::current(), &transport, vec![(spec, dial)], wiring);
         Rig {
             data,
-            frames_in,
-            requests,
+            frames_in: peer.frames,
+            requests: peer.requests,
             changed,
             opened,
             daemon,

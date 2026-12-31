@@ -4,8 +4,8 @@ use protocol::{DocumentPath, PaneId};
 use sheet::Frame;
 
 use crate::terminal_page::TerminalPage;
+use crate::workspace::file::carried::upload::Upload;
 use crate::workspace::file::file_inquiry::FileInquiry;
-use crate::workspace::file::upload::Upload;
 use crate::workspace::question::edit::Edit;
 
 #[derive(Debug)]

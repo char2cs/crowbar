@@ -9,7 +9,7 @@ use crate::phone::route::thread::Thread;
 use crate::phone::shown::phone_view::PhoneView;
 
 impl PhoneView {
-    pub(super) fn page_of_the_row(
+    pub(crate) fn page_of_the_row(
         &self,
         row: &Thread,
         cx: &App,
@@ -32,6 +32,18 @@ impl PhoneView {
         settled(route_of_folder(view, folder, |view| {
             self.declared(view, cx)
         }))
+    }
+
+    pub(crate) fn what_is_off(
+        &self,
+        row: &Thread,
+    ) -> Option<ViewTarget> {
+        let pages = &self.ports.pages;
+        let view = match row.kind {
+            RowKind::Folder => pages.folder_view(&row.id),
+            RowKind::Thread => pages.thread_view(&row.id),
+        };
+        view.filter(|view| !view.on)
     }
 
     pub(crate) fn enter_folder(
@@ -66,43 +78,14 @@ fn settled(route: panehost::Result<Route>) -> Route {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::TestAppContext;
     use stage::Page;
     use ui::Readout;
 
     use super::*;
-    use crate::phone::route;
-    use crate::phone::shown::test_support::desk::BOARD;
-    use crate::phone::shown::test_support::opened::{Opened, open};
-
-    const FOLDER: &str = "folder";
-    const ROW: &str = "row inv folder";
-
-    #[derive(Clone, Copy, PartialEq, Eq)]
-    enum Standing {
-        On,
-        Off,
-    }
-
-    fn with_a_page(
-        opened: &mut Opened,
-        standing: Standing,
-    ) {
-        opened.desk.viewed.set(Some(FOLDER));
-        let view = ViewTarget {
-            extension: "flows".to_owned(),
-            name: "Flows".to_owned(),
-            view: BOARD.to_owned(),
-            on: standing == Standing::On,
-        };
-        let owned = (FOLDER.to_owned(), view);
-        opened.web.view.replace(Some(owned));
-        opened.change();
-    }
-
-    fn unopened(cx: &mut TestAppContext) -> Opened {
-        open(cx, (route::Route::default(), px(402.0)))
-    }
+    use crate::phone::shown::phone_view::work::page::own::test_support::{
+        FOLDER, ROW, Standing, unopened, with_a_page,
+    };
 
     #[gpui::test]
     fn a_row_with_its_own_page_opens_it_where_a_thread_would_stand(cx: &mut TestAppContext) {
@@ -132,10 +115,7 @@ mod tests {
         opened.press_part("row inv demo");
         opened.touch_part(ROW);
         assert_eq!(opened.standing().0, Page::Threads);
-        let toasts = opened.ear.view.clone();
-        let toasts = toasts.read_with(&opened.window, |view, _| view.toasts.clone());
-        let said = toasts.read_with(&opened.window, |toasts, _| toasts.shown());
-        assert_eq!(said.len(), 1);
+        assert_eq!(opened.notes().len(), 1);
         with_a_page(&mut opened, Standing::On);
         opened.send(store::Outcome::EnterFolder(FOLDER.to_owned()));
         opened.settle();

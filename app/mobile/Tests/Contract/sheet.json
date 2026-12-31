@@ -234,9 +234,7 @@
     },
     {
       "kind": "share",
-      "text": "Fix the login",
-      "link": "https://example.com/pull/7",
-      "file": {"path": "/tmp/plan.pdf", "name": "plan.pdf"},
+      "path": "/tmp/plan.pdf",
       "anchor": {"x": 340.0, "y": 60.0, "width": 44.0, "height": 44.0}
     },
     {

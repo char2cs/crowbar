@@ -1,5 +1,5 @@
 use gpui::Context;
-use layout::{Command, FOLDER_ID, THREAD_ID};
+use layout::{Command, FOLDER_ID, PaneInstance, THREAD_ID};
 use panehost::{HostEvent, chat_pane, chat_params, chat_type, host_pane, open_view_commands};
 use protocol::{PaneId, PaneTypeId, Params};
 
@@ -71,8 +71,18 @@ impl Workspace {
     ) {
         let open = |thread: &Thread| gone.contains(&thread.id);
         self.thread = self.thread.take().filter(|thread| !open(thread));
-        let panes = panehost::panes_showing(self.layout(), gone);
+        let panes = gone.iter().filter_map(|row| self.page_of(row)).collect();
         self.apply(vec![Command::ClosePanes { panes }], cx);
+    }
+
+    #[must_use]
+    pub fn rows(&self) -> Vec<(String, String)> {
+        let tabs = self.layout().tabs().iter();
+        let pages = tabs.flat_map(|tab| {
+            let panes = tab.pane_ids().into_iter();
+            panes.filter_map(|pane| Some((tab.space().to_owned(), row_of(tab.pane(&pane)?)?)))
+        });
+        pages.collect()
     }
 
     #[must_use]
@@ -120,6 +130,15 @@ impl Workspace {
     }
 }
 
+fn row_of(pane: &PaneInstance) -> Option<String> {
+    let key = match pane.type_id.as_str() {
+        PaneTypeId::CHAT => THREAD_ID,
+        PaneTypeId::FOLDER => FOLDER_ID,
+        _ => return None,
+    };
+    pane.params.get(key).map(str::to_owned)
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -151,5 +170,19 @@ mod tests {
         assert!(screen.params_of("draft-1").is_none());
         let became = |event: &Event| matches!(event, Event::Became(id) if id == "t9");
         assert_eq!(screen.count(became), 1);
+    }
+
+    #[gpui::test]
+    fn a_thread_and_a_folder_with_a_page_are_known_and_closed_by_their_row(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.show_folder("board");
+        assert_eq!(screen.rows(), ["t1", "board"]);
+        screen.close_thread("board");
+        assert_eq!(screen.rows(), ["t1"]);
+        screen.close_thread("t1");
+        assert_eq!(screen.saved().pane_count(), 0);
     }
 }

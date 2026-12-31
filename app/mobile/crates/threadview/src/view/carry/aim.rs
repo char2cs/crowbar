@@ -9,6 +9,7 @@ pub(crate) struct Aim {
     pub(crate) hint: Option<DropHint>,
     pub(crate) refusal: Option<DropRefusal>,
     pub(crate) door: Option<Door>,
+    pub(crate) gap: Option<(RowId, DropMode)>,
 }
 
 impl Aim {
@@ -23,9 +24,8 @@ impl Aim {
         let is_middle = DropModes::ALL.at(ratio, FolderTarget::Yes) == Some(DropMode::Into);
         let opens = is_middle && target != subject && is_shut(target);
         Self {
-            refusal: refused(rows, (subject, target), hint.as_ref()),
             door: opens.then(|| Door::Into(target.clone())),
-            hint,
+            ..Self::at(rows, (subject, target), hint)
         }
     }
 
@@ -36,11 +36,7 @@ impl Aim {
     ) -> Self {
         let hint = DropHint::resolve(rows, subject, (target, 0.5), |_| true)
             .filter(|hint| hint.mode == DropMode::Into);
-        Self {
-            refusal: refused(rows, (subject, target), hint.as_ref()),
-            door: None,
-            hint,
-        }
+        Self::at(rows, (subject, target), hint)
     }
 
     pub(crate) fn after(
@@ -50,11 +46,7 @@ impl Aim {
     ) -> Self {
         let hint = DropHint::resolve(rows, subject, (target, PAST_THE_END), |_| true)
             .filter(|hint| hint.mode != DropMode::Into);
-        Self {
-            refusal: refused(rows, (subject, target), hint.as_ref()),
-            door: None,
-            hint,
-        }
+        Self::at(rows, (subject, target), hint)
     }
 
     pub(crate) fn out_of(
@@ -67,6 +59,33 @@ impl Aim {
             ..Self::after(rows, subject, page)
         }
     }
+
+    fn at(
+        rows: &[Row],
+        pair: (&RowId, &RowId),
+        hint: Option<DropHint>,
+    ) -> Self {
+        Self {
+            refusal: refused(rows, pair, hint.as_ref()),
+            door: None,
+            gap: hint.as_ref().map(|hint| gap(rows, hint)),
+            hint,
+        }
+    }
+}
+
+fn gap(
+    rows: &[Row],
+    hint: &DropHint,
+) -> (RowId, DropMode) {
+    let mut onward = rows.iter().skip_while(|row| row.id != hint.row);
+    let depth = onward.next().map(|row| row.depth);
+    let next = onward.find(|row| Some(row.depth) <= depth);
+    let beside = next.filter(|next| hint.mode == DropMode::After && Some(next.depth) == depth);
+    beside.map_or_else(
+        || (hint.row.clone(), hint.mode),
+        |next| (next.id.clone(), DropMode::Before),
+    )
 }
 
 fn refused(
@@ -107,6 +126,25 @@ mod tests {
             let over = (&RowId::from(target), ratio);
             let aim = Aim::over(&home(), &RowId::from(subject), over);
             assert_eq!(landing(&aim), wanted, "{subject} over {target} at {ratio}");
+        }
+    }
+
+    type Gap = (&'static str, f32, (&'static str, DropMode));
+
+    #[test]
+    fn under_a_row_and_over_the_next_is_one_place() {
+        const CASES: [Gap; 5] = [
+            ("crowbar", 0.9, ("ideas", DropMode::Before)),
+            ("ideas", 0.1, ("ideas", DropMode::Before)),
+            ("ideas", 0.5, ("ideas", DropMode::Into)),
+            ("game", 0.9, ("map", DropMode::Before)),
+            ("map", 0.9, ("map", DropMode::After)),
+        ];
+        for (target, ratio, (row, mode)) in CASES {
+            let over = (&RowId::from(target), ratio);
+            let aim = Aim::over(&home(), &RowId::from("locks"), over);
+            let wanted = Some((RowId::from(row), mode));
+            assert_eq!(aim.gap, wanted, "{target} at {ratio}");
         }
     }
 

@@ -10,13 +10,13 @@ import {
 } from '@/features/agent/pane/frame/use-thread-lifecycle'
 import { usePaneState } from '@/features/agent/pane/state/use-pane-state'
 import { cn } from '@/lib/styling/class-names'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)
   const actions = usePaneActions(props, state)
   const thread = useThreadLifecycle(props.hostId, state.shownChatId)
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const deleting = useThreadDeleting(state.shownChatId)
   const signpost = usePaneSignpost(props, state, actions, thread)
   const { view, refs } = state

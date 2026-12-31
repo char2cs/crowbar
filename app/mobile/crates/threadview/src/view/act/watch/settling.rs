@@ -18,16 +18,17 @@ impl View {
         self.spaces.go(at, self.clock.now(), movement(cx));
     }
 
-    pub(super) fn follow_threads(
+    pub(crate) fn follow_threads(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let shelf = &mut self.shelf;
+        let tray = self.tree.removals().tray();
         self.rosters
             .retain(|space, _| shelf.spaces().iter().any(|one| &one.id == space));
         for (space, roster) in &mut self.rosters {
-            roster.follow(&shelf.tree(space).rows, now, motion);
+            roster.follow((&shelf.tree(space).rows, tray), now, motion);
         }
     }
 }

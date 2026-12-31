@@ -17,18 +17,13 @@ import (
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
-type redeemCall struct {
-	code string
-	name string
-}
-
 type fakeCodes struct {
 	minted      string
 	mintErr     error
 	describeErr error
 	token       string
 	redeemErr   error
-	redeemed    []redeemCall
+	redeemed    []pairing.Request
 }
 
 func (f *fakeCodes) Describe(
@@ -57,8 +52,7 @@ func (f *fakeCodes) Mint(
 
 func (f *fakeCodes) Redeem(
 	_ context.Context,
-	code string,
-	name string,
+	request pairing.Request,
 	_ time.Time,
 ) (
 	string,
@@ -66,7 +60,7 @@ func (f *fakeCodes) Redeem(
 	string,
 	error,
 ) {
-	f.redeemed = append(f.redeemed, redeemCall{code: code, name: name})
+	f.redeemed = append(f.redeemed, request)
 	if f.redeemErr != nil {
 		return "", domainclient.Client{}, "", f.redeemErr
 	}

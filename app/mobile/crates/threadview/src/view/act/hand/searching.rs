@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{Context, Entity, Window};
-use sheet::Request;
+use sheet::{Request, Tick};
 use sidebar::Deadline;
 use stage::Search;
 use ui::{TextInput, TextInputEvent};
@@ -71,7 +71,10 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         match (was, self.list().search) {
-            (Search::Shut, Search::Open) => self.search_opened(window, cx),
+            (Search::Shut, Search::Open) => {
+                Self::feel(Tick::Light, cx);
+                self.search_opened(window, cx);
+            },
             (Search::Open, Search::Shut) => self.search_shut(cx),
             _ => {},
         }
@@ -196,6 +199,18 @@ mod tests {
         assert_eq!(screen.element("search-note").label, "Recent");
         screen.press("search-end");
         assert_eq!(search_of(&mut screen), Search::Shut);
+    }
+
+    #[gpui::test]
+    fn only_a_finger_that_pulls_it_open_feels_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx, Shell::new(vec![(project("here", "home"), home())]));
+        let view = screen.view.clone();
+        for (by, felt) in [(10.0, 0), (180.0, 1), (-180.0, 1)] {
+            screen.swipe(Gesture::Search, point(px(0.0), px(by)));
+            assert_eq!(screen.ticks(), vec![Tick::Light; felt], "{by}");
+        }
+        view.update_in(screen.cx, View::open_search);
+        assert_eq!(screen.ticks(), [Tick::Light]);
     }
 
     #[gpui::test]

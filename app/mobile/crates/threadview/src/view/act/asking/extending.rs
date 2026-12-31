@@ -1,7 +1,7 @@
 use gpui::Context;
 use protocol::ModalResult;
 use serde_json::Value;
-use sidebar::{Command, Error, ExtensionPanel, RowId};
+use sidebar::{Command, ExtensionPanel, RowId};
 use store::Outcome;
 use store::extensions::{Closing, ModalOpening, ModalRun, RowOpening, Waiting};
 
@@ -156,7 +156,7 @@ impl View {
         let sent = self.commands.dispatch(command);
         let is_sent = sent.is_ok();
         if let Err(error) = sent {
-            self.bring_back(&row, reason_of(error), cx);
+            self.bring_back(&row, error.into_reason(), cx);
         }
         self.changed(cx);
         is_sent
@@ -181,17 +181,11 @@ fn leads_to(
     }
 }
 
-pub(crate) fn reason_of(error: Error) -> String {
-    match error {
-        Error::Refused { reason } => reason,
-        other => other.to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
     use serde_json::json;
+    use sheet::Tick;
     use sidebar::{ModalClose, RemovalTray};
     use store::DraftThread;
     use store::extensions::ModalDecl;
@@ -397,6 +391,7 @@ mod tests {
     fn an_action_that_waits_can_still_be_kept(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         run(&mut screen, RowOpening::Held);
+        assert_eq!(screen.ticks(), [Tick::Success]);
         screen.press("keep locks");
         screen.wait(RemovalTray::DRAIN);
         assert_eq!(*screen.shell.sent.borrow(), []);

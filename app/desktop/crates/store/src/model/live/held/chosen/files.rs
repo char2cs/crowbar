@@ -12,6 +12,11 @@ pub(crate) trait Files: std::fmt::Debug + Send + Sync {
         path: &Path,
         bytes: &[u8],
     ) -> io::Result<()>;
+
+    fn clear(
+        &self,
+        folder: &Path,
+    ) -> io::Result<()>;
 }
 
 pub(crate) fn read_text(

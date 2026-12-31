@@ -7,7 +7,7 @@ use sidebar::{
 };
 
 use crate::workspace::Workspace;
-use crate::workspace::file::menu::{groups, picked};
+use crate::workspace::file::menu::{groups, picked, share_group};
 use crate::workspace::part::folder::Folder;
 
 const ROW: &str = "file ";
@@ -19,12 +19,19 @@ pub(crate) fn row_id(path: &str) -> String {
     format!("{ROW}{path}")
 }
 
+pub(crate) fn path_of(row: &str) -> Option<&str> {
+    row.strip_prefix(ROW)
+}
+
 impl Workspace {
     pub(crate) fn file_groups(
         &self,
         row: (&str, FileKind),
     ) -> Vec<Group<Entry>> {
-        groups(&self.file_entries(row))
+        let share = (row.1 == FileKind::File).then(share_group);
+        let mut groups = groups(&self.file_entries(row));
+        groups.extend(share);
+        groups
     }
 
     pub(crate) fn file_action(
@@ -32,7 +39,7 @@ impl Workspace {
         row: &str,
         entry: &str,
     ) -> Option<FileAction> {
-        let path = row.strip_prefix(ROW)?;
+        let path = path_of(row)?;
         let entries = self.file_entries((path, self.kind_of(path)?));
         picked(&entries, entry)
     }

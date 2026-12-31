@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   presetChatLandingPresentation,
@@ -18,18 +18,18 @@ describe('useChatPresentation — for fingers', () => {
   })
 
   afterEach(() => {
-    setPointer('fine')
+    setDevice('computer')
     chatStore.setState({ presentations: {} })
   })
 
   it('lands on the chat even where the desktop default is the terminal', () => {
-    setPointer('coarse')
+    setDevice('phone')
     const { result } = renderHook(() => useChatPresentation('chat-m', { current: null }))
     expect(result.current.presentation).toBe('chat')
   })
 
   it('honors a terminal pick and remembers it for that chat', () => {
-    setPointer('coarse')
+    setDevice('phone')
     const container = { current: null }
     const { result, rerender } = renderHook(
       ({ chatId }) => useChatPresentation(chatId, container),
@@ -45,7 +45,7 @@ describe('useChatPresentation — for fingers', () => {
   })
 
   it('never offers or shows the split', () => {
-    setPointer('coarse')
+    setDevice('phone')
     useSettingsStore.setState({
       settings: { ...getDefaultSettingsSnapshot(), chatSplitPresentationEnabled: true },
     })
@@ -65,7 +65,7 @@ describe('useChatPresentation — a view the daemon holds', () => {
       },
     })
   afterEach(() => {
-    setPointer('fine')
+    setDevice('computer')
     chatStore.setState({ presentations: {} })
     withSplit('no-split')
   })
@@ -103,7 +103,7 @@ describe('useChatPresentation — a view the daemon holds', () => {
   })
 
   it('shows the terminal it holds for fingers too', () => {
-    setPointer('coarse')
+    setDevice('phone')
     expect(render('terminal').current.presentation).toBe('terminal')
   })
 })

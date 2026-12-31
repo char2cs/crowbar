@@ -16,11 +16,13 @@ impl PhoneView {
         self.threads.update(cx, threadview::View::refresh);
         self.keep_the_place(cx);
         self.leave_a_gone_thread(window, cx);
+        self.close_what_was_deleted_meanwhile(cx);
         self.tell_of_a_lost_host(window, cx);
         self.keep_the_draft_in_place(cx);
         self.feed_the_pages(cx);
         self.show_the_thread(cx);
         self.wear_the_chosen_look(window, cx);
+        self.close_the_settings_of_what_is_off(cx);
         self.feed_the_panels(cx);
         let theme = self.worn_theme();
         let chosen = self.ports.places.shown_host();

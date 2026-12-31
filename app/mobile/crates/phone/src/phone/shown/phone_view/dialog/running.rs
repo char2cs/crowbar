@@ -4,6 +4,7 @@ use gpui::{App, AppContext as _, Context, Pixels, Window};
 use pagefeed::{modal_attribution, modal_page};
 use panehost::VisiblePane;
 use protocol::ModalResult;
+use settings::PageId;
 use stageview::{Cover, WebPage};
 use store::extensions::ModalOpening;
 use webview::{Bounds, Corners, KeyboardMotion};
@@ -55,9 +56,16 @@ impl PhoneView {
         let heard = cx.subscribe_in(&view, window, |view, _, event, window, cx| {
             view.hear_the_dialog_s_header(*event, window, cx);
         });
+        let extension = extension_of(&page);
+        let settings_on = page
+            .panel
+            .as_ref()
+            .and_then(|_| self.ports.places.shown_host());
         desk.update(cx, |desk, cx| desk.show_dialog(page, cx));
         self.dialog = Some(Dialog {
             view,
+            extension,
+            settings_on,
             is_asked: false,
             asks_the_page: false,
             _heard: heard,
@@ -112,8 +120,11 @@ impl PhoneView {
         match event {
             DialogEvent::Cancelled => self.cancel_the_dialog(window, cx),
             DialogEvent::OpensSettings => {
+                let extension = self.dialog.as_ref();
+                let extension = extension.and_then(|dialog| dialog.extension.as_deref());
+                let page = extension.map(PageId::of_extension);
                 self.finish_the_dialog(None, window, cx);
-                self.open_settings(None);
+                self.open_settings(page);
             },
         }
     }
@@ -167,6 +178,12 @@ impl PhoneView {
         self.work.desk.update(cx, codeview::Workspace::close_dialog);
         self.lay_the_cover(cx);
     }
+}
+
+fn extension_of(page: &VisiblePane) -> Option<String> {
+    let modal = page.modal.as_ref().map(|modal| &modal.extension);
+    let panel = page.panel.as_ref().map(|panel| &panel.extension);
+    modal.or(panel).cloned()
 }
 
 #[cfg(test)]

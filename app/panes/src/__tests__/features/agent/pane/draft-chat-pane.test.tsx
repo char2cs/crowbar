@@ -1,5 +1,5 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
@@ -74,7 +74,7 @@ async function sendThenPark() {
 }
 
 beforeEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   catalog.providers = [agent]
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
@@ -314,10 +314,10 @@ describe('DraftChatPane', () => {
   })
 
   it.each([
-    ['leaves the keyboard down for fingers', 'coarse', false],
-    ['puts the desktop caret in the box', 'fine', true],
-  ] as const)('%s when it becomes active', async (_name, pointer, focused) => {
-    setPointer(pointer)
+    ['leaves the keyboard down for fingers', 'phone', false],
+    ['puts the desktop caret in the box', 'computer', true],
+  ] as const)('%s when it becomes active', async (_name, device, focused) => {
+    setDevice(device)
     const view = render(pane({ isActive: false }))
     act(() => grabbed.editor!.tf.blur())
     await act(async () => view.rerender(pane()))
@@ -403,7 +403,7 @@ describe('DraftChatPane', () => {
     await pressSend()
     await create.accept('c1')
 
-    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt' }]
+    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt', name: 'b.txt' }]
     expect(upload.mock.calls.map(([options]) => options.input)).toEqual(held)
     const link = `![image.png](${ref})`
     expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}\n\n${link}`)
@@ -426,7 +426,7 @@ describe('DraftChatPane', () => {
   })
 
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {
-    setPointer('coarse')
+    setDevice('phone')
     const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
     render(pane())
     await type('fix the bug')

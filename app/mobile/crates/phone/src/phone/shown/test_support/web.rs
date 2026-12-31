@@ -21,6 +21,7 @@ const READY: &str = r#"{"sdk":1,"kind":"pane.register","typeId":"core.chat","sdk
 #[derive(Default)]
 pub(crate) struct Web {
     mock: Rc<MockPlatform>,
+    tables: PaneTables,
     pub(crate) slots: RefCell<Option<ThreadSlots>>,
     pub(crate) agents: Cell<u64>,
     pub(crate) gone: RefCell<Vec<String>>,
@@ -35,7 +36,7 @@ pub(crate) struct Web {
 impl Web {
     pub(crate) fn host(&self) -> PaneHost {
         let local = HostId::new("local").unwrap();
-        let tables = PaneTables::default();
+        let tables = self.tables.clone();
         tables.ide_tabs.declare(&local, [review()]);
         tables.views.declare(&local, [board()]);
         let config = Config {
@@ -48,6 +49,13 @@ impl Web {
         let mut host = PaneHost::new(config, webviews, tables, daemon);
         register_core_panes(host.registry_mut(), "chat/index.html").unwrap();
         host
+    }
+
+    pub(crate) fn declare_no_tabs_on(
+        &self,
+        host: &HostId,
+    ) {
+        self.tables.ide_tabs.declare(host, []);
     }
 
     pub(crate) fn live(&self) -> usize {
@@ -252,9 +260,9 @@ impl Pages for Web {
 
     fn thread_view(
         &self,
-        _: &str,
+        thread: &str,
     ) -> Option<ViewTarget> {
-        None
+        self.folder_view(thread)
     }
 
     fn folder_view(

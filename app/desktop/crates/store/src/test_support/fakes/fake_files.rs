@@ -91,6 +91,14 @@ impl Files for FakeFiles {
         held(&self.files).insert(path.to_path_buf(), bytes.to_vec());
         Ok(())
     }
+
+    fn clear(
+        &self,
+        folder: &Path,
+    ) -> io::Result<()> {
+        held(&self.files).retain(|path, _| !path.starts_with(folder));
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -104,6 +112,9 @@ mod tests {
         files.put("/a/d.txt", b"y");
         assert_eq!(files.read(Path::new("/a/d.txt")).unwrap(), b"y");
         assert!(files.read(Path::new("/none")).is_err());
+        files.clear(Path::new("/a/b")).unwrap();
+        assert!(files.read(Path::new("/a/b/c.txt")).is_err());
+        assert!(files.read(Path::new("/a/d.txt")).is_ok());
         files.refuse_writes();
         assert!(files.write(Path::new("/z"), b"").is_err());
     }
