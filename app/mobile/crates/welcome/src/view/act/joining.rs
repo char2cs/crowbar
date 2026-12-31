@@ -161,6 +161,7 @@ async fn listen<T>(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::Answer;
 
     use super::*;
     use crate::meeting::computer::Computer;
@@ -204,5 +205,30 @@ mod tests {
         stumble(&mut opened, &network_closed());
         assert_eq!(opened.label_of("note"), format!("{title}. {NETWORK}"));
         assert_eq!(opened.label_of("continue"), "Try again");
+    }
+
+    #[gpui::test]
+    fn a_computer_that_changed_since_it_was_compared_is_not_trusted(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Address);
+        opened.change(|view, cx| view.go_to(Step::Code, cx));
+        let changed = Error::IdentityChanged("studio-mac.local:3737".into());
+        stumble(&mut opened, &changed);
+        assert!(opened.shows("address"));
+        assert_eq!(
+            opened.label_of("note"),
+            "Then this address leads to another computer. Check it."
+        );
+    }
+
+    #[gpui::test]
+    fn after_a_used_code_one_can_type_when_the_camera_goes_away(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        stumble(&mut opened, &Error::CodeRefused);
+        assert!(!opened.shows("address"));
+        opened.answer(&Answer::CameraRefused);
+        opened.settle();
+        assert!(opened.shows("address"), "the way by typing is open");
     }
 }
