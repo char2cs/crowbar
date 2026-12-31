@@ -91,6 +91,14 @@ impl Screen<'_> {
         self.answer(&Answer::Press { id: id.to_owned() });
     }
 
+    pub(crate) fn dismiss_message(
+        &mut self,
+        key: &str,
+    ) {
+        self.workspace
+            .update(self.cx, |workspace, _| workspace.message_dismissed(key));
+    }
+
     pub(crate) fn shortcuts(&self) -> Vec<Shortcut> {
         self.workspace
             .read_with(self.cx, crate::workspace::Workspace::shortcuts)

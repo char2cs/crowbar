@@ -50,7 +50,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         Self::drop_files(picked, cx);
-        self.show_done(Some(sent), |_, _, _| {}, cx);
+        self.show_done(sent, |_, _, _| {}, cx);
     }
 
     pub(crate) fn leave_question(

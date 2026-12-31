@@ -8,6 +8,7 @@ use sidebar::Error;
 use crate::model::live::DocumentBody;
 use crate::model::live::Files;
 use crate::model::sidebar::sidebar_commands::SidebarCommands;
+use crate::model::sidebar::sidebar_commands::file::fetching::Fetching;
 use crate::model::sidebar::sidebar_commands::file::file_session::{BASE64, FileSession};
 use crate::model::sidebar::sidebar_commands::file_done::FileDone;
 use crate::model::sidebar::sidebar_commands::file_error::FileError;
@@ -55,12 +56,13 @@ impl SidebarCommands {
         &self,
         path: &str,
         done: FileDone<Vec<u8>>,
-    ) -> Result<(), Error> {
+    ) -> Result<Fetching, Error> {
         let session = FileSession::of(&self.hub, self.follower).map_err(Error::from)?;
         let path = path.to_owned();
-        self.handle
+        let task = self
+            .handle
             .spawn(async move { done(fetch(&session, &path).await) });
-        Ok(())
+        Ok(Fetching::stopped_by(move || task.abort()))
     }
 
     pub fn keep_alone(
@@ -93,8 +95,20 @@ mod tests {
     async fn read(commands: &SidebarCommands) -> Result<Vec<u8>, FileError> {
         let (told, heard) = oneshot::channel();
         let done = Box::new(|read| drop(told.send(read)));
-        commands.read_file("a.bin", done).unwrap();
-        heard.await.unwrap()
+        let fetching = commands.read_file("a.bin", done).unwrap();
+        let read = heard.await.unwrap();
+        drop(fetching);
+        read
+    }
+
+    #[tokio::test]
+    async fn a_fetch_that_is_let_go_brings_nothing() {
+        let (commands, daemon, _) = commands();
+        daemon.ok("GET", ROUTE, r#"{"content":"AP8K","encoding":"base64"}"#);
+        let (told, heard) = oneshot::channel();
+        let done = Box::new(|read| drop(told.send(read)));
+        drop(commands.read_file("a.bin", done).unwrap());
+        assert!(heard.await.is_err());
     }
 
     async fn kept(
