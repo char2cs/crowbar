@@ -50,7 +50,7 @@ pub struct PhoneView {
     glass: Option<Request>,
     shortcuts: Option<Request>,
     ground: Option<Appearance>,
-    lost: Option<Task<()>>,
+    lost: Option<(String, Task<()>)>,
     _heard: Vec<Subscription>,
 }
 

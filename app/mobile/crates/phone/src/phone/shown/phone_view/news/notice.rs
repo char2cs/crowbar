@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use gpui::{Context, SharedString, Window};
+use gpui::{Context, SharedString, Task, Window};
 use sidebar::HostState;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -13,24 +13,28 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let is_lost = self.arrival.is_none() && self.lost_host().is_some();
-        if !is_lost {
-            self.lost = None;
-            self.stage.update(cx, |stage, cx| stage.tell(None, cx));
+        let lost = self.lost_host().filter(|_| self.arrival.is_none());
+        let told = self.lost.as_ref().map(|(name, _)| name);
+        if lost.is_some() && lost.as_ref() == told {
             return;
         }
-        if self.lost.is_some() {
-            return;
-        }
-        self.lost = Some(cx.spawn_in(window, async move |view, cx| {
+        self.stage.update(cx, |stage, cx| stage.tell(None, cx));
+        self.lost = lost.map(|name| (name, Self::wait_for_it(window, cx)));
+    }
+
+    fn wait_for_it(
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> Task<()> {
+        cx.spawn_in(window, async move |view, cx| {
             cx.background_executor().timer(PATIENCE).await;
             let told = view.update(cx, Self::tell_that_it_reconnects);
             told.unwrap_or_default();
-        }));
+        })
     }
 
     pub(crate) fn is_patient(&self) -> bool {
-        self.lost.as_ref().is_some_and(|told| !told.is_ready())
+        self.lost.as_ref().is_some_and(|(_, wait)| !wait.is_ready())
     }
 
     fn tell_that_it_reconnects(
@@ -76,6 +80,18 @@ mod tests {
         opened.open_the_hosts();
         opened.press("rail-host-local");
         assert!(opened.window.debug_bounds("notice").is_none());
+    }
+
+    #[gpui::test]
+    fn the_next_host_that_is_away_is_told_by_its_own_name(cx: &mut TestAppContext) {
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
+        opened.all_are(HostState::Down);
+        opened.wait(PATIENCE);
+        assert_eq!(opened.part_label("notice"), "Reconnecting to devbox");
+        opened.open_the_hosts();
+        opened.press("rail-host-local");
+        opened.wait(PATIENCE);
+        assert_eq!(opened.part_label("notice"), "Reconnecting to This computer");
     }
 
     #[gpui::test]
