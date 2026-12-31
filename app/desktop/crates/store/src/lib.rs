@@ -18,7 +18,7 @@ pub use model::live::{
 pub use model::sidebar::reads::owner_of::OwnerOf;
 pub use model::sidebar::rows::appearance::look::UNTITLED_CHAT;
 pub use model::sidebar::sidebar_commands::{
-    FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome,
+    Fetching, FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome,
 };
 pub use model::sidebar::sidebar_view::SidebarView;
 pub use store::{

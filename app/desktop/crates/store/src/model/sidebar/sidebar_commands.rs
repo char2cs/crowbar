@@ -6,6 +6,7 @@ mod file_done;
 mod file_error;
 
 pub use creation::env_template_file::{Overwrite, TemplateOutcome};
+pub use file::fetching::Fetching;
 pub use file_done::FileDone;
 pub use file_error::FileError;
 

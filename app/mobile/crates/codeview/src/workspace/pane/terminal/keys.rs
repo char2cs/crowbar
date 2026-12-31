@@ -1,10 +1,9 @@
-use gpui::{AppContext as _, Context, Entity, WeakEntity, Window};
+use gpui::{App, AppContext as _, Context, Entity, WeakEntity, Window};
 use protocol::PaneId;
 use sheet::{Request, Shortcut};
 use terminalview::TerminalView;
 
 use crate::terminal_page::TerminalPage;
-use crate::terminal_page::key_row::letters_with_control;
 use crate::terminal_page::said::Said;
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
@@ -113,10 +112,12 @@ impl Workspace {
     }
 
     #[must_use]
-    pub fn shortcuts(&self) -> Vec<Shortcut> {
-        let typing = self.typing.as_ref();
-        let is_there = typing.is_some_and(|page| page.upgrade().is_some());
-        is_there.then(letters_with_control).unwrap_or_default()
+    pub fn shortcuts(
+        &self,
+        cx: &App,
+    ) -> Vec<Shortcut> {
+        let typing = self.typing.as_ref().and_then(WeakEntity::upgrade);
+        typing.map_or_default(|page| page.read(cx).chords(cx))
     }
 
     pub(crate) fn key_pressed(

@@ -5,6 +5,8 @@ final class KeyRow: UIScrollView {
 
   private let keys = UIStackView()
   private let say: Message.Say
+  private var items: [ActionButton] = []
+  private var words: UIColor?
 
   var height: Double { keys.arrangedSubviews.isEmpty ? 0 : Self.bar }
 
@@ -46,14 +48,23 @@ final class KeyRow: UIScrollView {
   required init?(coder: NSCoder) { nil }
 
   func follow(_ items: [ActionButton]) {
+    self.items = items
     for key in keys.arrangedSubviews { key.removeFromSuperview() }
     for item in items { keys.addArrangedSubview(button(item)) }
   }
 
+  func follow(_ words: UIColor) {
+    guard words != self.words else { return }
+    self.words = words
+    follow(items)
+  }
+
   private func button(_ item: ActionButton) -> UIButton {
     let say = say
-    var shape: UIButton.Configuration = item.role == .main ? .prominentGlass() : .glass()
+    let isMain = item.role == .main
+    var shape: UIButton.Configuration = isMain ? .prominentGlass() : .glass()
     shape.title = item.title
+    if isMain { shape.baseForegroundColor = words }
     let button = UIButton(
       configuration: shape,
       primaryAction: UIAction { _ in say(.press(id: item.id)) }

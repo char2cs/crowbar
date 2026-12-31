@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
@@ -8,6 +8,7 @@ import {
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
 import { Input } from '@/components/ui/input/input'
+import { ctrlChord, resolveLineKey } from '../lib/input/terminal-line-keys'
 
 const KEYS = [
   { label: 'Esc', name: 'Escape', bytes: '\x1b' },
@@ -20,15 +21,6 @@ const ARROWS = [
   { Icon: ArrowDownIcon, name: 'Arrow down', bytes: '\x1b[B' },
   { Icon: ArrowRightIcon, name: 'Arrow right', bytes: '\x1b[C' },
 ] as const
-
-const CTRL_RANGE_START = 64
-const CTRL_RANGE_END = 95
-
-function ctrlChord(char: string): string | null {
-  const code = char.toUpperCase().charCodeAt(0)
-  const inRange = code >= CTRL_RANGE_START && code <= CTRL_RANGE_END
-  return inRange ? String.fromCharCode(code - CTRL_RANGE_START) : null
-}
 
 interface KeyRowProps {
   ctrl: boolean
@@ -74,32 +66,49 @@ function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
   )
 }
 
-export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) {
+function useTypedLine(onSend: (bytes: string) => void) {
   const [line, setLine] = useState('')
   const [ctrl, setCtrl] = useState(false)
 
-  function handleChange(next: string) {
+  function sendWhole(bytes: string) {
+    setLine('')
+    onSend(bytes)
+  }
+
+  function change(next: string) {
     const chord = ctrl ? ctrlChord(next.slice(-1)) : null
     if (chord === null) return setLine(next)
     setCtrl(false)
-    setLine('')
-    onSend(chord)
+    sendWhole(chord)
   }
 
-  function handleSubmit(event: FormEvent) {
+  function press(event: KeyboardEvent) {
+    const bytes = resolveLineKey(event.nativeEvent, line)
+    if (bytes === null) return
     event.preventDefault()
-    onSend(`${line}\r`)
-    setLine('')
+    sendWhole(bytes)
   }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    sendWhole(`${line}\r`)
+  }
+
+  return { line, ctrl, toggleCtrl: () => setCtrl((on) => !on), change, press, submit }
+}
+
+export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) {
+  const typed = useTypedLine(onSend)
 
   return (
     <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-      <KeyRow ctrl={ctrl} onToggleCtrl={() => setCtrl((on) => !on)} onSend={onSend} />
-      <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+      <KeyRow ctrl={typed.ctrl} onToggleCtrl={typed.toggleCtrl} onSend={onSend} />
+      <form className="flex items-center gap-2" onSubmit={typed.submit}>
         <Input
           aria-label="Terminal input"
-          value={line}
-          onChange={(e) => handleChange(e.target.value)}
+          value={typed.line}
+          onChange={(e) => typed.change(e.target.value)}
+          onKeyDown={typed.press}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}

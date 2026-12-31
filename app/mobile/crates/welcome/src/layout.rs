@@ -19,6 +19,10 @@ const WIDEST_FIELD: f32 = 346.0;
 const BOTTOM: f32 = 50.0;
 const ABOVE_KEYBOARD: f32 = 12.0;
 const FOOT_HEIGHT: f32 = 54.0;
+const SMALLEST_CAMERA: f32 = 208.0;
+const UNDER_CLOCK: f32 = 60.0;
+const UNDER_BUTTONS: f32 = 108.0;
+const UNDER_LENS: f32 = 8.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Layout {
@@ -27,6 +31,8 @@ pub(crate) struct Layout {
     pub(crate) width: f32,
     pub(crate) height: f32,
     pub(crate) keyboard: f32,
+    pub(crate) scale: f32,
+    pub(crate) start_grows: f32,
 }
 
 impl Layout {
@@ -42,6 +48,41 @@ impl Layout {
             width,
             height,
             keyboard,
+            scale: 1.0,
+            start_grows: 0.0,
+        }
+    }
+
+    pub(crate) fn camera_gives(
+        &self,
+        height: f32,
+    ) -> f32 {
+        if self.shape == Shape::Wide || self.scale <= 1.0 {
+            return 0.0;
+        }
+        (height - (height / self.scale).max(SMALLEST_CAMERA)).max(0.0)
+    }
+
+    pub(crate) fn under_camera(&self) -> Place {
+        let (left, top, width) = self.at(|blocks| blocks.under_camera);
+        let usual = Self {
+            scale: 1.0,
+            ..*self
+        };
+        let camera = usual.lens(Step::Scan).frame.height;
+        (left, top - self.camera_gives(camera), width)
+    }
+
+    pub(crate) fn room(
+        &self,
+        step: Step,
+    ) -> (f32, f32) {
+        let lens = self.lens(step).frame;
+        match step {
+            Step::Welcome => (UNDER_CLOCK, self.height - lens.y),
+            Step::Address | Step::Print | Step::Code => (UNDER_BUTTONS, self.keyboard),
+            Step::Scan if self.shape == Shape::Wide => (UNDER_BUTTONS, 0.0),
+            Step::Scan | Step::Spaces => (lens.y + lens.height + UNDER_LENS, 0.0),
         }
     }
 

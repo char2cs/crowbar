@@ -39,6 +39,10 @@ final class NewThreadButton {
     }
   }
 
+  func follow(_ words: UIColor) {
+    button.configuration?.baseForegroundColor = words
+  }
+
   func hide() {
     button.isHidden = true
   }

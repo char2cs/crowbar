@@ -5,7 +5,7 @@ struct Shortcut: Decodable, Equatable {
     "enter": "\r",
     "tab": "\t",
     "space": " ",
-    "backspace": UIKeyCommand.inputDelete,
+    "backspace": "\u{8}",
     "escape": UIKeyCommand.inputEscape,
     "up": UIKeyCommand.inputUpArrow,
     "down": UIKeyCommand.inputDownArrow,

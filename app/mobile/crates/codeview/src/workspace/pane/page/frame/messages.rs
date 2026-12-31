@@ -2,10 +2,10 @@ use stage::Page;
 
 use crate::workspace::Workspace;
 use crate::workspace::file::acting::COPIED;
-use crate::workspace::file::carried::sharing::AWAY;
+use crate::workspace::file::carried::sharing::{AWAY, SHARING};
 use crate::workspace::file::working::FAILED;
 
-const OF_THE_FILES: [&str; 3] = [COPIED, AWAY, FAILED];
+const OF_THE_FILES: [&str; 4] = [COPIED, AWAY, SHARING, FAILED];
 const PAGES: [Page; 2] = [Page::Thread, Page::Files];
 
 impl Workspace {

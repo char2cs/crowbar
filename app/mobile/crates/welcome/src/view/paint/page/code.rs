@@ -1,10 +1,12 @@
-use gpui::{AnyElement, Context, Div, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::prelude::FluentBuilder as _;
+use gpui::{AnyElement, Context, Div, ParentElement as _, Styled, div, px, relative};
 use ui::{PartRole, ReadPart};
 
 use crate::view::View;
 use crate::view::act::typing::DIGITS;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::look::Look;
+use crate::view::paint::part::wide_button::below;
 
 const HINT: &str = "Six digits, from the same place. A code works once.";
 const SLOT: (f32, f32) = (48.0, 60.0);
@@ -12,6 +14,7 @@ const GAP: f32 = 8.0;
 const ROUND: f32 = 16.0;
 const RING: f32 = 2.0;
 const DIGIT: f32 = 26.0;
+const LINE: f32 = 1.3;
 const RULE: (f32, f32) = (10.0, 2.0);
 const HALF: usize = DIGITS / 2;
 const WHILE_PAIRING: f32 = 0.6;
@@ -24,15 +27,15 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
         let layout = drawing.easel.layout;
-        let slots = drawing.at(layout.field(), 1.0);
-        let note = drawing.at(layout.typed_at(|blocks| blocks.code_note), 2.0);
+        let title = layout.typed_at(|blocks| blocks.heading);
+        let note = layout.typed_at(|blocks| blocks.code_note);
         let again = self.again(drawing, cx);
-        vec![
-            drawing.title("Now the code", layout.typed_at(|blocks| blocks.heading)),
-            slots.child(self.code_field(drawing)).into_any_element(),
-            note.child(self.code_words(drawing)).into_any_element(),
-            drawing.foot(LAST, again),
-        ]
+        let pieces = vec![
+            drawing.title("Now the code", title),
+            (layout.field(), 1.0, self.code_field(drawing)),
+            (note, 2.0, self.code_words(drawing)),
+        ];
+        drawing.laid(pieces, Some((LAST, below(again))))
     }
 
     fn code_words(
@@ -54,20 +57,13 @@ impl View {
             let digit = self.handed_in.get(at..=at).unwrap_or_default();
             self.ringed(slot(look), at, look).child(digit.to_owned())
         };
-        let (width, height) = RULE;
-        let rule = div().w(px(width)).h(px(height)).rounded(px(1.0));
         let typed = div().absolute().inset_0().opacity(0.0);
-        let slots = div()
+        let slots = halves((0..DIGITS).map(slot).collect(), look)
             .relative()
-            .flex()
-            .items_center()
-            .gap(px(GAP))
             .font_family(look.mono)
-            .text_size(px(DIGIT))
+            .text_size(px(DIGIT * look.scale))
+            .when(look.is_grown(), |field| field.line_height(relative(LINE)))
             .opacity(self.code_shown())
-            .children((0..HALF).map(slot))
-            .child(rule.bg(look.quiet))
-            .children((HALF..DIGITS).map(slot))
             .child(typed.child(self.code.clone()));
         let told = ReadPart::new("code", "Pairing code", PartRole::Field);
         let told = told.valued(Some(self.handed_in.clone()));
@@ -95,13 +91,31 @@ impl View {
     }
 }
 
+fn halves(
+    mut slots: Vec<Div>,
+    look: &Look,
+) -> Div {
+    let row = || div().flex().items_center().gap(px(GAP));
+    let second = slots.split_off(HALF);
+    if look.is_large() {
+        let rows = [slots, second].map(|half| row().children(half));
+        return div().flex().flex_col().gap(px(GAP)).children(rows);
+    }
+    let (width, height) = RULE;
+    let rule = div().w(px(width)).h(px(height)).rounded(px(1.0));
+    let rule = rule.bg(look.quiet);
+    row().children(slots).child(rule).children(second)
+}
+
 fn slot(look: &Look) -> Div {
     let (width, height) = SLOT;
-    div()
-        .flex()
+    let height = height.max(DIGIT * look.scale * LINE);
+    let slot = div()
+        .w(px(width))
+        .when(look.is_large(), |slot| slot.w_0().flex_1());
+    slot.flex()
         .items_center()
         .justify_center()
-        .w(px(width))
         .h(px(height))
         .rounded(px(ROUND))
         .bg(look.palette.card())

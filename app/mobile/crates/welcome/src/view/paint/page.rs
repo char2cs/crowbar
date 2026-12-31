@@ -22,7 +22,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
         match drawing.scene.step {
-            Step::Welcome => vec![welcome::welcome(drawing)],
+            Step::Welcome => drawing.laid(vec![welcome::welcome(drawing)], None),
             Step::Scan => self.scan_page(drawing, cx),
             Step::Address => self.address_page(drawing, cx),
             Step::Print => self.print_page(drawing, cx),
@@ -62,7 +62,7 @@ impl View {
         let is_shut_out = self.meeting.trouble == Some(Trouble::NoLocalNetwork);
         let settings = (is_shut_out || self.is_without_camera())
             .then(|| Self::settings(drawing, Weight::Quiet, cx));
-        beside(settings.into_iter().chain([button]))
+        beside(settings.into_iter().chain([button]), drawing.look)
     }
 
     pub(super) fn settings(
