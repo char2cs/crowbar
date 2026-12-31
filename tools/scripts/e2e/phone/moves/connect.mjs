@@ -35,6 +35,7 @@ export async function openSpace({ phone, computer, household }, space) {
   const chosen = chosenSpace(household.spaces[space])
   const listed = await computer.daemon.get('/v1/spaces')
   const place = listed.findIndex((one) => one.name === space)
+  await phone.see(button(`Open ${listed[0].name}`))
   for (const { name } of listed.slice(1, place + 1)) {
     await phone.slide('left')
     await phone.see(button(`Open ${name}`))

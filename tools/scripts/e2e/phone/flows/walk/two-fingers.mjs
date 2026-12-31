@@ -1,7 +1,7 @@
 import { FOLDERS, THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { row } from '../../driver/target.mjs'
-import { carrying } from '../../moves/carry.mjs'
+import { A_MOMENT, carrying } from '../../moves/carry.mjs'
 import { start } from '../../moves/connect.mjs'
 import { LIST_BACK, inFolder, openFolder } from '../../moves/walk.mjs'
 
@@ -24,11 +24,11 @@ export default {
     await phone.see(row(THREADS.resting))
     const from = middleOf(await phone.read(row(THREADS.resting)))
     const folder = middleOf(await phone.read(row(PLANS)))
-    const waiting = { x: from.x + ASIDE, y: from.y, rests: UNTIL_IT_IS_OPEN }
+    const waiting = { x: from.x + ASIDE, y: from.y, lies: UNTIL_IT_IS_OPEN }
     const opening = { ...folder, rests: A_TAP }
     phone.step('one finger carries a thread, the other opens a folder')
     await phone.move([
-      { starts: 0, ...carrying(from, waiting, inside) },
+      { starts: 0, ...carrying(from, waiting, { ...inside, lies: A_MOMENT }) },
       { starts: SECOND_FINGER_STARTS, speed: TAP_SPEED, points: [opening] },
     ])
     await phone.see(inFolder(PLANS))

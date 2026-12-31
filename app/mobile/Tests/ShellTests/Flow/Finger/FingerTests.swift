@@ -45,6 +45,14 @@ final class FingerTests: XCTestCase {
     for step in steps { XCTAssertEqual(step.across, 5, accuracy: 1) }
   }
 
+  func testALyingFingerIsSilentUntilItMovesOn() throws {
+    let held = FingerPoint(across: 5, down: 7, lies: 0.9)
+    let steps = try finger([held, FingerPoint(across: 6, down: 7, lies: 0.3)]).steps()
+    let times = steps.map { ($0.time * 100).rounded() }
+    XCTAssertEqual(times, [100, 190, 191, 221])
+    XCTAssertEqual(steps.map(\.across), [5, 5, 6, 6])
+  }
+
   func testAFingerThatCanNotBeFollowedIsRefused() {
     let point = FingerPoint(across: 0, down: 0)
     let cases = [

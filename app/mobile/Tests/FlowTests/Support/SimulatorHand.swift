@@ -24,7 +24,6 @@ final class SimulatorHand: Hand {
   private func answer(_ order: Order) -> Answer {
     var answer = attempt(order)
     answer.id = order.id
-    answer.timesAtRest = clock.times()
     let issues = heard()
     let isUntold = answer.problem == nil && !issues.problems.isEmpty
     if isUntold { answer.problem = issues.problems.joined(separator: "\n") }

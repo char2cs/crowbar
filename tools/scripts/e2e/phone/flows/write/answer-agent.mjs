@@ -36,6 +36,6 @@ export default {
     await phone.seeGone({ idStart: 'working ', label: THREADS.asking })
     await phone.see(row(THREADS.asking))
     await openThread(phone, THREADS.asking)
-    await phone.see(words(DONE))
+    await phone.reads(DONE)
   },
 }
