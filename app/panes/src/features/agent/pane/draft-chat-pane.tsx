@@ -1,4 +1,5 @@
 import {
+  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -15,6 +16,7 @@ import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
+import { NewThreadHints } from '@/features/agent/chat/empty/new-thread-hints'
 import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
 import { DraftActions } from '@/features/agent/composer/attach/add/draft-actions'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
@@ -71,6 +73,7 @@ const BELOW_OVERLAY_HEADER = {
   '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + HEADER_GAP_PX}px`,
 } as CSSProperties
 
+const EMPTY_PARTS = '.thread-files, .thread-hints, .thread-hints *'
 const NO_FILES: DraftFile[] = []
 const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
@@ -192,6 +195,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           editorRef={editorRef}
           chatId={props.chatId}
           greeting={greeting}
+          hasText={hasText}
           onHasText={setHasText}
           draft={draft}
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
@@ -216,6 +220,7 @@ function DraftDocument({
   editorRef,
   chatId,
   greeting,
+  hasText,
   onHasText,
   draft,
   onHeight,
@@ -224,11 +229,14 @@ function DraftDocument({
   editorRef: EditorRef
   chatId: string
   greeting: string
+  hasText: boolean
   onHasText: Dispatch<SetStateAction<boolean>>
   draft: ReturnType<typeof useDraftPromotion>
   onHeight: DraftChatPaneProps['onHeight']
 }) {
   const sheetRef = useDraftFit(onHeight)
+  const hintsId = useId()
+  const isHinted = useCoarsePointer() && !hasText
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
     const pip = isPipSendKey(event)
     if (!pip && !isSendKey(event)) return
@@ -240,7 +248,7 @@ function DraftDocument({
     const lane = scrollbarLane(area.offsetWidth - area.clientWidth)
     const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.offsetWidth - lane
     if (onScrollbar) return
-    const empty = [area, area.firstElementChild, area.querySelector('.thread-files')]
+    const empty = [area, area.firstElementChild, ...area.querySelectorAll(EMPTY_PARTS)]
     pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
   }
   return (
@@ -251,6 +259,7 @@ function DraftDocument({
             ref={editorRef}
             placeholder={greeting}
             ariaLabel="New thread"
+            describedBy={isHinted ? hintsId : undefined}
             persistAs={chatId}
             locked={draft.sending}
             onAttachFiles={draft.attach}
@@ -261,6 +270,7 @@ function DraftDocument({
             className="blk"
           />
         </DndScope>
+        {isHinted && <NewThreadHints id={hintsId} />}
         <DraftAttachments files={draft.files} onRemove={draft.detach} />
       </div>
     </div>

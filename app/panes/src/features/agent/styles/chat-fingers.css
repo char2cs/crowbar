@@ -104,6 +104,27 @@
   height: 44px;
   font-size: calc(14.5px * var(--app-ui-scale));
 }
+.new-thread .thread-hints {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0 0;
+  padding: 0 28px 14px;
+  color: var(--muted-foreground);
+  cursor: text;
+  user-select: none;
+}
+.new-thread .thread-hints dt {
+  font-family: var(--editor-font-family, 'Geist Mono Variable', ui-monospace, monospace);
+  font-size: calc(11px * var(--app-ui-scale));
+  line-height: calc(16px * var(--app-ui-scale));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.new-thread .thread-hints dd {
+  margin: 0;
+  font-size: calc(15px * var(--app-ui-scale));
+  line-height: calc(21px * var(--app-ui-scale));
+}
 .new-thread .thread-actions {
   position: relative;
 }
@@ -153,7 +174,7 @@
     .new-thread .thread-sheet {
       padding-block: 26px;
     }
-    .new-thread :is(.blk, .thread-files) {
+    .new-thread :is(.blk, .thread-hints, .thread-files) {
       padding-inline: 20px;
     }
     .new-thread .blk {
