@@ -1,18 +1,21 @@
 mod centring;
 mod drawn;
+mod fading;
 
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Div, Hsla, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, Pose, Readable as _, Surface, Theme, touch_wash,
+    ClickTarget as _, Icon, IconName, Palette, PartRole, Pose, Readable as _, Surface, Theme,
+    touch_wash,
 };
 
 use crate::code_page::CodePage;
 use crate::code_page::tab_bar::drawn::Drawn;
+use crate::code_page::tab_bar::fading::fades;
 use crate::workspace::Workspace;
 
 const HEIGHT: f32 = 52.0;
@@ -43,20 +46,32 @@ impl CodePage {
         let row = div()
             .id(NAME)
             .flex()
-            .flex_1()
-            .min_w_0()
-            .h_full()
+            .size_full()
             .p(px(PADDING))
             .pr_0()
             .rounded(px(CORNERS))
             .overflow_x_scroll()
             .track_scroll(&self.bar.scroll)
             .children(tabs.map(|tab| tab.draw(window, cx)));
-        framed(window, cx)
+        let bar = color_of(&Theme::of(window, cx).palette(Surface::Window));
+        let tabs = div()
+            .relative()
+            .flex_1()
+            .min_w_0()
+            .h_full()
             .child(row)
+            .child(fades(&self.bar.scroll, bar));
+        framed(window, cx)
+            .child(tabs)
             .child(plus(window, cx))
             .into_any_element()
     }
+}
+
+fn color_of(palette: &Palette) -> Hsla {
+    palette
+        .pane_chrome_bg()
+        .blend(palette.sidebar_element_idle())
 }
 
 fn plus(

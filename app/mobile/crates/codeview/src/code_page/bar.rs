@@ -26,11 +26,7 @@ impl Bar {
     }
 
     pub(super) fn reach(&self) -> Reach {
-        let gone = -f32::from(self.scroll.offset().x);
-        Reach {
-            before: gone.max(0.0),
-            after: (f32::from(self.scroll.max_offset().x) - gone).max(0.0),
-        }
+        reach_of(&self.scroll)
     }
 
     pub(super) fn tab_at(
@@ -42,6 +38,14 @@ impl Bar {
         let under =
             |(_, frame): &&(PaneId, Bounds<Pixels>)| seen.contains(&at) && frame.contains(&at);
         frames.iter().find(under).cloned()
+    }
+}
+
+pub(super) fn reach_of(scroll: &ScrollHandle) -> Reach {
+    let gone = -f32::from(scroll.offset().x);
+    Reach {
+        before: gone.max(0.0),
+        after: (f32::from(scroll.max_offset().x) - gone).max(0.0),
     }
 }
 
